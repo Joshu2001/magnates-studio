@@ -28167,16 +28167,25 @@ if (!window.__rgLayersRailWired) {
 
 
 window.RegaarderDimensionTransform = (function () {
+  const PERSPECTIVE_PX = 1000;
   const DEFAULTS = {
     mode: '2d',
     x: 0,
     y: 0,
+    z: 0,
+    autoScale: true,
     depth: 45,
     scale: 1,
     rotX: 0,
     rotY: 0,
     rotZ: 0,
     opacity: 1,
+    flipX: false,
+    flipY: false,
+    borderRadius: 0,
+    bgBlur: 4,
+    parallaxPreset: 'mouse', // 'mouse' | 'push' | 'pull' | 'panL' | 'panR'
+    parallaxAmount: 0.5,
     roundness: 0.75,
     centerline: 0,
     vTaper: 0,
@@ -28191,12 +28200,17 @@ window.RegaarderDimensionTransform = (function () {
   let rafId = null;
   let cleanupListeners = null;
 
-  function getSelectedLayerImage() {
+  function getSelectedLayerRef() {
     const tplId = window.topCustomizerState?.currentTpl?.id || '';
     const rt = window.REGAARDER_CHAPTER_RUNTIME?.[tplId];
     const lid = rt?.selectedLayer;
+    const layer = (rt && lid && rt.config?.layers?.[lid]) ? rt.config.layers[lid] : null;
+    return { tplId, rt, lid, layer };
+  }
+
+  function getSelectedLayerImage() {
+    const { rt, lid, layer } = getSelectedLayerRef();
     if (rt && lid) {
-      const layer = rt.config?.layers?.[lid];
       if (layer?.customImageSrc) return layer.customImageSrc;
       const mediaEl = rt.media?.[lid];
       if (mediaEl) {
@@ -28215,6 +28229,53 @@ window.RegaarderDimensionTransform = (function () {
       try { return cv.toDataURL('image/png'); } catch (_) {}
     }
     return '';
+  }
+
+  function applyToSelectedLayer() {
+    const { tplId, layer } = getSelectedLayerRef();
+    if (layer) {
+      layer.x = Math.round(state.x || 0);
+      layer.y = Math.round(state.y || 0);
+      layer.zDepth = Math.round(state.z || 0);
+      layer.autoScale = !!state.autoScale;
+      // Map Z-translation (-500..+300) to chapter depth plane (0.25..2.2) so parallax & motion stay in sync
+      if (state.mode === '2.5d') {
+        const mappedDepth = Math.max(0.2, Math.min(2.5, 1 + (state.z / 400)));
+        layer.depth = Number(mappedDepth.toFixed(2));
+      }
+      const zComp = (state.mode === '2.5d' && state.autoScale)
+        ? Math.max(0.25, (PERSPECTIVE_PX - state.z) / PERSPECTIVE_PX)
+        : 1;
+      layer.scale = Number((state.scale * zComp).toFixed(2));
+      layer.rotation = Math.round(state.rotZ || 0);
+      layer.opacity = Number((state.opacity ?? 1).toFixed(2));
+      layer.flipX = !!state.flipX;
+      layer.flipY = !!state.flipY;
+      layer.borderRadius = Math.round(state.borderRadius || 0);
+      layer.parallaxPreset = state.parallaxPreset;
+      layer.parallaxAmount = Number((state.parallaxAmount ?? 0.5).toFixed(2));
+
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage && typeof window.stepRegaarderChapterAnimation === 'function') {
+        window.stepRegaarderChapterAnimation(stage, tplId, window.topCustomizerState?.currentTime || 0);
+      }
+      if (typeof window.organizeUniversalTemplateControls === 'function') {
+        window.organizeUniversalTemplateControls();
+      }
+    } else if (window.topCustomizerState?.transforms?.fg) {
+      const fg = window.topCustomizerState.transforms.fg;
+      fg.x = Math.round(state.x || 0);
+      fg.y = Math.round(state.y || 0);
+      fg.scale = Number((state.scale || 1).toFixed(2));
+      fg.zDepth = Math.round(state.z || 0);
+      if (typeof window.renderCustomizerFrameAtTime === 'function') {
+        window.renderCustomizerFrameAtTime(window.topCustomizerState?.currentTime || 0);
+      }
+    }
+    if (typeof showTextTimingAlert === 'function') {
+      showTextTimingAlert(state.mode === '2.5d' ? `Applied 2.5D Z-Translation (Z: ${Math.round(state.z)})` : 'Applied 2D Image Transform', 'success');
+    }
+    destroyOverlay();
   }
 
   function destroyOverlay() {
@@ -28240,11 +28301,24 @@ window.RegaarderDimensionTransform = (function () {
     if (!stage) return;
     if (window.topCustomizerState) window.topCustomizerState.isPlaying = false;
 
+    const { layer } = getSelectedLayerRef();
     const prevSrc = explicitSrc || getSelectedLayerImage() || window.topCustomizerState?.primaryUrl || '/assets/regaarder-motion/portrait.png';
     const nextMode = mode || '2.5d';
     state = {
       ...DEFAULTS,
       mode: nextMode,
+      x: Number(layer?.x ?? 0),
+      y: Number(layer?.y ?? 0),
+      z: Number(layer?.zDepth ?? 0),
+      autoScale: layer?.autoScale !== false,
+      scale: Number(layer?.scale ?? 1),
+      rotZ: Number(layer?.rotation ?? 0),
+      opacity: Number(layer?.opacity ?? 1),
+      flipX: !!layer?.flipX,
+      flipY: !!layer?.flipY,
+      borderRadius: Number(layer?.borderRadius ?? 0),
+      parallaxPreset: layer?.parallaxPreset || 'mouse',
+      parallaxAmount: Number(layer?.parallaxAmount ?? 0.5),
       depth: nextMode === '2.5d' ? 18 : 28,
       roundness: 0,
       centerline: 0,
@@ -28258,14 +28332,37 @@ window.RegaarderDimensionTransform = (function () {
 
     const controlsHtml = state.mode === '2d'
       ? `
-        <label style="display:inline-flex;align-items:center;gap:4px;">X <input type="range" data-rg-dim="x" min="-200" max="200" value="0" style="width:52px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Y <input type="range" data-rg-dim="y" min="-150" max="150" value="0" style="width:52px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Scale <input type="range" data-rg-dim="scale" min="0.3" max="2.5" step="0.05" value="1" style="width:52px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Rotate <input type="range" data-rg-dim="rotZ" min="-180" max="180" value="0" style="width:52px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Opacity <input type="range" data-rg-dim="opacity" min="0.1" max="1" step="0.05" value="1" style="width:48px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">X <input type="range" data-rg-dim="x" min="-400" max="400" value="${state.x}" style="width:56px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Y <input type="range" data-rg-dim="y" min="-300" max="300" value="${state.y}" style="width:56px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Scale <input type="range" data-rg-dim="scale" min="0.2" max="2.8" step="0.02" value="${state.scale}" style="width:56px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Rotate <input type="range" data-rg-dim="rotZ" min="-180" max="180" value="${state.rotZ}" style="width:56px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Opacity <input type="range" data-rg-dim="opacity" min="0.1" max="1" step="0.05" value="${state.opacity}" style="width:50px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Radius <input type="range" data-rg-dim="borderRadius" min="0" max="48" step="2" value="${state.borderRadius}" style="width:46px;"></label>
+        <button type="button" data-rg-dim-toggle="flipX" style="padding:3px 7px;border-radius:5px;border:1px solid ${state.flipX ? '#8b5cf6' : 'rgba(255,255,255,0.16)'};background:${state.flipX ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)'};color:#e2e8f0;font-size:10px;font-weight:600;cursor:pointer;">Flip H</button>
+        <button type="button" data-rg-dim-toggle="flipY" style="padding:3px 7px;border-radius:5px;border:1px solid ${state.flipY ? '#8b5cf6' : 'rgba(255,255,255,0.16)'};background:${state.flipY ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)'};color:#e2e8f0;font-size:10px;font-weight:600;cursor:pointer;">Flip V</button>
+      `
+      : state.mode === '2.5d'
+      ? `
+        <label style="display:inline-flex;align-items:center;gap:5px;color:#e9d5ff;font-weight:600;">Z-Depth <input type="range" data-rg-dim="z" min="-500" max="300" step="5" value="${state.z}" style="width:76px;"><span data-rg-dim-readout="z" style="font-variant-numeric:tabular-nums;min-width:34px;color:#c084fc;">${state.z}</span></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Automatically compensate scale when pushing layer in Z-space"><input type="checkbox" data-rg-dim-check="autoScale" ${state.autoScale ? 'checked' : ''}> Auto-Fill</label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Scale <input type="range" data-rg-dim="scale" min="0.2" max="2.5" step="0.02" value="${state.scale}" style="width:52px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">X <input type="range" data-rg-dim="x" min="-400" max="400" value="${state.x}" style="width:46px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Y <input type="range" data-rg-dim="y" min="-300" max="300" value="${state.y}" style="width:46px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Tilt X <input type="range" data-rg-dim="rotX" min="-45" max="45" value="${state.rotX}" style="width:44px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Tilt Y <input type="range" data-rg-dim="rotY" min="-45" max="45" value="${state.rotY}" style="width:44px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Camera
+          <select data-rg-dim="parallaxPreset" style="background:rgba(23,23,34,0.95);color:#e2e8f0;border:1px solid rgba(255,255,255,0.16);border-radius:5px;padding:2px 6px;font-size:10.5px;">
+            <option value="mouse" ${state.parallaxPreset === 'mouse' ? 'selected' : ''}>Mouse Parallax</option>
+            <option value="push" ${state.parallaxPreset === 'push' ? 'selected' : ''}>Push In</option>
+            <option value="pull" ${state.parallaxPreset === 'pull' ? 'selected' : ''}>Pull Out</option>
+            <option value="panL" ${state.parallaxPreset === 'panL' ? 'selected' : ''}>Pan Left</option>
+            <option value="panR" ${state.parallaxPreset === 'panR' ? 'selected' : ''}>Pan Right</option>
+          </select>
+        </label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Depth Fx <input type="range" data-rg-dim="parallaxAmount" min="0" max="1" step="0.05" value="${state.parallaxAmount}" style="width:46px;"></label>
       `
       : `
-        <label style="display:inline-flex;align-items:center;gap:4px;">${state.mode === '3d' ? 'Thickness' : 'Depth'} <input type="range" data-rg-dim="depth" min="0" max="100" value="${state.depth}" style="width:54px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Thickness <input type="range" data-rg-dim="depth" min="0" max="100" value="${state.depth}" style="width:54px;"></label>
         <label style="display:inline-flex;align-items:center;gap:4px;">Scale <input type="range" data-rg-dim="scale" min="0.4" max="2.2" step="0.05" value="${state.scale}" style="width:50px;"></label>
         <label style="display:inline-flex;align-items:center;gap:4px;">Tilt X <input type="range" data-rg-dim="rotX" min="-180" max="180" value="${state.rotX}" style="width:48px;"></label>
         <label style="display:inline-flex;align-items:center;gap:4px;">Tilt Y <input type="range" data-rg-dim="rotY" min="-180" max="180" value="${state.rotY}" style="width:48px;"></label>
@@ -28273,7 +28370,6 @@ window.RegaarderDimensionTransform = (function () {
         <label style="display:inline-flex;align-items:center;gap:4px;">Centerline <input type="range" data-rg-dim="centerline" min="-1" max="1" step="0.05" value="${state.centerline}" style="width:44px;"></label>
         <label style="display:inline-flex;align-items:center;gap:4px;">V-Taper <input type="range" data-rg-dim="vTaper" min="-1" max="1" step="0.05" value="${state.vTaper}" style="width:44px;"></label>
         <label style="display:inline-flex;align-items:center;gap:4px;">Detail <input type="range" data-rg-dim="detailRelief" min="-1" max="1" step="0.05" value="${state.detailRelief}" style="width:44px;"></label>
-        ${state.mode === '3d' ? `
         <label style="display:inline-flex;align-items:center;gap:4px;">Mirror
           <select data-rg-dim="mirrorMode" style="background:rgba(30,41,59,0.9);color:#e2e8f0;border:1px solid rgba(255,255,255,0.16);border-radius:5px;padding:2px 5px;font-size:10.5px;">
             <option value="symmetric" selected>Symmetric</option>
@@ -28296,23 +28392,24 @@ window.RegaarderDimensionTransform = (function () {
             <option value="push">Push (-)</option>
           </select>
           <button type="button" data-rg-dim-clear-sculpt style="padding:2px 6px;border-radius:5px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:10px;cursor:pointer;">Clear</button>
-        </label>` : ''}
+        </label>
       `;
 
     const wrap = document.createElement('div');
     wrap.id = 'rg-dim-transform-stage';
-    wrap.style.cssText = 'position:absolute;inset:0;z-index:85;background:rgba(7,8,15,0.12);display:flex;flex-direction:column;overflow:hidden;';
+    wrap.style.cssText = 'position:absolute;inset:0;z-index:85;background:rgba(7,8,15,0.18);display:flex;flex-direction:column;overflow:hidden;';
     wrap.innerHTML = `
-      <div data-rg-dim-view style="position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;perspective:1100px;cursor:${state.mode === '3d' ? 'grab' : 'default'};"></div>
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:rgba(15,17,28,0.92);backdrop-filter:blur(12px);border-top:1px solid rgba(255,255,255,0.1);font-size:11px;color:#cbd5e1;">
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          <span style="font-weight:700;color:#d8b4fe;text-transform:uppercase;">${state.mode}</span>
+      <div data-rg-dim-view style="position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;perspective:${PERSPECTIVE_PX}px;transform-style:preserve-3d;cursor:${state.mode === '3d' ? 'grab' : 'default'};"></div>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:rgba(23,23,34,0.94);backdrop-filter:blur(12px);border-top:1px solid rgba(155,107,255,0.28);font-size:11px;color:#cbd5e1;">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+          <span style="font-weight:700;color:#c084fc;text-transform:uppercase;letter-spacing:0.04em;">${state.mode === '2.5d' ? '2.5D Z-Space' : state.mode}</span>
           ${controlsHtml}
         </div>
         <div style="display:flex;align-items:center;gap:6px;">
           ${state.mode === '3d' ? `<button type="button" data-rg-dim-orbit style="padding:3px 9px;border-radius:6px;border:1px solid rgba(168,85,247,0.45);background:rgba(139,92,246,0.18);color:#e9d5ff;font-size:10.5px;font-weight:600;cursor:pointer;">Auto-Orbit</button>` : ''}
-          <button type="button" data-rg-dim-reset style="padding:3px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:10.5px;font-weight:600;cursor:pointer;">Reset</button>
-          <button type="button" data-rg-dim-exit style="padding:3px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.1);color:#fff;font-size:10.5px;font-weight:600;cursor:pointer;">Exit</button>
+          ${state.mode !== '3d' ? `<button type="button" data-rg-dim-apply style="padding:4px 12px;border-radius:6px;border:1px solid #9b6bff;background:linear-gradient(180deg,#9353f5,#823cf0);color:#fff;font-size:10.5px;font-weight:600;cursor:pointer;">Apply</button>` : ''}
+          <button type="button" data-rg-dim-reset style="padding:4px 9px;border-radius:6px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:10.5px;font-weight:600;cursor:pointer;">Reset</button>
+          <button type="button" data-rg-dim-exit style="padding:4px 10px;border-radius:6px;border:1px solid rgba(255,255,255,0.18);background:rgba(255,255,255,0.1);color:#fff;font-size:10.5px;font-weight:600;cursor:pointer;">Close</button>
         </div>
       </div>
     `;
@@ -28320,6 +28417,7 @@ window.RegaarderDimensionTransform = (function () {
 
     const view = wrap.querySelector('[data-rg-dim-view]');
     wrap.querySelector('[data-rg-dim-exit]')?.addEventListener('click', destroyOverlay);
+    wrap.querySelector('[data-rg-dim-apply]')?.addEventListener('click', applyToSelectedLayer);
     wrap.querySelector('[data-rg-dim-reset]')?.addEventListener('click', () => {
       const m = state.mode;
       const s = state.src;
@@ -28328,6 +28426,12 @@ window.RegaarderDimensionTransform = (function () {
         const key = inp.getAttribute('data-rg-dim');
         if (key in state) inp.value = state[key];
       });
+      wrap.querySelectorAll('[data-rg-dim-check]').forEach((chk) => {
+        const key = chk.getAttribute('data-rg-dim-check');
+        if (key in state) chk.checked = !!state[key];
+      });
+      const zReadout = wrap.querySelector('[data-rg-dim-readout="z"]');
+      if (zReadout) zReadout.textContent = String(state.z);
       if (wrap._clearSculpt) wrap._clearSculpt();
       if (wrap._syncDim) wrap._syncDim();
     });
@@ -28337,36 +28441,81 @@ window.RegaarderDimensionTransform = (function () {
       view.innerHTML = '';
       const bg = document.createElement('img');
       bg.src = state.src;
-      bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 0.1s ease;';
+      bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 0.08s ease-out;pointer-events:none;';
       const fg = document.createElement('img');
       fg.src = state.src;
-      fg.style.cssText = 'position:relative;max-width:86%;max-height:86%;object-fit:contain;border-radius:8px;transition:transform 0.1s ease;';
+      fg.style.cssText = 'position:relative;max-width:86%;max-height:86%;object-fit:contain;transition:transform 0.08s ease-out;will-change:transform;';
       if (state.mode === '2.5d') {
         view.appendChild(bg);
       }
       view.appendChild(fg);
 
-      const sync2D = (mx = 0, my = 0) => {
+      let mx = 0, my = 0;
+      let animStart = performance.now();
+
+      const sync2D = (camX = mx, camY = my, camZ = 0) => {
+        const sx = state.flipX ? -1 : 1;
+        const sy = state.flipY ? -1 : 1;
+        fg.style.opacity = String(state.opacity ?? 1);
+        fg.style.borderRadius = `${state.borderRadius || 0}px`;
+
         if (state.mode === '2d') {
-          fg.style.opacity = String(state.opacity);
-          fg.style.transform = `translate(${state.x}px, ${state.y}px) scale(${state.scale}) rotate(${state.rotZ}deg)`;
+          fg.style.transform = `translate3d(${state.x}px, ${state.y}px, 0) scale(${state.scale * sx}, ${state.scale * sy}) rotate(${state.rotZ}deg)`;
         } else {
-          const d = state.depth * 0.6;
-          bg.style.filter = `blur(${Math.round(state.depth * 0.08)}px) brightness(0.62)`;
-          bg.style.transform = `scale(${state.scale * 1.12}) rotateX(${state.rotX + my}deg) rotateY(${state.rotY + mx}deg)`;
-          fg.style.transform = `translateZ(${d}px) scale(${state.scale}) rotateX(${state.rotX + my * 1.4}deg) rotateY(${state.rotY + mx * 1.4}deg)`;
+          // DaVinci Resolve-style Z-Translation + Perspective Scale Compensation: (P - Z) / P
+          const z = state.z || 0;
+          const compScale = state.autoScale ? Math.max(0.25, (PERSPECTIVE_PX - z) / PERSPECTIVE_PX) : 1;
+          const parallaxRatio = 1 + (z / PERSPECTIVE_PX);
+          const depthBlur = z < 0 ? Math.min(14, Math.abs(z) / 45) : 0;
+
+          bg.style.filter = `blur(${Math.max(2, Math.round(depthBlur + 3))}px) brightness(0.56)`;
+          bg.style.transform = `translate3d(${(-camX * 0.35).toFixed(1)}px, ${(-camY * 0.35).toFixed(1)}px, -420px) scale(${1.48 * state.scale})`;
+
+          const tx = state.x + camX * parallaxRatio;
+          const ty = state.y + camY * parallaxRatio;
+          const tz = z + camZ;
+          const finalScale = state.scale * compScale;
+          fg.style.filter = depthBlur > 0.5 ? `blur(${depthBlur.toFixed(1)}px)` : 'none';
+          fg.style.transform = `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, ${tz.toFixed(1)}px) scale(${(finalScale * sx).toFixed(3)}, ${(finalScale * sy).toFixed(3)}) rotateX(${(state.rotX - camY * 0.15).toFixed(2)}deg) rotateY(${(state.rotY + camX * 0.15).toFixed(2)}deg) rotateZ(${state.rotZ}deg)`;
         }
       };
-      sync2D();
-      view.addEventListener('pointermove', (e) => {
-        if (state.mode !== '2.5d') return;
+
+      sync2D(0, 0, 0);
+
+      const onPointerMove = (e) => {
+        if (state.mode !== '2.5d' || state.parallaxPreset !== 'mouse') return;
         const r = view.getBoundingClientRect();
-        sync2D(((e.clientX - r.left) / r.width - 0.5) * 14, ((e.clientY - r.top) / r.height - 0.5) * -10);
-      });
-      wrap._syncDim = () => sync2D();
+        const amp = (state.parallaxAmount ?? 0.5) * 36;
+        mx = ((e.clientX - r.left) / r.width - 0.5) * amp;
+        my = ((e.clientY - r.top) / r.height - 0.5) * amp;
+        sync2D(mx, my, 0);
+      };
+      view.addEventListener('pointermove', onPointerMove);
+
+      if (state.mode === '2.5d') {
+        const tickCamera = (now) => {
+          if (!wrap.isConnected) return;
+          if (state.parallaxPreset !== 'mouse') {
+            const p = ((now - animStart) % 4000) / 4000;
+            const wave = Math.sin(p * Math.PI * 2);
+            const amp = state.parallaxAmount ?? 0.5;
+            if (state.parallaxPreset === 'push') sync2D(0, 0, wave * 90 * amp);
+            else if (state.parallaxPreset === 'pull') sync2D(0, 0, -wave * 90 * amp);
+            else if (state.parallaxPreset === 'panL') sync2D(-wave * 32 * amp, 0, 0);
+            else if (state.parallaxPreset === 'panR') sync2D(wave * 32 * amp, 0, 0);
+          }
+          rafId = requestAnimationFrame(tickCamera);
+        };
+        rafId = requestAnimationFrame(tickCamera);
+      }
+
+      cleanupListeners = () => {
+        view.removeEventListener('pointermove', onPointerMove);
+      };
+      wrap._syncDim = () => sync2D(mx, my, 0);
     };
 
-    if (state.mode === '3d' || state.mode === '2.5d') {
+    if (state.mode === '3d') {
       let bgParallax = null;
       if (state.mode === '2.5d') {
         bgParallax = document.createElement('img');
@@ -28542,9 +28691,31 @@ window.RegaarderDimensionTransform = (function () {
       inp.addEventListener(eventName, () => {
         const key = inp.getAttribute('data-rg-dim');
         state[key] = inp.tagName === 'SELECT' ? inp.value : parseFloat(inp.value);
+        if (key === 'z') {
+          const r = wrap.querySelector('[data-rg-dim-readout="z"]');
+          if (r) r.textContent = String(Math.round(state.z || 0));
+        }
         if (key === 'sculptMode' && state.mode === '3d') {
           view.style.cursor = (state.sculptMode === 'pull' || state.sculptMode === 'push') ? 'crosshair' : 'grab';
         }
+        if (wrap._syncDim) wrap._syncDim();
+      });
+    });
+
+    wrap.querySelectorAll('[data-rg-dim-check]').forEach((chk) => {
+      chk.addEventListener('change', () => {
+        const key = chk.getAttribute('data-rg-dim-check');
+        state[key] = !!chk.checked;
+        if (wrap._syncDim) wrap._syncDim();
+      });
+    });
+
+    wrap.querySelectorAll('[data-rg-dim-toggle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-rg-dim-toggle');
+        state[key] = !state[key];
+        btn.style.borderColor = state[key] ? '#8b5cf6' : 'rgba(255,255,255,0.16)';
+        btn.style.background = state[key] ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)';
         if (wrap._syncDim) wrap._syncDim();
       });
     });

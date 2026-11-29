@@ -1371,6 +1371,16 @@
             <input type="range" class="rg-range" min="-450" max="450" step="2" value="${curLayer.y || 0}" data-ch-layer-num="y">
           </div>
           <div class="rg-ctrl-row">
+            <div class="rg-ctrl-top"><label class="rg-ctrl-label">Z Translation (2.5D)</label><span class="rg-ctrl-val">${Math.round(curLayer.zDepth || 0)}</span></div>
+            <input type="range" class="rg-range" min="-500" max="300" step="5" value="${curLayer.zDepth || 0}" data-ch-layer-num="zDepth">
+          </div>
+          <div class="rg-ctrl-row">
+            <label class="rg-ctrl-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+              <input type="checkbox" data-ch-layer-bool="autoScale" ${curLayer.autoScale !== false ? 'checked' : ''}>
+              <span>Auto-Fill Scale on Z-Depth</span>
+            </label>
+          </div>
+          <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Scale Multiplier</label><span class="rg-ctrl-val">${Number(curLayer.scale ?? 1).toFixed(2)}×</span></div>
             <input type="range" class="rg-range" min="0.15" max="3" step="0.02" value="${curLayer.scale ?? 1}" data-ch-layer-num="scale">
           </div>
@@ -1557,7 +1567,23 @@
         const k = inp.getAttribute('data-ch-layer-num');
         const layer = cfg.layers && cfg.layers[rt.selectedLayer];
         if (!layer) return;
-        layer[k] = parseFloat(inp.value);
+        const val = parseFloat(inp.value);
+        layer[k] = val;
+        if (k === 'zDepth') {
+          if (typeof layer._baseScale !== 'number') layer._baseScale = Number(layer.scale ?? 1);
+          layer.depth = Number(Math.max(0.2, Math.min(2.5, 1 + (val / 400))).toFixed(2));
+          if (layer.autoScale !== false) {
+            layer.scale = Number(Math.max(0.2, Math.min(3, layer._baseScale * ((1000 - val) / 1000))).toFixed(2));
+            const scaleInp = modalEl.querySelector('[data-ch-layer-num="scale"]');
+            if (scaleInp) {
+              scaleInp.value = layer.scale;
+              const sVal = scaleInp.parentElement?.querySelector('.rg-ctrl-val');
+              if (sVal) sVal.textContent = `${layer.scale.toFixed(2)}×`;
+            }
+          }
+        } else if (k === 'scale') {
+          layer._baseScale = val;
+        }
         const valSpan = inp.parentElement?.querySelector('.rg-ctrl-val');
         if (valSpan) valSpan.textContent = k === 'opacity' ? `${Math.round(layer[k] * 100)}%` : String(layer[k]);
         refreshStage();
