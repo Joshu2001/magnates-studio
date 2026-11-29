@@ -286,7 +286,6 @@
     toolbar.className = 'rg-scene-toolbar';
     toolbar.innerHTML = `
       <div class="rg-scene-toolbar-left">
-        <button type="button" class="rg-back-btn" data-action="back" title="Back">${LUCIDE_ICONS.arrowLeft}</button>
         <h2 class="rg-scene-title">${(options && options.title) || 'Scene Editor'}</h2>
       </div>
       <div class="rg-scene-toolbar-center" ${options && options.hidePager ? 'style="display:none;"' : ''}>
@@ -311,12 +310,6 @@
         </button>
       </div>
     `;
-
-    toolbar.querySelector('[data-action="back"]').addEventListener('click', () => {
-      if (window.RegaarderContextualToolbar) window.RegaarderContextualToolbar.hide();
-      if (typeof window.deselectMagnatesBPLayer === 'function') window.deselectMagnatesBPLayer();
-      if (options && typeof options.onClose === 'function') options.onClose();
-    });
 
     const prevBtn = toolbar.querySelector('[data-action="prev-scene"]');
     if (prevBtn && options && typeof options.onPrevScene === 'function') {
