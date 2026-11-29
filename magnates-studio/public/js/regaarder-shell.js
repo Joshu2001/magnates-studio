@@ -98,16 +98,19 @@
  // Normalize duration badge text: raw seconds like "1614.6s" / "84.0 sec" → clean M:SS timecode.
  const normalizeDurationBadges=()=>{
    document.querySelectorAll('.home-tpl-time').forEach(el=>{
+     if(el.dataset.rmNormDur==='1')return;
      const raw=el.dataset.rmOrigDur||(el.dataset.rmOrigDur=el.textContent.trim());
      const match=raw.match(/^([\d.]+)\s*s(?:ec)?/i);
-     if(!match)return;
+     if(!match){el.dataset.rmNormDur='1';return;}
      const totalSec=Math.round(parseFloat(match[1]));
      const m=Math.floor(totalSec/60),s=totalSec%60;
-     el.textContent=m>0?`${m}:${String(s).padStart(2,'0')}`:`${s}s`;
+     const next=m>0?`${m}:${String(s).padStart(2,'0')}`:`${s}s`;
+     if(el.textContent!==next)el.textContent=next;
+     el.dataset.rmNormDur='1';
    });
  };
  normalizeDurationBadges();
- if(grid)new MutationObserver(normalizeDurationBadges).observe(grid,{childList:true,subtree:true});
+ if(grid)new MutationObserver(normalizeDurationBadges).observe(grid,{childList:true});
  // Match homepage rail icons to the editor's thin outline icon language (no circles).
  const syncRail=()=>{
    const inEditor=home.style.display==='none';
