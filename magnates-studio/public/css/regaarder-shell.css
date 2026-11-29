@@ -325,7 +325,7 @@ body:not(.rm-in-editor) #main-nav-rail .rail-btn[data-rail-tab="templates"] {
   align-items: center;
 }
 
-.rm-rail-notif {
+.rm-rail-more {
   margin-top: auto;
   padding-top: 8px;
 }
