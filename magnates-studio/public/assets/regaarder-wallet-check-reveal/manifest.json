@@ -1,31 +1,135 @@
 {
   "id": "regaarder-wallet-check-reveal",
   "title": "Wallet & Check Reveal",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "scene-template",
   "collection": "Regaarder Motion",
   "durationSeconds": 10,
   "frameRate": 24,
-  "resolution": { "width": 1280, "height": 720 },
+  "resolution": {
+    "width": 1280,
+    "height": 720
+  },
   "status": "preview-ready",
-  "provenance": "AI-generated illustrative scene assets. The smile/frustration frames use the same character, pose, room, and framing for a clean image swap.",
+  "provenance": "AI-generated illustrative assets. The room is a clean full-bleed plate. The same woman is supplied as independent aligned transparent cutouts in pleased and frustrated states.",
   "editable": {
-    "replaceableLayers": ["characterSmile", "characterAngry", "walletClosed", "walletOpen", "check"],
-    "timelineProperties": ["start", "duration", "scale", "position", "rotation", "opacity", "keyframes", "zOrder"]
+    "replaceableLayers": [
+      "roomBackground",
+      "characterSmile",
+      "characterAngry",
+      "walletClosed",
+      "walletOpen",
+      "check"
+    ],
+    "timelineProperties": [
+      "start",
+      "duration",
+      "scale",
+      "position",
+      "rotation",
+      "opacity",
+      "blur",
+      "keyframes",
+      "zOrder"
+    ]
   },
   "sequence": [
-    { "in": 0, "out": 1.62, "beat": "Blurred close-up resolves as the camera pulls back to the pleased character", "layers": ["characterSmile", "blurredCloseup"] },
-    { "in": 1.62, "out": 3.75, "beat": "The same character swaps to a frustrated expression as the camera completes its pullback", "layers": ["characterSmile", "characterAngry"] },
-    { "in": 3.75, "out": 5.08, "beat": "A closed leather wallet rises from the lap and scales toward camera", "layers": ["characterAngry", "walletClosed"] },
-    { "in": 5.08, "out": 6.05, "beat": "The wallet opens and drifts slightly left", "layers": ["characterAngry", "walletOpen"] },
-    { "in": 6.05, "out": 7.25, "beat": "A Regaarder check jumps from the open wallet and travels up-left", "layers": ["characterAngry", "walletOpen", "check"] },
-    { "in": 7.25, "out": 10, "beat": "The check punches toward camera while the wallet holds beneath it", "layers": ["walletOpen", "check"] }
+    {
+      "in": 0,
+      "out": 1.5,
+      "beat": "The full scene begins in a tight blurred close-up and pulls back while the room stays full-bleed.",
+      "layers": [
+        "roomBackground",
+        "characterSmile"
+      ]
+    },
+    {
+      "in": 1.5,
+      "out": 3.75,
+      "beat": "The cutout swaps to a frustrated expression and pulls back independently over the room; the room fills every edge as the scene defocuses before the wallet arrives.",
+      "layers": [
+        "roomBackground",
+        "characterSmile",
+        "characterAngry"
+      ]
+    },
+    {
+      "in": 3.75,
+      "out": 5.08,
+      "beat": "A sharp closed leather wallet rises from the lap and scales toward camera over the softened room.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletClosed"
+      ]
+    },
+    {
+      "in": 5.08,
+      "out": 6.05,
+      "beat": "The wallet opens and drifts slightly left.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletOpen"
+      ]
+    },
+    {
+      "in": 6.05,
+      "out": 7.25,
+      "beat": "A Regaarder check jumps from the open wallet and travels up-left.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletOpen",
+        "check"
+      ]
+    },
+    {
+      "in": 7.25,
+      "out": 10,
+      "beat": "The check punches toward camera while the wallet holds beneath it.",
+      "layers": [
+        "walletOpen",
+        "check"
+      ]
+    }
   ],
   "assets": [
-    { "id": "characterSmile", "src": "assets/living-room-smile.webp", "role": "same character, pleased expression, full living-room plate", "classification": "AI-generated illustrative scene art" },
-    { "id": "characterAngry", "src": "assets/living-room-frustrated.webp", "role": "same character and frame with frustrated expression", "classification": "AI-generated illustrative scene art" },
-    { "id": "walletClosed", "src": "assets/wallet-closed.webp", "role": "transparent closed leather wallet prop", "classification": "AI-generated prop" },
-    { "id": "walletOpen", "src": "assets/wallet-open.webp", "role": "transparent open leather wallet prop", "classification": "AI-generated prop" },
-    { "id": "check", "src": "assets/regaarder-check.webp", "role": "transparent check payable to Regaarder", "classification": "AI-generated prop" }
+    {
+      "id": "roomBackground",
+      "src": "assets/living-room-clean-plate.webp",
+      "role": "clean full-bleed room plate, reconstructed without the character",
+      "classification": "AI-generated illustrative background"
+    },
+    {
+      "id": "characterSmile",
+      "src": "assets/woman-pleased-cutout.webp",
+      "role": "transparent seated woman cutout, pleased expression and remote",
+      "classification": "AI-generated illustrative cutout"
+    },
+    {
+      "id": "characterAngry",
+      "src": "assets/woman-frustrated-cutout.webp",
+      "role": "aligned transparent seated woman cutout, frustrated expression and remote",
+      "classification": "AI-generated illustrative cutout"
+    },
+    {
+      "id": "walletClosed",
+      "src": "assets/wallet-closed.webp",
+      "role": "transparent closed leather wallet prop",
+      "classification": "AI-generated prop"
+    },
+    {
+      "id": "walletOpen",
+      "src": "assets/wallet-open.webp",
+      "role": "transparent open leather wallet prop",
+      "classification": "AI-generated prop"
+    },
+    {
+      "id": "check",
+      "src": "assets/regaarder-check.webp",
+      "role": "transparent check payable to Regaarder",
+      "classification": "AI-generated prop"
+    }
   ]
 }
