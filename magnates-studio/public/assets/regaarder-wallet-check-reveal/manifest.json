@@ -1,0 +1,31 @@
+{
+  "id": "regaarder-wallet-check-reveal",
+  "title": "Wallet & Check Reveal",
+  "version": "1.0.0",
+  "kind": "scene-template",
+  "collection": "Regaarder Motion",
+  "durationSeconds": 10,
+  "frameRate": 24,
+  "resolution": { "width": 1280, "height": 720 },
+  "status": "preview-ready",
+  "provenance": "AI-generated illustrative scene assets. The smile/frustration frames use the same character, pose, room, and framing for a clean image swap.",
+  "editable": {
+    "replaceableLayers": ["characterSmile", "characterAngry", "walletClosed", "walletOpen", "check"],
+    "timelineProperties": ["start", "duration", "scale", "position", "rotation", "opacity", "keyframes", "zOrder"]
+  },
+  "sequence": [
+    { "in": 0, "out": 1.62, "beat": "Blurred close-up resolves as the camera pulls back to the pleased character", "layers": ["characterSmile", "blurredCloseup"] },
+    { "in": 1.62, "out": 3.75, "beat": "The same character swaps to a frustrated expression as the camera completes its pullback", "layers": ["characterSmile", "characterAngry"] },
+    { "in": 3.75, "out": 5.08, "beat": "A closed leather wallet rises from the lap and scales toward camera", "layers": ["characterAngry", "walletClosed"] },
+    { "in": 5.08, "out": 6.05, "beat": "The wallet opens and drifts slightly left", "layers": ["characterAngry", "walletOpen"] },
+    { "in": 6.05, "out": 7.25, "beat": "A Regaarder check jumps from the open wallet and travels up-left", "layers": ["characterAngry", "walletOpen", "check"] },
+    { "in": 7.25, "out": 10, "beat": "The check punches toward camera while the wallet holds beneath it", "layers": ["walletOpen", "check"] }
+  ],
+  "assets": [
+    { "id": "characterSmile", "src": "assets/living-room-smile.webp", "role": "same character, pleased expression, full living-room plate", "classification": "AI-generated illustrative scene art" },
+    { "id": "characterAngry", "src": "assets/living-room-frustrated.webp", "role": "same character and frame with frustrated expression", "classification": "AI-generated illustrative scene art" },
+    { "id": "walletClosed", "src": "assets/wallet-closed.webp", "role": "transparent closed leather wallet prop", "classification": "AI-generated prop" },
+    { "id": "walletOpen", "src": "assets/wallet-open.webp", "role": "transparent open leather wallet prop", "classification": "AI-generated prop" },
+    { "id": "check", "src": "assets/regaarder-check.webp", "role": "transparent check payable to Regaarder", "classification": "AI-generated prop" }
+  ]
+}

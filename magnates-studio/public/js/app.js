@@ -27889,6 +27889,7 @@ if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES))
 const TEMPLATE_CATEGORIES = [
   'All',
   '\u2605 My Templates',
+  'Regaarder Motion',
   'Documentary',
   'Business Storytelling',
   'Motion & FX',
@@ -29073,6 +29074,9 @@ function renderHomepageTemplates() {
       matchesCat = !!t.isCustom || t.category === 'My Templates';
     } else if (currentTemplateCategory === 'Documentary') {
       matchesCat = t.category === 'Documentary' || t.origCategory === 'Documentary';
+    } else if (currentTemplateCategory === 'Regaarder Motion') {
+      const tags = Array.isArray(t.tags) ? t.tags : [];
+      matchesCat = String(t.id || '').startsWith('regaarder-') || tags.some(tag => String(tag).toLowerCase() === 'regaarder motion');
     } else if (currentTemplateCategory === 'Typography') {
       matchesCat = t.category === 'Typography' || t.origCategory === 'Typography' || t.category === 'Text' || t.category === 'Text & Titles' || t.origCategory === 'Text & Titles';
     } else if (currentTemplateCategory === 'Motion & FX') {

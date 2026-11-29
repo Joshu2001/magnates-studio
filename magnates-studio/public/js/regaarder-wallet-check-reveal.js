@@ -1,0 +1,324 @@
+/* Regaarder Motion scene: emotional pullback, wallet reveal, and check punch. */
+(function () {
+  'use strict';
+
+  const ID = 'regaarder-wallet-check-reveal';
+  const ROOT = '/assets/regaarder-wallet-check-reveal/assets/';
+  const URLS = {
+    characterSmile: ROOT + 'living-room-smile.webp',
+    characterAngry: ROOT + 'living-room-frustrated.webp',
+    walletClosed: ROOT + 'wallet-closed.webp',
+    walletOpen: ROOT + 'wallet-open.webp',
+    check: ROOT + 'regaarder-check.webp'
+  };
+  const W = 1280;
+  const H = 720;
+  const DURATION = 10;
+  const media = new Map();
+  let mountedStage = null;
+  let canvas = null;
+  let ctx = null;
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
+  const mix = (a, b, p) => a + (b - a) * p;
+
+  function runtime() {
+    return window.REGAARDER_CHAPTER_RUNTIME?.[ID];
+  }
+
+  function layerUrl(id) {
+    const layer = runtime()?.config?.layers?.[id];
+    return layer?.customImageSrc || URLS[id];
+  }
+
+  function imageFor(id) {
+    const src = layerUrl(id);
+    if (!src) return null;
+    if (!media.has(src)) {
+      const im = new Image();
+      im.crossOrigin = 'anonymous';
+      media.set(src, im);
+      im.onload = () => {
+        if (topCustomizerState?.currentTpl?.id === ID) renderAt(topCustomizerState.currentTime || 0);
+      };
+      im.src = src;
+    }
+    const im = media.get(src);
+    return im?.complete && im.naturalWidth ? im : null;
+  }
+
+  function ensureCanvas(stage) {
+    if (!stage) return null;
+    if (mountedStage === stage && canvas?.isConnected) return canvas;
+    mountedStage = stage;
+    stage.innerHTML = '';
+    stage.style.background = '#070a10';
+    stage.style.overflow = 'hidden';
+    canvas = document.createElement('canvas');
+    canvas.width = W;
+    canvas.height = H;
+    canvas.setAttribute('aria-label', 'Regaarder wallet and check scene preview');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
+    stage.appendChild(canvas);
+    ctx = canvas.getContext('2d', { alpha: false });
+    return canvas;
+  }
+
+  function drawCover(im, scale, blur = 0, alpha = 1, focusX = 0.5, focusY = 0.3) {
+    if (!im) return;
+    const cover = Math.max(W / im.naturalWidth, H / im.naturalHeight);
+    const dw = im.naturalWidth * cover;
+    const dh = im.naturalHeight * cover;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.filter = blur > 0.1 ? `blur(${blur}px)` : 'none';
+    ctx.translate(W / 2 + (0.5 - focusX) * W * (scale - 1), H / 2 + (0.5 - focusY) * H * (scale - 1));
+    ctx.scale(scale, scale);
+    ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  }
+
+  function drawProp(im, { x = 0, y = 0, scale = 1, rotation = 0, alpha = 1, blur = 0, shadow = 24 } = {}) {
+    if (!im) return;
+    const contain = Math.min(W * 0.84 / im.naturalWidth, H * 0.84 / im.naturalHeight);
+    const dw = im.naturalWidth * contain * scale;
+    const dh = im.naturalHeight * contain * scale;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.filter = blur > 0 ? `blur(${blur}px)` : 'none';
+    ctx.translate(W / 2 + x, H / 2 + y);
+    ctx.rotate(rotation * Math.PI / 180);
+    ctx.shadowColor = 'rgba(0,0,0,.7)';
+    ctx.shadowBlur = shadow;
+    ctx.shadowOffsetY = 12;
+    ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
+    ctx.restore();
+  }
+
+  function renderAt(rawTime) {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    if (!stage || topCustomizerState?.currentTpl?.id !== ID) return;
+    ensureCanvas(stage);
+    if (!ctx) return;
+    const t = clamp(Number(rawTime) || 0, 0, DURATION);
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#080b12';
+    ctx.fillRect(0, 0, W, H);
+
+    const smile = imageFor('characterSmile');
+    const angry = imageFor('characterAngry');
+    const closeWallet = imageFor('walletClosed');
+    const openWallet = imageFor('walletOpen');
+    const check = imageFor('check');
+
+    // Begin on a blurred close-up, pull back, then swap to the same subject's angry frame.
+    const faceScale = t < 1.5 ? mix(3.15, 1.02, ease(t / 1.5)) : mix(1.02, 0.9, ease((t - 1.5) / 1.8));
+    const startBlur = 8 * (1 - ease(t / 0.72));
+    drawCover(smile, faceScale, startBlur, 1);
+    if (angry && t >= 1.62) {
+      const swap = ease((t - 1.62) / 0.12);
+      drawCover(angry, faceScale, 0, swap);
+    }
+
+    // Hold the same room grade while the leather wallet scales up in front of the lap.
+    const closedP = ease((t - 3.75) / 1.42);
+    if (t >= 3.75 && t < 5.42) {
+      const closeAlpha = t > 5.16 ? 1 - ease((t - 5.16) / 0.26) : 1;
+      drawProp(closeWallet, {
+        x: 8,
+        y: mix(225, 150, closedP),
+        scale: mix(0.1, 0.48, closedP),
+        alpha: closeAlpha,
+        rotation: mix(2, 0, closedP),
+        shadow: 30
+      });
+    }
+
+    // The wallet opens and drifts left to make room for the separate check layer.
+    if (t >= 5.08) {
+      const openP = ease((t - 5.08) / 1.0);
+      drawProp(openWallet, {
+        x: mix(0, -34, openP),
+        y: mix(190, 145, openP),
+        scale: mix(0.4, 0.48, openP),
+        rotation: mix(0, -4, openP),
+        alpha: ease((t - 5.08) / 0.18),
+        shadow: 28
+      });
+    }
+
+    // A page/check jumps out of the wallet, travels up-left, then punches toward camera.
+    if (t >= 6.05) {
+      const flight = ease((t - 6.05) / 1.25);
+      const punch = ease((t - 7.25) / 1.8);
+      drawProp(check, {
+        x: mix(12, -28, flight) + mix(0, 8, punch),
+        y: mix(185, -95, flight) + mix(0, -20, punch),
+        scale: mix(0.16, 0.45, flight) + punch * 0.49,
+        rotation: mix(-3, 0, flight),
+        alpha: ease((t - 6.05) / 0.14),
+        shadow: 35
+      });
+    }
+
+    // Dark blue-gray falloff and restrained amber practical-light bloom.
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.fillStyle = 'rgba(11, 17, 27, .22)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.restore();
+    const warm = ctx.createRadialGradient(90, 225, 8, 90, 225, 430);
+    warm.addColorStop(0, 'rgba(255,174,92,.12)');
+    warm.addColorStop(1, 'rgba(255,174,92,0)');
+    ctx.fillStyle = warm;
+    ctx.fillRect(0, 0, W, H);
+    const vignette = ctx.createRadialGradient(W * .5, H * .47, 170, W * .5, H * .5, 770);
+    vignette.addColorStop(0, 'rgba(0,0,0,0)');
+    vignette.addColorStop(.78, 'rgba(0,0,0,.12)');
+    vignette.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = vignette;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function mountStage(stage) {
+    ensureCanvas(stage);
+    renderAt(topCustomizerState?.currentTime || 0);
+  }
+
+  const layerNames = {
+    characterSmile: 'Character · pleased',
+    characterAngry: 'Character · frustrated',
+    walletClosed: 'Wallet · closed',
+    walletOpen: 'Wallet · open',
+    check: 'Check · Regaarder'
+  };
+  const layerConfig = {};
+  Object.keys(URLS).forEach((id) => { layerConfig[id] = { visible: true, customImageSrc: '' }; });
+
+  window.REGAARDER_CHAPTER_RUNTIME = window.REGAARDER_CHAPTER_RUNTIME || {};
+  window.REGAARDER_CHAPTER_RUNTIME[ID] = {
+    key: 'wallet-check-reveal', title: 'Wallet & Check Reveal', duration: DURATION,
+    ready: true, loading: false, media: {}, selectedLayer: 'check',
+    config: { schema: 'regaarder-wallet-check-reveal-v1', version: 1, speed: 1, reverse: false, layers: layerConfig },
+    stageObjects: Object.keys(URLS).map((id, index) => ({
+      id: `wallet_check_${id}`, layerId: id, name: layerNames[id], variant: 'media',
+      x: 50, y: 50, w: index < 2 ? 100 : 54, h: index < 2 ? 100 : 40
+    }))
+  };
+
+  const template = {
+    id: ID,
+    title: 'Wallet & Check Reveal',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    badge: 'REGAARDER MOTION · SCENE',
+    difficulty: 'Editable Scene',
+    timeToApply: `${DURATION} sec`,
+    previewGradient: 'linear-gradient(135deg, rgba(32, 34, 47, .96), rgba(7, 9, 14, .99))',
+    description: 'A cinematic pullback and expression swap lead into a scaling wallet, opening reveal, and Regaarder check punch.',
+    tags: ['Regaarder Motion', 'Wallet', 'Check', 'Pullback', 'Expression Swap', 'Layered Reveal', 'Documentary'],
+    defaultImage: URLS.characterSmile,
+    secondaryImage: URLS.characterAngry,
+    featured: true
+  };
+  if (Array.isArray(window.EFFECT_TEMPLATES_DATA) && !window.EFFECT_TEMPLATES_DATA.some((item) => item.id === ID)) {
+    window.EFFECT_TEMPLATES_DATA.push(template);
+  }
+
+  function keyframes(entries) {
+    return entries.map(([time, value, easing]) => ({ time, value, ...(easing ? { easing } : {}) }));
+  }
+
+  function clip(id, name, url, start, duration, fields = {}) {
+    return {
+      id: `${ID}-${id}-${Date.now()}`,
+      name,
+      url,
+      file: { name, url, isImage: true },
+      start,
+      duration,
+      zIndex: 10,
+      layerOrder: 'front',
+      ...fields
+    };
+  }
+
+  const originalBuild = window.buildClipsForTemplateScene;
+  if (typeof originalBuild === 'function') {
+    window.buildClipsForTemplateScene = function (tpl, sceneStart, duration, opts) {
+      if (tpl?.id !== ID) return originalBuild.call(this, tpl, sceneStart, duration, opts);
+      const rt = runtime();
+      const url = (id) => rt?.config?.layers?.[id]?.customImageSrc || URLS[id];
+      const dur = Math.min(DURATION, duration || DURATION);
+      const images = [
+        clip('blurred-closeup', 'Character · blurred close-up', url('characterSmile'), sceneStart, dur, {
+          isBackgroundScene: true, zIndex: 1, blur: 8,
+          keyframes: {
+            scale: keyframes([[0, 3.15], [0.72, 2.15], [1.5, 1.02], [3.3, 0.9], [dur, 0.9]]),
+            opacity: keyframes([[0, 1], [0.62, 0]])
+          }
+        }),
+        clip('character-smile', 'Character · pleased', url('characterSmile'), sceneStart, dur, {
+          isBackgroundScene: true, zIndex: 2,
+          keyframes: { scale: keyframes([[0, 3.15], [1.5, 1.02], [3.3, 0.9], [dur, 0.9]]) }
+        }),
+        clip('character-frustrated', 'Character · frustrated', url('characterAngry'), sceneStart + 1.62, Math.max(0.2, dur - 1.62), {
+          isBackgroundScene: true, zIndex: 3,
+          keyframes: {
+            scale: keyframes([[0, 1.02], [1.68, 0.9], [Math.max(0.2, dur - 1.62), 0.9]]),
+            opacity: keyframes([[0, 0], [0.12, 1]])
+          }
+        }),
+        clip('wallet-closed', 'Wallet · closed', url('walletClosed'), sceneStart + 3.75, Math.max(0.2, Math.min(1.67, dur - 3.75)), {
+          zIndex: 30,
+          keyframes: {
+            scale: keyframes([[0, 0.1], [1.42, 0.48]]),
+            y: keyframes([[0, 225], [1.42, 150]]),
+            opacity: keyframes([[0, 0], [0.15, 1], [1.42, 1], [1.67, 0]])
+          }
+        }),
+        clip('wallet-open', 'Wallet · open', url('walletOpen'), sceneStart + 5.08, Math.max(0.2, dur - 5.08), {
+          zIndex: 31,
+          keyframes: {
+            scale: keyframes([[0, 0.4], [1, 0.48]]),
+            x: keyframes([[0, 0], [1, -34]]),
+            y: keyframes([[0, 190], [1, 145]]),
+            rotation: keyframes([[0, 0], [1, -4]]),
+            opacity: keyframes([[0, 0], [0.18, 1]])
+          }
+        }),
+        clip('regaarder-check', 'Check · Regaarder', url('check'), sceneStart + 6.05, Math.max(0.2, dur - 6.05), {
+          zIndex: 40,
+          keyframes: {
+            scale: keyframes([[0, 0.16], [1.25, 0.45], [3.05, 0.95]]),
+            x: keyframes([[0, 12], [1.25, -28], [3.05, -20]]),
+            y: keyframes([[0, 185], [1.25, -95], [3.05, -115]]),
+            rotation: keyframes([[0, -3], [1.25, 0], [3.05, 0]]),
+            opacity: keyframes([[0, 0], [0.14, 1]])
+          }
+        })
+      ].filter((item) => item.duration >= 0.2);
+      return { imageClips: images, textClips: [], focusClip: images[1] };
+    };
+  }
+
+  const originalPreview = window.renderTopTemplatePreviewStage;
+  if (typeof originalPreview === 'function') {
+    window.renderTopTemplatePreviewStage = function (...args) {
+      if (window.topCustomizerState?.currentTpl?.id === ID) return mountStage(document.getElementById('tpl-modal-preview-stage'));
+      return originalPreview.apply(this, args);
+    };
+  }
+
+  const originalFrame = window.updateTopCustomizerFrame;
+  if (typeof originalFrame === 'function') {
+    window.updateTopCustomizerFrame = function (time, now) {
+      const result = originalFrame.apply(this, arguments);
+      if (window.topCustomizerState?.currentTpl?.id === ID) renderAt(time);
+      return result;
+    };
+  }
+
+  if (typeof window.renderHomepageTemplates === 'function') window.renderHomepageTemplates();
+})();
