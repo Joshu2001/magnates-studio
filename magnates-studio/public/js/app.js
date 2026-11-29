@@ -28174,6 +28174,9 @@ window.RegaarderDimensionTransform = (function () {
     y: 0,
     z: 0,
     autoScale: true,
+    displace3D: false,
+    displaceStrength: 35,
+    depthMapSrc: '',
     depth: 45,
     scale: 1,
     rotX: 0,
@@ -28183,7 +28186,6 @@ window.RegaarderDimensionTransform = (function () {
     flipX: false,
     flipY: false,
     borderRadius: 0,
-    bgBlur: 4,
     parallaxPreset: 'mouse', // 'mouse' | 'push' | 'pull' | 'panL' | 'panR'
     parallaxAmount: 0.5,
     roundness: 0.75,
@@ -28199,13 +28201,15 @@ window.RegaarderDimensionTransform = (function () {
   let state = { ...DEFAULTS };
   let rafId = null;
   let cleanupListeners = null;
+  let hiddenLayerRestore = null;
 
   function getSelectedLayerRef() {
     const tplId = window.topCustomizerState?.currentTpl?.id || '';
     const rt = window.REGAARDER_CHAPTER_RUNTIME?.[tplId];
     const lid = rt?.selectedLayer;
     const layer = (rt && lid && rt.config?.layers?.[lid]) ? rt.config.layers[lid] : null;
-    return { tplId, rt, lid, layer };
+    const bounds = (rt && lid && rt.drawnLayers?.[lid]) ? rt.drawnLayers[lid] : null;
+    return { tplId, rt, lid, layer, bounds };
   }
 
   function getSelectedLayerImage() {
@@ -28231,14 +28235,30 @@ window.RegaarderDimensionTransform = (function () {
     return '';
   }
 
+  function restoreHiddenLayer() {
+    if (hiddenLayerRestore) {
+      const fn = hiddenLayerRestore;
+      hiddenLayerRestore = null;
+      fn();
+    }
+  }
+
   function applyToSelectedLayer() {
     const { tplId, layer } = getSelectedLayerRef();
+    // Restore original visibility before persisting & repainting
+    if (hiddenLayerRestore) {
+      const fn = hiddenLayerRestore;
+      hiddenLayerRestore = null;
+      fn();
+    }
     if (layer) {
       layer.x = Math.round(state.x || 0);
       layer.y = Math.round(state.y || 0);
       layer.zDepth = Math.round(state.z || 0);
       layer.autoScale = !!state.autoScale;
-      // Map Z-translation (-500..+300) to chapter depth plane (0.25..2.2) so parallax & motion stay in sync
+      layer.displace3D = !!state.displace3D;
+      layer.displaceStrength = Math.round(state.displaceStrength ?? 35);
+      if (state.depthMapSrc) layer.depthMapSrc = state.depthMapSrc;
       if (state.mode === '2.5d') {
         const mappedDepth = Math.max(0.2, Math.min(2.5, 1 + (state.z / 400)));
         layer.depth = Number(mappedDepth.toFixed(2));
@@ -28273,7 +28293,10 @@ window.RegaarderDimensionTransform = (function () {
       }
     }
     if (typeof showTextTimingAlert === 'function') {
-      showTextTimingAlert(state.mode === '2.5d' ? `Applied 2.5D Z-Translation (Z: ${Math.round(state.z)})` : 'Applied 2D Image Transform', 'success');
+      const msg = state.mode === '2.5d'
+        ? (state.displace3D ? `Applied Displace 3D (Depth Pop: ${state.displaceStrength})` : `Applied 2.5D Z-Translation (Z: ${Math.round(state.z)})`)
+        : 'Applied 2D Image Transform';
+      showTextTimingAlert(msg, 'success');
     }
     destroyOverlay();
   }
@@ -28282,6 +28305,11 @@ window.RegaarderDimensionTransform = (function () {
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     if (cleanupListeners) { cleanupListeners(); cleanupListeners = null; }
     document.getElementById('rg-dim-transform-stage')?.remove();
+    restoreHiddenLayer();
+    const tb = document.getElementById('rg-contextual-toolbar');
+    if (tb) tb.style.visibility = '';
+    const sf = document.getElementById('rg-ctx-selection-frame');
+    if (sf) sf.style.visibility = '';
   }
 
   function toVolumeParams(s) {
@@ -28301,7 +28329,9 @@ window.RegaarderDimensionTransform = (function () {
     if (!stage) return;
     if (window.topCustomizerState) window.topCustomizerState.isPlaying = false;
 
-    const { layer } = getSelectedLayerRef();
+    destroyOverlay();
+
+    const { tplId, layer, bounds } = getSelectedLayerRef();
     const prevSrc = explicitSrc || getSelectedLayerImage() || window.topCustomizerState?.primaryUrl || '/assets/regaarder-motion/portrait.png';
     const nextMode = mode || '2.5d';
     state = {
@@ -28311,6 +28341,9 @@ window.RegaarderDimensionTransform = (function () {
       y: Number(layer?.y ?? 0),
       z: Number(layer?.zDepth ?? 0),
       autoScale: layer?.autoScale !== false,
+      displace3D: !!layer?.displace3D,
+      displaceStrength: Number(layer?.displaceStrength ?? 35),
+      depthMapSrc: layer?.depthMapSrc || '',
       scale: Number(layer?.scale ?? 1),
       rotZ: Number(layer?.rotation ?? 0),
       opacity: Number(layer?.opacity ?? 1),
@@ -28328,7 +28361,28 @@ window.RegaarderDimensionTransform = (function () {
       mirrorMode: nextMode === '2.5d' ? 'off' : 'symmetric',
       src: prevSrc,
     };
-    destroyOverlay();
+
+    // Hide the original selected layer on the underlying canvas while editing so it doesn't duplicate
+    if (layer && nextMode !== '3d') {
+      const prevVis = layer.visible !== false;
+      layer.visible = false;
+      if (typeof window.stepRegaarderChapterAnimation === 'function') {
+        window.stepRegaarderChapterAnimation(stage, tplId, window.topCustomizerState?.currentTime || 0);
+      }
+      hiddenLayerRestore = () => {
+        layer.visible = prevVis;
+        const st = document.getElementById('tpl-modal-preview-stage');
+        if (st && typeof window.stepRegaarderChapterAnimation === 'function') {
+          window.stepRegaarderChapterAnimation(st, tplId, window.topCustomizerState?.currentTime || 0);
+        }
+      };
+    }
+
+    // Hide floating contextual toolbar & selection frame cleanly while transforming
+    const tb = document.getElementById('rg-contextual-toolbar');
+    if (tb) tb.style.visibility = 'hidden';
+    const sf = document.getElementById('rg-ctx-selection-frame');
+    if (sf) sf.style.visibility = 'hidden';
 
     const controlsHtml = state.mode === '2d'
       ? `
@@ -28343,13 +28397,13 @@ window.RegaarderDimensionTransform = (function () {
       `
       : state.mode === '2.5d'
       ? `
-        <label style="display:inline-flex;align-items:center;gap:5px;color:#e9d5ff;font-weight:600;">Z-Depth <input type="range" data-rg-dim="z" min="-500" max="300" step="5" value="${state.z}" style="width:76px;"><span data-rg-dim-readout="z" style="font-variant-numeric:tabular-nums;min-width:34px;color:#c084fc;">${state.z}</span></label>
+        <label style="display:inline-flex;align-items:center;gap:5px;color:#e9d5ff;font-weight:600;">Z-Depth <input type="range" data-rg-dim="z" min="-500" max="300" step="5" value="${state.z}" style="width:72px;"><span data-rg-dim-readout="z" style="font-variant-numeric:tabular-nums;min-width:30px;color:#c084fc;">${state.z}</span></label>
         <label style="display:inline-flex;align-items:center;gap:4px;cursor:pointer;" title="Automatically compensate scale when pushing layer in Z-space"><input type="checkbox" data-rg-dim-check="autoScale" ${state.autoScale ? 'checked' : ''}> Auto-Fill</label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Scale <input type="range" data-rg-dim="scale" min="0.2" max="2.5" step="0.02" value="${state.scale}" style="width:52px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">X <input type="range" data-rg-dim="x" min="-400" max="400" value="${state.x}" style="width:46px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Y <input type="range" data-rg-dim="y" min="-300" max="300" value="${state.y}" style="width:46px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Tilt X <input type="range" data-rg-dim="rotX" min="-45" max="45" value="${state.rotX}" style="width:44px;"></label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Tilt Y <input type="range" data-rg-dim="rotY" min="-45" max="45" value="${state.rotY}" style="width:44px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Scale <input type="range" data-rg-dim="scale" min="0.2" max="2.5" step="0.02" value="${state.scale}" style="width:50px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">X <input type="range" data-rg-dim="x" min="-400" max="400" value="${state.x}" style="width:44px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Y <input type="range" data-rg-dim="y" min="-300" max="300" value="${state.y}" style="width:44px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Tilt X <input type="range" data-rg-dim="rotX" min="-45" max="45" value="${state.rotX}" style="width:42px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Tilt Y <input type="range" data-rg-dim="rotY" min="-45" max="45" value="${state.rotY}" style="width:42px;"></label>
         <label style="display:inline-flex;align-items:center;gap:4px;">Camera
           <select data-rg-dim="parallaxPreset" style="background:rgba(23,23,34,0.95);color:#e2e8f0;border:1px solid rgba(255,255,255,0.16);border-radius:5px;padding:2px 6px;font-size:10.5px;">
             <option value="mouse" ${state.parallaxPreset === 'mouse' ? 'selected' : ''}>Mouse Parallax</option>
@@ -28359,7 +28413,10 @@ window.RegaarderDimensionTransform = (function () {
             <option value="panR" ${state.parallaxPreset === 'panR' ? 'selected' : ''}>Pan Right</option>
           </select>
         </label>
-        <label style="display:inline-flex;align-items:center;gap:4px;">Depth Fx <input type="range" data-rg-dim="parallaxAmount" min="0" max="1" step="0.05" value="${state.parallaxAmount}" style="width:46px;"></label>
+        <label style="display:inline-flex;align-items:center;gap:4px;">Depth Fx <input type="range" data-rg-dim="parallaxAmount" min="0" max="1" step="0.05" value="${state.parallaxAmount}" style="width:44px;"></label>
+        <button type="button" data-rg-dim-toggle="displace3D" title="Single-Photo Depth Map + Displace 3D Mesh" style="padding:3px 8px;border-radius:5px;border:1px solid ${state.displace3D ? '#8b5cf6' : 'rgba(255,255,255,0.16)'};background:${state.displace3D ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)'};color:#e2e8f0;font-size:10px;font-weight:600;cursor:pointer;">Displace 3D</button>
+        <label data-rg-displace-ctrl style="display:${state.displace3D ? 'inline-flex' : 'none'};align-items:center;gap:4px;">Depth Pop <input type="range" data-rg-dim="displaceStrength" min="0" max="100" value="${state.displaceStrength}" style="width:48px;"></label>
+        <button type="button" data-rg-displace-ctrl data-rg-dim-depthmap style="display:${state.displace3D ? 'inline-flex' : 'none'};padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#cbd5e1;font-size:10px;cursor:pointer;" title="Optional: upload custom grayscale depth map">Depth Map</button>
       `
       : `
         <label style="display:inline-flex;align-items:center;gap:4px;">Thickness <input type="range" data-rg-dim="depth" min="0" max="100" value="${state.depth}" style="width:54px;"></label>
@@ -28397,7 +28454,7 @@ window.RegaarderDimensionTransform = (function () {
 
     const wrap = document.createElement('div');
     wrap.id = 'rg-dim-transform-stage';
-    wrap.style.cssText = 'position:absolute;inset:0;z-index:85;background:rgba(7,8,15,0.18);display:flex;flex-direction:column;overflow:hidden;';
+    wrap.style.cssText = 'position:absolute;inset:0;z-index:85;background:transparent;display:flex;flex-direction:column;overflow:hidden;';
     wrap.innerHTML = `
       <div data-rg-dim-view style="position:relative;flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;perspective:${PERSPECTIVE_PX}px;transform-style:preserve-3d;cursor:${state.mode === '3d' ? 'grab' : 'default'};"></div>
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:8px 12px;background:rgba(23,23,34,0.94);backdrop-filter:blur(12px);border-top:1px solid rgba(155,107,255,0.28);font-size:11px;color:#cbd5e1;">
@@ -28430,23 +28487,156 @@ window.RegaarderDimensionTransform = (function () {
         const key = chk.getAttribute('data-rg-dim-check');
         if (key in state) chk.checked = !!state[key];
       });
+      wrap.querySelectorAll('[data-rg-displace-ctrl]').forEach((el) => {
+        el.style.display = state.displace3D ? 'inline-flex' : 'none';
+      });
       const zReadout = wrap.querySelector('[data-rg-dim-readout="z"]');
       if (zReadout) zReadout.textContent = String(state.z);
       if (wrap._clearSculpt) wrap._clearSculpt();
-      if (wrap._syncDim) wrap._syncDim();
+      if (wrap._mountActiveView) wrap._mountActiveView();
+      else if (wrap._syncDim) wrap._syncDim();
     });
+
+    const mountDisplace3D = () => {
+      if (!wrap.isConnected) return;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (cleanupListeners) { cleanupListeners(); cleanupListeners = null; }
+      view.innerHTML = '';
+
+      import('/vendor/three.module.js').then((THREE) => {
+        if (!wrap.isConnected || !state.displace3D) return;
+        const w = view.clientWidth || 640;
+        const h = view.clientHeight || 360;
+        const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h);
+        renderer.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:auto;';
+        view.appendChild(renderer.domElement);
+
+        const scene = new THREE.Scene();
+        const cam = new THREE.PerspectiveCamera(42, w / h, 0.1, 100);
+        cam.position.set(0, 0, 2.8);
+
+        const geo = new THREE.PlaneGeometry(2.6, 1.46, 128, 128);
+        const baseZ = new Float32Array(geo.attributes.position.count);
+        const mat = new THREE.MeshBasicMaterial({ transparent: true, side: THREE.DoubleSide });
+        const mesh = new THREE.Mesh(geo, mat);
+        scene.add(mesh);
+
+        const depthValues = new Float32Array(geo.attributes.position.count);
+        const applyDepthToGeo = () => {
+          const pos = geo.attributes.position;
+          const strength = ((state.displaceStrength ?? 35) / 100) * 0.9;
+          for (let i = 0; i < pos.count; i++) {
+            pos.setZ(i, baseZ[i] + (depthValues[i] - 0.5) * strength);
+          }
+          pos.needsUpdate = true;
+        };
+
+        const computeDepthValues = (imgEl, customDepthImg) => {
+          const segW = 129, segH = 129;
+          const c = document.createElement('canvas');
+          c.width = segW; c.height = segH;
+          const cctx = c.getContext('2d');
+          cctx.drawImage(customDepthImg || imgEl, 0, 0, segW, segH);
+          const pixels = cctx.getImageData(0, 0, segW, segH).data;
+          for (let row = 0; row < segH; row++) {
+            for (let col = 0; col < segW; col++) {
+              const idx = (row * segW + col) * 4;
+              const lum = (0.299 * pixels[idx] + 0.587 * pixels[idx + 1] + 0.114 * pixels[idx + 2]) / 255;
+              if (customDepthImg) {
+                depthValues[row * segW + col] = lum;
+              } else {
+                // Smooth single-photo depth heuristic: center-weighted foreground + luminance
+                const nx = (col / (segW - 1)) * 2 - 1;
+                const ny = (row / (segH - 1)) * 2 - 1;
+                const radial = Math.max(0, 1 - Math.sqrt(nx * nx * 0.7 + ny * ny * 0.7));
+                depthValues[row * segW + col] = lum * 0.45 + radial * 0.55;
+              }
+            }
+          }
+          applyDepthToGeo();
+        };
+
+        const img = new Image();
+        img.crossOrigin = 'anonymous';
+        img.onload = () => {
+          if (!wrap.isConnected) return;
+          const tex = new THREE.Texture(img);
+          tex.needsUpdate = true;
+          mat.map = tex;
+          mat.needsUpdate = true;
+          const aspect = (img.naturalWidth || 16) / (img.naturalHeight || 9);
+          mesh.scale.set(aspect / (16 / 9), 1, 1);
+
+          if (state.depthMapSrc) {
+            const dImg = new Image();
+            dImg.crossOrigin = 'anonymous';
+            dImg.onload = () => computeDepthValues(img, dImg);
+            dImg.onerror = () => computeDepthValues(img, null);
+            dImg.src = state.depthMapSrc;
+          } else {
+            computeDepthValues(img, null);
+          }
+        };
+        img.src = state.src;
+
+        let mx = 0, my = 0;
+        const onMove = (e) => {
+          if (state.parallaxPreset !== 'mouse') return;
+          const r = view.getBoundingClientRect();
+          const amp = state.parallaxAmount ?? 0.5;
+          mx = ((e.clientX - r.left) / r.width - 0.5) * 0.65 * amp;
+          my = ((e.clientY - r.top) / r.height - 0.5) * -0.45 * amp;
+        };
+        view.addEventListener('pointermove', onMove);
+        cleanupListeners = () => view.removeEventListener('pointermove', onMove);
+        wrap._syncDim = applyDepthToGeo;
+
+        const animStart = performance.now();
+        const renderDisplace = (now) => {
+          if (!wrap.isConnected || !state.displace3D) { renderer.dispose(); return; }
+          const z = state.z || 0;
+          const compScale = state.autoScale ? Math.max(0.25, (PERSPECTIVE_PX - z) / PERSPECTIVE_PX) : 1;
+          const finalScale = state.scale * compScale;
+          mesh.scale.set(finalScale, finalScale, 1);
+          mesh.position.set((state.x || 0) / 280, -(state.y || 0) / 280, z / 320);
+
+          let cx = mx, cy = my, cz = 2.8;
+          if (state.parallaxPreset !== 'mouse') {
+            const p = ((now - animStart) % 4000) / 4000;
+            const wave = Math.sin(p * Math.PI * 2);
+            const amp = state.parallaxAmount ?? 0.5;
+            if (state.parallaxPreset === 'push') cz = 2.8 - wave * 0.35 * amp;
+            else if (state.parallaxPreset === 'pull') cz = 2.8 + wave * 0.35 * amp;
+            else if (state.parallaxPreset === 'panL') cx = -wave * 0.32 * amp;
+            else if (state.parallaxPreset === 'panR') cx = wave * 0.32 * amp;
+          }
+          cam.position.set(cx, cy, cz);
+          cam.lookAt(mesh.position.x, mesh.position.y, mesh.position.z);
+          mesh.rotation.x = (state.rotX * Math.PI) / 180;
+          mesh.rotation.y = (state.rotY * Math.PI) / 180;
+          mesh.rotation.z = (-state.rotZ * Math.PI) / 180;
+
+          renderer.render(scene, cam);
+          rafId = requestAnimationFrame(renderDisplace);
+        };
+        rafId = requestAnimationFrame(renderDisplace);
+      }).catch(mountFallback25D);
+    };
 
     const mountFallback25D = () => {
       if (!wrap.isConnected) return;
+      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+      if (cleanupListeners) { cleanupListeners(); cleanupListeners = null; }
       view.innerHTML = '';
-      const bg = document.createElement('img');
-      bg.src = state.src;
-      bg.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transition:transform 0.08s ease-out;pointer-events:none;';
+      // Single live layer directly over the real scene canvas (no duplicate blurred bg!)
       const fg = document.createElement('img');
       fg.src = state.src;
-      fg.style.cssText = 'position:relative;max-width:86%;max-height:86%;object-fit:contain;transition:transform 0.08s ease-out;will-change:transform;';
-      if (state.mode === '2.5d') {
-        view.appendChild(bg);
+      if (bounds && bounds.w > 0 && bounds.h > 0) {
+        fg.style.cssText = `position:absolute;left:${(bounds.x / 960 * 100).toFixed(2)}%;top:${(bounds.y / 540 * 100).toFixed(2)}%;width:${(bounds.w / 960 * 100).toFixed(2)}%;height:${(bounds.h / 540 * 100).toFixed(2)}%;object-fit:contain;transition:transform 0.08s ease-out;will-change:transform;`;
+      } else {
+        fg.style.cssText = 'position:relative;max-width:86%;max-height:86%;object-fit:contain;transition:transform 0.08s ease-out;will-change:transform;';
       }
       view.appendChild(fg);
 
@@ -28466,10 +28656,7 @@ window.RegaarderDimensionTransform = (function () {
           const z = state.z || 0;
           const compScale = state.autoScale ? Math.max(0.25, (PERSPECTIVE_PX - z) / PERSPECTIVE_PX) : 1;
           const parallaxRatio = 1 + (z / PERSPECTIVE_PX);
-          const depthBlur = z < 0 ? Math.min(14, Math.abs(z) / 45) : 0;
-
-          bg.style.filter = `blur(${Math.max(2, Math.round(depthBlur + 3))}px) brightness(0.56)`;
-          bg.style.transform = `translate3d(${(-camX * 0.35).toFixed(1)}px, ${(-camY * 0.35).toFixed(1)}px, -420px) scale(${1.48 * state.scale})`;
+          const depthBlur = z < 0 ? Math.min(10, Math.abs(z) / 55) : 0;
 
           const tx = state.x + camX * parallaxRatio;
           const ty = state.y + camY * parallaxRatio;
@@ -28494,7 +28681,7 @@ window.RegaarderDimensionTransform = (function () {
 
       if (state.mode === '2.5d') {
         const tickCamera = (now) => {
-          if (!wrap.isConnected) return;
+          if (!wrap.isConnected || state.displace3D) return;
           if (state.parallaxPreset !== 'mouse') {
             const p = ((now - animStart) % 4000) / 4000;
             const wave = Math.sin(p * Math.PI * 2);
@@ -28513,6 +28700,11 @@ window.RegaarderDimensionTransform = (function () {
         view.removeEventListener('pointermove', onPointerMove);
       };
       wrap._syncDim = () => sync2D(mx, my, 0);
+    };
+
+    wrap._mountActiveView = () => {
+      if (state.mode === '2.5d' && state.displace3D) mountDisplace3D();
+      else mountFallback25D();
     };
 
     if (state.mode === '3d') {
@@ -28683,7 +28875,7 @@ window.RegaarderDimensionTransform = (function () {
         wrap.querySelector('[data-rg-dim-clear-sculpt]')?.addEventListener('click', () => { if (wrap._clearSculpt) wrap._clearSculpt(); });
       }
     } else {
-      mountFallback25D();
+      wrap._mountActiveView();
     }
 
     wrap.querySelectorAll('[data-rg-dim]').forEach((inp) => {
@@ -28716,8 +28908,34 @@ window.RegaarderDimensionTransform = (function () {
         state[key] = !state[key];
         btn.style.borderColor = state[key] ? '#8b5cf6' : 'rgba(255,255,255,0.16)';
         btn.style.background = state[key] ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)';
-        if (wrap._syncDim) wrap._syncDim();
+        if (key === 'displace3D') {
+          wrap.querySelectorAll('[data-rg-displace-ctrl]').forEach((el) => {
+            el.style.display = state.displace3D ? 'inline-flex' : 'none';
+          });
+          if (wrap._mountActiveView) wrap._mountActiveView();
+        } else if (wrap._syncDim) {
+          wrap._syncDim();
+        }
       });
+    });
+
+    wrap.querySelector('[data-rg-dim-depthmap]')?.addEventListener('click', () => {
+      const inp = document.createElement('input');
+      inp.type = 'file';
+      inp.accept = 'image/*';
+      inp.onchange = () => {
+        const file = inp.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          if (typeof reader.result === 'string') {
+            state.depthMapSrc = reader.result;
+            if (wrap._mountActiveView) wrap._mountActiveView();
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+      inp.click();
     });
   }
 
