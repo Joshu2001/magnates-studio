@@ -95,6 +95,19 @@
  const stopHover=window.stopTemplateHoverVideo;
  if(stopHover)window.stopTemplateHoverVideo=function(card,tpl,...args){if(tpl?.id===luckinId||tpl?.id===luckinPart2Id||tpl?.id===barryOpeningId)return;return stopHover.call(this,card,tpl,...args);};
  window.renderHomepageTemplates?.();
+ // Normalize duration badge text: raw seconds like "1614.6s" / "84.0 sec" → clean M:SS timecode.
+ const normalizeDurationBadges=()=>{
+   document.querySelectorAll('.home-tpl-time').forEach(el=>{
+     const raw=el.dataset.rmOrigDur||(el.dataset.rmOrigDur=el.textContent.trim());
+     const match=raw.match(/^([\d.]+)\s*s(?:ec)?/i);
+     if(!match)return;
+     const totalSec=Math.round(parseFloat(match[1]));
+     const m=Math.floor(totalSec/60),s=totalSec%60;
+     el.textContent=m>0?`${m}:${String(s).padStart(2,'0')}`:`${s}s`;
+   });
+ };
+ normalizeDurationBadges();
+ if(grid)new MutationObserver(normalizeDurationBadges).observe(grid,{childList:true,subtree:true});
  // Match homepage rail icons to the editor's thin outline icon language (no circles).
  const syncRail=()=>{
    const inEditor=home.style.display==='none';
