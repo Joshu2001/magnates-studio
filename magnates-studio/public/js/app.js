@@ -66793,6 +66793,8 @@ let cutoutEditorState = {
   points: [], // Array of {x, y} in image coordinates
   isClosed: false,
   mousePos: null, // Current cursor position for rubber-band preview line
+  shapeStart: null,
+  isDrawingShape: false,
 
   // Painting binary alpha mask (if user uses brush/eraser)
   maskCanvas: null,
@@ -66968,15 +66970,19 @@ function generateAutoInpaintPlateForImage(sourceUrl, cutoutCanvas) {
 }
 
 // Open Cutout & Tracing Tool with target image URL or HTMLImageElement
-function openCutoutTraceEditor(imageUrl, onSave) {
+function openCutoutTraceEditor(imageUrl, onSave, options = {}) {
   const modal = document.getElementById('modal-image-cutout-editor');
   if (!modal) return;
   modal.style.display = 'flex';
   cutoutEditorState.isOpen = true;
   cutoutEditorState.onSaveCallback = onSave || null;
+  cutoutEditorState.applyToTemplate = options.applyToTemplate !== false;
+  cutoutEditorState.selectionContext = options.selectionContext || null;
   cutoutEditorState.points = [];
   cutoutEditorState.isClosed = false;
   cutoutEditorState.mousePos = null;
+  cutoutEditorState.shapeStart = null;
+  cutoutEditorState.isDrawingShape = false;
   cutoutEditorState.zoom = 1.0;
   cutoutEditorState.activeTool = 'freehand';
   cutoutEditorState.undoStack = [];
@@ -66986,13 +66992,151 @@ function openCutoutTraceEditor(imageUrl, onSave) {
   initCutoutEditorListenersOnce();
   setCutoutActiveTool('freehand');
 
-  // Load target image: ensure we never load a transparent cutout on black void
-  let targetUrl = imageUrl;
-  if (!targetUrl || targetUrl.includes('hiker_cutout.png') || targetUrl.startsWith('data:image/png')) {
-    targetUrl = topCustomizerState.originalPhotoUrl || 'hiker_parallax_reference.png';
-  }
+  // Preserve explicit image sources (including uploaded PNG/data URLs); fall back only when none was supplied.
+  const targetUrl = imageUrl || topCustomizerState.originalPhotoUrl || topCustomizerState.primaryUrl || 'hiker_parallax_reference.png';
   loadCutoutImage(targetUrl);
 }
+
+function resolveCutoutSourceForSelection(selection = {}) {
+  const target = selection.anchorElement;
+  const getImageUrl = (el) => {
+    if (!el || el.nodeType !== 1) return '';
+    if (el.matches('img')) return el.dataset.rgOriginalSource || el.currentSrc || el.src || '';
+    const img = el.querySelector('img:not([data-rg-cutout-background])');
+    if (img) return img.dataset.rgOriginalSource || img.currentSrc || img.src || '';
+    const bg = window.getComputedStyle(el).backgroundImage || '';
+    const match = bg.match(/url\(["']?(.*?)["']?\)/i);
+    return match?.[1] || el.dataset.imageSrc || el.dataset.src || el.dataset.url || '';
+  };
+
+  let src = getImageUrl(target);
+  let owner = target?.dataset?.chapterOwner || target?.closest?.('[data-chapter-owner]')?.dataset?.chapterOwner || '';
+  let layerId = target?.dataset?.chapterLayer || target?.closest?.('[data-chapter-layer]')?.dataset?.chapterLayer || '';
+  const key = String(selection.objectKey || '');
+
+  // Chapter-rendered media lives on a canvas, so resolve its selected layer from the chapter runtime.
+  if (!src) {
+    const runtimes = window.REGAARDER_CHAPTER_RUNTIME || {};
+    for (const [templateId, rt] of Object.entries(runtimes)) {
+      const object = (rt.stageObjects || []).find((item) => item.id === key || item.layerId === layerId);
+      const resolvedLayerId = layerId || object?.layerId;
+      if (!resolvedLayerId) continue;
+      const layer = rt.config?.layers?.[resolvedLayerId];
+      const media = rt.media?.[resolvedLayerId];
+      src = layer?.customImageSrc || media?.currentSrc || media?.src || media?.img?.currentSrc || media?.img?.src || '';
+      if (src) {
+        owner = owner || templateId;
+        layerId = resolvedLayerId;
+        break;
+      }
+    }
+  }
+
+  const state = window.topCustomizerState || {};
+  if (!src && selection.contextType === 'template') {
+    if (/^(fg|primary|subject)$/i.test(key)) src = state.originalPhotoUrl || state.primaryUrl || '';
+    else if (/^(bg|background|secondary)$/i.test(key)) src = state.secondaryUrl || state.backgroundUrl || '';
+    else src = state.originalPhotoUrl || state.primaryUrl || state.secondaryUrl || '';
+  }
+
+  return src ? { src, owner, layerId, target } : null;
+}
+
+function applyCutoutToSelectedImage(target, cutoutUrl, backgroundUrl) {
+  if (!target || !cutoutUrl) return false;
+  const image = target.matches?.('img') ? target : target.querySelector?.('img:not([data-rg-cutout-background])');
+  if (!image) {
+    const hasBackgroundImage = /url\(/i.test(window.getComputedStyle(target).backgroundImage || '');
+    if (!hasBackgroundImage) return false;
+    if (backgroundUrl && document.getElementById('cutout-toggle-inpaint')?.checked) {
+      target.style.backgroundImage = `url("${backgroundUrl}")`;
+      target.style.backgroundSize = target.style.backgroundSize || 'cover';
+      target.style.backgroundPosition = target.style.backgroundPosition || 'center';
+    }
+    if (window.getComputedStyle(target).position === 'static') target.style.position = 'relative';
+    let foreground = target.querySelector(':scope > [data-rg-cutout-subject]');
+    if (!foreground) {
+      foreground = document.createElement('img');
+      foreground.dataset.rgCutoutSubject = 'true';
+      foreground.alt = '';
+      foreground.setAttribute('aria-hidden', 'true');
+      foreground.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center;pointer-events:none;z-index:2;';
+      target.appendChild(foreground);
+    }
+    foreground.src = cutoutUrl;
+    return true;
+  }
+  if (!image.parentElement) return false;
+
+  const parent = image.parentElement;
+  const parentStyle = window.getComputedStyle(parent);
+  if (parentStyle.position === 'static') parent.style.position = 'relative';
+  const imageRect = image.getBoundingClientRect();
+  const parentRect = parent.getBoundingClientRect();
+  const layerKey = image.dataset.rgCutoutLayerKey || `cutout-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+  image.dataset.rgCutoutLayerKey = layerKey;
+  image.dataset.rgOriginalSource = cutoutEditorState.originalUrl;
+
+  let background = Array.from(parent.children).find((child) => child.dataset?.rgCutoutBackgroundFor === layerKey);
+  if (backgroundUrl && document.getElementById('cutout-toggle-inpaint')?.checked) {
+    if (!background) {
+      background = document.createElement('img');
+      background.dataset.rgCutoutBackground = 'true';
+      background.dataset.rgCutoutBackgroundFor = layerKey;
+      background.alt = '';
+      background.setAttribute('aria-hidden', 'true');
+      parent.insertBefore(background, image);
+    }
+    background.src = backgroundUrl;
+    background.style.cssText = `position:absolute;left:${imageRect.left - parentRect.left + parent.scrollLeft}px;top:${imageRect.top - parentRect.top + parent.scrollTop}px;width:${imageRect.width}px;height:${imageRect.height}px;object-fit:${window.getComputedStyle(image).objectFit || 'fill'};object-position:${window.getComputedStyle(image).objectPosition || '50% 50%'};pointer-events:none;z-index:${Math.max(0, (parseInt(window.getComputedStyle(image).zIndex, 10) || 1) - 1)};`;
+  }
+  image.src = cutoutUrl;
+  if (window.getComputedStyle(image).position === 'static') image.style.position = 'relative';
+  image.style.zIndex = String(Math.max(2, parseInt(window.getComputedStyle(image).zIndex, 10) || 2));
+  return true;
+}
+
+window.RegaarderCutoutStudio = {
+  openForSelection(selection = {}) {
+    if (selection.variant && selection.variant !== 'media') {
+      showTextTimingAlert('Select an image or media layer to create a cutout.', 'info');
+      return false;
+    }
+    const resolved = resolveCutoutSourceForSelection(selection);
+    if (!resolved?.src) {
+      showTextTimingAlert('This selection does not expose an image source to trace yet.', 'error');
+      return false;
+    }
+    const useTemplatePair = selection.contextType === 'template' && !resolved.owner && /^(fg|primary|subject)$/i.test(String(selection.objectKey || ''));
+    return openCutoutTraceEditor(resolved.src, ({ cutoutDataUrl, inpaintDataUrl }) => {
+      if (!useTemplatePair) {
+        const applied = applyCutoutToSelectedImage(resolved.target, cutoutDataUrl, inpaintDataUrl);
+        if (!applied && resolved.owner && resolved.layerId) {
+          const rt = window.REGAARDER_CHAPTER_RUNTIME?.[resolved.owner];
+          if (rt?.config?.layers?.[resolved.layerId]) {
+            rt.config.layers[resolved.layerId].customImageSrc = cutoutDataUrl;
+            const image = new Image();
+            image.onload = () => {
+              if (rt.media) rt.media[resolved.layerId] = image;
+              if (typeof window.renderTopTemplatePreviewStage === 'function') window.renderTopTemplatePreviewStage();
+            };
+            image.src = cutoutDataUrl;
+          }
+        }
+      }
+      const workbench = window.RegaarderAssetWorkbench;
+      if (workbench?.uploadMedia && typeof File !== 'undefined') {
+        const saveOutput = async (dataUrl, name) => {
+          const response = await fetch(dataUrl);
+          const blob = await response.blob();
+          return workbench.uploadMedia(new File([blob], name, { type: 'image/png' }));
+        };
+        saveOutput(cutoutDataUrl, 'Subject Cutout.png').catch(() => {});
+        if (document.getElementById('cutout-toggle-inpaint')?.checked) saveOutput(inpaintDataUrl, 'Reconstructed Background.png').catch(() => {});
+      }
+    }, { applyToTemplate: useTemplatePair, selectionContext: selection });
+  }
+};
 
 function closeCutoutTraceEditor() {
   const modal = document.getElementById('modal-image-cutout-editor');
@@ -67074,6 +67218,34 @@ function applyCutoutZoomTransform() {
   }
   const zoomEl = document.getElementById('cutout-val-zoom');
   if (zoomEl) zoomEl.textContent = `${Math.round(cutoutEditorState.zoom * 100)}%`;
+}
+
+function buildCutoutShapeContour(tool, start, end) {
+  if (!start || !end) return [];
+  const left = Math.min(start.x, end.x);
+  const right = Math.max(start.x, end.x);
+  const top = Math.min(start.y, end.y);
+  const bottom = Math.max(start.y, end.y);
+  if (right - left < 1 || bottom - top < 1) return [];
+  if (tool === 'rectangle') {
+    return [
+      { x: left, y: top },
+      { x: right, y: top },
+      { x: right, y: bottom },
+      { x: left, y: bottom }
+    ];
+  }
+  if (tool === 'ellipse') {
+    const cx = (left + right) / 2;
+    const cy = (top + bottom) / 2;
+    const rx = (right - left) / 2;
+    const ry = (bottom - top) / 2;
+    return Array.from({ length: 64 }, (_, i) => {
+      const angle = (i / 64) * Math.PI * 2;
+      return { x: cx + Math.cos(angle) * rx, y: cy + Math.sin(angle) * ry };
+    });
+  }
+  return [];
 }
 
 function redrawCutoutCanvas() {
@@ -67399,7 +67571,12 @@ function initCutoutEditorListenersOnce() {
     if (!coords) return;
 
     pushCutoutHistoryState();
-    if (cutoutEditorState.activeTool === 'freehand') {
+    if (cutoutEditorState.activeTool === 'rectangle' || cutoutEditorState.activeTool === 'ellipse') {
+      cutoutEditorState.shapeStart = coords;
+      cutoutEditorState.isDrawingShape = true;
+      cutoutEditorState.points = [];
+      cutoutEditorState.isClosed = false;
+    } else if (cutoutEditorState.activeTool === 'freehand') {
       cutoutEditorState.isDraggingFreehand = true;
       const pts = cutoutEditorState.points;
       // If shape was previously closed, a new drag starts fresh shape
@@ -67433,7 +67610,12 @@ function initCutoutEditorListenersOnce() {
     const coords = getImageCoordsFromMouseEvent(e);
     if (!coords) return;
 
-    if (cutoutEditorState.activeTool === 'freehand' && cutoutEditorState.isDraggingFreehand && !cutoutEditorState.isClosed) {
+    if (cutoutEditorState.isDrawingShape && cutoutEditorState.shapeStart) {
+      cutoutEditorState.points = buildCutoutShapeContour(cutoutEditorState.activeTool, cutoutEditorState.shapeStart, coords);
+      cutoutEditorState.isClosed = cutoutEditorState.points.length >= 3;
+      redrawCutoutCanvas();
+      updateCutoutLivePreviews();
+    } else if (cutoutEditorState.activeTool === 'freehand' && cutoutEditorState.isDraggingFreehand && !cutoutEditorState.isClosed) {
       const pts = cutoutEditorState.points;
       const last = pts[pts.length - 1];
       const distFromLast = Math.hypot(coords.x - last.x, coords.y - last.y);
@@ -67482,6 +67664,12 @@ function initCutoutEditorListenersOnce() {
 
   // FREEHAND LASSO: Mouseup lifts mouse WITHOUT prematurely closing or cutting the subject!
   window.addEventListener('mouseup', () => {
+    if (cutoutEditorState.isDrawingShape) {
+      cutoutEditorState.isDrawingShape = false;
+      cutoutEditorState.shapeStart = null;
+      redrawCutoutCanvas();
+      updateCutoutLivePreviews();
+    }
     if (cutoutEditorState.activeTool === 'freehand' && cutoutEditorState.isDraggingFreehand) {
       cutoutEditorState.isDraggingFreehand = false;
       redrawCutoutCanvas();
@@ -67581,18 +67769,28 @@ function initCutoutEditorListenersOnce() {
   // Tool buttons: Freehand / Polygon Lasso / Brush / Eraser
   const btnFreehand = document.getElementById('btn-tool-mode-freehand');
   const btnLasso = document.getElementById('btn-tool-mode-lasso');
+  const btnRectangle = document.getElementById('btn-tool-mode-rectangle');
+  const btnEllipse = document.getElementById('btn-tool-mode-ellipse');
   const btnBrush = document.getElementById('btn-tool-mode-brush');
   const btnEraser = document.getElementById('btn-tool-mode-eraser');
 
   window.setCutoutActiveTool = function(mode) {
-    cutoutEditorState.activeTool = mode;
-    [btnFreehand, btnLasso, btnBrush, btnEraser].forEach(b => {
+    const allowedModes = ['freehand', 'lasso', 'rectangle', 'ellipse', 'brush', 'eraser'];
+    cutoutEditorState.activeTool = allowedModes.includes(mode) ? mode : 'freehand';
+    [btnFreehand, btnLasso, btnRectangle, btnEllipse, btnBrush, btnEraser].forEach(b => {
       if (!b) return;
       b.style.background = 'transparent';
       b.style.color = '#94a3b8';
       b.style.borderColor = 'rgba(255,255,255,0.08)';
     });
-    const active = mode === 'freehand' ? btnFreehand : mode === 'lasso' ? btnLasso : mode === 'brush' ? btnBrush : btnEraser;
+    const active = {
+      freehand: btnFreehand,
+      lasso: btnLasso,
+      rectangle: btnRectangle,
+      ellipse: btnEllipse,
+      brush: btnBrush,
+      eraser: btnEraser
+    }[cutoutEditorState.activeTool];
     if (active) {
       active.style.background = 'rgba(56,189,248,0.15)';
       active.style.color = '#38bdf8';
@@ -67602,6 +67800,8 @@ function initCutoutEditorListenersOnce() {
 
   btnFreehand?.addEventListener('click', () => setCutoutActiveTool('freehand'));
   btnLasso?.addEventListener('click', () => setCutoutActiveTool('lasso'));
+  btnRectangle?.addEventListener('click', () => setCutoutActiveTool('rectangle'));
+  btnEllipse?.addEventListener('click', () => setCutoutActiveTool('ellipse'));
   btnBrush?.addEventListener('click', () => setCutoutActiveTool('brush'));
   btnEraser?.addEventListener('click', () => setCutoutActiveTool('eraser'));
 
@@ -67769,8 +67969,8 @@ function initCutoutEditorListenersOnce() {
     const inpaintCanvas = generateInpaintedBackgroundCanvas(cutoutCanvas);
     const inpaintDataUrl = inpaintCanvas ? inpaintCanvas.toDataURL('image/png') : cutoutEditorState.originalUrl;
 
-    // 1. Update Customizer State
-    if (typeof topCustomizerState !== 'undefined') {
+    // 1. Update Customizer State when this editor was opened for the template's foreground asset.
+    if (cutoutEditorState.applyToTemplate !== false && typeof topCustomizerState !== 'undefined') {
       topCustomizerState.cutoutCanvas = cutoutCanvas;
       topCustomizerState.primaryUrl = cutoutDataUrl;
       if (document.getElementById('cutout-toggle-inpaint')?.checked) {
@@ -67790,7 +67990,7 @@ function initCutoutEditorListenersOnce() {
     }
 
     // 2. Update Spooner Parallax Suite State if active
-    if (typeof spoonerParallaxState !== 'undefined') {
+    if (cutoutEditorState.applyToTemplate !== false && typeof spoonerParallaxState !== 'undefined') {
       spoonerParallaxState.fgCutoutUrl = cutoutDataUrl;
       const imgFg = document.getElementById('spooner-img-fg');
       if (imgFg) imgFg.src = cutoutDataUrl;

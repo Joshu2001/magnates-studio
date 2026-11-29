@@ -5091,6 +5091,23 @@
       const meta = HUMAN_OBJECT_CATALOG[state.objectKey] || HUMAN_OBJECT_CATALOG.card;
       const domEl = meta.domSelector ? document.querySelector(meta.domSelector) : null;
 
+      if (cmd === 'create-cutout') {
+        closeAllPopovers();
+        const cutoutTool = window.RegaarderCutoutStudio;
+        if (cutoutTool && typeof cutoutTool.openForSelection === 'function') {
+          cutoutTool.openForSelection({
+            contextType: state.contextType,
+            objectKey: state.objectKey,
+            objectName: state.objectName,
+            variant: state.variant,
+            anchorElement: state.anchorElement || domEl
+          });
+        } else if (typeof window.openCutoutTraceEditor === 'function') {
+          window.openCutoutTraceEditor();
+        }
+        return;
+      }
+
       if (cmd === 'select' || cmd === 'move') {
         if(String(state.objectKey||'').startsWith('n3d_')) window.applyRegaarderNative3DToolbarAction?.(cmd,state.objectKey);
         state.activeTool = cmd;
@@ -5451,6 +5468,16 @@
                 </span>
                 <span class="rg-ctx-menu-kbd">⌘G</span>
               </button>
+              ${state.variant === 'media' ? `
+                <div class="rg-ctx-menu-sep"></div>
+                <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="create-cutout" title="Trace this image into a transparent subject layer">
+                  <span class="rg-ctx-menu-item-left">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="m8 8 12 12M8 16 20 4M14.5 9.5 18 13"/></svg>
+                    <span>Create Cutout</span>
+                  </span>
+                  <span class="rg-ctx-menu-kbd">Trace</span>
+                </button>
+              ` : ''}
               <div class="rg-ctx-menu-sep"></div>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="bring-forward">
                 <span class="rg-ctx-menu-item-left">
