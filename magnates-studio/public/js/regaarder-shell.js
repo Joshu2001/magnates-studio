@@ -3,6 +3,15 @@
  'use strict';
  const home=document.getElementById('home-templates-discovery'),topbar=document.getElementById('top-nav-bar');
  if(!home||!topbar)return;
+ const brand=topbar.querySelector('.brand');
+ if(brand&&!brand.dataset.rmHomeLink){
+   brand.dataset.rmHomeLink='1';
+   brand.setAttribute('role','link');
+   brand.tabIndex=0;
+   const goHome=()=>{window.location.assign('/');};
+   brand.addEventListener('click',goHome);
+   brand.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome();}});
+ }
  const hero=home.firstElementChild;if(hero)hero.classList.add('rm-library-hero');
  const search=document.getElementById('home-template-search-input');
  if(search){
