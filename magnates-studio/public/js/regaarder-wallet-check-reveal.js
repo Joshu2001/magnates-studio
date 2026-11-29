@@ -5,8 +5,9 @@
   const ID = 'regaarder-wallet-check-reveal';
   const ROOT = '/assets/regaarder-wallet-check-reveal/assets/';
   const URLS = {
-    characterSmile: ROOT + 'living-room-smile.webp',
-    characterAngry: ROOT + 'living-room-frustrated.webp',
+    roomBackground: ROOT + 'living-room-clean-plate.webp',
+    characterSmile: ROOT + 'woman-pleased-cutout.webp',
+    characterAngry: ROOT + 'woman-frustrated-cutout.webp',
     walletClosed: ROOT + 'wallet-closed.webp',
     walletOpen: ROOT + 'wallet-open.webp',
     check: ROOT + 'regaarder-check.webp'
@@ -106,19 +107,23 @@
     ctx.fillStyle = '#080b12';
     ctx.fillRect(0, 0, W, H);
 
+    const room = imageFor('roomBackground');
     const smile = imageFor('characterSmile');
     const angry = imageFor('characterAngry');
     const closeWallet = imageFor('walletClosed');
     const openWallet = imageFor('walletOpen');
     const check = imageFor('check');
 
-    // Begin on a blurred close-up, pull back, then swap to the same subject's angry frame.
-    const faceScale = t < 1.5 ? mix(3.15, 1.02, ease(t / 1.5)) : mix(1.02, 0.9, ease((t - 1.5) / 1.8));
-    const startBlur = 8 * (1 - ease(t / 0.72));
-    drawCover(smile, faceScale, startBlur, 1);
+    // The room remains a full-bleed plate while the character is independently composited.
+    // Keep a small overscan so the later defocus cannot expose canvas edges.
+    const cameraScale = t < 1.5 ? mix(3.15, 1.06, ease(t / 1.5)) : mix(1.06, 0.82, ease((t - 1.5) / 1.8));
+    const sceneScale = t < 1.5 ? Math.max(1.04, cameraScale) : 1.04;
+    const handoffBlur = 7 * ease((t - 3.05) / 0.7);
+    drawCover(room, sceneScale, handoffBlur, 1);
+    drawCover(smile, cameraScale, handoffBlur, 1);
     if (angry && t >= 1.62) {
       const swap = ease((t - 1.62) / 0.12);
-      drawCover(angry, faceScale, 0, swap);
+      drawCover(angry, cameraScale, handoffBlur, swap);
     }
 
     // Hold the same room grade while the leather wallet scales up in front of the lap.
@@ -187,6 +192,7 @@
   }
 
   const layerNames = {
+    roomBackground: 'Room · clean full-bleed plate',
     characterSmile: 'Character · pleased',
     characterAngry: 'Character · frustrated',
     walletClosed: 'Wallet · closed',
@@ -200,7 +206,7 @@
   window.REGAARDER_CHAPTER_RUNTIME[ID] = {
     key: 'wallet-check-reveal', title: 'Wallet & Check Reveal', duration: DURATION,
     ready: true, loading: false, media: {}, selectedLayer: 'check',
-    config: { schema: 'regaarder-wallet-check-reveal-v1', version: 1, speed: 1, reverse: false, layers: layerConfig },
+    config: { schema: 'regaarder-wallet-check-reveal-v1', version: 2, speed: 1, reverse: false, layers: layerConfig },
     stageObjects: Object.keys(URLS).map((id, index) => ({
       id: `wallet_check_${id}`, layerId: id, name: layerNames[id], variant: 'media',
       x: 50, y: 50, w: index < 2 ? 100 : 54, h: index < 2 ? 100 : 40
@@ -252,21 +258,25 @@
       const url = (id) => rt?.config?.layers?.[id]?.customImageSrc || URLS[id];
       const dur = Math.min(DURATION, duration || DURATION);
       const images = [
-        clip('blurred-closeup', 'Character · blurred close-up', url('characterSmile'), sceneStart, dur, {
-          isBackgroundScene: true, zIndex: 1, blur: 8,
+        clip('room-background', 'Room · clean full-bleed plate', url('roomBackground'), sceneStart, dur, {
+          isBackgroundScene: true, zIndex: 1,
           keyframes: {
-            scale: keyframes([[0, 3.15], [0.72, 2.15], [1.5, 1.02], [3.3, 0.9], [dur, 0.9]]),
-            opacity: keyframes([[0, 1], [0.62, 0]])
+            scale: keyframes([[0, 3.15], [1.5, 1.06], [3.3, 0.82], [dur, 0.82]]),
+            blur: keyframes([[0, 0], [3.05, 0], [3.75, 7], [dur, 7]])
           }
         }),
-        clip('character-smile', 'Character · pleased', url('characterSmile'), sceneStart, dur, {
+        clip('character-smile', 'Character · pleased cutout', url('characterSmile'), sceneStart, dur, {
           isBackgroundScene: true, zIndex: 2,
-          keyframes: { scale: keyframes([[0, 3.15], [1.5, 1.02], [3.3, 0.9], [dur, 0.9]]) }
+          keyframes: {
+            scale: keyframes([[0, 3.15], [1.5, 1.06], [3.3, 0.82], [dur, 0.82]]),
+            blur: keyframes([[0, 0], [3.05, 0], [3.75, 7], [dur, 7]])
+          }
         }),
         clip('character-frustrated', 'Character · frustrated', url('characterAngry'), sceneStart + 1.62, Math.max(0.2, dur - 1.62), {
           isBackgroundScene: true, zIndex: 3,
           keyframes: {
-            scale: keyframes([[0, 1.02], [1.68, 0.9], [Math.max(0.2, dur - 1.62), 0.9]]),
+            scale: keyframes([[0, 1.06], [1.68, 0.82], [Math.max(0.2, dur - 1.62), 0.82]]),
+            blur: keyframes([[0, 0], [1.43, 0], [2.13, 7], [Math.max(0.2, dur - 1.62), 7]]),
             opacity: keyframes([[0, 0], [0.12, 1]])
           }
         }),
@@ -299,7 +309,7 @@
           }
         })
       ].filter((item) => item.duration >= 0.2);
-      return { imageClips: images, textClips: [], focusClip: images[1] };
+      return { imageClips: images, textClips: [], focusClip: images[2] };
     };
   }
 
