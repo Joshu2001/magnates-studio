@@ -120,21 +120,28 @@
  if(tplSvg){tplSvg.setAttribute('viewBox','0 0 24 24');tplSvg.innerHTML='<path d="M3 3h8v8H3V3zm10 0h8v5h-8V3zM3 13h8v8H3v-8zm10-3h8v11h-8V10z"/>';}
 
  // Organize left rail: primary items (Create, Templates, Projects, Uploads) + More (...) + bottom Notifications.
- if(rail&&!rail.querySelector('.rm-rail-more')){
-   const primaryOrder=['templates','projects','all'];
-   const primarySet=new Set(primaryOrder);
-   const allBtns=[...rail.querySelectorAll(':scope > .rail-btn[data-rail-tab]')];
-   const byTab=Object.fromEntries(allBtns.map(b=>[b.dataset.railTab,b]));
-   for(const tab of primaryOrder){if(byTab[tab])rail.appendChild(byTab[tab]);}
+ if(rail){
+   let moreWrap=rail.querySelector('.rm-rail-more');
+   if(!moreWrap){
+     const primaryOrder=['templates','projects','all'];
+     const primarySet=new Set(primaryOrder);
+     const allBtns=[...rail.querySelectorAll(':scope > .rail-btn[data-rail-tab]')];
+     const byTab=Object.fromEntries(allBtns.map(b=>[b.dataset.railTab,b]));
+     for(const tab of primaryOrder){if(byTab[tab])rail.appendChild(byTab[tab]);}
 
-   const secondary=allBtns.filter(b=>!primarySet.has(b.dataset.railTab));
-   if(secondary.length){
-     const moreWrap=document.createElement('details');
-     moreWrap.className='rm-rail-more';
-     moreWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-more-btn" title="More tools &amp; layers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-label">More</span></summary><div class="rm-rail-more-menu" role="menu"></div>';
+     const secondary=allBtns.filter(b=>!primarySet.has(b.dataset.railTab));
+     if(secondary.length){
+       moreWrap=document.createElement('details');
+       moreWrap.className='rm-rail-more';
+       moreWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-more-btn" title="More tools &amp; layers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-label">More</span></summary><div class="rm-rail-more-menu" role="menu"></div>';
+       const menu=moreWrap.querySelector('.rm-rail-more-menu');
+       secondary.forEach(btn=>menu.appendChild(btn));
+       rail.appendChild(moreWrap);
+     }
+   }
+   if(moreWrap&&!moreWrap.dataset.rmWired){
+     moreWrap.dataset.rmWired='1';
      const menu=moreWrap.querySelector('.rm-rail-more-menu');
-     secondary.forEach(btn=>menu.appendChild(btn));
-     rail.appendChild(moreWrap);
      moreWrap.addEventListener('toggle',()=>{if(moreWrap.open)positionRailFlyout(moreWrap.querySelector('summary'),menu);});
      moreWrap.querySelector('summary')?.addEventListener('click',e=>{e.stopPropagation();if(create)create.open=false;});
      document.addEventListener('click',e=>{
@@ -146,14 +153,20 @@
    rail.classList.add('rm-ready');
 
    // Bottom-pinned Real-Time Notifications bell on the rail
-   const notifWrap=document.createElement('details');
-   notifWrap.className='rm-rail-notif';
-   notifWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-notif-btn" title="Notifications" aria-label="Notifications"><span class="rm-notif-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span class="rm-notif-badge" hidden>0</span></span><span class="rail-label">Alerts</span></summary><div class="rm-rail-notif-menu"><div class="rm-notif-head"><strong>Alerts</strong><button type="button" class="rm-notif-clear" data-notif-read-all>Mark all read</button></div><div class="rm-notif-list"><p class="rm-notif-empty">You\'re all caught up. Live alerts and support updates will appear here.</p></div></div>';
-   rail.appendChild(notifWrap);
-   notifWrap.addEventListener('toggle',()=>{if(notifWrap.open)positionRailFlyout(notifWrap.querySelector('summary'),notifWrap.querySelector('.rm-rail-notif-menu'));});
-   notifWrap.querySelector('summary')?.addEventListener('click',e=>{e.stopPropagation();if(create)create.open=false;const mw=rail.querySelector('.rm-rail-more');if(mw)mw.open=false;});
-   document.addEventListener('click',e=>{if(!notifWrap.contains(e.target))notifWrap.open=false;});
-   document.addEventListener('keydown',e=>{if(e.key==='Escape')notifWrap.open=false;});
+   let notifWrap=rail.querySelector('.rm-rail-notif');
+   if(!notifWrap){
+     notifWrap=document.createElement('details');
+     notifWrap.className='rm-rail-notif';
+     notifWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-notif-btn" title="Notifications" aria-label="Notifications"><span class="rm-notif-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span class="rm-notif-badge" hidden>0</span></span><span class="rail-label">Alerts</span></summary><div class="rm-rail-notif-menu"><div class="rm-notif-head"><strong>Alerts</strong><button type="button" class="rm-notif-clear" data-notif-read-all>Mark all read</button></div><div class="rm-notif-list"><p class="rm-notif-empty">You\'re all caught up. Live alerts and support updates will appear here.</p></div></div>';
+     rail.appendChild(notifWrap);
+   }
+   if(!notifWrap.dataset.rmWired){
+     notifWrap.dataset.rmWired='1';
+     notifWrap.addEventListener('toggle',()=>{if(notifWrap.open)positionRailFlyout(notifWrap.querySelector('summary'),notifWrap.querySelector('.rm-rail-notif-menu'));});
+     notifWrap.querySelector('summary')?.addEventListener('click',e=>{e.stopPropagation();if(create)create.open=false;const mw=rail.querySelector('.rm-rail-more');if(mw)mw.open=false;});
+     document.addEventListener('click',e=>{if(!notifWrap.contains(e.target))notifWrap.open=false;});
+     document.addEventListener('keydown',e=>{if(e.key==='Escape')notifWrap.open=false;});
+   }
 
    const notifBadge=notifWrap.querySelector('.rm-notif-badge');
    const notifListEl=notifWrap.querySelector('.rm-notif-list');

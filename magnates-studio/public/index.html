@@ -11,10 +11,10 @@
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=17">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
+  <link rel="stylesheet" href="/css/regaarder-shell.css?v=4">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Oswald:wght@600;700&family=Playfair+Display:ital,wght@0,700;1,700&family=Cinzel:wght@600;800;900&family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600;700&family=Share+Tech+Mono&family=Chakra+Petch:wght@600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/css/regaarder-shell.css?v=2">
 </head>
 <body>
   <div class="app-container">
@@ -148,7 +148,7 @@
       <!-- Left Vertical Navigation Rail (Persistent across Home and Editor) -->
       <nav class="nav-rail" id="main-nav-rail" aria-label="Editor Tools Navigation Rail" style="flex-shrink: 0;">
         <button type="button" class="rail-btn active" data-rail-tab="templates" title="Video Templates & Structures">
-          <svg class="ui-icon rail-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+          <svg class="ui-icon rail-icon" viewBox="0 0 24 24"><path fill="currentColor" d="M3 3h8v8H3V3zm10 0h8v5h-8V3zM3 13h8v8H3v-8zm10-3h8v11h-8V10z"/></svg>
           <span class="rail-label">Templates</span>
         </button>
         <button type="button" class="rail-btn" data-rail-tab="all" title="Media Library & Uploads">
@@ -196,6 +196,37 @@
           <span class="rail-label">Tools</span>
         </button>
       </nav>
+      <script>
+        (()=>{
+          const rail=document.getElementById('main-nav-rail'),create=document.getElementById('rm-create-menu');
+          if(!rail)return;
+          if(create){
+            const s=create.querySelector('summary');
+            if(s&&!s.querySelector('.rm-create-plus')){
+              s.innerHTML='<span class="rm-create-plus" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="rail-label">Create</span>';
+            }
+            rail.prepend(create);
+          }
+          const primaryOrder=['templates','projects','all'],primarySet=new Set(primaryOrder);
+          const allBtns=[...rail.querySelectorAll(':scope > .rail-btn[data-rail-tab]')];
+          const byTab=Object.fromEntries(allBtns.map(b=>[b.dataset.railTab,b]));
+          for(const tab of primaryOrder){if(byTab[tab])rail.appendChild(byTab[tab]);}
+          const secondary=allBtns.filter(b=>!primarySet.has(b.dataset.railTab));
+          if(secondary.length&&!rail.querySelector('.rm-rail-more')){
+            const moreWrap=document.createElement('details');moreWrap.className='rm-rail-more';
+            moreWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-more-btn" title="More tools &amp; layers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-label">More</span></summary><div class="rm-rail-more-menu" role="menu"></div>';
+            const menu=moreWrap.querySelector('.rm-rail-more-menu');
+            secondary.forEach(btn=>menu.appendChild(btn));
+            rail.appendChild(moreWrap);
+          }
+          if(!rail.querySelector('.rm-rail-notif')){
+            const notifWrap=document.createElement('details');notifWrap.className='rm-rail-notif';
+            notifWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-notif-btn" title="Notifications" aria-label="Notifications"><span class="rm-notif-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span class="rm-notif-badge" hidden>0</span></span><span class="rail-label">Alerts</span></summary><div class="rm-rail-notif-menu"><div class="rm-notif-head"><strong>Alerts</strong><button type="button" class="rm-notif-clear" data-notif-read-all>Mark all read</button></div><div class="rm-notif-list"><p class="rm-notif-empty">You\'re all caught up. Live alerts and support updates will appear here.</p></div></div>';
+            rail.appendChild(notifWrap);
+          }
+          rail.classList.add('rm-ready');
+        })();
+      </script>
  
       <!-- Content Area: houses both Editor Workspace and Homepage Templates Discovery -->
       <div class="main-content-flow" id="main-content-flow" style="display: flex; flex: 1; min-width: 0; min-height: 0; overflow: hidden; position: relative;">
@@ -3538,9 +3569,7 @@
           </div>
         </div>
 
-        <div id="home-templates-grid" class="home-templates-grid">
-          <!-- Template cards dynamically rendered by JS -->
-        </div>
+        <div id="home-templates-grid" class="home-templates-grid"></div>
 
         <footer class="rm-home-footer" style="max-width: 1240px; margin: 44px auto 0; padding: 18px 0 8px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; font-size: 12px; color: #7e869c;">
           <span>&copy; 2026 Regaarder Motion</span>
@@ -3550,6 +3579,37 @@
             <a href="/legal.html#cookies" style="color: #9ca3b8; text-decoration: none;">Cookies</a>
             <a href="/legal.html#support" style="color: #c084fc; text-decoration: none; font-weight: 600;">Support</a>
           </nav>
+      <script>
+        (()=>{
+          const rail=document.getElementById('main-nav-rail'),create=document.getElementById('rm-create-menu');
+          if(!rail)return;
+          if(create){
+            const s=create.querySelector('summary');
+            if(s&&!s.querySelector('.rm-create-plus')){
+              s.innerHTML='<span class="rm-create-plus" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span><span class="rail-label">Create</span>';
+            }
+            rail.prepend(create);
+          }
+          const primaryOrder=['templates','projects','all'],primarySet=new Set(primaryOrder);
+          const allBtns=[...rail.querySelectorAll(':scope > .rail-btn[data-rail-tab]')];
+          const byTab=Object.fromEntries(allBtns.map(b=>[b.dataset.railTab,b]));
+          for(const tab of primaryOrder){if(byTab[tab])rail.appendChild(byTab[tab]);}
+          const secondary=allBtns.filter(b=>!primarySet.has(b.dataset.railTab));
+          if(secondary.length&&!rail.querySelector('.rm-rail-more')){
+            const moreWrap=document.createElement('details');moreWrap.className='rm-rail-more';
+            moreWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-more-btn" title="More tools &amp; layers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-label">More</span></summary><div class="rm-rail-more-menu" role="menu"></div>';
+            const menu=moreWrap.querySelector('.rm-rail-more-menu');
+            secondary.forEach(btn=>menu.appendChild(btn));
+            rail.appendChild(moreWrap);
+          }
+          if(!rail.querySelector('.rm-rail-notif')){
+            const notifWrap=document.createElement('details');notifWrap.className='rm-rail-notif';
+            notifWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-notif-btn" title="Notifications" aria-label="Notifications"><span class="rm-notif-icon-wrap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4c0 1.1.89 2 2 2zm6-6v-5c0-3.07-1.64-5.64-4.5-6.32V4c0-.83-.67-1.5-1.5-1.5s-1.5.67-1.5 1.5v.68C7.63 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2z"/></svg><span class="rm-notif-badge" hidden>0</span></span><span class="rail-label">Alerts</span></summary><div class="rm-rail-notif-menu"><div class="rm-notif-head"><strong>Alerts</strong><button type="button" class="rm-notif-clear" data-notif-read-all>Mark all read</button></div><div class="rm-notif-list"><p class="rm-notif-empty">You\'re all caught up. Live alerts and support updates will appear here.</p></div></div>';
+            rail.appendChild(notifWrap);
+          }
+          rail.classList.add('rm-ready');
+        })();
+      </script>
         </footer>
       </div>
     </main>
@@ -13694,54 +13754,54 @@
 
   <audio id="audio-player"></audio>
   <audio id="bgm-player"></audio>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
-  <script src="js/helvetiker_bold.typeface.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
-  <script src="js/world-geo-data.js?v=1"></script>
-  <script src="js/tpl-snapshots.js?v=17"></script>
-  <script src="js/tester-templates/tester-templates.bundle.js?v=6"></script>
-  <script src="js/tester-templates/tester-templates-data.js?v=7"></script>
-  <script src="js/app.js?v=367"></script>
-  <script src="js/tpl-3d-inspector.js?v=22"></script>
-  <script src="js/tpl-stage-transform.js?v=9"></script>
-  <script src="js/kinetic-3d-engine.js?v=1"></script>
-  <script src="js/tactical-decode-3d-engine.js?v=2"></script>
-  <script src="js/search-3d-engine.js?v=1"></script>
-  <script src="js/forbes-3d-engine.js?v=1"></script>
-<script src="js/ponzi-minute7-engine.js?v=4"></script>
-  <script src="js/jani-cross-section-engine.js?v=1"></script>
-  <script src="js/jani-puzzle-engine.js?v=1"></script>
-  <script src="js/money-stack-3d-engine.js?v=1"></script>
-  <script src="js/wire-transfer-3d-engine.js?v=1"></script>
-  <script src="js/envelope-3d-engine.js?v=1"></script>
-  <script src="js/deal-term-sheet-3d-engine.js?v=1"></script>
-  <script src="js/pyramid-collapse-3d-engine.js?v=1"></script>
-  <script src="js/fraud-dossier-3d-engine.js?v=1"></script>
-  <script src="js/red-string-3d-engine.js?v=1"></script>
-  <script src="js/checklist-3d-engine.js?v=1"></script>
-  <script src="js/instagram-3d-engine.js?v=1"></script>
-  <script src="js/jani-grunge-paper-engine.js?v=1"></script>
-  <script src="js/hypnotic-vertigo-engine.js?v=1"></script>
-  <script src="js/countdown-3d-engine.js?v=1"></script>
-  <script src="js/jani-ftx-logo-engine.js?v=1"></script>
-  <script src="js/jani-flash-quad-engine.js?v=2"></script>
-  <script src="js/jani-spin-flash-glitch-engine.js?v=2"></script>
-  <script src="js/regaarder-origins-slow-reveal-engine.js?v=1"></script>
-  <script src="js/regaarder-chapters-engine.js?v=renderer-v4"></script>
-  <script src="js/regaarder-native3d-engine.js?v=renderer-v4"></script>
-  <script src="js/regaarder-blank-composition.js?v=1"></script>
-  <script src="js/regaarder-storyboard-sketch.js?v=1"></script>
-  <script src="js/regaarder-3d-mesh-studio.js?v=1"></script>
-  <script src="js/regaarder-story-prompts.js?v=1"></script>
-  <script src="js/regaarder-assets-tools.js?v=1"></script>
-  <script src="js/tpl-contextual-inspector.js?v=25"></script>
-  <script src="js/regaarder-comment-pins.js?v=1"></script>
-  <script src="js/regaarder-ai-director.js?v=1"></script>
-  <script src="js/regaarder-redesign.js?v=shell-v1"></script>
-  <script src="js/video-frame-analyzer.js?v=1"></script>
-  <script src="js/hp-documentary-engine.js?v=1"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+  <script defer src="js/helvetiker_bold.typeface.js"></script>
+  <script defer src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+  <script async src="https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation/selfie_segmentation.js" crossorigin="anonymous"></script>
+  <script defer src="js/world-geo-data.js?v=1"></script>
+  <script defer src="js/tpl-snapshots.js?v=17"></script>
+  <script defer src="js/tester-templates/tester-templates.bundle.js?v=6"></script>
+  <script defer src="js/tester-templates/tester-templates-data.js?v=7"></script>
+  <script defer src="js/app.js?v=367"></script>
+  <script defer src="js/tpl-3d-inspector.js?v=22"></script>
+  <script defer src="js/tpl-stage-transform.js?v=9"></script>
+  <script defer src="js/kinetic-3d-engine.js?v=1"></script>
+  <script defer src="js/tactical-decode-3d-engine.js?v=2"></script>
+  <script defer src="js/search-3d-engine.js?v=1"></script>
+  <script defer src="js/forbes-3d-engine.js?v=1"></script>
+  <script defer src="js/ponzi-minute7-engine.js?v=4"></script>
+  <script defer src="js/jani-cross-section-engine.js?v=1"></script>
+  <script defer src="js/jani-puzzle-engine.js?v=1"></script>
+  <script defer src="js/money-stack-3d-engine.js?v=1"></script>
+  <script defer src="js/wire-transfer-3d-engine.js?v=1"></script>
+  <script defer src="js/envelope-3d-engine.js?v=1"></script>
+  <script defer src="js/deal-term-sheet-3d-engine.js?v=1"></script>
+  <script defer src="js/pyramid-collapse-3d-engine.js?v=1"></script>
+  <script defer src="js/fraud-dossier-3d-engine.js?v=1"></script>
+  <script defer src="js/red-string-3d-engine.js?v=1"></script>
+  <script defer src="js/checklist-3d-engine.js?v=1"></script>
+  <script defer src="js/instagram-3d-engine.js?v=1"></script>
+  <script defer src="js/jani-grunge-paper-engine.js?v=1"></script>
+  <script defer src="js/hypnotic-vertigo-engine.js?v=1"></script>
+  <script defer src="js/countdown-3d-engine.js?v=1"></script>
+  <script defer src="js/jani-ftx-logo-engine.js?v=1"></script>
+  <script defer src="js/jani-flash-quad-engine.js?v=2"></script>
+  <script defer src="js/jani-spin-flash-glitch-engine.js?v=2"></script>
+  <script defer src="js/regaarder-origins-slow-reveal-engine.js?v=1"></script>
+  <script defer src="js/regaarder-chapters-engine.js?v=renderer-v4"></script>
+  <script defer src="js/regaarder-native3d-engine.js?v=renderer-v4"></script>
+  <script defer src="js/regaarder-blank-composition.js?v=1"></script>
+  <script defer src="js/regaarder-storyboard-sketch.js?v=1"></script>
+  <script defer src="js/regaarder-3d-mesh-studio.js?v=1"></script>
+  <script defer src="js/regaarder-story-prompts.js?v=1"></script>
+  <script defer src="js/regaarder-assets-tools.js?v=1"></script>
+  <script defer src="js/tpl-contextual-inspector.js?v=25"></script>
+  <script defer src="js/regaarder-comment-pins.js?v=1"></script>
+  <script defer src="js/regaarder-ai-director.js?v=1"></script>
+  <script defer src="js/regaarder-redesign.js?v=shell-v1"></script>
+  <script defer src="js/video-frame-analyzer.js?v=1"></script>
+  <script defer src="js/hp-documentary-engine.js?v=1"></script>
   <script>
     if (window.location.search.includes('open=countdown')) {
       window.addEventListener('DOMContentLoaded', () => {
@@ -13755,7 +13815,7 @@
   </script>
   <!-- Native 3D / V108 Surface Builder & Mesh Rigging Workshop Modal -->
   <dialog id="modal-native3d-editor" class="native3d-dialog" style="display:none;"></dialog>
-  <script src="/js/regaarder-shell.js?v=2"></script>
-  <script src="/js/regaarder-ai-harness.js?v=1"></script>
+  <script defer src="/js/regaarder-shell.js?v=4"></script>
+  <script defer src="/js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>
