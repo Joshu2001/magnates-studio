@@ -399,7 +399,7 @@
   font-size: 14.5px;
   font-weight: 600;
   color: var(--rg-text-primary);
-  margin: 0;
+  margin: 0 0 0 38px;
   letter-spacing: -0.01em;
   white-space: nowrap;
   overflow: hidden;
