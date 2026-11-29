@@ -14641,6 +14641,15 @@ async function startStudioExport() {
         if (data.success && data.url) {
           finalDownloadUrl = data.url;
           finalFilename = data.filename;
+          cacheWatchVideoForProject({
+            videoUrl: data.url,
+            filename: data.filename,
+            aspectRatio: exportStudioConfig.aspectRatio,
+            width: targetW,
+            height: targetH,
+            duration: typeof duration === 'number' ? duration : 0,
+            projectName: document.getElementById('current-project')?.textContent || projectName,
+          });
         }
       }
     } catch (serverErr) {
@@ -19627,6 +19636,10 @@ function renderProjectsPanel() {
         </div>
       </div>
       <div class="apple-proj-actions">
+        ${proj.watchVideoUrl ? `
+        <button class="apple-proj-icon-btn project-card-watch-btn" title="Watch Rendered Video (Instant, No Editor)">
+          <svg viewBox="0 0 24 24"><path d="M12 4.5C7 4.5 2.73 7.61 1 12c1.73 4.39 6 7.5 11 7.5s9.27-3.11 11-7.5c-1.73-4.39-6-7.5-11-7.5zM12 17c-2.76 0-5-2.24-5-5s2.24-5 5-5 5 2.24 5 5-2.24 5-5 5zm0-8c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3z"/></svg>
+        </button>` : ''}
         ${!isCurrent ? `
         <button class="apple-proj-icon-btn project-card-load-btn" title="Open Project">
           <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
@@ -19644,6 +19657,11 @@ function renderProjectsPanel() {
     `;
 
     // Fast-access action buttons
+    card.querySelector('.project-card-watch-btn')?.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const watchUrl = getWatchUrlForProject(proj.id, proj);
+      window.open(watchUrl, '_blank', 'noopener,noreferrer');
+    });
     card.querySelector('.project-card-reuse-btn')?.addEventListener('click', (e) => {
       e.stopPropagation();
       reuseProjectAsTemplate(proj.id);
@@ -27949,6 +27967,8 @@ function switchStudioView(viewName) {
     if (turnTplBtn) turnTplBtn.style.display = 'inline-flex';
     const exportBtn = document.getElementById('btn-export');
     if (exportBtn) exportBtn.style.display = 'inline-flex';
+    const watchBtn = document.getElementById('btn-watch-video');
+    if (watchBtn) watchBtn.style.display = 'inline-flex';
     const topShareBtn = document.getElementById('btn-top-share-project');
     if (topShareBtn) topShareBtn.style.display = 'inline-flex';
     const div2 = document.getElementById('top-divider-2');
@@ -44813,7 +44833,104 @@ function openGlobalShareModal(e) {
     linkInput.value = `${origin}/?project=${encodeURIComponent(_currentProjectId || 'project')}&scenes=${projectScenes.length}`;
   }
 
+  const watchGroup = document.getElementById('share-watch-link-group');
+  const watchInput = document.getElementById('input-global-watch-link');
+  const currentProj = getAllProjects().find(p => p.id === _currentProjectId);
+  if (watchGroup && watchInput) {
+    if (currentProj && currentProj.watchVideoUrl) {
+      watchGroup.style.display = 'block';
+      watchInput.value = getWatchUrlForProject(currentProj.id, currentProj, true);
+    } else {
+      watchGroup.style.display = 'none';
+    }
+  }
+
   modal.style.display = 'flex';
+}
+
+function cacheWatchVideoForProject(info) {
+  if (!info || !info.videoUrl) return;
+  const renderedAt = Date.now();
+  let projectId = _currentProjectId;
+
+  if (!projectId && typeof saveCurrentProjectToLibrary === 'function') {
+    saveCurrentProjectToLibrary(info.projectName || getCurrentProjectName(), false);
+    projectId = _currentProjectId;
+  }
+
+  if (projectId) {
+    const projects = getAllProjects();
+    const idx = projects.findIndex(p => p.id === projectId);
+    if (idx >= 0) {
+      projects[idx] = {
+        ...projects[idx],
+        watchVideoUrl: info.videoUrl,
+        watchVideoFilename: info.filename || '',
+        watchAspectRatio: info.aspectRatio || '16:9',
+        watchWidth: info.width || 1920,
+        watchHeight: info.height || 1080,
+        watchRenderedAt: renderedAt,
+      };
+      saveAllProjects(projects);
+      renderProjectsPanel();
+    }
+  }
+
+  const watchId = projectId || ('watch_' + renderedAt);
+  fetch('/api/watch', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      id: watchId,
+      projectId: projectId || watchId,
+      projectName: info.projectName || getCurrentProjectName(),
+      videoUrl: info.videoUrl,
+      filename: info.filename || '',
+      aspectRatio: info.aspectRatio || '16:9',
+      width: info.width || 1920,
+      height: info.height || 1080,
+      duration: info.duration || 0,
+      renderedAt,
+    }),
+  }).catch(() => {});
+}
+
+function getWatchUrlForProject(projectId, projObj = null, absolute = false) {
+  const proj = projObj || getAllProjects().find(p => p.id === projectId);
+  const origin = absolute ? (window.location.origin || '') : '';
+  if (projectId) {
+    return `${origin}/watch?v=${encodeURIComponent(projectId)}`;
+  }
+  if (proj && proj.watchVideoUrl) {
+    return `${origin}/watch?src=${encodeURIComponent(proj.watchVideoUrl)}&title=${encodeURIComponent(proj.projectName || 'Video')}`;
+  }
+  return `${origin}/watch`;
+}
+
+function openWatchVideoMode(e) {
+  if (e && e.stopPropagation) e.stopPropagation();
+  const projects = getAllProjects();
+  const proj = projects.find(p => p.id === _currentProjectId);
+
+  if (proj && proj.watchVideoUrl) {
+    window.open(getWatchUrlForProject(proj.id, proj), '_blank', 'noopener,noreferrer');
+    return;
+  }
+
+  showTextTimingAlert?.('No cached video yet — click Start Export to render a fast watchable video.', 'info');
+  setTimeout(() => showTextTimingAlert?.(''), 3500);
+  if (typeof openExportStudioModal === 'function') {
+    openExportStudioModal(e);
+  }
+}
+
+function copyWatchLinkToClipboard() {
+  const input = document.getElementById('input-global-watch-link');
+  if (!input || !input.value) return;
+  navigator.clipboard?.writeText(input.value).then(() => {
+    showTextTimingAlert?.('Watch-only link copied!', 'success');
+    setTimeout(() => showTextTimingAlert?.(''), 2200);
+  });
 }
 
 function openTemplateShareModal(templateId) {

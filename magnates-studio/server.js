@@ -443,6 +443,92 @@ app.use('/api/ai', createAIHarnessRouter({
   userDownloads,
 }));
 
+// Watch-only cached video registry endpoints
+const watchVideosFile = path.join(aiDataDir, 'watch_videos.json');
+
+function readWatchVideos() {
+  try {
+    if (fs.existsSync(watchVideosFile)) {
+      const parsed = JSON.parse(fs.readFileSync(watchVideosFile, 'utf8'));
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    }
+  } catch (e) {}
+  return {};
+}
+
+function writeWatchVideos(data) {
+  fs.writeFileSync(watchVideosFile, JSON.stringify(data, null, 2), 'utf8');
+}
+
+app.get('/watch', (req, res) => {
+  res.sendFile(path.join(publicRoot, 'watch.html'));
+});
+
+app.get('/api/watch', (req, res) => {
+  try {
+    const videos = readWatchVideos();
+    res.json({ success: true, videos: Object.values(videos).sort((a, b) => (b.renderedAt || 0) - (a.renderedAt || 0)) });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.get('/api/watch/:id', (req, res) => {
+  try {
+    const videos = readWatchVideos();
+    const entry = videos[req.params.id];
+    if (!entry) {
+      return res.status(404).json({ success: false, error: 'Watch video not found' });
+    }
+    res.json({ success: true, video: entry });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.post('/api/watch', (req, res) => {
+  try {
+    const {
+      id,
+      projectId,
+      projectName = 'Untitled Project',
+      videoUrl,
+      filename,
+      aspectRatio = '16:9',
+      width = 1920,
+      height = 1080,
+      duration = 0,
+      renderedAt = Date.now(),
+      projectSavedAt = null,
+    } = req.body || {};
+
+    const watchId = String(id || projectId || '').trim();
+    if (!watchId || !videoUrl) {
+      return res.status(400).json({ success: false, error: 'id/projectId and videoUrl are required' });
+    }
+
+    const videos = readWatchVideos();
+    const entry = {
+      id: watchId,
+      projectId: projectId || watchId,
+      projectName,
+      videoUrl,
+      filename: filename || path.basename(videoUrl),
+      aspectRatio,
+      width,
+      height,
+      duration,
+      renderedAt,
+      projectSavedAt,
+    };
+    videos[watchId] = entry;
+    writeWatchVideos(videos);
+    res.json({ success: true, video: entry, watchUrl: `/watch?v=${encodeURIComponent(watchId)}` });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Customer Support Tickets & Real-Time Notifications (SSE)
 const { createSupportAndNotificationsRouter } = require('./support-notifications');
 app.use('/api', createSupportAndNotificationsRouter({

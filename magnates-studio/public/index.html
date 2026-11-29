@@ -114,6 +114,12 @@
           <span>Export</span>
         </button>
 
+        <!-- Watch Mode (Non-Editable Instant Video Playback) -->
+        <button class="btn btn-secondary editor-only-nav" id="btn-watch-video" onclick="openWatchVideoMode(event)" style="display: none; background: rgba(34, 197, 94, 0.14); border: 1px solid rgba(34, 197, 94, 0.35); color: #86efac;" title="Watch rendered video without loading editor assets">
+          <svg class="ui-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M8 5v14l11-7z"/></svg>
+          <span>Watch</span>
+        </button>
+
         <!-- Secondary: Share (Editor Mode & Global) -->
         <button class="btn btn-secondary editor-only-nav" id="btn-top-share-project" onclick="openGlobalShareModal(event)" style="display: none; background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.35); color: #d8b4fe;" title="Share video project or invite collaborators">
           <svg class="ui-icon" viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
@@ -9145,6 +9151,16 @@
           <div style="display: flex; gap: 6px;">
             <input type="text" id="input-global-share-link" readonly value="https://magnates.studio/?project=default" style="flex: 1; background: #060810; border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 7px 10px; color: #e2e8f0; font-size: 11px; outline: none; font-family: monospace;" />
             <button type="button" id="btn-copy-share-link" onclick="copyShareLinkToClipboard()" style="padding: 7px 14px; background: linear-gradient(135deg, #8b5cf6, #c084fc); border: none; border-radius: 6px; color: #ffffff; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">Copy Link</button>
+          </div>
+        </div>
+
+        <!-- Watch-Only Link Box (Instant Video, No Editor Assets) -->
+        <div id="share-watch-link-group" style="display: none;">
+          <label style="display: block; font-size: 11px; font-weight: 700; color: #86efac; margin-bottom: 6px;">&#x25B6; Watch-Only Link (Fast Video, No Editor)</label>
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="input-global-watch-link" readonly value="" style="flex: 1; background: #060810; border: 1px solid rgba(34,197,94,0.3); border-radius: 6px; padding: 7px 10px; color: #dcfce7; font-size: 11px; outline: none; font-family: monospace;" />
+            <button type="button" onclick="copyWatchLinkToClipboard()" style="padding: 7px 12px; background: rgba(34,197,94,0.2); border: 1px solid rgba(34,197,94,0.45); border-radius: 6px; color: #86efac; font-size: 11.5px; font-weight: 700; cursor: pointer; white-space: nowrap;">Copy Watch</button>
+            <button type="button" onclick="openWatchVideoMode()" style="padding: 7px 10px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; color: #e2e8f0; font-size: 11.5px; font-weight: 600; cursor: pointer; white-space: nowrap;">Open</button>
           </div>
         </div>
 
