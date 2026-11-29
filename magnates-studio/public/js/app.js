@@ -28776,16 +28776,31 @@ function renderHomepageTemplates() {
               <p class="home-tpl-desc">${formatBeginnerDescription(t.description)}</p>
             </div>
             <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
-              <button type="button" class="home-tpl-like-btn ${liked ? 'is-liked' : ''}" data-like-tpl-id="${t.id}" title="Like template">
-                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+              <button type="button" class="home-tpl-like-btn ${liked ? 'is-liked' : ''}" data-like-tpl-id="${t.id}" title="Star template">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2l2.6 5.27 5.82.85-4.21 4.1 1 5.78L12 15.27l-5.21 2.73 1-5.78L3.58 8.12l5.82-.85z"/></svg>
               </button>
               <div class="home-tpl-dots-wrap">
                 <button type="button" class="home-tpl-dots-btn" data-dots-tpl-id="${t.id}" title="More actions">
                   <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
                 </button>
                 <div class="home-tpl-dots-menu" data-dots-menu="${t.id}">
-                  <button type="button" class="home-tpl-dots-item home-tpl-btn-use">Use This</button>
-                  <button type="button" class="home-tpl-dots-item home-tpl-share-btn" data-share-tpl-id="${t.id}">Share</button>
+                  <button type="button" class="home-tpl-dots-item home-tpl-btn-use">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="5" rx="1"/><rect x="3" y="11" width="7" height="10" rx="1"/><rect x="13" y="3" width="8" height="18" rx="1"/><path d="M16 10v5M13.5 12.5h5"/></svg>
+                    Use Template
+                  </button>
+                  <button type="button" class="home-tpl-dots-item home-tpl-details-btn" data-details-tpl-id="${t.id}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11v5"/></svg>
+                    Details
+                  </button>
+                  <div class="home-tpl-dots-divider"></div>
+                  <button type="button" class="home-tpl-dots-item home-tpl-share-btn" data-share-tpl-id="${t.id}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.3 10.9l7.4-4.3M8.3 13.1l7.4 4.3"/></svg>
+                    Share
+                  </button>
+                  <button type="button" class="home-tpl-dots-item home-tpl-copylink-btn" data-copylink-tpl-id="${t.id}">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg>
+                    Copy Link
+                  </button>
                 </div>
               </div>
             </div>
@@ -28800,7 +28815,7 @@ function renderHomepageTemplates() {
     const tplId = card.dataset.templateId;
     const tpl = allTemplates.find(item => item.id === tplId);
 
-    // Like button click handler
+    // Like/Star button click handler
     const likeBtn = card.querySelector('.home-tpl-like-btn');
     if (likeBtn) {
       likeBtn.addEventListener('click', (e) => {
@@ -28831,6 +28846,30 @@ function renderHomepageTemplates() {
         e.stopPropagation();
         if (dotsMenu) dotsMenu.classList.remove('is-open');
         openTemplateShareModal(tplId);
+      });
+    }
+
+    // Details button click handler
+    const detailsBtn = card.querySelector('.home-tpl-details-btn');
+    if (detailsBtn) {
+      detailsBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (dotsMenu) dotsMenu.classList.remove('is-open');
+        openTemplateShareModal(tplId);
+      });
+    }
+
+    // Copy Link button click handler
+    const copyLinkBtn = card.querySelector('.home-tpl-copylink-btn');
+    if (copyLinkBtn) {
+      copyLinkBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (dotsMenu) dotsMenu.classList.remove('is-open');
+        const url = `${location.origin}/?template=${encodeURIComponent(tplId)}`;
+        navigator.clipboard?.writeText(url).then(() => {
+          copyLinkBtn.textContent = 'Copied!';
+          setTimeout(() => { copyLinkBtn.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 13a5 5 0 007.54.54l3-3a5 5 0 00-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 00-7.54-.54l-3 3a5 5 0 007.07 7.07l1.71-1.71"/></svg> Copy Link'; }, 2000);
+        });
       });
     }
 
@@ -36399,16 +36438,16 @@ function openTopTemplateCustomizer(tpl) {
       const update3DModeUI = () => {
         const is3D = !!topCustomizerState.is3DMode;
         if (btnToggle3D) {
-          btnToggle3D.style.background = is3D ? 'rgba(46,255,198,0.25)' : 'rgba(168,85,247,0.15)';
-          btnToggle3D.style.borderColor = is3D ? '#2effc6' : 'rgba(168,85,247,0.5)';
-          btnToggle3D.style.color = is3D ? '#2effc6' : '#c084fc';
+          btnToggle3D.setAttribute('aria-pressed', String(is3D));
+          btnToggle3D.style.background = is3D ? 'rgba(34,197,94,0.2)' : 'rgba(168,85,247,0.15)';
+          btnToggle3D.style.borderColor = is3D ? 'rgba(34,197,94,0.65)' : 'rgba(168,85,247,0.5)';
+          btnToggle3D.style.color = is3D ? '#86efac' : '#c084fc';
           const dot = document.getElementById('pill-3d-dot');
           if (dot) {
-            dot.style.background = is3D ? '#2effc6' : '#a855f7';
-            dot.style.boxShadow = is3D ? '0 0 10px #2effc6' : '0 0 8px #a855f7';
+            dot.style.display = 'none';
           }
           const lbl = document.getElementById('label-3d-mode');
-          if (lbl) lbl.textContent = is3D ? '3D MODE: ON (CLICK TO SELECT)' : '3D EDIT MODE';
+          if (lbl) lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
         }
 
         // Enable or disable pointer events on selectable layers
@@ -36448,16 +36487,18 @@ function openTopTemplateCustomizer(tpl) {
           }
         }
         topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
-        if (typeof window.syncUniversal3DStageMode === 'function') {
-          window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
-        }
         update3DModeUI();
-        if (topCustomizerState.currentTpl?.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
-          window.tplSetContextualData('empire-timeline', { is3DMode: topCustomizerState.is3DMode });
-          syncPaperModeButtons();
-          if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('empire-timeline');
-        }
-        showTextTimingAlert(topCustomizerState.is3DMode ? '3D Interactive Mode ON: Click any layer to move or key BG' : '3D Mode OFF', 'info');
+        requestAnimationFrame(() => {
+          if (typeof window.syncUniversal3DStageMode === 'function') {
+            window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
+          }
+          if (topCustomizerState.currentTpl?.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
+            window.tplSetContextualData('empire-timeline', { is3DMode: topCustomizerState.is3DMode });
+            syncPaperModeButtons();
+            if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('empire-timeline');
+          }
+        });
+        showTextTimingAlert(topCustomizerState.is3DMode ? 'Edit Mode ON: Click any layer to select or edit' : 'Edit Mode OFF', 'info');
         setTimeout(() => showTextTimingAlert(''), 2000);
       });
 
