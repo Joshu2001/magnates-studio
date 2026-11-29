@@ -3711,6 +3711,20 @@
     panes.look.appendChild(createLookPresetsCard(() => document.getElementById('tpl-modal-preview-stage')));
 
     const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+    if (activeTplId === 'vane-parallax-pushin' && typeof window.buildVaneParallaxInspector === 'function') {
+      const p = window.buildVaneParallaxInspector();
+      if (p) {
+        panes.content.innerHTML = p.content;
+        panes.motion.innerHTML = p.motion;
+        panes.look.innerHTML = p.look;
+        panes.effects.innerHTML = p.effects;
+        const modal = document.getElementById('modal-top-template-customizer');
+        if (modal && typeof window.wireVaneParallaxInspector === 'function') {
+          window.wireVaneParallaxInspector(modal);
+        }
+        return;
+      }
+    }
     if (activeTplId === 'ponzi-minute7-documentary' && typeof window.tplBuildPonziMinute7NativePanes === 'function') {
       window.tplBuildPonziMinute7NativePanes(panes, advDrawer);
       return;

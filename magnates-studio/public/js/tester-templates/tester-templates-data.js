@@ -3,6 +3,28 @@
 (function() {
   window.NEW_TESTER_TEMPLATES = [
   {
+    "id": "vane-parallax-pushin",
+    "title": "3D Camera Push-In Parallax · Documentary Intro",
+    "category": "3D Spatial",
+    "origCategory": "3D Spatial",
+    "badge": "3D PARALLAX INTRO",
+    "difficulty": "Pro",
+    "timeToApply": "8.0s",
+    "previewGradient": "linear-gradient(135deg, rgba(24, 18, 42, 0.98), rgba(7, 8, 12, 0.99))",
+    "description": "Multi-plane 2.5D documentary opening with a one-click 3D Camera Push-In Parallax preset and full granular controls: Z-spaced archival map, photo frame, foreground cutout, wisps, depth-of-field blur, and kinetic headline.",
+    "tags": [
+      "3D Camera",
+      "Parallax Push-In",
+      "Z-Space",
+      "Documentary Intro",
+      "Depth of Field",
+      "Scene Template"
+    ],
+    "previewType": "vane-parallax-scene",
+    "isTesterTemplate": true,
+    "defaultImage": "/regaarder-documentary/assets/portrait.png"
+  },
+  {
     "id": "barry-sacramento-searchlight",
     "title": "Barry Sacramento · Searchlight Reveal",
     "category": "Cinematic",

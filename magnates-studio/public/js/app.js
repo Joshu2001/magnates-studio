@@ -36021,6 +36021,16 @@ function openTopTemplateCustomizer(tpl) {
         const cData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
         if (stage) window.tplMountForbes3DStage(stage, cData);
       }
+    } else if (tpl.id === 'vane-parallax-pushin') {
+      topCustomizerState.primaryUrl = '/regaarder-documentary/assets/portrait.png';
+      topCustomizerState.secondaryUrl = '/regaarder-documentary/assets/outdoor.png';
+      topCustomizerState.originalPhotoUrl = '/regaarder-documentary/assets/map.png';
+      topCustomizerState.duration = 8.0;
+      topCustomizerState.sigilDuration = 8.0;
+      if (typeof window.tplMountVaneParallaxStage === 'function') {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        if (stage) window.tplMountVaneParallaxStage(stage, window.VANE_PARALLAX_CONFIG || {});
+      }
     } else if (tpl.id === 'ponzi-minute7-documentary') {
       topCustomizerState.primaryUrl = '/assets/ponzi-min7/opening/portrait.png';
       topCustomizerState.secondaryUrl = '/assets/ponzi-min7/opening/office.jpg';
@@ -39506,6 +39516,12 @@ function updateTopCustomizerFrame(seqTime, now) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const jData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('jani-forbes-fraud-reveal') : (window.JANI_FORBES_CONFIG || {});
       window.stepJaniForbesAnimation(stage, 'jani-forbes-fraud-reveal', localSceneT, jData);
+    }
+  }
+  if (tplId === 'vane-parallax-pushin') {
+    if (typeof window.stepVaneParallaxAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      window.stepVaneParallaxAnimation(stage, 'vane-parallax-pushin', localSceneT, window.VANE_PARALLAX_CONFIG || {});
     }
   }
   if (tplId === 'ponzi-minute7-documentary') {
