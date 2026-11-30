@@ -34873,16 +34873,6 @@ function applySelectedHomepageTemplate(templateId) {
   }
   if (!tpl) return;
 
-  // The HP documentary is a 6:30, ten-chapter animation driven by the
-  // HP Documentary Engine. Opening it in the generic still-image customizer
-  // only showed its catalog thumbnail, even while the generic playhead ran.
-  // Route it to the chapter-aware reconstruction suite so its timeline and
-  // rendered scene stay in sync.
-  if (templateId === 'hp-full-6m30s-documentary' && typeof openMagnatesPaperBlueprintSuite === 'function') {
-    openMagnatesPaperBlueprintSuite('hp_full_6m30s_doc');
-    return;
-  }
-
   // Unified Studio Launch: route all templates through openTopTemplateCustomizer(tpl)
   // so every template opens in the standard Regaarder Motion Studio (Video/3D toggle,
   // standard playback controls, and 4-tab Inspector: Content / Motion / Look / Effects).
@@ -38404,6 +38394,13 @@ function renderTopTemplatePreviewStage() {
     }
     return;
   }
+  if (tplId === 'hp-full-6m30s-documentary') {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.HPDocEngine?.mountStandardPreview?.(stage);
+    return;
+  }
   if (window.tpl3DSync) window.tpl3DSync(tplId);
 
   // Regaarder Motion 001: Origins Slow Reveal, Eye Strip & Organic Paper Tears Engine
@@ -39571,6 +39568,14 @@ function updateTopCustomizerFrame(seqTime, now) {
 
   const tplId = topCustomizerState.currentTpl?.id;
   const depthFactor = (topCustomizerState.depth || 65) / 100;
+
+  if (tplId === 'hp-full-6m30s-documentary') {
+    window.HPDocEngine?.stepStandardPreview?.(
+      document.getElementById('tpl-modal-preview-stage'),
+      localSceneT,
+      topCustomizerState.isPlaying
+    );
+  }
 
   if (tplId === 'regaarder-origins-slow-reveal') {
     if (typeof window.stepOriginsSlowRevealAnimation === 'function') {
@@ -41437,6 +41442,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
 
   let runningOffset = isAppendScene ? getTimelineMaxDuration() : 0;
   let allNewImageClips = [];
+  let allNewVideoClips = [];
   let allNewTextClips = [];
   let firstFocusClip = null;
 
@@ -41486,6 +41492,31 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       layerOrder: topCustomizerState.layerOrder || 'front'
     });
 
+    // This template intentionally retains only its first five seconds.
+    // Place the trimmed source on the standard video track; do not rebuild
+    // any of the later low-resolution screenshot chapters.
+    if (scTpl.id === 'hp-full-6m30s-documentary') {
+      const hpOpeningUrl = '/hp_recon/mundo_startup_opening_5s.mp4';
+      const hpOpening = {
+        id: `vid-hp-opening-${Date.now()}-${sIdx}`,
+        name: 'Mundo_Startup_HP_Opening_0-5s.mp4',
+        url: hpOpeningUrl,
+        file: { name: 'Mundo_Startup_HP_Opening_0-5s.mp4', url: hpOpeningUrl, isVideo: true, isImage: false },
+        start: sceneStart,
+        duration: Math.min(5, scDur),
+        sourceStart: 0,
+        scale: 1,
+        opacity: 1,
+        soundEnabled: true,
+        volume: 100,
+        zIndex: 20
+      };
+      imageClips = [];
+      textClips = [];
+      focusClip = hpOpening;
+      allNewVideoClips.push(hpOpening);
+    }
+
     if (window.tpl3DIsFx && window.tpl3DIsFx(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
@@ -41533,9 +41564,13 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
     if (isAppendScene) {
       timelineClips.image = timelineClips.image.concat(allNewImageClips);
       timelineClips.text = timelineClips.text.concat(allNewTextClips);
+      if (allNewVideoClips.length) timelineClips.video = (timelineClips.video || []).concat(allNewVideoClips);
     } else {
       timelineClips.image = allNewImageClips;
       timelineClips.text = allNewTextClips;
+      if (allNewVideoClips.length || topCustomizerState.currentTpl?.id === 'hp-full-6m30s-documentary') {
+        timelineClips.video = allNewVideoClips;
+      }
       currentTime = 0;
     }
 
@@ -41557,7 +41592,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
     renderAllTimelineTracks();
     refreshTimelineScenesUI();
     if (firstFocusClip) {
-      selectClip(firstFocusClip, firstFocusClip.file ? 'image' : 'text');
+      selectClip(firstFocusClip, firstFocusClip.file?.isVideo ? 'video' : (firstFocusClip.file ? 'image' : 'text'));
     }
 
     // Carry over aspect ratio and crop fit from template customizer modal to studio editor

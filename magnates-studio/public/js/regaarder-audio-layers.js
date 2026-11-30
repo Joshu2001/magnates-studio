@@ -12,10 +12,8 @@
 
   const legacyCatalog={
     'hp-full-6m30s-documentary':{
-      duration:390,
-      clips:[
-        {id:'hp-master-bus',name:'Investigative Documentary Score & SFX Bus',url:'/hp_recon/hp_ref_audio_6m30s.mp3',start:0,duration:390,volume:.85,kind:'music',managed:false,description:'Existing synchronized 6:30 reference audio bus.'}
-      ]
+      duration:5,
+      clips:[]
     },
     'countdown-timer':{
       duration:10,

@@ -1,7 +1,8 @@
 /* ==========================================================================
-   REGAARDER MOTION / MAGNATES STUDIO — HP DOCUMENTARY RECONSTRUCTION ENGINE
+   REGAARDER MOTION / MAGNATES STUDIO — HP DOCUMENTARY OPENING
    Reference: "La merecida muerte de las impresoras HP" — Mundo Startup
-   Scope: 10 Editable Chapters (0:00.0 - 6:30.0 / 390.0s @ 29.97fps)
+   Active template scope: opening 0:00–0:05 only. Legacy chapter definitions
+   below are no longer registered, rendered, or applied to the timeline.
    Scene Graph Hierarchy:
      Scene -> Camera -> Background -> Environment -> Subjects -> Props
            -> Foreground -> Lighting -> Effects -> Typography -> Audio
@@ -832,7 +833,6 @@
     chapterOrder: HP_CHAPTER_DEFS.filter((c) => c.id !== 'hp_full_6m30s_doc').map((c) => c.id)
   };
   window.hpDocState = hpDocState;
-  window.HP_CHAPTER_DEFS = HP_CHAPTER_DEFS;
 
   function clamp(val, min, max) {
     return Math.max(min, Math.min(max, val));
@@ -889,48 +889,54 @@
     return null;
   }
 
-  // Register HP chapters into MAGNATES_BP_PRESETS and EFFECT_TEMPLATES_DATA
+  // Register the five-second opening in the template catalog.
   function registerHpChaptersIntoStudio() {
-    const bpPresets = getBpPresets();
-    if (bpPresets) {
-      HP_CHAPTER_DEFS.forEach((ch) => {
-        if (ch.id === 'printer_glitch_card') return; // Already registered as calibrated Ch 1
-        bpPresets[ch.id] = {
-          duration: ch.duration,
-          hudPreset: ch.hudPreset,
-          z0Label: `${ch.code} Backdrop & Camera Rig`,
-          l1Label: (ch.layers[0] && ch.layers[0].label) || 'Primary Documentary Layer',
-          l2Label: (ch.layers[1] && ch.layers[1].label) || 'Secondary Motion Layer'
-        };
-      });
-    }
-
     if (typeof EFFECT_TEMPLATES_DATA !== 'undefined' && Array.isArray(EFFECT_TEMPLATES_DATA)) {
       if (!EFFECT_TEMPLATES_DATA.some((t) => t.id === 'hp-full-6m30s-documentary')) {
         EFFECT_TEMPLATES_DATA.unshift({
           id: 'hp-full-6m30s-documentary',
-          title: 'Mundo Startup: The Deserved Death of HP Printers (Full 6:30 Reconstruction)',
+          title: 'Mundo Startup: HP Printer Opening (First 5 Seconds)',
           category: 'Documentary',
-          badge: '10 CHAPTERS · 6:30',
-          description: 'Complete frame-accurate 10-chapter documentary reconstruction (0:00–6:30) with editable cutouts, vector UI rigs, 3D isometric islands, and synchronized audio.',
-          defaultImage: '/hp_recon/plates/plate_s035.jpg',
-          timeToApply: '390s',
+          badge: '5s OPENING',
+          description: 'The opening five seconds only. Later screenshot-based chapters have been removed from this template.',
+          defaultImage: '/printer_glitch_thumbnail.svg',
+          previewVideo: '/hp_recon/mundo_startup_opening_5s.mp4',
+          timeToApply: '5s',
           tags: ['hp', 'printer', 'mundo startup', 'documentary', 'reconstruction']
         });
+      } else {
+        const hpTemplate = EFFECT_TEMPLATES_DATA.find((t) => t.id === 'hp-full-6m30s-documentary');
+        hpTemplate.title = 'Mundo Startup: HP Printer Opening (First 5 Seconds)';
+        hpTemplate.badge = '5s OPENING';
+        hpTemplate.description = 'The opening five seconds only. Later screenshot-based chapters have been removed from this template.';
+        hpTemplate.defaultImage = '/printer_glitch_thumbnail.svg';
+        hpTemplate.previewVideo = '/hp_recon/mundo_startup_opening_5s.mp4';
+        hpTemplate.timeToApply = '5s';
       }
     }
 
-    // Add <option> entries to #magnates-bp-select-preset if not present
-    const presetSel = document.getElementById('magnates-bp-select-preset');
-    if (presetSel) {
-      HP_CHAPTER_DEFS.forEach((ch) => {
-        if (!presetSel.querySelector(`option[value="${ch.id}"]`)) {
-          const opt = document.createElement('option');
-          opt.value = ch.id;
-          opt.textContent = ch.title;
-          presetSel.appendChild(opt);
-        }
-      });
+  }
+
+  function mountStandardPreview(stage) {
+    if (!stage) return null;
+    stage.innerHTML = `
+      <div class="hp-opening-video-stage" style="position:absolute;inset:0;overflow:hidden;background:#05070a;">
+        <video data-hp-opening-preview src="/hp_recon/mundo_startup_opening_5s.mp4" poster="/printer_glitch_thumbnail.svg" muted playsinline preload="auto" aria-label="Mundo Startup HP printer opening, first five seconds" style="position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#05070a;"></video>
+      </div>`;
+    return stage.querySelector('[data-hp-opening-preview]');
+  }
+
+  function stepStandardPreview(stage, time, isPlaying) {
+    const video = stage && stage.querySelector('[data-hp-opening-preview]');
+    if (!video) return;
+    const safeTime = clamp(Number(time) || 0, 0, 4.98);
+    if (Number.isFinite(video.currentTime) && Math.abs(video.currentTime - safeTime) > 0.2) {
+      try { video.currentTime = safeTime; } catch (_) {}
+    }
+    if (isPlaying) {
+      if (video.paused) video.play().catch(() => {});
+    } else if (!video.paused) {
+      video.pause();
     }
   }
 
@@ -1711,68 +1717,13 @@
 
   function initHpDocumentaryEngine() {
     registerHpChaptersIntoStudio();
-    ensureHpStageContainer();
-    ensureHpChapterRibbon();
-
-    // Hook into updateMagnatesBPVisualStyles so every playhead tick or scrub updates #hp-doc-stage-root
-    const origUpdate = window.updateMagnatesBPVisualStyles;
-    if (typeof origUpdate === 'function' && !origUpdate._hpWrapped) {
-      const wrapped = function () {
-        const res = origUpdate.apply(this, arguments);
-        renderHpDocumentaryFrame();
-        return res;
-      };
-      wrapped._hpWrapped = true;
-      window.updateMagnatesBPVisualStyles = wrapped;
-    }
-
-    // Hook into applyMagnatesBPPresetToState so selecting any HP chapter updates duration & inspector
-    const origApplyPreset = window.applyMagnatesBPPresetToState;
-    if (typeof origApplyPreset === 'function' && !origApplyPreset._hpWrapped) {
-      const wrappedPreset = function (pKey) {
-        const res = origApplyPreset.apply(this, arguments);
-        const bpState = getBpState();
-        if (bpState && HP_CHAPTER_MAP[pKey]) {
-          bpState.duration = HP_CHAPTER_MAP[pKey].duration;
-        }
-        renderHpDocumentaryFrame();
-        return res;
-      };
-      wrappedPreset._hpWrapped = true;
-      window.applyMagnatesBPPresetToState = wrappedPreset;
-    }
-
-    // Enhance #btn-apply-magnates-bp-suite so applying any HP chapter or Full 6:30 populates the Studio Timeline
-    const applyBtn = document.getElementById('btn-apply-magnates-bp-suite');
-    if (applyBtn && !applyBtn._hpBound) {
-      applyBtn._hpBound = true;
-      applyBtn.addEventListener('click', () => {
-        const bpState = getBpState();
-        if (bpState && HP_CHAPTER_MAP[bpState.preset] && bpState.preset !== 'printer_glitch_card') {
-          const tracks = buildFull6m30sTimelineTracks();
-          if (typeof timelineClips === 'object' && timelineClips) {
-            timelineClips.image = tracks.image;
-            timelineClips.text = tracks.text;
-            if (Array.isArray(timelineClips.chart)) timelineClips.chart = tracks.chart;
-            if (Array.isArray(timelineClips.voiceover)) timelineClips.voiceover = tracks.voiceover;
-            if (Array.isArray(timelineClips.music)) timelineClips.music = tracks.music;
-            if (typeof renderAllTimelineTracks === 'function') renderAllTimelineTracks();
-          }
-        }
-      });
-    }
-
-    renderHpDocumentaryFrame();
   }
 
   window.HPDocEngine = {
-    chapters: HP_CHAPTER_DEFS,
-    chapterMap: HP_CHAPTER_MAP,
-    state: hpDocState,
-    selectChapter: selectHpChapter,
-    renderFrame: renderHpDocumentaryFrame,
-    buildInspector: buildHpChapterInspector,
-    buildFullTimelineTracks: buildFull6m30sTimelineTracks,
+    chapters: [{ id: 'hp-opening-0-5s', title: 'Opening · 0:00–0:05', startSec: 0, endSec: 5, duration: 5 }],
+    chapterMap: { 'hp-opening-0-5s': { startSec: 0, endSec: 5, duration: 5 } },
+    mountStandardPreview,
+    stepStandardPreview,
     init: initHpDocumentaryEngine
   };
 
