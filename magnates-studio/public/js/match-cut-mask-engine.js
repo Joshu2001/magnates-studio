@@ -307,15 +307,17 @@
     style.id = 'rg-match-cut-style';
     style.textContent = `
       .rg-match-cut{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);font:13px Inter,Arial,sans-serif;isolation:isolate}
-      .rg-match-cut__page{position:relative;width:100%;height:100%;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);transform:scale(calc(var(--mc-zoom,1) * var(--mc-sx,1)),calc(var(--mc-zoom,1) * var(--mc-sy,1)));transform-origin:50% 50%;box-sizing:border-box}
+      .rg-match-cut__page{position:relative;width:100%;height:100%;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);box-sizing:border-box}
       .rg-match-cut__paper-grain{position:absolute;inset:0;pointer-events:none;opacity:var(--mc-grain);background-image:radial-gradient(rgba(37,34,30,.18) 1px,transparent 0),radial-gradient(rgba(37,34,30,.12) 1px,transparent 0);background-size:6px 6px,9px 9px;background-position:0 0,3px 4px}
-      .rg-match-cut__article{position:absolute;left:0;right:0;top:var(--mc-quote-y);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:.35em;font-family:var(--mc-font);font-weight:var(--mc-weight,400);font-style:var(--mc-style,normal);font-size:clamp(13px,2vw,var(--mc-font-size));line-height:1.34;letter-spacing:-.015em;color:var(--mc-ink);pointer-events:none}
+      .rg-match-cut__article{position:absolute;left:0;right:0;top:var(--mc-quote-y);transform:translate3d(var(--mc-motion-x,0px),calc(-50% + var(--mc-motion-y,0px)),0) scale(var(--mc-zoom,1));transform-origin:50% 50%;display:flex;flex-direction:column;align-items:center;text-align:center;gap:.35em;font-family:var(--mc-font);font-weight:var(--mc-weight,400);font-style:var(--mc-style,normal);font-size:clamp(13px,2vw,var(--mc-font-size));line-height:1.34;letter-spacing:-.015em;color:var(--mc-ink);pointer-events:none}
       .rg-match-cut__deck{font-family:var(--mc-deck-font);font-style:var(--mc-deck-style,italic);font-size:.78em;font-weight:500;opacity:.82;white-space:nowrap;overflow:hidden;max-width:100%;margin-bottom:.08em;filter:blur(var(--mc-text-blur,0px))}
       .rg-match-cut__line{white-space:normal;width:var(--mc-copy-width,90%);text-align:justify;line-height:1.48;max-width:100%;opacity:.92;filter:blur(var(--mc-text-blur,0px))}
       .rg-match-cut__line--anchor{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;width:100%;max-width:100%;opacity:1;filter:none}
       .rg-match-cut__before{text-align:right;white-space:pre;overflow:hidden;filter:blur(var(--mc-text-blur,0px))}
       .rg-match-cut__after{text-align:left;white-space:pre;overflow:hidden;filter:blur(var(--mc-text-blur,0px))}
       .rg-match-cut__highlight{display:inline-block;padding:.02em .14em .05em;background:var(--mc-highlight);color:var(--mc-ink);font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone;white-space:nowrap;filter:none;position:relative;z-index:2}
+      .rg-match-cut__screen-anchor{position:absolute;z-index:8;left:50%;top:var(--mc-quote-y);transform:translate(-50%,-50%);display:inline-block;white-space:nowrap;padding:.02em .14em .05em;background:var(--mc-highlight);color:var(--mc-ink);font:600 clamp(16px,2vw,var(--mc-font-size))/1.1 var(--mc-font);pointer-events:auto}
+      .rg-match-cut__anchor-spacer{display:inline-block;visibility:hidden;white-space:nowrap;padding:.02em .14em .05em}
       .rg-match-cut.is-editing .rg-match-cut__article{pointer-events:auto}
       .rg-match-cut.is-editing .rg-match-cut__highlight{cursor:grab;outline:2px solid #9B6BFF;outline-offset:3px;border-radius:3px}
       .rg-match-cut__frame{position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 68%,rgba(48,37,25,var(--mc-edge)) 100%)}
@@ -337,11 +339,11 @@
         <div class="rg-match-cut__article" data-match-cut-copy>
           <div class="rg-match-cut__deck" data-match-cut-title>${esc(d.deck)}</div>
           ${preHtml}
-          <div class="rg-match-cut__line rg-match-cut__line--anchor"><span class="rg-match-cut__before" data-match-cut-before>${esc(d.before)}</span><span class="rg-match-cut__highlight" data-match-cut-highlight>${esc(cfg.highlightText)}</span><span class="rg-match-cut__after" data-match-cut-after>${esc(d.after)}</span></div>
+          <div class="rg-match-cut__line rg-match-cut__line--anchor"><span class="rg-match-cut__before" data-match-cut-before>${esc(d.before)}</span><span class="rg-match-cut__anchor-spacer">${esc(cfg.highlightText)}</span><span class="rg-match-cut__after" data-match-cut-after>${esc(d.after)}</span></div>
           ${postHtml}
         </div>
         <div class="rg-match-cut__paper-grain"></div><div class="rg-match-cut__frame"></div>
-      </article>
+      </article><span class="rg-match-cut__screen-anchor" data-match-cut-highlight>${esc(cfg.highlightText)}</span>
     </div>`;
   }
 
@@ -440,7 +442,8 @@
       const img = root.querySelector('[data-mc-screenshot]');
       const url = screenshotPage(cfg,state.page);
       if (img && img.getAttribute('src') !== url) img.src = url;
-      if (img) { img.style.objectPosition = `${cfg.screenshotX}% ${cfg.screenshotY}%`; img.style.transform = `scale(${cfg.screenshotScale * (1 + cfg.push / 100 * state.progress)})`; img.style.filter = `blur(${state.inCut && cfg.focusPull ? cfg.textBlur : 0}px)`; }
+      const direction = state.page % 2 ? -1 : 1;
+      if (img) { img.style.objectPosition = `${clamp(cfg.screenshotX + direction * 2 * state.phaseProgress,0,100)}% ${clamp(cfg.screenshotY - direction * state.phaseProgress,0,100)}%`; img.style.transform = `scale(${cfg.screenshotScale * (1 + Math.abs(cfg.push) / 100 * state.phaseProgress)})`; img.style.filter = `blur(${state.inCut && cfg.focusPull ? cfg.textBlur : 0}px)`; }
       const hi = root.querySelector('[data-mc-image-highlight]');
       if (hi) Object.assign(hi.style,{left:'50%',top:cfg.quotePosition+'%',transform:'translate(-50%,-50%)',width:cfg.highlightWidth+'%',height:cfg.highlightHeight+'%',background:cfg.highlightColor,opacity:cfg.highlightOpacity});
       return;
@@ -458,7 +461,7 @@
       if (article) {
         const preHtml = d.preLines.map(l => `<div class="rg-match-cut__line">${esc(l)}</div>`).join('');
         const postHtml = d.postLines.map(l => `<div class="rg-match-cut__line">${esc(l)}</div>`).join('');
-        article.innerHTML = `<div class="rg-match-cut__deck" data-match-cut-title>${esc(d.deck)}</div>${preHtml}<div class="rg-match-cut__line rg-match-cut__line--anchor"><span class="rg-match-cut__before" data-match-cut-before>${esc(d.before)}</span><span class="rg-match-cut__highlight" data-match-cut-highlight>${esc(cfg.highlightText)}</span><span class="rg-match-cut__after" data-match-cut-after>${esc(d.after)}</span></div>${postHtml}`;
+        article.innerHTML = `<div class="rg-match-cut__deck" data-match-cut-title>${esc(d.deck)}</div>${preHtml}<div class="rg-match-cut__line rg-match-cut__line--anchor"><span class="rg-match-cut__before" data-match-cut-before>${esc(d.before)}</span><span class="rg-match-cut__anchor-spacer">${esc(cfg.highlightText)}</span><span class="rg-match-cut__after" data-match-cut-after>${esc(d.after)}</span></div>${postHtml}`;
       }
       root.dataset.pageIndex = String(state.page);
       root.dataset.copyText = copyKey;
@@ -466,7 +469,10 @@
     const zoom = Math.max(0.4, 1 + (clamp(cfg.push, -50, 50) / 100) * state.progress);
     const sx = (clamp(cfg.pageWidth, 400, 2400) / 1080).toFixed(4);
     const sy = (clamp(cfg.pageHeight, 400, 2400) / 1100).toFixed(4);
+    const direction = state.page % 2 ? -1 : 1;
     root.style.setProperty('--mc-zoom', zoom.toFixed(4));
+    root.style.setProperty('--mc-motion-x', `${direction * state.phaseProgress * 12}px`);
+    root.style.setProperty('--mc-motion-y', `${-direction * state.phaseProgress * 5}px`);
     root.style.setProperty('--mc-sx', sx);
     root.style.setProperty('--mc-sy', sy);
     const blurPx = computeSurroundingBlur(cfg, state);
@@ -697,13 +703,6 @@
 
     // Highlighted word stays razor-sharp (filter = 'none')
     ctx.filter = 'none';
-    ctx.fillStyle = highlight;
-    ctx.fillRect((width - phraseW) / 2 - hiPad * .4, anchorY - size * .82, phraseW + hiPad * .8, size * 1.08);
-    ctx.fillStyle = ink;
-    ctx.font = `${d.style} 600 ${size}px ${d.font}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(phrase, width / 2, anchorY);
-
     const grain = clamp(cfg.grain, 0, 100) / 100;
     if (grain > 0) {
       let seed = 1741 + state.page * 7919;
@@ -722,6 +721,17 @@
       ctx.fillStyle = g;
       ctx.fillRect(0, 0, width, height);
     }
+    ctx.restore();
+    // Keep the match word in screen space while the article copy moves beneath it.
+    ctx.save();
+    ctx.filter = 'none';
+    ctx.globalAlpha = 1;
+    ctx.fillStyle = highlight;
+    ctx.fillRect((width - phraseW) / 2 - hiPad * .4, anchorY - size * .82, phraseW + hiPad * .8, size * 1.08);
+    ctx.fillStyle = ink;
+    ctx.font = `${d.style} 600 ${size}px ${d.font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(phrase, width / 2, anchorY);
     ctx.restore();
   }
 
