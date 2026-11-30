@@ -80,7 +80,7 @@
     ctx.restore();
   }
 
-  function drawProp(im, { x = 0, y = 0, scale = 1, rotation = 0, alpha = 1, blur = 0, shadow = 24 } = {}) {
+  function drawProp(im, { x = 0, y = 0, scale = 1, scaleX = 1, shearX = 0, rotation = 0, alpha = 1, blur = 0, shadow = 24, reveal = 1 } = {}) {
     if (!im) return;
     const contain = Math.min(W * 0.84 / im.naturalWidth, H * 0.84 / im.naturalHeight);
     const dw = im.naturalWidth * contain * scale;
@@ -93,6 +93,13 @@
     ctx.shadowColor = 'rgba(0,0,0,.7)';
     ctx.shadowBlur = shadow;
     ctx.shadowOffsetY = 12;
+    ctx.transform(1, 0, shearX, 1, 0, 0);
+    ctx.scale(scaleX, 1);
+    if (reveal < 0.999) {
+      ctx.beginPath();
+      ctx.rect(-dw / 2, -dh / 2, dw, dh * clamp(reveal));
+      ctx.clip();
+    }
     ctx.drawImage(im, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
   }
@@ -126,43 +133,47 @@
       drawCover(angry, cameraScale, handoffBlur, swap);
     }
 
-    // Hold the same room grade while the leather wallet scales up in front of the lap.
-    const closedP = ease((t - 3.75) / 1.42);
-    if (t >= 3.75 && t < 5.42) {
-      const closeAlpha = t > 5.16 ? 1 - ease((t - 5.16) / 0.26) : 1;
+    // One wallet object: the closed cover grows, turns edge-on, and the interior
+    // spread opens from the same hinge plane. The complete wallet images never overlap.
+    const closedP = ease((t - 3.75) / 1.33);
+    const hingeP = ease((t - 5.08) / 0.4);
+    if (t >= 3.75 && t < 5.48) {
       drawProp(closeWallet, {
         x: 8,
         y: mix(225, 150, closedP),
-        scale: mix(0.1, 0.48, closedP),
-        alpha: closeAlpha,
-        rotation: mix(2, 0, closedP),
+        scale: mix(0.1, 0.52, closedP),
+        scaleX: mix(1, 0.035, hingeP),
+        shearX: Math.sin(hingeP * Math.PI / 2) * 0.08,
+        rotation: mix(2, -3, hingeP),
         shadow: 30
       });
     }
-
-    // The wallet opens and drifts left to make room for the separate check layer.
-    if (t >= 5.08) {
-      const openP = ease((t - 5.08) / 1.0);
+    // The open interior widens from the edge-on hinge, then settles slightly left.
+    const openP = ease((t - 5.48) / 0.55);
+    if (t >= 5.48) {
       drawProp(openWallet, {
-        x: mix(0, -34, openP),
+        x: mix(8, -34, openP),
         y: mix(190, 145, openP),
-        scale: mix(0.4, 0.48, openP),
-        rotation: mix(0, -4, openP),
-        alpha: ease((t - 5.08) / 0.18),
+        scale: mix(0.52, 0.55, openP),
+        scaleX: mix(0.035, 1, openP),
+        shearX: mix(0.08, 0, openP),
+        rotation: mix(-3, -4, openP),
         shadow: 28
       });
     }
 
-    // A page/check jumps out of the wallet, travels up-left, then punches toward camera.
-    if (t >= 6.05) {
-      const flight = ease((t - 6.05) / 1.25);
-      const punch = ease((t - 7.25) / 1.8);
+    // The check begins tucked in the wallet, reveals from its leading edge, slides
+    // clear of the pocket, then punches toward camera as the wallet falls behind.
+    if (t >= 5.82) {
+      const exit = ease((t - 6.02) / 1.05);
+      const punch = ease((t - 7.1) / 1.75);
       drawProp(check, {
-        x: mix(12, -28, flight) + mix(0, 8, punch),
-        y: mix(185, -95, flight) + mix(0, -20, punch),
-        scale: mix(0.16, 0.45, flight) + punch * 0.49,
-        rotation: mix(-3, 0, flight),
-        alpha: ease((t - 6.05) / 0.14),
+        x: -26 + mix(0, -18, exit) + mix(0, 8, punch),
+        y: 175 + mix(0, -190, exit) + mix(0, -24, punch),
+        scale: mix(0.12, 0.34, exit) + punch * 0.78,
+        rotation: mix(-2, 2, exit) + mix(0, -1, punch),
+        alpha: ease((t - 5.82) / 0.12),
+        reveal: ease((t - 5.82) / 0.62),
         shadow: 35
       });
     }
@@ -280,32 +291,37 @@
             opacity: keyframes([[0, 0], [0.12, 1]])
           }
         }),
-        clip('wallet-closed', 'Wallet · closed', url('walletClosed'), sceneStart + 3.75, Math.max(0.2, Math.min(1.67, dur - 3.75)), {
+        clip('wallet-closed', 'Wallet · closed shell', url('walletClosed'), sceneStart + 3.75, Math.max(0.2, Math.min(1.73, dur - 3.75)), {
           zIndex: 30,
           keyframes: {
-            scale: keyframes([[0, 0.1], [1.42, 0.48]]),
-            y: keyframes([[0, 225], [1.42, 150]]),
-            opacity: keyframes([[0, 0], [0.15, 1], [1.42, 1], [1.67, 0]])
+            scale: keyframes([[0, 0.1], [1.33, 0.52], [1.73, 0.52]]),
+            scaleX: keyframes([[0, 1], [1.33, 1], [1.73, 0.035]]),
+            shearX: keyframes([[0, 0], [1.33, 0], [1.73, 0.08]]),
+            y: keyframes([[0, 225], [1.33, 150], [1.73, 150]]),
+            rotation: keyframes([[0, 2], [1.33, 0], [1.73, -3]])
           }
         }),
-        clip('wallet-open', 'Wallet · open', url('walletOpen'), sceneStart + 5.08, Math.max(0.2, dur - 5.08), {
+        clip('wallet-open', 'Wallet · opening interior', url('walletOpen'), sceneStart + 5.48, Math.max(0.2, dur - 5.48), {
           zIndex: 31,
           keyframes: {
-            scale: keyframes([[0, 0.4], [1, 0.48]]),
-            x: keyframes([[0, 0], [1, -34]]),
-            y: keyframes([[0, 190], [1, 145]]),
-            rotation: keyframes([[0, 0], [1, -4]]),
-            opacity: keyframes([[0, 0], [0.18, 1]])
+            scale: keyframes([[0, 0.52], [0.55, 0.55]]),
+            scaleX: keyframes([[0, 0.035], [0.55, 1]]),
+            shearX: keyframes([[0, 0.08], [0.55, 0]]),
+            x: keyframes([[0, 8], [0.55, -34]]),
+            y: keyframes([[0, 190], [0.55, 145]]),
+            rotation: keyframes([[0, -3], [0.55, -4]])
           }
         }),
-        clip('regaarder-check', 'Check · Regaarder', url('check'), sceneStart + 6.05, Math.max(0.2, dur - 6.05), {
+        clip('regaarder-check', 'Paper · Regaarder check', url('check'), sceneStart + 5.82, Math.max(0.2, dur - 5.82), {
           zIndex: 40,
           keyframes: {
-            scale: keyframes([[0, 0.16], [1.25, 0.45], [3.05, 0.95]]),
-            x: keyframes([[0, 12], [1.25, -28], [3.05, -20]]),
-            y: keyframes([[0, 185], [1.25, -95], [3.05, -115]]),
-            rotation: keyframes([[0, -3], [1.25, 0], [3.05, 0]]),
-            opacity: keyframes([[0, 0], [0.14, 1]])
+            scale: keyframes([[0, 0.12], [1.25, 0.34], [3.03, 1.12]]),
+            scaleX: keyframes([[0, 1], [3.03, 1]]),
+            x: keyframes([[0, -26], [1.25, -44], [3.03, -36]]),
+            y: keyframes([[0, 175], [1.25, -15], [3.03, -229]]),
+            rotation: keyframes([[0, -2], [1.25, 2], [3.03, 1]]),
+            revealProgress: keyframes([[0, 0], [0.62, 1], [3.03, 1]]),
+            opacity: keyframes([[0, 0], [0.12, 1]])
           }
         })
       ].filter((item) => item.duration >= 0.2);

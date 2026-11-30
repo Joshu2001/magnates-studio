@@ -1,7 +1,7 @@
 {
   "id": "regaarder-wallet-check-reveal",
   "title": "Wallet & Check Reveal",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "kind": "scene-template",
   "collection": "Regaarder Motion",
   "durationSeconds": 10,
@@ -25,8 +25,12 @@
       "start",
       "duration",
       "scale",
+      "scaleX",
+      "scaleY",
       "position",
       "rotation",
+      "shearX",
+      "revealProgress",
       "opacity",
       "blur",
       "keyframes",
@@ -56,7 +60,7 @@
     {
       "in": 3.75,
       "out": 5.08,
-      "beat": "A sharp closed leather wallet rises from the lap and scales toward camera over the softened room.",
+      "beat": "The single closed wallet rises from the lap and grows toward camera.",
       "layers": [
         "roomBackground",
         "characterAngry",
@@ -65,8 +69,18 @@
     },
     {
       "in": 5.08,
-      "out": 6.05,
-      "beat": "The wallet opens and drifts slightly left.",
+      "out": 5.48,
+      "beat": "The closed wallet turns edge-on at its hinge.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletClosed"
+      ]
+    },
+    {
+      "in": 5.48,
+      "out": 5.82,
+      "beat": "The open interior widens from the edge-on hinge; no second full wallet overlaps it.",
       "layers": [
         "roomBackground",
         "characterAngry",
@@ -74,21 +88,21 @@
       ]
     },
     {
-      "in": 6.05,
-      "out": 7.25,
-      "beat": "A Regaarder check jumps from the open wallet and travels up-left.",
+      "in": 5.82,
+      "out": 7.1,
+      "beat": "The Regaarder check is first visible tucked in the wallet, then slides upward and clear of the pocket.",
       "layers": [
         "roomBackground",
-        "characterAngry",
         "walletOpen",
         "check"
       ]
     },
     {
-      "in": 7.25,
+      "in": 7.1,
       "out": 10,
-      "beat": "The check punches toward camera while the wallet holds beneath it.",
+      "beat": "The check scales toward camera while the open wallet settles behind it.",
       "layers": [
+        "roomBackground",
         "walletOpen",
         "check"
       ]

@@ -1950,6 +1950,10 @@ function drawMediaLayer(specificClip) {
   // Calculate base center coordinates plus custom transform offsets (evaluated dynamically via Keyframing Engine)
   const clipElapsed = targetClip ? Math.max(0, currentTime - targetClip.start) : 0;
   let kfScale = getClipInterpolatedProp(targetClip, 'scale', clipElapsed, (targetClip && targetClip.scale !== undefined) ? targetClip.scale : 1.0);
+  const kfScaleX = getClipInterpolatedProp(targetClip, 'scaleX', clipElapsed, 1.0);
+  const kfScaleY = getClipInterpolatedProp(targetClip, 'scaleY', clipElapsed, 1.0);
+  const kfShearX = getClipInterpolatedProp(targetClip, 'shearX', clipElapsed, 0.0);
+  const kfRevealProgress = getClipInterpolatedProp(targetClip, 'revealProgress', clipElapsed, 1.0);
   let kfRot = getClipInterpolatedProp(targetClip, 'rotation', clipElapsed, (targetClip && targetClip.rotation !== undefined) ? targetClip.rotation : 0);
   let kfPosX = getClipInterpolatedProp(targetClip, 'x', clipElapsed, (targetClip && targetClip.x !== undefined) ? targetClip.x : 0);
   let kfPosY = getClipInterpolatedProp(targetClip, 'y', clipElapsed, (targetClip && targetClip.y !== undefined) ? targetClip.y : 0);
@@ -1995,8 +1999,8 @@ function drawMediaLayer(specificClip) {
     targetClip._lastMotionPathTangentRad = mpSample.tangentRad;
   }
 
-  const finalW = dw * kfScale;
-  const finalH = dh * kfScale;
+  const finalW = dw * kfScale * Math.max(0.01, kfScaleX);
+  const finalH = dh * kfScale * Math.max(0.01, kfScaleY);
   const scrollOffset = getClipDocumentScrollOffset(targetClip, currentTime, finalW, finalH);
   const crowdTransform = getClipMotionBlurCrowdTransform(targetClip, currentTime, finalW, finalH);
   const crowdPanX = crowdTransform ? crowdTransform.panX : 0;
@@ -2029,6 +2033,18 @@ function drawMediaLayer(specificClip) {
     ctx.translate(cx, cy);
     ctx.rotate((kfRot * Math.PI) / 180);
     ctx.translate(-cx, -cy);
+  }
+  if (kfShearX !== 0) {
+    const cx = dx + finalW / 2;
+    const cy = dy + finalH / 2;
+    ctx.translate(cx, cy);
+    ctx.transform(1, 0, kfShearX, 1, 0, 0);
+    ctx.translate(-cx, -cy);
+  }
+  if (kfRevealProgress < 0.999) {
+    ctx.beginPath();
+    ctx.rect(dx, dy, finalW, finalH * Math.max(0, Math.min(1, kfRevealProgress)));
+    ctx.clip();
   }
   if (mpSample && mpSample.is3D) {
     const cx = dx + finalW / 2;
