@@ -4144,8 +4144,13 @@
   window.tplUpdateStageWithContextualData = function(tplId, data) {
     if (tplId === 'jani-cinematic-letterbox') {
       const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
-        window.tplMountJaniCinematicLetterboxStage(stage, data);
+      if (stage && !stage.querySelector('#jcl-root') && !window.__jclUpdatingStage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
+        window.__jclUpdatingStage = true;
+        try {
+          window.tplMountJaniCinematicLetterboxStage(stage, data);
+        } finally {
+          window.__jclUpdatingStage = false;
+        }
       }
       return;
     }

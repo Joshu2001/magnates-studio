@@ -30162,11 +30162,14 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (tplId === 'jani-cinematic-letterbox') {
       const imgSrc = tpl.defaultImage || '/assets/letterbox/documentary-research-room.webp';
       fxContainer.innerHTML = `
+        <style>
+          @keyframes jcl-typewriter-hover { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+        </style>
         <div style="position:absolute;inset:0;overflow:hidden;background:#000;">
           <img src="${imgSrc}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;" />
           <div style="position:absolute;top:0;left:0;right:0;height:14%;background:#000;z-index:3;"></div>
           <div style="position:absolute;bottom:0;left:0;right:0;height:15.4%;background:#000;z-index:3;display:flex;align-items:center;justify-content:center;">
-            <span style="color:#fff;font-family:'Oswald',sans-serif;font-size:clamp(8px,1.5vw,14px);font-weight:700;letter-spacing:2.5px;text-transform:uppercase;animation:jcl-typewriter-hover 2s steps(40,end) both;">THE CLUES WERE HIDING IN PLAIN SIGHT.</span>
+            <span style="display:inline-block;color:#fff;font-family:'Oswald',sans-serif;font-size:clamp(8px,1.5vw,14px);font-weight:700;letter-spacing:2.5px;text-transform:uppercase;white-space:nowrap;animation:jcl-typewriter-hover 1.6s steps(40,end) 0.12s both;">THE CLUES WERE HIDING IN PLAIN SIGHT.</span>
           </div>
         </div>`;
       fxContainer.style.display = 'block';
