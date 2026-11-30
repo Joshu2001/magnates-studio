@@ -34873,6 +34873,16 @@ function applySelectedHomepageTemplate(templateId) {
   }
   if (!tpl) return;
 
+  // The HP documentary is a 6:30, ten-chapter animation driven by the
+  // HP Documentary Engine. Opening it in the generic still-image customizer
+  // only showed its catalog thumbnail, even while the generic playhead ran.
+  // Route it to the chapter-aware reconstruction suite so its timeline and
+  // rendered scene stay in sync.
+  if (templateId === 'hp-full-6m30s-documentary' && typeof openMagnatesPaperBlueprintSuite === 'function') {
+    openMagnatesPaperBlueprintSuite('hp_full_6m30s_doc');
+    return;
+  }
+
   // Unified Studio Launch: route all templates through openTopTemplateCustomizer(tpl)
   // so every template opens in the standard Regaarder Motion Studio (Video/3D toggle,
   // standard playback controls, and 4-tab Inspector: Content / Motion / Look / Effects).
