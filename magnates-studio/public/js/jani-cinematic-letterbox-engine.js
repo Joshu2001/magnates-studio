@@ -14,11 +14,12 @@
   'use strict';
 
   const TEMPLATE_ID = 'jani-cinematic-letterbox';
-  const DEFAULT_IMAGE = '/assets/letterbox/documentary-research-room.webp';
+  const ENGINE_SCRIPT_URL = document.currentScript?.src || window.location.href;
+  const DEFAULT_IMAGE = new URL('../assets/letterbox/documentary-research-room.webp', ENGINE_SCRIPT_URL).href;
   const DEFAULT_VIDEO = '/cinematic_footage_loop.mp4';
 
   const DEFAULT_CONFIG = {
-    version: 3,
+    version: 4,
     // 1. Media Source
     mediaUrl: DEFAULT_IMAGE,
     mediaType: 'image', // 'image' or 'video'
@@ -46,8 +47,8 @@
     captionAnim: 'typewriter', // 'typewriter', 'fade', 'rise', 'pop', 'static'
     captionOffsetY: 0,
     captionX: 0,
-    captionStart: 0.35,
-    captionDuration: 4.8,
+    captionStart: 0.12,
+    captionDuration: 1.6,
     captionWeight: 700,
     captionStyle: 'editorial',
 
@@ -82,6 +83,10 @@
       ? window.tplGetContextualData(TEMPLATE_ID) 
       : (state && state.letterboxConfig);
     const cfg = Object.assign({}, DEFAULT_CONFIG, raw || {});
+    if (!raw || Number(raw.version || 0) < DEFAULT_CONFIG.version) {
+      if (Number(cfg.captionDuration) === 4.8) cfg.captionDuration = DEFAULT_CONFIG.captionDuration;
+      if (Number(cfg.captionStart) === 0.35) cfg.captionStart = DEFAULT_CONFIG.captionStart;
+    }
     const legacyCaptions = ['SPUN OVER THE COURSE OF A FEW YEARS.', 'DOCUMENTARY LETTERBOX', 'CINEMATIC SEQUENCE'];
     if (legacyCaptions.includes(String(cfg.captionText || '').trim().toUpperCase())) {
       cfg.captionText = DEFAULT_CONFIG.captionText;
@@ -120,14 +125,15 @@
     activeConfig = data && Number(data.version || 0) >= DEFAULT_CONFIG.version
       ? Object.assign({}, normalizedConfig, data)
       : normalizedConfig;
-    if (!activeConfig.mediaUrl || String(activeConfig.mediaUrl).includes('jani_cinematic_letterbox_ref.png')) {
+    if (!activeConfig.mediaUrl || String(activeConfig.mediaUrl).includes('jani_cinematic_letterbox_ref.png') || /(?:^|\/)assets\/letterbox\/documentary-research-room\.webp(?:[?#].*)?$/.test(String(activeConfig.mediaUrl))) {
       activeConfig.mediaUrl = DEFAULT_IMAGE;
       activeConfig.mediaType = 'image';
     }
 
     // If topCustomizerState has primaryUrl, check if user updated media
     if (typeof topCustomizerState !== 'undefined' && topCustomizerState && topCustomizerState.primaryUrl) {
-      activeConfig.mediaUrl = topCustomizerState.primaryUrl;
+      const selectedUrl = String(topCustomizerState.primaryUrl);
+      activeConfig.mediaUrl = /(?:^|\/)assets\/letterbox\/documentary-research-room\.webp(?:[?#].*)?$/.test(selectedUrl) ? DEFAULT_IMAGE : selectedUrl;
       activeConfig.mediaType = topCustomizerState.primaryIsVideo ? 'video' : (/\.(mp4|webm|mov)(\?|$)/i.test(activeConfig.mediaUrl) ? 'video' : 'image');
     }
 
@@ -387,6 +393,26 @@
         </div>
       </div>
     `;
+
+    const mainImage = stage.querySelector('#jcl-image-el');
+    const foregroundImage = stage.querySelector('#jcl-parallax-foreground');
+    [mainImage, foregroundImage].filter(Boolean).forEach((img) => {
+      img.onerror = () => {
+        if (img.dataset.jclFallback !== '1') {
+          img.dataset.jclFallback = '1';
+          img.src = DEFAULT_IMAGE;
+        } else {
+          img.style.display = 'none';
+          if (img === mainImage) {
+            const fallback = document.createElement('div');
+            fallback.setAttribute('role', 'status');
+            fallback.textContent = 'Scene image could not be loaded. Use Replace Scene Image to choose another asset.';
+            fallback.style.cssText = 'position:absolute;inset:0;display:grid;place-items:center;padding:24px;color:#cbd5e1;text-align:center;font:500 14px Inter,sans-serif;background:linear-gradient(135deg,#111827,#030712);';
+            img.parentElement?.appendChild(fallback);
+          }
+        }
+      };
+    });
 
     // Bind Stage Interactions
     wireStageInteractions(stage);
