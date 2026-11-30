@@ -167,6 +167,7 @@
           position: relative;
           width: 100%;
           height: 100%;
+          container-type: size;
           overflow: hidden;
           background: #000000;
           display: flex;
@@ -296,16 +297,16 @@
               top: calc(50% + ${activeConfig.captionOffsetY || 0}px);
               color: ${activeConfig.captionColor || '#ffffff'};
               font-family: ${activeConfig.captionFont || 'Oswald, sans-serif'};
-              font-size: ${activeConfig.captionSize || 28}px;
+              font-size: clamp(12px, ${(Number(activeConfig.captionSize || 28) * 0.13).toFixed(3)}cqw, 120px);
               font-weight: ${activeConfig.captionWeight || 700};
-              letter-spacing: ${activeConfig.captionLetterSpacing || 2.5}px;
+              letter-spacing: ${(Number(activeConfig.captionLetterSpacing || 2.5) * 0.13).toFixed(3)}cqw;
               text-transform: ${activeConfig.captionUppercase ? 'uppercase' : 'none'};
               text-align: center;
               line-height: 1.15;
               padding: 4px 14px;
               border-radius: 4px;
               outline: none;
-              max-width: 80%;
+              max-width: 92%;
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
@@ -1092,11 +1093,11 @@
       const captionEl = stage?.querySelector('#jcl-caption-text');
       if (captionEl) {
         captionEl.innerText = activeConfig.captionText || '';
-        captionEl.style.fontSize = `${activeConfig.captionSize}px`;
+        captionEl.style.fontSize = `clamp(12px, ${(Number(activeConfig.captionSize || 28) * 0.13).toFixed(3)}cqw, 120px)`;
         captionEl.style.color = activeConfig.captionColor || '#ffffff';
         captionEl.style.fontFamily = activeConfig.captionFont;
         captionEl.style.fontWeight = String(activeConfig.captionWeight || 700);
-        captionEl.style.letterSpacing = `${activeConfig.captionLetterSpacing}px`;
+        captionEl.style.letterSpacing = `${(Number(activeConfig.captionLetterSpacing || 2.5) * 0.13).toFixed(3)}cqw`;
         captionEl.style.textTransform = activeConfig.captionUppercase ? 'uppercase' : 'none';
         captionEl.style.left = `calc(50% + ${activeConfig.captionX || 0}px)`;
         captionEl.style.top = `calc(50% + ${activeConfig.captionOffsetY || 0}px)`;
