@@ -59,6 +59,7 @@
  // Remove repeated workflow cards; their original actions remain in Create and the rail.
  const shortcuts=hero?.querySelector('[style*="grid-template-columns: repeat(3"]');if(shortcuts)shortcuts.hidden=true;
  const grid=document.getElementById('home-templates-grid'),count=document.getElementById('home-templates-count'),heading=document.getElementById('home-templates-heading');
+ if(grid)grid.dataset.hydration='pending';
  let selected='all';const tabs=controls.querySelector('.rm-library-types')||controls.firstElementChild;
  const labels={all:'All Templates',full:'Full Videos',scene:'Scenes',effect:'Effects & Layers'};
  if(tabs&&tabs.children.length===0){
@@ -67,6 +68,46 @@
  if(grid)grid.setAttribute('role','tabpanel');
  const meta=()=>typeof EFFECT_TEMPLATES_DATA!=='undefined'?EFFECT_TEMPLATES_DATA:[];
  const kind=tpl=>{if(tpl.libraryKind)return tpl.libraryKind;if(/master|\bfull\b/i.test((tpl.title||'')+' '+(tpl.badge||'')))return 'full';if(/scene|chapter|origins|native3d/.test(tpl.id||'')||['Documentary','Business Storytelling'].includes(tpl.category))return 'scene';return 'effect';};
+ const fallbackRender=()=>{
+   if(!grid)return false;
+   const templates=meta().filter(t=>t&&!t.hidden&&t.id&&!grid.querySelector(`[data-template-id="${CSS.escape(String(t.id))}"]`));
+   if(!templates.length)return false;
+   const fragment=document.createDocumentFragment();
+   for(const tpl of templates){
+     const card=document.createElement('article');card.className='home-tpl-card';card.dataset.templateId=String(tpl.id);card.tabIndex=0;card.setAttribute('role','button');
+     const media=document.createElement('div');media.className='home-tpl-media';
+     const imageUrl=(typeof window.tplGetSnapshot==='function'&&window.tplGetSnapshot(tpl.id))||tpl.defaultImage||tpl.thumbnail||'';
+     if(imageUrl){const img=document.createElement('img');img.className='home-tpl-img';img.src=imageUrl;img.alt=tpl.title||tpl.name||'Template preview';img.onerror=()=>{img.onerror=null;img.src='/boardroom_scene_hd_thumb.jpg';};media.appendChild(img);}
+     const badge=document.createElement('span');badge.className='home-tpl-badge';badge.textContent=tpl.category||tpl.origCategory||'Template';media.appendChild(badge);
+     const content=document.createElement('div');content.className='home-tpl-content';
+     const title=document.createElement('h4');title.className='home-tpl-title';title.textContent=tpl.title||tpl.name||'Untitled template';
+     const description=document.createElement('p');description.className='home-tpl-desc';description.textContent=tpl.description||'Open this editable motion template.';
+     content.append(title,description);card.append(media,content);
+     const open=()=>window.applySelectedHomepageTemplate?.(tpl.id);
+     card.addEventListener('click',open);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
+     fragment.appendChild(card);
+   }
+   grid.appendChild(fragment);grid.dataset.hydration='ready';
+   console.warn('[Regaarder] Main template renderer did not hydrate the gallery; rendered its template data through the shell fallback.');
+   return true;
+ };
+ const hydrateGallery=()=>{
+   if(!grid)return false;
+   if(grid.querySelector('.home-tpl-card')){grid.dataset.hydration='ready';return true;}
+   try{if(typeof window.renderHomepageTemplates==='function')window.renderHomepageTemplates();}
+   catch(error){console.error('[Regaarder] Template gallery render failed:',error);}
+   if(grid.children.length){grid.dataset.hydration='ready';return true;}
+   if(fallbackRender())return true;
+   return false;
+ };
+ const showGalleryLoadError=()=>{
+   if(!grid||grid.children.length)return;
+   grid.dataset.hydration='failed';
+   const state=document.createElement('div');state.className='rm-library-load-error';state.setAttribute('role','status');
+   const message=document.createElement('p');message.textContent='Templates could not be loaded. Try again.';
+   const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.addEventListener('click',()=>{grid.replaceChildren();grid.dataset.hydration='pending';if(!hydrateGallery())showGalleryLoadError();});
+   state.append(message,retry);grid.replaceChildren(state);
+ };
  function apply(){let visible=0;const templates=meta();if(grid){for(const card of grid.querySelectorAll('.home-tpl-card')){const tpl=templates.find(t=>t.id===card.dataset.templateId)||{id:card.dataset.templateId,title:card.querySelector('h4')?.textContent};const show=selected==='all'||(selected==='overlay'?(typeof window.isOverlayTemplate==='function'&&window.isOverlayTemplate(tpl)):kind(tpl)===selected);card.hidden=!show;if(show)visible++;}}if(tabs){for(const button of tabs.children){const active=button.dataset.libraryKind===selected;button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;}}if(grid)grid.setAttribute('aria-labelledby','rm-library-tab-'+selected);if(count)count.textContent=String(visible);if(heading)heading.textContent=labels[selected];let empty=home.querySelector('.rm-library-empty');if(!empty&&grid){empty=document.createElement('p');empty.className='rm-library-empty';empty.textContent='No templates in this view. Try another type or adjust your search and filters.';grid.after(empty);}if(empty&&grid)empty.hidden=visible>0||!grid.querySelector('.home-tpl-card');}
  if(tabs){
    tabs.addEventListener('click',e=>{const button=e.target.closest('[data-library-kind]');if(button){selected=button.dataset.libraryKind;apply();}});
@@ -97,7 +138,8 @@
  if(startHover)window.startTemplateHoverVideo=function(card,tpl,...args){if(tpl?.id===luckinId||tpl?.id===luckinPart2Id)return;return startHover.call(this,card,tpl,...args);};
  const stopHover=window.stopTemplateHoverVideo;
  if(stopHover)window.stopTemplateHoverVideo=function(card,tpl,...args){if(tpl?.id===luckinId||tpl?.id===luckinPart2Id)return;return stopHover.call(this,card,tpl,...args);};
- window.renderHomepageTemplates?.();
+ hydrateGallery();
+ [250,900,2200].forEach((delay,index)=>setTimeout(()=>{if(!hydrateGallery()&&index===2)showGalleryLoadError();},delay));
  // Normalize duration badge text: raw seconds like "1614.6s" / "84.0 sec" → clean M:SS timecode.
  const normalizeDurationBadges=()=>{
    document.querySelectorAll('.home-tpl-time').forEach(el=>{
