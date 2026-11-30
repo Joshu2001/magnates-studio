@@ -25931,6 +25931,20 @@ const EFFECT_TEMPLATES_DATA = [
     isTesterTemplate: true
   },
   {
+    id: 'google-search-pill',
+    title: 'Google Search Pill',
+    category: 'Animations',
+    origCategory: 'Animations',
+    badge: 'MOTION ELEMENT',
+    difficulty: '1-Click',
+    timeToApply: '4.9 sec',
+    previewGradient: 'linear-gradient(135deg, #f8f8f8 0%, #e5e7eb 100%)',
+    description: 'A Google icon button pops in, gets clicked, and expands into a search pill that types your query in gradient text.',
+    tags: ['Google Search', 'Search Pill', 'Cursor Click', 'Gradient Text', 'Motion Element'],
+    defaultImage: '/assets/aistudio/image_e33ac0a6.png',
+    isTesterTemplate: true
+  },
+  {
     id: 'match-cut-screenshots',
     title: 'Screenshot Article Match Cut',
     category: 'Typography',
@@ -30191,6 +30205,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function') {
       window.tplMountMatchCutMaskStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'KINETIC EDITORIAL';
+    } else if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function') {
+      window.tplMountGoogleSearchPillStage(fxContainer, window.tplGetContextualData?.(tplId));
+      if (badgeEl) badgeEl.textContent = 'MOTION ELEMENT';
     } else if (!UPGRADED_PRO_TESTER_IDS.has(tplId) && (tpl.isTesterTemplate || tpl.previewType) && typeof window.renderTesterTemplatePreview === 'function') {
       window.renderTesterTemplatePreview(fxContainer, tpl.previewType);
       return;
@@ -33633,6 +33650,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       window.stepMatchCutMaskAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
+    if (tplId === 'google-search-pill') {
+      window.stepGoogleSearchPillAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
+    }
 
     if (tplId === 'pyramid-scheme') {
       if (typeof window.stepPyramidCollapseAnimation === 'function') {
@@ -37008,6 +37028,9 @@ function openTopTemplateCustomizer(tpl) {
         if (['match-cut-mask','match-cut-screenshots'].includes(topCustomizerState.currentTpl?.id) && typeof window.setMatchCutEditMode === 'function') {
           window.setMatchCutEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
         }
+        if (topCustomizerState.currentTpl?.id === 'google-search-pill' && typeof window.setGoogleSearchPillEditMode === 'function') {
+          window.setGoogleSearchPillEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
+        }
 
         // Enable or disable pointer events on selectable layers
         const leftWrap = document.getElementById('fx-hand-left-wrap-dark-power-sigil');
@@ -38464,6 +38487,13 @@ function renderTopTemplatePreviewStage() {
     window.tplMountMatchCutMaskStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
+  if (tplId === 'google-search-pill') {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.tplMountGoogleSearchPillStage?.(stage, window.tplGetContextualData?.(tplId));
+    return;
+  }
   if (tplId === 'jani-cinematic-letterbox') {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
@@ -39660,6 +39690,10 @@ function updateTopCustomizerFrame(seqTime, now) {
   if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepMatchCutMaskAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
+  }
+  if (tplId === 'google-search-pill') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.stepGoogleSearchPillAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
 
   if (tplId === 'regaarder-origins-slow-reveal') {

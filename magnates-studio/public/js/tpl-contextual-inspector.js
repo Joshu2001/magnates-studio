@@ -113,6 +113,7 @@
   const DEFAULTS = {
     'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
+    'google-search-pill': Object.assign({ type: 'google-search-pill' }, (typeof window !== 'undefined' && window.GOOGLE_SEARCH_PILL_DEFAULTS) || {}),
     'ponzi-minute7-documentary': { type: 'ponzi-minute7-documentary', ponziOpeningV2: null },
     // Photorealistic 3D Investigative Evidence Envelope Engine
     'conspiracy-board': Object.assign({}, (typeof window !== 'undefined' && window.RED_STRING_3D_CONFIG) || {
@@ -4144,6 +4145,16 @@
 
   // --- 3. LIVE STAGE DOM UPDATER ---
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    if (tplId === 'google-search-pill') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
     if (tplId === 'jani-cinematic-letterbox') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage && !stage.querySelector('#jcl-root') && !window.__jclUpdatingStage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
@@ -5951,6 +5962,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildMatchCutMaskInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'google-search-pill') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {
