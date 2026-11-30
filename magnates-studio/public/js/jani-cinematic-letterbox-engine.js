@@ -111,6 +111,30 @@
   };
 
   /**
+   * Compute proportional caption font-size (px) based on actual stage pixel width.
+   * This avoids cqw/container-query issues in fullscreen and in iframes.
+   * Scale factor: captionSize=28 (default) → ~3.64% of stage width.
+   */
+  function jclComputeCaptionFontPx(stage, cfg) {
+    const stageW = (stage && (stage.offsetWidth || stage.clientWidth)) || 787;
+    const size = Number((cfg || activeConfig).captionSize || 28);
+    const spacing = Number((cfg || activeConfig).captionLetterSpacing || 2.5);
+    const fontSizePx = Math.round(Math.max(10, (size / 100) * stageW * 0.13 * 10) / 10);
+    const letterSpacingPx = parseFloat(((spacing / 100) * stageW * 0.13).toFixed(2));
+    return { fontSizePx, letterSpacingPx };
+  }
+
+  /**
+   * Apply computed px font-size/letter-spacing to a caption element.
+   */
+  function jclApplyCaptionFont(captionEl, stage, cfg) {
+    if (!captionEl) return;
+    const { fontSizePx, letterSpacingPx } = jclComputeCaptionFontPx(stage, cfg);
+    captionEl.style.fontSize = fontSizePx + 'px';
+    captionEl.style.letterSpacing = letterSpacingPx + 'px';
+  }
+
+  /**
    * Mount interactive stage into Top Template Customizer Modal
    */
   window.tplMountJaniCinematicLetterboxStage = function(stage, data) {
@@ -167,7 +191,6 @@
           position: relative;
           width: 100%;
           height: 100%;
-          container-type: size;
           overflow: hidden;
           background: #000000;
           display: flex;
@@ -297,9 +320,9 @@
               top: calc(50% + ${activeConfig.captionOffsetY || 0}px);
               color: ${activeConfig.captionColor || '#ffffff'};
               font-family: ${activeConfig.captionFont || 'Oswald, sans-serif'};
-              font-size: clamp(12px, ${(Number(activeConfig.captionSize || 28) * 0.13).toFixed(3)}cqw, 120px);
+              font-size: 28px;
               font-weight: ${activeConfig.captionWeight || 700};
-              letter-spacing: ${(Number(activeConfig.captionLetterSpacing || 2.5) * 0.13).toFixed(3)}cqw;
+              letter-spacing: 2.5px;
               text-transform: ${activeConfig.captionUppercase ? 'uppercase' : 'none'};
               text-align: center;
               line-height: 1.15;
@@ -307,9 +330,9 @@
               border-radius: 4px;
               outline: none;
               max-width: 92%;
-              white-space: nowrap;
-              overflow: hidden;
-              text-overflow: ellipsis;
+              white-space: normal;
+              word-break: break-word;
+              overflow: visible;
               cursor: grab;
               user-select: text;
               pointer-events: auto;
@@ -396,6 +419,12 @@
 
     const mainImage = stage.querySelector('#jcl-image-el');
     const foregroundImage = stage.querySelector('#jcl-parallax-foreground');
+    // Apply proportional font-size/letter-spacing based on actual stage pixel width
+    // (must happen after innerHTML is set, before paint, so layout is available)
+    requestAnimationFrame(() => {
+      const captionEl = stage.querySelector('#jcl-caption-text');
+      jclApplyCaptionFont(captionEl, stage, activeConfig);
+    });
     [mainImage, foregroundImage].filter(Boolean).forEach((img) => {
       img.onerror = () => {
         if (img.dataset.jclFallback !== '1') {
@@ -440,6 +469,14 @@
     const captionEl = stage.querySelector('#jcl-caption-text');
 
     if (!mediaWrapper) return;
+
+    // Re-scale caption font when stage size changes (e.g. entering fullscreen)
+    if (typeof ResizeObserver !== 'undefined') {
+      const ro = new ResizeObserver(() => {
+        jclApplyCaptionFont(stage.querySelector('#jcl-caption-text'), stage, activeConfig);
+      });
+      ro.observe(stage);
+    }
 
     // Hover outline
     mediaWrapper.onmouseenter = () => { if (dragOutline) dragOutline.style.opacity = '1'; };
@@ -1093,11 +1130,11 @@
       const captionEl = stage?.querySelector('#jcl-caption-text');
       if (captionEl) {
         captionEl.innerText = activeConfig.captionText || '';
-        captionEl.style.fontSize = `clamp(12px, ${(Number(activeConfig.captionSize || 28) * 0.13).toFixed(3)}cqw, 120px)`;
+        jclApplyCaptionFont(captionEl, stage, activeConfig);
         captionEl.style.color = activeConfig.captionColor || '#ffffff';
         captionEl.style.fontFamily = activeConfig.captionFont;
         captionEl.style.fontWeight = String(activeConfig.captionWeight || 700);
-        captionEl.style.letterSpacing = `${(Number(activeConfig.captionLetterSpacing || 2.5) * 0.13).toFixed(3)}cqw`;
+        // font-size + letter-spacing handled by jclApplyCaptionFont (px, proportional to stage width)
         captionEl.style.textTransform = activeConfig.captionUppercase ? 'uppercase' : 'none';
         captionEl.style.left = `calc(50% + ${activeConfig.captionX || 0}px)`;
         captionEl.style.top = `calc(50% + ${activeConfig.captionOffsetY || 0}px)`;
