@@ -6,9 +6,20 @@
   'use strict';
 
   const ID = 'match-cut-mask';
+  const activeID = () => window.topCustomizerState?.currentTpl?.id === 'match-cut-screenshots' ? 'match-cut-screenshots' : ID;
+  const imageCache = new Map();
+  function screenshotPage(cfg, index) {
+    const pages = cfg.screenshotPages?.length ? cfg.screenshotPages : Array.from({length:12}, (_,i) => '/assets/match-cut/articles/page-' + (i+1) + '.png');
+    return pages[index % pages.length];
+  }
+  function imageFor(url) {
+    if (!imageCache.has(url)) { const image = new Image(); image.crossOrigin = 'anonymous'; image.src = url; imageCache.set(url,image); }
+    return imageCache.get(url);
+  }
   const FPS = 30;
   const DEFAULTS = {
-    version: 8,
+    version: 9,
+    screenshotMode: false, screenshotPages: [], screenshotAlignments: {}, screenshotEditPage: 0, screenshotScale: 1, screenshotX: 50, screenshotY: 50, highlightWidth: 15, highlightHeight: 4.5, highlightOpacity: 0.7,
     title: '',
     leadIn: '',
     highlightText: 'World War II',
@@ -264,14 +275,18 @@
     const customCopy = customPages[index % Math.max(1, customPages.length)] || '';
     const isCustomEdited = JSON.stringify(customPages) !== JSON.stringify(DEFAULTS.articleText) && customCopy;
 
-    let preLines = style.preLines;
-    let postLines = style.postLines;
-    if (isCustomEdited) {
-      const words = customCopy.split(/\s+/).filter(Boolean);
-      const mid = Math.max(1, Math.floor(words.length / 2));
-      preLines = [words.slice(0, mid).join(' ')];
-      postLines = [words.slice(mid).join(' ')];
-    }
+    // Full paragraphs retain sentence order; page-specific typography supplies publication variety.
+    const context = isCustomEdited ? customCopy : [
+      ...style.preLines, style.before + cfg.highlightText + style.after + '.', ...style.postLines,
+      DEFAULTS.articleText[index % DEFAULTS.articleText.length],
+      'The published record includes correspondence, witness statements and the committee’s findings. Researchers compared the surviving copies to establish when each revision entered the archive.',
+      'Several questions remain unresolved. The original documents are available for further examination, together with the notes and references used in preparing this account.'
+    ].join(' ');
+    const sentences = context.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || [context];
+    let preLines = [], postLines = [];
+    const split = Math.max(1, Math.floor(sentences.length / 2));
+    preLines = sentences.slice(0, split).map(t => t.trim());
+    postLines = sentences.slice(split).map(t => t.trim());
 
     const leadOverride = String(cfg.leadIn || '').trim();
     const before = leadOverride ? `${leadOverride} ` : style.before;
@@ -294,9 +309,9 @@
       .rg-match-cut{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);font:13px Inter,Arial,sans-serif;isolation:isolate}
       .rg-match-cut__page{position:relative;width:100%;height:100%;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);transform:scale(calc(var(--mc-zoom,1) * var(--mc-sx,1)),calc(var(--mc-zoom,1) * var(--mc-sy,1)));transform-origin:50% 50%;box-sizing:border-box}
       .rg-match-cut__paper-grain{position:absolute;inset:0;pointer-events:none;opacity:var(--mc-grain);background-image:radial-gradient(rgba(37,34,30,.18) 1px,transparent 0),radial-gradient(rgba(37,34,30,.12) 1px,transparent 0);background-size:6px 6px,9px 9px;background-position:0 0,3px 4px}
-      .rg-match-cut__article{position:absolute;left:0;right:0;top:var(--mc-quote-y);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:.24em;font-family:var(--mc-font);font-weight:var(--mc-weight,400);font-style:var(--mc-style,normal);font-size:clamp(16px,2.3vw,var(--mc-font-size));line-height:1.34;letter-spacing:-.015em;color:var(--mc-ink);pointer-events:none}
+      .rg-match-cut__article{position:absolute;left:0;right:0;top:var(--mc-quote-y);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:.35em;font-family:var(--mc-font);font-weight:var(--mc-weight,400);font-style:var(--mc-style,normal);font-size:clamp(13px,2vw,var(--mc-font-size));line-height:1.34;letter-spacing:-.015em;color:var(--mc-ink);pointer-events:none}
       .rg-match-cut__deck{font-family:var(--mc-deck-font);font-style:var(--mc-deck-style,italic);font-size:.78em;font-weight:500;opacity:.82;white-space:nowrap;overflow:hidden;max-width:100%;margin-bottom:.08em;filter:blur(var(--mc-text-blur,0px))}
-      .rg-match-cut__line{white-space:nowrap;overflow:hidden;max-width:100%;opacity:.92;filter:blur(var(--mc-text-blur,0px))}
+      .rg-match-cut__line{white-space:normal;width:var(--mc-copy-width,90%);text-align:justify;line-height:1.48;max-width:100%;opacity:.92;filter:blur(var(--mc-text-blur,0px))}
       .rg-match-cut__line--anchor{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;width:100%;max-width:100%;opacity:1;filter:none}
       .rg-match-cut__before{text-align:right;white-space:pre;overflow:hidden;filter:blur(var(--mc-text-blur,0px))}
       .rg-match-cut__after{text-align:left;white-space:pre;overflow:hidden;filter:blur(var(--mc-text-blur,0px))}
@@ -344,7 +359,7 @@
       if (!hi) return;
       dragging = true;
       startY = e.clientY;
-      startPos = Number(sanitizeData(window.tplGetContextualData?.(ID)).quotePosition || 50);
+      startPos = Number(sanitizeData(window.tplGetContextualData?.(activeID())).quotePosition || 50);
       e.preventDefault();
     });
 
@@ -354,8 +369,8 @@
       const deltaPct = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
       const nextPos = Math.round(clamp(startPos + deltaPct, 30, 70));
       root.style.setProperty('--mc-quote-y', `${nextPos}%`);
-      const merged = Object.assign({}, sanitizeData(window.tplGetContextualData?.(ID)), { quotePosition: nextPos, version: 6 });
-      window.tplSetContextualData?.(ID, merged);
+      const merged = Object.assign({}, sanitizeData(window.tplGetContextualData?.(activeID())), { quotePosition: nextPos, version: 6 });
+      window.tplSetContextualData?.(activeID(), merged);
       const inp = document.querySelector('[data-mc-field="quotePosition"]');
       if (inp) inp.value = String(nextPos);
       const out = document.querySelector('[data-mc-value="quotePosition"]');
@@ -367,11 +382,11 @@
     root.addEventListener('dblclick', (e) => {
       if (!root.classList.contains('is-editing')) return;
       if (!e.target.closest('[data-match-cut-highlight]')) return;
-      const cur = sanitizeData(window.tplGetContextualData?.(ID));
+      const cur = sanitizeData(window.tplGetContextualData?.(activeID()));
       const nextWord = window.prompt('Edit highlighted word or phrase:', cur.highlightText);
       if (nextWord !== null && nextWord.trim()) {
         const merged = Object.assign({}, cur, { highlightText: nextWord.trim(), version: 6 });
-        window.tplSetContextualData?.(ID, merged);
+        window.tplSetContextualData?.(activeID(), merged);
         const hi = root.querySelector('[data-match-cut-highlight]');
         if (hi) hi.textContent = merged.highlightText;
         const inp = document.querySelector('[data-mc-field="highlightText"]');
@@ -407,7 +422,9 @@
   function mount(stage, data) {
     if (!stage) return;
     installStyle();
-    stage.innerHTML = buildHtml(data);
+    stage.innerHTML = sanitizeData(data).screenshotMode
+      ? '<div class="rg-match-cut" data-match-cut-root><img data-mc-screenshot alt="Article screenshot" style="position:absolute;width:100%;height:100%;object-fit:cover"><div data-mc-image-highlight style="position:absolute;mix-blend-mode:multiply;pointer-events:none"></div></div>'
+      : buildHtml(data);
     wireDirectEditing(stage);
     step(stage, 0, data);
   }
@@ -416,8 +433,19 @@
     if (!stage) return;
     const root = stage.querySelector('[data-match-cut-root]');
     if (!root) return;
-    const cfg = sanitizeData(data);
+    let cfg = sanitizeData(data);
     const state = frameState(time, cfg);
+    if (cfg.screenshotMode) cfg = Object.assign({},cfg,cfg.screenshotAlignments?.[state.page] || {});
+    if (cfg.screenshotMode) {
+      const img = root.querySelector('[data-mc-screenshot]');
+      const url = screenshotPage(cfg,state.page);
+      if (img && img.getAttribute('src') !== url) img.src = url;
+      if (img) { img.style.objectPosition = `${cfg.screenshotX}% ${cfg.screenshotY}%`; img.style.transform = `scale(${cfg.screenshotScale * (1 + cfg.push / 100 * state.progress)})`; img.style.filter = `blur(${state.inCut && cfg.focusPull ? cfg.textBlur : 0}px)`; }
+      const hi = root.querySelector('[data-mc-image-highlight]');
+      if (hi) Object.assign(hi.style,{left:'50%',top:cfg.quotePosition+'%',transform:'translate(-50%,-50%)',width:cfg.highlightWidth+'%',height:cfg.highlightHeight+'%',background:cfg.highlightColor,opacity:cfg.highlightOpacity});
+      return;
+    }
+    root.style.setProperty('--mc-copy-width', [94,80,108,88][state.page % 4] + '%');
     const d = pageDesign(cfg, state.page);
     const copyKey = `${state.page}|${d.deck}|${d.font}|${d.preLines.join('/')}|${d.postLines.join('/')}|${d.before}|${d.after}`;
     if (Number(root.dataset.pageIndex || -1) !== state.page || root.dataset.copyText !== copyKey) {
@@ -459,8 +487,9 @@
 
   function inspector(container, data) {
     if (!container) return;
-    const cfg = sanitizeData(data);
-    window.tplSetContextualData?.(ID, cfg);
+    const baseConfig = sanitizeData(data);
+    const cfg = Object.assign({},baseConfig,baseConfig.screenshotMode ? baseConfig.screenshotAlignments?.[baseConfig.screenshotEditPage || 0] : {});
+    window.tplSetContextualData?.(activeID(), baseConfig);
     const label = (name, content) => `<label class="rg-match-control"><span>${name}</span>${content}</label>`;
     const field = (key, value, type='text', attrs='') => `<input data-mc-field="${key}" type="${type}" value="${esc(value)}" ${attrs}>`;
     const range = (key,value,min,max,unit='',stepVal='1') => `<div class="rg-match-range">${field(key,value,'range',`min="${min}" max="${max}" step="${stepVal}"`)}<output data-mc-value="${key}">${value}${unit}</output></div>`;
@@ -484,13 +513,14 @@
       #tpl-modal-dynamic-controls .rg-match-add-btn:hover{background:rgba(147,83,245,.22)}
     </style>
     <section class="rg-match-panel"><h3>Content</h3>
-      ${label('Word',field('highlightText',cfg.highlightText))}
+      ${cfg.screenshotMode ? label('Screenshot URLs · one per line',area('screenshotPages',(cfg.screenshotPages || []).join('\n'),5)) + '<input type="file" accept="image/*" multiple data-mc-upload>' : label('Word',field('highlightText',cfg.highlightText))}
       ${label('Custom masthead (optional)',field('title',cfg.title))}
       ${label('Optional lead-in',field('leadIn',cfg.leadIn))}
       ${label('Article pages · separate pages with ---',area('articleText',copies,6))}
       <button type="button" class="rg-match-add-btn" data-mc-add-page>+ Add Page</button>
       <div class="rg-match-note">The highlighted word stays dead-center while surrounding text blurs and hard-cuts around it.</div>
     </section>
+    ${cfg.screenshotMode ? `<section class="rg-match-panel"><h3>Screenshot alignment</h3>${label('Page to align',range('screenshotEditPage',cfg.screenshotEditPage,0,Math.max(1,cfg.pageCount-1),' (starts at 0)'))}${label('Crop scale',range('screenshotScale',cfg.screenshotScale,1,4,'x','0.05'))}${label('Crop horizontal',range('screenshotX',cfg.screenshotX,0,100,'%'))}${label('Crop vertical',range('screenshotY',cfg.screenshotY,0,100,'%'))}${label('Highlight width',range('highlightWidth',cfg.highlightWidth,1,80,'%'))}${label('Highlight height',range('highlightHeight',cfg.highlightHeight,1,25,'%'))}${label('Highlight opacity',range('highlightOpacity',cfg.highlightOpacity,0,1,'','0.05'))}<p>Article text is part of each image. Upload article captures without a baked highlight.</p></section>` : ''}
     <section class="rg-match-panel"><h3>Colours & Type</h3>
       <div class="rg-match-colors">${label('Highlight Color',field('highlightColor',cfg.highlightColor,'color'))}${label('Paper Color',field('paperColor',cfg.paperColor,'color'))}${label('Text Color',field('inkColor',cfg.inkColor,'color'))}</div>
       ${label('Font Style',`<select data-mc-field="fontFamily"><option value="auto">Auto (Varied per page)</option><option value="'Playfair Display', Georgia, serif">Editorial Serif (Playfair)</option><option value="Georgia, 'Times New Roman', serif">Georgia</option><option value="'Times New Roman', Georgia, serif">Times New Roman</option><option value="'Inter', 'Helvetica Neue', Arial, sans-serif">Clean Sans (Inter)</option><option value="'Courier New', monospace">Typewriter (Courier)</option></select>`)}
@@ -516,9 +546,21 @@
       ${label('Hold Frames',range('holdFrames',cfg.holdFrames,0,180,' f'))}
     </section>`;
     const persist = patch => {
-      const merged = Object.assign({}, sanitizeData(window.tplGetContextualData?.(ID)), patch, { version: 8 });
-      window.tplSetContextualData?.(ID, merged);
-      if (window.topCustomizerState && window.topCustomizerState.currentTpl?.id === ID) {
+      const previous = sanitizeData(window.tplGetContextualData?.(activeID()));
+      const alignKeys=['screenshotScale','screenshotX','screenshotY','highlightWidth','highlightHeight','quotePosition'];
+      let merged = Object.assign({},previous,patch,{version:9});
+      if(previous.screenshotMode && Object.keys(patch).some(k=>alignKeys.includes(k))) {
+        const index=previous.screenshotEditPage || 0;
+        merged.screenshotAlignments=Object.assign({},previous.screenshotAlignments,{[index]:Object.assign({},previous.screenshotAlignments?.[index],patch)});
+        // Keep global defaults independent from this page's alignment.
+        for(const key of alignKeys) merged[key]=previous[key];
+      }
+      if(previous.screenshotMode) {
+        const cps=clamp(merged.cutsPerSecond,2,50)*clamp(merged.speed,.25,15);
+        if(window.topCustomizerState) window.topCustomizerState.currentTime=(merged.screenshotEditPage || 0)/cps;
+      }
+      window.tplSetContextualData?.(activeID(), merged);
+      if (window.topCustomizerState && window.topCustomizerState.currentTpl?.id === activeID()) {
         const count = Math.round(clamp(merged.pageCount, 2, 60));
         const cps = clamp(merged.cutsPerSecond, 2, 50) * clamp(merged.speed, 0.25, 15);
         window.topCustomizerState.duration = Math.max(0.4, ((count - 1) / cps) + clamp(merged.endHold, 0, 3));
@@ -536,10 +578,15 @@
         }
       }
     };
+    container.querySelector('[data-mc-upload]')?.addEventListener('change', async e => {
+      const urls = await Promise.all(Array.from(e.target.files).map(file => new Promise((resolve,reject) => { const r=new FileReader(); r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file); })));
+      persist({screenshotPages:urls,pageCount:Math.max(2,urls.length)});
+      inspector(container,window.tplGetContextualData?.(activeID()));
+    });
     const addBtn = container.querySelector('[data-mc-add-page]');
     if (addBtn) {
       addBtn.addEventListener('click', () => {
-        const cur = sanitizeData(window.tplGetContextualData?.(ID));
+        const cur = sanitizeData(window.tplGetContextualData?.(activeID()));
         const pages = Array.isArray(cur.articleText) ? [...cur.articleText] : String(cur.articleText || '').split(/\n-{3,}\n/).map(s => s.trim()).filter(Boolean);
         pages.push(`New article page ${pages.length + 1}. Investigators reviewed the updated record and noted the phrase in the margin.`);
         const nextCount = Math.min(60, Math.max(Number(cur.pageCount || 12) + 1, pages.length));
@@ -558,10 +605,12 @@
       const onUpdate = () => {
         let value = input.type === 'checkbox' ? input.checked : input.value;
         if (input.type === 'range' || ['pageCount','fontSize','pageWidth','pageHeight','speed','textBlur','push','cutsPerSecond','endHold'].includes(key)) value = Number(value);
+        if (key === 'screenshotPages') value = String(value).split(/\n/).map(s=>s.trim()).filter(Boolean);
         if (key === 'articleText') value = String(value).split(/\n-{3,}\n/).map(s => s.trim()).filter(Boolean);
         const out = container.querySelector(`[data-mc-value="${key}"]`);
         if (out) out.textContent = `${value}${key==='pageCount'?' pages':key==='speed'?'x':key==='cutsPerSecond'?'/s':key==='endHold'?'s':['holdFrames','cutFrames'].includes(key)?' f':['grain','push','edgeShade','quotePosition'].includes(key)?'%':['fontSize','pageWidth','pageHeight','textBlur'].includes(key)?' px':''}`;
         persist({ [key]: value });
+        if(key === 'screenshotEditPage') inspector(container,window.tplGetContextualData?.(activeID()));
       };
       input.addEventListener('input', onUpdate);
       input.addEventListener('change', onUpdate);
@@ -570,8 +619,22 @@
 
   function drawCanvas(ctx, width, height, data, time) {
     if (!ctx || !width || !height) return;
-    const cfg = sanitizeData(data);
+    let cfg = sanitizeData(data);
     const state = frameState(time, cfg);
+    if (cfg.screenshotMode) cfg = Object.assign({},cfg,cfg.screenshotAlignments?.[state.page] || {});
+    if (cfg.screenshotMode) {
+      const image=imageFor(screenshotPage(cfg,state.page));
+      ctx.save(); ctx.fillStyle=cfg.paperColor; ctx.fillRect(0,0,width,height);
+      if (image.complete && image.naturalWidth) {
+        const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight)*cfg.screenshotScale*(1+cfg.push/100*state.progress);
+        const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
+        ctx.filter=cfg.focusPull && state.inCut ? `blur(${cfg.textBlur}px)` : 'none';
+        ctx.drawImage(image,(width-w)*cfg.screenshotX/100,(height-h)*cfg.screenshotY/100,w,h);
+      }
+      ctx.filter='none';ctx.globalCompositeOperation='multiply';ctx.globalAlpha=cfg.highlightOpacity;ctx.fillStyle=cfg.highlightColor;
+      ctx.fillRect(width*(.5-cfg.highlightWidth/200),height*(cfg.quotePosition/100-cfg.highlightHeight/200),width*cfg.highlightWidth/100,height*cfg.highlightHeight/100);
+      ctx.restore();return;
+    }
     const d = pageDesign(cfg, state.page);
     const paper = safeColor(cfg.paperColor, DEFAULTS.paperColor);
     const ink = safeColor(cfg.inkColor, DEFAULTS.inkColor);
@@ -596,6 +659,9 @@
 
     // Blurred surrounding text (deck, preLines, postLines, before, after)
     ctx.filter = textFilter;
+    const wrap = text => { const lines=[]; let line=''; for(const word of text.split(/\s+/)){ const next=line ? line+' '+word : word; if(ctx.measureText(next).width>width*.88 && line){lines.push(line);line=word;}else line=next;} if(line)lines.push(line);return lines; };
+    ctx.font = `${d.style} ${d.weight} ${size}px ${d.font}`;
+    d.preLines = d.preLines.flatMap(wrap); d.postLines = d.postLines.flatMap(wrap);
     const deckY = anchorY - (d.preLines.length + 1) * lineH;
     ctx.textAlign = 'center';
     ctx.fillStyle = ink;

@@ -54,6 +54,17 @@ const drawn=[];
 const paint={save(){},restore(){},translate(){},rotate(){},fillRect(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},fillText(text){drawn.push(String(text));},measureText(text){return {width:String(text).length*7};},createRadialGradient(){return {addColorStop(){}};}};
 window.drawMatchCutMaskCanvas(paint,1920,1080,config,8/30);
 if(!drawn.includes(config.highlightText))fail('timeline renderer did not draw the editable highlighted phrase');
+// Screenshot routes must preserve per-page alignment and never add editable word layers.
+config={...window.MATCH_CUT_MASK_DEFAULTS,screenshotMode:true,screenshotPages:['/a.png','/b.png'],pageCount:2,cutsPerSecond:5,screenshotAlignments:{1:{highlightWidth:18,screenshotScale:1.4}}};
+window.topCustomizerState.currentTpl.id='match-cut-screenshots';
+window.tplMountMatchCutMaskStage(stage,config);
+window.stepMatchCutMaskAnimation(stage,.21,config);
+if(stage.querySelector('[data-mc-screenshot]').getAttribute('src')!=='/b.png')fail('screenshot page failed to advance');
+if(stage.querySelector('[data-mc-image-highlight]').style.width!=='18%')fail('per-page highlight alignment lost');
+window.tplBuildMatchCutMaskInspector(controls,config);
+for(const key of ['screenshotPages','screenshotEditPage','screenshotScale','screenshotX','screenshotY','highlightWidth','highlightHeight','highlightOpacity'])if(!controls.querySelector(`[data-mc-field="${key}"]`))fail('missing screenshot control '+key);
+const color=controls.querySelector('[data-mc-field="highlightColor"]');color.value='#ff0000';color.dispatchEvent(new dom.window.Event('change',{bubbles:true}));
+if(config.highlightColor!=='#ff0000')fail('screenshot color edit not saved');
 console.log('DOM and canvas render, cut timing, persistent highlight, inspector controls and live edits passed');
 """
 

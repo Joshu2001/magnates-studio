@@ -111,6 +111,7 @@
 
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
+    'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
     'ponzi-minute7-documentary': { type: 'ponzi-minute7-documentary', ponziOpeningV2: null },
     // Photorealistic 3D Investigative Evidence Envelope Engine
@@ -5942,7 +5943,7 @@
 
   // --- 4. RENDER CONTEXTUAL INSPECTOR MODULES ---
   window.tplRenderContextualInspector = function(tplId) {
-    if (tplId === 'match-cut-mask') {
+    if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
       container.style.display = 'flex';

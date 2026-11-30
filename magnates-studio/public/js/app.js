@@ -25931,6 +25931,21 @@ const EFFECT_TEMPLATES_DATA = [
     isTesterTemplate: true
   },
   {
+    id: 'match-cut-screenshots',
+    title: 'Screenshot Article Match Cut',
+    category: 'Typography',
+    origCategory: 'Typography',
+    badge: 'KINETIC EDITORIAL',
+    difficulty: '1-Click',
+    timeToApply: '2.8 sec',
+    previewGradient: 'linear-gradient(135deg, #f2efe8 0%, #d8d0bd 52%, #17151a 100%)',
+    description: 'Rapid cuts through article images with editable crop and highlight alignment.',
+    tags: ['Match Cut', 'Masked Typography', 'Editorial', 'Newsprint', 'Kinetic Text'],
+    defaultImage: '/assets/match-cut/articles/page-1.png',
+    previewType: 'matchCutMask',
+    isTesterTemplate: true
+  },
+  {
     id: 'regaarder-full-documentary',
     title: 'Full Documentary',
     category: '3D Spatial',
@@ -30173,14 +30188,14 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
 
   if (fxContainer) {
     fxContainer.style.display = 'block';
-    if (tplId === 'match-cut-mask' && typeof window.tplMountMatchCutMaskStage === 'function') {
+    if (['match-cut-mask','match-cut-screenshots'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function') {
       window.tplMountMatchCutMaskStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'KINETIC EDITORIAL';
     } else if (!UPGRADED_PRO_TESTER_IDS.has(tplId) && (tpl.isTesterTemplate || tpl.previewType) && typeof window.renderTesterTemplatePreview === 'function') {
       window.renderTesterTemplatePreview(fxContainer, tpl.previewType);
       return;
     }
-    if (tplId !== 'match-cut-mask') {
+    if (!['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
     // Inject specialized HTML layers based on effect type
     if (tplId === 'jani-cinematic-letterbox') {
       const imgSrc = tpl.defaultImage || '/assets/letterbox/documentary-research-room.webp';
@@ -33615,7 +33630,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       : ((hoverBridgeActive && hoverExternalT !== null) ? hoverExternalT : (now - hoverStartTime) / 1000) * (hoverBridgeActive ? resolveSpeedMult(window.tpl3DFx && window.tpl3DFx.speed) : 1);
     const _fx = manual ? Object.assign({ pitch: 0, yaw: 0, roll: 0, zoom: 1 }, manual.fx || {}) : ((hoverBridgeActive && window.tpl3DFx) ? window.tpl3DFx : { pitch: 0, yaw: 0, roll: 0, zoom: 1 });
 
-    if (tplId === 'match-cut-mask') {
+    if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       window.stepMatchCutMaskAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
 
@@ -35976,14 +35991,14 @@ window.openNative3DWorkshop = async function () {
 function openTopTemplateCustomizer(tpl) {
   if (!tpl) return;
   topCustomizerState.currentTpl = tpl;
-  if (tpl.id === 'match-cut-mask') {
-    const matchDefaults = window.MATCH_CUT_MASK_DEFAULTS || {};
+  if (['match-cut-mask','match-cut-screenshots'].includes(tpl.id)) {
+    const matchDefaults = Object.assign({}, window.MATCH_CUT_MASK_DEFAULTS || {}, {screenshotMode:tpl.id === 'match-cut-screenshots'});
     topCustomizerState.customData ||= {};
     if (typeof window.tplGetContextualData === 'function' && typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData(tpl.id, Object.assign({}, matchDefaults, window.tplGetContextualData(tpl.id)));
+      window.tplSetContextualData(tpl.id, Object.assign({}, matchDefaults, window.tplGetContextualData(tpl.id), {screenshotMode:tpl.id === 'match-cut-screenshots'}));
     }
     const savedMatchConfig = window.tplGetContextualData?.(tpl.id) || matchDefaults;
-    topCustomizerState.duration = Math.max(6, ((Number(savedMatchConfig.pageCount) || 12) * ((Number(savedMatchConfig.holdFrames) || 45) + (Number(savedMatchConfig.cutFrames) || 3))) / 30);
+    topCustomizerState.duration = Math.max(0.4, ((Number(savedMatchConfig.pageCount) || 12)-1) / ((Number(savedMatchConfig.cutsPerSecond)||20)*(Number(savedMatchConfig.speed)||1)) + (Number(savedMatchConfig.endHold)||0));
     topCustomizerState.primaryUrl = '';
     topCustomizerState.secondaryUrl = '';
     topCustomizerState.originalPhotoUrl = '';
@@ -35998,7 +36013,7 @@ function openTopTemplateCustomizer(tpl) {
     topCustomizerState.primaryUrl = tpl.cutoutImage || 'hiker_cutout.png';
     topCustomizerState.secondaryUrl = tpl.secondaryImage || 'hiker_background_inpainted.png';
   } else {
-    if (tpl.id === 'match-cut-mask') {
+    if (['match-cut-mask','match-cut-screenshots'].includes(tpl.id)) {
       topCustomizerState.primaryUrl = '';
       topCustomizerState.secondaryUrl = '';
       topCustomizerState.originalPhotoUrl = '';
@@ -36990,7 +37005,7 @@ function openTopTemplateCustomizer(tpl) {
           const lbl = document.getElementById('label-3d-mode');
           if (lbl) lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
         }
-        if (topCustomizerState.currentTpl?.id === 'match-cut-mask' && typeof window.setMatchCutEditMode === 'function') {
+        if (['match-cut-mask','match-cut-screenshots'].includes(topCustomizerState.currentTpl?.id) && typeof window.setMatchCutEditMode === 'function') {
           window.setMatchCutEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
         }
 
@@ -38442,7 +38457,7 @@ function renderTopTemplatePreviewStage() {
     window.RegaarderVideoAnalyzer.mountStage(stage);
     return;
   }
-  if (tplId === 'match-cut-mask') {
+  if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
@@ -39642,7 +39657,7 @@ function updateTopCustomizerFrame(seqTime, now) {
     );
   }
 
-  if (tplId === 'match-cut-mask') {
+  if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepMatchCutMaskAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
@@ -40807,7 +40822,7 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     return window.tplJaniCinematicLetterboxMakeClips(tpl, sceneStart, dur, opts);
   }
 
-  if (tpl.id === 'match-cut-mask') {
+  if (['match-cut-mask','match-cut-screenshots'].includes(tpl.id)) {
     const config = Object.assign({}, window.MATCH_CUT_MASK_DEFAULTS || {}, opts.customData || window.tplGetContextualData?.(tpl.id) || {});
     const clip = {
       id: `match-cut-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
