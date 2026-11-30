@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500">
+  <defs>
+    <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#191821"/><stop offset="1" stop-color="#09090d"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="18" stdDeviation="20" flood-color="#000" flood-opacity=".5"/></filter>
+    <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency=".8" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values=".25 0 0 0 .7 .25 0 0 0 .67 .25 0 0 0 .6 0 0 0 .12 0"/></filter>
+  </defs>
+  <rect width="800" height="500" fill="url(#bg)"/>
+  <g filter="url(#shadow)" transform="translate(142 48) rotate(-1 258 202)">
+    <rect width="516" height="404" rx="3" fill="#f2efe8"/>
+    <text x="40" y="43" fill="#3b3935" font-family="Arial,sans-serif" font-size="12" font-weight="700" letter-spacing="2">MATCH CUT · ARCHIVE</text>
+    <path d="M40 57H476" stroke="#716e67" opacity=".55"/>
+    <g fill="#34312c" font-family="Georgia,serif" font-size="15" opacity=".78">
+      <text x="40" y="92">The report is nineteen pages long. Investigators reviewed</text>
+      <text x="40" y="114">the surviving records and compared each account with</text>
+      <text x="40" y="136">the original archive. Several details appear in every copy.</text>
+      <text x="40" y="158">Researchers checked the citation against three independent</text>
+      <text x="40" y="180">collections. The committee requested a second review.</text>
+      <text x="40" y="309">A later transcript clarified the sequence of events.</text>
+      <text x="40" y="331">Its original page remained unchanged in the collection.</text>
+      <text x="40" y="353">Further records may alter the account.</text>
+    </g>
+    <text x="258" y="226" fill="#25221e" text-anchor="middle" font-family="Georgia,serif" font-size="34" font-style="italic">Sources say it was always</text>
+    <rect x="158" y="238" width="200" height="52" fill="#f6df55"/>
+    <text x="258" y="275" fill="#25221e" text-anchor="middle" font-family="Georgia,serif" font-size="36" font-style="italic" font-weight="bold">World War II</text>
+    <text x="40" y="383" fill="#44403b" font-family="Arial,sans-serif" font-size="10" letter-spacing="1.5">DOCUMENT REVIEW</text>
+    <text x="476" y="383" fill="#44403b" text-anchor="end" font-family="Arial,sans-serif" font-size="10" letter-spacing="1.5">PAGE 01</text>
+    <rect width="516" height="404" filter="url(#grain)" opacity=".2" pointer-events="none"/>
+  </g>
+</svg>
