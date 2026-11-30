@@ -721,14 +721,14 @@
     },
 
     // 13. iMessage Thread
-    'imessage': {
+    'imessage': Object.assign({
       type: 'imessage',
       contact: 'Insider Source',
       msg1: 'hey, are you up?',
       msg2: 'look at institutional inflow right now',
       msg3: 'already positioned before the announcement',
       msg4: 'send me the filing PDF'
-    },
+    }, (typeof window !== 'undefined' && window.IMESSAGE_CHAT_DEFAULTS) || {}),
 
     // 14. Subscribe Button CTA
     'subscribe': {
@@ -4145,6 +4145,16 @@
 
   // --- 3. LIVE STAGE DOM UPDATER ---
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    if (tplId === 'imessage') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
     if (tplId === 'google-search-pill') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -5962,6 +5972,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildMatchCutMaskInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'imessage') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'google-search-pill') {

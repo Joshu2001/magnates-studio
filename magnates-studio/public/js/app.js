@@ -30626,20 +30626,24 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }
     } else if (tplId === 'imessage') {
       const imData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('imessage') : {};
-      const contact = imData.contact || 'Insider Source';
-      const m1 = imData.msg1 || 'hey, are you up?';
-      const m2 = imData.msg2 || 'look at institutional inflow right now';
-      const m3 = imData.msg3 || 'already positioned before the announcement';
-      const m4 = imData.msg4 || 'send me the filing PDF';
-      fxContainer.innerHTML = `<div class="tpl-imessage">
-          <div class="imessage-phone">
-            <div class="im-header"><div class="im-avatar">${contact.charAt(0).toUpperCase()}</div><span class="im-contact">${contact}</span></div>
-            <div class="bubble them">${m1}</div>
-            <div class="bubble me">${m2}</div>
-            <div class="bubble them">${m3}</div>
-            <div class="bubble me">${m4}</div>
-          </div>
-        </div>`; } else if (tplId === 'subscribe') {
+      if (typeof window.tplMountIMessageStage === 'function') {
+        window.tplMountIMessageStage(fxContainer, imData);
+      } else {
+        const contact = imData.contact || 'Insider Source';
+        const m1 = imData.msg1 || 'hey, are you up?';
+        const m2 = imData.msg2 || 'look at institutional inflow right now';
+        const m3 = imData.msg3 || 'already positioned before the announcement';
+        const m4 = imData.msg4 || 'send me the filing PDF';
+        fxContainer.innerHTML = `<div class="tpl-imessage">
+            <div class="imessage-phone">
+              <div class="im-header"><div class="im-avatar">${contact.charAt(0).toUpperCase()}</div><span class="im-contact">${contact}</span></div>
+              <div class="bubble them">${m1}</div>
+              <div class="bubble me">${m2}</div>
+              <div class="bubble them">${m3}</div>
+              <div class="bubble me">${m4}</div>
+            </div>
+          </div>`;
+      } } else if (tplId === 'subscribe') {
       const subData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('subscribe') : {};
       const ch = subData.channel !== undefined ? subData.channel : 'Magnates Media';
       const subs = subData.subs || 'Road to 1 million';
@@ -33652,6 +33656,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     }
     if (tplId === 'google-search-pill') {
       window.stepGoogleSearchPillAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
+    }
+    if (tplId === 'imessage') {
+      window.stepIMessageAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
 
     if (tplId === 'pyramid-scheme') {
@@ -37031,6 +37038,9 @@ function openTopTemplateCustomizer(tpl) {
         if (topCustomizerState.currentTpl?.id === 'google-search-pill' && typeof window.setGoogleSearchPillEditMode === 'function') {
           window.setGoogleSearchPillEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
         }
+        if (topCustomizerState.currentTpl?.id === 'imessage' && typeof window.setIMessageEditMode === 'function') {
+          window.setIMessageEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
+        }
 
         // Enable or disable pointer events on selectable layers
         const leftWrap = document.getElementById('fx-hand-left-wrap-dark-power-sigil');
@@ -38494,6 +38504,13 @@ function renderTopTemplatePreviewStage() {
     window.tplMountGoogleSearchPillStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
+  if (tplId === 'imessage') {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.tplMountIMessageStage?.(stage, window.tplGetContextualData?.(tplId));
+    return;
+  }
   if (tplId === 'jani-cinematic-letterbox') {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
@@ -39694,6 +39711,10 @@ function updateTopCustomizerFrame(seqTime, now) {
   if (tplId === 'google-search-pill') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepGoogleSearchPillAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
+  }
+  if (tplId === 'imessage') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.stepIMessageAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
 
   if (tplId === 'regaarder-origins-slow-reveal') {
