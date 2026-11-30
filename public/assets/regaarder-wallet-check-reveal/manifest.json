@@ -1,0 +1,159 @@
+{
+  "id": "regaarder-wallet-check-reveal",
+  "title": "Wallet & Check Reveal",
+  "version": "1.3.0",
+  "kind": "scene-template",
+  "collection": "Regaarder Motion",
+  "durationSeconds": 10,
+  "frameRate": 24,
+  "resolution": {
+    "width": 1280,
+    "height": 720
+  },
+  "status": "preview-ready",
+  "provenance": "AI-generated illustrative assets. The room is a clean full-bleed plate. The same woman is supplied as independent aligned transparent cutouts in pleased and frustrated states.",
+  "editable": {
+    "walletRig": {
+      "schema": "regaarder-wallet-hinge-rig-v1",
+      "kind": "grouped-2.5d-image-rig",
+      "parts": ["walletClosed", "walletOpen", "check"],
+      "controls": ["hingeAngle", "textureSource", "textureAmount"],
+      "materialMapping": "shared image texture composited inside each wallet state's alpha silhouette"
+    },
+    "replaceableLayers": [
+      "roomBackground",
+      "characterSmile",
+      "characterAngry",
+      "walletClosed",
+      "walletOpen",
+      "check"
+    ],
+    "timelineProperties": [
+      "start",
+      "duration",
+      "scale",
+      "scaleX",
+      "scaleY",
+      "position",
+      "rotation",
+      "shearX",
+      "revealProgress",
+      "opacity",
+      "blur",
+      "keyframes",
+      "zOrder",
+      "walletRig.hingeAngle",
+      "walletRig.textureSource",
+      "walletRig.textureAmount"
+    ]
+  },
+  "sequence": [
+    {
+      "in": 0,
+      "out": 1.5,
+      "beat": "The full scene begins in a tight blurred close-up and pulls back while the room stays full-bleed.",
+      "layers": [
+        "roomBackground",
+        "characterSmile"
+      ]
+    },
+    {
+      "in": 1.5,
+      "out": 3.75,
+      "beat": "The cutout swaps to a frustrated expression and pulls back independently over the room; the room fills every edge as the scene defocuses before the wallet arrives.",
+      "layers": [
+        "roomBackground",
+        "characterSmile",
+        "characterAngry"
+      ]
+    },
+    {
+      "in": 3.75,
+      "out": 5.08,
+      "beat": "The single closed wallet rises from the lap and grows toward camera.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletClosed"
+      ]
+    },
+    {
+      "in": 5.08,
+      "out": 5.48,
+      "beat": "The closed wallet turns edge-on at its hinge.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletClosed"
+      ]
+    },
+    {
+      "in": 5.48,
+      "out": 5.82,
+      "beat": "The open interior widens from the edge-on hinge; no second full wallet overlaps it.",
+      "layers": [
+        "roomBackground",
+        "characterAngry",
+        "walletOpen"
+      ]
+    },
+    {
+      "in": 5.82,
+      "out": 7.1,
+      "beat": "The Regaarder check is first visible tucked in the wallet, then slides upward and clear of the pocket.",
+      "layers": [
+        "roomBackground",
+        "walletOpen",
+        "check"
+      ]
+    },
+    {
+      "in": 7.1,
+      "out": 10,
+      "beat": "The check scales toward camera while the open wallet settles behind it.",
+      "layers": [
+        "roomBackground",
+        "walletOpen",
+        "check"
+      ]
+    }
+  ],
+  "assets": [
+    {
+      "id": "roomBackground",
+      "src": "assets/living-room-clean-plate.webp",
+      "role": "clean full-bleed room plate, reconstructed without the character",
+      "classification": "AI-generated illustrative background"
+    },
+    {
+      "id": "characterSmile",
+      "src": "assets/woman-pleased-cutout.webp",
+      "role": "transparent seated woman cutout, pleased expression and remote",
+      "classification": "AI-generated illustrative cutout"
+    },
+    {
+      "id": "characterAngry",
+      "src": "assets/woman-frustrated-cutout.webp",
+      "role": "aligned transparent seated woman cutout, frustrated expression and remote",
+      "classification": "AI-generated illustrative cutout"
+    },
+    {
+      "id": "walletClosed",
+      "src": "assets/wallet-closed.webp",
+      "role": "transparent closed leather wallet prop",
+      "classification": "AI-generated prop"
+    },
+    {
+      "id": "walletOpen",
+      "src": "assets/wallet-open.webp",
+      "role": "transparent open leather wallet prop",
+      "classification": "AI-generated prop"
+    },
+    {
+      "id": "check",
+      "src": "assets/regaarder-check.webp",
+      "role": "transparent check payable to Regaarder",
+      "classification": "AI-generated prop"
+    }
+  ]
+}
