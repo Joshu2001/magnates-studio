@@ -5385,6 +5385,21 @@
           ${primaryButtonsHtml}
         </div>
 
+        ${state.contextType === 'template' && state.objectKey === 'text' ? `
+          <div class="rg-ctx-section rg-caption-tools" aria-label="Caption tools">
+            <div class="rg-ctx-identity-wrap">
+              <button type="button" class="rg-ctx-prop-btn" data-caption-kinetic-trigger aria-label="Kinetic text animation">Kinetic <span aria-hidden="true">⌄</span></button>
+              <div class="rg-ctx-popover" data-caption-kinetic-menu>
+                <div class="rg-ctx-popover-header">Caption Animation</div>
+                ${[['typewriter','Typewriter'],['fade','Fade'],['rise','Rise'],['pop','Pop'],['static','None']].map(([id,label]) => `<button type="button" class="rg-ctx-menu-item" data-caption-anim="${id}"><span>${label}</span></button>`).join('')}
+              </div>
+            </div>
+            <button type="button" class="rg-ctx-tool-btn" data-caption-undo aria-label="Undo" title="Undo">↶</button>
+            <button type="button" class="rg-ctx-tool-btn" data-caption-redo aria-label="Redo" title="Redo">↷</button>
+            <button type="button" class="rg-ctx-tool-btn" data-caption-close aria-label="Close caption editing" title="Close">×</button>
+          </div>
+        ` : ''}
+
         <div class="rg-ctx-divider"></div>
 
         <!-- 3. QUICK PROPERTIES & OVERFLOW (Replace, Color, Aa Style, More) -->
@@ -5543,6 +5558,27 @@
           const cmd = btn.getAttribute('data-ctx-cmd');
           if (cmd) executeCommand(cmd);
         });
+      });
+
+      toolbarEl.querySelector('[data-caption-kinetic-trigger]')?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const menu = toolbarEl.querySelector('[data-caption-kinetic-menu]');
+        menu?.classList.toggle('is-open');
+      });
+      toolbarEl.querySelectorAll('[data-caption-anim]').forEach((button) => button.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const select = document.getElementById('jcl-select-caption-animation');
+        if (select) { select.value = button.dataset.captionAnim; select.dispatchEvent(new Event('change', {bubbles:true})); }
+        else document.querySelector('.rg-inspector-tab[data-tab="motion"]')?.click();
+        toolbarEl.querySelector('[data-caption-kinetic-menu]')?.classList.remove('is-open');
+      }));
+      toolbarEl.querySelector('[data-caption-undo]')?.addEventListener('click', () => window.undo?.());
+      toolbarEl.querySelector('[data-caption-redo]')?.addEventListener('click', () => window.redo?.());
+      toolbarEl.querySelector('[data-caption-close]')?.addEventListener('click', () => {
+        const host = document.getElementById('tpl-modal-preview-stage-container');
+        host?.classList.remove('jcl-caption-editing');
+        document.getElementById('jcl-caption-text')?.setAttribute('contenteditable','false');
+        toolbar.hide();
       });
 
       // Bind color swatches
