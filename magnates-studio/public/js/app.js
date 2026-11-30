@@ -40551,6 +40551,8 @@ function updateTopCustomizerFrame(seqTime, now) {
     const hlProg = Math.min(100, Math.floor(((localSceneT * 1.2) % 1.6 / 1.6) * 100));
     const bar = document.getElementById('customizer-live-hl-bar');
     if (bar) bar.style.width = `${hlProg}%`;
+  } else if (tplId === 'jani-cinematic-letterbox' && typeof window.updateJaniCinematicLetterboxFrame === 'function') {
+    window.updateJaniCinematicLetterboxFrame(localSceneT);
   } else if (tplId === 'financial-graph-wipe') {
     const graphProg = (Math.sin(localSceneT * 1.5) + 1) / 2;
     const path = document.getElementById('customizer-live-graph-path');

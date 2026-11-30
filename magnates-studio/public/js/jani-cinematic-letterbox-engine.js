@@ -423,6 +423,10 @@
     if (typeof window.tplRenderContextualInspector === 'function') {
       window.tplRenderContextualInspector(TEMPLATE_ID);
     }
+
+    if (typeof window.updateJaniCinematicLetterboxFrame === 'function') {
+      window.updateJaniCinematicLetterboxFrame(window.topCustomizerState?.currentTime || 0);
+    }
   };
 
   /**
@@ -1238,6 +1242,78 @@
       };
     }
   }
+
+  /**
+   * Frame-accurate timeline sync for Studio Editor playback & scrubbing
+   */
+  window.updateJaniCinematicLetterboxFrame = function(localSceneT) {
+    const stage = activeStageEl || document.getElementById('tpl-modal-preview-stage');
+    if (!stage) return;
+    const captionEl = stage.querySelector('#jcl-caption-text');
+    const mediaWrap = stage.querySelector('#jcl-media-wrapper');
+    const cfg = activeConfig || getConfig();
+    const t = Math.max(0, Number(localSceneT) || 0);
+    const totalDur = Math.max(1, Number(cfg.duration) || 6);
+
+    if (mediaWrap && cfg.cameraMotion === 'slow-push') {
+      const pushProg = Math.min(1, t / totalDur);
+      const scale = (Number(cfg.mediaScale) || 1) * (1 + 0.05 * pushProg);
+      mediaWrap.style.animation = 'none';
+      mediaWrap.style.transform = `translate(${cfg.mediaX || 0}px, ${cfg.mediaY || 0}px) scale(${scale.toFixed(4)})`;
+    }
+
+    if (!captionEl) return;
+    if (document.activeElement === captionEl) {
+      captionEl.style.animation = 'none';
+      captionEl.style.clipPath = 'none';
+      captionEl.style.opacity = '1';
+      return;
+    }
+
+    const start = Math.max(0, Number(cfg.captionStart) || 0.12);
+    const dur = Math.max(0.15, Number(cfg.captionDuration) || 1.6);
+    const elapsed = Math.max(0, t - start);
+    const progress = Math.min(1, elapsed / dur);
+    const anim = cfg.captionAnim || 'typewriter';
+    const baseY = Number(cfg.captionOffsetY) || 0;
+
+    captionEl.style.animation = 'none';
+
+    if (anim === 'typewriter') {
+      captionEl.style.opacity = '1';
+      captionEl.style.transform = `translate(-50%, calc(-50% + ${baseY}px))`;
+      if (t < start) {
+        captionEl.style.clipPath = 'inset(0 100% 0 0)';
+      } else if (progress >= 1) {
+        captionEl.style.clipPath = 'inset(0 0 0 0)';
+      } else {
+        const chars = Math.max(8, String(cfg.captionText || '').length);
+        const stepped = Math.floor(progress * chars) / chars;
+        const rightInset = ((1 - stepped) * 100).toFixed(2);
+        captionEl.style.clipPath = `inset(0 ${rightInset}% 0 0)`;
+      }
+    } else if (anim === 'fade') {
+      captionEl.style.clipPath = 'none';
+      captionEl.style.transform = `translate(-50%, calc(-50% + ${baseY}px))`;
+      captionEl.style.opacity = t < start ? '0' : Math.min(1, elapsed / 0.65).toFixed(3);
+    } else if (anim === 'rise') {
+      captionEl.style.clipPath = 'none';
+      const p = t < start ? 0 : Math.min(1, elapsed / 0.7);
+      const ease = 1 - Math.pow(1 - p, 3);
+      captionEl.style.opacity = ease.toFixed(3);
+      captionEl.style.transform = `translate(-50%, calc(-50% + ${(baseY + (1 - ease) * 18).toFixed(2)}px))`;
+    } else if (anim === 'pop') {
+      captionEl.style.clipPath = 'none';
+      const p = t < start ? 0 : Math.min(1, elapsed / 0.55);
+      const scale = p < 0.75 ? 0.86 + (p / 0.75) * 0.18 : 1.04 - ((p - 0.75) / 0.25) * 0.04;
+      captionEl.style.opacity = Math.min(1, p * 1.4).toFixed(3);
+      captionEl.style.transform = `translate(-50%, calc(-50% + ${baseY}px)) scale(${scale.toFixed(3)})`;
+    } else {
+      captionEl.style.clipPath = 'none';
+      captionEl.style.opacity = '1';
+      captionEl.style.transform = `translate(-50%, calc(-50% + ${baseY}px))`;
+    }
+  };
 
   /**
    * Universal Canvas Renderer for Timeline Frame Playback
