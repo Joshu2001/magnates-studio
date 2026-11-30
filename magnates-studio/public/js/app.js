@@ -25922,7 +25922,7 @@ const EFFECT_TEMPLATES_DATA = [
     origCategory: 'Typography',
     badge: 'KINETIC EDITORIAL',
     difficulty: '1-Click',
-    timeToApply: '19.2 sec',
+    timeToApply: '2.8 sec',
     previewGradient: 'linear-gradient(135deg, #f2efe8 0%, #d8d0bd 52%, #17151a 100%)',
     description: 'One highlighted word holds still while the page around it hard cuts through different articles.',
     tags: ['Match Cut', 'Masked Typography', 'Editorial', 'Newsprint', 'Kinetic Text'],
@@ -36989,6 +36989,9 @@ function openTopTemplateCustomizer(tpl) {
           }
           const lbl = document.getElementById('label-3d-mode');
           if (lbl) lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
+        }
+        if (topCustomizerState.currentTpl?.id === 'match-cut-mask' && typeof window.setMatchCutEditMode === 'function') {
+          window.setMatchCutEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
         }
 
         // Enable or disable pointer events on selectable layers

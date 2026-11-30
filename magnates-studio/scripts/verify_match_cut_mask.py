@@ -17,7 +17,7 @@ const dom=new JSDOM('<!doctype html><html><head></head><body><div id="tpl-modal-
 global.window=dom.window; global.document=dom.window.document;
 require('./public/js/match-cut-mask-engine.js');
 const stage=document.querySelector('#tpl-modal-preview-stage');
-let config=Object.assign({},window.MATCH_CUT_MASK_DEFAULTS,{pageCount:3,holdFrames:6,cutFrames:2,articleText:['Article alpha introduces the first source. It ends with one fact.','Article bravo replaces the first paper with a different account. It adds another record.','Article charlie closes the sequence with a final source note. It remains editable.']});
+let config=Object.assign({},window.MATCH_CUT_MASK_DEFAULTS,{pageCount:3,cutsPerSecond:5,endHold:0.2,articleText:['Article alpha introduces the first source. It ends with one fact.','Article bravo replaces the first paper with a different account. It adds another record.','Article charlie closes the sequence with a final source note. It remains editable.']});
 window.tplGetContextualData=()=>config;
 window.tplSetContextualData=(id,patch)=>{config=Object.assign({},config,patch);};
 window.topCustomizerState={currentTime:0,currentTpl:{id:'match-cut-mask'}};
@@ -29,16 +29,18 @@ const highlight=()=>stage.querySelector('[data-match-cut-highlight]')?.textConte
 if(highlight()!=='World War II')fail('default highlighted phrase missing');
 const body=()=>stage.querySelector('[data-match-cut-copy]')?.textContent;
 if(!body().includes('alpha'))fail('initial article copy missing');
-window.stepMatchCutMaskAnimation(stage,6/30,config);
+window.stepMatchCutMaskAnimation(stage,0.16,config);
 if(root.dataset.pageIndex!=='0' || !stage.querySelector('[data-match-cut-page]').classList.contains('is-cut'))fail('cut phase did not hold the featured page');
-window.stepMatchCutMaskAnimation(stage,8/30,config);
+window.stepMatchCutMaskAnimation(stage,0.22,config);
 if(root.dataset.pageIndex!=='1' || !body().includes('bravo'))fail('hard cut did not advance article page');
 if(highlight()!=='World War II')fail('highlight shifted or changed during page cut');
-window.stepMatchCutMaskAnimation(stage,24/30,config);
+window.stepMatchCutMaskAnimation(stage,0.45,config);
+if(root.dataset.pageIndex!=='2')fail('end hold did not hold final page');
+window.stepMatchCutMaskAnimation(stage,0.62,config);
 if(root.dataset.pageIndex!=='0')fail('page count did not wrap deterministically');
 const controls=document.querySelector('#controls');
 window.tplBuildMatchCutMaskInspector(controls,config);
-for(const key of ['leadIn','highlightText','articleText','paperColor','inkColor','highlightColor','fontSize','pageWidth','pageHeight','pageCount','cutFrames','holdFrames','grain','push','focusPull','depthBlur','edgeShade','quotePosition']){
+for(const key of ['leadIn','highlightText','articleText','paperColor','inkColor','highlightColor','fontSize','pageWidth','pageHeight','pageCount','cutsPerSecond','endHold','cutFrames','holdFrames','grain','push','focusPull','depthBlur','edgeShade','quotePosition']){
   if(!controls.querySelector(`[data-mc-field="${key}"]`))fail(`missing editable control: ${key}`);
 }
 const field=controls.querySelector('[data-mc-field="highlightText"]'); field.value=`Regression ${process.env.MATCH_CUT_PASS}`; field.dispatchEvent(new dom.window.Event('change',{bubbles:true}));

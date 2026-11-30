@@ -3312,10 +3312,10 @@
       return 'content';
     }
     if (ctrlType === 'color') return 'look';
-    if (t.includes('speed') || t.includes('duration') || t.includes('delay') || t.includes('zoom') || t.includes('scale') || t.includes('pan') || t.includes('tilt') || t.includes('orbit') || t.includes('parallax') || t.includes('motion') || t.includes('camera') || t.includes('push') || t.includes('wipe') || t.includes('offset') || t.includes('position') || t.includes('gap') || t.includes('spacing') || t.includes('spring') || t.includes('velocity')) {
+    if (t.includes('speed') || t.includes('duration') || t.includes('delay') || t.includes('zoom') || t.includes('scale') || t.includes('pan') || t.includes('tilt') || t.includes('orbit') || t.includes('parallax') || t.includes('motion') || t.includes('camera') || t.includes('push') || t.includes('wipe') || t.includes('offset') || t.includes('position') || t.includes('gap') || t.includes('spacing') || t.includes('spring') || t.includes('velocity') || t.includes('cut frames') || t.includes('hold frames') || t.includes('page count')) {
       return 'motion';
     }
-    if (t.includes('color') || t.includes('palette') || t.includes('grade') || t.includes('tint') || t.includes('backdrop') || t.includes('darkness') || t.includes('brightness') || t.includes('contrast') || t.includes('saturation') || t.includes('exposure') || t.includes('lighting') || t.includes('theme') || t.includes('matte') || t.includes('letterbox')) {
+    if (t.includes('color') || t.includes('palette') || t.includes('grade') || t.includes('tint') || t.includes('backdrop') || t.includes('darkness') || t.includes('brightness') || t.includes('contrast') || t.includes('saturation') || t.includes('exposure') || t.includes('lighting') || t.includes('theme') || t.includes('matte') || t.includes('letterbox') || t.includes('font') || t.includes('page width') || t.includes('page height')) {
       return 'look';
     }
     if (t.includes('glow') || t.includes('blur') || t.includes('glitch') || t.includes('flash') || t.includes('grain') || t.includes('vignette') || t.includes('shadow') || t.includes('particle') || t.includes('choke') || t.includes('decontamination') || t.includes('feather') || t.includes('bloom') || t.includes('opacity') || t.includes('atmosphere')) {
@@ -3809,6 +3809,22 @@
 
     if (buckets.content.length > 0) {
       appendBucketCard(panes.content, sceneTitleText, 'Edit the scene text, media layers, and callouts.', buckets.content);
+      const srcAddBtn = document.querySelector('#tpl-modal-dynamic-controls [data-mc-add-page]');
+      const firstContentCard = panes.content.querySelector('.rg-inspector-section');
+      if (srcAddBtn && firstContentCard) {
+        const cloneBtn = document.createElement('button');
+        cloneBtn.type = 'button';
+        cloneBtn.className = 'rg-quick-btn';
+        cloneBtn.style.cssText = 'width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px dashed rgba(168,85,247,0.55);background:rgba(147,83,245,0.14);color:#e9d5ff;font-weight:600;cursor:pointer;';
+        cloneBtn.textContent = srcAddBtn.textContent || '+ Add Page';
+        cloneBtn.addEventListener('click', () => {
+          srcAddBtn.click();
+          const srcArea = document.querySelector('#tpl-modal-dynamic-controls [data-mc-field="articleText"]');
+          const mirroredArea = firstContentCard.querySelector('textarea');
+          if (srcArea && mirroredArea) mirroredArea.value = srcArea.value;
+        });
+        firstContentCard.appendChild(cloneBtn);
+      }
     }
     panes.content.appendChild(createFallbackQuickStyleCard());
     panes.content.appendChild(createFallbackSceneAnimationCard());

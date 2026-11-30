@@ -8,98 +8,407 @@
   const ID = 'match-cut-mask';
   const FPS = 30;
   const DEFAULTS = {
-    title: 'MATCH CUT',
-    leadIn: 'Sources say it was always',
+    version: 8,
+    title: '',
+    leadIn: '',
     highlightText: 'World War II',
     articleText: [
-      'The report is nineteen pages long. Investigators reviewed the surviving records and compared each account with the original archive.',
-      'The council voted four to three to table the motion. A second review followed after new correspondence entered the public record.',
-      'Witnesses were interviewed separately. Their accounts differed on dates, but the central detail appeared in every statement.',
-      'The committee requested the original file. Its appendix contained a note that had not appeared in the published summary.',
-      'Researchers checked the citation against three independent collections. Each copy preserved the same unusual wording.',
-      'The finding was revised after the archive was reopened. Editors retained the earlier version for comparison.',
-      'A handwritten annotation appeared in the margin. Its author and date remain unconfirmed in the available records.',
-      'The inquiry examined shipping logs, meeting notes and letters from the period. Several pages were missing from the first copy.',
-      'A later transcript clarified the sequence of events. The original page remained unchanged in the collection.',
-      'The document was catalogued with other correspondence. Its provenance is still being reviewed by archivists.',
-      'A second source repeated the same phrase, although its surrounding explanation was different.',
-      'The final entry lists the source material consulted by the committee. Further records may alter the account.'
+      'Newly declassified FOIA cables show the briefing paper circulated across three ministries before dawn.',
+      'Officials confirmed the memo existed, though two appendices were withheld under national security exemptions.',
+      'Consultants were hired to audit the postwar ledger; their fee was never itemized in any public filing.',
+      'Witnesses testified separately behind closed doors, yet the same phrase surfaced in every sworn transcript.',
+      'Shipping manifests from three coastal ports recorded identical discrepancies in the quarter-end totals.',
+      'Archivists cross-checked the citation against four microfilm reels stored in the basement vault.',
+      'Courtroom filings unsealed on Friday revealed handwritten notes penciled along the upper margin.',
+      'The oversight committee requested the unredacted folder after a second copy surfaced in Geneva.',
+      'Transcripts from the autumn hearing show regulators flagged the same clause twelve months earlier.',
+      'Independent historians traced the wording back to a draft memorandum typed on discontinued stationery.',
+      'Customs stamps indicate the diplomatic pouch cleared inspection forty-eight hours ahead of schedule.',
+      'The final addendum lists every primary source consulted before the inquiry adjourned for the winter.'
     ],
     paperColor: '#f2efe8', inkColor: '#25221e', highlightColor: '#f6df55',
-    fontFamily: "'Playfair Display', Georgia, serif", fontSize: 46,
+    fontFamily: 'auto', fontSize: 36,
     pageWidth: 1080, pageHeight: 1100, pageCount: 12,
-    cutFrames: 3, holdFrames: 45, grain: 18, push: 8,
-    focusPull: false, depthBlur: true, edgeShade: 12, quotePosition: 50
+    cutsPerSecond: 20, endHold: 0.8,
+    cutFrames: 7, holdFrames: 0, speed: 1, grain: 14, push: 0,
+    focusPull: false, depthBlur: true, textBlur: 2.5, edgeShade: 0, quotePosition: 50
   };
+
+  // Cohesive investigative-journalism article paragraphs with varied fonts, weights, and inline highlight context.
+  const PAGE_STYLES = [
+    {
+      font: "Georgia, 'Times New Roman', serif", weight: '400', style: 'normal',
+      deckFont: "Georgia, serif", deckStyle: 'italic',
+      deck: 'The Washington Chronicle · Declassified FOIA Archive · Sec. A',
+      preLines: [
+        'Newly released cables show the briefing paper circulated before dawn, noting that'
+      ],
+      before: 'since ', after: ' no independent audit had cleared',
+      postLines: [
+        'the ledger, and the appendix was never mentioned again in public',
+        'hearings despite repeated inquiries from the oversight committee.'
+      ]
+    },
+    {
+      font: "'Inter', 'Helvetica Neue', Arial, sans-serif", weight: '700', style: 'normal',
+      deckFont: "'Inter', Arial, sans-serif", deckStyle: 'normal',
+      deck: 'THE DAILY CRIER · VOL. 4 · SECTION B · LATE EDITION',
+      preLines: [
+        'Officials confirmed the memo existed, though two appendices were withheld.'
+      ],
+      before: '', after: ': still ongoing after decades',
+      postLines: [
+        'The hearing was rescheduled four times and then sealed. Experts called',
+        'the omission "unusual" before leaving the annex without comment.'
+      ]
+    },
+    {
+      font: "'Times New Roman', Georgia, serif", weight: '400', style: 'normal',
+      deckFont: "'Times New Roman', Georgia, serif", deckStyle: 'italic',
+      deck: 'Consultants were hired to assess the postwar ledger. They reviewed',
+      preLines: [
+        'every shipping manifest from the coastal depot and concluded the fee for'
+      ],
+      before: '', after: ' was not disclosed in any',
+      postLines: [
+        'public filing. The spokesman said nothing that could be quoted, and',
+        'the director resigned "to spend more time with his family" that Friday.'
+      ]
+    },
+    {
+      font: "'Playfair Display', Georgia, serif", weight: '500', style: 'normal',
+      deckFont: "'Inter', Arial, sans-serif", deckStyle: 'normal',
+      deck: 'SPECIAL INVESTIGATIVE DESK · NATIONAL HERALD',
+      preLines: [
+        'Witnesses testified separately over four days. Their sworn accounts'
+      ],
+      before: 'differed on dates, yet ', after: ' appeared in every statement',
+      postLines: [
+        'from the original docket. The presiding clerk sealed the folder',
+        'without a docket number, leaving archivists to reconstruct the file.'
+      ]
+    },
+    {
+      font: "'Courier New', monospace", weight: '500', style: 'normal',
+      deckFont: "'Courier New', monospace", deckStyle: 'normal',
+      deck: 'FOIA FILE 19-B // ARCHIVE TRANSCRIPT · UNREDACTED COPY',
+      preLines: [
+        'Archivists checked the citation against four microfilm reels in London'
+      ],
+      before: 'and Geneva, finding ', after: ' penciled in block capitals',
+      postLines: [
+        'along the upper fold of every surviving carbon copy in the vault.',
+        'Cross-referenced stamps indicate the pouch cleared customs early.'
+      ]
+    },
+    {
+      font: "'Inter', Helvetica, sans-serif", weight: '500', style: 'normal',
+      deckFont: "Georgia, serif", deckStyle: 'italic',
+      deck: 'Financial Observer · Markets & Policy · Morning Final',
+      preLines: [
+        'Shipping manifests from three coastal ports showed identical totals.'
+      ],
+      before: 'After ', after: ', the missing records vanished',
+      postLines: [
+        'from the regional warehouse where they had sat unindexed for years.',
+        'Auditors spent six weeks reconstructing the quarter from carbon copies.'
+      ]
+    },
+    {
+      font: "Georgia, serif", weight: '400', style: 'normal',
+      deckFont: "Georgia, serif", deckStyle: 'normal',
+      deck: 'THE MORNING POST · METRO & COURTS · PAGE A3',
+      preLines: [
+        'Lawyers for both parties declined to comment outside the annex after'
+      ],
+      before: 'the ', after: ' files were unsealed by order',
+      postLines: [
+        'of the court. A binder of correspondence dating to the same autumn',
+        'was entered into evidence without objection from defense counsel.'
+      ]
+    },
+    {
+      font: "'Playfair Display', Georgia, serif", weight: '600', style: 'italic',
+      deckFont: "'Playfair Display', Georgia, serif", deckStyle: 'normal',
+      deck: 'From our Washington correspondent · Evening Dispatch',
+      preLines: [
+        'The inquiry examined shipping logs, meeting notes, and cables from'
+      ],
+      before: 'before ', after: ' ended, when several pages',
+      postLines: [
+        'were removed from the first copy and transferred to a private vault.',
+        'Its appendix contained a note absent from the published summary.'
+      ]
+    },
+    {
+      font: "'Times New Roman', serif", weight: '700', style: 'normal',
+      deckFont: "'Inter', Arial, sans-serif", deckStyle: 'normal',
+      deck: 'CONTINENTAL GAZETTE · INTERNATIONAL DESK · P. 7',
+      preLines: [
+        'A later transcript clarified the sequence across three ministries.'
+      ],
+      before: 'The ', after: ' connection remained intact',
+      postLines: [
+        'even after the stationery watermark was discontinued later that year.',
+        'Archivists noted the second page was retyped on a different machine.'
+      ]
+    },
+    {
+      font: "'Inter', Arial, sans-serif", weight: '600', style: 'normal',
+      deckFont: "Georgia, serif", deckStyle: 'italic',
+      deck: 'The Weekly Examiner · Longform Review · Issue 89',
+      preLines: [
+        'A second source repeated the same phrase, although its explanation'
+      ],
+      before: 'tied it to ', after: ' in ways few historians',
+      postLines: [
+        'had anticipated when the collection was first catalogued in Boston.',
+        'Further letters from the estate are scheduled for release next spring.'
+      ]
+    },
+    {
+      font: "Georgia, 'Times New Roman', serif", weight: '500', style: 'normal',
+      deckFont: "'Courier New', monospace", deckStyle: 'normal',
+      deck: 'MUNICIPAL ARCHIVE · PUBLIC RECORD FOLIO 11',
+      preLines: [
+        'Document 04-11 was catalogued alongside general correspondence while'
+      ],
+      before: 'references to ', after: ' stayed under review',
+      postLines: [
+        'by senior archivists. Every marginal note matched the handwriting',
+        'found on the preliminary draft submitted earlier that same autumn.'
+      ]
+    },
+    {
+      font: "'Times New Roman', Georgia, serif", weight: '400', style: 'normal',
+      deckFont: "'Times New Roman', Georgia, serif", deckStyle: 'italic',
+      deck: 'The Standard Press · Late City Final · Page 1',
+      preLines: [
+        'The final entry lists the primary material consulted by the committee'
+      ],
+      before: 'throughout ', after: ' and beyond its recess,',
+      postLines: [
+        'noting that further records scheduled for release next spring may yet',
+        'alter the accepted account of how the original archive was assembled.'
+      ]
+    }
+  ];
 
   const clamp = (n, min, max) => Math.max(min, Math.min(max, Number(n)));
   const esc = (value) => String(value == null ? '' : value).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const safeColor = (value, fallback) => /^#[\da-f]{6}$/i.test(String(value || '')) ? value : fallback;
-  const getConfig = data => Object.assign({}, DEFAULTS, data || {});
 
-  function frameState(time, data) {
-    const cfg = getConfig(data);
-    const count = Math.round(clamp(cfg.pageCount, 2, 24));
-    const hold = Math.round(clamp(cfg.holdFrames, 6, 180));
-    const cut = Math.round(clamp(cfg.cutFrames, 1, 12));
-    const cycle = hold + cut;
-    const frame = Math.max(0, Math.floor(Math.max(0, Number(time) || 0) * FPS));
-    const page = Math.floor(frame / cycle) % count;
-    const phase = frame % cycle;
-    return { page, frame, inCut: phase >= hold, progress: phase >= hold ? (phase - hold) / cut : 0, count, cycle };
+  function sanitizeData(data) {
+    const raw = Object.assign({}, data || {});
+    if (!raw.version || Number(raw.version) < 8) {
+      if (raw.title === 'MATCH CUT' || raw.title === 'MATCH CU') raw.title = '';
+      if (raw.leadIn === 'Sources say it was always') raw.leadIn = '';
+      if (raw.highlightText === 'World War') raw.highlightText = 'World War II';
+      if (raw.holdFrames === 45 || raw.holdFrames === 5 || raw.holdFrames === 1) raw.holdFrames = DEFAULTS.holdFrames;
+      if (raw.cutFrames === 3 || raw.cutFrames === 2) raw.cutFrames = DEFAULTS.cutFrames;
+      if (raw.fontSize === 46 || raw.fontSize === 54) raw.fontSize = DEFAULTS.fontSize;
+      if (raw.edgeShade === 12) raw.edgeShade = DEFAULTS.edgeShade;
+      if (!raw.fontFamily || raw.fontFamily === "'Playfair Display', Georgia, serif") raw.fontFamily = 'auto';
+      if (!raw.speed) raw.speed = 1;
+      if (raw.cutsPerSecond === undefined) raw.cutsPerSecond = DEFAULTS.cutsPerSecond;
+      if (raw.endHold === undefined) raw.endHold = DEFAULTS.endHold;
+      if (raw.textBlur === undefined) raw.textBlur = DEFAULTS.textBlur;
+      raw.version = 8;
+    }
+    return Object.assign({}, DEFAULTS, raw);
   }
 
-  function pageCopy(cfg, index) {
-    const pages = Array.isArray(cfg.articleText) ? cfg.articleText : String(cfg.articleText || '').split(/\n-{3,}\n/);
-    return pages[index % Math.max(1, pages.length)] || pages[0] || '';
+  function frameState(time, data) {
+    const cfg = sanitizeData(data);
+    const count = Math.round(clamp(cfg.pageCount, 2, 60));
+    const speed = clamp(cfg.speed, 0.25, 15);
+    const cps = clamp(cfg.cutsPerSecond, 2, 50) * speed;
+    const endHold = clamp(cfg.endHold, 0, 3);
+    const burstDuration = Math.max(0.05, (count - 1) / cps);
+    const totalDuration = burstDuration + endHold;
+    const tRaw = Math.max(0, Number(time) || 0);
+    const tCycle = totalDuration > 0 ? (tRaw % totalDuration) : 0;
+    const inEndHold = tCycle >= burstDuration;
+    const page = inEndHold ? (count - 1) : Math.min(count - 1, Math.floor(tCycle * cps));
+    const frame = Math.floor(tRaw * FPS);
+    const phaseProgress = inEndHold ? 1 : ((tCycle * cps) % 1);
+    const progress = totalDuration > 0 ? (tCycle / totalDuration) : 0;
+    return {
+      page,
+      frame,
+      inCut: !inEndHold && phaseProgress >= 0.72,
+      inEndHold,
+      progress,
+      phaseProgress,
+      count,
+      cycle: Math.max(1, Math.round(FPS / Math.max(0.5, cps))),
+      speed,
+      cutsPerSecond: cps,
+      totalDuration
+    };
+  }
+
+  function computeSurroundingBlur(cfg, state) {
+    const baseBlur = cfg.depthBlur ? clamp(cfg.textBlur, 0, 10) : 0;
+    if (!cfg.focusPull) return baseBlur;
+    // Focus pull racks softly on cut and settles sharp on the highlight.
+    const rack = state.inCut ? Math.max(1.5, baseBlur + 1.8) : baseBlur * (1 - Math.min(1, state.phaseProgress * 1.4) * 0.55);
+    return Math.max(0, rack);
+  }
+
+  function pageDesign(cfg, index) {
+    const style = PAGE_STYLES[index % PAGE_STYLES.length];
+    const customPages = Array.isArray(cfg.articleText)
+      ? cfg.articleText
+      : String(cfg.articleText || '').split(/\n-{3,}\n/).map(s => s.trim()).filter(Boolean);
+    const customCopy = customPages[index % Math.max(1, customPages.length)] || '';
+    const isCustomEdited = JSON.stringify(customPages) !== JSON.stringify(DEFAULTS.articleText) && customCopy;
+
+    let preLines = style.preLines;
+    let postLines = style.postLines;
+    if (isCustomEdited) {
+      const words = customCopy.split(/\s+/).filter(Boolean);
+      const mid = Math.max(1, Math.floor(words.length / 2));
+      preLines = [words.slice(0, mid).join(' ')];
+      postLines = [words.slice(mid).join(' ')];
+    }
+
+    const leadOverride = String(cfg.leadIn || '').trim();
+    const before = leadOverride ? `${leadOverride} ` : style.before;
+    const mastOverride = String(cfg.title || '').trim();
+    const deck = (mastOverride && mastOverride !== 'MATCH CUT' && mastOverride !== 'MATCH CU')
+      ? mastOverride
+      : style.deck;
+    const fontOverride = String(cfg.fontFamily || 'auto').trim();
+    const font = (fontOverride && fontOverride !== 'auto') ? fontOverride : style.font;
+    const deckFont = (fontOverride && fontOverride !== 'auto') ? fontOverride : style.deckFont;
+    return Object.assign({}, style, { deck, preLines, postLines, before, font, deckFont });
   }
 
   function installStyle() {
-    if (document.getElementById('rg-match-cut-style')) return;
+    const existing = document.getElementById('rg-match-cut-style');
+    if (existing) existing.remove();
     const style = document.createElement('style');
     style.id = 'rg-match-cut-style';
     style.textContent = `
-      .rg-match-cut{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:#101014;color:#f3f0e9;font:13px Inter,Arial,sans-serif;isolation:isolate}
-      .rg-match-cut__page{position:relative;width:min(91%,84vh);height:auto;max-width:92%;max-height:90%;aspect-ratio:var(--mc-ratio);overflow:hidden;padding:7.5% 8%;background:var(--mc-paper);color:var(--mc-ink);box-shadow:0 24px 70px #0009,0 3px 9px #0006;transform:translateY(var(--mc-push)) rotate(-.35deg);transition:filter .18s ease,transform .18s ease;}
-      .rg-match-cut__paper-grain{position:absolute;inset:0;pointer-events:none;opacity:var(--mc-grain);mix-blend-mode:multiply;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.38'/%3E%3C/svg%3E")}
-      .rg-match-cut__mast{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid color-mix(in srgb,var(--mc-ink) 45%,transparent);padding-bottom:1.2%;font:600 clamp(7px,.9vw,11px)/1.2 Inter,Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase;opacity:.76}
-      .rg-match-cut__copy{position:absolute;left:8%;right:8%;font:clamp(9px,1.38vw,17px)/1.58 var(--mc-serif);text-align:justify;column-count:2;column-gap:5%;margin:0;max-height:24%;overflow:hidden;opacity:.88}
-      .rg-match-cut__copy--upper{top:17%}.rg-match-cut__copy--lower{top:68%;max-height:22%}
-      .rg-match-cut__copy p{margin:0 0 .6em;break-inside:avoid}
-      .rg-match-cut__quote{position:absolute;z-index:3;top:var(--mc-quote-y);left:6%;right:6%;transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none;text-shadow:0 1px #fff8;}
-      .rg-match-cut__lead{font:italic clamp(19px,3vw,39px)/1.12 var(--mc-serif);letter-spacing:-.025em;max-width:95%}
-      .rg-match-cut__highlight{display:inline-block;margin-top:.08em;padding:.01em .11em .04em;background:var(--mc-highlight);color:var(--mc-ink);font:italic 600 clamp(25px,4vw,var(--mc-font-size))/1.12 var(--mc-serif);letter-spacing:-.035em;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
-      .rg-match-cut__rule{width:22%;height:1px;margin:1.4% auto;background:color-mix(in srgb,var(--mc-ink) 48%,transparent)}
-      .rg-match-cut__bottom{position:absolute;left:8%;right:8%;bottom:6%;border-top:1px solid color-mix(in srgb,var(--mc-ink) 30%,transparent);padding-top:1%;display:flex;justify-content:space-between;font:500 clamp(7px,.8vw,10px)/1.2 Inter,Arial,sans-serif;letter-spacing:.1em;text-transform:uppercase;opacity:.64}
-      .rg-match-cut__frame{position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 58%,rgba(48,37,25,var(--mc-edge)) 100%);}
-      .rg-match-cut__page.is-cut{filter:blur(var(--mc-blur));transform:translateY(calc(var(--mc-push) - 1.2%)) rotate(.45deg)}
-      .rg-match-cut__page.is-focus{filter:blur(.55px)}
-      @media(max-width:700px){.rg-match-cut__page{padding:8% 7%}.rg-match-cut__copy{column-count:1;max-height:28%}.rg-match-cut__quote{left:5%;right:5%}}
+      .rg-match-cut{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);font:13px Inter,Arial,sans-serif;isolation:isolate}
+      .rg-match-cut__page{position:relative;width:100%;height:100%;overflow:hidden;background:var(--mc-paper);color:var(--mc-ink);transform:scale(calc(var(--mc-zoom,1) * var(--mc-sx,1)),calc(var(--mc-zoom,1) * var(--mc-sy,1)));transform-origin:50% 50%;box-sizing:border-box}
+      .rg-match-cut__paper-grain{position:absolute;inset:0;pointer-events:none;opacity:var(--mc-grain);background-image:radial-gradient(rgba(37,34,30,.18) 1px,transparent 0),radial-gradient(rgba(37,34,30,.12) 1px,transparent 0);background-size:6px 6px,9px 9px;background-position:0 0,3px 4px}
+      .rg-match-cut__article{position:absolute;left:0;right:0;top:var(--mc-quote-y);transform:translateY(-50%);display:flex;flex-direction:column;align-items:center;text-align:center;gap:.24em;font-family:var(--mc-font);font-weight:var(--mc-weight,400);font-style:var(--mc-style,normal);font-size:clamp(16px,2.3vw,var(--mc-font-size));line-height:1.34;letter-spacing:-.015em;color:var(--mc-ink);pointer-events:none}
+      .rg-match-cut__deck{font-family:var(--mc-deck-font);font-style:var(--mc-deck-style,italic);font-size:.78em;font-weight:500;opacity:.82;white-space:nowrap;overflow:hidden;max-width:100%;margin-bottom:.08em;filter:blur(var(--mc-text-blur,0px))}
+      .rg-match-cut__line{white-space:nowrap;overflow:hidden;max-width:100%;opacity:.92;filter:blur(var(--mc-text-blur,0px))}
+      .rg-match-cut__line--anchor{display:grid;grid-template-columns:1fr auto 1fr;align-items:baseline;width:100%;max-width:100%;opacity:1;filter:none}
+      .rg-match-cut__before{text-align:right;white-space:pre;overflow:hidden;filter:blur(var(--mc-text-blur,0px))}
+      .rg-match-cut__after{text-align:left;white-space:pre;overflow:hidden;filter:blur(var(--mc-text-blur,0px))}
+      .rg-match-cut__highlight{display:inline-block;padding:.02em .14em .05em;background:var(--mc-highlight);color:var(--mc-ink);font-weight:600;box-decoration-break:clone;-webkit-box-decoration-break:clone;white-space:nowrap;filter:none;position:relative;z-index:2}
+      .rg-match-cut.is-editing .rg-match-cut__article{pointer-events:auto}
+      .rg-match-cut.is-editing .rg-match-cut__highlight{cursor:grab;outline:2px solid #9B6BFF;outline-offset:3px;border-radius:3px}
+      .rg-match-cut__frame{position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at center,transparent 68%,rgba(48,37,25,var(--mc-edge)) 100%)}
     `;
     document.head.appendChild(style);
   }
 
   function buildHtml(data) {
-    const cfg = getConfig(data);
+    const cfg = sanitizeData(data);
     const page = frameState(0, cfg).page;
-    const copy = pageCopy(cfg, page).split(/\n+/).filter(Boolean).map(line => `<p>${esc(line)}</p>`).join('');
+    const d = pageDesign(cfg, page);
     const fontSize = clamp(cfg.fontSize, 24, 108);
-    return `<div class="rg-match-cut" data-match-cut-root style="--mc-ratio:${clamp(cfg.pageWidth,400,2400)}/${clamp(cfg.pageHeight,400,2400)};--mc-paper:${safeColor(cfg.paperColor,DEFAULTS.paperColor)};--mc-ink:${safeColor(cfg.inkColor,DEFAULTS.inkColor)};--mc-highlight:${safeColor(cfg.highlightColor,DEFAULTS.highlightColor)};--mc-grain:${clamp(cfg.grain,0,100)/100};--mc-push:${clamp(cfg.push,0,40)}px;--mc-font-size:${fontSize}px;--mc-quote-y:${clamp(cfg.quotePosition,30,70)}%;--mc-edge:${clamp(cfg.edgeShade,0,60)/100};--mc-blur:${cfg.depthBlur?clamp(cfg.push,0,40)/7:0}px;--mc-serif:${esc(cfg.fontFamily)}">
+    const sx = (clamp(cfg.pageWidth, 400, 2400) / 1080).toFixed(4);
+    const sy = (clamp(cfg.pageHeight, 400, 2400) / 1100).toFixed(4);
+    const preHtml = d.preLines.map(l => `<div class="rg-match-cut__line">${esc(l)}</div>`).join('');
+    const postHtml = d.postLines.map(l => `<div class="rg-match-cut__line">${esc(l)}</div>`).join('');
+    return `<div class="rg-match-cut" data-match-cut-root style="--mc-sx:${sx};--mc-sy:${sy};--mc-paper:${safeColor(cfg.paperColor,DEFAULTS.paperColor)};--mc-ink:${safeColor(cfg.inkColor,DEFAULTS.inkColor)};--mc-highlight:${safeColor(cfg.highlightColor,DEFAULTS.highlightColor)};--mc-grain:${clamp(cfg.grain,0,100)/100};--mc-zoom:1;--mc-font-size:${fontSize}px;--mc-quote-y:${clamp(cfg.quotePosition,30,70)}%;--mc-edge:${clamp(cfg.edgeShade,0,60)/100};--mc-text-blur:${cfg.depthBlur?clamp(cfg.textBlur,0,10):0}px;--mc-font:${esc(d.font)};--mc-weight:${esc(d.weight)};--mc-style:${esc(d.style)};--mc-deck-font:${esc(d.deckFont)};--mc-deck-style:${esc(d.deckStyle)}">
       <article class="rg-match-cut__page" data-match-cut-page>
-        <div class="rg-match-cut__mast"><span data-match-cut-title>${esc(cfg.title)}</span><span>ARCHIVE · ${String(page+1).padStart(2,'0')}</span></div>
-        <div class="rg-match-cut__copy rg-match-cut__copy--upper" data-match-cut-copy>${copy}</div>
-        <div class="rg-match-cut__quote" aria-label="Highlighted quotation"><span class="rg-match-cut__lead" data-match-cut-lead>${esc(cfg.leadIn)}</span><span class="rg-match-cut__highlight" data-match-cut-highlight>${esc(cfg.highlightText)}</span><span class="rg-match-cut__rule"></span></div>
-        <div class="rg-match-cut__copy rg-match-cut__copy--lower" data-match-cut-copy-lower>${copy}</div>
-        <div class="rg-match-cut__bottom"><span>DOCUMENT REVIEW · ${esc(cfg.title)}</span><span data-match-cut-folio>PAGE ${String(page+1).padStart(2,'0')}</span></div>
+        <div class="rg-match-cut__article" data-match-cut-copy>
+          <div class="rg-match-cut__deck" data-match-cut-title>${esc(d.deck)}</div>
+          ${preHtml}
+          <div class="rg-match-cut__line rg-match-cut__line--anchor"><span class="rg-match-cut__before" data-match-cut-before>${esc(d.before)}</span><span class="rg-match-cut__highlight" data-match-cut-highlight>${esc(cfg.highlightText)}</span><span class="rg-match-cut__after" data-match-cut-after>${esc(d.after)}</span></div>
+          ${postHtml}
+        </div>
         <div class="rg-match-cut__paper-grain"></div><div class="rg-match-cut__frame"></div>
       </article>
     </div>`;
+  }
+
+  function wireDirectEditing(stage) {
+    const root = stage && stage.querySelector('[data-match-cut-root]');
+    if (!root || root.dataset.mcEditWired) return;
+    root.dataset.mcEditWired = '1';
+    let dragging = false;
+    let startY = 0;
+    let startPos = 50;
+
+    root.addEventListener('pointerdown', (e) => {
+      if (!root.classList.contains('is-editing')) return;
+      const hi = e.target.closest('[data-match-cut-highlight]');
+      if (!hi) return;
+      dragging = true;
+      startY = e.clientY;
+      startPos = Number(sanitizeData(window.tplGetContextualData?.(ID)).quotePosition || 50);
+      e.preventDefault();
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const rect = root.getBoundingClientRect();
+      const deltaPct = ((e.clientY - startY) / Math.max(1, rect.height)) * 100;
+      const nextPos = Math.round(clamp(startPos + deltaPct, 30, 70));
+      root.style.setProperty('--mc-quote-y', `${nextPos}%`);
+      const merged = Object.assign({}, sanitizeData(window.tplGetContextualData?.(ID)), { quotePosition: nextPos, version: 6 });
+      window.tplSetContextualData?.(ID, merged);
+      const inp = document.querySelector('[data-mc-field="quotePosition"]');
+      if (inp) inp.value = String(nextPos);
+      const out = document.querySelector('[data-mc-value="quotePosition"]');
+      if (out) out.textContent = `${nextPos}%`;
+    });
+
+    window.addEventListener('pointerup', () => { dragging = false; });
+
+    root.addEventListener('dblclick', (e) => {
+      if (!root.classList.contains('is-editing')) return;
+      if (!e.target.closest('[data-match-cut-highlight]')) return;
+      const cur = sanitizeData(window.tplGetContextualData?.(ID));
+      const nextWord = window.prompt('Edit highlighted word or phrase:', cur.highlightText);
+      if (nextWord !== null && nextWord.trim()) {
+        const merged = Object.assign({}, cur, { highlightText: nextWord.trim(), version: 6 });
+        window.tplSetContextualData?.(ID, merged);
+        const hi = root.querySelector('[data-match-cut-highlight]');
+        if (hi) hi.textContent = merged.highlightText;
+        const inp = document.querySelector('[data-mc-field="highlightText"]');
+        if (inp) inp.value = merged.highlightText;
+      }
+    });
+  }
+
+  function setEditMode(stage, enabled) {
+    const root = stage && stage.querySelector('[data-match-cut-root]');
+    if (!root) return;
+    root.classList.toggle('is-editing', !!enabled);
+    const hi = root.querySelector('[data-match-cut-highlight]');
+    if (enabled && hi && window.RegaarderContextualToolbar && typeof window.RegaarderContextualToolbar.show === 'function') {
+      try {
+        window.RegaarderContextualToolbar.show({
+          targetEl: hi,
+          variant: 'text',
+          objectName: 'Highlighted Word',
+          onAction: (action) => {
+            if (action === 'duplicate') {
+              const btn = document.querySelector('[data-mc-add-page]');
+              if (btn) btn.click();
+            }
+          }
+        });
+      } catch (_) {}
+    } else if (!enabled && window.RegaarderContextualToolbar && typeof window.RegaarderContextualToolbar.hide === 'function') {
+      try { window.RegaarderContextualToolbar.hide(); } catch (_) {}
+    }
   }
 
   function mount(stage, data) {
     if (!stage) return;
     installStyle();
     stage.innerHTML = buildHtml(data);
+    wireDirectEditing(stage);
     step(stage, 0, data);
   }
 
@@ -107,38 +416,54 @@
     if (!stage) return;
     const root = stage.querySelector('[data-match-cut-root]');
     if (!root) return;
-    const cfg = getConfig(data);
+    const cfg = sanitizeData(data);
     const state = frameState(time, cfg);
-    const current = Number(root.dataset.pageIndex || 0);
-    const copyText = pageCopy(cfg, state.page);
-    if (current !== state.page || root.dataset.copyText !== copyText) {
-      const copy = copyText.split(/(?<=[.!?])\s+/).filter(Boolean);
-      const halfway = Math.max(1, Math.ceil(copy.length / 2));
-      const upperHtml = copy.slice(0, halfway).map(line => `<p>${esc(line)}</p>`).join('');
-      const lowerHtml = copy.slice(halfway).map(line => `<p>${esc(line)}</p>`).join('') || upperHtml;
-      const upper = root.querySelector('[data-match-cut-copy]'); if (upper) upper.innerHTML = upperHtml;
-      const lower = root.querySelector('[data-match-cut-copy-lower]'); if (lower) lower.innerHTML = lowerHtml;
-      const folio = root.querySelector('[data-match-cut-folio]');
-      if (folio) folio.textContent = `PAGE ${String(state.page+1).padStart(2,'0')}`;
-      const mast = root.querySelector('.rg-match-cut__mast span:last-child');
-      if (mast) mast.textContent = `ARCHIVE · ${String(state.page+1).padStart(2,'0')}`;
+    const d = pageDesign(cfg, state.page);
+    const copyKey = `${state.page}|${d.deck}|${d.font}|${d.preLines.join('/')}|${d.postLines.join('/')}|${d.before}|${d.after}`;
+    if (Number(root.dataset.pageIndex || -1) !== state.page || root.dataset.copyText !== copyKey) {
+      root.style.setProperty('--mc-font', d.font);
+      root.style.setProperty('--mc-weight', d.weight);
+      root.style.setProperty('--mc-style', d.style);
+      root.style.setProperty('--mc-deck-font', d.deckFont);
+      root.style.setProperty('--mc-deck-style', d.deckStyle);
+      const article = root.querySelector('[data-match-cut-copy]');
+      if (article) {
+        const preHtml = d.preLines.map(l => `<div class="rg-match-cut__line">${esc(l)}</div>`).join('');
+        const postHtml = d.postLines.map(l => `<div class="rg-match-cut__line">${esc(l)}</div>`).join('');
+        article.innerHTML = `<div class="rg-match-cut__deck" data-match-cut-title>${esc(d.deck)}</div>${preHtml}<div class="rg-match-cut__line rg-match-cut__line--anchor"><span class="rg-match-cut__before" data-match-cut-before>${esc(d.before)}</span><span class="rg-match-cut__highlight" data-match-cut-highlight>${esc(cfg.highlightText)}</span><span class="rg-match-cut__after" data-match-cut-after>${esc(d.after)}</span></div>${postHtml}`;
+      }
       root.dataset.pageIndex = String(state.page);
-      root.dataset.copyText = copyText;
+      root.dataset.copyText = copyKey;
     }
+    const zoom = Math.max(0.4, 1 + (clamp(cfg.push, -50, 50) / 100) * state.progress);
+    const sx = (clamp(cfg.pageWidth, 400, 2400) / 1080).toFixed(4);
+    const sy = (clamp(cfg.pageHeight, 400, 2400) / 1100).toFixed(4);
+    root.style.setProperty('--mc-zoom', zoom.toFixed(4));
+    root.style.setProperty('--mc-sx', sx);
+    root.style.setProperty('--mc-sy', sy);
+    const blurPx = computeSurroundingBlur(cfg, state);
+    root.style.setProperty('--mc-text-blur', `${blurPx.toFixed(2)}px`);
+    root.style.setProperty('--mc-paper', safeColor(cfg.paperColor, DEFAULTS.paperColor));
+    root.style.setProperty('--mc-ink', safeColor(cfg.inkColor, DEFAULTS.inkColor));
+    root.style.setProperty('--mc-highlight', safeColor(cfg.highlightColor, DEFAULTS.highlightColor));
+    root.style.setProperty('--mc-grain', `${clamp(cfg.grain, 0, 100) / 100}`);
+    root.style.setProperty('--mc-font-size', `${clamp(cfg.fontSize, 24, 108)}px`);
+    root.style.setProperty('--mc-quote-y', `${clamp(cfg.quotePosition, 30, 70)}%`);
+    root.style.setProperty('--mc-edge', `${clamp(cfg.edgeShade, 0, 60) / 100}`);
     const paper = root.querySelector('[data-match-cut-page]');
     if (paper) {
-      paper.classList.toggle('is-cut',state.inCut);
-      paper.classList.toggle('is-focus',!!cfg.focusPull && !state.inCut);
-      paper.style.setProperty('--mc-blur',cfg.depthBlur && state.inCut ? `${clamp(cfg.push,0,40)/7}px` : '0px');
+      paper.classList.toggle('is-cut', state.inCut);
+      paper.classList.toggle('is-focus', !!cfg.focusPull && !state.inCut);
     }
   }
 
   function inspector(container, data) {
     if (!container) return;
-    const cfg = getConfig(data);
+    const cfg = sanitizeData(data);
+    window.tplSetContextualData?.(ID, cfg);
     const label = (name, content) => `<label class="rg-match-control"><span>${name}</span>${content}</label>`;
     const field = (key, value, type='text', attrs='') => `<input data-mc-field="${key}" type="${type}" value="${esc(value)}" ${attrs}>`;
-    const range = (key,value,min,max,unit='') => `<div class="rg-match-range">${field(key,value,'range',`min="${min}" max="${max}"`)}<output data-mc-value="${key}">${value}${unit}</output></div>`;
+    const range = (key,value,min,max,unit='',stepVal='1') => `<div class="rg-match-range">${field(key,value,'range',`min="${min}" max="${max}" step="${stepVal}"`)}<output data-mc-value="${key}">${value}${unit}</output></div>`;
     const area = (key,value,rows=4) => `<textarea data-mc-field="${key}" rows="${rows}">${esc(value)}</textarea>`;
     const copies = (Array.isArray(cfg.articleText)?cfg.articleText:[]).join('\n---\n');
     container.innerHTML = `<style>
@@ -155,37 +480,48 @@
       #tpl-modal-dynamic-controls .rg-match-range output{min-width:38px;text-align:right;color:#e5d9ff;font-variant-numeric:tabular-nums}
       #tpl-modal-dynamic-controls .rg-match-toggle{display:flex;align-items:center;justify-content:space-between;padding:8px 0;color:#d8d5df;font-size:11px}
       #tpl-modal-dynamic-controls .rg-match-note{color:#9793a3;font-size:10px;line-height:1.45}
+      #tpl-modal-dynamic-controls .rg-match-add-btn{width:100%;padding:8px 10px;border-radius:8px;border:1px dashed rgba(168,85,247,.55);background:rgba(147,83,245,.12);color:#e9d5ff;font:600 11px Inter,Arial,sans-serif;cursor:pointer;text-align:center}
+      #tpl-modal-dynamic-controls .rg-match-add-btn:hover{background:rgba(147,83,245,.22)}
     </style>
     <section class="rg-match-panel"><h3>Content</h3>
-      ${label('Article header',field('title',cfg.title))}
-      ${label('Quote before highlight',field('leadIn',cfg.leadIn))}
-      ${label('Highlighted phrase',field('highlightText',cfg.highlightText))}
-      ${label('Article pages · separate pages with ---',area('articleText',copies,8))}
-      <div class="rg-match-note">The quote and highlight remain registered while each article page hard-cuts behind them.</div>
+      ${label('Word',field('highlightText',cfg.highlightText))}
+      ${label('Custom masthead (optional)',field('title',cfg.title))}
+      ${label('Optional lead-in',field('leadIn',cfg.leadIn))}
+      ${label('Article pages · separate pages with ---',area('articleText',copies,6))}
+      <button type="button" class="rg-match-add-btn" data-mc-add-page>+ Add Page</button>
+      <div class="rg-match-note">The highlighted word stays dead-center while surrounding text blurs and hard-cuts around it.</div>
     </section>
-    <section class="rg-match-panel"><h3>Motion & timing</h3>
-      ${label('Page count',range('pageCount',cfg.pageCount,2,24,' pages'))}
-      ${label('Hold frames',range('holdFrames',cfg.holdFrames,6,180,' f'))}
-      ${label('Cut frames',range('cutFrames',cfg.cutFrames,1,12,' f'))}
-      ${label('Subtle page push',range('push',cfg.push,0,40,' px'))}
-      <label class="rg-match-toggle">Focus pull <input data-mc-field="focusPull" type="checkbox" ${cfg.focusPull?'checked':''}></label>
-      <label class="rg-match-toggle">Depth blur on cut <input data-mc-field="depthBlur" type="checkbox" ${cfg.depthBlur?'checked':''}></label>
+    <section class="rg-match-panel"><h3>Colours & Type</h3>
+      <div class="rg-match-colors">${label('Highlight Color',field('highlightColor',cfg.highlightColor,'color'))}${label('Paper Color',field('paperColor',cfg.paperColor,'color'))}${label('Text Color',field('inkColor',cfg.inkColor,'color'))}</div>
+      ${label('Font Style',`<select data-mc-field="fontFamily"><option value="auto">Auto (Varied per page)</option><option value="'Playfair Display', Georgia, serif">Editorial Serif (Playfair)</option><option value="Georgia, 'Times New Roman', serif">Georgia</option><option value="'Times New Roman', Georgia, serif">Times New Roman</option><option value="'Inter', 'Helvetica Neue', Arial, sans-serif">Clean Sans (Inter)</option><option value="'Courier New', monospace">Typewriter (Courier)</option></select>`)}
+      ${label('Font Size',range('fontSize',cfg.fontSize,24,108,' px'))}
     </section>
-    <section class="rg-match-panel"><h3>Paper & typography</h3>
-      <div class="rg-match-colors">${label('Paper',field('paperColor',cfg.paperColor,'color'))}${label('Ink',field('inkColor',cfg.inkColor,'color'))}${label('Highlight',field('highlightColor',cfg.highlightColor,'color'))}</div>
-      ${label('Typeface',`<select data-mc-field="fontFamily"><option value="'Playfair Display', Georgia, serif">Editorial Serif</option><option value="Georgia, serif">Georgia</option><option value="'Times New Roman', serif">Times</option></select>`)}
-      ${label('Highlight size',range('fontSize',cfg.fontSize,24,108,' px'))}
-      ${label('Page width',range('pageWidth',cfg.pageWidth,400,2400,' px'))}
-      ${label('Page height',range('pageHeight',cfg.pageHeight,400,2400,' px'))}
-      ${label('Paper grain',range('grain',cfg.grain,0,100,'%'))}
+    <section class="rg-match-panel"><h3>Effects</h3>
+      ${label('Grain',range('grain',cfg.grain,0,100,'%'))}
+      ${label('Push (Zoom Out / In)',range('push',cfg.push,-50,50,'%'))}
+      <label class="rg-match-toggle">Focus Pull <input data-mc-field="focusPull" type="checkbox" ${cfg.focusPull?'checked':''}></label>
+      <label class="rg-match-toggle">Depth Blur (Rest of Text) <input data-mc-field="depthBlur" type="checkbox" ${cfg.depthBlur?'checked':''}></label>
+      ${label('Text Blur Amount',range('textBlur',cfg.textBlur,0,10,' px','0.5'))}
       ${label('Edge shade',range('edgeShade',cfg.edgeShade,0,60,'%'))}
-      ${label('Quote vertical position',range('quotePosition',cfg.quotePosition,30,70,'%'))}
+      ${label('Vertical position',range('quotePosition',cfg.quotePosition,30,70,'%'))}
+    </section>
+    <section class="rg-match-panel"><h3>Page & Timing</h3>
+      ${label('Cuts / Sec',range('cutsPerSecond',cfg.cutsPerSecond,2,50,'/s','1'))}
+      ${label('End Hold',range('endHold',cfg.endHold,0,3,'s','0.1'))}
+      ${label('Cut Speed (x)',range('speed',cfg.speed,0.25,15,'x','0.25'))}
+      ${label('Page Width',range('pageWidth',cfg.pageWidth,400,2400,' px'))}
+      ${label('Page Height',range('pageHeight',cfg.pageHeight,400,2400,' px'))}
+      ${label('Page Count',range('pageCount',cfg.pageCount,2,60,' pages'))}
+      ${label('Cut Frames',range('cutFrames',cfg.cutFrames,1,20,' f'))}
+      ${label('Hold Frames',range('holdFrames',cfg.holdFrames,0,180,' f'))}
     </section>`;
     const persist = patch => {
-      const merged = Object.assign({}, getConfig(window.tplGetContextualData?.(ID)), patch);
+      const merged = Object.assign({}, sanitizeData(window.tplGetContextualData?.(ID)), patch, { version: 8 });
       window.tplSetContextualData?.(ID, merged);
       if (window.topCustomizerState && window.topCustomizerState.currentTpl?.id === ID) {
-        window.topCustomizerState.duration = Math.max(6, (clamp(merged.pageCount,2,24) * (clamp(merged.holdFrames,6,180) + clamp(merged.cutFrames,1,12))) / FPS);
+        const count = Math.round(clamp(merged.pageCount, 2, 60));
+        const cps = clamp(merged.cutsPerSecond, 2, 50) * clamp(merged.speed, 0.25, 15);
+        window.topCustomizerState.duration = Math.max(0.4, ((count - 1) / cps) + clamp(merged.endHold, 0, 3));
       }
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -193,142 +529,142 @@
         const root = stage.querySelector('[data-match-cut-root]');
         if (!root) mount(stage, merged);
         step(stage, t, merged);
-        if (root) {
-          root.style.setProperty('--mc-paper', safeColor(merged.paperColor,DEFAULTS.paperColor));
-          root.style.setProperty('--mc-ink', safeColor(merged.inkColor,DEFAULTS.inkColor));
-          root.style.setProperty('--mc-highlight', safeColor(merged.highlightColor,DEFAULTS.highlightColor));
-          root.style.setProperty('--mc-grain', `${clamp(merged.grain,0,100)/100}`);
-          root.style.setProperty('--mc-font-size', `${clamp(merged.fontSize,24,108)}px`);
-          root.style.setProperty('--mc-push', `${clamp(merged.push,0,40)}px`);
-          root.style.setProperty('--mc-quote-y', `${clamp(merged.quotePosition,30,70)}%`);
-          root.style.setProperty('--mc-edge', `${clamp(merged.edgeShade,0,60)/100}`);
-          root.style.setProperty('--mc-ratio', `${clamp(merged.pageWidth,400,2400)}/${clamp(merged.pageHeight,400,2400)}`);
-          root.style.setProperty('--mc-serif', merged.fontFamily || DEFAULTS.fontFamily);
-          const lead = root.querySelector('[data-match-cut-lead]'); if (lead) lead.textContent = merged.leadIn;
-          const hi = root.querySelector('[data-match-cut-highlight]'); if (hi) hi.textContent = merged.highlightText;
-          const title = root.querySelector('[data-match-cut-title]'); if (title) title.textContent = merged.title;
+        const activeRoot = stage.querySelector('[data-match-cut-root]');
+        if (activeRoot) {
+          const hi = activeRoot.querySelector('[data-match-cut-highlight]');
+          if (hi) hi.textContent = merged.highlightText;
         }
       }
     };
+    const addBtn = container.querySelector('[data-mc-add-page]');
+    if (addBtn) {
+      addBtn.addEventListener('click', () => {
+        const cur = sanitizeData(window.tplGetContextualData?.(ID));
+        const pages = Array.isArray(cur.articleText) ? [...cur.articleText] : String(cur.articleText || '').split(/\n-{3,}\n/).map(s => s.trim()).filter(Boolean);
+        pages.push(`New article page ${pages.length + 1}. Investigators reviewed the updated record and noted the phrase in the margin.`);
+        const nextCount = Math.min(60, Math.max(Number(cur.pageCount || 12) + 1, pages.length));
+        const areaEl = container.querySelector('[data-mc-field="articleText"]');
+        if (areaEl) areaEl.value = pages.join('\n---\n');
+        const countEl = container.querySelector('[data-mc-field="pageCount"]');
+        if (countEl) countEl.value = String(nextCount);
+        const countOut = container.querySelector('[data-mc-value="pageCount"]');
+        if (countOut) countOut.textContent = `${nextCount} pages`;
+        persist({ articleText: pages, pageCount: nextCount });
+      });
+    }
     container.querySelectorAll('[data-mc-field]').forEach(input => {
       const key = input.dataset.mcField;
       if (input.tagName === 'SELECT') input.value = cfg[key] || DEFAULTS[key];
-      input.addEventListener(input.type === 'range' || input.type === 'color' ? 'input' : 'change', () => {
+      const onUpdate = () => {
         let value = input.type === 'checkbox' ? input.checked : input.value;
-        if (input.type === 'range' || ['pageCount','fontSize','pageWidth','pageHeight'].includes(key)) value = Number(value);
+        if (input.type === 'range' || ['pageCount','fontSize','pageWidth','pageHeight','speed','textBlur','push','cutsPerSecond','endHold'].includes(key)) value = Number(value);
         if (key === 'articleText') value = String(value).split(/\n-{3,}\n/).map(s => s.trim()).filter(Boolean);
         const out = container.querySelector(`[data-mc-value="${key}"]`);
-        if (out) out.textContent = `${value}${key==='pageCount'?' pages':['holdFrames','cutFrames'].includes(key)?' f':['grain','edgeShade','quotePosition'].includes(key)?'%':['fontSize','pageWidth','pageHeight','push'].includes(key)?' px':''}`;
+        if (out) out.textContent = `${value}${key==='pageCount'?' pages':key==='speed'?'x':key==='cutsPerSecond'?'/s':key==='endHold'?'s':['holdFrames','cutFrames'].includes(key)?' f':['grain','push','edgeShade','quotePosition'].includes(key)?'%':['fontSize','pageWidth','pageHeight','textBlur'].includes(key)?' px':''}`;
         persist({ [key]: value });
-      });
+      };
+      input.addEventListener('input', onUpdate);
+      input.addEventListener('change', onUpdate);
     });
   }
 
   function drawCanvas(ctx, width, height, data, time) {
     if (!ctx || !width || !height) return;
-    const cfg = getConfig(data);
+    const cfg = sanitizeData(data);
     const state = frameState(time, cfg);
+    const d = pageDesign(cfg, state.page);
     const paper = safeColor(cfg.paperColor, DEFAULTS.paperColor);
     const ink = safeColor(cfg.inkColor, DEFAULTS.inkColor);
     const highlight = safeColor(cfg.highlightColor, DEFAULTS.highlightColor);
-    const ratio = clamp(cfg.pageWidth, 400, 2400) / clamp(cfg.pageHeight, 400, 2400);
-    const pageH = Math.min(height * .88, width * .82 / ratio);
-    const pageW = pageH * ratio;
-    const x = (width - pageW) / 2;
-    const y = (height - pageH) / 2 + clamp(cfg.push, 0, 40) * (height / 1080);
-    const pad = pageW * .075;
-    const copy = String(pageCopy(cfg, state.page)).split(/(?<=[.!?])\s+/).filter(Boolean);
-    const mid = Math.max(1, Math.ceil(copy.length / 2));
+    const zoom = Math.max(0.4, 1 + (clamp(cfg.push, -50, 50) / 100) * state.progress);
+    const sx = clamp(cfg.pageWidth, 400, 2400) / 1080;
+    const sy = clamp(cfg.pageHeight, 400, 2400) / 1100;
     const size = clamp(cfg.fontSize, 24, 108) * (height / 1080);
-    const cutBlur = state.inCut && cfg.depthBlur ? `${Math.max(0, clamp(cfg.push,0,40) / 7 * height / 1080)}px` : '0px';
-    const fitText = (text, maxWidth, startSize, family, weight='400', style='normal') => {
-      let current = startSize;
-      ctx.font = `${style} ${weight} ${current}px ${family}`;
-      while (current > 10 && ctx.measureText(text).width > maxWidth) {
-        current -= 1;
-        ctx.font = `${style} ${weight} ${current}px ${family}`;
-      }
-      return current;
-    };
-    const drawParagraphs = (lines, colX, top, colW, bottom) => {
-      ctx.font = `${Math.max(10, height * .018)}px Georgia,serif`;
-      ctx.fillStyle = ink;
-      ctx.globalAlpha = .86;
-      const lineH = Math.max(12, height * .023);
-      let cy = top;
-      for (const sentence of lines) {
-        const words = sentence.split(/\s+/);
-        let line = '';
-        for (const word of words) {
-          const candidate = line ? `${line} ${word}` : word;
-          if (ctx.measureText(candidate).width > colW && line) {
-            if (cy > bottom) break;
-            ctx.fillText(line, colX, cy, colW);
-            cy += lineH; line = word;
-          } else line = candidate;
-        }
-        if (line && cy <= bottom) { ctx.fillText(line, colX, cy, colW); cy += lineH * 1.3; }
-        if (cy > bottom) break;
-      }
-      ctx.globalAlpha = 1;
-    };
+    const lineH = size * 1.34;
+    const blurPx = computeSurroundingBlur(cfg, state) * (height / 1080);
+    const textFilter = blurPx > 0.05 ? `blur(${blurPx.toFixed(2)}px)` : 'none';
 
     ctx.save();
-    ctx.fillStyle = '#111014'; ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = paper;
+    ctx.fillRect(0, 0, width, height);
     ctx.translate(width / 2, height / 2);
-    ctx.rotate(-.003);
+    if (typeof ctx.scale === 'function') ctx.scale(zoom * sx, zoom * sy);
     ctx.translate(-width / 2, -height / 2);
-    ctx.shadowColor = 'rgba(0,0,0,.5)'; ctx.shadowBlur = height * .05; ctx.shadowOffsetY = height * .025;
-    ctx.fillStyle = paper; ctx.fillRect(x, y, pageW, pageH);
-    ctx.shadowColor = 'transparent'; ctx.shadowBlur = 0; ctx.shadowOffsetY = 0;
-    ctx.filter = cutBlur;
-    const mastY = y + pageH * .105;
-    ctx.fillStyle = ink; ctx.globalAlpha = .78;
-    ctx.font = `600 ${Math.max(8,height*.012)}px Inter,Arial,sans-serif`;
-    ctx.textAlign = 'left'; ctx.fillText(String(cfg.title || 'MATCH CUT').toUpperCase(), x + pad, mastY);
-    ctx.textAlign = 'right'; ctx.fillText(`ARCHIVE · ${String(state.page+1).padStart(2,'0')}`, x + pageW - pad, mastY);
-    ctx.globalAlpha = 1; ctx.strokeStyle = `${ink}66`; ctx.lineWidth = Math.max(1,height/1080); ctx.beginPath(); ctx.moveTo(x+pad,mastY+height*.012); ctx.lineTo(x+pageW-pad,mastY+height*.012); ctx.stroke();
-    const colGap = pageW * .045;
-    const colW = (pageW - pad*2-colGap)/2;
-    drawParagraphs(copy.slice(0,mid), x+pad, y+pageH*.18, colW, y+pageH*.40);
-    drawParagraphs(copy.slice(mid), x+pad+colW+colGap, y+pageH*.65, colW, y+pageH*.86);
-    const quoteY = y + pageH * clamp(cfg.quotePosition,30,70)/100;
-    const lead = String(cfg.leadIn || '');
+
+    const anchorY = height * clamp(cfg.quotePosition, 30, 70) / 100;
     const phrase = String(cfg.highlightText || '');
-    ctx.textAlign = 'center'; ctx.fillStyle = ink;
-    const leadSize = fitText(lead, pageW-pad*2, size*.82, cfg.fontFamily || DEFAULTS.fontFamily, '400', 'italic');
-    ctx.font = `italic ${leadSize}px ${cfg.fontFamily || DEFAULTS.fontFamily}`;
-    ctx.fillText(lead, width/2, quoteY-size*.11, pageW-pad*2);
-    const phraseSize = fitText(phrase, pageW-pad*2-height*.04, size, cfg.fontFamily || DEFAULTS.fontFamily, '600', 'italic');
-    ctx.font = `italic 600 ${phraseSize}px ${cfg.fontFamily || DEFAULTS.fontFamily}`;
-    const textW = Math.min(pageW-pad*2, ctx.measureText(phrase).width + height*.05);
-    ctx.fillStyle = highlight; ctx.fillRect((width-textW)/2, quoteY-height*.012, textW, phraseSize*1.18);
-    ctx.fillStyle = ink; ctx.fillText(phrase, width/2, quoteY+phraseSize*.82, pageW-pad*2);
-    ctx.strokeStyle = `${ink}77`; ctx.beginPath(); ctx.moveTo(width-pageW*.38,quoteY+phraseSize*1.45); ctx.lineTo(width+pageW*.38,quoteY+phraseSize*1.45); ctx.stroke();
-    const footerY = y + pageH * .93;
-    ctx.font = `500 ${Math.max(7,height*.01)}px Inter,Arial,sans-serif`; ctx.fillStyle = ink; ctx.globalAlpha = .66;
-    ctx.textAlign = 'left'; ctx.fillText(`DOCUMENT REVIEW · ${String(cfg.title || 'MATCH CUT').toUpperCase()}`,x+pad,footerY);
-    ctx.textAlign = 'right'; ctx.fillText(`PAGE ${String(state.page+1).padStart(2,'0')}`,x+pageW-pad,footerY); ctx.globalAlpha = 1;
+
+    // Blurred surrounding text (deck, preLines, postLines, before, after)
+    ctx.filter = textFilter;
+    const deckY = anchorY - (d.preLines.length + 1) * lineH;
+    ctx.textAlign = 'center';
+    ctx.fillStyle = ink;
+    ctx.globalAlpha = .82;
+    ctx.font = `${d.deckStyle} 500 ${size * .78}px ${d.deckFont}`;
+    ctx.fillText(d.deck, width / 2, deckY);
+
+    ctx.globalAlpha = .92;
+    ctx.font = `${d.style} ${d.weight} ${size}px ${d.font}`;
+    d.preLines.forEach((line, idx) => {
+      ctx.fillText(line, width / 2, anchorY - (d.preLines.length - idx) * lineH);
+    });
+
+    ctx.textAlign = 'center';
+    d.postLines.forEach((line, idx) => {
+      ctx.fillText(line, width / 2, anchorY + (idx + 1) * lineH);
+    });
+
+    // Draw before/after blurred around the sharp centered highlight
+    ctx.globalAlpha = 1;
+    ctx.font = `${d.style} 600 ${size}px ${d.font}`;
+    const phraseW = ctx.measureText(phrase).width;
+    const hiPad = height * .01;
+    ctx.font = `${d.style} ${d.weight} ${size}px ${d.font}`;
+    if (d.before) {
+      ctx.textAlign = 'right';
+      ctx.fillText(d.before, width / 2 - phraseW / 2 - hiPad * .4, anchorY);
+    }
+    if (d.after) {
+      ctx.textAlign = 'left';
+      ctx.fillText(d.after, width / 2 + phraseW / 2 + hiPad * .4, anchorY);
+    }
+
+    // Highlighted word stays razor-sharp (filter = 'none')
     ctx.filter = 'none';
-    // Seeded paper grain: stable across frames and exports.
-    const grain = clamp(cfg.grain,0,100)/100;
+    ctx.fillStyle = highlight;
+    ctx.fillRect((width - phraseW) / 2 - hiPad * .4, anchorY - size * .82, phraseW + hiPad * .8, size * 1.08);
+    ctx.fillStyle = ink;
+    ctx.font = `${d.style} 600 ${size}px ${d.font}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(phrase, width / 2, anchorY);
+
+    const grain = clamp(cfg.grain, 0, 100) / 100;
     if (grain > 0) {
       let seed = 1741 + state.page * 7919;
       const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
-      ctx.globalAlpha = grain * .16; ctx.fillStyle = ink;
-      const dots = Math.round(120 + grain * 4);
-      for (let i=0;i<dots;i++) ctx.fillRect(x+random()*pageW,y+random()*pageH,Math.max(.35,width/2200),Math.max(.35,height/1100));
+      ctx.globalAlpha = grain * .22; ctx.fillStyle = ink;
+      const dots = Math.round(220 + grain * 6);
+      for (let i = 0; i < dots; i++) ctx.fillRect(random() * width, random() * height, Math.max(.45, width / 1800), Math.max(.45, height / 900));
       ctx.globalAlpha = 1;
     }
-    const shade = clamp(cfg.edgeShade,0,60)/100;
-    if (shade) { const g=ctx.createRadialGradient(width/2,height/2,height*.12,width/2,height/2,height*.72); g.addColorStop(0,'rgba(45,34,20,0)'); g.addColorStop(1,`rgba(45,34,20,${shade*.42})`); ctx.fillStyle=g; ctx.fillRect(x,y,pageW,pageH); }
+
+    const shade = clamp(cfg.edgeShade, 0, 60) / 100;
+    if (shade) {
+      const g = ctx.createRadialGradient(width / 2, height / 2, height * .2, width / 2, height / 2, height * .8);
+      g.addColorStop(0, 'rgba(45,34,20,0)');
+      g.addColorStop(1, `rgba(45,34,20,${shade * .42})`);
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, width, height);
+    }
     ctx.restore();
   }
 
   window.MATCH_CUT_MASK_DEFAULTS = DEFAULTS;
+  window.MATCH_CUT_PAGE_STYLES = PAGE_STYLES;
   window.matchCutMaskFrameState = frameState;
   window.tplMountMatchCutMaskStage = mount;
   window.stepMatchCutMaskAnimation = step;
   window.drawMatchCutMaskCanvas = drawCanvas;
   window.tplBuildMatchCutMaskInspector = inspector;
+  window.setMatchCutEditMode = setEditMode;
 })();
