@@ -113,14 +113,14 @@
   /**
    * Compute proportional caption font-size (px) based on actual stage pixel width.
    * This avoids cqw/container-query issues in fullscreen and in iframes.
-   * Scale factor: captionSize=28 (default) → ~3.64% of stage width.
+   * Scale factor: captionSize=28 is 28px on the 1280px composition.
    */
   function jclComputeCaptionFontPx(stage, cfg) {
     const stageW = (stage && (stage.offsetWidth || stage.clientWidth)) || 787;
     const size = Number((cfg || activeConfig).captionSize || 28);
     const spacing = Number((cfg || activeConfig).captionLetterSpacing || 2.5);
-    const fontSizePx = Math.round(Math.max(10, (size / 100) * stageW * 0.13 * 10) / 10);
-    const letterSpacingPx = parseFloat(((spacing / 100) * stageW * 0.13).toFixed(2));
+    const fontSizePx = size * stageW / 1280;
+    const letterSpacingPx = spacing * stageW / 1280;
     return { fontSizePx, letterSpacingPx };
   }
 
@@ -130,6 +130,9 @@
   function jclApplyCaptionFont(captionEl, stage, cfg) {
     if (!captionEl) return;
     const { fontSizePx, letterSpacingPx } = jclComputeCaptionFontPx(stage, cfg);
+    captionEl.style.fontFamily = cfg.captionFont;
+    captionEl.style.whiteSpace = 'nowrap';
+    captionEl.style.width = 'max-content';
     captionEl.style.fontSize = fontSizePx + 'px';
     captionEl.style.letterSpacing = letterSpacingPx + 'px';
   }
@@ -272,12 +275,8 @@
             padding: 0 16px;
             box-sizing: border-box;
           ">
-            <span style="font-size: 9px; font-weight: 700; color: rgba(255,255,255,0.2); letter-spacing: 1px; text-transform: uppercase;">
-              TOP MATTE BAR
-            </span>
-            <span id="jcl-top-ratio-tag" style="font-size: 9px; font-family: monospace; color: rgba(255,255,255,0.25);">
-              ${barH}%
-            </span>
+
+
           </div>
 
           <!-- 4. BOTTOM MATTE BAR & LOWER CAPTION SPACE (Custom color + text area) -->
@@ -319,7 +318,7 @@
               left: calc(50% + ${activeConfig.captionX || 0}px);
               top: calc(50% + ${activeConfig.captionOffsetY || 0}px);
               color: ${activeConfig.captionColor || '#ffffff'};
-              font-family: ${activeConfig.captionFont || 'Oswald, sans-serif'};
+              font-family: ${String(activeConfig.captionFont || 'Oswald, sans-serif').replace(/"/g, "'")};
               font-size: 28px;
               font-weight: ${activeConfig.captionWeight || 700};
               letter-spacing: 2.5px;
@@ -330,8 +329,9 @@
               border-radius: 4px;
               outline: none;
               max-width: 92%;
-              white-space: normal;
-              word-break: break-word;
+              white-space: nowrap;
+              word-break: normal;
+              width: max-content;
               overflow: visible;
               cursor: grab;
               user-select: text;
@@ -359,60 +359,6 @@
             ">${activeConfig.actionTagText || 'SUBSCRIBE'}</div>
           </div>
 
-          <!-- Floating Stage Guidance HUD Badge -->
-          <div style="
-            position: absolute;
-            top: 12px;
-            left: 14px;
-            display: flex;
-            align-items: center;
-            gap: 6px;
-            pointer-events: none;
-            z-index: 20;
-          ">
-            <span style="
-              font-size: 9.5px;
-              font-weight: 800;
-              color: #f8fafc;
-              background: rgba(0, 0, 0, 0.75);
-              border: 1px solid rgba(255, 255, 255, 0.2);
-              padding: 3px 8px;
-              border-radius: 4px;
-              letter-spacing: 0.6px;
-              text-transform: uppercase;
-            ">DOCUMENTARY LETTERBOX</span>
-            <span style="
-              font-size: 9px;
-              font-weight: 600;
-              color: #38bdf8;
-              background: rgba(56, 189, 248, 0.15);
-              border: 1px solid rgba(56, 189, 248, 0.3);
-              padding: 2px 6px;
-              border-radius: 4px;
-            ">&#x2728; LAYERED 2.5D SCENE</span>
-          </div>
-
-          <!-- Quick Reset Center Button (Hovering on canvas) -->
-          <button type="button" id="jcl-btn-recenter" style="
-            position: absolute;
-            top: 12px;
-            right: 14px;
-            background: rgba(15, 23, 42, 0.85);
-            border: 1px solid rgba(255, 255, 255, 0.2);
-            color: #94a3b8;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 10px;
-            font-weight: 600;
-            cursor: pointer;
-            z-index: 20;
-            display: flex;
-            align-items: center;
-            gap: 4px;
-            transition: all 0.2s ease;
-          " title="Reset media back to perfect center">
-            <span>&#x2715;</span> Center Media
-          </button>
         </div>
       </div>
     `;
