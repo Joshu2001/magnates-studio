@@ -11,7 +11,7 @@
     "difficulty": "Pro",
     "timeToApply": "8.0s",
     "previewGradient": "linear-gradient(135deg, rgba(24, 18, 42, 0.98), rgba(7, 8, 12, 0.99))",
-    "description": "Multi-plane 2.5D documentary opening with a one-click 3D Camera Push-In Parallax preset and full granular controls: Z-spaced archival map, photo frame, foreground cutout, wisps, depth-of-field blur, and kinetic headline.",
+    "description": "The camera pushes through layered maps, a photo frame, a cutout subject, and a title with soft depth blur.",
     "tags": [
       "3D Camera",
       "Parallax Push-In",
@@ -33,7 +33,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "1614.6s",
     "previewGradient": "linear-gradient(135deg, rgba(17, 24, 39, 0.98), rgba(6, 8, 12, 0.99))",
-    "description": "The complete 26-minute master documentary sequence from 0:00 to 26:54: Origins Slow Reveal, Archival Feud, Checkpoint 3D Mannequins, Minute 16 Victory, Minute 17 Rain Rivalry, Chapter 6 Pelé Pact, and Chapter 7 The Final Chapter.",
+    "description": "All seven documentary chapters flow continuously from one animated scene into the next.",
     "tags": [
       "Master Timeline",
       "Full Documentary",
@@ -55,7 +55,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "84.0s",
     "previewGradient": "linear-gradient(135deg, rgba(22, 55, 67, 0.96), rgba(8, 14, 20, 0.98))",
-    "description": "Wine & dine restaurant with independent cutouts, descending handshake clasp, escalating rival bids with burning cash, Mexico 70 camera roll, Placard newspaper collage, crossed brand cards, and iconic bicycle kick boot punch-in.",
+    "description": "Cutout diners, a descending handshake, burning cash bids, and a newspaper collage build to a bicycle kick.",
     "tags": [
       "Pelé Pact",
       "Chapter 6",
@@ -78,7 +78,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "60.0s",
     "previewGradient": "linear-gradient(135deg, rgba(11, 36, 48, 0.96), rgba(7, 9, 11, 0.98))",
-    "description": "Trophy archival crowd passage, shoe showcase pedestal pullback with money stacks, water reflection with Adidas/Puma ocean shipment split, and warehouse boot elevation with pointing accusatory hands.",
+    "description": "Archival crowds part to reveal a 3D shoe pedestal, ocean cargo reflections, and accusing hands in a warehouse.",
     "tags": [
       "Minute 16",
       "Cargo Ships",
@@ -100,7 +100,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "60.0s",
     "previewGradient": "linear-gradient(135deg, rgba(36, 38, 75, 0.96), rgba(3, 4, 6, 0.98))",
-    "description": "City profile portraits under torrential seeded rain, heat-shimmering sportswear products, masked family panel rises with reflection pools, retreating archival photograph, and chromatic cyan/crimson split with blinding optical flare.",
+    "description": "Rain pours over city portraits as products shimmer, family panels rise, and a bright flare splits the screen.",
     "tags": [
       "Minute 17",
       "Seeded Rain",
@@ -122,7 +122,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "205.6s",
     "previewGradient": "linear-gradient(135deg, rgba(35, 14, 18, 0.96), rgba(5, 5, 8, 0.98))",
-    "description": "Full documentary climax: Founders parlor pullback, burning sneaker with dynamic video flame emitters, financial distress with wave-deforming brand cards, Nike gold vortex, Predator showcase, Yeezy gloss card, Alexander McQueen runway, and headquarters aerial pins.",
+    "description": "A parlor pulls back into a burning sneaker, waving brand cards, a gold vortex, and aerial headquarters pins.",
     "tags": [
       "Final Chapter",
       "Chapter 7",
@@ -145,7 +145,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "Interactive",
     "previewGradient": "linear-gradient(135deg, rgba(20, 24, 32, 0.96), rgba(11, 15, 21, 0.98))",
-    "description": "Full native 3D anatomical humanoid workspace: multiresolution surface subdivision, planar/cylindrical UV unwrapping, 3D vertex paint brush, PBR roughness/metalness/bump-to-normal maps, tailored hat/wardrobe, and GLB export.",
+    "description": "A 3D character turns smoothly in space as you sculpt, paint, and light its surface.",
     "tags": [
       "Native 3D",
       "Surface Builder",
@@ -168,7 +168,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "13.6s",
     "previewGradient": "linear-gradient(135deg, rgba(40, 61, 79, 0.96), rgba(16, 17, 19, 0.98))",
-    "description": "Bavarian aerial town map, Adidas & PUMA dual lockups, historical portrait with customizable torn-paper eye strip, organic spreading paper tears reveal, and optional Living Fire & Desk Lamp continuation.",
+    "description": "An aerial town map fades into dual brand logos, a torn-paper eye strip, and spreading paper tears.",
     "tags": [
       "Slow Reveal",
       "Eye Strip",
@@ -190,7 +190,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "5.4s",
     "previewGradient": "linear-gradient(135deg, rgba(8, 25, 45, 0.96), rgba(4, 6, 12, 0.98))",
-    "description": "Clockwise left-to-right circular spin with falling dust particles, 1 slow flashlight bloom + 3 rapid-fire paparazzi strobes, optical slice glitch breakup, and moody cyan Subject 2 portrait reveal.",
+    "description": "A portrait spins in through falling dust as four camera flashes and a sharp glitch reveal the next subject.",
     "tags": [
       "Circular Spin",
       "Falling Particles",
@@ -212,7 +212,7 @@
     "difficulty": "Pro Suite",
     "timeToApply": "6.4s",
     "previewGradient": "linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(4, 6, 11, 0.98))",
-    "description": "4-stage documentary photo choreography: Beat 1 Camera Flash + Flashlight Cone & Shutter SFX, Beat 2 Left→Right entrance, Beat 3 Right→Left counter-slide, and Beat 4 Sluggish Center Fade-In Emergence with 5 Psychological Mood Presets.",
+    "description": "A camera flash and beam introduce photos sliding in from both sides before a moody center portrait fades up.",
     "tags": [
       "Camera Flash",
       "Flashlight",
@@ -234,7 +234,7 @@
     "difficulty": "Pro 3D",
     "timeToApply": "5s",
     "previewGradient": "linear-gradient(135deg, rgba(8, 14, 26, 0.95), rgba(2, 4, 8, 0.95))",
-    "description": "Signature James Jani Forbes 3D zoom-out camera dolly with rapid paparazzi flash strobes, horizontal anamorphic CRT beam streak, depth-of-field blur resolution, and 3D tilt controls.",
+    "description": "The camera pulls back from a 3D magazine cover through rapid flashes and a wide horizontal light streak.",
     "tags": [
       "James Jani",
       "Forbes Cover",
@@ -258,7 +258,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Multi-layer parallax scrolling effect with depth separation. Perfect for product showcases and storytelling.",
+    "description": "The foreground pushes forward while the background pulls the opposite way for smooth 3D depth.",
     "tags": [
       "parallax",
       "depth",
@@ -278,7 +278,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Text that flows behind and in front of objects creating a stunning 3D depth effect.",
+    "description": "Title letters glide behind and in front of your moving subject in 3D space.",
     "tags": [
       "text",
       "3d",
@@ -298,7 +298,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Animated highlight sweep across text or documents. Great for emphasizing key points.",
+    "description": "An animated marker sweeps smoothly across a document to call out key lines.",
     "tags": [
       "highlight",
       "document",
@@ -317,7 +317,7 @@
     "difficulty": "Easy",
     "timeToApply": "1-2s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Editorial 3-layer zoom burst combo: intense radial blur on background plate, explosive forward zoom on isolated cutout subject, and punchy kinetic typography snapping into pin-sharp focus on the beat.",
+    "description": "A radial zoom blur pulls the background in while a cutout subject and bold title snap into focus on the beat.",
     "tags": [
       "zoom",
       "blur",
@@ -339,7 +339,7 @@
     "difficulty": "Medium",
     "timeToApply": "1-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Cyberpunk-style digital glitch with RGB split and distortion. Perfect for tech and edgy content.",
+    "description": "Digital RGB color splits and screen distortion flash across the frame.",
     "tags": [
       "glitch",
       "cyberpunk",
@@ -358,7 +358,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Content splits apart to reveal what's underneath. Clean and modern transition effect.",
+    "description": "The frame splits apart down the center to reveal the next clip underneath.",
     "tags": [
       "split",
       "reveal",
@@ -378,7 +378,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dynamic animated text with bouncing and rotating characters. Eye-catching and energetic.",
+    "description": "Dynamic headline words bounce, rotate, and slide into place with high energy.",
     "tags": [
       "kinetic",
       "typography",
@@ -398,7 +398,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Vintage film light leak overlay with warm tones. Adds cinematic feel to any footage.",
+    "description": "Warm vintage film light leaks drift across the frame to soften cuts.",
     "tags": [
       "light",
       "film",
@@ -417,7 +417,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Content revealed through an expanding circle mask. Smooth and elegant reveal effect.",
+    "description": "An expanding circle mask opens smoothly from the center to reveal the next scene.",
     "tags": [
       "mask",
       "reveal",
@@ -437,7 +437,7 @@
     "difficulty": "Advanced",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Text or elements dissolve into floating particles. Magical and mesmerizing effect.",
+    "description": "Text or elements break apart and dissolve into drifting glowing particles.",
     "tags": [
       "particles",
       "dissolve",
@@ -456,7 +456,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-6s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Classic typewriter text animation with blinking cursor. Clean and professional.",
+    "description": "Classic typewriter text types out letter by letter with a blinking cursor.",
     "tags": [
       "typewriter",
       "text",
@@ -476,7 +476,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Card rotates in 3D space revealing content on the other side. Modern and interactive.",
+    "description": "A card flips smoothly in 3D space to reveal what is on the back.",
     "tags": [
       "3d",
       "rotate",
@@ -495,7 +495,7 @@
     "difficulty": "Advanced",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "News articles float in 3D space with camera parallax. The signature documentary-style newspaper effect used in investigative videos.",
+    "description": "News clippings float and tilt in 3D space as the camera glides past them.",
     "tags": [
       "newspaper",
       "3d",
@@ -515,7 +515,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Photorealistic broadsheets and investigative press clippings fly into a 3D wall of evidence with authentic newsprint multiply highlighters, body article columns, and cinematic depth-of-field bokeh.",
+    "description": "Broadsheets and press clippings fly into a 3D wall of evidence with soft background blur and highlights.",
     "tags": [
       "headlines",
       "news",
@@ -536,7 +536,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dramatic number counting animation with dollar signs. Numbers rapidly count up/down to emphasize financial figures and fraud amounts.",
+    "description": "Dollar numbers count rapidly up or down to emphasize large sums of money.",
     "tags": [
       "money",
       "counter",
@@ -557,7 +557,7 @@
     "difficulty": "Advanced",
     "timeToApply": "4-6s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Multiple photos arranged in 3D space with cinematic camera rotation. Creates a scrapbook-like depth effect for evidence presentation.",
+    "description": "Photos stack and fan out in 3D space as the camera rotates around them.",
     "tags": [
       "photos",
       "3d",
@@ -577,7 +577,7 @@
     "difficulty": "1-Click / Pro",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(6, 8, 13, 0.95), rgba(15, 23, 42, 0.95))",
-    "description": "Cinematic 3D-tilted screen recording window with selective glass redaction, focus magnifier lens, interactive cursor spotlight, and tech GPU HUD.",
+    "description": "A tilted screen recording blurs out sensitive areas while a magnifying lens follows key details.",
     "tags": [
       "screen",
       "recording",
@@ -602,7 +602,7 @@
     "difficulty": "Medium",
     "timeToApply": "4-6s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Events appear sequentially along an animated timeline with connecting lines. Perfect for showing chronological story progression.",
+    "description": "Events appear one after another along a drawing timeline to trace how a story unfolded.",
     "tags": [
       "timeline",
       "chronology",
@@ -622,7 +622,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dramatic title card with cinematic impact hit, subtle shake, and glow. The signature opening title treatment for documentaries.",
+    "description": "A bold documentary title card lands with a subtle camera shake and soft glow.",
     "tags": [
       "title",
       "cinematic",
@@ -643,7 +643,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Animated pointing hand or arrow that draws attention to specific elements. Great for guiding viewers through complex visuals.",
+    "description": "An animated hand or arrow points directly at the key detail on screen.",
     "tags": [
       "point",
       "arrow",
@@ -663,7 +663,7 @@
     "difficulty": "Easy",
     "timeToApply": "Continuous",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Subtle film grain and TV scan line overlay for that authentic documentary texture. Adds production value to any footage.",
+    "description": "Subtle film grain flickers and scan lines drift gently across your moving footage.",
     "tags": [
       "grain",
       "film",
@@ -683,7 +683,7 @@
     "difficulty": "Easy",
     "timeToApply": "1-2s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Text or elements dramatically shift color with a glow effect on impact moments. Used to emphasize key revelations.",
+    "description": "Text or objects flash to a new color with a bright glow right on a key beat.",
     "tags": [
       "color",
       "impact",
@@ -703,7 +703,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Smooth transition into interview footage with subtle zoom and name lower-third. The breathing room technique between narration.",
+    "description": "The frame transitions smoothly into an interview clip with a subtle zoom and lower-third name.",
     "tags": [
       "interview",
       "cut-in",
@@ -724,7 +724,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dramatic slow zoom into a document or image with subtle shake. Used to build tension when revealing key evidence.",
+    "description": "The camera creeps slowly into a document with a slight shake to build tension.",
     "tags": [
       "zoom",
       "evidence",
@@ -745,7 +745,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Pages flip like a scrapbook revealing different evidence and documents. Creates a tactile, investigative feel.",
+    "description": "Pages turn like a physical scrapbook to reveal one piece of evidence after another.",
     "tags": [
       "scrapbook",
       "flip",
@@ -766,7 +766,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Document with black redaction bars that animate to reveal hidden text. Perfect for whistleblower and investigation content.",
+    "description": "Black redaction bars slide aside on a classified page to uncover hidden text.",
     "tags": [
       "redacted",
       "document",
@@ -786,7 +786,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Layered cinematic 3D world map with topographic relief, metallic brushed copper pin drop, shockwave impact dynamics & HUD telemetry.",
+    "description": "A metallic pin drops onto a textured 3D world map with a shockwave ripple and coordinates.",
     "tags": [
       "map",
       "location",
@@ -808,7 +808,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Rapid-fire cuts synced to music beats. The hook-building technique with sub-second cuts that grab attention instantly.",
+    "description": "Rapid sub-second clips cut cleanly on the beat to hook viewers right away.",
     "tags": [
       "montage",
       "fast",
@@ -828,7 +828,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Words appear one-by-one rapidly to build suspense. Perfect for dramatic revelations like \"He... lost... EVERYTHING\".",
+    "description": "Short words flash onto screen one at a time to build suspense before a reveal.",
     "tags": [
       "text",
       "tension",
@@ -848,7 +848,7 @@
     "difficulty": "Easy",
     "timeToApply": "1-2s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Sudden cut to black before a major reveal. Creates anticipation and emphasizes the moment of truth.",
+    "description": "The screen snaps suddenly to black for a beat before a major reveal.",
     "tags": [
       "black",
       "cut",
@@ -869,7 +869,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Social media posts appearing with notification animations. Great for showing online reactions and viral moments.",
+    "description": "Social media posts pop onto screen with notification animations to show online reactions.",
     "tags": [
       "social",
       "twitter",
@@ -890,7 +890,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Financial charts drawing and animating up/down. Perfect for showing market crashes, gains, or financial data.",
+    "description": "A financial line chart draws across the grid to highlight market rallies or crashes.",
     "tags": [
       "chart",
       "stock",
@@ -910,7 +910,7 @@
     "difficulty": "Easy",
     "timeToApply": "1-2s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "\"CLASSIFIED\" or \"CONFIDENTIAL\" stamp slamming onto documents with impact. Adds authenticity to investigation content.",
+    "description": "A bold \"CLASSIFIED\" or \"CONFIDENTIAL\" stamp slams onto a document with heavy impact.",
     "tags": [
       "stamp",
       "classified",
@@ -930,7 +930,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Lines connecting people and entities showing relationships. Visualizes complex networks and conspiracies.",
+    "description": "Glowing lines link people and companies together to map out hidden connections.",
     "tags": [
       "connection",
       "web",
@@ -950,7 +950,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Text that scrambles and decodes letter by letter. Matrix-style effect for revealing hidden information.",
+    "description": "Scrambled letters cycle rapidly and lock into place to decode a hidden message.",
     "tags": [
       "scramble",
       "decode",
@@ -971,7 +971,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Zoom into specific part of a document or image. Highlights key details and evidence.",
+    "description": "A clean magnifying zoom pulls in close on a specific detail in a photo or document.",
     "tags": [
       "magnify",
       "zoom",
@@ -991,7 +991,7 @@
     "difficulty": "Advanced",
     "timeToApply": "4-6s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Detective-style conspiracy board with photos connected by red strings. Classic investigation aesthetic.",
+    "description": "Pinned evidence photos link together across a detective board with taut red strings.",
     "tags": [
       "conspiracy",
       "board",
@@ -1011,7 +1011,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.5-1s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Fast camera pan creating motion blur between scenes. Dynamic and energetic transition effect.",
+    "description": "A fast camera whip blurs smoothly from one scene directly into the next.",
     "tags": [
       "whip",
       "pan",
@@ -1032,7 +1032,7 @@
     "difficulty": "Advanced",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Hitchcock vertigo effect - background moves while foreground stays. Creates unsettling, dramatic feeling.",
+    "description": "The background stretches away while the foreground subject stays the same size for a dramatic vertigo effect.",
     "tags": [
       "dolly",
       "zoom",
@@ -1052,7 +1052,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.2-0.5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Quick white or black flash between cuts. Adds impact and emphasis to transitions.",
+    "description": "A quick white or black flash bridges two cuts with sharp visual impact.",
     "tags": [
       "flash",
       "frame",
@@ -1072,7 +1072,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Famous quotes appearing dramatically with attribution. Perfect for impactful statements and revelations.",
+    "description": "A memorable quote animates cleanly onto screen alongside its attribution.",
     "tags": [
       "quote",
       "reveal",
@@ -1093,7 +1093,7 @@
     "difficulty": "Easy",
     "timeToApply": "4-6s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Lines appearing one by one building a story or argument. Creates narrative momentum.",
+    "description": "Lines of text appear one by one to build a clear argument step by step.",
     "tags": [
       "progressive",
       "text",
@@ -1114,7 +1114,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.5-1s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Camera shake on dramatic moments or revelations. Adds visceral impact to key points.",
+    "description": "A sharp camera jolt hits on dramatic moments to give key points physical weight.",
     "tags": [
       "shake",
       "camera",
@@ -1134,7 +1134,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.5-1s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Elements teleport in with digital glitch and sound sync. Perfect for sudden reveals with impact audio.",
+    "description": "Subjects pop into the frame with a quick digital glitch and synced sound hit.",
     "tags": [
       "teleport",
       "glitch",
@@ -1154,7 +1154,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.5-1s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Elements slide in with whoosh sound effect. Clean, fast, and satisfying with audio sync.",
+    "description": "Elements glide swiftly onto screen paired with a crisp whoosh sound.",
     "tags": [
       "whoosh",
       "slide",
@@ -1174,7 +1174,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.5-1s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dramatic zoom with bass drop impact sound. Creates powerful emphasis on key moments.",
+    "description": "The camera punches inward on a key beat backed by a deep bass drop.",
     "tags": [
       "impact",
       "zoom",
@@ -1195,7 +1195,7 @@
     "difficulty": "Medium",
     "timeToApply": "1-2s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Paper ripping effect with tear sound. Adds tactile, physical feel to scene changes.",
+    "description": "A textured paper sheet rips open to uncover the next scene beneath it.",
     "tags": [
       "paper",
       "tear",
@@ -1215,7 +1215,7 @@
     "difficulty": "Easy",
     "timeToApply": "Continuous",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "CCTV-style overlay with timestamp, recording indicator, and grain. Adds surveillance aesthetic.",
+    "description": "Grain flickers and a live timestamp ticks forward under a blinking surveillance REC dot.",
     "tags": [
       "security",
       "camera",
@@ -1236,7 +1236,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "News ticker scrolling at bottom with \"BREAKING\" banner. Perfect for dramatic announcements.",
+    "description": "A classic breaking news banner and scrolling ticker run along the bottom of the frame.",
     "tags": [
       "news",
       "ticker",
@@ -1256,7 +1256,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dramatic countdown building tension before a reveal. Creates anticipation with ticking sound.",
+    "description": "A ticking countdown clock builds urgency right before a reveal.",
     "tags": [
       "countdown",
       "timer",
@@ -1277,7 +1277,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Side-by-side comparison with sliding divider. Perfect for before/after or contrast moments.",
+    "description": "A sliding divider sweeps across two images to compare before and after side by side.",
     "tags": [
       "split",
       "compare",
@@ -1297,7 +1297,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Money transferring between accounts with animation. Visualizes financial transactions and fraud.",
+    "description": "Animated money transfers trace funds moving from one account to another.",
     "tags": [
       "wire",
       "transfer",
@@ -1318,7 +1318,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Legal document styling with official headers and stamps. Adds authenticity to investigation content.",
+    "description": "Official legal pages slide into view as stamps and highlighted lines animate onto the page.",
     "tags": [
       "court",
       "legal",
@@ -1338,7 +1338,7 @@
     "difficulty": "Easy",
     "timeToApply": "0.5-1s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Old TV static noise between scenes with channel change sound. Retro and attention-grabbing.",
+    "description": "Old TV static and a channel-change click bridge two clips with retro flair.",
     "tags": [
       "static",
       "tv",
@@ -1358,7 +1358,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Multiple polaroid photos scattering and landing. Creates nostalgic, evidence-collection feel.",
+    "description": "Polaroid snapshots scatter and settle across the frame like collected clues.",
     "tags": [
       "polaroid",
       "scatter",
@@ -1378,7 +1378,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Envelope opening to reveal document inside. Builds anticipation for what's inside.",
+    "description": "A sealed envelope opens up to slide a hidden document into view.",
     "tags": [
       "envelope",
       "open",
@@ -1399,7 +1399,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Fingerprint appearing with dusting effect. Perfect for investigation and forensic content.",
+    "description": "A dusted fingerprint fades into view for forensic and true-crime segments.",
     "tags": [
       "fingerprint",
       "forensic",
@@ -1420,7 +1420,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Phone screen with incoming message/notification. Shows digital communication and alerts.",
+    "description": "An incoming message or alert banner pops up on a phone screen.",
     "tags": [
       "phone",
       "notification",
@@ -1441,7 +1441,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Elegant title with gold accents and smooth animation. Perfect for high-end business and wealth documentaries.",
+    "description": "Gold-accented typography animates smoothly onto screen for high-end business stories.",
     "tags": [
       "luxury",
       "gold",
@@ -1461,7 +1461,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Stacks of money appearing with smooth 3D animation. Visualizes wealth accumulation and financial growth.",
+    "description": "3D stacks of cash rise into frame to illustrate growing wealth or profits.",
     "tags": [
       "money",
       "stack",
@@ -1481,7 +1481,7 @@
     "difficulty": "Advanced",
     "timeToApply": "4-6s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Business empire expanding across a world map with glowing connections. Shows global reach and dominance.",
+    "description": "Glowing routes spread across a world map to show a company expanding globally.",
     "tags": [
       "empire",
       "map",
@@ -1502,7 +1502,7 @@
     "difficulty": "Easy",
     "timeToApply": "Continuous",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Financial stock ticker scrolling with real-time data feel. Adds Wall Street authenticity.",
+    "description": "Market symbols and prices scroll continuously across the bottom like a trading floor.",
     "tags": [
       "stock",
       "ticker",
@@ -1522,7 +1522,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Dramatic portrait reveal with cinematic lighting and name card. Perfect for introducing key figures.",
+    "description": "A dramatic portrait reveals under studio lighting beside a clean name card.",
     "tags": [
       "ceo",
       "portrait",
@@ -1542,7 +1542,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Smooth zoom into corporate boardroom setting. Creates high-stakes business atmosphere.",
+    "description": "The camera glides smoothly into a dimly lit corporate boardroom.",
     "tags": [
       "boardroom",
       "corporate",
@@ -1563,7 +1563,7 @@
     "difficulty": "Easy",
     "timeToApply": "Continuous",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Luxurious gold gradient overlay with subtle shimmer. Adds premium feel to any footage.",
+    "description": "A warm gold sheen glides slowly across your footage with a subtle shimmer.",
     "tags": [
       "gold",
       "gradient",
@@ -1583,7 +1583,7 @@
     "difficulty": "Medium",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Two companies merging with smooth animation. Visualizes business deals and acquisitions.",
+    "description": "Two company logos slide together and merge into one to illustrate a buyout.",
     "tags": [
       "merger",
       "acquisition",
@@ -1604,7 +1604,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Sleek car silhouette with dramatic lighting reveal. Showcases success and luxury lifestyle.",
+    "description": "Dramatic lighting sweeps across the silhouette of a luxury car.",
     "tags": [
       "car",
       "luxury",
@@ -1625,7 +1625,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Skyscraper rising from ground up. Symbolizes empire building and growth.",
+    "description": "A glass skyscraper rises floor by floor from the ground up to symbolize growth.",
     "tags": [
       "skyscraper",
       "build",
@@ -1646,7 +1646,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Handwritten signature appearing on document. Adds authenticity to deals and contracts.",
+    "description": "A handwritten ink signature writes itself onto a contract line.",
     "tags": [
       "signature",
       "contract",
@@ -1667,7 +1667,7 @@
     "difficulty": "Easy",
     "timeToApply": "3-5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Net worth counter rapidly increasing. Shows wealth accumulation and financial success.",
+    "description": "A net-worth counter climbs rapidly to highlight massive financial growth.",
     "tags": [
       "wealth",
       "counter",
@@ -1687,7 +1687,7 @@
     "difficulty": "Medium",
     "timeToApply": "3-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Multiple corporate logos appearing in grid formation. Shows industry players and competition.",
+    "description": "Corporate logos populate a clean grid to show competitors and industry players.",
     "tags": [
       "logo",
       "corporate",
@@ -1708,7 +1708,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Quick cuts of luxury items - cars, watches, mansions. Showcases the good life.",
+    "description": "Fast, punchy cuts cycle through luxury cars, watches, and mansions.",
     "tags": [
       "success",
       "luxury",
@@ -1728,7 +1728,7 @@
     "difficulty": "Easy",
     "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
-    "description": "Silhouettes around a conference table with dramatic lighting. High-stakes business negotiations.",
+    "description": "The camera drifts slowly past silhouetted executives gathered around a dimly lit table.",
     "tags": [
       "meeting",
       "power",

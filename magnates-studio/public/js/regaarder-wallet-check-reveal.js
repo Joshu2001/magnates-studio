@@ -283,7 +283,7 @@
     difficulty: 'Editable Scene',
     timeToApply: `${DURATION} sec`,
     previewGradient: 'linear-gradient(135deg, rgba(32, 34, 47, .96), rgba(7, 9, 14, .99))',
-    description: 'A cinematic pullback and expression swap lead into a scaling wallet, opening reveal, and Regaarder check punch.',
+    description: 'The camera pulls back as a smile turns to anger, then a wallet opens to punch out a check.',
     tags: ['Regaarder Motion', 'Wallet', 'Check', 'Pullback', 'Expression Swap', 'Layered Reveal', 'Documentary'],
     defaultImage: URLS.characterSmile,
     secondaryImage: URLS.characterAngry,

@@ -2675,7 +2675,7 @@
             title: 'Documentary Letterbox & Animated Captions',
             category: 'Documentary',
             badge: 'EDITABLE CAPTIONS',
-            description: 'Original layered documentary scene with a selectable, draggable caption and editable text styling, timing, and animation.',
+            description: 'Black cinema bars frame the shot while an animated caption glides across a layered scene.',
             defaultImage: '/assets/letterbox/documentary-research-room.webp',
             timeToApply: '6s',
             tags: ['documentary', 'letterbox', 'caption', 'kinetic typography', 'parallax']

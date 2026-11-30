@@ -898,7 +898,7 @@
           title: 'Mundo Startup: HP Printer Opening (First 5 Seconds)',
           category: 'Documentary',
           badge: '5s OPENING',
-          description: 'The opening five seconds only. Later screenshot-based chapters have been removed from this template.',
+          description: 'A five-second documentary intro where a glowing printer glitches onto a dark studio desk.',
           defaultImage: '/printer_glitch_thumbnail.svg',
           previewVideo: '/hp_recon/mundo_startup_opening_5s.mp4',
           timeToApply: '5s',
@@ -908,7 +908,7 @@
         const hpTemplate = EFFECT_TEMPLATES_DATA.find((t) => t.id === 'hp-full-6m30s-documentary');
         hpTemplate.title = 'Mundo Startup: HP Printer Opening (First 5 Seconds)';
         hpTemplate.badge = '5s OPENING';
-        hpTemplate.description = 'The opening five seconds only. Later screenshot-based chapters have been removed from this template.';
+        hpTemplate.description = 'A five-second documentary intro where a glowing printer glitches onto a dark studio desk.';
         hpTemplate.defaultImage = '/printer_glitch_thumbnail.svg';
         hpTemplate.previewVideo = '/hp_recon/mundo_startup_opening_5s.mp4';
         hpTemplate.timeToApply = '5s';
