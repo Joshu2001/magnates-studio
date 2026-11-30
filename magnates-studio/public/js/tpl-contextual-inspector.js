@@ -4142,6 +4142,13 @@
 
   // --- 3. LIVE STAGE DOM UPDATER ---
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    if (tplId === 'jani-cinematic-letterbox') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
+        window.tplMountJaniCinematicLetterboxStage(stage, data);
+      }
+      return;
+    }
     if (tplId === 'ponzi-minute7-documentary') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage && typeof window.tplRefreshPonziMinute7Stage === 'function') window.tplRefreshPonziMinute7Stage(stage, data);

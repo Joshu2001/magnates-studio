@@ -14,8 +14,7 @@
   'use strict';
 
   const TEMPLATE_ID = 'jani-cinematic-letterbox';
-  const ENGINE_SCRIPT_URL = document.currentScript?.src || window.location.href;
-  const DEFAULT_IMAGE = new URL('../assets/letterbox/documentary-research-room.webp', ENGINE_SCRIPT_URL).href;
+  const DEFAULT_IMAGE = '/assets/letterbox/documentary-research-room.webp';
   const DEFAULT_VIDEO = '/cinematic_footage_loop.mp4';
 
   const DEFAULT_CONFIG = {
