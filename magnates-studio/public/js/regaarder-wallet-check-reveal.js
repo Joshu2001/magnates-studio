@@ -199,24 +199,32 @@
       drawCover(angry, cameraScale, handoffBlur, swap);
     }
 
-    // The Blender-authored model replaces the overlapping wallet stills. Its
-    // transparent render composites over the room and follows editable rig tracks.
-    if (t >= 3.75) {
-      let rendered = null;
-      if (wallet3dEngine && wallet3dScene) {
-        const active = window.REGAARDER_NATIVE3D_CONFIG?.templateId === ID
-          ? window.REGAARDER_NATIVE3D_CONFIG.nativeScene : wallet3dScene;
-        wallet3dEngine.render(active, clamp(t - 3.75, 0, active.duration));
-        rendered = wallet3dCanvas;
+    // Discrete pose sequence: one visible wallet pose per frame, with independently
+    // hinged ID leaf and paper. Keep the Blender rig available as a source asset.
+    const poseTime = Math.floor(t * 24) / 24;
+    if (poseTime >= 3.75) {
+      const grow = ease((poseTime - 3.75) / 1.33);
+      const opening = ease((poseTime - 5.08) / .95);
+      const wallet = imageFor(opening < .5 ? 'walletClosed' : 'walletOpen');
+      drawProp(wallet, { x: mix(8, -34, opening), y: mix(225, 145, grow),
+        scale: mix(.10, .55, grow), scaleX: opening < .5 ? Math.max(.06, 1-opening*1.88) : Math.max(.06,(opening-.5)*2),
+        rotation: mix(2,-4,opening), shadow: 28 });
+      // A separate photo leaf swings across the interior around its right spine.
+      if (poseTime >= 5.85 && poseTime < 7.15) {
+        const turn = ease((poseTime-5.85)/1.1);
+        ctx.save(); ctx.translate(W/2-4,H/2+130); ctx.rotate(-4*Math.PI/180);
+        ctx.transform(Math.cos(turn*Math.PI),0,Math.sin(turn*Math.PI)*.12,1,0,0);
+        ctx.fillStyle='#33291f'; ctx.fillRect(-122,-78,122,150);
+        ctx.fillStyle='#d2c6ad'; ctx.fillRect(-111,-66,99,125);
+        const portrait=imageFor('characterSmile');
+        if(portrait) ctx.drawImage(portrait,portrait.naturalWidth*.27,portrait.naturalHeight*.05,portrait.naturalWidth*.46,portrait.naturalHeight*.7,-105,-60,87,112);
+        ctx.restore();
       }
-      if (rendered) ctx.drawImage(rendered, 0, 0, W, H);
-      else if (!wallet3dFailure) renderWalletRig(t - 3.75).then((ready) => { if (ready && topCustomizerState?.currentTpl?.id === ID) renderAt(topCustomizerState.currentTime || 0); });
-      else {
-        const closeWallet = imageFor('walletClosed'), openWallet = imageFor('walletOpen'), check = imageFor('check');
-        const closedP = ease((t - 3.75) / 1.33), hingeP = ease((t - 5.08) / .4);
-        if (t < 5.48) drawProp(closeWallet, { x: 8, y: mix(225, 150, closedP), scale: mix(.1, .52, closedP), scaleX: mix(1, .035, hingeP), rotation: mix(2, -3, hingeP), shadow: 30 });
-        else drawProp(openWallet, { x: -34, y: 145, scale: .55, rotation: -4, shadow: 28 });
-        if (t >= 5.82) { const exit = ease((t - 6.02) / 1.05), punch = ease((t - 7.1) / 1.75); drawProp(check, { x: -26 + mix(0,-18,exit) + mix(0,8,punch), y: 175 + mix(0,-190,exit) + mix(0,-24,punch), scale: mix(.12,.34,exit) + punch*.78, rotation: mix(-2,2,exit), alpha: ease((t-5.82)/.12), reveal: ease((t-5.82)/.62), shadow: 35 }); }
+      if (poseTime >= 6.15) {
+        const exit=ease((poseTime-6.15)/1.05), punch=ease((poseTime-7.2)/1.65);
+        drawProp(imageFor('check'), {x:mix(-10,-36,exit),y:mix(165,-15,exit)-punch*24,
+          scale:mix(.12,.34,exit)+punch*.78,rotation:mix(-4,1,exit),
+          reveal:ease((poseTime-6.15)/.8),shadow:35});
       }
     }
 
