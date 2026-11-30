@@ -18,7 +18,7 @@
   const DEFAULT_VIDEO = '/cinematic_footage_loop.mp4';
 
   const DEFAULT_CONFIG = {
-    version: 2,
+    version: 3,
     // 1. Media Source
     mediaUrl: DEFAULT_IMAGE,
     mediaType: 'image', // 'image' or 'video'
@@ -37,7 +37,7 @@
     barPreset: 'cinemascope', // 'cinemascope' (14%), 'anamorphic' (16%), 'univisium' (11%), 'deep' (20%), 'custom'
 
     // 3. Lower Caption Space (Text under media)
-    captionText: 'SPUN OVER THE COURSE OF A FEW YEARS.',
+    captionText: 'THE CLUES WERE HIDING IN PLAIN SIGHT.',
     captionFont: 'Oswald, "Bebas Neue", "Impact", -apple-system, sans-serif',
     captionSize: 28,
     captionColor: '#ffffff',
@@ -82,6 +82,14 @@
       ? window.tplGetContextualData(TEMPLATE_ID) 
       : (state && state.letterboxConfig);
     const cfg = Object.assign({}, DEFAULT_CONFIG, raw || {});
+    const legacyCaptions = ['SPUN OVER THE COURSE OF A FEW YEARS.', 'DOCUMENTARY LETTERBOX', 'CINEMATIC SEQUENCE'];
+    if (legacyCaptions.includes(String(cfg.captionText || '').trim().toUpperCase())) {
+      cfg.captionText = DEFAULT_CONFIG.captionText;
+      cfg.captionAnim = DEFAULT_CONFIG.captionAnim;
+      cfg.captionColor = DEFAULT_CONFIG.captionColor;
+      cfg.captionFont = DEFAULT_CONFIG.captionFont;
+      cfg.captionSize = DEFAULT_CONFIG.captionSize;
+    }
     if (!raw || raw.version !== DEFAULT_CONFIG.version) {
       cfg.mediaUrl = DEFAULT_IMAGE;
       cfg.mediaType = 'image';
@@ -107,7 +115,11 @@
 
     // Merge stored contextual data with passed data
     const stored = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(TEMPLATE_ID) : {};
-    activeConfig = Object.assign({}, getConfig(), data || {});
+    const normalizedConfig = getConfig();
+    // Never let an older persisted object overwrite migrated caption defaults.
+    activeConfig = data && Number(data.version || 0) >= DEFAULT_CONFIG.version
+      ? Object.assign({}, normalizedConfig, data)
+      : normalizedConfig;
     if (!activeConfig.mediaUrl || String(activeConfig.mediaUrl).includes('jani_cinematic_letterbox_ref.png')) {
       activeConfig.mediaUrl = DEFAULT_IMAGE;
       activeConfig.mediaType = 'image';
@@ -300,7 +312,7 @@
               transition: border 0.15s, background 0.15s;
               z-index: 40;
               animation: ${activeConfig.captionAnim === 'typewriter' ? `jcl-typewriter ${activeConfig.captionDuration || 4.8}s steps(${Math.max(8, String(activeConfig.captionText || '').length)}, end) ${activeConfig.captionStart || 0}s both` : activeConfig.captionAnim === 'fade' ? `jcl-fade-in .65s ease ${activeConfig.captionStart || 0}s both` : activeConfig.captionAnim === 'rise' ? `jcl-rise-in .7s cubic-bezier(.2,.8,.2,1) ${activeConfig.captionStart || 0}s both` : activeConfig.captionAnim === 'pop' ? `jcl-pop-in .55s cubic-bezier(.2,.85,.25,1.2) ${activeConfig.captionStart || 0}s both` : 'none'};
-            " title="Click to edit subtitle text directly">${activeConfig.captionText || 'SPUN OVER THE COURSE OF A FEW YEARS.'}</div>
+            " title="Click to edit subtitle text directly">${activeConfig.captionText || DEFAULT_CONFIG.captionText}</div>
 
             <!-- Right Action / Subscribe Watermark -->
             <div id="jcl-action-tag" style="
@@ -1284,7 +1296,7 @@
       id: `clip-text-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       start: sceneStart + Math.max(0, Math.min(dur - 0.1, Number(cfg.captionStart) || 0)),
       duration: Math.max(0.1, Math.min(Number(cfg.captionDuration) || dur, dur - Math.max(0, Number(cfg.captionStart) || 0))),
-      text: cfg.captionText || 'SPUN OVER THE COURSE OF A FEW YEARS.',
+      text: cfg.captionText || DEFAULT_CONFIG.captionText,
       highlight: '',
       fontFamily: cfg.captionFont || 'Oswald, sans-serif',
       fontSize: cfg.captionSize || 32,
