@@ -19,6 +19,12 @@
   let mountedStage = null;
   let canvas = null;
   let ctx = null;
+  let wallet3dCanvas = null;
+  let wallet3dEngine = null;
+  let wallet3dScene = null;
+  let wallet3dScenePromise = null;
+  let wallet3dModulePromise = null;
+  let wallet3dFailure = null;
 
   const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
   const ease = (v) => { v = clamp(v); return v * v * (3 - 2 * v); };
@@ -63,7 +69,70 @@
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;';
     stage.appendChild(canvas);
     ctx = canvas.getContext('2d', { alpha: false });
+    mountRigButton(stage);
     return canvas;
+  }
+
+  function mountRigButton(stage) {
+    if (!stage || stage.querySelector('[data-wallet-rig-editor]')) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.dataset.walletRigEditor = 'true';
+    button.textContent = 'Edit 3D wallet rig';
+    button.title = 'Open the Blender-authored wallet model in the Magnates 3D workshop';
+    button.style.cssText = 'position:absolute;z-index:12;right:14px;top:14px;padding:9px 13px;border:1px solid rgba(185,132,255,.65);border-radius:10px;background:rgba(30,18,48,.92);color:#f3e9ff;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 5px 24px rgba(0,0,0,.35)';
+    button.addEventListener('click', async () => {
+      button.disabled = true;
+      const oldLabel = button.textContent;
+      button.textContent = 'Loading wallet rig…';
+      try {
+        const scene = await loadWalletRig();
+        window.REGAARDER_NATIVE3D_CONFIG = { ...(window.REGAARDER_NATIVE3D_CONFIG || {}), preset: 'wallet', templateId: ID, nativeScene: scene };
+        if (typeof window.openNative3DWorkshop !== 'function') throw new Error('The Magnates 3D workshop is unavailable.');
+        await window.openNative3DWorkshop();
+        const dlg = document.getElementById('modal-native3d-editor');
+        let lastScene = window.REGAARDER_NATIVE3D_CONFIG.nativeScene;
+        const watch = window.setInterval(() => {
+          const latest = window.REGAARDER_NATIVE3D_CONFIG?.nativeScene;
+          if (latest && latest !== lastScene) { lastScene = latest; renderAt(topCustomizerState?.currentTime || 0); }
+          if (!dlg || (dlg.style.display === 'none' && !dlg.open)) window.clearInterval(watch);
+        }, 250);
+        button.textContent = oldLabel;
+      } catch (error) {
+        console.error('[Wallet rig]', error);
+        button.textContent = 'Could not open rig';
+        window.setTimeout(() => { button.textContent = oldLabel; }, 1800);
+      } finally { button.disabled = false; }
+    });
+    stage.appendChild(button);
+  }
+
+  async function loadWalletRig() {
+    wallet3dScenePromise ||= fetch('/assets/regaarder-wallet-check-reveal/wallet-rig/regaarder-wallet-rig.scene.json')
+      .then((response) => { if (!response.ok) throw new Error('Wallet rig scene JSON could not be loaded.'); return response.json(); })
+      .then((scene) => { wallet3dScene = scene; return scene; });
+    return wallet3dScenePromise;
+  }
+
+  async function renderWalletRig(time) {
+    try {
+      const scene = await loadWalletRig();
+      if (!wallet3dCanvas) {
+        wallet3dCanvas = document.createElement('canvas');
+        wallet3dCanvas.width = W; wallet3dCanvas.height = H;
+        wallet3dModulePromise ||= Promise.all([
+          import('/native3d-v97/engine.js'),
+          import('/native3d-v97/material-maps.js')
+        ]);
+        const [{ Native3DEngine }, { onMapReady }] = await wallet3dModulePromise;
+        wallet3dEngine = new Native3DEngine(wallet3dCanvas, null, { width: W, height: H });
+        onMapReady(() => { if (topCustomizerState?.currentTpl?.id === ID) renderAt(topCustomizerState.currentTime || 0); });
+      }
+      const current = window.REGAARDER_NATIVE3D_CONFIG?.templateId === ID ? window.REGAARDER_NATIVE3D_CONFIG.nativeScene : scene;
+      wallet3dEngine.render(current, clamp(time, 0, current.duration));
+      wallet3dFailure = null;
+      return wallet3dCanvas;
+    } catch (error) { wallet3dFailure = error; console.error('[Wallet rig render]', error); return null; }
   }
 
   function drawCover(im, scale, blur = 0, alpha = 1, focusX = 0.5, focusY = 0.3) {
@@ -117,9 +186,6 @@
     const room = imageFor('roomBackground');
     const smile = imageFor('characterSmile');
     const angry = imageFor('characterAngry');
-    const closeWallet = imageFor('walletClosed');
-    const openWallet = imageFor('walletOpen');
-    const check = imageFor('check');
 
     // The room remains a full-bleed plate while the character is independently composited.
     // Keep a small overscan so the later defocus cannot expose canvas edges.
@@ -133,49 +199,25 @@
       drawCover(angry, cameraScale, handoffBlur, swap);
     }
 
-    // One wallet object: the closed cover grows, turns edge-on, and the interior
-    // spread opens from the same hinge plane. The complete wallet images never overlap.
-    const closedP = ease((t - 3.75) / 1.33);
-    const hingeP = ease((t - 5.08) / 0.4);
-    if (t >= 3.75 && t < 5.48) {
-      drawProp(closeWallet, {
-        x: 8,
-        y: mix(225, 150, closedP),
-        scale: mix(0.1, 0.52, closedP),
-        scaleX: mix(1, 0.035, hingeP),
-        shearX: Math.sin(hingeP * Math.PI / 2) * 0.08,
-        rotation: mix(2, -3, hingeP),
-        shadow: 30
-      });
-    }
-    // The open interior widens from the edge-on hinge, then settles slightly left.
-    const openP = ease((t - 5.48) / 0.55);
-    if (t >= 5.48) {
-      drawProp(openWallet, {
-        x: mix(8, -34, openP),
-        y: mix(190, 145, openP),
-        scale: mix(0.52, 0.55, openP),
-        scaleX: mix(0.035, 1, openP),
-        shearX: mix(0.08, 0, openP),
-        rotation: mix(-3, -4, openP),
-        shadow: 28
-      });
-    }
-
-    // The check begins tucked in the wallet, reveals from its leading edge, slides
-    // clear of the pocket, then punches toward camera as the wallet falls behind.
-    if (t >= 5.82) {
-      const exit = ease((t - 6.02) / 1.05);
-      const punch = ease((t - 7.1) / 1.75);
-      drawProp(check, {
-        x: -26 + mix(0, -18, exit) + mix(0, 8, punch),
-        y: 175 + mix(0, -190, exit) + mix(0, -24, punch),
-        scale: mix(0.12, 0.34, exit) + punch * 0.78,
-        rotation: mix(-2, 2, exit) + mix(0, -1, punch),
-        alpha: ease((t - 5.82) / 0.12),
-        reveal: ease((t - 5.82) / 0.62),
-        shadow: 35
-      });
+    // The Blender-authored model replaces the overlapping wallet stills. Its
+    // transparent render composites over the room and follows editable rig tracks.
+    if (t >= 3.75) {
+      let rendered = null;
+      if (wallet3dEngine && wallet3dScene) {
+        const active = window.REGAARDER_NATIVE3D_CONFIG?.templateId === ID
+          ? window.REGAARDER_NATIVE3D_CONFIG.nativeScene : wallet3dScene;
+        wallet3dEngine.render(active, clamp(t - 3.75, 0, active.duration));
+        rendered = wallet3dCanvas;
+      }
+      if (rendered) ctx.drawImage(rendered, 0, 0, W, H);
+      else if (!wallet3dFailure) renderWalletRig(t - 3.75).then((ready) => { if (ready && topCustomizerState?.currentTpl?.id === ID) renderAt(topCustomizerState.currentTime || 0); });
+      else {
+        const closeWallet = imageFor('walletClosed'), openWallet = imageFor('walletOpen'), check = imageFor('check');
+        const closedP = ease((t - 3.75) / 1.33), hingeP = ease((t - 5.08) / .4);
+        if (t < 5.48) drawProp(closeWallet, { x: 8, y: mix(225, 150, closedP), scale: mix(.1, .52, closedP), scaleX: mix(1, .035, hingeP), rotation: mix(2, -3, hingeP), shadow: 30 });
+        else drawProp(openWallet, { x: -34, y: 145, scale: .55, rotation: -4, shadow: 28 });
+        if (t >= 5.82) { const exit = ease((t - 6.02) / 1.05), punch = ease((t - 7.1) / 1.75); drawProp(check, { x: -26 + mix(0,-18,exit) + mix(0,8,punch), y: 175 + mix(0,-190,exit) + mix(0,-24,punch), scale: mix(.12,.34,exit) + punch*.78, rotation: mix(-2,2,exit), alpha: ease((t-5.82)/.12), reveal: ease((t-5.82)/.62), shadow: 35 }); }
+      }
     }
 
     // Dark blue-gray falloff and restrained amber practical-light bloom.

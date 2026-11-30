@@ -1,7 +1,7 @@
 {
   "id": "regaarder-wallet-check-reveal",
   "title": "Wallet & Check Reveal",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "kind": "scene-template",
   "collection": "Regaarder Motion",
   "durationSeconds": 10,
@@ -11,7 +11,7 @@
     "height": 720
   },
   "status": "preview-ready",
-  "provenance": "AI-generated illustrative assets. The room is a clean full-bleed plate. The same woman is supplied as independent aligned transparent cutouts in pleased and frustrated states.",
+  "provenance": "AI-generated illustrative room and character assets. The wallet is a Blender-authored four-bone bifold rig with a separately animated Regaarder check, exported as Blender, GLB, and Magnates-native editable scene files.",
   "editable": {
     "replaceableLayers": [
       "roomBackground",
@@ -19,7 +19,8 @@
       "characterAngry",
       "walletClosed",
       "walletOpen",
-      "check"
+      "check",
+      "walletRig"
     ],
     "timelineProperties": [
       "start",
@@ -35,6 +36,13 @@
       "blur",
       "keyframes",
       "zOrder"
+    ],
+    "walletRigProperties": [
+      "wallet root lift and scale",
+      "hinge and cover motion",
+      "independent check exit and scale",
+      "mesh transforms and shape edits",
+      "leather color texture map"
     ]
   },
   "sequence": [
@@ -64,7 +72,7 @@
       "layers": [
         "roomBackground",
         "characterAngry",
-        "walletClosed"
+        "walletRig"
       ]
     },
     {
@@ -74,7 +82,7 @@
       "layers": [
         "roomBackground",
         "characterAngry",
-        "walletClosed"
+        "walletRig"
       ]
     },
     {
@@ -84,7 +92,7 @@
       "layers": [
         "roomBackground",
         "characterAngry",
-        "walletOpen"
+        "walletRig"
       ]
     },
     {
@@ -93,8 +101,7 @@
       "beat": "The Regaarder check is first visible tucked in the wallet, then slides upward and clear of the pocket.",
       "layers": [
         "roomBackground",
-        "walletOpen",
-        "check"
+        "walletRig"
       ]
     },
     {
@@ -103,12 +110,21 @@
       "beat": "The check scales toward camera while the open wallet settles behind it.",
       "layers": [
         "roomBackground",
-        "walletOpen",
-        "check"
+        "walletRig"
       ]
     }
   ],
   "assets": [
+    {
+      "id": "walletRig",
+      "src": "wallet-rig/regaarder-wallet-rig.scene.json",
+      "role": "editable Magnates scene exported from a Blender wallet armature; includes separated wallet panels, pockets, cards, check, leather color map, and transform tracks",
+      "sourceFiles": [
+        "wallet-rig/regaarder-wallet-rig.blend",
+        "wallet-rig/regaarder-wallet-rig.glb"
+      ],
+      "classification": "original Blender-authored 3D model and animation"
+    },
     {
       "id": "roomBackground",
       "src": "assets/living-room-clean-plate.webp",
