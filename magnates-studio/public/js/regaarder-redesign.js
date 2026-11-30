@@ -2542,27 +2542,6 @@
         thumb: '/jani_cinematic_letterbox_ref.png',
         priority: 1
       },
-      'barry-sacramento-searchlight': {
-        shortTitle: 'Barry Sacramento',
-        shortSub: 'Searchlight Reveal',
-        cat: 'Cinematic',
-        thumb: '/assets/barry-sacramento/assets/poster.webp',
-        priority: 0
-      },
-      'barry-sacramento-interior-flythrough': {
-        shortTitle: 'Barry Interior',
-        shortSub: '2.5D Fly-Through',
-        cat: 'Cinematic',
-        thumb: '/assets/barry-minkow-opening/assets/construction-corridor.webp',
-        priority: 1
-      },
-      'barry-minkow-contract-deception': {
-        shortTitle: 'Barry Contract Reveal',
-        shortSub: '$7M · No Work',
-        cat: 'Cinematic',
-        thumb: '/assets/barry-minkow-next/assets/contract-bg.webp',
-        priority: 2
-      },
       'jani-spin-flash-glitch-reveal': {
         shortTitle: 'Circular Spin',
         shortSub: 'Falling Particles',
@@ -2585,10 +2564,10 @@
         priority: 4
       },
       'jani-cinematic-letterbox': {
-        shortTitle: 'Cinematic Letterbox',
-        shortSub: 'Lower Caption Frame',
+        shortTitle: 'Documentary Letterbox',
+        shortSub: 'Animated Captions',
         cat: 'Cinematic',
-        thumb: '/jani_cinematic_letterbox_ref.png',
+        thumb: '/assets/letterbox/documentary-research-room.webp',
         priority: 5
       },
       'magnates-media-product-price-unfurl': {
@@ -2690,41 +2669,22 @@
       const options = opts || {};
 
       if (typeof EFFECT_TEMPLATES_DATA !== 'undefined' && Array.isArray(EFFECT_TEMPLATES_DATA)) {
-        if (!EFFECT_TEMPLATES_DATA.some((t) => t.id === 'barry-sacramento-interior-flythrough')) {
-          EFFECT_TEMPLATES_DATA.unshift({
-            id: 'barry-sacramento-interior-flythrough',
-            title: 'Barry Sacramento · Interior 2.5D Fly-Through',
-            category: 'Documentary',
-            badge: 'BARRY SACRAMENTO',
-            description: 'Multiplane construction-corridor fly-through with separate walking figures, shadows, foreground occluders and editable two-line title.',
-            defaultImage: '/assets/barry-minkow-opening/assets/construction-corridor.webp',
-            timeToApply: '7s',
-            tags: ['barry', 'sacramento', 'construction', '2.5d', 'parallax', 'fly-through', 'documentary']
-          });
-        }
-        if (!EFFECT_TEMPLATES_DATA.some((t) => t.id === 'barry-minkow-contract-deception')) {
-          EFFECT_TEMPLATES_DATA.unshift({
-            id: 'barry-minkow-contract-deception',
-            title: 'Barry Minkow · Contract Deception Continuation',
-            category: 'Documentary',
-            badge: 'BARRY MINKOW',
-            description: 'Five-beat cinematic continuation: Barry reveal, $7 million contract duplication, NO WORK WAS DONE evidence wall, violent Wall Street belief zoom, and animated $300M valuation climax.',
-            defaultImage: '/assets/barry-minkow-next/assets/contract-bg.webp',
-            timeToApply: '17s',
-            tags: ['barry minkow','zzzz best','contract','fraud','evidence wall','wall street','valuation','financial graph','documentary','cinematic']
-          });
-        }
         if (!EFFECT_TEMPLATES_DATA.some((t) => t.id === 'jani-cinematic-letterbox')) {
           EFFECT_TEMPLATES_DATA.unshift({
             id: 'jani-cinematic-letterbox',
-            title: 'James Jani Cinematic Letterbox & Lower Caption Frame',
+            title: 'Documentary Letterbox & Animated Captions',
             category: 'Documentary',
-            badge: 'JANI CINEMATIC',
-            description: 'Centered photo or video framing with customizable letterbox matte bars and lower caption.',
-            defaultImage: '/jani_cinematic_letterbox_ref.png',
+            badge: 'EDITABLE CAPTIONS',
+            description: 'Original layered documentary scene with a selectable, draggable caption and editable text styling, timing, and animation.',
+            defaultImage: '/assets/letterbox/documentary-research-room.webp',
             timeToApply: '6s',
-            tags: ['james jani', 'letterbox', 'caption', 'cinematic']
+            tags: ['documentary', 'letterbox', 'caption', 'kinetic typography', 'parallax']
           });
+        }
+        const removedTemplateIds = new Set(['barry-minkow-contract-deception', 'barry-sacramento-interior-flythrough', 'barry-sacramento-searchlight']);
+        EFFECT_TEMPLATES_DATA.splice(0, EFFECT_TEMPLATES_DATA.length, ...EFFECT_TEMPLATES_DATA.filter((t) => !removedTemplateIds.has(t.id)));
+        if (Array.isArray(window.NEW_TESTER_TEMPLATES)) {
+          window.NEW_TESTER_TEMPLATES = window.NEW_TESTER_TEMPLATES.filter((t) => !removedTemplateIds.has(t.id));
         }
       }
 
@@ -2857,18 +2817,6 @@
         }
         card.addEventListener('click', () => {
           drawerEl.style.display = 'none';
-          if (tplId === 'barry-sacramento-searchlight') {
-            window.location.assign('/assets/barry-sacramento/');
-            return;
-          }
-          if (tplId === 'barry-sacramento-interior-flythrough') {
-            window.location.assign('/assets/barry-sacramento-interior-flythrough/');
-            return;
-          }
-          if (tplId === 'barry-minkow-contract-deception') {
-            window.location.assign('/assets/barry-minkow-next/');
-            return;
-          }
           if (typeof options.onSelectTemplate === 'function') {
             options.onSelectTemplate(tplId, tpl);
             return;
@@ -5959,14 +5907,19 @@
       if (!EFFECT_TEMPLATES_DATA.some((t) => t.id === 'jani-cinematic-letterbox')) {
         EFFECT_TEMPLATES_DATA.unshift({
           id: 'jani-cinematic-letterbox',
-          title: 'James Jani Cinematic Letterbox & Lower Caption Frame',
+          title: 'Documentary Letterbox & Animated Captions',
           category: 'Documentary',
-          badge: 'JANI CINEMATIC',
-          description: 'Centered photo or video framing with customizable letterbox matte bars and lower caption.',
-          defaultImage: '/jani_cinematic_letterbox_ref.png',
+          badge: 'EDITABLE CAPTIONS',
+          description: 'Original layered documentary scene with a selectable, draggable caption and editable text styling, timing, and animation.',
+          defaultImage: '/assets/letterbox/documentary-research-room.webp',
           timeToApply: '6s',
-          tags: ['james jani', 'letterbox', 'caption', 'cinematic']
+          tags: ['documentary', 'letterbox', 'caption', 'kinetic typography', 'parallax']
         });
+      }
+      const removedTemplateIds = new Set(['barry-minkow-contract-deception', 'barry-sacramento-interior-flythrough', 'barry-sacramento-searchlight']);
+      EFFECT_TEMPLATES_DATA.splice(0, EFFECT_TEMPLATES_DATA.length, ...EFFECT_TEMPLATES_DATA.filter((t) => !removedTemplateIds.has(t.id)));
+      if (Array.isArray(window.NEW_TESTER_TEMPLATES)) {
+        window.NEW_TESTER_TEMPLATES = window.NEW_TESTER_TEMPLATES.filter((t) => !removedTemplateIds.has(t.id));
       }
     }
 

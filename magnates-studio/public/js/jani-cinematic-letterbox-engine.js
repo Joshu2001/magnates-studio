@@ -1,23 +1,24 @@
 /**
- * James Jani Cinematic Letterbox & Lower Caption Frame Engine
+ * Documentary Letterbox & Animated Caption Engine
  * 
  * Replicating the signature high-end video essay letterbox format:
- * 1. Centered photo or video framing with customizable letterbox matte bars
+ * 1. Original, replaceable 2.5D documentary scene with customizable letterbox matte bars
  * 2. Independent or unified color selection for top and bottom bars (default pure black #000000)
  * 3. Draggable, scalable media placement in the middle aperture
- * 4. High-impact lower caption text area under the media (e.g. "SPUN OVER THE COURSE OF A FEW YEARS.")
- * 5. Documentary branding badges (Bottom-left channel watermark "JANi" & bottom-right "SUBSCRIBE")
- * 6. Subtle cinematic slow push-in camera motion
+ * 4. Independent caption text layer with direct editing, dragging, style, timing and animation controls
+ * 5. Optional corner labels and film texture
+ * 6. Subtle camera push and foreground parallax
  */
 
 (function() {
   'use strict';
 
   const TEMPLATE_ID = 'jani-cinematic-letterbox';
-  const DEFAULT_IMAGE = '/jani_cinematic_letterbox_ref.png';
+  const DEFAULT_IMAGE = '/assets/letterbox/documentary-research-room.webp';
   const DEFAULT_VIDEO = '/cinematic_footage_loop.mp4';
 
   const DEFAULT_CONFIG = {
+    version: 2,
     // 1. Media Source
     mediaUrl: DEFAULT_IMAGE,
     mediaType: 'image', // 'image' or 'video'
@@ -25,6 +26,7 @@
     mediaX: 0,
     mediaY: 0,
     mediaFit: 'cover', // 'cover' or 'contain'
+    parallaxDepth: 7,
 
     // 2. Letterbox Matte Bars (Top & Bottom)
     barColor: '#000000',
@@ -41,15 +43,20 @@
     captionColor: '#ffffff',
     captionLetterSpacing: 2.5,
     captionUppercase: true,
-    captionAnim: 'pop', // 'pop', 'fade', 'typewriter', 'static'
+    captionAnim: 'typewriter', // 'typewriter', 'fade', 'rise', 'pop', 'static'
     captionOffsetY: 0,
+    captionX: 0,
+    captionStart: 0.35,
+    captionDuration: 4.8,
+    captionWeight: 700,
+    captionStyle: 'editorial',
 
     // 4. Subtle Channel Mark & Corner Badges (Image fidelity)
-    showChannelTag: true,
-    channelTagText: 'JANi',
+    showChannelTag: false,
+    channelTagText: '',
     channelTagColor: 'rgba(255, 255, 255, 0.45)',
-    showActionTag: true,
-    actionTagText: 'SUBSCRIBE',
+    showActionTag: false,
+    actionTagText: '',
     actionTagColor: 'rgba(255, 255, 255, 0.55)',
 
     // 5. Camera & Film Motion
@@ -74,7 +81,17 @@
     const raw = (typeof window.tplGetContextualData === 'function') 
       ? window.tplGetContextualData(TEMPLATE_ID) 
       : (state && state.letterboxConfig);
-    return Object.assign({}, DEFAULT_CONFIG, raw || {});
+    const cfg = Object.assign({}, DEFAULT_CONFIG, raw || {});
+    if (!raw || raw.version !== DEFAULT_CONFIG.version) {
+      cfg.mediaUrl = DEFAULT_IMAGE;
+      cfg.mediaType = 'image';
+      cfg.showChannelTag = false;
+      cfg.showActionTag = false;
+      cfg.channelTagText = '';
+      cfg.actionTagText = '';
+      cfg.version = DEFAULT_CONFIG.version;
+    }
+    return cfg;
   }
 
   window.getJaniCinematicLetterboxDefaultConfig = function() {
@@ -90,7 +107,11 @@
 
     // Merge stored contextual data with passed data
     const stored = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(TEMPLATE_ID) : {};
-    activeConfig = Object.assign({}, DEFAULT_CONFIG, stored, data || {});
+    activeConfig = Object.assign({}, getConfig(), data || {});
+    if (!activeConfig.mediaUrl || String(activeConfig.mediaUrl).includes('jani_cinematic_letterbox_ref.png')) {
+      activeConfig.mediaUrl = DEFAULT_IMAGE;
+      activeConfig.mediaType = 'image';
+    }
 
     // If topCustomizerState has primaryUrl, check if user updated media
     if (typeof topCustomizerState !== 'undefined' && topCustomizerState && topCustomizerState.primaryUrl) {
@@ -104,6 +125,14 @@
     const barH = activeConfig.barHeightPercent || 14;
 
     stage.innerHTML = `
+      <style>
+        @keyframes jcl-typewriter { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+        @keyframes jcl-fade-in { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes jcl-rise-in { from { opacity: 0; transform: translate(-50%, calc(-50% + 18px)); } to { opacity: 1; transform: translate(-50%, calc(-50% + var(--jcl-caption-y, 0px))); } }
+        @keyframes jcl-pop-in { 0% { opacity: 0; transform: translate(-50%, calc(-50% + var(--jcl-caption-y, 0px))) scale(.86); } 75% { opacity: 1; transform: translate(-50%, calc(-50% + var(--jcl-caption-y, 0px))) scale(1.04); } 100% { opacity: 1; transform: translate(-50%, calc(-50% + var(--jcl-caption-y, 0px))) scale(1); } }
+        @keyframes jcl-camera-push { from { scale: 1; } to { scale: 1.05; } }
+        #jcl-caption-text:focus { outline: 2px solid #9b6bff !important; background: rgba(0,0,0,.48); box-shadow: 0 0 0 5px rgba(155,107,255,.2); }
+      </style>
       <div id="jcl-root" style="
         position: relative;
         width: 100%;
@@ -143,6 +172,7 @@
             transform-origin: center center;
             will-change: transform;
             transition: box-shadow 0.2s ease;
+            animation: ${activeConfig.cameraMotion === 'slow-push' ? `jcl-camera-push ${activeConfig.duration || 6}s ease-in-out infinite alternate` : 'none'};
           " title="Drag to reposition media inside frame">
             ${isVideo ? `
               <video id="jcl-video-el" src="${activeConfig.mediaUrl}" autoplay loop muted playsinline style="
@@ -159,6 +189,7 @@
                 pointer-events: none;
               " />
             `}
+            ${!isVideo ? `<img id="jcl-parallax-foreground" src="${activeConfig.mediaUrl}" alt="" aria-hidden="true" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${activeConfig.mediaFit || 'cover'};pointer-events:none;clip-path:inset(72% 0 0 0);transform:translateX(${activeConfig.parallaxDepth || 0}px);filter:drop-shadow(0 -7px 10px rgba(0,0,0,.18));will-change:transform;" />` : ''}
 
             <!-- Draggable outline indicator (shows on hover) -->
             <div id="jcl-drag-outline" style="
@@ -192,7 +223,7 @@
             height: ${barH}%;
             background-color: ${topColor};
             z-index: 10;
-            pointer-events: auto;
+            pointer-events: none;
             border-bottom: 1px solid rgba(255, 255, 255, 0.04);
             display: flex;
             align-items: center;
@@ -217,7 +248,7 @@
             height: ${barH + 1.5}%;
             background-color: ${bottomColor};
             z-index: 10;
-            pointer-events: auto;
+            pointer-events: none;
             border-top: 1px solid rgba(255, 255, 255, 0.04);
             display: flex;
             align-items: center;
@@ -225,7 +256,7 @@
             padding: 0 24px;
             box-sizing: border-box;
           ">
-            <!-- Left Channel Watermark (e.g. JANi) -->
+            <!-- Optional editable corner label -->
             <div id="jcl-channel-tag" style="
               position: absolute;
               left: 18px;
@@ -239,14 +270,17 @@
               pointer-events: none;
               line-height: 1;
               text-transform: uppercase;
-            ">${activeConfig.channelTagText || 'JANi'}</div>
+            ">${activeConfig.channelTagText || ''}</div>
 
             <!-- Main Documentary Caption (User editable & draggable) -->
-            <div id="jcl-caption-text" contenteditable="true" spellcheck="false" style="
+            <div id="jcl-caption-text" contenteditable="true" spellcheck="false" tabindex="0" role="textbox" aria-label="Editable documentary caption" data-object-name="Caption" style="
+              position: absolute;
+              left: calc(50% + ${activeConfig.captionX || 0}px);
+              top: calc(50% + ${activeConfig.captionOffsetY || 0}px);
               color: ${activeConfig.captionColor || '#ffffff'};
               font-family: ${activeConfig.captionFont || 'Oswald, sans-serif'};
               font-size: ${activeConfig.captionSize || 28}px;
-              font-weight: 700;
+              font-weight: ${activeConfig.captionWeight || 700};
               letter-spacing: ${activeConfig.captionLetterSpacing || 2.5}px;
               text-transform: ${activeConfig.captionUppercase ? 'uppercase' : 'none'};
               text-align: center;
@@ -258,10 +292,14 @@
               white-space: nowrap;
               overflow: hidden;
               text-overflow: ellipsis;
-              cursor: text;
-              transform: translateY(${activeConfig.captionOffsetY || 0}px);
+              cursor: grab;
+              user-select: text;
+              pointer-events: auto;
+              --jcl-caption-y: ${activeConfig.captionOffsetY || 0}px;
+              transform: translate(-50%, calc(-50% + ${activeConfig.captionOffsetY || 0}px));
               transition: border 0.15s, background 0.15s;
-              z-index: 12;
+              z-index: 40;
+              animation: ${activeConfig.captionAnim === 'typewriter' ? `jcl-typewriter ${activeConfig.captionDuration || 4.8}s steps(${Math.max(8, String(activeConfig.captionText || '').length)}, end) ${activeConfig.captionStart || 0}s both` : activeConfig.captionAnim === 'fade' ? `jcl-fade-in .65s ease ${activeConfig.captionStart || 0}s both` : activeConfig.captionAnim === 'rise' ? `jcl-rise-in .7s cubic-bezier(.2,.8,.2,1) ${activeConfig.captionStart || 0}s both` : activeConfig.captionAnim === 'pop' ? `jcl-pop-in .55s cubic-bezier(.2,.85,.25,1.2) ${activeConfig.captionStart || 0}s both` : 'none'};
             " title="Click to edit subtitle text directly">${activeConfig.captionText || 'SPUN OVER THE COURSE OF A FEW YEARS.'}</div>
 
             <!-- Right Action / Subscribe Watermark -->
@@ -301,7 +339,7 @@
               border-radius: 4px;
               letter-spacing: 0.6px;
               text-transform: uppercase;
-            ">CINEMATIC LETTERBOX</span>
+            ">DOCUMENTARY LETTERBOX</span>
             <span style="
               font-size: 9px;
               font-weight: 600;
@@ -310,7 +348,7 @@
               border: 1px solid rgba(56, 189, 248, 0.3);
               padding: 2px 6px;
               border-radius: 4px;
-            ">&#x2728; DRAGGABLE MEDIA</span>
+            ">&#x2728; LAYERED 2.5D SCENE</span>
           </div>
 
           <!-- Quick Reset Center Button (Hovering on canvas) -->
@@ -434,15 +472,41 @@
         persistConfig();
       };
       captionEl.onfocus = () => {
-        captionEl.style.border = '1px dashed #38bdf8';
-        captionEl.style.background = 'rgba(0, 0, 0, 0.4)';
+        captionEl.style.border = '1px solid #9b6bff';
+        captionEl.style.background = 'rgba(0, 0, 0, 0.42)';
       };
       captionEl.onblur = () => {
-        captionEl.style.border = 'none';
+        captionEl.style.border = '1px solid transparent';
         captionEl.style.background = 'transparent';
         activeConfig.captionText = captionEl.innerText.trim();
         persistConfig();
       };
+      let drag = null;
+      captionEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        drag = { id: e.pointerId, x: e.clientX, y: e.clientY, startX: activeConfig.captionX || 0, startY: activeConfig.captionOffsetY || 0, moved: false };
+        captionEl.setPointerCapture?.(e.pointerId);
+      });
+      captionEl.addEventListener('pointermove', (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        const dx = e.clientX - drag.x;
+        const dy = e.clientY - drag.y;
+        if (Math.abs(dx) + Math.abs(dy) > 3) drag.moved = true;
+        if (!drag.moved) return;
+        activeConfig.captionX = Math.round(drag.startX + dx);
+        activeConfig.captionOffsetY = Math.round(drag.startY + dy);
+        captionEl.style.left = `calc(50% + ${activeConfig.captionX}px)`;
+        captionEl.style.top = `calc(50% + ${activeConfig.captionOffsetY}px)`;
+        captionEl.style.setProperty('--jcl-caption-y', `${activeConfig.captionOffsetY}px`);
+        captionEl.style.transform = `translate(-50%, calc(-50% + ${activeConfig.captionOffsetY}px))`;
+      });
+      const endCaptionDrag = (e) => {
+        if (!drag || drag.id !== e.pointerId) return;
+        if (drag.moved) persistConfig();
+        drag = null;
+      };
+      captionEl.addEventListener('pointerup', endCaptionDrag);
+      captionEl.addEventListener('pointercancel', endCaptionDrag);
     }
   }
 
@@ -478,23 +542,23 @@
         <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(8, 12, 20, 0.95)); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 12px 14px;">
           <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
             <div style="font-size: 12px; font-weight: 800; color: #38bdf8; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
-              <span>&#x1f3ac;</span> JANI CINEMATIC LETTERBOX FRAME
+              <span>&#x1f3ac;</span> DOCUMENTARY LETTERBOX
             </div>
             <span style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.2); color: #7dd3fc; font-weight: 700;">PRO MATTE</span>
           </div>
           <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
-            Widescreen cinematic matte bars with centered draggable photo/video and documentary lower caption space.
+            Original layered still with a separately editable caption. Select the caption in the preview to type or drag it.
           </div>
         </div>
 
-        <!-- SECTION 1: MEDIA SOURCE (PHOTO OR VIDEO) -->
+        <!-- SECTION 1: REPLACEABLE SCENE IMAGE -->
         <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">1. Middle Media Source</label>
-            <span style="font-size: 10px; color: #38bdf8; font-weight: 600;">${isVideo ? 'Video Clip' : 'Still Photo'}</span>
+            <span style="font-size: 10px; color: #38bdf8; font-weight: 600;">Original Still</span>
           </div>
 
-          <!-- Upload / Switch Button & Media Type -->
+          <!-- Replace the original scene image -->
           <div style="display: flex; gap: 8px;">
             <label style="
               flex: 1; padding: 8px 12px; border-radius: 6px; background: rgba(56, 189, 248, 0.15);
@@ -503,21 +567,21 @@
               transition: all 0.2s ease;
             " onmouseover="this.style.background='rgba(56,189,248,0.25)';" onmouseout="this.style.background='rgba(56,189,248,0.15)';">
               <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: currentColor;"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
-              <span>Upload Video / Photo</span>
-              <input type="file" id="jcl-file-media-input" accept="video/*,image/*" style="display: none;" />
+              <span>Replace Scene Image</span>
+              <input type="file" id="jcl-file-media-input" accept="image/*" style="display: none;" />
             </label>
             <button type="button" id="jcl-btn-default-ref" style="
               padding: 8px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; cursor: pointer;
               background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1;
-            " title="Reset to James Jani reference media">Default Ref</button>
+            " title="Reset to the original documentary scene">Reset Scene</button>
           </div>
 
           <!-- Sample Media Presets -->
           <div>
             <div style="font-size: 10px; color: #64748b; margin-bottom: 5px; font-weight: 600;">SAMPLE PRESETS</div>
             <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
-              <button type="button" class="jcl-media-preset-btn" data-url="/jani_cinematic_letterbox_ref.png" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Jani Ref</button>
-              <button type="button" class="jcl-media-preset-btn" data-url="/cinematic_footage_loop.mp4" data-type="video" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Footage Loop</button>
+              <button type="button" class="jcl-media-preset-btn" data-url="/assets/letterbox/documentary-research-room.webp" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Research Room</button>
+              <button type="button" class="jcl-media-preset-btn" data-url="/assets/barry-sacramento-interior-flythrough/assets/corridor-clean.webp" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Construction Corridor</button>
               <button type="button" class="jcl-media-preset-btn" data-url="/boardroom_scene_hd.jpg" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Boardroom</button>
               <button type="button" class="jcl-media-preset-btn" data-url="/cctv_surveillance_scene.jpg" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">CCTV</button>
             </div>
@@ -620,8 +684,15 @@
             </div>
             <input type="range" id="jcl-slider-pos-y" min="-200" max="200" step="2" value="${cfg.mediaY}" style="width: 100%; accent-color: #38bdf8;" />
           </div>
+          <div>
+            <div style="display: flex; justify-content: space-between; font-size: 11px; margin-bottom: 4px;">
+              <span style="font-weight: 600; color: #cbd5e1;">Foreground Parallax Depth</span>
+              <span id="jcl-val-parallax" style="color: #38bdf8; font-family: monospace;">${cfg.parallaxDepth}px</span>
+            </div>
+            <input type="range" id="jcl-slider-parallax" min="0" max="28" step="1" value="${cfg.parallaxDepth}" style="width: 100%; accent-color: #38bdf8;" />
+          </div>
           <div style="font-size: 10px; color: #64748b; font-style: italic;">
-            Tip: You can also click and drag the video or photo directly inside the preview screen above!
+            Drag the scene to reframe it. Click the caption to edit it, or drag the caption to reposition it.
           </div>
         </div>
 
@@ -665,7 +736,7 @@
             <div>
               <div style="font-size: 10px; color: #94a3b8; margin-bottom: 4px; font-weight: 600;">FONT FAMILY</div>
               <select id="jcl-select-font" style="width: 100%; padding: 6px 8px; font-size: 11px; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; color: #f8fafc;">
-                <option value="Oswald, 'Bebas Neue', Impact, sans-serif" ${cfg.captionFont.includes('Oswald') ? 'selected' : ''}>Oswald (Jani Style)</option>
+                <option value="Oswald, 'Bebas Neue', Impact, sans-serif" ${cfg.captionFont.includes('Oswald') ? 'selected' : ''}>Oswald Condensed</option>
                 <option value="'Bebas Neue', sans-serif" ${cfg.captionFont.includes('Bebas') ? 'selected' : ''}>Bebas Neue</option>
                 <option value="'Inter', sans-serif" ${cfg.captionFont.includes('Inter') ? 'selected' : ''}>Inter Modern</option>
                 <option value="'Cinzel', Georgia, serif" ${cfg.captionFont.includes('Cinzel') ? 'selected' : ''}>Cinzel Serif</option>
@@ -682,7 +753,37 @@
           </div>
         </div>
 
-        <!-- SECTION 5: CORNER WATERMARKS & FILM GRAIN -->
+        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+          <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">Caption Animation & Timing</label>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <label style="font-size:10px;color:#94a3b8;">ANIMATION
+              <select id="jcl-select-caption-animation" style="display:block;width:100%;margin-top:4px;padding:6px 8px;background:#0f172a;border:1px solid rgba(255,255,255,.15);border-radius:6px;color:#f8fafc;">
+                <option value="typewriter" ${cfg.captionAnim === 'typewriter' ? 'selected' : ''}>Letter by letter, left to right</option>
+                <option value="fade" ${cfg.captionAnim === 'fade' ? 'selected' : ''}>Fade in</option>
+                <option value="rise" ${cfg.captionAnim === 'rise' ? 'selected' : ''}>Rise into place</option>
+                <option value="pop" ${cfg.captionAnim === 'pop' ? 'selected' : ''}>Scale pop</option>
+                <option value="static" ${cfg.captionAnim === 'static' ? 'selected' : ''}>No animation</option>
+              </select>
+            </label>
+            <label style="font-size:10px;color:#94a3b8;">TEXT CASE
+              <select id="jcl-select-caption-case" style="display:block;width:100%;margin-top:4px;padding:6px 8px;background:#0f172a;border:1px solid rgba(255,255,255,.15);border-radius:6px;color:#f8fafc;">
+                <option value="uppercase" ${cfg.captionUppercase ? 'selected' : ''}>Uppercase</option>
+                <option value="as-typed" ${!cfg.captionUppercase ? 'selected' : ''}>As typed</option>
+              </select>
+            </label>
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+            <label style="font-size:10px;color:#94a3b8;">START (SECONDS)
+              <input id="jcl-input-caption-start" type="number" min="0" max="30" step="0.1" value="${cfg.captionStart}" style="display:block;width:100%;margin-top:4px;padding:6px 8px;background:#0f172a;border:1px solid rgba(255,255,255,.15);border-radius:6px;color:#f8fafc;box-sizing:border-box;">
+            </label>
+            <label style="font-size:10px;color:#94a3b8;">DURATION (SECONDS)
+              <input id="jcl-input-caption-duration" type="number" min="0.2" max="30" step="0.1" value="${cfg.captionDuration}" style="display:block;width:100%;margin-top:4px;padding:6px 8px;background:#0f172a;border:1px solid rgba(255,255,255,.15);border-radius:6px;color:#f8fafc;box-sizing:border-box;">
+            </label>
+          </div>
+          <div style="font-size:10px;color:#64748b;">The caption is a separate text object on the timeline; its timing and animation stay editable after applying.</div>
+        </div>
+
+        <!-- SECTION 5: OPTIONAL CORNER LABELS & FILM GRAIN -->
         <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
           <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">5. Branding & Ambiance</label>
           
@@ -693,7 +794,7 @@
                 <input type="checkbox" id="jcl-check-channel-tag" ${cfg.showChannelTag ? 'checked' : ''} style="cursor: pointer;" />
                 <span style="font-weight: 600;">Left Channel Tag</span>
               </label>
-              <input type="text" id="jcl-input-channel-tag" value="${cfg.channelTagText || 'JANi'}" style="width: 100%; padding: 5px 8px; font-size: 11px; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 5px; color: #f8fafc; font-weight: 700;" />
+              <input type="text" id="jcl-input-channel-tag" value="${cfg.channelTagText || ''}" style="width: 100%; padding: 5px 8px; font-size: 11px; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 5px; color: #f8fafc; font-weight: 700;" />
             </div>
 
             <!-- Right Action Tag -->
@@ -702,7 +803,7 @@
                 <input type="checkbox" id="jcl-check-action-tag" ${cfg.showActionTag ? 'checked' : ''} style="cursor: pointer;" />
                 <span style="font-weight: 600;">Right Action Tag</span>
               </label>
-              <input type="text" id="jcl-input-action-tag" value="${cfg.actionTagText || 'SUBSCRIBE'}" style="width: 100%; padding: 5px 8px; font-size: 11px; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 5px; color: #f8fafc; font-weight: 700;" />
+              <input type="text" id="jcl-input-action-tag" value="${cfg.actionTagText || ''}" style="width: 100%; padding: 5px 8px; font-size: 11px; background: #0f172a; border: 1px solid rgba(255,255,255,0.15); border-radius: 5px; color: #f8fafc; font-weight: 700;" />
             </div>
           </div>
 
@@ -910,6 +1011,16 @@
       };
     }
 
+    const sliderParallax = container.querySelector('#jcl-slider-parallax');
+    if (sliderParallax) sliderParallax.oninput = (e) => {
+      activeConfig.parallaxDepth = parseInt(e.target.value, 10);
+      const val = container.querySelector('#jcl-val-parallax');
+      if (val) val.textContent = `${activeConfig.parallaxDepth}px`;
+      const foreground = stage?.querySelector('#jcl-parallax-foreground');
+      if (foreground) foreground.style.transform = `translateX(${activeConfig.parallaxDepth}px)`;
+      persistConfig();
+    };
+
     if (resetPosBtn) {
       resetPosBtn.onclick = () => {
         activeConfig.mediaX = 0;
@@ -943,7 +1054,21 @@
         captionEl.style.fontSize = `${activeConfig.captionSize}px`;
         captionEl.style.color = activeConfig.captionColor || '#ffffff';
         captionEl.style.fontFamily = activeConfig.captionFont;
+        captionEl.style.fontWeight = String(activeConfig.captionWeight || 700);
         captionEl.style.letterSpacing = `${activeConfig.captionLetterSpacing}px`;
+        captionEl.style.textTransform = activeConfig.captionUppercase ? 'uppercase' : 'none';
+        captionEl.style.left = `calc(50% + ${activeConfig.captionX || 0}px)`;
+        captionEl.style.top = `calc(50% + ${activeConfig.captionOffsetY || 0}px)`;
+        captionEl.style.setProperty('--jcl-caption-y', `${activeConfig.captionOffsetY || 0}px`);
+        const duration = Math.max(0.1, parseFloat(activeConfig.captionDuration) || 4.8);
+        const delay = Math.max(0, parseFloat(activeConfig.captionStart) || 0);
+        const textLength = Math.max(8, String(activeConfig.captionText || '').length);
+        captionEl.style.animation = activeConfig.captionAnim === 'typewriter'
+          ? `jcl-typewriter ${duration}s steps(${textLength}, end) ${delay}s both`
+          : activeConfig.captionAnim === 'fade' ? `jcl-fade-in .65s ease ${delay}s both`
+          : activeConfig.captionAnim === 'rise' ? `jcl-rise-in .7s cubic-bezier(.2,.8,.2,1) ${delay}s both`
+          : activeConfig.captionAnim === 'pop' ? `jcl-pop-in .55s cubic-bezier(.2,.85,.25,1.2) ${delay}s both`
+          : 'none';
       }
       persistConfig();
     };
@@ -966,6 +1091,18 @@
     }
 
     bindColorPair(pickerTextColor, textTextColor, 'captionColor');
+    if (pickerTextColor) pickerTextColor.oninput = (e) => {
+      if (textTextColor) textTextColor.value = e.target.value;
+      activeConfig.captionColor = e.target.value;
+      updateCaptionStyle();
+    };
+    if (textTextColor) textTextColor.oninput = (e) => {
+      if (/^#[0-9A-Fa-f]{6}$/.test(e.target.value)) {
+        if (pickerTextColor) pickerTextColor.value = e.target.value;
+        activeConfig.captionColor = e.target.value;
+        updateCaptionStyle();
+      }
+    };
 
     if (selectFont) {
       selectFont.onchange = (e) => {
@@ -982,6 +1119,27 @@
         updateCaptionStyle();
       };
     }
+
+    const selectCaptionAnimation = container.querySelector('#jcl-select-caption-animation');
+    const selectCaptionCase = container.querySelector('#jcl-select-caption-case');
+    const inputCaptionStart = container.querySelector('#jcl-input-caption-start');
+    const inputCaptionDuration = container.querySelector('#jcl-input-caption-duration');
+    if (selectCaptionAnimation) selectCaptionAnimation.onchange = (e) => {
+      activeConfig.captionAnim = e.target.value;
+      updateCaptionStyle();
+    };
+    if (selectCaptionCase) selectCaptionCase.onchange = (e) => {
+      activeConfig.captionUppercase = e.target.value === 'uppercase';
+      updateCaptionStyle();
+    };
+    if (inputCaptionStart) inputCaptionStart.oninput = (e) => {
+      activeConfig.captionStart = Math.max(0, parseFloat(e.target.value) || 0);
+      updateCaptionStyle();
+    };
+    if (inputCaptionDuration) inputCaptionDuration.oninput = (e) => {
+      activeConfig.captionDuration = Math.max(0.2, parseFloat(e.target.value) || 0.2);
+      updateCaptionStyle();
+    };
 
     // 5. Branding Badges & Film Grain
     const checkChannel = container.querySelector('#jcl-check-channel-tag');
@@ -1068,38 +1226,7 @@
     ctx.fillStyle = bottomColor;
     ctx.fillRect(0, bottomY, w, bottomH);
 
-    // 3. Draw Bottom Caption Text
-    if (cfg.captionText) {
-      const fontSize = Math.round((cfg.captionSize || 28) * (h / 720));
-      ctx.font = `700 ${fontSize}px ${cfg.captionFont || 'Oswald, sans-serif'}`;
-      ctx.fillStyle = cfg.captionColor || '#ffffff';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      const textX = w / 2;
-      const textY = bottomY + (bottomH / 2);
-      ctx.fillText(cfg.captionUppercase ? cfg.captionText.toUpperCase() : cfg.captionText, textX, textY);
-    }
-
-    // 4. Draw Left Channel Tag (JANi)
-    if (cfg.showChannelTag && cfg.channelTagText) {
-      const channelSize = Math.round(18 * (h / 720));
-      ctx.font = `800 ${channelSize}px 'Oswald', 'Bebas Neue', 'Impact', sans-serif`;
-      ctx.fillStyle = cfg.channelTagColor || 'rgba(255, 255, 255, 0.45)';
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(cfg.channelTagText.toUpperCase(), 28 * (w / 1280), h - (12 * (h / 720)));
-    }
-
-    // 5. Draw Right Action Tag (SUBSCRIBE)
-    if (cfg.showActionTag && cfg.actionTagText) {
-      const actionSize = Math.round(9 * (h / 720));
-      ctx.font = `800 ${actionSize}px -apple-system, BlinkMacSystemFont, sans-serif`;
-      ctx.fillStyle = cfg.actionTagColor || 'rgba(255, 255, 255, 0.55)';
-      ctx.textAlign = 'right';
-      ctx.textBaseline = 'bottom';
-      ctx.fillText(cfg.actionTagText.toUpperCase(), w - (28 * (w / 1280)), h - (14 * (h / 720)));
-    }
-
+    // Caption typography is rendered by its own editable timeline text clip.
     ctx.restore();
   };
 
@@ -1109,14 +1236,18 @@
   window.tplJaniCinematicLetterboxMakeClips = function(scTpl, sceneStart, dur, opts) {
     const cfg = getConfig();
     const mediaUrl = opts.prim || cfg.mediaUrl || DEFAULT_IMAGE;
-    const isVid = cfg.mediaType === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(mediaUrl);
+    const safeTop = /^#[\da-f]{6}$/i.test(cfg.separateBarColors ? cfg.topBarColor : cfg.barColor) ? (cfg.separateBarColors ? cfg.topBarColor : cfg.barColor) : '#000000';
+    const safeBottom = /^#[\da-f]{6}$/i.test(cfg.separateBarColors ? cfg.bottomBarColor : cfg.barColor) ? (cfg.separateBarColors ? cfg.bottomBarColor : cfg.barColor) : '#000000';
+    const barHeight = Math.max(5, Math.min(25, Number(cfg.barHeightPercent) || 14));
+    const matteSvg = `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720"><rect x="0" y="0" width="1280" height="${Math.round(barHeight * 7.2)}" fill="${safeTop}"/><rect x="0" y="${720 - Math.round(barHeight * 7.2 * 1.1)}" width="1280" height="${Math.round(barHeight * 7.2 * 1.1)}" fill="${safeBottom}"/></svg>`;
+    const matteUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(matteSvg)}`;
 
     // Media Clip in the middle
     const mediaClip = {
       id: `clip-media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      name: isVid ? 'Cinematic_Footage.mp4' : 'Cinematic_Portrait.png',
+      name: 'Documentary_Research_Room.webp',
       url: mediaUrl,
-      file: { name: isVid ? 'Cinematic_Footage.mp4' : 'Cinematic_Portrait.png', url: mediaUrl, isVideo: isVid, isImage: !isVid },
+      file: { name: 'Documentary_Research_Room.webp', url: mediaUrl, isVideo: false, isImage: true },
       start: sceneStart,
       duration: dur,
       scale: cfg.mediaScale || 1.0,
@@ -1125,33 +1256,57 @@
       soundEnabled: true,
       volume: 100,
       cinematicLetterbox: true,
+      sourceImageUrl: mediaUrl,
+      parallaxRig: 'bg',
+      parallaxDepth: Math.max(4, Math.min(80, Number(cfg.parallaxDepth) || 7)),
+      parallaxMotion: 'push',
       letterboxConfig: Object.assign({}, cfg),
       zIndex: 15
+    };
+
+    const matteClip = {
+      id: `clip-matte-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      name: 'Editable_Letterbox_Matte.svg',
+      url: matteUrl,
+      file: { name: 'Editable_Letterbox_Matte.svg', url: matteUrl, isVideo: false, isImage: true },
+      start: sceneStart,
+      duration: dur,
+      scale: 1,
+      x: 0,
+      y: 0,
+      letterboxMatte: true,
+      zIndex: 27,
+      layerOrder: 'front'
     };
 
     // Subtitle Text Clip in the bottom matte space
     const captionClip = {
       id: `clip-text-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
-      start: sceneStart,
-      duration: dur,
+      start: sceneStart + Math.max(0, Math.min(dur - 0.1, Number(cfg.captionStart) || 0)),
+      duration: Math.max(0.1, Math.min(Number(cfg.captionDuration) || dur, dur - Math.max(0, Number(cfg.captionStart) || 0))),
       text: cfg.captionText || 'SPUN OVER THE COURSE OF A FEW YEARS.',
       highlight: '',
       fontFamily: cfg.captionFont || 'Oswald, sans-serif',
       fontSize: cfg.captionSize || 32,
       textColor: cfg.captionColor || '#ffffff',
       highlightColor: '#ff334b',
-      anim: cfg.captionAnim || 'pop',
+      anim: cfg.captionAnim === 'typewriter' ? 'letter_reveal' : (cfg.captionAnim === 'rise' ? 'slide_up' : (cfg.captionAnim || 'pop')),
+      revealDuration: 0.95,
       sfx: 'whoosh',
       position: 'bottom',
-      y: 280, // Positioned inside the bottom letterbox bar
+      x: 640 + (Number(cfg.captionX) || 0),
+      y: 665 + (Number(cfg.captionOffsetY) || 0),
       letterSpacing: cfg.captionLetterSpacing || 2.5,
+      fontWeight: cfg.captionWeight || 700,
+      textTransform: cfg.captionUppercase ? 'uppercase' : 'none',
+      captionObject: true,
       zIndex: 35,
       layerOrder: 'front'
     };
 
     return {
-      imageClips: isVid ? [] : [mediaClip],
-      videoClips: isVid ? [mediaClip] : [],
+      imageClips: [mediaClip, matteClip],
+      videoClips: [],
       textClips: [captionClip],
       focusClip: mediaClip
     };

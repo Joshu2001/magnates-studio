@@ -35,7 +35,7 @@
 | `jani-forbes-fraud-reveal` | **James Jani Forbes 3D Cover: Paparazzi Flash & Anamorphic Beam** | 3D Spatial & Motion | ✅ Implemented | Templates -> 3D Spatial -> *James Jani Forbes 3D Cover* |
 | `multi-image-flash-sequence` | **Modular Multi-Image Shutter Flash & Lateral Sequence Suite** | Transitions & Storyboard | ✅ Implemented | Templates -> Transitions -> *Modular Multi-Image Shutter Flash* |
 | `cinematic-light-trail-typewriter` | **Cinematic Light Trail Typewriter & Glitch Reveal** | Text & Titles | ✅ Implemented | Templates -> Text & Titles -> *Cinematic Light Trail Typewriter* |
-| `jani-cinematic-letterbox` | **James Jani Cinematic Letterbox & Lower Caption Frame** | Documentary & Framing | ✅ Implemented | Templates -> Documentary -> *James Jani Cinematic Letterbox* |
+| `jani-cinematic-letterbox` | **Documentary Letterbox & Animated Captions** | Documentary & Framing | ✅ Implemented | Templates -> Documentary -> *Documentary Letterbox* |
 | `fx-paper-texture` | **Stop-Motion Crumpled Paper Overlay** | Texture & Grain | ⏳ Backlog | Planned: 12fps cycling grain blend mode |
 
 ---
@@ -843,22 +843,22 @@ These are multi-effect presets that give videos the signature high-production lo
 
 ---
 
-## 🎬 18. James Jani Cinematic Letterbox & Lower Caption Frame
+## 🎬 18. Documentary Letterbox & Animated Captions
 
 ### 18.1 Signature Documentary Letterbox Matte & Lower Space
 * **System ID:** `jani-cinematic-letterbox`
-* **Industry & Creator Aliases:** James Jani Letterbox, Documentary Subtitle Frame, Cinematic Widescreen Matte, Lower Caption Frame
+* **Industry & Creator Aliases:** Documentary Subtitle Frame, Cinematic Widescreen Matte, Lower Caption Frame, Animated Captions
 * **Status:** ✅ Implemented
 * **Pacing & Energy:** 🎙️ Monologue Narrative Pace / Cinematic Monologue & Evidence Presentation
 * **Visual Description:**
-  The iconic widescreen presentation frame from James Jani video essays:
+  A reusable widescreen presentation frame with an original, replaceable documentary scene:
   1. **Top & Bottom Matte Bars:** Customizable color letterbox bars (pure cinematic black `#000000`, obsidian navy, studio dark, crimson, or vintage ivory), selectable as unified or independent colors.
   2. **Centered Middle Media:** Video clip or photo sitting centered in the middle aperture without taking the full screen. Interactive dragging and scaling supported directly on canvas.
-  3. **Lower Caption Space:** Prominent subtitle/caption text space situated directly under the media in the bottom matte bar (`"SPUN OVER THE COURSE OF A FEW YEARS."`) rendered in high-impact condensed bold uppercase typography with live inline editing.
+  3. **Editable Caption Object:** Caption text is a separate draggable timeline text layer, with editable wording, font, size, color, case, letter spacing, start time, duration, and entrance animation. The default reveal runs letter-by-letter from left to right.
   4. **Corner Watermark & Badges:** Signature bottom-left channel brand watermark (`JANi`) and bottom-right call-to-action (`SUBSCRIBE`).
   5. **Atmosphere:** 35mm film grain texture pass and slow cinematic camera push-in.
 * **How to Achieve in Magnates Studio:**
-  1. Open **Templates** -> **Documentary** -> Select **"James Jani Cinematic Letterbox & Lower Caption Frame"**.
+  1. Open **Templates** -> **Documentary** -> Select **"Documentary Letterbox & Animated Captions"**.
   2. In the Inspector, choose Top & Bottom Bar colors, bar height percentage (e.g. 14% Anamorphic, 16% CinemaScope, 11% Univisium), drag the photo/video to your preferred framing, and customize the subtitle caption text.
   3. Click **"Apply to Timeline"** to generate editable timeline tracks.
 

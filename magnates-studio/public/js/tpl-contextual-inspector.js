@@ -5929,6 +5929,16 @@
 
   // --- 4. RENDER CONTEXTUAL INSPECTOR MODULES ---
   window.tplRenderContextualInspector = function(tplId) {
+    if (tplId === 'jani-cinematic-letterbox') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      if (typeof window.tplRenderJaniCinematicLetterboxInspector === 'function') window.tplRenderJaniCinematicLetterboxInspector(container);
+      return;
+    }
     if (tplId === 'ponzi-minute7-documentary') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -7553,6419 +7563,43 @@
         if (pxEl && latest.posX !== undefined) pxEl.textContent = `${Math.round(latest.posX)}px`;
         if (pxSlider && latest.posX !== undefined) pxSlider.value = Math.round(latest.posX);
         const pyEl = container.querySelector('#g-val-pos-y');
-        const pySlider = container.querySelector('#g-slider-pos-y');
-        if (pyEl && latest.posY !== undefined) pyEl.textContent = `${Math.round(latest.posY)}px`;
-        if (pySlider && latest.posY !== undefined) pySlider.value = Math.round(latest.posY);
-      };
-
-      // Preset Size Buttons (Compact 35%, Standard 65%, Fullscreen 95%)
-      container.querySelectorAll('.g-preset-size-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const preset = btn.dataset.preset;
-          const w = Number(btn.dataset.width || 65);
-          window.tplSetContextualData('google', { sizePreset: preset, widthPercent: w, scale: 1 });
-          window.tplRenderContextualInspector('google');
-        });
-      });
-
-      container.querySelector('#g-slider-width-pct')?.addEventListener('input', (e) => {
-        const w = parseInt(e.target.value, 10);
-        const preset = w <= 40 ? 'compact' : (w >= 90 ? 'fullscreen' : 'standard');
-        const lbl = container.querySelector('#g-val-width-pct');
-        if (lbl) lbl.textContent = `${w}% Width`;
-        window.tplSetContextualData('google', { widthPercent: w, sizePreset: preset, scale: 1 });
-      });
-
-      container.querySelector('#g-chk-lock-aspect')?.addEventListener('change', (e) => {
-        window.tplSetContextualData('google', { lockAspectRatio: e.target.checked });
-      });
-
-      container.querySelector('#g-btn-center-reset')?.addEventListener('click', () => {
-        window.tplSetContextualData('google', {
-          widthPercent: 65,
-          sizePreset: 'standard',
-          posX: 0,
-          posY: 0,
-          scale: 1,
-          rotation: 0,
-          tiltX: 0,
-          tiltY: 0
-        });
-        window.tplRenderContextualInspector('google');
-      });
-
-      container.querySelector('#g-slider-pos-x')?.addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        const lbl = container.querySelector('#g-val-pos-x');
-        if (lbl) lbl.textContent = `${v}px`;
-        window.tplSetContextualData('google', { posX: v });
-      });
-
-      container.querySelector('#g-slider-pos-y')?.addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        const lbl = container.querySelector('#g-val-pos-y');
-        if (lbl) lbl.textContent = `${v}px`;
-        window.tplSetContextualData('google', { posY: v });
-      });
-
-      container.querySelector('#g-slider-rot')?.addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        const lbl = container.querySelector('#g-val-rot');
-        if (lbl) lbl.textContent = `${v}¬∞`;
-        window.tplSetContextualData('google', { rotation: v });
-      });
-
-      container.querySelector('#g-slider-tilt-y')?.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        const valEl = container.querySelector('#g-val-tilt-y');
-        if (valEl) valEl.textContent = `${val}¬∞`;
-        window.tplSetContextualData('google', { tiltY: val });
-      });
-
-      container.querySelector('#g-slider-tilt-x')?.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value, 10);
-        const valEl = container.querySelector('#g-val-tilt-x');
-        if (valEl) valEl.textContent = `${val}¬∞`;
-        window.tplSetContextualData('google', { tiltX: val });
-      });
-
-      container.querySelector('#g-inp-query')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { query: e.target.value });
-      });
-      container.querySelector('#g-inp-sug1')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { suggestion: e.target.value });
-      });
-      container.querySelector('#g-inp-sug2')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { suggestion2: e.target.value });
-      });
-      container.querySelector('#g-inp-sug3')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { suggestion3: e.target.value });
-      });
-
-      container.querySelector('#g-btn-replay-typing')?.addEventListener('click', () => {
-        const stage = document.getElementById('tpl-modal-preview-stage');
-        if (stage && typeof window.tplTriggerGoogleSearchAnimation === 'function') {
-          window.tplTriggerGoogleSearchAnimation(stage, window.tplGetContextualData('google'));
-        }
-      });
-
-      container.querySelector('#g-chk-aurora')?.addEventListener('change', (e) => {
-        window.tplSetContextualData('google', { auroraEnabled: e.target.checked });
-        window.tplRenderContextualInspector('google');
-      });
-
-      container.querySelector('#g-slider-aurora')?.addEventListener('input', (e) => {
-        const v = parseInt(e.target.value, 10);
-        const lbl = container.querySelector('#g-val-aurora');
-        if (lbl) lbl.textContent = `${v}%`;
-        window.tplSetContextualData('google', { auroraIntensity: v });
-      });
-
-      container.querySelector('#g-btn-mode-cinematic')?.addEventListener('click', () => {
-        window.tplSetContextualData('google', { styleMode: 'cinematic' });
-        window.tplRenderContextualInspector('google');
-      });
-
-      container.querySelector('#g-btn-mode-classic')?.addEventListener('click', () => {
-        window.tplSetContextualData('google', { styleMode: 'classic' });
-        window.tplRenderContextualInspector('google');
-      });
-
-      container.querySelector('#g-chk-keyframe')?.addEventListener('change', (e) => {
-        window.tplSetContextualData('google', { keyframeEnabled: e.target.checked });
-        window.tplRenderContextualInspector('google');
-      });
-
-      container.querySelector('#g-kf-start-scale')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { kfStartScale: parseFloat(e.target.value) || 0.92 });
-      });
-      container.querySelector('#g-kf-start-y')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { kfStartY: parseInt(e.target.value, 10) || 0 });
-      });
-      container.querySelector('#g-kf-start-rot')?.addEventListener('input', (e) => {
-        window.tplSetContextualData('google', { kfStartRot: parseInt(e.target.value, 10) || 0 });
-      });
-
-      container.querySelector('#g-btn-play-kf')?.addEventListener('click', () => {
-        window.tplSetContextualData('google', { keyframeEnabled: true });
-        const stage = document.getElementById('tpl-modal-preview-stage');
-        if (stage && typeof window.tplTriggerGoogleSearchAnimation === 'function') {
-          window.tplTriggerGoogleSearchAnimation(stage, window.tplGetContextualData('google'));
-        }
-      });
-
-      return;
-    }
-
-    if (tplId === 'quote') {
-      const palettes = [
-        { id: 'parchment', name: 'Warm Parchment', bg: 'linear-gradient(135deg, #f5e6d3 0%, #e8d5b7 100%)', text: '#3a2418', author: '#8b5a3c', mark: 'rgba(139, 90, 60, 0.16)' },
-        { id: 'noir', name: 'Noir Cinema', bg: 'linear-gradient(135deg, #18181b 0%, #09090b 100%)', text: '#f4f4f5', author: '#a1a1aa', mark: 'rgba(255, 255, 255, 0.08)' },
-        { id: 'midnight', name: 'Midnight Gold', bg: 'linear-gradient(135deg, #0f172a 0%, #020617 100%)', text: '#f8fafc', author: '#eab308', mark: 'rgba(234, 179, 8, 0.12)' },
-        { id: 'terracotta', name: 'Terracotta', bg: 'linear-gradient(135deg, #451a03 0%, #1c0a00 100%)', text: '#fef3c7', author: '#f59e0b', mark: 'rgba(245, 158, 11, 0.12)' },
-        { id: 'emerald', name: 'Emerald Vault', bg: 'linear-gradient(135deg, #064e3b 0%, #022c22 100%)', text: '#ecfdf5', author: '#34d399', mark: 'rgba(52, 211, 153, 0.12)' }
-      ];
-
-      const fonts = [
-        { label: 'Playfair Display (Editorial)', val: "'Playfair Display', Georgia, serif" },
-        { label: 'Georgia (Classic Book)', val: "Georgia, serif" },
-        { label: 'Cinzel (Cinematic Epic)', val: "'Cinzel', serif" },
-        { label: 'Garamond (Poetic Novel)', val: "Garamond, serif" },
-        { label: 'Space Grotesk (Modern Bold)', val: "'Space Grotesk', sans-serif" },
-        { label: 'Inter (Clean Tech)', val: "'Inter', sans-serif" }
-      ];
-
-      const curPal = data.palette || 'parchment';
-      const curFont = data.fontFamily || "'Playfair Display', Georgia, serif";
-
-      container.innerHTML = `
-        <div style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\u275d</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Cinematic Quote Studio</span>
-            </div>
-            <span style="font-size: 9px; font-weight: 700; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 6px; border-radius: 4px; font-family: monospace;">RESPONSIVE CARD</span>
-          </div>
-
-          <!-- Quote Text (Textarea) -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Quote Statement</span>
-            <textarea id="quote-inp-text" rows="3" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-family: inherit; line-height: 1.4; outline: none; resize: vertical;">${data.quote || 'The obstacle is the way.'}</textarea>
-          </div>
-
-          <!-- Author Field -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Attribution / Author</span>
-            <input type="text" id="quote-inp-author" value="${data.author || 'Marcus Aurelius'}" style="width: 100%; box-sizing: border-box; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;" />
-          </div>
-
-          <!-- Color & Palette Themes -->
-          <div style="display: flex; flex-direction: column; gap: 5px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Aesthetic Color Palette</span>
-            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px;">
-              ${palettes.map(p => `
-                <button type="button" class="quote-pal-btn" data-pal="${p.id}" title="${p.name}" style="height: 32px; border-radius: 6px; background: ${p.bg}; border: ${curPal === p.id ? '2px solid #38bdf8' : '1px solid rgba(255,255,255,0.15)'}; cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; box-shadow: ${curPal === p.id ? '0 0 8px rgba(56,189,248,0.5)' : 'none'};">
-                  <span style="font-size: 12px; color: ${p.text}; font-weight: 900; line-height: 1;">\u201c</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Typography Style -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Serif Typography</span>
-            <select id="quote-sel-font" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #f1f5f9; font-size: 11px; font-weight: 600; outline: none; cursor: pointer;">
-              ${fonts.map(f => `
-                <option value="${f.val}" ${f.val === curFont ? 'selected' : ''}>${f.label}</option>
-              `).join('')}
-            </select>
-          </div>
-
-          <!-- Font Size Slider -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="display: flex; justify-content: space-between; font-size: 9.5px;">
-              <span style="color: #94a3b8; font-weight: 600; text-transform: uppercase;">Scale Font Size</span>
-              <span id="quote-lbl-size" style="color: #38bdf8; font-family: monospace; font-weight: 700;">${data.fontSize || 42}px</span>
-            </div>
-            <input type="range" id="quote-slider-size" min="20" max="64" value="${data.fontSize || 42}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-          </div>
-
-          <!-- Individual Colors -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9px; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Text</span>
-              <input type="color" id="quote-col-text" value="${data.textColor || '#3a2418'}" style="width: 22px; height: 20px; border: none; background: transparent; cursor: pointer;" />
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9px; color: #94a3b8; text-transform: uppercase; font-weight: 600;">Author</span>
-              <input type="color" id="quote-col-author" value="${data.authorColor || '#8b5a3c'}" style="width: 22px; height: 20px; border: none; background: transparent; cursor: pointer;" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Wire Quote Studio Controls
-      const qInp = container.querySelector('#quote-inp-text');
-      if (qInp) {
-        qInp.oninput = (e) => {
-          window.tplSetContextualData('quote', { quote: e.target.value });
-        };
-      }
-
-      const aInp = container.querySelector('#quote-inp-author');
-      if (aInp) {
-        aInp.oninput = (e) => {
-          window.tplSetContextualData('quote', { author: e.target.value });
-        };
-      }
-
-      container.querySelectorAll('.quote-pal-btn').forEach(btn => {
-        btn.onclick = () => {
-          const palId = btn.dataset.pal;
-          const chosen = palettes.find(p => p.id === palId);
-          if (chosen) {
-            window.tplSetContextualData('quote', {
-              palette: chosen.id,
-              bgGradient: chosen.bg,
-              textColor: chosen.text,
-              authorColor: chosen.author,
-              quoteMarkColor: chosen.mark
-            });
-            window.tplRenderContextualInspector('quote');
-          }
-        };
-      });
-
-      const fontSel = container.querySelector('#quote-sel-font');
-      if (fontSel) {
-        fontSel.onchange = (e) => {
-          window.tplSetContextualData('quote', { fontFamily: e.target.value });
-        };
-      }
-
-      const szSlider = container.querySelector('#quote-slider-size');
-      const szLbl = container.querySelector('#quote-lbl-size');
-      if (szSlider) {
-        szSlider.oninput = (e) => {
-          const val = parseInt(e.target.value, 10);
-          if (szLbl) szLbl.textContent = `${val}px`;
-          window.tplSetContextualData('quote', { fontSize: val });
-        };
-      }
-
-      const tCol = container.querySelector('#quote-col-text');
-      if (tCol) {
-        tCol.onchange = (e) => {
-          window.tplSetContextualData('quote', { textColor: e.target.value });
-        };
-      }
-
-      const auCol = container.querySelector('#quote-col-author');
-      if (auCol) {
-        auCol.onchange = (e) => {
-          window.tplSetContextualData('quote', { authorColor: e.target.value });
-        };
-      }
-    }
-
-    if (tplId === 'parallax') {
-      container.innerHTML = `
-        <div style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\ud83c\udf04</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
-            </div>
-            <label for="parallax-add-custom-layer" style="font-size: 10px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3);">
-              + Add Layer
-              <input type="file" id="parallax-add-custom-layer" accept="image/*,video/*" style="display: none;" />
-            </label>
-          </div>
-
-          <!-- Layer 1: Foreground Figure -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=3 (FG)</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Foreground Silhouette</span>
-              </div>
-              <label for="parallax-upload-fg" style="font-size: 9.5px; font-weight: 600; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25);">
-                Replace
-                <input type="file" id="parallax-upload-fg" accept="image/*,video/*" style="display: none;" />
-              </label>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-top: 4px;">
-              <span>Zoom Scale</span>
-              <span id="parallax-lbl-zoom">${(data.zoomScale || 1.15).toFixed(2)}x</span>
-            </div>
-            <input type="range" id="parallax-input-zoom" min="100" max="180" value="${Math.round((data.zoomScale || 1.15) * 100)}" style="accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-          </div>
-
-          <!-- Layer 2: Midground Mountain Range -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(168,85,247,0.2); color: #c084fc; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=2 (MID)</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Mountains / Terrain</span>
-              </div>
-              <label for="parallax-upload-mid" style="font-size: 9.5px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25);">
-                Replace
-                <input type="file" id="parallax-upload-mid" accept="image/*,video/*" style="display: none;" />
-              </label>
-            </div>
-          </div>
-
-          <!-- Layer 3: Sun / Atmospheric Orb -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(245,158,11,0.2); color: #fbbf24; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=1 (ATM)</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Sun Glow & Size</span>
-              </div>
-              <input type="color" id="parallax-input-sun-col" value="${data.sunColor || '#ff7a59'}" style="width: 24px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sun Core Color" />
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #94a3b8;">
-              <span>Orb Diameter</span>
-              <span id="parallax-lbl-sun-size">${data.sunSize || 64}px</span>
-            </div>
-            <input type="range" id="parallax-input-sun-size" min="30" max="140" value="${data.sunSize || 64}" style="accent-color: #fbbf24; height: 3px; cursor: pointer;" />
-          </div>
-
-          <!-- Layer 4: Sky Backdrop Gradient -->
-          <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 9px; font-weight: 700; background: rgba(100,116,139,0.2); color: #cbd5e1; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=0 (BG)</span>
-              <span style="font-size: 11px; font-weight: 600; color: #fff;">Sky Horizon</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <input type="color" id="parallax-input-sky-top" value="${data.skyTop || '#1a1033'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sky Top Color" />
-              <span style="color: #64748b; font-size: 10px;">\u2192</span>
-              <input type="color" id="parallax-input-sky-bot" value="${data.skyBottom || '#ff7a59'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sky Horizon Glow" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Wire Parallax Controls
-      const sunCol = container.querySelector('#parallax-input-sun-col');
-      if (sunCol) sunCol.oninput = (e) => window.tplSetContextualData('parallax', { sunColor: e.target.value });
-      const sunSize = container.querySelector('#parallax-input-sun-size');
-      const sunSizeLbl = container.querySelector('#parallax-lbl-sun-size');
-      if (sunSize) sunSize.oninput = (e) => {
-        const sz = parseInt(e.target.value, 10);
-        if (sunSizeLbl) sunSizeLbl.textContent = `${sz}px`;
-        window.tplSetContextualData('parallax', { sunSize: sz });
-      };
-      const skyTop = container.querySelector('#parallax-input-sky-top');
-      if (skyTop) skyTop.oninput = (e) => window.tplSetContextualData('parallax', { skyTop: e.target.value });
-      const skyBot = container.querySelector('#parallax-input-sky-bot');
-      if (skyBot) skyBot.oninput = (e) => window.tplSetContextualData('parallax', { skyBottom: e.target.value });
-      const zoom = container.querySelector('#parallax-input-zoom');
-      const zoomLbl = container.querySelector('#parallax-lbl-zoom');
-      if (zoom) zoom.oninput = (e) => {
-        const sc = parseInt(e.target.value, 10) / 100;
-        if (zoomLbl) zoomLbl.textContent = `${sc.toFixed(2)}x`;
-        window.tplSetContextualData('parallax', { zoomScale: sc });
-      };
-
-      // File upload replacers
-      const upFg = container.querySelector('#parallax-upload-fg');
-      if (upFg) upFg.onchange = (e) => {
-        const f = e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('parallax', { figureImg: url });
-        }
-      };
-      const upMid = container.querySelector('#parallax-upload-mid');
-      if (upMid) upMid.onchange = (e) => {
-        const f = e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('parallax', { mountainsImg: url });
-        }
-      };
-      const upCustom = container.querySelector('#parallax-add-custom-layer');
-      if (upCustom) upCustom.onchange = (e) => {
-        const f = e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('parallax', { figureImg: url });
-          if (typeof showTextTimingAlert === 'function') showTextTimingAlert('Added custom parallax plane!', 'success');
-        }
-      };
-      return;
-    }
-
-    // =========================================================================
-    // CASE 2: WEALTH COMPARISON BARS (Image 2)
-    // =========================================================================
-    if (tplId === 'wealth') {
-      const bars = data.bars || [];
-      container.innerHTML = `
-        <div style="background: rgba(56,189,248,0.06); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\ud83d\udcca</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Comparison Bars</span>
-            </div>
-            <button type="button" id="wealth-btn-add-bar" style="font-size: 10px; font-weight: 600; color: #38bdf8; cursor: pointer; padding: 2px 7px; border-radius: 4px; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.35);">
-              + Add Bar
-            </button>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Chart Title</span>
-            <input type="text" id="wealth-input-title" value="${data.title || 'Net Worth Comparison'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;" />
-          </div>
-
-          <div id="wealth-bars-list" style="display: flex; flex-direction: column; gap: 8px;">
-            ${bars.map((b, idx) => `
-              <div class="wealth-bar-edit-card" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-                <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                  <span style="font-size: 10px; font-weight: 700; color: ${b.color}; font-family: monospace;">#${idx + 1}</span>
-                  <input type="text" class="wealth-item-label" data-idx="${idx}" value="${b.label}" placeholder="Entity Name" style="flex: 1; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.15); color: #fff; font-size: 11px; font-weight: 600; padding: 2px 4px; outline: none;" />
-                  <input type="text" class="wealth-item-val" data-idx="${idx}" value="${b.val}" placeholder="Value" style="width: 55px; background: transparent; border: none; border-bottom: 1px solid rgba(255,255,255,0.15); color: ${b.color}; font-size: 11px; font-weight: 700; text-align: right; padding: 2px 4px; outline: none;" />
-                  <input type="color" class="wealth-item-color" data-idx="${idx}" value="${b.color}" style="width: 22px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Change Bar Color" />
-                  ${bars.length > 1 ? `<button type="button" class="wealth-item-del" data-idx="${idx}" style="background: none; border: none; color: #ef4444; font-size: 12px; cursor: pointer; padding: 0 4px;" title="Remove this bar">\u2715</button>` : ''}
-                </div>
-                <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #64748b;">
-                  <span>Bar Fill Length</span>
-                  <span>${b.pct}%</span>
-                </div>
-                <input type="range" class="wealth-item-pct" data-idx="${idx}" min="5" max="100" value="${b.pct}" style="accent-color: ${b.color}; height: 3px; cursor: pointer;" />
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-
-      // Wire Wealth Controls
-      const tInput = container.querySelector('#wealth-input-title');
-      if (tInput) tInput.oninput = (e) => window.tplSetContextualData('wealth', { title: e.target.value });
-
-      container.querySelectorAll('.wealth-item-label').forEach(inp => {
-        inp.oninput = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          bars[i].label = e.target.value;
-          window.tplSetContextualData('wealth', { bars: [...bars] });
-        };
-      });
-
-      container.querySelectorAll('.wealth-item-val').forEach(inp => {
-        inp.oninput = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          bars[i].val = e.target.value;
-          window.tplSetContextualData('wealth', { bars: [...bars] });
-        };
-      });
-
-      container.querySelectorAll('.wealth-item-color').forEach(inp => {
-        inp.onchange = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          bars[i].color = e.target.value;
-          window.tplSetContextualData('wealth', { bars: [...bars] });
-          window.tplRenderContextualInspector('wealth');
-        };
-      });
-
-      container.querySelectorAll('.wealth-item-pct').forEach(inp => {
-        inp.oninput = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          bars[i].pct = parseInt(e.target.value, 10);
-          window.tplSetContextualData('wealth', { bars: [...bars] });
-          const card = inp.closest('.wealth-bar-edit-card');
-          if (card) {
-            const span = card.querySelectorAll('span')[2];
-            if (span) span.textContent = `${bars[i].pct}%`;
-          }
-        };
-      });
-
-      container.querySelectorAll('.wealth-item-del').forEach(btn => {
-        btn.onclick = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          bars.splice(i, 1);
-          window.tplSetContextualData('wealth', { bars: [...bars] });
-          window.tplRenderContextualInspector('wealth');
-        };
-      });
-
-      const addBarBtn = container.querySelector('#wealth-btn-add-bar');
-      if (addBarBtn) {
-        addBarBtn.onclick = () => {
-          const colors = ['#f59e0b', '#10b981', '#a855f7', '#ec4899', '#06b6d4'];
-          const rndCol = colors[bars.length % colors.length];
-          bars.push({ label: 'New Entity', val: '$50B', pct: 50, color: rndCol });
-          window.tplSetContextualData('wealth', { bars: [...bars] });
-          window.tplRenderContextualInspector('wealth');
-        };
-      }
-      return;
-    }
-
-    // =========================================================================
-    // CASE 3: STOCK TICKER TAPE (Image 3)
-    // =========================================================================
-    if (tplId === 'ticker') {
-      const items = data.items || [];
-      container.innerHTML = `
-        <div style="background: rgba(16,185,129,0.06); border: 1px solid rgba(16,185,129,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\ud83d\udcc8</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Ticker Feed & Feeds</span>
-            </div>
-            <button type="button" id="ticker-btn-add-item" style="font-size: 10px; font-weight: 600; color: #10b981; cursor: pointer; padding: 2px 7px; border-radius: 4px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.35);">
-              + Add Stock
-            </button>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Tape Header Label</span>
-            <input type="text" id="ticker-input-title" value="${data.title || 'LIVE MARKETS'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;" />
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 6px; max-height: 260px; overflow-y: auto; padding-right: 2px;">
-            ${items.map((it, idx) => `
-              <div style="display: flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.07); border-radius: 6px; padding: 5px 8px;">
-                <input type="text" class="ticker-item-sym" data-idx="${idx}" value="${it.sym}" placeholder="Symbol" style="width: 50px; background: transparent; border: none; color: #fff; font-size: 11px; font-weight: 700; outline: none; font-family: monospace;" />
-                <input type="text" class="ticker-item-price" data-idx="${idx}" value="${it.price}" placeholder="Price" style="flex: 1; background: transparent; border: none; color: #cbd5e1; font-size: 10.5px; font-weight: 600; outline: none;" />
-                <input type="text" class="ticker-item-change" data-idx="${idx}" value="${it.change}" placeholder="+0.0%" style="width: 50px; background: transparent; border: none; color: ${it.isUp ? '#10b981' : '#ef4444'}; font-size: 10.5px; font-weight: 700; text-align: right; outline: none;" />
-                <button type="button" class="ticker-item-toggle" data-idx="${idx}" style="padding: 2px 5px; font-size: 9px; font-weight: 700; border-radius: 4px; background: ${it.isUp ? 'rgba(16,185,129,0.2)' : 'rgba(239,68,68,0.2)'}; color: ${it.isUp ? '#10b981' : '#ef4444'}; border: 1px solid ${it.isUp ? '#10b981' : '#ef4444'}; cursor: pointer;">
-                  ${it.isUp ? '\u25b2' : '\u25bc'}
-                </button>
-                <button type="button" class="ticker-item-del" data-idx="${idx}" style="background: none; border: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 0 2px;">\u2715</button>
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-
-      // Wire Ticker Controls
-      const headInput = container.querySelector('#ticker-input-title');
-      if (headInput) headInput.oninput = (e) => window.tplSetContextualData('ticker', { title: e.target.value });
-
-      container.querySelectorAll('.ticker-item-sym').forEach(inp => {
-        inp.oninput = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          items[i].sym = e.target.value.toUpperCase();
-          window.tplSetContextualData('ticker', { items: [...items] });
-        };
-      });
-
-      container.querySelectorAll('.ticker-item-price').forEach(inp => {
-        inp.oninput = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          items[i].price = e.target.value;
-          window.tplSetContextualData('ticker', { items: [...items] });
-        };
-      });
-
-      container.querySelectorAll('.ticker-item-change').forEach(inp => {
-        inp.oninput = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          items[i].change = e.target.value;
-          window.tplSetContextualData('ticker', { items: [...items] });
-        };
-      });
-
-      container.querySelectorAll('.ticker-item-toggle').forEach(btn => {
-        btn.onclick = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          items[i].isUp = !items[i].isUp;
-          if (items[i].isUp && items[i].change.startsWith('-')) items[i].change = '+' + items[i].change.slice(1);
-          if (!items[i].isUp && items[i].change.startsWith('+')) items[i].change = '-' + items[i].change.slice(1);
-          window.tplSetContextualData('ticker', { items: [...items] });
-          window.tplRenderContextualInspector('ticker');
-        };
-      });
-
-      container.querySelectorAll('.ticker-item-del').forEach(btn => {
-        btn.onclick = (e) => {
-          const i = parseInt(e.target.dataset.idx, 10);
-          items.splice(i, 1);
-          window.tplSetContextualData('ticker', { items: [...items] });
-          window.tplRenderContextualInspector('ticker');
-        };
-      });
-
-      const addBtn = container.querySelector('#ticker-btn-add-item');
-      if (addBtn) {
-        addBtn.onclick = () => {
-          items.push({ sym: 'COIN', price: '215.40', change: '+3.45%', isUp: true });
-          window.tplSetContextualData('ticker', { items: [...items] });
-          window.tplRenderContextualInspector('ticker');
-        };
-      }
-      return;
-    }
-
-    // =========================================================================
-    // CASE 4: TEXT BEHIND OBJECT (Image 2)
-    // =========================================================================
-    if (tplId === 'textbehind') {
-      const fonts = [
-        { label: 'Space Grotesk (Editorial)', val: "'Space Grotesk', sans-serif" },
-        { label: 'Impact (Bold Poster)', val: 'Impact, sans-serif' },
-        { label: 'Montserrat (Ultra Bold)', val: "'Montserrat', sans-serif" },
-        { label: 'Bebas Neue (Tall Cinema)', val: "'Bebas Neue', sans-serif" },
-        { label: 'Arial Black (Heavy)', val: "'Arial Black', sans-serif" },
-        { label: 'Inter (Clean Modern)', val: "'Inter', sans-serif" },
-        { label: 'Georgia (Classic)', val: "'Georgia', serif" }
-      ];
-      const swatches = ['#ffffff', '#ff334b', '#00f0ff', '#facc15', '#10b981', '#a855f7'];
-      const curOrder = data.layerOrder || 'behind';
-
-      container.innerHTML = `
-        <div style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\ud83d\udd24</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">TEXT BEHIND CONTROLS</span>
-            </div>
-            <span style="font-size: 9px; color: #c084fc; font-weight: 700; background: rgba(168,85,247,0.15); padding: 1px 6px; border-radius: 4px;">TOP PRIORITY</span>
-          </div>
-
-          <!-- Text Input -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Headline Text</span>
-            <input type="text" id="tb-input-text" value="${data.bgText || 'DREAM'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 12px; font-weight: 700; outline: none; letter-spacing: 0.5px;" />
-          </div>
-
-          <!-- Color & Swatches -->
-          <div style="display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Text Color</span>
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <input type="color" id="tb-input-color" value="${data.textColor || '#ffffff'}" style="width: 26px; height: 22px; border: none; background: transparent; cursor: pointer;" title="Pick Custom Color" />
-                <span id="tb-lbl-color" style="font-size: 10px; font-family: monospace; color: #cbd5e1; font-weight: 600;">${data.textColor || '#ffffff'}</span>
-              </div>
-            </div>
-            <!-- Quick Swatches -->
-            <div style="display: flex; align-items: center; gap: 6px; padding: 2px 0;">
-              ${swatches.map(c => `
-                <button type="button" class="tb-swatch-btn" data-color="${c}" style="width: 20px; height: 20px; border-radius: 4px; background: ${c}; border: 1.5px solid ${c === data.textColor ? '#fff' : 'rgba(255,255,255,0.18)'}; cursor: pointer; box-shadow: ${c === data.textColor ? '0 0 6px rgba(255,255,255,0.6)' : 'none'}; transition: transform 0.1s;" onmouseover="this.style.transform='scale(1.15)';" onmouseout="this.style.transform='scale(1)';"></button>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Font Family Selector -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Typography Style</span>
-            <select id="tb-select-font" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #f1f5f9; font-size: 11px; font-weight: 600; outline: none; cursor: pointer;">
-              ${fonts.map(f => `
-                <option value="${f.val}" ${f.val === data.fontFamily ? 'selected' : ''}>${f.label}</option>
-              `).join('')}
-            </select>
-          </div>
-
-          <!-- Font Size Slider -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="display: flex; justify-content: space-between; font-size: 9.5px;">
-              <span style="color: #94a3b8; font-weight: 600; text-transform: uppercase;">Font Size</span>
-              <span id="tb-lbl-size" style="color: #38bdf8; font-family: monospace; font-weight: 700;">${data.fontSize || 80}px</span>
-            </div>
-            <input type="range" id="tb-slider-size" min="40" max="140" value="${data.fontSize || 80}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-          </div>
-
-          <!-- Letter Spacing Tracking Slider -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="display: flex; justify-content: space-between; font-size: 9.5px;">
-              <span style="color: #94a3b8; font-weight: 600; text-transform: uppercase;">Letter Spacing</span>
-              <span id="tb-lbl-track" style="color: #a855f7; font-family: monospace; font-weight: 700;">${data.letterSpacing !== undefined ? data.letterSpacing : -2}px</span>
-            </div>
-            <input type="range" id="tb-slider-track" min="-6" max="16" value="${data.letterSpacing !== undefined ? data.letterSpacing : -2}" style="width: 100%; accent-color: #a855f7; height: 3px; cursor: pointer;" />
-          </div>
-
-          <!-- Layer Depth Order Toggle (Behind vs In Front) -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1; text-transform: uppercase;">Text Depth Placement</span>
-              <span style="font-size: 8.5px; color: #94a3b8; font-family: monospace;">Z-INDEX</span>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px;">
-              <button type="button" id="btn-tb-order-behind" style="padding: 6px 8px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; ${curOrder === 'behind' ? 'background: rgba(56,189,248,0.2); border: 1px solid #38bdf8; color: #fff;' : 'background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8;'}">
-                <span>\ud83d\udd32</span> Behind Subject
-              </button>
-              <button type="button" id="btn-tb-order-front" style="padding: 6px 8px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px; ${curOrder === 'front' ? 'background: rgba(168,85,247,0.2); border: 1px solid #a855f7; color: #fff;' : 'background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8;'}">
-                <span>\ud83d\udd32</span> Bring to Front
-              </button>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Wire Text Behind Controls
-      const textInput = container.querySelector('#tb-input-text');
-      if (textInput) {
-        textInput.oninput = (e) => {
-          window.tplSetContextualData('textbehind', { bgText: e.target.value });
-          if (typeof topCustomizerState !== 'undefined') topCustomizerState.mainText = e.target.value;
-        };
-      }
-
-      const colorInput = container.querySelector('#tb-input-color');
-      const colorLbl = container.querySelector('#tb-lbl-color');
-      if (colorInput) {
-        colorInput.oninput = (e) => {
-          const c = e.target.value;
-          if (colorLbl) colorLbl.textContent = c;
-          window.tplSetContextualData('textbehind', { textColor: c });
-          if (typeof topCustomizerState !== 'undefined') topCustomizerState.textColor = c;
-        };
-      }
-
-      container.querySelectorAll('.tb-swatch-btn').forEach(btn => {
-        btn.onclick = () => {
-          const c = btn.dataset.color;
-          if (colorInput) colorInput.value = c;
-          if (colorLbl) colorLbl.textContent = c;
-          window.tplSetContextualData('textbehind', { textColor: c });
-          if (typeof topCustomizerState !== 'undefined') topCustomizerState.textColor = c;
-          window.tplRenderContextualInspector('textbehind');
-        };
-      });
-
-      const fontSelect = container.querySelector('#tb-select-font');
-      if (fontSelect) {
-        fontSelect.onchange = (e) => {
-          window.tplSetContextualData('textbehind', { fontFamily: e.target.value });
-        };
-      }
-
-      const sizeSlider = container.querySelector('#tb-slider-size');
-      const sizeLbl = container.querySelector('#tb-lbl-size');
-      if (sizeSlider) {
-        sizeSlider.oninput = (e) => {
-          const sz = parseInt(e.target.value, 10);
-          if (sizeLbl) sizeLbl.textContent = `${sz}px`;
-          window.tplSetContextualData('textbehind', { fontSize: sz });
-        };
-      }
-
-      const trackSlider = container.querySelector('#tb-slider-track');
-      const trackLbl = container.querySelector('#tb-lbl-track');
-      if (trackSlider) {
-        trackSlider.oninput = (e) => {
-          const tr = parseInt(e.target.value, 10);
-          if (trackLbl) trackLbl.textContent = `${tr}px`;
-          window.tplSetContextualData('textbehind', { letterSpacing: tr });
-        };
-      }
-
-      const btnBehind = container.querySelector('#btn-tb-order-behind');
-      const btnFront = container.querySelector('#btn-tb-order-front');
-      if (btnBehind) {
-        btnBehind.onclick = () => {
-          window.tplSetContextualData('textbehind', { layerOrder: 'behind' });
-          window.tplRenderContextualInspector('textbehind');
-        };
-      }
-      if (btnFront) {
-        btnFront.onclick = () => {
-          window.tplSetContextualData('textbehind', { layerOrder: 'front' });
-          window.tplRenderContextualInspector('textbehind');
-        };
-      }
-      return;
-    }
-
-    // =========================================================================
-    // CASE 5: DOCUMENT KEY HIGHLIGHT (Image 1)
-    // =========================================================================
-    if (tplId === 'docheight') {
-      const hlColors = [
-        { label: 'Highlighter Yellow', val: '#facc15' },
-        { label: 'Cyan Focus', val: '#38bdf8' },
-        { label: 'Neon Green', val: '#10b981' },
-        { label: 'Magenta Pink', val: '#f43f5e' },
-        { label: 'Amber Orange', val: '#fb923c' }
-      ];
-
-      const rawLines = Array.isArray(data.lines) ? data.lines : [
-        { id: 1, text: data.line1 || '1. Intellectual property rights reserved.', mode: 'highlight' },
-        { id: 2, text: data.line2 || '2. Total liability shall not exceed $10,000,000.', mode: 'highlight' },
-        { id: 3, text: data.line3 || '3. Immediate termination upon breach of clause.', mode: 'normal' },
-        { id: 4, text: 'The redaction must be respected under federal oversight mandate.', mode: 'redact' }
-      ];
-
-      const lines = rawLines.map((ln, idx) => {
-        let m = ln.mode;
-        if (!m) {
-          if (ln.redacted || ln.isRedacted) m = 'redact';
-          else if (ln.highlighted) m = 'highlight';
-          else m = 'normal';
-        }
-        return {
-          id: ln.id || (idx + 1),
-          text: ln.text || '',
-          mode: m,
-          color: ln.color || (data.hlColor || '#facc15')
-        };
-      });
-
-      const envTheme = data.envTheme || 'mahogany';
-
-      container.innerHTML = `
-        <div style="background: rgba(185, 28, 28, 0.06); border: 1px solid rgba(185, 28, 28, 0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 12px;">
-          
-          <!-- Header -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 7px;">
-              <span style="font-size: 15px;">üìÅ</span>
-              <div>
-                <div style="font-size: 11px; font-weight: 800; color: #f87171; text-transform: uppercase; letter-spacing: 0.8px;">CLASSIFIED DOSSIER ENGINE</div>
-                <div style="font-size: 9px; color: #94a3b8;">High-Stakes Investigative Legal Document</div>
-              </div>
-            </div>
-            <button type="button" id="dh-btn-add-line" style="font-size: 9.5px; font-weight: 800; color: #ef4444; cursor: pointer; padding: 3px 8px; border-radius: 5px; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.4); display: flex; align-items: center; gap: 4px;">
-              <span>+ Add Clause</span>
-            </button>
-          </div>
-
-          <!-- SECTION 1: DOCUMENT METADATA & AGENCY HEADER -->
-          <div style="display: flex; flex-direction: column; gap: 7px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">1. Legal Document Markings</span>
-            
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <span style="font-size: 9px; color: #94a3b8; text-transform: uppercase;">Document Title</span>
-              <input type="text" id="dh-input-title" value="${data.docTitle || 'CONFIDENTIAL AGREEMENT'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700; outline: none;" />
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 9px; color: #94a3b8; text-transform: uppercase;">Agency Name</span>
-                <input type="text" id="dh-input-agency" value="${data.agencyName || 'GOVERNMENT AGENCY'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10px; font-weight: 600;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 9px; color: #94a3b8; text-transform: uppercase;">Case Ref Code</span>
-                <input type="text" id="dh-input-caseref" value="${data.caseRef || 'CASE FILE: #DOJ-8842-X'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 4px 6px; color: #cbd5e1; font-size: 9.5px; font-family: monospace;" />
-              </div>
-            </div>
-
-            <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); padding: 5px 8px; border-radius: 5px; border: 1px solid rgba(255,255,255,0.06);">
-              <span style="font-size: 9px; color: #94a3b8;">Red Classification Header Pill</span>
-              <input type="checkbox" id="dh-chk-classified-header" ${data.showClassifiedHeader !== false ? 'checked' : ''} style="accent-color: #ef4444; cursor: pointer;" />
-            </div>
-          </div>
-
-          <!-- SECTION 2: OFFICIAL RED RUBBER STAMPS -->
-          <div style="display: flex; flex-direction: column; gap: 7px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #f87171; text-transform: uppercase; letter-spacing: 0.5px;">2. Distressed Rubber Stamps</span>
-            
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-              <!-- TOP SECRET STAMP -->
-              <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(239,68,68,0.25); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span style="font-size: 10px; font-weight: 800; color: #ef4444; letter-spacing: 1px;">üó≥Ô∏è TOP SECRET STAMP</span>
-                  <input type="checkbox" id="dh-chk-stamp-topsecret" ${data.showTopSecretStamp !== false ? 'checked' : ''} style="accent-color: #ef4444; cursor: pointer;" />
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;">
-                  <input type="text" id="dh-input-stamp-topsecret-text" value="${data.topSecretText || 'TOP SECRET'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #ef4444; font-size: 9.5px; font-weight: 800;" />
-                  <div style="display: flex; align-items: center; gap: 4px;" title="Stamp Angle">
-                    <span style="font-size: 8.5px; color: #94a3b8;">Angle:</span>
-                    <input type="range" id="dh-range-stamp-topsecret-angle" min="-35" max="35" value="${data.topSecretAngle !== undefined ? data.topSecretAngle : 16}" style="width: 55px; accent-color: #ef4444; height: 3px;" />
-                  </div>
-                </div>
-              </div>
-
-              <!-- DECLASSIFIED STAMP -->
-              <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(239,68,68,0.25); border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span style="font-size: 10px; font-weight: 800; color: #f87171; letter-spacing: 1px;">üîì DECLASSIFIED STAMP</span>
-                  <input type="checkbox" id="dh-chk-stamp-declassified" ${data.showDeclassifiedStamp !== false ? 'checked' : ''} style="accent-color: #ef4444; cursor: pointer;" />
-                </div>
-                <div style="display: grid; grid-template-columns: 1fr auto; gap: 6px; align-items: center;">
-                  <input type="text" id="dh-input-stamp-declassified-text" value="${data.declassifiedText || 'DECLASSIFIED'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #f87171; font-size: 9.5px; font-weight: 800;" />
-                  <div style="display: flex; align-items: center; gap: 4px;" title="Stamp Angle">
-                    <span style="font-size: 8.5px; color: #94a3b8;">Angle:</span>
-                    <input type="range" id="dh-range-stamp-declass-angle" min="-35" max="35" value="${data.declassAngle !== undefined ? data.declassAngle : -10}" style="width: 55px; accent-color: #ef4444; height: 3px;" />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION 3: CLAUSES & INDEPENDENT REDACTION / HIGHLIGHT ENGINE -->
-          <div style="display: flex; flex-direction: column; gap: 7px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">3. Clauses, Redactions &amp; Highlights</span>
-              <span style="font-size: 8.5px; color: #94a3b8;">${lines.length} Clauses</span>
-            </div>
-
-            <div id="dh-lines-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; padding-right: 2px;">
-              ${lines.map((ln, idx) => `
-                <div class="dh-line-card" data-idx="${idx}" style="background: rgba(0,0,0,0.45); border: 1px solid ${ln.mode === 'redact' ? '#ef4444' : (ln.mode === 'highlight' ? (data.hlColor || '#facc15') : 'rgba(255,255,255,0.08)')}; border-radius: 7px; padding: 7px 9px; display: flex; flex-direction: column; gap: 6px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                    <span style="font-size: 9px; font-weight: 800; font-family: monospace; color: #94a3b8;">CLAUSE #${idx + 1}</span>
-                    <div style="display: flex; align-items: center; gap: 4px;">
-                      <!-- 3-Way Mode Segmented Switch -->
-                      <div style="display: flex; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 1px;">
-                        <button type="button" class="dh-btn-mode-select" data-idx="${idx}" data-mode="normal" style="font-size: 8.5px; font-weight: 700; padding: 2px 5px; border: none; border-radius: 4px; cursor: pointer; ${ln.mode === 'normal' ? 'background: #334155; color: #fff;' : 'background: transparent; color: #64748b;'}">Normal</button>
-                        <button type="button" class="dh-btn-mode-select" data-idx="${idx}" data-mode="highlight" style="font-size: 8.5px; font-weight: 700; padding: 2px 5px; border: none; border-radius: 4px; cursor: pointer; ${ln.mode === 'highlight' ? 'background: #facc15; color: #000;' : 'background: transparent; color: #eab308;'}">üñçÔ∏è Highlight</button>
-                        <button type="button" class="dh-btn-mode-select" data-idx="${idx}" data-mode="redact" style="font-size: 8.5px; font-weight: 700; padding: 2px 5px; border: none; border-radius: 4px; cursor: pointer; ${ln.mode === 'redact' ? 'background: #dc2626; color: #fff;' : 'background: transparent; color: #ef4444;'}">‚¨õ Redact</button>
-                      </div>
-                      ${lines.length > 1 ? `<button type="button" class="dh-line-del" data-idx="${idx}" style="background: none; border: none; color: #ef4444; font-size: 12px; cursor: pointer; padding: 0 4px;" title="Delete this clause">‚úï</button>` : ''}
-                    </div>
-                  </div>
-                  <input type="text" class="dh-line-input-text" data-idx="${idx}" value="${ln.text}" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-family: 'Georgia', serif; outline: none;" placeholder="Contract clause text..." />
-                </div>
-              `).join('')}
-            </div>
-
-            <!-- Highlighter Color Dots -->
-            <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 2px; background: rgba(0,0,0,0.25); padding: 5px 8px; border-radius: 5px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Highlighter Tint</span>
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <input type="color" id="dh-input-color" value="${data.hlColor || '#facc15'}" style="width: 20px; height: 18px; border: none; background: transparent; cursor: pointer;" />
-                <div style="display: flex; gap: 3px;">
-                  ${hlColors.map(c => `
-                    <button type="button" class="dh-color-dot" data-val="${c.val}" style="width: 15px; height: 15px; border-radius: 50%; background: ${c.val}; border: 1.5px solid ${c.val === (data.hlColor || '#facc15') ? '#fff' : 'rgba(255,255,255,0.2)'}; cursor: pointer;" title="${c.label}"></button>
-                  `).join('')}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION 4: TACTILE PAPER MATERIALITY & STACK DEPTH -->
-          <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">4. Paper Materiality &amp; Stack Depth</span>
-            
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-paperclip" ${data.showPaperClip !== false ? 'checked' : ''} style="accent-color: #38bdf8;" />
-                <span>üìé Silver Paper Clip</span>
-              </label>
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-manila" ${data.showManilaFolder !== false ? 'checked' : ''} style="accent-color: #eab308;" />
-                <span>üìÅ Manila Dossier Tab</span>
-              </label>
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-stacked" ${data.showStackedPages !== false ? 'checked' : ''} style="accent-color: #facc15;" />
-                <span>üìë Stacked Archives</span>
-              </label>
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-leather" ${data.showLeatherCase !== false ? 'checked' : ''} style="accent-color: #a855f7;" />
-                <span>üíº Leather Portfolio</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- SECTION 5: WORKSPACE & ATMOSPHERIC LIGHTING -->
-          <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">5. Workspace &amp; Lighting Environment</span>
-            
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 8.5px; color: #94a3b8; text-transform: uppercase;">Desk Surface</span>
-                <select id="dh-sel-env" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 4px; color: #fff; font-size: 9.5px;">
-                  <option value="mahogany" ${envTheme === 'mahogany' ? 'selected' : ''}>ü™µ Dark Mahogany Desk</option>
-                  <option value="light-table" ${envTheme === 'light-table' ? 'selected' : ''}>üí° Tactical Light Table</option>
-                  <option value="noir" ${envTheme === 'noir' ? 'selected' : ''}>üåë Noir Bureau Desk</option>
-                  <option value="slate" ${envTheme === 'slate' ? 'selected' : ''}>‚¨õ Modern Slate Console</option>
-                </select>
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Spotlight Beam</span>
-                  <span id="dh-val-spotlight">${Math.round((data.spotlightIntensity !== undefined ? data.spotlightIntensity : 0.85) * 100)}%</span>
-                </div>
-                <input type="range" id="dh-range-spotlight" min="20" max="150" value="${Math.round((data.spotlightIntensity !== undefined ? data.spotlightIntensity : 0.85) * 100)}" style="width: 100%; accent-color: #facc15; height: 3px;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 2px;">
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-godrays" ${data.volumetricRays !== false ? 'checked' : ''} style="accent-color: #fef08a;" />
-                <span>Volumetric Rays</span>
-              </label>
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-dust" ${data.dustMotes !== false ? 'checked' : ''} style="accent-color: #facc15;" />
-                <span>Floating Dust Motes</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- SECTION 6: 3D CAMERA RIG & MOVEMENT -->
-          <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px;">6. 3D Camera Pan &amp; Tilt</span>
-              <label style="display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: #c084fc; cursor: pointer;">
-                <input type="checkbox" id="dh-chk-drift" ${data.organicDrift !== false ? 'checked' : ''} style="accent-color: #c084fc;" />
-                <span>Organic Drift</span>
-              </label>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Pitch (X)</span>
-                  <span id="dh-val-pitch">${data.cameraPitch !== undefined ? data.cameraPitch : 16}¬∞</span>
-                </div>
-                <input type="range" id="dh-range-pitch" min="-30" max="45" value="${data.cameraPitch !== undefined ? data.cameraPitch : 16}" style="width: 100%; accent-color: #c084fc; height: 3px;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Yaw (Y)</span>
-                  <span id="dh-val-yaw">${data.cameraYaw !== undefined ? data.cameraYaw : -12}¬∞</span>
-                </div>
-                <input type="range" id="dh-range-yaw" min="-40" max="40" value="${data.cameraYaw !== undefined ? data.cameraYaw : -12}" style="width: 100%; accent-color: #c084fc; height: 3px;" />
-              </div>
-            </div>
-          </div>
-
-        </div>
-      `;
-
-      // Wire up all controls
-      container.querySelector('#dh-input-title')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { docTitle: e.target.value });
-      });
-      container.querySelector('#dh-input-agency')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { agencyName: e.target.value });
-      });
-      container.querySelector('#dh-input-caseref')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { caseRef: e.target.value });
-      });
-      container.querySelector('#dh-chk-classified-header')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showClassifiedHeader: e.target.checked });
-      });
-
-      // Rubber Stamps
-      container.querySelector('#dh-chk-stamp-topsecret')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showTopSecretStamp: e.target.checked });
-      });
-      container.querySelector('#dh-input-stamp-topsecret-text')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { topSecretText: e.target.value });
-      });
-      container.querySelector('#dh-range-stamp-topsecret-angle')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { topSecretAngle: parseInt(e.target.value, 10) });
-      });
-
-      container.querySelector('#dh-chk-stamp-declassified')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showDeclassifiedStamp: e.target.checked });
-      });
-      container.querySelector('#dh-input-stamp-declassified-text')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { declassifiedText: e.target.value });
-      });
-      container.querySelector('#dh-range-stamp-declass-angle')?.addEventListener('input', e => {
-        window.tplSetContextualData('docheight', { declassAngle: parseInt(e.target.value, 10) });
-      });
-
-      // Clauses line inputs and mode selectors
-      container.querySelectorAll('.dh-line-input-text').forEach(inp => {
-        inp.oninput = (e) => {
-          const idx = parseInt(e.target.dataset.idx, 10);
-          lines[idx].text = e.target.value;
-          window.tplSetContextualData('docheight', { lines: [...lines] });
-        };
-      });
-
-      container.querySelectorAll('.dh-btn-mode-select').forEach(btn => {
-        btn.onclick = () => {
-          const idx = parseInt(btn.dataset.idx, 10);
-          const m = btn.dataset.mode;
-          lines[idx].mode = m;
-          window.tplSetContextualData('docheight', { lines: [...lines] });
-          window.tplRenderContextualInspector('docheight');
-        };
-      });
-
-      container.querySelectorAll('.dh-line-del').forEach(btn => {
-        btn.onclick = () => {
-          const idx = parseInt(btn.dataset.idx, 10);
-          lines.splice(idx, 1);
-          window.tplSetContextualData('docheight', { lines: [...lines] });
-          window.tplRenderContextualInspector('docheight');
-        };
-      });
-
-      container.querySelector('#dh-btn-add-line')?.addEventListener('click', () => {
-        lines.push({
-          id: Date.now(),
-          text: `${lines.length + 1}. Newly verified classified stipulation clause.`,
-          mode: 'highlight',
-          color: data.hlColor || '#facc15'
-        });
-        window.tplSetContextualData('docheight', { lines: [...lines] });
-        window.tplRenderContextualInspector('docheight');
-      });
-
-      const colInp = container.querySelector('#dh-input-color');
-      if (colInp) {
-        colInp.oninput = (e) => {
-          window.tplSetContextualData('docheight', { hlColor: e.target.value });
-        };
-      }
-      container.querySelectorAll('.dh-color-dot').forEach(dot => {
-        dot.onclick = () => {
-          const val = dot.dataset.val;
-          if (colInp) colInp.value = val;
-          window.tplSetContextualData('docheight', { hlColor: val });
-        };
-      });
-
-      // Paper & Stack depth
-      container.querySelector('#dh-chk-paperclip')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showPaperClip: e.target.checked });
-      });
-      container.querySelector('#dh-chk-manila')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showManilaFolder: e.target.checked });
-      });
-      container.querySelector('#dh-chk-stacked')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showStackedPages: e.target.checked });
-      });
-      container.querySelector('#dh-chk-leather')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { showLeatherCase: e.target.checked });
-      });
-
-      // Lighting & Workspace
-      container.querySelector('#dh-sel-env')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { envTheme: e.target.value });
-      });
-      container.querySelector('#dh-range-spotlight')?.addEventListener('input', e => {
-        const val = parseInt(e.target.value, 10) / 100;
-        const valEl = container.querySelector('#dh-val-spotlight');
-        if (valEl) valEl.textContent = `${e.target.value}%`;
-        window.tplSetContextualData('docheight', { spotlightIntensity: val });
-      });
-      container.querySelector('#dh-chk-godrays')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { volumetricRays: e.target.checked });
-      });
-      container.querySelector('#dh-chk-dust')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { dustMotes: e.target.checked });
-      });
-
-      // Camera
-      container.querySelector('#dh-chk-drift')?.addEventListener('change', e => {
-        window.tplSetContextualData('docheight', { organicDrift: e.target.checked });
-      });
-      container.querySelector('#dh-range-pitch')?.addEventListener('input', e => {
-        const p = parseInt(e.target.value, 10);
-        const valEl = container.querySelector('#dh-val-pitch');
-        if (valEl) valEl.textContent = `${p}¬∞`;
-        window.tplSetContextualData('docheight', { cameraPitch: p });
-      });
-      container.querySelector('#dh-range-yaw')?.addEventListener('input', e => {
-        const y = parseInt(e.target.value, 10);
-        const valEl = container.querySelector('#dh-val-yaw');
-        if (valEl) valEl.textContent = `${y}¬∞`;
-        window.tplSetContextualData('docheight', { cameraYaw: y });
-      });
-
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: EMPIRE RISE & FALL TIMELINE (empire-timeline)
-    // James Jani / Magnates Media Documentary Visuals, Hairline, Milestones
-    // =========================================================================
-    if (tplId === 'empire-timeline') {
-      if (stdLayers) stdLayers.style.display = 'none';
-      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine');
-      if (aiWrapEl) aiWrapEl.style.display = 'none';
-      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
-      if (atmoWrapEl) atmoWrapEl.style.display = 'none';
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) wrapSec.style.display = 'none';
-      if (wrapText) wrapText.style.display = 'none';
-
-      const presets = [
-        {
-          label: '\u26a1 Enron: The Smartest Guys in the Room (1985 \u2014 2001)',
-          title: 'THE RISE & FALL OF ENRON',
-          subtitle: 'CORPORATE VALUATION & LIQUIDITY CRASH \u00b7 1985 \u2014 2001',
-          theme: 'james-jani',
-          peakValuation: '$1.5B',
-          milestones: [
-            { label: 'FOUNDED', date: '1985', value: '$10M', desc: 'Houston Natural Gas Merger', color: '#10b981', x: 80, y: 315 },
-            { label: 'WALL ST DARLING', date: '1995', value: '$320M', desc: 'Mark-to-Market Model', color: '#38bdf8', x: 230, y: 225 },
-            { label: 'PEAK EMPIRE', date: '2000', value: '$1.5B', desc: 'Fortune #1 Innovator', color: '#f59e0b', x: 380, y: 95 },
-            { label: 'WHISTLEBLOWER', date: 'AUG 2001', value: '$480M', desc: 'SEC Inquiry & Debt', color: '#fb923c', x: 525, y: 235 },
-            { label: 'BANKRUPTCY', date: 'DEC 2001', value: '$0', desc: 'Chapter 11 Liquidation', color: '#ef4444', x: 645, y: 340 }
-          ]
-        },
-        {
-          label: '\ud83c\udfe2 WeWork: The $47 Billion Mirage (2010 \u2014 2023)',
-          title: 'WEWORK: RISE & COLLAPSE',
-          subtitle: 'SOFTBANK HYPER-VALUATION TO PENNY STOCK \u00b7 2010 \u2014 2023',
-          theme: 'magnates-gold',
-          peakValuation: '$47B',
-          milestones: [
-            { label: 'FIRST LOCATION', date: '2010', value: '$1M', desc: 'SoHo NYC Launch', color: '#10b981', x: 80, y: 320 },
-            { label: 'SOFTBANK VISION', date: '2017', value: '$20B', desc: 'Global Expansion Blitz', color: '#38bdf8', x: 225, y: 200 },
-            { label: 'PEAK EVALUATION', date: 'JAN 2019', value: '$47B', desc: 'The World\u2019s #1 Unicorn', color: '#f59e0b', x: 380, y: 90 },
-            { label: 'PULLED S-1 IPO', date: 'SEP 2019', value: '$8B', desc: 'Neumann Ouster', color: '#fb923c', x: 525, y: 240 },
-            { label: 'CHAPTER 11', date: 'NOV 2023', value: '$45M', desc: 'Unprofitable Leases', color: '#ef4444', x: 645, y: 345 }
-          ]
-        },
-        {
-          label: '\ud83e\ude78 Theranos: The Silicon Valley Lie (2003 \u2014 2018)',
-          title: 'THE THERANOS DECEPTION',
-          subtitle: 'EDISON MACHINE MIRAGE TO WIRE FRAUD \u00b7 2003 \u2014 2018',
-          theme: 'crimson-noir',
-          peakValuation: '$9.0B',
-          milestones: [
-            { label: 'STANFORD DROPOUT', date: '2003', value: '$5M', desc: 'Micro-fluidics Dream', color: '#10b981', x: 80, y: 320 },
-            { label: 'WALGREENS DEAL', date: '2013', value: '$1.0B', desc: 'Wellness Center Clinics', color: '#38bdf8', x: 230, y: 210 },
-            { label: 'PEAK VALUATION', date: '2014', value: '$9.0B', desc: 'Cover of Forbes & Fortune', color: '#f59e0b', x: 380, y: 95 },
-            { label: 'WSJ EXPOS\u00c9', date: 'OCT 2015', value: '$800M', desc: 'John Carreyrou Bombshell', color: '#fb923c', x: 525, y: 240 },
-            { label: 'CRIMINAL CHARGES', date: '2018', value: '$0', desc: 'Company Dissolved', color: '#ef4444', x: 645, y: 345 }
-          ]
-        },
-        {
-          label: '\ud83d\udcc9 Dot-Com Crash: Pets.com (1998 \u2014 2000)',
-          title: 'PETS.COM: SUPER BOWL TO BUST',
-          subtitle: 'NASDAQ SPECULATION TO 268-DAY COLLAPSE \u00b7 1998 \u2014 2000',
-          theme: 'bloomberg-cyan',
-          peakValuation: '$300M',
-          milestones: [
-            { label: 'INCEPTION', date: 'AUG 1998', value: '$500K', desc: 'Domain Registered', color: '#10b981', x: 80, y: 315 },
-            { label: 'SUPER BOWL AD', date: 'JAN 2000', value: '$82M', desc: '$11M Marketing Blitz', color: '#38bdf8', x: 230, y: 215 },
-            { label: 'NASDAQ IPO', date: 'FEB 2000', value: '$300M', desc: 'Priced at $11/Share', color: '#2effc6', x: 380, y: 100 },
-            { label: 'CASH RUNWAY LOW', date: 'JUL 2000', value: '$45M', desc: 'High Customer Burn', color: '#fb923c', x: 525, y: 250 },
-            { label: 'LIQUIDATION', date: 'NOV 2000', value: '$0.19', desc: '268 Days After IPO', color: '#ef4444', x: 645, y: 345 }
-          ]
-        }
-      ];
-
-      const themesList = [
-        { id: 'james-jani', label: 'James Jani Noir (Emerald \u2192 Gold \u2192 Crimson)' },
-        { id: 'magnates-gold', label: 'Magnates Media Gold (Obsidian & Amber)' },
-        { id: 'bloomberg-cyan', label: 'Bloomberg Terminal (Cyan & Mint)' },
-        { id: 'crimson-noir', label: 'Crimson Noir (Rose & Blood Red)' }
-      ];
-
-      const milestones = Array.isArray(data.milestones) && data.milestones.length > 0 ? data.milestones : presets[0].milestones;
-      const is3D = !!data.is3DMode;
-      const cameraPitch = typeof data.cameraPitch === 'number' ? data.cameraPitch : 26;
-      const cameraYaw = typeof data.cameraYaw === 'number' ? data.cameraYaw : -14;
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <!-- Header with Video / 3D Segmented Switcher (Matching Article & Document Highlighter) -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 10.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px; display: flex; align-items: center; gap: 4px;">
-                <span>\ud83d\udcc9</span> Timeline Engine
-              </span>
-              <!-- Video / 3D Mode Switcher -->
-              <div id="tm-mode-switcher-wrap" style="display: flex; gap: 2px; background: rgba(18,19,28,0.9); padding: 2px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12);">
-                <button type="button" id="btn-tm-mode-video" style="padding: 2.5px 9px; font-size: 10px; font-weight: 700; border-radius: 6px; border: none; cursor: pointer; background: ${!is3D ? 'rgba(168,85,247,0.35)' : 'transparent'}; color: ${!is3D ? '#fff' : '#94a3b8'}; transition: all 0.2s;" title="Flat Video Playback View">\u25b6 Video</button>
-                <button type="button" id="btn-tm-mode-3d" style="padding: 2.5px 9px; font-size: 10px; font-weight: 700; border-radius: 6px; border: none; cursor: pointer; background: ${is3D ? 'rgba(168,85,247,0.35)' : 'transparent'}; color: ${is3D ? '#fff' : '#94a3b8'}; transition: all 0.2s;" title="Cinematic 3D Depth & Orbit View">\u2b21 3D</button>
-              </div>
-            </div>
-            <span style="font-size: 9px; color: ${is3D ? '#2effc6' : '#f59e0b'}; font-weight: 800; background: ${is3D ? 'rgba(46,255,198,0.15)' : 'rgba(245,158,11,0.15)'}; border: 1px solid ${is3D ? 'rgba(46,255,198,0.35)' : 'rgba(245,158,11,0.35)'}; padding: 2px 6px; border-radius: 4px;">
-              ${is3D ? '\u2b21 3D ACTIVE' : 'JAMES JANI'}
-            </span>
-          </div>
-
-          <!-- 3D Camera Controls (Shown in 3D Mode) -->
-          ${is3D ? `
-          <div style="background: rgba(168,85,247,0.08); border: 1px solid rgba(168,85,247,0.32); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #e9d5ff; text-transform: uppercase; letter-spacing: 0.5px;">\ud83c\udfa5 3D Camera & Orbit Angle</span>
-              <span style="font-size: 8.5px; font-family: monospace; color: #2effc6; font-weight: 700;">DRAG CANVAS TO TILT</span>
-            </div>
-
-            <!-- 3D Angle Presets -->
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-              <button type="button" class="tm-3d-preset-btn" data-pitch="26" data-yaw="-14" style="padding: 4px 5px; font-size: 9px; font-weight: 700; border-radius: 5px; border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.4); color: #cbd5e1; cursor: pointer;">Cinematic</button>
-              <button type="button" class="tm-3d-preset-btn" data-pitch="38" data-yaw="-24" style="padding: 4px 5px; font-size: 9px; font-weight: 700; border-radius: 5px; border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.4); color: #cbd5e1; cursor: pointer;">Isometric</button>
-              <button type="button" class="tm-3d-preset-btn" data-pitch="45" data-yaw="-8" style="padding: 4px 5px; font-size: 9px; font-weight: 700; border-radius: 5px; border: 1px solid rgba(255,255,255,0.12); background: rgba(0,0,0,0.4); color: #cbd5e1; cursor: pointer;">Dramatic</button>
-            </div>
-
-            <!-- Pitch / Tilt Slider -->
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9px; color: #94a3b8;">
-                <span>TILT PITCH</span>
-                <span id="tm-val-pitch" style="font-family: monospace; color: #2effc6; font-weight: 700;">${cameraPitch}\u00b0</span>
-              </div>
-              <input type="range" id="tm-slider-pitch" min="0" max="60" value="${cameraPitch}" style="accent-color: #a855f7; height: 3px; cursor: pointer;" />
-            </div>
-
-            <!-- Yaw / Angle Slider -->
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9px; color: #94a3b8;">
-                <span>ROTATION YAW</span>
-                <span id="tm-val-yaw" style="font-family: monospace; color: #2effc6; font-weight: 700;">${cameraYaw}\u00b0</span>
-              </div>
-              <input type="range" id="tm-slider-yaw" min="-45" max="45" value="${cameraYaw}" style="accent-color: #a855f7; height: 3px; cursor: pointer;" />
-            </div>
-          </div>
-          ` : ''}
-
-          <!-- Quick Documentary Presets -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Documentary Preset</span>
-            <select id="tm-preset-select" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none; cursor: pointer;">
-              <option value="" style="background:#0f172a;color:#94a3b8;">\u2014 Select Mini-Doc Story Preset \u2014</option>
-              ${presets.map((p, i) => `<option value="${i}" style="background:#0f172a;color:#fff;">${p.label}</option>`).join('')}
-            </select>
-          </div>
-
-          <!-- Title & Subtitle Inputs -->
-          <div style="display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Header Title</span>
-              <input type="text" id="tm-inp-title" value="${data.title || 'THE RISE & FALL OF ENRON'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700; outline: none;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Subtitle Telemetry</span>
-              <input type="text" id="tm-inp-sub" value="${data.subtitle || 'CORPORATE VALUATION & LIQUIDITY CRASH \u00b7 1985 \u2014 2001'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #38bdf8; font-family: monospace; font-size: 10px; outline: none;" />
-            </div>
-          </div>
-
-          <!-- Visual Theme Selector -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Documentary Palette</span>
-            <select id="tm-theme-select" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;">
-              ${themesList.map(t => `<option value="${t.id}" ${data.theme === t.id ? 'selected' : ''} style="background:#0f172a;color:#fff;">${t.label}</option>`).join('')}
-            </select>
-          </div>
-
-          <!-- Hairline Stroke Precision & Area Glow -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 7px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #cbd5e1; text-transform: uppercase;">Curve Hairline Thickness</span>
-              <span id="tm-lbl-hairline" style="font-size: 9.5px; font-family: monospace; color: #38bdf8; font-weight: 700;">${data.hairline || 1.2}px</span>
-            </div>
-            <input type="range" id="tm-slider-hairline" min="0.7" max="2.8" step="0.1" value="${data.hairline || 1.2}" style="accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-
-            <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.06);">
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="tm-chk-grid" ${data.showGrid !== false ? 'checked' : ''} style="accent-color: #38bdf8;" />
-                <span>Coordinate Grid</span>
-              </label>
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 10px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="tm-chk-fill" ${data.showAreaFill !== false ? 'checked' : ''} style="accent-color: #38bdf8;" />
-                <span>Under-Curve Glow Fill</span>
-              </label>
-            </div>
-          </div>
-
-          <!-- Milestones Builder -->
-          <div style="display: flex; flex-direction: column; gap: 7px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Milestones &amp; Narrative Arcs</span>
-              <button type="button" id="tm-btn-add-node" style="background: rgba(56,189,248,0.18); border: 1px solid rgba(56,189,248,0.4); color: #38bdf8; border-radius: 4px; padding: 2px 7px; font-size: 9.5px; font-weight: 700; cursor: pointer;">+ Add Node</button>
-            </div>
-
-            <div id="tm-milestones-list" style="display: flex; flex-direction: column; gap: 6px; max-height: 250px; overflow-y: auto; padding-right: 2px;">
-              ${milestones.map((m, idx) => `
-                <div class="tm-milestone-row" data-idx="${idx}" style="background: rgba(15,23,42,0.8); border: 1px solid rgba(255,255,255,0.1); border-left: 3px solid ${m.color || '#38bdf8'}; border-radius: 6px; padding: 6px 8px; display: flex; flex-direction: column; gap: 5px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                      <span style="font-size: 9px; font-family: monospace; font-weight: 800; color: #94a3b8;">NODE #${idx + 1}</span>
-                      <input type="color" class="tm-node-color" data-idx="${idx}" value="${m.color || '#38bdf8'}" style="width: 18px; height: 16px; border: none; background: transparent; cursor: pointer;" title="Milestone Color" />
-                    </div>
-                    ${milestones.length > 2 ? `<button type="button" class="tm-node-del" data-idx="${idx}" style="background: none; border: none; color: #f87171; font-size: 11px; font-weight: 800; cursor: pointer;">\u2715</button>` : ''}
-                  </div>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 4px;">
-                    <input type="text" class="tm-node-label" data-idx="${idx}" value="${m.label}" placeholder="Milestone Name" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #fff; font-size: 10px; font-weight: 700; outline: none;" />
-                    <input type="text" class="tm-node-val" data-idx="${idx}" value="${m.value}" placeholder="Valuation ($)" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: ${m.color || '#38bdf8'}; font-family: monospace; font-size: 10px; font-weight: 700; outline: none;" />
-                  </div>
-                  <div style="display: grid; grid-template-columns: 1fr 1.5fr; gap: 4px;">
-                    <input type="text" class="tm-node-date" data-idx="${idx}" value="${m.date}" placeholder="Year / Date" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #cbd5e1; font-family: monospace; font-size: 9.5px; outline: none;" />
-                    <input type="text" class="tm-node-desc" data-idx="${idx}" value="${m.desc || ''}" placeholder="Narrative note..." style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #94a3b8; font-size: 9.5px; outline: none;" />
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Sync stage top-left Video / 3D buttons as well
-      const syncStage3DMode = (mode3d) => {
-        const pVid = document.getElementById('btn-paper-rip-mode-video');
-        const p3D = document.getElementById('btn-paper-rip-mode-3d');
-        if (pVid && p3D) {
-          pVid.style.background = !mode3d ? 'rgba(168,85,247,.35)' : 'transparent';
-          pVid.style.color = !mode3d ? '#fff' : '#94a3b8';
-          p3D.style.background = mode3d ? 'rgba(168,85,247,.35)' : 'transparent';
-          p3D.style.color = mode3d ? '#fff' : '#94a3b8';
-        }
-        if (typeof topCustomizerState !== 'undefined') {
-          topCustomizerState.is3DMode = mode3d;
-          topCustomizerState.paperPreviewMode = mode3d ? '3d' : 'video';
-          const btnToggle3D = document.getElementById('btn-toggle-3d-interactive-mode');
-          if (btnToggle3D) {
-            btnToggle3D.style.background = mode3d ? 'rgba(46,255,198,0.25)' : 'rgba(168,85,247,0.15)';
-            btnToggle3D.style.borderColor = mode3d ? '#2effc6' : 'rgba(168,85,247,0.5)';
-            btnToggle3D.style.color = mode3d ? '#2effc6' : '#c084fc';
-            const dot = document.getElementById('pill-3d-dot');
-            if (dot) {
-              dot.style.background = mode3d ? '#2effc6' : '#a855f7';
-              dot.style.boxShadow = mode3d ? '0 0 10px #2effc6' : '0 0 8px #a855f7';
-            }
-            const lbl = document.getElementById('label-3d-mode');
-            if (lbl) lbl.textContent = mode3d ? '3D MODE: ON (CLICK TO SELECT)' : '3D EDIT MODE';
-          }
-        }
-      };
-
-      const btnModeVid = container.querySelector('#btn-tm-mode-video');
-      if (btnModeVid) {
-        btnModeVid.onclick = () => {
-          window.tplSetContextualData('empire-timeline', { is3DMode: false });
-          syncStage3DMode(false);
-          window.tplRenderContextualInspector('empire-timeline');
-        };
-      }
-      const btnMode3D = container.querySelector('#btn-tm-mode-3d');
-      if (btnMode3D) {
-        btnMode3D.onclick = () => {
-          window.tplSetContextualData('empire-timeline', { is3DMode: true });
-          syncStage3DMode(true);
-          window.tplRenderContextualInspector('empire-timeline');
-        };
-      }
-
-      // 3D Angle Presets and Sliders
-      container.querySelectorAll('.tm-3d-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          const p = parseInt(btn.dataset.pitch, 10);
-          const y = parseInt(btn.dataset.yaw, 10);
-          window.tplSetContextualData('empire-timeline', { cameraPitch: p, cameraYaw: y });
-          window.tplRenderContextualInspector('empire-timeline');
-        };
-      });
-
-      const sPitch = container.querySelector('#tm-slider-pitch');
-      if (sPitch) {
-        sPitch.oninput = (e) => {
-          const v = parseInt(e.target.value, 10);
-          const valEl = container.querySelector('#tm-val-pitch');
-          if (valEl) valEl.textContent = `${v}\u00b0`;
-          const plane = document.getElementById('tm-3d-stage-plane');
-          const yaw = data.cameraYaw ?? -14;
-          if (plane) plane.style.transform = `rotateX(${v}deg) rotateY(${yaw}deg) scale(0.92)`;
-          window.tplSetContextualData('empire-timeline', { cameraPitch: v });
-        };
-      }
-      const sYaw = container.querySelector('#tm-slider-yaw');
-      if (sYaw) {
-        sYaw.oninput = (e) => {
-          const v = parseInt(e.target.value, 10);
-          const valEl = container.querySelector('#tm-val-yaw');
-          if (valEl) valEl.textContent = `${v}\u00b0`;
-          const plane = document.getElementById('tm-3d-stage-plane');
-          const pitch = data.cameraPitch ?? 26;
-          if (plane) plane.style.transform = `rotateX(${pitch}deg) rotateY(${v}deg) scale(0.92)`;
-          window.tplSetContextualData('empire-timeline', { cameraYaw: v });
-        };
-      }
-
-      // Stage interactive 3D drag-to-orbit
-      const viewport = document.querySelector('.tpl-empire-timeline.timeline-viewport');
-      if (viewport && is3D) {
-        let isOrbiting = false;
-        let startX = 0;
-        let startY = 0;
-        let initPitch = data.cameraPitch ?? 26;
-        let initYaw = data.cameraYaw ?? -14;
-
-        viewport.onpointerdown = (e) => {
-          if (e.target.closest('button, input, select, a')) return;
-          isOrbiting = true;
-          startX = e.clientX;
-          startY = e.clientY;
-          initPitch = data.cameraPitch ?? 26;
-          initYaw = data.cameraYaw ?? -14;
-          viewport.setPointerCapture(e.pointerId);
-          viewport.style.cursor = 'grabbing';
-        };
-
-        viewport.onpointermove = (e) => {
-          if (!isOrbiting) return;
-          const dx = e.clientX - startX;
-          const dy = e.clientY - startY;
-          const newPitch = Math.max(0, Math.min(65, Math.round(initPitch - dy * 0.25)));
-          const newYaw = Math.max(-50, Math.min(50, Math.round(initYaw + dx * 0.25)));
-          const plane = document.getElementById('tm-3d-stage-plane');
-          if (plane) plane.style.transform = `rotateX(${newPitch}deg) rotateY(${newYaw}deg) scale(0.92)`;
-          const vp = container.querySelector('#tm-val-pitch');
-          const vy = container.querySelector('#tm-val-yaw');
-          if (vp) vp.textContent = `${newPitch}\u00b0`;
-          if (vy) vy.textContent = `${newYaw}\u00b0`;
-          const sp = container.querySelector('#tm-slider-pitch');
-          const sy = container.querySelector('#tm-slider-yaw');
-          if (sp) sp.value = newPitch;
-          if (sy) sy.value = newYaw;
-          data.cameraPitch = newPitch;
-          data.cameraYaw = newYaw;
-        };
-
-        const stopOrbit = (e) => {
-          if (!isOrbiting) return;
-          isOrbiting = false;
-          viewport.style.cursor = 'default';
-          try { viewport.releasePointerCapture(e.pointerId); } catch (_) {}
-          window.tplSetContextualData('empire-timeline', { cameraPitch: data.cameraPitch, cameraYaw: data.cameraYaw });
-        };
-        viewport.onpointerup = stopOrbit;
-        viewport.onpointercancel = stopOrbit;
-      }
-
-      // Wire preset select
-      const presetSel = container.querySelector('#tm-preset-select');
-      if (presetSel) {
-        presetSel.onchange = (e) => {
-          const p = presets[parseInt(e.target.value, 10)];
-          if (p) {
-            window.tplSetContextualData('empire-timeline', {
-              title: p.title,
-              subtitle: p.subtitle,
-              theme: p.theme,
-              peakValuation: p.peakValuation,
-              milestones: p.milestones.map(m => Object.assign({}, m))
-            });
-            window.tplRenderContextualInspector('empire-timeline');
-          }
-        };
-      }
-
-      const inpTitle = container.querySelector('#tm-inp-title');
-      if (inpTitle) inpTitle.oninput = (e) => window.tplSetContextualData('empire-timeline', { title: e.target.value });
-      const inpSub = container.querySelector('#tm-inp-sub');
-      if (inpSub) inpSub.oninput = (e) => window.tplSetContextualData('empire-timeline', { subtitle: e.target.value });
-
-      const themeSel = container.querySelector('#tm-theme-select');
-      if (themeSel) themeSel.onchange = (e) => window.tplSetContextualData('empire-timeline', { theme: e.target.value });
-
-      const sliderHairline = container.querySelector('#tm-slider-hairline');
-      const lblHairline = container.querySelector('#tm-lbl-hairline');
-      if (sliderHairline) {
-        sliderHairline.oninput = (e) => {
-          const v = parseFloat(e.target.value);
-          if (lblHairline) lblHairline.textContent = `${v.toFixed(1)}px`;
-          window.tplSetContextualData('empire-timeline', { hairline: v });
-        };
-      }
-
-      const chkGrid = container.querySelector('#tm-chk-grid');
-      if (chkGrid) chkGrid.onchange = (e) => window.tplSetContextualData('empire-timeline', { showGrid: e.target.checked });
-      const chkFill = container.querySelector('#tm-chk-fill');
-      if (chkFill) chkFill.onchange = (e) => window.tplSetContextualData('empire-timeline', { showAreaFill: e.target.checked });
-
-      const syncNodeChange = (idx, field, val) => {
-        const ms = milestones.map(m => Object.assign({}, m));
-        if (!ms[idx]) return;
-        ms[idx][field] = val;
-        window.tplSetContextualData('empire-timeline', { milestones: ms });
-      };
-
-      container.querySelectorAll('.tm-node-label').forEach(inp => {
-        inp.oninput = (e) => syncNodeChange(parseInt(inp.dataset.idx, 10), 'label', e.target.value);
-      });
-      container.querySelectorAll('.tm-node-val').forEach(inp => {
-        inp.oninput = (e) => syncNodeChange(parseInt(inp.dataset.idx, 10), 'value', e.target.value);
-      });
-      container.querySelectorAll('.tm-node-date').forEach(inp => {
-        inp.oninput = (e) => syncNodeChange(parseInt(inp.dataset.idx, 10), 'date', e.target.value);
-      });
-      container.querySelectorAll('.tm-node-desc').forEach(inp => {
-        inp.oninput = (e) => syncNodeChange(parseInt(inp.dataset.idx, 10), 'desc', e.target.value);
-      });
-      container.querySelectorAll('.tm-node-color').forEach(inp => {
-        inp.oninput = (e) => {
-          syncNodeChange(parseInt(inp.dataset.idx, 10), 'color', e.target.value);
-          window.tplRenderContextualInspector('empire-timeline');
-        };
-      });
-      container.querySelectorAll('.tm-node-del').forEach(btn => {
-        btn.onclick = () => {
-          const idx = parseInt(btn.dataset.idx, 10);
-          const ms = milestones.filter((_, i) => i !== idx);
-          const count = ms.length;
-          ms.forEach((m, i) => {
-            m.x = Math.round(80 + (i / Math.max(1, count - 1)) * 565);
-          });
-          window.tplSetContextualData('empire-timeline', { milestones: ms });
-          window.tplRenderContextualInspector('empire-timeline');
-        };
-      });
-
-      const btnAdd = container.querySelector('#tm-btn-add-node');
-      if (btnAdd) {
-        btnAdd.onclick = () => {
-          const ms = milestones.map(m => Object.assign({}, m));
-          const newIdx = ms.length;
-          ms.push({
-            label: `NEW MILESTONE`,
-            date: `YEAR ${newIdx + 1}`,
-            value: `$500M`,
-            desc: `Key turning point`,
-            color: '#38bdf8',
-            x: 500,
-            y: 200
-          });
-          const count = ms.length;
-          ms.forEach((m, i) => {
-            m.x = Math.round(80 + (i / Math.max(1, count - 1)) * 565);
-          });
-          window.tplSetContextualData('empire-timeline', { milestones: ms });
-          window.tplRenderContextualInspector('empire-timeline');
-        };
-      }
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: INVESTIGATIVE GLOBE & TACTICAL MAP (map)
-    // Granular World Map + Multi-Route Country-to-Country Transit + 3D Video Switch + Direct On-Screen Tracing
-    // =========================================================================
-    if (tplId === 'map') {
-      // Hide irrelevant generic Subject Cutout / AI Parallax sections so Cartography & Routes sit right at the top
-      if (stdLayers) stdLayers.style.display = 'none';
-      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine');
-      if (aiWrapEl) aiWrapEl.style.display = 'none';
-      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
-      if (atmoWrapEl) atmoWrapEl.style.display = 'none';
-
-      const routePresets = [
-        {
-          label: '\ud83c\uddfa\ud83c\uddf8 USA \u2192 \ud83c\udde8\ud83c\udde6 Canada (Cross-Border Flight)',
-          routes: [
-            { from: 'USA', to: 'Canada', fromLat: 39.8, fromLng: -98.5, toLat: 56.13, toLng: -106.35, mode: 'plane', color: '#38bdf8' }
-          ]
-        },
-        {
-          label: '\ud83c\uddfa\ud83c\uddf8 USA \u2192 \ud83c\uddec\ud83c\udde7 UK \u2192 \ud83c\uddfa\ud83c\udde6 Ukraine (Multi-Vector Transit)',
-          routes: [
-            { from: 'USA', to: 'UK', fromLat: 39.8, fromLng: -98.5, toLat: 51.50, toLng: -0.12, mode: 'plane', color: '#38bdf8' },
-            { from: 'UK', to: 'Ukraine', fromLat: 51.50, fromLng: -0.12, toLat: 48.37, toLng: 31.16, mode: 'plane', color: '#38bdf8' }
-          ]
-        },
-        {
-          label: '\ud83c\udde8\ud83c\uddf3 China \u2192 \ud83c\uddf8\ud83c\uddec Singapore \u2192 \ud83c\udde6\ud83c\uddea UAE \u2192 \ud83c\uddea\ud83c\uddec Egypt (Maritime Trade)',
-          routes: [
-            { from: 'China', to: 'Singapore', fromLat: 35.86, fromLng: 104.2, toLat: 1.35, toLng: 103.82, mode: 'ship', color: '#2effc6' },
-            { from: 'Singapore', to: 'UAE', fromLat: 1.35, fromLng: 103.82, toLat: 23.42, toLng: 53.85, mode: 'ship', color: '#38bdf8' },
-            { from: 'UAE', to: 'Egypt', fromLat: 23.42, fromLng: 53.85, toLat: 26.82, toLng: 30.80, mode: 'ship', color: '#f59e0b' }
-          ]
-        },
-        {
-          label: '\ud83c\uddef\ud83c\uddf5 Japan \u2192 \ud83c\uddf0\ud83c\uddf7 South Korea \u2192 \ud83c\uddf8\ud83c\uddec Singapore \u2192 \ud83c\udde6\ud83c\uddfa Australia',
-          routes: [
-            { from: 'Japan', to: 'South Korea', fromLat: 36.2, fromLng: 138.25, toLat: 35.91, toLng: 127.77, mode: 'plane', color: '#38bdf8' },
-            { from: 'South Korea', to: 'Singapore', fromLat: 35.91, fromLng: 127.77, toLat: 1.35, toLng: 103.82, mode: 'plane', color: '#a855f7' },
-            { from: 'Singapore', to: 'Australia', fromLat: 1.35, fromLng: 103.82, toLat: -25.27, toLng: 133.78, mode: 'plane', color: '#2effc6' }
-          ]
-        },
-        {
-          label: '\ud83c\uddec\ud83c\udde7 UK \u2192 \ud83c\uddeb\ud83c\uddf7 France \u2192 \ud83c\udde8\ud83c\udded Switzerland \u2192 \ud83c\uddee\ud83c\uddf9 Italy (Euro High-Speed Rail)',
-          routes: [
-            { from: 'UK', to: 'France', fromLat: 54.0, fromLng: -2.0, toLat: 46.23, toLng: 2.21, mode: 'train', color: '#38bdf8' },
-            { from: 'France', to: 'Switzerland', fromLat: 46.23, fromLng: 2.21, toLat: 46.82, toLng: 8.23, mode: 'train', color: '#2effc6' },
-            { from: 'Switzerland', to: 'Italy', fromLat: 46.82, fromLng: 8.23, toLat: 41.87, toLng: 12.57, mode: 'train', color: '#f59e0b' }
-          ]
-        }
-      ];
-
-      const mapStyles = [
-        { id: 'harris-dark', label: 'Johnny Harris Dark' },
-        { id: 'satellite', label: 'Satellite Blue' },
-        { id: 'vox-archival', label: 'Vox Archival Paper' },
-        { id: 'radar-amber', label: 'Pentagon Radar' }
-      ];
-
-      const activeRoutes = Array.isArray(data.routes) && data.routes.length > 0 ? data.routes : [
-        { from: 'USA', to: 'UK', fromLat: 39.8, fromLng: -98.5, toLat: 54.0, toLng: -2.0, mode: 'plane', color: '#38bdf8' }
-      ];
-      const is3D = !!data.is3DMode;
-      const isDraw = !!data.drawOnScreenMode;
-
-      container.innerHTML = `
-        <datalist id="map-geo-datalist">
-          ${WORLD_GEO_DB.map(g => `<option value="${g.name}"></option>`).join('')}
-        </datalist>
-
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px;">\ud83c\udf0d Multi-Route Globe & Transit Rig</span>
-            <span style="font-size: 9px; color: #2effc6; font-weight: 800; background: rgba(46,255,198,0.14); border: 1px solid rgba(46,255,198,0.35); padding: 2px 6px; border-radius: 4px;">${WORLD_GEO_DB.length}+ COUNTRIES</span>
-          </div>
-
-          <!-- \u25b6 VIDEO vs \u2b21 3D INTERACTIVE SWITCH + DIRECT ON-SCREEN TRACE -->
-          <div style="background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.35); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #e9d5ff; text-transform: uppercase; letter-spacing: 0.5px;">Stage Mode (Video / 3D Interactive)</span>
-              <span style="font-size: 8.5px; font-family: monospace; color: ${is3D ? '#2effc6' : '#38bdf8'}; font-weight: 700;">${is3D ? '\u2b21 3D ACTIVE' : '\u25b6 AUTO VIDEO'}</span>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <button type="button" id="map-btn-mode-video" style="padding: 6px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 800; cursor: pointer; border: 1px solid ${!is3D ? '#38bdf8' : 'rgba(255,255,255,0.12)'}; background: ${!is3D ? 'rgba(56,189,248,0.25)' : 'rgba(0,0,0,0.4)'}; color: #fff;">\u25b6 Video Mode</button>
-              <button type="button" id="map-btn-mode-3d" style="padding: 6px 8px; border-radius: 6px; font-size: 10.5px; font-weight: 800; cursor: pointer; border: 1px solid ${is3D ? '#a855f7' : 'rgba(255,255,245,0.12)'}; background: ${is3D ? 'rgba(168,85,247,0.32)' : 'rgba(0,0,0,0.4)'}; color: #fff;">\u2b21 3D Interactive</button>
-            </div>
-            <button type="button" id="map-btn-draw-screen" style="width: 100%; padding: 6px 8px; border-radius: 6px; font-size: 10px; font-weight: 800; cursor: pointer; border: 1px solid ${isDraw ? '#2effc6' : 'rgba(46,255,198,0.35)'}; background: ${isDraw ? 'rgba(46,255,198,0.24)' : 'rgba(46,255,198,0.08)'}; color: ${isDraw ? '#2effc6' : '#cbd5e1'}; display: flex; align-items: center; justify-content: center; gap: 6px;">
-              <span>\u270f\ufe0f</span> ${isDraw ? 'Tracing on Screen Active (Click or Drag on Map!)' : 'Trace Route Directly on Screen (3D Draw)'}
-            </button>
-          </div>
-
-          <!-- Projection Mode Toggle: 3D Globe vs 2D Granular World Map -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <button type="button" class="map-proj-btn" data-proj="globe" style="padding: 6px; border-radius: 6px; font-size: 10.5px; font-weight: 700; cursor: pointer; border: 1px solid ${(data.projection || 'globe') === 'globe' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; background: ${(data.projection || 'globe') === 'globe' ? 'rgba(56,189,248,0.2)' : 'rgba(0,0,0,0.35)'}; color: #fff;">\ud83c\udf10 3D Globe</button>
-            <button type="button" class="map-proj-btn" data-proj="flat" style="padding: 6px; border-radius: 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; border: 1px solid ${data.projection === 'flat' ? '#8b5cf6' : 'rgba(255,255,255,0.1)'}; background: ${data.projection === 'flat' ? 'rgba(139,92,246,0.2)' : 'rgba(0,0,0,0.35)'}; color: #fff;">2D Map</button>
-          </div>
-
-          <!-- MULTI-ROUTE COUNTRY-TO-COUNTRY BUILDER -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(139,92,246,0.25); border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="display:inline-flex; align-items:center; gap:5px; font-size: 10px; font-weight: 700; color: #c084fc; text-transform: uppercase;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Country-to-Country Routes</span>
-              <button type="button" id="map-btn-add-route" style="background: rgba(139,92,246,0.2); border: 1px solid rgba(168,85,247,0.45); color: #e9d5ff; border-radius: 5px; padding: 2px 8px; font-size: 9.5px; font-weight: 700; cursor: pointer;">+ Add Leg</button>
-            </div>
-            <div style="font-size: 9px; color: #94a3b8; line-height: 1.35;">Type any country or city (e.g. <strong>USA</strong> to <strong>Canada</strong>, <strong>UK</strong> to <strong>Japan</strong>) and pick a transit vehicle.</div>
-
-            <!-- Quick Multi-Route Presets -->
-            <select id="map-route-preset-select" style="background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 7px; color: #cbd5e1; font-size: 10px; font-weight: 600; outline: none; cursor: pointer;">
-              <option value="">Load Multi-Route Preset...</option>
-              ${routePresets.map((rp, i) => `<option value="${i}">${rp.label}</option>`).join('')}
-            </select>
-
-            <!-- On-Screen Route Tracing Controls (Docked in Route Editor) -->
-            <div style="display: flex; align-items: center; gap: 5px; padding: 5px 6px; background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;">
-              <button type="button" id="map-stage-btn-draw" style="flex: 1; display:inline-flex; align-items:center; justify-content:center; gap:5px; background:${data.drawOnScreenMode ? "linear-gradient(180deg,#9353F5,#823CF0)" : "rgba(255,255,255,0.06)"}; border:1px solid ${data.drawOnScreenMode ? "#9B6BFF" : "rgba(255,255,255,0.14)"}; color:${data.drawOnScreenMode ? "#fff" : "#e2e8f0"}; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:pointer;" title="Draw custom route directly on the globe">
-                <span>${data.drawOnScreenMode ? "Tracing Active" : "Trace on Globe"}</span>
-              </button>
-              <select id="map-stage-sel-transit" style="background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.14); border-radius:5px; color:#e2e8f0; font-size:10px; font-weight:600; padding:4px 5px; cursor:pointer;" title="Transit Mode for On-Screen Trace">
-                <option value="plane" ${(data.activeTraceTransit || "plane") === "plane" ? "selected" : ""}>Plane</option>
-                <option value="ship" ${data.activeTraceTransit === "ship" ? "selected" : ""}>Ship</option>
-                <option value="train" ${data.activeTraceTransit === "train" ? "selected" : ""}>Train</option>
-                <option value="line" ${data.activeTraceTransit === "line" ? "selected" : ""}>Line</option>
-              </select>
-              <button type="button" id="map-insp-btn-undo" ${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '' : 'disabled'} style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '#e2e8f0' : 'rgba(148,163,184,0.4)'}; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? 'pointer' : 'not-allowed'};" title="Undo last route or trace edit">\u21a9</button>
-              <button type="button" id="map-stage-btn-clear-trace" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#cbd5e1; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:pointer;" title="Clear On-Screen Drawn Traces">Clear</button>
-            </div>
-
-            <!-- 3D Globe Spin Speed, Direction & Plane Brightness -->
-            <div style="display: flex; flex-direction: column; gap: 6px; padding: 7px 8px; background: rgba(15,23,42,0.55); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;">
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-                <span style="font-size: 9.5px; font-weight: 600; color: #cbd5e1;">Globe Spin</span>
-                <div style="display: flex; align-items: center; gap: 4px;">
-                  <button type="button" id="map-spin-dir-btn" style="background:rgba(255,255,255,0.07); border:1px solid rgba(255,255,255,0.14); color:#93c5fd; border-radius:5px; padding:2px 7px; font-size:9.5px; font-weight:600; cursor:pointer;" title="Toggle Globe Spin Direction">${(data.spinDirection !== undefined && parseFloat(data.spinDirection) < 0) ? "\u2190 East\u2013West" : "West\u2013East \u2192"}</button>
-                  <span id="map-spin-speed-lbl" style="font-family:monospace; font-size:9.5px; color:#94a3b8; min-width:28px; text-align:right;">${(data.spinSpeed !== undefined ? parseFloat(data.spinSpeed) : 0.35).toFixed(2)}x</span>
-                </div>
-              </div>
-              <input type="range" id="map-rng-spin-speed" min="0" max="2.5" step="0.05" value="${data.spinSpeed !== undefined ? data.spinSpeed : 0.35}" style="width: 100%; accent-color: #93c5fd; cursor: pointer;" />
-              <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 2px;">
-                <span style="font-size: 9.5px; font-weight: 600; color: #cbd5e1;">Plane Brightness</span>
-                <span id="map-plane-bright-lbl" style="font-family:monospace; font-size:9.5px; color:#94a3b8;">${Math.round((data.planeBrightness !== undefined ? parseFloat(data.planeBrightness) : 0.75) * 100)}%</span>
-              </div>
-              <input type="range" id="map-rng-plane-bright" min="0.15" max="1" step="0.05" value="${data.planeBrightness !== undefined ? data.planeBrightness : 0.75}" style="width: 100%; accent-color: #93c5fd; cursor: pointer;" />
-            </div>
-
-            <!-- Dynamic Route Legs List -->
-            <div id="map-routes-list" style="display: flex; flex-direction: column; gap: 7px; max-height: 230px; overflow-y: auto; padding-right: 2px;">
-              ${activeRoutes.map((rt, idx) => `
-                <div class="map-route-row" data-idx="${idx}" style="background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.1); border-left: 3px solid ${rt.color || '#8b5cf6'}; border-radius: 6px; padding: 7px; display: flex; flex-direction: column; gap: 5px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 9px; font-weight: 700; color: #94a3b8; font-family: monospace;">ROUTE LEG #${idx + 1}</span>
-                    <div style="display: flex; align-items: center; gap: 5px;">
-                      <select class="map-rt-mode" data-idx="${idx}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 4px; cursor: pointer;">
-                        <option value="plane" ${(rt.mode || 'plane') === 'plane' ? 'selected' : ''}>Plane</option>
-                        <option value="ship" ${rt.mode === 'ship' ? 'selected' : ''}>Ship</option>
-                        <option value="train" ${rt.mode === 'train' ? 'selected' : ''}>Train</option>
-                        <option value="line" ${rt.mode === 'line' ? 'selected' : ''}>Line</option>
-                      </select>
-                      <input type="color" class="map-rt-color" data-idx="${idx}" value="${rt.color || '#38bdf8'}" style="width: 18px; height: 18px; border: none; background: transparent; cursor: pointer;" title="Route Arc Color"/>
-                      ${activeRoutes.length > 1 ? `<button type="button" class="map-rt-del" data-idx="${idx}" style="background: none; border: none; color: #f87171; font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 3px;" title="Remove Route">\u2715</button>` : ''}
-                    </div>
-                  </div>
-                  <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px;">
-                    <input type="text" list="map-geo-datalist" class="map-rt-from" data-idx="${idx}" value="${rt.from || 'USA'}" placeholder="From Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
-                    <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
-                    <input type="text" list="map-geo-datalist" class="map-rt-to" data-idx="${idx}" value="${rt.to || 'Canada'}" placeholder="To Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #2effc6; font-size: 10.5px; font-weight: 700; outline: none;" />
-                  </div>
-                </div>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Custom HUD Banner Label & Sub-Telemetry -->
-          <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">HUD Title</span>
-              <input type="text" id="map-inp-loc" value="${data.location || 'USA \u2192 UK \u2192 Ukraine'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 5px 7px; color: #fff; font-size: 10.5px; font-weight: 600; outline: none;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">HUD Telemetry</span>
-              <input type="text" id="map-inp-coords" value="${data.coords || 'MULTI-VECTOR TRANSIT'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 5px 7px; color: #38bdf8; font-family: monospace; font-size: 10px; outline: none;" />
-            </div>
-          </div>
-
-          <!-- Cartography Theme Selector -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Cartography Theme</span>
-            <select id="map-style-select" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;">
-              ${mapStyles.map(s => `<option value="${s.id}" ${data.mapStyle === s.id ? 'selected' : ''} style="background:#0f172a;color:#fff;">${s.label}</option>`).join('')}
-            </select>
-          </div>
-
-          <!-- CAMERA ZOOM KEYFRAME TIMING ("When to zoom and stuff") -->
-          <div style="background: rgba(56,189,248,0.07); border: 1px solid rgba(56,189,248,0.22); border-radius: 8px; padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">\ud83c\udfa5 Camera Zoom & 3D Orbit</div>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#e2e8f0;"><span>When to Start Zoom</span><strong id="map-zstart-lbl">${data.zoomStart ?? 0.8}s</strong></div>
-              <input type="range" id="map-inp-zstart" min="0" max="4" step="0.2" value="${data.zoomStart ?? 0.8}" style="accent-color:#38bdf8;cursor:pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#e2e8f0;"><span>Zoom Duration (Speed)</span><strong id="map-zdur-lbl">${data.zoomDuration ?? 2.2}s</strong></div>
-              <input type="range" id="map-inp-zdur" min="0.6" max="5" step="0.2" value="${data.zoomDuration ?? 2.2}" style="accent-color:#38bdf8;cursor:pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#e2e8f0;"><span>Target Zoom Level</span><strong id="map-zlvl-lbl">${data.zoomLevel ?? 1.9}x</strong></div>
-              <input type="range" id="map-inp-zlvl" min="1.1" max="4.5" step="0.1" value="${data.zoomLevel ?? 1.9}" style="accent-color:#38bdf8;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Pin Color & Flight Path Toggle -->
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="map-inp-arc" ${data.showFlightPath !== false ? 'checked' : ''} style="accent-color:#ef4444;" />
-              Show Transit Routes
-            </label>
-            <div style="display:flex;align-items:center;gap:5px;">
-              <span style="font-size:9.5px;color:#94a3b8;">Pin Color</span>
-              <input type="color" id="map-inp-color" value="${data.pinColor || '#ef4444'}" style="width:24px;height:20px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Sync stage top-left Video / 3D buttons as well
-      const syncTopBarMode = (mode3d) => {
-        const pVid = document.getElementById('btn-paper-rip-mode-video');
-        const p3D = document.getElementById('btn-paper-rip-mode-3d');
-        if (pVid && p3D) {
-          pVid.style.background = !mode3d ? 'rgba(168,85,247,.35)' : 'transparent';
-          pVid.style.color = !mode3d ? '#fff' : '#94a3b8';
-          p3D.style.background = mode3d ? 'rgba(168,85,247,.35)' : 'transparent';
-          p3D.style.color = mode3d ? '#fff' : '#94a3b8';
-        }
-      };
-
-      const btnVid = container.querySelector('#map-btn-mode-video');
-      if (btnVid) {
-        btnVid.onclick = () => {
-          window.tplSetContextualData('map', { is3DMode: false, drawOnScreenMode: false });
-          syncTopBarMode(false);
-          window.tplRenderContextualInspector('map');
-        };
-      }
-      const btn3D = container.querySelector('#map-btn-mode-3d');
-      if (btn3D) {
-        btn3D.onclick = () => {
-          window.tplSetContextualData('map', { is3DMode: true });
-          syncTopBarMode(true);
-          window.tplRenderContextualInspector('map');
-        };
-      }
-      const btnDrawScreen = container.querySelector('#map-btn-draw-screen');
-      if (btnDrawScreen) {
-        btnDrawScreen.onclick = () => {
-          const nextDraw = !data.drawOnScreenMode;
-          window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: nextDraw });
-          syncTopBarMode(true);
-          window.tplRenderContextualInspector('map');
-        };
-      }
-
-      container.querySelectorAll('.map-proj-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('map', { projection: btn.dataset.proj });
-          window.tplRenderContextualInspector('map');
-        };
-      });
-
-      // Route Preset Loader
-      const routePresetSel = container.querySelector('#map-route-preset-select');
-      if (routePresetSel) {
-        routePresetSel.onchange = (e) => {
-          const rp = routePresets[parseInt(e.target.value, 10)];
-          if (rp) {
-            const cloned = rp.routes.map(r => Object.assign({}, r));
-            const last = cloned[cloned.length - 1];
-            const locLabel = cloned.map((r, i) => i === 0 ? `${r.from} \u2192 ${r.to}` : r.to).join(' \u2192 ');
-            window.tplSetContextualData('map', {
-              routes: cloned,
-              location: locLabel,
-              coords: `MULTI-VECTOR TRANSIT // ${cloned.length} LEG${cloned.length > 1 ? 'S' : ''}`,
-              lat: last.toLat,
-              lng: last.toLng
-            });
-            window.tplRenderContextualInspector('map');
-          }
-        };
-      }
-
-      // On-Screen Trace controls docked in Route Editor
-      const btnDrawInsp = container.querySelector('#map-stage-btn-draw');
-      if (btnDrawInsp) {
-        btnDrawInsp.onclick = () => {
-          const cur = window.tplGetContextualData('map');
-          window.tplSetContextualData('map', { drawOnScreenMode: !cur.drawOnScreenMode, is3DMode: true });
-          window.tplRenderContextualInspector('map');
-        };
-      }
-      const selTransitInsp = container.querySelector('#map-stage-sel-transit');
-      if (selTransitInsp) {
-        selTransitInsp.onchange = (e) => {
-          window.tplSetContextualData('map', { activeTraceTransit: e.target.value });
-        };
-      }
-      const btnUndoInsp = container.querySelector('#map-insp-btn-undo');
-      if (btnUndoInsp) {
-        btnUndoInsp.onclick = () => {
-          if (typeof window.tplMapUndo === 'function') window.tplMapUndo();
-        };
-      }
-      const btnClearTraceInsp = container.querySelector('#map-stage-btn-clear-trace');
-      if (btnClearTraceInsp) {
-        btnClearTraceInsp.onclick = () => {
-          if (typeof window.tplMapPushUndo === 'function') window.tplMapPushUndo();
-          window.tplSetContextualData('map', { customTracedRoutes: [] });
-          window.tplRenderContextualInspector('map');
-        };
-      }
-      const btnSpinDir = container.querySelector('#map-spin-dir-btn');
-      if (btnSpinDir) {
-        btnSpinDir.onclick = () => {
-          const cur = window.tplGetContextualData('map') || {};
-          const nextDir = (cur.spinDirection !== undefined && parseFloat(cur.spinDirection) < 0) ? 1 : -1;
-          window.tplSetContextualData('map', { spinDirection: nextDir });
-          btnSpinDir.textContent = nextDir < 0 ? '\u2190 East\u2013West' : 'West\u2013East \u2192';
-        };
-      }
-      const rngSpinSpeed = container.querySelector('#map-rng-spin-speed');
-      if (rngSpinSpeed) {
-        rngSpinSpeed.oninput = (e) => {
-          const val = parseFloat(e.target.value);
-          window.tplSetContextualData('map', { spinSpeed: val });
-          const lbl = container.querySelector('#map-spin-speed-lbl');
-          if (lbl) lbl.textContent = val.toFixed(2) + 'x';
-        };
-      }
-      const rngPlaneBright = container.querySelector('#map-rng-plane-bright');
-      if (rngPlaneBright) {
-        rngPlaneBright.oninput = (e) => {
-          const val = parseFloat(e.target.value);
-          window.tplSetContextualData('map', { planeBrightness: val });
-          const lbl = container.querySelector('#map-plane-bright-lbl');
-          if (lbl) lbl.textContent = Math.round(val * 100) + '%';
-        };
-      }
-
-      // Add Route Leg button
-      const btnAddRoute = container.querySelector('#map-btn-add-route');
-      if (btnAddRoute) {
-        btnAddRoute.onclick = () => {
-          if (typeof window.tplMapPushUndo === 'function') window.tplMapPushUndo();
-          const routes = activeRoutes.map(r => Object.assign({}, r));
-          const prev = routes[routes.length - 1] || { to: 'USA', toLat: 39.8, toLng: -98.5 };
-          const defaultNext = prev.to === 'Canada' ? 'UK' : (prev.to === 'UK' ? 'Japan' : 'Canada');
-          const nextGeo = window.tplResolveGeoLocation(defaultNext) || { name: 'Canada', lat: 56.13, lng: -106.35 };
-          const palette = ['#38bdf8', '#f59e0b', '#2effc6', '#a855f7', '#f43f5e'];
-          routes.push({
-            from: prev.to || 'USA',
-            to: nextGeo.name,
-            fromLat: prev.toLat ?? 39.8,
-            fromLng: prev.toLng ?? -98.5,
-            toLat: nextGeo.lat,
-            toLng: nextGeo.lng,
-            mode: 'plane',
-            color: palette[routes.length % palette.length]
-          });
-          const locLabel = routes.map((r, i) => i === 0 ? `${r.from} \u2192 ${r.to}` : r.to).join(' \u2192 ');
-          window.tplSetContextualData('map', {
-            routes,
-            location: locLabel,
-            coords: `MULTI-VECTOR TRANSIT // ${routes.length} LEGS`,
-            lat: nextGeo.lat,
-            lng: nextGeo.lng
-          });
-          window.tplRenderContextualInspector('map');
-        };
-      }
-
-      // Wire individual route rows (From Country, To Country, Transit Mode, Color, Delete)
-      const syncRouteChange = (idx, field, val) => {
-        const routes = activeRoutes.map(r => Object.assign({}, r));
-        if (!routes[idx]) return;
-        routes[idx][field] = val;
-        if (field === 'from') {
-          const g = window.tplResolveGeoLocation(val);
-          if (g) {
-            routes[idx].fromLat = g.lat;
-            routes[idx].fromLng = g.lng;
-          }
-        } else if (field === 'to') {
-          const g = window.tplResolveGeoLocation(val);
-          if (g) {
-            routes[idx].toLat = g.lat;
-            routes[idx].toLng = g.lng;
-            // Also chain to next leg's origin if next leg exists!
-            if (routes[idx + 1]) {
-              routes[idx + 1].from = val;
-              routes[idx + 1].fromLat = g.lat;
-              routes[idx + 1].fromLng = g.lng;
-            }
-          }
-        }
-        const last = routes[routes.length - 1];
-        const locLabel = routes.map((r, i) => i === 0 ? `${r.from} \u2192 ${r.to}` : r.to).join(' \u2192 ');
-        const locInpEl = container.querySelector('#map-inp-loc');
-        if (locInpEl) locInpEl.value = locLabel;
-        window.tplSetContextualData('map', {
-          routes,
-          location: locLabel,
-          lat: last.toLat ?? data.lat,
-          lng: last.toLng ?? data.lng
-        });
-      };
-
-      container.querySelectorAll('.map-rt-from').forEach(inp => {
-        inp.oninput = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'from', e.target.value);
-      });
-      container.querySelectorAll('.map-rt-to').forEach(inp => {
-        inp.oninput = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'to', e.target.value);
-      });
-      container.querySelectorAll('.map-rt-mode').forEach(sel => {
-        sel.onchange = (e) => syncRouteChange(parseInt(sel.dataset.idx, 10), 'mode', e.target.value);
-      });
-      container.querySelectorAll('.map-rt-color').forEach(col => {
-        col.oninput = (e) => syncRouteChange(parseInt(col.dataset.idx, 10), 'color', e.target.value);
-      });
-      container.querySelectorAll('.map-rt-del').forEach(btn => {
-        btn.onclick = () => {
-          const idx = parseInt(btn.dataset.idx, 10);
-          const routes = activeRoutes.filter((_, i) => i !== idx);
-          const locLabel = routes.map((r, i) => i === 0 ? `${r.from} \u2192 ${r.to}` : r.to).join(' \u2192 ');
-          window.tplSetContextualData('map', { routes, location: locLabel });
-          window.tplRenderContextualInspector('map');
-        };
-      });
-
-      const styleSel = container.querySelector('#map-style-select');
-      if (styleSel) styleSel.onchange = (e) => window.tplSetContextualData('map', { mapStyle: e.target.value });
-
-      const locInp = container.querySelector('#map-inp-loc');
-      if (locInp) locInp.oninput = (e) => window.tplSetContextualData('map', { location: e.target.value });
-      const coordsInp = container.querySelector('#map-inp-coords');
-      if (coordsInp) coordsInp.oninput = (e) => window.tplSetContextualData('map', { coords: e.target.value });
-
-      const zsInp = container.querySelector('#map-inp-zstart');
-      if (zsInp) zsInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#map-zstart-lbl'); if (l) l.textContent = `${v}s`;
-        window.tplSetContextualData('map', { zoomStart: v });
-      };
-      const zdInp = container.querySelector('#map-inp-zdur');
-      if (zdInp) zdInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#map-zdur-lbl'); if (l) l.textContent = `${v}s`;
-        window.tplSetContextualData('map', { zoomDuration: v });
-      };
-      const zlInp = container.querySelector('#map-inp-zlvl');
-      if (zlInp) zlInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#map-zlvl-lbl'); if (l) l.textContent = `${v}x`;
-        window.tplSetContextualData('map', { zoomLevel: v });
-      };
-      const arcInp = container.querySelector('#map-inp-arc');
-      if (arcInp) arcInp.onchange = (e) => window.tplSetContextualData('map', { showFlightPath: e.target.checked });
-      const colInp = container.querySelector('#map-inp-color');
-      if (colInp) colInp.oninput = (e) => window.tplSetContextualData('map', { pinColor: e.target.value });
-
-      // Ensure interactive stage bindings are active on initial open
-      setTimeout(() => {
-        const stageEl = document.getElementById('tpl-modal-preview-stage');
-        if (stageEl && typeof window.tplBindInteractiveMapStage === 'function') {
-          window.tplBindInteractiveMapStage(stageEl);
-        }
-      }, 60);
-      return;
-    }
-
-    // =========================================================================
-    //
-
-    // SPECIAL HANDLER: LAYERED CINEMATIC 3D MAP PIN DROP (map-pin-drop)
-    // High-Resolution Scalable Vector System - James Jani / Yes Theory standard
-    // =========================================================================
-    if (tplId === 'empire-map') {
-      if (stdLayers) stdLayers.style.display = 'none';
-      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine');
-      if (aiWrapEl) aiWrapEl.style.display = 'none';
-      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
-      if (atmoWrapEl) atmoWrapEl.style.display = 'flex';
-
-      const is3D = data.is3DMode !== false;
-      const curStyle = data.mapStyle || 'tactical-dark';
-      const curTerritory = data.highlightTerritory || 'India';
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.85); border: 1px solid rgba(45,212,191,0.35); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 4px 20px rgba(0,0,0,0.5);">
-          <!-- Header & Quick Preset Selector -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 10px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 15px;">üåê</span>
-              <span style="font-size: 11px; font-weight: 800; letter-spacing: 1px; color: #2dd4bf; text-transform: uppercase;">Empire Expansion Map ‚Ä¢ Vox / Harris Standard</span>
-            </div>
-            <span style="font-size: 9px; font-weight: 700; background: rgba(45,212,191,0.15); color: #2dd4bf; border: 1px solid rgba(45,212,191,0.3); border-radius: 4px; padding: 2px 7px;">PRO 3D CARTOGRAPHY</span>
-          </div>
-
-          <!-- Preset Switcher -->
-          <div>
-            <label style="display: block; font-size: 9.5px; font-weight: 700; color: #94a3b8; margin-bottom: 5px; text-transform: uppercase; letter-spacing: 0.5px;">Documentary Style Preset</label>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <button type="button" class="emp-preset-btn ${curStyle === 'tactical-dark' ? 'active' : ''}" data-preset="tactical-dark" style="padding: 7px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curStyle === 'tactical-dark' ? '#2dd4bf' : 'rgba(255,255,255,0.1)'}; background: ${curStyle === 'tactical-dark' ? 'rgba(45,212,191,0.2)' : 'rgba(255,255,255,0.04)'}; color: ${curStyle === 'tactical-dark' ? '#2dd4bf' : '#cbd5e1'}; text-align: left;">
-                üõ∞Ô∏è Tactical Dark Grid (Image 2)
-              </button>
-              <button type="button" class="emp-preset-btn ${curStyle === 'vintage-cartography' ? 'active' : ''}" data-preset="vintage-cartography" style="padding: 7px 10px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curStyle === 'vintage-cartography' ? '#f59e0b' : 'rgba(255,255,255,0.1)'}; background: ${curStyle === 'vintage-cartography' ? 'rgba(245,158,11,0.2)' : 'rgba(255,255,255,0.04)'}; color: ${curStyle === 'vintage-cartography' ? '#f59e0b' : '#cbd5e1'}; text-align: left;">
-                üìú Vintage Paper (Vox Style)
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 1: 3D Spatial Camera & Lens Optics -->
-          <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="font-size: 10px; font-weight: 800; color: #f1f5f9; display: flex; align-items: center; justify-content: space-between;">
-              <span>üé• 3D Camera Rig & Lens Optics (f/2.8 Bokeh)</span>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #94a3b8; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-3d" ${is3D ? 'checked' : ''} style="cursor: pointer; accent-color: #2dd4bf;"/>
-                3D Perspective
-              </label>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 9px; color: #94a3b8; margin-bottom: 2px;">
-                  <span>Camera Pitch</span>
-                  <span id="emp-val-pitch">${data.pitch3D !== undefined ? data.pitch3D : 28}¬∞</span>
-                </div>
-                <input type="range" id="emp-inp-pitch" min="15" max="42" step="1" value="${data.pitch3D !== undefined ? data.pitch3D : 28}" style="width: 100%; cursor: pointer; accent-color: #2dd4bf;"/>
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 9px; color: #94a3b8; margin-bottom: 2px;">
-                  <span>Camera Yaw</span>
-                  <span id="emp-val-yaw">${data.yaw3D !== undefined ? data.yaw3D : -3}¬∞</span>
-                </div>
-                <input type="range" id="emp-inp-yaw" min="-25" max="25" step="1" value="${data.yaw3D !== undefined ? data.yaw3D : -3}" style="width: 100%; cursor: pointer; accent-color: #2dd4bf;"/>
-              </div>
-            </div>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-top: 2px;">
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-glide" ${data.cameraGlide !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #2dd4bf;"/>
-                3D Sweeping Camera Glide
-              </label>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-dof" ${data.depthOfField !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #2dd4bf;"/>
-                f/2.8 Lens Bokeh (Horizon Blur)
-              </label>
-            </div>
-          </div>
-
-          <!-- Section 2: Parabolic 3D Light-Arcs & Expansion Routes -->
-          <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="font-size: 10px; font-weight: 800; color: #f1f5f9;">
-              ‚ö° Parabolic 3D Light-Arcs & Trajectories
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-              <div>
-                <label style="display: block; font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Arc Glow Color</label>
-                <input type="color" id="emp-inp-arc-col" value="${data.arcColor || '#fbbf24'}" style="width: 100%; height: 26px; border: none; border-radius: 4px; cursor: pointer; background: transparent;"/>
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 9px; color: #94a3b8; margin-bottom: 2px;">
-                  <span>Arc Height / Curvature</span>
-                  <span id="emp-val-curv">${data.arcCurvature !== undefined ? data.arcCurvature : '1.0'}x</span>
-                </div>
-                <input type="range" id="emp-inp-curv" min="0.5" max="1.8" step="0.1" value="${data.arcCurvature !== undefined ? data.arcCurvature : 1.0}" style="width: 100%; cursor: pointer; accent-color: #fbbf24;"/>
-              </div>
-            </div>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-multistrand" ${data.arcMultiStrand !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #fbbf24;"/>
-                Multi-Strand Fiber-Optic Bundles
-              </label>
-            </div>
-          </div>
-
-          <!-- Section 3: Captured Territory Highlight & Hub Pins -->
-          <div style="background: rgba(0,0,0,0.25); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="font-size: 10px; font-weight: 800; color: #f1f5f9;">
-              üìç Expansion Hubs & Captured Territory Fill
-            </div>
-            <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 10px;">
-              <div>
-                <label style="display: block; font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Captured Territory</label>
-                <select id="emp-sel-territory" style="width: 100%; padding: 5px 8px; background: rgba(15,23,42,0.9); border: 1px solid rgba(255,255,255,0.15); border-radius: 5px; color: #f8fafc; font-size: 10px; cursor: pointer;">
-                  <option value="India" ${curTerritory === 'India' ? 'selected' : ''}>üáÆüá≥ India (Image 2 Standard)</option>
-                  <option value="United States of America" ${curTerritory === 'United States of America' ? 'selected' : ''}>üá∫üá∏ United States</option>
-                  <option value="United Kingdom" ${curTerritory === 'United Kingdom' ? 'selected' : ''}>üá¨üáß United Kingdom</option>
-                  <option value="Germany" ${curTerritory === 'Germany' ? 'selected' : ''}>üá©üá™ Germany</option>
-                  <option value="China" ${curTerritory === 'China' ? 'selected' : ''}>üá®üá≥ China</option>
-                  <option value="None" ${curTerritory === 'None' ? 'selected' : ''}>None (Routes Only)</option>
-                </select>
-              </div>
-              <div>
-                <label style="display: block; font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Territory Glow</label>
-                <input type="color" id="emp-inp-terr-col" value="${data.highlightColor || '#2dd4bf'}" style="width: 100%; height: 26px; border: none; border-radius: 4px; cursor: pointer; background: transparent;"/>
-              </div>
-            </div>
-            <div style="display: flex; gap: 12px; flex-wrap: wrap;">
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-shockwaves" ${data.showShockwaves !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #2dd4bf;"/>
-                Pulsing Ground Shockwaves
-              </label>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-borders" ${data.showCountryBorders !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #2dd4bf;"/>
-                Country Boundary Outlines
-              </label>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="emp-toggle-dotmatrix" ${data.showDotMatrix !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #2dd4bf;"/>
-                Dot-Matrix Mesh
-              </label>
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Event Listeners for Inspector Controls
-      container.querySelectorAll('.emp-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          const p = btn.dataset.preset;
-          const updates = p === 'vintage-cartography' ? {
-            mapStyle: 'vintage-cartography',
-            arcColor: '#ef4444',
-            arcGlowColor: 'rgba(239, 68, 68, 0.45)',
-            highlightColor: '#dc2626'
-          } : {
-            mapStyle: 'tactical-dark',
-            arcColor: '#fbbf24',
-            arcGlowColor: 'rgba(245, 158, 11, 0.45)',
-            highlightColor: '#2dd4bf'
-          };
-          window.tplSetContextualData('empire-map', updates);
-          window.tplRenderContextualInspector('empire-map');
-        };
-      });
-
-      const t3D = container.querySelector('#emp-toggle-3d');
-      if (t3D) t3D.onchange = (e) => {
-        window.tplSetContextualData('empire-map', { is3DMode: e.target.checked });
-        window.tplRenderContextualInspector('empire-map');
-      };
-
-      const pInp = container.querySelector('#emp-inp-pitch');
-      if (pInp) pInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const lbl = container.querySelector('#emp-val-pitch');
-        if (lbl) lbl.textContent = `${v}¬∞`;
-        window.tplSetContextualData('empire-map', { pitch3D: v });
-      };
-
-      const yInp = container.querySelector('#emp-inp-yaw');
-      if (yInp) yInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const lbl = container.querySelector('#emp-val-yaw');
-        if (lbl) lbl.textContent = `${v}¬∞`;
-        window.tplSetContextualData('empire-map', { yaw3D: v });
-      };
-
-      const tGlide = container.querySelector('#emp-toggle-glide');
-      if (tGlide) tGlide.onchange = (e) => window.tplSetContextualData('empire-map', { cameraGlide: e.target.checked });
-
-      const tDof = container.querySelector('#emp-toggle-dof');
-      if (tDof) tDof.onchange = (e) => window.tplSetContextualData('empire-map', { depthOfField: e.target.checked });
-
-      const arcColInp = container.querySelector('#emp-inp-arc-col');
-      if (arcColInp) arcColInp.oninput = (e) => window.tplSetContextualData('empire-map', { arcColor: e.target.value, arcGlowColor: e.target.value + '73' });
-
-      const curvInp = container.querySelector('#emp-inp-curv');
-      if (curvInp) curvInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const lbl = container.querySelector('#emp-val-curv');
-        if (lbl) lbl.textContent = `${v.toFixed(1)}x`;
-        window.tplSetContextualData('empire-map', { arcCurvature: v });
-      };
-
-      const tStrand = container.querySelector('#emp-toggle-multistrand');
-      if (tStrand) tStrand.onchange = (e) => window.tplSetContextualData('empire-map', { arcMultiStrand: e.target.checked });
-
-      const terrSel = container.querySelector('#emp-sel-territory');
-      if (terrSel) terrSel.onchange = (e) => window.tplSetContextualData('empire-map', { highlightTerritory: e.target.value });
-
-      const terrColInp = container.querySelector('#emp-inp-terr-col');
-      if (terrColInp) terrColInp.oninput = (e) => window.tplSetContextualData('empire-map', { highlightColor: e.target.value });
-
-      const tShock = container.querySelector('#emp-toggle-shockwaves');
-      if (tShock) tShock.onchange = (e) => window.tplSetContextualData('empire-map', { showShockwaves: e.target.checked });
-
-      const tBorders = container.querySelector('#emp-toggle-borders');
-      if (tBorders) tBorders.onchange = (e) => window.tplSetContextualData('empire-map', { showCountryBorders: e.target.checked });
-
-      const tDots = container.querySelector('#emp-toggle-dotmatrix');
-      if (tDots) tDots.onchange = (e) => window.tplSetContextualData('empire-map', { showDotMatrix: e.target.checked });
-
-      return;
-    }
-
-    if (tplId === 'map-pin-drop') {
-      if (stdLayers) stdLayers.style.display = 'none';
-      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine');
-      if (aiWrapEl) aiWrapEl.style.display = 'none';
-      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
-      if (atmoWrapEl) atmoWrapEl.style.display = 'flex';
-
-      const routePresets = [
-        {
-          label: 'üá∫üá∏ Americas ‚Üí üá¨üáß UK ‚Üí üá∫üá¶ Kyiv ‚Üí üá®üá≥ Asia (Global Transit Arcs)',
-          routes: [
-            { from: 'Americas', to: 'UK', fromLat: 39.8, fromLng: -98.5, toLat: 51.50, toLng: -0.12, mode: 'plane', color: '#f97316' },
-            { from: 'UK', to: 'Kyiv', fromLat: 51.50, fromLng: -0.12, toLat: 50.4501, toLng: 30.5234, mode: 'plane', color: '#f97316' },
-            { from: 'Kyiv', to: 'East Asia', fromLat: 50.4501, fromLng: 30.5234, toLat: 35.86, toLng: 104.2, mode: 'plane', color: '#ea580c' }
-          ]
-        },
-        {
-          label: 'üá∫üá∏ USA ‚Üí üá¨üáß UK ‚Üí üá∫üá¶ Ukraine (Direct Support Corridor)',
-          routes: [
-            { from: 'USA', to: 'UK', fromLat: 39.8, fromLng: -98.5, toLat: 51.50, toLng: -0.12, mode: 'plane', color: '#38bdf8' },
-            { from: 'UK', to: 'Ukraine', fromLat: 51.50, fromLng: -0.12, toLat: 50.4501, toLng: 30.5234, mode: 'plane', color: '#38bdf8' }
-          ]
-        }
-      ];
-
-      const is3D = data.is3DMode !== false;
-      const curMaterial = data.pinMaterial || 'copper';
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.7); border: 1px solid rgba(249,115,22,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 12px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 7px;">
-              <span style="font-size: 14px;">üìç</span>
-              <span style="font-size: 11px; font-weight: 800; color: #fed7aa; text-transform: uppercase; letter-spacing: 0.6px;">Layered Vector 3D Pin Drop</span>
-            </div>
-            <span style="font-size: 8.5px; color: #f97316; font-weight: 800; background: rgba(249,115,22,0.15); border: 1px solid rgba(249,115,22,0.4); padding: 2px 7px; border-radius: 12px; font-family: monospace;">SCALABLE VECTOR</span>
-          </div>
-
-          <!-- Section 1: Target Coordinates & HUD -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #fdba74; text-transform: uppercase;">üìç Target Coordinate Drop & Leader HUD</span>
-            
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; color: #94a3b8; font-weight: 600;">Location Title</span>
-              <input type="text" id="vtr-inp-loc" value="${data.location || 'KYIV, UKRAINE'}" style="background: #080c16; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 700; outline: none;" />
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <span style="font-size: 9px; color: #94a3b8; font-weight: 600;">Coordinates</span>
-                <input type="text" id="vtr-inp-coords" value="${data.coords || '50.4501¬∞N 30.5234¬∞E'}" style="background: #080c16; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 7px; color: #fdba74; font-family: monospace; font-size: 10px; font-weight: 600; outline: none;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <span style="font-size: 9px; color: #94a3b8; font-weight: 600;">Telemetry Code</span>
-                <input type="text" id="vtr-inp-telemetry" value="${data.telemetry || 'O.SR5911TES     DFX35.EVA'}" style="background: #080c16; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 7px; color: #94a3b8; font-family: monospace; font-size: 10px; font-weight: 600; outline: none;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 2: 3D Metallic Pin Material -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #fdba74; text-transform: uppercase;">‚öôÔ∏è 3D Metallic Pin Material</span>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
-              <button type="button" class="vtr-btn-mat ${curMaterial === 'copper' ? 'active' : ''}" data-mat="copper" style="padding: 7px 4px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curMaterial === 'copper' ? '#f97316' : 'rgba(255,255,255,0.12)'}; background: ${curMaterial === 'copper' ? 'rgba(249,115,22,0.25)' : '#0f172a'}; color: ${curMaterial === 'copper' ? '#fed7aa' : '#94a3b8'};">
-                Brushed Copper
-              </button>
-              <button type="button" class="vtr-btn-mat ${curMaterial === 'steel' ? 'active' : ''}" data-mat="steel" style="padding: 7px 4px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curMaterial === 'steel' ? '#38bdf8' : 'rgba(255,255,255,0.12)'}; background: ${curMaterial === 'steel' ? 'rgba(56,189,248,0.22)' : '#0f172a'}; color: ${curMaterial === 'steel' ? '#ffffff' : '#94a3b8'};">
-                Brushed Steel
-              </button>
-              <button type="button" class="vtr-btn-mat ${curMaterial === 'gold' ? 'active' : ''}" data-mat="gold" style="padding: 7px 4px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curMaterial === 'gold' ? '#eab308' : 'rgba(255,255,255,0.12)'}; background: ${curMaterial === 'gold' ? 'rgba(234,179,8,0.25)' : '#0f172a'}; color: ${curMaterial === 'gold' ? '#fef08a' : '#94a3b8'};">
-                24K Gold
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 3: Modular Vector Layers -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <span style="font-size: 9.5px; font-weight: 800; color: #fdba74; text-transform: uppercase;">üó∫Ô∏è Modular Vector Layers (Infinite Resolution)</span>
-            <div style="display: flex; flex-direction: column; gap: 6px;">
-              <label style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #e2e8f0; cursor: pointer;">
-                <span>Shaded Topographic Relief</span>
-                <input type="checkbox" id="vtr-toggle-topo" checked style="accent-color: #f97316; cursor: pointer;" />
-              </label>
-              <label style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #e2e8f0; cursor: pointer;">
-                <span>Country Borders & Coastlines</span>
-                <input type="checkbox" id="vtr-toggle-borders" ${data.showBorders !== false ? 'checked' : ''} style="accent-color: #f97316; cursor: pointer;" />
-              </label>
-              <label style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #e2e8f0; cursor: pointer;">
-                <span>Geographic Vector Labels</span>
-                <input type="checkbox" id="vtr-toggle-labels" ${data.showLabels !== false ? 'checked' : ''} style="accent-color: #f97316; cursor: pointer;" />
-              </label>
-              <label style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #e2e8f0; cursor: pointer;">
-                <span>Ground Impact Dust Plume</span>
-                <input type="checkbox" id="vtr-toggle-dust" ${data.showImpactDust !== false ? 'checked' : ''} style="accent-color: #f97316; cursor: pointer;" />
-              </label>
-              <label style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #e2e8f0; cursor: pointer;">
-                <span>Dynamic Ocean Water Currents</span>
-                <input type="checkbox" id="vtr-toggle-water" ${data.showWaterCurrents !== false ? 'checked' : ''} style="accent-color: #38bdf8; cursor: pointer;" />
-              </label>
-            </div>
-          </div>
-
-          <!-- Section 4: Cinematic 3D Camera -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #fdba74; text-transform: uppercase;">üé• 3D Camera Tilt (Parallax Perspective)</span>
-              <label style="display: flex; align-items: center; gap: 5px; font-size: 9px; color: #2effc6; cursor: pointer;">
-                <input type="checkbox" id="vtr-toggle-3d" ${is3D ? 'checked' : ''} style="accent-color: #2effc6;" />
-                <span>3D Tilt Active</span>
-              </label>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
-                <span>Camera Pitch (Tilt X)</span>
-                <strong id="vtr-pitch-lbl" style="color: #fed7aa; font-family: monospace;">${data.pitch3D !== undefined ? data.pitch3D : 10}¬∞</strong>
-              </div>
-              <input type="range" id="vtr-inp-pitch" min="-25" max="35" step="1" value="${data.pitch3D !== undefined ? data.pitch3D : 10}" style="accent-color: #f97316; cursor: pointer; height: 3px;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
-                <span>Camera Yaw (Pan Y)</span>
-                <strong id="vtr-yaw-lbl" style="color: #fed7aa; font-family: monospace;">${data.yaw3D !== undefined ? data.yaw3D : -3}¬∞</strong>
-              </div>
-              <input type="range" id="vtr-inp-yaw" min="-25" max="25" step="1" value="${data.yaw3D !== undefined ? data.yaw3D : -3}" style="accent-color: #f97316; cursor: pointer; height: 3px;" />
-            </div>
-          </div>
-
-          <!-- Section 5: Transit Arcs -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #fdba74; text-transform: uppercase;">‚úàÔ∏è Flight Paths & Route Arcs</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input type="color" id="vtr-inp-color" value="${data.pinColor || '#f97316'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" />
-                <label style="display: flex; align-items: center; gap: 4px; font-size: 9.5px; color: #cbd5e1; cursor: pointer;">
-                  <input type="checkbox" id="vtr-inp-arc" ${data.showFlightPath !== false ? 'checked' : ''} style="accent-color: #f97316;" />
-                  <span>Show</span>
-                </label>
-              </div>
-            </div>
-            <select id="vtr-route-preset-select" style="background: #080c16; border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 7px; color: #cbd5e1; font-size: 10px; font-weight: 600; outline: none; cursor: pointer;">
-              <option value="">‚ö° Load Transit Arcs Preset...</option>
-              ${routePresets.map((rp, i) => `<option value="${i}">${rp.label}</option>`).join('')}
-            </select>
-          </div>
-        </div>
-      `;
-
-      // Event Listeners for map-pin-drop
-      const locInp = container.querySelector('#vtr-inp-loc');
-      if (locInp) locInp.oninput = (e) => window.tplSetContextualData('map-pin-drop', { location: e.target.value });
-
-      const coordsInp = container.querySelector('#vtr-inp-coords');
-      if (coordsInp) coordsInp.oninput = (e) => window.tplSetContextualData('map-pin-drop', { coords: e.target.value });
-
-      const telInp = container.querySelector('#vtr-inp-telemetry');
-      if (telInp) telInp.oninput = (e) => window.tplSetContextualData('map-pin-drop', { telemetry: e.target.value });
-
-      container.querySelectorAll('.vtr-btn-mat').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('map-pin-drop', { pinMaterial: btn.dataset.mat });
-          window.tplRenderContextualInspector('map-pin-drop');
-        };
-      });
-
-      const tBorders = container.querySelector('#vtr-toggle-borders');
-      if (tBorders) tBorders.onchange = (e) => window.tplSetContextualData('map-pin-drop', { showBorders: e.target.checked });
-
-      const tLabels = container.querySelector('#vtr-toggle-labels');
-      if (tLabels) tLabels.onchange = (e) => window.tplSetContextualData('map-pin-drop', { showLabels: e.target.checked });
-
-      const tDust = container.querySelector('#vtr-toggle-dust');
-      if (tDust) tDust.onchange = (e) => window.tplSetContextualData('map-pin-drop', { showImpactDust: e.target.checked });
-
-      const tWater = container.querySelector('#vtr-toggle-water');
-      if (tWater) tWater.onchange = (e) => window.tplSetContextualData('map-pin-drop', { showWaterCurrents: e.target.checked });
-
-      const t3D = container.querySelector('#vtr-toggle-3d');
-      if (t3D) t3D.onchange = (e) => {
-        window.tplSetContextualData('map-pin-drop', { is3DMode: e.target.checked });
-        window.tplRenderContextualInspector('map-pin-drop');
-      };
-
-      const pInp = container.querySelector('#vtr-inp-pitch');
-      if (pInp) pInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#vtr-pitch-lbl'); if (l) l.textContent = `${v}¬∞`;
-        window.tplSetContextualData('map-pin-drop', { pitch3D: v });
-      };
-
-      const yInp = container.querySelector('#vtr-inp-yaw');
-      if (yInp) yInp.oninput = (e) => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#vtr-yaw-lbl'); if (l) l.textContent = `${v}¬∞`;
-        window.tplSetContextualData('map-pin-drop', { yaw3D: v });
-      };
-
-      const arcInp = container.querySelector('#vtr-inp-arc');
-      if (arcInp) arcInp.onchange = (e) => window.tplSetContextualData('map-pin-drop', { showFlightPath: e.target.checked });
-
-      const colInp = container.querySelector('#vtr-inp-color');
-      if (colInp) colInp.oninput = (e) => window.tplSetContextualData('map-pin-drop', { pinColor: e.target.value });
-
-      const routePresetSel = container.querySelector('#vtr-route-preset-select');
-      if (routePresetSel) {
-        routePresetSel.onchange = (e) => {
-          const rp = routePresets[parseInt(e.target.value, 10)];
-          if (rp) {
-            window.tplSetContextualData('map-pin-drop', { routes: rp.routes });
-            window.tplRenderContextualInspector('map-pin-drop');
-          }
-        };
-      }
-
-      return;
-    }
-
-
-        // SPECIAL HANDLER: BALANCE SHEET BREAKDOWN (balance)
-    // High-End T-Account, Archival 10-K & Bloomberg Glass themes, granular item rows
-    // =========================================================================
-    if (tplId === 'balance') {
-      const presets = [
-        {
-          label: 'Apple Inc. (10-K)',
-          company: 'APPLE INC.',
-          period: 'FORM 10-K ¬∑ FISCAL 2024',
-          assetsTotal: '$143.5B',
-          liabilitiesTotal: '$81.4B',
-          equityTotal: '$62.1B',
-          cardAssetsVal: '$143.5B',
-          cardLiabVal: '$81.4B',
-          cardEquityVal: '$62.1B',
-          assetRows: [
-            { name: 'Cash & Equivalents', val: '$29.9B' },
-            { name: 'Marketable Securities', val: '$61.5B' },
-            { name: 'Accounts receivable, net', val: '$29.5B' },
-            { name: 'Inventories', val: '$22.6B' }
-          ],
-          liabRows: [
-            { name: 'Short-term debt', val: '$16.2B' },
-            { name: 'Long-term debt', val: '$65.2B' }
-          ]
-        },
-        {
-          label: 'Tesla Inc. (Auto/Energy)',
-          company: 'TESLA, INC.',
-          period: 'FORM 10-K ¬∑ ANNUAL REPORT',
-          assetsTotal: '$106.6B',
-          liabilitiesTotal: '$43.0B',
-          equityTotal: '$63.6B',
-          cardAssetsVal: '$106.6B',
-          cardLiabVal: '$43.0B',
-          cardEquityVal: '$63.6B',
-          assetRows: [
-            { name: 'Cash & Investments', val: '$29.1B' },
-            { name: 'Solar & Gigafactory PP&E', val: '$32.5B' },
-            { name: 'Inventory & Fleet', val: '$14.2B' },
-            { name: 'Other Current Assets', val: '$30.8B' }
-          ],
-          liabRows: [
-            { name: 'Accounts Payable & Accrued', val: '$26.8B' },
-            { name: 'Total Debt & Leases', val: '$16.2B' }
-          ]
-        },
-        {
-          label: 'Tech Startup (Series A)',
-          company: 'NEXUS AI CORP.',
-          period: 'Q3 INVESTOR DECK ¬∑ 2024',
-          assetsTotal: '$18.4M',
-          liabilitiesTotal: '$3.2M',
-          equityTotal: '$15.2M',
-          cardAssetsVal: '$18.4M',
-          cardLiabVal: '$3.2M',
-          cardEquityVal: '$15.2M',
-          assetRows: [
-            { name: 'Treasury & Silicon Valley Bank', val: '$14.2M' },
-            { name: 'GPU Cluster Compute Assets', val: '$3.1M' },
-            { name: 'Enterprise SaaS Receivables', val: '$1.1M' }
-          ],
-          liabRows: [
-            { name: 'Venture Debt Line', val: '$2.4M' },
-            { name: 'Accounts Payable & Cloud', val: '$0.8M' }
-          ]
-        },
-        {
-          label: 'Personal Net Worth',
-          company: 'EXECUTIVE BALANCE SHEET',
-          period: 'PRIVATE WEALTH STATEMENT',
-          assetsTotal: '$2,450,000',
-          liabilitiesTotal: '$620,000',
-          equityTotal: '$1,830,000',
-          cardAssetsVal: '$2.45M',
-          cardLiabVal: '$620K',
-          cardEquityVal: '$1.83M',
-          assetRows: [
-            { name: 'Primary Residence Equity', val: '$1,200,000' },
-            { name: 'Index Funds & Equities', val: '$850,000' },
-            { name: 'High-Yield Cash Reserves', val: '$400,000' }
-          ],
-          liabRows: [
-            { name: 'Fixed 30-Yr Mortgage', val: '$580,000' },
-            { name: 'Vehicle & Revolving Debt', val: '$40,000' }
-          ]
-        }
-      ];
-
-      const curTheme = data.theme || 'archival';
-      const curTab = data._activeBalanceTab || 'doc';
-
-      // Default rows if not set
-      const curAssetRows = (Array.isArray(data.assetRows) && data.assetRows.length > 0) ? data.assetRows : [
-        { name: 'Cash & Equivalents', val: '$29.9B' },
-        { name: 'Marketable Securities', val: '$61.5B' },
-        { name: 'Accounts receivable, net', val: '$29.5B' },
-        { name: 'Inventories', val: '$22.6B' }
-      ];
-      const curLiabRows = (Array.isArray(data.liabRows) && data.liabRows.length > 0) ? data.liabRows : [
-        { name: 'Short-term debt', val: '$16.2B' },
-        { name: 'Long-term debt', val: '$65.2B' }
-      ];
-
-      // Tab bar navigation HTML
-      const tabNavHtml = `
-        <div style="display: flex; gap: 4px; background: rgba(0,0,0,0.5); padding: 3px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.08);">
-          <button type="button" class="bal-tab-btn" data-tab="doc" style="flex: 1; padding: 6px 4px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: none; background: ${curTab === 'doc' ? 'rgba(56,189,248,0.22)' : 'transparent'}; color: ${curTab === 'doc' ? '#38bdf8' : '#94a3b8'}; transition: all 0.15s;">
-            üìÑ Doc & Rows
-          </button>
-          <button type="button" class="bal-tab-btn" data-tab="cards" style="flex: 1; padding: 6px 4px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: none; background: ${curTab === 'cards' ? 'rgba(16,185,129,0.22)' : 'transparent'}; color: ${curTab === 'cards' ? '#34d399' : '#94a3b8'}; transition: all 0.15s;">
-            üóÇÔ∏è 4 HUD Cards
-          </button>
-          <button type="button" class="bal-tab-btn" data-tab="timing" style="flex: 1; padding: 6px 4px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: none; background: ${curTab === 'timing' ? 'rgba(168,85,247,0.22)' : 'transparent'}; color: ${curTab === 'timing' ? '#c084fc' : '#94a3b8'}; transition: all 0.15s;">
-            ‚è±Ô∏è Timing
-          </button>
-        </div>
-      `;
-
-      // TAB 1: Document & Rows Content
-      let tabContentHtml = '';
-      if (curTab === 'doc') {
-        tabContentHtml = `
-          <!-- Presets -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Company Template Presets</span>
-            <select id="bal-preset-select" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none; cursor: pointer;">
-              <option value="">-- Choose Corporate Preset --</option>
-              ${presets.map((p, idx) => `<option value="${idx}">${p.label}</option>`).join('')}
-            </select>
-          </div>
-
-          <!-- Theme Mode Switcher -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Visual Aesthetic</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <button type="button" id="bal-theme-archival" style="padding: 6px 8px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curTheme === 'archival' ? '#8b5a3c' : 'rgba(255,255,255,0.1)'}; background: ${curTheme === 'archival' ? 'rgba(139,90,60,0.25)' : 'rgba(0,0,0,0.3)'}; color: ${curTheme === 'archival' ? '#fed7aa' : '#94a3b8'}; transition: all 0.15s;">
-                üìú Archival 10-K
-              </button>
-              <button type="button" id="bal-theme-bloomberg" style="padding: 6px 8px; font-size: 10px; font-weight: 700; border-radius: 6px; cursor: pointer; border: 1px solid ${curTheme === 'bloomberg' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; background: ${curTheme === 'bloomberg' ? 'rgba(56,189,248,0.2)' : 'rgba(0,0,0,0.3)'}; color: ${curTheme === 'bloomberg' ? '#38bdf8' : '#94a3b8'}; transition: all 0.15s;">
-                üíª Bloomberg Glass
-              </button>
-            </div>
-          </div>
-
-          <!-- Entity & Subtitle -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Entity Name</span>
-              <input type="text" id="bal-inp-company" value="${data.company || 'APPLE INC.'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700; outline: none;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Filing Period</span>
-              <input type="text" id="bal-inp-period" value="${data.period || 'FORM 10-K ¬∑ FISCAL 2024'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;" />
-            </div>
-          </div>
-
-          <!-- Formula Totals -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1; text-transform: uppercase;">Accounting Equation Totals</span>
-              <span style="font-size: 8.5px; color: #10b981; font-family: monospace;">A = L + E</span>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 8.5px; font-weight: 700; color: #10b981;">TOTAL ASSETS</span>
-                <input type="text" id="bal-inp-assets" value="${data.assetsTotal || data.assets || '$143.5B'}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(16,185,129,0.4); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 11px; font-weight: 700; font-family: monospace; outline: none;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 8.5px; font-weight: 700; color: #f43f5e;">LIABILITIES</span>
-                <input type="text" id="bal-inp-liab" value="${data.liabilitiesTotal || data.liabilities || '$81.4B'}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(244,63,94,0.4); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 11px; font-weight: 700; font-family: monospace; outline: none;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <span style="font-size: 8.5px; font-weight: 700; color: #818cf8;">EQUITY</span>
-                <input type="text" id="bal-inp-equity" value="${data.equityTotal || data.netWorth || '$62.1B'}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(129,140,248,0.4); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 11px; font-weight: 700; font-family: monospace; outline: none;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Itemized Rows Customizer -->
-          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #34d399; text-transform: uppercase;">Current Assets Rows</span>
-              <span style="font-size: 8px; color: #64748b;">(Row sweeps applied to 1 & 2)</span>
-            </div>
-            ${curAssetRows.map((r, i) => `
-              <div style="display: grid; grid-template-columns: 1fr 65px; gap: 4px;">
-                <input type="text" class="bal-asset-row-name" data-idx="${i}" value="${r.name || ''}" placeholder="Line Item" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #e2e8f0; font-size: 10px;" />
-                <input type="text" class="bal-asset-row-val" data-idx="${i}" value="${r.val || ''}" placeholder="$ Value" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(52,211,153,0.3); border-radius: 4px; padding: 3px 6px; color: #34d399; font-size: 10px; font-family: monospace; text-align: right;" />
-              </div>
-            `).join('')}
-
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 4px;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #f87171; text-transform: uppercase;">Liabilities Itemized Rows</span>
-            </div>
-            ${curLiabRows.map((r, i) => `
-              <div style="display: grid; grid-template-columns: 1fr 65px; gap: 4px;">
-                <input type="text" class="bal-liab-row-name" data-idx="${i}" value="${r.name || ''}" placeholder="Debt Item" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #e2e8f0; font-size: 10px;" />
-                <input type="text" class="bal-liab-row-val" data-idx="${i}" value="${r.val || ''}" placeholder="$ Value" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(248,113,113,0.3); border-radius: 4px; padding: 3px 6px; color: #f87171; font-size: 10px; font-family: monospace; text-align: right;" />
-              </div>
-            `).join('')}
-          </div>
-
-          <!-- Cinematic Depth of Field & Line Mystery Controls -->
-          <div style="background: rgba(15,23,42,0.5); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 9px; display: flex; flex-direction: column; gap: 7px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <input type="checkbox" id="bal-chk-dof" ${data.dofFocusEnabled !== false ? 'checked' : ''} style="cursor: pointer; accent-color: #38bdf8;" />
-                <label for="bal-chk-dof" style="font-size: 9.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase; cursor: pointer;">Focus Highlighted (Blur Unfocused)</label>
-              </div>
-              <span style="font-size: 8.5px; color: #94a3b8; font-family: monospace;" id="bal-lbl-dof-val">${data.unfocusedBlur !== undefined ? data.unfocusedBlur : 1.2}px</span>
-            </div>
-            
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #cbd5e1;">
-                <span>Unfocused Text Blur:</span>
-                <span id="bal-lbl-unfocus-blur" style="color: #38bdf8; font-family: monospace;">${data.unfocusedBlur !== undefined ? data.unfocusedBlur : 1.2}px</span>
-              </div>
-              <input type="range" id="bal-rng-unfocus-blur" min="0" max="4" step="0.2" value="${data.unfocusedBlur !== undefined ? data.unfocusedBlur : 1.2}" style="width: 100%; accent-color: #38bdf8; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #cbd5e1;">
-                <span>Unfocused Opacity:</span>
-                <span id="bal-lbl-unfocus-op" style="color: #38bdf8; font-family: monospace;">${Math.round((data.unfocusedOpacity !== undefined ? data.unfocusedOpacity : 0.55) * 100)}%</span>
-              </div>
-              <input type="range" id="bal-rng-unfocus-op" min="0.2" max="1.0" step="0.05" value="${data.unfocusedOpacity !== undefined ? data.unfocusedOpacity : 0.55}" style="width: 100%; accent-color: #38bdf8; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 3px; margin-top: 2px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.06);">
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #cbd5e1;">
-                <span>Line Delicacy & Mystery:</span>
-                <span id="bal-lbl-line-alpha" style="color: #fed7aa; font-family: monospace;">${Math.round((data.lineAlpha !== undefined ? data.lineAlpha : 0.28) * 100)}%</span>
-              </div>
-              <input type="range" id="bal-rng-line-alpha" min="0.10" max="0.75" step="0.05" value="${data.lineAlpha !== undefined ? data.lineAlpha : 0.28}" style="width: 100%; accent-color: #f59e0b; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #cbd5e1;">
-                <span>3D Camera Tilt (0¬∞ = Flat & Razor Sharp):</span>
-                <span id="bal-lbl-cam-tilt" style="color: #c084fc; font-family: monospace;">${data.cameraTilt !== undefined ? data.cameraTilt : 13.5}¬∞</span>
-              </div>
-              <input type="range" id="bal-rng-cam-tilt" min="0" max="22" step="0.5" value="${data.cameraTilt !== undefined ? data.cameraTilt : 13.5}" style="width: 100%; accent-color: #c084fc; cursor: pointer;" />
-            </div>
-          </div>
-
-          <!-- Official Rubber Stamp Customizer -->
-          <div style="background: rgba(185,28,28,0.08); border: 1px solid rgba(185,28,28,0.3); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <input type="checkbox" id="bal-chk-stamp" ${data.stampEnabled !== false ? 'checked' : ''} style="cursor: pointer;" />
-                <label for="bal-chk-stamp" style="font-size: 9.5px; font-weight: 700; color: #f87171; text-transform: uppercase; cursor: pointer;">Official Audit Stamp</label>
-              </div>
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <span style="font-size: 8.5px; color: #94a3b8;">Ink:</span>
-                <input type="color" id="bal-col-stamp" value="${data.stampColor || '#b91c1c'}" style="width: 20px; height: 18px; border: none; background: transparent; cursor: pointer;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px;">
-              <input type="text" id="bal-inp-stamptop" value="${data.stampTop || 'SEC EDGAR AUDIT'}" placeholder="Top Header" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 5px; color: #fca5a5; font-size: 9px; font-weight: 700;" />
-              <input type="text" id="bal-inp-stampmain" value="${data.stampMain || 'VERIFIED'}" placeholder="Main Stamp" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 5px; color: #f87171; font-size: 9px; font-weight: 900;" />
-              <input type="text" id="bal-inp-stampsub" value="${data.stampSub || 'GAAP ‚Ä¢ FORM 10-K'}" placeholder="Sub Text" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 5px; color: #fca5a5; font-size: 9px;" />
-            </div>
-          </div>
-        `;
-      } else if (curTab === 'cards') {
-        // TAB 2: 4 HUD Cards Customizer
-        tabContentHtml = `
-          <!-- CARD 1: Total Assets -->
-          <div style="background: rgba(52,211,153,0.06); border: 1px solid rgba(52,211,153,0.25); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <span style="width: 7px; height: 7px; border-radius: 50%; background: ${data.cardAssetsDot || '#34d399'}; display: inline-block;"></span>
-                <span style="font-size: 9.5px; font-weight: 700; color: #34d399;">CARD 1 ¬∑ TOTAL ASSETS (TOP-LEFT)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <span style="font-size: 8px; color: #94a3b8;">Dot/Line:</span>
-                <input type="color" id="bal-col-card-assets" value="${data.cardAssetsDot || '#34d399'}" style="width: 20px; height: 18px; border: none; background: transparent; cursor: pointer;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card1-tag" value="${data.cardAssetsTag || 'Total Assets'}" placeholder="Tag/Label" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
-              <input type="text" id="bal-inp-card1-val" value="${data.cardAssetsVal || data.assetsTotal || '$143.5B'}" placeholder="Main Value" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px; font-weight: 700; font-family: monospace;" />
-            </div>
-            <div style="display: grid; grid-template-columns: 80px 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card1-pct" value="${data.cardAssetsPct || '‚Üë 4.2%'}" placeholder="Delta %" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(52,211,153,0.3); border-radius: 4px; padding: 4px 6px; color: #34d399; font-size: 10px; font-weight: 700;" />
-              <input type="text" id="bal-inp-card1-sub" value="${data.cardAssetsSub || 'Consolidated balance'}" placeholder="Subtitle description" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #94a3b8; font-size: 9.5px;" />
-            </div>
-          </div>
-
-          <!-- CARD 2: Balance Check -->
-          <div style="background: rgba(148,163,184,0.06); border: 1px solid rgba(148,163,184,0.22); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <span style="width: 7px; height: 7px; border-radius: 50%; background: ${data.cardStatusDot || '#94a3b8'}; display: inline-block;"></span>
-                <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1;">CARD 2 ¬∑ BALANCE CHECK (TOP-RIGHT)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <span style="font-size: 8px; color: #94a3b8;">Dot/Line:</span>
-                <input type="color" id="bal-col-card-status" value="${data.cardStatusDot || '#94a3b8'}" style="width: 20px; height: 18px; border: none; background: transparent; cursor: pointer;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card2-tag" value="${data.cardStatusTag || 'Balance Check'}" placeholder="Tag/Label" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
-              <input type="text" id="bal-inp-card2-val" value="${data.cardStatusVal || 'Balanced'}" placeholder="Status Value" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px; font-weight: 700;" />
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr auto; gap: 5px; align-items: center;">
-              <input type="text" id="bal-inp-card2-sub" value="${data.cardStatusSub || 'Assets = Liabilities + Equity'}" placeholder="Equation description" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #94a3b8; font-size: 9.5px;" />
-              <label style="display: flex; align-items: center; gap: 3px; font-size: 8.5px; color: #94a3b8; cursor: pointer;">
-                <input type="checkbox" id="bal-chk-card2-icon" ${data.cardStatusCheck !== false ? 'checked' : ''} /> Checkmark
-              </label>
-            </div>
-          </div>
-
-          <!-- CARD 3: Total Liabilities -->
-          <div style="background: rgba(248,113,113,0.06); border: 1px solid rgba(248,113,113,0.25); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <span style="width: 7px; height: 7px; border-radius: 50%; background: ${data.cardLiabDot || '#f87171'}; display: inline-block;"></span>
-                <span style="font-size: 9.5px; font-weight: 700; color: #f87171;">CARD 3 ¬∑ LIABILITIES (MID-RIGHT)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <span style="font-size: 8px; color: #94a3b8;">Dot/Line:</span>
-                <input type="color" id="bal-col-card-liab" value="${data.cardLiabDot || '#f87171'}" style="width: 20px; height: 18px; border: none; background: transparent; cursor: pointer;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card3-tag" value="${data.cardLiabTag || 'Total Liabilities'}" placeholder="Tag/Label" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
-              <input type="text" id="bal-inp-card3-val" value="${data.cardLiabVal || data.liabilitiesTotal || '$81.4B'}" placeholder="Main Value" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px; font-weight: 700; font-family: monospace;" />
-            </div>
-            <div style="display: grid; grid-template-columns: 80px 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card3-pct" value="${data.cardLiabPct || '‚Üë 3.1%'}" placeholder="Delta %" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(248,113,113,0.3); border-radius: 4px; padding: 4px 6px; color: #f87171; font-size: 10px; font-weight: 700;" />
-              <input type="text" id="bal-inp-card3-sub" value="${data.cardLiabSub || 'Outstanding obligations'}" placeholder="Subtitle description" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #94a3b8; font-size: 9.5px;" />
-            </div>
-          </div>
-
-          <!-- CARD 4: Shareholders' Equity -->
-          <div style="background: rgba(167,139,250,0.06); border: 1px solid rgba(167,139,250,0.25); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <div style="display: flex; align-items: center; gap: 5px;">
-                <span style="width: 7px; height: 7px; border-radius: 50%; background: ${data.cardEquityDot || '#a78bfa'}; display: inline-block;"></span>
-                <span style="font-size: 9.5px; font-weight: 700; color: #a78bfa;">CARD 4 ¬∑ EQUITY (BOT-RIGHT)</span>
-              </div>
-              <div style="display: flex; align-items: center; gap: 4px;">
-                <span style="font-size: 8px; color: #94a3b8;">Dot/Line:</span>
-                <input type="color" id="bal-col-card-equity" value="${data.cardEquityDot || '#a78bfa'}" style="width: 20px; height: 18px; border: none; background: transparent; cursor: pointer;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card4-tag" value="${data.cardEquityTag || 'Shareholders\' Equity'}" placeholder="Tag/Label" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
-              <input type="text" id="bal-inp-card4-val" value="${data.cardEquityVal || data.equityTotal || '$62.1B'}" placeholder="Main Value" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px; font-weight: 700; font-family: monospace;" />
-            </div>
-            <div style="display: grid; grid-template-columns: 80px 1fr; gap: 5px;">
-              <input type="text" id="bal-inp-card4-pct" value="${data.cardEquityPct || '‚Üë 5.6%'}" placeholder="Delta %" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(167,139,250,0.3); border-radius: 4px; padding: 4px 6px; color: #a78bfa; font-size: 10px; font-weight: 700;" />
-              <input type="text" id="bal-inp-card4-sub" value="${data.cardEquitySub || 'Net assets attributable to equity'}" placeholder="Subtitle description" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #94a3b8; font-size: 9.5px;" />
-            </div>
-          </div>
-        `;
-      } else if (curTab === 'timing') {
-        // TAB 3: Timeline Timing Content
-        tabContentHtml = `
-          <!-- 3D Orbit Camera Speed -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">3D Camera Orbit Duration</span>
-              <span id="bal-lbl-orbit" style="font-size: 9.5px; color: #38bdf8; font-weight: 700; font-family: monospace;">${data.sceneOrbitDur || 10}s</span>
-            </div>
-            <input type="range" id="bal-rng-orbit" min="4" max="24" step="0.5" value="${data.sceneOrbitDur || 10}" style="width: 100%; accent-color: #38bdf8; cursor: pointer;" />
-          </div>
-
-          <!-- Official Stamp Slam Timing -->
-          <div style="background: rgba(185,28,28,0.08); border: 1px solid rgba(185,28,28,0.25); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #f87171; text-transform: uppercase;">Stamp Slam Trigger Delay</span>
-              <span id="bal-lbl-stamp-delay" style="font-size: 9.5px; color: #f87171; font-weight: 700; font-family: monospace;">${data.stampDelay !== undefined ? data.stampDelay : 0}s</span>
-            </div>
-            <input type="range" id="bal-rng-stamp-delay" min="0" max="4" step="0.1" value="${data.stampDelay !== undefined ? data.stampDelay : 0}" style="width: 100%; accent-color: #f87171; cursor: pointer;" />
-          </div>
-
-          <!-- Highlighter Sweeps Delays & Colors -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1; text-transform: uppercase;">Row Highlighter Sweeps Timing</span>
-
-            <!-- Sweep 1: Cash -->
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 9px; color: #34d399; font-weight: 600;">Cash & Equiv Sweep Delay:</span>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <input type="color" id="bal-col-sweep1" value="${data.sweep1Color || '#8ed0a8'}" style="width: 18px; height: 16px; border: none; background: transparent; cursor: pointer;" title="Highlighter Color" />
-                  <span id="bal-lbl-sw1" style="font-size: 9px; color: #34d399; font-family: monospace;">${data.sweep1Delay !== undefined ? data.sweep1Delay : 0.3}s</span>
-                </div>
-              </div>
-              <input type="range" id="bal-rng-sw1" min="0" max="4" step="0.1" value="${data.sweep1Delay !== undefined ? data.sweep1Delay : 0.3}" style="width: 100%; accent-color: #34d399; cursor: pointer;" />
-            </div>
-
-            <!-- Sweep 2: Marketable Securities -->
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 9px; color: #34d399; font-weight: 600;">Securities Sweep Delay:</span>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <input type="color" id="bal-col-sweep2" value="${data.sweep2Color || '#8ed0a8'}" style="width: 18px; height: 16px; border: none; background: transparent; cursor: pointer;" title="Highlighter Color" />
-                  <span id="bal-lbl-sw2" style="font-size: 9px; color: #34d399; font-family: monospace;">${data.sweep2Delay !== undefined ? data.sweep2Delay : 0.9}s</span>
-                </div>
-              </div>
-              <input type="range" id="bal-rng-sw2" min="0" max="4" step="0.1" value="${data.sweep2Delay !== undefined ? data.sweep2Delay : 0.9}" style="width: 100%; accent-color: #34d399; cursor: pointer;" />
-            </div>
-
-            <!-- Sweep 3: Total Liabilities -->
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 9px; color: #f87171; font-weight: 600;">Liabilities Sweep Delay:</span>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <input type="color" id="bal-col-sweepliab" value="${data.sweepLiabColor || '#ebaca8'}" style="width: 18px; height: 16px; border: none; background: transparent; cursor: pointer;" title="Highlighter Color" />
-                  <span id="bal-lbl-swliab" style="font-size: 9px; color: #f87171; font-family: monospace;">${data.sweepLiabDelay !== undefined ? data.sweepLiabDelay : 1.5}s</span>
-                </div>
-              </div>
-              <input type="range" id="bal-rng-swliab" min="0" max="4" step="0.1" value="${data.sweepLiabDelay !== undefined ? data.sweepLiabDelay : 1.5}" style="width: 100%; accent-color: #f87171; cursor: pointer;" />
-            </div>
-
-            <!-- Sweep 4: Shareholders' Equity -->
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; align-items: center;">
-                <span style="font-size: 9px; color: #c084fc; font-weight: 600;">Equity Sweep Delay:</span>
-                <div style="display: flex; align-items: center; gap: 6px;">
-                  <input type="color" id="bal-col-sweepequity" value="${data.sweepEquityColor || '#c4bce4'}" style="width: 18px; height: 16px; border: none; background: transparent; cursor: pointer;" title="Highlighter Color" />
-                  <span id="bal-lbl-sweq" style="font-size: 9px; color: #c084fc; font-family: monospace;">${data.sweepEquityDelay !== undefined ? data.sweepEquityDelay : 2.1}s</span>
-                </div>
-              </div>
-              <input type="range" id="bal-rng-sweq" min="0" max="4" step="0.1" value="${data.sweepEquityDelay !== undefined ? data.sweepEquityDelay : 2.1}" style="width: 100%; accent-color: #c084fc; cursor: pointer;" />
-            </div>
-          </div>
-
-          <!-- HUD Floating Animation Stagger Delays -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1; text-transform: uppercase;">4 HUD Cards Stagger Delays</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Assets:</span>
-                  <span id="bal-lbl-card-a-del" style="color: #fff; font-family: monospace;">${data.cardAssetsDelay !== undefined ? data.cardAssetsDelay : 0}s</span>
-                </div>
-                <input type="range" id="bal-rng-card-a-del" min="0" max="3" step="0.1" value="${data.cardAssetsDelay !== undefined ? data.cardAssetsDelay : 0}" style="width: 100%; accent-color: #34d399;" />
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Status:</span>
-                  <span id="bal-lbl-card-s-del" style="color: #fff; font-family: monospace;">${data.cardStatusDelay !== undefined ? data.cardStatusDelay : 0.6}s</span>
-                </div>
-                <input type="range" id="bal-rng-card-s-del" min="0" max="3" step="0.1" value="${data.cardStatusDelay !== undefined ? data.cardStatusDelay : 0.6}" style="width: 100%; accent-color: #cbd5e1;" />
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Liabilities:</span>
-                  <span id="bal-lbl-card-l-del" style="color: #fff; font-family: monospace;">${data.cardLiabDelay !== undefined ? data.cardLiabDelay : 1.2}s</span>
-                </div>
-                <input type="range" id="bal-rng-card-l-del" min="0" max="3" step="0.1" value="${data.cardLiabDelay !== undefined ? data.cardLiabDelay : 1.2}" style="width: 100%; accent-color: #f87171;" />
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                  <span>Equity:</span>
-                  <span id="bal-lbl-card-e-del" style="color: #fff; font-family: monospace;">${data.cardEquityDelay !== undefined ? data.cardEquityDelay : 1.8}s</span>
-                </div>
-                <input type="range" id="bal-rng-card-e-del" min="0" max="3" step="0.1" value="${data.cardEquityDelay !== undefined ? data.cardEquityDelay : 1.8}" style="width: 100%; accent-color: #a78bfa;" />
-              </div>
-            </div>
-          </div>
-        `;
-      }
-
-      container.innerHTML = `
-        <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
-          <!-- Header -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">üèõÔ∏è</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">BALANCE SHEET CONTROLS</span>
-            </div>
-            <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); padding: 1px 6px; border-radius: 4px;">TOP PRIORITY</span>
-          </div>
-
-          <!-- Tab Bar -->
-          ${tabNavHtml}
-
-          <!-- Tab Active Panel -->
-          ${tabContentHtml}
-
-          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
-        </div>
-      `;
-
-      if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls(tplId, container);
-
-      // Tab switcher event listeners
-      container.querySelectorAll('.bal-tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          const tab = btn.dataset.tab;
-          window.tplSetContextualData('balance', { _activeBalanceTab: tab });
-          window.tplRenderContextualInspector('balance');
-        };
-      });
-
-      // EVENT LISTENERS: TAB 1 (Document & Rows)
-      if (curTab === 'doc') {
-        const presetSel = container.querySelector('#bal-preset-select');
-        if (presetSel) {
-          presetSel.onchange = (e) => {
-            const idx = parseInt(e.target.value, 10);
-            if (!isNaN(idx) && presets[idx]) {
-              const p = presets[idx];
-              window.tplSetContextualData('balance', {
-                company: p.company,
-                period: p.period,
-                assetsTotal: p.assetsTotal,
-                liabilitiesTotal: p.liabilitiesTotal,
-                equityTotal: p.equityTotal,
-                assets: p.assetsTotal,
-                liabilities: p.liabilitiesTotal,
-                netWorth: p.equityTotal,
-                cardAssetsVal: p.cardAssetsVal || p.assetsTotal,
-                cardLiabVal: p.cardLiabVal || p.liabilitiesTotal,
-                cardEquityVal: p.cardEquityVal || p.equityTotal,
-                assetRows: p.assetRows,
-                liabRows: p.liabRows
-              });
-              window.tplRenderContextualInspector('balance');
-            }
-          };
-        }
-
-        const btnArch = container.querySelector('#bal-theme-archival');
-        if (btnArch) btnArch.onclick = () => {
-          window.tplSetContextualData('balance', { theme: 'archival' });
-          window.tplRenderContextualInspector('balance');
-        };
-
-        const btnBloom = container.querySelector('#bal-theme-bloomberg');
-        if (btnBloom) btnBloom.onclick = () => {
-          window.tplSetContextualData('balance', { theme: 'bloomberg' });
-          window.tplRenderContextualInspector('balance');
-        };
-
-        const inpComp = container.querySelector('#bal-inp-company');
-        if (inpComp) inpComp.oninput = (e) => window.tplSetContextualData('balance', { company: e.target.value });
-
-        const inpPer = container.querySelector('#bal-inp-period');
-        if (inpPer) inpPer.oninput = (e) => window.tplSetContextualData('balance', { period: e.target.value });
-
-        const inpAss = container.querySelector('#bal-inp-assets');
-        if (inpAss) inpAss.oninput = (e) => window.tplSetContextualData('balance', { assetsTotal: e.target.value, assets: e.target.value });
-
-        const inpLiab = container.querySelector('#bal-inp-liab');
-        if (inpLiab) inpLiab.oninput = (e) => window.tplSetContextualData('balance', { liabilitiesTotal: e.target.value, liabilities: e.target.value });
-
-        const inpEq = container.querySelector('#bal-inp-equity');
-        if (inpEq) inpEq.oninput = (e) => window.tplSetContextualData('balance', { equityTotal: e.target.value, netWorth: e.target.value });
-
-        // Asset rows item editors
-        container.querySelectorAll('.bal-asset-row-name').forEach(inp => {
-          inp.oninput = (e) => {
-            const idx = parseInt(e.target.dataset.idx, 10);
-            const rows = [...curAssetRows];
-            if (rows[idx]) {
-              rows[idx] = Object.assign({}, rows[idx], { name: e.target.value });
-              window.tplSetContextualData('balance', { assetRows: rows });
-            }
-          };
-        });
-        container.querySelectorAll('.bal-asset-row-val').forEach(inp => {
-          inp.oninput = (e) => {
-            const idx = parseInt(e.target.dataset.idx, 10);
-            const rows = [...curAssetRows];
-            if (rows[idx]) {
-              rows[idx] = Object.assign({}, rows[idx], { val: e.target.value });
-              window.tplSetContextualData('balance', { assetRows: rows });
-            }
-          };
-        });
-
-        // Liability rows item editors
-        container.querySelectorAll('.bal-liab-row-name').forEach(inp => {
-          inp.oninput = (e) => {
-            const idx = parseInt(e.target.dataset.idx, 10);
-            const rows = [...curLiabRows];
-            if (rows[idx]) {
-              rows[idx] = Object.assign({}, rows[idx], { name: e.target.value });
-              window.tplSetContextualData('balance', { liabRows: rows });
-            }
-          };
-        });
-        container.querySelectorAll('.bal-liab-row-val').forEach(inp => {
-          inp.oninput = (e) => {
-            const idx = parseInt(e.target.dataset.idx, 10);
-            const rows = [...curLiabRows];
-            if (rows[idx]) {
-              rows[idx] = Object.assign({}, rows[idx], { val: e.target.value });
-              window.tplSetContextualData('balance', { liabRows: rows });
-            }
-          };
-        });
-
-        // Stamp controls
-        const chkStamp = container.querySelector('#bal-chk-stamp');
-        if (chkStamp) chkStamp.onchange = (e) => window.tplSetContextualData('balance', { stampEnabled: e.target.checked });
-
-        const colStamp = container.querySelector('#bal-col-stamp');
-        if (colStamp) colStamp.oninput = (e) => window.tplSetContextualData('balance', { stampColor: e.target.value });
-
-        const inpStampTop = container.querySelector('#bal-inp-stamptop');
-        if (inpStampTop) inpStampTop.oninput = (e) => window.tplSetContextualData('balance', { stampTop: e.target.value });
-
-        const inpStampMain = container.querySelector('#bal-inp-stampmain');
-        if (inpStampMain) inpStampMain.oninput = (e) => window.tplSetContextualData('balance', { stampMain: e.target.value });
-
-        const inpStampSub = container.querySelector('#bal-inp-stampsub');
-        if (inpStampSub) inpStampSub.oninput = (e) => window.tplSetContextualData('balance', { stampSub: e.target.value });
-
-        // Depth of field & line mystery listeners
-        const chkDof = container.querySelector('#bal-chk-dof');
-        if (chkDof) chkDof.onchange = (e) => window.tplSetContextualData('balance', { dofFocusEnabled: e.target.checked });
-
-        const rngBlur = container.querySelector('#bal-rng-unfocus-blur');
-        if (rngBlur) rngBlur.oninput = (e) => {
-          const v = parseFloat(e.target.value);
-          const lbl = container.querySelector('#bal-lbl-unfocus-blur');
-          const lblDof = container.querySelector('#bal-lbl-dof-val');
-          if (lbl) lbl.textContent = `${v}px`;
-          if (lblDof) lblDof.textContent = `${v}px`;
-          window.tplSetContextualData('balance', { unfocusedBlur: v });
-        };
-
-        const rngOp = container.querySelector('#bal-rng-unfocus-op');
-        if (rngOp) rngOp.oninput = (e) => {
-          const v = parseFloat(e.target.value);
-          const lbl = container.querySelector('#bal-lbl-unfocus-op');
-          if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
-          window.tplSetContextualData('balance', { unfocusedOpacity: v });
-        };
-
-        const rngLineAlpha = container.querySelector('#bal-rng-line-alpha');
-        if (rngLineAlpha) rngLineAlpha.oninput = (e) => {
-          const v = parseFloat(e.target.value);
-          const lbl = container.querySelector('#bal-lbl-line-alpha');
-          if (lbl) lbl.textContent = `${Math.round(v * 100)}%`;
-          window.tplSetContextualData('balance', { lineAlpha: v, leaderAlpha: Math.max(0.12, v * 0.8) });
-        };
-
-        const rngCamTilt = container.querySelector('#bal-rng-cam-tilt');
-        if (rngCamTilt) rngCamTilt.oninput = (e) => {
-          const v = parseFloat(e.target.value);
-          const lbl = container.querySelector('#bal-lbl-cam-tilt');
-          if (lbl) lbl.textContent = `${v}¬∞`;
-          window.tplSetContextualData('balance', { cameraTilt: v });
-        };
-      }
-
-      // EVENT LISTENERS: TAB 2 (4 HUD Cards)
-      if (curTab === 'cards') {
-        // Card 1
-        const colC1 = container.querySelector('#bal-col-card-assets');
-        if (colC1) colC1.oninput = (e) => window.tplSetContextualData('balance', { cardAssetsDot: e.target.value, assetColor: e.target.value });
-        const c1Tag = container.querySelector('#bal-inp-card1-tag');
-        if (c1Tag) c1Tag.oninput = (e) => window.tplSetContextualData('balance', { cardAssetsTag: e.target.value });
-        const c1Val = container.querySelector('#bal-inp-card1-val');
-        if (c1Val) c1Val.oninput = (e) => window.tplSetContextualData('balance', { cardAssetsVal: e.target.value });
-        const c1Pct = container.querySelector('#bal-inp-card1-pct');
-        if (c1Pct) c1Pct.oninput = (e) => window.tplSetContextualData('balance', { cardAssetsPct: e.target.value });
-        const c1Sub = container.querySelector('#bal-inp-card1-sub');
-        if (c1Sub) c1Sub.oninput = (e) => window.tplSetContextualData('balance', { cardAssetsSub: e.target.value });
-
-        // Card 2
-        const colC2 = container.querySelector('#bal-col-card-status');
-        if (colC2) colC2.oninput = (e) => window.tplSetContextualData('balance', { cardStatusDot: e.target.value });
-        const c2Tag = container.querySelector('#bal-inp-card2-tag');
-        if (c2Tag) c2Tag.oninput = (e) => window.tplSetContextualData('balance', { cardStatusTag: e.target.value });
-        const c2Val = container.querySelector('#bal-inp-card2-val');
-        if (c2Val) c2Val.oninput = (e) => window.tplSetContextualData('balance', { cardStatusVal: e.target.value });
-        const c2Sub = container.querySelector('#bal-inp-card2-sub');
-        if (c2Sub) c2Sub.oninput = (e) => window.tplSetContextualData('balance', { cardStatusSub: e.target.value });
-        const c2Chk = container.querySelector('#bal-chk-card2-icon');
-        if (c2Chk) c2Chk.onchange = (e) => window.tplSetContextualData('balance', { cardStatusCheck: e.target.checked });
-
-        // Card 3
-        const colC3 = container.querySelector('#bal-col-card-liab');
-        if (colC3) colC3.oninput = (e) => window.tplSetContextualData('balance', { cardLiabDot: e.target.value, liabColor: e.target.value });
-        const c3Tag = container.querySelector('#bal-inp-card3-tag');
-        if (c3Tag) c3Tag.oninput = (e) => window.tplSetContextualData('balance', { cardLiabTag: e.target.value });
-        const c3Val = container.querySelector('#bal-inp-card3-val');
-        if (c3Val) c3Val.oninput = (e) => window.tplSetContextualData('balance', { cardLiabVal: e.target.value });
-        const c3Pct = container.querySelector('#bal-inp-card3-pct');
-        if (c3Pct) c3Pct.oninput = (e) => window.tplSetContextualData('balance', { cardLiabPct: e.target.value });
-        const c3Sub = container.querySelector('#bal-inp-card3-sub');
-        if (c3Sub) c3Sub.oninput = (e) => window.tplSetContextualData('balance', { cardLiabSub: e.target.value });
-
-        // Card 4
-        const colC4 = container.querySelector('#bal-col-card-equity');
-        if (colC4) colC4.oninput = (e) => window.tplSetContextualData('balance', { cardEquityDot: e.target.value, equityColor: e.target.value });
-        const c4Tag = container.querySelector('#bal-inp-card4-tag');
-        if (c4Tag) c4Tag.oninput = (e) => window.tplSetContextualData('balance', { cardEquityTag: e.target.value });
-        const c4Val = container.querySelector('#bal-inp-card4-val');
-        if (c4Val) c4Val.oninput = (e) => window.tplSetContextualData('balance', { cardEquityVal: e.target.value });
-        const c4Pct = container.querySelector('#bal-inp-card4-pct');
-        if (c4Pct) c4Pct.oninput = (e) => window.tplSetContextualData('balance', { cardEquityPct: e.target.value });
-        const c4Sub = container.querySelector('#bal-inp-card4-sub');
-        if (c4Sub) c4Sub.oninput = (e) => window.tplSetContextualData('balance', { cardEquitySub: e.target.value });
-      }
-
-      // EVENT LISTENERS: TAB 3 (Timeline Timing)
-      if (curTab === 'timing') {
-        const rngOrbit = container.querySelector('#bal-rng-orbit');
-        if (rngOrbit) {
-          rngOrbit.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-orbit'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { sceneOrbitDur: v });
-          };
-        }
-
-        const rngStampDelay = container.querySelector('#bal-rng-stamp-delay');
-        if (rngStampDelay) {
-          rngStampDelay.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-stamp-delay'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { stampDelay: v });
-          };
-        }
-
-        // Sweeps
-        const rngSw1 = container.querySelector('#bal-rng-sw1');
-        if (rngSw1) {
-          rngSw1.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-sw1'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { sweep1Delay: v });
-          };
-        }
-        const colSw1 = container.querySelector('#bal-col-sweep1');
-        if (colSw1) colSw1.oninput = (e) => window.tplSetContextualData('balance', { sweep1Color: e.target.value });
-
-        const rngSw2 = container.querySelector('#bal-rng-sw2');
-        if (rngSw2) {
-          rngSw2.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-sw2'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { sweep2Delay: v });
-          };
-        }
-        const colSw2 = container.querySelector('#bal-col-sweep2');
-        if (colSw2) colSw2.oninput = (e) => window.tplSetContextualData('balance', { sweep2Color: e.target.value });
-
-        const rngSwL = container.querySelector('#bal-rng-swliab');
-        if (rngSwL) {
-          rngSwL.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-swliab'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { sweepLiabDelay: v });
-          };
-        }
-        const colSwL = container.querySelector('#bal-col-sweepliab');
-        if (colSwL) colSwL.oninput = (e) => window.tplSetContextualData('balance', { sweepLiabColor: e.target.value });
-
-        const rngSwE = container.querySelector('#bal-rng-sweq');
-        if (rngSwE) {
-          rngSwE.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-sweq'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { sweepEquityDelay: v });
-          };
-        }
-        const colSwE = container.querySelector('#bal-col-sweepequity');
-        if (colSwE) colSwE.oninput = (e) => window.tplSetContextualData('balance', { sweepEquityColor: e.target.value });
-
-        // HUD Card delays
-        const rngCA = container.querySelector('#bal-rng-card-a-del');
-        if (rngCA) {
-          rngCA.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-card-a-del'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { cardAssetsDelay: v });
-          };
-        }
-
-        const rngCS = container.querySelector('#bal-rng-card-s-del');
-        if (rngCS) {
-          rngCS.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-card-s-del'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { cardStatusDelay: v });
-          };
-        }
-
-        const rngCL = container.querySelector('#bal-rng-card-l-del');
-        if (rngCL) {
-          rngCL.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-card-l-del'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { cardLiabDelay: v });
-          };
-        }
-
-        const rngCE = container.querySelector('#bal-rng-card-e-del');
-        if (rngCE) {
-          rngCE.oninput = (e) => {
-            const v = parseFloat(e.target.value);
-            const lbl = container.querySelector('#bal-lbl-card-e-del'); if (lbl) lbl.textContent = `${v}s`;
-            window.tplSetContextualData('balance', { cardEquityDelay: v });
-          };
-        }
-      }
-
-      return;
-    }
-
-    // =========================================================================
-
-    // SPECIAL HANDLER: PORTFOLIO ALLOCATION PIE (pie)
-    // Allows selecting different portfolio types + customizing slices & percentages
-    // =========================================================================
-    if (tplId === 'pie') {
-      const portfolioPresets = [
-        {
-          presetName: 'Classic Growth',
-          title: 'Portfolio Allocation',
-          totalValue: '$100,000',
-          slices: [
-            { name: 'S&P 500 Index', pct: '50%', color: '#38bdf8' },
-            { name: 'Real Estate', pct: '25%', color: '#10b981' },
-            { name: 'Bitcoin / Tech', pct: '15%', color: '#f59e0b' },
-            { name: 'Treasury Cash', pct: '10%', color: '#a855f7' }
-          ]
-        },
-        {
-          presetName: 'Wall St 60/40',
-          title: 'Institutional 60/40',
-          totalValue: '$250,000',
-          slices: [
-            { name: 'US Equities', pct: '60%', color: '#38bdf8' },
-            { name: 'US Treasuries', pct: '30%', color: '#10b981' },
-            { name: 'Gold Bullion', pct: '10%', color: '#f59e0b' }
-          ]
-        },
-        {
-          presetName: 'Ray Dalio All-Weather',
-          title: 'All-Weather Fund',
-          totalValue: '$500,000',
-          slices: [
-            { name: 'Long-Term Bonds', pct: '40%', color: '#38bdf8' },
-            { name: 'Global Stocks', pct: '30%', color: '#10b981' },
-            { name: 'Interm. Bonds', pct: '15%', color: '#a855f7' },
-            { name: 'Gold & Commod.', pct: '15%', color: '#f59e0b' }
-          ]
-        },
-        {
-          presetName: 'Aggressive Tech & AI',
-          title: 'High-Beta Growth',
-          totalValue: '$180,000',
-          slices: [
-            { name: 'AI & Semis (NVDA)', pct: '45%', color: '#10b981' },
-            { name: 'Nasdaq 100 (QQQ)', pct: '30%', color: '#38bdf8' },
-            { name: 'Bitcoin (BTC)', pct: '15%', color: '#f59e0b' },
-            { name: 'Venture / Cash', pct: '10%', color: '#ec4899' }
-          ]
-        },
-        {
-          presetName: 'Dividend & Real Estate',
-          title: 'Cashflow Portfolio',
-          totalValue: '$420,000',
-          slices: [
-            { name: 'Multifamily REITs', pct: '40%', color: '#10b981' },
-            { name: 'Dividend ETF (SCHD)', pct: '35%', color: '#38bdf8' },
-            { name: 'Private Credit', pct: '15%', color: '#a855f7' },
-            { name: 'T-Bills (5.2%)', pct: '10%', color: '#f59e0b' }
-          ]
-        }
-      ];
-      const slices = Array.isArray(data.slices) ? data.slices : portfolioPresets[0].slices;
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(56,189,248,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">\ud83d\udcca Portfolio Strategy & Slices</span>
-            <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.15); padding: 2px 6px; border-radius: 4px;">LIVE DONUT</span>
-          </div>
-
-          <!-- Portfolio Type Preset Selector -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Select Portfolio Type</span>
-            <select id="pie-preset-select" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(56,189,248,0.35); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 700; outline: none; cursor: pointer;">
-              ${portfolioPresets.map((p, i) => `<option value="${i}" ${data.presetName === p.presetName ? 'selected' : ''} style="background:#0f172a;color:#fff;">${p.presetName} \u2014 ${p.title}</option>`).join('')}
-            </select>
-          </div>
-
-          <!-- Title & Total Value -->
-          <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Header Title</span>
-              <input type="text" id="pie-inp-title" value="${data.title || 'Portfolio Allocation'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 5px 7px; color: #fff; font-size: 10.5px; font-weight: 600; outline: none;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Total AUM Value</span>
-              <input type="text" id="pie-inp-total" value="${data.totalValue || '$100,000'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 5px 7px; color: #10b981; font-family: monospace; font-size: 10.5px; font-weight: 700; outline: none;" />
-            </div>
-          </div>
-
-          <!-- Asset Slices Editor -->
-          <div style="display: flex; flex-direction: column; gap: 6px;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Asset Allocation Slices</span>
-            ${slices.map((s, idx) => `
-              <div style="display: grid; grid-template-columns: 22px 1fr 58px; gap: 6px; align-items: center; background: rgba(0,0,0,0.35); padding: 5px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.06);">
-                <input type="color" class="pie-slice-col" data-idx="${idx}" value="${s.color || '#38bdf8'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" />
-                <input type="text" class="pie-slice-name" data-idx="${idx}" value="${s.name}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10.5px; outline: none;" />
-                <input type="text" class="pie-slice-pct" data-idx="${idx}" value="${s.pct}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 4px 6px; color: #38bdf8; font-family: monospace; font-size: 10.5px; font-weight: 700; text-align: right; outline: none;" />
-              </div>
-            `).join('')}
-          </div>
-        </div>
-      `;
-
-      const pSel = container.querySelector('#pie-preset-select');
-      if (pSel) {
-        pSel.onchange = (e) => {
-          const p = portfolioPresets[parseInt(e.target.value, 10)];
-          if (p) {
-            window.tplSetContextualData('pie', {
-              presetName: p.presetName,
-              title: p.title,
-              totalValue: p.totalValue,
-              slices: JSON.parse(JSON.stringify(p.slices))
-            });
-            window.tplRenderContextualInspector('pie');
-          }
-        };
-      }
-      const tInp = container.querySelector('#pie-inp-title');
-      if (tInp) tInp.oninput = (e) => window.tplSetContextualData('pie', { title: e.target.value });
-      const totInp = container.querySelector('#pie-inp-total');
-      if (totInp) totInp.oninput = (e) => window.tplSetContextualData('pie', { totalValue: e.target.value });
-
-      const updateSlice = (idx, field, val) => {
-        const next = slices.map((item, i) => i === idx ? { ...item, [field]: val } : item);
-        window.tplSetContextualData('pie', { slices: next });
-      };
-      container.querySelectorAll('.pie-slice-col').forEach(inp => {
-        inp.oninput = (e) => updateSlice(parseInt(inp.dataset.idx, 10), 'color', e.target.value);
-      });
-      container.querySelectorAll('.pie-slice-name').forEach(inp => {
-        inp.oninput = (e) => updateSlice(parseInt(inp.dataset.idx, 10), 'name', e.target.value);
-      });
-      container.querySelectorAll('.pie-slice-pct').forEach(inp => {
-        inp.oninput = (e) => updateSlice(parseInt(inp.dataset.idx, 10), 'pct', e.target.value);
-      });
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: HORMOZI WORD-BY-WORD CAPTIONS (hormozi)
-    // Supports uploading background Video/Image B-roll + Transparent Overlay
-    // =========================================================================
-    if (tplId === 'hormozi') {
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(250,204,21,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #facc15; text-transform: uppercase;">\u26a1 Dynamic Captions & Video B-Roll</span>
-            <span style="font-size: 9px; color: #facc15; font-weight: 700; background: rgba(250,204,21,0.15); padding: 2px 6px; border-radius: 4px;">OVERLAY READY</span>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Caption Phrase (Word-by-Word)</span>
-            <input type="text" id="hz-inp-caption" value="${data.caption || 'NEVER TRADE YOUR TIME FOR MONEY'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 700; outline: none;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">Highlighted Keyword</span>
-              <input type="text" id="hz-inp-kw" value="${data.keyword || 'TIME'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #facc15; font-size: 11px; font-weight: 700; outline: none;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px; align-items: center;">
-              <span style="font-size: 9px; color: #94a3b8;">Color</span>
-              <input type="color" id="hz-inp-col" value="${data.keyColor || '#facc15'}" style="width: 30px; height: 26px; border: none; background: transparent; cursor: pointer;" />
-            </div>
-          </div>
-
-          <!-- Background Video / Image Uploader -->
-          <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <span style="font-size: 10.5px; font-weight: 700; color: #fff;">Background Video / Image</span>
-              <span style="font-size: 9px; color: #94a3b8;">${data.bgMedia ? 'Custom video/image active on stage' : 'Upload MP4/WebM video or photo backdrop'}</span>
-            </div>
-            <label for="hz-upload-media" style="font-size: 10px; font-weight: 700; color: #0f172a; background: #facc15; padding: 5px 10px; border-radius: 6px; cursor: pointer;">
-              + Upload Video/Img
-              <input type="file" id="hz-upload-media" accept="video/*,image/*" style="display: none;" />
-            </label>
-          </div>
-
-          <!-- Toggles for Transparent Overlay & Emoji Accents -->
-          <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px;">
-            <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="hz-inp-trans" ${data.transparentBg ? 'checked' : ''} style="accent-color:#facc15;" />
-              Transparent Video Overlay
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="hz-inp-emoji" ${data.showEmoji ? 'checked' : ''} style="accent-color:#facc15;" />
-              Show Emoji Accents
-            </label>
-          </div>
-        </div>
-      `;
-
-      const cInp = container.querySelector('#hz-inp-caption');
-      if (cInp) cInp.oninput = (e) => window.tplSetContextualData('hormozi', { caption: e.target.value });
-      const kwInp = container.querySelector('#hz-inp-kw');
-      if (kwInp) kwInp.oninput = (e) => window.tplSetContextualData('hormozi', { keyword: e.target.value });
-      const colInp = container.querySelector('#hz-inp-col');
-      if (colInp) colInp.oninput = (e) => window.tplSetContextualData('hormozi', { keyColor: e.target.value });
-      const upInp = container.querySelector('#hz-upload-media');
-      if (upInp) {
-        upInp.onchange = (e) => {
-          const f = e.target.files && e.target.files[0];
-          if (f) {
-            const url = URL.createObjectURL(f);
-            const isVid = f.type.startsWith('video/');
-            window.tplSetContextualData('hormozi', { bgMedia: url, bgMediaType: isVid ? 'video' : 'image' });
-            window.tplRenderContextualInspector('hormozi');
-          }
-        };
-      }
-      const trInp = container.querySelector('#hz-inp-trans');
-      if (trInp) trInp.onchange = (e) => window.tplSetContextualData('hormozi', { transparentBg: e.target.checked });
-      const emInp = container.querySelector('#hz-inp-emoji');
-      if (emInp) emInp.onchange = (e) => window.tplSetContextualData('hormozi', { showEmoji: e.target.checked });
-      return;
-    }
-
-    const fontOptionsHtml = (selectedFont) => [
-      { label: 'Space Grotesk', val: "'Space Grotesk', sans-serif" },
-      { label: 'Cinzel Serif', val: "'Cinzel', Georgia, serif" },
-      { label: 'Impact Bold', val: 'Impact, sans-serif' },
-      { label: 'Montserrat', val: "'Montserrat', sans-serif" },
-      { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
-      { label: 'Inter', val: "'Inter', sans-serif" },
-      { label: 'Playfair Display', val: "'Playfair Display', serif" }
-    ].map(f => `<option value="${f.val}" ${f.val === selectedFont ? 'selected' : ''} style="background:#0f172a;color:#fff;">${f.label}</option>`).join('');
-
-    // =========================================================================
-    // SPECIAL HANDLER: 3D PRODUCT ZOOM & SPIN (zoom)
-    // =========================================================================
-    if (tplId === 'zoom') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      const activeModel = data.productModel || 'phone';
-      const activeBackdrop = data.backdropPreset || 'dark-studio';
-      const prodChoices = [
-        { id: 'phone', label: 'Smartphone', svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>' },
-        { id: 'laptop', label: 'Laptop', svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 19h20"/></svg>' },
-        { id: 'camera', label: 'Camera', svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>' },
-        { id: 'custom', label: 'Custom', svg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.75"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>' },
-      ];
-      const bgChoices = [
-        { id: 'dark-studio', label: 'Dark Studio', sw: 'radial-gradient(circle at 50% 40%, #1e293b, #05070d)' },
-        { id: 'white-cyclorama', label: 'White Cyc', sw: 'radial-gradient(circle at 50% 40%, #ffffff, #cbd5e1)' },
-        { id: 'warm-editorial', label: 'Warm Studio', sw: 'radial-gradient(circle at 50% 40%, #78350f, #0c0908)' },
-        { id: 'tech-grid', label: 'Violet Tech', sw: 'radial-gradient(circle at 50% 40%, #4c1d95, #04050a)' },
-        { id: 'neon-rim', label: 'Neon Rim', sw: 'radial-gradient(circle at 50% 40%, #831843, #05040d)' },
-      ];
-      const prodThumb = data.productImg || '/product_scan_3d.jpg';
-      const bgThumb = data.customBgUrl || '';
-
-      container.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:12px;">
-          <div style="background:rgba(17,19,30,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <span style="font-size:10px;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:0.04em;">3D Product Model</span>
-            <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
-              ${prodChoices.map((p) => `
-                <button type="button" class="zm-model-btn" data-model="${p.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;border:1px solid ${activeModel === p.id ? '#8b5cf6' : 'rgba(255,255,255,0.1)'};background:${activeModel === p.id ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)'};color:${activeModel === p.id ? '#fff' : '#9ca3b8'};cursor:pointer;">
-                  ${p.svg}
-                  <span style="font-size:9.5px;font-weight:600;">${p.label}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div style="background:rgba(17,19,30,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:10px;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:0.04em;">Studio Background</span>
-              <label style="font-size:9.5px;font-weight:600;color:#e9d5ff;background:rgba(139,92,246,0.2);border:1px solid rgba(168,85,247,0.45);padding:2px 8px;border-radius:6px;cursor:pointer;">
-                Custom Image
-                <input type="file" id="zm-inp-bg" accept="image/*" style="display:none;" />
-              </label>
-            </div>
-            <div style="display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;">
-              ${bgChoices.map((b) => `
-                <button type="button" class="zm-bg-btn" data-bg="${b.id}" title="${b.label}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:8px;border:1px solid ${!bgThumb && activeBackdrop === b.id ? '#8b5cf6' : 'rgba(255,255,255,0.1)'};background:${!bgThumb && activeBackdrop === b.id ? 'rgba(139,92,246,0.18)' : 'transparent'};cursor:pointer;">
-                  <span style="width:100%;height:24px;border-radius:5px;background:${b.sw};border:1px solid rgba(255,255,255,0.15);"></span>
-                  <span style="font-size:8.5px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${b.label}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div class="rg-inspector-section" style="margin:0;">
-            <div class="rg-section-header"><span class="rg-section-title">Scene Layers (2)</span></div>
-            <div class="rg-section-body">
-              <div class="rg-layer-visual-grid">
-                <div class="rg-layer-card is-active">
-                  <div class="rg-layer-card-thumb">
-                    <img src="${prodThumb}" alt="Product Texture" style="object-fit:cover;">
-                    <label class="rg-layer-replace-btn" style="cursor:pointer;">Replace
-                      <input type="file" id="zm-inp-img" accept="image/*" style="display:none;" />
-                    </label>
-                  </div>
-                  <div class="rg-layer-card-name">Product Texture</div>
-                </div>
-                <div class="rg-layer-card">
-                  <div class="rg-layer-card-thumb" style="${bgThumb ? '' : `background:${(bgChoices.find(b => b.id === activeBackdrop) || bgChoices[0]).sw};`}">
-                    ${bgThumb ? `<img src="${bgThumb}" alt="Studio Backdrop" style="object-fit:cover;">` : `<span class="rg-layer-card-empty">Studio Backdrop</span>`}
-                    <label class="rg-layer-replace-btn" style="cursor:pointer;">Replace
-                      <input type="file" id="zm-inp-bg-card" accept="image/*" style="display:none;" />
-                    </label>
-                  </div>
-                  <div class="rg-layer-card-name">Studio Backdrop</div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      `;
-
-      const syncZoomLive = (patch) => {
-        window.tplSetContextualData('zoom', patch);
-        const host = document.querySelector('#tpl-modal-preview-stage .tpl-zoom');
-        if (host && host._rgZoom3D) {
-          if (patch.productModel) host._rgZoom3D.setProductModel(patch.productModel);
-          if ('backdropPreset' in patch || 'customBgUrl' in patch) {
-            const cur = window.tplGetContextualData('zoom') || {};
-            host._rgZoom3D.setBackdrop(cur.backdropPreset || 'dark-studio', cur.customBgUrl || '');
-          }
-          if (patch.productImg) host._rgZoom3D.setCustomTexture(patch.productImg);
-        }
-      };
-
-      container.querySelectorAll('.zm-model-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const model = btn.getAttribute('data-model');
-          syncZoomLive({ productModel: model });
-          container.querySelectorAll('.zm-model-btn').forEach((b) => {
-            const on = b === btn;
-            b.style.borderColor = on ? '#8b5cf6' : 'rgba(255,255,255,0.1)';
-            b.style.background = on ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)';
-            b.style.color = on ? '#fff' : '#9ca3b8';
-          });
-        });
-      });
-
-      container.querySelectorAll('.zm-bg-btn').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const bg = btn.getAttribute('data-bg');
-          syncZoomLive({ backdropPreset: bg, customBgUrl: '' });
-          container.querySelectorAll('.zm-bg-btn').forEach((b) => {
-            const on = b === btn;
-            b.style.borderColor = on ? '#8b5cf6' : 'rgba(255,255,255,0.1)';
-            b.style.background = on ? 'rgba(139,92,246,0.18)' : 'transparent';
-          });
-        });
-      });
-
-      container.querySelector('#zm-inp-img')?.addEventListener('change', (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (f) syncZoomLive({ productImg: URL.createObjectURL(f) });
-      });
-      const onBgFile = (e) => {
-        const f = e.target.files && e.target.files[0];
-        if (f) syncZoomLive({ customBgUrl: URL.createObjectURL(f) });
-      };
-      container.querySelector('#zm-inp-bg')?.addEventListener('change', onBgFile);
-      container.querySelector('#zm-inp-bg-card')?.addEventListener('change', onBgFile);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: POLAROID STACK (polaroid)
-    // =========================================================================
-    if (tplId === 'polaroid') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">\ud83d\udcf8 Polaroid Stack &amp; Stage Freedom</span>
-            <button type="button" id="pol-btn-reset" style="font-size: 9px; color: #cbd5e1; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.15); padding: 2px 7px; border-radius: 4px; cursor: pointer;">\u21ba Reset Layout</button>
-          </div>
-
-          <div style="font-size: 9.5px; color: #cbd5e1; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25); padding: 6px 8px; border-radius: 6px;">
-            \ud83d\udca1 <b>Full-Screen Interactive:</b> Drag either Polaroid directly on the preview stage to reposition, or use the scale &amp; tilt sliders below.
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:9.5px;font-weight:800;color:#f8fafc;">POLAROID #1 (LEFT)</span>
-                <label style="font-size:9px;font-weight:700;color:#38bdf8;cursor:pointer;">+ Photo<input type="file" id="pol-up-1" accept="image/*" style="display:none;"/></label>
-              </div>
-              <input type="text" id="pol-cap-1" value="${data.caption || 'First Office, 1994'}" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);border-radius:5px;padding:4px 6px;color:#fff;font-size:10.5px;" />
-              <div style="display:flex;justify-content:space-between;font-size:9px;color:#94a3b8;"><span>Tilt Angle</span><b id="pol-rot1-lbl" style="color:#fbbf24;">${data.p1Rot != null ? data.p1Rot : -11}\u00b0</b></div>
-              <input type="range" id="pol-rot-1" min="-35" max="35" step="1" value="${data.p1Rot != null ? data.p1Rot : -11}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-
-            <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px; display: flex; flex-direction: column; gap: 6px;">
-              <div style="display:flex;justify-content:space-between;align-items:center;">
-                <span style="font-size:9.5px;font-weight:800;color:#f8fafc;">POLAROID #2 (RIGHT)</span>
-                <label style="font-size:9px;font-weight:700;color:#38bdf8;cursor:pointer;">+ Photo<input type="file" id="pol-up-2" accept="image/*" style="display:none;"/></label>
-              </div>
-              <input type="text" id="pol-cap-2" value="${data.caption2 || 'Archive Exhibit #04'}" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);border-radius:5px;padding:4px 6px;color:#fff;font-size:10.5px;" />
-              <div style="display:flex;justify-content:space-between;font-size:9px;color:#94a3b8;"><span>Tilt Angle</span><b id="pol-rot2-lbl" style="color:#fbbf24;">${data.p2Rot != null ? data.p2Rot : 7}\u00b0</b></div>
-              <input type="range" id="pol-rot-2" min="-35" max="35" step="1" value="${data.p2Rot != null ? data.p2Rot : 7}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#cbd5e1;"><span>Polaroid Frame Scale (Full-Screen Size)</span><b id="pol-scale-lbl" style="color:#38bdf8;">${Math.round((data.polaroidScale || 1) * 100)}%</b></div>
-            <input type="range" id="pol-inp-scale" min="0.6" max="1.8" step="0.05" value="${data.polaroidScale || 1}" style="width:100%;accent-color:#38bdf8;" />
-          </div>
-
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-      container.querySelector('#pol-cap-1')?.addEventListener('input', e => window.tplSetContextualData('polaroid', { caption: e.target.value }));
-      container.querySelector('#pol-cap-2')?.addEventListener('input', e => window.tplSetContextualData('polaroid', { caption2: e.target.value }));
-      container.querySelector('#pol-rot-1')?.addEventListener('input', e => {
-        const v = parseInt(e.target.value, 10);
-        const l = container.querySelector('#pol-rot1-lbl'); if (l) l.textContent = v + '\u00b0';
-        window.tplSetContextualData('polaroid', { p1Rot: v });
-      });
-      container.querySelector('#pol-rot-2')?.addEventListener('input', e => {
-        const v = parseInt(e.target.value, 10);
-        const l = container.querySelector('#pol-rot2-lbl'); if (l) l.textContent = v + '\u00b0';
-        window.tplSetContextualData('polaroid', { p2Rot: v });
-      });
-      container.querySelector('#pol-inp-scale')?.addEventListener('input', e => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#pol-scale-lbl'); if (l) l.textContent = Math.round(v * 100) + '%';
-        window.tplSetContextualData('polaroid', { polaroidScale: v });
-      });
-      container.querySelector('#pol-up-1')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('polaroid', { photo1: URL.createObjectURL(f) });
-      });
-      container.querySelector('#pol-up-2')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('polaroid', { photo2: URL.createObjectURL(f) });
-      });
-      container.querySelector('#pol-btn-reset')?.addEventListener('click', () => {
-        window.tplSetContextualData('polaroid', { polaroidScale: 1.0, p1Rot: -11, p2Rot: 7, p1X: -78, p1Y: -6, p2X: 72, p2Y: 10 });
-        window.tplRenderContextualInspector('polaroid');
-      });
-      window.tplWireUniversalBgControls('polaroid', container);
-      return;
-    }
-
-    // =========================================================================
-    // =========================================================================
-    // SPECIAL HANDLER: INTERVIEW CUT-IN CINEMATIC OVERLAY (interview-cutin)
-    // =========================================================================
-    if (tplId === 'interview-cutin') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(239,68,68,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #f87171; text-transform: uppercase;">üéôÔ∏è Interview Cut-In &amp; Glass Lower-Third</span>
-            <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.15); padding: 2px 6px; border-radius: 4px;">BROADCAST READY</span>
-          </div>
-
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 10px; font-weight: 700; color: #cbd5e1;">Interview Footage / Photo</span>
-            <div style="display: flex; gap: 5px;">
-              <label style="font-size: 9.5px; font-weight: 800; color: #ffffff; background: #ef4444; padding: 5px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
-                + Upload Footage
-                <input type="file" id="interview-up-photo" accept="image/*,video/*" style="display:none;" />
-              </label>
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Subject Name</span>
-            <input type="text" id="interview-inp-name" value="${data.subjectName || 'JOHN DOE'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 6px 10px; color: #fff; font-size: 11px; font-weight: 700;" placeholder="JOHN DOE" />
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Title / Affiliation Subtitle</span>
-            <input type="text" id="interview-inp-title" value="${data.subjectTitle || 'FORMER CEO, COMPANY INC.'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 6px 10px; color: #fff; font-size: 11px;" placeholder="FORMER CEO, COMPANY INC." />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Category / Meta Tag</span>
-              <input type="text" id="interview-inp-meta" value="${data.metaTag || 'INTERVIEW / EXPERT ANALYSIS'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 10px;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Broadcast Timecode</span>
-              <input type="text" id="interview-inp-tc" value="${data.timecode || 'TC: 01:24:03'}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 10px;" />
-            </div>
-          </div>
-
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Micro-UI Accent Color</span>
-            <input type="color" id="interview-inp-acol" value="${data.accentColor || '#ef4444'}" style="width: 28px; height: 24px; border: none; border-radius: 4px; background: transparent; cursor: pointer;" />
-          </div>
-        </div>
-      `;
-      container.querySelector('#interview-inp-name')?.addEventListener('input', e => window.tplSetContextualData('interview-cutin', { subjectName: e.target.value }));
-      container.querySelector('#interview-inp-title')?.addEventListener('input', e => window.tplSetContextualData('interview-cutin', { subjectTitle: e.target.value }));
-      container.querySelector('#interview-inp-meta')?.addEventListener('input', e => window.tplSetContextualData('interview-cutin', { metaTag: e.target.value }));
-      container.querySelector('#interview-inp-tc')?.addEventListener('input', e => window.tplSetContextualData('interview-cutin', { timecode: e.target.value }));
-      container.querySelector('#interview-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('interview-cutin', { accentColor: e.target.value }));
-      container.querySelector('#interview-up-photo')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('interview-cutin', { interviewBg: url });
-        }
-      });
-      window.tplWireUniversalBgControls('interview-cutin', container);
-      return;
-    }
-
-    // SPECIAL HANDLER: CEO PORTRAIT REVEAL (ceo-portrait)
-    // =========================================================================
-    if (tplId === 'ceo-portrait') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">\ud83d\udc54 CEO Cutout Reveal &amp; Executive Dossier</span>
-            <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.15); padding: 2px 6px; border-radius: 4px;">AI CUTOUT READY</span>
-          </div>
-
-          <div style="background: rgba(0,0,0,0.4); border: 1px solid rgba(251,191,36,0.28); border-radius: 8px; padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <span style="font-size: 10px; font-weight: 800; color: #fff;">CEO Portrait Photo / Cutout</span>
-              <span style="font-size: 8.5px; color: #94a3b8;">Upload any portrait \u2014 auto-cutout removes background</span>
-            </div>
-            <div style="display: flex; gap: 5px;">
-              <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 5px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
-                + Upload Photo
-                <input type="file" id="ceo-up-photo" accept="image/*" style="display:none;" />
-              </label>
-              <button type="button" id="ceo-btn-cutout" style="font-size: 9.5px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.4); padding: 5px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;" title="Run Subject Cutout Isolation">\u2702\ufe0f Auto-Cutout</button>
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Executive Name</span>
-            <input type="text" id="ceo-inp-name" value="${data.ceoName || 'ALEXANDER VANCE'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Role / Company</span>
-              <input type="text" id="ceo-inp-role" value="${data.ceoRole || 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #cbd5e1; font-size: 10px; font-weight: 600;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Dossier Header Tag</span>
-              <input type="text" id="ceo-inp-badge" value="${data.ceoBadge || 'EXECUTIVE DOSSIER // VERIFIED'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10px; font-weight: 700;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1.2fr 1fr auto auto; gap: 6px; align-items: end;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
-              <select id="ceo-inp-font" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
-                ${fontOptionsHtml(data.fontFamily || "'Space Grotesk', sans-serif")}
-              </select>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Portrait Scale: <b id="ceo-sc-lbl" style="color:#fbbf24;">${Math.round((data.portraitScale || 1) * 100)}%</b></span>
-              <input type="range" id="ceo-inp-scale" min="0.7" max="1.6" step="0.05" value="${data.portraitScale || 1}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Name</span>
-              <input type="color" id="ceo-inp-ncol" value="${data.nameColor || '#ffffff'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Accent</span>
-              <input type="color" id="ceo-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-          </div>
-
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-      container.querySelector('#ceo-inp-name')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { ceoName: e.target.value }));
-      container.querySelector('#ceo-inp-role')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { ceoRole: e.target.value }));
-      container.querySelector('#ceo-inp-badge')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { ceoBadge: e.target.value }));
-      container.querySelector('#ceo-inp-font')?.addEventListener('change', e => window.tplSetContextualData('ceo-portrait', { fontFamily: e.target.value }));
-      container.querySelector('#ceo-inp-scale')?.addEventListener('input', e => {
-        const v = parseFloat(e.target.value);
-        const l = container.querySelector('#ceo-sc-lbl'); if (l) l.textContent = Math.round(v * 100) + '%';
-        window.tplSetContextualData('ceo-portrait', { portraitScale: v });
-      });
-      container.querySelector('#ceo-inp-ncol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { nameColor: e.target.value }));
-      container.querySelector('#ceo-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { accentColor: e.target.value }));
-      container.querySelector('#ceo-up-photo')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('ceo-portrait', { cutoutUrl: url });
-        }
-      });
-      container.querySelector('#ceo-btn-cutout')?.addEventListener('click', () => {
-        const curUrl = (window.tplGetContextualData('ceo-portrait').cutoutUrl) || '/ceo_portrait_cutout.jpg';
-        if (typeof generateCutoutCanvasForUrl === 'function') {
-          generateCutoutCanvasForUrl(curUrl, (c) => {
-            if (c) window.tplSetContextualData('ceo-portrait', { cutoutUrl: c.toDataURL() });
-          });
-        }
-      });
-      window.tplWireUniversalBgControls('ceo-portrait', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: POWER MEETING CINEMATIC ENGINE (power-meeting)
-    // =========================================================================
-    if (tplId === 'power-meeting') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">üíº Power Meeting Cinematic Engine</span>
-            <label style="font-size: 9px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
-              + Swap Scene Plate
-              <input type="file" id="pm-up-scene" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Overhead Spotlight Warmth</span>
-              <input type="range" id="pm-rng-spot" min="20" max="150" value="${data.spotlightWarmth || 85}" style="accent-color: #fbbf24;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Atmospheric Fog Density</span>
-              <input type="range" id="pm-rng-fog" min="10" max="150" value="${data.fogDensity || 75}" style="accent-color: #fbbf24;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Depth of Field Blur (f/2.8)</span>
-              <input type="range" id="pm-rng-dof" min="0" max="150" value="${data.dofIntensity || 80}" style="accent-color: #fbbf24;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Accent Gold Tint</span>
-              <input type="color" id="pm-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width: 100%; height: 26px; border: none; border-radius: 4px; background: transparent; cursor: pointer;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Summit Briefing Title</span>
-            <input type="text" id="pm-inp-hl" value="${data.headline || 'POWER MEETING'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Negotiation Subline</span>
-            <input type="text" id="pm-inp-sub" value="${data.subline || 'SILHOUETTES ¬∑ HIGH-STAKES NEGOTIATION'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px;" />
-          </div>
-        </div>
-      `;
-
-      container.querySelector('#pm-rng-spot')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { spotlightWarmth: parseInt(e.target.value, 10) }));
-      container.querySelector('#pm-rng-fog')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { fogDensity: parseInt(e.target.value, 10) }));
-      container.querySelector('#pm-rng-dof')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { dofIntensity: parseInt(e.target.value, 10) }));
-      container.querySelector('#pm-inp-hl')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { headline: e.target.value }));
-      container.querySelector('#pm-inp-sub')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { subline: e.target.value }));
-      container.querySelector('#pm-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { accentColor: e.target.value }));
-      container.querySelector('#pm-up-scene')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('power-meeting', { meetingBg: URL.createObjectURL(f) });
-      });
-      window.tplWireUniversalBgControls('power-meeting', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: BOARDROOM ZOOM (boardroom-zoom)
-    // =========================================================================
-    if (tplId === 'boardroom-zoom') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">\ud83c\udfe2 Corporate Boardroom Zoom &amp; Lower-Third</span>
-            <label style="font-size: 9px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
-              + Swap Boardroom Photo
-              <input type="file" id="br-up-scene" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Summit Headline</span>
-            <input type="text" id="br-inp-hl" value="${data.headline || 'EMERGENCY BOARDROOM SUMMIT'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: end;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Location / Deal Subline</span>
-              <input type="text" id="br-inp-sub" value="${data.subline || '42ND FLOOR \u00b7 MANHATTAN HQ // $14.8B MERGER VOTE'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10px; font-weight: 700;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Text</span>
-              <input type="color" id="br-inp-tcol" value="${data.textColor || '#f8fafc'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Accent</span>
-              <input type="color" id="br-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-          </div>
-
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-      container.querySelector('#br-inp-hl')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { headline: e.target.value }));
-      container.querySelector('#br-inp-sub')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { subline: e.target.value }));
-      container.querySelector('#br-inp-tcol')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { textColor: e.target.value }));
-      container.querySelector('#br-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { accentColor: e.target.value }));
-      container.querySelector('#br-up-scene')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('boardroom-zoom', { sceneUrl: URL.createObjectURL(f) });
-      });
-      window.tplWireUniversalBgControls('boardroom-zoom', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: ZOOM BLUR BURST (zoom-blur)
-    // =========================================================================
-    if (tplId === 'zoom-blur') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8;"></span>
-              <span style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Zoom Blur Burst ¬∑ Editorial Combo</span>
-            </div>
-            <button type="button" id="zb-btn-trigger-burst" style="font-size: 9px; font-weight: 800; color: #0284c7; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.5); padding: 3px 8px; border-radius: 4px; cursor: pointer;">
-              ‚ö° Trigger Burst
-            </button>
-          </div>
-
-          <!-- Headline & Kicker -->
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Kinetic Headline (Bursts forward)</span>
-            <input type="text" id="zb-inp-hl" value="${data.headline || 'THE MASTERMIND'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 800; letter-spacing: 0.5px;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Top Accolade / Kicker</span>
-              <input type="text" id="zb-inp-kic" value="${data.kicker || '[ 00:01:28 ¬∑ TARGET IDENTIFIED ]'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 4px 6px; color: #fbbf24; font-size: 9.5px; font-weight: 700;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Subline</span>
-              <input type="text" id="zb-inp-sub" value="${data.subline || 'RADIAL BURST // PIN-SHARP CUTOUT'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 4px 6px; color: #38bdf8; font-size: 9.5px; font-weight: 700;" />
-            </div>
-          </div>
-
-          <!-- Color Pickers -->
-          <div style="display: flex; gap: 12px; align-items: center; background: rgba(0,0,0,0.25); padding: 6px 10px; border-radius: 6px;">
-            <div style="display: flex; gap: 4px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Headline:</span>
-              <input type="color" id="zb-inp-tcol" value="${data.textColor || '#ffffff'}" style="width:20px;height:20px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-            <div style="display: flex; gap: 4px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Accent Cyan:</span>
-              <input type="color" id="zb-inp-acol" value="${data.accentColor || '#38bdf8'}" style="width:20px;height:20px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-            <div style="display: flex; gap: 4px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Kicker Amber:</span>
-              <input type="color" id="zb-inp-kcol" value="${data.kickerColor || '#fbbf24'}" style="width:20px;height:20px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Subject Cutout Preset Switcher -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Foreground Cutout Subject</span>
-              <label style="font-size: 8.5px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.4); padding: 2px 6px; border-radius: 3px; cursor: pointer;">
-                + Upload Cutout
-                <input type="file" id="zb-up-cutout" accept="image/*" style="display:none;" />
-              </label>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-              <button type="button" class="zb-preset-cutout-btn" data-cutout="/ceo_portrait_alpha_cutout.png" style="background: ${data.subjectUrl === '/ceo_portrait_alpha_cutout.png' ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.subjectUrl === '/ceo_portrait_alpha_cutout.png' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8.5px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                Executive CEO
-              </button>
-              <button type="button" class="zb-preset-cutout-btn" data-cutout="/laptop_guy_cutout.png" style="background: ${data.subjectUrl === '/laptop_guy_cutout.png' ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.subjectUrl === '/laptop_guy_cutout.png' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8.5px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                Investigator
-              </button>
-              <button type="button" class="zb-preset-cutout-btn" data-cutout="/hiker_cutout_clean_final.png" style="background: ${data.subjectUrl === '/hiker_cutout_clean_final.png' ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.subjectUrl === '/hiker_cutout_clean_final.png' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8.5px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                Outdoor Figure
-              </button>
-            </div>
-          </div>
-
-          <!-- Background Scene Preset Switcher -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Background Scene (Radial Blur Pass)</span>
-              <label style="font-size: 8.5px; font-weight: 700; color: #fbbf24; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); padding: 2px 6px; border-radius: 3px; cursor: pointer;">
-                + Upload Scene
-                <input type="file" id="zb-up-scene" accept="image/*" style="display:none;" />
-              </label>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
-              <button type="button" class="zb-preset-scene-btn" data-scene="/boardroom_scene_hd.jpg" style="background: ${data.sceneUrl === '/boardroom_scene_hd.jpg' ? 'rgba(245,158,11,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.sceneUrl === '/boardroom_scene_hd.jpg' ? '#fbbf24' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                Boardroom
-              </button>
-              <button type="button" class="zb-preset-scene-btn" data-scene="/tokyo_1987_cinematic.jpg" style="background: ${data.sceneUrl === '/tokyo_1987_cinematic.jpg' ? 'rgba(245,158,11,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.sceneUrl === '/tokyo_1987_cinematic.jpg' ? '#fbbf24' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                Tokyo Night
-              </button>
-              <button type="button" class="zb-preset-scene-btn" data-scene="/clean_terminal_warroom_plate.png" style="background: ${data.sceneUrl === '/clean_terminal_warroom_plate.png' ? 'rgba(245,158,11,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.sceneUrl === '/clean_terminal_warroom_plate.png' ? '#fbbf24' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                War Room
-              </button>
-              <button type="button" class="zb-preset-scene-btn" data-scene="/cctv_surveillance_scene.jpg" style="background: ${data.sceneUrl === '/cctv_surveillance_scene.jpg' ? 'rgba(245,158,11,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${data.sceneUrl === '/cctv_surveillance_scene.jpg' ? '#fbbf24' : 'rgba(255,255,255,0.1)'}; color: #e2e8f0; font-size: 8px; font-weight: 700; padding: 4px; border-radius: 4px; cursor: pointer;">
-                Bank CCTV
-              </button>
-            </div>
-          </div>
-
-          <!-- Sliders: Blur Intensity & Shutter -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                <span>Radial Blur Intensity</span>
-                <span id="zb-lbl-blur">${data.blurIntensity || 14}px</span>
-              </div>
-              <input type="range" id="zb-rng-blur" min="4" max="28" value="${data.blurIntensity || 14}" style="width: 100%; accent-color: #38bdf8;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                <span>Forward Burst Zoom</span>
-                <span id="zb-lbl-zoom">${((data.zoomScale || 1.35) * 100).toFixed(0)}%</span>
-              </div>
-              <input type="range" id="zb-rng-zoom" min="110" max="170" value="${Math.round((data.zoomScale || 1.35) * 100)}" style="width: 100%; accent-color: #fbbf24;" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      container.querySelector('#zb-inp-hl')?.addEventListener('input', e => window.tplSetContextualData('zoom-blur', { headline: e.target.value }));
-      container.querySelector('#zb-inp-kic')?.addEventListener('input', e => window.tplSetContextualData('zoom-blur', { kicker: e.target.value }));
-      container.querySelector('#zb-inp-sub')?.addEventListener('input', e => window.tplSetContextualData('zoom-blur', { subline: e.target.value }));
-      container.querySelector('#zb-inp-tcol')?.addEventListener('input', e => window.tplSetContextualData('zoom-blur', { textColor: e.target.value }));
-      container.querySelector('#zb-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('zoom-blur', { accentColor: e.target.value }));
-      container.querySelector('#zb-inp-kcol')?.addEventListener('input', e => window.tplSetContextualData('zoom-blur', { kickerColor: e.target.value }));
-
-      container.querySelectorAll('.zb-preset-cutout-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const c = btn.getAttribute('data-cutout');
-          window.tplSetContextualData('zoom-blur', { subjectUrl: c });
-          if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('zoom-blur');
-        });
-      });
-
-      container.querySelectorAll('.zb-preset-scene-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const s = btn.getAttribute('data-scene');
-          window.tplSetContextualData('zoom-blur', { sceneUrl: s });
-          if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('zoom-blur');
-        });
-      });
-
-      container.querySelector('#zb-up-cutout')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) {
-          window.tplSetContextualData('zoom-blur', { subjectUrl: URL.createObjectURL(f) });
-          if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('zoom-blur');
-        }
-      });
-
-      container.querySelector('#zb-up-scene')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) {
-          window.tplSetContextualData('zoom-blur', { sceneUrl: URL.createObjectURL(f) });
-          if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('zoom-blur');
-        }
-      });
-
-      container.querySelector('#zb-rng-blur')?.addEventListener('input', e => {
-        const v = parseInt(e.target.value, 10);
-        const lbl = container.querySelector('#zb-lbl-blur');
-        if (lbl) lbl.textContent = `${v}px`;
-        window.tplSetContextualData('zoom-blur', { blurIntensity: v });
-      });
-
-      container.querySelector('#zb-rng-zoom')?.addEventListener('input', e => {
-        const v = parseInt(e.target.value, 10) / 100;
-        const lbl = container.querySelector('#zb-lbl-zoom');
-        if (lbl) lbl.textContent = `${(v * 100).toFixed(0)}%`;
-        window.tplSetContextualData('zoom-blur', { zoomScale: v });
-      });
-
-      container.querySelector('#zb-btn-trigger-burst')?.addEventListener('click', () => {
-        if (typeof window.triggerZoomBlurBurst === 'function') window.triggerZoomBlurBurst();
-      });
-
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: SECURITY CAMERA OVERLAY (security-camera)
-    // =========================================================================
-    if (tplId === 'security-camera') {
-      if (wrapSec) wrapSec.style.display = 'none';
-      const curMode = data.colorMode || 'night';
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(16,185,129,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase;">\ud83d\udcf9 CCTV Surveillance HUD &amp; Footage Feed</span>
-            <span style="font-size: 9px; color: #ef4444; font-weight: 800; background: rgba(239,68,68,0.18); padding: 2px 6px; border-radius: 4px;">\u25cf LIVE OVERLAY</span>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Camera ID / Sector</span>
-              <input type="text" id="cctv-inp-cam" value="${data.camId || 'CAM 04 // NORTH VAULT CORRIDOR'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-family: monospace; font-size: 10.5px; font-weight: 700;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Date Stamp</span>
-              <input type="text" id="cctv-inp-date" value="${data.datePrefix || '2026-10-19'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #10b981; font-family: monospace; font-size: 10.5px; font-weight: 700;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Optical Telemetry Footer</span>
-            <input type="text" id="cctv-inp-status" value="${data.statusText || 'ISO 3200 \u00b7 IR NIGHT VISION \u00b7 1080P/24'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #cbd5e1; font-family: monospace; font-size: 10px;" />
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Surveillance Sensor Grading</span>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;">
-              ${[
-                { id: 'night', label: 'IR Night' },
-                { id: 'bw', label: 'Mono B&W' },
-                { id: 'color', label: 'Raw CCTV' },
-                { id: 'thermal', label: 'Thermal' }
-              ].map(m => `<button type="button" class="cctv-mode-btn" data-mode="${m.id}" style="padding:5px 4px;border-radius:5px;border:1px solid ${curMode === m.id ? '#10b981' : 'rgba(255,255,255,0.1)'};background:${curMode === m.id ? 'rgba(16,185,129,0.22)' : 'rgba(0,0,0,0.4)'};color:${curMode === m.id ? '#fff' : '#94a3b8'};font-size:9.5px;font-weight:700;cursor:pointer;">${m.label}</button>`).join('')}
-            </div>
-          </div>
-
-          <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;cursor:pointer;">
-            <input type="checkbox" id="cctv-inp-scan" ${data.showScanlines !== false ? 'checked' : ''} style="accent-color:#10b981;" />
-            Enable CRT Scanlines &amp; Viewfinder Grid
-          </label>
-
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-      container.querySelector('#cctv-inp-cam')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { camId: e.target.value }));
-      container.querySelector('#cctv-inp-date')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { datePrefix: e.target.value }));
-      container.querySelector('#cctv-inp-status')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { statusText: e.target.value }));
-      container.querySelector('#cctv-inp-scan')?.addEventListener('change', e => window.tplSetContextualData('security-camera', { showScanlines: e.target.checked }));
-      container.querySelectorAll('.cctv-mode-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('security-camera', { colorMode: btn.dataset.mode });
-          window.tplRenderContextualInspector('security-camera');
-        };
-      });
-      window.tplWireUniversalBgControls('security-camera', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: CINEMATIC PROGRESS HUD (progress)
-    // =========================================================================
-    if (tplId === 'progress') {
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) wrapSec.style.display = 'none';
-
-      const stylePreset = data.stylePreset || 'documentary';
-      const curEyebrow = data.eyebrow !== undefined ? data.eyebrow : 'PROJECT FUNDING';
-      const curTitle = (data.title !== undefined && data.title !== 'PROJECT FUNDING STATUS') ? data.title : 'Funding Progress';
-      const curPhaseLabel = data.phaseLabel !== undefined ? data.phaseLabel : 'Phase 2 of 3';
-      const curPhaseStatus = data.phaseStatus !== undefined ? data.phaseStatus : 'Active';
-      const curPct = (data.percent !== undefined) ? String(data.percent).replace(/[^0-9.]/g, '') : '74';
-      const curCalloutSub = data.calloutSublabel !== undefined ? data.calloutSublabel : 'of target';
-      const curRaisedVal = data.raisedValue !== undefined ? data.raisedValue : '$74,000,000';
-      const curRaisedLbl = data.raisedLabel !== undefined ? data.raisedLabel : 'Raised';
-      const curTargetVal = data.targetValue !== undefined ? data.targetValue : '$100,000,000';
-      const curTargetLbl = data.targetLabel !== undefined ? data.targetLabel : 'Target';
-      const gradStart = (data.gradientStart && data.gradientStart !== '#ff007f') ? data.gradientStart : '#7c3aed';
-      const gradEnd = (data.gradientEnd && data.gradientEnd !== '#00e5ff') ? data.gradientEnd : '#38bdf8';
-      const barWidth = data.barWidthPercent !== undefined ? Number(data.barWidthPercent) : 70;
-      const barThickness = data.barThickness !== undefined ? Number(data.barThickness) : 8;
-      const posX = Math.round(Number(data.posX || 0));
-      const posY = Math.round(Number(data.posY || 0));
-
-      const HUD_STYLE_DIRECTIONS = [
-        { id: 'documentary', badge: 'A ¬∑ DEFAULT', title: 'Premium Documentary', desc: 'Restrained violet-to-blue, speech callout, financial storytelling' },
-        { id: 'tech', badge: 'B ¬∑ TECH', title: 'Cinematic Technology', desc: 'Clean precision ticks & restrained cyan-blue telemetry' },
-        { id: 'editorial', badge: 'C ¬∑ EDITORIAL', title: 'Editorial Storytelling', desc: 'High-contrast serif figures & minimal investigative rule' }
-      ];
-
-      const HUD_GRAD_PRESETS = [
-        { label: 'Restrained Violet ‚Üí Blue', start: '#7c3aed', end: '#38bdf8' },
-        { label: 'Institutional Blue ‚Üí Cyan', start: '#2563eb', end: '#06b6d4' },
-        { label: 'Emerald Sovereign', start: '#059669', end: '#34d399' },
-        { label: 'Editorial Gold ‚Üí Amber', start: '#d97706', end: '#fbbf24' }
-      ];
-
-      container.innerHTML = `
-        <div style="background: rgba(8,12,24,0.92); border: 1px solid rgba(124,58,237,0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 11px; box-shadow: 0 10px 30px rgba(0,0,0,0.65);">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 7px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="width: 3px; height: 12px; border-radius: 2px; background: #7c3aed; display: inline-block;"></span>
-              <span style="font-size: 11px; font-weight: 800; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.6px;">Documentary Progress Studio</span>
-            </div>
-            <span style="font-size: 8.5px; color: #c4b5fd; font-weight: 700; background: rgba(124,58,237,0.18); border: 1px solid rgba(124,58,237,0.38); padding: 2px 7px; border-radius: 999px;">${stylePreset.toUpperCase()}</span>
-          </div>
-
-          <!-- Section 1: 3 Selectable Visual Directions (Shared Data & Animation) -->
-          <div style="display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 8.5px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">Visual Direction (Preserves Data)</span>
-              <span style="font-size: 8px; color: #94a3b8;">3 Styles</span>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
-              ${HUD_STYLE_DIRECTIONS.map(dir => {
-                const active = stylePreset === dir.id;
-                return `
-                  <button type="button" class="hud-style-dir-btn" data-style="${dir.id}" style="padding: 7px 6px; border-radius: 7px; border: 1.5px solid ${active ? '#8b5cf6' : 'rgba(255,255,255,0.08)'}; background: ${active ? 'rgba(124,58,237,0.22)' : 'rgba(0,0,0,0.38)'}; color: ${active ? '#fff' : '#94a3b8'}; cursor: pointer; text-align: left; display: flex; flex-direction: column; gap: 2px; transition: all 0.15s;">
-                    <span style="font-size: 7.5px; font-weight: 800; color: ${active ? '#c4b5fd' : '#64748b'}; letter-spacing: 0.5px;">${dir.badge}</span>
-                    <span style="font-size: 9.5px; font-weight: 700; color: ${active ? '#fff' : '#cbd5e1'}; line-height: 1.15;">${dir.title}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Section 2: Header Hierarchy (Eyebrow, Title, Phase Pill) -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(15,23,42,0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
-            <span style="font-size: 8px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Header &amp; Phase Indicator</span>
-            <div style="display: grid; grid-template-columns: 1fr 1.2fr; gap: 6px;">
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">EYEBROW TAG</span>
-                <input type="text" id="hud-inp-eyebrow" value="${curEyebrow.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #cbd5e1; font-size: 10px; font-weight: 700; outline: none;" />
-              </div>
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">MAIN HEADING</span>
-                <input type="text" id="hud-inp-title" value="${curTitle.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #fff; font-size: 10.5px; font-weight: 600; outline: none;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px;">
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">PHASE LABEL</span>
-                <input type="text" id="hud-inp-phase-label" value="${curPhaseLabel.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #cbd5e1; font-size: 10px; outline: none;" />
-              </div>
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">PHASE STATUS</span>
-                <input type="text" id="hud-inp-phase-status" value="${curPhaseStatus.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #94a3b8; font-size: 10px; outline: none;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 3: Progress Endpoint & Integrated Financial Figures -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(15,23,42,0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
-            <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 8px; align-items: end;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 800; color: #cbd5e1; margin-bottom: 3px;">
-                  <span>PROGRESS ENDPOINT</span>
-                  <span id="hud-val-pct" style="color: #38bdf8; font-family: monospace;">${curPct}%</span>
-                </div>
-                <input type="range" id="hud-inp-pct" min="0" max="100" step="1" value="${curPct}" style="width: 100%; accent-color: #38bdf8; height: 4px; cursor: pointer;" />
-              </div>
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">BADGE SUB-LABEL</span>
-                <input type="text" id="hud-inp-callout-sub" value="${curCalloutSub.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 4px 7px; color: #cbd5e1; font-size: 10px; outline: none;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 6px; margin-top: 2px;">
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">PRIMARY FIGURE (RAISED)</span>
-                <input type="text" id="hud-inp-raised-val" value="${curRaisedVal.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
-              </div>
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">PRIMARY LABEL</span>
-                <input type="text" id="hud-inp-raised-lbl" value="${curRaisedLbl.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #94a3b8; font-size: 10px; outline: none;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 6px;">
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">SECONDARY FIGURE (TARGET)</span>
-                <input type="text" id="hud-inp-target-val" value="${curTargetVal.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #cbd5e1; font-size: 10.5px; font-weight: 600; outline: none;" />
-              </div>
-              <div>
-                <span style="font-size: 7.5px; color: #64748b; display: block; margin-bottom: 2px;">SECONDARY LABEL</span>
-                <input type="text" id="hud-inp-target-lbl" value="${curTargetLbl.replace(/"/g, '&quot;')}" style="width: 100%; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 7px; color: #64748b; font-size: 10px; outline: none;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 4: Composition Size, Proportional Scaling & Track Styling -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(15,23,42,0.55); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 8px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Composition Scale &amp; Track Geometry</span>
-              <button type="button" id="hud-btn-reset-layout" style="padding: 1px 6px; font-size: 8px; font-weight: 700; border-radius: 4px; border: 1px solid rgba(255,255,255,0.14); background: rgba(255,255,255,0.06); color: #cbd5e1; cursor: pointer;">Reset 70%</button>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                  <span>CANVAS WIDTH</span>
-                  <span id="hud-val-width" style="color: #c4b5fd; font-family: monospace;">${barWidth}%</span>
-                </div>
-                <input type="range" id="hud-inp-width" min="40" max="92" step="1" value="${barWidth}" style="width: 100%; accent-color: #8b5cf6; height: 3px; cursor: pointer;" />
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                  <span>BAR THICKNESS</span>
-                  <span id="hud-val-thick" style="color: #38bdf8; font-family: monospace;">${barThickness}px</span>
-                </div>
-                <input type="range" id="hud-inp-thick" min="4" max="16" step="1" value="${barThickness}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                  <span>OFFSET X</span>
-                  <span id="hud-val-posx" style="color: #94a3b8; font-family: monospace;">${posX}px</span>
-                </div>
-                <input type="range" id="hud-inp-posx" min="-220" max="220" step="1" value="${posX}" style="width: 100%; accent-color: #8b5cf6; height: 3px; cursor: pointer;" />
-              </div>
-              <div>
-                <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                  <span>OFFSET Y</span>
-                  <span id="hud-val-posy" style="color: #94a3b8; font-family: monospace;">${posY}px</span>
-                </div>
-                <input type="range" id="hud-inp-posy" min="-160" max="160" step="1" value="${posY}" style="width: 100%; accent-color: #8b5cf6; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 5: Signature Accent Color Palette -->
-          <div style="display: flex; flex-direction: column; gap: 5px;">
-            <span style="font-size: 8px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Signature Accent Gradient</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              ${HUD_GRAD_PRESETS.map(p => `
-                <button type="button" class="hud-grad-preset-btn" data-start="${p.start}" data-end="${p.end}" style="display: flex; align-items: center; gap: 6px; padding: 6px 8px; border-radius: 6px; border: 1px solid ${gradStart === p.start ? '#8b5cf6' : 'rgba(255,255,255,0.08)'}; background: ${gradStart === p.start ? 'rgba(124,58,237,0.18)' : 'rgba(0,0,0,0.4)'}; color: #e2e8f0; font-size: 9px; font-weight: 700; cursor: pointer; text-align: left;">
-                  <span style="width: 13px; height: 13px; border-radius: 4px; background: linear-gradient(135deg, ${p.start}, ${p.end}); display: inline-block; flex-shrink: 0;"></span>
-                  <span style="white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${p.label}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Retrigger Animation Action -->
-          <button type="button" id="hud-btn-retrigger" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 8px; border-radius: 7px; border: 1px solid rgba(124,58,237,0.5); background: linear-gradient(135deg, rgba(124,58,237,0.28), rgba(56,189,248,0.22)); color: #fff; font-size: 10px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; cursor: pointer;">
-            <span>‚ñ∂</span>
-            <span>Replay Documentary Progress (0% ‚Üí ${curPct}%)</span>
-          </button>
-
-          <!-- Studio Background & Video B-Roll Suite -->
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-
-      // Wire 3 Visual Direction Buttons (Preserves all user content)
-      container.querySelectorAll('.hud-style-dir-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          window.tplSetContextualData('progress', { stylePreset: btn.dataset.style });
-          window.tplRenderContextualInspector('progress');
-        });
-      });
-
-      container.querySelector('#hud-inp-eyebrow')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { eyebrow: e.target.value });
-      });
-      container.querySelector('#hud-inp-title')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { title: e.target.value, goal: e.target.value });
-      });
-      container.querySelector('#hud-inp-phase-label')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { phaseLabel: e.target.value });
-      });
-      container.querySelector('#hud-inp-phase-status')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { phaseStatus: e.target.value });
-      });
-      container.querySelector('#hud-inp-pct')?.addEventListener('input', e => {
-        const val = e.target.value;
-        const valLabel = container.querySelector('#hud-val-pct');
-        if (valLabel) valLabel.textContent = `${val}%`;
-        window.tplSetContextualData('progress', { percent: `${val}%` });
-      });
-      container.querySelector('#hud-inp-callout-sub')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { calloutSublabel: e.target.value });
-      });
-      container.querySelector('#hud-inp-raised-val')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { raisedValue: e.target.value });
-      });
-      container.querySelector('#hud-inp-raised-lbl')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { raisedLabel: e.target.value });
-      });
-      container.querySelector('#hud-inp-target-val')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { targetValue: e.target.value });
-      });
-      container.querySelector('#hud-inp-target-lbl')?.addEventListener('input', e => {
-        window.tplSetContextualData('progress', { targetLabel: e.target.value });
-      });
-
-      container.querySelector('#hud-inp-width')?.addEventListener('input', e => {
-        const val = Number(e.target.value);
-        const widthLabel = container.querySelector('#hud-val-width');
-        if (widthLabel) widthLabel.textContent = `${val}%`;
-        window.tplSetContextualData('progress', { barWidthPercent: val });
-      });
-      container.querySelector('#hud-inp-thick')?.addEventListener('input', e => {
-        const val = Number(e.target.value);
-        const thickLabel = container.querySelector('#hud-val-thick');
-        if (thickLabel) thickLabel.textContent = `${val}px`;
-        window.tplSetContextualData('progress', { barThickness: val });
-      });
-      container.querySelector('#hud-inp-posx')?.addEventListener('input', e => {
-        const val = Number(e.target.value);
-        const lbl = container.querySelector('#hud-val-posx');
-        if (lbl) lbl.textContent = `${val}px`;
-        window.tplSetContextualData('progress', { posX: val });
-      });
-      container.querySelector('#hud-inp-posy')?.addEventListener('input', e => {
-        const val = Number(e.target.value);
-        const lbl = container.querySelector('#hud-val-posy');
-        if (lbl) lbl.textContent = `${val}px`;
-        window.tplSetContextualData('progress', { posY: val });
-      });
-      container.querySelector('#hud-btn-reset-layout')?.addEventListener('click', () => {
-        window.tplSetContextualData('progress', { barWidthPercent: 70, barThickness: 8, posX: 0, posY: 0, scale: 1 });
-        window.tplRenderContextualInspector('progress');
-      });
-
-      container.querySelectorAll('.hud-grad-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('progress', {
-            gradientStart: btn.dataset.start,
-            gradientEnd: btn.dataset.end
-          });
-          window.tplRenderContextualInspector('progress');
-        };
-      });
-
-      container.querySelector('#hud-btn-retrigger')?.addEventListener('click', () => {
-        const stage = document.getElementById('tpl-modal-preview-stage');
-        if (stage && typeof window.tplTriggerProgressAnimation === 'function') {
-          window.tplTriggerProgressAnimation(stage, window.tplGetContextualData('progress'));
-        }
-      });
-
-      window.tplWireUniversalBgControls('progress', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: TEXT SCRAMBLE / DARK WEB TERMINAL (scramble)
-    // =========================================================================
-    if (tplId === 'scramble') {
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) wrapSec.style.display = 'none';
-      const curCol = data.color || '#00ff88';
-      const curSpeed = data.scrambleSpeed || 'normal';
-      const curMode = data.layoutMode === 'terminal' ? 'terminal' : 'chat';
-
-      const CYBER_THEMES = [
-        { label: 'Matrix Green', col: '#00ff88', dot: '#00ff88' },
-        { label: 'Cyber Cyan', col: '#00e5ff', dot: '#00e5ff' },
-        { label: 'Breach Red', col: '#ff3366', dot: '#ff3366' },
-        { label: 'Amber Gold', col: '#ffb700', dot: '#ffb700' }
-      ];
-
-      container.innerHTML = `
-        <div style="background: rgba(4,10,7,0.75); border: 1px solid rgba(0,255,136,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 0 20px rgba(0,255,136,0.08);">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">üíª</span>
-              <span style="font-size: 11px; font-weight: 800; color: #00ff88; text-transform: uppercase; letter-spacing: 0.5px;">Hacker Terminal &amp; Text Scramble</span>
-            </div>
-            <span style="font-size: 9px; color: #00ff88; font-weight: 800; background: rgba(0,255,136,0.18); border: 1px solid rgba(0,255,136,0.35); padding: 2px 6px; border-radius: 4px;">TOP PRIORITY</span>
-          </div>
-
-          <!-- Sub-Template Layout Switcher -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">Interface Sub-Template</span>
-              <span style="font-size: 8.5px; color: #64748b; font-family: monospace;">[MODE]</span>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <button type="button" class="scramble-mode-toggle" data-mode="chat" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 8px; border-radius: 6px; border: 1px solid ${curMode === 'chat' ? '#00ff88' : 'rgba(255,255,255,0.1)'}; background: ${curMode === 'chat' ? 'rgba(0,255,136,0.18)' : 'rgba(0,0,0,0.45)'}; color: ${curMode === 'chat' ? '#ffffff' : '#94a3b8'}; font-size: 10px; font-weight: 800; cursor: pointer; box-shadow: ${curMode === 'chat' ? '0 0 12px rgba(0,255,136,0.22)' : 'none'}; transition: all 0.15s ease;">
-                <span>üí¨</span>
-                <span>Dark Web Chat</span>
-              </button>
-              <button type="button" class="scramble-mode-toggle" data-mode="terminal" style="display: flex; align-items: center; justify-content: center; gap: 6px; padding: 7px 8px; border-radius: 6px; border: 1px solid ${curMode === 'terminal' ? '#00e5ff' : 'rgba(255,255,255,0.1)'}; background: ${curMode === 'terminal' ? 'rgba(0,229,255,0.18)' : 'rgba(0,0,0,0.45)'}; color: ${curMode === 'terminal' ? '#ffffff' : '#94a3b8'}; font-size: 10px; font-weight: 800; cursor: pointer; box-shadow: ${curMode === 'terminal' ? '0 0 12px rgba(0,229,255,0.22)' : 'none'}; transition: all 0.15s ease;">
-                <span>üñ•Ô∏è</span>
-                <span>Full Terminal</span>
-              </button>
-            </div>
-          </div>
-
-          ${curMode === 'chat' ? `
-            <!-- Chat / Console Window Mode -->
-            <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(0,255,136,0.04); border: 1px dashed rgba(0,255,136,0.25); border-radius: 7px; padding: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span style="font-size: 9px; font-weight: 800; color: #00ff88; text-transform: uppercase;">Target Decrypt Text</span>
-                  <span style="font-size: 8px; color: #00ff88; font-family: monospace;">[MAIN STREAM]</span>
-                </div>
-                <input type="text" id="scramble-inp-text" value="${(data.text || 'you are a dead man').replace(/"/g, '&quot;')}" placeholder="e.g. you are a dead man" style="background: rgba(0,0,0,0.7); border: 1px solid rgba(0,255,136,0.5); border-radius: 6px; padding: 7px 10px; color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; outline: none; box-shadow: 0 0 10px rgba(0,255,136,0.15);" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Terminal Node / Header</span>
-                <input type="text" id="scramble-inp-header" value="${(data.headerTag || 'ROOT@0x7A_DARKNET // [SYS_BREACH_ESTABLISHED]').replace(/"/g, '&quot;')}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 8px; color: #94a3b8; font-family: monospace; font-size: 9.5px;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Sub-Telemetry Readout</span>
-                <input type="text" id="scramble-inp-sub" value="${(data.subText || 'IP: 185.220.101.5 // CIPHER: AES-256-GCM // PORT: 9050').replace(/"/g, '&quot;')}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 8px; color: #64748b; font-family: monospace; font-size: 9.5px;" />
-              </div>
-            </div>
-          ` : `
-            <!-- Cockpit Terminal Mode -->
-            <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(0,229,255,0.04); border: 1px dashed rgba(0,229,255,0.25); border-radius: 7px; padding: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span style="font-size: 9px; font-weight: 800; color: #00e5ff; text-transform: uppercase;">Target Decrypt Stream (Center Cockpit)</span>
-                  <span style="font-size: 8px; color: #00e5ff; font-family: monospace;">[MAIN STREAM]</span>
-                </div>
-                <input type="text" id="scramble-inp-text" value="${(data.text || 'SYSTEM PRIVILEGES COMPROMISED').replace(/"/g, '&quot;')}" placeholder="e.g. SYSTEM PRIVILEGES COMPROMISED" style="background: rgba(0,0,0,0.7); border: 1px solid rgba(0,229,255,0.5); border-radius: 6px; padding: 7px 10px; color: #fff; font-family: 'JetBrains Mono', monospace; font-size: 12px; font-weight: 800; outline: none; box-shadow: 0 0 10px rgba(0,229,255,0.15);" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Terminal Node / Header</span>
-                <input type="text" id="scramble-inp-header" value="${(data.headerTag || 'ROOT@0x7A_DARKNET // [SYS_BREACH_ESTABLISHED]').replace(/"/g, '&quot;')}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 8px; color: #94a3b8; font-family: monospace; font-size: 9.5px;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 3px;">
-                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Sub-Telemetry Readout</span>
-                <input type="text" id="scramble-inp-sub" value="${(data.subText || 'IP: 185.220.101.5 // CIPHER: AES-256-GCM // PORT: 9050').replace(/"/g, '&quot;')}" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 5px; padding: 5px 8px; color: #64748b; font-family: monospace; font-size: 9.5px;" />
-              </div>
-            </div>
-          `}
-
-          <!-- Color & Cyber Presets -->
-          <div style="display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Cyber Glow Color</span>
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <input type="color" id="scramble-inp-col" value="${curCol}" style="width: 22px; height: 18px; border: none; background: transparent; cursor: pointer;" title="Custom Color" />
-                <span style="font-size: 9.5px; font-family: monospace; color: ${curCol}; font-weight: 800;">${curCol.toUpperCase()}</span>
-              </div>
-            </div>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
-              ${CYBER_THEMES.map(th => {
-                const active = curCol.toLowerCase() === th.col.toLowerCase();
-                return `
-                  <button type="button" class="scramble-col-preset" data-col="${th.col}" style="display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 5px; border-radius: 5px; border: 1px solid ${active ? th.col : 'rgba(255,255,255,0.1)'}; background: ${active ? th.col + '22' : 'rgba(0,0,0,0.4)'}; color: ${active ? '#fff' : '#94a3b8'}; font-size: 9px; font-weight: 700; cursor: pointer;">
-                    <span style="width: 6px; height: 6px; border-radius: 50%; background: ${th.dot};"></span>
-                    <span>${th.label.split(' ')[0]}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Speed & Toggles -->
-          <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 6px; align-items: center;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Scramble Speed</span>
-              <div style="display: flex; gap: 3px;">
-                ${[
-                  { id: 'fast', label: 'Fast' },
-                  { id: 'normal', label: 'Normal' },
-                  { id: 'slow', label: 'Cinematic' }
-                ].map(s => `
-                  <button type="button" class="scramble-speed-btn" data-speed="${s.id}" style="flex: 1; padding: 4px 2px; border-radius: 4px; border: 1px solid ${curSpeed === s.id ? '#00ff88' : 'rgba(255,255,255,0.1)'}; background: ${curSpeed === s.id ? 'rgba(0,255,136,0.2)' : 'rgba(0,0,0,0.4)'}; color: ${curSpeed === s.id ? '#fff' : '#94a3b8'}; font-size: 9px; font-weight: 700; cursor: pointer;">${s.label}</button>
-                `).join('')}
-              </div>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px; justify-content: flex-end; padding-top: 14px;">
-              <label style="display: flex; align-items: center; gap: 6px; font-size: 9.5px; color: #cbd5e1; cursor: pointer;">
-                <input type="checkbox" id="scramble-inp-scan" ${data.showScanlines !== false ? 'checked' : ''} style="accent-color: #00ff88;" />
-                CRT Scanlines
-              </label>
-            </div>
-          </div>
-
-          <!-- Re-trigger button -->
-          <button type="button" id="scramble-btn-retrigger" style="display: flex; align-items: center; justify-content: center; gap: 6px; background: linear-gradient(135deg, rgba(0,255,136,0.2), rgba(0,229,255,0.2)); border: 1px solid rgba(0,255,136,0.5); border-radius: 6px; padding: 6px 10px; color: #00ff88; font-size: 10px; font-weight: 800; cursor: pointer; text-transform: uppercase; letter-spacing: 0.05em;">
-            <span>‚ö° Re-Trigger Decryption Stream</span>
-          </button>
-
-          <!-- Studio Background & Video B-Roll Suite -->
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-
-      // Wire controls
-      container.querySelectorAll('.scramble-mode-toggle').forEach(btn => {
-        btn.onclick = () => {
-          const m = btn.dataset.mode;
-          window.tplSetContextualData('scramble', { layoutMode: m });
-          window.tplRenderContextualInspector('scramble');
-        };
-      });
-      container.querySelector('#scramble-inp-sender')?.addEventListener('input', e => {
-        window.tplSetContextualData('scramble', { senderHandle: e.target.value });
-      });
-      container.querySelector('#scramble-inp-text')?.addEventListener('input', e => {
-        window.tplSetContextualData('scramble', { text: e.target.value });
-      });
-      container.querySelector('#scramble-inp-header')?.addEventListener('input', e => {
-        window.tplSetContextualData('scramble', { headerTag: e.target.value });
-      });
-      container.querySelector('#scramble-inp-sub')?.addEventListener('input', e => {
-        window.tplSetContextualData('scramble', { subText: e.target.value });
-      });
-      container.querySelector('#scramble-inp-col')?.addEventListener('input', e => {
-        window.tplSetContextualData('scramble', { color: e.target.value });
-      });
-      container.querySelector('#scramble-inp-col')?.addEventListener('change', () => {
-        window.tplRenderContextualInspector('scramble');
-      });
-      container.querySelectorAll('.scramble-col-preset').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('scramble', { color: btn.dataset.col });
-          window.tplRenderContextualInspector('scramble');
-        };
-      });
-      container.querySelectorAll('.scramble-speed-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('scramble', { scrambleSpeed: btn.dataset.speed });
-          window.tplRenderContextualInspector('scramble');
-        };
-      });
-      container.querySelector('#scramble-inp-scan')?.addEventListener('change', e => {
-        window.tplSetContextualData('scramble', { showScanlines: e.target.checked });
-      });
-      container.querySelector('#scramble-btn-retrigger')?.addEventListener('click', () => {
-        const stage = document.getElementById('tpl-modal-preview-stage');
-        if (stage && typeof window.tplTriggerScrambleAnimation === 'function') {
-          window.tplTriggerScrambleAnimation(stage, window.tplGetContextualData('scramble'));
-        }
-      });
-      window.tplWireUniversalBgControls('scramble', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: FILM GRAIN & CAMERA OVERLAY SUITE (film-grain)
-    // =========================================================================
-    if (tplId === 'film-grain') {
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) {
-        wrapSec.style.display = 'flex';
-        const labelSec = document.getElementById('tpl-modal-label-secondary');
-        if (labelSec) labelSec.textContent = '\ud83c\udfac Base Footage / Scene Asset';
-      }
-      const curStyle = data.filmStyle || 'kodak35';
-      const grainVal = data.grainIntensity !== undefined ? data.grainIntensity : 65;
-      const vigVal = data.vignetteIntensity !== undefined ? data.vignetteIntensity : 60;
-      
-      const FILM_STYLES = [
-        { id: 'kodak35', label: '\ud83c\udf9e\ufe0f Kodak 35mm', desc: 'Warm organic grain & micro-contrast' },
-        { id: 'doc16mm', label: '\ud83c\udfa5 16mm Doc', desc: 'High-contrast gritty documentary' },
-        { id: 'super8', label: '\ud83d\udcfc Super 8', desc: 'Vintage warm color fade & gate weave' },
-        { id: 'vhs', label: '\ud83d\udcf9 VHS Tape', desc: 'Retro tape texture & scan lines' },
-        { id: 'silent', label: '\ud83d\udcfd\ufe0f 1920s Silent', desc: 'Sepia monochrome & high shutter flicker' },
-        { id: 'lightleak', label: '\u2600\ufe0f Light Leak', desc: 'Warm amber-orange lens burn' }
-      ];
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.6); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\ud83c\udfac</span>
-              <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px;">35MM / 16MM FILM CAMERA OVERLAY</span>
-            </div>
-            <span style="font-size: 9px; color: #a855f7; font-weight: 800; background: rgba(168,85,247,0.18); padding: 2px 6px; border-radius: 4px;">\u25cf MASTER FX</span>
-          </div>
-
-          <!-- Camera Style Profile Grid -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Film Camera Style &amp; Emulsion Profile</span>
-            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;">
-              ${FILM_STYLES.map(s => {
-                const active = curStyle === s.id;
-                return `<button type="button" class="film-style-btn" data-style="${s.id}" style="padding:6px 8px;border-radius:6px;border:1px solid ${active ? '#c084fc' : 'rgba(255,255,255,0.1)'};background:${active ? 'rgba(168,85,247,0.24)' : 'rgba(0,0,0,0.4)'};color:${active ? '#ffffff' : '#cbd5e1'};font-size:10px;font-weight:700;cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:1px;">
-                  <span>${s.label}</span>
-                  <span style="font-size:8px;font-weight:400;color:${active ? '#e9d5ff' : '#64748b'};">${s.desc}</span>
-                </button>`;
-              }).join('')}
-            </div>
-          </div>
-
-          <!-- Sliders: Grain Intensity & Vignette -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">
-                <span>Grain Density</span>
-                <span id="film-val-grain" style="color: #c084fc;">${grainVal}%</span>
-              </div>
-              <input type="range" id="film-inp-grain" min="0" max="100" value="${grainVal}" style="width: 100%; accent-color: #c084fc; height: 3px; cursor: pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">
-                <span>Lens Vignette</span>
-                <span id="film-val-vig" style="color: #c084fc;">${vigVal}%</span>
-              </div>
-              <input type="range" id="film-inp-vig" min="0" max="100" value="${vigVal}" style="width: 100%; accent-color: #c084fc; height: 3px; cursor: pointer;" />
-            </div>
-          </div>
-
-          <!-- Checkbox Toggles -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 6px 0; border-top: 1px solid rgba(255,255,255,0.06); border-bottom: 1px solid rgba(255,255,255,0.06);">
-            <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="film-inp-scan" ${data.showScanlines !== false ? 'checked' : ''} style="accent-color:#c084fc;" />
-              TV Scanlines
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="film-inp-dust" ${data.showDust !== false ? 'checked' : ''} style="accent-color:#c084fc;" />
-              Dust &amp; Scratches
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="film-inp-flicker" ${data.filmFlicker !== false ? 'checked' : ''} style="accent-color:#c084fc;" />
-              Shutter Flicker
-            </label>
-            <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;color:#cbd5e1;cursor:pointer;">
-              <input type="checkbox" id="film-inp-hud" ${data.showHud !== false ? 'checked' : ''} style="accent-color:#c084fc;" />
-              Telemetry HUD
-            </label>
-          </div>
-
-          <!-- Film Stock & Shutter Telemetry -->
-          <div style="display: grid; grid-template-columns: 1.3fr 0.8fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Stock Emulsion Badge</span>
-              <input type="text" id="film-inp-stock" value="${data.stockName || 'KODAK 5219 // 35MM'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 4px 7px; color: #fff; font-family: monospace; font-size: 10px; font-weight: 700;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Shutter / FPS</span>
-              <input type="text" id="film-inp-fps" value="${data.fpsText || '24.000 FPS'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 4px 7px; color: #fbbf24; font-family: monospace; font-size: 10px; font-weight: 700;" />
-            </div>
-          </div>
-
-          <!-- Studio Backdrop & Video B-Roll Picker -->
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-
-      // Wire controls
-      container.querySelectorAll('.film-style-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('film-grain', { filmStyle: btn.dataset.style });
-          window.tplRenderContextualInspector('film-grain');
-        };
-      });
-
-      const inpGrain = container.querySelector('#film-inp-grain');
-      const valGrain = container.querySelector('#film-val-grain');
-      if (inpGrain) {
-        inpGrain.oninput = (e) => {
-          if (valGrain) valGrain.textContent = `${e.target.value}%`;
-          window.tplSetContextualData('film-grain', { grainIntensity: Number(e.target.value) });
-        };
-      }
-
-      const inpVig = container.querySelector('#film-inp-vig');
-      const valVig = container.querySelector('#film-val-vig');
-      if (inpVig) {
-        inpVig.oninput = (e) => {
-          if (valVig) valVig.textContent = `${e.target.value}%`;
-          window.tplSetContextualData('film-grain', { vignetteIntensity: Number(e.target.value) });
-        };
-      }
-
-      container.querySelector('#film-inp-scan')?.addEventListener('change', e => window.tplSetContextualData('film-grain', { showScanlines: e.target.checked }));
-      container.querySelector('#film-inp-dust')?.addEventListener('change', e => window.tplSetContextualData('film-grain', { showDust: e.target.checked }));
-      container.querySelector('#film-inp-flicker')?.addEventListener('change', e => window.tplSetContextualData('film-grain', { filmFlicker: e.target.checked }));
-      container.querySelector('#film-inp-hud')?.addEventListener('change', e => window.tplSetContextualData('film-grain', { showHud: e.target.checked }));
-      container.querySelector('#film-inp-stock')?.addEventListener('input', e => window.tplSetContextualData('film-grain', { stockName: e.target.value }));
-      container.querySelector('#film-inp-fps')?.addEventListener('input', e => window.tplSetContextualData('film-grain', { fpsText: e.target.value }));
-
-      window.tplWireUniversalBgControls('film-grain', container);
-      return;
-    }
-
-    // =========================================================================
-    // CASE: 3D NEWSPAPER CLIPPING (James Jani / Corridor Digital Production Grade)
-    // =========================================================================
-    if (tplId === 'newspaper-3d') {
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) {
-        wrapSec.style.display = 'flex';
-        const labelSec = document.getElementById('tpl-modal-label-secondary');
-        if (labelSec) labelSec.textContent = 'Atmospheric Backdrop / Dark Room B-Roll';
-      }
-
-      const stylePreset = data.stylePreset || 'scandal';
-      const masthead = data.masthead || 'THE DAILY TIMES';
-      const headline = data.headline || 'MAJOR SCANDAL\nEXPOSED';
-      const dateline = data.dateline || 'MONDAY, JANUARY 15, 2024';
-      const dofBgBlur = data.dofBgBlur !== undefined ? data.dofBgBlur : (data.dofBlur !== undefined ? Math.round(data.dofBlur * 0.5) : 7);
-      const dofFgBlur = data.dofFgBlur !== undefined ? data.dofFgBlur : (data.dofBlur !== undefined ? data.dofBlur : 14);
-      const paperBrightness = data.paperBrightness !== undefined ? data.paperBrightness : 104;
-      const inkContrast = data.inkContrast !== undefined ? data.inkContrast : 115;
-      const highlightDelay = data.highlightDelay !== undefined ? data.highlightDelay : 0.8;
-      const highlightDuration = data.highlightDuration !== undefined ? data.highlightDuration : 2.2;
-      const highlightColor = data.highlightColor || '#facc15';
-      const cameraPitch = data.cameraPitch !== undefined ? data.cameraPitch : 10;
-      const cameraYaw = data.cameraYaw !== undefined ? data.cameraYaw : -7;
-      const cameraRoll = data.cameraRoll !== undefined ? data.cameraRoll : 2;
-      const perspective = data.perspective !== undefined ? data.perspective : 1100;
-      const showDogEar = data.showDogEar !== false;
-      const dogEarSize = data.dogEarSize !== undefined ? data.dogEarSize : 54;
-      const volumetricRays = data.volumetricRays !== false;
-      const rayIntensity = data.rayIntensity !== undefined ? data.rayIntensity : 0.45;
-      const rimLight = data.rimLight !== false;
-      const warmSpotlight = data.warmSpotlight !== false;
-      const spotIntensity = data.spotIntensity !== undefined ? data.spotIntensity : 0.5;
-      const dustMotes = data.dustMotes !== false;
-      const organicDrift = data.organicDrift !== false;
-      const motionBlur = data.motionBlur !== false;
-      const filmGrain = data.filmGrain !== false;
-      const filmGrainOpacity = data.filmGrainOpacity !== undefined ? data.filmGrainOpacity : 0.22;
-      const inkBleed = data.inkBleed !== false;
-
-      const PRESETS = [
-        { id: 'scandal', label: 'The Daily Times (Image 2)', badge: 'HERO', desc: 'Modern investigative scandal broadsheet with dog-eared fold' },
-        { id: 'victorian', label: 'Victorian Gazette (Image 3)', badge: '1884', desc: 'Antique woodcut engravings, gothic masthead & vintage ads' },
-        { id: 'jfk', label: 'Historic Dispatch (Image 4)', badge: '1963', desc: 'Mid-century halftone portrait newsprint & assassination wire' },
-        { id: 'tribune', label: 'Chicago Tribune (Image 5)', badge: 'NOIR', desc: 'Sensationalist 1930s crime swindle plot & political cartoon' },
-        { id: 'financial', label: 'WSJ Financial Dossier', badge: 'WALL ST', desc: 'Wall Street broadsheet layout with leaked offshore balances' }
-      ];
-
-      container.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
-          <!-- Header Banner -->
-          <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(245,158,11,0.14) 0%,rgba(168,85,247,0.12) 100%);border:1px solid rgba(245,158,11,0.3);padding:10px 12px;border-radius:8px;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:16px;">üì∞</span>
-              <div>
-                <div style="font-size:12px;font-weight:700;color:#fef08a;letter-spacing:0.3px;">3D Newspaper Clipping ‚Ä¢ Production Grade</div>
-                <div style="font-size:10px;color:#cbd5e1;">James Jani / Corridor Digital Depth, God Rays & Shaders</div>
-              </div>
-            </div>
-            <span style="font-size:9px;font-weight:800;background:rgba(245,158,11,0.25);border:1px solid rgba(245,158,11,0.5);color:#fef08a;padding:2px 6px;border-radius:4px;letter-spacing:1px;">PRO FX</span>
-          </div>
-
-          <!-- Newspaper Archetype Styles (Image 2, 3, 4, 5) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">Newspaper Style Archetypes</span>
-              <span style="font-size:9.5px;color:#a855f7;font-weight:600;">Image 2 ‚Ä¢ 3 ‚Ä¢ 4 ‚Ä¢ 5</span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr;gap:6px;">
-              ${PRESETS.map(p => `
-                <button type="button" class="np-preset-btn" data-preset="${p.id}" style="text-align:left;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;border:1px solid ${stylePreset === p.id ? 'rgba(245,158,11,0.6)' : 'rgba(255,255,255,0.08)'};background:${stylePreset === p.id ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.03)'};cursor:pointer;transition:all 0.15s;">
-                  <div style="display:flex;flex-direction:column;gap:2px;">
-                    <span style="font-size:11px;font-weight:700;color:${stylePreset === p.id ? '#fef08a' : '#e2e8f0'};">${p.label}</span>
-                    <span style="font-size:9.5px;color:#94a3b8;">${p.desc}</span>
-                  </div>
-                  <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:${stylePreset === p.id ? '#f59e0b' : 'rgba(255,255,255,0.06)'};color:${stylePreset === p.id ? '#000' : '#94a3b8'};letter-spacing:0.8px;">${p.badge}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <!-- Section 1: Granular Depth of Field (Background & Foreground Bokeh) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">üé•</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Optical Depth of Field & Bokeh</span>
-            </div>
-
-            <!-- Background Bokeh Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Background Archival Blur (Deep Space Bokeh)</span>
-                <span id="np-val-bgblur" style="color:#facc15;font-family:monospace;">${dofBgBlur}px</span>
-              </div>
-              <input type="range" id="np-inp-bgblur" min="0" max="25" step="1" value="${dofBgBlur}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Controls how out-of-focus background archival pages appear behind the hero clipping.</div>
-            </div>
-
-            <!-- Foreground Cutout Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Foreground Cutout Blur (Camera Lens Proximity)</span>
-                <span id="np-val-fgblur" style="color:#facc15;font-family:monospace;">${dofFgBlur}px</span>
-              </div>
-              <input type="range" id="np-inp-fgblur" min="0" max="30" step="1" value="${dofFgBlur}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Dramatic lens bokeh for the bottom-left clipping framing the camera.</div>
-            </div>
-
-            <!-- Camera Dynamic Angle Controls -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Camera Pitch</span>
-                  <span id="np-val-pitch" style="color:#c084fc;font-family:monospace;">${cameraPitch}¬∞</span>
-                </div>
-                <input type="range" id="np-inp-pitch" min="-10" max="35" step="1" value="${cameraPitch}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Camera Yaw</span>
-                  <span id="np-val-yaw" style="color:#c084fc;font-family:monospace;">${cameraYaw}¬∞</span>
-                </div>
-                <input type="range" id="np-inp-yaw" min="-30" max="30" step="1" value="${cameraYaw}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Camera Roll</span>
-                  <span id="np-val-roll" style="color:#c084fc;font-family:monospace;">${cameraRoll}¬∞</span>
-                </div>
-                <input type="range" id="np-inp-roll" min="-15" max="15" step="0.5" value="${cameraRoll}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Perspective Field</span>
-                  <span id="np-val-persp" style="color:#c084fc;font-family:monospace;">${perspective}px</span>
-                </div>
-                <input type="range" id="np-inp-persp" min="600" max="1800" step="50" value="${perspective}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 2: Paper Clarity & Ink Readability (Image 2 Sharpness) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">‚ú®</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Paper Clarity & Ink Readability</span>
-            </div>
-
-            <!-- Paper Exposure / Brightness -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Paper Exposure & Brightness</span>
-                <span id="np-val-paperbright" style="color:#facc15;font-family:monospace;">${paperBrightness}%</span>
-              </div>
-              <input type="range" id="np-inp-paperbright" min="80" max="130" step="1" value="${paperBrightness}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Brightens parchment background so the headline and story pop with high clarity.</div>
-            </div>
-
-            <!-- Ink Contrast / Sharpness -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Ink Contrast & Crispness</span>
-                <span id="np-val-inkcontrast" style="color:#facc15;font-family:monospace;">${inkContrast}%</span>
-              </div>
-              <input type="range" id="np-inp-inkcontrast" min="100" max="160" step="1" value="${inkContrast}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Sharpens typographic black values for razor-sharp readability on mobile & desktop.</div>
-            </div>
-
-            <!-- Folded Corner Dog-Ear -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;margin-top:2px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Folded / Dog-Eared Corner (Image 2)</div>
-                <div style="font-size:9px;color:#94a3b8;">Realistic 3D triangular flap with cast shadow on paper</div>
-              </div>
-              <input type="checkbox" id="np-chk-dogear" ${showDogEar ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                <span>Corner Fold Size</span>
-                <span id="np-val-dogsize" style="color:#facc15;font-family:monospace;">${dogEarSize}px</span>
-              </div>
-              <input type="range" id="np-inp-dogsize" min="25" max="85" step="1" value="${dogEarSize}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-            </div>
-
-            <!-- Ink Bleed & Letterpress -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Ink Absorption & Letterpress Edge</div>
-                <div style="font-size:9px;color:#94a3b8;">Authentic press diffusion edge instead of sterile digital text</div>
-              </div>
-              <input type="checkbox" id="np-chk-inkbleed" ${inkBleed ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 3: Text Highlighter Timing & Styling -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">üñäÔ∏è</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Text Highlighter Animation</span>
-            </div>
-
-            <!-- Start Delay Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Highlight Start Delay ("When")</span>
-                <span id="np-val-hldelay" style="color:#facc15;font-family:monospace;">${highlightDelay.toFixed(1)}s</span>
-              </div>
-              <input type="range" id="np-inp-hldelay" min="0" max="3" step="0.1" value="${highlightDelay}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Controls how many seconds into the scene before the highlighter begins wiping.</div>
-            </div>
-
-            <!-- Wipe Duration Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Highlighter Wipe Duration</span>
-                <span id="np-val-hldur" style="color:#facc15;font-family:monospace;">${highlightDuration.toFixed(1)}s</span>
-              </div>
-              <input type="range" id="np-inp-hldur" min="0.5" max="4.5" step="0.1" value="${highlightDuration}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Speed of the horizontal highlighter wipe stroke across key evidence.</div>
-            </div>
-
-            <!-- Highlighter Color -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Highlighter Marker Tint</div>
-                <div style="font-size:9px;color:#94a3b8;">Fluorescent investigative marker wash</div>
-              </div>
-              <input type="color" id="np-inp-hlcolor" value="${highlightColor}" style="border:none;background:transparent;width:28px;height:24px;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 4: Volumetric & Thematic Lighting -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">üí°</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Volumetric & Thematic Lighting</span>
-            </div>
-
-            <!-- God Rays Toggle & Slider -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Volumetric Light Shafts (God Rays)</div>
-                <div style="font-size:9px;color:#94a3b8;">Atmospheric diagonal light beams cutting through depth</div>
-              </div>
-              <input type="checkbox" id="np-chk-rays" ${volumetricRays ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                <span>Ray Shaft Intensity</span>
-                <span id="np-val-rayint" style="color:#facc15;font-family:monospace;">${Math.round(rayIntensity * 100)}%</span>
-              </div>
-              <input type="range" id="np-inp-rayint" min="0" max="1.5" step="0.05" value="${rayIntensity}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-            </div>
-
-            <!-- Edge Rim Lighting -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Cool Rim Lighting (Backlight)</div>
-                <div style="font-size:9px;color:#94a3b8;">Luminous cool blue outline separating papers from void</div>
-              </div>
-              <input type="checkbox" id="np-chk-rim" ${rimLight ? 'checked' : ''} style="width:16px;height:16px;accent-color:#38bdf8;cursor:pointer;" />
-            </div>
-
-            <!-- Headline Focused Spotlight -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Headline Warm Spotlight Gel</div>
-                <div style="font-size:9px;color:#94a3b8;">Warm focused pool on scandal headline vs cool ambient</div>
-              </div>
-              <input type="checkbox" id="np-chk-spot" ${warmSpotlight ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-
-            <!-- Floating Golden Dust Motes -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Suspended Dust Motes & Embers</div>
-                <div style="font-size:9px;color:#94a3b8;">Glowing particles drifting through the light rays</div>
-              </div>
-              <input type="checkbox" id="np-chk-dust" ${dustMotes ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 5: Kinetic Motion & High-End Polish -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">üåÄ</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Kinetic Drift & Motion Polish</span>
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Organic Air Currents Drift</div>
-                <div style="font-size:9px;color:#94a3b8;">Slow, continuous floating simulation with varied paths</div>
-              </div>
-              <input type="checkbox" id="np-chk-drift" ${organicDrift ? 'checked' : ''} style="width:16px;height:16px;accent-color:#a855f7;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Velocity-Based Motion Blur</div>
-                <div style="font-size:9px;color:#94a3b8;">Increases blur dynamically on moving foreground/background</div>
-              </div>
-              <input type="checkbox" id="np-chk-mblur" ${motionBlur ? 'checked' : ''} style="width:16px;height:16px;accent-color:#a855f7;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Cinematic 35mm Film Grain</div>
-                <div style="font-size:9px;color:#94a3b8;">Authentic documentary production texture overlay</div>
-              </div>
-              <input type="checkbox" id="np-chk-grain" ${filmGrain ? 'checked' : ''} style="width:16px;height:16px;accent-color:#a855f7;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                <span>Film Grain Opacity</span>
-                <span id="np-val-grain" style="color:#c084fc;font-family:monospace;">${Math.round(filmGrainOpacity * 100)}%</span>
-              </div>
-              <input type="range" id="np-inp-grain" min="0.05" max="0.6" step="0.01" value="${filmGrainOpacity}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 6: Editorial Content & Typography -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">‚úçÔ∏è</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Editorial Content & Typography</span>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Masthead Name</label>
-              <input type="text" id="np-inp-masthead" value="${masthead}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Main Headline (use newline for second deck)</label>
-              <textarea id="np-inp-headline" rows="2" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;resize:vertical;">${headline}</textarea>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Dateline / Subtitle Rule</label>
-              <input type="text" id="np-inp-dateline" value="${dateline}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Wire preset switching
-      container.querySelectorAll('.np-preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const pid = btn.getAttribute('data-preset');
-          let patch = { stylePreset: pid };
-          if (pid === 'scandal') {
-            patch.masthead = 'THE DAILY TIMES';
-            patch.headline = 'MAJOR SCANDAL\nEXPOSED';
-            patch.dateline = 'MONDAY, JANUARY 15, 2024';
-          } else if (pid === 'victorian') {
-            patch.masthead = 'Daily Newspaper';
-            patch.headline = 'LOST CITY\nDISCOVERED';
-            patch.dateline = 'SUNDAY, NOVEMBER 28, 1884 ‚Ä¢ PRICE 5 CENTS';
-          } else if (pid === 'jfk') {
-            patch.masthead = 'Delaware County Daily Times';
-            patch.headline = "KENNEDY'S ASSASSIN\nCHARGED";
-            patch.dateline = 'SATURDAY, NOVEMBER 23, 1963';
-          } else if (pid === 'tribune') {
-            patch.masthead = 'Chicago Daily Tribune';
-            patch.headline = 'EXPOSES HUGE\nSWINDLE PLOT';
-            patch.dateline = 'FINAL CITY EDITION ‚Ä¢ 2 CENTS';
-          } else if (pid === 'financial') {
-            patch.masthead = 'THE WALL STREET JOURNAL';
-            patch.headline = 'U.S. BLAMES ATTACK\nON REBELS';
-            patch.dateline = 'GLOBAL BUSINESS REPORT ‚Ä¢ CONFIDENTIAL';
-          }
-          window.tplSetContextualData('newspaper-3d', patch);
-          window.tplRenderContextualInspector('newspaper-3d');
-        });
-      });
-
-      // Wire Sliders & Toggles
-      const bindNpSlider = (id, valId, prop, fmt) => {
-        const inp = container.querySelector(id);
-        const valEl = container.querySelector(valId);
-        if (inp) {
-          inp.oninput = (e) => {
-            const num = Number(e.target.value);
-            if (valEl) valEl.textContent = fmt ? fmt(num) : num;
-            window.tplSetContextualData('newspaper-3d', { [prop]: num });
-          };
-        }
-      };
-
-      bindNpSlider('#np-inp-bgblur', '#np-val-bgblur', 'dofBgBlur', v => `${v}px`);
-      bindNpSlider('#np-inp-fgblur', '#np-val-fgblur', 'dofFgBlur', v => `${v}px`);
-      bindNpSlider('#np-inp-paperbright', '#np-val-paperbright', 'paperBrightness', v => `${v}%`);
-      bindNpSlider('#np-inp-inkcontrast', '#np-val-inkcontrast', 'inkContrast', v => `${v}%`);
-      bindNpSlider('#np-inp-hldelay', '#np-val-hldelay', 'highlightDelay', v => `${v.toFixed(1)}s`);
-      bindNpSlider('#np-inp-hldur', '#np-val-hldur', 'highlightDuration', v => `${v.toFixed(1)}s`);
-      bindNpSlider('#np-inp-pitch', '#np-val-pitch', 'cameraPitch', v => `${v}¬∞`);
-      bindNpSlider('#np-inp-yaw', '#np-val-yaw', 'cameraYaw', v => `${v}¬∞`);
-      bindNpSlider('#np-inp-roll', '#np-val-roll', 'cameraRoll', v => `${v}¬∞`);
-      bindNpSlider('#np-inp-persp', '#np-val-persp', 'perspective', v => `${v}px`);
-      bindNpSlider('#np-inp-dogsize', '#np-val-dogsize', 'dogEarSize', v => `${v}px`);
-      bindNpSlider('#np-inp-rayint', '#np-val-rayint', 'rayIntensity', v => `${Math.round(v * 100)}%`);
-      bindNpSlider('#np-inp-grain', '#np-val-grain', 'filmGrainOpacity', v => `${Math.round(v * 100)}%`);
-
-      const hlColorInp = container.querySelector('#np-inp-hlcolor');
-      if (hlColorInp) {
-        hlColorInp.addEventListener('input', e => {
-          window.tplSetContextualData('newspaper-3d', { highlightColor: e.target.value });
-        });
-      }
-
-      const bindNpChk = (id, prop) => {
-        container.querySelector(id)?.addEventListener('change', e => {
-          window.tplSetContextualData('newspaper-3d', { [prop]: e.target.checked });
-        });
-      };
-
-      bindNpChk('#np-chk-dogear', 'showDogEar');
-      bindNpChk('#np-chk-inkbleed', 'inkBleed');
-      bindNpChk('#np-chk-rays', 'volumetricRays');
-      bindNpChk('#np-chk-rim', 'rimLight');
-      bindNpChk('#np-chk-spot', 'warmSpotlight');
-      bindNpChk('#np-chk-dust', 'dustMotes');
-      bindNpChk('#np-chk-drift', 'organicDrift');
-      bindNpChk('#np-chk-mblur', 'motionBlur');
-      bindNpChk('#np-chk-grain', 'filmGrain');
-
-      container.querySelector('#np-inp-masthead')?.addEventListener('input', e => {
-        window.tplSetContextualData('newspaper-3d', { masthead: e.target.value });
-      });
-      container.querySelector('#np-inp-headline')?.addEventListener('input', e => {
-        window.tplSetContextualData('newspaper-3d', { headline: e.target.value });
-      });
-      container.querySelector('#np-inp-dateline')?.addEventListener('input', e => {
-        window.tplSetContextualData('newspaper-3d', { dateline: e.target.value });
-      });
-
-      window.tplWireUniversalBgControls('newspaper-3d', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: FLYING HEADLINES 3D CINEMATIC SUITE (headline-fly)
-    // =========================================================================
-    if (tplId === 'headline-fly') {
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) {
-        wrapSec.style.display = 'flex';
-        const labelSec = document.getElementById('tpl-modal-label-secondary');
-        if (labelSec) labelSec.textContent = 'Background Ambient / Video B-Roll';
-      }
-
-      const tilt = data.tiltAngle !== undefined ? data.tiltAngle : 9.5;
-      const motionBlur = data.motionBlur !== false;
-      const blurPx = data.blurIntensity !== undefined ? data.blurIntensity : 32;
-      const dofBokeh = data.dofBokeh !== false;
-      const dofPx = data.dofBlur !== undefined ? data.dofBlur : 8;
-      const specular = data.specularGlare !== false;
-      const shadowRad = data.shadowRadius !== undefined ? data.shadowRadius : 48;
-      const drift = data.organicDrift !== false;
-      const flySpeed = data.flySpeed !== undefined ? data.flySpeed : 1.0;
-      const staggerDelay = data.staggerDelay !== undefined ? data.staggerDelay : 0.28;
-      const paperGrain = data.paperGrain !== undefined ? data.paperGrain : 35;
-      const showTelemetry = data.showTelemetry !== false;
-      const activeCard = Number(data.activeCardTab || 5);
-
-      const CARD_THEME_PRESETS = [
-        { id: 'newsprint', label: 'Broadsheet Cream', bg: '#f6f1e7', text: '#0f172a', accent: '#b91c1c', hl: '#fde047' },
-        { id: 'ft-salmon', label: 'Financial Salmon', bg: '#fcd5b5', text: '#1c1917', accent: '#9a3412', hl: '#fef08a' },
-        { id: 'obsidian',  label: 'Dark Wire',        bg: '#0f172a', text: '#f8fafc', accent: '#38bdf8', hl: '#0284c7' },
-        { id: 'crimson',   label: 'Breaking Red',     bg: '#18090c', text: '#ffffff', accent: '#ef4444', hl: '#b91c1c' },
-        { id: 'amber',     label: 'Audit Gold',       bg: '#171207', text: '#fefce8', accent: '#f59e0b', hl: '#d97706' },
-        { id: 'classified',label: 'Dossier Noir',     bg: '#11131a', text: '#f1f5f9', accent: '#a855f7', hl: '#7e22ce' }
-      ];
-
-      const CARD_FONTS = [
-        { label: 'Playfair Serif (NYT / Editorial)', val: "'Playfair Display', Georgia, serif" },
-        { label: 'Cinzel Classic (WSJ / Institutional)', val: "'Cinzel', Georgia, serif" },
-        { label: 'Oswald Condensed (Tabloid / Impact)', val: "'Oswald', sans-serif" },
-        { label: 'Inter Sans (Modern Digital Wire)', val: "'Inter', sans-serif" },
-        { label: 'JetBrains Mono (Forensic Report)', val: "'JetBrains Mono', monospace" }
-      ];
-
-      const cVis = data[`visible${activeCard}`] !== false;
-      const cTheme = data[`theme${activeCard}`] || 'newsprint';
-      const cBg = data[`bgColor${activeCard}`] || '#f6f1e7';
-      const cText = data[`textColor${activeCard}`] || '#0f172a';
-      const cAccent = data[`accentColor${activeCard}`] || '#b91c1c';
-      const cHl = data[`hlColor${activeCard}`] || '#fde047';
-      const cSource = data[`source${activeCard}`] || '';
-      const cKicker = data[`kicker${activeCard}`] || '';
-      const cDate = data[`date${activeCard}`] || '';
-      const cHeadline = data[`headline${activeCard}`] || '';
-      const cHighlight = data[`highlight${activeCard}`] || '';
-      const cSubhead = data[`subhead${activeCard}`] || '';
-      const cByline = data[`byline${activeCard}`] || '';
-      const cExhibit = data[`exhibit${activeCard}`] || '';
-      const cFont = data[`font${activeCard}`] || "'Playfair Display', Georgia, serif";
-      const cFontSize = data[`fontSize${activeCard}`] !== undefined ? data[`fontSize${activeCard}`] : 11.5;
-      const cScale = data[`scale${activeCard}`] !== undefined ? data[`scale${activeCard}`] : 1.0;
-      const cRot = data[`rot${activeCard}`] !== undefined ? data[`rot${activeCard}`] : 0;
-      const cX = data[`x${activeCard}`] !== undefined ? data[`x${activeCard}`] : 0;
-      const cY = data[`y${activeCard}`] !== undefined ? data[`y${activeCard}`] : 0;
-
-      const escAttr = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const curLayoutStyle = data.layoutStyle || 'broadsheet';
-      const bodyCol1 = data.bodyCol1 || 'Lorem ipsum dolor sit amet, consectetur cuised the largerst corporate insolven- evovencs in modern histroy.';
-      const bodyCol2 = data.bodyCol2 || 'onablewead of the oxourancy and alentarih rough hanning inkia lioso, with mauitty-draw nes, and comhlicste distribution';
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
-          <!-- Suite Header -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 7px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: #fbbf24; stroke-width: 2;"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
-              <span style="font-size: 10.5px; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.5px;">PRESS CLIPPINGS // 3D EDITORIAL SUITE</span>
-            </div>
-            <span style="font-size: 8.5px; color: #f59e0b; font-weight: 800; background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.3); padding: 2px 6px; border-radius: 4px;">PRO DOC</span>
-          </div>
-
-          <!-- PRESENTATION MODE: Broadsheet Journalism (Image 1) vs SaaS UI Cards -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(2,6,23,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 8.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">Documentary Editorial Presentation</span>
-              <span style="font-size: 8px; color: #94a3b8;">Image 1 Default</span>
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 800; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle !== 'saas' ? '#38bdf8' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle !== 'saas' ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle !== 'saas' ? '#ffffff' : '#94a3b8'};">
-                <span style="font-size: 11px;">üì∞</span>
-                <span>Broadsheet (Image 1)</span>
-              </button>
-              <button type="button" class="fly-mode-btn" data-mode="saas" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 700; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'saas' ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'saas' ? 'rgba(245,158,11,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'saas' ? '#ffffff' : '#94a3b8'};">
-                <span style="font-size: 11px;">üè∑Ô∏è</span>
-                <span>SaaS Cards (Legacy)</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- SECTION 1: GRANULAR PER-CARD SELECTOR TABS (CARDS 1 TO 5) -->
-          <div style="display: flex; flex-direction: column; gap: 7px; background: rgba(2,6,23,0.55); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9px; font-weight: 800; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.5px;">Select Clipping Card to Customize</span>
-              <span style="font-size: 8.5px; color: #94a3b8;">Tip: Drag any card on stage</span>
-            </div>
-
-            <!-- 5 Card Pill Tabs -->
-            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;">
-              ${[1, 2, 3, 4, 5].map(idx => {
-                const isAct = idx === activeCard;
-                const isVis = data[`visible${idx}`] !== false;
-                const dotCol = data[`accentColor${idx}`] || '#f59e0b';
-                return `
-                  <button type="button" class="fly-card-tab-btn" data-card-idx="${idx}" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:6px;border:1px solid ${isAct ? '#f59e0b' : 'rgba(255,255,255,0.1)'};background:${isAct ? 'rgba(245,158,11,0.22)' : 'rgba(15,23,42,0.7)'};color:${isAct ? '#fff' : '#cbd5e1'};cursor:pointer;opacity:${isVis ? '1' : '0.45'};transition:all 0.15s;">
-                    <div style="display:flex;align-items:center;gap:3px;">
-                      <span style="width:6px;height:6px;border-radius:50%;background:${dotCol};"></span>
-                      <span style="font-size:9.5px;font-weight:800;">#${idx}${idx === 5 ? '\u2605' : ''}</span>
-                    </div>
-                    <span style="font-size:7.5px;color:${isAct ? '#fde68a' : '#64748b'};font-weight:600;">${idx === 5 ? 'Hero' : `Clip ${idx}`}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
-
-            <!-- Active Card Header + Visibility + Reset Position -->
-            <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.06);">
-              <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:700;color:#f8fafc;cursor:pointer;">
-                <input type="checkbox" id="fly-card-vis" ${cVis ? 'checked' : ''} style="accent-color:#f59e0b;cursor:pointer;" />
-                <span>Show Card #${activeCard} ${activeCard === 5 ? '(Center Hero Spotlight)' : ''}</span>
-              </label>
-              <button type="button" id="fly-card-reset-tf" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:4px;cursor:pointer;" title="Reset this card's position, rotation, and scale">Reset Pos</button>
-            </div>
-
-            <!-- Theme Quick Presets for Active Card -->
-            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 2px;">
-              <span style="font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Paper &amp; Editorial Theme Preset</span>
-              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-                ${CARD_THEME_PRESETS.map(p => {
-                  const active = cTheme === p.id;
-                  return `<button type="button" class="fly-theme-preset-btn" data-theme-id="${p.id}" data-bg="${p.bg}" data-text="${p.text}" data-accent="${p.accent}" data-hl="${p.hl}" style="display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:5px;border:1px solid ${active ? '#f59e0b' : 'rgba(255,255,255,0.08)'};background:${active ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.6)'};color:${active ? '#fff' : '#cbd5e1'};font-size:8.5px;font-weight:700;cursor:pointer;text-align:left;">
-                    <span style="width:10px;height:10px;border-radius:2px;background:${p.bg};border:1.5px solid ${p.accent};flex-shrink:0;"></span>
-                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.label}</span>
-                  </button>`;
-                }).join('')}
-              </div>
-            </div>
-
-            <!-- 4 Granular Color Pickers for Active Card -->
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 2px;">
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">PAPER BG</span>
-                <input type="color" id="fly-col-bg" value="${cBg}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">INK / TEXT</span>
-                <input type="color" id="fly-col-text" value="${cText}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">ACCENT</span>
-                <input type="color" id="fly-col-accent" value="${cAccent}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">MARKER HL</span>
-                <input type="color" id="fly-col-hl" value="${cHl}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-            </div>
-
-            <!-- Editorial Copy Inputs for Active Card -->
-            <div style="display: flex; flex-direction: column; gap: 5px; margin-top: 3px;">
-              <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 5px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">PUBLICATION MASTHEAD</span>
-                  <input type="text" id="fly-card-source" value="${escAttr(cSource)}" placeholder="e.g. THE FINANCIAL CHRONICLE" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);border-radius:4px;padding:4px 6px;color:#f8fafc;font-size:9.5px;font-weight:700;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">CATEGORY KICKER</span>
-                  <input type="text" id="fly-card-kicker" value="${escAttr(cKicker)}" placeholder="e.g. EXCLUSIVE EXPOSE" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);border-radius:4px;padding:4px 6px;color:#fbbf24;font-size:9.5px;font-weight:700;outline:none;" />
-                </div>
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">MAIN HEADLINE</span>
-                <input type="text" id="fly-card-headline" value="${escAttr(cHeadline)}" placeholder="Main Headline Text" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.14);border-radius:4px;padding:5px 7px;color:#ffffff;font-size:10.5px;font-weight:700;outline:none;" />
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;">
-                  <span style="font-size:7.5px;color:#fde047;font-weight:700;">HIGHLIGHTED PHRASE (ANIMATED MARKER SWEEP)</span>
-                  <span style="font-size:7.5px;color:#64748b;">Matches words in headline</span>
-                </div>
-                <input type="text" id="fly-card-highlight" value="${escAttr(cHighlight)}" placeholder="Exact words from headline to highlight..." style="background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.3);border-radius:4px;padding:4px 6px;color:#fef08a;font-size:9.5px;font-weight:600;outline:none;" />
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">SUB-HEADLINE / ARTICLE LEAD EXCERPT</span>
-                <input type="text" id="fly-card-subhead" value="${escAttr(cSubhead)}" placeholder="Secondary investigative deck or excerpt..." style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:4px 6px;color:#cbd5e1;font-size:9px;outline:none;" />
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 0.8fr 0.8fr; gap: 5px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">AUTHOR BYLINE</span>
-                  <input type="text" id="fly-card-byline" value="${escAttr(cByline)}" placeholder="By Reporter" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8.5px;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">DATE</span>
-                  <input type="text" id="fly-card-date" value="${escAttr(cDate)}" placeholder="OCT 28, 2026" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8.5px;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">STAMP / EXHIBIT</span>
-                  <input type="text" id="fly-card-exhibit" value="${escAttr(cExhibit)}" placeholder="EXHIBIT A-01" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 5px;color:#fca5a5;font-size:8.5px;font-weight:700;outline:none;" />
-                </div>
-              </div>
-
-              ${activeCard === 5 ? `
-              <!-- Broadsheet Dual-Column Body Excerpts (Matches Image 1) -->
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.08);">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#38bdf8;font-weight:700;">BROADSHEET COL 1 EXCERPT</span>
-                  <input type="text" id="fly-body-col1" value="${escAttr(bodyCol1)}" placeholder="Column 1 text..." style="background:rgba(0,0,0,0.45);border:1px solid rgba(56,189,248,0.25);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8px;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#38bdf8;font-weight:700;">BROADSHEET COL 2 EXCERPT</span>
-                  <input type="text" id="fly-body-col2" value="${escAttr(bodyCol2)}" placeholder="Column 2 text..." style="background:rgba(0,0,0,0.45);border:1px solid rgba(56,189,248,0.25);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8px;outline:none;" />
-                </div>
-              </div>
-              ` : ''}
-            </div>
-
-            <!-- Per-Card Typography & Spatial Transform Controls -->
-            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 3px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.08);">
-              <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; align-items: center;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">HEADLINE TYPOGRAPHY</span>
-                  <select id="fly-card-font" style="background:#0f172a;border:1px solid rgba(255,255,255,0.15);border-radius:4px;color:#fff;font-size:9px;padding:3px 5px;outline:none;cursor:pointer;">
-                    ${CARD_FONTS.map(f => `<option value="${escAttr(f.val)}" ${f.val === cFont ? 'selected' : ''}>${f.label}</option>`).join('')}
-                  </select>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>TEXT SIZE</span>
-                    <span id="fly-val-csize" style="color:#fbbf24;">${cFontSize}px</span>
-                  </div>
-                  <input type="range" id="fly-card-fontsize" min="8.5" max="17" step="0.5" value="${cFontSize}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-                </div>
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>CARD SCALE</span>
-                    <span id="fly-val-cscale" style="color:#fbbf24;">${Math.round(cScale * 100)}%</span>
-                  </div>
-                  <input type="range" id="fly-card-scale" min="0.65" max="1.45" step="0.02" value="${cScale}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>Z-TILT ANGLE</span>
-                    <span id="fly-val-crot" style="color:#fbbf24;">${cRot}\u00b0</span>
-                  </div>
-                  <input type="range" id="fly-card-rot" min="-15" max="15" step="0.2" value="${cRot}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-                </div>
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>X OFFSET</span>
-                    <span id="fly-val-cx" style="color:#38bdf8;">${cX}px</span>
-                  </div>
-                  <input type="range" id="fly-card-x" min="-220" max="220" step="1" value="${cX}" style="width:100%;accent-color:#38bdf8;height:3px;cursor:pointer;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>Y OFFSET</span>
-                    <span id="fly-val-cy" style="color:#38bdf8;">${cY}px</span>
-                  </div>
-                  <input type="range" id="fly-card-y" min="-160" max="160" step="1" value="${cY}" style="width:100%;accent-color:#38bdf8;height:3px;cursor:pointer;" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- SECTION 2: 3D CAMERA RIG, MOTION BLUR & CHOREOGRAPHY -->
-          <div style="display: flex; flex-direction: column; gap: 7px; background: rgba(2,6,23,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
-            <span style="font-size: 8.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">3D Camera Optics &amp; Entry Choreography</span>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>3D CAMERA TILT</span>
-                  <span id="fly-val-tilt" style="color: #fbbf24;">${tilt}\u00b0</span>
-                </div>
-                <input type="range" id="fly-inp-tilt" min="0" max="25" step="0.5" value="${tilt}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>VELOCITY BLUR</span>
-                  <span id="fly-val-blur" style="color: #fbbf24;">${blurPx}px</span>
-                </div>
-                <input type="range" id="fly-inp-blur" min="0" max="64" value="${blurPx}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>FLY-IN SPEED</span>
-                  <span id="fly-val-speed" style="color: #fbbf24;">${Number(flySpeed).toFixed(1)}x</span>
-                </div>
-                <input type="range" id="fly-inp-speed" min="0.4" max="2.5" step="0.1" value="${flySpeed}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>CARD STAGGER</span>
-                  <span id="fly-val-stagger" style="color: #fbbf24;">${Number(staggerDelay).toFixed(2)}s</span>
-                </div>
-                <input type="range" id="fly-inp-stagger" min="0.05" max="0.65" step="0.03" value="${staggerDelay}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>PAPER TEXTURE</span>
-                  <span id="fly-val-grain" style="color: #fbbf24;">${paperGrain}%</span>
-                </div>
-                <input type="range" id="fly-inp-grain" min="0" max="100" value="${paperGrain}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>DROP SHADOW</span>
-                  <span id="fly-val-shadow" style="color: #fbbf24;">${shadowRad}px</span>
-                </div>
-                <input type="range" id="fly-inp-shadow" min="10" max="80" value="${shadowRad}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-
-            <!-- Cinematic Focal Depth-of-Field Bokeh Slider -->
-            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #38bdf8;">
-                <span>BACKGROUND DOF BOKEH BLUR</span>
-                <span id="fly-val-dofblur" style="color: #38bdf8;">${dofPx}px</span>
-              </div>
-              <input type="range" id="fly-inp-dofblur" min="0" max="20" step="0.5" value="${dofPx}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-            </div>
-
-            <!-- Optical Toggles -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.06);">
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-mblur" ${motionBlur ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Velocity Blur Vector
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-dofbokeh" ${dofBokeh ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Spotlight Hero Focus
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-specular" ${specular ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Specular Glare Sweep
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-drift" ${drift ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Organic Resting Drift
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;grid-column:span 2;">
-                <input type="checkbox" id="fly-inp-hud" ${showTelemetry ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Show Top Archive Telemetry HUD
-              </label>
-            </div>
-          </div>
-
-          <!-- Studio Backdrop & Video B-Roll Picker -->
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-
-      // Wire Presentation Mode Switcher (Broadsheet vs SaaS)
-      container.querySelectorAll('.fly-mode-btn').forEach(btn => {
-        btn.onclick = () => {
-          const nextMode = btn.dataset.mode || 'broadsheet';
-          if (nextMode === 'broadsheet') {
-            window.tplSetContextualData('headline-fly', {
-              layoutStyle: 'broadsheet',
-              theme1: 'newsprint', bgColor1: '#ece6d8', textColor1: '#1a1816', accentColor1: '#b91c1c', hlColor1: '#fde047', font1: "'Playfair Display', Georgia, serif",
-              theme2: 'newsprint', bgColor2: '#eae4d5', textColor2: '#1a1816', accentColor2: '#9a3412', hlColor2: '#fde047', font2: "'Playfair Display', Georgia, serif",
-              theme3: 'newsprint', bgColor3: '#e8e2d2', textColor3: '#1a1816', accentColor3: '#0284c7', hlColor3: '#38bdf8', font3: "'Playfair Display', Georgia, serif",
-              theme4: 'newsprint', bgColor4: '#ece6d8', textColor4: '#1a1816', accentColor4: '#dc2626', hlColor4: '#ef4444', font4: "'Playfair Display', Georgia, serif", date4: 'OCT 28, 2026',
-              theme5: 'newsprint', bgColor5: '#f6f2e8', textColor5: '#0a0a0a', accentColor5: '#b91c1c', hlColor5: '#facc15', font5: "'Playfair Display', Georgia, serif",
-              dofBokeh: true, dofBlur: 9, paperGrain: 42
-            });
-          } else {
-            window.tplSetContextualData('headline-fly', {
-              layoutStyle: 'saas',
-              theme1: 'newsprint', bgColor1: '#f6f1e7', textColor1: '#0f172a', accentColor1: '#b91c1c', hlColor1: '#fde047',
-              theme2: 'ft-salmon', bgColor2: '#fcd5b5', textColor2: '#1c1917', accentColor2: '#9a3412', hlColor2: '#fef08a',
-              theme3: 'obsidian',  bgColor3: '#0f172a', textColor3: '#f8fafc', accentColor3: '#38bdf8', hlColor3: '#0284c7', font3: "'Inter', sans-serif",
-              theme4: 'crimson',   bgColor4: '#18090c', textColor4: '#ffffff', accentColor4: '#ef4444', hlColor4: '#b91c1c', font4: "'Inter', sans-serif", date4: 'OCT 27, 2026',
-              theme5: 'newsprint', bgColor5: '#fdfbf7', textColor5: '#09090b', accentColor5: '#dc2626', hlColor5: '#facc15'
-            });
-          }
-          window.tplRenderContextualInspector('headline-fly');
-        };
-      });
-
-      // Wire Card Tab Selector Buttons
-      container.querySelectorAll('.fly-card-tab-btn').forEach(btn => {
-        btn.onclick = () => {
-          const nextIdx = Number(btn.dataset.cardIdx || 5);
-          window.tplSetContextualData('headline-fly', { activeCardTab: nextIdx });
-          window.tplRenderContextualInspector('headline-fly');
-        };
-      });
-
-      // Wire Visibility & Reset Position for Active Card
-      container.querySelector('#fly-card-vis')?.addEventListener('change', e => {
-        window.tplSetContextualData('headline-fly', { [`visible${activeCard}`]: e.target.checked });
-        window.tplRenderContextualInspector('headline-fly');
-      });
-      container.querySelector('#fly-card-reset-tf')?.addEventListener('click', () => {
-        const defRots = { 1: -2.2, 2: 2.4, 3: 1.6, 4: -1.8, 5: -0.6 };
-        const defScales = { 1: 1.0, 2: 1.0, 3: 1.0, 4: 1.0, 5: 1.06 };
-        window.tplSetContextualData('headline-fly', {
-          [`x${activeCard}`]: 0,
-          [`y${activeCard}`]: 0,
-          [`rot${activeCard}`]: defRots[activeCard] || 0,
-          [`scale${activeCard}`]: defScales[activeCard] || 1.0
-        });
-        window.tplRenderContextualInspector('headline-fly');
-      });
-
-      // Wire Theme Preset Buttons for Active Card
-      container.querySelectorAll('.fly-theme-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('headline-fly', {
-            [`theme${activeCard}`]: btn.dataset.themeId,
-            [`bgColor${activeCard}`]: btn.dataset.bg,
-            [`textColor${activeCard}`]: btn.dataset.text,
-            [`accentColor${activeCard}`]: btn.dataset.accent,
-            [`hlColor${activeCard}`]: btn.dataset.hl
-          });
-          window.tplRenderContextualInspector('headline-fly');
-        };
-      });
-
-      // Wire 4 Color Pickers for Active Card
-      container.querySelector('#fly-col-bg')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`bgColor${activeCard}`]: e.target.value });
-      });
-      container.querySelector('#fly-col-text')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`textColor${activeCard}`]: e.target.value });
-      });
-      container.querySelector('#fly-col-accent')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`accentColor${activeCard}`]: e.target.value });
-      });
-      container.querySelector('#fly-col-hl')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`hlColor${activeCard}`]: e.target.value });
-      });
-
-      // Wire Editorial Copy Inputs for Active Card
-      const bindCardText = (sel, propKey) => {
-        container.querySelector(sel)?.addEventListener('input', e => {
-          window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: e.target.value });
-        });
-      };
-      bindCardText('#fly-card-source', 'source');
-      bindCardText('#fly-card-kicker', 'kicker');
-      bindCardText('#fly-card-headline', 'headline');
-      bindCardText('#fly-card-highlight', 'highlight');
-      bindCardText('#fly-card-subhead', 'subhead');
-      bindCardText('#fly-card-byline', 'byline');
-      bindCardText('#fly-card-date', 'date');
-      bindCardText('#fly-card-exhibit', 'exhibit');
-
-      // Wire Broadsheet Body Column Inputs for Card 5
-      container.querySelector('#fly-body-col1')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { bodyCol1: e.target.value });
-      });
-      container.querySelector('#fly-body-col2')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { bodyCol2: e.target.value });
-      });
-
-      // Wire Font & Spatial Transform Sliders for Active Card
-      container.querySelector('#fly-card-font')?.addEventListener('change', e => {
-        window.tplSetContextualData('headline-fly', { [`font${activeCard}`]: e.target.value });
-      });
-      const bindCardSlider = (sel, valSel, propKey, fmt) => {
-        const inp = container.querySelector(sel);
-        const valEl = container.querySelector(valSel);
-        if (inp) {
-          inp.oninput = (e) => {
-            const num = Number(e.target.value);
-            if (valEl) valEl.textContent = fmt(num);
-            window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: num });
-          };
-        }
-      };
-      bindCardSlider('#fly-card-fontsize', '#fly-val-csize', 'fontSize', v => `${v}px`);
-      bindCardSlider('#fly-card-scale', '#fly-val-cscale', 'scale', v => `${Math.round(v * 100)}%`);
-      bindCardSlider('#fly-card-rot', '#fly-val-crot', 'rot', v => `${v}\u00b0`);
-      bindCardSlider('#fly-card-x', '#fly-val-cx', 'x', v => `${v}px`);
-      bindCardSlider('#fly-card-y', '#fly-val-cy', 'y', v => `${v}px`);
-
-      // Wire Global 3D Camera & Choreography Sliders
-      const bindGlobalSlider = (sel, valSel, propKey, fmt) => {
-        const inp = container.querySelector(sel);
-        const valEl = container.querySelector(valSel);
-        if (inp) {
-          inp.oninput = (e) => {
-            const num = Number(e.target.value);
-            if (valEl) valEl.textContent = fmt(num);
-            window.tplSetContextualData('headline-fly', { [propKey]: num });
-          };
-        }
-      };
-      bindGlobalSlider('#fly-inp-tilt', '#fly-val-tilt', 'tiltAngle', v => `${v}\u00b0`);
-      bindGlobalSlider('#fly-inp-blur', '#fly-val-blur', 'blurIntensity', v => `${v}px`);
-      bindGlobalSlider('#fly-inp-speed', '#fly-val-speed', 'flySpeed', v => `${v.toFixed(1)}x`);
-      bindGlobalSlider('#fly-inp-stagger', '#fly-val-stagger', 'staggerDelay', v => `${v.toFixed(2)}s`);
-      bindGlobalSlider('#fly-inp-grain', '#fly-val-grain', 'paperGrain', v => `${v}%`);
-      bindGlobalSlider('#fly-inp-shadow', '#fly-val-shadow', 'shadowRadius', v => `${v}px`);
-      bindGlobalSlider('#fly-inp-dofblur', '#fly-val-dofblur', 'dofBlur', v => `${v}px`);
-
-      container.querySelector('#fly-inp-mblur')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { motionBlur: e.target.checked }));
-      container.querySelector('#fly-inp-dofbokeh')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { dofBokeh: e.target.checked }));
-      container.querySelector('#fly-inp-specular')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { specularGlare: e.target.checked }));
-      container.querySelector('#fly-inp-drift')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { organicDrift: e.target.checked }));
-      container.querySelector('#fly-inp-hud')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { showTelemetry: e.target.checked }));
-
-      window.tplWireUniversalBgControls('headline-fly', container);
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: PAPER TEAR TRANSITION (paper-rip-shred)
-    // =========================================================================
-    if (tplId === 'paper-rip-shred') {
-      if (wrapPrim) wrapPrim.style.display = 'flex';
-      if (wrapSec) wrapSec.style.display = 'flex';
-
-      const curPreset = topCustomizerState.tearPreset || 'gold-standard';
-      const curFps = topCustomizerState.tearFps || 12;
-      const isStopMotion = topCustomizerState.tearStopMotion !== false;
-      const curCurl = topCustomizerState.tearCurl ?? 60;
-      const curShadow = topCustomizerState.tearShadowDepth ?? 32;
-      const curRoughness = topCustomizerState.tearRoughness ?? 85;
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(168,85,247,0.35); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;">
-          <!-- Header Banner -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 14px;">üìú</span>
-              <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase; letter-spacing: 0.5px;">Tactile Paper Tear Engine</span>
-            </div>
-            <span style="font-size: 9px; font-weight: 700; color: #a855f7; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3); padding: 2px 7px; border-radius: 4px;">VOX &amp; JOHNNY HARRIS</span>
-          </div>
-
-          <!-- Section 1: Preset Styles -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">1. Paper Material Preset</div>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;">
-              <button type="button" class="paper-preset-btn ${curPreset === 'gold-standard' ? 'active' : ''}" data-preset="gold-standard" style="padding: 7px 4px; border-radius: 6px; font-size: 9.5px; font-weight: 700; background: ${curPreset === 'gold-standard' ? 'rgba(168,85,247,0.35)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${curPreset === 'gold-standard' ? '#a855f7' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
-                üó∫Ô∏è Aged Map / News
-              </button>
-              <button type="button" class="paper-preset-btn ${curPreset === 'document-dossier' ? 'active' : ''}" data-preset="document-dossier" style="padding: 7px 4px; border-radius: 6px; font-size: 9.5px; font-weight: 700; background: ${curPreset === 'document-dossier' ? 'rgba(168,85,247,0.35)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${curPreset === 'document-dossier' ? '#a855f7' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
-                üìÅ Dossier Archive
-              </button>
-              <button type="button" class="paper-preset-btn ${curPreset === 'black-construction' ? 'active' : ''}" data-preset="black-construction" style="padding: 7px 4px; border-radius: 6px; font-size: 9.5px; font-weight: 700; background: ${curPreset === 'black-construction' ? 'rgba(168,85,247,0.35)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${curPreset === 'black-construction' ? '#a855f7' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
-                ‚¨õ Black Paper
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 2: Stop-Motion Cadence Controls -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">2. Stop-Motion Feel (Step Frames)</span>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer;">
-                <input type="checkbox" id="paper-inp-stopmotion" ${isStopMotion ? 'checked' : ''} style="cursor: pointer;" />
-                <span style="font-size: 9.5px; font-weight: 700; color: ${isStopMotion ? '#38bdf8' : '#64748b'};"><span id="paper-lbl-fps">${curFps}</span> FPS Cadence</span>
-              </label>
-            </div>
-
-            <div style="display: flex; gap: 8px; align-items: center;">
-              <button type="button" id="btn-fps-12" style="flex: 1; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; font-weight: 700; background: ${curFps === 12 ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${curFps === 12 ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
-                12 FPS (Organic)
-              </button>
-              <button type="button" id="btn-fps-15" style="flex: 1; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; font-weight: 700; background: ${curFps === 15 ? 'rgba(56,189,248,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${curFps === 15 ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
-                15 FPS (Fluid)
-              </button>
-              <button type="button" id="btn-fps-smooth" style="flex: 1; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; font-weight: 700; background: ${!isStopMotion ? 'rgba(168,85,247,0.25)' : 'rgba(255,255,255,0.05)'}; border: 1px solid ${!isStopMotion ? '#c084fc' : 'rgba(255,255,255,0.1)'}; color: #fff; cursor: pointer;">
-                Smooth 60 FPS
-              </button>
-            </div>
-          </div>
-
-          <!-- Section 3: 3D Curl & Shadow Physics -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 10px;">
-            <div style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">3. 3D Peel, Curl & Shadows</div>
-            
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
-                <span>3D Flap Curl Roll-Back</span>
-                <span id="paper-val-curl">${curCurl}%</span>
-              </div>
-              <input type="range" id="paper-slider-curl" min="10" max="100" value="${curCurl}" style="width: 100%; accent-color: #a855f7; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
-                <span>Directional Contact Shadow Depth</span>
-                <span id="paper-val-shadow">${curShadow}px</span>
-              </div>
-              <input type="range" id="paper-slider-shadow" min="10" max="60" value="${curShadow}" style="width: 100%; accent-color: #a855f7; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 4px;">
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
-                <span>Torn Edge Displacement & Shreds</span>
-                <span id="paper-val-roughness">${curRoughness}%</span>
-              </div>
-              <input type="range" id="paper-slider-roughness" min="30" max="120" value="${curRoughness}" style="width: 100%; accent-color: #a855f7; cursor: pointer;" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Preset Click Handlers
-      container.querySelectorAll('.paper-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          const p = btn.getAttribute('data-preset');
-          topCustomizerState.tearPreset = p;
-          if (p === 'gold-standard') {
-            topCustomizerState.primaryUrl = '/paper_tear_hero_gold.jpg';
-            topCustomizerState.secondaryUrl = '/paper_tear_revealed_city.jpg';
-          } else if (p === 'document-dossier') {
-            topCustomizerState.primaryUrl = '/paper_tear_document_dossier.jpg';
-            topCustomizerState.secondaryUrl = '/paper_tear_revealed_city.jpg';
-          } else if (p === 'black-construction') {
-            topCustomizerState.primaryUrl = '/paper_tear_black_construction.jpg';
-            topCustomizerState.secondaryUrl = '/cinematic_split_scene.jpg';
-          }
-          if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
-          window.tplRenderContextualInspector('paper-rip-shred');
-        };
-      });
-
-      // Stop-Motion Handlers
-      container.querySelector('#paper-inp-stopmotion')?.addEventListener('change', (e) => {
-        topCustomizerState.tearStopMotion = e.target.checked;
-        if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
-        window.tplRenderContextualInspector('paper-rip-shred');
-      });
-
-      container.querySelector('#btn-fps-12')?.addEventListener('click', () => {
-        topCustomizerState.tearStopMotion = true;
-        topCustomizerState.tearFps = 12;
-        if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
-        window.tplRenderContextualInspector('paper-rip-shred');
-      });
-
-      container.querySelector('#btn-fps-15')?.addEventListener('click', () => {
-        topCustomizerState.tearStopMotion = true;
-        topCustomizerState.tearFps = 15;
-        if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
-        window.tplRenderContextualInspector('paper-rip-shred');
-      });
-
-      container.querySelector('#btn-fps-smooth')?.addEventListener('click', () => {
-        topCustomizerState.tearStopMotion = false;
-        if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
-        window.tplRenderContextualInspector('paper-rip-shred');
-      });
-
-      // Slider Handlers
-      const sliderCurl = container.querySelector('#paper-slider-curl');
-      sliderCurl?.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value);
-        topCustomizerState.tearCurl = val;
-        const valEl = container.querySelector('#paper-val-curl');
-        if (valEl) valEl.textContent = `${val}%`;
-      });
-
-      const sliderShadow = container.querySelector('#paper-slider-shadow');
-      sliderShadow?.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value);
-        topCustomizerState.tearShadowDepth = val;
-        const valEl = container.querySelector('#paper-val-shadow');
-        if (valEl) valEl.textContent = `${val}px`;
-      });
-
-      const sliderRough = container.querySelector('#paper-slider-roughness');
-      sliderRough?.addEventListener('input', (e) => {
-        const val = parseInt(e.target.value);
-        topCustomizerState.tearRoughness = val;
-        const valEl = container.querySelector('#paper-val-roughness');
-        if (valEl) valEl.textContent = `${val}%`;
-      });
-
-      return;
-    }
-
-    // =========================================================================
-    // SPECIAL HANDLER: CINEMATIC 3D SCREEN RECORDING BLUR (screen-blur)
-    // =========================================================================
-    if (tplId === 'screen-blur') {
-      if (wrapPrim) wrapPrim.style.display = 'none';
-      if (wrapSec) wrapSec.style.display = 'none';
-
-      const curUrl = data.urlBar || 'https://cloud.internal/admin/api-keys';
-      const curTitle = data.windowTitle || 'Enterprise Security Console';
-      const curTiltX = data.tiltX !== undefined ? data.tiltX : 5;
-      const curRedact = data.showRedaction !== false;
-      const curStyle = data.redactStyle || 'classified';
-      const curLabel = data.redactLabel || 'RESTRICTED // API KEY REDACTED';
-      const curMag = data.showMagnifier !== false;
-      const curZoom = data.magnifierZoom || 1.5;
-      const curTarget = data.magnifierTarget || 'SESSION AUTH TOKEN: 0x9F4A...VALID';
-      const curHud = data.showGpuHud !== false;
-      const curGpu = data.gpuText || 'REC \u25cf 00:02:14 // 120 FPS \u00b7 GPU ACCEL \u00b7 62\u00b0C';
-      const curCursor = data.showCursor !== false;
-
-      container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.35); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;">
-          <!-- Header Banner -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <span style="font-size: 14px;">üñ•Ô∏è</span>
-              <span style="font-size: 11px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">Cinematic 3D Screen Spotlight</span>
-            </div>
-            <label style="font-size: 9px; font-weight: 800; color: #020617; background: #38bdf8; padding: 3px 8px; border-radius: 4px; cursor: pointer; display: flex; align-items: center; gap: 4px; transition: all 0.2s;">
-              + Swap Screen Media
-              <input type="file" id="sb-up-screen" accept="image/*,video/*" style="display:none;" />
-            </label>
-          </div>
-
-          <!-- Section 1: 3D Window Frame & Perspective Camera Tilt -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">1. 3D Window Frame & Camera Tilt</div>
-            
-            <div>
-              <div style="display:flex; justify-content:space-between; font-size:9.5px; color:#cbd5e1; margin-bottom:3px;">
-                <span>3D Camera Tilt Angle</span>
-                <span id="sb-val-tilt" style="color:#38bdf8; font-weight:700;">${curTiltX}¬∞</span>
-              </div>
-              <input type="range" id="sb-inp-tilt" min="0" max="15" step="1" value="${curTiltX}" style="width:100%; accent-color:#38bdf8; cursor:pointer;" />
-            </div>
-
-            <div>
-              <div style="font-size:9px; color:#94a3b8; margin-bottom:3px;">Window URL Bar & Domain Header</div>
-              <input type="text" id="sb-inp-url" value="${curUrl}" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:5px; padding:5px 8px; font-size:10px; color:#38bdf8; font-family:monospace;" placeholder="https://..." />
-            </div>
-
-            <div>
-              <div style="font-size:9px; color:#94a3b8; margin-bottom:3px;">App Header Title</div>
-              <input type="text" id="sb-inp-title" value="${curTitle}" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:5px; padding:5px 8px; font-size:10px; color:#e2e8f0;" placeholder="Console / Dashboard Title" />
-            </div>
-          </div>
-
-          <!-- Section 2: Selective Redaction & Censorship Mask -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">2. Selective Redaction Zone</span>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 10px; color: #cbd5e1;">
-                <input type="checkbox" id="sb-inp-redact-enable" ${curRedact ? 'checked' : ''} style="accent-color: #ef4444;" />
-                <span>Enabled</span>
-              </label>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div>
-                <div style="font-size:9px; color:#94a3b8; margin-bottom:3px;">Redaction Style</div>
-                <select id="sb-inp-redact-style" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:5px; padding:5px 8px; font-size:10px; color:#e2e8f0;">
-                  <option value="classified" ${curStyle === 'classified' ? 'selected' : ''}>üö® Classified Bar</option>
-                  <option value="glass" ${curStyle === 'glass' ? 'selected' : ''}>üíé Glassmorphic Blur</option>
-                  <option value="pixel" ${curStyle === 'pixel' ? 'selected' : ''}>‚¨õ Cyber Pixel Block</option>
-                </select>
-              </div>
-              <div>
-                <div style="font-size:9px; color:#94a3b8; margin-bottom:3px;">Redaction Label</div>
-                <input type="text" id="sb-inp-redact-label" value="${curLabel}" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:5px; padding:5px 8px; font-size:9px; color:#f87171; font-family:monospace;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 3: Focus Spotlight / Magnifier Callout Lens -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">3. Magnifier Callout Lens (Focus Zoom)</span>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 10px; color: #cbd5e1;">
-                <input type="checkbox" id="sb-inp-mag-enable" ${curMag ? 'checked' : ''} style="accent-color: #38bdf8;" />
-                <span>Enabled</span>
-              </label>
-            </div>
-
-            <div>
-              <div style="display:flex; justify-content:space-between; font-size:9.5px; color:#cbd5e1; margin-bottom:3px;">
-                <span>Spotlight Zoom Factor</span>
-                <span id="sb-val-zoom" style="color:#38bdf8; font-weight:700;">${curZoom}x</span>
-              </div>
-              <input type="range" id="sb-inp-mag-zoom" min="1.1" max="2.4" step="0.1" value="${curZoom}" style="width:100%; accent-color:#38bdf8; cursor:pointer;" />
-            </div>
-
-            <div>
-              <div style="font-size:9px; color:#94a3b8; margin-bottom:3px;">Magnified Target Focus Text</div>
-              <input type="text" id="sb-inp-mag-target" value="${curTarget}" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:5px; padding:5px 8px; font-size:10px; color:#34d399; font-family:monospace;" />
-            </div>
-          </div>
-
-          <!-- Section 4: Tech & GPU Hardware HUD Overlay -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">4. Tech / GPU Hardware HUD</span>
-              <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 10px; color: #cbd5e1;">
-                <input type="checkbox" id="sb-inp-hud-enable" ${curHud ? 'checked' : ''} style="accent-color: #ef4444;" />
-                <span>Show HUD</span>
-              </label>
-            </div>
-
-            <div>
-              <div style="font-size:9px; color:#94a3b8; margin-bottom:3px;">Telemetry & Hardware Metrics</div>
-              <input type="text" id="sb-inp-hud-text" value="${curGpu}" style="width:100%; background:rgba(0,0,0,0.5); border:1px solid rgba(255,255,255,0.1); border-radius:5px; padding:5px 8px; font-size:9.5px; color:#38bdf8; font-family:monospace;" />
-            </div>
-
-            <!-- Quick Preset Pills for Tech HUD -->
-            <div style="display: flex; gap: 5px; flex-wrap: wrap;">
-              <button type="button" class="sb-hud-preset" data-text="REC \u25cf 00:02:14 // 120 FPS \u00b7 GPU ACCEL \u00b7 62\u00b0C" style="font-size:8px; padding:2px 6px; border-radius:4px; background:rgba(56,189,248,0.12); border:1px solid rgba(56,189,248,0.3); color:#38bdf8; cursor:pointer;">‚ö° GPU Benchmark</button>
-              <button type="button" class="sb-hud-preset" data-text="REC \u25cf 00:48:19 // 4K PRORES \u00b7 60 FPS \u00b7 NVENC" style="font-size:8px; padding:2px 6px; border-radius:4px; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.3); color:#4ade80; cursor:pointer;">üé• 4K Screen Capture</button>
-              <button type="button" class="sb-hud-preset" data-text="FORENSIC REC // 1080P/24 \u00b7 ENCRYPTED FEED" style="font-size:8px; padding:2px 6px; border-radius:4px; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.3); color:#fca5a5; cursor:pointer;">üîç Cyber Forensic</button>
-            </div>
-          </div>
-
-          <!-- Section 5: Animated Cursor & Spotlight -->
-          <div style="background: rgba(2,6,23,0.5); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; flex-direction: column;">
-              <span style="font-size: 10px; font-weight: 700; color: #cbd5e1;">5. Interactive Cursor & Motion Trail</span>
-              <span style="font-size: 8.5px; color: #64748b;">Keyframed mouse sweeping across sensitive zone</span>
-            </div>
-            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: 10px; color: #cbd5e1;">
-              <input type="checkbox" id="sb-inp-cursor-enable" ${curCursor ? 'checked' : ''} style="accent-color: #38bdf8;" />
-              <span>Visible</span>
-            </label>
-          </div>
-
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-
-      // Event listeners wiring
-      container.querySelector('#sb-inp-tilt')?.addEventListener('input', e => {
-        const v = Number(e.target.value);
-        container.querySelector('#sb-val-tilt').textContent = `${v}¬∞`;
-        window.tplSetContextualData('screen-blur', { tiltX: v });
-      });
-
-      container.querySelector('#sb-inp-url')?.addEventListener('input', e => {
-        window.tplSetContextualData('screen-blur', { urlBar: e.target.value });
-      });
-
-      container.querySelector('#sb-inp-title')?.addEventListener('input', e => {
-        window.tplSetContextualData('screen-blur', { windowTitle: e.target.value });
-      });
-
-      container.querySelector('#sb-inp-redact-enable')?.addEventListener('change', e => {
-        window.tplSetContextualData('screen-blur', { showRedaction: e.target.checked });
-      });
-
-      container.querySelector('#sb-inp-redact-style')?.addEventListener('change', e => {
-        window.tplSetContextualData('screen-blur', { redactStyle: e.target.value });
-      });
-
-      container.querySelector('#sb-inp-redact-label')?.addEventListener('input', e => {
-        window.tplSetContextualData('screen-blur', { redactLabel: e.target.value });
-      });
-
-      container.querySelector('#sb-inp-mag-enable')?.addEventListener('change', e => {
-        window.tplSetContextualData('screen-blur', { showMagnifier: e.target.checked });
-      });
-
-      container.querySelector('#sb-inp-mag-zoom')?.addEventListener('input', e => {
-        const v = Number(e.target.value);
-        container.querySelector('#sb-val-zoom').textContent = `${v}x`;
-        window.tplSetContextualData('screen-blur', { magnifierZoom: v });
-      });
-
-      container.querySelector('#sb-inp-mag-target')?.addEventListener('input', e => {
-        window.tplSetContextualData('screen-blur', { magnifierTarget: e.target.value });
-      });
-
-      container.querySelector('#sb-inp-hud-enable')?.addEventListener('change', e => {
-        window.tplSetContextualData('screen-blur', { showGpuHud: e.target.checked });
-      });
-
-      container.querySelector('#sb-inp-hud-text')?.addEventListener('input', e => {
-        window.tplSetContextualData('screen-blur', { gpuText: e.target.value });
-      });
-
-      container.querySelectorAll('.sb-hud-preset').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const t = btn.dataset.text;
-          const inp = container.querySelector('#sb-inp-hud-text');
-          if (inp) inp.value = t;
-          window.tplSetContextualData('screen-blur', { gpuText: t });
-        });
-      });
-
-      container.querySelector('#sb-inp-cursor-enable')?.addEventListener('change', e => {
-        window.tplSetContextualData('screen-blur', { showCursor: e.target.checked });
-      });
-
-      container.querySelector('#sb-up-screen')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('screen-blur', { screenMediaUrl: URL.createObjectURL(f) });
-      });
-
-      window.tplWireUniversalBgControls('screen-blur', container);
-      return;
-    }
-
-    // =========================================================================
-    // GENERAL HANDLER: FOR ALL OTHER EXTRACTED TEMPLATES
-    // Provides tailored, highly relevant controls specific to each template's fields
-    // =========================================================================
-    const keys = Object.keys(data).filter(k => !['type', 'bgPreset', 'bgMediaUrl', 'bgMediaType'].includes(k));
-    const typeLabel = tplId.replace(/[-_]/g, ' ').toUpperCase();
-
-    let fieldsHtml = '';
-    keys.forEach(key => {
-      const val = data[key];
-      const prettyName = key.replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
-
-      if (typeof val === 'string' && val.startsWith('#') && (val.length === 7 || val.length === 4)) {
-        // Color Picker
-        fieldsHtml += `
-          <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 6px 8px;">
-            <span style="font-size: 10.5px; font-weight: 600; color: #cbd5e1;">${prettyName}</span>
-            <input type="color" data-key="${key}" value="${val}" style="width: 24px; height: 20px; border: none; background: transparent; cursor: pointer;" />
-          </div>
-        `;
-      } else if (Array.isArray(val)) {
-        // Simple Array of strings
-        fieldsHtml += `
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 6px 8px;">
-            <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">${prettyName}</span>
-            ${val.map((item, idx) => `
-              <input type="text" data-array-key="${key}" data-idx="${idx}" value="${typeof item === 'object' ? (item.name || item.text || item.label || JSON.stringify(item)) : item}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.08); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10.5px; outline: none;" />
-            `).join('')}
-          </div>
-        `;
-      } else if (key.toLowerCase().includes('img') || key.toLowerCase().includes('photo') || key.toLowerCase().includes('image')) {
-        // Image / Media replacer
-        fieldsHtml += `
-          <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 6px; padding: 6px 8px;">
-            <div style="display: flex; flex-direction: column;">
-              <span style="font-size: 10.5px; font-weight: 600; color: #fff;">${prettyName}</span>
-              <span style="font-size: 9px; color: #64748b;">${val ? 'Custom asset loaded' : 'Default asset'}</span>
-            </div>
-            <label for="ctx-upload-${key}" style="font-size: 9.5px; font-weight: 600; color: #a855f7; cursor: pointer; padding: 3px 8px; border-radius: 4px; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3);">
-              Replace
-              <input type="file" id="ctx-upload-${key}" data-img-key="${key}" accept="image/*,video/*" style="display: none;" />
-            </label>
-          </div>
-        `;
-      } else {
-        // Text / Number Input
-        fieldsHtml += `
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9.5px; font-weight: 600; color: #94a3b8; text-transform: uppercase;">${prettyName}</span>
-            <input type="text" data-key="${key}" value="${val}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;" />
-          </div>
-        `;
-      }
-    });
-
-    container.innerHTML = `
-      <div style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 6px;">
-          <div style="display: flex; align-items: center; gap: 6px;">
-            <span style="font-size: 13px;">\u2699</span>
-            <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">${typeLabel} CONTROLS</span>
-          </div>
-          <span style="font-size: 9px; color: #a855f7; font-weight: 700; background: rgba(168,85,247,0.15); padding: 1px 6px; border-radius: 4px;">TOP PRIORITY</span>
-        </div>
-        ${fieldsHtml}
-        ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
-      </div>
-    `;
-    if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls(tplId, container);
-
-    // Wire general controls
-    container.querySelectorAll('input[data-key]').forEach(inp => {
-      const k = inp.dataset.key;
-      inp.oninput = (e) => {
-        window.tplSetContextualData(tplId, { [k]: e.target.value });
-      };
-    });
-
-    container.querySelectorAll('input[data-img-key]').forEach(inp => {
-      const k = inp.dataset.imgKey;
-      inp.onchange = (e) => {
-        const file = e.target.files[0];
-        if (file) {
-          const url = URL.createObjectURL(file);
-          window.tplSetContextualData(tplId, { [k]: url });
-        }
-      };
-    });
-
-    container.querySelectorAll('input[data-array-key]').forEach(inp => {
-      const k = inp.dataset.arrayKey;
-      const idx = parseInt(inp.dataset.idx, 10);
-      inp.oninput = (e) => {
-        const arr = [...(data[k] || [])];
-        if (typeof arr[idx] === 'object') {
-          if (arr[idx].name !== undefined) arr[idx].name = e.target.value;
-          else if (arr[idx].text !== undefined) arr[idx].text = e.target.value;
-          else if (arr[idx].label !== undefined) arr[idx].label = e.target.value;
-        } else {
-          arr[idx] = e.target.value;
-        }
-        window.tplSetContextualData(tplId, { [k]: arr });
-      };
-    });
-  };
-
-  // --- 5. INITIALIZE ON LOAD ---
-  if (typeof window !== 'undefined') {
-    window.tplContextualLoaded = true;
-  }
-})();
+        const pySlider = container.Îﬂz—º≠z &ä€^uë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘IïêÅ±ÖÕÕ•ô•çÖ—•Ω∏Å!ïÖëï»ÅA•±∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µç±ÖÕÕ•ô•ïêµ°ïÖëï»àÄëÌëÖ—ÑπÕ°Ω›±ÖÕÕ•ô•ïë!ïÖëï»ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçïò––––ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8Ä»ËÅ=%%0ÅIÅIU		HÅMQ5ALÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅ¡Öëë•πúµ—Ω¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯»∏Å•Õ—…ïÕÕïêÅI’ââï»ÅM—Öµ¡ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQ=@ÅMIPÅMQ5@Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»Ã‰∞ÿ‡∞ÿ‡∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçïò––––ÏÅ±ï——ï»µÕ¡Öç•πúËÄ≈¡‡Ïà˚¬~^œæ‚<ÅQ=@ÅMIPÅMQ5@ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µÕ—Öµ¿µ—Ω¡Õïç…ï–àÄëÌëÖ—ÑπÕ°Ω›QΩ¡Mïç…ï—M—Öµ¿ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçïò––––ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»ÅÖ’—ºÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâë†µ•π¡’–µÕ—Öµ¿µ—Ω¡Õïç…ï–µ—ï·–àÅŸÖ±’îÙàëÌëÖ—Ñπ—Ω¡Mïç…ï—Qï·–ÅÒÄùQ=@ÅMIPùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçïò––––ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡ÏàÅ—•—±îÙâM—Öµ¿Åπù±îà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘πù±îËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâë†µ…ÖπùîµÕ—Öµ¿µ—Ω¡Õïç…ï–µÖπù±îàÅµ•∏Ùà¥Ã‘àÅµÖ‡ÙàÃ‘àÅŸÖ±’îÙàëÌëÖ—Ñπ—Ω¡Mïç…ï—πù±îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ—Ω¡Mïç…ï—πù±îÄËÄƒŸÙàÅÕ—Â±îÙâ›•ë—†ËÄ‘’¡‡ÏÅÖççïπ–µçΩ±Ω»ËÄçïò––––ÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å1MM%%ÅMQ5@Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»Ã‰∞ÿ‡∞ÿ‡∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅ±ï——ï»µÕ¡Öç•πúËÄ≈¡‡Ïà˚¬~RLÅ1MM%%ÅMQ5@ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µÕ—Öµ¿µëïç±ÖÕÕ•ô•ïêàÄëÌëÖ—ÑπÕ°Ω›ïç±ÖÕÕ•ô•ïëM—Öµ¿ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçïò––––ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»ÅÖ’—ºÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâë†µ•π¡’–µÕ—Öµ¿µëïç±ÖÕÕ•ô•ïêµ—ï·–àÅŸÖ±’îÙàëÌëÖ—Ñπëïç±ÖÕÕ•ô•ïëQï·–ÅÒÄù1MM%%ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡ÏàÅ—•—±îÙâM—Öµ¿Åπù±îà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘πù±îËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâë†µ…ÖπùîµÕ—Öµ¿µëïç±ÖÕÃµÖπù±îàÅµ•∏Ùà¥Ã‘àÅµÖ‡ÙàÃ‘àÅŸÖ±’îÙàëÌëÖ—Ñπëïç±ÖÕÕπù±îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπëïç±ÖÕÕπù±îÄËÄ¥ƒ¡ÙàÅÕ—Â±îÙâ›•ë—†ËÄ‘’¡‡ÏÅÖççïπ–µçΩ±Ω»ËÄçïò––––ÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8ÄÃËÅ1UMLÄòÅ%9A99PÅIQ%=8ÄºÅ!%!1%!PÅ9%9Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅ¡Öëë•πúµ—Ω¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯Ã∏Å±Ö’ÕïÃ∞ÅIïëÖç—•ΩπÃÄôÖµ¿ÏÅ!•ù°±•ù°—ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯ëÌ±•πïÃπ±ïπù—°ÙÅ±Ö’ÕïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅ•êÙâë†µ±•πïÃµ±•Õ–àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡ÏÅµÖ‡µ°ï•ù°–ËÄ»–¡¡‡ÏÅΩŸï…ô±Ω‹µ‰ËÅÖ’—ºÏÅ¡Öëë•πúµ…•ù°–ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ±•πïÃπµÖ¿†°±∏∞Å•ë‡§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâë†µ±•πîµçÖ…êàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌ±∏πµΩëîÄÙÙÙÄù…ïëÖç–úÄ¸Äúçïò––––úÄËÄ°±∏πµΩëîÄÙÙÙÄù°•ù°±•ù°–úÄ¸Ä°ëÖ—Ñπ°±Ω±Ω»ÅÒÄúçôÖçåƒ‘ú§ÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ú•ÙÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅ¡Öëë•πúËÄ›¡‡ÄÂ¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘1UMÄåëÌ•ë‡Ä¨Ä≈ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÄÃµ]Ö‰Å5ΩëîÅMïùµïπ—ïêÅM›•—ç†Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ≈¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâë†µâ—∏µµΩëîµÕï±ïç–àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅëÖ—ÑµµΩëîÙâπΩ…µÖ∞àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ…¡‡Ä’¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÄëÌ±∏πµΩëîÄÙÙÙÄùπΩ…µÖ∞úÄ¸ÄùâÖç≠ù…Ω’πêËÄåÃÃ–ƒ‘‘ÏÅçΩ±Ω»ËÄçôôòÏúÄËÄùâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏùÙà˘9Ω…µÖ∞Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâë†µâ—∏µµΩëîµÕï±ïç–àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅëÖ—ÑµµΩëîÙâ°•ù°±•ù°–àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ…¡‡Ä’¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÄëÌ±∏πµΩëîÄÙÙÙÄù°•ù°±•ù°–úÄ¸ÄùâÖç≠ù…Ω’πêËÄçôÖçåƒ‘ÏÅçΩ±Ω»ËÄå¿¿¿ÏúÄËÄùâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅçΩ±Ω»ËÄçïÖàÃ¿‡ÏùÙà˚¬~Z7æ‚<Å!•ù°±•ù°–Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâë†µâ—∏µµΩëîµÕï±ïç–àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅëÖ—ÑµµΩëîÙâ…ïëÖç–àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ…¡‡Ä’¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÄëÌ±∏πµΩëîÄÙÙÙÄù…ïëÖç–úÄ¸ÄùâÖç≠ù…Ω’πêËÄçëå»ÿ»ÿÏÅçΩ±Ω»ËÄçôôòÏúÄËÄùâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅçΩ±Ω»ËÄçïò––––ÏùÙà˚ä≤lÅIïëÖç–Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ±•πïÃπ±ïπù—†Ä¯ÄƒÄ¸ÅÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâë†µ±•πîµëï∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅπΩπîÏÅâΩ…ëï»ËÅπΩπîÏÅçΩ±Ω»ËÄçïò––––ÏÅôΩπ–µÕ•ÈîËÄƒ…¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ¡Öëë•πúËÄ¿Ä—¡‡ÏàÅ—•—±îÙâï±ï—îÅ—°•ÃÅç±Ö’Õîà˚ärTΩâ’——Ω∏˘ÄÄËÄúùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâë†µ±•πîµ•π¡’–µ—ï·–àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ±∏π—ï·—ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µôÖµ•±‰ËÄùïΩ…ù•Ñú∞ÅÕï…•òÏÅΩ’—±•πîËÅπΩπîÏàÅ¡±Öçï°Ω±ëï»ÙâΩπ—…Öç–Åç±Ö’ÕîÅ—ï·–∏∏∏àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!•ù°±•ù°—ï»ÅΩ±Ω»ÅΩ—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏»‘§ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘!•ù°±•ù°—ï»ÅQ•π–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâë†µ•π¡’–µçΩ±Ω»àÅŸÖ±’îÙàëÌëÖ—Ñπ°±Ω±Ω»ÅÒÄúçôÖçåƒ‘ùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ°±Ω±Ω…ÃπµÖ¿°åÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâë†µçΩ±Ω»µëΩ–àÅëÖ—ÑµŸÖ∞ÙàëÌåπŸÖ±ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ’¡‡ÏÅ°ï•ù°–ËÄƒ’¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄëÌåπŸÖ±ÙÏÅâΩ…ëï»ËÄƒ∏’¡‡ÅÕΩ±•êÄëÌåπŸÖ∞ÄÙÙÙÄ°ëÖ—Ñπ°±Ω±Ω»ÅÒÄúçôÖçåƒ‘ú§Ä¸ÄúçôôòúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏»§ùÙÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙàëÌåπ±Öâï±Ùà¯Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8Ä–ËÅQQ%1ÅAAHÅ5QI%1%QdÄòÅMQ,ÅAQ Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅ¡Öëë•πúµ—Ω¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯–∏ÅAÖ¡ï»Å5Ö—ï…•Ö±•—‰ÄôÖµ¿ÏÅM—Öç¨Åï¡—†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µ¡Ö¡ï…ç±•¿àÄëÌëÖ—ÑπÕ°Ω›AÖ¡ï…±•¿ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~N8ÅM•±Ÿï»ÅAÖ¡ï»Å±•¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µµÖπ•±ÑàÄëÌëÖ—ÑπÕ°Ω›5Öπ•±ÖΩ±ëï»ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçïÖàÃ¿‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~NÅ5Öπ•±ÑÅΩÕÕ•ï»ÅQÖàΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µÕ—Öç≠ïêàÄëÌëÖ—ÑπÕ°Ω›M—Öç≠ïëAÖùïÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçôÖçåƒ‘ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~NDÅM—Öç≠ïêÅ…ç°•ŸïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µ±ïÖ—°ï»àÄëÌëÖ—ÑπÕ°Ω›1ïÖ—°ï…ÖÕîÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçÑ‡‘’ò‹ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~JÅ1ïÖ—°ï»ÅAΩ…—ôΩ±•ºΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8Ä‘ËÅ]=I-MAÄòÅQ5=MA!I%Å1%!Q%9Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅ¡Öëë•πúµ—Ω¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯‘∏Å]Ω…≠Õ¡ÖçîÄôÖµ¿ÏÅ1•ù°—•πúÅπŸ•…Ωπµïπ–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘ïÕ¨ÅM’…ôÖçîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâë†µÕï∞µïπÿàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâµÖ°ΩùÖπ‰àÄëÌïπŸQ°ïµîÄÙÙÙÄùµÖ°ΩùÖπ‰úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~™‘ÅÖ…¨Å5Ö°ΩùÖπ‰ÅïÕ¨ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ±•ù°–µ—Öâ±îàÄëÌïπŸQ°ïµîÄÙÙÙÄù±•ù°–µ—Öâ±îúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~JÑÅQÖç—•çÖ∞Å1•ù°–ÅQÖâ±îΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâπΩ•»àÄëÌïπŸQ°ïµîÄÙÙÙÄùπΩ•»úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~2DÅ9Ω•»Å	’…ïÖ‘ÅïÕ¨ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâÕ±Ö—îàÄëÌïπŸQ°ïµîÄÙÙÙÄùÕ±Ö—îúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚ä≤lÅ5Ωëï…∏ÅM±Ö—îÅΩπÕΩ±îΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M¡Ω—±•ù°–Å	ïÖ¥ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâë†µŸÖ∞µÕ¡Ω—±•ù°–à¯ëÌ5Ö—†π…Ω’πê†°ëÖ—ÑπÕ¡Ω—±•ù°—%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ¡Ω—±•ù°—%π—ïπÕ•—‰ÄËÄ¿∏‡‘§Ä®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâë†µ…ÖπùîµÕ¡Ω—±•ù°–àÅµ•∏Ùà»¿àÅµÖ‡Ùàƒ‘¿àÅŸÖ±’îÙàëÌ5Ö—†π…Ω’πê†°ëÖ—ÑπÕ¡Ω—±•ù°—%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ¡Ω—±•ù°—%π—ïπÕ•—‰ÄËÄ¿∏‡‘§Ä®Äƒ¿¿•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçôÖçåƒ‘ÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µùΩë…ÖÂÃàÄëÌëÖ—ÑπŸΩ±’µï—…•çIÖÂÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçôïò¿·ÑÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘YΩ±’µï—…•åÅIÖÂÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µë’Õ–àÄëÌëÖ—Ñπë’Õ—5Ω—ïÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçôÖçåƒ‘ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘±ΩÖ—•πúÅ’Õ–Å5Ω—ïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8ÄÿËÄÕÅ5IÅI%ÄòÅ5=Y59PÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅ¡Öëë•πúµ—Ω¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯ÿ∏ÄÕÅÖµï…ÑÅAÖ∏ÄôÖµ¿ÏÅQ•±–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâë†µç°¨µë…•ô–àÄëÌëÖ—ÑπΩ…ùÖπ•ç…•ô–ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘=…ùÖπ•åÅ…•ô–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘A•—ç†Ä°`§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâë†µŸÖ∞µ¡•—ç†à¯ëÌëÖ—ÑπçÖµï…ÖA•—ç†ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖA•—ç†ÄËÄƒŸ˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâë†µ…Öπùîµ¡•—ç†àÅµ•∏Ùà¥Ã¿àÅµÖ‡Ùà–‘àÅŸÖ±’îÙàëÌëÖ—ÑπçÖµï…ÖA•—ç†ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖA•—ç†ÄËÄƒŸÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘eÖ‹Ä°d§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâë†µŸÖ∞µÂÖ‹à¯ëÌëÖ—ÑπçÖµï…ÖeÖ‹ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖeÖ‹ÄËÄ¥ƒ…˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâë†µ…ÖπùîµÂÖ‹àÅµ•∏Ùà¥–¿àÅµÖ‡Ùà–¿àÅŸÖ±’îÙàëÌëÖ—ÑπçÖµï…ÖeÖ‹ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖeÖ‹ÄËÄ¥ƒ…ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅ]•…îÅ’¿ÅÖ±∞ÅçΩπ—…Ω±Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ•π¡’–µ—•—±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅëΩçQ•—±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ•π¡’–µÖùïπç‰ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÖùïπçÂ9ÖµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ•π¡’–µçÖÕï…ïòú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅçÖÕïIïòËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µç±ÖÕÕ•ô•ïêµ°ïÖëï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›±ÖÕÕ•ô•ïë!ïÖëï»ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅI’ââï»ÅM—Öµ¡Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µÕ—Öµ¿µ—Ω¡Õïç…ï–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›QΩ¡Mïç…ï—M—Öµ¿ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ•π¡’–µÕ—Öµ¿µ—Ω¡Õïç…ï–µ—ï·–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ—Ω¡Mïç…ï—Qï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ…ÖπùîµÕ—Öµ¿µ—Ω¡Õïç…ï–µÖπù±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ—Ω¡Mïç…ï—πù±îËÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µÕ—Öµ¿µëïç±ÖÕÕ•ô•ïêú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›ïç±ÖÕÕ•ô•ïëM—Öµ¿ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ•π¡’–µÕ—Öµ¿µëïç±ÖÕÕ•ô•ïêµ—ï·–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅëïç±ÖÕÕ•ô•ïëQï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ…ÖπùîµÕ—Öµ¿µëïç±ÖÕÃµÖπù±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅëïç±ÖÕÕπù±îËÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ±Ö’ÕïÃÅ±•πîÅ•π¡’—ÃÅÖπêÅµΩëîÅÕï±ïç—Ω…Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπë†µ±•πîµ•π¡’–µ—ï·–ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅ±•πïÕm•ë·tπ—ï·–ÄÙÅîπ—Ö…ùï–πŸÖ±’îÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ±•πïÃËÅl∏∏π±•πïÕtÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπë†µâ—∏µµΩëîµÕï±ïç–ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°â—∏πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¥ÄÙÅâ—∏πëÖ—ÖÕï–πµΩëîÏ(ÄÄÄÄÄÄÄÄÄÅ±•πïÕm•ë·tπµΩëîÄÙÅ¥Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ±•πïÃËÅl∏∏π±•πïÕtÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùëΩç°ï•ù°–ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπë†µ±•πîµëï∞ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°â—∏πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅ±•πïÃπÕ¡±•çî°•ë‡∞Äƒ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ±•πïÃËÅl∏∏π±•πïÕtÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùëΩç°ï•ù°–ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µâ—∏µÖëêµ±•πîú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ±•πïÃπ¡’Õ†°Ï(ÄÄÄÄÄÄÄÄÄÅ•êËÅÖ—îππΩ‹†§∞(ÄÄÄÄÄÄÄÄÄÅ—ï·–ËÅÄëÌ±•πïÃπ±ïπù—†Ä¨Ä≈Ù∏Å9ï›±‰ÅŸï…•ô•ïêÅç±ÖÕÕ•ô•ïêÅÕ—•¡’±Ö—•Ω∏Åç±Ö’ÕîπÄ∞(ÄÄÄÄÄÄÄÄÄÅµΩëîËÄù°•ù°±•ù°–ú∞(ÄÄÄÄÄÄÄÄÄÅçΩ±Ω»ËÅëÖ—Ñπ°±Ω±Ω»ÅÒÄúçôÖçåƒ‘ú(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ±•πïÃËÅl∏∏π±•πïÕtÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùëΩç°ï•ù°–ú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅçΩ±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ•π¡’–µçΩ±Ω»ú§Ï(ÄÄÄÄÄÅ•òÄ°çΩ±%π¿§ÅÏ(ÄÄÄÄÄÄÄÅçΩ±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ°±Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπë†µçΩ±Ω»µëΩ–ú§πôΩ…Öç†°ëΩ–ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅëΩ–πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅëΩ–πëÖ—ÖÕï–πŸÖ∞Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°çΩ±%π¿§ÅçΩ±%π¿πŸÖ±’îÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅ°±Ω±Ω»ËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅAÖ¡ï»ÄòÅM—Öç¨Åëï¡—†(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µ¡Ö¡ï…ç±•¿ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›AÖ¡ï…±•¿ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µµÖπ•±Ñú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›5Öπ•±ÖΩ±ëï»ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µÕ—Öç≠ïêú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›M—Öç≠ïëAÖùïÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µ±ïÖ—°ï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ°Ω›1ïÖ—°ï…ÖÕîËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ1•ù°—•πúÄòÅ]Ω…≠Õ¡Öçî(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µÕï∞µïπÿú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅïπŸQ°ïµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ…ÖπùîµÕ¡Ω—±•ù°–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÄºÄƒ¿¿Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µŸÖ∞µÕ¡Ω—±•ù°–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌîπ—Ö…ùï–πŸÖ±’ïÙïÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅÕ¡Ω—±•ù°—%π—ïπÕ•—‰ËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µùΩë…ÖÂÃú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅŸΩ±’µï—…•çIÖÂÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µë’Õ–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅë’Õ—5Ω—ïÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅÖµï…Ñ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µç°¨µë…•ô–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅΩ…ùÖπ•ç…•ô–ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ…Öπùîµ¡•—ç†ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µŸÖ∞µ¡•—ç†ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌ¡˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅçÖµï…ÖA•—ç†ËÅ¿ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µ…ÖπùîµÂÖ‹ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å‰ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçë†µŸÖ∞µÂÖ‹ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌÂ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùëΩç°ï•ù°–ú∞ÅÏÅçÖµï…ÖeÖ‹ËÅ‰ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ5A%IÅI%MÄòÅ10ÅQ%51%9Ä°ïµ¡•…îµ—•µï±•πî§(ÄÄÄÄººÅ)ÖµïÃÅ)Öπ§ÄºÅ5ÖùπÖ—ïÃÅ5ïë•ÑÅΩç’µïπ—Ö…‰ÅY•Õ’Ö±Ã∞Å!Ö•…±•πî∞Å5•±ïÕ—ΩπïÃ(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùïµ¡•…îµ—•µï±•πîú§ÅÏ(ÄÄÄÄÄÅ•òÄ°Õ—ë1ÖÂï…Ã§ÅÕ—ë1ÖÂï…ÃπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ•]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ§µïπù•πîú§Ï(ÄÄÄÄÄÅ•òÄ°Ö•]…Ö¡∞§ÅÖ•]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ—µΩ]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ—µΩÕ¡°ï…îú§Ï(ÄÄÄÄÄÅ•òÄ°Ö—µΩ]…Ö¡∞§ÅÖ—µΩ]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Qï·–§Å›…Ö¡Qï·–πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ((ÄÄÄÄÄÅçΩπÕ–Å¡…ïÕï—ÃÄÙÅl(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq‘»ŸÑƒÅπ…Ω∏ËÅQ°îÅMµÖ…—ïÕ–Å’ÂÃÅ•∏Å—°îÅIΩΩ¥Ä†ƒ‰‡‘Åq‘»¿ƒ–Ä»¿¿ƒ§ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄùQ!ÅI%MÄòÅ10Å=Å9I=8ú∞(ÄÄÄÄÄÄÄÄÄÅÕ’â—•—±îËÄù=IA=IQÅY1UQ%=8ÄòÅ1%EU%%QdÅIM Åq‘¿¡à‹Äƒ‰‡‘Åq‘»¿ƒ–Ä»¿¿ƒú∞(ÄÄÄÄÄÄÄÄÄÅ—°ïµîËÄù©ÖµïÃµ©Öπ§ú∞(ÄÄÄÄÄÄÄÄÄÅ¡ïÖ≠YÖ±’Ö—•Ω∏ËÄúêƒ∏’ú∞(ÄÄÄÄÄÄÄÄÄÅµ•±ïÕ—ΩπïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù=U9ú∞ÅëÖ—îËÄúƒ‰‡‘ú∞ÅŸÖ±’îËÄúêƒ¡4ú∞ÅëïÕåËÄù!Ω’Õ—Ω∏Å9Ö—’…Ö∞ÅÖÃÅ5ï…ùï»ú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒú∞Å‡ËÄ‡¿∞Å‰ËÄÃƒ‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù]10ÅMPÅI1%9ú∞ÅëÖ—îËÄúƒ‰‰‘ú∞ÅŸÖ±’îËÄúêÃ»¡4ú∞ÅëïÕåËÄù5Ö…¨µ—ºµ5Ö…≠ï–Å5Ωëï∞ú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡ú∞Å‡ËÄ»Ã¿∞Å‰ËÄ»»‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùA,Å5A%Iú∞ÅëÖ—îËÄú»¿¿¿ú∞ÅŸÖ±’îËÄúêƒ∏’ú∞ÅëïÕåËÄùΩ…—’πîÄåƒÅ%ππΩŸÖ—Ω»ú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àú∞Å‡ËÄÃ‡¿∞Å‰ËÄ‰‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù]!%MQ1	1=]Hú∞ÅëÖ—îËÄùUÄ»¿¿ƒú∞ÅŸÖ±’îËÄúê–‡¡4ú∞ÅëïÕåËÄùMÅ%π≈’•…‰ÄòÅïâ–ú∞ÅçΩ±Ω»ËÄúçôà‰»Õåú∞Å‡ËÄ‘»‘∞Å‰ËÄ»Ã‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù	9-IUAQdú∞ÅëÖ—îËÄùÄ»¿¿ƒú∞ÅŸÖ±’îËÄúê¿ú∞ÅëïÕåËÄù°Ö¡—ï»ÄƒƒÅ1•≈’•ëÖ—•Ω∏ú∞ÅçΩ±Ω»ËÄúçïò––––ú∞Å‡ËÄÿ–‘∞Å‰ËÄÃ–¿ÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õçq’ëôî»Å]ï]Ω…¨ËÅQ°îÄê–‹Å	•±±•Ω∏Å5•…ÖùîÄ†»¿ƒ¿Åq‘»¿ƒ–Ä»¿»Ã§ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄù]]=I,ËÅI%MÄòÅ=11AMú∞(ÄÄÄÄÄÄÄÄÄÅÕ’â—•—±îËÄùM=Q	9,Å!eAHµY1UQ%=8ÅQ<ÅA99dÅMQ=,Åq‘¿¡à‹Ä»¿ƒ¿Åq‘»¿ƒ–Ä»¿»Ãú∞(ÄÄÄÄÄÄÄÄÄÅ—°ïµîËÄùµÖùπÖ—ïÃµùΩ±êú∞(ÄÄÄÄÄÄÄÄÄÅ¡ïÖ≠YÖ±’Ö—•Ω∏ËÄúê–›ú∞(ÄÄÄÄÄÄÄÄÄÅµ•±ïÕ—ΩπïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù%IMPÅ1=Q%=8ú∞ÅëÖ—îËÄú»¿ƒ¿ú∞ÅŸÖ±’îËÄúê≈4ú∞ÅëïÕåËÄùMΩ!ºÅ9eÅ1Ö’πç†ú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒú∞Å‡ËÄ‡¿∞Å‰ËÄÃ»¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùM=Q	9,ÅY%M%=8ú∞ÅëÖ—îËÄú»¿ƒ‹ú∞ÅŸÖ±’îËÄúê»¡ú∞ÅëïÕåËÄù±ΩâÖ∞Å·¡ÖπÕ•Ω∏Å	±•—Ëú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡ú∞Å‡ËÄ»»‘∞Å‰ËÄ»¿¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùA,ÅY1UQ%=8ú∞ÅëÖ—îËÄù)8Ä»¿ƒ‰ú∞ÅŸÖ±’îËÄúê–›ú∞ÅëïÕåËÄùQ°îÅ]Ω…±ëq‘»¿ƒÂÃÄåƒÅUπ•çΩ…∏ú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àú∞Å‡ËÄÃ‡¿∞Å‰ËÄ‰¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùAU11ÅL¥ƒÅ%A<ú∞ÅëÖ—îËÄùM@Ä»¿ƒ‰ú∞ÅŸÖ±’îËÄúê·ú∞ÅëïÕåËÄù9ï’µÖπ∏Å=’Õ—ï»ú∞ÅçΩ±Ω»ËÄúçôà‰»Õåú∞Å‡ËÄ‘»‘∞Å‰ËÄ»–¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù!AQHÄƒƒú∞ÅëÖ—îËÄù9=XÄ»¿»Ãú∞ÅŸÖ±’îËÄúê–’4ú∞ÅëïÕåËÄùUπ¡…Ωô•—Öâ±îÅ1ïÖÕïÃú∞ÅçΩ±Ω»ËÄúçïò––––ú∞Å‡ËÄÿ–‘∞Å‰ËÄÃ–‘ÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õïq’ëî‹‡ÅQ°ï…ÖπΩÃËÅQ°îÅM•±•çΩ∏ÅYÖ±±ï‰Å1•îÄ†»¿¿ÃÅq‘»¿ƒ–Ä»¿ƒ‡§ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄùQ!ÅQ!I9=LÅAQ%=8ú∞(ÄÄÄÄÄÄÄÄÄÅÕ’â—•—±îËÄù%M=8Å5!%9Å5%IÅQ<Å]%IÅIUÅq‘¿¡à‹Ä»¿¿ÃÅq‘»¿ƒ–Ä»¿ƒ‡ú∞(ÄÄÄÄÄÄÄÄÄÅ—°ïµîËÄùç…•µÕΩ∏µπΩ•»ú∞(ÄÄÄÄÄÄÄÄÄÅ¡ïÖ≠YÖ±’Ö—•Ω∏ËÄúê‰∏¡ú∞(ÄÄÄÄÄÄÄÄÄÅµ•±ïÕ—ΩπïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùMQ9=IÅI=A=UPú∞ÅëÖ—îËÄú»¿¿Ãú∞ÅŸÖ±’îËÄúê’4ú∞ÅëïÕåËÄù5•ç…ºµô±’•ë•çÃÅ…ïÖ¥ú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒú∞Å‡ËÄ‡¿∞Å‰ËÄÃ»¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù]1I9LÅ0ú∞ÅëÖ—îËÄú»¿ƒÃú∞ÅŸÖ±’îËÄúêƒ∏¡ú∞ÅëïÕåËÄù]ï±±πïÕÃÅïπ—ï»Å±•π•çÃú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡ú∞Å‡ËÄ»Ã¿∞Å‰ËÄ»ƒ¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùA,ÅY1UQ%=8ú∞ÅëÖ—îËÄú»¿ƒ–ú∞ÅŸÖ±’îËÄúê‰∏¡ú∞ÅëïÕåËÄùΩŸï»ÅΩòÅΩ…âïÃÄòÅΩ…—’πîú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àú∞Å‡ËÄÃ‡¿∞Å‰ËÄ‰‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù]M(ÅaA=Mq‘¿¡å‰ú∞ÅëÖ—îËÄù=PÄ»¿ƒ‘ú∞ÅŸÖ±’îËÄúê‡¿¡4ú∞ÅëïÕåËÄù)Ω°∏ÅÖ……ïÂ…Ω‘Å	ΩµâÕ°ï±∞ú∞ÅçΩ±Ω»ËÄúçôà‰»Õåú∞Å‡ËÄ‘»‘∞Å‰ËÄ»–¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùI%5%90Å!ILú∞ÅëÖ—îËÄú»¿ƒ‡ú∞ÅŸÖ±’îËÄúê¿ú∞ÅëïÕåËÄùΩµ¡Öπ‰Å•ÕÕΩ±Ÿïêú∞ÅçΩ±Ω»ËÄúçïò––––ú∞Å‡ËÄÿ–‘∞Å‰ËÄÃ–‘ÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õëq’ëçå‰ÅΩ–µΩ¥Å…ÖÕ†ËÅAï—ÃπçΩ¥Ä†ƒ‰‰‡Åq‘»¿ƒ–Ä»¿¿¿§ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄùAQLπ=4ËÅMUAHÅ	=]0ÅQ<Å	UMPú∞(ÄÄÄÄÄÄÄÄÄÅÕ’â—•—±îËÄù9MDÅMAU1Q%=8ÅQ<Ä»ÿ‡µdÅ=11AMÅq‘¿¡à‹Äƒ‰‰‡Åq‘»¿ƒ–Ä»¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅ—°ïµîËÄùâ±ΩΩµâï…úµçÂÖ∏ú∞(ÄÄÄÄÄÄÄÄÄÅ¡ïÖ≠YÖ±’Ö—•Ω∏ËÄúêÃ¿¡4ú∞(ÄÄÄÄÄÄÄÄÄÅµ•±ïÕ—ΩπïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù%9AQ%=8ú∞ÅëÖ—îËÄùUÄƒ‰‰‡ú∞ÅŸÖ±’îËÄúê‘¿¡,ú∞ÅëïÕåËÄùΩµÖ•∏ÅIïù•Õ—ï…ïêú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒú∞Å‡ËÄ‡¿∞Å‰ËÄÃƒ‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùMUAHÅ	=]0Åú∞ÅëÖ—îËÄù)8Ä»¿¿¿ú∞ÅŸÖ±’îËÄúê‡…4ú∞ÅëïÕåËÄúêƒ≈4Å5Ö…≠ï—•πúÅ	±•—Ëú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡ú∞Å‡ËÄ»Ã¿∞Å‰ËÄ»ƒ‘ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù9MDÅ%A<ú∞ÅëÖ—îËÄùÄ»¿¿¿ú∞ÅŸÖ±’îËÄúêÃ¿¡4ú∞ÅëïÕåËÄùA…•çïêÅÖ–ÄêƒƒΩM°Ö…îú∞ÅçΩ±Ω»ËÄúå…ïôôåÿú∞Å‡ËÄÃ‡¿∞Å‰ËÄƒ¿¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùM ÅIU9]dÅ1=\ú∞ÅëÖ—îËÄù)U0Ä»¿¿¿ú∞ÅŸÖ±’îËÄúê–’4ú∞ÅëïÕåËÄù!•ù†Å’Õ—Ωµï»Å	’…∏ú∞ÅçΩ±Ω»ËÄúçôà‰»Õåú∞Å‡ËÄ‘»‘∞Å‰ËÄ»‘¿ÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù1%EU%Q%=8ú∞ÅëÖ—îËÄù9=XÄ»¿¿¿ú∞ÅŸÖ±’îËÄúê¿∏ƒ‰ú∞ÅëïÕåËÄú»ÿ‡ÅÖÂÃÅô—ï»Å%A<ú∞ÅçΩ±Ω»ËÄúçïò––––ú∞Å‡ËÄÿ–‘∞Å‰ËÄÃ–‘ÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–Å—°ïµïÕ1•Õ–ÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄù©ÖµïÃµ©Öπ§ú∞Å±Öâï∞ËÄù)ÖµïÃÅ)Öπ§Å9Ω•»Ä°µï…Ö±êÅq‘»ƒ‰»ÅΩ±êÅq‘»ƒ‰»Å…•µÕΩ∏§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùµÖùπÖ—ïÃµùΩ±êú∞Å±Öâï∞ËÄù5ÖùπÖ—ïÃÅ5ïë•ÑÅΩ±êÄ°=âÕ•ë•Ö∏ÄòÅµâï»§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùâ±ΩΩµâï…úµçÂÖ∏ú∞Å±Öâï∞ËÄù	±ΩΩµâï…úÅQï…µ•πÖ∞Ä°ÂÖ∏ÄòÅ5•π–§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùç…•µÕΩ∏µπΩ•»ú∞Å±Öâï∞ËÄù…•µÕΩ∏Å9Ω•»Ä°IΩÕîÄòÅ	±ΩΩêÅIïê§úÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–Åµ•±ïÕ—ΩπïÃÄÙÅ……Ö‰π•Õ……Ö‰°ëÖ—Ñπµ•±ïÕ—ΩπïÃ§ÄòòÅëÖ—Ñπµ•±ïÕ—ΩπïÃπ±ïπù—†Ä¯Ä¿Ä¸ÅëÖ—Ñπµ•±ïÕ—ΩπïÃÄËÅ¡…ïÕï—Õl¡tπµ•±ïÕ—ΩπïÃÏ(ÄÄÄÄÄÅçΩπÕ–Å•ÃÕÄÙÄÑÖëÖ—Ñπ•ÃÕ5ΩëîÏ(ÄÄÄÄÄÅçΩπÕ–ÅçÖµï…ÖA•—ç†ÄÙÅ—Â¡ïΩòÅëÖ—ÑπçÖµï…ÖA•—ç†ÄÙÙÙÄùπ’µâï»úÄ¸ÅëÖ—ÑπçÖµï…ÖA•—ç†ÄËÄ»ÿÏ(ÄÄÄÄÄÅçΩπÕ–ÅçÖµï…ÖeÖ‹ÄÙÅ—Â¡ïΩòÅëÖ—ÑπçÖµï…ÖeÖ‹ÄÙÙÙÄùπ’µâï»úÄ¸ÅëÖ—ÑπçÖµï…ÖeÖ‹ÄËÄ¥ƒ–Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏Ã»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖëï»Å›•—†ÅY•ëïºÄºÄÕÅMïùµïπ—ïêÅM›•—ç°ï»Ä°5Ö—ç°•πúÅ…—•ç±îÄòÅΩç’µïπ–Å!•ù°±•ù°—ï»§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏Ÿ¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘q’ê‡Õëq’ëçå‰ΩÕ¡Ö∏¯ÅQ•µï±•πîÅπù•πî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅY•ëïºÄºÄÕÅ5ΩëîÅM›•—ç°ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅ•êÙâ—¥µµΩëîµÕ›•—ç°ï»µ›…Ö¿àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ…¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‡∞ƒ‰∞»‡∞¿∏‰§ÏÅ¡Öëë•πúËÄ…¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââ—∏µ—¥µµΩëîµŸ•ëïºàÅÕ—Â±îÙâ¡Öëë•πúËÄ»∏’¡‡ÄÂ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâÖç≠ù…Ω’πêËÄëÏÖ•ÃÕÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§úÄËÄù—…ÖπÕ¡Ö…ïπ–ùÙÏÅçΩ±Ω»ËÄëÏÖ•ÃÕÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏…ÃÏàÅ—•—±îÙâ±Ö–ÅY•ëïºÅA±ÖÂâÖç¨ÅY•ï‹à˘q‘»’àÿÅY•ëïºΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââ—∏µ—¥µµΩëî¥ÕêàÅÕ—Â±îÙâ¡Öëë•πúËÄ»∏’¡‡ÄÂ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâÖç≠ù…Ω’πêËÄëÌ•ÃÕÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§úÄËÄù—…ÖπÕ¡Ö…ïπ–ùÙÏÅçΩ±Ω»ËÄëÌ•ÃÕÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏…ÃÏàÅ—•—±îÙâ•πïµÖ—•åÄÕÅï¡—†ÄòÅ=…â•–ÅY•ï‹à˘q‘…à»ƒÄÕΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄëÌ•ÃÕÄ¸Äúå…ïôôåÿúÄËÄúçò‘Âî¡àùÙÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÄëÌ•ÃÕÄ¸Äù…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏ƒ‘§úÄËÄù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ƒ‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌ•ÃÕÄ¸Äù…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏Ã‘§úÄËÄù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏Ã‘§ùÙÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ•ÃÕÄ¸Äùq‘…à»ƒÄÕÅQ%YúÄËÄù)5LÅ)9$ùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÄÕÅÖµï…ÑÅΩπ—…Ω±ÃÄ°M°Ω›∏Å•∏ÄÕÅ5Ωëî§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ•ÃÕÄ¸ÅÄ(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏¿‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡Äƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçîÂê’ôòÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘q’ê‡Õçq’ëôÑ‘ÄÕÅÖµï…ÑÄòÅ=…â•–Åπù±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄå…ïôôåÿÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿Ïà˘IÅ9YLÅQ<ÅQ%1PΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÄÕÅπù±îÅA…ïÕï—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†Ã∞Ä≈ô»§ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ—¥¥Õêµ¡…ïÕï–µâ—∏àÅëÖ—Ñµ¡•—ç†Ùà»ÿàÅëÖ—ÑµÂÖ‹Ùà¥ƒ–àÅÕ—Â±îÙâ¡Öëë•πúËÄ—¡‡Ä’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘•πïµÖ—•åΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ—¥¥Õêµ¡…ïÕï–µâ—∏àÅëÖ—Ñµ¡•—ç†ÙàÃ‡àÅëÖ—ÑµÂÖ‹Ùà¥»–àÅÕ—Â±îÙâ¡Öëë•πúËÄ—¡‡Ä’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘%ÕΩµï—…•åΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ—¥¥Õêµ¡…ïÕï–µâ—∏àÅëÖ—Ñµ¡•—ç†Ùà–‘àÅëÖ—ÑµÂÖ‹Ùà¥‡àÅÕ—Â±îÙâ¡Öëë•πúËÄ—¡‡Ä’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘…ÖµÖ—•åΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅA•—ç†ÄºÅQ•±–ÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Q%1PÅA%Q ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ—¥µŸÖ∞µ¡•—ç†àÅÕ—Â±îÙâôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄå…ïôôåÿÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿Ïà¯ëÌçÖµï…ÖA•—ç°ıq‘¿¡à¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ—¥µÕ±•ëï»µ¡•—ç†àÅµ•∏Ùà¿àÅµÖ‡Ùàÿ¿àÅŸÖ±’îÙàëÌçÖµï…ÖA•—ç°ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅeÖ‹ÄºÅπù±îÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘I=QQ%=8Åe\ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ—¥µŸÖ∞µÂÖ‹àÅÕ—Â±îÙâôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄå…ïôôåÿÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿Ïà¯ëÌçÖµï…ÖeÖ›ıq‘¿¡à¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ—¥µÕ±•ëï»µÂÖ‹àÅµ•∏Ùà¥–‘àÅµÖ‡Ùà–‘àÅŸÖ±’îÙàëÌçÖµï…ÖeÖ›ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÅÄÄËÄúùÙ((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅE’•ç¨ÅΩç’µïπ—Ö…‰ÅA…ïÕï—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ωç’µïπ—Ö…‰ÅA…ïÕï–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâ—¥µ¡…ïÕï–µÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙààÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘q‘»¿ƒ–ÅMï±ïç–Å5•π§µΩåÅM—Ω…‰ÅA…ïÕï–Åq‘»¿ƒ–ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ¡…ïÕï—ÃπµÖ¿†°¿∞Å§§ÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌ•ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌçΩ±Ω»ËçôôòÏà¯ëÌ¿π±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQ•—±îÄòÅM’â—•—±îÅ%π¡’—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘!ïÖëï»ÅQ•—±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ—¥µ•π¿µ—•—±îàÅŸÖ±’îÙàëÌëÖ—Ñπ—•—±îÅÒÄùQ!ÅI%MÄòÅ10Å=Å9I=8ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’â—•—±îÅQï±ïµï—…‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ—¥µ•π¿µÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπÕ’â—•—±îÅÒÄù=IA=IQÅY1UQ%=8ÄòÅ1%EU%%QdÅIM Åq‘¿¡à‹Äƒ‰‡‘Åq‘»¿ƒ–Ä»¿¿ƒùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅY•Õ’Ö∞ÅQ°ïµîÅMï±ïç—Ω»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ωç’µïπ—Ö…‰ÅAÖ±ï——îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâ—¥µ—°ïµîµÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ—°ïµïÕ1•Õ–πµÖ¿°–ÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌ–π•ëÙàÄëÌëÖ—Ñπ—°ïµîÄÙÙÙÅ–π•êÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌçΩ±Ω»ËçôôòÏà¯ëÌ–π±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!Ö•…±•πîÅM—…Ω≠îÅA…ïç•Õ•Ω∏ÄòÅ…ïÑÅ±Ω‹Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡Äƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘’…ŸîÅ!Ö•…±•πîÅQ°•ç≠πïÕÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ—¥µ±â∞µ°Ö•…±•πîàÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿Ïà¯ëÌëÖ—Ñπ°Ö•…±•πîÅÒÄƒ∏…ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ—¥µÕ±•ëï»µ°Ö•…±•πîàÅµ•∏Ùà¿∏‹àÅµÖ‡Ùà»∏‡àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—Ñπ°Ö•…±•πîÅÒÄƒ∏…ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅ¡Öëë•πúµ—Ω¿ËÄ—¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâ—¥µç°¨µù…•êàÄëÌëÖ—ÑπÕ°Ω›…•êÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘ΩΩ…ë•πÖ—îÅ…•êΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâ—¥µç°¨µô•±∞àÄëÌëÖ—ÑπÕ°Ω›…ïÖ•±∞ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Uπëï»µ’…ŸîÅ±Ω‹Å•±∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å5•±ïÕ—ΩπïÃÅ	’•±ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘5•±ïÕ—ΩπïÃÄôÖµ¿ÏÅ9Ö……Ö—•ŸîÅ…çÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâ—¥µâ—∏µÖëêµπΩëîàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏ƒ‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏–§ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ…¡‡Ä›¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯¨ÅëêÅ9ΩëîΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅ•êÙâ—¥µµ•±ïÕ—ΩπïÃµ±•Õ–àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅµÖ‡µ°ï•ù°–ËÄ»‘¡¡‡ÏÅΩŸï…ô±Ω‹µ‰ËÅÖ’—ºÏÅ¡Öëë•πúµ…•ù°–ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌµ•±ïÕ—ΩπïÃπµÖ¿†°¥∞Å•ë‡§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ—¥µµ•±ïÕ—Ωπîµ…Ω‹àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ±ïô–ËÄÕ¡‡ÅÕΩ±•êÄëÌ¥πçΩ±Ω»ÅÒÄúåÃ·âëò‡ùÙÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘9=ÄåëÌ•ë‡Ä¨Ä≈ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅç±ÖÕÃÙâ—¥µπΩëîµçΩ±Ω»àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ¥πçΩ±Ω»ÅÒÄúåÃ·âëò‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ·¡‡ÏÅ°ï•ù°–ËÄƒŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâ5•±ïÕ—ΩπîÅΩ±Ω»àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌµ•±ïÕ—ΩπïÃπ±ïπù—†Ä¯Ä»Ä¸ÅÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ—¥µπΩëîµëï∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅπΩπîÏÅâΩ…ëï»ËÅπΩπîÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘q‘»‹ƒ‘Ωâ’——Ω∏˘ÄÄËÄúùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâ—¥µπΩëîµ±Öâï∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ¥π±Öâï±ÙàÅ¡±Öçï°Ω±ëï»Ùâ5•±ïÕ—ΩπîÅ9ÖµîàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâ—¥µπΩëîµŸÖ∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ¥πŸÖ±’ïÙàÅ¡±Öçï°Ω±ëï»ÙâYÖ±’Ö—•Ω∏Ä†ê§àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄëÌ¥πçΩ±Ω»ÅÒÄúåÃ·âëò‡ùÙÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Äƒ∏’ô»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâ—¥µπΩëîµëÖ—îàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ¥πëÖ—ïÙàÅ¡±Öçï°Ω±ëï»ÙâeïÖ»ÄºÅÖ—îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâ—¥µπΩëîµëïÕåàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ¥πëïÕåÅÒÄúùÙàÅ¡±Öçï°Ω±ëï»Ùâ9Ö……Ö—•ŸîÅπΩ—î∏∏∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅMÂπåÅÕ—ÖùîÅ—Ω¿µ±ïô–ÅY•ëïºÄºÄÕÅâ’——ΩπÃÅÖÃÅ›ï±∞(ÄÄÄÄÄÅçΩπÕ–ÅÕÂπçM—ÖùîÕ5ΩëîÄÙÄ°µΩëîÕê§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å¡Y•êÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ùâ—∏µ¡Ö¡ï»µ…•¿µµΩëîµŸ•ëïºú§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÕÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ùâ—∏µ¡Ö¡ï»µ…•¿µµΩëî¥Õêú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°¡Y•êÄòòÅ¿Õ§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡Y•êπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÄÖµΩëîÕêÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞∏Ã‘§úÄËÄù—…ÖπÕ¡Ö…ïπ–úÏ(ÄÄÄÄÄÄÄÄÄÅ¡Y•êπÕ—Â±îπçΩ±Ω»ÄÙÄÖµΩëîÕêÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡úÏ(ÄÄÄÄÄÄÄÄÄÅ¿ÕπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÅµΩëîÕêÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞∏Ã‘§úÄËÄù—…ÖπÕ¡Ö…ïπ–úÏ(ÄÄÄÄÄÄÄÄÄÅ¿ÕπÕ—Â±îπçΩ±Ω»ÄÙÅµΩëîÕêÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡úÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îÄÑÙÙÄù’πëïô•πïêú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ•ÃÕ5ΩëîÄÙÅµΩëîÕêÏ(ÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ¡Ö¡ï…A…ïŸ•ï›5ΩëîÄÙÅµΩëîÕêÄ¸ÄúÕêúÄËÄùŸ•ëïºúÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åâ—πQΩùù±îÕÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ùâ—∏µ—Ωùù±î¥Õêµ•π—ï…Öç—•ŸîµµΩëîú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°â—πQΩùù±îÕ§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅâ—πQΩùù±îÕπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÅµΩëîÕêÄ¸Äù…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏»‘§úÄËÄù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ‘§úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅâ—πQΩùù±îÕπÕ—Â±îπâΩ…ëï…Ω±Ω»ÄÙÅµΩëîÕêÄ¸Äúå…ïôôåÿúÄËÄù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏‘§úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅâ—πQΩùù±îÕπÕ—Â±îπçΩ±Ω»ÄÙÅµΩëîÕêÄ¸Äúå…ïôôåÿúÄËÄúçå¿‡—ôåúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅëΩ–ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù¡•±∞¥ÕêµëΩ–ú§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°ëΩ–§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅëΩ–πÕ—Â±îπâÖç≠ù…Ω’πêÄÙÅµΩëîÕêÄ¸Äúå…ïôôåÿúÄËÄúçÑ‡‘’ò‹úÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅëΩ–πÕ—Â±îπâΩ·M°ÖëΩ‹ÄÙÅµΩëîÕêÄ¸Äú¿Ä¿Äƒ¡¡‡Äå…ïôôåÿúÄËÄú¿Ä¿Ä·¡‡ÄçÑ‡‘’ò‹úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù±Öâï∞¥ÕêµµΩëîú§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅµΩëîÕêÄ¸ÄúÕÅ5=ËÅ=8Ä°1%,ÅQ<ÅM1P§úÄËÄúÕÅ%PÅ5=úÏ(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–Åâ—π5ΩëïY•êÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ—∏µ—¥µµΩëîµŸ•ëïºú§Ï(ÄÄÄÄÄÅ•òÄ°â—π5ΩëïY•ê§ÅÏ(ÄÄÄÄÄÄÄÅâ—π5ΩëïY•êπΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅ•ÃÕ5ΩëîËÅôÖ±ÕîÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçM—ÖùîÕ5Ωëî°ôÖ±Õî§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åâ—π5ΩëîÕÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ—∏µ—¥µµΩëî¥Õêú§Ï(ÄÄÄÄÄÅ•òÄ°â—π5ΩëîÕ§ÅÏ(ÄÄÄÄÄÄÄÅâ—π5ΩëîÕπΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅ•ÃÕ5ΩëîËÅ—…’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçM—ÖùîÕ5Ωëî°—…’î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÄÕÅπù±îÅA…ïÕï—ÃÅÖπêÅM±•ëï…Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥¥Õêµ¡…ïÕï–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅ¡Ö…Õï%π–°â—∏πëÖ—ÖÕï–π¡•—ç†∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å‰ÄÙÅ¡Ö…Õï%π–°â—∏πëÖ—ÖÕï–πÂÖ‹∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅçÖµï…ÖA•—ç†ËÅ¿∞ÅçÖµï…ÖeÖ‹ËÅ‰ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÕA•—ç†ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µÕ±•ëï»µ¡•—ç†ú§Ï(ÄÄÄÄÄÅ•òÄ°ÕA•—ç†§ÅÏ(ÄÄÄÄÄÄÄÅÕA•—ç†πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µŸÖ∞µ¡•—ç†ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıq‘¿¡à¡ÄÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡±ÖπîÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¥¥ÕêµÕ—Öùîµ¡±Öπîú§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÂÖ‹ÄÙÅëÖ—ÑπçÖµï…ÖeÖ‹Ä¸¸Ä¥ƒ–Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¡±Öπî§Å¡±ÖπîπÕ—Â±îπ—…ÖπÕôΩ…¥ÄÙÅÅ…Ω—Ö—ï`†ëÌŸıëïú§Å…Ω—Ö—ïd†ëÌÂÖ›ıëïú§ÅÕçÖ±î†¿∏‰»•ÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅçÖµï…ÖA•—ç†ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–ÅÕeÖ‹ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µÕ±•ëï»µÂÖ‹ú§Ï(ÄÄÄÄÄÅ•òÄ°ÕeÖ‹§ÅÏ(ÄÄÄÄÄÄÄÅÕeÖ‹πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µŸÖ∞µÂÖ‹ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıq‘¿¡à¡ÄÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡±ÖπîÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¥¥ÕêµÕ—Öùîµ¡±Öπîú§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡•—ç†ÄÙÅëÖ—ÑπçÖµï…ÖA•—ç†Ä¸¸Ä»ÿÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¡±Öπî§Å¡±ÖπîπÕ—Â±îπ—…ÖπÕôΩ…¥ÄÙÅÅ…Ω—Ö—ï`†ëÌ¡•—ç°ıëïú§Å…Ω—Ö—ïd†ëÌŸıëïú§ÅÕçÖ±î†¿∏‰»•ÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅçÖµï…ÖeÖ‹ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅM—ÖùîÅ•π—ï…Öç—•ŸîÄÕÅë…Öúµ—ºµΩ…â•–(ÄÄÄÄÄÅçΩπÕ–ÅŸ•ï›¡Ω…–ÄÙÅëΩç’µïπ–π≈’ï…ÂMï±ïç—Ω»†úπ—¡∞µïµ¡•…îµ—•µï±•πîπ—•µï±•πîµŸ•ï›¡Ω…–ú§Ï(ÄÄÄÄÄÅ•òÄ°Ÿ•ï›¡Ω…–ÄòòÅ•ÃÕ§ÅÏ(ÄÄÄÄÄÄÄÅ±ï–Å•Õ=…â•—•πúÄÙÅôÖ±ÕîÏ(ÄÄÄÄÄÄÄÅ±ï–ÅÕ—Ö…—`ÄÙÄ¿Ï(ÄÄÄÄÄÄÄÅ±ï–ÅÕ—Ö…—dÄÙÄ¿Ï(ÄÄÄÄÄÄÄÅ±ï–Å•π•—A•—ç†ÄÙÅëÖ—ÑπçÖµï…ÖA•—ç†Ä¸¸Ä»ÿÏ(ÄÄÄÄÄÄÄÅ±ï–Å•π•—eÖ‹ÄÙÅëÖ—ÑπçÖµï…ÖeÖ‹Ä¸¸Ä¥ƒ–Ï((ÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πΩπ¡Ω•π—ï…ëΩ›∏ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°îπ—Ö…ùï–πç±ΩÕïÕ–†ùâ’——Ω∏∞Å•π¡’–∞ÅÕï±ïç–∞ÅÑú§§Å…ï—’…∏Ï(ÄÄÄÄÄÄÄÄÄÅ•Õ=…â•—•πúÄÙÅ—…’îÏ(ÄÄÄÄÄÄÄÄÄÅÕ—Ö…—`ÄÙÅîπç±•ïπ—`Ï(ÄÄÄÄÄÄÄÄÄÅÕ—Ö…—dÄÙÅîπç±•ïπ—dÏ(ÄÄÄÄÄÄÄÄÄÅ•π•—A•—ç†ÄÙÅëÖ—ÑπçÖµï…ÖA•—ç†Ä¸¸Ä»ÿÏ(ÄÄÄÄÄÄÄÄÄÅ•π•—eÖ‹ÄÙÅëÖ—ÑπçÖµï…ÖeÖ‹Ä¸¸Ä¥ƒ–Ï(ÄÄÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πÕï—AΩ•π—ï…Ö¡—’…î°îπ¡Ω•π—ï…%ê§Ï(ÄÄÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πÕ—Â±îπç’…ÕΩ»ÄÙÄùù…Öââ•πúúÏ(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πΩπ¡Ω•π—ï…µΩŸîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ†Ö•Õ=…â•—•πú§Å…ï—’…∏Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åë‡ÄÙÅîπç±•ïπ—`Ä¥ÅÕ—Ö…—`Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åë‰ÄÙÅîπç±•ïπ—dÄ¥ÅÕ—Ö…—dÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï›A•—ç†ÄÙÅ5Ö—†πµÖ‡†¿∞Å5Ö—†πµ•∏†ÿ‘∞Å5Ö—†π…Ω’πê°•π•—A•—ç†Ä¥Åë‰Ä®Ä¿∏»‘§§§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï›eÖ‹ÄÙÅ5Ö—†πµÖ‡†¥‘¿∞Å5Ö—†πµ•∏†‘¿∞Å5Ö—†π…Ω’πê°•π•—eÖ‹Ä¨Åë‡Ä®Ä¿∏»‘§§§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡±ÖπîÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¥¥ÕêµÕ—Öùîµ¡±Öπîú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¡±Öπî§Å¡±ÖπîπÕ—Â±îπ—…ÖπÕôΩ…¥ÄÙÅÅ…Ω—Ö—ï`†ëÌπï›A•—ç°ıëïú§Å…Ω—Ö—ïd†ëÌπï›eÖ›ıëïú§ÅÕçÖ±î†¿∏‰»•ÄÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µŸÖ∞µ¡•—ç†ú§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸ‰ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µŸÖ∞µÂÖ‹ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°Ÿ¿§ÅŸ¿π—ï·—Ωπ—ïπ–ÄÙÅÄëÌπï›A•—ç°ıq‘¿¡à¡ÄÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°Ÿ‰§ÅŸ‰π—ï·—Ωπ—ïπ–ÄÙÅÄëÌπï›eÖ›ıq‘¿¡à¡ÄÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÕ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µÕ±•ëï»µ¡•—ç†ú§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÕ‰ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µÕ±•ëï»µÂÖ‹ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°Õ¿§ÅÕ¿πŸÖ±’îÄÙÅπï›A•—ç†Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°Õ‰§ÅÕ‰πŸÖ±’îÄÙÅπï›eÖ‹Ï(ÄÄÄÄÄÄÄÄÄÅëÖ—ÑπçÖµï…ÖA•—ç†ÄÙÅπï›A•—ç†Ï(ÄÄÄÄÄÄÄÄÄÅëÖ—ÑπçÖµï…ÖeÖ‹ÄÙÅπï›eÖ‹Ï(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅçΩπÕ–ÅÕ—Ω¡=…â•–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ†Ö•Õ=…â•—•πú§Å…ï—’…∏Ï(ÄÄÄÄÄÄÄÄÄÅ•Õ=…â•—•πúÄÙÅôÖ±ÕîÏ(ÄÄÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πÕ—Â±îπç’…ÕΩ»ÄÙÄùëïôÖ’±–úÏ(ÄÄÄÄÄÄÄÄÄÅ—…‰ÅÏÅŸ•ï›¡Ω…–π…ï±ïÖÕïAΩ•π—ï…Ö¡—’…î°îπ¡Ω•π—ï…%ê§ÏÅÙÅçÖ—ç†Ä°|§ÅÌÙ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅçÖµï…ÖA•—ç†ËÅëÖ—ÑπçÖµï…ÖA•—ç†∞ÅçÖµï…ÖeÖ‹ËÅëÖ—ÑπçÖµï…ÖeÖ‹ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πΩπ¡Ω•π—ï…’¿ÄÙÅÕ—Ω¡=…â•–Ï(ÄÄÄÄÄÄÄÅŸ•ï›¡Ω…–πΩπ¡Ω•π—ï…çÖπçï∞ÄÙÅÕ—Ω¡=…â•–Ï(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅ]•…îÅ¡…ïÕï–ÅÕï±ïç–(ÄÄÄÄÄÅçΩπÕ–Å¡…ïÕï—Mï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µ¡…ïÕï–µÕï±ïç–ú§Ï(ÄÄÄÄÄÅ•òÄ°¡…ïÕï—Mï∞§ÅÏ(ÄÄÄÄÄÄÄÅ¡…ïÕï—Mï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅ¡…ïÕï—Õm¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿•tÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—•—±îËÅ¿π—•—±î∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÕ’â—•—±îËÅ¿πÕ’â—•—±î∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµîËÅ¿π—°ïµî∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ¡ïÖ≠YÖ±’Ö—•Ω∏ËÅ¿π¡ïÖ≠YÖ±’Ö—•Ω∏∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅµ•±ïÕ—ΩπïÃËÅ¿πµ•±ïÕ—ΩπïÃπµÖ¿°¥ÄÙ¯Å=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å¥§§(ÄÄÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπÕ–Å•π¡Q•—±îÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µ•π¿µ—•—±îú§Ï(ÄÄÄÄÄÅ•òÄ°•π¡Q•—±î§Å•π¡Q•—±îπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅ—•—±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Å•π¡M’àÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µ•π¿µÕ’àú§Ï(ÄÄÄÄÄÅ•òÄ°•π¡M’à§Å•π¡M’àπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅÕ’â—•—±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—°ïµïMï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µ—°ïµîµÕï±ïç–ú§Ï(ÄÄÄÄÄÅ•òÄ°—°ïµïMï∞§Å—°ïµïMï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅ—°ïµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÕ±•ëï…!Ö•…±•πîÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µÕ±•ëï»µ°Ö•…±•πîú§Ï(ÄÄÄÄÄÅçΩπÕ–Å±â±!Ö•…±•πîÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µ±â∞µ°Ö•…±•πîú§Ï(ÄÄÄÄÄÅ•òÄ°Õ±•ëï…!Ö•…±•πî§ÅÏ(ÄÄÄÄÄÄÄÅÕ±•ëï…!Ö•…±•πîπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â±!Ö•…±•πî§Å±â±!Ö•…±•πîπ—ï·—Ωπ—ïπ–ÄÙÅÄëÌÿπ—Ω•·ïê†ƒ•ı¡·ÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅ°Ö•…±•πîËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπÕ–Åç°≠…•êÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µç°¨µù…•êú§Ï(ÄÄÄÄÄÅ•òÄ°ç°≠…•ê§Åç°≠…•êπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅÕ°Ω›…•êËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Åç°≠•±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µç°¨µô•±∞ú§Ï(ÄÄÄÄÄÅ•òÄ°ç°≠•±∞§Åç°≠•±∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅÕ°Ω›…ïÖ•±∞ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÕÂπç9Ωëï°ÖπùîÄÙÄ°•ë‡∞Åô•ï±ê∞ÅŸÖ∞§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅµÃÄÙÅµ•±ïÕ—ΩπïÃπµÖ¿°¥ÄÙ¯Å=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å¥§§Ï(ÄÄÄÄÄÄÄÅ•òÄ†ÖµÕm•ë·t§Å…ï—’…∏Ï(ÄÄÄÄÄÄÄÅµÕm•ë·umô•ï±ëtÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅµ•±ïÕ—ΩπïÃËÅµÃÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥µπΩëîµ±Öâï∞ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπç9Ωëï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞Äù±Öâï∞ú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥µπΩëîµŸÖ∞ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπç9Ωëï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùŸÖ±’îú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥µπΩëîµëÖ—îú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπç9Ωëï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùëÖ—îú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥µπΩëîµëïÕåú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπç9Ωëï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùëïÕåú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥µπΩëîµçΩ±Ω»ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅÕÂπç9Ωëï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùçΩ±Ω»ú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ—¥µπΩëîµëï∞ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°â—∏πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅµÃÄÙÅµ•±ïÕ—ΩπïÃπô•±—ï»†°|∞Å§§ÄÙ¯Å§ÄÑÙÙÅ•ë‡§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ’π–ÄÙÅµÃπ±ïπù—†Ï(ÄÄÄÄÄÄÄÄÄÅµÃπôΩ…Öç††°¥∞Å§§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¥π‡ÄÙÅ5Ö—†π…Ω’πê†‡¿Ä¨Ä°§ÄºÅ5Ö—†πµÖ‡†ƒ∞ÅçΩ’π–Ä¥Äƒ§§Ä®Ä‘ÿ‘§Ï(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅµ•±ïÕ—ΩπïÃËÅµÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Åâ—πëêÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç—¥µâ—∏µÖëêµπΩëîú§Ï(ÄÄÄÄÄÅ•òÄ°â—πëê§ÅÏ(ÄÄÄÄÄÄÄÅâ—πëêπΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅµÃÄÙÅµ•±ïÕ—ΩπïÃπµÖ¿°¥ÄÙ¯Å=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å¥§§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï›%ë‡ÄÙÅµÃπ±ïπù—†Ï(ÄÄÄÄÄÄÄÄÄÅµÃπ¡’Õ†°Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÅÅ9\Å5%1MQ=9Ä∞(ÄÄÄÄÄÄÄÄÄÄÄÅëÖ—îËÅÅeHÄëÌπï›%ë‡Ä¨Ä≈ıÄ∞(ÄÄÄÄÄÄÄÄÄÄÄÅŸÖ±’îËÅÄê‘¿¡5Ä∞(ÄÄÄÄÄÄÄÄÄÄÄÅëïÕåËÅÅ-ï‰Å—’…π•πúÅ¡Ω•π—Ä∞(ÄÄÄÄÄÄÄÄÄÄÄÅçΩ±Ω»ËÄúåÃ·âëò‡ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅ‡ËÄ‘¿¿∞(ÄÄÄÄÄÄÄÄÄÄÄÅ‰ËÄ»¿¿(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ’π–ÄÙÅµÃπ±ïπù—†Ï(ÄÄÄÄÄÄÄÄÄÅµÃπôΩ…Öç††°¥∞Å§§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¥π‡ÄÙÅ5Ö—†π…Ω’πê†‡¿Ä¨Ä°§ÄºÅ5Ö—†πµÖ‡†ƒ∞ÅçΩ’π–Ä¥Äƒ§§Ä®Ä‘ÿ‘§Ï(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµ—•µï±•πîú∞ÅÏÅµ•±ïÕ—ΩπïÃËÅµÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµ—•µï±•πîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ%9YMQ%Q%YÅ1=	ÄòÅQQ%0Å5@Ä°µÖ¿§(ÄÄÄÄººÅ…Öπ’±Ö»Å]Ω…±êÅ5Ö¿Ä¨Å5’±—§µIΩ’—îÅΩ’π—…‰µ—ºµΩ’π—…‰ÅQ…ÖπÕ•–Ä¨ÄÕÅY•ëïºÅM›•—ç†Ä¨Å•…ïç–Å=∏µMç…ïï∏ÅQ…Öç•πú(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùµÖ¿ú§ÅÏ(ÄÄÄÄÄÄººÅ!•ëîÅ•……ï±ïŸÖπ–Åùïπï…•åÅM’â©ïç–Å’—Ω’–ÄºÅ$ÅAÖ…Ö±±Ö‡ÅÕïç—•ΩπÃÅÕºÅÖ…—Ωù…Ö¡°‰ÄòÅIΩ’—ïÃÅÕ•–Å…•ù°–ÅÖ–Å—°îÅ—Ω¿(ÄÄÄÄÄÅ•òÄ°Õ—ë1ÖÂï…Ã§ÅÕ—ë1ÖÂï…ÃπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ•]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ§µïπù•πîú§Ï(ÄÄÄÄÄÅ•òÄ°Ö•]…Ö¡∞§ÅÖ•]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ—µΩ]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ—µΩÕ¡°ï…îú§Ï(ÄÄÄÄÄÅ•òÄ°Ö—µΩ]…Ö¡∞§ÅÖ—µΩ]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ((ÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïA…ïÕï—ÃÄÙÅl(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õçq’ëëôÖq’ê‡Õçq’ëëò‡ÅUMÅq‘»ƒ‰»Åq’ê‡Õçq’ëëî·q’ê‡Õçq’ëëîÿÅÖπÖëÑÄ°…ΩÕÃµ	Ω…ëï»Å±•ù°–§ú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùUMú∞Å—ºËÄùÖπÖëÑú∞Åô…Ωµ1Ö–ËÄÃ‰∏‡∞Åô…Ωµ1πúËÄ¥‰‡∏‘∞Å—Ω1Ö–ËÄ‘ÿ∏ƒÃ∞Å—Ω1πúËÄ¥ƒ¿ÿ∏Ã‘∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õçq’ëëôÖq’ê‡Õçq’ëëò‡ÅUMÅq‘»ƒ‰»Åq’ê‡Õçq’ëëïçq’ê‡Õçq’ëëî‹ÅU,Åq‘»ƒ‰»Åq’ê‡Õçq’ëëôÖq’ê‡Õçq’ëëîÿÅU≠…Ö•πîÄ°5’±—§µYïç—Ω»ÅQ…ÖπÕ•–§ú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùUMú∞Å—ºËÄùU,ú∞Åô…Ωµ1Ö–ËÄÃ‰∏‡∞Åô…Ωµ1πúËÄ¥‰‡∏‘∞Å—Ω1Ö–ËÄ‘ƒ∏‘¿∞Å—Ω1πúËÄ¥¿∏ƒ»∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùU,ú∞Å—ºËÄùU≠…Ö•πîú∞Åô…Ωµ1Ö–ËÄ‘ƒ∏‘¿∞Åô…Ωµ1πúËÄ¥¿∏ƒ»∞Å—Ω1Ö–ËÄ–‡∏Ã‹∞Å—Ω1πúËÄÃƒ∏ƒÿ∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õçq’ëëî·q’ê‡Õçq’ëëòÃÅ°•πÑÅq‘»ƒ‰»Åq’ê‡Õçq’ëëò·q’ê‡Õçq’ëëïåÅM•πùÖ¡Ω…îÅq‘»ƒ‰»Åq’ê‡Õçq’ëëîŸq’ê‡Õçq’ëëïÑÅUÅq‘»ƒ‰»Åq’ê‡Õçq’ëëïÖq’ê‡Õçq’ëëïåÅùÂ¡–Ä°5Ö…•—•µîÅQ…Öëî§ú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄù°•πÑú∞Å—ºËÄùM•πùÖ¡Ω…îú∞Åô…Ωµ1Ö–ËÄÃ‘∏‡ÿ∞Åô…Ωµ1πúËÄƒ¿–∏»∞Å—Ω1Ö–ËÄƒ∏Ã‘∞Å—Ω1πúËÄƒ¿Ã∏‡»∞ÅµΩëîËÄùÕ°•¿ú∞ÅçΩ±Ω»ËÄúå…ïôôåÿúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùM•πùÖ¡Ω…îú∞Å—ºËÄùUú∞Åô…Ωµ1Ö–ËÄƒ∏Ã‘∞Åô…Ωµ1πúËÄƒ¿Ã∏‡»∞Å—Ω1Ö–ËÄ»Ã∏–»∞Å—Ω1πúËÄ‘Ã∏‡‘∞ÅµΩëîËÄùÕ°•¿ú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùUú∞Å—ºËÄùùÂ¡–ú∞Åô…Ωµ1Ö–ËÄ»Ã∏–»∞Åô…Ωµ1πúËÄ‘Ã∏‡‘∞Å—Ω1Ö–ËÄ»ÿ∏‡»∞Å—Ω1πúËÄÃ¿∏‡¿∞ÅµΩëîËÄùÕ°•¿ú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õçq’ëëïôq’ê‡Õçq’ëëò‘Å)Ö¡Ö∏Åq‘»ƒ‰»Åq’ê‡Õçq’ëëò¡q’ê‡Õçq’ëëò‹ÅMΩ’—†Å-Ω…ïÑÅq‘»ƒ‰»Åq’ê‡Õçq’ëëò·q’ê‡Õçq’ëëïåÅM•πùÖ¡Ω…îÅq‘»ƒ‰»Åq’ê‡Õçq’ëëîŸq’ê‡Õçq’ëëôÑÅ’Õ—…Ö±•Ñú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄù)Ö¡Ö∏ú∞Å—ºËÄùMΩ’—†Å-Ω…ïÑú∞Åô…Ωµ1Ö–ËÄÃÿ∏»∞Åô…Ωµ1πúËÄƒÃ‡∏»‘∞Å—Ω1Ö–ËÄÃ‘∏‰ƒ∞Å—Ω1πúËÄƒ»‹∏‹‹∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùMΩ’—†Å-Ω…ïÑú∞Å—ºËÄùM•πùÖ¡Ω…îú∞Åô…Ωµ1Ö–ËÄÃ‘∏‰ƒ∞Åô…Ωµ1πúËÄƒ»‹∏‹‹∞Å—Ω1Ö–ËÄƒ∏Ã‘∞Å—Ω1πúËÄƒ¿Ã∏‡»∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúçÑ‡‘’ò‹úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùM•πùÖ¡Ω…îú∞Å—ºËÄù’Õ—…Ö±•Ñú∞Åô…Ωµ1Ö–ËÄƒ∏Ã‘∞Åô…Ωµ1πúËÄƒ¿Ã∏‡»∞Å—Ω1Ö–ËÄ¥»‘∏»‹∞Å—Ω1πúËÄƒÃÃ∏‹‡∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúå…ïôôåÿúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùq’ê‡Õçq’ëëïçq’ê‡Õçq’ëëî‹ÅU,Åq‘»ƒ‰»Åq’ê‡Õçq’ëëïâq’ê‡Õçq’ëëò‹Å…ÖπçîÅq‘»ƒ‰»Åq’ê‡Õçq’ëëî·q’ê‡Õçq’ëëïêÅM›•—Èï…±ÖπêÅq‘»ƒ‰»Åq’ê‡Õçq’ëëïïq’ê‡Õçq’ëëò‰Å%—Ö±‰Ä°’…ºÅ!•ù†µM¡ïïêÅIÖ•∞§ú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùU,ú∞Å—ºËÄù…Öπçîú∞Åô…Ωµ1Ö–ËÄ‘–∏¿∞Åô…Ωµ1πúËÄ¥»∏¿∞Å—Ω1Ö–ËÄ–ÿ∏»Ã∞Å—Ω1πúËÄ»∏»ƒ∞ÅµΩëîËÄù—…Ö•∏ú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄù…Öπçîú∞Å—ºËÄùM›•—Èï…±Öπêú∞Åô…Ωµ1Ö–ËÄ–ÿ∏»Ã∞Åô…Ωµ1πúËÄ»∏»ƒ∞Å—Ω1Ö–ËÄ–ÿ∏‡»∞Å—Ω1πúËÄ‡∏»Ã∞ÅµΩëîËÄù—…Ö•∏ú∞ÅçΩ±Ω»ËÄúå…ïôôåÿúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùM›•—Èï…±Öπêú∞Å—ºËÄù%—Ö±‰ú∞Åô…Ωµ1Ö–ËÄ–ÿ∏‡»∞Åô…Ωµ1πúËÄ‡∏»Ã∞Å—Ω1Ö–ËÄ–ƒ∏‡‹∞Å—Ω1πúËÄƒ»∏‘‹∞ÅµΩëîËÄù—…Ö•∏ú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–ÅµÖ¡M—Â±ïÃÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄù°Ö……•ÃµëÖ…¨ú∞Å±Öâï∞ËÄù)Ω°ππ‰Å!Ö……•ÃÅÖ…¨úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùÕÖ—ï±±•—îú∞Å±Öâï∞ËÄùMÖ—ï±±•—îÅ	±’îúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùŸΩ‡µÖ…ç°•ŸÖ∞ú∞Å±Öâï∞ËÄùYΩ‡Å…ç°•ŸÖ∞ÅAÖ¡ï»úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù…ÖëÖ»µÖµâï»ú∞Å±Öâï∞ËÄùAïπ—ÖùΩ∏ÅIÖëÖ»úÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–ÅÖç—•ŸïIΩ’—ïÃÄÙÅ……Ö‰π•Õ……Ö‰°ëÖ—Ñπ…Ω’—ïÃ§ÄòòÅëÖ—Ñπ…Ω’—ïÃπ±ïπù—†Ä¯Ä¿Ä¸ÅëÖ—Ñπ…Ω’—ïÃÄËÅl(ÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùUMú∞Å—ºËÄùU,ú∞Åô…Ωµ1Ö–ËÄÃ‰∏‡∞Åô…Ωµ1πúËÄ¥‰‡∏‘∞Å—Ω1Ö–ËÄ‘–∏¿∞Å—Ω1πúËÄ¥»∏¿∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ(ÄÄÄÄÄÅtÏ(ÄÄÄÄÄÅçΩπÕ–Å•ÃÕÄÙÄÑÖëÖ—Ñπ•ÃÕ5ΩëîÏ(ÄÄÄÄÄÅçΩπÕ–Å•Õ…Ö‹ÄÙÄÑÖëÖ—Ñπë…Ö›=πMç…ïïπ5ΩëîÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒëÖ—Ö±•Õ–Å•êÙâµÖ¿µùïºµëÖ—Ö±•Õ–à¯(ÄÄÄÄÄÄÄÄÄÄëÌ]=I1}=}πµÖ¿°úÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌúππÖµïÙà¯ΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄΩëÖ—Ö±•Õ–¯((ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏Ã»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏Ÿ¡‡Ïà˘q’ê‡Õçq’ëò¡êÅ5’±—§µIΩ’—îÅ±ΩâîÄòÅQ…ÖπÕ•–ÅI•úΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå…ïôôåÿÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏ƒ–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏Ã‘§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà¯ëÌ]=I1}=}π±ïπù—°Ù¨Å=U9QI%LΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Åq‘»’àÿÅY%<ÅŸÃÅq‘…à»ƒÄÕÅ%9QIQ%YÅM]%Q Ä¨Å%IPÅ=8µMI8ÅQIÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçîÂê’ôòÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘M—ÖùîÅ5ΩëîÄ°Y•ëïºÄºÄÕÅ%π—ï…Öç—•Ÿî§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄëÌ•ÃÕÄ¸Äúå…ïôôåÿúÄËÄúåÃ·âëò‡ùÙÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿Ïà¯ëÌ•ÃÕÄ¸Äùq‘…à»ƒÄÕÅQ%YúÄËÄùq‘»’àÿÅUQ<ÅY%<ùÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µâ—∏µµΩëîµŸ•ëïºàÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÏÖ•ÃÕÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ùÙÏÅâÖç≠ù…Ω’πêËÄëÏÖ•ÃÕÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÏÅçΩ±Ω»ËÄçôôòÏà˘q‘»’àÿÅY•ëïºÅ5ΩëîΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µâ—∏µµΩëî¥ÕêàÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌ•ÃÕÄ¸ÄúçÑ‡‘’ò‹úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»–‘∞¿∏ƒ»§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌ•ÃÕÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÏÅçΩ±Ω»ËÄçôôòÏà˘q‘…à»ƒÄÕÅ%π—ï…Öç—•ŸîΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µâ—∏µë…Ö‹µÕç…ïï∏àÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌ•Õ…Ö‹Ä¸Äúå…ïôôåÿúÄËÄù…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏Ã‘§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌ•Õ…Ö‹Ä¸Äù…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏»–§úÄËÄù…ùâÑ†–ÿ∞»‘‘∞ƒ‰‡∞¿∏¿‡§ùÙÏÅçΩ±Ω»ËÄëÌ•Õ…Ö‹Ä¸Äúå…ïôôåÿúÄËÄúççâê’îƒùÙÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘q‘»‹¡ôq’ôî¡òΩÕ¡Ö∏¯ÄëÌ•Õ…Ö‹Ä¸ÄùQ…Öç•πúÅΩ∏ÅMç…ïï∏Åç—•ŸîÄ°±•ç¨ÅΩ»Å…ÖúÅΩ∏Å5Ö¿Ñ§úÄËÄùQ…ÖçîÅIΩ’—îÅ•…ïç—±‰ÅΩ∏ÅMç…ïï∏Ä†ÕÅ…Ö‹§ùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅA…Ω©ïç—•Ω∏Å5ΩëîÅQΩùù±îËÄÕÅ±ΩâîÅŸÃÄ…Å…Öπ’±Ö»Å]Ω…±êÅ5Ö¿Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâµÖ¿µ¡…Ω®µâ—∏àÅëÖ—Ñµ¡…Ω®Ùâù±ΩâîàÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÏ°ëÖ—Ñπ¡…Ω©ïç—•Ω∏ÅÒÄùù±Ωâîú§ÄÙÙÙÄùù±ΩâîúÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÏ°ëÖ—Ñπ¡…Ω©ïç—•Ω∏ÅÒÄùù±Ωâîú§ÄÙÙÙÄùù±ΩâîúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ùÙÏÅçΩ±Ω»ËÄçôôòÏà˘q’ê‡Õçq’ëòƒ¿ÄÕÅ±ΩâîΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâµÖ¿µ¡…Ω®µâ—∏àÅëÖ—Ñµ¡…Ω®Ùâô±Ö–àÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—Ñπ¡…Ω©ïç—•Ω∏ÄÙÙÙÄùô±Ö–úÄ¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌëÖ—Ñπ¡…Ω©ïç—•Ω∏ÄÙÙÙÄùô±Ö–úÄ¸Äù…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ùÙÏÅçΩ±Ω»ËÄçôôòÏà¯…Å5Ö¿Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å5U1Q$µI=UQÅ=U9QIdµQ<µ=U9QIdÅ	U%1HÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâë•Õ¡±Ö‰È•π±•πîµô±ï‡ÏÅÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÏÅùÖ¿Ë’¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯ÒÕŸúÅŸ•ï›	Ω‡Ùà¿Ä¿Ä»–Ä»–àÅ›•ë—†Ùàƒ»àÅ°ï•ù°–Ùàƒ»àÅô•±∞ÙâπΩπîàÅÕ—…Ω≠îÙâç’……ïπ—Ω±Ω»àÅÕ—…Ω≠îµ›•ë—†Ùà»à¯Òç•…ç±îÅç‡Ùàƒ»àÅç‰Ùàƒ»àÅ»Ùàƒ¿àº¯Ò¡Ö—†ÅêÙâ4»Äƒ…†»¡4ƒ»Ä…Ñƒ‘∏ÃÄƒ‘∏ÃÄ¿Ä¿ÄƒÄ–Äƒ¿Äƒ‘∏ÃÄƒ‘∏ÃÄ¿Ä¿Äƒ¥–Äƒ¿Äƒ‘∏ÃÄƒ‘∏ÃÄ¿Ä¿Äƒ¥–¥ƒ¿Äƒ‘∏ÃÄƒ‘∏ÃÄ¿Ä¿ÄƒÄ–¥ƒ¡Ëàº¯ΩÕŸú˘Ω’π—…‰µ—ºµΩ’π—…‰ÅIΩ’—ïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µâ—∏µÖëêµ…Ω’—îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏»§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏–‘§ÏÅçΩ±Ω»ËÄçîÂê’ôòÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ…¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯¨ÅëêÅ1ïúΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ±•πîµ°ï•ù°–ËÄƒ∏Ã‘Ïà˘QÂ¡îÅÖπ‰ÅçΩ’π—…‰ÅΩ»Åç•—‰Ä°îπú∏ÄÒÕ—…Ωπú˘UMΩÕ—…Ωπú¯Å—ºÄÒÕ—…Ωπú˘ÖπÖëÑΩÕ—…Ωπú¯∞ÄÒÕ—…Ωπú˘U,ΩÕ—…Ωπú¯Å—ºÄÒÕ—…Ωπú˘)Ö¡Ö∏ΩÕ—…Ωπú¯§ÅÖπêÅ¡•ç¨ÅÑÅ—…ÖπÕ•–ÅŸï°•ç±î∏Ωë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅE’•ç¨Å5’±—§µIΩ’—îÅA…ïÕï—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâµÖ¿µ…Ω’—îµ¡…ïÕï–µÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‡‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàà˘1ΩÖêÅ5’±—§µIΩ’—îÅA…ïÕï–∏∏∏ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ…Ω’—ïA…ïÕï—ÃπµÖ¿†°…¿∞Å§§ÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌ•Ùà¯ëÌ…¿π±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å=∏µMç…ïï∏ÅIΩ’—îÅQ…Öç•πúÅΩπ—…Ω±ÃÄ°Ωç≠ïêÅ•∏ÅIΩ’—îÅë•—Ω»§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡ÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µÕ—Öùîµâ—∏µë…Ö‹àÅÕ—Â±îÙâô±ï‡ËÄƒÏÅë•Õ¡±Ö‰È•π±•πîµô±ï‡ÏÅÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–Èçïπ—ï»ÏÅùÖ¿Ë’¡‡ÏÅâÖç≠ù…Ω’πêËëÌëÖ—Ñπë…Ö›=πMç…ïïπ5ΩëîÄ¸Äâ±•πïÖ»µù…Öë•ïπ–†ƒ‡¡ëïú∞å‰Ã‘Õ‘∞å‡»Õ¿§àÄËÄâ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§âÙÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌëÖ—Ñπë…Ö›=πMç…ïïπ5ΩëîÄ¸ÄàåÂŸ	àÄËÄâ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§âÙÏÅçΩ±Ω»ËëÌëÖ—Ñπë…Ö›=πMç…ïïπ5ΩëîÄ¸ÄàçôôòàÄËÄàçî…î·ò¿âÙÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË—¡‡Ä›¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–Ëÿ¿¿ÏÅç’…ÕΩ»È¡Ω•π—ï»ÏàÅ—•—±îÙâ…Ö‹Åç’Õ—Ω¥Å…Ω’—îÅë•…ïç—±‰ÅΩ∏Å—°îÅù±Ωâîà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ëÌëÖ—Ñπë…Ö›=πMç…ïïπ5ΩëîÄ¸ÄâQ…Öç•πúÅç—•ŸîàÄËÄâQ…ÖçîÅΩ∏Å±ΩâîâÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâµÖ¿µÕ—ÖùîµÕï∞µ—…ÖπÕ•–àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅçΩ±Ω»Ëçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–Ëÿ¿¿ÏÅ¡Öëë•πúË—¡‡Ä’¡‡ÏÅç’…ÕΩ»È¡Ω•π—ï»ÏàÅ—•—±îÙâQ…ÖπÕ•–Å5ΩëîÅôΩ»Å=∏µMç…ïï∏ÅQ…Öçîà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ¡±ÖπîàÄëÏ°ëÖ—ÑπÖç—•ŸïQ…ÖçïQ…ÖπÕ•–ÅÒÄâ¡±Öπîà§ÄÙÙÙÄâ¡±ÖπîàÄ¸ÄâÕï±ïç—ïêàÄËÄàâÙ˘A±ÖπîΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâÕ°•¿àÄëÌëÖ—ÑπÖç—•ŸïQ…ÖçïQ…ÖπÕ•–ÄÙÙÙÄâÕ°•¿àÄ¸ÄâÕï±ïç—ïêàÄËÄàâÙ˘M°•¿ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ—…Ö•∏àÄëÌëÖ—ÑπÖç—•ŸïQ…ÖçïQ…ÖπÕ•–ÄÙÙÙÄâ—…Ö•∏àÄ¸ÄâÕï±ïç—ïêàÄËÄàâÙ˘Q…Ö•∏ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ±•πîàÄëÌëÖ—ÑπÖç—•ŸïQ…ÖçïQ…ÖπÕ•–ÄÙÙÙÄâ±•πîàÄ¸ÄâÕï±ïç—ïêàÄËÄàâÙ˘1•πîΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µ•πÕ¿µâ—∏µ’πëºàÄëÏ°—Â¡ïΩòÅ›•πëΩ‹π—¡±5Ö¡ÖπUπëºÄÙÙÙÄùô’πç—•Ω∏úÄòòÅ›•πëΩ‹π—¡±5Ö¡ÖπUπëº†§§Ä¸ÄúúÄËÄùë•ÕÖâ±ïêùÙÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅçΩ±Ω»ËëÏ°—Â¡ïΩòÅ›•πëΩ‹π—¡±5Ö¡ÖπUπëºÄÙÙÙÄùô’πç—•Ω∏úÄòòÅ›•πëΩ‹π—¡±5Ö¡ÖπUπëº†§§Ä¸Äúçî…î·ò¿úÄËÄù…ùâÑ†ƒ–‡∞ƒÿÃ∞ƒ‡–∞¿∏–§ùÙÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË—¡‡Ä›¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–Ëÿ¿¿ÏÅç’…ÕΩ»ËëÏ°—Â¡ïΩòÅ›•πëΩ‹π—¡±5Ö¡ÖπUπëºÄÙÙÙÄùô’πç—•Ω∏úÄòòÅ›•πëΩ‹π—¡±5Ö¡ÖπUπëº†§§Ä¸Äù¡Ω•π—ï»úÄËÄùπΩ–µÖ±±Ω›ïêùÙÏàÅ—•—±îÙâUπëºÅ±ÖÕ–Å…Ω’—îÅΩ»Å—…ÖçîÅïë•–à˘q‘»≈Ñ‰Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µÕ—Öùîµâ—∏µç±ïÖ»µ—…ÖçîàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅçΩ±Ω»Ëççâê’îƒÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË—¡‡Ä›¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–Ëÿ¿¿ÏÅç’…ÕΩ»È¡Ω•π—ï»ÏàÅ—•—±îÙâ±ïÖ»Å=∏µMç…ïï∏Å…Ö›∏ÅQ…ÖçïÃà˘±ïÖ»Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÄÕÅ±ΩâîÅM¡•∏ÅM¡ïïê∞Å•…ïç—•Ω∏ÄòÅA±ÖπîÅ	…•ù°—πïÕÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅ¡Öëë•πúËÄ›¡‡Ä·¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏà˘±ΩâîÅM¡•∏ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâµÖ¿µÕ¡•∏µë•»µâ—∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‹§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅçΩ±Ω»Ëå‰Õå’ôêÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË…¡‡Ä›¡‡ÏÅôΩπ–µÕ•ÈîË‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–Ëÿ¿¿ÏÅç’…ÕΩ»È¡Ω•π—ï»ÏàÅ—•—±îÙâQΩùù±îÅ±ΩâîÅM¡•∏Å•…ïç—•Ω∏à¯ëÏ°ëÖ—ÑπÕ¡•π•…ïç—•Ω∏ÄÑÙÙÅ’πëïô•πïêÄòòÅ¡Ö…Õï±ΩÖ–°ëÖ—ÑπÕ¡•π•…ïç—•Ω∏§ÄÄ¿§Ä¸Äâq‘»ƒ‰¿ÅÖÕ—q‘»¿ƒÕ]ïÕ–àÄËÄâ]ïÕ—q‘»¿ƒÕÖÕ–Åq‘»ƒ‰»âÙΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâµÖ¿µÕ¡•∏µÕ¡ïïêµ±â∞àÅÕ—Â±îÙâôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîË‰∏’¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµ•∏µ›•ë—†Ë»·¡‡ÏÅ—ï·–µÖ±•ù∏È…•ù°–Ïà¯ëÏ°ëÖ—ÑπÕ¡•πM¡ïïêÄÑÙÙÅ’πëïô•πïêÄ¸Å¡Ö…Õï±ΩÖ–°ëÖ—ÑπÕ¡•πM¡ïïê§ÄËÄ¿∏Ã‘§π—Ω•·ïê†»•ı‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâµÖ¿µ…πúµÕ¡•∏µÕ¡ïïêàÅµ•∏Ùà¿àÅµÖ‡Ùà»∏‘àÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌëÖ—ÑπÕ¡•πM¡ïïêÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ¡•πM¡ïïêÄËÄ¿∏Ã’ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄå‰Õå’ôêÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅùÖ¿ËÄ·¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏà˘A±ÖπîÅ	…•ù°—πïÕÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâµÖ¿µ¡±Öπîµâ…•ù°–µ±â∞àÅÕ—Â±îÙâôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîË‰∏’¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯ëÌ5Ö—†π…Ω’πê†°ëÖ—Ñπ¡±Öπï	…•ù°—πïÕÃÄÑÙÙÅ’πëïô•πïêÄ¸Å¡Ö…Õï±ΩÖ–°ëÖ—Ñπ¡±Öπï	…•ù°—πïÕÃ§ÄËÄ¿∏‹‘§Ä®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâµÖ¿µ…πúµ¡±Öπîµâ…•ù°–àÅµ•∏Ùà¿∏ƒ‘àÅµÖ‡ÙàƒàÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌëÖ—Ñπ¡±Öπï	…•ù°—πïÕÃÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡±Öπï	…•ù°—πïÕÃÄËÄ¿∏‹’ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄå‰Õå’ôêÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅÂπÖµ•åÅIΩ’—îÅ1ïùÃÅ1•Õ–Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅ•êÙâµÖ¿µ…Ω’—ïÃµ±•Õ–àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡ÏÅµÖ‡µ°ï•ù°–ËÄ»Ã¡¡‡ÏÅΩŸï…ô±Ω‹µ‰ËÅÖ’—ºÏÅ¡Öëë•πúµ…•ù°–ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌÖç—•ŸïIΩ’—ïÃπµÖ¿†°…–∞Å•ë‡§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâµÖ¿µ…Ω’—îµ…Ω‹àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‹‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ±ïô–ËÄÕ¡‡ÅÕΩ±•êÄëÌ…–πçΩ±Ω»ÅÒÄúå·à’çòÿùÙÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ›¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà˘I=UQÅ1ÄåëÌ•ë‡Ä¨Ä≈ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Åç±ÖÕÃÙâµÖ¿µ…–µµΩëîàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅ¡Öëë•πúËÄ…¡‡Ä—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ¡±ÖπîàÄëÏ°…–πµΩëîÅÒÄù¡±Öπîú§ÄÙÙÙÄù¡±ÖπîúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˘A±ÖπîΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâÕ°•¿àÄëÌ…–πµΩëîÄÙÙÙÄùÕ°•¿úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˘M°•¿ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ—…Ö•∏àÄëÌ…–πµΩëîÄÙÙÙÄù—…Ö•∏úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˘Q…Ö•∏ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ±•πîàÄëÌ…–πµΩëîÄÙÙÙÄù±•πîúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˘1•πîΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅç±ÖÕÃÙâµÖ¿µ…–µçΩ±Ω»àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ…–πçΩ±Ω»ÅÒÄúåÃ·âëò‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ·¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâIΩ’—îÅ…åÅΩ±Ω»àº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌÖç—•ŸïIΩ’—ïÃπ±ïπù—†Ä¯ÄƒÄ¸ÅÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâµÖ¿µ…–µëï∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅπΩπîÏÅâΩ…ëï»ËÅπΩπîÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ¡Öëë•πúËÄ¿ÄÕ¡‡ÏàÅ—•—±îÙâIïµΩŸîÅIΩ’—îà˘q‘»‹ƒ‘Ωâ’——Ω∏˘ÄÄËÄúùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»ÅÖ’—ºÄ≈ô»ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ±•Õ–ÙâµÖ¿µùïºµëÖ—Ö±•Õ–àÅç±ÖÕÃÙâµÖ¿µ…–µô…Ω¥àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ…–πô…Ω¥ÅÒÄùUMùÙàÅ¡±Öçï°Ω±ëï»Ùâ…Ω¥ÅΩ’π—…‰∏∏∏àÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‰¿¿Ïà˘q‘»ƒ‰»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ±•Õ–ÙâµÖ¿µùïºµëÖ—Ö±•Õ–àÅç±ÖÕÃÙâµÖ¿µ…–µ—ºàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ…–π—ºÅÒÄùÖπÖëÑùÙàÅ¡±Öçï°Ω±ëï»ÙâQºÅΩ’π—…‰∏∏∏àÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄå…ïôôåÿÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å’Õ—Ω¥Å!UÅ	Öππï»Å1Öâï∞ÄòÅM’àµQï±ïµï—…‰Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘!UÅQ•—±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâµÖ¿µ•π¿µ±ΩåàÅŸÖ±’îÙàëÌëÖ—Ñπ±ΩçÖ—•Ω∏ÅÒÄùUMÅq‘»ƒ‰»ÅU,Åq‘»ƒ‰»ÅU≠…Ö•πîùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘!UÅQï±ïµï—…‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâµÖ¿µ•π¿µçΩΩ…ëÃàÅŸÖ±’îÙàëÌëÖ—ÑπçΩΩ…ëÃÅÒÄù5U1Q$µYQ=HÅQI9M%PùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅÖ…—Ωù…Ö¡°‰ÅQ°ïµîÅMï±ïç—Ω»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ö…—Ωù…Ö¡°‰ÅQ°ïµîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâµÖ¿µÕ—Â±îµÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌµÖ¡M—Â±ïÃπµÖ¿°ÃÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌÃπ•ëÙàÄëÌëÖ—ÑπµÖ¡M—Â±îÄÙÙÙÅÃπ•êÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌçΩ±Ω»ËçôôòÏà¯ëÌÃπ±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å5IÅi==4Å-eI5ÅQ%5%9Ä†â]°ï∏Å—ºÅÈΩΩ¥ÅÖπêÅÕ—’ôòà§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏¿‹§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡Äƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘q’ê‡Õçq’ëôÑ‘ÅÖµï…ÑÅiΩΩ¥ÄòÄÕÅ=…â•–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëçî…î·ò¿Ïà¯ÒÕ¡Ö∏˘]°ï∏Å—ºÅM—Ö…–ÅiΩΩ¥ΩÕ¡Ö∏¯ÒÕ—…ΩπúÅ•êÙâµÖ¿µÈÕ—Ö…–µ±â∞à¯ëÌëÖ—ÑπÈΩΩµM—Ö…–Ä¸¸Ä¿∏·ıÃΩÕ—…Ωπú¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâµÖ¿µ•π¿µÈÕ—Ö…–àÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏»àÅŸÖ±’îÙàëÌëÖ—ÑπÈΩΩµM—Ö…–Ä¸¸Ä¿∏·ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËåÃ·âëò‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëçî…î·ò¿Ïà¯ÒÕ¡Ö∏˘iΩΩ¥Å’…Ö—•Ω∏Ä°M¡ïïê§ΩÕ¡Ö∏¯ÒÕ—…ΩπúÅ•êÙâµÖ¿µÈë’»µ±â∞à¯ëÌëÖ—ÑπÈΩΩµ’…Ö—•Ω∏Ä¸¸Ä»∏…ıÃΩÕ—…Ωπú¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâµÖ¿µ•π¿µÈë’»àÅµ•∏Ùà¿∏ÿàÅµÖ‡Ùà‘àÅÕ—ï¿Ùà¿∏»àÅŸÖ±’îÙàëÌëÖ—ÑπÈΩΩµ’…Ö—•Ω∏Ä¸¸Ä»∏…ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËåÃ·âëò‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëçî…î·ò¿Ïà¯ÒÕ¡Ö∏˘QÖ…ùï–ÅiΩΩ¥Å1ïŸï∞ΩÕ¡Ö∏¯ÒÕ—…ΩπúÅ•êÙâµÖ¿µÈ±Ÿ∞µ±â∞à¯ëÌëÖ—ÑπÈΩΩµ1ïŸï∞Ä¸¸Äƒ∏Âı‡ΩÕ—…Ωπú¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâµÖ¿µ•π¿µÈ±Ÿ∞àÅµ•∏Ùàƒ∏ƒàÅµÖ‡Ùà–∏‘àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÈΩΩµ1ïŸï∞Ä¸¸Äƒ∏ÂÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËåÃ·âëò‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅA•∏ÅΩ±Ω»ÄòÅ±•ù°–ÅAÖ—†ÅQΩùù±îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâµÖ¿µ•π¿µÖ…åàÄëÌëÖ—ÑπÕ°Ω›±•ù°—AÖ—†ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçïò––––ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅM°Ω‹ÅQ…ÖπÕ•–ÅIΩ’—ïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘A•∏ÅΩ±Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâµÖ¿µ•π¿µçΩ±Ω»àÅŸÖ±’îÙàëÌëÖ—Ñπ¡•πΩ±Ω»ÅÒÄúçïò––––ùÙàÅÕ—Â±îÙâ›•ë—†Ë»—¡‡Ì°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅMÂπåÅÕ—ÖùîÅ—Ω¿µ±ïô–ÅY•ëïºÄºÄÕÅâ’——ΩπÃÅÖÃÅ›ï±∞(ÄÄÄÄÄÅçΩπÕ–ÅÕÂπçQΩ¡	Ö…5ΩëîÄÙÄ°µΩëîÕê§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å¡Y•êÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ùâ—∏µ¡Ö¡ï»µ…•¿µµΩëîµŸ•ëïºú§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÕÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ùâ—∏µ¡Ö¡ï»µ…•¿µµΩëî¥Õêú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°¡Y•êÄòòÅ¿Õ§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡Y•êπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÄÖµΩëîÕêÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞∏Ã‘§úÄËÄù—…ÖπÕ¡Ö…ïπ–úÏ(ÄÄÄÄÄÄÄÄÄÅ¡Y•êπÕ—Â±îπçΩ±Ω»ÄÙÄÖµΩëîÕêÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡úÏ(ÄÄÄÄÄÄÄÄÄÅ¿ÕπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÅµΩëîÕêÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞∏Ã‘§úÄËÄù—…ÖπÕ¡Ö…ïπ–úÏ(ÄÄÄÄÄÄÄÄÄÅ¿ÕπÕ—Â±îπçΩ±Ω»ÄÙÅµΩëîÕêÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡úÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–Åâ—πY•êÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µâ—∏µµΩëîµŸ•ëïºú§Ï(ÄÄÄÄÄÅ•òÄ°â—πY•ê§ÅÏ(ÄÄÄÄÄÄÄÅâ—πY•êπΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ•ÃÕ5ΩëîËÅôÖ±Õî∞Åë…Ö›=πMç…ïïπ5ΩëîËÅôÖ±ÕîÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçQΩ¡	Ö…5Ωëî°ôÖ±Õî§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åâ—∏ÕÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µâ—∏µµΩëî¥Õêú§Ï(ÄÄÄÄÄÅ•òÄ°â—∏Õ§ÅÏ(ÄÄÄÄÄÄÄÅâ—∏ÕπΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ•ÃÕ5ΩëîËÅ—…’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçQΩ¡	Ö…5Ωëî°—…’î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åâ—π…Ö›Mç…ïï∏ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µâ—∏µë…Ö‹µÕç…ïï∏ú§Ï(ÄÄÄÄÄÅ•òÄ°â—π…Ö›Mç…ïï∏§ÅÏ(ÄÄÄÄÄÄÄÅâ—π…Ö›Mç…ïï∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï·—…Ö‹ÄÙÄÖëÖ—Ñπë…Ö›=πMç…ïïπ5ΩëîÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ•ÃÕ5ΩëîËÅ—…’î∞Åë…Ö›=πMç…ïïπ5ΩëîËÅπï·—…Ö‹ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçQΩ¡	Ö…5Ωëî°—…’î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπµÖ¿µ¡…Ω®µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ¡…Ω©ïç—•Ω∏ËÅâ—∏πëÖ—ÖÕï–π¡…Ω®ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅIΩ’—îÅA…ïÕï–Å1ΩÖëï»(ÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïA…ïÕï—Mï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ…Ω’—îµ¡…ïÕï–µÕï±ïç–ú§Ï(ÄÄÄÄÄÅ•òÄ°…Ω’—ïA…ïÕï—Mï∞§ÅÏ(ÄÄÄÄÄÄÄÅ…Ω’—ïA…ïÕï—Mï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…¿ÄÙÅ…Ω’—ïA…ïÕï—Õm¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿•tÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°…¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åç±ΩπïêÄÙÅ…¿π…Ω’—ïÃπµÖ¿°»ÄÙ¯Å=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å»§§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±ÖÕ–ÄÙÅç±Ωπïëmç±Ωπïêπ±ïπù—†Ä¥Ä≈tÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±Ωç1Öâï∞ÄÙÅç±ΩπïêπµÖ¿†°»∞Å§§ÄÙ¯Å§ÄÙÙÙÄ¿Ä¸ÅÄëÌ»πô…ΩµÙÅq‘»ƒ‰»ÄëÌ»π—ΩıÄÄËÅ»π—º§π©Ω•∏†úÅq‘»ƒ‰»Äú§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅç±Ωπïê∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±ΩçÖ—•Ω∏ËÅ±Ωç1Öâï∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩΩ…ëÃËÅÅ5U1Q$µYQ=HÅQI9M%PÄººÄëÌç±Ωπïêπ±ïπù—°ÙÅ1ëÌç±Ωπïêπ±ïπù—†Ä¯ÄƒÄ¸ÄùLúÄËÄúùıÄ∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±Ö–ËÅ±ÖÕ–π—Ω1Ö–∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±πúËÅ±ÖÕ–π—Ω1πú(ÄÄÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅ=∏µMç…ïï∏ÅQ…ÖçîÅçΩπ—…Ω±ÃÅëΩç≠ïêÅ•∏ÅIΩ’—îÅë•—Ω»(ÄÄÄÄÄÅçΩπÕ–Åâ—π…Ö›%πÕ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÕ—Öùîµâ—∏µë…Ö‹ú§Ï(ÄÄÄÄÄÅ•òÄ°â—π…Ö›%πÕ¿§ÅÏ(ÄÄÄÄÄÄÄÅâ—π…Ö›%πÕ¿πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åç’»ÄÙÅ›•πëΩ‹π—¡±ï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅë…Ö›=πMç…ïïπ5ΩëîËÄÖç’»πë…Ö›=πMç…ïïπ5Ωëî∞Å•ÃÕ5ΩëîËÅ—…’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–ÅÕï±Q…ÖπÕ•—%πÕ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÕ—ÖùîµÕï∞µ—…ÖπÕ•–ú§Ï(ÄÄÄÄÄÅ•òÄ°Õï±Q…ÖπÕ•—%πÕ¿§ÅÏ(ÄÄÄÄÄÄÄÅÕï±Q…ÖπÕ•—%πÕ¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÖç—•ŸïQ…ÖçïQ…ÖπÕ•–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åâ—πUπëΩ%πÕ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•πÕ¿µâ—∏µ’πëºú§Ï(ÄÄÄÄÄÅ•òÄ°â—πUπëΩ%πÕ¿§ÅÏ(ÄÄÄÄÄÄÄÅâ—πUπëΩ%πÕ¿πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±5Ö¡UπëºÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±5Ö¡Uπëº†§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åâ—π±ïÖ…Q…Öçï%πÕ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÕ—Öùîµâ—∏µç±ïÖ»µ—…Öçîú§Ï(ÄÄÄÄÄÅ•òÄ°â—π±ïÖ…Q…Öçï%πÕ¿§ÅÏ(ÄÄÄÄÄÄÄÅâ—π±ïÖ…Q…Öçï%πÕ¿πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±5Ö¡A’Õ°UπëºÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±5Ö¡A’Õ°Uπëº†§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅç’Õ—ΩµQ…ÖçïëIΩ’—ïÃËÅmtÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åâ—πM¡•π•»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÕ¡•∏µë•»µâ—∏ú§Ï(ÄÄÄÄÄÅ•òÄ°â—πM¡•π•»§ÅÏ(ÄÄÄÄÄÄÄÅâ—πM¡•π•»πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åç’»ÄÙÅ›•πëΩ‹π—¡±ï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú§ÅÒÅÌÙÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï·—•»ÄÙÄ°ç’»πÕ¡•π•…ïç—•Ω∏ÄÑÙÙÅ’πëïô•πïêÄòòÅ¡Ö…Õï±ΩÖ–°ç’»πÕ¡•π•…ïç—•Ω∏§ÄÄ¿§Ä¸ÄƒÄËÄ¥ƒÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÕ¡•π•…ïç—•Ω∏ËÅπï·—•»ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅâ—πM¡•π•»π—ï·—Ωπ—ïπ–ÄÙÅπï·—•»ÄÄ¿Ä¸Äùq‘»ƒ‰¿ÅÖÕ—q‘»¿ƒÕ]ïÕ–úÄËÄù]ïÕ—q‘»¿ƒÕÖÕ–Åq‘»ƒ‰»úÏ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Å…πùM¡•πM¡ïïêÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ…πúµÕ¡•∏µÕ¡ïïêú§Ï(ÄÄÄÄÄÅ•òÄ°…πùM¡•πM¡ïïê§ÅÏ(ÄÄÄÄÄÄÄÅ…πùM¡•πM¡ïïêπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÕ¡•πM¡ïïêËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÕ¡•∏µÕ¡ïïêµ±â∞ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅŸÖ∞π—Ω•·ïê†»§Ä¨Äù‡úÏ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Å…πùA±Öπï	…•ù°–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ…πúµ¡±Öπîµâ…•ù°–ú§Ï(ÄÄÄÄÄÅ•òÄ°…πùA±Öπï	…•ù°–§ÅÏ(ÄÄÄÄÄÄÄÅ…πùA±Öπï	…•ù°–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ¡±Öπï	…•ù°—πïÕÃËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ¡±Öπîµâ…•ù°–µ±â∞ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅ5Ö—†π…Ω’πê°ŸÖ∞Ä®Äƒ¿¿§Ä¨ÄúîúÏ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅëêÅIΩ’—îÅ1ïúÅâ’——Ω∏(ÄÄÄÄÄÅçΩπÕ–Åâ—πëëIΩ’—îÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µâ—∏µÖëêµ…Ω’—îú§Ï(ÄÄÄÄÄÅ•òÄ°â—πëëIΩ’—î§ÅÏ(ÄÄÄÄÄÄÄÅâ—πëëIΩ’—îπΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±5Ö¡A’Õ°UπëºÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±5Ö¡A’Õ°Uπëº†§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïÃÄÙÅÖç—•ŸïIΩ’—ïÃπµÖ¿°»ÄÙ¯Å=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å»§§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡…ïÿÄÙÅ…Ω’—ïÕm…Ω’—ïÃπ±ïπù—†Ä¥Ä≈tÅÒÅÏÅ—ºËÄùUMú∞Å—Ω1Ö–ËÄÃ‰∏‡∞Å—Ω1πúËÄ¥‰‡∏‘ÅÙÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅëïôÖ’±—9ï·–ÄÙÅ¡…ïÿπ—ºÄÙÙÙÄùÖπÖëÑúÄ¸ÄùU,úÄËÄ°¡…ïÿπ—ºÄÙÙÙÄùU,úÄ¸Äù)Ö¡Ö∏úÄËÄùÖπÖëÑú§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï·—ïºÄÙÅ›•πëΩ‹π—¡±IïÕΩ±ŸïïΩ1ΩçÖ—•Ω∏°ëïôÖ’±—9ï·–§ÅÒÅÏÅπÖµîËÄùÖπÖëÑú∞Å±Ö–ËÄ‘ÿ∏ƒÃ∞Å±πúËÄ¥ƒ¿ÿ∏Ã‘ÅÙÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡Ö±ï——îÄÙÅlúåÃ·âëò‡ú∞Äúçò‘Âî¡àú∞Äúå…ïôôåÿú∞ÄúçÑ‡‘’ò‹ú∞Äúçò–Õò’îùtÏ(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃπ¡’Õ†°Ï(ÄÄÄÄÄÄÄÄÄÄÄÅô…Ω¥ËÅ¡…ïÿπ—ºÅÒÄùUMú∞(ÄÄÄÄÄÄÄÄÄÄÄÅ—ºËÅπï·—ïºππÖµî∞(ÄÄÄÄÄÄÄÄÄÄÄÅô…Ωµ1Ö–ËÅ¡…ïÿπ—Ω1Ö–Ä¸¸ÄÃ‰∏‡∞(ÄÄÄÄÄÄÄÄÄÄÄÅô…Ωµ1πúËÅ¡…ïÿπ—Ω1πúÄ¸¸Ä¥‰‡∏‘∞(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω1Ö–ËÅπï·—ïºπ±Ö–∞(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω1πúËÅπï·—ïºπ±πú∞(ÄÄÄÄÄÄÄÄÄÄÄÅµΩëîËÄù¡±Öπîú∞(ÄÄÄÄÄÄÄÄÄÄÄÅçΩ±Ω»ËÅ¡Ö±ï——ïm…Ω’—ïÃπ±ïπù—†ÄîÅ¡Ö±ï——îπ±ïπù—°t(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±Ωç1Öâï∞ÄÙÅ…Ω’—ïÃπµÖ¿†°»∞Å§§ÄÙ¯Å§ÄÙÙÙÄ¿Ä¸ÅÄëÌ»πô…ΩµÙÅq‘»ƒ‰»ÄëÌ»π—ΩıÄÄËÅ»π—º§π©Ω•∏†úÅq‘»ƒ‰»Äú§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃ∞(ÄÄÄÄÄÄÄÄÄÄÄÅ±ΩçÖ—•Ω∏ËÅ±Ωç1Öâï∞∞(ÄÄÄÄÄÄÄÄÄÄÄÅçΩΩ…ëÃËÅÅ5U1Q$µYQ=HÅQI9M%PÄººÄëÌ…Ω’—ïÃπ±ïπù—°ÙÅ1MÄ∞(ÄÄÄÄÄÄÄÄÄÄÄÅ±Ö–ËÅπï·—ïºπ±Ö–∞(ÄÄÄÄÄÄÄÄÄÄÄÅ±πúËÅπï·—ïºπ±πú(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅ]•…îÅ•πë•Ÿ•ë’Ö∞Å…Ω’—îÅ…Ω›ÃÄ°…Ω¥ÅΩ’π—…‰∞ÅQºÅΩ’π—…‰∞ÅQ…ÖπÕ•–Å5Ωëî∞ÅΩ±Ω»∞Åï±ï—î§(ÄÄÄÄÄÅçΩπÕ–ÅÕÂπçIΩ’—ï°ÖπùîÄÙÄ°•ë‡∞Åô•ï±ê∞ÅŸÖ∞§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïÃÄÙÅÖç—•ŸïIΩ’—ïÃπµÖ¿°»ÄÙ¯Å=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å»§§Ï(ÄÄÄÄÄÄÄÅ•òÄ†Ö…Ω’—ïÕm•ë·t§Å…ï—’…∏Ï(ÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë·umô•ï±ëtÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÅ•òÄ°ô•ï±êÄÙÙÙÄùô…Ω¥ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅúÄÙÅ›•πëΩ‹π—¡±IïÕΩ±ŸïïΩ1ΩçÖ—•Ω∏°ŸÖ∞§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë·tπô…Ωµ1Ö–ÄÙÅúπ±Ö–Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë·tπô…Ωµ1πúÄÙÅúπ±πúÏ(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°ô•ï±êÄÙÙÙÄù—ºú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅúÄÙÅ›•πëΩ‹π—¡±IïÕΩ±ŸïïΩ1ΩçÖ—•Ω∏°ŸÖ∞§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë·tπ—Ω1Ö–ÄÙÅúπ±Ö–Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë·tπ—Ω1πúÄÙÅúπ±πúÏ(ÄÄÄÄÄÄÄÄÄÄÄÄººÅ±ÕºÅç°Ö•∏Å—ºÅπï·–Å±ïúùÃÅΩ…•ù•∏Å•òÅπï·–Å±ïúÅï·•Õ—ÃÑ(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°…Ω’—ïÕm•ë‡Ä¨Ä≈t§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë‡Ä¨Ä≈tπô…Ω¥ÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë‡Ä¨Ä≈tπô…Ωµ1Ö–ÄÙÅúπ±Ö–Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÕm•ë‡Ä¨Ä≈tπô…Ωµ1πúÄÙÅúπ±πúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅçΩπÕ–Å±ÖÕ–ÄÙÅ…Ω’—ïÕm…Ω’—ïÃπ±ïπù—†Ä¥Ä≈tÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å±Ωç1Öâï∞ÄÙÅ…Ω’—ïÃπµÖ¿†°»∞Å§§ÄÙ¯Å§ÄÙÙÙÄ¿Ä¸ÅÄëÌ»πô…ΩµÙÅq‘»ƒ‰»ÄëÌ»π—ΩıÄÄËÅ»π—º§π©Ω•∏†úÅq‘»ƒ‰»Äú§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±Ωç%π¡∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µ±Ωåú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±Ωç%π¡∞§Å±Ωç%π¡∞πŸÖ±’îÄÙÅ±Ωç1Öâï∞Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃ∞(ÄÄÄÄÄÄÄÄÄÅ±ΩçÖ—•Ω∏ËÅ±Ωç1Öâï∞∞(ÄÄÄÄÄÄÄÄÄÅ±Ö–ËÅ±ÖÕ–π—Ω1Ö–Ä¸¸ÅëÖ—Ñπ±Ö–∞(ÄÄÄÄÄÄÄÄÄÅ±πúËÅ±ÖÕ–π—Ω1πúÄ¸¸ÅëÖ—Ñπ±πú(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπµÖ¿µ…–µô…Ω¥ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπçIΩ’—ï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞Äùô…Ω¥ú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπµÖ¿µ…–µ—ºú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπçIΩ’—ï°Öπùî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞Äù—ºú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπµÖ¿µ…–µµΩëîú§πôΩ…Öç†°Õï∞ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅÕï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÕÂπçIΩ’—ï°Öπùî°¡Ö…Õï%π–°Õï∞πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùµΩëîú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπµÖ¿µ…–µçΩ±Ω»ú§πôΩ…Öç†°çΩ∞ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩ∞πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÕÂπçIΩ’—ï°Öπùî°¡Ö…Õï%π–°çΩ∞πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùçΩ±Ω»ú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπµÖ¿µ…–µëï∞ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°â—∏πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïÃÄÙÅÖç—•ŸïIΩ’—ïÃπô•±—ï»†°|∞Å§§ÄÙ¯Å§ÄÑÙÙÅ•ë‡§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±Ωç1Öâï∞ÄÙÅ…Ω’—ïÃπµÖ¿†°»∞Å§§ÄÙ¯Å§ÄÙÙÙÄ¿Ä¸ÅÄëÌ»πô…ΩµÙÅq‘»ƒ‰»ÄëÌ»π—ΩıÄÄËÅ»π—º§π©Ω•∏†úÅq‘»ƒ‰»Äú§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ…Ω’—ïÃ∞Å±ΩçÖ—•Ω∏ËÅ±Ωç1Öâï∞ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÕ—Â±ïMï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÕ—Â±îµÕï±ïç–ú§Ï(ÄÄÄÄÄÅ•òÄ°Õ—Â±ïMï∞§ÅÕ—Â±ïMï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅµÖ¡M—Â±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å±Ωç%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µ±Ωåú§Ï(ÄÄÄÄÄÅ•òÄ°±Ωç%π¿§Å±Ωç%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ±ΩçÖ—•Ω∏ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–ÅçΩΩ…ëÕ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µçΩΩ…ëÃú§Ï(ÄÄÄÄÄÅ•òÄ°çΩΩ…ëÕ%π¿§ÅçΩΩ…ëÕ%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅçΩΩ…ëÃËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÈÕ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µÈÕ—Ö…–ú§Ï(ÄÄÄÄÄÅ•òÄ°ÈÕ%π¿§ÅÈÕ%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÈÕ—Ö…–µ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÈΩΩµM—Ö…–ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅçΩπÕ–ÅÈë%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µÈë’»ú§Ï(ÄÄÄÄÄÅ•òÄ°Èë%π¿§ÅÈë%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÈë’»µ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÈΩΩµ’…Ö—•Ω∏ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅçΩπÕ–ÅÈ±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µÈ±Ÿ∞ú§Ï(ÄÄÄÄÄÅ•òÄ°È±%π¿§ÅÈ±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µÈ±Ÿ∞µ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸı·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÈΩΩµ1ïŸï∞ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ…ç%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µÖ…åú§Ï(ÄÄÄÄÄÅ•òÄ°Ö…ç%π¿§ÅÖ…ç%π¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅÕ°Ω›±•ù°—AÖ—†ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–ÅçΩ±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçµÖ¿µ•π¿µçΩ±Ω»ú§Ï(ÄÄÄÄÄÅ•òÄ°çΩ±%π¿§ÅçΩ±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿ú∞ÅÏÅ¡•πΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄººÅπÕ’…îÅ•π—ï…Öç—•ŸîÅÕ—ÖùîÅâ•πë•πùÃÅÖ…îÅÖç—•ŸîÅΩ∏Å•π•—•Ö∞ÅΩ¡ï∏(ÄÄÄÄÄÅÕï—Q•µïΩ’–††§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÕ—Öùï∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ¡…ïŸ•ï‹µÕ—Öùîú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°Õ—Öùï∞ÄòòÅ—Â¡ïΩòÅ›•πëΩ‹π—¡±	•πë%π—ï…Öç—•Ÿï5Ö¡M—ÖùîÄÙÙÙÄùô’πç—•Ω∏ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±	•πë%π—ï…Öç—•Ÿï5Ö¡M—Öùî°Õ—Öùï∞§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ∞Äÿ¿§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄºº((ÄÄÄÄººÅMA%0Å!91HËÅ1eIÅ%95Q%ÄÕÅ5@ÅA%8ÅI=@Ä°µÖ¿µ¡•∏µë…Ω¿§(ÄÄÄÄººÅ!•ù†µIïÕΩ±’—•Ω∏ÅMçÖ±Öâ±îÅYïç—Ω»ÅMÂÕ—ï¥Ä¥Å)ÖµïÃÅ)Öπ§ÄºÅeïÃÅQ°ïΩ…‰ÅÕ—ÖπëÖ…ê(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùïµ¡•…îµµÖ¿ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°Õ—ë1ÖÂï…Ã§ÅÕ—ë1ÖÂï…ÃπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ•]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ§µïπù•πîú§Ï(ÄÄÄÄÄÅ•òÄ°Ö•]…Ö¡∞§ÅÖ•]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ—µΩ]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ—µΩÕ¡°ï…îú§Ï(ÄÄÄÄÄÅ•òÄ°Ö—µΩ]…Ö¡∞§ÅÖ—µΩ]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ((ÄÄÄÄÄÅçΩπÕ–Å•ÃÕÄÙÅëÖ—Ñπ•ÃÕ5ΩëîÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…M—Â±îÄÙÅëÖ—ÑπµÖ¡M—Â±îÅÒÄù—Öç—•çÖ∞µëÖ…¨úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Qï……•—Ω…‰ÄÙÅëÖ—Ñπ°•ù°±•ù°—Qï……•—Ω…‰ÅÒÄù%πë•ÑúÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‡‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†–‘∞»ƒ»∞ƒ‰ƒ∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ—¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ—¡‡ÏÅâΩ‡µÕ°ÖëΩ‹ËÄ¿Ä—¡‡Ä»¡¡‡Å…ùâÑ†¿∞¿∞¿∞¿∏‘§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖëï»ÄòÅE’•ç¨ÅA…ïÕï–ÅMï±ïç—Ω»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ’¡‡Ïà˚¬~2@ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅ±ï——ï»µÕ¡Öç•πúËÄ≈¡‡ÏÅçΩ±Ω»ËÄå…ëê—âòÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘µ¡•…îÅ·¡ÖπÕ•Ω∏Å5Ö¿ÉäàÅYΩ‡ÄºÅ!Ö……•ÃÅM—ÖπëÖ…êΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†–‘∞»ƒ»∞ƒ‰ƒ∞¿∏ƒ‘§ÏÅçΩ±Ω»ËÄå…ëê—âòÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†–‘∞»ƒ»∞ƒ‰ƒ∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ…¡‡Ä›¡‡Ïà˘AI<ÄÕÅIQ=IA!dΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅA…ïÕï–ÅM›•—ç°ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ’¡‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘Ωç’µïπ—Ö…‰ÅM—Â±îÅA…ïÕï–Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâïµ¿µ¡…ïÕï–µâ—∏ÄëÌç’…M—Â±îÄÙÙÙÄù—Öç—•çÖ∞µëÖ…¨úÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—Ñµ¡…ïÕï–Ùâ—Öç—•çÖ∞µëÖ…¨àÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Äƒ¡¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…M—Â±îÄÙÙÙÄù—Öç—•çÖ∞µëÖ…¨úÄ¸Äúå…ëê—âòúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…M—Â±îÄÙÙÙÄù—Öç—•çÖ∞µëÖ…¨úÄ¸Äù…ùâÑ†–‘∞»ƒ»∞ƒ‰ƒ∞¿∏»§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿–§ùÙÏÅçΩ±Ω»ËÄëÌç’…M—Â±îÄÙÙÙÄù—Öç—•çÖ∞µëÖ…¨úÄ¸Äúå…ëê—âòúÄËÄúççâê’îƒùÙÏÅ—ï·–µÖ±•ù∏ËÅ±ïô–Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~n√æ‚<ÅQÖç—•çÖ∞ÅÖ…¨Å…•êÄ°%µÖùîÄ»§(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâïµ¿µ¡…ïÕï–µâ—∏ÄëÌç’…M—Â±îÄÙÙÙÄùŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰úÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—Ñµ¡…ïÕï–ÙâŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰àÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Äƒ¡¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…M—Â±îÄÙÙÙÄùŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰úÄ¸Äúçò‘Âî¡àúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…M—Â±îÄÙÙÙÄùŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰úÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿–§ùÙÏÅçΩ±Ω»ËÄëÌç’…M—Â±îÄÙÙÙÄùŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰úÄ¸Äúçò‘Âî¡àúÄËÄúççâê’îƒùÙÏÅ—ï·–µÖ±•ù∏ËÅ±ïô–Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~NpÅY•π—ÖùîÅAÖ¡ï»Ä°YΩ‡ÅM—Â±î§(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄƒËÄÕÅM¡Ö—•Ö∞ÅÖµï…ÑÄòÅ1ïπÃÅ=¡—•çÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏»‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò≈ò’ò‰ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~:îÄÕÅÖµï…ÑÅI•úÄòÅ1ïπÃÅ=¡—•çÃÄ°òº»∏‡Å	Ω≠ï†§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±î¥ÕêàÄëÌ•ÃÕÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÕÅAï…Õ¡ïç—•Ÿî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅA•—ç†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâïµ¿µŸÖ∞µ¡•—ç†à¯ëÌëÖ—Ñπ¡•—ç†ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡•—ç†ÕÄËÄ»·˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâïµ¿µ•π¿µ¡•—ç†àÅµ•∏Ùàƒ‘àÅµÖ‡Ùà–»àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëÖ—Ñπ¡•—ç†ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡•—ç†ÕÄËÄ»·ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅeÖ‹ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâïµ¿µŸÖ∞µÂÖ‹à¯ëÌëÖ—ÑπÂÖ‹ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÂÖ‹ÕÄËÄ¥Õ˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâïµ¿µ•π¿µÂÖ‹àÅµ•∏Ùà¥»‘àÅµÖ‡Ùà»‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëÖ—ÑπÂÖ‹ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÂÖ‹ÕÄËÄ¥ÕÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄƒ…¡‡ÏÅô±ï‡µ›…Ö¿ËÅ›…Ö¿ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±îµù±•ëîàÄëÌëÖ—ÑπçÖµï…Ö±•ëîÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÕÅM›ïï¡•πúÅÖµï…ÑÅ±•ëî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±îµëΩòàÄëÌëÖ—Ñπëï¡—°=ô•ï±êÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅòº»∏‡Å1ïπÃÅ	Ω≠ï†Ä°!Ω…•ÈΩ∏Å	±’»§(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä»ËÅAÖ…ÖâΩ±•åÄÕÅ1•ù°–µ…çÃÄòÅ·¡ÖπÕ•Ω∏ÅIΩ’—ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏»‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò≈ò’ò‰Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÉäjÑÅAÖ…ÖâΩ±•åÄÕÅ1•ù°–µ…çÃÄòÅQ…Ö©ïç—Ω…•ïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄÕ¡‡Ïà˘…åÅ±Ω‹ÅΩ±Ω»Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâïµ¿µ•π¿µÖ…åµçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑπÖ…çΩ±Ω»ÅÒÄúçôââò»–ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅ°ï•ù°–ËÄ»Ÿ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–Ïàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘…åÅ!ï•ù°–ÄºÅ’…ŸÖ—’…îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâïµ¿µŸÖ∞µç’…ÿà¯ëÌëÖ—ÑπÖ…ç’…ŸÖ—’…îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÖ…ç’…ŸÖ—’…îÄËÄúƒ∏¿ùı‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâïµ¿µ•π¿µç’…ÿàÅµ•∏Ùà¿∏‘àÅµÖ‡Ùàƒ∏‡àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÖ…ç’…ŸÖ—’…îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÖ…ç’…ŸÖ—’…îÄËÄƒ∏¡ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄçôââò»–Ïàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄƒ…¡‡ÏÅô±ï‡µ›…Ö¿ËÅ›…Ö¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±îµµ’±—•Õ—…ÖπêàÄëÌëÖ—ÑπÖ…ç5’±—•M—…ÖπêÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄçôââò»–Ïàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ5’±—§µM—…ÖπêÅ•âï»µ=¡—•åÅ	’πë±ïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÃËÅÖ¡—’…ïêÅQï……•—Ω…‰Å!•ù°±•ù°–ÄòÅ!’àÅA•πÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏»‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò≈ò’ò‰Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~N4Å·¡ÖπÕ•Ω∏Å!’âÃÄòÅÖ¡—’…ïêÅQï……•—Ω…‰Å•±∞(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä¿∏·ô»ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄÕ¡‡Ïà˘Ö¡—’…ïêÅQï……•—Ω…‰Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâïµ¿µÕï∞µ—ï……•—Ω…‰àÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‰§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅçΩ±Ω»ËÄçò·ôÖôåÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ%πë•ÑàÄëÌç’…Qï……•—Ω…‰ÄÙÙÙÄù%πë•ÑúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~ª¬~ÃÅ%πë•ÑÄ°%µÖùîÄ»ÅM—ÖπëÖ…ê§ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâUπ•—ïêÅM—Ö—ïÃÅΩòÅµï…•çÑàÄëÌç’…Qï……•—Ω…‰ÄÙÙÙÄùUπ•—ïêÅM—Ö—ïÃÅΩòÅµï…•çÑúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~Î¬~‡ÅUπ•—ïêÅM—Ö—ïÃΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâUπ•—ïêÅ-•πùëΩ¥àÄëÌç’…Qï……•—Ω…‰ÄÙÙÙÄùUπ•—ïêÅ-•πùëΩ¥úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~≥¬~úÅUπ•—ïêÅ-•πùëΩ¥ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâï…µÖπ‰àÄëÌç’…Qï……•—Ω…‰ÄÙÙÙÄùï…µÖπ‰úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~ß¬~®Åï…µÖπ‰ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ°•πÑàÄëÌç’…Qï……•—Ω…‰ÄÙÙÙÄù°•πÑúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~£¬~ÃÅ°•πÑΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ9ΩπîàÄëÌç’…Qï……•—Ω…‰ÄÙÙÙÄù9ΩπîúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˘9ΩπîÄ°IΩ’—ïÃÅ=π±‰§ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄÕ¡‡Ïà˘Qï……•—Ω…‰Å±Ω‹Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâïµ¿µ•π¿µ—ï…»µçΩ∞àÅŸÖ±’îÙàëÌëÖ—Ñπ°•ù°±•ù°—Ω±Ω»ÅÒÄúå…ëê—âòùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅ°ï•ù°–ËÄ»Ÿ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–Ïàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄƒ…¡‡ÏÅô±ï‡µ›…Ö¿ËÅ›…Ö¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±îµÕ°Ωç≠›ÖŸïÃàÄëÌëÖ—ÑπÕ°Ω›M°Ωç≠›ÖŸïÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅA’±Õ•πúÅ…Ω’πêÅM°Ωç≠›ÖŸïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±îµâΩ…ëï…ÃàÄëÌëÖ—ÑπÕ°Ω›Ω’π—…Â	Ω…ëï…ÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅΩ’π—…‰Å	Ω’πëÖ…‰Å=’—±•πïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâïµ¿µ—Ωùù±îµëΩ—µÖ—…•‡àÄëÌëÖ—ÑπÕ°Ω›Ω—5Ö—…•‡ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄå…ëê—âòÏàº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅΩ–µ5Ö—…•‡Å5ïÕ†(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅŸïπ–Å1•Õ—ïπï…ÃÅôΩ»Å%πÕ¡ïç—Ω»ÅΩπ—…Ω±Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπïµ¿µ¡…ïÕï–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅâ—∏πëÖ—ÖÕï–π¡…ïÕï–Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å’¡ëÖ—ïÃÄÙÅ¿ÄÙÙÙÄùŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰úÄ¸ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅµÖ¡M—Â±îËÄùŸ•π—ÖùîµçÖ…—Ωù…Ö¡°‰ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅÖ…çΩ±Ω»ËÄúçïò––––ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅÖ…ç±Ω›Ω±Ω»ËÄù…ùâÑ†»Ã‰∞Äÿ‡∞Äÿ‡∞Ä¿∏–‘§ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅ°•ù°±•ù°—Ω±Ω»ËÄúçëå»ÿ»ÿú(ÄÄÄÄÄÄÄÄÄÅÙÄËÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅµÖ¡M—Â±îËÄù—Öç—•çÖ∞µëÖ…¨ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅÖ…çΩ±Ω»ËÄúçôââò»–ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅÖ…ç±Ω›Ω±Ω»ËÄù…ùâÑ†»–‘∞Äƒ‘‡∞Äƒƒ∞Ä¿∏–‘§ú∞(ÄÄÄÄÄÄÄÄÄÄÄÅ°•ù°±•ù°—Ω±Ω»ËÄúå…ëê—âòú(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞Å’¡ëÖ—ïÃ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµµÖ¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å–ÕÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±î¥Õêú§Ï(ÄÄÄÄÄÅ•òÄ°–Õ§Å–ÕπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅ•ÃÕ5ΩëîËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùïµ¡•…îµµÖ¿ú§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–Å¡%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ•π¿µ¡•—ç†ú§Ï(ÄÄÄÄÄÅ•òÄ°¡%π¿§Å¡%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µŸÖ∞µ¡•—ç†ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅ¡•—ç†ÕËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–ÅÂ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ•π¿µÂÖ‹ú§Ï(ÄÄÄÄÄÅ•òÄ°Â%π¿§ÅÂ%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µŸÖ∞µÂÖ‹ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÂÖ‹ÕËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–Å—±•ëîÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±îµù±•ëîú§Ï(ÄÄÄÄÄÅ•òÄ°—±•ëî§Å—±•ëîπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅçÖµï…Ö±•ëîËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—ΩòÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±îµëΩòú§Ï(ÄÄÄÄÄÅ•òÄ°—Ωò§Å—ΩòπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅëï¡—°=ô•ï±êËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÖ…çΩ±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ•π¿µÖ…åµçΩ∞ú§Ï(ÄÄÄÄÄÅ•òÄ°Ö…çΩ±%π¿§ÅÖ…çΩ±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÖ…çΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’î∞ÅÖ…ç±Ω›Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÄ¨Äú‹ÃúÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Åç’…Ÿ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ•π¿µç’…ÿú§Ï(ÄÄÄÄÄÅ•òÄ°ç’…Ÿ%π¿§Åç’…Ÿ%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µŸÖ∞µç’…ÿú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌÿπ—Ω•·ïê†ƒ•ı·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÖ…ç’…ŸÖ—’…îËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–Å—M—…ÖπêÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±îµµ’±—•Õ—…Öπêú§Ï(ÄÄÄÄÄÅ•òÄ°—M—…Öπê§Å—M—…ÖπêπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÖ…ç5’±—•M—…ÖπêËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—ï……Mï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µÕï∞µ—ï……•—Ω…‰ú§Ï(ÄÄÄÄÄÅ•òÄ°—ï……Mï∞§Å—ï……Mï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅ°•ù°±•ù°—Qï……•—Ω…‰ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—ï……Ω±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ•π¿µ—ï…»µçΩ∞ú§Ï(ÄÄÄÄÄÅ•òÄ°—ï……Ω±%π¿§Å—ï……Ω±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅ°•ù°±•ù°—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—M°Ωç¨ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±îµÕ°Ωç≠›ÖŸïÃú§Ï(ÄÄÄÄÄÅ•òÄ°—M°Ωç¨§Å—M°Ωç¨πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÕ°Ω›M°Ωç≠›ÖŸïÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—	Ω…ëï…ÃÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±îµâΩ…ëï…Ãú§Ï(ÄÄÄÄÄÅ•òÄ°—	Ω…ëï…Ã§Å—	Ω…ëï…ÃπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÕ°Ω›Ω’π—…Â	Ω…ëï…ÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—Ω—ÃÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçïµ¿µ—Ωùù±îµëΩ—µÖ—…•‡ú§Ï(ÄÄÄÄÄÅ•òÄ°—Ω—Ã§Å—Ω—ÃπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùïµ¡•…îµµÖ¿ú∞ÅÏÅÕ°Ω›Ω—5Ö—…•‡ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùµÖ¿µ¡•∏µë…Ω¿ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°Õ—ë1ÖÂï…Ã§ÅÕ—ë1ÖÂï…ÃπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ•]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ§µïπù•πîú§Ï(ÄÄÄÄÄÅ•òÄ°Ö•]…Ö¡∞§ÅÖ•]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖ—µΩ]…Ö¡∞ÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ›…Ö¿µÖ—µΩÕ¡°ï…îú§Ï(ÄÄÄÄÄÅ•òÄ°Ö—µΩ]…Ö¡∞§ÅÖ—µΩ]…Ö¡∞πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ((ÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïA…ïÕï—ÃÄÙÅl(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄü¬~Î¬~‡Åµï…•çÖÃÉäHÉ¬~≥¬~úÅU,ÉäHÉ¬~Î¬~òÅ-Â•ÿÉäHÉ¬~£¬~ÃÅÕ•ÑÄ°±ΩâÖ∞ÅQ…ÖπÕ•–Å…çÃ§ú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùµï…•çÖÃú∞Å—ºËÄùU,ú∞Åô…Ωµ1Ö–ËÄÃ‰∏‡∞Åô…Ωµ1πúËÄ¥‰‡∏‘∞Å—Ω1Ö–ËÄ‘ƒ∏‘¿∞Å—Ω1πúËÄ¥¿∏ƒ»∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúçò‰‹ÃƒÿúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùU,ú∞Å—ºËÄù-Â•ÿú∞Åô…Ωµ1Ö–ËÄ‘ƒ∏‘¿∞Åô…Ωµ1πúËÄ¥¿∏ƒ»∞Å—Ω1Ö–ËÄ‘¿∏–‘¿ƒ∞Å—Ω1πúËÄÃ¿∏‘»Ã–∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúçò‰‹ÃƒÿúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄù-Â•ÿú∞Å—ºËÄùÖÕ–ÅÕ•Ñú∞Åô…Ωµ1Ö–ËÄ‘¿∏–‘¿ƒ∞Åô…Ωµ1πúËÄÃ¿∏‘»Ã–∞Å—Ω1Ö–ËÄÃ‘∏‡ÿ∞Å—Ω1πúËÄƒ¿–∏»∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúçïÑ‘‡¡åúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄü¬~Î¬~‡ÅUMÉäHÉ¬~≥¬~úÅU,ÉäHÉ¬~Î¬~òÅU≠…Ö•πîÄ°•…ïç–ÅM’¡¡Ω…–ÅΩ……•ëΩ»§ú∞(ÄÄÄÄÄÄÄÄÄÅ…Ω’—ïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùUMú∞Å—ºËÄùU,ú∞Åô…Ωµ1Ö–ËÄÃ‰∏‡∞Åô…Ωµ1πúËÄ¥‰‡∏‘∞Å—Ω1Ö–ËÄ‘ƒ∏‘¿∞Å—Ω1πúËÄ¥¿∏ƒ»∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅô…Ω¥ËÄùU,ú∞Å—ºËÄùU≠…Ö•πîú∞Åô…Ωµ1Ö–ËÄ‘ƒ∏‘¿∞Åô…Ωµ1πúËÄ¥¿∏ƒ»∞Å—Ω1Ö–ËÄ‘¿∏–‘¿ƒ∞Å—Ω1πúËÄÃ¿∏‘»Ã–∞ÅµΩëîËÄù¡±Öπîú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–Å•ÃÕÄÙÅëÖ—Ñπ•ÃÕ5ΩëîÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…5Ö—ï…•Ö∞ÄÙÅëÖ—Ñπ¡•π5Ö—ï…•Ö∞ÅÒÄùçΩ¡¡ï»úÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‹§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‰∞ƒƒ‘∞»»∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ—¡‡Ïà˚¬~N4ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôïê›ÖÑÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏Ÿ¡‡Ïà˘1ÖÂï…ïêÅYïç—Ω»ÄÕÅA•∏Å…Ω¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»–‰∞ƒƒ‘∞»»∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‰∞ƒƒ‘∞»»∞¿∏–§ÏÅ¡Öëë•πúËÄ…¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ…¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà˘M1	1ÅYQ=HΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄƒËÅQÖ…ùï–ÅΩΩ…ë•πÖ—ïÃÄòÅ!UÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôëâÑ‹–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚¬~N4ÅQÖ…ùï–ÅΩΩ…ë•πÖ—îÅ…Ω¿ÄòÅ1ïÖëï»Å!UΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘1ΩçÖ—•Ω∏ÅQ•—±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâŸ—»µ•π¿µ±ΩåàÅŸÖ±’îÙàëÌëÖ—Ñπ±ΩçÖ—•Ω∏ÅÒÄù-e%X∞ÅU-I%9ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄå¿‡¡åƒÿÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘ΩΩ…ë•πÖ—ïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâŸ—»µ•π¿µçΩΩ…ëÃàÅŸÖ±’îÙàëÌëÖ—ÑπçΩΩ…ëÃÅÒÄú‘¿∏–‘¿«
+¡8ÄÃ¿∏‘»Ã”
+¡ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄå¿‡¡åƒÿÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôëâÑ‹–ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘Qï±ïµï—…‰ÅΩëîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâŸ—»µ•π¿µ—ï±ïµï—…‰àÅŸÖ±’îÙàëÌëÖ—Ñπ—ï±ïµï—…‰ÅÒÄù<πMH‘‰ƒ≈QLÄÄÄÄÅ`Ã‘πYùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄå¿‡¡åƒÿÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä»ËÄÕÅ5ï—Ö±±•åÅA•∏Å5Ö—ï…•Ö∞Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôëâÑ‹–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚äjgæ‚<ÄÕÅ5ï—Ö±±•åÅA•∏Å5Ö—ï…•Ö∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†Ã∞Ä≈ô»§ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâŸ—»µâ—∏µµÖ–ÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùçΩ¡¡ï»úÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—ÑµµÖ–ÙâçΩ¡¡ï»àÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Ä—¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùçΩ¡¡ï»úÄ¸Äúçò‰‹ÃƒÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùçΩ¡¡ï»úÄ¸Äù…ùâÑ†»–‰∞ƒƒ‘∞»»∞¿∏»‘§úÄËÄúå¡òƒ‹…ÑùÙÏÅçΩ±Ω»ËÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùçΩ¡¡ï»úÄ¸Äúçôïê›ÖÑúÄËÄúå‰—ÑÕà‡ùÙÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ	…’Õ°ïêÅΩ¡¡ï»(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâŸ—»µâ—∏µµÖ–ÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùÕ—ïï∞úÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—ÑµµÖ–ÙâÕ—ïï∞àÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Ä—¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùÕ—ïï∞úÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùÕ—ïï∞úÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»»§úÄËÄúå¡òƒ‹…ÑùÙÏÅçΩ±Ω»ËÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùÕ—ïï∞úÄ¸ÄúçôôôôôòúÄËÄúå‰—ÑÕà‡ùÙÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ	…’Õ°ïêÅM—ïï∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâŸ—»µâ—∏µµÖ–ÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùùΩ±êúÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—ÑµµÖ–ÙâùΩ±êàÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Ä—¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùùΩ±êúÄ¸ÄúçïÖàÃ¿‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùùΩ±êúÄ¸Äù…ùâÑ†»Ã–∞ƒ‹‰∞‡∞¿∏»‘§úÄËÄúå¡òƒ‹…ÑùÙÏÅçΩ±Ω»ËÄëÌç’…5Ö—ï…•Ö∞ÄÙÙÙÄùùΩ±êúÄ¸Äúçôïò¿·ÑúÄËÄúå‰—ÑÕà‡ùÙÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ»—,ÅΩ±ê(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÃËÅ5Ωë’±Ö»ÅYïç—Ω»Å1ÖÂï…ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôëâÑ‹–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚¬~^Îæ‚<Å5Ωë’±Ö»ÅYïç—Ω»Å1ÖÂï…ÃÄ°%πô•π•—îÅIïÕΩ±’—•Ω∏§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M°ÖëïêÅQΩ¡Ωù…Ö¡°•åÅIï±•ïòΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ—Ωùù±îµ—Ω¡ºàÅç°ïç≠ïêÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Ω’π—…‰Å	Ω…ëï…ÃÄòÅΩÖÕ—±•πïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ—Ωùù±îµâΩ…ëï…ÃàÄëÌëÖ—ÑπÕ°Ω›	Ω…ëï…ÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘ïΩù…Ö¡°•åÅYïç—Ω»Å1Öâï±ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ—Ωùù±îµ±Öâï±ÃàÄëÌëÖ—ÑπÕ°Ω›1Öâï±ÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘…Ω’πêÅ%µ¡Öç–Å’Õ–ÅA±’µîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ—Ωùù±îµë’Õ–àÄëÌëÖ—ÑπÕ°Ω›%µ¡Öç—’Õ–ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘ÂπÖµ•åÅ=çïÖ∏Å]Ö—ï»Å’……ïπ—ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ—Ωùù±îµ›Ö—ï»àÄëÌëÖ—ÑπÕ°Ω›]Ö—ï…’……ïπ—ÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä–ËÅ•πïµÖ—•åÄÕÅÖµï…ÑÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôëâÑ‹–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚¬~:îÄÕÅÖµï…ÑÅQ•±–Ä°AÖ…Ö±±Ö‡ÅAï…Õ¡ïç—•Ÿî§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå…ïôôåÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ—Ωùù±î¥ÕêàÄëÌ•ÃÕÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄå…ïôôåÿÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ÕÅQ•±–Åç—•ŸîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅA•—ç†Ä°Q•±–Å`§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ—…ΩπúÅ•êÙâŸ—»µ¡•—ç†µ±â∞àÅÕ—Â±îÙâçΩ±Ω»ËÄçôïê›ÖÑÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—Ñπ¡•—ç†ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡•—ç†ÕÄËÄƒ¡˜
+¿ΩÕ—…Ωπú¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâŸ—»µ•π¿µ¡•—ç†àÅµ•∏Ùà¥»‘àÅµÖ‡ÙàÃ‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëÖ—Ñπ¡•—ç†ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡•—ç†ÕÄËÄƒ¡ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅeÖ‹Ä°AÖ∏Åd§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ—…ΩπúÅ•êÙâŸ—»µÂÖ‹µ±â∞àÅÕ—Â±îÙâçΩ±Ω»ËÄçôïê›ÖÑÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÂÖ‹ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÂÖ‹ÕÄËÄ¥Õ˜
+¿ΩÕ—…Ωπú¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâŸ—»µ•π¿µÂÖ‹àÅµ•∏Ùà¥»‘àÅµÖ‡Ùà»‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëÖ—ÑπÂÖ‹ÕÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÂÖ‹ÕÄËÄ¥ÕÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ°ï•ù°–ËÄÕ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä‘ËÅQ…ÖπÕ•–Å…çÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôëâÑ‹–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚är#æ‚<Å±•ù°–ÅAÖ—°ÃÄòÅIΩ’—îÅ…çÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâŸ—»µ•π¿µçΩ±Ω»àÅŸÖ±’îÙàëÌëÖ—Ñπ¡•πΩ±Ω»ÅÒÄúçò‰‹ÃƒÿùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄ»¡¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâŸ—»µ•π¿µÖ…åàÄëÌëÖ—ÑπÕ°Ω›±•ù°—AÖ—†ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçò‰‹ÃƒÿÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M°Ω‹ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâŸ—»µ…Ω’—îµ¡…ïÕï–µÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄå¿‡¡åƒÿÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàà˚äjÑÅ1ΩÖêÅQ…ÖπÕ•–Å…çÃÅA…ïÕï–∏∏∏ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ…Ω’—ïA…ïÕï—ÃπµÖ¿†°…¿∞Å§§ÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌ•Ùà¯ëÌ…¿π±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅŸïπ–Å1•Õ—ïπï…ÃÅôΩ»ÅµÖ¿µ¡•∏µë…Ω¿(ÄÄÄÄÄÅçΩπÕ–Å±Ωç%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µ±Ωåú§Ï(ÄÄÄÄÄÅ•òÄ°±Ωç%π¿§Å±Ωç%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ±ΩçÖ—•Ω∏ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅçΩΩ…ëÕ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µçΩΩ…ëÃú§Ï(ÄÄÄÄÄÅ•òÄ°çΩΩ…ëÕ%π¿§ÅçΩΩ…ëÕ%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅçΩΩ…ëÃËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—ï±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µ—ï±ïµï—…‰ú§Ï(ÄÄÄÄÄÅ•òÄ°—ï±%π¿§Å—ï±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ—ï±ïµï—…‰ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπŸ—»µâ—∏µµÖ–ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ¡•π5Ö—ï…•Ö∞ËÅâ—∏πëÖ—ÖÕï–πµÖ–ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿µ¡•∏µë…Ω¿ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—	Ω…ëï…ÃÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ—Ωùù±îµâΩ…ëï…Ãú§Ï(ÄÄÄÄÄÅ•òÄ°—	Ω…ëï…Ã§Å—	Ω…ëï…ÃπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅÕ°Ω›	Ω…ëï…ÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—1Öâï±ÃÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ—Ωùù±îµ±Öâï±Ãú§Ï(ÄÄÄÄÄÅ•òÄ°—1Öâï±Ã§Å—1Öâï±ÃπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅÕ°Ω›1Öâï±ÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—’Õ–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ—Ωùù±îµë’Õ–ú§Ï(ÄÄÄÄÄÅ•òÄ°—’Õ–§Å—’Õ–πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅÕ°Ω›%µ¡Öç—’Õ–ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å—]Ö—ï»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ—Ωùù±îµ›Ö—ï»ú§Ï(ÄÄÄÄÄÅ•òÄ°—]Ö—ï»§Å—]Ö—ï»πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅÕ°Ω›]Ö—ï…’……ïπ—ÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å–ÕÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ—Ωùù±î¥Õêú§Ï(ÄÄÄÄÄÅ•òÄ°–Õ§Å–ÕπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ•ÃÕ5ΩëîËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿µ¡•∏µë…Ω¿ú§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–Å¡%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µ¡•—ç†ú§Ï(ÄÄÄÄÄÅ•òÄ°¡%π¿§Å¡%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ¡•—ç†µ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ¡•—ç†ÕËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–ÅÂ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µÂÖ‹ú§Ï(ÄÄÄÄÄÅ•òÄ°Â%π¿§ÅÂ%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µÂÖ‹µ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅÂÖ‹ÕËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπÕ–ÅÖ…ç%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µÖ…åú§Ï(ÄÄÄÄÄÅ•òÄ°Ö…ç%π¿§ÅÖ…ç%π¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅÕ°Ω›±•ù°—AÖ—†ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅçΩ±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ•π¿µçΩ±Ω»ú§Ï(ÄÄÄÄÄÅ•òÄ°çΩ±%π¿§ÅçΩ±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ¡•πΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å…Ω’—ïA…ïÕï—Mï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçŸ—»µ…Ω’—îµ¡…ïÕï–µÕï±ïç–ú§Ï(ÄÄÄÄÄÅ•òÄ°…Ω’—ïA…ïÕï—Mï∞§ÅÏ(ÄÄÄÄÄÄÄÅ…Ω’—ïA…ïÕï—Mï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…¿ÄÙÅ…Ω’—ïA…ïÕï—Õm¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿•tÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°…¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùµÖ¿µ¡•∏µë…Ω¿ú∞ÅÏÅ…Ω’—ïÃËÅ…¿π…Ω’—ïÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùµÖ¿µ¡•∏µë…Ω¿ú§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ(((ÄÄÄÄÄÄÄÄººÅMA%0Å!91HËÅ	19ÅM!PÅ	I-=]8Ä°âÖ±Öπçî§(ÄÄÄÄººÅ!•ù†µπêÅPµççΩ’π–∞Å…ç°•ŸÖ∞Äƒ¿µ,ÄòÅ	±ΩΩµâï…úÅ±ÖÕÃÅ—°ïµïÃ∞Åù…Öπ’±Ö»Å•—ï¥Å…Ω›Ã(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùâÖ±Öπçîú§ÅÏ(ÄÄÄÄÄÅçΩπÕ–Å¡…ïÕï—ÃÄÙÅl(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄù¡¡±îÅ%πå∏Ä†ƒ¿µ,§ú∞(ÄÄÄÄÄÄÄÄÄÅçΩµ¡Öπ‰ËÄùAA1Å%9∏ú∞(ÄÄÄÄÄÄÄÄÄÅ¡ï…•ΩêËÄù=I4Äƒ¿µ,É
+‹Å%M0Ä»¿»–ú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—ÕQΩ—Ö∞ËÄúêƒ–Ã∏’ú∞(ÄÄÄÄÄÄÄÄÄÅ±•Öâ•±•—•ïÕQΩ—Ö∞ËÄúê‡ƒ∏—ú∞(ÄÄÄÄÄÄÄÄÄÅï≈’•—ÂQΩ—Ö∞ËÄúêÿ»∏≈ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ëÕÕï—ÕYÖ∞ËÄúêƒ–Ã∏’ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë1•ÖâYÖ∞ËÄúê‡ƒ∏—ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë≈’•—ÂYÖ∞ËÄúêÿ»∏≈ú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—IΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùÖÕ†ÄòÅ≈’•ŸÖ±ïπ—Ãú∞ÅŸÖ∞ËÄúê»‰∏ÂúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù5Ö…≠ï—Öâ±îÅMïç’…•—•ïÃú∞ÅŸÖ∞ËÄúêÿƒ∏’úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùççΩ’π—ÃÅ…ïçï•ŸÖâ±î∞Åπï–ú∞ÅŸÖ∞ËÄúê»‰∏’úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù%πŸïπ—Ω…•ïÃú∞ÅŸÖ∞ËÄúê»»∏ŸúÅÙ(ÄÄÄÄÄÄÄÄÄÅt∞(ÄÄÄÄÄÄÄÄÄÅ±•ÖâIΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùM°Ω…–µ—ï…¥Åëïâ–ú∞ÅŸÖ∞ËÄúêƒÿ∏…úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù1Ωπúµ—ï…¥Åëïâ–ú∞ÅŸÖ∞ËÄúêÿ‘∏…úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùQïÕ±ÑÅ%πå∏Ä°’—ºΩπï…ù‰§ú∞(ÄÄÄÄÄÄÄÄÄÅçΩµ¡Öπ‰ËÄùQM1∞Å%9∏ú∞(ÄÄÄÄÄÄÄÄÄÅ¡ï…•ΩêËÄù=I4Äƒ¿µ,É
+‹Å99U0ÅIA=IPú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—ÕQΩ—Ö∞ËÄúêƒ¿ÿ∏Ÿú∞(ÄÄÄÄÄÄÄÄÄÅ±•Öâ•±•—•ïÕQΩ—Ö∞ËÄúê–Ã∏¡ú∞(ÄÄÄÄÄÄÄÄÄÅï≈’•—ÂQΩ—Ö∞ËÄúêÿÃ∏Ÿú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ëÕÕï—ÕYÖ∞ËÄúêƒ¿ÿ∏Ÿú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë1•ÖâYÖ∞ËÄúê–Ã∏¡ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë≈’•—ÂYÖ∞ËÄúêÿÃ∏Ÿú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—IΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùÖÕ†ÄòÅ%πŸïÕ—µïπ—Ãú∞ÅŸÖ∞ËÄúê»‰∏≈úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùMΩ±Ö»ÄòÅ•ùÖôÖç—Ω…‰ÅA@ôú∞ÅŸÖ∞ËÄúêÃ»∏’úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù%πŸïπ—Ω…‰ÄòÅ±ïï–ú∞ÅŸÖ∞ËÄúêƒ–∏…úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù=—°ï»Å’……ïπ–ÅÕÕï—Ãú∞ÅŸÖ∞ËÄúêÃ¿∏·úÅÙ(ÄÄÄÄÄÄÄÄÄÅt∞(ÄÄÄÄÄÄÄÄÄÅ±•ÖâIΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùççΩ’π—ÃÅAÖÂÖâ±îÄòÅçç…’ïêú∞ÅŸÖ∞ËÄúê»ÿ∏·úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùQΩ—Ö∞Åïâ–ÄòÅ1ïÖÕïÃú∞ÅŸÖ∞ËÄúêƒÿ∏…úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùQïç†ÅM—Ö…—’¿Ä°Mï…•ïÃÅ§ú∞(ÄÄÄÄÄÄÄÄÄÅçΩµ¡Öπ‰ËÄù9aULÅ$Å=I@∏ú∞(ÄÄÄÄÄÄÄÄÄÅ¡ï…•ΩêËÄùDÃÅ%9YMQ=HÅ,É
+‹Ä»¿»–ú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—ÕQΩ—Ö∞ËÄúêƒ‡∏—4ú∞(ÄÄÄÄÄÄÄÄÄÅ±•Öâ•±•—•ïÕQΩ—Ö∞ËÄúêÃ∏…4ú∞(ÄÄÄÄÄÄÄÄÄÅï≈’•—ÂQΩ—Ö∞ËÄúêƒ‘∏…4ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ëÕÕï—ÕYÖ∞ËÄúêƒ‡∏—4ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë1•ÖâYÖ∞ËÄúêÃ∏…4ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë≈’•—ÂYÖ∞ËÄúêƒ‘∏…4ú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—IΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùQ…ïÖÕ’…‰ÄòÅM•±•çΩ∏ÅYÖ±±ï‰Å	Öπ¨ú∞ÅŸÖ∞ËÄúêƒ–∏…4úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùATÅ±’Õ—ï»ÅΩµ¡’—îÅÕÕï—Ãú∞ÅŸÖ∞ËÄúêÃ∏≈4úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùπ—ï…¡…•ÕîÅMÖÖLÅIïçï•ŸÖâ±ïÃú∞ÅŸÖ∞ËÄúêƒ∏≈4úÅÙ(ÄÄÄÄÄÄÄÄÄÅt∞(ÄÄÄÄÄÄÄÄÄÅ±•ÖâIΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùYïπ—’…îÅïâ–Å1•πîú∞ÅŸÖ∞ËÄúê»∏—4úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùççΩ’π—ÃÅAÖÂÖâ±îÄòÅ±Ω’êú∞ÅŸÖ∞ËÄúê¿∏·4úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ±Öâï∞ËÄùAï…ÕΩπÖ∞Å9ï–Å]Ω…—†ú∞(ÄÄÄÄÄÄÄÄÄÅçΩµ¡Öπ‰ËÄùaUQ%YÅ	19ÅM!Pú∞(ÄÄÄÄÄÄÄÄÄÅ¡ï…•ΩêËÄùAI%YQÅ]1Q ÅMQQ59Pú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—ÕQΩ—Ö∞ËÄúê»∞–‘¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅ±•Öâ•±•—•ïÕQΩ—Ö∞ËÄúêÿ»¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅï≈’•—ÂQΩ—Ö∞ËÄúêƒ∞‡Ã¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ëÕÕï—ÕYÖ∞ËÄúê»∏–’4ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë1•ÖâYÖ∞ËÄúêÿ»¡,ú∞(ÄÄÄÄÄÄÄÄÄÅçÖ…ë≈’•—ÂYÖ∞ËÄúêƒ∏‡Õ4ú∞(ÄÄÄÄÄÄÄÄÄÅÖÕÕï—IΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùA…•µÖ…‰ÅIïÕ•ëïπçîÅ≈’•—‰ú∞ÅŸÖ∞ËÄúêƒ∞»¿¿∞¿¿¿úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù%πëï‡Å’πëÃÄòÅ≈’•—•ïÃú∞ÅŸÖ∞ËÄúê‡‘¿∞¿¿¿úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù!•ù†µe•ï±êÅÖÕ†ÅIïÕï…ŸïÃú∞ÅŸÖ∞ËÄúê–¿¿∞¿¿¿úÅÙ(ÄÄÄÄÄÄÄÄÄÅt∞(ÄÄÄÄÄÄÄÄÄÅ±•ÖâIΩ›ÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù•·ïêÄÃ¿µe»Å5Ω…—ùÖùîú∞ÅŸÖ∞ËÄúê‘‡¿∞¿¿¿úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùYï°•ç±îÄòÅIïŸΩ±Ÿ•πúÅïâ–ú∞ÅŸÖ∞ËÄúê–¿∞¿¿¿úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–Åç’…Q°ïµîÄÙÅëÖ—Ñπ—°ïµîÅÒÄùÖ…ç°•ŸÖ∞úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…QÖàÄÙÅëÖ—Ñπ}Öç—•Ÿï	Ö±ÖπçïQÖàÅÒÄùëΩåúÏ((ÄÄÄÄÄÄººÅïôÖ’±–Å…Ω›ÃÅ•òÅπΩ–ÅÕï–(ÄÄÄÄÄÅçΩπÕ–Åç’…ÕÕï—IΩ›ÃÄÙÄ°……Ö‰π•Õ……Ö‰°ëÖ—ÑπÖÕÕï—IΩ›Ã§ÄòòÅëÖ—ÑπÖÕÕï—IΩ›Ãπ±ïπù—†Ä¯Ä¿§Ä¸ÅëÖ—ÑπÖÕÕï—IΩ›ÃÄËÅl(ÄÄÄÄÄÄÄÅÏÅπÖµîËÄùÖÕ†ÄòÅ≈’•ŸÖ±ïπ—Ãú∞ÅŸÖ∞ËÄúê»‰∏ÂúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅπÖµîËÄù5Ö…≠ï—Öâ±îÅMïç’…•—•ïÃú∞ÅŸÖ∞ËÄúêÿƒ∏’úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅπÖµîËÄùççΩ’π—ÃÅ…ïçï•ŸÖâ±î∞Åπï–ú∞ÅŸÖ∞ËÄúê»‰∏’úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅπÖµîËÄù%πŸïπ—Ω…•ïÃú∞ÅŸÖ∞ËÄúê»»∏ŸúÅÙ(ÄÄÄÄÄÅtÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…1•ÖâIΩ›ÃÄÙÄ°……Ö‰π•Õ……Ö‰°ëÖ—Ñπ±•ÖâIΩ›Ã§ÄòòÅëÖ—Ñπ±•ÖâIΩ›Ãπ±ïπù—†Ä¯Ä¿§Ä¸ÅëÖ—Ñπ±•ÖâIΩ›ÃÄËÅl(ÄÄÄÄÄÄÄÅÏÅπÖµîËÄùM°Ω…–µ—ï…¥Åëïâ–ú∞ÅŸÖ∞ËÄúêƒÿ∏…úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅπÖµîËÄù1Ωπúµ—ï…¥Åëïâ–ú∞ÅŸÖ∞ËÄúêÿ‘∏…úÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÄººÅQÖàÅâÖ»ÅπÖŸ•ùÖ—•Ω∏Å!Q50(ÄÄÄÄÄÅçΩπÕ–Å—Öâ9ÖŸ!—µ∞ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅ¡Öëë•πúËÄÕ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙââÖ∞µ—Öàµâ—∏àÅëÖ—Ñµ—ÖàÙâëΩåàÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄŸ¡‡Ä—¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÄëÌç’…QÖàÄÙÙÙÄùëΩåúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»»§úÄËÄù—…ÖπÕ¡Ö…ïπ–ùÙÏÅçΩ±Ω»ËÄëÌç’…QÖàÄÙÙÙÄùëΩåúÄ¸ÄúåÃ·âëò‡úÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÉ¬~NÅΩåÄòÅIΩ›Ã(ÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙââÖ∞µ—Öàµâ—∏àÅëÖ—Ñµ—ÖàÙâçÖ…ëÃàÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄŸ¡‡Ä—¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÄëÌç’…QÖàÄÙÙÙÄùçÖ…ëÃúÄ¸Äù…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏»»§úÄËÄù—…ÖπÕ¡Ö…ïπ–ùÙÏÅçΩ±Ω»ËÄëÌç’…QÖàÄÙÙÙÄùçÖ…ëÃúÄ¸ÄúåÃ—êÃ‰‰úÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÉ¬~^æ‚<Ä–Å!UÅÖ…ëÃ(ÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙââÖ∞µ—Öàµâ—∏àÅëÖ—Ñµ—ÖàÙâ—•µ•πúàÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄŸ¡‡Ä—¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÄëÌç’…QÖàÄÙÙÙÄù—•µ•πúúÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏»»§úÄËÄù—…ÖπÕ¡Ö…ïπ–ùÙÏÅçΩ±Ω»ËÄëÌç’…QÖàÄÙÙÙÄù—•µ•πúúÄ¸Äúçå¿‡—ôåúÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÉä>«æ‚<ÅQ•µ•πú(ÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅQÄƒËÅΩç’µïπ–ÄòÅIΩ›ÃÅΩπ—ïπ–(ÄÄÄÄÄÅ±ï–Å—ÖâΩπ—ïπ—!—µ∞ÄÙÄúúÏ(ÄÄÄÄÄÅ•òÄ°ç’…QÖàÄÙÙÙÄùëΩåú§ÅÏ(ÄÄÄÄÄÄÄÅ—ÖâΩπ—ïπ—!—µ∞ÄÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅA…ïÕï—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ωµ¡Öπ‰ÅQïµ¡±Ö—îÅA…ïÕï—ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙââÖ∞µ¡…ïÕï–µÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàà¯¥¥Å°ΩΩÕîÅΩ…¡Ω…Ö—îÅA…ïÕï–Ä¥¥ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ¡…ïÕï—ÃπµÖ¿†°¿∞Å•ë‡§ÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌ•ë·Ùà¯ëÌ¿π±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQ°ïµîÅ5ΩëîÅM›•—ç°ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Y•Õ’Ö∞ÅïÕ—°ï—•åΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââÖ∞µ—°ïµîµÖ…ç°•ŸÖ∞àÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…Q°ïµîÄÙÙÙÄùÖ…ç°•ŸÖ∞úÄ¸Äúå·à’ÑÕåúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…Q°ïµîÄÙÙÙÄùÖ…ç°•ŸÖ∞úÄ¸Äù…ùâÑ†ƒÃ‰∞‰¿∞ÿ¿∞¿∏»‘§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏Ã§ùÙÏÅçΩ±Ω»ËÄëÌç’…Q°ïµîÄÙÙÙÄùÖ…ç°•ŸÖ∞úÄ¸Äúçôïê›ÖÑúÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~NpÅ…ç°•ŸÖ∞Äƒ¿µ,(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââÖ∞µ—°ïµîµâ±ΩΩµâï…úàÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…Q°ïµîÄÙÙÙÄùâ±ΩΩµâï…úúÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…Q°ïµîÄÙÙÙÄùâ±ΩΩµâï…úúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏Ã§ùÙÏÅçΩ±Ω»ËÄëÌç’…Q°ïµîÄÙÙÙÄùâ±ΩΩµâï…úúÄ¸ÄúåÃ·âëò‡úÄËÄúå‰—ÑÕà‡ùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~JÏÅ	±ΩΩµâï…úÅ±ÖÕÃ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Åπ—•—‰ÄòÅM’â—•—±îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘π—•—‰Å9ÖµîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçΩµ¡Öπ‰àÅŸÖ±’îÙàëÌëÖ—ÑπçΩµ¡Öπ‰ÅÒÄùAA1Å%9∏ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘•±•πúÅAï…•ΩêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µ¡ï…•ΩêàÅŸÖ±’îÙàëÌëÖ—Ñπ¡ï…•ΩêÅÒÄù=I4Äƒ¿µ,É
+‹Å%M0Ä»¿»–ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩ…µ’±ÑÅQΩ—Ö±ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘ççΩ’π—•πúÅ≈’Ö—•Ω∏ÅQΩ—Ö±ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà˘ÄÙÅ0Ä¨ÅΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏà˘Q=Q0ÅMMQLΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µÖÕÕï—ÃàÅŸÖ±’îÙàëÌëÖ—ÑπÖÕÕï—ÕQΩ—Ö∞ÅÒÅëÖ—ÑπÖÕÕï—ÃÅÒÄúêƒ–Ã∏’ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò–Õò’îÏà˘1%	%1%Q%LΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µ±•ÖààÅŸÖ±’îÙàëÌëÖ—Ñπ±•Öâ•±•—•ïÕQΩ—Ö∞ÅÒÅëÖ—Ñπ±•Öâ•±•—•ïÃÅÒÄúê‡ƒ∏—ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»––∞ÿÃ∞‰–∞¿∏–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‡ƒ·çò‡Ïà˘EU%QdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µï≈’•—‰àÅŸÖ±’îÙàëÌëÖ—Ñπï≈’•—ÂQΩ—Ö∞ÅÒÅëÖ—Ñππï—]Ω…—†ÅÒÄúêÿ»∏≈ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ»‰∞ƒ–¿∞»–‡∞¿∏–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å%—ïµ•ÈïêÅIΩ›ÃÅ’Õ—Ωµ•Èï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘’……ïπ–ÅÕÕï—ÃÅIΩ›ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏà¯°IΩ‹ÅÕ›ïï¡ÃÅÖ¡¡±•ïêÅ—ºÄƒÄòÄ»§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄëÌç’…ÕÕï—IΩ›ÃπµÖ¿†°»∞Å§§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Äÿ’¡‡ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙââÖ∞µÖÕÕï–µ…Ω‹µπÖµîàÅëÖ—Ñµ•ë‡ÙàëÌ•ÙàÅŸÖ±’îÙàëÌ»ππÖµîÅÒÄúùÙàÅ¡±Öçï°Ω±ëï»Ùâ1•πîÅ%—ï¥àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙââÖ∞µÖÕÕï–µ…Ω‹µŸÖ∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ÙàÅŸÖ±’îÙàëÌ»πŸÖ∞ÅÒÄúùÙàÅ¡±Öçï°Ω±ëï»ÙàêÅYÖ±’îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘»∞»ƒƒ∞ƒ‘Ã∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅ—ï·–µÖ±•ù∏ËÅ…•ù°–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅµÖ…ù•∏µ—Ω¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘1•Öâ•±•—•ïÃÅ%—ïµ•ÈïêÅIΩ›ÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄëÌç’…1•ÖâIΩ›ÃπµÖ¿†°»∞Å§§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Äÿ’¡‡ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙââÖ∞µ±•Öàµ…Ω‹µπÖµîàÅëÖ—Ñµ•ë‡ÙàëÌ•ÙàÅŸÖ±’îÙàëÌ»ππÖµîÅÒÄúùÙàÅ¡±Öçï°Ω±ëï»Ùâïâ–Å%—ï¥àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙââÖ∞µ±•Öàµ…Ω‹µŸÖ∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ÙàÅŸÖ±’îÙàëÌ»πŸÖ∞ÅÒÄúùÙàÅ¡±Öçï°Ω±ëï»ÙàêÅYÖ±’îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‡∞ƒƒÃ∞ƒƒÃ∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅ—ï·–µÖ±•ù∏ËÅ…•ù°–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å•πïµÖ—•åÅï¡—†ÅΩòÅ•ï±êÄòÅ1•πîÅ5ÂÕ—ï…‰ÅΩπ—…Ω±ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙââÖ∞µç°¨µëΩòàÄëÌëÖ—ÑπëΩôΩç’ÕπÖâ±ïêÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅôΩ»ÙââÖ∞µç°¨µëΩòàÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘Ωç’ÃÅ!•ù°±•ù°—ïêÄ°	±’»ÅUπôΩç’Õïê§Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏàÅ•êÙââÖ∞µ±â∞µëΩòµŸÖ∞à¯ëÌëÖ—Ñπ’πôΩç’Õïë	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ’πôΩç’Õïë	±’»ÄËÄƒ∏…ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘UπôΩç’ÕïêÅQï·–Å	±’»ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µ’πôΩç’Ãµâ±’»àÅÕ—Â±îÙâçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—Ñπ’πôΩç’Õïë	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ’πôΩç’Õïë	±’»ÄËÄƒ∏…ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµ’πôΩç’Ãµâ±’»àÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏»àÅŸÖ±’îÙàëÌëÖ—Ñπ’πôΩç’Õïë	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ’πôΩç’Õïë	±’»ÄËÄƒ∏…ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘UπôΩç’ÕïêÅ=¡Öç•—‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µ’πôΩç’ÃµΩ¿àÅÕ—Â±îÙâçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌ5Ö—†π…Ω’πê†°ëÖ—Ñπ’πôΩç’Õïë=¡Öç•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ’πôΩç’Õïë=¡Öç•—‰ÄËÄ¿∏‘‘§Ä®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµ’πôΩç’ÃµΩ¿àÅµ•∏Ùà¿∏»àÅµÖ‡Ùàƒ∏¿àÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌëÖ—Ñπ’πôΩç’Õïë=¡Öç•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ’πôΩç’Õïë=¡Öç•—‰ÄËÄ¿∏‘’ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡ÏÅ¡Öëë•πúµ—Ω¿ËÄ’¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘1•πîÅï±•çÖç‰ÄòÅ5ÂÕ—ï…‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µ±•πîµÖ±¡°ÑàÅÕ—Â±îÙâçΩ±Ω»ËÄçôïê›ÖÑÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌ5Ö—†π…Ω’πê†°ëÖ—Ñπ±•πï±¡°ÑÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ±•πï±¡°ÑÄËÄ¿∏»‡§Ä®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµ±•πîµÖ±¡°ÑàÅµ•∏Ùà¿∏ƒ¿àÅµÖ‡Ùà¿∏‹‘àÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌëÖ—Ñπ±•πï±¡°ÑÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ±•πï±¡°ÑÄËÄ¿∏»·ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ÕÅÖµï…ÑÅQ•±–Ä†√
+¿ÄÙÅ±Ö–ÄòÅIÖÈΩ»ÅM°Ö…¿§ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µçÖ¥µ—•±–àÅÕ—Â±îÙâçΩ±Ω»ËÄçå¿‡—ôåÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπçÖµï…ÖQ•±–ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖQ•±–ÄËÄƒÃ∏’˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµçÖ¥µ—•±–àÅµ•∏Ùà¿àÅµÖ‡Ùà»»àÅÕ—ï¿Ùà¿∏‘àÅŸÖ±’îÙàëÌëÖ—ÑπçÖµï…ÖQ•±–ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖQ•±–ÄËÄƒÃ∏’ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å=ôô•ç•Ö∞ÅI’ââï»ÅM—Öµ¿Å’Õ—Ωµ•Èï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‡‘∞»‡∞»‡∞¿∏¿‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ‡‘∞»‡∞»‡∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙââÖ∞µç°¨µÕ—Öµ¿àÄëÌëÖ—ÑπÕ—Öµ¡πÖâ±ïêÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅôΩ»ÙââÖ∞µç°¨µÕ—Öµ¿àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘=ôô•ç•Ö∞Å’ë•–ÅM—Öµ¿Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘%π¨ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µÕ—Öµ¿àÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Öµ¡Ω±Ω»ÅÒÄúçà‰≈å≈åùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»Ä≈ô»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µÕ—Öµ¡—Ω¿àÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Öµ¡QΩ¿ÅÒÄùMÅHÅU%PùÙàÅ¡±Öçï°Ω±ëï»ÙâQΩ¿Å!ïÖëï»àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡Ä’¡‡ÏÅçΩ±Ω»ËÄçôçÑ’Ñ‘ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µÕ—Öµ¡µÖ•∏àÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Öµ¡5Ö•∏ÅÒÄùYI%%ùÙàÅ¡±Öçï°Ω±ëï»Ùâ5Ö•∏ÅM—Öµ¿àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡Ä’¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‰¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µÕ—Öµ¡Õ’ààÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Öµ¡M’àÅÒÄù@ÉäàÅ=I4Äƒ¿µ,ùÙàÅ¡±Öçï°Ω±ëï»ÙâM’àÅQï·–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄÕ¡‡Ä’¡‡ÏÅçΩ±Ω»ËÄçôçÑ’Ñ‘ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°ç’…QÖàÄÙÙÙÄùçÖ…ëÃú§ÅÏ(ÄÄÄÄÄÄÄÄººÅQÄ»ËÄ–Å!UÅÖ…ëÃÅ’Õ—Ωµ•Èï»(ÄÄÄÄÄÄÄÅ—ÖâΩπ—ïπ—!—µ∞ÄÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅIÄƒËÅQΩ—Ö∞ÅÕÕï—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†‘»∞»ƒƒ∞ƒ‘Ã∞¿∏¿ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘»∞»ƒƒ∞ƒ‘Ã∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄ›¡‡ÏÅ°ï•ù°–ËÄ›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄëÌëÖ—ÑπçÖ…ëÕÕï—ÕΩ–ÅÒÄúåÃ—êÃ‰‰ùÙÏÅë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰Ïà˘IÄƒÉ
+‹ÅQ=Q0ÅMMQLÄ°Q=@µ1P§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Ω–Ω1•πîËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µçÖ…êµÖÕÕï—ÃàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëÕÕï—ÕΩ–ÅÒÄúåÃ—êÃ‰‰ùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êƒµ—ÖúàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëÕÕï—ÕQÖúÅÒÄùQΩ—Ö∞ÅÕÕï—ÃùÙàÅ¡±Öçï°Ω±ëï»ÙâQÖúΩ1Öâï∞àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êƒµŸÖ∞àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëÕÕï—ÕYÖ∞ÅÒÅëÖ—ÑπÖÕÕï—ÕQΩ—Ö∞ÅÒÄúêƒ–Ã∏’ùÙàÅ¡±Öçï°Ω±ëï»Ùâ5Ö•∏ÅYÖ±’îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ‡¡¡‡Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êƒµ¡ç–àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëÕÕï—ÕAç–ÅÒÄüäDÄ–∏»îùÙàÅ¡±Öçï°Ω±ëï»Ùâï±—ÑÄîàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘»∞»ƒƒ∞ƒ‘Ã∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êƒµÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëÕÕï—ÕM’àÅÒÄùΩπÕΩ±•ëÖ—ïêÅâÖ±ÖπçîùÙàÅ¡±Öçï°Ω±ëï»ÙâM’â—•—±îÅëïÕç…•¡—•Ω∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅIÄ»ËÅ	Ö±ÖπçîÅ°ïç¨Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ–‡∞ƒÿÃ∞ƒ‡–∞¿∏¿ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ–‡∞ƒÿÃ∞ƒ‡–∞¿∏»»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄ›¡‡ÏÅ°ï•ù°–ËÄ›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄëÌëÖ—ÑπçÖ…ëM—Ö—’ÕΩ–ÅÒÄúå‰—ÑÕà‡ùÙÏÅë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏà˘IÄ»É
+‹Å	19Å!,Ä°Q=@µI%!P§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Ω–Ω1•πîËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µçÖ…êµÕ—Ö—’ÃàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëM—Ö—’ÕΩ–ÅÒÄúå‰—ÑÕà‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê»µ—ÖúàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëM—Ö—’ÕQÖúÅÒÄù	Ö±ÖπçîÅ°ïç¨ùÙàÅ¡±Öçï°Ω±ëï»ÙâQÖúΩ1Öâï∞àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê»µŸÖ∞àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëM—Ö—’ÕYÖ∞ÅÒÄù	Ö±ÖπçïêùÙàÅ¡±Öçï°Ω±ëï»ÙâM—Ö—’ÃÅYÖ±’îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»ÅÖ’—ºÏÅùÖ¿ËÄ’¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê»µÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëM—Ö—’ÕM’àÅÒÄùÕÕï—ÃÄÙÅ1•Öâ•±•—•ïÃÄ¨Å≈’•—‰ùÙàÅ¡±Öçï°Ω±ëï»Ùâ≈’Ö—•Ω∏ÅëïÕç…•¡—•Ω∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄÕ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙââÖ∞µç°¨µçÖ…ê»µ•çΩ∏àÄëÌëÖ—ÑπçÖ…ëM—Ö—’Õ°ïç¨ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÄº¯Å°ïç≠µÖ…¨(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅIÄÃËÅQΩ—Ö∞Å1•Öâ•±•—•ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»–‡∞ƒƒÃ∞ƒƒÃ∞¿∏¿ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‡∞ƒƒÃ∞ƒƒÃ∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄ›¡‡ÏÅ°ï•ù°–ËÄ›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄëÌëÖ—ÑπçÖ…ë1•ÖâΩ–ÅÒÄúçò‡‹ƒ‹ƒùÙÏÅë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏà˘IÄÃÉ
+‹Å1%	%1%Q%LÄ°5%µI%!P§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Ω–Ω1•πîËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µçÖ…êµ±•ÖààÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë1•ÖâΩ–ÅÒÄúçò‡‹ƒ‹ƒùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êÃµ—ÖúàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë1•ÖâQÖúÅÒÄùQΩ—Ö∞Å1•Öâ•±•—•ïÃùÙàÅ¡±Öçï°Ω±ëï»ÙâQÖúΩ1Öâï∞àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êÃµŸÖ∞àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë1•ÖâYÖ∞ÅÒÅëÖ—Ñπ±•Öâ•±•—•ïÕQΩ—Ö∞ÅÒÄúê‡ƒ∏—ùÙàÅ¡±Öçï°Ω±ëï»Ùâ5Ö•∏ÅYÖ±’îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ‡¡¡‡Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êÃµ¡ç–àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë1•ÖâAç–ÅÒÄüäDÄÃ∏ƒîùÙàÅ¡±Öçï°Ω±ëï»Ùâï±—ÑÄîàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‡∞ƒƒÃ∞ƒƒÃ∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…êÃµÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë1•ÖâM’àÅÒÄù=’—Õ—Öπë•πúÅΩâ±•ùÖ—•ΩπÃùÙàÅ¡±Öçï°Ω±ëï»ÙâM’â—•—±îÅëïÕç…•¡—•Ω∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅIÄ–ËÅM°Ö…ï°Ω±ëï…ÃúÅ≈’•—‰Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‹∞ƒÃ‰∞»‘¿∞¿∏¿ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‹∞ƒÃ‰∞»‘¿∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄ›¡‡ÏÅ°ï•ù°–ËÄ›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄëÌëÖ—ÑπçÖ…ë≈’•—ÂΩ–ÅÒÄúçÑ‹·âôÑùÙÏÅë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçÑ‹·âôÑÏà˘IÄ–É
+‹ÅEU%QdÄ°	=PµI%!P§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Ω–Ω1•πîËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µçÖ…êµï≈’•—‰àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë≈’•—ÂΩ–ÅÒÄúçÑ‹·âôÑùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê–µ—ÖúàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë≈’•—ÂQÖúÅÒÄùM°Ö…ï°Ω±ëï…ÕpúÅ≈’•—‰ùÙàÅ¡±Öçï°Ω±ëï»ÙâQÖúΩ1Öâï∞àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê–µŸÖ∞àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë≈’•—ÂYÖ∞ÅÒÅëÖ—Ñπï≈’•—ÂQΩ—Ö∞ÅÒÄúêÿ»∏≈ùÙàÅ¡±Öçï°Ω±ëï»Ùâ5Ö•∏ÅYÖ±’îàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ‡¡¡‡Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê–µ¡ç–àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë≈’•—ÂAç–ÅÒÄüäDÄ‘∏ÿîùÙàÅ¡±Öçï°Ω±ëï»Ùâï±—ÑÄîàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‹∞ƒÃ‰∞»‘¿∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçÑ‹·âôÑÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââÖ∞µ•π¿µçÖ…ê–µÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë≈’•—ÂM’àÅÒÄù9ï–ÅÖÕÕï—ÃÅÖ——…•â’—Öâ±îÅ—ºÅï≈’•—‰ùÙàÅ¡±Öçï°Ω±ëï»ÙâM’â—•—±îÅëïÕç…•¡—•Ω∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°ç’…QÖàÄÙÙÙÄù—•µ•πúú§ÅÏ(ÄÄÄÄÄÄÄÄººÅQÄÃËÅQ•µï±•πîÅQ•µ•πúÅΩπ—ïπ–(ÄÄÄÄÄÄÄÅ—ÖâΩπ—ïπ—!—µ∞ÄÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÄÕÅ=…â•–ÅÖµï…ÑÅM¡ïïêÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯ÕÅÖµï…ÑÅ=…â•–Å’…Ö—•Ω∏ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µΩ…â•–àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÕçïπï=…â•—’»ÅÒÄƒ¡ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµΩ…â•–àÅµ•∏Ùà–àÅµÖ‡Ùà»–àÅÕ—ï¿Ùà¿∏‘àÅŸÖ±’îÙàëÌëÖ—ÑπÕçïπï=…â•—’»ÅÒÄƒ¡ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å=ôô•ç•Ö∞ÅM—Öµ¿ÅM±Ö¥ÅQ•µ•πúÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‡‘∞»‡∞»‡∞¿∏¿‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ‡‘∞»‡∞»‡∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M—Öµ¿ÅM±Ö¥ÅQ…•ùùï»Åï±Ö‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µÕ—Öµ¿µëï±Ö‰àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÕ—Öµ¡ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ—Öµ¡ï±Ö‰ÄËÄ¡ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµÕ—Öµ¿µëï±Ö‰àÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Öµ¡ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ—Öµ¡ï±Ö‰ÄËÄ¡ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!•ù°±•ù°—ï»ÅM›ïï¡ÃÅï±ÖÂÃÄòÅΩ±Ω…ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘IΩ‹Å!•ù°±•ù°—ï»ÅM›ïï¡ÃÅQ•µ•πúΩÕ¡Ö∏¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM›ïï¿ÄƒËÅÖÕ†Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘ÖÕ†ÄòÅ≈’•ÿÅM›ïï¿Åï±Ö‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µÕ›ïï¿ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¿≈Ω±Ω»ÅÒÄúå·ïê¡Ñ‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ·¡‡ÏÅ°ï•ù°–ËÄƒŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâ!•ù°±•ù°—ï»ÅΩ±Ω»àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µÕ‹ƒàÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÕ›ïï¿≈ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¿≈ï±Ö‰ÄËÄ¿∏ÕıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµÕ‹ƒàÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¿≈ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¿≈ï±Ö‰ÄËÄ¿∏ÕÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM›ïï¿Ä»ËÅ5Ö…≠ï—Öâ±îÅMïç’…•—•ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘Mïç’…•—•ïÃÅM›ïï¿Åï±Ö‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µÕ›ïï¿»àÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¿…Ω±Ω»ÅÒÄúå·ïê¡Ñ‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ·¡‡ÏÅ°ï•ù°–ËÄƒŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâ!•ù°±•ù°—ï»ÅΩ±Ω»àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µÕ‹»àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÕ›ïï¿…ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¿…ï±Ö‰ÄËÄ¿∏ÂıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµÕ‹»àÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¿…ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¿…ï±Ö‰ÄËÄ¿∏ÂÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ—êÃ‰‰ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM›ïï¿ÄÃËÅQΩ—Ö∞Å1•Öâ•±•—•ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘1•Öâ•±•—•ïÃÅM›ïï¿Åï±Ö‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µÕ›ïï¡±•ÖààÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¡1•ÖâΩ±Ω»ÅÒÄúçïâÖçÑ‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ·¡‡ÏÅ°ï•ù°–ËÄƒŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâ!•ù°±•ù°—ï»ÅΩ±Ω»àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µÕ›±•ÖààÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÕ›ïï¡1•Öâï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¡1•Öâï±Ö‰ÄËÄƒ∏’ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµÕ›±•ÖààÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¡1•Öâï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¡1•Öâï±Ö‰ÄËÄƒ∏’ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM›ïï¿Ä–ËÅM°Ö…ï°Ω±ëï…ÃúÅ≈’•—‰Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿Ïà˘≈’•—‰ÅM›ïï¿Åï±Ö‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââÖ∞µçΩ∞µÕ›ïï¡ï≈’•—‰àÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¡≈’•—ÂΩ±Ω»ÅÒÄúçå—âçî–ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ·¡‡ÏÅ°ï•ù°–ËÄƒŸ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâ!•ù°±•ù°—ï»ÅΩ±Ω»àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µÕ›ïƒàÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπÕ›ïï¡≈’•—Âï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¡≈’•—Âï±Ö‰ÄËÄ»∏≈ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµÕ›ïƒàÅµ•∏Ùà¿àÅµÖ‡Ùà–àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπÕ›ïï¡≈’•—Âï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ›ïï¡≈’•—Âï±Ö‰ÄËÄ»∏≈ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!UÅ±ΩÖ—•πúÅπ•µÖ—•Ω∏ÅM—Öùùï»Åï±ÖÂÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯–Å!UÅÖ…ëÃÅM—Öùùï»Åï±ÖÂÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘ÕÕï—ÃËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µçÖ…êµÑµëï∞àÅÕ—Â±îÙâçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπçÖ…ëÕÕï—Õï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ëÕÕï—Õï±Ö‰ÄËÄ¡ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµçÖ…êµÑµëï∞àÅµ•∏Ùà¿àÅµÖ‡ÙàÃàÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëÕÕï—Õï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ëÕÕï—Õï±Ö‰ÄËÄ¡ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ—êÃ‰‰ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M—Ö—’ÃËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µçÖ…êµÃµëï∞àÅÕ—Â±îÙâçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπçÖ…ëM—Ö—’Õï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ëM—Ö—’Õï±Ö‰ÄËÄ¿∏ŸıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµçÖ…êµÃµëï∞àÅµ•∏Ùà¿àÅµÖ‡ÙàÃàÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ëM—Ö—’Õï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ëM—Ö—’Õï±Ö‰ÄËÄ¿∏ŸÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄççâê’îƒÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘1•Öâ•±•—•ïÃËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µçÖ…êµ∞µëï∞àÅÕ—Â±îÙâçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπçÖ…ë1•Öâï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ë1•Öâï±Ö‰ÄËÄƒ∏…ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµçÖ…êµ∞µëï∞àÅµ•∏Ùà¿àÅµÖ‡ÙàÃàÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë1•Öâï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ë1•Öâï±Ö‰ÄËÄƒ∏…ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘≈’•—‰ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙââÖ∞µ±â∞µçÖ…êµîµëï∞àÅÕ—Â±îÙâçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌëÖ—ÑπçÖ…ë≈’•—Âï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ë≈’•—Âï±Ö‰ÄËÄƒ∏·ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙââÖ∞µ…πúµçÖ…êµîµëï∞àÅµ•∏Ùà¿àÅµÖ‡ÙàÃàÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ…ë≈’•—Âï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ…ë≈’•—Âï±Ö‰ÄËÄƒ∏·ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçÑ‹·âôÑÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ≈¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒÕ¡‡Ïà˚¬~>oæ‚<ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò≈ò’ò‰ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘	19ÅM!PÅ=9QI=1LΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏Ã§ÏÅ¡Öëë•πúËÄ≈¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘Q=@ÅAI%=I%QdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQÖàÅ	Ö»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ—Öâ9ÖŸ!—µ±Ù((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQÖàÅç—•ŸîÅAÖπï∞Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ—ÖâΩπ—ïπ—!—µ±Ù((ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞Ä¸Å›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ§ÄËÄúùÙ(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÅ•òÄ°›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã§Å›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã°—¡±%ê∞ÅçΩπ—Ö•πï»§Ï((ÄÄÄÄÄÄººÅQÖàÅÕ›•—ç°ï»ÅïŸïπ–Å±•Õ—ïπï…Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπâÖ∞µ—Öàµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å—ÖàÄÙÅâ—∏πëÖ—ÖÕï–π—ÖàÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ}Öç—•Ÿï	Ö±ÖπçïQÖàËÅ—ÖàÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùâÖ±Öπçîú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅY9PÅ1%MQ9ILËÅQÄƒÄ°Ωç’µïπ–ÄòÅIΩ›Ã§(ÄÄÄÄÄÅ•òÄ°ç’…QÖàÄÙÙÙÄùëΩåú§ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å¡…ïÕï—Mï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ¡…ïÕï–µÕï±ïç–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°¡…ïÕï—Mï∞§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—Mï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ†Ö•Õ9Ö8°•ë‡§ÄòòÅ¡…ïÕï—Õm•ë·t§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅ¡…ïÕï—Õm•ë·tÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩµ¡Öπ‰ËÅ¿πçΩµ¡Öπ‰∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ¡ï…•ΩêËÅ¿π¡ï…•Ωê∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÖÕÕï—ÕQΩ—Ö∞ËÅ¿πÖÕÕï—ÕQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±•Öâ•±•—•ïÕQΩ—Ö∞ËÅ¿π±•Öâ•±•—•ïÕQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅï≈’•—ÂQΩ—Ö∞ËÅ¿πï≈’•—ÂQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÖÕÕï—ÃËÅ¿πÖÕÕï—ÕQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±•Öâ•±•—•ïÃËÅ¿π±•Öâ•±•—•ïÕQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅπï—]Ω…—†ËÅ¿πï≈’•—ÂQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçÖ…ëÕÕï—ÕYÖ∞ËÅ¿πçÖ…ëÕÕï—ÕYÖ∞ÅÒÅ¿πÖÕÕï—ÕQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçÖ…ë1•ÖâYÖ∞ËÅ¿πçÖ…ë1•ÖâYÖ∞ÅÒÅ¿π±•Öâ•±•—•ïÕQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçÖ…ë≈’•—ÂYÖ∞ËÅ¿πçÖ…ë≈’•—ÂYÖ∞ÅÒÅ¿πï≈’•—ÂQΩ—Ö∞∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÖÕÕï—IΩ›ÃËÅ¿πÖÕÕï—IΩ›Ã∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±•ÖâIΩ›ÃËÅ¿π±•ÖâIΩ›Ã(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùâÖ±Öπçîú§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ((ÄÄÄÄÄÄÄÅçΩπÕ–Åâ—π…ç†ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ—°ïµîµÖ…ç°•ŸÖ∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°â—π…ç†§Åâ—π…ç†πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ—°ïµîËÄùÖ…ç°•ŸÖ∞úÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùâÖ±Öπçîú§Ï(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅçΩπÕ–Åâ—π	±ΩΩ¥ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ—°ïµîµâ±ΩΩµâï…úú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°â—π	±ΩΩ¥§Åâ—π	±ΩΩ¥πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ—°ïµîËÄùâ±ΩΩµâï…úúÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùâÖ±Öπçîú§Ï(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡Ωµ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçΩµ¡Öπ‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡Ωµ¿§Å•π¡Ωµ¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçΩµ¡Öπ‰ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡Aï»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µ¡ï…•Ωêú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡Aï»§Å•π¡Aï»πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ¡ï…•ΩêËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡ÕÃÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µÖÕÕï—Ãú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡ÕÃ§Å•π¡ÕÃπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÖÕÕï—ÕQΩ—Ö∞ËÅîπ—Ö…ùï–πŸÖ±’î∞ÅÖÕÕï—ÃËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡1•ÖàÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µ±•Öàú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡1•Öà§Å•π¡1•ÖàπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ±•Öâ•±•—•ïÕQΩ—Ö∞ËÅîπ—Ö…ùï–πŸÖ±’î∞Å±•Öâ•±•—•ïÃËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡ƒÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µï≈’•—‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡ƒ§Å•π¡ƒπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅï≈’•—ÂQΩ—Ö∞ËÅîπ—Ö…ùï–πŸÖ±’î∞Åπï—]Ω…—†ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅÕÕï–Å…Ω›ÃÅ•—ï¥Åïë•—Ω…Ã(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπâÖ∞µÖÕÕï–µ…Ω‹µπÖµîú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω›ÃÄÙÅl∏∏πç’…ÕÕï—IΩ›ÕtÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°…Ω›Õm•ë·t§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω›Õm•ë·tÄÙÅ=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å…Ω›Õm•ë·t∞ÅÏÅπÖµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÖÕÕï—IΩ›ÃËÅ…Ω›ÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπâÖ∞µÖÕÕï–µ…Ω‹µŸÖ∞ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω›ÃÄÙÅl∏∏πç’…ÕÕï—IΩ›ÕtÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°…Ω›Õm•ë·t§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω›Õm•ë·tÄÙÅ=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å…Ω›Õm•ë·t∞ÅÏÅŸÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÖÕÕï—IΩ›ÃËÅ…Ω›ÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅ1•Öâ•±•—‰Å…Ω›ÃÅ•—ï¥Åïë•—Ω…Ã(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπâÖ∞µ±•Öàµ…Ω‹µπÖµîú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω›ÃÄÙÅl∏∏πç’…1•ÖâIΩ›ÕtÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°…Ω›Õm•ë·t§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω›Õm•ë·tÄÙÅ=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å…Ω›Õm•ë·t∞ÅÏÅπÖµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ±•ÖâIΩ›ÃËÅ…Ω›ÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπâÖ∞µ±•Öàµ…Ω‹µŸÖ∞ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å…Ω›ÃÄÙÅl∏∏πç’…1•ÖâIΩ›ÕtÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°…Ω›Õm•ë·t§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…Ω›Õm•ë·tÄÙÅ=â©ïç–πÖÕÕ•ù∏°ÌÙ∞Å…Ω›Õm•ë·t∞ÅÏÅŸÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ±•ÖâIΩ›ÃËÅ…Ω›ÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅM—Öµ¿ÅçΩπ—…Ω±Ã(ÄÄÄÄÄÄÄÅçΩπÕ–Åç°≠M—Öµ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µç°¨µÕ—Öµ¿ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ç°≠M—Öµ¿§Åç°≠M—Öµ¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ—Öµ¡πÖâ±ïêËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±M—Öµ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µÕ—Öµ¿ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±M—Öµ¿§ÅçΩ±M—Öµ¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ—Öµ¡Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡M—Öµ¡QΩ¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µÕ—Öµ¡—Ω¿ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡M—Öµ¡QΩ¿§Å•π¡M—Öµ¡QΩ¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ—Öµ¡QΩ¿ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡M—Öµ¡5Ö•∏ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µÕ—Öµ¡µÖ•∏ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡M—Öµ¡5Ö•∏§Å•π¡M—Öµ¡5Ö•∏πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ—Öµ¡5Ö•∏ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¡M—Öµ¡M’àÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µÕ—Öµ¡Õ’àú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¡M—Öµ¡M’à§Å•π¡M—Öµ¡M’àπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ—Öµ¡M’àËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅï¡—†ÅΩòÅô•ï±êÄòÅ±•πîÅµÂÕ—ï…‰Å±•Õ—ïπï…Ã(ÄÄÄÄÄÄÄÅçΩπÕ–Åç°≠ΩòÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µç°¨µëΩòú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ç°≠Ωò§Åç°≠ΩòπΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅëΩôΩç’ÕπÖâ±ïêËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πù	±’»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµ’πôΩç’Ãµâ±’»ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù	±’»§Å…πù	±’»πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µ’πôΩç’Ãµâ±’»ú§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â±ΩòÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µëΩòµŸÖ∞ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸı¡·ÄÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â±Ωò§Å±â±Ωòπ—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸı¡·ÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ’πôΩç’Õïë	±’»ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πù=¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµ’πôΩç’ÃµΩ¿ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù=¿§Å…πù=¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µ’πôΩç’ÃµΩ¿ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿•ÙïÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ’πôΩç’Õïë=¡Öç•—‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πù1•πï±¡°ÑÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµ±•πîµÖ±¡°Ñú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù1•πï±¡°Ñ§Å…πù1•πï±¡°ÑπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µ±•πîµÖ±¡°Ñú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿•ÙïÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅ±•πï±¡°ÑËÅÿ∞Å±ïÖëï…±¡°ÑËÅ5Ö—†πµÖ‡†¿∏ƒ»∞ÅÿÄ®Ä¿∏‡§ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùÖµQ•±–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµçÖ¥µ—•±–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùÖµQ•±–§Å…πùÖµQ•±–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µçÖ¥µ—•±–ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖµï…ÖQ•±–ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅY9PÅ1%MQ9ILËÅQÄ»Ä†–Å!UÅÖ…ëÃ§(ÄÄÄÄÄÅ•òÄ°ç’…QÖàÄÙÙÙÄùçÖ…ëÃú§ÅÏ(ÄÄÄÄÄÄÄÄººÅÖ…êÄƒ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±ƒÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µçÖ…êµÖÕÕï—Ãú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±ƒ§ÅçΩ±ƒπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëÕÕï—ÕΩ–ËÅîπ—Ö…ùï–πŸÖ±’î∞ÅÖÕÕï—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå≈QÖúÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êƒµ—Öúú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å≈QÖú§Åå≈QÖúπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëÕÕï—ÕQÖúËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå≈YÖ∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êƒµŸÖ∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å≈YÖ∞§Åå≈YÖ∞πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëÕÕï—ÕYÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå≈Aç–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êƒµ¡ç–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å≈Aç–§Åå≈Aç–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëÕÕï—ÕAç–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå≈M’àÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êƒµÕ’àú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å≈M’à§Åå≈M’àπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëÕÕï—ÕM’àËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅÖ…êÄ»(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µçÖ…êµÕ—Ö—’Ãú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±»§ÅçΩ±»πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëM—Ö—’ÕΩ–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå…QÖúÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê»µ—Öúú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å…QÖú§Åå…QÖúπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëM—Ö—’ÕQÖúËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå…YÖ∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê»µŸÖ∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å…YÖ∞§Åå…YÖ∞πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëM—Ö—’ÕYÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå…M’àÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê»µÕ’àú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å…M’à§Åå…M’àπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëM—Ö—’ÕM’àËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå…°¨ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µç°¨µçÖ…ê»µ•çΩ∏ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å…°¨§Åå…°¨πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëM—Ö—’Õ°ïç¨ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅÖ…êÄÃ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±ÃÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µçÖ…êµ±•Öàú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±Ã§ÅçΩ±ÃπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë1•ÖâΩ–ËÅîπ—Ö…ùï–πŸÖ±’î∞Å±•ÖâΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅåÕQÖúÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êÃµ—Öúú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°åÕQÖú§ÅåÕQÖúπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë1•ÖâQÖúËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅåÕYÖ∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êÃµŸÖ∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°åÕYÖ∞§ÅåÕYÖ∞πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë1•ÖâYÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅåÕAç–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êÃµ¡ç–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°åÕAç–§ÅåÕAç–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë1•ÖâAç–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅåÕM’àÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…êÃµÕ’àú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°åÕM’à§ÅåÕM’àπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë1•ÖâM’àËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅÖ…êÄ–(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µçÖ…êµï≈’•—‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±–§ÅçΩ±–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë≈’•—ÂΩ–ËÅîπ—Ö…ùï–πŸÖ±’î∞Åï≈’•—ÂΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå—QÖúÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê–µ—Öúú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å—QÖú§Åå—QÖúπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë≈’•—ÂQÖúËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå—YÖ∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê–µŸÖ∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å—YÖ∞§Åå—YÖ∞πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë≈’•—ÂYÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå—Aç–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê–µ¡ç–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å—Aç–§Åå—Aç–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë≈’•—ÂAç–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Åå—M’àÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ•π¿µçÖ…ê–µÕ’àú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°å—M’à§Åå—M’àπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë≈’•—ÂM’àËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÄººÅY9PÅ1%MQ9ILËÅQÄÃÄ°Q•µï±•πîÅQ•µ•πú§(ÄÄÄÄÄÅ•òÄ°ç’…QÖàÄÙÙÙÄù—•µ•πúú§ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å…πù=…â•–ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµΩ…â•–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù=…â•–§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πù=…â•–πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µΩ…â•–ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕçïπï=…â•—’»ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùM—Öµ¡ï±Ö‰ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµÕ—Öµ¿µëï±Ö‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùM—Öµ¡ï±Ö‰§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùM—Öµ¡ï±Ö‰πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µÕ—Öµ¿µëï±Ö‰ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ—Öµ¡ï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ((ÄÄÄÄÄÄÄÄººÅM›ïï¡Ã(ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùM‹ƒÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµÕ‹ƒú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùM‹ƒ§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùM‹ƒπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µÕ‹ƒú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¿≈ï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±M‹ƒÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µÕ›ïï¿ƒú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±M‹ƒ§ÅçΩ±M‹ƒπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¿≈Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùM‹»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµÕ‹»ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùM‹»§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùM‹»πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µÕ‹»ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¿…ï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±M‹»ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µÕ›ïï¿»ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±M‹»§ÅçΩ±M‹»πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¿…Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùM›0ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµÕ›±•Öàú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùM›0§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùM›0πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µÕ›±•Öàú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¡1•Öâï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±M›0ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µÕ›ïï¡±•Öàú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±M›0§ÅçΩ±M›0πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¡1•ÖâΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùM›ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµÕ›ïƒú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùM›§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùM›πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µÕ›ïƒú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¡≈’•—Âï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅçΩ±M›ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µçΩ∞µÕ›ïï¡ï≈’•—‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°çΩ±M›§ÅçΩ±M›πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅÕ›ïï¡≈’•—ÂΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÄÄÄººÅ!UÅÖ…êÅëï±ÖÂÃ(ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµçÖ…êµÑµëï∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µçÖ…êµÑµëï∞ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëÕÕï—Õï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùLÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµçÖ…êµÃµëï∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πùL§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùLπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µçÖ…êµÃµëï∞ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ëM—Ö—’Õï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πù0ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµçÖ…êµ∞µëï∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù0§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πù0πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µçÖ…êµ∞µëï∞ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë1•Öâï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ((ÄÄÄÄÄÄÄÅçΩπÕ–Å…πùÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ…πúµçÖ…êµîµëï∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°…πù§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ…πùπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâÖ∞µ±â∞µçÖ…êµîµëï∞ú§ÏÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸıÕÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâÖ±Öπçîú∞ÅÏÅçÖ…ë≈’•—Âï±Ö‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ((ÄÄÄÄººÅMA%0Å!91HËÅA=IQ=1%<Å11=Q%=8ÅA%Ä°¡•î§(ÄÄÄÄººÅ±±Ω›ÃÅÕï±ïç—•πúÅë•ôôï…ïπ–Å¡Ω…—ôΩ±•ºÅ—Â¡ïÃÄ¨Åç’Õ—Ωµ•È•πúÅÕ±•çïÃÄòÅ¡ï…çïπ—ÖùïÃ(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù¡•îú§ÅÏ(ÄÄÄÄÄÅçΩπÕ–Å¡Ω…—ôΩ±•ΩA…ïÕï—ÃÄÙÅl(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—9ÖµîËÄù±ÖÕÕ•åÅ…Ω›—†ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄùAΩ…—ôΩ±•ºÅ±±ΩçÖ—•Ω∏ú∞(ÄÄÄÄÄÄÄÄÄÅ—Ω—Ö±YÖ±’îËÄúêƒ¿¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅÕ±•çïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùLô@Ä‘¿¿Å%πëï‡ú∞Å¡ç–ËÄú‘¿îú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùIïÖ∞ÅÕ—Ö—îú∞Å¡ç–ËÄú»‘îú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù	•—çΩ•∏ÄºÅQïç†ú∞Å¡ç–ËÄúƒ‘îú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùQ…ïÖÕ’…‰ÅÖÕ†ú∞Å¡ç–ËÄúƒ¿îú∞ÅçΩ±Ω»ËÄúçÑ‡‘’ò‹úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—9ÖµîËÄù]Ö±∞ÅM–Äÿ¿º–¿ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄù%πÕ—•—’—•ΩπÖ∞Äÿ¿º–¿ú∞(ÄÄÄÄÄÄÄÄÄÅ—Ω—Ö±YÖ±’îËÄúê»‘¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅÕ±•çïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùULÅ≈’•—•ïÃú∞Å¡ç–ËÄúÿ¿îú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùULÅQ…ïÖÕ’…•ïÃú∞Å¡ç–ËÄúÃ¿îú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùΩ±êÅ	’±±•Ω∏ú∞Å¡ç–ËÄúƒ¿îú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—9ÖµîËÄùIÖ‰ÅÖ±•ºÅ±∞µ]ïÖ—°ï»ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄù±∞µ]ïÖ—°ï»Å’πêú∞(ÄÄÄÄÄÄÄÄÄÅ—Ω—Ö±YÖ±’îËÄúê‘¿¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅÕ±•çïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù1ΩπúµQï…¥Å	ΩπëÃú∞Å¡ç–ËÄú–¿îú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù±ΩâÖ∞ÅM—Ωç≠Ãú∞Å¡ç–ËÄúÃ¿îú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù%π—ï…¥∏Å	ΩπëÃú∞Å¡ç–ËÄúƒ‘îú∞ÅçΩ±Ω»ËÄúçÑ‡‘’ò‹úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùΩ±êÄòÅΩµµΩê∏ú∞Å¡ç–ËÄúƒ‘îú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—9ÖµîËÄùùù…ïÕÕ•ŸîÅQïç†ÄòÅ$ú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄù!•ù†µ	ï—ÑÅ…Ω›—†ú∞(ÄÄÄÄÄÄÄÄÄÅ—Ω—Ö±YÖ±’îËÄúêƒ‡¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅÕ±•çïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù$ÄòÅMïµ•ÃÄ°9Y§ú∞Å¡ç–ËÄú–‘îú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù9ÖÕëÖƒÄƒ¿¿Ä°EED§ú∞Å¡ç–ËÄúÃ¿îú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù	•—çΩ•∏Ä°	Q§ú∞Å¡ç–ËÄúƒ‘îú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùYïπ—’…îÄºÅÖÕ†ú∞Å¡ç–ËÄúƒ¿îú∞ÅçΩ±Ω»ËÄúçïå–‡‰‰úÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ∞(ÄÄÄÄÄÄÄÅÏ(ÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—9ÖµîËÄù•Ÿ•ëïπêÄòÅIïÖ∞ÅÕ—Ö—îú∞(ÄÄÄÄÄÄÄÄÄÅ—•—±îËÄùÖÕ°ô±Ω‹ÅAΩ…—ôΩ±•ºú∞(ÄÄÄÄÄÄÄÄÄÅ—Ω—Ö±YÖ±’îËÄúê–»¿∞¿¿¿ú∞(ÄÄÄÄÄÄÄÄÄÅÕ±•çïÃËÅl(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù5’±—•ôÖµ•±‰ÅI%QÃú∞Å¡ç–ËÄú–¿îú∞ÅçΩ±Ω»ËÄúåƒ¡à‰‡ƒúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄù•Ÿ•ëïπêÅQÄ°M!§ú∞Å¡ç–ËÄúÃ‘îú∞ÅçΩ±Ω»ËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùA…•ŸÖ—îÅ…ïë•–ú∞Å¡ç–ËÄúƒ‘îú∞ÅçΩ±Ω»ËÄúçÑ‡‘’ò‹úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÅÏÅπÖµîËÄùPµ	•±±ÃÄ†‘∏»î§ú∞Å¡ç–ËÄúƒ¿îú∞ÅçΩ±Ω»ËÄúçò‘Âî¡àúÅÙ(ÄÄÄÄÄÄÄÄÄÅt(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅtÏ(ÄÄÄÄÄÅçΩπÕ–ÅÕ±•çïÃÄÙÅ……Ö‰π•Õ……Ö‰°ëÖ—ÑπÕ±•çïÃ§Ä¸ÅëÖ—ÑπÕ±•çïÃÄËÅ¡Ω…—ôΩ±•ΩA…ïÕï—Õl¡tπÕ±•çïÃÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘q’ê‡Õëq’ëççÑÅAΩ…—ôΩ±•ºÅM—…Ö—ïù‰ÄòÅM±•çïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏ƒ‘§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘1%YÅ=9UPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅAΩ…—ôΩ±•ºÅQÂ¡îÅA…ïÕï–ÅMï±ïç—Ω»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Mï±ïç–ÅAΩ…—ôΩ±•ºÅQÂ¡îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâ¡•îµ¡…ïÕï–µÕï±ïç–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ¡Ω…—ôΩ±•ΩA…ïÕï—ÃπµÖ¿†°¿∞Å§§ÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌ•ÙàÄëÌëÖ—Ñπ¡…ïÕï—9ÖµîÄÙÙÙÅ¿π¡…ïÕï—9ÖµîÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌçΩ±Ω»ËçôôòÏà¯ëÌ¿π¡…ïÕï—9ÖµïÙÅq‘»¿ƒ–ÄëÌ¿π—•—±ïÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQ•—±îÄòÅQΩ—Ö∞ÅYÖ±’îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘!ïÖëï»ÅQ•—±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ¡•îµ•π¿µ—•—±îàÅŸÖ±’îÙàëÌëÖ—Ñπ—•—±îÅÒÄùAΩ…—ôΩ±•ºÅ±±ΩçÖ—•Ω∏ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘QΩ—Ö∞ÅU4ÅYÖ±’îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ¡•îµ•π¿µ—Ω—Ö∞àÅŸÖ±’îÙàëÌëÖ—Ñπ—Ω—Ö±YÖ±’îÅÒÄúêƒ¿¿∞¿¿¿ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅÕÕï–ÅM±•çïÃÅë•—Ω»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘ÕÕï–Å±±ΩçÖ—•Ω∏ÅM±•çïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄëÌÕ±•çïÃπµÖ¿†°Ã∞Å•ë‡§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ»…¡‡Ä≈ô»Ä‘·¡‡ÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅç±ÖÕÃÙâ¡•îµÕ±•çîµçΩ∞àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌÃπçΩ±Ω»ÅÒÄúåÃ·âëò‡ùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»¡¡‡ÏÅ°ï•ù°–ËÄ»¡¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâ¡•îµÕ±•çîµπÖµîàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌÃππÖµïÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅç±ÖÕÃÙâ¡•îµÕ±•çîµ¡ç–àÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌÃπ¡ç—ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ—ï·–µÖ±•ù∏ËÅ…•ù°–ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÅçΩπÕ–Å¡Mï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡•îµ¡…ïÕï–µÕï±ïç–ú§Ï(ÄÄÄÄÄÅ•òÄ°¡Mï∞§ÅÏ(ÄÄÄÄÄÄÄÅ¡Mï∞πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅ¡Ω…—ôΩ±•ΩA…ïÕï—Õm¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿•tÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡•îú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ¡…ïÕï—9ÖµîËÅ¿π¡…ïÕï—9Öµî∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—•—±îËÅ¿π—•—±î∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—Ω—Ö±YÖ±’îËÅ¿π—Ω—Ö±YÖ±’î∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÕ±•çïÃËÅ)M=8π¡Ö…Õî°)M=8πÕ—…•πù•ô‰°¿πÕ±•çïÃ§§(ÄÄÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡•îú§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Å—%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡•îµ•π¿µ—•—±îú§Ï(ÄÄÄÄÄÅ•òÄ°—%π¿§Å—%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡•îú∞ÅÏÅ—•—±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Å—Ω—%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡•îµ•π¿µ—Ω—Ö∞ú§Ï(ÄÄÄÄÄÅ•òÄ°—Ω—%π¿§Å—Ω—%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡•îú∞ÅÏÅ—Ω—Ö±YÖ±’îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å’¡ëÖ—ïM±•çîÄÙÄ°•ë‡∞Åô•ï±ê∞ÅŸÖ∞§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Åπï·–ÄÙÅÕ±•çïÃπµÖ¿†°•—ï¥∞Å§§ÄÙ¯Å§ÄÙÙÙÅ•ë‡Ä¸ÅÏÄ∏∏π•—ï¥∞Åmô•ï±ëtËÅŸÖ∞ÅÙÄËÅ•—ï¥§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡•îú∞ÅÏÅÕ±•çïÃËÅπï·–ÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ¡•îµÕ±•çîµçΩ∞ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å’¡ëÖ—ïM±•çî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùçΩ±Ω»ú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ¡•îµÕ±•çîµπÖµîú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å’¡ëÖ—ïM±•çî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞ÄùπÖµîú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ¡•îµÕ±•çîµ¡ç–ú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å’¡ëÖ—ïM±•çî°¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§∞Äù¡ç–ú∞Åîπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ!=I5=i$Å]=Iµ	dµ]=IÅAQ%=9LÄ°°Ω…µΩÈ§§(ÄÄÄÄººÅM’¡¡Ω…—ÃÅ’¡±ΩÖë•πúÅâÖç≠ù…Ω’πêÅY•ëïºΩ%µÖùîÅµ…Ω±∞Ä¨ÅQ…ÖπÕ¡Ö…ïπ–Å=Ÿï…±Ö‰(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù°Ω…µΩÈ§ú§ÅÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘¿∞»¿–∞»ƒ∞¿∏»‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôÖçåƒ‘ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘q‘»ŸÑƒÅÂπÖµ•åÅÖ¡—•ΩπÃÄòÅY•ëïºÅµIΩ±∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçôÖçåƒ‘ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»‘¿∞»¿–∞»ƒ∞¿∏ƒ‘§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘=YI1dÅIdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ö¡—•Ω∏ÅA°…ÖÕîÄ°]Ω…êµâ‰µ]Ω…ê§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°Ëµ•π¿µçÖ¡—•Ω∏àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ¡—•Ω∏ÅÒÄù9YHÅQIÅe=UHÅQ%5Å=HÅ5=9dùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»ÅÖ’—ºÏÅùÖ¿ËÄ·¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅïπêÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘!•ù°±•ù°—ïêÅ-ïÂ›Ω…êΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°Ëµ•π¿µ≠‹àÅŸÖ±’îÙàëÌëÖ—Ñπ≠ïÂ›Ω…êÅÒÄùQ%5ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôÖçåƒ‘ÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Ω±Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâ°Ëµ•π¿µçΩ∞àÅŸÖ±’îÙàëÌëÖ—Ñπ≠ïÂΩ±Ω»ÅÒÄúçôÖçåƒ‘ùÙàÅÕ—Â±îÙâ›•ë—†ËÄÃ¡¡‡ÏÅ°ï•ù°–ËÄ»Ÿ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å	Öç≠ù…Ω’πêÅY•ëïºÄºÅ%µÖùîÅU¡±ΩÖëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡Äƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçôôòÏà˘	Öç≠ù…Ω’πêÅY•ëïºÄºÅ%µÖùîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯ëÌëÖ—Ñπâù5ïë•ÑÄ¸Äù’Õ—Ω¥ÅŸ•ëïºΩ•µÖùîÅÖç—•ŸîÅΩ∏ÅÕ—ÖùîúÄËÄùU¡±ΩÖêÅ5@–Ω]ïâ4ÅŸ•ëïºÅΩ»Å¡°Ω—ºÅâÖç≠ë…Ω¿ùÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅôΩ»Ùâ°Ëµ’¡±ΩÖêµµïë•ÑàÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå¡òƒ‹…ÑÏÅâÖç≠ù…Ω’πêËÄçôÖçåƒ‘ÏÅ¡Öëë•πúËÄ’¡‡Äƒ¡¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅU¡±ΩÖêÅY•ëïºΩ%µú(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâ°Ëµ’¡±ΩÖêµµïë•ÑàÅÖççï¡–ÙâŸ•ëïºº®±•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQΩùù±ïÃÅôΩ»ÅQ…ÖπÕ¡Ö…ïπ–Å=Ÿï…±Ö‰ÄòÅµΩ©§Åççïπ—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅ¡Öëë•πúµ—Ω¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâ°Ëµ•π¿µ—…ÖπÃàÄëÌëÖ—Ñπ—…ÖπÕ¡Ö…ïπ—	úÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËçôÖçåƒ‘ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅQ…ÖπÕ¡Ö…ïπ–ÅY•ëïºÅ=Ÿï…±Ö‰(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâ°Ëµ•π¿µïµΩ©§àÄëÌëÖ—ÑπÕ°Ω›µΩ©§Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËçôÖçåƒ‘ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅM°Ω‹ÅµΩ©§Åççïπ—Ã(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÅçΩπÕ–Åç%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°Ëµ•π¿µçÖ¡—•Ω∏ú§Ï(ÄÄÄÄÄÅ•òÄ°ç%π¿§Åç%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°Ω…µΩÈ§ú∞ÅÏÅçÖ¡—•Ω∏ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Å≠›%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°Ëµ•π¿µ≠‹ú§Ï(ÄÄÄÄÄÅ•òÄ°≠›%π¿§Å≠›%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°Ω…µΩÈ§ú∞ÅÏÅ≠ïÂ›Ω…êËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–ÅçΩ±%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°Ëµ•π¿µçΩ∞ú§Ï(ÄÄÄÄÄÅ•òÄ°çΩ±%π¿§ÅçΩ±%π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°Ω…µΩÈ§ú∞ÅÏÅ≠ïÂΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Å’¡%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°Ëµ’¡±ΩÖêµµïë•Ñú§Ï(ÄÄÄÄÄÅ•òÄ°’¡%π¿§ÅÏ(ÄÄÄÄÄÄÄÅ’¡%π¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å’…∞ÄÙÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ÕY•êÄÙÅòπ—Â¡îπÕ—Ö…—Õ]•—††ùŸ•ëïººú§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°Ω…µΩÈ§ú∞ÅÏÅâù5ïë•ÑËÅ’…∞∞Åâù5ïë•ÖQÂ¡îËÅ•ÕY•êÄ¸ÄùŸ•ëïºúÄËÄù•µÖùîúÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù°Ω…µΩÈ§ú§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Å—…%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°Ëµ•π¿µ—…ÖπÃú§Ï(ÄÄÄÄÄÅ•òÄ°—…%π¿§Å—…%π¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°Ω…µΩÈ§ú∞ÅÏÅ—…ÖπÕ¡Ö…ïπ—	úËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Åïµ%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°Ëµ•π¿µïµΩ©§ú§Ï(ÄÄÄÄÄÅ•òÄ°ïµ%π¿§Åïµ%π¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°Ω…µΩÈ§ú∞ÅÏÅÕ°Ω›µΩ©§ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÅçΩπÕ–ÅôΩπ—=¡—•ΩπÕ!—µ∞ÄÙÄ°Õï±ïç—ïëΩπ–§ÄÙ¯Ål(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄùM¡ÖçîÅ…Ω—ïÕ¨ú∞ÅŸÖ∞ËÄàùM¡ÖçîÅ…Ω—ïÕ¨ú∞ÅÕÖπÃµÕï…•òàÅÙ∞(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄù•πÈï∞ÅMï…•òú∞ÅŸÖ∞ËÄàù•πÈï∞ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òàÅÙ∞(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄù%µ¡Öç–Å	Ω±êú∞ÅŸÖ∞ËÄù%µ¡Öç–∞ÅÕÖπÃµÕï…•òúÅÙ∞(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄù5Ωπ—Õï……Ö–ú∞ÅŸÖ∞ËÄàù5Ωπ—Õï……Ö–ú∞ÅÕÖπÃµÕï…•òàÅÙ∞(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄù)ï—	…Ö•πÃÅ5Ωπºú∞ÅŸÖ∞ËÄàù)ï—	…Ö•πÃÅ5Ωπºú∞ÅµΩπΩÕ¡ÖçîàÅÙ∞(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄù%π—ï»ú∞ÅŸÖ∞ËÄàù%π—ï»ú∞ÅÕÖπÃµÕï…•òàÅÙ∞(ÄÄÄÄÄÅÏÅ±Öâï∞ËÄùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅŸÖ∞ËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅÕï…•òàÅÙ(ÄÄÄÅtπµÖ¿°òÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌòπŸÖ±ÙàÄëÌòπŸÖ∞ÄÙÙÙÅÕï±ïç—ïëΩπ–Ä¸ÄùÕï±ïç—ïêúÄËÄúùÙÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌçΩ±Ω»ËçôôòÏà¯ëÌòπ±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú§Ï((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÄÕÅAI=UPÅi==4ÄòÅMA%8Ä°ÈΩΩ¥§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùÈΩΩ¥ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖç—•Ÿï5Ωëï∞ÄÙÅëÖ—Ñπ¡…Ωë’ç—5Ωëï∞ÅÒÄù¡°ΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖç—•Ÿï	Öç≠ë…Ω¿ÄÙÅëÖ—ÑπâÖç≠ë…Ω¡A…ïÕï–ÅÒÄùëÖ…¨µÕ—’ë•ºúÏ(ÄÄÄÄÄÅçΩπÕ–Å¡…Ωë°Ω•çïÃÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄù¡°Ωπîú∞Å±Öâï∞ËÄùMµÖ…—¡°Ωπîú∞ÅÕŸúËÄúÒÕŸúÅŸ•ï›	Ω‡Ùà¿Ä¿Ä»–Ä»–àÅ›•ë—†Ùà»»àÅ°ï•ù°–Ùà»»àÅô•±∞ÙâπΩπîàÅÕ—…Ω≠îÙâç’……ïπ—Ω±Ω»àÅÕ—…Ω≠îµ›•ë—†Ùàƒ∏‹‘à¯Ò…ïç–Å‡ÙàÿàÅ‰Ùà»àÅ›•ë—†Ùàƒ»àÅ°ï•ù°–Ùà»¿àÅ…‡Ùà»∏‘àº¯Ò±•πîÅ‡ƒÙàƒƒàÅ‰ƒÙàƒ‡àÅ‡»ÙàƒÃàÅ‰»Ùàƒ‡àº¯ΩÕŸú¯úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù±Ö¡—Ω¿ú∞Å±Öâï∞ËÄù1Ö¡—Ω¿ú∞ÅÕŸúËÄúÒÕŸúÅŸ•ï›	Ω‡Ùà¿Ä¿Ä»–Ä»–àÅ›•ë—†Ùà»»àÅ°ï•ù°–Ùà»»àÅô•±∞ÙâπΩπîàÅÕ—…Ω≠îÙâç’……ïπ—Ω±Ω»àÅÕ—…Ω≠îµ›•ë—†Ùàƒ∏‹‘à¯Ò…ïç–Å‡ÙàÃàÅ‰Ùà–àÅ›•ë—†Ùàƒ‡àÅ°ï•ù°–Ùàƒ»àÅ…‡Ùà»àº¯Ò¡Ö—†ÅêÙâ4»ÄƒÂ†»¿àº¯ΩÕŸú¯úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùçÖµï…Ñú∞Å±Öâï∞ËÄùÖµï…Ñú∞ÅÕŸúËÄúÒÕŸúÅŸ•ï›	Ω‡Ùà¿Ä¿Ä»–Ä»–àÅ›•ë—†Ùà»»àÅ°ï•ù°–Ùà»»àÅô•±∞ÙâπΩπîàÅÕ—…Ω≠îÙâç’……ïπ—Ω±Ω»àÅÕ—…Ω≠îµ›•ë—†Ùàƒ∏‹‘à¯Ò¡Ö—†ÅêÙâ4»ÃÄƒÂÑ»Ä»Ä¿Ä¿Äƒ¥»Ä… ÕÑ»Ä»Ä¿Ä¿Äƒ¥»¥…X·Ñ»Ä»Ä¿Ä¿ÄƒÄ»¥…†—∞»¥Õ†Ÿ∞»ÄÕ†—Ñ»Ä»Ä¿Ä¿ÄƒÄ»Ä…Ëàº¯Òç•…ç±îÅç‡Ùàƒ»àÅç‰ÙàƒÃàÅ»Ùà–àº¯ΩÕŸú¯úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùç’Õ—Ω¥ú∞Å±Öâï∞ËÄù’Õ—Ω¥ú∞ÅÕŸúËÄúÒÕŸúÅŸ•ï›	Ω‡Ùà¿Ä¿Ä»–Ä»–àÅ›•ë—†Ùà»»àÅ°ï•ù°–Ùà»»àÅô•±∞ÙâπΩπîàÅÕ—…Ω≠îÙâç’……ïπ—Ω±Ω»àÅÕ—…Ω≠îµ›•ë—†Ùàƒ∏‹‘à¯Ò…ïç–Å‡ÙàÃàÅ‰ÙàÃàÅ›•ë—†Ùàƒ‡àÅ°ï•ù°–Ùàƒ‡àÅ…‡Ùà»àº¯Òç•…ç±îÅç‡Ùà‡∏‘àÅç‰Ùà‡∏‘àÅ»Ùàƒ∏‘àº¯Ò¡Ö—†ÅêÙâ4»ƒÄƒ’∞¥‘¥’0‘Ä»ƒàº¯ΩÕŸú¯úÅÙ∞(ÄÄÄÄÄÅtÏ(ÄÄÄÄÄÅçΩπÕ–Åâù°Ω•çïÃÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄùëÖ…¨µÕ—’ë•ºú∞Å±Öâï∞ËÄùÖ…¨ÅM—’ë•ºú∞ÅÕ‹ËÄù…Öë•Ö∞µù…Öë•ïπ–°ç•…ç±îÅÖ–Ä‘¿îÄ–¿î∞Äå≈î»‰Õà∞Äå¿‘¿‹¡ê§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù›°•—îµçÂç±Ω…ÖµÑú∞Å±Öâï∞ËÄù]°•—îÅÂåú∞ÅÕ‹ËÄù…Öë•Ö∞µù…Öë•ïπ–°ç•…ç±îÅÖ–Ä‘¿îÄ–¿î∞Äçôôôôôò∞Äççâê’îƒ§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù›Ö…¥µïë•—Ω…•Ö∞ú∞Å±Öâï∞ËÄù]Ö…¥ÅM—’ë•ºú∞ÅÕ‹ËÄù…Öë•Ö∞µù…Öë•ïπ–°ç•…ç±îÅÖ–Ä‘¿îÄ–¿î∞Äå‹‡Ã‘¡ò∞Äå¡å¿‰¿‡§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù—ïç†µù…•êú∞Å±Öâï∞ËÄùY•Ω±ï–ÅQïç†ú∞ÅÕ‹ËÄù…Öë•Ö∞µù…Öë•ïπ–°ç•…ç±îÅÖ–Ä‘¿îÄ–¿î∞Äå—å≈ê‰‘∞Äå¿–¿‘¡Ñ§úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùπïΩ∏µ…•¥ú∞Å±Öâï∞ËÄù9ïΩ∏ÅI•¥ú∞ÅÕ‹ËÄù…Öë•Ö∞µù…Öë•ïπ–°ç•…ç±îÅÖ–Ä‘¿îÄ–¿î∞Äå‡Ãƒ‡–Ã∞Äå¿‘¿–¡ê§úÅÙ∞(ÄÄÄÄÄÅtÏ(ÄÄÄÄÄÅçΩπÕ–Å¡…ΩëQ°’µàÄÙÅëÖ—Ñπ¡…Ωë’ç—%µúÅÒÄúΩ¡…Ωë’ç—}ÕçÖπ|Õêπ©¡úúÏ(ÄÄÄÄÄÅçΩπÕ–ÅâùQ°’µàÄÙÅëÖ—Ñπç’Õ—Ωµ	ùU…∞ÅÒÄúúÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†ƒ‹∞ƒ‰∞Ã¿∞¿∏‡‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃËƒ¡¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¡¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëççâê’îƒÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏¿—ï¥Ïà¯ÕÅA…Ωë’ç–Å5Ωëï∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èù…•êÌù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃÈ…ï¡ïÖ–†–±µ•πµÖ‡†¿∞≈ô»§§ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ¡…Ωë°Ω•çïÃπµÖ¿†°¿§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈ¥µµΩëï∞µâ—∏àÅëÖ—ÑµµΩëï∞ÙàëÌ¿π•ëÙàÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë—¡‡Ì¡Öëë•πúË·¡‡Ä—¡‡ÌâΩ…ëï»µ…Öë•’ÃË·¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌÖç—•Ÿï5Ωëï∞ÄÙÙÙÅ¿π•êÄ¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÌâÖç≠ù…Ω’πêËëÌÖç—•Ÿï5Ωëï∞ÄÙÙÙÅ¿π•êÄ¸Äù…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏»§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§ùÙÌçΩ±Ω»ËëÌÖç—•Ÿï5Ωëï∞ÄÙÙÙÅ¿π•êÄ¸ÄúçôôòúÄËÄúåÂçÑÕà‡ùÙÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ¿πÕŸùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿Ïà¯ëÌ¿π±Öâï±ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†ƒ‹∞ƒ‰∞Ã¿∞¿∏‡‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃËƒ¡¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¡¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëççâê’îƒÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏¿—ï¥Ïà˘M—’ë•ºÅ	Öç≠ù…Ω’πêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»ËçîÂê’ôòÌâÖç≠ù…Ω’πêÈ…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏»§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏–‘§Ì¡Öëë•πúË…¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ’Õ—Ω¥Å%µÖùî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâÈ¥µ•π¿µâúàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èù…•êÌù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃÈ…ï¡ïÖ–†‘±µ•πµÖ‡†¿∞≈ô»§§ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌâù°Ω•çïÃπµÖ¿†°à§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈ¥µâúµâ—∏àÅëÖ—ÑµâúÙàëÌàπ•ëÙàÅ—•—±îÙàëÌàπ±Öâï±ÙàÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë—¡‡Ì¡Öëë•πúË—¡‡ÌâΩ…ëï»µ…Öë•’ÃË·¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÏÖâùQ°’µàÄòòÅÖç—•Ÿï	Öç≠ë…Ω¿ÄÙÙÙÅàπ•êÄ¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÌâÖç≠ù…Ω’πêËëÏÖâùQ°’µàÄòòÅÖç—•Ÿï	Öç≠ë…Ω¿ÄÙÙÙÅàπ•êÄ¸Äù…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏ƒ‡§úÄËÄù—…ÖπÕ¡Ö…ïπ–ùÙÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌ°ï•ù°–Ë»—¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâÖç≠ù…Ω’πêËëÌàπÕ›ÙÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‡∏’¡‡ÌçΩ±Ω»Ëççâê’îƒÌ›°•—îµÕ¡ÖçîÈπΩ›…Ö¿ÌΩŸï…ô±Ω‹È°•ëëï∏Ì—ï·–µΩŸï…ô±Ω‹Èï±±•¡Õ•ÃÌµÖ‡µ›•ë—†Ëƒ¿¿îÏà¯ëÌàπ±Öâï±ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ•πÕ¡ïç—Ω»µÕïç—•Ω∏àÅÕ—Â±îÙâµÖ…ù•∏Ë¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµÕïç—•Ω∏µ°ïÖëï»à¯ÒÕ¡Ö∏Åç±ÖÕÃÙâ…úµÕïç—•Ω∏µ—•—±îà˘MçïπîÅ1ÖÂï…ÃÄ†»§ΩÕ¡Ö∏¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµÕïç—•Ω∏µâΩë‰à¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µŸ•Õ’Ö∞µù…•êà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êÅ•ÃµÖç—•Ÿîà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êµ—°’µàà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•µúÅÕ…åÙàëÌ¡…ΩëQ°’µâÙàÅÖ±–ÙâA…Ωë’ç–ÅQï·—’…îàÅÕ—Â±îÙâΩâ©ïç–µô•–ÈçΩŸï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞Åç±ÖÕÃÙâ…úµ±ÖÂï»µ…ï¡±Öçîµâ—∏àÅÕ—Â±îÙâç’…ÕΩ»È¡Ω•π—ï»Ïà˘Iï¡±Öçî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâÈ¥µ•π¿µ•µúàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êµπÖµîà˘A…Ωë’ç–ÅQï·—’…îΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êµ—°’µààÅÕ—Â±îÙàëÌâùQ°’µàÄ¸ÄúúÄËÅÅâÖç≠ù…Ω’πêËëÏ°âù°Ω•çïÃπô•πê°àÄÙ¯Åàπ•êÄÙÙÙÅÖç—•Ÿï	Öç≠ë…Ω¿§ÅÒÅâù°Ω•çïÕl¡t§πÕ›ÙÌÅÙà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌâùQ°’µàÄ¸ÅÄÒ•µúÅÕ…åÙàëÌâùQ°’µâÙàÅÖ±–ÙâM—’ë•ºÅ	Öç≠ë…Ω¿àÅÕ—Â±îÙâΩâ©ïç–µô•–ÈçΩŸï»Ïà˘ÄÄËÅÄÒÕ¡Ö∏Åç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êµïµ¡—‰à˘M—’ë•ºÅ	Öç≠ë…Ω¿ΩÕ¡Ö∏˘ÅÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞Åç±ÖÕÃÙâ…úµ±ÖÂï»µ…ï¡±Öçîµâ—∏àÅÕ—Â±îÙâç’…ÕΩ»È¡Ω•π—ï»Ïà˘Iï¡±Öçî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâÈ¥µ•π¿µâúµçÖ…êàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅç±ÖÕÃÙâ…úµ±ÖÂï»µçÖ…êµπÖµîà˘M—’ë•ºÅ	Öç≠ë…Ω¿Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÅçΩπÕ–ÅÕÂπçiΩΩµ1•ŸîÄÙÄ°¡Ö—ç†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥ú∞Å¡Ö—ç†§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å°ΩÕ–ÄÙÅëΩç’µïπ–π≈’ï…ÂMï±ïç—Ω»†úç—¡∞µµΩëÖ∞µ¡…ïŸ•ï‹µÕ—ÖùîÄπ—¡∞µÈΩΩ¥ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°°ΩÕ–ÄòòÅ°ΩÕ–π}…ùiΩΩ¥Õ§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¡Ö—ç†π¡…Ωë’ç—5Ωëï∞§Å°ΩÕ–π}…ùiΩΩ¥ÕπÕï—A…Ωë’ç—5Ωëï∞°¡Ö—ç†π¡…Ωë’ç—5Ωëï∞§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ†ùâÖç≠ë…Ω¡A…ïÕï–úÅ•∏Å¡Ö—ç†ÅÒÄùç’Õ—Ωµ	ùU…∞úÅ•∏Å¡Ö—ç†§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åç’»ÄÙÅ›•πëΩ‹π—¡±ï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥ú§ÅÒÅÌÙÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ°ΩÕ–π}…ùiΩΩ¥ÕπÕï—	Öç≠ë…Ω¿°ç’»πâÖç≠ë…Ω¡A…ïÕï–ÅÒÄùëÖ…¨µÕ—’ë•ºú∞Åç’»πç’Õ—Ωµ	ùU…∞ÅÒÄúú§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¡Ö—ç†π¡…Ωë’ç—%µú§Å°ΩÕ–π}…ùiΩΩ¥ÕπÕï—’Õ—ΩµQï·—’…î°¡Ö—ç†π¡…Ωë’ç—%µú§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÈ¥µµΩëï∞µâ—∏ú§πôΩ…Öç††°â—∏§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅµΩëï∞ÄÙÅâ—∏πùï———…•â’—î†ùëÖ—ÑµµΩëï∞ú§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçiΩΩµ1•Ÿî°ÏÅ¡…Ωë’ç—5Ωëï∞ËÅµΩëï∞ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÈ¥µµΩëï∞µâ—∏ú§πôΩ…Öç††°à§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅΩ∏ÄÙÅàÄÙÙÙÅâ—∏Ï(ÄÄÄÄÄÄÄÄÄÄÄÅàπÕ—Â±îπâΩ…ëï…Ω±Ω»ÄÙÅΩ∏Ä¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅàπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÅΩ∏Ä¸Äù…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏»§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅàπÕ—Â±îπçΩ±Ω»ÄÙÅΩ∏Ä¸ÄúçôôòúÄËÄúåÂçÑÕà‡úÏ(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÈ¥µâúµâ—∏ú§πôΩ…Öç††°â—∏§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅâúÄÙÅâ—∏πùï———…•â’—î†ùëÖ—Ñµâúú§Ï(ÄÄÄÄÄÄÄÄÄÅÕÂπçiΩΩµ1•Ÿî°ÏÅâÖç≠ë…Ω¡A…ïÕï–ËÅâú∞Åç’Õ—Ωµ	ùU…∞ËÄúúÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÈ¥µâúµâ—∏ú§πôΩ…Öç††°à§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅΩ∏ÄÙÅàÄÙÙÙÅâ—∏Ï(ÄÄÄÄÄÄÄÄÄÄÄÅàπÕ—Â±îπâΩ…ëï…Ω±Ω»ÄÙÅΩ∏Ä¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅàπÕ—Â±îπâÖç≠ù…Ω’πêÄÙÅΩ∏Ä¸Äù…ùâÑ†ƒÃ‰∞‰»∞»–ÿ∞¿∏ƒ‡§úÄËÄù—…ÖπÕ¡Ö…ïπ–úÏ(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈ¥µ•π¿µ•µúú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞Ä°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÕÂπçiΩΩµ1•Ÿî°ÏÅ¡…Ωë’ç—%µúËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–ÅΩπ	ù•±îÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÕÂπçiΩΩµ1•Ÿî°ÏÅç’Õ—Ωµ	ùU…∞ËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈ¥µ•π¿µâúú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅΩπ	ù•±î§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈ¥µ•π¿µâúµçÖ…êú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅΩπ	ù•±î§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅA=1I=%ÅMQ,Ä°¡Ω±Ö…Ω•ê§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù¡Ω±Ö…Ω•êú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘ƒ∞ƒ‰ƒ∞Ãÿ∞¿∏»‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôââò»–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘q’ê‡Õëq’ëçò‡ÅAΩ±Ö…Ω•êÅM—Öç¨ÄôÖµ¿ÏÅM—ÖùîÅ…ïïëΩ¥ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâ¡Ω∞µâ—∏µ…ïÕï–àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅ¡Öëë•πúËÄ…¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘q‘»≈âÑÅIïÕï–Å1ÖÂΩ’–Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏ƒ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÅq’ê‡Õëq’ëçÑƒÄÒà˘’±∞µMç…ïï∏Å%π—ï…Öç—•ŸîËΩà¯Å…ÖúÅï•—°ï»ÅAΩ±Ö…Ω•êÅë•…ïç—±‰ÅΩ∏Å—°îÅ¡…ïŸ•ï‹ÅÕ—ÖùîÅ—ºÅ…ï¡ΩÕ•—•Ω∏∞ÅΩ»Å’ÕîÅ—°îÅÕçÖ±îÄôÖµ¿ÏÅ—•±–ÅÕ±•ëï…ÃÅâï±Ω‹∏(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‹§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‡¿¿ÌçΩ±Ω»Ëçò·ôÖôåÏà˘A=1I=%ÄåƒÄ°1P§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»ËåÃ·âëò‡Ìç’…ÕΩ»È¡Ω•π—ï»Ïà¯¨ÅA°Ω—ºÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâ¡Ω∞µ’¿¥ƒàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàº¯Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ¡Ω∞µçÖ¿¥ƒàÅŸÖ±’îÙàëÌëÖ—ÑπçÖ¡—•Ω∏ÅÒÄù•…Õ–Å=ôô•çî∞Äƒ‰‰–ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÌâΩ…ëï»µ…Öë•’ÃË’¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌçΩ±Ω»ËçôôòÌôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯ÒÕ¡Ö∏˘Q•±–Åπù±îΩÕ¡Ö∏¯ÒàÅ•êÙâ¡Ω∞µ…Ω–ƒµ±â∞àÅÕ—Â±îÙâçΩ±Ω»Ëçôââò»–Ïà¯ëÌëÖ—Ñπ¿≈IΩ–ÄÑÙÅπ’±∞Ä¸ÅëÖ—Ñπ¿≈IΩ–ÄËÄ¥ƒ≈ıq‘¿¡à¿Ωà¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡Ω∞µ…Ω–¥ƒàÅµ•∏Ùà¥Ã‘àÅµÖ‡ÙàÃ‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëÖ—Ñπ¿≈IΩ–ÄÑÙÅπ’±∞Ä¸ÅëÖ—Ñπ¿≈IΩ–ÄËÄ¥ƒ≈ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‹§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‡¿¿ÌçΩ±Ω»Ëçò·ôÖôåÏà˘A=1I=%Äå»Ä°I%!P§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»ËåÃ·âëò‡Ìç’…ÕΩ»È¡Ω•π—ï»Ïà¯¨ÅA°Ω—ºÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâ¡Ω∞µ’¿¥»àÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàº¯Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ¡Ω∞µçÖ¿¥»àÅŸÖ±’îÙàëÌëÖ—ÑπçÖ¡—•Ω∏»ÅÒÄù…ç°•ŸîÅ·°•â•–Äå¿–ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÌâΩ…ëï»µ…Öë•’ÃË’¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌçΩ±Ω»ËçôôòÌôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯ÒÕ¡Ö∏˘Q•±–Åπù±îΩÕ¡Ö∏¯ÒàÅ•êÙâ¡Ω∞µ…Ω–»µ±â∞àÅÕ—Â±îÙâçΩ±Ω»Ëçôââò»–Ïà¯ëÌëÖ—Ñπ¿…IΩ–ÄÑÙÅπ’±∞Ä¸ÅëÖ—Ñπ¿…IΩ–ÄËÄ›ıq‘¿¡à¿Ωà¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡Ω∞µ…Ω–¥»àÅµ•∏Ùà¥Ã‘àÅµÖ‡ÙàÃ‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëÖ—Ñπ¿…IΩ–ÄÑÙÅπ’±∞Ä¸ÅëÖ—Ñπ¿…IΩ–ÄËÄ›ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëççâê’îƒÏà¯ÒÕ¡Ö∏˘AΩ±Ö…Ω•êÅ…ÖµîÅMçÖ±îÄ°’±∞µMç…ïï∏ÅM•Èî§ΩÕ¡Ö∏¯ÒàÅ•êÙâ¡Ω∞µÕçÖ±îµ±â∞àÅÕ—Â±îÙâçΩ±Ω»ËåÃ·âëò‡Ïà¯ëÌ5Ö—†π…Ω’πê†°ëÖ—Ñπ¡Ω±Ö…Ω•ëMçÖ±îÅÒÄƒ§Ä®Äƒ¿¿•ÙîΩà¯Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡Ω∞µ•π¿µÕçÖ±îàÅµ•∏Ùà¿∏ÿàÅµÖ‡Ùàƒ∏‡àÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌëÖ—Ñπ¡Ω±Ö…Ω•ëMçÖ±îÅÒÄ≈ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µçÖ¿¥ƒú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅçÖ¡—•Ω∏ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µçÖ¿¥»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅçÖ¡—•Ω∏»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ…Ω–¥ƒú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ…Ω–ƒµ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÿÄ¨Äùq‘¿¡à¿úÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅ¿≈IΩ–ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ…Ω–¥»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ…Ω–»µ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅÿÄ¨Äùq‘¿¡à¿úÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅ¿…IΩ–ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ•π¿µÕçÖ±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µÕçÖ±îµ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿§Ä¨ÄúîúÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅ¡Ω±Ö…Ω•ëMçÖ±îËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ’¿¥ƒú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅ¡°Ω—ºƒËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µ’¿¥»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅ¡°Ω—º»ËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ω∞µâ—∏µ…ïÕï–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω±Ö…Ω•êú∞ÅÏÅ¡Ω±Ö…Ω•ëMçÖ±îËÄƒ∏¿∞Å¿≈IΩ–ËÄ¥ƒƒ∞Å¿…IΩ–ËÄ‹∞Å¿≈`ËÄ¥‹‡∞Å¿≈dËÄ¥ÿ∞Å¿…`ËÄ‹»∞Å¿…dËÄƒ¿ÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡Ω±Ö…Ω•êú§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ù¡Ω±Ö…Ω•êú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ%9QIY%\ÅUPµ%8Å%95Q%Å=YI1dÄ°•π—ï…Ÿ•ï‹µç’—•∏§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù•π—ï…Ÿ•ï‹µç’—•∏ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»Ã‰∞ÿ‡∞ÿ‡∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò‡‹ƒ‹ƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚¬~:gæ‚<Å%π—ï…Ÿ•ï‹Å’–µ%∏ÄôÖµ¿ÏÅ±ÖÕÃÅ1Ω›ï»µQ°•…êΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏ƒ‘§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘	I=MPÅIdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏà˘%π—ï…Ÿ•ï‹ÅΩΩ—ÖùîÄºÅA°Ω—ºΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôôôôôòÏÅâÖç≠ù…Ω’πêËÄçïò––––ÏÅ¡Öëë•πúËÄ’¡‡ÄÂ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ›°•—îµÕ¡ÖçîËÅπΩ›…Ö¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅU¡±ΩÖêÅΩΩ—Öùî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâ•π—ï…Ÿ•ï‹µ’¿µ¡°Ω—ºàÅÖççï¡–Ùâ•µÖùîº®±Ÿ•ëïºº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’â©ïç–Å9ÖµîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ•π—ï…Ÿ•ï‹µ•π¿µπÖµîàÅŸÖ±’îÙàëÌëÖ—ÑπÕ’â©ïç—9ÖµîÅÒÄù)=!8Å=ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Äƒ¡¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÅ¡±Öçï°Ω±ëï»Ùâ)=!8Å=àÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Q•—±îÄºÅôô•±•Ö—•Ω∏ÅM’â—•—±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ•π—ï…Ÿ•ï‹µ•π¿µ—•—±îàÅŸÖ±’îÙàëÌëÖ—ÑπÕ’â©ïç—Q•—±îÅÒÄù=I5HÅ<∞Å=5A9dÅ%9∏ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Äƒ¡¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏàÅ¡±Öçï°Ω±ëï»Ùâ=I5HÅ<∞Å=5A9dÅ%9∏àÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ö—ïùΩ…‰ÄºÅ5ï—ÑÅQÖúΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ•π—ï…Ÿ•ï‹µ•π¿µµï—ÑàÅŸÖ±’îÙàëÌëÖ—Ñπµï—ÖQÖúÅÒÄù%9QIY%\ÄºÅaAIPÅ91eM%LùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘	…ΩÖëçÖÕ–ÅQ•µïçΩëîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ•π—ï…Ÿ•ï‹µ•π¿µ—åàÅŸÖ±’îÙàëÌëÖ—Ñπ—•µïçΩëîÅÒÄùQËÄ¿ƒË»–Ë¿ÃùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘5•ç…ºµU$Åççïπ–ÅΩ±Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâ•π—ï…Ÿ•ï‹µ•π¿µÖçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑπÖççïπ—Ω±Ω»ÅÒÄúçïò––––ùÙàÅÕ—Â±îÙâ›•ë—†ËÄ»·¡‡ÏÅ°ï•ù°–ËÄ»—¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç•π—ï…Ÿ•ï‹µ•π¿µπÖµîú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅÏÅÕ’â©ïç—9ÖµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç•π—ï…Ÿ•ï‹µ•π¿µ—•—±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅÏÅÕ’â©ïç—Q•—±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç•π—ï…Ÿ•ï‹µ•π¿µµï—Ñú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅÏÅµï—ÖQÖúËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç•π—ï…Ÿ•ï‹µ•π¿µ—åú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅÏÅ—•µïçΩëîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç•π—ï…Ÿ•ï‹µ•π¿µÖçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅÏÅÖççïπ—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç•π—ï…Ÿ•ï‹µ’¿µ¡°Ω—ºú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å’…∞ÄÙÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅÏÅ•π—ï…Ÿ•ï›	úËÅ’…∞ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ù•π—ï…Ÿ•ï‹µç’—•∏ú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÅMA%0Å!91HËÅ<ÅA=IQI%PÅIY0Ä°çïºµ¡Ω…—…Ö•–§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùçïºµ¡Ω…—…Ö•–ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘ƒ∞ƒ‰ƒ∞Ãÿ∞¿∏Ã§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôââò»–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘q’ê‡Õëq’ëå‘–Å<Å’—Ω’–ÅIïŸïÖ∞ÄôÖµ¿ÏÅ·ïç’—•ŸîÅΩÕÕ•ï»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏ƒ‘§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘$ÅUQ=UPÅIdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘ƒ∞ƒ‰ƒ∞Ãÿ∞¿∏»‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡Äƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôôòÏà˘<ÅAΩ…—…Ö•–ÅA°Ω—ºÄºÅ’—Ω’–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘U¡±ΩÖêÅÖπ‰Å¡Ω…—…Ö•–Åq‘»¿ƒ–ÅÖ’—ºµç’—Ω’–Å…ïµΩŸïÃÅâÖç≠ù…Ω’πêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¡òƒ‹…ÑÏÅâÖç≠ù…Ω’πêËÄçôââò»–ÏÅ¡Öëë•πúËÄ’¡‡ÄÂ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ›°•—îµÕ¡ÖçîËÅπΩ›…Ö¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅU¡±ΩÖêÅA°Ω—º(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâçïºµ’¿µ¡°Ω—ºàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâçïºµâ—∏µç’—Ω’–àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏–§ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ›°•—îµÕ¡ÖçîËÅπΩ›…Ö¿ÏàÅ—•—±îÙâI’∏ÅM’â©ïç–Å’—Ω’–Å%ÕΩ±Ö—•Ω∏à˘q‘»‹¿…q’ôî¡òÅ’—ºµ’—Ω’–Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘·ïç’—•ŸîÅ9ÖµîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâçïºµ•π¿µπÖµîàÅŸÖ±’îÙàëÌëÖ—ÑπçïΩ9ÖµîÅÒÄù1a9HÅY9ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘IΩ±îÄºÅΩµ¡Öπ‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâçïºµ•π¿µ…Ω±îàÅŸÖ±’îÙàëÌëÖ—ÑπçïΩIΩ±îÅÒÄù!%ÅaUQ%YÅ=%HÅq‘¿¡à‹ÅY9UIÅ1=	0ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘ΩÕÕ•ï»Å!ïÖëï»ÅQÖúΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâçïºµ•π¿µâÖëùîàÅŸÖ±’îÙàëÌëÖ—ÑπçïΩ	ÖëùîÅÒÄùaUQ%YÅ=MM%HÄººÅYI%%ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôââò»–ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä≈ô»ÅÖ’—ºÅÖ’—ºÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅïπêÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ωπ–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâçïºµ•π¿µôΩπ–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌôΩπ—=¡—•ΩπÕ!—µ∞°ëÖ—ÑπôΩπ—Öµ•±‰ÅÒÄàùM¡ÖçîÅ…Ω—ïÕ¨ú∞ÅÕÖπÃµÕï…•òà•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘AΩ…—…Ö•–ÅMçÖ±îËÄÒàÅ•êÙâçïºµÕåµ±â∞àÅÕ—Â±îÙâçΩ±Ω»Ëçôââò»–Ïà¯ëÌ5Ö—†π…Ω’πê†°ëÖ—Ñπ¡Ω…—…Ö•—MçÖ±îÅÒÄƒ§Ä®Äƒ¿¿•ÙîΩà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâçïºµ•π¿µÕçÖ±îàÅµ•∏Ùà¿∏‹àÅµÖ‡Ùàƒ∏ÿàÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌëÖ—Ñπ¡Ω…—…Ö•—MçÖ±îÅÒÄ≈ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘9ÖµîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâçïºµ•π¿µπçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑππÖµïΩ±Ω»ÅÒÄúçôôôôôòùÙàÅÕ—Â±îÙâ›•ë—†Ë»—¡‡Ì°ï•ù°–Ë»—¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘ççïπ–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâçïºµ•π¿µÖçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑπÖççïπ—Ω±Ω»ÅÒÄúçôââò»–ùÙàÅÕ—Â±îÙâ›•ë—†Ë»—¡‡Ì°ï•ù°–Ë»—¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µπÖµîú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅçïΩ9ÖµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µ…Ω±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅçïΩIΩ±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µâÖëùîú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅçïΩ	ÖëùîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µôΩπ–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅôΩπ—Öµ•±‰ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µÕçÖ±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï±ΩÖ–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµÕåµ±â∞ú§ÏÅ•òÄ°∞§Å∞π—ï·—Ωπ—ïπ–ÄÙÅ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿§Ä¨ÄúîúÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅ¡Ω…—…Ö•—MçÖ±îËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µπçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅπÖµïΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ•π¿µÖçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅÖççïπ—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµ’¿µ¡°Ω—ºú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å’…∞ÄÙÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅç’—Ω’—U…∞ËÅ’…∞ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççïºµâ—∏µç’—Ω’–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Åç’…U…∞ÄÙÄ°›•πëΩ‹π—¡±ï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú§πç’—Ω’—U…∞§ÅÒÄúΩçïΩ}¡Ω…—…Ö•—}ç’—Ω’–π©¡úúÏ(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅùïπï…Ö—ï’—Ω’—ÖπŸÖÕΩ…U…∞ÄÙÙÙÄùô’πç—•Ω∏ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅùïπï…Ö—ï’—Ω’—ÖπŸÖÕΩ…U…∞°ç’…U…∞∞Ä°å§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°å§Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùçïºµ¡Ω…—…Ö•–ú∞ÅÏÅç’—Ω’—U…∞ËÅåπ—ΩÖ—ÖUI0†§ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùçïºµ¡Ω…—…Ö•–ú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅA=]HÅ5Q%9Å%95Q%Å9%9Ä°¡Ω›ï»µµïï—•πú§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù¡Ω›ï»µµïï—•πúú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘ƒ∞ƒ‰ƒ∞Ãÿ∞¿∏»‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôââò»–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˚¬~JÅAΩ›ï»Å5ïï—•πúÅ•πïµÖ—•åÅπù•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¡òƒ‹…ÑÏÅâÖç≠ù…Ω’πêËÄçôââò»–ÏÅ¡Öëë•πúËÄÕ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅM›Ö¿ÅMçïπîÅA±Ö—î(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâ¡¥µ’¿µÕçïπîàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘=Ÿï…°ïÖêÅM¡Ω—±•ù°–Å]Ö…µ—†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡¥µ…πúµÕ¡Ω–àÅµ•∏Ùà»¿àÅµÖ‡Ùàƒ‘¿àÅŸÖ±’îÙàëÌëÖ—ÑπÕ¡Ω—±•ù°—]Ö…µ—†ÅÒÄ‡’ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘—µΩÕ¡°ï…•åÅΩúÅïπÕ•—‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡¥µ…πúµôΩúàÅµ•∏Ùàƒ¿àÅµÖ‡Ùàƒ‘¿àÅŸÖ±’îÙàëÌëÖ—ÑπôΩùïπÕ•—‰ÅÒÄ‹’ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘ï¡—†ÅΩòÅ•ï±êÅ	±’»Ä°òº»∏‡§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡¥µ…πúµëΩòàÅµ•∏Ùà¿àÅµÖ‡Ùàƒ‘¿àÅŸÖ±’îÙàëÌëÖ—ÑπëΩô%π—ïπÕ•—‰ÅÒÄ‡¡ÙàÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘ççïπ–ÅΩ±êÅQ•π–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâ¡¥µ•π¿µÖçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑπÖççïπ—Ω±Ω»ÅÒÄúçôââò»–ùÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅ°ï•ù°–ËÄ»Ÿ¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’µµ•–Å	…•ïô•πúÅQ•—±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ¡¥µ•π¿µ°∞àÅŸÖ±’îÙàëÌëÖ—Ñπ°ïÖë±•πîÅÒÄùA=]HÅ5Q%9ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘9ïùΩ—•Ö—•Ω∏ÅM’â±•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ¡¥µ•π¿µÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπÕ’â±•πîÅÒÄùM%1!=UQQLÉ
+‹Å!% µMQ-LÅ9=Q%Q%=8ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ…πúµÕ¡Ω–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅÕ¡Ω—±•ù°—]Ö…µ—†ËÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ…πúµôΩúú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅôΩùïπÕ•—‰ËÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ…πúµëΩòú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅëΩô%π—ïπÕ•—‰ËÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ•π¿µ°∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅ°ïÖë±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ•π¿µÕ’àú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅÕ’â±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ•π¿µÖçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅÖççïπ—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡¥µ’¿µÕçïπîú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡Ω›ï»µµïï—•πúú∞ÅÏÅµïï—•πù	úËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ù¡Ω›ï»µµïï—•πúú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ	=II==4Åi==4Ä°âΩÖ…ë…ΩΩ¥µÈΩΩ¥§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘ƒ∞ƒ‰ƒ∞Ãÿ∞¿∏»‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôââò»–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘q’ê‡Õçq’ëôî»ÅΩ…¡Ω…Ö—îÅ	ΩÖ…ë…ΩΩ¥ÅiΩΩ¥ÄôÖµ¿ÏÅ1Ω›ï»µQ°•…êΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¡òƒ‹…ÑÏÅâÖç≠ù…Ω’πêËÄçôââò»–ÏÅ¡Öëë•πúËÄÕ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅM›Ö¿Å	ΩÖ…ë…ΩΩ¥ÅA°Ω—º(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙââ»µ’¿µÕçïπîàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’µµ•–Å!ïÖë±•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââ»µ•π¿µ°∞àÅŸÖ±’îÙàëÌëÖ—Ñπ°ïÖë±•πîÅÒÄù5I9dÅ	=II==4ÅMU55%PùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»ÅÖ’—ºÅÖ’—ºÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅïπêÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘1ΩçÖ—•Ω∏ÄºÅïÖ∞ÅM’â±•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙââ»µ•π¿µÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπÕ’â±•πîÅÒÄú–…9Å1==HÅq‘¿¡à‹Å59!QQ8Å!DÄººÄêƒ–∏·Å5IHÅY=QùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôââò»–ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Qï·–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââ»µ•π¿µ—çΩ∞àÅŸÖ±’îÙàëÌëÖ—Ñπ—ï·—Ω±Ω»ÅÒÄúçò·ôÖôåùÙàÅÕ—Â±îÙâ›•ë—†Ë»—¡‡Ì°ï•ù°–Ë»—¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘ççïπ–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙââ»µ•π¿µÖçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑπÖççïπ—Ω±Ω»ÅÒÄúçôââò»–ùÙàÅÕ—Â±îÙâ›•ë—†Ë»—¡‡Ì°ï•ù°–Ë»—¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ»µ•π¿µ°∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú∞ÅÏÅ°ïÖë±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ»µ•π¿µÕ’àú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú∞ÅÏÅÕ’â±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ»µ•π¿µ—çΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú∞ÅÏÅ—ï·—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ»µ•π¿µÖçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú∞ÅÏÅÖççïπ—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ»µ’¿µÕçïπîú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú∞ÅÏÅÕçïπïU…∞ËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùâΩÖ…ë…ΩΩ¥µÈΩΩ¥ú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅi==4Å	1UHÅ	UIMPÄ°ÈΩΩ¥µâ±’»§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùÈΩΩ¥µâ±’»ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨ÏÅ›•ë—†ËÄ·¡‡ÏÅ°ï•ù°–ËÄ·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄåÃ·âëò‡ÏÅâΩ‡µÕ°ÖëΩ‹ËÄ¿Ä¿Ä·¡‡ÄåÃ·âëò‡Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘iΩΩ¥Å	±’»Å	’…Õ–É
+‹Åë•—Ω…•Ö∞ÅΩµâºΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâÈàµâ—∏µ—…•ùùï»µâ’…Õ–àÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¿»‡—å‹ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏‘§ÏÅ¡Öëë•πúËÄÕ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÉäjÑÅQ…•ùùï»Å	’…Õ–(ÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖë±•πîÄòÅ-•ç≠ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘-•πï—•åÅ!ïÖë±•πîÄ°	’…Õ—ÃÅôΩ…›Ö…ê§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÈàµ•π¿µ°∞àÅŸÖ±’îÙàëÌëÖ—Ñπ°ïÖë±•πîÅÒÄùQ!Å5MQI5%9ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘QΩ¿ÅççΩ±ÖëîÄºÅ-•ç≠ï»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÈàµ•π¿µ≠•åàÅŸÖ±’îÙàëÌëÖ—Ñπ≠•ç≠ï»ÅÒÄùlÄ¿¿Ë¿ƒË»‡É
+‹ÅQIPÅ%9Q%%ÅtùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôââò»–ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’â±•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÈàµ•π¿µÕ’ààÅŸÖ±’îÙàëÌëÖ—ÑπÕ’â±•πîÅÒÄùI%0Å	UIMPÄººÅA%8µM!I@ÅUQ=UPùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩ±Ω»ÅA•ç≠ï…ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄƒ…¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏»‘§ÏÅ¡Öëë•πúËÄŸ¡‡Äƒ¡¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ—¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘!ïÖë±•πîËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâÈàµ•π¿µ—çΩ∞àÅŸÖ±’îÙàëÌëÖ—Ñπ—ï·—Ω±Ω»ÅÒÄúçôôôôôòùÙàÅÕ—Â±îÙâ›•ë—†Ë»¡¡‡Ì°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ—¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘ççïπ–ÅÂÖ∏ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâÈàµ•π¿µÖçΩ∞àÅŸÖ±’îÙàëÌëÖ—ÑπÖççïπ—Ω±Ω»ÅÒÄúåÃ·âëò‡ùÙàÅÕ—Â±îÙâ›•ë—†Ë»¡¡‡Ì°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ—¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘-•ç≠ï»Åµâï»ËΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâÈàµ•π¿µ≠çΩ∞àÅŸÖ±’îÙàëÌëÖ—Ñπ≠•ç≠ï…Ω±Ω»ÅÒÄúçôââò»–ùÙàÅÕ—Â±îÙâ›•ë—†Ë»¡¡‡Ì°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM’â©ïç–Å’—Ω’–ÅA…ïÕï–ÅM›•—ç°ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ω…ïù…Ω’πêÅ’—Ω’–ÅM’â©ïç–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏–§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅU¡±ΩÖêÅ’—Ω’–(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâÈàµ’¿µç’—Ω’–àÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†Ã∞Ä≈ô»§ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µç’—Ω’–µâ—∏àÅëÖ—Ñµç’—Ω’–ÙàΩçïΩ}¡Ω…—…Ö•—}Ö±¡°Ö}ç’—Ω’–π¡πúàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕ’â©ïç—U…∞ÄÙÙÙÄúΩçïΩ}¡Ω…—…Ö•—}Ö±¡°Ö}ç’—Ω’–π¡πúúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕ’â©ïç—U…∞ÄÙÙÙÄúΩçïΩ}¡Ω…—…Ö•—}Ö±¡°Ö}ç’—Ω’–π¡πúúÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ·ïç’—•ŸîÅ<(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µç’—Ω’–µâ—∏àÅëÖ—Ñµç’—Ω’–ÙàΩ±Ö¡—Ω¡}ù’Â}ç’—Ω’–π¡πúàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕ’â©ïç—U…∞ÄÙÙÙÄúΩ±Ö¡—Ω¡}ù’Â}ç’—Ω’–π¡πúúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕ’â©ïç—U…∞ÄÙÙÙÄúΩ±Ö¡—Ω¡}ù’Â}ç’—Ω’–π¡πúúÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ%πŸïÕ—•ùÖ—Ω»(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µç’—Ω’–µâ—∏àÅëÖ—Ñµç’—Ω’–ÙàΩ°•≠ï…}ç’—Ω’—}ç±ïÖπ}ô•πÖ∞π¡πúàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕ’â©ïç—U…∞ÄÙÙÙÄúΩ°•≠ï…}ç’—Ω’—}ç±ïÖπ}ô•πÖ∞π¡πúúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕ’â©ïç—U…∞ÄÙÙÙÄúΩ°•≠ï…}ç’—Ω’—}ç±ïÖπ}ô•πÖ∞π¡πúúÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ=’—ëΩΩ»Å•ù’…î(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å	Öç≠ù…Ω’πêÅMçïπîÅA…ïÕï–ÅM›•—ç°ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘	Öç≠ù…Ω’πêÅMçïπîÄ°IÖë•Ö∞Å	±’»ÅAÖÕÃ§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçôââò»–ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏–§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅU¡±ΩÖêÅMçïπî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâÈàµ’¿µÕçïπîàÅÖççï¡–Ùâ•µÖùîº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†–∞Ä≈ô»§ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µÕçïπîµâ—∏àÅëÖ—ÑµÕçïπîÙàΩâΩÖ…ë…ΩΩµ}Õçïπï}°êπ©¡úàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩâΩÖ…ë…ΩΩµ}Õçïπï}°êπ©¡úúÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩâΩÖ…ë…ΩΩµ}Õçïπï}°êπ©¡úúÄ¸Äúçôââò»–úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ	ΩÖ…ë…ΩΩ¥(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µÕçïπîµâ—∏àÅëÖ—ÑµÕçïπîÙàΩ—Ω≠ÂΩ|ƒ‰‡›}ç•πïµÖ—•åπ©¡úàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩ—Ω≠ÂΩ|ƒ‰‡›}ç•πïµÖ—•åπ©¡úúÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩ—Ω≠ÂΩ|ƒ‰‡›}ç•πïµÖ—•åπ©¡úúÄ¸Äúçôââò»–úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅQΩ≠ÂºÅ9•ù°–(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µÕçïπîµâ—∏àÅëÖ—ÑµÕçïπîÙàΩç±ïÖπ}—ï…µ•πÖ±}›Ö……ΩΩµ}¡±Ö—îπ¡πúàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩç±ïÖπ}—ï…µ•πÖ±}›Ö……ΩΩµ}¡±Ö—îπ¡πúúÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩç±ïÖπ}—ï…µ•πÖ±}›Ö……ΩΩµ}¡±Ö—îπ¡πúúÄ¸Äúçôââò»–úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ]Ö»ÅIΩΩ¥(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÈàµ¡…ïÕï–µÕçïπîµâ—∏àÅëÖ—ÑµÕçïπîÙàΩçç—Ÿ}Õ’…Ÿï•±±Öπçï}Õçïπîπ©¡úàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩçç—Ÿ}Õ’…Ÿï•±±Öπçï}Õçïπîπ©¡úúÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌëÖ—ÑπÕçïπïU…∞ÄÙÙÙÄúΩçç—Ÿ}Õ’…Ÿï•±±Öπçï}Õçïπîπ©¡úúÄ¸Äúçôââò»–úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅ¡Öëë•πúËÄ—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ	Öπ¨ÅQX(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM±•ëï…ÃËÅ	±’»Å%π—ïπÕ•—‰ÄòÅM°’——ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘IÖë•Ö∞Å	±’»Å%π—ïπÕ•—‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâÈàµ±â∞µâ±’»à¯ëÌëÖ—Ñπâ±’…%π—ïπÕ•—‰ÅÒÄƒ—ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâÈàµ…πúµâ±’»àÅµ•∏Ùà–àÅµÖ‡Ùà»‡àÅŸÖ±’îÙàëÌëÖ—Ñπâ±’…%π—ïπÕ•—‰ÅÒÄƒ—ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Ω…›Ö…êÅ	’…Õ–ÅiΩΩ¥ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâÈàµ±â∞µÈΩΩ¥à¯ëÏ†°ëÖ—ÑπÈΩΩµMçÖ±îÅÒÄƒ∏Ã‘§Ä®Äƒ¿¿§π—Ω•·ïê†¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâÈàµ…πúµÈΩΩ¥àÅµ•∏Ùàƒƒ¿àÅµÖ‡Ùàƒ‹¿àÅŸÖ±’îÙàëÌ5Ö—†π…Ω’πê†°ëÖ—ÑπÈΩΩµMçÖ±îÅÒÄƒ∏Ã‘§Ä®Äƒ¿¿•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçôââò»–ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ•π¿µ°∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅ°ïÖë±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ•π¿µ≠•åú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅ≠•ç≠ï»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ•π¿µÕ’àú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÕ’â±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ•π¿µ—çΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅ—ï·—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ•π¿µÖçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÖççïπ—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ•π¿µ≠çΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅ≠•ç≠ï…Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÈàµ¡…ïÕï–µç’—Ω’–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅåÄÙÅâ—∏πùï———…•â’—î†ùëÖ—Ñµç’—Ω’–ú§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÕ’â©ïç—U…∞ËÅåÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»ÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÈΩΩ¥µâ±’»ú§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÈàµ¡…ïÕï–µÕçïπîµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÃÄÙÅâ—∏πùï———…•â’—î†ùëÖ—ÑµÕçïπîú§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÕçïπïU…∞ËÅÃÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»ÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÈΩΩ¥µâ±’»ú§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ’¿µç’—Ω’–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÕ’â©ïç—U…∞ËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»ÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÈΩΩ¥µâ±’»ú§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ’¿µÕçïπîú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÕçïπïU…∞ËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»ÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÈΩΩ¥µâ±’»ú§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ…πúµâ±’»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ±â∞µâ±’»ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸı¡·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅâ±’…%π—ïπÕ•—‰ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ…πúµÈΩΩ¥ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î∞Äƒ¿§ÄºÄƒ¿¿Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµ±â∞µÈΩΩ¥ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÏ°ÿÄ®Äƒ¿¿§π—Ω•·ïê†¿•ÙïÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÈΩΩ¥µâ±’»ú∞ÅÏÅÈΩΩµMçÖ±îËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÈàµâ—∏µ—…•ùùï»µâ’…Õ–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹π—…•ùùï…iΩΩµ	±’…	’…Õ–ÄÙÙÙÄùô’πç—•Ω∏ú§Å›•πëΩ‹π—…•ùùï…iΩΩµ	±’…	’…Õ–†§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅMUI%QdÅ5IÅ=YI1dÄ°Õïç’…•—‰µçÖµï…Ñ§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùÕïç’…•—‰µçÖµï…Ñú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…5ΩëîÄÙÅëÖ—ÑπçΩ±Ω…5ΩëîÅÒÄùπ•ù°–úÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏Ã»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘q’ê‡Õëq’ëçò‰ÅQXÅM’…Ÿï•±±ÖπçîÅ!UÄôÖµ¿ÏÅΩΩ—ÖùîÅïïêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçïò––––ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»Ã‰∞ÿ‡∞ÿ‡∞¿∏ƒ‡§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘q‘»’çòÅ1%YÅ=YI1dΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏—ô»Ä¿∏·ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Öµï…ÑÅ%ÄºÅMïç—Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâçç—ÿµ•π¿µçÖ¥àÅŸÖ±’îÙàëÌëÖ—ÑπçÖµ%êÅÒÄù4Ä¿–ÄººÅ9=IQ ÅYU1PÅ=II%=HùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ö—îÅM—Öµ¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâçç—ÿµ•π¿µëÖ—îàÅŸÖ±’îÙàëÌëÖ—ÑπëÖ—ïA…ïô•‡ÅÒÄú»¿»ÿ¥ƒ¿¥ƒ‰ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄåƒ¡à‰‡ƒÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘=¡—•çÖ∞ÅQï±ïµï—…‰ÅΩΩ—ï»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâçç—ÿµ•π¿µÕ—Ö—’ÃàÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Ö—’ÕQï·–ÅÒÄù%M<ÄÃ»¿¿Åq‘¿¡à‹Å%HÅ9%!PÅY%M%=8Åq‘¿¡à‹Äƒ¿‡¡@º»–ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’…Ÿï•±±ÖπçîÅMïπÕΩ»Å…Öë•πúΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†–∞Ä≈ô»§ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌl(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄùπ•ù°–ú∞Å±Öâï∞ËÄù%HÅ9•ù°–úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄùâ‹ú∞Å±Öâï∞ËÄù5ΩπºÅô\úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄùçΩ±Ω»ú∞Å±Öâï∞ËÄùIÖ‹ÅQXúÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄù—°ï…µÖ∞ú∞Å±Öâï∞ËÄùQ°ï…µÖ∞úÅÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅtπµÖ¿°¥ÄÙ¯ÅÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâçç—ÿµµΩëîµâ—∏àÅëÖ—ÑµµΩëîÙàëÌ¥π•ëÙàÅÕ—Â±îÙâ¡Öëë•πúË’¡‡Ä—¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌç’…5ΩëîÄÙÙÙÅ¥π•êÄ¸Äúåƒ¡à‰‡ƒúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÌâÖç≠ù…Ω’πêËëÌç’…5ΩëîÄÙÙÙÅ¥π•êÄ¸Äù…ùâÑ†ƒÿ∞ƒ‡‘∞ƒ»‰∞¿∏»»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÌçΩ±Ω»ËëÌç’…5ΩëîÄÙÙÙÅ¥π•êÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡ùÙÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ìç’…ÕΩ»È¡Ω•π—ï»Ïà¯ëÌ¥π±Öâï±ÙΩâ’——Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâçç—ÿµ•π¿µÕçÖ∏àÄëÌëÖ—ÑπÕ°Ω›MçÖπ±•πïÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëåƒ¡à‰‡ƒÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÅπÖâ±îÅIPÅMçÖπ±•πïÃÄôÖµ¿ÏÅY•ï›ô•πëï»Å…•ê(ÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯((ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççç—ÿµ•π¿µçÖ¥ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕïç’…•—‰µçÖµï…Ñú∞ÅÏÅçÖµ%êËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççç—ÿµ•π¿µëÖ—îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕïç’…•—‰µçÖµï…Ñú∞ÅÏÅëÖ—ïA…ïô•‡ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççç—ÿµ•π¿µÕ—Ö—’Ãú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕïç’…•—‰µçÖµï…Ñú∞ÅÏÅÕ—Ö—’ÕQï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úççç—ÿµ•π¿µÕçÖ∏ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕïç’…•—‰µçÖµï…Ñú∞ÅÏÅÕ°Ω›MçÖπ±•πïÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπçç—ÿµµΩëîµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕïç’…•—‰µçÖµï…Ñú∞ÅÏÅçΩ±Ω…5ΩëîËÅâ—∏πëÖ—ÖÕï–πµΩëîÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÕïç’…•—‰µçÖµï…Ñú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùÕïç’…•—‰µçÖµï…Ñú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ%95Q%ÅAI=IMLÅ!UÄ°¡…Ωù…ïÕÃ§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù¡…Ωù…ïÕÃú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ((ÄÄÄÄÄÅçΩπÕ–ÅÕ—Â±ïA…ïÕï–ÄÙÅëÖ—ÑπÕ—Â±ïA…ïÕï–ÅÒÄùëΩç’µïπ—Ö…‰úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Âïâ…Ω‹ÄÙÅëÖ—ÑπïÂïâ…Ω‹ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπïÂïâ…Ω‹ÄËÄùAI=)PÅU9%9úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Q•—±îÄÙÄ°ëÖ—Ñπ—•—±îÄÑÙÙÅ’πëïô•πïêÄòòÅëÖ—Ñπ—•—±îÄÑÙÙÄùAI=)PÅU9%9ÅMQQULú§Ä¸ÅëÖ—Ñπ—•—±îÄËÄù’πë•πúÅA…Ωù…ïÕÃúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…A°ÖÕï1Öâï∞ÄÙÅëÖ—Ñπ¡°ÖÕï1Öâï∞ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡°ÖÕï1Öâï∞ÄËÄùA°ÖÕîÄ»ÅΩòÄÃúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…A°ÖÕïM—Ö—’ÃÄÙÅëÖ—Ñπ¡°ÖÕïM—Ö—’ÃÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡°ÖÕïM—Ö—’ÃÄËÄùç—•ŸîúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Aç–ÄÙÄ°ëÖ—Ñπ¡ï…çïπ–ÄÑÙÙÅ’πëïô•πïê§Ä¸ÅM—…•πú°ëÖ—Ñπ¡ï…çïπ–§π…ï¡±Öçî†Ωmx¿¥‰πtΩú∞Äúú§ÄËÄú‹–úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Ö±±Ω’—M’àÄÙÅëÖ—ÑπçÖ±±Ω’—M’â±Öâï∞ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖ±±Ω’—M’â±Öâï∞ÄËÄùΩòÅ—Ö…ùï–úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…IÖ•ÕïëYÖ∞ÄÙÅëÖ—Ñπ…Ö•ÕïëYÖ±’îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ…Ö•ÕïëYÖ±’îÄËÄúê‹–∞¿¿¿∞¿¿¿úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…IÖ•Õïë1â∞ÄÙÅëÖ—Ñπ…Ö•Õïë1Öâï∞ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ…Ö•Õïë1Öâï∞ÄËÄùIÖ•ÕïêúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…QÖ…ùï—YÖ∞ÄÙÅëÖ—Ñπ—Ö…ùï—YÖ±’îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ—Ö…ùï—YÖ±’îÄËÄúêƒ¿¿∞¿¿¿∞¿¿¿úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…QÖ…ùï—1â∞ÄÙÅëÖ—Ñπ—Ö…ùï—1Öâï∞ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ—Ö…ùï—1Öâï∞ÄËÄùQÖ…ùï–úÏ(ÄÄÄÄÄÅçΩπÕ–Åù…ÖëM—Ö…–ÄÙÄ°ëÖ—Ñπù…Öë•ïπ—M—Ö…–ÄòòÅëÖ—Ñπù…Öë•ïπ—M—Ö…–ÄÑÙÙÄúçôò¿¿›òú§Ä¸ÅëÖ—Ñπù…Öë•ïπ—M—Ö…–ÄËÄúå›åÕÖïêúÏ(ÄÄÄÄÄÅçΩπÕ–Åù…ÖëπêÄÙÄ°ëÖ—Ñπù…Öë•ïπ—πêÄòòÅëÖ—Ñπù…Öë•ïπ—πêÄÑÙÙÄúå¿¡î’ôòú§Ä¸ÅëÖ—Ñπù…Öë•ïπ—πêÄËÄúåÃ·âëò‡úÏ(ÄÄÄÄÄÅçΩπÕ–ÅâÖ…]•ë—†ÄÙÅëÖ—ÑπâÖ…]•ë—°Aï…çïπ–ÄÑÙÙÅ’πëïô•πïêÄ¸Å9’µâï»°ëÖ—ÑπâÖ…]•ë—°Aï…çïπ–§ÄËÄ‹¿Ï(ÄÄÄÄÄÅçΩπÕ–ÅâÖ…Q°•ç≠πïÕÃÄÙÅëÖ—ÑπâÖ…Q°•ç≠πïÕÃÄÑÙÙÅ’πëïô•πïêÄ¸Å9’µâï»°ëÖ—ÑπâÖ…Q°•ç≠πïÕÃ§ÄËÄ‡Ï(ÄÄÄÄÄÅçΩπÕ–Å¡ΩÕ`ÄÙÅ5Ö—†π…Ω’πê°9’µâï»°ëÖ—Ñπ¡ΩÕ`ÅÒÄ¿§§Ï(ÄÄÄÄÄÅçΩπÕ–Å¡ΩÕdÄÙÅ5Ö—†π…Ω’πê°9’µâï»°ëÖ—Ñπ¡ΩÕdÅÒÄ¿§§Ï((ÄÄÄÄÄÅçΩπÕ–Å!U}MQe1}%IQ%=9LÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄùëΩç’µïπ—Ö…‰ú∞ÅâÖëùîËÄùÉ
+‹ÅU1Pú∞Å—•—±îËÄùA…ïµ•’¥ÅΩç’µïπ—Ö…‰ú∞ÅëïÕåËÄùIïÕ—…Ö•πïêÅŸ•Ω±ï–µ—ºµâ±’î∞ÅÕ¡ïïç†ÅçÖ±±Ω’–∞Åô•πÖπç•Ö∞ÅÕ—Ω…Â—ï±±•πúúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù—ïç†ú∞ÅâÖëùîËÄùÉ
+‹ÅQ ú∞Å—•—±îËÄù•πïµÖ—•åÅQïç°πΩ±Ωù‰ú∞ÅëïÕåËÄù±ïÖ∏Å¡…ïç•Õ•Ω∏Å—•ç≠ÃÄòÅ…ïÕ—…Ö•πïêÅçÂÖ∏µâ±’îÅ—ï±ïµï—…‰úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùïë•—Ω…•Ö∞ú∞ÅâÖëùîËÄùÉ
+‹Å%Q=I%0ú∞Å—•—±îËÄùë•—Ω…•Ö∞ÅM—Ω…Â—ï±±•πúú∞ÅëïÕåËÄù!•ù†µçΩπ—…ÖÕ–ÅÕï…•òÅô•ù’…ïÃÄòÅµ•π•µÖ∞Å•πŸïÕ—•ùÖ—•ŸîÅ…’±îúÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–Å!U}I}AIMQLÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùIïÕ—…Ö•πïêÅY•Ω±ï–ÉäHÅ	±’îú∞ÅÕ—Ö…–ËÄúå›åÕÖïêú∞ÅïπêËÄúåÃ·âëò‡úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù%πÕ—•—’—•ΩπÖ∞Å	±’îÉäHÅÂÖ∏ú∞ÅÕ—Ö…–ËÄúå»‘ÿÕïàú∞ÅïπêËÄúå¿ŸàŸê–úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùµï…Ö±êÅMΩŸï…ï•ù∏ú∞ÅÕ—Ö…–ËÄúå¿‘‰ÿÿ‰ú∞ÅïπêËÄúåÃ—êÃ‰‰úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùë•—Ω…•Ö∞ÅΩ±êÉäHÅµâï»ú∞ÅÕ—Ö…–ËÄúçê‰‹‹¿ÿú∞ÅïπêËÄúçôââò»–úÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†‡∞ƒ»∞»–∞¿∏‰»§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ…¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ≈¡‡ÏÅâΩ‡µÕ°ÖëΩ‹ËÄ¿Äƒ¡¡‡ÄÃ¡¡‡Å…ùâÑ†¿∞¿∞¿∞¿∏ÿ‘§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄÕ¡‡ÏÅ°ï•ù°–ËÄƒ…¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ…¡‡ÏÅâÖç≠ù…Ω’πêËÄå›åÕÖïêÏÅë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò·ôÖôåÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏Ÿ¡‡Ïà˘Ωç’µïπ—Ö…‰ÅA…Ωù…ïÕÃÅM—’ë•ºΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄçå—à’ôêÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏ƒ‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏Ã‡§ÏÅ¡Öëë•πúËÄ…¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‰‰Â¡‡Ïà¯ëÌÕ—Â±ïA…ïÕï–π—ΩU¡¡ï…ÖÕî†•ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄƒËÄÃÅMï±ïç—Öâ±îÅY•Õ’Ö∞Å•…ïç—•ΩπÃÄ°M°Ö…ïêÅÖ—ÑÄòÅπ•µÖ—•Ω∏§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘Y•Õ’Ö∞Å•…ïç—•Ω∏Ä°A…ïÕï…ŸïÃÅÖ—Ñ§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯ÃÅM—Â±ïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†Ã∞Ä≈ô»§ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ!U}MQe1}%IQ%=9LπµÖ¿°ë•»ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÖç—•ŸîÄÙÅÕ—Â±ïA…ïÕï–ÄÙÙÙÅë•»π•êÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…ï—’…∏ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ°’êµÕ—Â±îµë•»µâ—∏àÅëÖ—ÑµÕ—Â±îÙàëÌë•»π•ëÙàÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅâΩ…ëï»ËÄƒ∏’¡‡ÅÕΩ±•êÄëÌÖç—•ŸîÄ¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌÖç—•ŸîÄ¸Äù…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏»»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏Ã‡§ùÙÏÅçΩ±Ω»ËÄëÌÖç—•ŸîÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ—ï·–µÖ±•ù∏ËÅ±ïô–ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡ÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄëÌÖç—•ŸîÄ¸Äúçå—à’ôêúÄËÄúåÿ–‹–·àùÙÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯ëÌë•»πâÖëùïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄëÌÖç—•ŸîÄ¸ÄúçôôòúÄËÄúççâê’îƒùÙÏÅ±•πîµ°ï•ù°–ËÄƒ∏ƒ‘Ïà¯ëÌë•»π—•—±ïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÙ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä»ËÅ!ïÖëï»Å!•ï…Ö…ç°‰Ä°Âïâ…Ω‹∞ÅQ•—±î∞ÅA°ÖÕîÅA•±∞§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘!ïÖëï»ÄôÖµ¿ÏÅA°ÖÕîÅ%πë•çÖ—Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Äƒ∏…ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘e	I=\ÅQΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µïÂïâ…Ω‹àÅŸÖ±’îÙàëÌç’…Âïâ…Ω‹π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘5%8Å!%9ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ—•—±îàÅŸÖ±’îÙàëÌç’…Q•—±îπ…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘A!MÅ1	0ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ¡°ÖÕîµ±Öâï∞àÅŸÖ±’îÙàëÌç’…A°ÖÕï1Öâï∞π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘A!MÅMQQULΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ¡°ÖÕîµÕ—Ö—’ÃàÅŸÖ±’îÙàëÌç’…A°ÖÕïM—Ö—’Ãπ…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÃËÅA…Ωù…ïÕÃÅπë¡Ω•π–ÄòÅ%π—ïù…Ö—ïêÅ•πÖπç•Ö∞Å•ù’…ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏Õô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅïπêÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏÅµÖ…ù•∏µâΩ——Ω¥ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘AI=IMLÅ9A=%9PΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ°’êµŸÖ∞µ¡ç–àÅÕ—Â±îÙâçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌç’…Aç—ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ°’êµ•π¿µ¡ç–àÅµ•∏Ùà¿àÅµÖ‡Ùàƒ¿¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌç’…Aç—ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅ°ï•ù°–ËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘	ÅMUµ1	0ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µçÖ±±Ω’–µÕ’ààÅŸÖ±’îÙàëÌç’…Ö±±Ω’—M’àπ…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ—¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä¿∏·ô»ÏÅùÖ¿ËÄŸ¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘AI%5IdÅ%UIÄ°I%M§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ…Ö•ÕïêµŸÖ∞àÅŸÖ±’îÙàëÌç’…IÖ•ÕïëYÖ∞π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘AI%5IdÅ1	0ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ…Ö•Õïêµ±â∞àÅŸÖ±’îÙàëÌç’…IÖ•Õïë1â∞π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä¿∏·ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘M=9IdÅ%UIÄ°QIP§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ—Ö…ùï–µŸÖ∞àÅŸÖ±’îÙàëÌç’…QÖ…ùï—YÖ∞π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‹∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅë•Õ¡±Ö‰ËÅâ±Ωç¨ÏÅµÖ…ù•∏µâΩ——Ω¥ËÄ…¡‡Ïà˘M=9IdÅ1	0ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâ°’êµ•π¿µ—Ö…ùï–µ±â∞àÅŸÖ±’îÙàëÌç’…QÖ…ùï—1â∞π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä–ËÅΩµ¡ΩÕ•—•Ω∏ÅM•Èî∞ÅA…Ω¡Ω…—•ΩπÖ∞ÅMçÖ±•πúÄòÅQ…Öç¨ÅM—Â±•πúÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘Ωµ¡ΩÕ•—•Ω∏ÅMçÖ±îÄôÖµ¿ÏÅQ…Öç¨ÅïΩµï—…‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâ°’êµâ—∏µ…ïÕï–µ±ÖÂΩ’–àÅÕ—Â±îÙâ¡Öëë•πúËÄ≈¡‡ÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà˘IïÕï–Ä‹¿îΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘9YLÅ]%Q ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ°’êµŸÖ∞µ›•ë—†àÅÕ—Â±îÙâçΩ±Ω»ËÄçå—à’ôêÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌâÖ…]•ë—°ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ°’êµ•π¿µ›•ë—†àÅµ•∏Ùà–¿àÅµÖ‡Ùà‰»àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌâÖ…]•ë—°ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄå·à’çòÿÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘	HÅQ!%-9MLΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ°’êµŸÖ∞µ—°•ç¨àÅÕ—Â±îÙâçΩ±Ω»ËÄåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌâÖ…Q°•ç≠πïÕÕı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ°’êµ•π¿µ—°•ç¨àÅµ•∏Ùà–àÅµÖ‡ÙàƒÿàÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌâÖ…Q°•ç≠πïÕÕÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘=MPÅ`ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ°’êµŸÖ∞µ¡ΩÕ‡àÅÕ—Â±îÙâçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌ¡ΩÕaı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ°’êµ•π¿µ¡ΩÕ‡àÅµ•∏Ùà¥»»¿àÅµÖ‡Ùà»»¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌ¡ΩÕaÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄå·à’çòÿÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘=MPÅdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ°’êµŸÖ∞µ¡ΩÕ‰àÅÕ—Â±îÙâçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà¯ëÌ¡ΩÕeı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ°’êµ•π¿µ¡ΩÕ‰àÅµ•∏Ùà¥ƒÿ¿àÅµÖ‡Ùàƒÿ¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌ¡ΩÕeÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄå·à’çòÿÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä‘ËÅM•ùπÖ—’…îÅççïπ–ÅΩ±Ω»ÅAÖ±ï——îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘M•ùπÖ—’…îÅççïπ–Å…Öë•ïπ–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ!U}I}AIMQLπµÖ¿°¿ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ°’êµù…Öêµ¡…ïÕï–µâ—∏àÅëÖ—ÑµÕ—Ö…–ÙàëÌ¿πÕ—Ö…—ÙàÅëÖ—ÑµïπêÙàëÌ¿πïπëÙàÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌù…ÖëM—Ö…–ÄÙÙÙÅ¿πÕ—Ö…–Ä¸Äúå·à’çòÿúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌù…ÖëM—Ö…–ÄÙÙÙÅ¿πÕ—Ö…–Ä¸Äù…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏ƒ‡§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÏÅçΩ±Ω»ËÄçî…î·ò¿ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ—ï·–µÖ±•ù∏ËÅ±ïô–Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄƒÕ¡‡ÏÅ°ï•ù°–ËÄƒÕ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ±•πïÖ»µù…Öë•ïπ–†ƒÃ’ëïú∞ÄëÌ¿πÕ—Ö…—Ù∞ÄëÌ¿πïπëÙ§ÏÅë•Õ¡±Ö‰ËÅ•π±•πîµâ±Ωç¨ÏÅô±ï‡µÕ°…•π¨ËÄ¿Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›°•—îµÕ¡ÖçîËÅπΩ›…Ö¿ÏÅΩŸï…ô±Ω‹ËÅ°•ëëï∏ÏÅ—ï·–µΩŸï…ô±Ω‹ËÅï±±•¡Õ•ÃÏà¯ëÌ¿π±Öâï±ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅIï—…•ùùï»Åπ•µÖ—•Ω∏Åç—•Ω∏Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâ°’êµâ—∏µ…ï—…•ùùï»àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅ¡Öëë•πúËÄ·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏‘§ÏÅâÖç≠ù…Ω’πêËÅ±•πïÖ»µù…Öë•ïπ–†ƒÃ’ëïú∞Å…ùâÑ†ƒ»–∞‘‡∞»Ã‹∞¿∏»‡§∞Å…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»»§§ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚äZÿΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Iï¡±Ö‰ÅΩç’µïπ—Ö…‰ÅA…Ωù…ïÕÃÄ†¿îÉäHÄëÌç’…Aç—Ùî§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM—’ë•ºÅ	Öç≠ù…Ω’πêÄòÅY•ëïºÅµIΩ±∞ÅM’•—îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅ]•…îÄÃÅY•Õ’Ö∞Å•…ïç—•Ω∏Å	’——ΩπÃÄ°A…ïÕï…ŸïÃÅÖ±∞Å’Õï»ÅçΩπ—ïπ–§(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ°’êµÕ—Â±îµë•»µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅÕ—Â±ïA…ïÕï–ËÅâ—∏πëÖ—ÖÕï–πÕ—Â±îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡…Ωù…ïÕÃú§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µïÂïâ…Ω‹ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅïÂïâ…Ω‹ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ—•—±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ—•—±îËÅîπ—Ö…ùï–πŸÖ±’î∞ÅùΩÖ∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ¡°ÖÕîµ±Öâï∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ¡°ÖÕï1Öâï∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ¡°ÖÕîµÕ—Ö—’Ãú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ¡°ÖÕïM—Ö—’ÃËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ¡ç–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅîπ—Ö…ùï–πŸÖ±’îÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±1Öâï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµŸÖ∞µ¡ç–ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±1Öâï∞§ÅŸÖ±1Öâï∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ÙïÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ¡ï…çïπ–ËÅÄëÌŸÖ±ÙïÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µçÖ±±Ω’–µÕ’àú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅçÖ±±Ω’—M’â±Öâï∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ…Ö•ÕïêµŸÖ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ…Ö•ÕïëYÖ±’îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ…Ö•Õïêµ±â∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ…Ö•Õïë1Öâï∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ—Ö…ùï–µŸÖ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ—Ö…ùï—YÖ±’îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ—Ö…ùï–µ±â∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ—Ö…ùï—1Öâï∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ›•ë—†ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å›•ë—°1Öâï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµŸÖ∞µ›•ë—†ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°›•ë—°1Öâï∞§Å›•ë—°1Öâï∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ÙïÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅâÖ…]•ë—°Aï…çïπ–ËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ—°•ç¨ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å—°•ç≠1Öâï∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµŸÖ∞µ—°•ç¨ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°—°•ç≠1Öâï∞§Å—°•ç≠1Öâï∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ı¡·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅâÖ…Q°•ç≠πïÕÃËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ¡ΩÕ‡ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµŸÖ∞µ¡ΩÕ‡ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ı¡·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ¡ΩÕ`ËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµ•π¿µ¡ΩÕ‰ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–Å±â∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµŸÖ∞µ¡ΩÕ‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±â∞§Å±â∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ı¡·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅ¡ΩÕdËÅŸÖ∞ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµâ—∏µ…ïÕï–µ±ÖÂΩ’–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏÅâÖ…]•ë—°Aï…çïπ–ËÄ‹¿∞ÅâÖ…Q°•ç≠πïÕÃËÄ‡∞Å¡ΩÕ`ËÄ¿∞Å¡ΩÕdËÄ¿∞ÅÕçÖ±îËÄƒÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡…Ωù…ïÕÃú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ°’êµù…Öêµ¡…ïÕï–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅù…Öë•ïπ—M—Ö…–ËÅâ—∏πëÖ—ÖÕï–πÕ—Ö…–∞(ÄÄÄÄÄÄÄÄÄÄÄÅù…Öë•ïπ—πêËÅâ—∏πëÖ—ÖÕï–πïπê(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡…Ωù…ïÕÃú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç°’êµâ—∏µ…ï—…•ùùï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÕ—ÖùîÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ¡…ïŸ•ï‹µÕ—Öùîú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°Õ—ÖùîÄòòÅ—Â¡ïΩòÅ›•πëΩ‹π—¡±Q…•ùùï…A…Ωù…ïÕÕπ•µÖ—•Ω∏ÄÙÙÙÄùô’πç—•Ω∏ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Q…•ùùï…A…Ωù…ïÕÕπ•µÖ—•Ω∏°Õ—Öùî∞Å›•πëΩ‹π—¡±ï—Ωπ—ï·—’Ö±Ö—Ñ†ù¡…Ωù…ïÕÃú§§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ù¡…Ωù…ïÕÃú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅQaPÅMI5	1ÄºÅI,Å]ÅQI5%90Ä°Õç…Öµâ±î§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùÕç…Öµâ±îú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Ω∞ÄÙÅëÖ—ÑπçΩ±Ω»ÅÒÄúå¿¡ôò‡‡úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…M¡ïïêÄÙÅëÖ—ÑπÕç…Öµâ±ïM¡ïïêÅÒÄùπΩ…µÖ∞úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…5ΩëîÄÙÅëÖ—Ñπ±ÖÂΩ’—5ΩëîÄÙÙÙÄù—ï…µ•πÖ∞úÄ¸Äù—ï…µ•πÖ∞úÄËÄùç°Ö–úÏ((ÄÄÄÄÄÅçΩπÕ–Åe	I}Q!5LÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù5Ö—…•‡Å…ïï∏ú∞ÅçΩ∞ËÄúå¿¡ôò‡‡ú∞ÅëΩ–ËÄúå¿¡ôò‡‡úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùÂâï»ÅÂÖ∏ú∞ÅçΩ∞ËÄúå¿¡î’ôòú∞ÅëΩ–ËÄúå¿¡î’ôòúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù	…ïÖç†ÅIïêú∞ÅçΩ∞ËÄúçôòÃÃÿÿú∞ÅëΩ–ËÄúçôòÃÃÿÿúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùµâï»ÅΩ±êú∞ÅçΩ∞ËÄúçôôà‹¿¿ú∞ÅëΩ–ËÄúçôôà‹¿¿úÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†–∞ƒ¿∞‹∞¿∏‹‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡ÏÅâΩ‡µÕ°ÖëΩ‹ËÄ¿Ä¿Ä»¡¡‡Å…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏¿‡§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒÕ¡‡Ïà˚¬~JÏΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¿¡ôò‡‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘!Öç≠ï»ÅQï…µ•πÖ∞ÄôÖµ¿ÏÅQï·–ÅMç…Öµâ±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄå¿¡ôò‡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏ƒ‡§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏Ã‘§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘Q=@ÅAI%=I%QdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM’àµQïµ¡±Ö—îÅ1ÖÂΩ’–ÅM›•—ç°ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏¿’ï¥Ïà˘%π—ï…ôÖçîÅM’àµQïµ¡±Ö—îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà˘m5=tΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕç…Öµâ±îµµΩëîµ—Ωùù±îàÅëÖ—ÑµµΩëîÙâç°Ö–àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅ¡Öëë•πúËÄ›¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…5ΩëîÄÙÙÙÄùç°Ö–úÄ¸Äúå¿¡ôò‡‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…5ΩëîÄÙÙÙÄùç°Ö–úÄ¸Äù…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏ƒ‡§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–‘§ùÙÏÅçΩ±Ω»ËÄëÌç’…5ΩëîÄÙÙÙÄùç°Ö–úÄ¸ÄúçôôôôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ‡µÕ°ÖëΩ‹ËÄëÌç’…5ΩëîÄÙÙÙÄùç°Ö–úÄ¸Äú¿Ä¿Äƒ…¡‡Å…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏»»§úÄËÄùπΩπîùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÅïÖÕîÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~J∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Ö…¨Å]ïàÅ°Ö–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕç…Öµâ±îµµΩëîµ—Ωùù±îàÅëÖ—ÑµµΩëîÙâ—ï…µ•πÖ∞àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅ¡Öëë•πúËÄ›¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…5ΩëîÄÙÙÙÄù—ï…µ•πÖ∞úÄ¸Äúå¿¡î’ôòúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…5ΩëîÄÙÙÙÄù—ï…µ•πÖ∞úÄ¸Äù…ùâÑ†¿∞»»‰∞»‘‘∞¿∏ƒ‡§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–‘§ùÙÏÅçΩ±Ω»ËÄëÌç’…5ΩëîÄÙÙÙÄù—ï…µ•πÖ∞úÄ¸ÄúçôôôôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅâΩ‡µÕ°ÖëΩ‹ËÄëÌç’…5ΩëîÄÙÙÙÄù—ï…µ•πÖ∞úÄ¸Äú¿Ä¿Äƒ…¡‡Å…ùâÑ†¿∞»»‰∞»‘‘∞¿∏»»§úÄËÄùπΩπîùÙÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏ƒ’ÃÅïÖÕîÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚¬~Zóæ‚<ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘’±∞ÅQï…µ•πÖ∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄëÌç’…5ΩëîÄÙÙÙÄùç°Ö–úÄ¸ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å°Ö–ÄºÅΩπÕΩ±îÅ]•πëΩ‹Å5ΩëîÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏¿–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅëÖÕ°ïêÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅ¡Öëë•πúËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¿¡ôò‡‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘QÖ…ùï–Åïç…Â¡–ÅQï·–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå¿¡ôò‡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà˘m5%8ÅMQI5tΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕç…Öµâ±îµ•π¿µ—ï·–àÅŸÖ±’îÙàëÏ°ëÖ—Ñπ—ï·–ÅÒÄùÂΩ‘ÅÖ…îÅÑÅëïÖêÅµÖ∏ú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅ¡±Öçï°Ω±ëï»Ùâîπú∏ÅÂΩ‘ÅÖ…îÅÑÅëïÖêÅµÖ∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‹§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ›¡‡Äƒ¡¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÄù)ï—	…Ö•πÃÅ5Ωπºú∞ÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ…¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅâΩ‡µÕ°ÖëΩ‹ËÄ¿Ä¿Äƒ¡¡‡Å…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏ƒ‘§ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Qï…µ•πÖ∞Å9ΩëîÄºÅ!ïÖëï»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕç…Öµâ±îµ•π¿µ°ïÖëï»àÅŸÖ±’îÙàëÏ°ëÖ—Ñπ°ïÖëï…QÖúÅÒÄùI==Q ¡‡›}I-9PÄººÅmMeM}	I!}MQ	1%M!tú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’àµQï±ïµï—…‰ÅIïÖëΩ’–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕç…Öµâ±îµ•π¿µÕ’ààÅŸÖ±’îÙàëÏ°ëÖ—ÑπÕ’âQï·–ÅÒÄù%@ËÄƒ‡‘∏»»¿∏ƒ¿ƒ∏‘ÄººÅ%A!HËÅL¥»‘ÿµ4ÄººÅA=IPËÄ‰¿‘¿ú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÅÄÄËÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩç≠¡•–ÅQï…µ•πÖ∞Å5ΩëîÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞»»‰∞»‘‘∞¿∏¿–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅëÖÕ°ïêÅ…ùâÑ†¿∞»»‰∞»‘‘∞¿∏»‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ›¡‡ÏÅ¡Öëë•πúËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¿¡î’ôòÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘QÖ…ùï–Åïç…Â¡–ÅM—…ïÖ¥Ä°ïπ—ï»ÅΩç≠¡•–§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå¿¡î’ôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏà˘m5%8ÅMQI5tΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕç…Öµâ±îµ•π¿µ—ï·–àÅŸÖ±’îÙàëÏ°ëÖ—Ñπ—ï·–ÅÒÄùMeMQ4ÅAI%Y%1LÅ=5AI=5%Mú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅ¡±Öçï°Ω±ëï»Ùâîπú∏ÅMeMQ4ÅAI%Y%1LÅ=5AI=5%MàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‹§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†¿∞»»‰∞»‘‘∞¿∏‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ›¡‡Äƒ¡¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÄù)ï—	…Ö•πÃÅ5Ωπºú∞ÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ…¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅΩ’—±•πîËÅπΩπîÏÅâΩ‡µÕ°ÖëΩ‹ËÄ¿Ä¿Äƒ¡¡‡Å…ùâÑ†¿∞»»‰∞»‘‘∞¿∏ƒ‘§ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Qï…µ•πÖ∞Å9ΩëîÄºÅ!ïÖëï»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕç…Öµâ±îµ•π¿µ°ïÖëï»àÅŸÖ±’îÙàëÏ°ëÖ—Ñπ°ïÖëï…QÖúÅÒÄùI==Q ¡‡›}I-9PÄººÅmMeM}	I!}MQ	1%M!tú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M’àµQï±ïµï—…‰ÅIïÖëΩ’–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕç…Öµâ±îµ•π¿µÕ’ààÅŸÖ±’îÙàëÏ°ëÖ—ÑπÕ’âQï·–ÅÒÄù%@ËÄƒ‡‘∏»»¿∏ƒ¿ƒ∏‘ÄººÅ%A!HËÅL¥»‘ÿµ4ÄººÅA=IPËÄ‰¿‘¿ú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú•ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÅÅÙ((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩ±Ω»ÄòÅÂâï»ÅA…ïÕï—ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Ââï»Å±Ω‹ÅΩ±Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâÕç…Öµâ±îµ•π¿µçΩ∞àÅŸÖ±’îÙàëÌç’…Ω±ÙàÅÕ—Â±îÙâ›•ë—†ËÄ»…¡‡ÏÅ°ï•ù°–ËÄƒ·¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÅ—•—±îÙâ’Õ—Ω¥ÅΩ±Ω»àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅçΩ±Ω»ËÄëÌç’…Ω±ÙÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿Ïà¯ëÌç’…Ω∞π—ΩU¡¡ï…ÖÕî†•ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†–∞Ä≈ô»§ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌe	I}Q!5LπµÖ¿°—†ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÖç—•ŸîÄÙÅç’…Ω∞π—Ω1Ω›ï…ÖÕî†§ÄÙÙÙÅ—†πçΩ∞π—Ω1Ω›ï…ÖÕî†§Ï(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…ï—’…∏ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕç…Öµâ±îµçΩ∞µ¡…ïÕï–àÅëÖ—ÑµçΩ∞ÙàëÌ—†πçΩ±ÙàÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡Ä’¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌÖç—•ŸîÄ¸Å—†πçΩ∞ÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌÖç—•ŸîÄ¸Å—†πçΩ∞Ä¨Äú»»úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÏÅçΩ±Ω»ËÄëÌÖç—•ŸîÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËÄŸ¡‡ÏÅ°ï•ù°–ËÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ‘¿îÏÅâÖç≠ù…Ω’πêËÄëÌ—†πëΩ—ÙÏà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ëÌ—†π±Öâï∞πÕ¡±•–†úÄú•l¡uÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÙ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM¡ïïêÄòÅQΩùù±ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏…ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘Mç…Öµâ±îÅM¡ïïêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌl(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄùôÖÕ–ú∞Å±Öâï∞ËÄùÖÕ–úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄùπΩ…µÖ∞ú∞Å±Öâï∞ËÄù9Ω…µÖ∞úÅÙ∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÏÅ•êËÄùÕ±Ω‹ú∞Å±Öâï∞ËÄù•πïµÖ—•åúÅÙ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅtπµÖ¿°ÃÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕç…Öµâ±îµÕ¡ïïêµâ—∏àÅëÖ—ÑµÕ¡ïïêÙàëÌÃπ•ëÙàÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄ—¡‡Ä…¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…M¡ïïêÄÙÙÙÅÃπ•êÄ¸Äúå¿¡ôò‡‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…M¡ïïêÄÙÙÙÅÃπ•êÄ¸Äù…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏»§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÏÅçΩ±Ω»ËÄëÌç’…M¡ïïêÄÙÙÙÅÃπ•êÄ¸ÄúçôôòúÄËÄúå‰—ÑÕà‡ùÙÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯ëÌÃπ±Öâï±ÙΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅô±ï‡µïπêÏÅ¡Öëë•πúµ—Ω¿ËÄƒ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâÕç…Öµâ±îµ•π¿µÕçÖ∏àÄëÌëÖ—ÑπÕ°Ω›MçÖπ±•πïÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄå¿¡ôò‡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅIPÅMçÖπ±•πïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅIîµ—…•ùùï»Åâ’——Ω∏Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâÕç…Öµâ±îµâ—∏µ…ï—…•ùùï»àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅâÖç≠ù…Ω’πêËÅ±•πïÖ»µù…Öë•ïπ–†ƒÃ’ëïú∞Å…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏»§∞Å…ùâÑ†¿∞»»‰∞»‘‘∞¿∏»§§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†¿∞»‘‘∞ƒÃÿ∞¿∏‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Äƒ¡¡‡ÏÅçΩ±Ω»ËÄå¿¡ôò‡‡ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏¿’ï¥Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˚äjÑÅIîµQ…•ùùï»Åïç…Â¡—•Ω∏ÅM—…ïÖ¥ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM—’ë•ºÅ	Öç≠ù…Ω’πêÄòÅY•ëïºÅµIΩ±∞ÅM’•—îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅ]•…îÅçΩπ—…Ω±Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÕç…Öµâ±îµµΩëîµ—Ωùù±îú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¥ÄÙÅâ—∏πëÖ—ÖÕï–πµΩëîÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅ±ÖÂΩ’—5ΩëîËÅ¥ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÕç…Öµâ±îú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µÕïπëï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅÕïπëï…!Öπë±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µ—ï·–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅ—ï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µ°ïÖëï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅ°ïÖëï…QÖúËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µÕ’àú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅÕ’âQï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅçΩ±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µçΩ∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÕç…Öµâ±îú§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÕç…Öµâ±îµçΩ∞µ¡…ïÕï–ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅçΩ±Ω»ËÅâ—∏πëÖ—ÖÕï–πçΩ∞ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÕç…Öµâ±îú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÕç…Öµâ±îµÕ¡ïïêµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅÕç…Öµâ±ïM¡ïïêËÅâ—∏πëÖ—ÖÕï–πÕ¡ïïêÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùÕç…Öµâ±îú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµ•π¿µÕçÖ∏ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú∞ÅÏÅÕ°Ω›MçÖπ±•πïÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕç…Öµâ±îµâ—∏µ…ï—…•ùùï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÕ—ÖùîÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ¡…ïŸ•ï‹µÕ—Öùîú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°Õ—ÖùîÄòòÅ—Â¡ïΩòÅ›•πëΩ‹π—¡±Q…•ùùï…Mç…Öµâ±ïπ•µÖ—•Ω∏ÄÙÙÙÄùô’πç—•Ω∏ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Q…•ùùï…Mç…Öµâ±ïπ•µÖ—•Ω∏°Õ—Öùî∞Å›•πëΩ‹π—¡±ï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…Öµâ±îú§§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùÕç…Öµâ±îú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ%14ÅI%8ÄòÅ5IÅ=YI1dÅMU%QÄ°ô•±¥µù…Ö•∏§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùô•±¥µù…Ö•∏ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§ÅÏ(ÄÄÄÄÄÄÄÅ›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å±Öâï±MïåÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ±Öâï∞µÕïçΩπëÖ…‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±Öâï±Mïå§Å±Öâï±Mïåπ—ï·—Ωπ—ïπ–ÄÙÄùq’ê‡Õçq’ëôÖåÅ	ÖÕîÅΩΩ—ÖùîÄºÅMçïπîÅÕÕï–úÏ(ÄÄÄÄÄÅÙ(ÄÄÄÄÄÅçΩπÕ–Åç’…M—Â±îÄÙÅëÖ—Ñπô•±µM—Â±îÅÒÄù≠ΩëÖ¨Ã‘úÏ(ÄÄÄÄÄÅçΩπÕ–Åù…Ö•πYÖ∞ÄÙÅëÖ—Ñπù…Ö•π%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπù…Ö•π%π—ïπÕ•—‰ÄËÄÿ‘Ï(ÄÄÄÄÄÅçΩπÕ–ÅŸ•ùYÖ∞ÄÙÅëÖ—ÑπŸ•ùπï——ï%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπŸ•ùπï——ï%π—ïπÕ•—‰ÄËÄÿ¿Ï(ÄÄÄÄÄÄ(ÄÄÄÄÄÅçΩπÕ–Å%15}MQe1LÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄù≠ΩëÖ¨Ã‘ú∞Å±Öâï∞ËÄùq’ê‡Õçq’ëòÂïq’ôî¡òÅ-ΩëÖ¨ÄÃ’µ¥ú∞ÅëïÕåËÄù]Ö…¥ÅΩ…ùÖπ•åÅù…Ö•∏ÄòÅµ•ç…ºµçΩπ—…ÖÕ–úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùëΩåƒŸµ¥ú∞Å±Öâï∞ËÄùq’ê‡Õçq’ëôÑ‘ÄƒŸµ¥ÅΩåú∞ÅëïÕåËÄù!•ù†µçΩπ—…ÖÕ–Åù…•——‰ÅëΩç’µïπ—Ö…‰úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùÕ’¡ï»‡ú∞Å±Öâï∞ËÄùq’ê‡Õëq’ëçôåÅM’¡ï»Ä‡ú∞ÅëïÕåËÄùY•π—ÖùîÅ›Ö…¥ÅçΩ±Ω»ÅôÖëîÄòÅùÖ—îÅ›ïÖŸîúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùŸ°Ãú∞Å±Öâï∞ËÄùq’ê‡Õëq’ëçò‰ÅY!LÅQÖ¡îú∞ÅëïÕåËÄùIï—…ºÅ—Ö¡îÅ—ï·—’…îÄòÅÕçÖ∏Å±•πïÃúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùÕ•±ïπ–ú∞Å±Öâï∞ËÄùq’ê‡Õëq’ëçôëq’ôî¡òÄƒ‰»¡ÃÅM•±ïπ–ú∞ÅëïÕåËÄùMï¡•ÑÅµΩπΩç°…ΩµîÄòÅ°•ù†ÅÕ°’——ï»Åô±•ç≠ï»úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù±•ù°—±ïÖ¨ú∞Å±Öâï∞ËÄùq‘»ÿ¿¡q’ôî¡òÅ1•ù°–Å1ïÖ¨ú∞ÅëïÕåËÄù]Ö…¥ÅÖµâï»µΩ…ÖπùîÅ±ïπÃÅâ’…∏úÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒÕ¡‡Ïà˘q’ê‡Õçq’ëôÖåΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯Ã’54ÄºÄƒŸ54Å%14Å5IÅ=YI1dΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ‡§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘q‘»’çòÅ5MQHÅ`ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅÖµï…ÑÅM—Â±îÅA…Ωô•±îÅ…•êÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘•±¥ÅÖµï…ÑÅM—Â±îÄôÖµ¿ÏÅµ’±Õ•Ω∏ÅA…Ωô•±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†»∞Ä≈ô»§ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌ%15}MQe1LπµÖ¿°ÃÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÖç—•ŸîÄÙÅç’…M—Â±îÄÙÙÙÅÃπ•êÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…ï—’…∏ÅÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâô•±¥µÕ—Â±îµâ—∏àÅëÖ—ÑµÕ—Â±îÙàëÌÃπ•ëÙàÅÕ—Â±îÙâ¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌÖç—•ŸîÄ¸Äúçå¿‡—ôåúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÌâÖç≠ù…Ω’πêËëÌÖç—•ŸîÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏»–§úÄËÄù…ùâÑ†¿∞¿∞¿∞¿∏–§ùÙÌçΩ±Ω»ËëÌÖç—•ŸîÄ¸ÄúçôôôôôòúÄËÄúççâê’îƒùÙÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ìç’…ÕΩ»È¡Ω•π—ï»Ì—ï·–µÖ±•ù∏È±ïô–Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë≈¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ëÌÃπ±Öâï±ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË·¡‡ÌôΩπ–µ›ï•ù°–Ë–¿¿ÌçΩ±Ω»ËëÌÖç—•ŸîÄ¸ÄúçîÂê’ôòúÄËÄúåÿ–‹–·àùÙÏà¯ëÌÃπëïÕçÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏˘ÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÙ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM±•ëï…ÃËÅ…Ö•∏Å%π—ïπÕ•—‰ÄòÅY•ùπï——îÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘…Ö•∏ÅïπÕ•—‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô•±¥µŸÖ∞µù…Ö•∏àÅÕ—Â±îÙâçΩ±Ω»ËÄçå¿‡—ôåÏà¯ëÌù…Ö•πYÖ±ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô•±¥µ•π¿µù…Ö•∏àÅµ•∏Ùà¿àÅµÖ‡Ùàƒ¿¿àÅŸÖ±’îÙàëÌù…Ö•πYÖ±ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘1ïπÃÅY•ùπï——îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô•±¥µŸÖ∞µŸ•úàÅÕ—Â±îÙâçΩ±Ω»ËÄçå¿‡—ôåÏà¯ëÌŸ•ùYÖ±ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô•±¥µ•π¿µŸ•úàÅµ•∏Ùà¿àÅµÖ‡Ùàƒ¿¿àÅŸÖ±’îÙàëÌŸ•ùYÖ±ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçå¿‡—ôåÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å°ïç≠âΩ‡ÅQΩùù±ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä¿ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô•±¥µ•π¿µÕçÖ∏àÄëÌëÖ—ÑπÕ°Ω›MçÖπ±•πïÃÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçå¿‡—ôåÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅQXÅMçÖπ±•πïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô•±¥µ•π¿µë’Õ–àÄëÌëÖ—ÑπÕ°Ω›’Õ–ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçå¿‡—ôåÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ’Õ–ÄôÖµ¿ÏÅMç…Ö—ç°ïÃ(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô•±¥µ•π¿µô±•ç≠ï»àÄëÌëÖ—Ñπô•±µ±•ç≠ï»ÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçå¿‡—ôåÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅM°’——ï»Å±•ç≠ï»(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô•±¥µ•π¿µ°’êàÄëÌëÖ—ÑπÕ°Ω›!’êÄÑÙÙÅôÖ±ÕîÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçå¿‡—ôåÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅQï±ïµï—…‰Å!U(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å•±¥ÅM—Ωç¨ÄòÅM°’——ï»ÅQï±ïµï—…‰Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏Õô»Ä¿∏·ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M—Ωç¨Åµ’±Õ•Ω∏Å	ÖëùîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô•±¥µ•π¿µÕ—Ωç¨àÅŸÖ±’îÙàëÌëÖ—ÑπÕ—Ωç≠9ÖµîÅÒÄù-=,Ä‘»ƒ‰ÄººÄÃ’54ùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ—¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘M°’——ï»ÄºÅALΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô•±¥µ•π¿µô¡ÃàÅŸÖ±’îÙàëÌëÖ—Ñπô¡ÕQï·–ÅÒÄú»–∏¿¿¿ÅALùÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ—¡‡Ä›¡‡ÏÅçΩ±Ω»ËÄçôââò»–ÏÅôΩπ–µôÖµ•±‰ËÅµΩπΩÕ¡ÖçîÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM—’ë•ºÅ	Öç≠ë…Ω¿ÄòÅY•ëïºÅµIΩ±∞ÅA•ç≠ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅ]•…îÅçΩπ—…Ω±Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπô•±¥µÕ—Â±îµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅô•±µM—Â±îËÅâ—∏πëÖ—ÖÕï–πÕ—Â±îÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùô•±¥µù…Ö•∏ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–Å•π¡…Ö•∏ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µù…Ö•∏ú§Ï(ÄÄÄÄÄÅçΩπÕ–ÅŸÖ±…Ö•∏ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µŸÖ∞µù…Ö•∏ú§Ï(ÄÄÄÄÄÅ•òÄ°•π¡…Ö•∏§ÅÏ(ÄÄÄÄÄÄÄÅ•π¡…Ö•∏πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±…Ö•∏§ÅŸÖ±…Ö•∏π—ï·—Ωπ—ïπ–ÄÙÅÄëÌîπ—Ö…ùï–πŸÖ±’ïÙïÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅù…Ö•π%π—ïπÕ•—‰ËÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπÕ–Å•π¡Y•úÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µŸ•úú§Ï(ÄÄÄÄÄÅçΩπÕ–ÅŸÖ±Y•úÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µŸÖ∞µŸ•úú§Ï(ÄÄÄÄÄÅ•òÄ°•π¡Y•ú§ÅÏ(ÄÄÄÄÄÄÄÅ•π¡Y•úπΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±Y•ú§ÅŸÖ±Y•úπ—ï·—Ωπ—ïπ–ÄÙÅÄëÌîπ—Ö…ùï–πŸÖ±’ïÙïÄÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅŸ•ùπï——ï%π—ïπÕ•—‰ËÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µÕçÖ∏ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅÕ°Ω›MçÖπ±•πïÃËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µë’Õ–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅÕ°Ω›’Õ–ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µô±•ç≠ï»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅô•±µ±•ç≠ï»ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µ°’êú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅÕ°Ω›!’êËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µÕ—Ωç¨ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅÕ—Ωç≠9ÖµîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô•±¥µ•π¿µô¡Ãú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùô•±¥µù…Ö•∏ú∞ÅÏÅô¡ÕQï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§§Ï((ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùô•±¥µù…Ö•∏ú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMËÄÕÅ9]MAAHÅ1%AA%9Ä°)ÖµïÃÅ)Öπ§ÄºÅΩ……•ëΩ»Å•ù•—Ö∞ÅA…Ωë’ç—•Ω∏Å…Öëî§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùπï›Õ¡Ö¡ï»¥Õêú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§ÅÏ(ÄÄÄÄÄÄÄÅ›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å±Öâï±MïåÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ±Öâï∞µÕïçΩπëÖ…‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±Öâï±Mïå§Å±Öâï±Mïåπ—ï·—Ωπ—ïπ–ÄÙÄù—µΩÕ¡°ï…•åÅ	Öç≠ë…Ω¿ÄºÅÖ…¨ÅIΩΩ¥ÅµIΩ±∞úÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπÕ–ÅÕ—Â±ïA…ïÕï–ÄÙÅëÖ—ÑπÕ—Â±ïA…ïÕï–ÅÒÄùÕçÖπëÖ∞úÏ(ÄÄÄÄÄÅçΩπÕ–ÅµÖÕ—°ïÖêÄÙÅëÖ—ÑπµÖÕ—°ïÖêÅÒÄùQ!Å%1dÅQ%5LúÏ(ÄÄÄÄÄÅçΩπÕ–Å°ïÖë±•πîÄÙÅëÖ—Ñπ°ïÖë±•πîÅÒÄù5)=HÅM91qπaA=MúÏ(ÄÄÄÄÄÅçΩπÕ–ÅëÖ—ï±•πîÄÙÅëÖ—ÑπëÖ—ï±•πîÅÒÄù5=9d∞Å)9UIdÄƒ‘∞Ä»¿»–úÏ(ÄÄÄÄÄÅçΩπÕ–ÅëΩô	ù	±’»ÄÙÅëÖ—ÑπëΩô	ù	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπëΩô	ù	±’»ÄËÄ°ëÖ—ÑπëΩô	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸Å5Ö—†π…Ω’πê°ëÖ—ÑπëΩô	±’»Ä®Ä¿∏‘§ÄËÄ‹§Ï(ÄÄÄÄÄÅçΩπÕ–ÅëΩôù	±’»ÄÙÅëÖ—ÑπëΩôù	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπëΩôù	±’»ÄËÄ°ëÖ—ÑπëΩô	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπëΩô	±’»ÄËÄƒ–§Ï(ÄÄÄÄÄÅçΩπÕ–Å¡Ö¡ï…	…•ù°—πïÕÃÄÙÅëÖ—Ñπ¡Ö¡ï…	…•ù°—πïÕÃÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡Ö¡ï…	…•ù°—πïÕÃÄËÄƒ¿–Ï(ÄÄÄÄÄÅçΩπÕ–Å•π≠Ωπ—…ÖÕ–ÄÙÅëÖ—Ñπ•π≠Ωπ—…ÖÕ–ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ•π≠Ωπ—…ÖÕ–ÄËÄƒƒ‘Ï(ÄÄÄÄÄÅçΩπÕ–Å°•ù°±•ù°—ï±Ö‰ÄÙÅëÖ—Ñπ°•ù°±•ù°—ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ°•ù°±•ù°—ï±Ö‰ÄËÄ¿∏‡Ï(ÄÄÄÄÄÅçΩπÕ–Å°•ù°±•ù°—’…Ö—•Ω∏ÄÙÅëÖ—Ñπ°•ù°±•ù°—’…Ö—•Ω∏ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ°•ù°±•ù°—’…Ö—•Ω∏ÄËÄ»∏»Ï(ÄÄÄÄÄÅçΩπÕ–Å°•ù°±•ù°—Ω±Ω»ÄÙÅëÖ—Ñπ°•ù°±•ù°—Ω±Ω»ÅÒÄúçôÖçåƒ‘úÏ(ÄÄÄÄÄÅçΩπÕ–ÅçÖµï…ÖA•—ç†ÄÙÅëÖ—ÑπçÖµï…ÖA•—ç†ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖA•—ç†ÄËÄƒ¿Ï(ÄÄÄÄÄÅçΩπÕ–ÅçÖµï…ÖeÖ‹ÄÙÅëÖ—ÑπçÖµï…ÖeÖ‹ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖeÖ‹ÄËÄ¥‹Ï(ÄÄÄÄÄÅçΩπÕ–ÅçÖµï…ÖIΩ±∞ÄÙÅëÖ—ÑπçÖµï…ÖIΩ±∞ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπçÖµï…ÖIΩ±∞ÄËÄ»Ï(ÄÄÄÄÄÅçΩπÕ–Å¡ï…Õ¡ïç—•ŸîÄÙÅëÖ—Ñπ¡ï…Õ¡ïç—•ŸîÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡ï…Õ¡ïç—•ŸîÄËÄƒƒ¿¿Ï(ÄÄÄÄÄÅçΩπÕ–ÅÕ°Ω›ΩùÖ»ÄÙÅëÖ—ÑπÕ°Ω›ΩùÖ»ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅëΩùÖ…M•ÈîÄÙÅëÖ—ÑπëΩùÖ…M•ÈîÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπëΩùÖ…M•ÈîÄËÄ‘–Ï(ÄÄÄÄÄÅçΩπÕ–ÅŸΩ±’µï—…•çIÖÂÃÄÙÅëÖ—ÑπŸΩ±’µï—…•çIÖÂÃÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Å…ÖÂ%π—ïπÕ•—‰ÄÙÅëÖ—Ñπ…ÖÂ%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ…ÖÂ%π—ïπÕ•—‰ÄËÄ¿∏–‘Ï(ÄÄÄÄÄÅçΩπÕ–Å…•µ1•ù°–ÄÙÅëÖ—Ñπ…•µ1•ù°–ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Å›Ö…µM¡Ω—±•ù°–ÄÙÅëÖ—Ñπ›Ö…µM¡Ω—±•ù°–ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅÕ¡Ω—%π—ïπÕ•—‰ÄÙÅëÖ—ÑπÕ¡Ω—%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ¡Ω—%π—ïπÕ•—‰ÄËÄ¿∏‘Ï(ÄÄÄÄÄÅçΩπÕ–Åë’Õ—5Ω—ïÃÄÙÅëÖ—Ñπë’Õ—5Ω—ïÃÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅΩ…ùÖπ•ç…•ô–ÄÙÅëÖ—ÑπΩ…ùÖπ•ç…•ô–ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅµΩ—•Ωπ	±’»ÄÙÅëÖ—ÑπµΩ—•Ωπ	±’»ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åô•±µ…Ö•∏ÄÙÅëÖ—Ñπô•±µ…Ö•∏ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åô•±µ…Ö•π=¡Öç•—‰ÄÙÅëÖ—Ñπô•±µ…Ö•π=¡Öç•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπô•±µ…Ö•π=¡Öç•—‰ÄËÄ¿∏»»Ï(ÄÄÄÄÄÅçΩπÕ–Å•π≠	±ïïêÄÙÅëÖ—Ñπ•π≠	±ïïêÄÑÙÙÅôÖ±ÕîÏ((ÄÄÄÄÄÅçΩπÕ–ÅAIMQLÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄùÕçÖπëÖ∞ú∞Å±Öâï∞ËÄùQ°îÅÖ•±‰ÅQ•µïÃÄ°%µÖùîÄ»§ú∞ÅâÖëùîËÄù!I<ú∞ÅëïÕåËÄù5Ωëï…∏Å•πŸïÕ—•ùÖ—•ŸîÅÕçÖπëÖ∞Åâ…ΩÖëÕ°ïï–Å›•—†ÅëΩúµïÖ…ïêÅôΩ±êúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùŸ•ç—Ω…•Ö∏ú∞Å±Öâï∞ËÄùY•ç—Ω…•Ö∏ÅÖÈï——îÄ°%µÖùîÄÃ§ú∞ÅâÖëùîËÄúƒ‡‡–ú∞ÅëïÕåËÄùπ—•≈’îÅ›ΩΩëç’–Åïπù…ÖŸ•πùÃ∞ÅùΩ—°•åÅµÖÕ—°ïÖêÄòÅŸ•π—ÖùîÅÖëÃúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù©ô¨ú∞Å±Öâï∞ËÄù!•Õ—Ω…•åÅ•Õ¡Ö—ç†Ä°%µÖùîÄ–§ú∞ÅâÖëùîËÄúƒ‰ÿÃú∞ÅëïÕåËÄù5•êµçïπ—’…‰Å°Ö±ô—ΩπîÅ¡Ω…—…Ö•–Åπï›Õ¡…•π–ÄòÅÖÕÕÖÕÕ•πÖ—•Ω∏Å›•…îúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄù—…•â’πîú∞Å±Öâï∞ËÄù°•çÖùºÅQ…•â’πîÄ°%µÖùîÄ‘§ú∞ÅâÖëùîËÄù9=%Hú∞ÅëïÕåËÄùMïπÕÖ—•ΩπÖ±•Õ–Äƒ‰Ã¡ÃÅç…•µîÅÕ›•πë±îÅ¡±Ω–ÄòÅ¡Ω±•—•çÖ∞ÅçÖ…—ΩΩ∏úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùô•πÖπç•Ö∞ú∞Å±Öâï∞ËÄù]M(Å•πÖπç•Ö∞ÅΩÕÕ•ï»ú∞ÅâÖëùîËÄù]10ÅMPú∞ÅëïÕåËÄù]Ö±∞ÅM—…ïï–Åâ…ΩÖëÕ°ïï–Å±ÖÂΩ’–Å›•—†Å±ïÖ≠ïêÅΩôôÕ°Ω…îÅâÖ±ÖπçïÃúÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ…¡‡Ì›•ë—†Ëƒ¿¿îÏà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖëï»Å	Öππï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ±•πïÖ»µù…Öë•ïπ–†ƒÃ’ëïú±…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ƒ–§Ä¿î±…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ»§Äƒ¿¿î§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏Ã§Ì¡Öëë•πúËƒ¡¡‡Äƒ…¡‡ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒŸ¡‡Ïà˚¬~N¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçôïò¿·ÑÌ±ï——ï»µÕ¡Öç•πúË¿∏Õ¡‡Ïà¯ÕÅ9ï›Õ¡Ö¡ï»Å±•¡¡•πúÉäàÅA…Ωë’ç—•Ω∏Å…ÖëîΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëççâê’îƒÏà˘)ÖµïÃÅ)Öπ§ÄºÅΩ……•ëΩ»Å•ù•—Ö∞Åï¡—†∞ÅΩêÅIÖÂÃÄòÅM°Öëï…ÃΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌôΩπ–µ›ï•ù°–Ë‡¿¿ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏‘§ÌçΩ±Ω»Ëçôïò¿·ÑÌ¡Öëë•πúË…¡‡ÄŸ¡‡ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì±ï——ï»µÕ¡Öç•πúË≈¡‡Ïà˘AI<Å`ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å9ï›Õ¡Ö¡ï»Å…ç°ï—Â¡îÅM—Â±ïÃÄ°%µÖùîÄ»∞ÄÃ∞Ä–∞Ä‘§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¡¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëå‰—ÑÕà‡Ì—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏Ÿ¡‡Ïà˘9ï›Õ¡Ö¡ï»ÅM—Â±îÅ…ç°ï—Â¡ïÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»ËçÑ‡‘’ò‹ÌôΩπ–µ›ï•ù°–Ëÿ¿¿Ïà˘%µÖùîÄ»ÉäàÄÃÉäàÄ–ÉäàÄ‘ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èù…•êÌù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃË≈ô»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌAIMQLπµÖ¿°¿ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâπ¿µ¡…ïÕï–µâ—∏àÅëÖ—Ñµ¡…ïÕï–ÙàëÌ¿π•ëÙàÅÕ—Â±îÙâ—ï·–µÖ±•ù∏È±ïô–Ìë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏Ì¡Öëë•πúË›¡‡Äƒ¡¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌÕ—Â±ïA…ïÕï–ÄÙÙÙÅ¿π•êÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ÿ§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ùÙÌâÖç≠ù…Ω’πêËëÌÕ—Â±ïA…ïÕï–ÄÙÙÙÅ¿π•êÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ƒ‡§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§ùÙÌç’…ÕΩ»È¡Ω•π—ï»Ì—…ÖπÕ•—•Ω∏ÈÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ≈¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»ËëÌÕ—Â±ïA…ïÕï–ÄÙÙÙÅ¿π•êÄ¸Äúçôïò¿·ÑúÄËÄúçî…î·ò¿ùÙÏà¯ëÌ¿π±Öâï±ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯ëÌ¿πëïÕçÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‡∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‡¿¿Ì¡Öëë•πúË…¡‡ÄŸ¡‡ÌâΩ…ëï»µ…Öë•’ÃË—¡‡ÌâÖç≠ù…Ω’πêËëÌÕ—Â±ïA…ïÕï–ÄÙÙÙÅ¿π•êÄ¸Äúçò‘Âî¡àúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ùÙÌçΩ±Ω»ËëÌÕ—Â±ïA…ïÕï–ÄÙÙÙÅ¿π•êÄ¸Äúå¿¿¿úÄËÄúå‰—ÑÕà‡ùÙÌ±ï——ï»µÕ¡Öç•πúË¿∏·¡‡Ïà¯ëÌ¿πâÖëùïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄƒËÅ…Öπ’±Ö»Åï¡—†ÅΩòÅ•ï±êÄ°	Öç≠ù…Ω’πêÄòÅΩ…ïù…Ω’πêÅ	Ω≠ï†§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡Ïà˚¬~:îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏’¡‡Ïà˘=¡—•çÖ∞Åï¡—†ÅΩòÅ•ï±êÄòÅ	Ω≠ï†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å	Öç≠ù…Ω’πêÅ	Ω≠ï†ÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘	Öç≠ù…Ω’πêÅ…ç°•ŸÖ∞Å	±’»Ä°ïï¿ÅM¡ÖçîÅ	Ω≠ï†§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µâùâ±’»àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌëΩô	ù	±’…ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µâùâ±’»àÅµ•∏Ùà¿àÅµÖ‡Ùà»‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëΩô	ù	±’…ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–Ë—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘Ωπ—…Ω±ÃÅ°Ω‹ÅΩ’–µΩòµôΩç’ÃÅâÖç≠ù…Ω’πêÅÖ…ç°•ŸÖ∞Å¡ÖùïÃÅÖ¡¡ïÖ»Åâï°•πêÅ—°îÅ°ï…ºÅç±•¡¡•πú∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩ…ïù…Ω’πêÅ’—Ω’–ÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Ω…ïù…Ω’πêÅ’—Ω’–Å	±’»Ä°Öµï…ÑÅ1ïπÃÅA…Ω·•µ•—‰§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µôùâ±’»àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌëΩôù	±’…ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µôùâ±’»àÅµ•∏Ùà¿àÅµÖ‡ÙàÃ¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëΩôù	±’…ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–Ë—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘…ÖµÖ—•åÅ±ïπÃÅâΩ≠ï†ÅôΩ»Å—°îÅâΩ——Ω¥µ±ïô–Åç±•¡¡•πúÅô…Öµ•πúÅ—°îÅçÖµï…Ñ∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅÖµï…ÑÅÂπÖµ•åÅπù±îÅΩπ—…Ω±ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èù…•êÌù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃË≈ô»Ä≈ô»ÌùÖ¿Ë·¡‡ÌµÖ…ù•∏µ—Ω¿Ë—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅA•—ç†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ¡•—ç†àÅÕ—Â±îÙâçΩ±Ω»Ëçå¿‡—ôåÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌçÖµï…ÖA•—ç°˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ¡•—ç†àÅµ•∏Ùà¥ƒ¿àÅµÖ‡ÙàÃ‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌçÖµï…ÖA•—ç°ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅeÖ‹ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µÂÖ‹àÅÕ—Â±îÙâçΩ±Ω»Ëçå¿‡—ôåÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌçÖµï…ÖeÖ›˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µÂÖ‹àÅµ•∏Ùà¥Ã¿àÅµÖ‡ÙàÃ¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌçÖµï…ÖeÖ›ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Öµï…ÑÅIΩ±∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ…Ω±∞àÅÕ—Â±îÙâçΩ±Ω»Ëçå¿‡—ôåÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌçÖµï…ÖIΩ±±˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ…Ω±∞àÅµ•∏Ùà¥ƒ‘àÅµÖ‡Ùàƒ‘àÅÕ—ï¿Ùà¿∏‘àÅŸÖ±’îÙàëÌçÖµï…ÖIΩ±±ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Aï…Õ¡ïç—•ŸîÅ•ï±êΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ¡ï…Õ¿àÅÕ—Â±îÙâçΩ±Ω»Ëçå¿‡—ôåÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ¡ï…Õ¡ïç—•Ÿïı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ¡ï…Õ¿àÅµ•∏Ùàÿ¿¿àÅµÖ‡Ùàƒ‡¿¿àÅÕ—ï¿Ùà‘¿àÅŸÖ±’îÙàëÌ¡ï…Õ¡ïç—•ŸïÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä»ËÅAÖ¡ï»Å±Ö…•—‰ÄòÅ%π¨ÅIïÖëÖâ•±•—‰Ä°%µÖùîÄ»ÅM°Ö…¡πïÕÃ§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡Ïà˚är†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏’¡‡Ïà˘AÖ¡ï»Å±Ö…•—‰ÄòÅ%π¨ÅIïÖëÖâ•±•—‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅAÖ¡ï»Å·¡ΩÕ’…îÄºÅ	…•ù°—πïÕÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘AÖ¡ï»Å·¡ΩÕ’…îÄòÅ	…•ù°—πïÕÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ¡Ö¡ï…â…•ù°–àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ¡Ö¡ï…	…•ù°—πïÕÕÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ¡Ö¡ï…â…•ù°–àÅµ•∏Ùà‡¿àÅµÖ‡ÙàƒÃ¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌ¡Ö¡ï…	…•ù°—πïÕÕÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–Ë—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘	…•ù°—ïπÃÅ¡Ö…ç°µïπ–ÅâÖç≠ù…Ω’πêÅÕºÅ—°îÅ°ïÖë±•πîÅÖπêÅÕ—Ω…‰Å¡Ω¿Å›•—†Å°•ù†Åç±Ö…•—‰∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å%π¨ÅΩπ—…ÖÕ–ÄºÅM°Ö…¡πïÕÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘%π¨ÅΩπ—…ÖÕ–ÄòÅ…•Õ¡πïÕÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ•π≠çΩπ—…ÖÕ–àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ•π≠Ωπ—…ÖÕ—ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ•π≠çΩπ—…ÖÕ–àÅµ•∏Ùàƒ¿¿àÅµÖ‡Ùàƒÿ¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌ•π≠Ωπ—…ÖÕ—ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–Ë—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘M°Ö…¡ïπÃÅ—Â¡Ωù…Ö¡°•åÅâ±Öç¨ÅŸÖ±’ïÃÅôΩ»Å…ÖÈΩ»µÕ°Ö…¿Å…ïÖëÖâ•±•—‰ÅΩ∏ÅµΩâ•±îÄòÅëïÕ≠—Ω¿∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩ±ëïêÅΩ…πï»ÅΩúµÖ»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌµÖ…ù•∏µ—Ω¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘Ω±ëïêÄºÅΩúµÖ…ïêÅΩ…πï»Ä°%µÖùîÄ»§Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘IïÖ±•Õ—•åÄÕÅ—…•Öπù’±Ö»Åô±Ö¿Å›•—†ÅçÖÕ–ÅÕ°ÖëΩ‹ÅΩ∏Å¡Ö¡ï»Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µëΩùïÖ»àÄëÌÕ°Ω›ΩùÖ»Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Ω…πï»ÅΩ±êÅM•ÈîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µëΩùÕ•ÈîàÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌëΩùÖ…M•Èïı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µëΩùÕ•ÈîàÅµ•∏Ùà»‘àÅµÖ‡Ùà‡‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌëΩùÖ…M•ÈïÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å%π¨Å	±ïïêÄòÅ1ï——ï…¡…ïÕÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘%π¨ÅâÕΩ…¡—•Ω∏ÄòÅ1ï——ï…¡…ïÕÃÅëùîΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘’—°ïπ—•åÅ¡…ïÕÃÅë•ôô’Õ•Ω∏ÅïëùîÅ•πÕ—ïÖêÅΩòÅÕ—ï…•±îÅë•ù•—Ö∞Å—ï·–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µ•π≠â±ïïêàÄëÌ•π≠	±ïïêÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÃËÅQï·–Å!•ù°±•ù°—ï»ÅQ•µ•πúÄòÅM—Â±•πúÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡Ïà˚¬~Z+æ‚<ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏’¡‡Ïà˘Qï·–Å!•ù°±•ù°—ï»Åπ•µÖ—•Ω∏ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM—Ö…–Åï±Ö‰ÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘!•ù°±•ù°–ÅM—Ö…–Åï±Ö‰Ä†â]°ï∏à§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ°±ëï±Ö‰àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ°•ù°±•ù°—ï±Ö‰π—Ω•·ïê†ƒ•ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ°±ëï±Ö‰àÅµ•∏Ùà¿àÅµÖ‡ÙàÃàÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌ°•ù°±•ù°—ï±ÖÂÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–Ë—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘Ωπ—…Ω±ÃÅ°Ω‹ÅµÖπ‰ÅÕïçΩπëÃÅ•π—ºÅ—°îÅÕçïπîÅâïôΩ…îÅ—°îÅ°•ù°±•ù°—ï»Åâïù•πÃÅ›•¡•πú∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å]•¡îÅ’…Ö—•Ω∏ÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîËƒ¡¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘!•ù°±•ù°—ï»Å]•¡îÅ’…Ö—•Ω∏ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ°±ë’»àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ°•ù°±•ù°—’…Ö—•Ω∏π—Ω•·ïê†ƒ•ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ°±ë’»àÅµ•∏Ùà¿∏‘àÅµÖ‡Ùà–∏‘àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌ°•ù°±•ù°—’…Ö—•ΩπÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–Ë—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘M¡ïïêÅΩòÅ—°îÅ°Ω…•ÈΩπ—Ö∞Å°•ù°±•ù°—ï»Å›•¡îÅÕ—…Ω≠îÅÖç…ΩÕÃÅ≠ï‰ÅïŸ•ëïπçî∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!•ù°±•ù°—ï»ÅΩ±Ω»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘!•ù°±•ù°—ï»Å5Ö…≠ï»ÅQ•π–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘±’Ω…ïÕçïπ–Å•πŸïÕ—•ùÖ—•ŸîÅµÖ…≠ï»Å›ÖÕ†Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâπ¿µ•π¿µ°±çΩ±Ω»àÅŸÖ±’îÙàëÌ°•ù°±•ù°—Ω±Ω…ÙàÅÕ—Â±îÙââΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ì›•ë—†Ë»·¡‡Ì°ï•ù°–Ë»—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä–ËÅYΩ±’µï—…•åÄòÅQ°ïµÖ—•åÅ1•ù°—•πúÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡Ïà˚¬~JÑΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏’¡‡Ïà˘YΩ±’µï—…•åÄòÅQ°ïµÖ—•åÅ1•ù°—•πúΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅΩêÅIÖÂÃÅQΩùù±îÄòÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘YΩ±’µï—…•åÅ1•ù°–ÅM°Öô—ÃÄ°ΩêÅIÖÂÃ§Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘—µΩÕ¡°ï…•åÅë•ÖùΩπÖ∞Å±•ù°–ÅâïÖµÃÅç’——•πúÅ—°…Ω’ù†Åëï¡—†Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µ…ÖÂÃàÄëÌŸΩ±’µï—…•çIÖÂÃÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘IÖ‰ÅM°Öô–Å%π—ïπÕ•—‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µ…ÖÂ•π–àÅÕ—Â±îÙâçΩ±Ω»ËçôÖçåƒ‘ÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ5Ö—†π…Ω’πê°…ÖÂ%π—ïπÕ•—‰Ä®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µ…ÖÂ•π–àÅµ•∏Ùà¿àÅµÖ‡Ùàƒ∏‘àÅÕ—ï¿Ùà¿∏¿‘àÅŸÖ±’îÙàëÌ…ÖÂ%π—ïπÕ•—ÂÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅëùîÅI•¥Å1•ù°—•πúÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘ΩΩ∞ÅI•¥Å1•ù°—•πúÄ°	Öç≠±•ù°–§Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘1’µ•πΩ’ÃÅçΩΩ∞Åâ±’îÅΩ’—±•πîÅÕï¡Ö…Ö—•πúÅ¡Ö¡ï…ÃÅô…Ω¥ÅŸΩ•êΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µ…•¥àÄëÌ…•µ1•ù°–Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»ËåÃ·âëò‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖë±•πîÅΩç’ÕïêÅM¡Ω—±•ù°–Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘!ïÖë±•πîÅ]Ö…¥ÅM¡Ω—±•ù°–Åï∞Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘]Ö…¥ÅôΩç’ÕïêÅ¡ΩΩ∞ÅΩ∏ÅÕçÖπëÖ∞Å°ïÖë±•πîÅŸÃÅçΩΩ∞ÅÖµâ•ïπ–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µÕ¡Ω–àÄëÌ›Ö…µM¡Ω—±•ù°–Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å±ΩÖ—•πúÅΩ±ëï∏Å’Õ–Å5Ω—ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘M’Õ¡ïπëïêÅ’Õ–Å5Ω—ïÃÄòÅµâï…ÃΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘±Ω›•πúÅ¡Ö…—•ç±ïÃÅë…•ô—•πúÅ—°…Ω’ù†Å—°îÅ±•ù°–Å…ÖÂÃΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µë’Õ–àÄëÌë’Õ—5Ω—ïÃÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä‘ËÅ-•πï—•åÅ5Ω—•Ω∏ÄòÅ!•ù†µπêÅAΩ±•Õ†Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ëƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡Ïà˚¬~2 ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏’¡‡Ïà˘-•πï—•åÅ…•ô–ÄòÅ5Ω—•Ω∏ÅAΩ±•Õ†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘=…ùÖπ•åÅ•»Å’……ïπ—ÃÅ…•ô–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘M±Ω‹∞ÅçΩπ—•π’Ω’ÃÅô±ΩÖ—•πúÅÕ•µ’±Ö—•Ω∏Å›•—†ÅŸÖ…•ïêÅ¡Ö—°ÃΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µë…•ô–àÄëÌΩ…ùÖπ•ç…•ô–Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘Yï±Ωç•—‰µ	ÖÕïêÅ5Ω—•Ω∏Å	±’»Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘%πç…ïÖÕïÃÅâ±’»ÅëÂπÖµ•çÖ±±‰ÅΩ∏ÅµΩŸ•πúÅôΩ…ïù…Ω’πêΩâÖç≠ù…Ω’πêΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µµâ±’»àÄëÌµΩ—•Ωπ	±’»Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌâÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿Ã§Ì¡Öëë•πúËŸ¡‡Ä·¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌçΩ±Ω»Ëçî…î·ò¿Ïà˘•πïµÖ—•åÄÃ’µ¥Å•±¥Å…Ö•∏Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘’—°ïπ—•åÅëΩç’µïπ—Ö…‰Å¡…Ωë’ç—•Ω∏Å—ï·—’…îÅΩŸï…±Ö‰Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâπ¿µç°¨µù…Ö•∏àÄëÌô•±µ…Ö•∏Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâ›•ë—†ËƒŸ¡‡Ì°ï•ù°–ËƒŸ¡‡ÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘•±¥Å…Ö•∏Å=¡Öç•—‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâπ¿µŸÖ∞µù…Ö•∏àÅÕ—Â±îÙâçΩ±Ω»Ëçå¿‡—ôåÌôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏà¯ëÌ5Ö—†π…Ω’πê°ô•±µ…Ö•π=¡Öç•—‰Ä®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâπ¿µ•π¿µù…Ö•∏àÅµ•∏Ùà¿∏¿‘àÅµÖ‡Ùà¿∏ÿàÅÕ—ï¿Ùà¿∏¿ƒàÅŸÖ±’îÙàëÌô•±µ…Ö•π=¡Öç•—ÂÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËçÑ‡‘’ò‹Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÿËÅë•—Ω…•Ö∞ÅΩπ—ïπ–ÄòÅQÂ¡Ωù…Ö¡°‰Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÌâΩ…ëï»µ…Öë•’ÃË·¡‡Ì¡Öëë•πúËƒ¡¡‡Ìë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ…¡‡Ïà˚är7æ‚<ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌ—ï·–µ—…ÖπÕôΩ…¥È’¡¡ï…çÖÕîÌ±ï——ï»µÕ¡Öç•πúË¿∏’¡‡Ïà˘ë•—Ω…•Ö∞ÅΩπ—ïπ–ÄòÅQÂ¡Ωù…Ö¡°‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘5ÖÕ—°ïÖêÅ9ÖµîΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâπ¿µ•π¿µµÖÕ—°ïÖêàÅŸÖ±’îÙàëÌµÖÕ—°ïÖëÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËåƒÿƒ‰»ÿÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌçΩ±Ω»Ëçò·ôÖôåÌ¡Öëë•πúË’¡‡Ä·¡‡ÌôΩπ–µÕ•ÈîËƒ≈¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘5Ö•∏Å!ïÖë±•πîÄ°’ÕîÅπï›±•πîÅôΩ»ÅÕïçΩπêÅëïç¨§Ω±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ—ï·—Ö…ïÑÅ•êÙâπ¿µ•π¿µ°ïÖë±•πîàÅ…Ω›ÃÙà»àÅÕ—Â±îÙââÖç≠ù…Ω’πêËåƒÿƒ‰»ÿÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌçΩ±Ω»Ëçò·ôÖôåÌ¡Öëë•πúË’¡‡Ä·¡‡ÌôΩπ–µÕ•ÈîËƒ≈¡‡Ì…ïÕ•ÈîÈŸï…—•çÖ∞Ïà¯ëÌ°ïÖë±•πïÙΩ—ï·—Ö…ïÑ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡Ïà˘Ö—ï±•πîÄºÅM’â—•—±îÅI’±îΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâπ¿µ•π¿µëÖ—ï±•πîàÅŸÖ±’îÙàëÌëÖ—ï±•πïÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËåƒÿƒ‰»ÿÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌçΩ±Ω»Ëçò·ôÖôåÌ¡Öëë•πúË’¡‡Ä·¡‡ÌôΩπ–µÕ•ÈîËƒ≈¡‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅ]•…îÅ¡…ïÕï–ÅÕ›•—ç°•πú(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úππ¿µ¡…ïÕï–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¡•êÄÙÅâ—∏πùï———…•â’—î†ùëÖ—Ñµ¡…ïÕï–ú§Ï(ÄÄÄÄÄÄÄÄÄÅ±ï–Å¡Ö—ç†ÄÙÅÏÅÕ—Â±ïA…ïÕï–ËÅ¡•êÅÙÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¡•êÄÙÙÙÄùÕçÖπëÖ∞ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πµÖÕ—°ïÖêÄÙÄùQ!Å%1dÅQ%5LúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†π°ïÖë±•πîÄÙÄù5)=HÅM91qπaA=MúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πëÖ—ï±•πîÄÙÄù5=9d∞Å)9UIdÄƒ‘∞Ä»¿»–úÏ(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°¡•êÄÙÙÙÄùŸ•ç—Ω…•Ö∏ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πµÖÕ—°ïÖêÄÙÄùÖ•±‰Å9ï›Õ¡Ö¡ï»úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†π°ïÖë±•πîÄÙÄù1=MPÅ%Qeqπ%M=YIúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πëÖ—ï±•πîÄÙÄùMU9d∞Å9=Y5	HÄ»‡∞Äƒ‡‡–ÉäàÅAI%Ä‘Å9QLúÏ(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°¡•êÄÙÙÙÄù©ô¨ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πµÖÕ—°ïÖêÄÙÄùï±Ö›Ö…îÅΩ’π—‰ÅÖ•±‰ÅQ•µïÃúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†π°ïÖë±•πîÄÙÄâ-99dùLÅMMMM%9qπ!IàÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πëÖ—ï±•πîÄÙÄùMQUId∞Å9=Y5	HÄ»Ã∞Äƒ‰ÿÃúÏ(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°¡•êÄÙÙÙÄù—…•â’πîú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πµÖÕ—°ïÖêÄÙÄù°•çÖùºÅÖ•±‰ÅQ…•â’πîúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†π°ïÖë±•πîÄÙÄùaA=MLÅ!UqπM]%91ÅA1=PúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πëÖ—ï±•πîÄÙÄù%90Å%QdÅ%Q%=8ÉäàÄ»Å9QLúÏ(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°¡•êÄÙÙÙÄùô•πÖπç•Ö∞ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πµÖÕ—°ïÖêÄÙÄùQ!Å]10ÅMQIPÅ)=UI90úÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†π°ïÖë±•πîÄÙÄùTπL∏Å	15LÅQQ-qπ=8ÅI	1LúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ¡Ö—ç†πëÖ—ï±•πîÄÙÄù1=	0Å	UM%9MLÅIA=IPÉäàÅ=9%9Q%0úÏ(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞Å¡Ö—ç†§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ùπï›Õ¡Ö¡ï»¥Õêú§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÅM±•ëï…ÃÄòÅQΩùù±ïÃ(ÄÄÄÄÄÅçΩπÕ–Åâ•πë9¡M±•ëï»ÄÙÄ°•ê∞ÅŸÖ±%ê∞Å¡…Ω¿∞Åôµ–§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°•ê§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°ŸÖ±%ê§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπ’¥ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅôµ–Ä¸Åôµ–°π’¥§ÄËÅπ’¥Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅÏÅm¡…Ω¡tËÅπ’¥ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µâùâ±’»ú∞Äúçπ¿µŸÖ∞µâùâ±’»ú∞ÄùëΩô	ù	±’»ú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µôùâ±’»ú∞Äúçπ¿µŸÖ∞µôùâ±’»ú∞ÄùëΩôù	±’»ú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ¡Ö¡ï…â…•ù°–ú∞Äúçπ¿µŸÖ∞µ¡Ö¡ï…â…•ù°–ú∞Äù¡Ö¡ï…	…•ù°—πïÕÃú∞ÅÿÄÙ¯ÅÄëÌŸÙïÄ§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ•π≠çΩπ—…ÖÕ–ú∞Äúçπ¿µŸÖ∞µ•π≠çΩπ—…ÖÕ–ú∞Äù•π≠Ωπ—…ÖÕ–ú∞ÅÿÄÙ¯ÅÄëÌŸÙïÄ§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ°±ëï±Ö‰ú∞Äúçπ¿µŸÖ∞µ°±ëï±Ö‰ú∞Äù°•ù°±•ù°—ï±Ö‰ú∞ÅÿÄÙ¯ÅÄëÌÿπ—Ω•·ïê†ƒ•ıÕÄ§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ°±ë’»ú∞Äúçπ¿µŸÖ∞µ°±ë’»ú∞Äù°•ù°±•ù°—’…Ö—•Ω∏ú∞ÅÿÄÙ¯ÅÄëÌÿπ—Ω•·ïê†ƒ•ıÕÄ§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ¡•—ç†ú∞Äúçπ¿µŸÖ∞µ¡•—ç†ú∞ÄùçÖµï…ÖA•—ç†ú∞ÅÿÄÙ¯ÅÄëÌŸ˜
+¡Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µÂÖ‹ú∞Äúçπ¿µŸÖ∞µÂÖ‹ú∞ÄùçÖµï…ÖeÖ‹ú∞ÅÿÄÙ¯ÅÄëÌŸ˜
+¡Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ…Ω±∞ú∞Äúçπ¿µŸÖ∞µ…Ω±∞ú∞ÄùçÖµï…ÖIΩ±∞ú∞ÅÿÄÙ¯ÅÄëÌŸ˜
+¡Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ¡ï…Õ¿ú∞Äúçπ¿µŸÖ∞µ¡ï…Õ¿ú∞Äù¡ï…Õ¡ïç—•Ÿîú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µëΩùÕ•Èîú∞Äúçπ¿µŸÖ∞µëΩùÕ•Èîú∞ÄùëΩùÖ…M•Èîú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µ…ÖÂ•π–ú∞Äúçπ¿µŸÖ∞µ…ÖÂ•π–ú∞Äù…ÖÂ%π—ïπÕ•—‰ú∞ÅÿÄÙ¯ÅÄëÌ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿•ÙïÄ§Ï(ÄÄÄÄÄÅâ•πë9¡M±•ëï»†úçπ¿µ•π¿µù…Ö•∏ú∞Äúçπ¿µŸÖ∞µù…Ö•∏ú∞Äùô•±µ…Ö•π=¡Öç•—‰ú∞ÅÿÄÙ¯ÅÄëÌ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿•ÙïÄ§Ï((ÄÄÄÄÄÅçΩπÕ–Å°±Ω±Ω…%π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçπ¿µ•π¿µ°±çΩ±Ω»ú§Ï(ÄÄÄÄÄÅ•òÄ°°±Ω±Ω…%π¿§ÅÏ(ÄÄÄÄÄÄÄÅ°±Ω±Ω…%π¿πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅÏÅ°•ù°±•ù°—Ω±Ω»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπÕ–Åâ•πë9¡°¨ÄÙÄ°•ê∞Å¡…Ω¿§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°•ê§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅÏÅm¡…Ω¡tËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙÏ((ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µëΩùïÖ»ú∞ÄùÕ°Ω›ΩùÖ»ú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µ•π≠â±ïïêú∞Äù•π≠	±ïïêú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µ…ÖÂÃú∞ÄùŸΩ±’µï—…•çIÖÂÃú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µ…•¥ú∞Äù…•µ1•ù°–ú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µÕ¡Ω–ú∞Äù›Ö…µM¡Ω—±•ù°–ú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µë’Õ–ú∞Äùë’Õ—5Ω—ïÃú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µë…•ô–ú∞ÄùΩ…ùÖπ•ç…•ô–ú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µµâ±’»ú∞ÄùµΩ—•Ωπ	±’»ú§Ï(ÄÄÄÄÄÅâ•πë9¡°¨†úçπ¿µç°¨µù…Ö•∏ú∞Äùô•±µ…Ö•∏ú§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçπ¿µ•π¿µµÖÕ—°ïÖêú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅÏÅµÖÕ—°ïÖêËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçπ¿µ•π¿µ°ïÖë±•πîú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅÏÅ°ïÖë±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçπ¿µ•π¿µëÖ—ï±•πîú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅÏÅëÖ—ï±•πîËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùπï›Õ¡Ö¡ï»¥Õêú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ1e%9Å!1%9LÄÕÅ%95Q%ÅMU%QÄ°°ïÖë±•πîµô±‰§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù°ïÖë±•πîµô±‰ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§ÅÏ(ÄÄÄÄÄÄÄÅ›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å±Öâï±MïåÄÙÅëΩç’µïπ–πùï—±ïµïπ—	Â%ê†ù—¡∞µµΩëÖ∞µ±Öâï∞µÕïçΩπëÖ…‰ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°±Öâï±Mïå§Å±Öâï±Mïåπ—ï·—Ωπ—ïπ–ÄÙÄù	Öç≠ù…Ω’πêÅµâ•ïπ–ÄºÅY•ëïºÅµIΩ±∞úÏ(ÄÄÄÄÄÅÙ((ÄÄÄÄÄÅçΩπÕ–Å—•±–ÄÙÅëÖ—Ñπ—•±—πù±îÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ—•±—πù±îÄËÄ‰∏‘Ï(ÄÄÄÄÄÅçΩπÕ–ÅµΩ—•Ωπ	±’»ÄÙÅëÖ—ÑπµΩ—•Ωπ	±’»ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åâ±’…A‡ÄÙÅëÖ—Ñπâ±’…%π—ïπÕ•—‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπâ±’…%π—ïπÕ•—‰ÄËÄÃ»Ï(ÄÄÄÄÄÅçΩπÕ–ÅëΩô	Ω≠ï†ÄÙÅëÖ—ÑπëΩô	Ω≠ï†ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅëΩôA‡ÄÙÅëÖ—ÑπëΩô	±’»ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπëΩô	±’»ÄËÄ‡Ï(ÄÄÄÄÄÅçΩπÕ–ÅÕ¡ïç’±Ö»ÄÙÅëÖ—ÑπÕ¡ïç’±Ö…±Ö…îÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅÕ°ÖëΩ›IÖêÄÙÅëÖ—ÑπÕ°ÖëΩ›IÖë•’ÃÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ°ÖëΩ›IÖë•’ÃÄËÄ–‡Ï(ÄÄÄÄÄÅçΩπÕ–Åë…•ô–ÄÙÅëÖ—ÑπΩ…ùÖπ•ç…•ô–ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åô±ÂM¡ïïêÄÙÅëÖ—Ñπô±ÂM¡ïïêÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπô±ÂM¡ïïêÄËÄƒ∏¿Ï(ÄÄÄÄÄÅçΩπÕ–ÅÕ—Öùùï…ï±Ö‰ÄÙÅëÖ—ÑπÕ—Öùùï…ï±Ö‰ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÑπÕ—Öùùï…ï±Ö‰ÄËÄ¿∏»‡Ï(ÄÄÄÄÄÅçΩπÕ–Å¡Ö¡ï……Ö•∏ÄÙÅëÖ—Ñπ¡Ö¡ï……Ö•∏ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ¡Ö¡ï……Ö•∏ÄËÄÃ‘Ï(ÄÄÄÄÄÅçΩπÕ–ÅÕ°Ω›Qï±ïµï—…‰ÄÙÅëÖ—ÑπÕ°Ω›Qï±ïµï—…‰ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅÖç—•ŸïÖ…êÄÙÅ9’µâï»°ëÖ—ÑπÖç—•ŸïÖ…ëQÖàÅÒÄ‘§Ï((ÄÄÄÄÄÅçΩπÕ–ÅI}Q!5}AIMQLÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ•êËÄùπï›Õ¡…•π–ú∞Å±Öâï∞ËÄù	…ΩÖëÕ°ïï–Å…ïÖ¥ú∞ÅâúËÄúçòŸò≈î‹ú∞Å—ï·–ËÄúå¡òƒ‹…Ñú∞ÅÖççïπ–ËÄúçà‰≈å≈åú∞Å°∞ËÄúçôëî¿–‹úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùô–µÕÖ±µΩ∏ú∞Å±Öâï∞ËÄù•πÖπç•Ö∞ÅMÖ±µΩ∏ú∞ÅâúËÄúçôçê’à‘ú∞Å—ï·–ËÄúå≈åƒ‰ƒ‹ú∞ÅÖççïπ–ËÄúåÂÑÃ–ƒ»ú∞Å°∞ËÄúçôïò¿·ÑúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùΩâÕ•ë•Ö∏ú∞ÄÅ±Öâï∞ËÄùÖ…¨Å]•…îú∞ÄÄÄÄÄÄÄÅâúËÄúå¡òƒ‹…Ñú∞Å—ï·–ËÄúçò·ôÖôåú∞ÅÖççïπ–ËÄúåÃ·âëò‡ú∞Å°∞ËÄúå¿»‡—å‹úÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùç…•µÕΩ∏ú∞ÄÄÅ±Öâï∞ËÄù	…ïÖ≠•πúÅIïêú∞ÄÄÄÄÅâúËÄúåƒ‡¿‰¡åú∞Å—ï·–ËÄúçôôôôôòú∞ÅÖççïπ–ËÄúçïò––––ú∞Å°∞ËÄúçà‰≈å≈åúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùÖµâï»ú∞ÄÄÄÄÅ±Öâï∞ËÄù’ë•–ÅΩ±êú∞ÄÄÄÄÄÄÅâúËÄúåƒ‹ƒ»¿‹ú∞Å—ï·–ËÄúçôïôçî‡ú∞ÅÖççïπ–ËÄúçò‘Âî¡àú∞Å°∞ËÄúçê‰‹‹¿ÿúÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ•êËÄùç±ÖÕÕ•ô•ïêú±±Öâï∞ËÄùΩÕÕ•ï»Å9Ω•»ú∞ÄÄÄÄÅâúËÄúåƒƒƒÃ≈Ñú∞Å—ï·–ËÄúçò≈ò’ò‰ú∞ÅÖççïπ–ËÄúçÑ‡‘’ò‹ú∞Å°∞ËÄúå›î»…çîúÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–ÅI}=9QLÄÙÅl(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄùA±ÖÂôÖ•»ÅMï…•òÄ°9ePÄºÅë•—Ω…•Ö∞§ú∞ÅŸÖ∞ËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òàÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù•πÈï∞Å±ÖÕÕ•åÄ°]M(ÄºÅ%πÕ—•—’—•ΩπÖ∞§ú∞ÅŸÖ∞ËÄàù•πÈï∞ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òàÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù=Õ›Ö±êÅΩπëïπÕïêÄ°QÖâ±Ω•êÄºÅ%µ¡Öç–§ú∞ÅŸÖ∞ËÄàù=Õ›Ö±êú∞ÅÕÖπÃµÕï…•òàÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù%π—ï»ÅMÖπÃÄ°5Ωëï…∏Å•ù•—Ö∞Å]•…î§ú∞ÅŸÖ∞ËÄàù%π—ï»ú∞ÅÕÖπÃµÕï…•òàÅÙ∞(ÄÄÄÄÄÄÄÅÏÅ±Öâï∞ËÄù)ï—	…Ö•πÃÅ5ΩπºÄ°Ω…ïπÕ•åÅIï¡Ω…–§ú∞ÅŸÖ∞ËÄàù)ï—	…Ö•πÃÅ5Ωπºú∞ÅµΩπΩÕ¡ÖçîàÅÙ(ÄÄÄÄÄÅtÏ((ÄÄÄÄÄÅçΩπÕ–ÅçY•ÃÄÙÅëÖ—ÖmÅŸ•Õ•â±îëÌÖç—•ŸïÖ…ëıÅtÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–ÅçQ°ïµîÄÙÅëÖ—ÖmÅ—°ïµîëÌÖç—•ŸïÖ…ëıÅtÅÒÄùπï›Õ¡…•π–úÏ(ÄÄÄÄÄÅçΩπÕ–Åç	úÄÙÅëÖ—ÖmÅâùΩ±Ω»ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúçòŸò≈î‹úÏ(ÄÄÄÄÄÅçΩπÕ–ÅçQï·–ÄÙÅëÖ—ÖmÅ—ï·—Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúå¡òƒ‹…ÑúÏ(ÄÄÄÄÄÅçΩπÕ–Åçççïπ–ÄÙÅëÖ—ÖmÅÖççïπ—Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúçà‰≈å≈åúÏ(ÄÄÄÄÄÅçΩπÕ–Åç!∞ÄÙÅëÖ—ÖmÅ°±Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúçôëî¿–‹úÏ(ÄÄÄÄÄÅçΩπÕ–ÅçMΩ’…çîÄÙÅëÖ—ÖmÅÕΩ’…çîëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–Åç-•ç≠ï»ÄÙÅëÖ—ÖmÅ≠•ç≠ï»ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–ÅçÖ—îÄÙÅëÖ—ÖmÅëÖ—îëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–Åç!ïÖë±•πîÄÙÅëÖ—ÖmÅ°ïÖë±•πîëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–Åç!•ù°±•ù°–ÄÙÅëÖ—ÖmÅ°•ù°±•ù°–ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–ÅçM’â°ïÖêÄÙÅëÖ—ÖmÅÕ’â°ïÖêëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–Åç	Â±•πîÄÙÅëÖ—ÖmÅâÂ±•πîëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–Åç·°•â•–ÄÙÅëÖ—ÖmÅï·°•â•–ëÌÖç—•ŸïÖ…ëıÅtÅÒÄúúÏ(ÄÄÄÄÄÅçΩπÕ–ÅçΩπ–ÄÙÅëÖ—ÖmÅôΩπ–ëÌÖç—•ŸïÖ…ëıÅtÅÒÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òàÏ(ÄÄÄÄÄÅçΩπÕ–ÅçΩπ—M•ÈîÄÙÅëÖ—ÖmÅôΩπ—M•ÈîëÌÖç—•ŸïÖ…ëıÅtÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÖmÅôΩπ—M•ÈîëÌÖç—•ŸïÖ…ëıÅtÄËÄƒƒ∏‘Ï(ÄÄÄÄÄÅçΩπÕ–ÅçMçÖ±îÄÙÅëÖ—ÖmÅÕçÖ±îëÌÖç—•ŸïÖ…ëıÅtÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÖmÅÕçÖ±îëÌÖç—•ŸïÖ…ëıÅtÄËÄƒ∏¿Ï(ÄÄÄÄÄÅçΩπÕ–ÅçIΩ–ÄÙÅëÖ—ÖmÅ…Ω–ëÌÖç—•ŸïÖ…ëıÅtÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÖmÅ…Ω–ëÌÖç—•ŸïÖ…ëıÅtÄËÄ¿Ï(ÄÄÄÄÄÅçΩπÕ–Åç`ÄÙÅëÖ—ÖmÅ‡ëÌÖç—•ŸïÖ…ëıÅtÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÖmÅ‡ëÌÖç—•ŸïÖ…ëıÅtÄËÄ¿Ï(ÄÄÄÄÄÅçΩπÕ–ÅçdÄÙÅëÖ—ÖmÅ‰ëÌÖç—•ŸïÖ…ëıÅtÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—ÖmÅ‰ëÌÖç—•ŸïÖ…ëıÅtÄËÄ¿Ï((ÄÄÄÄÄÅçΩπÕ–ÅïÕç——»ÄÙÄ°Ã§ÄÙ¯ÅM—…•πú°ÃÅÒÄúú§π…ï¡±Öçî†ºòΩú∞ÄúôÖµ¿Ïú§π…ï¡±Öçî†ºàΩú∞Äúô≈’Ω–Ïú§π…ï¡±Öçî†ºΩú∞Äúô±–Ïú§π…ï¡±Öçî†º¯Ωú∞Äúôù–Ïú§Ï(ÄÄÄÄÄÅçΩπÕ–Åç’…1ÖÂΩ’—M—Â±îÄÙÅëÖ—Ñπ±ÖÂΩ’—M—Â±îÅÒÄùâ…ΩÖëÕ°ïï–úÏ(ÄÄÄÄÄÅçΩπÕ–ÅâΩëÂΩ∞ƒÄÙÅëÖ—ÑπâΩëÂΩ∞ƒÅÒÄù1Ω…ï¥Å•¡Õ’¥ÅëΩ±Ω»ÅÕ•–ÅÖµï–∞ÅçΩπÕïç—ï—’»Åç’•ÕïêÅ—°îÅ±Ö…ùï…Õ–ÅçΩ…¡Ω…Ö—îÅ•πÕΩ±Ÿï∏¥ÅïŸΩŸïπçÃÅ•∏ÅµΩëï…∏Å°•Õ—…Ω‰∏úÏ(ÄÄÄÄÄÅçΩπÕ–ÅâΩëÂΩ∞»ÄÙÅëÖ—ÑπâΩëÂΩ∞»ÅÒÄùΩπÖâ±ï›ïÖêÅΩòÅ—°îÅΩ·Ω’…Öπç‰ÅÖπêÅÖ±ïπ—Ö…•†Å…Ω’ù†Å°Öππ•πúÅ•π≠•ÑÅ±•ΩÕº∞Å›•—†ÅµÖ’•——‰µë…Ö‹ÅπïÃ∞ÅÖπêÅçΩµ°±•çÕ—îÅë•Õ—…•â’—•Ω∏úÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ≈¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM’•—îÅ!ïÖëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄ›¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕŸúÅŸ•ï›	Ω‡Ùà¿Ä¿Ä»–Ä»–àÅÕ—Â±îÙâ›•ë—†ËÄƒ—¡‡ÏÅ°ï•ù°–ËÄƒ—¡‡ÏÅô•±∞ËÅπΩπîÏÅÕ—…Ω≠îËÄçôââò»–ÏÅÕ—…Ω≠îµ›•ë—†ËÄ»Ïà¯Ò¡Ö—†ÅêÙâ4ƒ‰Ä»¡ ’Ñ»Ä»Ä¿Ä¿Äƒ¥»¥…XŸÑ»Ä»Ä¿Ä¿ÄƒÄ»¥…†ƒ¡Ñ»Ä»Ä¿Ä¿ÄƒÄ»Ä…ÿ≈¥»ÄƒÕÑ»Ä»Ä¿Ä¿Äƒ¥»¥…X›¥»ÄƒÕÑ»Ä»Ä¿Ä¿Ä¿Ä»¥…XÂÑ»Ä»Ä¿Ä¿Ä¿¥»¥…†¥…¥¥–¥Õ Â4‹ÄƒŸ†Ÿ4‹Ä·†Ÿÿ— ›X·Ëàº¯ΩÕŸú¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçôââò»–ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘AIMLÅ1%AA%9LÄººÄÕÅ%Q=I%0ÅMU%QΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄçò‘Âî¡àÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ƒÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏Ã§ÏÅ¡Öëë•πúËÄ…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘AI<Å=ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅAIM9QQ%=8Å5=ËÅ	…ΩÖëÕ°ïï–Å)Ω’…πÖ±•Õ¥Ä°%µÖùîÄƒ§ÅŸÃÅMÖÖLÅU$ÅÖ…ëÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏ÿ§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘Ωç’µïπ—Ö…‰Åë•—Ω…•Ö∞ÅA…ïÕïπ—Ö—•Ω∏ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ·¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘%µÖùîÄƒÅïôÖ’±–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâô±‰µµΩëîµâ—∏àÅëÖ—ÑµµΩëîÙââ…ΩÖëÕ°ïï–àÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ—ï·–µÖ±•ù∏ËÅ±ïô–ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…1ÖÂΩ’—M—Â±îÄÑÙÙÄùÕÖÖÃúÄ¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…1ÖÂΩ’—M—Â±îÄÑÙÙÄùÕÖÖÃúÄ¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»§úÄËÄù…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ§ùÙÏÅçΩ±Ω»ËÄëÌç’…1ÖÂΩ’—M—Â±îÄÑÙÙÄùÕÖÖÃúÄ¸ÄúçôôôôôòúÄËÄúå‰—ÑÕà‡ùÙÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡Ïà˚¬~N¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘	…ΩÖëÕ°ïï–Ä°%µÖùîÄƒ§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâô±‰µµΩëîµâ—∏àÅëÖ—ÑµµΩëîÙâÕÖÖÃàÅÕ—Â±îÙâ¡Öëë•πúËÄŸ¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ—ï·–µÖ±•ù∏ËÅ±ïô–ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ’¡‡ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…1ÖÂΩ’—M—Â±îÄÙÙÙÄùÕÖÖÃúÄ¸Äúçò‘Âî¡àúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ùÙÏÅâÖç≠ù…Ω’πêËÄëÌç’…1ÖÂΩ’—M—Â±îÄÙÙÙÄùÕÖÖÃúÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»§úÄËÄù…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ§ùÙÏÅçΩ±Ω»ËÄëÌç’…1ÖÂΩ’—M—Â±îÄÙÙÙÄùÕÖÖÃúÄ¸ÄúçôôôôôòúÄËÄúå‰—ÑÕà‡ùÙÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡Ïà˚¬~>ﬂæ‚<ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘MÖÖLÅÖ…ëÃÄ°1ïùÖç‰§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8ÄƒËÅI9U1HÅAHµIÅM1Q=HÅQ	LÄ°ILÄƒÅQ<Ä‘§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçò·ôÖôåÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘Mï±ïç–Å±•¡¡•πúÅÖ…êÅ—ºÅ’Õ—Ωµ•ÈîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà˘Q•¿ËÅ…ÖúÅÖπ‰ÅçÖ…êÅΩ∏ÅÕ—ÖùîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Ä‘ÅÖ…êÅA•±∞ÅQÖâÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†‘∞Ä≈ô»§ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌlƒ∞Ä»∞ÄÃ∞Ä–∞Ä’tπµÖ¿°•ë‡ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•Õç–ÄÙÅ•ë‡ÄÙÙÙÅÖç—•ŸïÖ…êÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•ÕY•ÃÄÙÅëÖ—ÖmÅŸ•Õ•â±îëÌ•ë·ıÅtÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅëΩ—Ω∞ÄÙÅëÖ—ÖmÅÖççïπ—Ω±Ω»ëÌ•ë·ıÅtÅÒÄúçò‘Âî¡àúÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…ï—’…∏ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâô±‰µçÖ…êµ—Öàµâ—∏àÅëÖ—ÑµçÖ…êµ•ë‡ÙàëÌ•ë·ÙàÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë…¡‡Ì¡Öëë•πúË’¡‡Ä…¡‡ÌâΩ…ëï»µ…Öë•’ÃËŸ¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌ•Õç–Ä¸Äúçò‘Âî¡àúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÌâÖç≠ù…Ω’πêËëÌ•Õç–Ä¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏»»§úÄËÄù…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏‹§ùÙÌçΩ±Ω»ËëÌ•Õç–Ä¸ÄúçôôòúÄËÄúççâê’îƒùÙÌç’…ÕΩ»È¡Ω•π—ï»ÌΩ¡Öç•—‰ËëÌ•ÕY•ÃÄ¸ÄúƒúÄËÄú¿∏–‘ùÙÌ—…ÖπÕ•—•Ω∏ÈÖ±∞Ä¿∏ƒ’ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†ËŸ¡‡Ì°ï•ù°–ËŸ¡‡ÌâΩ…ëï»µ…Öë•’ÃË‘¿îÌâÖç≠ù…Ω’πêËëÌëΩ—Ω±ÙÏà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‡¿¿Ïà¯åëÌ•ë·ÙëÌ•ë‡ÄÙÙÙÄ‘Ä¸Äùq‘»ÿ¿‘úÄËÄúùÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»ËëÌ•Õç–Ä¸Äúçôëîÿ·ÑúÄËÄúåÿ–‹–·àùÙÌôΩπ–µ›ï•ù°–Ëÿ¿¿Ïà¯ëÌ•ë‡ÄÙÙÙÄ‘Ä¸Äù!ï…ºúÄËÅÅ±•¿ÄëÌ•ë·ıÅÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÙ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Åç—•ŸîÅÖ…êÅ!ïÖëï»Ä¨ÅY•Õ•â•±•—‰Ä¨ÅIïÕï–ÅAΩÕ•—•Ω∏Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅ¡Öëë•πúµ—Ω¿ËÄ—¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿ËŸ¡‡ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌçΩ±Ω»Ëçò·ôÖôåÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô±‰µçÖ…êµŸ•ÃàÄëÌçY•ÃÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M°Ω‹ÅÖ…êÄåëÌÖç—•ŸïÖ…ëÙÄëÌÖç—•ŸïÖ…êÄÙÙÙÄ‘Ä¸Äú°ïπ—ï»Å!ï…ºÅM¡Ω—±•ù°–§úÄËÄúùÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙâô±‰µçÖ…êµ…ïÕï–µ—òàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÌçΩ±Ω»Ëççâê’îƒÌôΩπ–µÕ•ÈîË‡∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿Ì¡Öëë•πúË…¡‡Ä›¡‡ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÅ—•—±îÙâIïÕï–Å—°•ÃÅçÖ…êùÃÅ¡ΩÕ•—•Ω∏∞Å…Ω—Ö—•Ω∏∞ÅÖπêÅÕçÖ±îà˘IïÕï–ÅAΩÃΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅQ°ïµîÅE’•ç¨ÅA…ïÕï—ÃÅôΩ»Åç—•ŸîÅÖ…êÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà˘AÖ¡ï»ÄôÖµ¿ÏÅë•—Ω…•Ö∞ÅQ°ïµîÅA…ïÕï–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†Ã∞Ä≈ô»§ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌI}Q!5}AIMQLπµÖ¿°¿ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–ÅÖç—•ŸîÄÙÅçQ°ïµîÄÙÙÙÅ¿π•êÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ…ï—’…∏ÅÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâô±‰µ—°ïµîµ¡…ïÕï–µâ—∏àÅëÖ—Ñµ—°ïµîµ•êÙàëÌ¿π•ëÙàÅëÖ—ÑµâúÙàëÌ¿πâùÙàÅëÖ—Ñµ—ï·–ÙàëÌ¿π—ï·—ÙàÅëÖ—ÑµÖççïπ–ÙàëÌ¿πÖççïπ—ÙàÅëÖ—Ñµ°∞ÙàëÌ¿π°±ÙàÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÄëÌÖç—•ŸîÄ¸Äúçò‘Âî¡àúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ùÙÌâÖç≠ù…Ω’πêËëÌÖç—•ŸîÄ¸Äù…ùâÑ†»–‘∞ƒ‘‡∞ƒƒ∞¿∏ƒ‡§úÄËÄù…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ§ùÙÌçΩ±Ω»ËëÌÖç—•ŸîÄ¸ÄúçôôòúÄËÄúççâê’îƒùÙÌôΩπ–µÕ•ÈîË‡∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ìç’…ÕΩ»È¡Ω•π—ï»Ì—ï·–µÖ±•ù∏È±ïô–Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›•ë—†Ëƒ¡¡‡Ì°ï•ù°–Ëƒ¡¡‡ÌâΩ…ëï»µ…Öë•’ÃË…¡‡ÌâÖç≠ù…Ω’πêËëÌ¿πâùÙÌâΩ…ëï»Ëƒ∏’¡‡ÅÕΩ±•êÄëÌ¿πÖççïπ—ÙÌô±ï‡µÕ°…•π¨Ë¿Ïà¯ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâ›°•—îµÕ¡ÖçîÈπΩ›…Ö¿ÌΩŸï…ô±Ω‹È°•ëëï∏Ì—ï·–µΩŸï…ô±Ω‹Èï±±•¡Õ•ÃÏà¯ëÌ¿π±Öâï±ÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏˘ÄÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅÙ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Ä–Å…Öπ’±Ö»ÅΩ±Ω»ÅA•ç≠ï…ÃÅôΩ»Åç—•ŸîÅÖ…êÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†–∞Ä≈ô»§ÏÅùÖ¿ËÄ’¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë…¡‡ÌâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§Ì¡Öëë•πúË—¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘AAHÅ	ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâô±‰µçΩ∞µâúàÅŸÖ±’îÙàëÌç	ùÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌ°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë…¡‡ÌâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§Ì¡Öëë•πúË—¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘%9,ÄºÅQaPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâô±‰µçΩ∞µ—ï·–àÅŸÖ±’îÙàëÌçQï·—ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌ°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë…¡‡ÌâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§Ì¡Öëë•πúË—¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘9PΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâô±‰µçΩ∞µÖççïπ–àÅŸÖ±’îÙàëÌçççïπ—ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌ°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë…¡‡ÌâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏Ã‘§Ì¡Öëë•πúË—¡‡ÌâΩ…ëï»µ…Öë•’ÃË’¡‡ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘5I-HÅ!0ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅ•êÙâô±‰µçΩ∞µ°∞àÅŸÖ±’îÙàëÌç!±ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌ°ï•ù°–Ë»¡¡‡ÌâΩ…ëï»ÈπΩπîÌâÖç≠ù…Ω’πêÈ—…ÖπÕ¡Ö…ïπ–Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Åë•—Ω…•Ö∞ÅΩ¡‰Å%π¡’—ÃÅôΩ»Åç—•ŸîÅÖ…êÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ’¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏Õô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘AU	1%Q%=8Å5MQ!ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµÕΩ’…çîàÅŸÖ±’îÙàëÌïÕç——»°çMΩ’…çî•ÙàÅ¡±Öçï°Ω±ëï»Ùâîπú∏ÅQ!Å%99%0Å!I=9%1àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌçΩ±Ω»Ëçò·ôÖôåÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘Q=IdÅ-%-HΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµ≠•ç≠ï»àÅŸÖ±’îÙàëÌïÕç——»°ç-•ç≠ï»•ÙàÅ¡±Öçï°Ω±ëï»Ùâîπú∏Åa1UM%YÅaA=MàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ»§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌçΩ±Ω»Ëçôââò»–ÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘5%8Å!1%9ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµ°ïÖë±•πîàÅŸÖ±’îÙàëÌïÕç——»°ç!ïÖë±•πî•ÙàÅ¡±Öçï°Ω±ëï»Ùâ5Ö•∏Å!ïÖë±•πîÅQï·–àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ–§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúË’¡‡Ä›¡‡ÌçΩ±Ω»ËçôôôôôòÌôΩπ–µÕ•ÈîËƒ¿∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëçôëî¿–‹ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘!%!1%!QÅA!IMÄ°9%5QÅ5I-HÅM]@§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëåÿ–‹–·àÏà˘5Ö—ç°ïÃÅ›Ω…ëÃÅ•∏Å°ïÖë±•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµ°•ù°±•ù°–àÅŸÖ±’îÙàëÌïÕç——»°ç!•ù°±•ù°–•ÙàÅ¡±Öçï°Ω±ëï»Ùâ·Öç–Å›Ω…ëÃÅô…Ω¥Å°ïÖë±•πîÅ—ºÅ°•ù°±•ù°–∏∏∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†»‘¿∞»¿–∞»ƒ∞¿∏¿‡§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘¿∞»¿–∞»ƒ∞¿∏Ã§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌçΩ±Ω»Ëçôïò¿·ÑÌôΩπ–µÕ•ÈîË‰∏’¡‡ÌôΩπ–µ›ï•ù°–Ëÿ¿¿ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘MUµ!1%9ÄºÅIQ%1Å1ÅaIAPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµÕ’â°ïÖêàÅŸÖ±’îÙàëÌïÕç——»°çM’â°ïÖê•ÙàÅ¡±Öçï°Ω±ëï»ÙâMïçΩπëÖ…‰Å•πŸïÕ—•ùÖ—•ŸîÅëïç¨ÅΩ»Åï·çï…¡–∏∏∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúË—¡‡ÄŸ¡‡ÌçΩ±Ω»Ëççâê’îƒÌôΩπ–µÕ•ÈîËÂ¡‡ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä¿∏·ô»Ä¿∏·ô»ÏÅùÖ¿ËÄ’¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘UQ!=HÅ	e1%9ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµâÂ±•πîàÅŸÖ±’îÙàëÌïÕç——»°ç	Â±•πî•ÙàÅ¡±Öçï°Ω±ëï»Ùâ	‰ÅIï¡Ω…—ï»àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúËÕ¡‡Ä’¡‡ÌçΩ±Ω»Ëççâê’îƒÌôΩπ–µÕ•ÈîË‡∏’¡‡ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘QΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµëÖ—îàÅŸÖ±’îÙàëÌïÕç——»°çÖ—î•ÙàÅ¡±Öçï°Ω±ëï»Ùâ=PÄ»‡∞Ä»¿»ÿàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúËÕ¡‡Ä’¡‡ÌçΩ±Ω»Ëççâê’îƒÌôΩπ–µÕ•ÈîË‡∏’¡‡ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘MQ5@ÄºÅa!%	%PΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µçÖ…êµï·°•â•–àÅŸÖ±’îÙàëÌïÕç——»°ç·°•â•–•ÙàÅ¡±Öçï°Ω±ëï»Ùâa!%	%PÅ¥¿ƒàÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúËÕ¡‡Ä’¡‡ÌçΩ±Ω»ËçôçÑ’Ñ‘ÌôΩπ–µÕ•ÈîË‡∏’¡‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌÖç—•ŸïÖ…êÄÙÙÙÄ‘Ä¸ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å	…ΩÖëÕ°ïï–Å’Ö∞µΩ±’µ∏Å	Ωë‰Å·çï…¡—ÃÄ°5Ö—ç°ïÃÅ%µÖùîÄƒ§Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄÕ¡‡ÏÅ¡Öëë•πúµ—Ω¿ËÄ’¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅëÖÕ°ïêÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»ËåÃ·âëò‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘	I=M!PÅ=0ÄƒÅaIAPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µâΩë‰µçΩ∞ƒàÅŸÖ±’îÙàëÌïÕç——»°âΩëÂΩ∞ƒ•ÙàÅ¡±Öçï°Ω±ëï»ÙâΩ±’µ∏ÄƒÅ—ï·–∏∏∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúËÕ¡‡Ä’¡‡ÌçΩ±Ω»Ëççâê’îƒÌôΩπ–µÕ•ÈîË·¡‡ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»ËåÃ·âëò‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘	I=M!PÅ=0Ä»ÅaIAPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâô±‰µâΩë‰µçΩ∞»àÅŸÖ±’îÙàëÌïÕç——»°âΩëÂΩ∞»•ÙàÅ¡±Öçï°Ω±ëï»ÙâΩ±’µ∏Ä»Å—ï·–∏∏∏àÅÕ—Â±îÙââÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏–‘§ÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡Ì¡Öëë•πúËÕ¡‡Ä’¡‡ÌçΩ±Ω»Ëççâê’îƒÌôΩπ–µÕ•ÈîË·¡‡ÌΩ’—±•πîÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅÄÄËÄúùÙ(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅAï»µÖ…êÅQÂ¡Ωù…Ö¡°‰ÄòÅM¡Ö—•Ö∞ÅQ…ÖπÕôΩ…¥ÅΩπ—…Ω±ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄŸ¡‡ÏÅµÖ…ù•∏µ—Ω¿ËÄÕ¡‡ÏÅ¡Öëë•πúµ—Ω¿ËÄŸ¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅëÖÕ°ïêÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄƒ∏—ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà˘!1%9ÅQeA=IA!dΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâô±‰µçÖ…êµôΩπ–àÅÕ—Â±îÙââÖç≠ù…Ω’πêËå¡òƒ‹…ÑÌâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ‘§ÌâΩ…ëï»µ…Öë•’ÃË—¡‡ÌçΩ±Ω»ËçôôòÌôΩπ–µÕ•ÈîËÂ¡‡Ì¡Öëë•πúËÕ¡‡Ä’¡‡ÌΩ’—±•πîÈπΩπîÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄëÌI}=9QLπµÖ¿°òÄÙ¯ÅÄÒΩ¡—•Ω∏ÅŸÖ±’îÙàëÌïÕç——»°òπŸÖ∞•ÙàÄëÌòπŸÖ∞ÄÙÙÙÅçΩπ–Ä¸ÄùÕï±ïç—ïêúÄËÄúùÙ¯ëÌòπ±Öâï±ÙΩΩ¡—•Ω∏˘Ä§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘QaPÅM%iΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µçÕ•ÈîàÅÕ—Â±îÙâçΩ±Ω»Ëçôââò»–Ïà¯ëÌçΩπ—M•Èïı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µçÖ…êµôΩπ—Õ•ÈîàÅµ•∏Ùà‡∏‘àÅµÖ‡Ùàƒ‹àÅÕ—ï¿Ùà¿∏‘àÅŸÖ±’îÙàëÌçΩπ—M•ÈïÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘IÅM1ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µçÕçÖ±îàÅÕ—Â±îÙâçΩ±Ω»Ëçôââò»–Ïà¯ëÌ5Ö—†π…Ω’πê°çMçÖ±îÄ®Äƒ¿¿•ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µçÖ…êµÕçÖ±îàÅµ•∏Ùà¿∏ÿ‘àÅµÖ‡Ùàƒ∏–‘àÅÕ—ï¿Ùà¿∏¿»àÅŸÖ±’îÙàëÌçMçÖ±ïÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘hµQ%1PÅ91ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µç…Ω–àÅÕ—Â±îÙâçΩ±Ω»Ëçôââò»–Ïà¯ëÌçIΩ—ıq‘¿¡à¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µçÖ…êµ…Ω–àÅµ•∏Ùà¥ƒ‘àÅµÖ‡Ùàƒ‘àÅÕ—ï¿Ùà¿∏»àÅŸÖ±’îÙàëÌçIΩ—ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÌ°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘`Å=MPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µç‡àÅÕ—Â±îÙâçΩ±Ω»ËåÃ·âëò‡Ïà¯ëÌçaı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µçÖ…êµ‡àÅµ•∏Ùà¥»»¿àÅµÖ‡Ùà»»¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌçaÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËåÃ·âëò‡Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ìô±ï‡µë•…ïç—•Ω∏ÈçΩ±’µ∏ÌùÖ¿Ë…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡Ì©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÌôΩπ–µÕ•ÈîË‹∏’¡‡ÌçΩ±Ω»Ëå‰—ÑÕà‡ÌôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘dÅ=MPΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µç‰àÅÕ—Â±îÙâçΩ±Ω»ËåÃ·âëò‡Ïà¯ëÌçeı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µçÖ…êµ‰àÅµ•∏Ùà¥ƒÿ¿àÅµÖ‡Ùàƒÿ¿àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌçeÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÌÖççïπ–µçΩ±Ω»ËåÃ·âëò‡Ì°ï•ù°–ËÕ¡‡Ìç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMQ%=8Ä»ËÄÕÅ5IÅI%∞Å5=Q%=8Å	1UHÄòÅ!=I=IA!dÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ›¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄÂ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯ÕÅÖµï…ÑÅ=¡—•çÃÄôÖµ¿ÏÅπ—…‰Å°Ω…ïΩù…Ö¡°‰ΩÕ¡Ö∏¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ÕÅ5IÅQ%1PΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µ—•±–àÅÕ—Â±îÙâçΩ±Ω»ËÄçôââò»–Ïà¯ëÌ—•±—ıq‘¿¡à¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µ—•±–àÅµ•∏Ùà¿àÅµÖ‡Ùà»‘àÅÕ—ï¿Ùà¿∏‘àÅŸÖ±’îÙàëÌ—•±—ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Y1=%QdÅ	1UHΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µâ±’»àÅÕ—Â±îÙâçΩ±Ω»ËÄçôââò»–Ïà¯ëÌâ±’…A·ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µâ±’»àÅµ•∏Ùà¿àÅµÖ‡Ùàÿ–àÅŸÖ±’îÙàëÌâ±’…A·ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘1dµ%8ÅMAΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µÕ¡ïïêàÅÕ—Â±îÙâçΩ±Ω»ËÄçôââò»–Ïà¯ëÌ9’µâï»°ô±ÂM¡ïïê§π—Ω•·ïê†ƒ•ı‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µÕ¡ïïêàÅµ•∏Ùà¿∏–àÅµÖ‡Ùà»∏‘àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌô±ÂM¡ïïëÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘IÅMQHΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µÕ—Öùùï»àÅÕ—Â±îÙâçΩ±Ω»ËÄçôââò»–Ïà¯ëÌ9’µâï»°Õ—Öùùï…ï±Ö‰§π—Ω•·ïê†»•ıÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µÕ—Öùùï»àÅµ•∏Ùà¿∏¿‘àÅµÖ‡Ùà¿∏ÿ‘àÅÕ—ï¿Ùà¿∏¿ÃàÅŸÖ±’îÙàëÌÕ—Öùùï…ï±ÖÂÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘AAHÅQaQUIΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µù…Ö•∏àÅÕ—Â±îÙâçΩ±Ω»ËÄçôââò»–Ïà¯ëÌ¡Ö¡ï……Ö•πÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µù…Ö•∏àÅµ•∏Ùà¿àÅµÖ‡Ùàƒ¿¿àÅŸÖ±’îÙàëÌ¡Ö¡ï……Ö•πÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘I=@ÅM!=\ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µÕ°ÖëΩ‹àÅÕ—Â±îÙâçΩ±Ω»ËÄçôââò»–Ïà¯ëÌÕ°ÖëΩ›IÖëı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µÕ°ÖëΩ‹àÅµ•∏Ùàƒ¿àÅµÖ‡Ùà‡¿àÅŸÖ±’îÙàëÌÕ°ÖëΩ›IÖëÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçò‘Âî¡àÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å•πïµÖ—•åÅΩçÖ∞Åï¡—†µΩòµ•ï±êÅ	Ω≠ï†ÅM±•ëï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ…¡‡ÏÅ¡Öëë•πúËÄ—¡‡Ä¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ·¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘	-I=U9Å=Å	=- Å	1UHΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâô±‰µŸÖ∞µëΩôâ±’»àÅÕ—Â±îÙâçΩ±Ω»ËÄåÃ·âëò‡Ïà¯ëÌëΩôA·ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâô±‰µ•π¿µëΩôâ±’»àÅµ•∏Ùà¿àÅµÖ‡Ùà»¿àÅÕ—ï¿Ùà¿∏‘àÅŸÖ±’îÙàëÌëΩôA·ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏÅ°ï•ù°–ËÄÕ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥Å=¡—•çÖ∞ÅQΩùù±ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ’¡‡ÏÅ¡Öëë•πúµ—Ω¿ËÄ’¡‡ÏÅâΩ…ëï»µ—Ω¿ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô±‰µ•π¿µµâ±’»àÄëÌµΩ—•Ωπ	±’»Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅYï±Ωç•—‰Å	±’»ÅYïç—Ω»(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô±‰µ•π¿µëΩôâΩ≠ï†àÄëÌëΩô	Ω≠ï†Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅM¡Ω—±•ù°–Å!ï…ºÅΩç’Ã(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô±‰µ•π¿µÕ¡ïç’±Ö»àÄëÌÕ¡ïç’±Ö»Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅM¡ïç’±Ö»Å±Ö…îÅM›ïï¿(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô±‰µ•π¿µë…•ô–àÄëÌë…•ô–Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅ=…ùÖπ•åÅIïÕ—•πúÅ…•ô–(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÌÖ±•ù∏µ•—ïµÃÈçïπ—ï»ÌùÖ¿Ë’¡‡ÌôΩπ–µÕ•ÈîËÂ¡‡ÌçΩ±Ω»Ëççâê’îƒÌç’…ÕΩ»È¡Ω•π—ï»Ìù…•êµçΩ±’µ∏ÈÕ¡Ö∏Ä»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâô±‰µ•π¿µ°’êàÄëÌÕ°Ω›Qï±ïµï—…‰Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»Ëçò‘Âî¡àÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅM°Ω‹ÅQΩ¿Å…ç°•ŸîÅQï±ïµï—…‰Å!U(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅM—’ë•ºÅ	Öç≠ë…Ω¿ÄòÅY•ëïºÅµIΩ±∞ÅA•ç≠ï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅ]•…îÅA…ïÕïπ—Ö—•Ω∏Å5ΩëîÅM›•—ç°ï»Ä°	…ΩÖëÕ°ïï–ÅŸÃÅMÖÖL§(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπô±‰µµΩëîµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï·—5ΩëîÄÙÅâ—∏πëÖ—ÖÕï–πµΩëîÅÒÄùâ…ΩÖëÕ°ïï–úÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°πï·—5ΩëîÄÙÙÙÄùâ…ΩÖëÕ°ïï–ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±ÖÂΩ’—M—Â±îËÄùâ…ΩÖëÕ°ïï–ú∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµîƒËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»ƒËÄúçïçîŸê‡ú∞Å—ï·—Ω±Ω»ƒËÄúå≈Ñƒ‡ƒÿú∞ÅÖççïπ—Ω±Ω»ƒËÄúçà‰≈å≈åú∞Å°±Ω±Ω»ƒËÄúçôëî¿–‹ú∞ÅôΩπ–ƒËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òà∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµî»ËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»»ËÄúçïÖî—ê‘ú∞Å—ï·—Ω±Ω»»ËÄúå≈Ñƒ‡ƒÿú∞ÅÖççïπ—Ω±Ω»»ËÄúåÂÑÃ–ƒ»ú∞Å°±Ω±Ω»»ËÄúçôëî¿–‹ú∞ÅôΩπ–»ËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òà∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµîÃËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»ÃËÄúçî·î…ê»ú∞Å—ï·—Ω±Ω»ÃËÄúå≈Ñƒ‡ƒÿú∞ÅÖççïπ—Ω±Ω»ÃËÄúå¿»‡—å‹ú∞Å°±Ω±Ω»ÃËÄúåÃ·âëò‡ú∞ÅôΩπ–ÃËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òà∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµî–ËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»–ËÄúçïçîŸê‡ú∞Å—ï·—Ω±Ω»–ËÄúå≈Ñƒ‡ƒÿú∞ÅÖççïπ—Ω±Ω»–ËÄúçëå»ÿ»ÿú∞Å°±Ω±Ω»–ËÄúçïò––––ú∞ÅôΩπ––ËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òà∞ÅëÖ—î–ËÄù=PÄ»‡∞Ä»¿»ÿú∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµî‘ËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»‘ËÄúçòŸò…î‡ú∞Å—ï·—Ω±Ω»‘ËÄúå¡Ñ¡Ñ¡Ñú∞ÅÖççïπ—Ω±Ω»‘ËÄúçà‰≈å≈åú∞Å°±Ω±Ω»‘ËÄúçôÖçåƒ‘ú∞ÅôΩπ–‘ËÄàùA±ÖÂôÖ•»Å•Õ¡±Ö‰ú∞ÅïΩ…ù•Ñ∞ÅÕï…•òà∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅëΩô	Ω≠ï†ËÅ—…’î∞ÅëΩô	±’»ËÄ‰∞Å¡Ö¡ï……Ö•∏ËÄ–»(ÄÄÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ±ÖÂΩ’—M—Â±îËÄùÕÖÖÃú∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµîƒËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»ƒËÄúçòŸò≈î‹ú∞Å—ï·—Ω±Ω»ƒËÄúå¡òƒ‹…Ñú∞ÅÖççïπ—Ω±Ω»ƒËÄúçà‰≈å≈åú∞Å°±Ω±Ω»ƒËÄúçôëî¿–‹ú∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµî»ËÄùô–µÕÖ±µΩ∏ú∞ÅâùΩ±Ω»»ËÄúçôçê’à‘ú∞Å—ï·—Ω±Ω»»ËÄúå≈åƒ‰ƒ‹ú∞ÅÖççïπ—Ω±Ω»»ËÄúåÂÑÃ–ƒ»ú∞Å°±Ω±Ω»»ËÄúçôïò¿·Ñú∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµîÃËÄùΩâÕ•ë•Ö∏ú∞ÄÅâùΩ±Ω»ÃËÄúå¡òƒ‹…Ñú∞Å—ï·—Ω±Ω»ÃËÄúçò·ôÖôåú∞ÅÖççïπ—Ω±Ω»ÃËÄúåÃ·âëò‡ú∞Å°±Ω±Ω»ÃËÄúå¿»‡—å‹ú∞ÅôΩπ–ÃËÄàù%π—ï»ú∞ÅÕÖπÃµÕï…•òà∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµî–ËÄùç…•µÕΩ∏ú∞ÄÄÅâùΩ±Ω»–ËÄúåƒ‡¿‰¡åú∞Å—ï·—Ω±Ω»–ËÄúçôôôôôòú∞ÅÖççïπ—Ω±Ω»–ËÄúçïò––––ú∞Å°±Ω±Ω»–ËÄúçà‰≈å≈åú∞ÅôΩπ––ËÄàù%π—ï»ú∞ÅÕÖπÃµÕï…•òà∞ÅëÖ—î–ËÄù=PÄ»‹∞Ä»¿»ÿú∞(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅ—°ïµî‘ËÄùπï›Õ¡…•π–ú∞ÅâùΩ±Ω»‘ËÄúçôëôâò‹ú∞Å—ï·—Ω±Ω»‘ËÄúå¿‰¿‰¡àú∞ÅÖççïπ—Ω±Ω»‘ËÄúçëå»ÿ»ÿú∞Å°±Ω±Ω»‘ËÄúçôÖçåƒ‘ú(ÄÄÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù°ïÖë±•πîµô±‰ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÅÖ…êÅQÖàÅMï±ïç—Ω»Å	’——ΩπÃ(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπô±‰µçÖ…êµ—Öàµâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπï·—%ë‡ÄÙÅ9’µâï»°â—∏πëÖ—ÖÕï–πçÖ…ë%ë‡ÅÒÄ‘§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅÖç—•ŸïÖ…ëQÖàËÅπï·—%ë‡ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù°ïÖë±•πîµô±‰ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÅY•Õ•â•±•—‰ÄòÅIïÕï–ÅAΩÕ•—•Ω∏ÅôΩ»Åç—•ŸîÅÖ…ê(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçÖ…êµŸ•Ãú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÅŸ•Õ•â±îëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù°ïÖë±•πîµô±‰ú§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçÖ…êµ…ïÕï–µ—òú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅëïôIΩ—ÃÄÙÅÏÄƒËÄ¥»∏»∞Ä»ËÄ»∏–∞ÄÃËÄƒ∏ÿ∞Ä–ËÄ¥ƒ∏‡∞Ä‘ËÄ¥¿∏ÿÅÙÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅëïôMçÖ±ïÃÄÙÅÏÄƒËÄƒ∏¿∞Ä»ËÄƒ∏¿∞ÄÃËÄƒ∏¿∞Ä–ËÄƒ∏¿∞Ä‘ËÄƒ∏¿ÿÅÙÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÅmÅ‡ëÌÖç—•ŸïÖ…ëıÅtËÄ¿∞(ÄÄÄÄÄÄÄÄÄÅmÅ‰ëÌÖç—•ŸïÖ…ëıÅtËÄ¿∞(ÄÄÄÄÄÄÄÄÄÅmÅ…Ω–ëÌÖç—•ŸïÖ…ëıÅtËÅëïôIΩ—ÕmÖç—•ŸïÖ…ëtÅÒÄ¿∞(ÄÄÄÄÄÄÄÄÄÅmÅÕçÖ±îëÌÖç—•ŸïÖ…ëıÅtËÅëïôMçÖ±ïÕmÖç—•ŸïÖ…ëtÅÒÄƒ∏¿(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù°ïÖë±•πîµô±‰ú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÅQ°ïµîÅA…ïÕï–Å	’——ΩπÃÅôΩ»Åç—•ŸîÅÖ…ê(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπô±‰µ—°ïµîµ¡…ïÕï–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅmÅ—°ïµîëÌÖç—•ŸïÖ…ëıÅtËÅâ—∏πëÖ—ÖÕï–π—°ïµï%ê∞(ÄÄÄÄÄÄÄÄÄÄÄÅmÅâùΩ±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅâ—∏πëÖ—ÖÕï–πâú∞(ÄÄÄÄÄÄÄÄÄÄÄÅmÅ—ï·—Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅâ—∏πëÖ—ÖÕï–π—ï·–∞(ÄÄÄÄÄÄÄÄÄÄÄÅmÅÖççïπ—Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅâ—∏πëÖ—ÖÕï–πÖççïπ–∞(ÄÄÄÄÄÄÄÄÄÄÄÅmÅ°±Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅâ—∏πëÖ—ÖÕï–π°∞(ÄÄÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù°ïÖë±•πîµô±‰ú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÄ–ÅΩ±Ω»ÅA•ç≠ï…ÃÅôΩ»Åç—•ŸîÅÖ…ê(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçΩ∞µâúú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÅâùΩ±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçΩ∞µ—ï·–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÅ—ï·—Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçΩ∞µÖççïπ–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÅÖççïπ—Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçΩ∞µ°∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÅ°±Ω±Ω»ëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÅë•—Ω…•Ö∞ÅΩ¡‰Å%π¡’—ÃÅôΩ»Åç—•ŸîÅÖ…ê(ÄÄÄÄÄÅçΩπÕ–Åâ•πëÖ…ëQï·–ÄÙÄ°Õï∞∞Å¡…Ω¡-ï‰§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°Õï∞§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÄëÌ¡…Ω¡-ïÂÙëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµÕΩ’…çîú∞ÄùÕΩ’…çîú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµ≠•ç≠ï»ú∞Äù≠•ç≠ï»ú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµ°ïÖë±•πîú∞Äù°ïÖë±•πîú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµ°•ù°±•ù°–ú∞Äù°•ù°±•ù°–ú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµÕ’â°ïÖêú∞ÄùÕ’â°ïÖêú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµâÂ±•πîú∞ÄùâÂ±•πîú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµëÖ—îú∞ÄùëÖ—îú§Ï(ÄÄÄÄÄÅâ•πëÖ…ëQï·–†úçô±‰µçÖ…êµï·°•â•–ú∞Äùï·°•â•–ú§Ï((ÄÄÄÄÄÄººÅ]•…îÅ	…ΩÖëÕ°ïï–Å	Ωë‰ÅΩ±’µ∏Å%π¡’—ÃÅôΩ»ÅÖ…êÄ‘(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µâΩë‰µçΩ∞ƒú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅâΩëÂΩ∞ƒËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µâΩë‰µçΩ∞»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅâΩëÂΩ∞»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅ]•…îÅΩπ–ÄòÅM¡Ö—•Ö∞ÅQ…ÖπÕôΩ…¥ÅM±•ëï…ÃÅôΩ»Åç—•ŸîÅÖ…ê(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µçÖ…êµôΩπ–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÅôΩπ–ëÌÖç—•ŸïÖ…ëıÅtËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅçΩπÕ–Åâ•πëÖ…ëM±•ëï»ÄÙÄ°Õï∞∞ÅŸÖ±Mï∞∞Å¡…Ω¡-ï‰∞Åôµ–§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°Õï∞§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°ŸÖ±Mï∞§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπ’¥ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅôµ–°π’¥§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅmÄëÌ¡…Ω¡-ïÂÙëÌÖç—•ŸïÖ…ëıÅtËÅπ’¥ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅâ•πëÖ…ëM±•ëï»†úçô±‰µçÖ…êµôΩπ—Õ•Èîú∞Äúçô±‰µŸÖ∞µçÕ•Èîú∞ÄùôΩπ—M•Èîú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πëÖ…ëM±•ëï»†úçô±‰µçÖ…êµÕçÖ±îú∞Äúçô±‰µŸÖ∞µçÕçÖ±îú∞ÄùÕçÖ±îú∞ÅÿÄÙ¯ÅÄëÌ5Ö—†π…Ω’πê°ÿÄ®Äƒ¿¿•ÙïÄ§Ï(ÄÄÄÄÄÅâ•πëÖ…ëM±•ëï»†úçô±‰µçÖ…êµ…Ω–ú∞Äúçô±‰µŸÖ∞µç…Ω–ú∞Äù…Ω–ú∞ÅÿÄÙ¯ÅÄëÌŸıq‘¿¡à¡Ä§Ï(ÄÄÄÄÄÅâ•πëÖ…ëM±•ëï»†úçô±‰µçÖ…êµ‡ú∞Äúçô±‰µŸÖ∞µç‡ú∞Äù‡ú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πëÖ…ëM±•ëï»†úçô±‰µçÖ…êµ‰ú∞Äúçô±‰µŸÖ∞µç‰ú∞Äù‰ú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï((ÄÄÄÄÄÄººÅ]•…îÅ±ΩâÖ∞ÄÕÅÖµï…ÑÄòÅ°Ω…ïΩù…Ö¡°‰ÅM±•ëï…Ã(ÄÄÄÄÄÅçΩπÕ–Åâ•πë±ΩâÖ±M±•ëï»ÄÙÄ°Õï∞∞ÅŸÖ±Mï∞∞Å¡…Ω¡-ï‰∞Åôµ–§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Å•π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°Õï∞§Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»°ŸÖ±Mï∞§Ï(ÄÄÄÄÄÄÄÅ•òÄ°•π¿§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅçΩπÕ–Åπ’¥ÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅôµ–°π’¥§Ï(ÄÄÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅm¡…Ω¡-ïÂtËÅπ’¥ÅÙ§Ï(ÄÄÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µ—•±–ú∞Äúçô±‰µŸÖ∞µ—•±–ú∞Äù—•±—πù±îú∞ÅÿÄÙ¯ÅÄëÌŸıq‘¿¡à¡Ä§Ï(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µâ±’»ú∞Äúçô±‰µŸÖ∞µâ±’»ú∞Äùâ±’…%π—ïπÕ•—‰ú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µÕ¡ïïêú∞Äúçô±‰µŸÖ∞µÕ¡ïïêú∞Äùô±ÂM¡ïïêú∞ÅÿÄÙ¯ÅÄëÌÿπ—Ω•·ïê†ƒ•ı·Ä§Ï(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µÕ—Öùùï»ú∞Äúçô±‰µŸÖ∞µÕ—Öùùï»ú∞ÄùÕ—Öùùï…ï±Ö‰ú∞ÅÿÄÙ¯ÅÄëÌÿπ—Ω•·ïê†»•ıÕÄ§Ï(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µù…Ö•∏ú∞Äúçô±‰µŸÖ∞µù…Ö•∏ú∞Äù¡Ö¡ï……Ö•∏ú∞ÅÿÄÙ¯ÅÄëÌŸÙïÄ§Ï(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µÕ°ÖëΩ‹ú∞Äúçô±‰µŸÖ∞µÕ°ÖëΩ‹ú∞ÄùÕ°ÖëΩ›IÖë•’Ãú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï(ÄÄÄÄÄÅâ•πë±ΩâÖ±M±•ëï»†úçô±‰µ•π¿µëΩôâ±’»ú∞Äúçô±‰µŸÖ∞µëΩôâ±’»ú∞ÄùëΩô	±’»ú∞ÅÿÄÙ¯ÅÄëÌŸı¡·Ä§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µ•π¿µµâ±’»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅµΩ—•Ωπ	±’»ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µ•π¿µëΩôâΩ≠ï†ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅëΩô	Ω≠ï†ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µ•π¿µÕ¡ïç’±Ö»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅÕ¡ïç’±Ö…±Ö…îËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µ•π¿µë…•ô–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅΩ…ùÖπ•ç…•ô–ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçô±‰µ•π¿µ°’êú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ù°ïÖë±•πîµô±‰ú∞ÅÏÅÕ°Ω›Qï±ïµï—…‰ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§§Ï((ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ù°ïÖë±•πîµô±‰ú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅAAHÅQHÅQI9M%Q%=8Ä°¡Ö¡ï»µ…•¿µÕ°…ïê§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄù¡Ö¡ï»µ…•¿µÕ°…ïêú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùô±ï‡úÏ((ÄÄÄÄÄÅçΩπÕ–Åç’…A…ïÕï–ÄÙÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…A…ïÕï–ÅÒÄùùΩ±êµÕ—ÖπëÖ…êúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…¡ÃÄÙÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…¡ÃÅÒÄƒ»Ï(ÄÄÄÄÄÅçΩπÕ–Å•ÕM—Ω¡5Ω—•Ω∏ÄÙÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M—Ω¡5Ω—•Ω∏ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…’…∞ÄÙÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…’…∞Ä¸¸Äÿ¿Ï(ÄÄÄÄÄÅçΩπÕ–Åç’…M°ÖëΩ‹ÄÙÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M°ÖëΩ›ï¡—†Ä¸¸ÄÃ»Ï(ÄÄÄÄÄÅçΩπÕ–Åç’…IΩ’ù°πïÕÃÄÙÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…IΩ’ù°πïÕÃÄ¸¸Ä‡‘Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ…¡‡ÏÅ¡Öëë•πúËÄƒ—¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖëï»Å	Öππï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ—¡‡Ïà˚¬~NpΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄçå¿‡—ôåÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘QÖç—•±îÅAÖ¡ï»ÅQïÖ»Åπù•πîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã§ÏÅ¡Öëë•πúËÄ…¡‡Ä›¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘Y=`ÄôÖµ¿ÏÅ)=!99dÅ!II%LΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄƒËÅA…ïÕï–ÅM—Â±ïÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯ƒ∏ÅAÖ¡ï»Å5Ö—ï…•Ö∞ÅA…ïÕï–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÅ…ï¡ïÖ–†Ã∞Ä≈ô»§ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ¡Ö¡ï»µ¡…ïÕï–µâ—∏ÄëÌç’…A…ïÕï–ÄÙÙÙÄùùΩ±êµÕ—ÖπëÖ…êúÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—Ñµ¡…ïÕï–ÙâùΩ±êµÕ—ÖπëÖ…êàÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Ä—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÄëÌç’…A…ïÕï–ÄÙÙÙÄùùΩ±êµÕ—ÖπëÖ…êúÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…A…ïÕï–ÄÙÙÙÄùùΩ±êµÕ—ÖπëÖ…êúÄ¸ÄúçÑ‡‘’ò‹úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçôôòÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~^Îæ‚<ÅùïêÅ5Ö¿ÄºÅ9ï›Ã(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ¡Ö¡ï»µ¡…ïÕï–µâ—∏ÄëÌç’…A…ïÕï–ÄÙÙÙÄùëΩç’µïπ–µëΩÕÕ•ï»úÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—Ñµ¡…ïÕï–ÙâëΩç’µïπ–µëΩÕÕ•ï»àÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Ä—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÄëÌç’…A…ïÕï–ÄÙÙÙÄùëΩç’µïπ–µëΩÕÕ•ï»úÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…A…ïÕï–ÄÙÙÙÄùëΩç’µïπ–µëΩÕÕ•ï»úÄ¸ÄúçÑ‡‘’ò‹úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçôôòÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉ¬~NÅΩÕÕ•ï»Å…ç°•Ÿî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâ¡Ö¡ï»µ¡…ïÕï–µâ—∏ÄëÌç’…A…ïÕï–ÄÙÙÙÄùâ±Öç¨µçΩπÕ—…’ç—•Ω∏úÄ¸ÄùÖç—•ŸîúÄËÄúùÙàÅëÖ—Ñµ¡…ïÕï–Ùââ±Öç¨µçΩπÕ—…’ç—•Ω∏àÅÕ—Â±îÙâ¡Öëë•πúËÄ›¡‡Ä—¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÄëÌç’…A…ïÕï–ÄÙÙÙÄùâ±Öç¨µçΩπÕ—…’ç—•Ω∏úÄ¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…A…ïÕï–ÄÙÙÙÄùâ±Öç¨µçΩπÕ—…’ç—•Ω∏úÄ¸ÄúçÑ‡‘’ò‹úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçôôòÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÉä≤lÅ	±Öç¨ÅAÖ¡ï»(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä»ËÅM—Ω¿µ5Ω—•Ω∏ÅÖëïπçîÅΩπ—…Ω±ÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯»∏ÅM—Ω¿µ5Ω—•Ω∏Åïï∞Ä°M—ï¿Å…ÖµïÃ§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâ¡Ö¡ï»µ•π¿µÕ—Ω¡µΩ—•Ω∏àÄëÌ•ÕM—Ω¡5Ω—•Ω∏Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄëÌ•ÕM—Ω¡5Ω—•Ω∏Ä¸ÄúåÃ·âëò‡úÄËÄúåÿ–‹–·àùÙÏà¯ÒÕ¡Ö∏Å•êÙâ¡Ö¡ï»µ±â∞µô¡Ãà¯ëÌç’…¡ÕÙΩÕ¡Ö∏¯ÅALÅÖëïπçîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ·¡‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââ—∏µô¡Ã¥ƒ»àÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÄëÌç’…¡ÃÄÙÙÙÄƒ»Ä¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…¡ÃÄÙÙÙÄƒ»Ä¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçôôòÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄƒ»ÅALÄ°=…ùÖπ•å§(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââ—∏µô¡Ã¥ƒ‘àÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÄëÌç’…¡ÃÄÙÙÙÄƒ‘Ä¸Äù…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÌç’…¡ÃÄÙÙÙÄƒ‘Ä¸ÄúåÃ·âëò‡úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçôôòÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄƒ‘ÅALÄ°±’•ê§(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅ•êÙââ—∏µô¡ÃµÕµΩΩ—†àÅÕ—Â±îÙâô±ï‡ËÄƒÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ’¡‡ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÄëÏÖ•ÕM—Ω¡5Ω—•Ω∏Ä¸Äù…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏»‘§úÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‘§ùÙÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÄëÏÖ•ÕM—Ω¡5Ω—•Ω∏Ä¸Äúçå¿‡—ôåúÄËÄù…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ùÙÏÅçΩ±Ω»ËÄçôôòÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÅMµΩΩ—†Äÿ¿ÅAL(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÃËÄÕÅ’…∞ÄòÅM°ÖëΩ‹ÅA°ÂÕ•çÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯Ã∏ÄÕÅAïï∞∞Å’…∞ÄòÅM°ÖëΩ›ÃΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ÕÅ±Ö¿Å’…∞ÅIΩ±∞µ	Öç¨ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ¡Ö¡ï»µŸÖ∞µç’…∞à¯ëÌç’…’…±ÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡Ö¡ï»µÕ±•ëï»µç’…∞àÅµ•∏Ùàƒ¿àÅµÖ‡Ùàƒ¿¿àÅŸÖ±’îÙàëÌç’…’…±ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘•…ïç—•ΩπÖ∞ÅΩπ—Öç–ÅM°ÖëΩ‹Åï¡—†ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ¡Ö¡ï»µŸÖ∞µÕ°ÖëΩ‹à¯ëÌç’…M°ÖëΩ›ı¡‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡Ö¡ï»µÕ±•ëï»µÕ°ÖëΩ‹àÅµ•∏Ùàƒ¿àÅµÖ‡Ùàÿ¿àÅŸÖ±’îÙàëÌç’…M°ÖëΩ›ÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘QΩ…∏ÅëùîÅ•Õ¡±Öçïµïπ–ÄòÅM°…ïëÃΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâ¡Ö¡ï»µŸÖ∞µ…Ω’ù°πïÕÃà¯ëÌç’…IΩ’ù°πïÕÕÙîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâ¡Ö¡ï»µÕ±•ëï»µ…Ω’ù°πïÕÃàÅµ•∏ÙàÃ¿àÅµÖ‡Ùàƒ»¿àÅŸÖ±’îÙàëÌç’…IΩ’ù°πïÕÕÙàÅÕ—Â±îÙâ›•ë—†ËÄƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅA…ïÕï–Å±•ç¨Å!Öπë±ï…Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπ¡Ö¡ï»µ¡…ïÕï–µâ—∏ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πΩπç±•ç¨ÄÙÄ†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å¿ÄÙÅâ—∏πùï———…•â’—î†ùëÖ—Ñµ¡…ïÕï–ú§Ï(ÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…A…ïÕï–ÄÙÅ¿Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°¿ÄÙÙÙÄùùΩ±êµÕ—ÖπëÖ…êú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ¡…•µÖ…ÂU…∞ÄÙÄúΩ¡Ö¡ï…}—ïÖ…}°ï…Ω}ùΩ±êπ©¡úúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπÕïçΩπëÖ…ÂU…∞ÄÙÄúΩ¡Ö¡ï…}—ïÖ…}…ïŸïÖ±ïë}ç•—‰π©¡úúÏ(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°¿ÄÙÙÙÄùëΩç’µïπ–µëΩÕÕ•ï»ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ¡…•µÖ…ÂU…∞ÄÙÄúΩ¡Ö¡ï…}—ïÖ…}ëΩç’µïπ—}ëΩÕÕ•ï»π©¡úúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπÕïçΩπëÖ…ÂU…∞ÄÙÄúΩ¡Ö¡ï…}—ïÖ…}…ïŸïÖ±ïë}ç•—‰π©¡úúÏ(ÄÄÄÄÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°¿ÄÙÙÙÄùâ±Öç¨µçΩπÕ—…’ç—•Ω∏ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ¡…•µÖ…ÂU…∞ÄÙÄúΩ¡Ö¡ï…}—ïÖ…}â±Öç≠}çΩπÕ—…’ç—•Ω∏π©¡úúÏ(ÄÄÄÄÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπÕïçΩπëÖ…ÂU…∞ÄÙÄúΩç•πïµÖ—•ç}Õ¡±•—}Õçïπîπ©¡úúÏ(ÄÄÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—ÖùîÄÙÙÙÄùô’πç—•Ω∏ú§Å…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—Öùî†§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡Ö¡ï»µ…•¿µÕ°…ïêú§Ï(ÄÄÄÄÄÄÄÅÙÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅM—Ω¿µ5Ω—•Ω∏Å!Öπë±ï…Ã(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µ•π¿µÕ—Ω¡µΩ—•Ω∏ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞Ä°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M—Ω¡5Ω—•Ω∏ÄÙÅîπ—Ö…ùï–πç°ïç≠ïêÏ(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—ÖùîÄÙÙÙÄùô’πç—•Ω∏ú§Å…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—Öùî†§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡Ö¡ï»µ…•¿µÕ°…ïêú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ—∏µô¡Ã¥ƒ»ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M—Ω¡5Ω—•Ω∏ÄÙÅ—…’îÏ(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…¡ÃÄÙÄƒ»Ï(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—ÖùîÄÙÙÙÄùô’πç—•Ω∏ú§Å…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—Öùî†§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡Ö¡ï»µ…•¿µÕ°…ïêú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ—∏µô¡Ã¥ƒ‘ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M—Ω¡5Ω—•Ω∏ÄÙÅ—…’îÏ(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…¡ÃÄÙÄƒ‘Ï(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—ÖùîÄÙÙÙÄùô’πç—•Ω∏ú§Å…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—Öùî†§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡Ö¡ï»µ…•¿µÕ°…ïêú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçâ—∏µô¡ÃµÕµΩΩ—†ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M—Ω¡5Ω—•Ω∏ÄÙÅôÖ±ÕîÏ(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅ…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—ÖùîÄÙÙÙÄùô’πç—•Ω∏ú§Å…ïπëï…QΩ¡Qïµ¡±Ö—ïA…ïŸ•ï›M—Öùî†§Ï(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Iïπëï…Ωπ—ï·—’Ö±%πÕ¡ïç—Ω»†ù¡Ö¡ï»µ…•¿µÕ°…ïêú§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÄººÅM±•ëï»Å!Öπë±ï…Ã(ÄÄÄÄÄÅçΩπÕ–ÅÕ±•ëï…’…∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µÕ±•ëï»µç’…∞ú§Ï(ÄÄÄÄÄÅÕ±•ëï…’…∞¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞Ä°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…’…∞ÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µŸÖ∞µç’…∞ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ÙïÄÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÕ±•ëï…M°ÖëΩ‹ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µÕ±•ëï»µÕ°ÖëΩ‹ú§Ï(ÄÄÄÄÄÅÕ±•ëï…M°ÖëΩ‹¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞Ä°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…M°ÖëΩ›ï¡—†ÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µŸÖ∞µÕ°ÖëΩ‹ú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ı¡·ÄÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπÕ–ÅÕ±•ëï…IΩ’ù†ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µÕ±•ëï»µ…Ω’ù°πïÕÃú§Ï(ÄÄÄÄÄÅÕ±•ëï…IΩ’ù†¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞Ä°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅ¡Ö…Õï%π–°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅ—Ω¡’Õ—Ωµ•Èï…M—Ö—îπ—ïÖ…IΩ’ù°πïÕÃÄÙÅŸÖ∞Ï(ÄÄÄÄÄÄÄÅçΩπÕ–ÅŸÖ±∞ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úç¡Ö¡ï»µŸÖ∞µ…Ω’ù°πïÕÃú§Ï(ÄÄÄÄÄÄÄÅ•òÄ°ŸÖ±∞§ÅŸÖ±∞π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸÖ±ÙïÄÏ(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅMA%0Å!91HËÅ%95Q%ÄÕÅMI8ÅI=I%9Å	1UHÄ°Õç…ïï∏µâ±’»§(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅ•òÄ°—¡±%êÄÙÙÙÄùÕç…ïï∏µâ±’»ú§ÅÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡A…•¥§Å›…Ö¡A…•¥πÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ(ÄÄÄÄÄÅ•òÄ°›…Ö¡Mïå§Å›…Ö¡MïåπÕ—Â±îπë•Õ¡±Ö‰ÄÙÄùπΩπîúÏ((ÄÄÄÄÄÅçΩπÕ–Åç’…U…∞ÄÙÅëÖ—Ñπ’…±	Ö»ÅÒÄù°——¡ÃËºΩç±Ω’êπ•π—ï…πÖ∞ΩÖëµ•∏ΩÖ¡§µ≠ïÂÃúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Q•—±îÄÙÅëÖ—Ñπ›•πëΩ›Q•—±îÅÒÄùπ—ï…¡…•ÕîÅMïç’…•—‰ÅΩπÕΩ±îúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…Q•±—`ÄÙÅëÖ—Ñπ—•±—`ÄÑÙÙÅ’πëïô•πïêÄ¸ÅëÖ—Ñπ—•±—`ÄËÄ‘Ï(ÄÄÄÄÄÅçΩπÕ–Åç’…IïëÖç–ÄÙÅëÖ—ÑπÕ°Ω›IïëÖç—•Ω∏ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…M—Â±îÄÙÅëÖ—Ñπ…ïëÖç—M—Â±îÅÒÄùç±ÖÕÕ•ô•ïêúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…1Öâï∞ÄÙÅëÖ—Ñπ…ïëÖç—1Öâï∞ÅÒÄùIMQI%QÄººÅA$Å-dÅIQúÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…5ÖúÄÙÅëÖ—ÑπÕ°Ω›5Öùπ•ô•ï»ÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…iΩΩ¥ÄÙÅëÖ—ÑπµÖùπ•ô•ï…iΩΩ¥ÅÒÄƒ∏‘Ï(ÄÄÄÄÄÅçΩπÕ–Åç’…QÖ…ùï–ÄÙÅëÖ—ÑπµÖùπ•ô•ï…QÖ…ùï–ÅÒÄùMMM%=8ÅUQ ÅQ=-8ËÄ¡‡Â—∏∏πY1%úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…!’êÄÙÅëÖ—ÑπÕ°Ω›¡’!’êÄÑÙÙÅôÖ±ÕîÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…¡‘ÄÙÅëÖ—Ñπù¡’Qï·–ÅÒÄùIÅq‘»’çòÄ¿¿Ë¿»Ëƒ–ÄººÄƒ»¿ÅALÅq‘¿¡à‹ÅATÅ0Åq‘¿¡à‹Äÿ…q‘¿¡à¡úÏ(ÄÄÄÄÄÅçΩπÕ–Åç’…’…ÕΩ»ÄÙÅëÖ—ÑπÕ°Ω›’…ÕΩ»ÄÑÙÙÅôÖ±ÕîÏ((ÄÄÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†ƒ‘∞»Ã∞–»∞¿∏ÿ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏Ã‘§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ…¡‡ÏÅ¡Öëë•πúËÄƒ—¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ…¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÑ¥¥Å!ïÖëï»Å	Öππï»Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ—¡‡Ïà˚¬~Zóæ‚<ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄåÃ·âëò‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà˘•πïµÖ—•åÄÕÅMç…ïï∏ÅM¡Ω—±•ù°–ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‡¿¿ÏÅçΩ±Ω»ËÄå¿»¿ÿƒ‹ÏÅâÖç≠ù…Ω’πêËÄåÃ·âëò‡ÏÅ¡Öëë•πúËÄÕ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄ—¡‡ÏÅ—…ÖπÕ•—•Ω∏ËÅÖ±∞Ä¿∏…ÃÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄ¨ÅM›Ö¿ÅMç…ïï∏Å5ïë•Ñ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâÕàµ’¿µÕç…ïï∏àÅÖççï¡–Ùâ•µÖùîº®±Ÿ•ëïºº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ÈπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄƒËÄÕÅ]•πëΩ‹Å…ÖµîÄòÅAï…Õ¡ïç—•ŸîÅÖµï…ÑÅQ•±–Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯ƒ∏ÄÕÅ]•πëΩ‹Å…ÖµîÄòÅÖµï…ÑÅQ•±–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîË‰∏’¡‡ÏÅçΩ±Ω»Ëççâê’îƒÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏¯ÕÅÖµï…ÑÅQ•±–Åπù±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâÕàµŸÖ∞µ—•±–àÅÕ—Â±îÙâçΩ±Ω»ËåÃ·âëò‡ÏÅôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯ëÌç’…Q•±—a˜
+¿ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâÕàµ•π¿µ—•±–àÅµ•∏Ùà¿àÅµÖ‡Ùàƒ‘àÅÕ—ï¿ÙàƒàÅŸÖ±’îÙàëÌç’…Q•±—aÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËåÃ·âëò‡ÏÅç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà˘]•πëΩ‹ÅUI0Å	Ö»ÄòÅΩµÖ•∏Å!ïÖëï»Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕàµ•π¿µ’…∞àÅŸÖ±’îÙàëÌç’…U…±ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË’¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅçΩ±Ω»ËåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏàÅ¡±Öçï°Ω±ëï»Ùâ°——¡ÃËºº∏∏∏àÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà˘¡¿Å!ïÖëï»ÅQ•—±îΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕàµ•π¿µ—•—±îàÅŸÖ±’îÙàëÌç’…Q•—±ïÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË’¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅçΩ±Ω»Ëçî…î·ò¿ÏàÅ¡±Öçï°Ω±ëï»ÙâΩπÕΩ±îÄºÅÖÕ°âΩÖ…êÅQ•—±îàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä»ËÅMï±ïç—•ŸîÅIïëÖç—•Ω∏ÄòÅïπÕΩ…Õ°•¿Å5ÖÕ¨Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯»∏ÅMï±ïç—•ŸîÅIïëÖç—•Ω∏ÅiΩπîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâÕàµ•π¿µ…ïëÖç–µïπÖâ±îàÄëÌç’…IïëÖç–Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçïò––––ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘πÖâ±ïêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅù…•êÏÅù…•êµ—ïµ¡±Ö—îµçΩ±’µπÃËÄ≈ô»Ä≈ô»ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà˘IïëÖç—•Ω∏ÅM—Â±îΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕï±ïç–Å•êÙâÕàµ•π¿µ…ïëÖç–µÕ—Â±îàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË’¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅçΩ±Ω»Ëçî…î·ò¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâç±ÖÕÕ•ô•ïêàÄëÌç’…M—Â±îÄÙÙÙÄùç±ÖÕÕ•ô•ïêúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~j†Å±ÖÕÕ•ô•ïêÅ	Ö»ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâù±ÖÕÃàÄëÌç’…M—Â±îÄÙÙÙÄùù±ÖÕÃúÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚¬~J8Å±ÖÕÕµΩ…¡°•åÅ	±’»ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒΩ¡—•Ω∏ÅŸÖ±’îÙâ¡•·ï∞àÄëÌç’…M—Â±îÄÙÙÙÄù¡•·ï∞úÄ¸ÄùÕï±ïç—ïêúÄËÄúùÙ˚ä≤lÅÂâï»ÅA•·ï∞Å	±Ωç¨ΩΩ¡—•Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩÕï±ïç–¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà˘IïëÖç—•Ω∏Å1Öâï∞Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕàµ•π¿µ…ïëÖç–µ±Öâï∞àÅŸÖ±’îÙàëÌç’…1Öâï±ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË’¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëçò‡‹ƒ‹ƒÏÅôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏ÄÃËÅΩç’ÃÅM¡Ω—±•ù°–ÄºÅ5Öùπ•ô•ï»ÅÖ±±Ω’–Å1ïπÃÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯Ã∏Å5Öùπ•ô•ï»ÅÖ±±Ω’–Å1ïπÃÄ°Ωç’ÃÅiΩΩ¥§ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâÕàµ•π¿µµÖúµïπÖâ±îàÄëÌç’…5ÖúÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘πÖâ±ïêΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰Èô±ï‡ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ÈÕ¡Öçîµâï—›ïï∏ÏÅôΩπ–µÕ•ÈîË‰∏’¡‡ÏÅçΩ±Ω»Ëççâê’îƒÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M¡Ω—±•ù°–ÅiΩΩ¥ÅÖç—Ω»ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏Å•êÙâÕàµŸÖ∞µÈΩΩ¥àÅÕ—Â±îÙâçΩ±Ω»ËåÃ·âëò‡ÏÅôΩπ–µ›ï•ù°–Ë‹¿¿Ïà¯ëÌç’…iΩΩµı‡ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ…ÖπùîàÅ•êÙâÕàµ•π¿µµÖúµÈΩΩ¥àÅµ•∏Ùàƒ∏ƒàÅµÖ‡Ùà»∏–àÅÕ—ï¿Ùà¿∏ƒàÅŸÖ±’îÙàëÌç’…iΩΩµÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅÖççïπ–µçΩ±Ω»ËåÃ·âëò‡ÏÅç’…ÕΩ»È¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà˘5Öùπ•ô•ïêÅQÖ…ùï–ÅΩç’ÃÅQï·–Ωë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕàµ•π¿µµÖúµ—Ö…ùï–àÅŸÖ±’îÙàëÌç’…QÖ…ùï—ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË’¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîËƒ¡¡‡ÏÅçΩ±Ω»ËåÃ—êÃ‰‰ÏÅôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä–ËÅQïç†ÄòÅATÅ!Ö…ë›Ö…îÅ!UÅ=Ÿï…±Ö‰Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯–∏ÅQïç†ÄºÅATÅ!Ö…ë›Ö…îÅ!UΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâÕàµ•π¿µ°’êµïπÖâ±îàÄëÌç’…!’êÄ¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄçïò––––ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘M°Ω‹Å!UΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÂ¡‡ÏÅçΩ±Ω»Ëå‰—ÑÕà‡ÏÅµÖ…ù•∏µâΩ——Ω¥ËÕ¡‡Ïà˘Qï±ïµï—…‰ÄòÅ!Ö…ë›Ö…îÅ5ï—…•çÃΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅ•êÙâÕàµ•π¿µ°’êµ—ï·–àÅŸÖ±’îÙàëÌç’…¡’ÙàÅÕ—Â±îÙâ›•ë—†Ëƒ¿¿îÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†¿∞¿∞¿∞¿∏‘§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃË’¡‡ÏÅ¡Öëë•πúË’¡‡Ä·¡‡ÏÅôΩπ–µÕ•ÈîË‰∏’¡‡ÏÅçΩ±Ω»ËåÃ·âëò‡ÏÅôΩπ–µôÖµ•±‰ÈµΩπΩÕ¡ÖçîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅE’•ç¨ÅA…ïÕï–ÅA•±±ÃÅôΩ»ÅQïç†Å!UÄ¥¥¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅùÖ¿ËÄ’¡‡ÏÅô±ï‡µ›…Ö¿ËÅ›…Ö¿Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕàµ°’êµ¡…ïÕï–àÅëÖ—Ñµ—ï·–ÙâIÅq‘»’çòÄ¿¿Ë¿»Ëƒ–ÄººÄƒ»¿ÅALÅq‘¿¡à‹ÅATÅ0Åq‘¿¡à‹Äÿ…q‘¿¡à¡àÅÕ—Â±îÙâôΩπ–µÕ•ÈîË·¡‡ÏÅ¡Öëë•πúË…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃË—¡‡ÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏ƒ»§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†‘ÿ∞ƒ‡‰∞»–‡∞¿∏Ã§ÏÅçΩ±Ω»ËåÃ·âëò‡ÏÅç’…ÕΩ»È¡Ω•π—ï»Ïà˚äjÑÅATÅ	ïπç°µÖ…¨Ωâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕàµ°’êµ¡…ïÕï–àÅëÖ—Ñµ—ï·–ÙâIÅq‘»’çòÄ¿¿Ë–‡Ëƒ‰ÄººÄ—,ÅAI=ILÅq‘¿¡à‹Äÿ¿ÅALÅq‘¿¡à‹Å9Y9àÅÕ—Â±îÙâôΩπ–µÕ•ÈîË·¡‡ÏÅ¡Öëë•πúË…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃË—¡‡ÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†Ã–∞ƒ‰‹∞‰–∞¿∏ƒ»§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†Ã–∞ƒ‰‹∞‰–∞¿∏Ã§ÏÅçΩ±Ω»Ëå—Öëî‡¿ÏÅç’…ÕΩ»È¡Ω•π—ï»Ïà˚¬~:îÄ—,ÅMç…ïï∏ÅÖ¡—’…îΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒâ’——Ω∏Å—Â¡îÙââ’——Ω∏àÅç±ÖÕÃÙâÕàµ°’êµ¡…ïÕï–àÅëÖ—Ñµ—ï·–Ùâ=I9M%ÅIÄººÄƒ¿‡¡@º»–Åq‘¿¡à‹Å9IeAQÅàÅÕ—Â±îÙâôΩπ–µÕ•ÈîË·¡‡ÏÅ¡Öëë•πúË…¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃË—¡‡ÏÅâÖç≠ù…Ω’πêÈ…ùâÑ†»Ã‰∞ÿ‡∞ÿ‡∞¿∏ƒ»§ÏÅâΩ…ëï»Ë≈¡‡ÅÕΩ±•êÅ…ùâÑ†»Ã‰∞ÿ‡∞ÿ‡∞¿∏Ã§ÏÅçΩ±Ω»ËçôçÑ’Ñ‘ÏÅç’…ÕΩ»È¡Ω•π—ï»Ïà˚¬~R4ÅÂâï»ÅΩ…ïπÕ•åΩâ’——Ω∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄÑ¥¥ÅMïç—•Ω∏Ä‘ËÅπ•µÖ—ïêÅ’…ÕΩ»ÄòÅM¡Ω—±•ù°–Ä¥¥¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»∞ÿ∞»Ã∞¿∏‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ·¡‡ÏÅ¡Öëë•πúËÄƒ¡¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯‘∏Å%π—ï…Öç—•ŸîÅ’…ÕΩ»ÄòÅ5Ω—•Ω∏ÅQ…Ö•∞ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‡∏’¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏà˘-ïÂô…ÖµïêÅµΩ’ÕîÅÕ›ïï¡•πúÅÖç…ΩÕÃÅÕïπÕ•—•ŸîÅÈΩπîΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâç°ïç≠âΩ‡àÅ•êÙâÕàµ•π¿µç’…ÕΩ»µïπÖâ±îàÄëÌç’…’…ÕΩ»Ä¸Äùç°ïç≠ïêúÄËÄúùÙÅÕ—Â±îÙâÖççïπ–µçΩ±Ω»ËÄåÃ·âëò‡ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏˘Y•Õ•â±îΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯((ÄÄÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ•Ù(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÅÄÏ((ÄÄÄÄÄÄººÅŸïπ–Å±•Õ—ïπï…ÃÅ›•…•πú(ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ—•±–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµŸÖ∞µ—•±–ú§π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸ˜
+¡ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅ—•±—`ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ’…∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅ’…±	Ö»ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ—•—±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅ›•πëΩ›Q•—±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ…ïëÖç–µïπÖâ±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅÕ°Ω›IïëÖç—•Ω∏ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ…ïëÖç–µÕ—Â±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅ…ïëÖç—M—Â±îËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ…ïëÖç–µ±Öâï∞ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅ…ïëÖç—1Öâï∞ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µµÖúµïπÖâ±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅÕ°Ω›5Öùπ•ô•ï»ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µµÖúµÈΩΩ¥ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÿÄÙÅ9’µâï»°îπ—Ö…ùï–πŸÖ±’î§Ï(ÄÄÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµŸÖ∞µÈΩΩ¥ú§π—ï·—Ωπ—ïπ–ÄÙÅÄëÌŸı·ÄÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅµÖùπ•ô•ï…iΩΩ¥ËÅÿÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µµÖúµ—Ö…ùï–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅµÖùπ•ô•ï…QÖ…ùï–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ°’êµïπÖâ±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅÕ°Ω›¡’!’êËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ°’êµ—ï·–ú§¸πÖëëŸïπ—1•Õ—ïπï»†ù•π¡’–ú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅù¡’Qï·–ËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†úπÕàµ°’êµ¡…ïÕï–ú§πôΩ…Öç†°â—∏ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅâ—∏πÖëëŸïπ—1•Õ—ïπï»†ùç±•ç¨ú∞Ä†§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å–ÄÙÅâ—∏πëÖ—ÖÕï–π—ï·–Ï(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å•π¿ÄÙÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µ°’êµ—ï·–ú§Ï(ÄÄÄÄÄÄÄÄÄÅ•òÄ°•π¿§Å•π¿πŸÖ±’îÄÙÅ–Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅù¡’Qï·–ËÅ–ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ•π¿µç’…ÕΩ»µïπÖâ±îú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅÕ°Ω›’…ÕΩ»ËÅîπ—Ö…ùï–πç°ïç≠ïêÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω»†úçÕàµ’¿µÕç…ïï∏ú§¸πÖëëŸïπ—1•Õ—ïπï»†ùç°Öπùîú∞ÅîÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅòÄÙÅîπ—Ö…ùï–πô•±ïÃÄòòÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ò§Å›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ†ùÕç…ïï∏µâ±’»ú∞ÅÏÅÕç…ïïπ5ïë•ÖU…∞ËÅUI0πç…ïÖ—ï=â©ïç—UI0°ò§ÅÙ§Ï(ÄÄÄÄÄÅÙ§Ï((ÄÄÄÄÄÅ›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã†ùÕç…ïï∏µâ±’»ú∞ÅçΩπ—Ö•πï»§Ï(ÄÄÄÄÄÅ…ï—’…∏Ï(ÄÄÄÅÙ((ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÄººÅ9I0Å!91HËÅ=HÅ10Å=Q!HÅaQIQÅQ5A1QL(ÄÄÄÄººÅA…ΩŸ•ëïÃÅ—Ö•±Ω…ïê∞Å°•ù°±‰Å…ï±ïŸÖπ–ÅçΩπ—…Ω±ÃÅÕ¡ïç•ô•åÅ—ºÅïÖç†Å—ïµ¡±Ö—îùÃÅô•ï±ëÃ(ÄÄÄÄººÄÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙÙ(ÄÄÄÅçΩπÕ–Å≠ïÂÃÄÙÅ=â©ïç–π≠ïÂÃ°ëÖ—Ñ§πô•±—ï»°¨ÄÙ¯ÄÖlù—Â¡îú∞ÄùâùA…ïÕï–ú∞Äùâù5ïë•ÖU…∞ú∞Äùâù5ïë•ÖQÂ¡îùtπ•πç±’ëïÃ°¨§§Ï(ÄÄÄÅçΩπÕ–Å—Â¡ï1Öâï∞ÄÙÅ—¡±%êπ…ï¡±Öçî†Ωlµ}tΩú∞ÄúÄú§π—ΩU¡¡ï…ÖÕî†§Ï((ÄÄÄÅ±ï–Åô•ï±ëÕ!—µ∞ÄÙÄúúÏ(ÄÄÄÅ≠ïÂÃπôΩ…Öç†°≠ï‰ÄÙ¯ÅÏ(ÄÄÄÄÄÅçΩπÕ–ÅŸÖ∞ÄÙÅëÖ—Öm≠ïÂtÏ(ÄÄÄÄÄÅçΩπÕ–Å¡…ï——Â9ÖµîÄÙÅ≠ï‰π…ï¡±Öçî†º°mµit§Ωú∞ÄúÄêƒú§π…ï¡±Öçî†Ωx∏º∞ÅÕ—»ÄÙ¯ÅÕ—»π—ΩU¡¡ï…ÖÕî†§§Ï((ÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅŸÖ∞ÄÙÙÙÄùÕ—…•πúúÄòòÅŸÖ∞πÕ—Ö…—Õ]•—††úåú§ÄòòÄ°ŸÖ∞π±ïπù—†ÄÙÙÙÄ‹ÅÒÅŸÖ∞π±ïπù—†ÄÙÙÙÄ–§§ÅÏ(ÄÄÄÄÄÄÄÄººÅΩ±Ω»ÅA•ç≠ï»(ÄÄÄÄÄÄÄÅô•ï±ëÕ!—µ∞Ä¨ÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄççâê’îƒÏà¯ëÌ¡…ï——Â9ÖµïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâçΩ±Ω»àÅëÖ—Ñµ≠ï‰ÙàëÌ≠ïÂÙàÅŸÖ±’îÙàëÌŸÖ±ÙàÅÕ—Â±îÙâ›•ë—†ËÄ»—¡‡ÏÅ°ï•ù°–ËÄ»¡¡‡ÏÅâΩ…ëï»ËÅπΩπîÏÅâÖç≠ù…Ω’πêËÅ—…ÖπÕ¡Ö…ïπ–ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°……Ö‰π•Õ……Ö‰°ŸÖ∞§§ÅÏ(ÄÄÄÄÄÄÄÄººÅM•µ¡±îÅ……Ö‰ÅΩòÅÕ—…•πùÃ(ÄÄÄÄÄÄÄÅô•ï±ëÕ!—µ∞Ä¨ÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¡¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯ëÌ¡…ï——Â9ÖµïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄëÌŸÖ∞πµÖ¿†°•—ï¥∞Å•ë‡§ÄÙ¯ÅÄ(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅëÖ—ÑµÖ……Ö‰µ≠ï‰ÙàëÌ≠ïÂÙàÅëÖ—Ñµ•ë‡ÙàëÌ•ë·ÙàÅŸÖ±’îÙàëÌ—Â¡ïΩòÅ•—ï¥ÄÙÙÙÄùΩâ©ïç–úÄ¸Ä°•—ï¥ππÖµîÅÒÅ•—ï¥π—ï·–ÅÒÅ•—ï¥π±Öâï∞ÅÒÅ)M=8πÕ—…•πù•ô‰°•—ï¥§§ÄËÅ•—ïµÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿‡§ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅ¡Öëë•πúËÄ—¡‡ÄŸ¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÅÄ§π©Ω•∏†úú•Ù(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙÅï±ÕîÅ•òÄ°≠ï‰π—Ω1Ω›ï…ÖÕî†§π•πç±’ëïÃ†ù•µúú§ÅÒÅ≠ï‰π—Ω1Ω›ï…ÖÕî†§π•πç±’ëïÃ†ù¡°Ω—ºú§ÅÒÅ≠ï‰π—Ω1Ω›ï…ÖÕî†§π•πç±’ëïÃ†ù•µÖùîú§§ÅÏ(ÄÄÄÄÄÄÄÄººÅ%µÖùîÄºÅ5ïë•ÑÅ…ï¡±Öçï»(ÄÄÄÄÄÄÄÅô•ï±ëÕ!—µ∞Ä¨ÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏Ã§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄŸ¡‡Ä·¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ¿∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄçôôòÏà¯ëÌ¡…ï——Â9ÖµïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄåÿ–‹–·àÏà¯ëÌŸÖ∞Ä¸Äù’Õ—Ω¥ÅÖÕÕï–Å±ΩÖëïêúÄËÄùïôÖ’±–ÅÖÕÕï–ùÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ±Öâï∞ÅôΩ»Ùâç—‡µ’¡±ΩÖê¥ëÌ≠ïÂÙàÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅç’…ÕΩ»ËÅ¡Ω•π—ï»ÏÅ¡Öëë•πúËÄÕ¡‡Ä·¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ‘§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏Ã§Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÄÅIï¡±Öçî(ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâô•±îàÅ•êÙâç—‡µ’¡±ΩÖê¥ëÌ≠ïÂÙàÅëÖ—Ñµ•µúµ≠ï‰ÙàëÌ≠ïÂÙàÅÖççï¡–Ùâ•µÖùîº®±Ÿ•ëïºº®àÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄÄÄΩ±Öâï∞¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙÅï±ÕîÅÏ(ÄÄÄÄÄÄÄÄººÅQï·–ÄºÅ9’µâï»Å%π¡’–(ÄÄÄÄÄÄÄÅô•ï±ëÕ!—µ∞Ä¨ÙÅÄ(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄÕ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄ‰∏’¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅçΩ±Ω»ËÄå‰—ÑÕà‡ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏà¯ëÌ¡…ï——Â9ÖµïÙΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒ•π¡’–Å—Â¡îÙâ—ï·–àÅëÖ—Ñµ≠ï‰ÙàëÌ≠ïÂÙàÅŸÖ±’îÙàëÌŸÖ±ÙàÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†¿∞¿∞¿∞¿∏–§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄŸ¡‡ÏÅ¡Öëë•πúËÄ’¡‡Ä·¡‡ÏÅçΩ±Ω»ËÄçôôòÏÅôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄÿ¿¿ÏÅΩ’—±•πîËÅπΩπîÏàÄº¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÅÄÏ(ÄÄÄÄÄÅÙ(ÄÄÄÅÙ§Ï((ÄÄÄÅçΩπ—Ö•πï»π•ππï…!Q50ÄÙÅÄ(ÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙââÖç≠ù…Ω’πêËÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿»§ÏÅâΩ…ëï»ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏ƒ§ÏÅâΩ…ëï»µ…Öë•’ÃËÄƒ¡¡‡ÏÅ¡Öëë•πúËÄƒ…¡‡ÏÅë•Õ¡±Ö‰ËÅô±ï‡ÏÅô±ï‡µë•…ïç—•Ω∏ËÅçΩ±’µ∏ÏÅùÖ¿ËÄƒ¡¡‡Ïà¯(ÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅ©’Õ—•ô‰µçΩπ—ïπ–ËÅÕ¡Öçîµâï—›ïï∏ÏÅâΩ…ëï»µâΩ——Ω¥ËÄ≈¡‡ÅÕΩ±•êÅ…ùâÑ†»‘‘∞»‘‘∞»‘‘∞¿∏¿ÿ§ÏÅ¡Öëë•πúµâΩ——Ω¥ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÒë•ÿÅÕ—Â±îÙâë•Õ¡±Ö‰ËÅô±ï‡ÏÅÖ±•ù∏µ•—ïµÃËÅçïπ—ï»ÏÅùÖ¿ËÄŸ¡‡Ïà¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒÕ¡‡Ïà˘q‘»ÿ‰‰ΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄƒ≈¡‡ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅçΩ±Ω»ËÄçò≈ò’ò‰ÏÅ—ï·–µ—…ÖπÕôΩ…¥ËÅ’¡¡ï…çÖÕîÏÅ±ï——ï»µÕ¡Öç•πúËÄ¿∏’¡‡Ïà¯ëÌ—Â¡ï1Öâï±ÙÅ=9QI=1LΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄÄÄÒÕ¡Ö∏ÅÕ—Â±îÙâôΩπ–µÕ•ÈîËÄÂ¡‡ÏÅçΩ±Ω»ËÄçÑ‡‘’ò‹ÏÅôΩπ–µ›ï•ù°–ËÄ‹¿¿ÏÅâÖç≠ù…Ω’πêËÅ…ùâÑ†ƒÿ‡∞‡‘∞»–‹∞¿∏ƒ‘§ÏÅ¡Öëë•πúËÄ≈¡‡ÄŸ¡‡ÏÅâΩ…ëï»µ…Öë•’ÃËÄ—¡‡Ïà˘Q=@ÅAI%=I%QdΩÕ¡Ö∏¯(ÄÄÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÄÄÄÄÄëÌô•ï±ëÕ!—µ±Ù(ÄÄÄÄÄÄÄÄëÌ›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞Ä¸Å›•πëΩ‹π—¡±	’•±ëUπ•Ÿï…ÕÖ±	ù!—µ∞°ëÖ—Ñ§ÄËÄúùÙ(ÄÄÄÄÄÄΩë•ÿ¯(ÄÄÄÅÄÏ(ÄÄÄÅ•òÄ°›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã§Å›•πëΩ‹π—¡±]•…ïUπ•Ÿï…ÕÖ±	ùΩπ—…Ω±Ã°—¡±%ê∞ÅçΩπ—Ö•πï»§Ï((ÄÄÄÄººÅ]•…îÅùïπï…Ö∞ÅçΩπ—…Ω±Ã(ÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†ù•π¡’—mëÖ—Ñµ≠ïÂtú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÅçΩπÕ–Å¨ÄÙÅ•π¿πëÖ—ÖÕï–π≠ï‰Ï(ÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ°—¡±%ê∞ÅÏÅm≠tËÅîπ—Ö…ùï–πŸÖ±’îÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÅÙ§Ï((ÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†ù•π¡’—mëÖ—Ñµ•µúµ≠ïÂtú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÅçΩπÕ–Å¨ÄÙÅ•π¿πëÖ—ÖÕï–π•µù-ï‰Ï(ÄÄÄÄÄÅ•π¿πΩπç°ÖπùîÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–Åô•±îÄÙÅîπ—Ö…ùï–πô•±ïÕl¡tÏ(ÄÄÄÄÄÄÄÅ•òÄ°ô•±î§ÅÏ(ÄÄÄÄÄÄÄÄÄÅçΩπÕ–Å’…∞ÄÙÅUI0πç…ïÖ—ï=â©ïç—UI0°ô•±î§Ï(ÄÄÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ°—¡±%ê∞ÅÏÅm≠tËÅ’…∞ÅÙ§Ï(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÅÙÏ(ÄÄÄÅÙ§Ï((ÄÄÄÅçΩπ—Ö•πï»π≈’ï…ÂMï±ïç—Ω…±∞†ù•π¡’—mëÖ—ÑµÖ……Ö‰µ≠ïÂtú§πôΩ…Öç†°•π¿ÄÙ¯ÅÏ(ÄÄÄÄÄÅçΩπÕ–Å¨ÄÙÅ•π¿πëÖ—ÖÕï–πÖ……ÖÂ-ï‰Ï(ÄÄÄÄÄÅçΩπÕ–Å•ë‡ÄÙÅ¡Ö…Õï%π–°•π¿πëÖ—ÖÕï–π•ë‡∞Äƒ¿§Ï(ÄÄÄÄÄÅ•π¿πΩπ•π¡’–ÄÙÄ°î§ÄÙ¯ÅÏ(ÄÄÄÄÄÄÄÅçΩπÕ–ÅÖ…»ÄÙÅl∏∏∏°ëÖ—Öm≠tÅÒÅmt•tÏ(ÄÄÄÄÄÄÄÅ•òÄ°—Â¡ïΩòÅÖ……m•ë·tÄÙÙÙÄùΩâ©ïç–ú§ÅÏ(ÄÄÄÄÄÄÄÄÄÅ•òÄ°Ö……m•ë·tππÖµîÄÑÙÙÅ’πëïô•πïê§ÅÖ……m•ë·tππÖµîÄÙÅîπ—Ö…ùï–πŸÖ±’îÏ(ÄÄÄÄÄÄÄÄÄÅï±ÕîÅ•òÄ°Ö……m•ë·tπ—ï·–ÄÑÙÙÅ’πëïô•πïê§ÅÖ……m•ë·tπ—ï·–ÄÙÅîπ—Ö…ùï–πŸÖ±’îÏ(ÄÄÄÄÄÄÄÄÄÅï±ÕîÅ•òÄ°Ö……m•ë·tπ±Öâï∞ÄÑÙÙÅ’πëïô•πïê§ÅÖ……m•ë·tπ±Öâï∞ÄÙÅîπ—Ö…ùï–πŸÖ±’îÏ(ÄÄÄÄÄÄÄÅÙÅï±ÕîÅÏ(ÄÄÄÄÄÄÄÄÄÅÖ……m•ë·tÄÙÅîπ—Ö…ùï–πŸÖ±’îÏ(ÄÄÄÄÄÄÄÅÙ(ÄÄÄÄÄÄÄÅ›•πëΩ‹π—¡±Mï—Ωπ—ï·—’Ö±Ö—Ñ°—¡±%ê∞ÅÏÅm≠tËÅÖ…»ÅÙ§Ï(ÄÄÄÄÄÅÙÏ(ÄÄÄÅÙ§Ï(ÄÅÙÏ((ÄÄººÄ¥¥¥Ä‘∏Å%9%Q%1%iÅ=8Å1=Ä¥¥¥(ÄÅ•òÄ°—Â¡ïΩòÅ›•πëΩ‹ÄÑÙÙÄù’πëïô•πïêú§ÅÏ(ÄÄÄÅ›•πëΩ‹π—¡±Ωπ—ï·—’Ö±1ΩÖëïêÄÙÅ—…’îÏ(ÄÅÙ)Ù§†§Ï(

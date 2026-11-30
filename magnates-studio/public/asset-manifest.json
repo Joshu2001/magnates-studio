@@ -123,7 +123,7 @@
     },
     {
       "id": "desk-lamp-v3",
-      "label": "Desk and practical lamp \u00b7 alpha cutout",
+      "label": "Desk and practical lamp · alpha cutout",
       "src": "assets/desk-lamp-v3.png",
       "kind": "image",
       "alpha": true,
@@ -157,7 +157,7 @@
           0.462890625
         ]
       },
-      "description": "Desk and practical lamp \u00b7 alpha cutout. generated alpha cutout.",
+      "description": "Desk and practical lamp · alpha cutout. generated alpha cutout.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for deskLamp",
@@ -217,7 +217,7 @@
     },
     {
       "id": "faces-v3",
-      "label": "Fire scene \u00b7 paired portrait cutouts",
+      "label": "Fire scene · paired portrait cutouts",
       "src": "assets/faces-v3.png",
       "kind": "image",
       "alpha": true,
@@ -253,7 +253,7 @@
           0.3955078125
         ]
       },
-      "description": "Fire scene \u00b7 paired portrait cutouts. generated alpha cutout.",
+      "description": "Fire scene · paired portrait cutouts. generated alpha cutout.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for people, leftPortrait, rightPortrait",
@@ -448,7 +448,7 @@
     },
     {
       "id": "mystery-men",
-      "label": "Mysterious men \u00b7 rear-view alpha cutout",
+      "label": "Mysterious men · rear-view alpha cutout",
       "src": "assets/mystery-men.png",
       "kind": "image",
       "alpha": true,
@@ -481,7 +481,7 @@
           0.5673828125
         ]
       },
-      "description": "Mysterious men \u00b7 rear-view alpha cutout. generated alpha cutout.",
+      "description": "Mysterious men · rear-view alpha cutout. generated alpha cutout.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for mysteryMen",
@@ -592,7 +592,7 @@
     },
     {
       "id": "pair-v2",
-      "label": "Background portrait pair \u00b7 alpha cutout",
+      "label": "Background portrait pair · alpha cutout",
       "src": "assets/pair-v2.png",
       "kind": "image",
       "alpha": true,
@@ -625,7 +625,7 @@
           0.4306640625
         ]
       },
-      "description": "Background portrait pair \u00b7 alpha cutout. generated alpha cutout.",
+      "description": "Background portrait pair · alpha cutout. generated alpha cutout.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for backPair",
@@ -912,7 +912,7 @@
     },
     {
       "id": "soil-cross-section",
-      "label": "Granular soil \u00b7 earth cross-section",
+      "label": "Granular soil · earth cross-section",
       "src": "assets/soil-cross-section.png",
       "kind": "image",
       "alpha": false,
@@ -945,7 +945,7 @@
           0.0
         ]
       },
-      "description": "Granular soil \u00b7 earth cross-section. generated raster plate.",
+      "description": "Granular soil · earth cross-section. generated raster plate.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for soil",
@@ -1051,7 +1051,7 @@
     },
     {
       "id": "young-man-v2",
-      "label": "Young foreground man \u00b7 alpha cutout",
+      "label": "Young foreground man · alpha cutout",
       "src": "assets/young-man-v2.png",
       "kind": "image",
       "alpha": true,
@@ -1084,7 +1084,7 @@
           0.7138671875
         ]
       },
-      "description": "Young foreground man \u00b7 alpha cutout. generated alpha cutout.",
+      "description": "Young foreground man · alpha cutout. generated alpha cutout.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for youngMan",
@@ -1141,7 +1141,7 @@
     },
     {
       "id": "chess-scene",
-      "label": "Chessboard and pieces \u00b7 Three.js geometry",
+      "label": "Chessboard and pieces · Three.js geometry",
       "kind": "scene3d",
       "src": "chess-engine.js",
       "method": "procedural lathed solids, extruded knight/marks, depth-tested scene",
@@ -1157,7 +1157,7 @@
         "engine"
       ],
       "sha256": "c16e22aaf53de9a1a8ddece0220fab722399afbf975c797ce0c34d05601abc12",
-      "description": "Chessboard and pieces \u00b7 Three.js geometry. procedural lathed solids, extruded knight/marks, depth-tested scene.",
+      "description": "Chessboard and pieces · Three.js geometry. procedural lathed solids, extruded knight/marks, depth-tested scene.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1172,7 +1172,7 @@
     },
     {
       "id": "brush-alphabet",
-      "label": "Noir Brush / Ink / Chalk \u00b7 pen-path alphabet",
+      "label": "Noir Brush / Ink / Chalk · pen-path alphabet",
       "kind": "stroke-font",
       "src": "brush-writing.js",
       "method": "original procedural single-stroke alphabet; vector pen-path reveal",
@@ -1189,7 +1189,7 @@
         "writing"
       ],
       "sha256": "3057f0cef2b187e05df5c577482f5b60512a70ee4d7722937a8620cd90302090",
-      "description": "Noir Brush / Ink / Chalk \u00b7 pen-path alphabet. original procedural single-stroke alphabet; vector pen-path reveal.",
+      "description": "Noir Brush / Ink / Chalk · pen-path alphabet. original procedural single-stroke alphabet; vector pen-path reveal.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1231,7 +1231,7 @@
     },
     {
       "id": "snow-material",
-      "label": "Snow \u00b7 natural fine grains",
+      "label": "Snow · natural fine grains",
       "src": "assets/snow-material.png",
       "kind": "image",
       "alpha": false,
@@ -1263,7 +1263,7 @@
           0.072265625
         ]
       },
-      "description": "Snow \u00b7 natural fine grains. generated photorealistic material plate.",
+      "description": "Snow · natural fine grains. generated photorealistic material plate.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for snow",
@@ -1279,7 +1279,7 @@
     },
     {
       "id": "soldiers-sheet",
-      "label": "Four soldier cutouts \u00b7 2\u00d72 sprite sheet",
+      "label": "Four soldier cutouts · 2×2 sprite sheet",
       "src": "assets/soldiers-sheet.png",
       "kind": "image",
       "alpha": true,
@@ -1332,7 +1332,7 @@
         "four",
         "soldier",
         "cutouts",
-        "2\u00d72",
+        "2×2",
         "sprite",
         "sheet",
         "soldiers"
@@ -1351,7 +1351,7 @@
           0.6083984375
         ]
       },
-      "description": "Four soldier cutouts \u00b7 2\u00d72 sprite sheet. generated RGBA sheet; each quadrant is cropped at runtime; per-soldier transforms, recoil and muzzle anchor.",
+      "description": "Four soldier cutouts · 2×2 sprite sheet. generated RGBA sheet; each quadrant is cropped at runtime; per-soldier transforms, recoil and muzzle anchor.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleSoldiers",
@@ -1367,7 +1367,7 @@
     },
     {
       "id": "battle-fireball",
-      "label": "Conflict \u00b7 billowing fireball texture",
+      "label": "Conflict · billowing fireball texture",
       "src": "assets/battle-fireball.png",
       "kind": "image",
       "alpha": true,
@@ -1399,7 +1399,7 @@
           0.408203125
         ]
       },
-      "description": "Conflict \u00b7 billowing fireball texture. RGBA blast plate with one expansion, rising advection, internal deformation, debris and burnout; no repeated global scale pulsing.",
+      "description": "Conflict · billowing fireball texture. RGBA blast plate with one expansion, rising advection, internal deformation, debris and burnout; no repeated global scale pulsing.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleFireball",
@@ -1415,7 +1415,7 @@
     },
     {
       "id": "battle-ridge",
-      "label": "Conflict \u00b7 rocky foreground ridge",
+      "label": "Conflict · rocky foreground ridge",
       "src": "assets/battle-ridge.png",
       "kind": "image",
       "alpha": true,
@@ -1447,7 +1447,7 @@
           0.46875
         ]
       },
-      "description": "Conflict \u00b7 rocky foreground ridge. generated RGBA rocky cutout; foreground occlusion pass.",
+      "description": "Conflict · rocky foreground ridge. generated RGBA rocky cutout; foreground occlusion pass.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleRidge",
@@ -1463,7 +1463,7 @@
     },
     {
       "id": "atmosphere-engine",
-      "label": "Animated clouds, smoke & fog \u00b7 path-driven billboards",
+      "label": "Animated clouds, smoke & fog · path-driven billboards",
       "src": "atmosphere-engine.js",
       "kind": "recipe",
       "alpha": true,
@@ -1484,7 +1484,7 @@
         "engine"
       ],
       "sha256": "c028b03a522e6b63a824b9e4dedf4f390e8fc612d573656b8523b9d4701ba8c4",
-      "description": "Animated clouds, smoke & fog \u00b7 path-driven billboards. seeded procedural billow textures advected along arc-length-sampled paths; not a fluid simulation.",
+      "description": "Animated clouds, smoke & fog · path-driven billboards. seeded procedural billow textures advected along arc-length-sampled paths; not a fluid simulation.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1498,7 +1498,7 @@
     },
     {
       "id": "battle-motion",
-      "label": "Glide & staggered firing \u00b7 deterministic motion recipe",
+      "label": "Glide & staggered firing · deterministic motion recipe",
       "src": "battle-motion.js",
       "kind": "recipe",
       "alpha": true,
@@ -1518,7 +1518,7 @@
         "battle"
       ],
       "sha256": "fbd10dbedbd16351d654b7477e1398fa4e5cf04078f65a23aa5b0427adaf7fcf",
-      "description": "Glide & staggered firing \u00b7 deterministic motion recipe. seeded event schedule, one/two flashes, cutout recoil and overlapping glide.",
+      "description": "Glide & staggered firing · deterministic motion recipe. seeded event schedule, one/two flashes, cutout recoil and overlapping glide.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1532,7 +1532,7 @@
     },
     {
       "id": "conflict-generation-briefs",
-      "label": "Conflict \u00b7 exact asset generation prompts",
+      "label": "Conflict · exact asset generation prompts",
       "src": "assets/conflict-generation-briefs.json",
       "kind": "documentation",
       "alpha": false,
@@ -1550,7 +1550,7 @@
         "briefs"
       ],
       "sha256": "0b9f15dc51acd4b8f8ad9791e86c8567e519371121e9c523d4456f1661790468",
-      "description": "Conflict \u00b7 exact asset generation prompts. exact submitted prompts, tool and provenance.",
+      "description": "Conflict · exact asset generation prompts. exact submitted prompts, tool and provenance.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1564,7 +1564,7 @@
     },
     {
       "id": "soldier-1",
-      "label": "Soldier 1 \u00b7 standalone transparent cutout",
+      "label": "Soldier 1 · standalone transparent cutout",
       "src": "assets/soldier-1.svg",
       "kind": "image",
       "alpha": true,
@@ -1583,7 +1583,7 @@
         "cutout"
       ],
       "sha256": "d55814f678667b518d696384849c723140391d706a87f84ac4aa9b033b3ba0b7",
-      "description": "Soldier 1 \u00b7 standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
+      "description": "Soldier 1 · standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleSoldier0",
@@ -1599,7 +1599,7 @@
     },
     {
       "id": "soldier-2",
-      "label": "Soldier 2 \u00b7 standalone transparent cutout",
+      "label": "Soldier 2 · standalone transparent cutout",
       "src": "assets/soldier-2.svg",
       "kind": "image",
       "alpha": true,
@@ -1618,7 +1618,7 @@
         "cutout"
       ],
       "sha256": "0e4349564198fd895c58587109651e421bca5b56121cf6a8592831f81dc2982d",
-      "description": "Soldier 2 \u00b7 standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
+      "description": "Soldier 2 · standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleSoldier1",
@@ -1634,7 +1634,7 @@
     },
     {
       "id": "soldier-3",
-      "label": "Soldier 3 \u00b7 standalone transparent cutout",
+      "label": "Soldier 3 · standalone transparent cutout",
       "src": "assets/soldier-3.svg",
       "kind": "image",
       "alpha": true,
@@ -1653,7 +1653,7 @@
         "cutout"
       ],
       "sha256": "fb18ad1f49fc3a8212918f1fba71e004d1a0e00f173c82de8a6750e99d6a3655",
-      "description": "Soldier 3 \u00b7 standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
+      "description": "Soldier 3 · standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleSoldier2",
@@ -1669,7 +1669,7 @@
     },
     {
       "id": "soldier-4",
-      "label": "Soldier 4 \u00b7 standalone transparent cutout",
+      "label": "Soldier 4 · standalone transparent cutout",
       "src": "assets/soldier-4.svg",
       "kind": "image",
       "alpha": true,
@@ -1688,7 +1688,7 @@
         "cutout"
       ],
       "sha256": "150222f91628150fba5c9ffb9100f2c2c699a725a849b0aff31c177a8a849b2f",
-      "description": "Soldier 4 \u00b7 standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
+      "description": "Soldier 4 · standalone transparent cutout. lossless SVG viewport wrapper around an embedded original generated PNG quadrant; no runtime sheet canvas.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for battleSoldier3",
@@ -1704,7 +1704,7 @@
     },
     {
       "id": "conflict-fire-keyframe-v6",
-      "label": "Conflict fire \u00b7 visual reference keyframe",
+      "label": "Conflict fire · visual reference keyframe",
       "src": "assets/conflict-fire-keyframe-v6.png",
       "kind": "image",
       "alpha": false,
@@ -1738,7 +1738,7 @@
           0.0322265625
         ]
       },
-      "description": "Conflict fire \u00b7 visual reference keyframe. generated edit of selected reference; inactive visual guide, not flattened scene replacement.",
+      "description": "Conflict fire · visual reference keyframe. generated edit of selected reference; inactive visual guide, not flattened scene replacement.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1752,7 +1752,7 @@
     },
     {
       "id": "depot-room",
-      "label": "Supply depot \u00b7 warm industrial background",
+      "label": "Supply depot · warm industrial background",
       "src": "assets/depot-room.png",
       "kind": "image",
       "alpha": false,
@@ -1785,7 +1785,7 @@
           0.0009765625
         ]
       },
-      "description": "Supply depot \u00b7 warm industrial background. generated photographic background plate.",
+      "description": "Supply depot · warm industrial background. generated photographic background plate.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for depotRoom",
@@ -1850,7 +1850,7 @@
     },
     {
       "id": "depot-man-left",
-      "label": "Depot soldier \u00b7 left \u00b7 plain military uniform",
+      "label": "Depot soldier · left · plain military uniform",
       "src": "assets/depot-soldier-left-v10.svg",
       "kind": "image",
       "alpha": true,
@@ -1871,7 +1871,7 @@
         "v10"
       ],
       "sha256": "6442246833c01451a3e90515a6d57a8dc5ba546b8f079248d0544c2d88be37ee",
-      "description": "Depot soldier \u00b7 left \u00b7 plain military uniform. Generated transparent uniformed pair, isolated by native SVG viewport. Integrated political insignia request rejected; no floating armband overlay..",
+      "description": "Depot soldier · left · plain military uniform. Generated transparent uniformed pair, isolated by native SVG viewport. Integrated political insignia request rejected; no floating armband overlay..",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for depotManLeft",
@@ -1887,7 +1887,7 @@
     },
     {
       "id": "depot-man-right",
-      "label": "Depot soldier \u00b7 right \u00b7 plain military uniform",
+      "label": "Depot soldier · right · plain military uniform",
       "src": "assets/depot-soldier-right-v10.svg",
       "kind": "image",
       "alpha": true,
@@ -1908,7 +1908,7 @@
         "v10"
       ],
       "sha256": "c5f37bcd3cbee6f4f425a14d630e841ff470f06e90fd42d681dbf10a371a37f7",
-      "description": "Depot soldier \u00b7 right \u00b7 plain military uniform. Generated transparent uniformed pair, isolated by native SVG viewport. Integrated political insignia request rejected; no floating armband overlay..",
+      "description": "Depot soldier · right · plain military uniform. Generated transparent uniformed pair, isolated by native SVG viewport. Integrated political insignia request rejected; no floating armband overlay..",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for depotManRight",
@@ -1924,7 +1924,7 @@
     },
     {
       "id": "depot-figures-reference",
-      "label": "Depot figures \u00b7 supplied source frame",
+      "label": "Depot figures · supplied source frame",
       "src": "assets/depot-figures-reference.png",
       "kind": "image",
       "alpha": false,
@@ -1955,7 +1955,7 @@
           0.0009765625
         ]
       },
-      "description": "Depot figures \u00b7 supplied source frame. user-provided visual source, not archival attribution.",
+      "description": "Depot figures · supplied source frame. user-provided visual source, not archival attribution.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -1969,7 +1969,7 @@
     },
     {
       "id": "depot-head-reference",
-      "label": "Depot left figure \u00b7 full-head source frame",
+      "label": "Depot left figure · full-head source frame",
       "src": "assets/depot-head-reference.png",
       "kind": "image",
       "alpha": false,
@@ -2002,7 +2002,7 @@
           0.0
         ]
       },
-      "description": "Depot left figure \u00b7 full-head source frame. user-provided visual source for unclipped hair contour.",
+      "description": "Depot left figure · full-head source frame. user-provided visual source for unclipped hair contour.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -2016,7 +2016,7 @@
     },
     {
       "id": "depot-generation-briefs",
-      "label": "Depot \u00b7 exact generation briefs and result status",
+      "label": "Depot · exact generation briefs and result status",
       "src": "assets/depot-generation-briefs.json",
       "kind": "documentation",
       "alpha": false,
@@ -2035,7 +2035,7 @@
         "status"
       ],
       "sha256": "d511df86f08fff1e5866bce515f8d990fde744018dbddb67e56d26fda92ecc9d",
-      "description": "Depot \u00b7 exact generation briefs and result status. exact submitted prompts; rejected figure generation explicitly recorded.",
+      "description": "Depot · exact generation briefs and result status. exact submitted prompts; rejected figure generation explicitly recorded.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -2049,7 +2049,7 @@
     },
     {
       "id": "depot-man-left-legacy-v8",
-      "label": "Depot figure \u00b7 left \u00b7 archived rough mask",
+      "label": "Depot figure · left · archived rough mask",
       "src": "assets/depot-man-left.svg",
       "kind": "image",
       "alpha": true,
@@ -2068,7 +2068,7 @@
         "man"
       ],
       "sha256": "dd134a00aac3aada8beb7aa986ea8bec5348ca00af9eacebd3fe2b06ff94ad12",
-      "description": "Depot figure \u00b7 left \u00b7 archived rough mask. user-reference photograph with a native SVG subject mask; independent runtime armband.",
+      "description": "Depot figure · left · archived rough mask. user-reference photograph with a native SVG subject mask; independent runtime armband.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -2082,7 +2082,7 @@
     },
     {
       "id": "depot-man-right-legacy-v8",
-      "label": "Depot figure \u00b7 right, round glasses \u00b7 archived rough mask",
+      "label": "Depot figure · right, round glasses · archived rough mask",
       "src": "assets/depot-man-right.svg",
       "kind": "image",
       "alpha": true,
@@ -2104,7 +2104,7 @@
         "right"
       ],
       "sha256": "291bbf805ce3387ce41de3304de6251f177e4e923ba7eb2cb9dc799a365bb7ee",
-      "description": "Depot figure \u00b7 right, round glasses \u00b7 archived rough mask. user-reference photograph with native SVG subject mask; independent runtime armband.",
+      "description": "Depot figure · right, round glasses · archived rough mask. user-reference photograph with native SVG subject mask; independent runtime armband.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -2118,7 +2118,7 @@
     },
     {
       "id": "depot-mountain-face",
-      "label": "Mountain descent \u00b7 continuous rock face",
+      "label": "Mountain descent · continuous rock face",
       "src": "assets/depot-mountain-face-v10.png",
       "kind": "image",
       "alpha": false,
@@ -2151,7 +2151,7 @@
           0.0
         ]
       },
-      "description": "Mountain descent \u00b7 continuous rock face. Reusable catalog asset.",
+      "description": "Mountain descent · continuous rock face. Reusable catalog asset.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for depotMountain",
@@ -2301,7 +2301,7 @@
     },
     {
       "id": "depot-uniformed-pair-v29",
-      "label": "Generated plain-uniform pair \u00b7 v29",
+      "label": "Generated plain-uniform pair · v29",
       "src": "assets/depot-uniformed-pair-v29.png",
       "kind": "image",
       "alpha": true,
@@ -2334,7 +2334,7 @@
           0.65234375
         ]
       },
-      "description": "Generated plain-uniform pair \u00b7 v29. Generated alpha cutout using the built-in image-generation tool; recorded in the project conversation. Exact submitted prompt/output ID not retained in the current checkout..",
+      "description": "Generated plain-uniform pair · v29. Generated alpha cutout using the built-in image-generation tool; recorded in the project conversation. Exact submitted prompt/output ID not retained in the current checkout..",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -2348,7 +2348,7 @@
     },
     {
       "id": "nursery-mother-v37",
-      "label": "Nursery \u00b7 mother and newborn room",
+      "label": "Nursery · mother and newborn room",
       "src": "assets/nursery-mother-v37.png",
       "kind": "image",
       "alpha": false,
@@ -2390,7 +2390,7 @@
           0.0029296875
         ]
       },
-      "description": "Nursery \u00b7 mother and newborn room. Generated historical illustration; see assets/nursery-generation-briefs-v37.json for exact prompt and reference.",
+      "description": "Nursery · mother and newborn room. Generated historical illustration; see assets/nursery-generation-briefs-v37.json for exact prompt and reference.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for nurseryMother",
@@ -2406,7 +2406,7 @@
     },
     {
       "id": "nursery-cradle-v37",
-      "label": "Nursery \u00b7 cradle and window",
+      "label": "Nursery · cradle and window",
       "src": "assets/nursery-cradle-v37.png",
       "kind": "image",
       "alpha": false,
@@ -2447,7 +2447,7 @@
           0.0
         ]
       },
-      "description": "Nursery \u00b7 cradle and window. Generated historical illustration; see assets/nursery-generation-briefs-v37.json for exact prompt and reference.",
+      "description": "Nursery · cradle and window. Generated historical illustration; see assets/nursery-generation-briefs-v37.json for exact prompt and reference.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for nurseryCradle",
@@ -2463,7 +2463,7 @@
     },
     {
       "id": "nursery-passer-v37",
-      "label": "Nursery \u00b7 foreground passer",
+      "label": "Nursery · foreground passer",
       "src": "assets/nursery-passer-v37.png",
       "kind": "image",
       "alpha": true,
@@ -2503,7 +2503,7 @@
           0.1337890625
         ]
       },
-      "description": "Nursery \u00b7 foreground passer. Generated historical illustration; see assets/nursery-generation-briefs-v37.json for exact prompt and reference.",
+      "description": "Nursery · foreground passer. Generated historical illustration; see assets/nursery-generation-briefs-v37.json for exact prompt and reference.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for nurseryPasser",
@@ -2553,7 +2553,7 @@
     },
     {
       "id": "village-boys-v38",
-      "label": "Rudi and Adi \u00b7 fictional boys cutout",
+      "label": "Rudi and Adi · fictional boys cutout",
       "src": "assets/village-boys-v38.png",
       "kind": "image",
       "alpha": true,
@@ -2597,7 +2597,7 @@
           0.4990234375
         ]
       },
-      "description": "Rudi and Adi \u00b7 fictional boys cutout. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
+      "description": "Rudi and Adi · fictional boys cutout. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for villageBoys",
@@ -2613,7 +2613,7 @@
     },
     {
       "id": "village-town-v38",
-      "label": "Herzogenaurach \u00b7 illustrative town square",
+      "label": "Herzogenaurach · illustrative town square",
       "src": "assets/village-town-v38.png",
       "kind": "image",
       "alpha": false,
@@ -2655,7 +2655,7 @@
           0.0
         ]
       },
-      "description": "Herzogenaurach \u00b7 illustrative town square. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
+      "description": "Herzogenaurach · illustrative town square. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for villageTown",
@@ -2671,7 +2671,7 @@
     },
     {
       "id": "village-workshop-v38",
-      "label": "Shoemaker workshop \u00b7 illustrative scene",
+      "label": "Shoemaker workshop · illustrative scene",
       "src": "assets/village-workshop-v38.png",
       "kind": "image",
       "alpha": false,
@@ -2713,7 +2713,7 @@
           0.0029296875
         ]
       },
-      "description": "Shoemaker workshop \u00b7 illustrative scene. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
+      "description": "Shoemaker workshop · illustrative scene. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for villageWorkshop",
@@ -2729,7 +2729,7 @@
     },
     {
       "id": "village-seamstress-v38",
-      "label": "Woman and blouse \u00b7 illustrative scene",
+      "label": "Woman and blouse · illustrative scene",
       "src": "assets/village-seamstress-v38.png",
       "kind": "image",
       "alpha": false,
@@ -2773,7 +2773,7 @@
           0.001953125
         ]
       },
-      "description": "Woman and blouse \u00b7 illustrative scene. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
+      "description": "Woman and blouse · illustrative scene. Generated historical illustration; exact prompt and source identities in assets/village-generation-briefs-v38.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for villageSeamstress",
@@ -2823,7 +2823,7 @@
     },
     {
       "id": "precision-architecture-v39",
-      "label": "Depth / laundry \u00b7 architecture",
+      "label": "Depth / laundry · architecture",
       "src": "assets/precision-architecture-v39.png",
       "kind": "image",
       "alpha": true,
@@ -2865,7 +2865,7 @@
           0.208984375
         ]
       },
-      "description": "Depth / laundry \u00b7 architecture. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
+      "description": "Depth / laundry · architecture. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for precisionArchitecture",
@@ -2881,7 +2881,7 @@
     },
     {
       "id": "precision-clouds-v39",
-      "label": "Depth / laundry \u00b7 clouds",
+      "label": "Depth / laundry · clouds",
       "src": "assets/precision-clouds-v39.png",
       "kind": "image",
       "alpha": true,
@@ -2923,7 +2923,7 @@
           0.7265625
         ]
       },
-      "description": "Depth / laundry \u00b7 clouds. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
+      "description": "Depth / laundry · clouds. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for precisionClouds",
@@ -2939,7 +2939,7 @@
     },
     {
       "id": "precision-masonry-v39",
-      "label": "Depth / laundry \u00b7 masonry",
+      "label": "Depth / laundry · masonry",
       "src": "assets/precision-masonry-v39.png",
       "kind": "image",
       "alpha": true,
@@ -2981,7 +2981,7 @@
           0.662109375
         ]
       },
-      "description": "Depth / laundry \u00b7 masonry. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
+      "description": "Depth / laundry · masonry. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for precisionMasonry",
@@ -2997,7 +2997,7 @@
     },
     {
       "id": "precision-face-v39",
-      "label": "Depth / laundry \u00b7 face",
+      "label": "Depth / laundry · face",
       "src": "assets/precision-face-v39.png",
       "kind": "image",
       "alpha": true,
@@ -3039,7 +3039,7 @@
           0.3642578125
         ]
       },
-      "description": "Depth / laundry \u00b7 face. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
+      "description": "Depth / laundry · face. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for precisionFace",
@@ -3055,7 +3055,7 @@
     },
     {
       "id": "precision-aerial-v39",
-      "label": "Depth / laundry \u00b7 aerial",
+      "label": "Depth / laundry · aerial",
       "src": "assets/precision-aerial-v39.png",
       "kind": "image",
       "alpha": false,
@@ -3113,7 +3113,7 @@
     },
     {
       "id": "precision-linen-v39",
-      "label": "Depth / laundry \u00b7 linen",
+      "label": "Depth / laundry · linen",
       "src": "assets/precision-linen-v39.png",
       "kind": "image",
       "alpha": true,
@@ -3173,7 +3173,7 @@
     },
     {
       "id": "precision-seamstress-v39",
-      "label": "Depth / laundry \u00b7 seamstress",
+      "label": "Depth / laundry · seamstress",
       "src": "assets/precision-seamstress-v39.png",
       "kind": "image",
       "alpha": false,
@@ -3215,7 +3215,7 @@
           0.001953125
         ]
       },
-      "description": "Depth / laundry \u00b7 seamstress. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
+      "description": "Depth / laundry · seamstress. Built-in generated or edited illustration; exact prompt/parent/hash in assets/precision-generation-briefs-v39.json.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for precisionSeamstress",
@@ -3265,7 +3265,7 @@
     },
     {
       "id": "archived-linen-long-sleeve-v39",
-      "label": "Linen blouse \u00b7 rejected long-sleeve study",
+      "label": "Linen blouse · rejected long-sleeve study",
       "src": "assets/archive/linen-long-sleeve-rejected-v39-92e6631e.png",
       "kind": "image",
       "alpha": true,
@@ -3323,7 +3323,7 @@
     },
     {
       "id": "woman-motion-track-v40",
-      "label": "Woman movement \u00b7 measured curve recipe",
+      "label": "Woman movement · measured curve recipe",
       "src": "assets/woman-motion-track-v40.json",
       "kind": "documentation",
       "alpha": false,
@@ -3343,7 +3343,7 @@
         "v40"
       ],
       "sha256": "28ed0a1071e5d6d03b746710ca434edd68db89f656ea16ec3e2b204ece2f5a02",
-      "description": "Woman movement \u00b7 measured curve recipe. Project-authored motion or retention metadata; no reference video pixels.",
+      "description": "Woman movement · measured curve recipe. Project-authored motion or retention metadata; no reference video pixels.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -3389,7 +3389,7 @@
     },
     {
       "id": "retained-depot-uniformed-pair-v10",
-      "label": "depot uniformed pair v10 \u00b7 retained alternate",
+      "label": "depot uniformed pair v10 · retained alternate",
       "src": "assets/depot-uniformed-pair-v10.png",
       "kind": "image",
       "alpha": true,
@@ -3418,7 +3418,7 @@
           0.6611328125
         ]
       },
-      "description": "depot uniformed pair v10 \u00b7 retained alternate. Retained legacy image now indexed; original provenance remains in the central register.",
+      "description": "depot uniformed pair v10 · retained alternate. Retained legacy image now indexed; original provenance remains in the central register.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -3432,7 +3432,7 @@
     },
     {
       "id": "retained-depot-person-left-v9",
-      "label": "depot person left v9 \u00b7 retained alternate",
+      "label": "depot person left v9 · retained alternate",
       "src": "assets/depot-person-left-v9.png",
       "kind": "image",
       "alpha": true,
@@ -3461,7 +3461,7 @@
           0.689453125
         ]
       },
-      "description": "depot person left v9 \u00b7 retained alternate. Retained legacy image now indexed; original provenance remains in the central register.",
+      "description": "depot person left v9 · retained alternate. Retained legacy image now indexed; original provenance remains in the central register.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -3475,7 +3475,7 @@
     },
     {
       "id": "retained-depot-person-right-v9",
-      "label": "depot person right v9 \u00b7 retained alternate",
+      "label": "depot person right v9 · retained alternate",
       "src": "assets/depot-person-right-v9.png",
       "kind": "image",
       "alpha": true,
@@ -3504,7 +3504,7 @@
           0.6884765625
         ]
       },
-      "description": "depot person right v9 \u00b7 retained alternate. Retained legacy image now indexed; original provenance remains in the central register.",
+      "description": "depot person right v9 · retained alternate. Retained legacy image now indexed; original provenance remains in the central register.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -3518,7 +3518,7 @@
     },
     {
       "id": "gesture-rejected-diagnostic-v40",
-      "label": "Woman mesh \u00b7 rejected early diagnostic",
+      "label": "Woman mesh · rejected early diagnostic",
       "src": "assets/archive/gesture-rejected-diagnostic-v40.jpg",
       "kind": "image",
       "alpha": false,
@@ -3571,7 +3571,7 @@
     },
     {
       "id": "rig-room-clean-v41",
-      "label": "Sewing room clean plate \u00b7 independent motion fill",
+      "label": "Sewing room clean plate · independent motion fill",
       "src": "assets/rig-room-clean-v41.png",
       "kind": "image",
       "alpha": false,
@@ -3613,7 +3613,7 @@
           0.0048828125
         ]
       },
-      "description": "Sewing room clean plate \u00b7 independent motion fill. AI generated edit of existing project illustration.",
+      "description": "Sewing room clean plate · independent motion fill. AI generated edit of existing project illustration.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for rigBackground",
@@ -3629,7 +3629,7 @@
     },
     {
       "id": "rig-underpaint-v41",
-      "label": "Apron underpaint \u00b7 concealed forearm repair",
+      "label": "Apron underpaint · concealed forearm repair",
       "src": "assets/rig-underpaint-v41.png",
       "kind": "image",
       "alpha": false,
@@ -3671,7 +3671,7 @@
           0.009765625
         ]
       },
-      "description": "Apron underpaint \u00b7 concealed forearm repair. AI generated edit of existing project illustration.",
+      "description": "Apron underpaint · concealed forearm repair. AI generated edit of existing project illustration.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for rigUnderpaint",
@@ -3718,7 +3718,7 @@
     },
     {
       "id": "woman-blouse-hem-gesture-v42",
-      "label": "Woman lifting blouse hem \u00b7 supplied video",
+      "label": "Woman lifting blouse hem · supplied video",
       "src": "assets/woman-blouse-hem-gesture-v42.mp4",
       "thumbnail": "assets/woman-blouse-hem-gesture-poster-v42.png",
       "kind": "video",
@@ -3763,7 +3763,7 @@
           0.0
         ]
       },
-      "description": "Woman lifting blouse hem \u00b7 supplied video. User-supplied image-to-video animation; source clip retained.",
+      "description": "Woman lifting blouse hem · supplied video. User-supplied image-to-video animation; source clip retained.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Reusable source for gestureVideo",
@@ -3779,7 +3779,7 @@
     },
     {
       "id": "woman-blouse-hem-gesture-poster-v42",
-      "label": "Hand gesture video \u00b7 extracted first-frame poster",
+      "label": "Hand gesture video · extracted first-frame poster",
       "src": "assets/woman-blouse-hem-gesture-poster-v42.png",
       "kind": "image",
       "alpha": false,
@@ -3795,14 +3795,14 @@
         "thumbnail",
         "v42"
       ],
-      "method": "Frame extracted from supplied MP4, resized 960\u00d7540",
+      "method": "Frame extracted from supplied MP4, resized 960×540",
       "provenance": {
         "usageLabel": "user-reference",
         "source": "User upload woman-blouse-hem-gesture.mp4; ChatGPT Library libfile_fe4c6a47ddb081918cd98411a05af753",
         "permission": "Joshua explicitly authorized integration in this project. External redistribution and upstream AI provider terms have not been independently established.",
         "detail": "User-supplied image-to-video result. Upstream generator, model and exact generation prompt are not supplied. Do not infer an archival or filmed source.",
         "owner": "User-supplied; upstream AI service unknown",
-        "modifications": "First decoded video frame extracted with FFmpeg and resized to 960\u00d7540 as a PNG poster; original video retained.",
+        "modifications": "First decoded video frame extracted with FFmpeg and resized to 960×540 as a PNG poster; original video retained.",
         "date": "2026-10-28"
       },
       "sha256": "5ec6116841f6b998d7d9eef291d92bea8fed24ff5c3e466b0a6910da6f3c2fdd",
@@ -3819,7 +3819,7 @@
           0.0
         ]
       },
-      "description": "Hand gesture video \u00b7 extracted first-frame poster. Frame extracted from supplied MP4, resized 960\u00d7540.",
+      "description": "Hand gesture video · extracted first-frame poster. Frame extracted from supplied MP4, resized 960×540.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -3833,7 +3833,7 @@
     },
     {
       "id": "war-brothers-sunset-v43-rejected",
-      "label": "Wartime composite \u00b7 rejected scale and layering study",
+      "label": "Wartime composite · rejected scale and layering study",
       "src": "assets/war-brothers-sunset-v43.png",
       "kind": "image",
       "alpha": false,
@@ -3875,7 +3875,7 @@
           0.0
         ]
       },
-      "description": "Wartime composite \u00b7 rejected scale and layering study. Generated candidate retained after user rejection; not approved for template use.",
+      "description": "Wartime composite · rejected scale and layering study. Generated candidate retained after user rejection; not approved for template use.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -3889,7 +3889,7 @@
     },
     {
       "id": "war-generation-brief-v43",
-      "label": "Wartime rejected candidate \u00b7 exact generation prompt",
+      "label": "Wartime rejected candidate · exact generation prompt",
       "src": "assets/war-generation-brief-v43.json",
       "kind": "documentation",
       "active": false,
@@ -3908,7 +3908,7 @@
         "v43"
       ],
       "sha256": "fddf738be5f4c37a9e2df4d603b8981d8a61050fddd562bcaa1115a1bda55185",
-      "description": "Wartime rejected candidate \u00b7 exact generation prompt. Exact project generation record.",
+      "description": "Wartime rejected candidate · exact generation prompt. Exact project generation record.",
       "descriptionStatus": "catalog-derived; subject details need review",
       "context": {
         "role": "Retained catalog candidate; not currently assigned to a renderer slot.",
@@ -4277,7 +4277,7 @@
     },
     {
       "id": "history-workshop-v46",
-      "label": "Older male worker \u00b7 retained superseded workshop",
+      "label": "Older male worker · retained superseded workshop",
       "description": "Older seated worker by a bright workshop window, with dark tub in the foreground.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/history-workshop-v46.png",
@@ -4330,7 +4330,7 @@
     },
     {
       "id": "history-portrait-v46",
-      "label": "History portrait \u00b7 reconstruction",
+      "label": "History portrait · reconstruction",
       "description": "Seated blond boy in work vest beside a bright left window, warm reconstructed portrait.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/history-portrait-v46.png",
@@ -4386,7 +4386,7 @@
     },
     {
       "id": "history-shoulder-v46",
-      "label": "History shoulder \u00b7 reconstruction",
+      "label": "History shoulder · reconstruction",
       "description": "Dark over-the-shoulder figure looking toward a devastated city, monochrome illustration.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/history-shoulder-v46.png",
@@ -4442,7 +4442,7 @@
     },
     {
       "id": "history-street-v46",
-      "label": "History street \u00b7 reconstruction",
+      "label": "History street · reconstruction",
       "description": "Empty ruined street with a central vanishing point, reconstructed background for city shots and final composite.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/history-street-v46.png",
@@ -4502,7 +4502,7 @@
     },
     {
       "id": "history-figure-v46",
-      "label": "Rear-facing civilian figure \u00b7 reconstruction",
+      "label": "Rear-facing civilian figure · reconstruction",
       "description": "Full-body rear view of a young man in a plain dark period suit, isolated for separate placement in the ruined street.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/history-figure-v46.png",
@@ -4616,7 +4616,7 @@
     },
     {
       "id": "war-aftermath-battlefield-v52",
-      "label": "Battlefield aftermath video \u00b7 original retained",
+      "label": "Battlefield aftermath video · original retained",
       "description": "Black-and-white generated battlefield clip with walking soldiers and drifting smoke. Unmodified upload includes a lower-right subscription graphic; runtime crop excludes it.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/war-aftermath-battlefield-original-v52.mp4",
@@ -4669,14 +4669,14 @@
         ],
         "reviewStatus": "accepted",
         "active": true,
-        "narrationStatus": "Associated with supplied transcript around source02:13\u201302:17; exact audio alignment pending.",
+        "narrationStatus": "Associated with supplied transcript around source02:13–02:17; exact audio alignment pending.",
         "rationale": "Moving aftermath imagery replaces the two ruined-street still views without changing their durations. Original files and still settings retained.",
         "generationPromptStatus": "Previously proposed reference-based prompts; exact external submitted prompt/settings not verified."
       }
     },
     {
       "id": "war-aftermath-battlefield-v52-preview",
-      "label": "Battlefield aftermath video \u00b7 original retained \u00b7 preview",
+      "label": "Battlefield aftermath video · original retained · preview",
       "description": "Preview extracted from the retained video; production motion uses the original MP4.",
       "src": "assets/war-aftermath-battlefield-original-v52-preview.jpg",
       "kind": "image",
@@ -4697,7 +4697,7 @@
         "permission": "User-authorized inclusion in this template; independent generation inputs and broader rights not verified.",
         "detail": "User-described AI-generated footage from OmniFlash/Gemini. Generation service/model and exact run settings not independently verified. Original audio retained in source but muted by template.",
         "owner": "User-supplied AI generation; underlying reference authorship not established.",
-        "modifications": "Frame at1second, resized480\u00d7270; battlefield preview also uses the approved1184\u00d7666 crop at(0,8).",
+        "modifications": "Frame at1second, resized480×270; battlefield preview also uses the approved1184×666 crop at(0,8).",
         "date": "2026-10-29"
       },
       "fingerprint": {
@@ -4718,14 +4718,14 @@
         "slots": [],
         "reviewStatus": "alternate",
         "active": false,
-        "narrationStatus": "Associated with supplied transcript around source02:13\u201302:17; exact audio alignment pending.",
+        "narrationStatus": "Associated with supplied transcript around source02:13–02:17; exact audio alignment pending.",
         "rationale": "Moving aftermath imagery replaces the two ruined-street still views without changing their durations. Original files and still settings retained.",
         "generationPromptStatus": "Previously proposed reference-based prompts; exact external submitted prompt/settings not verified."
       }
     },
     {
       "id": "war-aftermath-convoy-v52",
-      "label": "Ruined-street convoy video \u00b7 original retained",
+      "label": "Ruined-street convoy video · original retained",
       "description": "Black-and-white generated footage of soldiers on a vehicle travelling past ruined buildings; not verified historical footage.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/war-aftermath-convoy-original-v52.mp4",
@@ -4778,14 +4778,14 @@
         ],
         "reviewStatus": "accepted",
         "active": true,
-        "narrationStatus": "Associated with supplied transcript around source02:13\u201302:17; exact audio alignment pending.",
+        "narrationStatus": "Associated with supplied transcript around source02:13–02:17; exact audio alignment pending.",
         "rationale": "Moving aftermath imagery replaces the two ruined-street still views without changing their durations. Original files and still settings retained.",
         "generationPromptStatus": "Previously proposed reference-based prompts; exact external submitted prompt/settings not verified."
       }
     },
     {
       "id": "war-aftermath-convoy-v52-preview",
-      "label": "Ruined-street convoy video \u00b7 original retained \u00b7 preview",
+      "label": "Ruined-street convoy video · original retained · preview",
       "description": "Preview extracted from the retained video; production motion uses the original MP4.",
       "src": "assets/war-aftermath-convoy-original-v52-preview.jpg",
       "kind": "image",
@@ -4806,7 +4806,7 @@
         "permission": "User-authorized inclusion in this template; independent generation inputs and broader rights not verified.",
         "detail": "User-described AI-generated footage from OmniFlash/Gemini. Generation service/model and exact run settings not independently verified. Original audio retained in source but muted by template.",
         "owner": "User-supplied AI generation; underlying reference authorship not established.",
-        "modifications": "Frame at1second, resized480\u00d7270; battlefield preview also uses the approved1184\u00d7666 crop at(0,8).",
+        "modifications": "Frame at1second, resized480×270; battlefield preview also uses the approved1184×666 crop at(0,8).",
         "date": "2026-10-29"
       },
       "fingerprint": {
@@ -4827,14 +4827,14 @@
         "slots": [],
         "reviewStatus": "alternate",
         "active": false,
-        "narrationStatus": "Associated with supplied transcript around source02:13\u201302:17; exact audio alignment pending.",
+        "narrationStatus": "Associated with supplied transcript around source02:13–02:17; exact audio alignment pending.",
         "rationale": "Moving aftermath imagery replaces the two ruined-street still views without changing their durations. Original files and still settings retained.",
         "generationPromptStatus": "Previously proposed reference-based prompts; exact external submitted prompt/settings not verified."
       }
     },
     {
       "id": "portrait-room-person-v53",
-      "label": "Perspective portrait \u00b7 person",
+      "label": "Perspective portrait · person",
       "description": "Reference-based monochrome seated boy cutout with transparent hair/torso edges.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/portrait-room-person-v53.png",
@@ -4891,7 +4891,7 @@
     },
     {
       "id": "portrait-room-room-v53",
-      "label": "Perspective portrait \u00b7 room",
+      "label": "Perspective portrait · room",
       "description": "Empty window-lit plaster room with reconstructed concealed wall, sill and floor; texture for perspective room surfaces.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/portrait-room-room-v53.png",
@@ -4948,7 +4948,7 @@
     },
     {
       "id": "portrait-room-vase-v53",
-      "label": "Perspective portrait \u00b7 vase",
+      "label": "Perspective portrait · vase",
       "description": "Separate dark open-rim earthenware foreground vessel; complete generated object placed partly offscreen.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/portrait-room-vase-v53.png",
@@ -5009,7 +5009,7 @@
     },
     {
       "id": "portrait-room-cloth-v53",
-      "label": "Perspective portrait \u00b7 cloth",
+      "label": "Perspective portrait · cloth",
       "description": "Separate folded pale cloth cutout behind the person, placed near the window sill.",
       "descriptionStatus": "project-authored visual description",
       "src": "assets/portrait-room-cloth-v53.png",
@@ -5067,7 +5067,7 @@
     },
     {
       "id": "portrait-room-selected-reference-v53",
-      "label": "Selected annotated portrait reference \u00b7 retained",
+      "label": "Selected annotated portrait reference · retained",
       "description": "Exact image selected by the user for this edit, including original red annotations and source graphics.",
       "src": "assets/portrait-room-selected-reference-v53.png",
       "kind": "image",
@@ -5349,7 +5349,7 @@
     },
     {
       "id": "retained-mother-room-selected-reference-v54",
-      "label": "mother room selected reference v54 \u00b7 retained alternate",
+      "label": "mother room selected reference v54 · retained alternate",
       "src": "assets/mother-room-selected-reference-v54.png",
       "kind": "image",
       "alpha": true,
@@ -5378,9 +5378,9 @@
           0.0126953125
         ]
       },
-      "description": "mother room selected reference v54 \u00b7 retained alternate. Retained source/reference asset; see attached generation record where applicable.",
+      "description": "mother room selected reference v54 · retained alternate. Retained source/reference asset; see attached generation record where applicable.",
       "context": {
-        "role": "mother room selected reference v54 \u00b7 retained alternate. Retained source/reference asset; see attached generation record where applicable.",
+        "role": "mother room selected reference v54 · retained alternate. Retained source/reference asset; see attached generation record where applicable.",
         "slots": [],
         "active": false,
         "reviewStatus": "alternate",
@@ -5476,10 +5476,10 @@
         "city"
       ],
       "sha256": "5f6d661bc49de2128aec20d838c1bb4f4c187db4567cb3c4c36294e1f82ee627",
-      "description": "Close elevated downward view into damaged fa\u00e7ades and rubble, with shallow focus and smoke; generated clean city plate.",
+      "description": "Close elevated downward view into damaged façades and rubble, with shallow focus and smoke; generated clean city plate.",
       "descriptionStatus": "visually reviewed; generated illustration",
       "context": {
-        "role": "Close elevated downward view into damaged fa\u00e7ades and rubble, with shallow focus and smoke; generated clean city plate.",
+        "role": "Close elevated downward view into damaged façades and rubble, with shallow focus and smoke; generated clean city plate.",
         "slots": [
           "historyWindowCity"
         ],
@@ -5729,7 +5729,7 @@
     },
     {
       "id": "history-shoe",
-      "label": "Restored original shoe \u00b7 preview and replacement slot",
+      "label": "Restored original shoe · preview and replacement slot",
       "src": "assets/shoe-restored-preview-v57.png",
       "kind": "image",
       "alpha": true,
@@ -5784,7 +5784,7 @@
     },
     {
       "id": "shoe-solid-preview-v56-archived",
-      "label": "V56 redesigned shoe \u00b7 rejected appearance",
+      "label": "V56 redesigned shoe · rejected appearance",
       "src": "assets/shoe-solid-default-v56.png",
       "kind": "image",
       "alpha": true,
@@ -7754,7 +7754,7 @@
     },
     {
       "id": "walker-parts-atlas-v60",
-      "label": "Photographic articulated walker \u00b7 nine separated source parts",
+      "label": "Photographic articulated walker · nine separated source parts",
       "src": "assets/walker-parts-atlas-v60.png",
       "kind": "image",
       "slots": [
@@ -7776,7 +7776,7 @@
       "description": "Same gray-coated searcher reconstructed into torso, head, coat skirt, thigh, shin, boot, upper sleeve and two forearms. Separate meshes, joint posing and replacement parts.",
       "context": {
         "role": "Same gray-coated searcher reconstructed into torso, head, coat skirt, thigh, shin, boot, upper sleeve and two forearms. Separate meshes, joint posing and replacement parts.",
-        "controls": "Walk studio \u00b7 presets, joint dragging, limb attachment handles and labelled sliders",
+        "controls": "Walk studio · presets, joint dragging, limb attachment handles and labelled sliders",
         "limitations": "Authored2D photographic mesh, not automatic3D recovery or motion capture."
       },
       "method": "image_gen.imagegen; exact prompt and source in walker-generation-v60.json",
@@ -7806,7 +7806,7 @@
     },
     {
       "id": "classic-walk-preset-v60",
-      "label": "Classic cutout walk \u00b7 preserved V59 preset",
+      "label": "Classic cutout walk · preserved V59 preset",
       "src": "assets/classic-cutout-walk-v59.json",
       "kind": "preset",
       "slots": [],
@@ -7826,7 +7826,7 @@
       "description": "Original limited-range walking definition, preserved and directly reusable from the Animation library.",
       "context": {
         "role": "Original limited-range walking definition, preserved and directly reusable from the Animation library.",
-        "controls": "Walk studio \u00b7 presets, joint dragging, limb attachment handles and labelled sliders",
+        "controls": "Walk studio · presets, joint dragging, limb attachment handles and labelled sliders",
         "limitations": "Authored2D photographic mesh, not automatic3D recovery or motion capture."
       },
       "method": "Exact project factory preset export",
@@ -7843,7 +7843,7 @@
     },
     {
       "id": "natural-walk-preset-v60",
-      "label": "Natural mesh walk \u00b7 editable V60 preset",
+      "label": "Natural mesh walk · editable V60 preset",
       "src": "assets/natural-mesh-walk-v60.json",
       "kind": "preset",
       "slots": [],
@@ -7863,7 +7863,7 @@
       "description": "Expanded articulated mesh walk with stance/swing, two-bone leg IK, heel/toe roll, arms, head and coat deformation.",
       "context": {
         "role": "Expanded articulated mesh walk with stance/swing, two-bone leg IK, heel/toe roll, arms, head and coat deformation.",
-        "controls": "Walk studio \u00b7 presets, joint dragging, limb attachment handles and labelled sliders",
+        "controls": "Walk studio · presets, joint dragging, limb attachment handles and labelled sliders",
         "limitations": "Authored2D photographic mesh, not automatic3D recovery or motion capture."
       },
       "method": "Exact project factory preset export",
@@ -8879,7 +8879,7 @@
       ],
       "description": "Two isolated young male portraits: left seated swept-haired man gazes left; right frontal tousle-haired man. Separate atlas halves for sales/manufacturing handoff, then a paired room composition.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Two isolated young male portraits: left seated swept-haired man gazes left; right frontal tousle-haired man. Separate atlas halves for sales/manufacturing handoff, then a paired room composition."
@@ -8929,7 +8929,7 @@
       ],
       "description": "Isolated monochrome two-storey brick shoe factory with receding right facade and blank signage. Separate from ground, fence, bicycle and sky; reused for factory pullback and final incoming tableau.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Isolated monochrome two-storey brick shoe factory with receding right facade and blank signage. Separate from ground, fence, bicycle and sky; reused for factory pullback and final incoming tableau."
@@ -8980,7 +8980,7 @@
       ],
       "description": "Two isolated metallic older male heads face inward. Left has no glasses; right wears glasses. Flames and brand marks are independent, not baked into the artwork.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Two isolated metallic older male heads face inward. Left has no glasses; right wears glasses. Flames and brand marks are independent, not baked into the artwork."
@@ -9041,7 +9041,7 @@
       ],
       "description": "Twelve full-body period athletes in a row, monochrome. Ten light shirts, one dark coat and one dark numbered jersey. Each athlete has a separate crop/source slot for the receding team scene.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Twelve full-body period athletes in a row, monochrome. Ten light shirts, one dark coat and one dark numbered jersey. Each athlete has a separate crop/source slot for the receding team scene."
@@ -9091,7 +9091,7 @@
       ],
       "description": "Back-facing standing period man carrying a bag. Full-body clean cutout rises into foreground facing the team. No walking gait is asserted.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Back-facing standing period man carrying a bag. Full-body clean cutout rises into foreground facing the team. No walking gait is asserted."
@@ -9144,7 +9144,7 @@
       ],
       "description": "Four independent older male upper-body poses in a two-by-two atlas: leaning dark pullover and bespectacled red-tie suit above, corresponding arms-open poses below. Used behind separate factory buildings.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Four independent older male upper-body poses in a two-by-two atlas: leaning dark pullover and bespectacled red-tie suit above, corresponding arms-open poses below. Used behind separate factory buildings."
@@ -9194,7 +9194,7 @@
       ],
       "description": "Tall leafy green foreground tree cutout. Its silhouette covers an accelerating moving scene boundary between the sports team and factory tableau.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Tall leafy green foreground tree cutout. Its silhouette covers an accelerating moving scene boundary between the sports team and factory tableau."
@@ -9244,7 +9244,7 @@
       ],
       "description": "Monochrome distant town, fence and trees, with transparent sky and foreground. Blurred independent horizon behind athletes.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Monochrome distant town, fence and trees, with transparent sky and foreground. Blurred independent horizon behind athletes."
@@ -9294,7 +9294,7 @@
       ],
       "description": "Isolated front-on single-storey brick workshop, long windows, central gable and blank sign. Foreground factory is separate from two leaning older men and outdoor stage.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Isolated front-on single-storey brick workshop, long windows, central gable and blank sign. Foreground factory is separate from two leaning older men and outdoor stage."
@@ -9345,7 +9345,7 @@
       ],
       "description": "Two independent props in equal atlas halves: tall empty wooden shelf on left, pale picket fence with diagonal brace on right. Used in room and factory respectively.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Two independent props in equal atlas halves: tall empty wooden shelf on left, pale picket fence with diagonal brace on right. Used in room and factory respectively."
@@ -9395,7 +9395,7 @@
       ],
       "description": "Transparent bicycle raster rendered from the project-owned local 3D recipe. Separate factory foreground detail; editable source model retained.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Transparent bicycle raster rendered from the project-owned local 3D recipe. Separate factory foreground detail; editable source model retained."
@@ -9441,7 +9441,7 @@
       ],
       "description": "Transparent bicycle raster rendered from the project-owned local 3D recipe. Separate factory foreground detail; editable source model retained.",
       "context": {
-        "role": "Reference continuation 03:55\u201304:47",
+        "role": "Reference continuation 03:55–04:47",
         "representation": "Layered image by default; not recovered original geometry",
         "limitations": "Generated likeness/composition approximation. Exact generation prompts and source references in chapter-generation-v65.json.",
         "visualContents": "Transparent bicycle raster rendered from the project-owned local 3D recipe. Separate factory foreground detail; editable source model retained."
@@ -9459,7 +9459,7 @@
     },
     {
       "id": "commerce-street-v67",
-      "label": "Commerce bridge \u00b7 street",
+      "label": "Commerce bridge · street",
       "src": "assets/commerce-street-v67.png",
       "kind": "image",
       "active": true,
@@ -9503,7 +9503,7 @@
     },
     {
       "id": "commerce-subject-v67",
-      "label": "Commerce bridge \u00b7 subject",
+      "label": "Commerce bridge · subject",
       "src": "assets/commerce-suited-man-v67.png",
       "kind": "image",
       "active": true,
@@ -9547,7 +9547,7 @@
     },
     {
       "id": "commerce-shoulder-v67",
-      "label": "Commerce bridge \u00b7 shoulder",
+      "label": "Commerce bridge · shoulder",
       "src": "assets/commerce-shoulder-v67.png",
       "kind": "image",
       "active": true,
@@ -9591,7 +9591,7 @@
     },
     {
       "id": "commerce-cash-v67",
-      "label": "Commerce bridge \u00b7 cash",
+      "label": "Commerce bridge · cash",
       "src": "assets/commerce-money-v67.png",
       "kind": "image",
       "active": true,
@@ -9736,7 +9736,7 @@
       "provenance": {
         "usageLabel": "licensed-source",
         "source": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-base/july/world.200407.3x5400x2700.jpg",
-        "owner": "NASA Earth Observatory / Blue Marble Next Generation; Reto St\u00f6ckli and Robert Simmon",
+        "owner": "NASA Earth Observatory / Blue Marble Next Generation; Reto Stöckli and Robert Simmon",
         "date": "2026-10-30",
         "detail": "NASA official map download. Credit NASA. Source pages: https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/ and https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/",
         "modifications": "Original downloaded JPEG retained byte-for-byte.",
@@ -9782,7 +9782,7 @@
         "owner": "NASA Earth Observatory / Black Marble 2016",
         "date": "2026-10-30",
         "detail": "NASA official map download. Credit NASA. Source pages: https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/ and https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/",
-        "modifications": "Original downloaded 13500\u00d76750 JPEG retained inactive; playback uses separately registered derivative.",
+        "modifications": "Original downloaded 13500×6750 JPEG retained inactive; playback uses separately registered derivative.",
         "permission": "NASA imagery guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/ ; generally reusable informational imagery with credit, subject to stated third-party exceptions; no endorsement or logo rights implied."
       },
       "fingerprint": {
@@ -9827,7 +9827,7 @@
         "owner": "NASA Earth Observatory / Black Marble 2016",
         "date": "2026-10-30",
         "detail": "NASA official map download. Credit NASA. Source pages: https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/ and https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/",
-        "modifications": "Resampled with canvas to8192\u00d74096, JPEG quality94; no creative paint changes. Original retained.",
+        "modifications": "Resampled with canvas to8192×4096, JPEG quality94; no creative paint changes. Original retained.",
         "permission": "NASA imagery guidelines: https://www.nasa.gov/nasa-brand-center/images-and-media/ ; generally reusable informational imagery with credit, subject to stated third-party exceptions; no endorsement or logo rights implied."
       },
       "fingerprint": {
@@ -11811,7 +11811,7 @@
     },
     {
       "id": "track-spike-views-v74",
-      "label": "track spike views \u00b7 V74 illustrative reconstruction",
+      "label": "track spike views · V74 illustrative reconstruction",
       "src": "assets/track-spike-views-v74.png",
       "kind": "image",
       "alpha": true,
@@ -11853,7 +11853,7 @@
     },
     {
       "id": "owens-product-pose-v74",
-      "label": "owens product pose \u00b7 V74 illustrative reconstruction",
+      "label": "owens product pose · V74 illustrative reconstruction",
       "src": "assets/owens-product-pose-v74.png",
       "kind": "image",
       "alpha": true,
@@ -11895,7 +11895,7 @@
     },
     {
       "id": "seated-athletes-v74",
-      "label": "seated athletes \u00b7 V74 illustrative reconstruction",
+      "label": "seated athletes · V74 illustrative reconstruction",
       "src": "assets/seated-athletes-v74.png",
       "kind": "image",
       "alpha": true,
@@ -11937,7 +11937,7 @@
     },
     {
       "id": "training-ground-v74",
-      "label": "training ground \u00b7 V74 illustrative reconstruction",
+      "label": "training ground · V74 illustrative reconstruction",
       "src": "assets/training-ground-v74.png",
       "kind": "image",
       "alpha": false,
@@ -11981,7 +11981,7 @@
     },
     {
       "id": "medalists-v74",
-      "label": "medalists \u00b7 V74 illustrative reconstruction",
+      "label": "medalists · V74 illustrative reconstruction",
       "src": "assets/medalists-v74.png",
       "kind": "image",
       "alpha": true,
@@ -12023,7 +12023,7 @@
     },
     {
       "id": "facing-brothers-v74",
-      "label": "facing brothers \u00b7 V74 illustrative reconstruction",
+      "label": "facing brothers · V74 illustrative reconstruction",
       "src": "assets/facing-brothers-v74.png",
       "kind": "image",
       "alpha": true,
@@ -12118,7 +12118,7 @@
     },
     {
       "id": "wartime-plates-v75",
-      "label": "wartime plates v75 \u00b7 illustrative",
+      "label": "wartime plates v75 · illustrative",
       "src": "assets/wartime-plates-v75.png",
       "kind": "image",
       "alpha": false,
@@ -12139,7 +12139,7 @@
       "method": "Initial environment atlas; stadium quadrant superseded by eye-level bleachers.",
       "provenance": {
         "usageLabel": "generated-recorded",
-        "source": "Built-in image_gen tool \u00b7 current authorized reconstruction",
+        "source": "Built-in image_gen tool · current authorized reconstruction",
         "permission": "Generated project illustration; not archival evidence.",
         "detail": "Four-quadrant generated cinematic industrial hall, stadium, red wartime sky and half-timbered house plate atlas.",
         "owner": "Project AI generation",
@@ -12162,7 +12162,7 @@
     },
     {
       "id": "wartime-portraits-candidate-v75",
-      "label": "wartime portraits candidate v75 \u00b7 illustrative",
+      "label": "wartime portraits candidate v75 · illustrative",
       "src": "assets/wartime-portraits-candidate-v75.png",
       "kind": "image",
       "alpha": false,
@@ -12181,7 +12181,7 @@
       "method": "Original opaque candidate retained unchanged; transparent edit selected.",
       "provenance": {
         "usageLabel": "generated-recorded",
-        "source": "Built-in image_gen tool \u00b7 current authorized reconstruction",
+        "source": "Built-in image_gen tool · current authorized reconstruction",
         "permission": "Generated project illustration; not archival evidence.",
         "detail": "Four-quadrant fictional 1940s portraits: two brothers, smiling man with arms open, factory worker and worried family.",
         "owner": "Project AI generation",
@@ -12204,7 +12204,7 @@
     },
     {
       "id": "wartime-people-v75",
-      "label": "wartime people v75 \u00b7 illustrative",
+      "label": "wartime people v75 · illustrative",
       "src": "assets/wartime-people-v75.png",
       "kind": "image",
       "alpha": true,
@@ -12226,7 +12226,7 @@
       "method": "Generated alpha edit of wartime-portraits-candidate-v75.png; runtime quadrant crops, independent transforms, grayscale and light.",
       "provenance": {
         "usageLabel": "generated-recorded",
-        "source": "Built-in image_gen tool \u00b7 current authorized reconstruction",
+        "source": "Built-in image_gen tool · current authorized reconstruction",
         "permission": "Generated project illustration; not archival evidence.",
         "detail": "Remove gray backgrounds and dividers from original four-quadrant portrait atlas; preserve groups, faces, clothing, hands and layout; transparent empty background and clean alpha.",
         "owner": "Project AI generation",
@@ -12249,7 +12249,7 @@
     },
     {
       "id": "wartime-objects-v75",
-      "label": "wartime objects v75 \u00b7 illustrative",
+      "label": "wartime objects v75 · illustrative",
       "src": "assets/wartime-objects-v75.png",
       "kind": "image",
       "alpha": true,
@@ -12268,7 +12268,7 @@
       "method": "Runtime quadrant crops and transforms; aircraft landing gear and historical likeness differ from reference.",
       "provenance": {
         "usageLabel": "generated-recorded",
-        "source": "Built-in image_gen tool \u00b7 current authorized reconstruction",
+        "source": "Built-in image_gen tool · current authorized reconstruction",
         "permission": "Generated project illustration; not archival evidence.",
         "detail": "Transparent 2x2 atlas: gray left-facing 1940s propeller aircraft, monochrome German factory building, seated stern man in dark work jacket, close stern man with rectangular black glasses. Fictional documentary illustration, no aircraft Nazi markings.",
         "owner": "Project AI generation",
@@ -12291,7 +12291,7 @@
     },
     {
       "id": "wartime-bleachers-v75",
-      "label": "wartime bleachers v75 \u00b7 illustrative",
+      "label": "wartime bleachers v75 · illustrative",
       "src": "assets/wartime-bleachers-v75.png",
       "kind": "image",
       "alpha": false,
@@ -12312,7 +12312,7 @@
       "method": "Replaces aerial stadium quadrant for this sequence; original candidate retained.",
       "provenance": {
         "usageLabel": "generated-recorded",
-        "source": "Built-in image_gen tool \u00b7 current authorized reconstruction",
+        "source": "Built-in image_gen tool · current authorized reconstruction",
         "permission": "Generated project illustration; not archival evidence.",
         "detail": "Empty 1930s German stadium concrete bleachers at ground level facing horizontal worn pale gray rows; no aerial arena, people, text or emblems; eye height near seated head, cool daylight, 16:9 photographic historical illustration.",
         "owner": "Project AI generation",
@@ -12388,7 +12388,7 @@
     },
     {
       "id": "v76-blast-keyframes-v76",
-      "label": "blast keyframes v76 \u00b7 illustrative",
+      "label": "blast keyframes v76 · illustrative",
       "src": "assets/blast-keyframes-v76.png",
       "kind": "image",
       "alpha": true,
@@ -12687,7 +12687,7 @@
     },
     {
       "id": "v76-brother-poses-v76",
-      "label": "brother poses v76 \u00b7 illustrative",
+      "label": "brother poses v76 · illustrative",
       "src": "assets/brother-poses-v76.png",
       "kind": "image",
       "alpha": true,
@@ -12733,7 +12733,7 @@
     },
     {
       "id": "v76-chapter-sneakers-v76",
-      "label": "chapter sneakers v76 \u00b7 illustrative",
+      "label": "chapter sneakers v76 · illustrative",
       "src": "assets/chapter-sneakers-v76.png",
       "kind": "image",
       "alpha": true,
@@ -12777,7 +12777,7 @@
     },
     {
       "id": "v76-factory-aircraft-v76",
-      "label": "factory aircraft v76 \u00b7 illustrative",
+      "label": "factory aircraft v76 · illustrative",
       "src": "assets/factory-aircraft-v76.png",
       "kind": "image",
       "alpha": true,
@@ -12821,7 +12821,7 @@
     },
     {
       "id": "v76-family-house-v76",
-      "label": "family house v76 \u00b7 illustrative",
+      "label": "family house v76 · illustrative",
       "src": "assets/family-house-v76.png",
       "kind": "image",
       "alpha": true,
@@ -12864,7 +12864,7 @@
     },
     {
       "id": "v76-family-layers-v76",
-      "label": "family layers v76 \u00b7 illustrative",
+      "label": "family layers v76 · illustrative",
       "src": "assets/family-layers-v76.png",
       "kind": "image",
       "alpha": true,
@@ -12929,14 +12929,14 @@
         "frame-atlas"
       ],
       "sha256": "26aa4537b561513faae175f00ba6e0cfa9c00af8f37ad12a8d3f7c5e1a052ee5",
-      "method": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+      "method": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
       "provenance": {
         "usageLabel": "sourced-licensed",
         "source": "https://www.pexels.com/video/fire-on-black-background-11977692/",
         "owner": "Artur Szczubelek / Pexels",
         "permission": "Existing credited project footage; https://www.pexels.com/license/",
         "detail": "assets/real-fire.mp4 and its existing credit; originally downloaded2026-10-27.",
-        "modifications": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+        "modifications": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
         "date": "2026-11-01"
       },
       "fingerprint": {
@@ -12972,14 +12972,14 @@
         "frame-atlas"
       ],
       "sha256": "497da2a03765aaa88b465744b6681ebb11cf39638b7ec83828b7028c05dce4a7",
-      "method": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+      "method": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
       "provenance": {
         "usageLabel": "sourced-licensed",
         "source": "https://www.pexels.com/video/fire-on-black-background-11977692/",
         "owner": "Artur Szczubelek / Pexels",
         "permission": "Existing credited project footage; https://www.pexels.com/license/",
         "detail": "assets/real-fire.mp4 and its existing credit; originally downloaded2026-10-27.",
-        "modifications": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+        "modifications": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
         "date": "2026-11-01"
       },
       "fingerprint": {
@@ -13015,14 +13015,14 @@
         "frame-atlas"
       ],
       "sha256": "db0cd907422ed0fa23e25bce6dc980f5ecc6f42d628788848bda34c148fb91e2",
-      "method": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+      "method": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
       "provenance": {
         "usageLabel": "sourced-licensed",
         "source": "https://www.pexels.com/video/fire-on-black-background-11977692/",
         "owner": "Artur Szczubelek / Pexels",
         "permission": "Existing credited project footage; https://www.pexels.com/license/",
         "detail": "assets/real-fire.mp4 and its existing credit; originally downloaded2026-10-27.",
-        "modifications": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+        "modifications": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
         "date": "2026-11-01"
       },
       "fingerprint": {
@@ -13058,14 +13058,14 @@
         "frame-atlas"
       ],
       "sha256": "58b50130dc5ed84a01b84bd99f81bf48fd159c263a7a099fcb95e4f09cd3dc72",
-      "method": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+      "method": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
       "provenance": {
         "usageLabel": "sourced-licensed",
         "source": "https://www.pexels.com/video/fire-on-black-background-11977692/",
         "owner": "Artur Szczubelek / Pexels",
         "permission": "Existing credited project footage; https://www.pexels.com/license/",
         "detail": "assets/real-fire.mp4 and its existing credit; originally downloaded2026-10-27.",
-        "modifications": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+        "modifications": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
         "date": "2026-11-01"
       },
       "fingerprint": {
@@ -13101,14 +13101,14 @@
         "frame-atlas"
       ],
       "sha256": "715aeacfb4445bf350f8d2adc436ebaaaa57c8eea8a6181425d1bbfbfc7f4b0b",
-      "method": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+      "method": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
       "provenance": {
         "usageLabel": "sourced-licensed",
         "source": "https://www.pexels.com/video/fire-on-black-background-11977692/",
         "owner": "Artur Szczubelek / Pexels",
         "permission": "Existing credited project footage; https://www.pexels.com/license/",
         "detail": "assets/real-fire.mp4 and its existing credit; originally downloaded2026-10-27.",
-        "modifications": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+        "modifications": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
         "date": "2026-11-01"
       },
       "fingerprint": {
@@ -13144,14 +13144,14 @@
         "frame-atlas"
       ],
       "sha256": "b0ae43758d08e425782606c663cf719e88e25c865f141e767ac277a701797dbd",
-      "method": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+      "method": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
       "provenance": {
         "usageLabel": "sourced-licensed",
         "source": "https://www.pexels.com/video/fire-on-black-background-11977692/",
         "owner": "Artur Szczubelek / Pexels",
         "permission": "Existing credited project footage; https://www.pexels.com/license/",
         "detail": "assets/real-fire.mp4 and its existing credit; originally downloaded2026-10-27.",
-        "modifications": "Seconds3\u20139,24fps,480x270, six6x4 frame atlases; screen compositing.",
+        "modifications": "Seconds3–9,24fps,480x270, six6x4 frame atlases; screen compositing.",
         "date": "2026-11-01"
       },
       "fingerprint": {
@@ -13170,7 +13170,7 @@
     },
     {
       "id": "v76-human-silhouettes-v76",
-      "label": "human silhouettes v76 \u00b7 illustrative",
+      "label": "human silhouettes v76 · illustrative",
       "src": "assets/human-silhouettes-v76.png",
       "kind": "image",
       "alpha": true,
@@ -13214,7 +13214,7 @@
     },
     {
       "id": "v76-worker-portrait-v76",
-      "label": "worker portrait v76 \u00b7 illustrative",
+      "label": "worker portrait v76 · illustrative",
       "src": "assets/worker-portrait-v76.png",
       "kind": "image",
       "alpha": true,
@@ -13258,7 +13258,7 @@
     },
     {
       "id": "v76-workshop-depth-v76",
-      "label": "workshop depth v76 \u00b7 illustrative",
+      "label": "workshop depth v76 · illustrative",
       "src": "assets/workshop-depth-v76.png",
       "kind": "image",
       "alpha": true,
@@ -13848,7 +13848,7 @@
       "slots": [
         "trialFire"
       ],
-      "method": "FFmpeg: retained project real-fire.mp4 interval1\u20132.333334s,12fps,512\u00d7288 frames,4\u00d74atlas; screen composite. Parent file retained.",
+      "method": "FFmpeg: retained project real-fire.mp4 interval1–2.333334s,12fps,512×288 frames,4×4atlas; screen composite. Parent file retained.",
       "reviewStatus": "selected-with-limits",
       "tags": [
         "trial",
@@ -16569,6 +16569,56 @@
         "permission": "CC0 graphical assets; see assets/humanoid-v89/LICENSE.ASSETS.md. No MakeHuman application code bundled.",
         "modifications": "Subdivision following retained male topology; rest bone deltas; four-nearest garment delta transfer with 24 diffusion iterations. Original male asset retained unchanged."
       }
+    },
+    {
+      "id": "documentary-research-room-letterbox-v1",
+      "label": "Documentary Research Room · Original Letterbox Scene",
+      "src": "assets/letterbox/documentary-research-room.webp",
+      "kind": "image",
+      "alpha": false,
+      "slots": [
+        "documentary-letterbox-background"
+      ],
+      "method": "original AI-generated cinematic still",
+      "active": true,
+      "editable": true,
+      "reviewStatus": "accepted",
+      "tags": [
+        "documentary",
+        "letterbox",
+        "research room",
+        "parallax",
+        "rain",
+        "office",
+        "background",
+        "original"
+      ],
+      "description": "Original anonymous research-room scene generated for the Documentary Letterbox template; no creator likeness, logos, or baked-in text."
+    },
+    {
+      "id": "barry-sacramento-construction-corridor-searchable",
+      "label": "Barry Sacramento · Construction Corridor Image",
+      "src": "assets/barry-minkow-opening/assets/construction-corridor.webp",
+      "kind": "image",
+      "alpha": false,
+      "slots": [
+        "documentary-background"
+      ],
+      "method": "retained searchable scene asset from removed template",
+      "active": true,
+      "editable": true,
+      "reviewStatus": "accepted",
+      "tags": [
+        "barry sacramento",
+        "construction",
+        "corridor",
+        "interior",
+        "fly-through",
+        "building",
+        "background",
+        "searchable asset"
+      ],
+      "description": "Construction corridor image retained in the searchable asset library after removing the Barry Sacramento template card."
     }
   ],
   "native3DProvenance": "../docs/v93/provenance.json",
