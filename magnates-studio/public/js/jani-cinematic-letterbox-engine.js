@@ -39,7 +39,7 @@
     // 3. Lower Caption Space (Text under media)
     captionText: 'THE CLUES WERE HIDING IN PLAIN SIGHT.',
     captionFont: 'Oswald, "Bebas Neue", "Impact", -apple-system, sans-serif',
-    captionSize: 28,
+    captionSize: 35,
     captionColor: '#ffffff',
     captionLetterSpacing: 2.5,
     captionUppercase: true,
@@ -486,6 +486,37 @@
           window.tplRenderContextualInspector(TEMPLATE_ID);
         }
       };
+    }
+
+    // Caption editing owns pointer input; the transport HUD must not cover it.
+    const host = stage.closest('#tpl-modal-preview-stage-container') || stage.parentElement;
+    const setCaptionEditing = (enabled) => {
+      host?.classList.toggle('jcl-caption-editing', enabled);
+      captionEl?.setAttribute('contenteditable', String(enabled));
+      if (enabled) {
+        if (typeof topCustomizerState !== 'undefined') topCustomizerState.isPlaying = false;
+        captionEl?.focus();
+        window.RegaarderContextualToolbar?.showForObject({contextType: 'template', objectKey: 'text', label: 'Caption', variant: 'text', anchorElement: captionEl});
+        const animation = document.getElementById('jcl-select-caption-animation');
+        animation?.closest('div')?.scrollIntoView({block: 'nearest'});
+      } else window.RegaarderContextualToolbar?.hide();
+    };
+    const editToggle = document.getElementById('btn-toggle-3d-interactive-mode');
+    if (editToggle) {
+      editToggle.addEventListener('click', (event) => {
+        event.preventDefault(); event.stopImmediatePropagation();
+        setCaptionEditing(!host?.classList.contains('jcl-caption-editing'));
+        editToggle.setAttribute('aria-pressed', String(host?.classList.contains('jcl-caption-editing')));
+      }, {capture: true});
+    }
+    if (captionEl) {
+      captionEl.addEventListener('click', (event) => {event.stopPropagation(); setCaptionEditing(true);});
+      captionEl.addEventListener('keydown', (event) => {if(event.key === 'Escape'){captionEl.blur();setCaptionEditing(false);}});
+    }
+    if (!document.getElementById('jcl-edit-hud-style')) {
+      const style = document.createElement('style'); style.id = 'jcl-edit-hud-style';
+      style.textContent = '.jcl-caption-editing #tpl-modal-player-hud{display:none!important;pointer-events:none!important} #tpl-modal-player-hud{pointer-events:none} #tpl-modal-player-hud button,#tpl-modal-player-hud input,#tpl-modal-player-hud select{pointer-events:auto}';
+      document.head.appendChild(style);
     }
 
     // Direct inline subtitle editing
