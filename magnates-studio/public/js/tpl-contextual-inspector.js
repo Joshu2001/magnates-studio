@@ -1729,7 +1729,7 @@
       bottomFireGlow: d.bottomFireGlow !== false,
       emberColor: d.emberColor || '#ff4114',
       gridColor: d.gridColor || '#c8dcff',
-      gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
+      gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
       gridDensity: typeof d.gridDensity === 'number' ? d.gridDensity : 28,
       gridHorizon: typeof d.gridHorizon === 'number' ? d.gridHorizon : 0.48,
@@ -2014,6 +2014,11 @@
       { id: 'grid-room', label: 'Room / Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'room-tunnel', bg: 'linear-gradient(180deg,#090c18,#334155)' },
       { id: 'grid-box', label: 'Corner / Box', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'corner-box', bg: 'linear-gradient(135deg,#090c18 48%,#1e293b 49%,#0b1020)' },
       { id: 'grid-terrain', label: 'Wave Terrain', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'terrain', bg: 'linear-gradient(180deg,#090c18 45%,#1d4ed8)' },
+      { id: 'grid-flat', label: 'Flat Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'flat-grid', bg: 'repeating-linear-gradient(0deg,#111827 0 10px,#334155 11px 12px)' },
+      { id: 'grid-curved', label: 'Curved Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'curved-room', bg: 'radial-gradient(ellipse at 50% 45%,#0b1020,#164e63)' },
+      { id: 'grid-split', label: 'Split Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'split-planes', bg: 'linear-gradient(180deg,#0b1020 45%,#164e63 49%,#0b1020 54%)' },
+      { id: 'grid-offset', label: 'Offset Walls', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'offset-walls', bg: 'linear-gradient(135deg,#080a11 50%,#273449 51%,#080a11)' },
+      { id: 'grid-framed', label: 'Framed Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'framed-room', bg: 'linear-gradient(180deg,#0b1020,#1e293b)' },
       { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: 'radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
@@ -2122,8 +2127,8 @@
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
           next.fxGrid = false; next.fxEmbers = false; next.fxSilhouette = false;
-        } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain'].includes(fx)) {
-          const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain'})[fx];
+        } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed'].includes(fx)) {
+          const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room'})[fx];
           const isSameSelection = st.fxGrid && st.gridStyle === selectedMode;
           next.fxGrid = !isSameSelection; next.gridStyle = selectedMode;
           next.fxEmbers = st.fxEmbers; next.fxSilhouette = st.fxSilhouette;

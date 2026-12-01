@@ -515,6 +515,61 @@ function drawEditableGridGeometry(target, width, height, settings = {}) {
       target.stroke();
     }
     for(let row=1;row<=density;row++){const t=row/density,y=horizon+(floor-horizon)*t*t;target.beginPath();for(let col=0;col<=48;col++){const x=width*col/48,yy=y+Math.sin((x/width)*Math.PI*4+row*.22)*height*.015*t;col?target.lineTo(x,yy):target.moveTo(x,yy);}target.stroke();}
+  } else if (mode === 'flat-grid') {
+    // Orthographic grid: uniform spacing with no perspective convergence.
+    for(let i=0;i<=density;i++){const p=i/density;line(width*p,0,width*p,height);line(0,height*p,width,height*p);}
+  } else if (mode === 'curved-room') {
+    // Continuous tunnel whose floor, side walls, and ceiling bow around the viewer.
+    const cx=vpX, cy=horizon, samples=40;
+    for(let i=0;i<=density;i++){
+      const t=i/density, edgeX=width*t;
+      target.beginPath();
+      for(let s=0;s<=samples;s++){const u=s/samples, x=cx+(edgeX-cx)*u, bend=Math.sin(u*Math.PI*.5), y=cy+(height*.48)*(2*t-1)*bend; s?target.lineTo(x,y):target.moveTo(x,y);}
+      target.stroke();
+    }
+    for(let row=1;row<=density;row++){
+      const t=row/density; target.beginPath();
+      for(let col=0;col<=samples;col++){const u=col/samples,x=width*u,side=Math.abs(2*u-1), y=cy+(height*.48)*(2*t-1)*Math.pow(side,.72);col?target.lineTo(x,y):target.moveTo(x,y);}
+      target.stroke();
+    }
+  } else if (mode === 'split-planes') {
+    // Two independent, opposed grid planes with a clear central gap.
+    const mid=horizon, gap=height*.08, half=height*.42;
+    for(let i=0;i<=density;i++){
+      const x=width*i/density;
+      line(vpX,mid-gap,x,mid-gap-half); line(vpX,mid+gap,x,mid+gap+half);
+    }
+    for(let row=1;row<=density;row++){
+      const t=(row/density)**2, yTop=mid-gap-half*t, yBottom=mid+gap+half*t;
+      line(0,yTop,width,yTop); line(0,yBottom,width,yBottom);
+    }
+  } else if (mode === 'offset-walls') {
+    // Asymmetric cutaway: two offset wall planes and a short floor plane.
+    const jointX=width*.36, jointY=height*.34, floorY=height*.94, leftX=width*.06, rightX=width*.94;
+    for(let i=0;i<=density;i++){
+      const t=i/density, x=leftX+(jointX-leftX)*t;
+      line(x,height*.06,x,jointY); line(jointX,jointY,x,floorY);
+      const xr=jointX+(rightX-jointX)*t;
+      line(jointX,jointY,xr,height*.12); line(jointX,jointY,xr,floorY);
+    }
+    for(let row=1;row<=density;row++){
+      const t=row/density, yWall=height*.06+(jointY-height*.06)*t, yFloor=jointY+(floorY-jointY)*t*t;
+      line(leftX,yWall,jointX,yWall); line(jointX,yFloor,rightX,yFloor);
+    }
+  } else if (mode === 'framed-room') {
+    // Box-like room with a clearly framed back wall and separate floor/ceiling grids.
+    const left=width*.22,right=width*.78,top=height*.2,bottom=height*.8, backY=horizon;
+    for(let i=0;i<=density;i++){
+      const t=i/density,x=width*t;
+      line((left+right)/2,backY,x,0); line((left+right)/2,backY,x,height);
+      const yTop=top+(height*.02-top)*t, yBottom=bottom+(height*.98-bottom)*t;
+      line(0,yTop,width,yTop); line(0,yBottom,width,yBottom);
+    }
+    for(let i=1;i<density;i++){
+      const t=i/density, x=left+(right-left)*t, y=top+(bottom-top)*t;
+      line(x,top,x,bottom); line(0,backY+(y-backY)*.18,width,backY+(y-backY)*.18);
+    }
+    target.strokeRect(left,top,right-left,bottom-top);
   }
   target.restore();
 }
