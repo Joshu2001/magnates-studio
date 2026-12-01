@@ -1735,20 +1735,22 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
-    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica;
+    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxClouds = !!d.fxClouds, fxLightning = !!d.fxLightning;
     return {
       style,
       fxGrid,
       fxEmbers,
       fxFire,
       fxFireReplica,
+      fxClouds,
+      fxLightning,
       fxSilhouette,
       fxDust,
       fxRain,
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxClouds && !fxLightning && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       tintColor: d.backdropTintColor || '#1e1b4b',
       emberCount: typeof d.emberCount === 'number' ? d.emberCount : 45,
       bottomFireGlow: d.bottomFireGlow !== false,
@@ -1759,6 +1761,24 @@
       fireColor: d.fireColor || '#ff5511',
       fireSmoke: d.fireSmoke !== false,
       fireReplicaStyle: ['bonfire', 'coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion'].includes(d.fireReplicaStyle) ? d.fireReplicaStyle : 'bonfire',
+      cloudStyle: ['storm-bank', 'cumulus', 'overcast', 'anvil'].includes(d.cloudStyle) ? d.cloudStyle : 'storm-bank',
+      cloudSpeed: typeof d.cloudSpeed === 'number' ? d.cloudSpeed : 1.0,
+      cloudScale: typeof d.cloudScale === 'number' ? d.cloudScale : 1.0,
+      cloudOpacity: typeof d.cloudOpacity === 'number' ? d.cloudOpacity : 0.88,
+      cloudTurbulence: typeof d.cloudTurbulence === 'number' ? d.cloudTurbulence : 1.0,
+      cloudColor: d.cloudColor || '#dce6f2',
+      lightningFreq: typeof d.lightningFreq === 'number' ? d.lightningFreq : 1.0,
+      lightningIntensity: typeof d.lightningIntensity === 'number' ? d.lightningIntensity : 0.9,
+      lightningColor: d.lightningColor || '#93c5fd',
+      lightningBranches: typeof d.lightningBranches === 'number' ? d.lightningBranches : 1.0,
+      rainIntensity: typeof d.rainIntensity === 'number' ? d.rainIntensity : 1.0,
+      rainSpeed: typeof d.rainSpeed === 'number' ? d.rainSpeed : 1.0,
+      rainWind: typeof d.rainWind === 'number' ? d.rainWind : 0.22,
+      rainColor: d.rainColor || '#bae6fd',
+      snowDensity: typeof d.snowDensity === 'number' ? d.snowDensity : 1.0,
+      snowSpeed: typeof d.snowSpeed === 'number' ? d.snowSpeed : 1.0,
+      snowSize: typeof d.snowSize === 'number' ? d.snowSize : 1.0,
+      snowWind: typeof d.snowWind === 'number' ? d.snowWind : 0.35,
       gridColor: d.gridColor || '#c8dcff',
       gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room','synth-planes','iso-floor','cyber-tunnel','warped-mesh','green-horizon','mountain-valley','winding-canyon'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
@@ -1782,7 +1802,7 @@
   window.tplMountUniversalBgCanvas = function(bgEl, st) {
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxClouds && !st.fxLightning && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -1792,6 +1812,162 @@
       bgEl.innerHTML = '<canvas class="ubg-stage-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>';
       cvs = bgEl.querySelector('canvas.ubg-stage-canvas');
     }
+    let cloudCvs = bgEl.querySelector('canvas.ubg-cloud-canvas');
+    if (!cloudCvs) {
+      cloudCvs = document.createElement('canvas');
+      cloudCvs.className = 'ubg-cloud-canvas';
+      cloudCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(cloudCvs);
+    }
+    let lightCvs = bgEl.querySelector('canvas.ubg-lightning-canvas');
+    if (!lightCvs) {
+      lightCvs = document.createElement('canvas');
+      lightCvs.className = 'ubg-lightning-canvas';
+      lightCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(lightCvs);
+    }
+    const getSharedCloudGl = () => {
+      let sh = window._rgSharedCloudGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uTex;
+        uniform float uT, uSpd, uScale, uOpacity, uTurb, uFlash, uMode;
+        uniform vec3 uTint;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.02+vec2(11.3,23.7);a*=0.5;}
+          return s;
+        }
+        vec4 sampleCloudLayer(vec2 uv, float drift, float scale, float yOff, float turbAmp, float seed){
+          float t = uT * uSpd;
+          vec2 p = vec2((uv.x - 0.5) / max(0.35, scale) + 0.5 - drift, (uv.y - yOff - 0.5) / max(0.35, scale) + 0.5);
+          // Organic internal billowing advection
+          float nX = fbm(vec2(p.x * 3.2 + seed, p.y * 2.8 - t * 0.14)) * 2.0 - 1.0;
+          float nY = fbm(vec2(p.x * 3.6 - seed, p.y * 3.2 + t * 0.11)) * 2.0 - 1.0;
+          p += vec2(nX, nY * 0.65) * 0.045 * turbAmp;
+          // Wrap horizontally for continuous drifting
+          if(uMode < 0.5 || uMode > 2.5){
+            // Isolated/bank modes: wrap smoothly with margin
+            p.x = fract(p.x * 0.85 + 0.08) / 0.85 - 0.05;
+          } else {
+            p.x = fract(p.x);
+          }
+          if(p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return vec4(0.0);
+          vec4 tex = texture2D(uTex, clamp(p, 0.0, 1.0));
+          // Subtle billowing density modulation so cloud edges breathe organically
+          float billow = fbm(vec2(p.x * 4.5 + t * 0.16 + seed, p.y * 4.0 - t * 0.08));
+          tex.a *= smoothstep(0.02, 0.25, tex.a + (billow - 0.45) * 0.22 * turbAmp);
+          return tex;
+        }
+        void main(){
+          float t = uT * uSpd;
+          float turb = clamp(uTurb, 0.2, 2.5);
+          // 3 parallax depth layers for rich volumetric motion
+          vec4 farC  = sampleCloudLayer(v, t * 0.018, uScale * 1.25, -0.06, turb * 0.7, 1.3);
+          vec4 midC  = sampleCloudLayer(v, t * 0.036, uScale * 1.00,  0.00, turb * 1.0, 4.7);
+          vec4 nearC = sampleCloudLayer(v, t * 0.062, uScale * 0.86,  0.05, turb * 1.2, 8.9);
+
+          farC.a  *= 0.45;
+          nearC.a *= 0.52;
+
+          // Front-to-back premultiplied-style compositing
+          vec3 col = farC.rgb * farC.a;
+          float a = farC.a;
+          col = midC.rgb * midC.a + col * (1.0 - midC.a);
+          a = midC.a + a * (1.0 - midC.a);
+          col = nearC.rgb * nearC.a + col * (1.0 - nearC.a);
+          a = nearC.a + a * (1.0 - nearC.a);
+
+          if(a > 0.001) col /= a;
+          // Apply subtle mood tinting
+          col = mix(col, col * uTint * 1.25, 0.35);
+          // Lightning internal cloud illumination
+          if(uFlash > 0.005){
+            float coreGlow = smoothstep(0.15, 0.95, a);
+            col += vec3(0.65, 0.82, 1.0) * uFlash * (0.45 + 0.55 * coreGlow);
+          }
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(a * uOpacity, 0.0, 1.0));
+        }`;
+      const comp = (t, s) => {
+        const shd = gl.createShader(t);
+        gl.shaderSource(shd, s);
+        gl.compileShader(shd);
+        if (!gl.getShaderParameter(shd, gl.COMPILE_STATUS)) console.warn('[CloudGL]', gl.getShaderInfoLog(shd));
+        return shd;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadCloudTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      sh = {
+        off, gl, prog,
+        texMap: {},
+        getCloudTex(styleId) {
+          const fileMap = {
+            'storm-bank': '/assets/cloud-storm-bank.png?v=1',
+            'cumulus': '/assets/cloud-cumulus.png?v=1',
+            'overcast': '/assets/cloud-overcast.png?v=1',
+            'anvil': '/assets/cloud-anvil.png?v=1'
+          };
+          const key = fileMap[styleId] ? styleId : 'storm-bank';
+          if (!sh.texMap[key]) sh.texMap[key] = loadCloudTex(fileMap[key]);
+          return sh.texMap[key];
+        },
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uScale: gl.getUniformLocation(prog, 'uScale'),
+        uOpacity: gl.getUniformLocation(prog, 'uOpacity'),
+        uTurb: gl.getUniformLocation(prog, 'uTurb'),
+        uFlash: gl.getUniformLocation(prog, 'uFlash'),
+        uMode: gl.getUniformLocation(prog, 'uMode'),
+        uTint: gl.getUniformLocation(prog, 'uTint')
+      };
+      window._rgSharedCloudGl = sh;
+      return sh;
+    };
     let repCvs = bgEl.querySelector('canvas.ubg-fire-rep-canvas');
     if (!repCvs) {
       repCvs = document.createElement('canvas');
@@ -2200,7 +2376,7 @@
     };
     if (bgEl._ubgRunning) return;
     bgEl._ubgRunning = true;
-    const envPts = Array.from({ length: 90 }, (_, idx) => ({
+    const envPts = Array.from({ length: 160 }, (_, idx) => ({
       x: Math.random(), y: Math.random(),
       s: Math.random() * 1.8 + 0.6,
       vx: (Math.random() - 0.5) * 0.0004,
@@ -2209,6 +2385,32 @@
       rot: Math.random() * Math.PI * 2,
       hue: idx % 2 === 0 ? '#f97316' : '#eab308'
     }));
+    const lightningState = { nextStrike: 0.4, strikeStart: -10, duration: 0.42, bolts: [] };
+    const buildBoltBranch = (x0, y0, x1, y1, disp, depth, maxDepth, out) => {
+      const segs = [[x0, y0], [x1, y1]];
+      let ptsArr = segs;
+      let d = disp;
+      for (let step = 0; step < 4; step++) {
+        const nextArr = [ptsArr[0]];
+        for (let i = 0; i < ptsArr.length - 1; i++) {
+          const [ax, ay] = ptsArr[i], [bx, by] = ptsArr[i + 1];
+          const mx = (ax + bx) * 0.5 + (Math.random() - 0.5) * d;
+          const my = (ay + by) * 0.5 + (Math.random() - 0.5) * d * 0.35;
+          nextArr.push([mx, my], [bx, by]);
+        }
+        ptsArr = nextArr;
+        d *= 0.54;
+      }
+      out.push({ pts: ptsArr, depth });
+      if (depth < maxDepth) {
+        for (let k = 0; k < 2; k++) {
+          const idx = Math.floor(ptsArr.length * (0.25 + Math.random() * 0.5));
+          const [sx, sy] = ptsArr[Math.min(ptsArr.length - 1, idx)];
+          const dir = Math.random() < 0.5 ? -1 : 1;
+          buildBoltBranch(sx, sy, sx + dir * (0.08 + Math.random() * 0.14), sy + 0.14 + Math.random() * 0.22, disp * 0.55, depth + 1, maxDepth, out);
+        }
+      }
+    };
     const pts = Array.from({ length: 120 }, () => ({
       x: Math.random(), y: Math.random(),
       size: Math.random() * 2.8 + 0.8,
@@ -2417,22 +2619,26 @@
 
         // Snow: multi-depth bokeh flakes + crisp 6-arm crystalline snowflakes
         if (cur.fxSnow) {
-          for (let i = 0; i < 80; i++) {
+          const sDens = Math.max(20, Math.min(160, Math.round(80 * (cur.snowDensity ?? 1.0))));
+          const sSpd = cur.snowSpeed ?? 1.0;
+          const sSz = cur.snowSize ?? 1.0;
+          const sWind = cur.snowWind ?? 0.35;
+          for (let i = 0; i < sDens; i++) {
             const p = envPts[i];
             const px = p.x * w, py = p.y * h;
             const depth = 0.5 + (i % 3) * 0.45;
             if (i % 6 === 0) {
-              const arm = Math.max(2.5, 4.8 * sH * depth);
+              const arm = Math.max(2.5, 4.8 * sH * depth * sSz);
               c.save(); c.translate(px, py); c.rotate(p.rot + now * 0.35);
               c.strokeStyle = `rgba(241,245,249,${(p.a * 0.85).toFixed(2)})`;
-              c.lineWidth = Math.max(0.6, 0.9 * sH);
+              c.lineWidth = Math.max(0.6, 0.9 * sH * sSz);
               for (let k = 0; k < 3; k++) {
                 c.rotate(Math.PI / 3);
                 c.beginPath(); c.moveTo(-arm, 0); c.lineTo(arm, 0); c.stroke();
               }
               c.restore();
             } else {
-              const r = Math.max(1.2, 2.6 * sH * depth);
+              const r = Math.max(1.2, 2.6 * sH * depth * sSz);
               const sg = c.createRadialGradient(px, py, 0, px, py, r);
               sg.addColorStop(0, `rgba(255,255,255,${(p.a * 0.9).toFixed(2)})`);
               sg.addColorStop(0.55, `rgba(226,232,240,${(p.a * 0.4).toFixed(2)})`);
@@ -2440,35 +2646,39 @@
               c.fillStyle = sg;
               c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
             }
-            p.x += Math.sin(now * 1.1 + i) * 0.00035 * depth;
-            p.y += p.vy * 0.95 * depth;
+            p.x += (Math.sin(now * 1.1 + i) * 0.00035 + (sWind - 0.35) * 0.0012) * depth * sSpd;
+            p.y += p.vy * 0.95 * depth * sSpd;
           }
         }
 
         // Rain: multi-depth gradient streaks + ground splash ripples
         if (cur.fxRain) {
-          for (let i = 0; i < 90; i++) {
+          const rCnt = Math.max(25, Math.min(160, Math.round(90 * (cur.rainIntensity ?? 1.0))));
+          const rSpd = cur.rainSpeed ?? 1.0;
+          const rWind = cur.rainWind ?? 0.22;
+          const rRgb = parseHexRgb(cur.rainColor, { r: 186, g: 230, b: 253 });
+          for (let i = 0; i < rCnt; i++) {
             const p = envPts[i];
             const depth = 0.55 + (i % 3) * 0.4;
             const px = p.x * w, py = p.y * h;
-            const len = Math.max(12, 28 * sH * depth);
-            const dx = -len * 0.22;
+            const len = Math.max(12, 28 * sH * depth * (0.75 + rSpd * 0.25));
+            const dx = -len * rWind;
             const rg = c.createLinearGradient(px - dx, py - len, px, py);
-            rg.addColorStop(0, 'rgba(147,197,253,0)');
-            rg.addColorStop(0.7, `rgba(186,230,253,${(p.a * 0.45 * depth).toFixed(2)})`);
-            rg.addColorStop(1, `rgba(224,242,254,${(p.a * 0.85).toFixed(2)})`);
+            rg.addColorStop(0, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},0)`);
+            rg.addColorStop(0.7, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${(p.a * 0.45 * depth).toFixed(2)})`);
+            rg.addColorStop(1, `rgba(${Math.min(255,rRgb.r+35)},${Math.min(255,rRgb.g+18)},255,${(p.a * 0.85).toFixed(2)})`);
             c.strokeStyle = rg;
             c.lineWidth = Math.max(0.65, 1.15 * sH * depth);
             c.beginPath(); c.moveTo(px - dx, py - len); c.lineTo(px, py); c.stroke();
             if (p.y > 0.84 && i % 4 === 0) {
               const rip = ((p.y - 0.84) / 0.16);
               const rx = Math.max(3, 12 * sH * rip);
-              c.strokeStyle = `rgba(186,230,253,${((1 - rip) * 0.45).toFixed(2)})`;
+              c.strokeStyle = `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${((1 - rip) * 0.45).toFixed(2)})`;
               c.lineWidth = Math.max(0.5, 0.8 * sH);
               c.beginPath(); c.ellipse(px, py, rx, rx * 0.32, 0, 0, Math.PI * 2); c.stroke();
             }
-            p.x -= 0.0018 * depth;
-            p.y += p.vy * 9.5 * depth;
+            p.x -= 0.008 * rWind * depth * rSpd;
+            p.y += p.vy * 9.5 * depth * rSpd;
           }
         }
 
@@ -2508,7 +2718,113 @@
         c.restore();
       }
 
-      const wrappedT = ((performance.now() * 0.001) % 600.0);
+      const nowL = performance.now() * 0.001;
+      const wrappedT = (nowL % 600.0);
+
+      // 4.5 Procedural Forked Lightning & Atmospheric Flash
+      let flashAlpha = 0;
+      if (cur.fxLightning && lightCvs) {
+        lightCvs.style.display = 'block';
+        if (lightCvs.width !== w || lightCvs.height !== h) { lightCvs.width = w; lightCvs.height = h; }
+        const lc = lightCvs.getContext('2d');
+        const freq = Math.max(0.25, cur.lightningFreq ?? 1.0);
+        const lInt = Math.max(0.15, cur.lightningIntensity ?? 0.9);
+        const maxBranch = (cur.lightningBranches ?? 1.0) >= 1.3 ? 2 : ((cur.lightningBranches ?? 1.0) >= 0.6 ? 1 : 0);
+        if (nowL >= lightningState.nextStrike) {
+          lightningState.strikeStart = nowL;
+          lightningState.duration = 0.28 + Math.random() * 0.22;
+          lightningState.nextStrike = nowL + (1.1 + Math.random() * 2.4) / freq;
+          lightningState.bolts = [];
+          const sx = 0.18 + Math.random() * 0.64;
+          const ex = sx + (Math.random() - 0.5) * 0.22;
+          buildBoltBranch(sx, 0.02, ex, 0.72 + Math.random() * 0.25, 0.14, 0, maxBranch, lightningState.bolts);
+        }
+        const age = nowL - lightningState.strikeStart;
+        if (lc) {
+          lc.clearRect(0, 0, w, h);
+          if (age >= 0 && age < lightningState.duration) {
+            const u = age / lightningState.duration;
+            // Realistic double-flicker envelope (primary strike + restrike)
+            const env = u < 0.22 ? (1.0 - u / 0.22) : (u > 0.32 && u < 0.52 ? 0.85 * (1.0 - (u - 0.32) / 0.20) : Math.max(0, 0.35 * (1.0 - u)));
+            flashAlpha = Math.min(1.0, env * lInt);
+            const lRgb = parseHexRgb(cur.lightningColor, { r: 147, g: 197, b: 253 });
+            const sH = h / 1080;
+            lc.save();
+            // Atmospheric flash wash
+            const topPt = lightningState.bolts[0]?.pts[0] || [0.5, 0.08];
+            const fg = lc.createRadialGradient(topPt[0] * w, topPt[1] * h, 0, topPt[0] * w, topPt[1] * h, w * 0.75);
+            fg.addColorStop(0, `rgba(${lRgb.r},${lRgb.g},${lRgb.b},${(flashAlpha * 0.36).toFixed(3)})`);
+            fg.addColorStop(1, 'rgba(0,0,0,0)');
+            lc.fillStyle = fg;
+            lc.fillRect(0, 0, w, h);
+            // Draw jagged main trunk + forked branches
+            lc.globalCompositeOperation = 'lighter';
+            lc.lineCap = 'round';
+            lc.lineJoin = 'round';
+            for (const b of lightningState.bolts) {
+              if (b.pts.length < 2) continue;
+              const widthMul = b.depth === 0 ? 1.0 : (b.depth === 1 ? 0.52 : 0.28);
+              const drawPath = () => {
+                lc.beginPath();
+                lc.moveTo(b.pts[0][0] * w, b.pts[0][1] * h);
+                for (let k = 1; k < b.pts.length; k++) lc.lineTo(b.pts[k][0] * w, b.pts[k][1] * h);
+              };
+              // Outer electric aura
+              lc.strokeStyle = `rgba(${lRgb.r},${lRgb.g},${lRgb.b},${(flashAlpha * 0.55 * widthMul).toFixed(3)})`;
+              lc.lineWidth = Math.max(2.5, 9.5 * sH * widthMul);
+              drawPath(); lc.stroke();
+              // Mid glow
+              lc.strokeStyle = `rgba(${Math.min(255,lRgb.r+60)},${Math.min(255,lRgb.g+45)},255,${(flashAlpha * 0.85 * widthMul).toFixed(3)})`;
+              lc.lineWidth = Math.max(1.2, 4.0 * sH * widthMul);
+              drawPath(); lc.stroke();
+              // White-hot core
+              lc.strokeStyle = `rgba(255,255,255,${Math.min(1, flashAlpha * 1.15 * widthMul).toFixed(3)})`;
+              lc.lineWidth = Math.max(0.6, 1.8 * sH * widthMul);
+              drawPath(); lc.stroke();
+            }
+            lc.restore();
+          }
+        }
+      } else if (lightCvs) {
+        lightCvs.style.display = 'none';
+      }
+
+      // 4.8 Animated Multi-Depth Cloud Shader Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxClouds && cloudCvs) {
+        cloudCvs.style.display = 'block';
+        if (cloudCvs.width !== w || cloudCvs.height !== h) { cloudCvs.width = w; cloudCvs.height = h; }
+        const cStyle = cur.cloudStyle || 'storm-bank';
+        const cMode = ({ 'storm-bank': 0, 'cumulus': 1, 'overcast': 2, 'anvil': 3 })[cStyle] ?? 0;
+        const sh = getSharedCloudGl();
+        if (sh) {
+          const cTex = sh.getCloudTex(cStyle);
+          if (cTex && cTex._ready) {
+            const { off, gl } = sh;
+            if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+            gl.viewport(0, 0, w, h);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(sh.prog);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, cTex);
+            gl.uniform1i(sh.uTex, 0);
+            const cRgb = parseHexRgb(cur.cloudColor, { r: 220, g: 230, b: 242 });
+            gl.uniform1f(sh.uT, wrappedT);
+            gl.uniform1f(sh.uSpd, cur.cloudSpeed ?? 1.0);
+            gl.uniform1f(sh.uScale, cur.cloudScale ?? 1.0);
+            gl.uniform1f(sh.uOpacity, cur.cloudOpacity ?? 0.88);
+            gl.uniform1f(sh.uTurb, cur.cloudTurbulence ?? 1.0);
+            gl.uniform1f(sh.uFlash, flashAlpha);
+            gl.uniform1f(sh.uMode, cMode);
+            gl.uniform3f(sh.uTint, cRgb.r / 255, cRgb.g / 255, cRgb.b / 255);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            const cc2d = cloudCvs.getContext('2d');
+            if (cc2d) { cc2d.clearRect(0, 0, w, h); cc2d.drawImage(off, 0, 0, w, h); }
+          }
+        }
+      } else if (cloudCvs) {
+        cloudCvs.style.display = 'none';
+      }
 
       // 5. Procedural WebGL FBM Fire Shader Overlay (shared offscreen WebGL -> 2D blit)
       if (cur.fxFire && fireCvs) {
@@ -2815,6 +3131,8 @@
       { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
       { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain, bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
       { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
+      { id: 'clouds', label: 'Clouds', active: !hasCustomMedia && st.fxClouds, bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
+      { id: 'lightning', label: 'Lightning', active: !hasCustomMedia && st.fxLightning, bg: 'linear-gradient(135deg,#060913 38%,rgba(147,197,253,0.85) 50%,#060913 62%)' },
       { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
       { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
@@ -2917,6 +3235,54 @@
             ${window.tplBuildColorSwatchHtml('emberColor', 'Fire & Ember Color', st.emberColor)}
           </div>
         ` : ''}
+        ${st.fxClouds ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Cloud Style</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[
+                { id: 'storm-bank', label: 'Storm Bank', bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
+                { id: 'cumulus', label: 'Cumulus', bg: 'url(/assets/cloud-cumulus.png?v=1) center/cover no-repeat,#1e293b' },
+                { id: 'overcast', label: 'Dark Overcast', bg: 'url(/assets/cloud-overcast.png?v=1) center/cover no-repeat,#0b1120' },
+                { id: 'anvil', label: 'Storm Puff', bg: 'url(/assets/cloud-anvil.png?v=1) center/contain no-repeat,#1e293b' }
+              ].map(cp => {
+                const active = st.cloudStyle === cp.id;
+                return `<button type="button" class="ubg-cloud-style-btn" data-cloud-style="${cp.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:22px;border-radius:4px;background:${cp.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${cp.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            ${window.tplBuildColorSwatchHtml('cloudColor', 'Cloud Tint', st.cloudColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Drift Speed <input class="ubg-cloud-speed" type="range" min="15" max="300" value="${Math.round(st.cloudSpeed*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Cloud Scale <input class="ubg-cloud-scale" type="range" min="50" max="200" value="${Math.round(st.cloudScale*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Billow Motion <input class="ubg-cloud-turb" type="range" min="20" max="220" value="${Math.round(st.cloudTurbulence*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Cloud Opacity <input class="ubg-cloud-opacity" type="range" min="15" max="100" value="${Math.round(st.cloudOpacity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+          </div>
+        ` : ''}
+        ${st.fxLightning ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            ${window.tplBuildColorSwatchHtml('lightningColor', 'Lightning Bolt Color', st.lightningColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Strike Frequency <input class="ubg-light-freq" type="range" min="30" max="300" value="${Math.round(st.lightningFreq*100)}" style="width:100%;accent-color:#60a5fa"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Flash Intensity <input class="ubg-light-int" type="range" min="20" max="150" value="${Math.round(st.lightningIntensity*100)}" style="width:100%;accent-color:#60a5fa"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Bolt Branching <input class="ubg-light-branch" type="range" min="0" max="200" value="${Math.round(st.lightningBranches*100)}" style="width:100%;accent-color:#60a5fa"></label>
+          </div>
+        ` : ''}
+        ${st.fxRain ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            ${window.tplBuildColorSwatchHtml('rainColor', 'Rain Streak Color', st.rainColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Rain Intensity <input class="ubg-rain-int" type="range" min="30" max="175" value="${Math.round(st.rainIntensity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Fall Speed <input class="ubg-rain-spd" type="range" min="40" max="250" value="${Math.round(st.rainSpeed*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Wind Angle <input class="ubg-rain-wind" type="range" min="0" max="60" value="${Math.round(st.rainWind*100)}" style="width:100%;accent-color:#38bdf8"></label>
+          </div>
+        ` : ''}
+        ${st.fxSnow ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <label style="font-size:9.5px;color:#cbd5e1;">Snow Density <input class="ubg-snow-dens" type="range" min="25" max="200" value="${Math.round(st.snowDensity*100)}" style="width:100%;accent-color:#e2e8f0"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Fall Speed <input class="ubg-snow-spd" type="range" min="30" max="250" value="${Math.round(st.snowSpeed*100)}" style="width:100%;accent-color:#e2e8f0"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Flake Size <input class="ubg-snow-size" type="range" min="50" max="200" value="${Math.round(st.snowSize*100)}" style="width:100%;accent-color:#e2e8f0"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Wind Drift <input class="ubg-snow-wind" type="range" min="0" max="100" value="${Math.round(st.snowWind*100)}" style="width:100%;accent-color:#e2e8f0"></label>
+          </div>
+        ` : ''}
         <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
           <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
           <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #38bdf8, #818cf8); padding: 4px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
@@ -2974,7 +3340,7 @@
         const st = resolveStageBackdropState(cur);
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
-          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxSilhouette = false;
+          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxClouds = false; next.fxLightning = false; next.fxSilhouette = false;
           next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
@@ -2992,6 +3358,10 @@
           const isSame = st.fxFireReplica && st.fireReplicaStyle === fx;
           next.fxFireReplica = !isSame;
           next.fireReplicaStyle = fx;
+        } else if (fx === 'clouds') {
+          next.fxClouds = !st.fxClouds;
+        } else if (fx === 'lightning') {
+          next.fxLightning = !st.fxLightning;
         } else if (fx === 'dust') {
           next.fxDust = !st.fxDust;
         } else if (fx === 'rain') {
@@ -3016,8 +3386,28 @@
         else if (key === 'gridColor') window.tplSetContextualData(tplId, { gridColor: hex });
         else if (key === 'emberColor') window.tplSetContextualData(tplId, { emberColor: hex });
         else if (key === 'fireColor') window.tplSetContextualData(tplId, { fireColor: hex });
+        else if (key === 'cloudColor') window.tplSetContextualData(tplId, { cloudColor: hex });
+        else if (key === 'lightningColor') window.tplSetContextualData(tplId, { lightningColor: hex });
+        else if (key === 'rainColor') window.tplSetContextualData(tplId, { rainColor: hex });
       });
     }
+    container.querySelectorAll('.ubg-cloud-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { cloudStyle: b.dataset.cloudStyle }); refreshHost(); };
+    });
+    container.querySelector('.ubg-cloud-speed')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-cloud-scale')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudScale: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-cloud-turb')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudTurbulence: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-cloud-opacity')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudOpacity: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-light-freq')?.addEventListener('input', e => window.tplSetContextualData(tplId, { lightningFreq: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-light-int')?.addEventListener('input', e => window.tplSetContextualData(tplId, { lightningIntensity: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-light-branch')?.addEventListener('input', e => window.tplSetContextualData(tplId, { lightningBranches: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-rain-int')?.addEventListener('input', e => window.tplSetContextualData(tplId, { rainIntensity: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-rain-spd')?.addEventListener('input', e => window.tplSetContextualData(tplId, { rainSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-rain-wind')?.addEventListener('input', e => window.tplSetContextualData(tplId, { rainWind: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-snow-dens')?.addEventListener('input', e => window.tplSetContextualData(tplId, { snowDensity: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-snow-spd')?.addEventListener('input', e => window.tplSetContextualData(tplId, { snowSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-snow-size')?.addEventListener('input', e => window.tplSetContextualData(tplId, { snowSize: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-snow-wind')?.addEventListener('input', e => window.tplSetContextualData(tplId, { snowWind: Number(e.target.value) / 100 }));
     container.querySelectorAll('.ubg-fire-rep-style-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { fireReplicaStyle: b.dataset.fireRepStyle }); refreshHost(); };
     });
@@ -16060,7 +16450,7 @@
               <input id="sbt-ecol" type="color" value="${cur.emberColor}" style="width:32px;height:22px;border:none;background:transparent;cursor:pointer;">
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid #3B2A5F;padding-top:6px;">
-              ${[['fxDust','Dust'],['fxRain','Rain'],['fxSnow','Snow'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+              ${[['fxDust','Dust'],['fxRain','Rain'],['fxSnow','Snow'],['fxClouds','Clouds'],['fxLightning','Lightning'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
             </div>
           `;
           pop.querySelectorAll('.sbt-part').forEach(b => b.onclick = () => { const k = b.dataset.pk; window.tplSetContextualData(tplId, { [k]: !cur[k] }); renderTab('embers'); });
