@@ -1735,7 +1735,7 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
-    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning, fxGroundFog = !!d.fxGroundFog, fxClouds = !!d.fxClouds;
+    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxBirds = !!d.fxBirds, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning, fxGroundFog = !!d.fxGroundFog, fxClouds = !!d.fxClouds, fxHaze = !!d.fxHaze;
     return {
       style,
       fxGrid,
@@ -1746,13 +1746,15 @@
       fxLightning,
       fxGroundFog,
       fxClouds,
+      fxHaze,
+      fxBirds,
       fxSilhouette,
       fxDust,
       fxRain,
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxHaze && !fxBirds && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       lightningColor: d.lightningColor || '#93c5fd',
       lightningStyle: ['classic', 'arc-h', 'blue-surge', 'violet', 'plasma-arc', 'forked'].includes(d.lightningStyle) ? d.lightningStyle : 'classic',
       lightningFreq: typeof d.lightningFreq === 'number' ? d.lightningFreq : 1.0,
@@ -1767,6 +1769,7 @@
       dropMetalBg: !!d.dropMetalBg,
       waterDropStyle: ['classic', 'ink', 'sky'].includes(d.waterDropStyle) ? d.waterDropStyle : 'classic',
       rainStyle: ['classic', 'downpour', 'storm-clouds', 'luminous', 'rain-splash', 'cloud-drizzle', 'heavy-torrent', 'silver-bokeh', 'silver-mist', 'forest-bokeh'].includes(d.rainStyle) ? d.rainStyle : 'classic',
+      rainMotion: ['steady', 'storm', 'squall', 'mist'].includes(d.rainMotion) ? d.rainMotion : 'steady',
       rainClouds: typeof d.rainClouds === 'boolean' ? d.rainClouds : ['storm-clouds', 'cloud-drizzle'].includes(d.rainStyle),
       rainCloudOpacity: typeof d.rainCloudOpacity === 'number' ? d.rainCloudOpacity : 0.85,
       rainCloudHeight: typeof d.rainCloudHeight === 'number' ? d.rainCloudHeight : 0.34,
@@ -1781,6 +1784,8 @@
       rainSplashIntensity: typeof d.rainSplashIntensity === 'number' ? d.rainSplashIntensity : 0.8,
       rainBokeh: typeof d.rainBokeh === 'number' ? d.rainBokeh : 0.75,
       rainColor: d.rainColor || '#bae6fd',
+      snowStyle: ['classic', 'crystals', 'flurry', 'bokeh', 'midnight', 'blizzard'].includes(d.snowStyle) ? d.snowStyle : 'classic',
+      snowMotion: ['gentle', 'flurry', 'blizzard', 'swirl'].includes(d.snowMotion) ? d.snowMotion : 'gentle',
       snowDensity: typeof d.snowDensity === 'number' ? d.snowDensity : 1.0,
       snowSpeed: typeof d.snowSpeed === 'number' ? d.snowSpeed : 1.0,
       snowSize: typeof d.snowSize === 'number' ? d.snowSize : 1.0,
@@ -1789,6 +1794,25 @@
       envDensity: typeof d.envDensity === 'number' ? d.envDensity : 1.0,
       envSpeed: typeof d.envSpeed === 'number' ? d.envSpeed : 1.0,
       envSize: typeof d.envSize === 'number' ? d.envSize : 1.0,
+      envMotion: ['float', 'swirl', 'rise', 'pulse'].includes(d.envMotion) ? d.envMotion : 'float',
+      leafStyle: ['classic', 'autumn-maple', 'green-fresh', 'golden-drift', 'autumn-tree'].includes(d.leafStyle) ? d.leafStyle : 'classic',
+      leafMotion: ['gentle', 'flutter', 'gust', 'spiral'].includes(d.leafMotion) ? d.leafMotion : 'flutter',
+      leafDensity: typeof d.leafDensity === 'number' ? d.leafDensity : 1.0,
+      leafSpeed: typeof d.leafSpeed === 'number' ? d.leafSpeed : 1.0,
+      leafSize: typeof d.leafSize === 'number' ? d.leafSize : 1.0,
+      leafWind: typeof d.leafWind === 'number' ? d.leafWind : 0.35,
+      leafSpin: typeof d.leafSpin === 'number' ? d.leafSpin : 1.0,
+      leafTreeSway: typeof d.leafTreeSway === 'number' ? d.leafTreeSway : 0.85,
+      birdStyle: ['geese-v', 'geese-detail', 'geese-line', 'seagulls', 'crows-raven', 'crows-murder', 'crows-ascent', 'crows-echelon'].includes(d.birdStyle) ? d.birdStyle : 'geese-v',
+      birdFormation: ['free-soar', 'v-flock', 'thermal'].includes(d.birdFormation) ? d.birdFormation : 'free-soar',
+      birdCount: typeof d.birdCount === 'number' ? d.birdCount : 14,
+      birdSpeed: typeof d.birdSpeed === 'number' ? d.birdSpeed : 1.0,
+      birdPaceVar: typeof d.birdPaceVar === 'number' ? d.birdPaceVar : 0.65,
+      birdFlapRate: typeof d.birdFlapRate === 'number' ? d.birdFlapRate : 1.0,
+      birdSize: typeof d.birdSize === 'number' ? d.birdSize : 1.0,
+      birdBrightness: typeof d.birdBrightness === 'number' ? d.birdBrightness : 1.15,
+      birdRimLight: typeof d.birdRimLight === 'boolean' ? d.birdRimLight : String(d.birdStyle || '').startsWith('crows-'),
+      birdDir: d.birdDir === -1 ? -1 : 1,
       tintColor: d.backdropTintColor || '#1e1b4b',
       emberCount: typeof d.emberCount === 'number' ? d.emberCount : 45,
       bottomFireGlow: d.bottomFireGlow !== false,
@@ -1807,19 +1831,30 @@
       bgMediaUrl: d.bgMediaUrl || d.feedUrl || '',
       bgMediaType: d.bgMediaType || 'image',
       fireClones: Array.isArray(d.fireClones) ? d.fireClones : [],
-      groundFogStyle: ['studio-floor', 'dry-ice', 'wispy-bank', 'dense-mist', 'ground-haze'].includes(d.groundFogStyle) ? d.groundFogStyle : 'studio-floor',
+      groundFogStyle: ['studio-floor', 'dry-ice', 'wispy-bank', 'dense-mist', 'ground-haze', 'rising-plume', 'rolling-bank', 'dual-mist', 'billow-floor'].includes(d.groundFogStyle) ? d.groundFogStyle : 'studio-floor',
+      groundFogMotion: ['creep', 'billow', 'wind', 'swirl'].includes(d.groundFogMotion) ? d.groundFogMotion : 'billow',
       groundFogHeight: typeof d.groundFogHeight === 'number' ? d.groundFogHeight : 0.48,
       groundFogSpeed: typeof d.groundFogSpeed === 'number' ? d.groundFogSpeed : 1.0,
       groundFogDensity: typeof d.groundFogDensity === 'number' ? d.groundFogDensity : 0.85,
       groundFogTurbulence: typeof d.groundFogTurbulence === 'number' ? d.groundFogTurbulence : 1.0,
       groundFogWind: typeof d.groundFogWind === 'number' ? d.groundFogWind : 0.35,
       groundFogColor: d.groundFogColor || '#dce8f5',
-      cloudStyle: ['storm-bank', 'cumulus', 'overcast', 'anvil'].includes(d.cloudStyle) ? d.cloudStyle : 'storm-bank',
+      cloudStyle: ['storm-bank', 'cumulus', 'overcast', 'anvil', 'cumulus-horizon'].includes(d.cloudStyle) ? d.cloudStyle : 'storm-bank',
+      cloudMotion: ['drift', 'billow', 'turbulent', 'timelapse'].includes(d.cloudMotion) ? d.cloudMotion : 'drift',
       cloudSpeed: typeof d.cloudSpeed === 'number' ? d.cloudSpeed : 1.0,
       cloudScale: typeof d.cloudScale === 'number' ? d.cloudScale : 1.0,
       cloudOpacity: typeof d.cloudOpacity === 'number' ? d.cloudOpacity : 0.88,
       cloudTurbulence: typeof d.cloudTurbulence === 'number' ? d.cloudTurbulence : 1.0,
       cloudColor: d.cloudColor || '#dce6f2',
+      hazeStyle: ['swirl-haze', 'rising-veil', 'canopy-haze', 'drift-band', 'silky-veil'].includes(d.hazeStyle) ? d.hazeStyle : 'swirl-haze',
+      hazeMotion: ['swirl', 'rise', 'canopy', 'shear'].includes(d.hazeMotion) ? d.hazeMotion : 'swirl',
+      hazeSpeed: typeof d.hazeSpeed === 'number' ? d.hazeSpeed : 1.0,
+      hazeOpacity: typeof d.hazeOpacity === 'number' ? d.hazeOpacity : 0.82,
+      hazeTurbulence: typeof d.hazeTurbulence === 'number' ? d.hazeTurbulence : 1.0,
+      hazeWind: typeof d.hazeWind === 'number' ? d.hazeWind : 0.45,
+      hazeScale: typeof d.hazeScale === 'number' ? d.hazeScale : 1.0,
+      hazePosY: typeof d.hazePosY === 'number' ? d.hazePosY : 0.5,
+      hazeColor: d.hazeColor || '#e2e8f0',
       gridColor: d.gridColor || '#c8dcff',
       gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room','synth-planes','iso-floor','cyber-tunnel','warped-mesh','green-horizon','mountain-valley','winding-canyon'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
@@ -1844,7 +1879,7 @@
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
     const isAnimCustomFire = !!(st.bgMediaUrl && st.bgMediaType !== 'video' && st.bgAnimateFire);
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -1891,11 +1926,12 @@
         }
         vec4 sampleCloudLayer(vec2 uv, float drift, float scale, float yOff, float turbAmp, float seed){
           float t = uT * uSpd;
-          vec2 p = vec2((uv.x - 0.5) / max(0.35, scale) + 0.5 - drift, (uv.y - yOff - 0.5) / max(0.35, scale) + 0.5);
+          float bob = sin(t * 0.85 + seed) * 0.016 * turbAmp;
+          vec2 p = vec2((uv.x - 0.5) / max(0.35, scale) + 0.5 - drift, (uv.y - yOff - bob - 0.5) / max(0.35, scale) + 0.5);
           // Organic internal billowing advection
-          float nX = fbm(vec2(p.x * 3.2 + seed, p.y * 2.8 - t * 0.14)) * 2.0 - 1.0;
-          float nY = fbm(vec2(p.x * 3.6 - seed, p.y * 3.2 + t * 0.11)) * 2.0 - 1.0;
-          p += vec2(nX, nY * 0.65) * 0.045 * turbAmp;
+          float nX = fbm(vec2(p.x * 3.2 + seed, p.y * 2.8 - t * 0.42)) * 2.0 - 1.0;
+          float nY = fbm(vec2(p.x * 3.6 - seed, p.y * 3.2 + t * 0.34)) * 2.0 - 1.0;
+          p += vec2(nX, nY * 0.72) * 0.085 * turbAmp;
           // Wrap horizontally for continuous drifting
           if(uMode < 0.5 || uMode > 2.5){
             // Isolated/bank modes: wrap smoothly with margin
@@ -1905,18 +1941,18 @@
           }
           if(p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return vec4(0.0);
           vec4 tex = texture2D(uTex, clamp(p, 0.0, 1.0));
-          // Subtle billowing density modulation so cloud edges breathe organically
-          float billow = fbm(vec2(p.x * 4.5 + t * 0.16 + seed, p.y * 4.0 - t * 0.08));
-          tex.a *= smoothstep(0.02, 0.25, tex.a + (billow - 0.45) * 0.22 * turbAmp);
+          // Dynamic billowing density modulation so cloud edges breathe and morph organically
+          float billow = fbm(vec2(p.x * 4.5 + t * 0.48 + seed, p.y * 4.0 - t * 0.28));
+          tex.a *= smoothstep(0.02, 0.25, tex.a + (billow - 0.44) * 0.34 * turbAmp);
           return tex;
         }
         void main(){
           float t = uT * uSpd;
           float turb = clamp(uTurb, 0.2, 2.5);
           // 3 parallax depth layers for rich volumetric motion
-          vec4 farC  = sampleCloudLayer(v, t * 0.018, uScale * 1.25, -0.06, turb * 0.7, 1.3);
-          vec4 midC  = sampleCloudLayer(v, t * 0.036, uScale * 1.00,  0.00, turb * 1.0, 4.7);
-          vec4 nearC = sampleCloudLayer(v, t * 0.062, uScale * 0.86,  0.05, turb * 1.2, 8.9);
+          vec4 farC  = sampleCloudLayer(v, t * 0.065, uScale * 1.25, -0.06, turb * 0.75, 1.3);
+          vec4 midC  = sampleCloudLayer(v, t * 0.125, uScale * 1.00,  0.00, turb * 1.05, 4.7);
+          vec4 nearC = sampleCloudLayer(v, t * 0.210, uScale * 0.86,  0.05, turb * 1.30, 8.9);
 
           farC.a  *= 0.45;
           nearC.a *= 0.52;
@@ -1984,7 +2020,8 @@
             'storm-bank': '/assets/cloud-storm-bank.png?v=1',
             'cumulus': '/assets/cloud-cumulus.png?v=1',
             'overcast': '/assets/cloud-overcast.png?v=1',
-            'anvil': '/assets/cloud-anvil.png?v=1'
+            'anvil': '/assets/cloud-anvil.png?v=1',
+            'cumulus-horizon': '/assets/cloud-cumulus-horizon.png?v=1'
           };
           const key = fileMap[styleId] ? styleId : 'storm-bank';
           if (!sh.texMap[key]) sh.texMap[key] = loadCloudTex(fileMap[key]);
@@ -2372,8 +2409,8 @@
           float rawX = (flipX < 0.0 ? 1.0 - v.x : v.x) * xScale + xOff - windPush + nX * 0.068 * turb * (0.25 + 0.75 * liftW);
           float tx = clamp(mirrorCoord(rawX), 0.004, 0.996);
           float sy = clamp(ty + nY * 0.042 * turb * liftW, 0.004, 0.996);
-          vec3 c = texture2D(tex, vec2(tx, sy)).rgb;
-          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          vec4 texSample = texture2D(tex, vec2(tx, sy));
+          float lum = dot(texSample.rgb, vec3(0.299, 0.587, 0.114)) * texSample.a;
           float wisp = fbm(vec2(rawX * 3.5 + seed, fy * 2.8 + uT * 0.38 * uSpd));
           float topFade = smoothstep(0.01, 0.22, ty);
           return lum * topFade * (0.72 + 0.48 * wisp);
@@ -2449,7 +2486,11 @@
             'dry-ice': '/assets/fog-dry-ice.jpg?v=1',
             'wispy-bank': '/assets/fog-wispy-bank.jpg?v=1',
             'dense-mist': '/assets/fog-dense-mist.jpg?v=1',
-            'ground-haze': '/assets/fog-ground-haze.jpg?v=1'
+            'ground-haze': '/assets/fog-ground-haze.jpg?v=1',
+            'rising-plume': '/assets/fog-rising-plume.png?v=1',
+            'rolling-bank': '/assets/fog-rolling-bank.png?v=1',
+            'dual-mist': '/assets/fog-dual-mist.png?v=1',
+            'billow-floor': '/assets/fog-billow-floor.png?v=1'
           };
           const key = fileMap[styleId] ? styleId : 'studio-floor';
           if (!sh.texMap[key]) sh.texMap[key] = loadFogTex(fileMap[key]);
@@ -2465,6 +2506,152 @@
         uCol: gl.getUniformLocation(prog, 'uCol')
       };
       window._rgSharedGroundFogGl = sh;
+      return sh;
+    };
+    let hazeCvs = bgEl.querySelector('canvas.ubg-haze-canvas');
+    if (!hazeCvs) {
+      hazeCvs = document.createElement('canvas');
+      hazeCvs.className = 'ubg-haze-canvas';
+      hazeCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(hazeCvs);
+    }
+    const getSharedHazeGl = () => {
+      let sh = window._rgSharedHazeGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5,1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uHazeTex;
+        uniform float uT, uSpd, uOp, uTurb, uWind, uScale, uPosY, uMode;
+        uniform vec3 uCol;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.02+vec2(13.1,27.9);a*=0.5;}
+          return s;
+        }
+        vec4 sampleHaze(vec2 uv, float drift, float rise, float scale, float seed){
+          float t = uT * uSpd;
+          float turb = clamp(uTurb, 0.2, 2.5);
+          vec2 p = (uv - 0.5) / max(0.35, scale) + 0.5;
+          if(uMode < 0.5){
+            // Swirl Haze: gentle curl rotation + counter drift
+            float ang = sin(t * 0.35 + seed) * 0.14 * turb;
+            float cs = cos(ang), sn = sin(ang);
+            vec2 c = p - 0.5;
+            p = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs) + 0.5;
+          } else if(uMode < 1.5){
+            // Rising Veil: bottom-anchored height & upward lift
+            float hS = clamp(uPosY / 0.5, 0.45, 2.0);
+            p.y = 1.0 - (1.0 - uv.y) / hS;
+          } else if(uMode < 2.5){
+            // Canopy Mist: top-anchored depth
+            float hS = clamp(uPosY / 0.5, 0.45, 2.0);
+            p.y = uv.y / hS;
+          } else if(uMode < 3.5){
+            // Drift Band: vertical position slider
+            p.y = (uv.y - (uPosY - 0.5)) / max(0.4, scale);
+          }
+          p.x -= drift;
+          p.y += rise;
+          float nX = fbm(vec2(p.x * 3.4 + seed, p.y * 3.0 - t * 0.36)) * 2.0 - 1.0;
+          float nY = fbm(vec2(p.x * 3.8 - seed, p.y * 3.4 + t * 0.30)) * 2.0 - 1.0;
+          p += vec2(nX, nY * 0.72) * 0.085 * turb;
+          float edgeY = smoothstep(0.0, 0.16, p.y) * smoothstep(1.0, 0.84, p.y);
+          if(edgeY < 0.002) return vec4(0.0);
+          p.x = abs(fract(p.x * 0.5) * 2.0 - 1.0);
+          vec4 s = texture2D(uHazeTex, clamp(p, 0.002, 0.998));
+          float wisp = fbm(vec2(p.x * 4.2 + t * 0.42 + seed, p.y * 3.8 - t * 0.24));
+          s.a *= edgeY * smoothstep(0.03, 0.28, s.a + (wisp - 0.45) * 0.28 * turb);
+          return s;
+        }
+        void main(){
+          float t = uT * uSpd;
+          float wDir = abs(uWind) < 0.02 ? 0.15 : uWind;
+          float riseA = (uMode > 0.5 && uMode < 1.5) ? fract(t * 0.14) * 0.18 : (uMode > 1.5 && uMode < 2.5 ? -fract(t * 0.12) * 0.14 : 0.0);
+          float riseB = (uMode > 0.5 && uMode < 1.5) ? fract(t * 0.14 + 0.5) * 0.18 : (uMode > 1.5 && uMode < 2.5 ? -fract(t * 0.12 + 0.5) * 0.14 : 0.0);
+          vec4 a = sampleHaze(v, t * 0.09 * wDir, riseA, uScale * 1.12, 1.9);
+          vec4 b = sampleHaze(v, t * 0.17 * wDir + 0.37, riseB, uScale * 0.92, 6.4);
+          float alpha = clamp(1.0 - (1.0 - a.a * 0.78) * (1.0 - b.a * 0.85), 0.0, 1.0);
+          vec3 col = mix(uCol * 0.84, mix(uCol, vec3(1.0), 0.32), alpha);
+          gl_FragColor = vec4(col, clamp(alpha * uOp, 0.0, 0.96));
+        }`;
+      const comp = (t, s) => {
+        const sObj = gl.createShader(t);
+        gl.shaderSource(sObj, s);
+        gl.compileShader(sObj);
+        if (!gl.getShaderParameter(sObj, gl.COMPILE_STATUS)) console.warn('[HazeGL]', gl.getShaderInfoLog(sObj));
+        return sObj;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadHazeTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      sh = {
+        off, gl, prog, texMap: {},
+        getStyleTex(styleId) {
+          const fileMap = {
+            'swirl-haze': '/assets/haze-swirl.png?v=1',
+            'rising-veil': '/assets/haze-rising-veil.png?v=1',
+            'canopy-haze': '/assets/haze-canopy.png?v=1',
+            'drift-band': '/assets/haze-drift-band.png?v=1',
+            'silky-veil': '/assets/haze-silky-veil.png?v=1'
+          };
+          const key = fileMap[styleId] ? styleId : 'swirl-haze';
+          if (!sh.texMap[key]) sh.texMap[key] = loadHazeTex(fileMap[key]);
+          return sh.texMap[key];
+        },
+        uHazeTex: gl.getUniformLocation(prog, 'uHazeTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uOp: gl.getUniformLocation(prog, 'uOp'),
+        uTurb: gl.getUniformLocation(prog, 'uTurb'),
+        uWind: gl.getUniformLocation(prog, 'uWind'),
+        uScale: gl.getUniformLocation(prog, 'uScale'),
+        uPosY: gl.getUniformLocation(prog, 'uPosY'),
+        uMode: gl.getUniformLocation(prog, 'uMode'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedHazeGl = sh;
       return sh;
     };
     let fireCvs = bgEl.querySelector('canvas.ubg-fire-canvas');
@@ -2845,10 +3032,11 @@
           return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
         }
         vec3 sampleFall(float ph, float travel, float xOff, float flipX, float maxY){
-          float fy = v.y - ph * travel;
-          if(fy < 0.0 || fy > maxY) return vec3(0.0);
+          float span = max(0.2, maxY);
+          float fy = mod(v.y - ph * travel, span);
           float tx = fract((flipX < 0.0 ? 1.0 - v.x : v.x) + xOff);
-          return texture2D(uTex, vec2(tx, fy)).rgb * smoothstep(0.0, 0.08, fy) * smoothstep(maxY, maxY - 0.14, fy);
+          float seamFade = smoothstep(0.0, 0.10, fy) * smoothstep(span, span - 0.12, fy);
+          return texture2D(uTex, vec2(tx, fy)).rgb * seamFade * smoothstep(maxY, maxY - 0.14, v.y);
         }
         void main(){
           vec3 col = vec3(0.0);
@@ -3314,12 +3502,17 @@
         if (cur.fxDust) {
           c.save();
           c.globalCompositeOperation = 'screen';
+          const envMot = cur.envMotion || 'float';
           const dCnt = Math.min(envPts.length, Math.max(15, Math.round(65 * eDens)));
           for (let i = 0; i < dCnt; i++) {
             const p = envPts[i];
-            const px = p.x * w, py = p.y * h;
+            let px = p.x * w, py = p.y * h;
+            if (envMot === 'swirl') {
+              px += Math.cos(now * 1.4 * eSpd + i) * 0.015 * w;
+              py += Math.sin(now * 1.4 * eSpd + i) * 0.015 * h;
+            }
             const r = Math.max(1.8, (2.5 + (i % 5) * 1.4) * sH * eSz);
-            const pulse = 0.55 + 0.45 * Math.sin(now * 0.9 * eSpd + i * 2.1);
+            const pulse = envMot === 'pulse' ? (0.25 + 0.75 * Math.abs(Math.sin(now * 2.4 * eSpd + i))) : (0.55 + 0.45 * Math.sin(now * 0.9 * eSpd + i * 2.1));
             const g = c.createRadialGradient(px, py, 0, px, py, r);
             g.addColorStop(0, `rgba(255,244,204,${(p.a * pulse * 0.75).toFixed(2)})`);
             g.addColorStop(0.45, `rgba(253,224,130,${(p.a * pulse * 0.28).toFixed(2)})`);
@@ -3327,52 +3520,94 @@
             c.fillStyle = g;
             c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
             p.x += (p.vx + Math.sin(now * 0.5 + i) * 0.00012) * eSpd;
-            p.y -= p.vy * 0.35 * eSpd;
+            p.y -= p.vy * (envMot === 'rise' ? 1.15 : 0.35) * eSpd;
           }
           c.restore();
         }
 
-        // Snow: multi-depth bokeh flakes + crisp 6-arm crystalline snowflakes
+        // Snow: individual falling particles (classic procedural OR extracted PNG flake/bokeh/blizzard sprites)
         if (cur.fxSnow) {
+          const snStyle = cur.snowStyle || 'classic';
+          const snMotion = cur.snowMotion || 'gentle';
           const snDens = Math.max(0.25, Math.min(2.0, cur.snowDensity ?? 1.0));
           const snSpd = Math.max(0.3, Math.min(2.5, cur.snowSpeed ?? 1.0));
           const snSz = Math.max(0.5, Math.min(2.2, cur.snowSize ?? 1.0));
           const snWind = Math.max(0.0, Math.min(2.5, cur.snowWind ?? 1.0));
+          const snowAtlasMeta = {
+            crystals: { url: '/assets/snow-crystals.png?v=1', rects: [[378,49,33,50],[216,143,30,39],[311,270,44,33],[32,292,27,38],[398,306,37,25],[407,123,22,33],[163,281,29,28],[396,182,26,28],[198,234,29,28],[159,23,27,24]] },
+            flurry:   { url: '/assets/snow-flurry.png?v=1',   rects: [[565,206,42,42],[606,249,39,35],[492,52,41,34],[67,27,37,36],[409,224,33,32],[0,7,31,35],[570,63,36,35],[47,308,29,29],[136,328,27,26],[148,135,40,28]] },
+            bokeh:    { url: '/assets/snow-bokeh.png?v=1',    rects: [[121,35,45,39],[49,55,46,46],[0,84,35,45],[333,8,38,31],[686,9,34,33],[620,11,35,29],[145,157,36,27],[434,25,33,30],[163,6,28,26],[97,0,31,20]] },
+            midnight: { url: '/assets/snow-midnight.png?v=1', rects: [[53,0,61,60],[470,263,43,51],[105,96,50,51],[195,50,67,42],[77,176,43,56],[621,315,39,38],[231,130,41,38],[540,10,39,44],[350,81,44,42],[398,0,43,40]] },
+            blizzard: { url: '/assets/snow-blizzard.png?v=1', rects: [[423,175,14,17],[333,34,12,11],[494,91,13,10],[236,195,11,11],[439,36,12,10],[714,75,10,12],[13,102,14,12],[674,138,11,11],[669,117,11,10],[615,20,11,11]] }
+          };
+          const sMeta = snowAtlasMeta[snStyle];
+          let sImg = null;
+          if (sMeta) {
+            const cache = window._rgSnowImgCache || (window._rgSnowImgCache = {});
+            sImg = cache[snStyle];
+            if (!sImg) {
+              sImg = new Image(); sImg._ready = false; sImg.onload = () => { sImg._ready = true; }; sImg.src = sMeta.url; cache[snStyle] = sImg;
+            }
+          }
           const snRgb = parseHexRgb(cur.snowColor, { r: 241, g: 245, b: 249 });
-          const snCnt = Math.min(envPts.length, Math.max(20, Math.round(80 * snDens)));
+          const snCnt = Math.min(envPts.length, Math.max(24, Math.round((snMotion === 'blizzard' ? 120 : 85) * snDens)));
+          const motFall = snMotion === 'blizzard' ? 1.85 : (snMotion === 'flurry' ? 1.28 : (snMotion === 'swirl' ? 0.92 : 0.85));
+          const motWind = snMotion === 'blizzard' ? 1.95 : (snMotion === 'flurry' ? 1.15 : 0.65);
+
           for (let i = 0; i < snCnt; i++) {
             const p = envPts[i];
-            const px = p.x * w, py = p.y * h;
-            const depth = 0.5 + (i % 3) * 0.45;
-            if (i % 6 === 0) {
-              const arm = Math.max(2.5, 4.8 * sH * depth * snSz);
-              c.save(); c.translate(px, py); c.rotate(p.rot + now * 0.35 * snSpd);
-              c.strokeStyle = `rgba(${snRgb.r},${snRgb.g},${snRgb.b},${(p.a * 0.85).toFixed(2)})`;
-              c.lineWidth = Math.max(0.6, 0.9 * sH * Math.min(1.5, snSz));
-              for (let k = 0; k < 3; k++) {
-                c.rotate(Math.PI / 3);
-                c.beginPath(); c.moveTo(-arm, 0); c.lineTo(arm, 0); c.stroke();
-              }
-              c.restore();
-            } else {
-              const r = Math.max(1.2, 2.6 * sH * depth * snSz);
-              const sg = c.createRadialGradient(px, py, 0, px, py, r);
-              sg.addColorStop(0, `rgba(${Math.min(255, snRgb.r + 14)},${Math.min(255, snRgb.g + 10)},${Math.min(255, snRgb.b + 6)},${(p.a * 0.9).toFixed(2)})`);
-              sg.addColorStop(0.55, `rgba(${snRgb.r},${snRgb.g},${snRgb.b},${(p.a * 0.4).toFixed(2)})`);
-              sg.addColorStop(1, `rgba(${snRgb.r},${snRgb.g},${snRgb.b},0)`);
-              c.fillStyle = sg;
-              c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+            let sx = p.x * w, sy = p.y * h;
+            if (snMotion === 'swirl') {
+              const ang = now * 1.9 * snSpd + i * 0.9;
+              sx += Math.cos(ang) * 0.018 * w;
+              sy += Math.sin(ang) * 0.009 * h;
             }
-            p.x += Math.sin(now * 1.1 + i) * 0.00035 * depth * snWind;
-            p.y += p.vy * 0.95 * depth * snSpd;
+            const depth = 0.52 + (i % 4) * 0.34;
+            if (sMeta && sImg && sImg._ready && sImg.naturalWidth > 0) {
+              const r = sMeta.rects[i % sMeta.rects.length];
+              const baseFlake = snStyle === 'blizzard' ? 14 : (snStyle === 'crystals' ? 22 : 18);
+              const drawW = Math.max(5, baseFlake * sH * depth * snSz);
+              const drawH = drawW * (r[3] / Math.max(1, r[2]));
+              c.save();
+              c.globalAlpha = Math.max(0.28, Math.min(0.95, p.a * 1.15));
+              c.translate(sx, sy);
+              c.rotate(p.rot + now * (snStyle === 'crystals' ? 0.55 : 0.25) * snSpd);
+              c.drawImage(sImg, r[0], r[1], r[2], r[3], -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+              c.restore();
+            } else if (!sMeta) {
+              if (i % 6 === 0) {
+                const arm = Math.max(2.5, 4.8 * sH * depth * snSz);
+                c.save(); c.translate(sx, sy); c.rotate(p.rot + now * 0.35 * snSpd);
+                c.strokeStyle = `rgba(${snRgb.r},${snRgb.g},${snRgb.b},${(p.a * 0.85).toFixed(2)})`;
+                c.lineWidth = Math.max(0.6, 0.9 * sH * Math.min(1.5, snSz));
+                for (let k = 0; k < 3; k++) {
+                  c.rotate(Math.PI / 3);
+                  c.beginPath(); c.moveTo(-arm, 0); c.lineTo(arm, 0); c.stroke();
+                }
+                c.restore();
+              } else {
+                const r = Math.max(1.2, 2.6 * sH * depth * snSz);
+                const sg = c.createRadialGradient(sx, sy, 0, sx, sy, r);
+                sg.addColorStop(0, `rgba(${Math.min(255, snRgb.r + 14)},${Math.min(255, snRgb.g + 10)},${Math.min(255, snRgb.b + 6)},${(p.a * 0.9).toFixed(2)})`);
+                sg.addColorStop(0.55, `rgba(${snRgb.r},${snRgb.g},${snRgb.b},${(p.a * 0.4).toFixed(2)})`);
+                sg.addColorStop(1, `rgba(${snRgb.r},${snRgb.g},${snRgb.b},0)`);
+                c.fillStyle = sg;
+                c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2); c.fill();
+              }
+            }
+            const gustX = snMotion === 'blizzard' ? (0.0014 * (0.4 + snWind) * motWind) : (Math.sin(now * 1.1 + i) * 0.0004 * motWind * snWind);
+            p.x += gustX * depth * snSpd;
+            p.y += p.vy * motFall * depth * snSpd;
+            p.rot += 0.014 * snSpd;
           }
         }
 
         // Rain: WebGL FBM Storm Clouds + Downpour / Angled Storm / Luminous Streaks / Splash Rain
         if (cur.fxRain) {
-          const rDens = Math.max(0.25, Math.min(2.0, cur.rainDensity ?? 1.0));
-          const rSpd = Math.max(0.3, Math.min(2.5, cur.rainSpeed ?? 1.0));
-          const rAng = (typeof cur.rainAngle === 'number' ? cur.rainAngle : -12) * Math.PI / 180;
+          const rMot = cur.rainMotion || 'steady';
+          const rDens = Math.max(0.25, Math.min(2.0, (cur.rainDensity ?? 1.0) * (rMot === 'storm' ? 1.25 : 1.0)));
+          const rSpd = Math.max(0.3, Math.min(2.5, (cur.rainSpeed ?? 1.0) * (rMot === 'squall' ? 1.45 : (rMot === 'mist' ? 0.65 : 1.0))));
+          const rAng = ((typeof cur.rainAngle === 'number' ? cur.rainAngle : -12) + (rMot === 'storm' ? -14 : (rMot === 'squall' ? Math.sin(now * 1.6) * 12 - 8 : 0))) * Math.PI / 180;
           const rLenMul = Math.max(0.4, Math.min(2.2, cur.rainLength ?? 1.0));
           const rGlow = Math.max(0, Math.min(1.5, cur.rainGlow ?? 0.2));
           const rRgb = parseHexRgb(cur.rainColor, { r: 186, g: 230, b: 253 });
@@ -3480,32 +3715,124 @@
           }
         }
 
-        // Leaves: detailed veined autumn leaf silhouettes tumbling in 3D
+        // Leaves: classic procedural, sprite-extracted falling leaves (4 motions), or Autumn Tree full-scene canopy drop
         if (cur.fxLeaves) {
+          const lfStyle = cur.leafStyle || 'classic';
+          const lfMotion = cur.leafMotion || 'flutter';
+          const lfDens = Math.max(0.25, Math.min(2.0, cur.leafDensity ?? 1.0));
+          const lfSpd = Math.max(0.3, Math.min(2.5, cur.leafSpeed ?? 1.0));
+          const lfSz = Math.max(0.5, Math.min(2.2, cur.leafSize ?? 1.0));
+          const lfWind = Math.max(-1.5, Math.min(1.5, cur.leafWind ?? 0.35));
+          const lfSpin = Math.max(0.0, Math.min(2.5, cur.leafSpin ?? 1.0));
+          const lfTreeSway = Math.max(0.0, Math.min(2.0, cur.leafTreeSway ?? 0.85));
+
+          const leafAtlasMeta = {
+            'autumn-maple': {
+              url: '/assets/leaves-autumn-maple.png?v=1',
+              rects: [[182,178,296,254],[704,352,196,144],[798,40,182,126],[372,388,230,124],[474,136,218,126],[618,268,170,96],[70,80,136,110],[168,434,114,86]]
+            },
+            'green-fresh': {
+              url: '/assets/leaves-green-fresh.png?v=1',
+              rects: [[192,174,140,82],[280,286,82,134],[94,272,122,126],[328,54,120,90],[144,96,116,68],[322,442,108,80],[236,28,90,62],[316,236,82,56]]
+            },
+            'golden-drift': {
+              url: '/assets/leaves-golden-drift.png?v=1',
+              rects: [[194,70,146,64],[564,128,96,84],[572,388,100,54],[328,194,78,98],[236,332,104,58],[442,294,70,96],[92,228,80,64],[418,388,88,54]]
+            }
+          };
+          const lCache = window._rgLeafImgCache || (window._rgLeafImgCache = {});
+          const getLeafImg = (key, url) => {
+            let im = lCache[key];
+            if (!im) {
+              im = new Image();
+              im._ready = false;
+              im.onload = () => { im._ready = true; };
+              im.src = url;
+              lCache[key] = im;
+            }
+            return im;
+          };
+
+          const isTree = lfStyle === 'autumn-tree';
+          if (isTree) {
+            const treeImg = getLeafImg('autumn-tree', '/assets/leaves-autumn-tree.jpg?v=1');
+            if (treeImg._ready && treeImg.naturalWidth > 0) {
+              const scaleCover = Math.max(w / treeImg.naturalWidth, h / treeImg.naturalHeight) * 1.03;
+              const dw = treeImg.naturalWidth * scaleCover;
+              const dh = treeImg.naturalHeight * scaleCover;
+              const swayX = Math.sin(now * 1.05) * 4.5 * lfTreeSway + lfWind * 3.0;
+              const swayY = Math.cos(now * 0.75) * 2.0 * lfTreeSway;
+              c.save();
+              c.drawImage(treeImg, (w - dw) * 0.5 + swayX, (h - dh) * 0.5 + swayY, dw, dh);
+              // Subtle warm sunlight pulse through canopy
+              const sunAlpha = 0.05 + 0.04 * Math.sin(now * 1.4);
+              const sunG = c.createRadialGradient(w * 0.92, h * 0.42, 0, w * 0.92, h * 0.42, w * 0.55);
+              sunG.addColorStop(0, `rgba(254, 240, 138, ${sunAlpha.toFixed(3)})`);
+              sunG.addColorStop(1, 'rgba(254, 240, 138, 0)');
+              c.fillStyle = sunG;
+              c.fillRect(0, 0, w, h);
+              c.restore();
+            }
+          }
+
+          const spriteStyleKey = isTree ? 'autumn-maple' : lfStyle;
+          const meta = leafAtlasMeta[spriteStyleKey];
+          const spriteImg = meta ? getLeafImg(spriteStyleKey, meta.url) : null;
           const leafColors = ['#ea580c', '#d97706', '#dc2626', '#ca8a04', '#b45309'];
-          const lfCnt = Math.min(envPts.length, Math.max(8, Math.round(34 * eDens)));
+          const lfCnt = Math.min(envPts.length, Math.max(8, Math.round((isTree ? 28 : 34) * lfDens)));
+
           for (let i = 0; i < lfCnt; i++) {
             const p = envPts[i];
+            if (isTree && p.y < 0.08) p.y = 0.08 + ((i * 0.037) % 0.30);
             const px = p.x * w, py = p.y * h;
-            const sz = Math.max(3.5, 7.5 * sH * eSz * (0.7 + (i % 3) * 0.3));
-            const flip = Math.cos(now * 2.2 * eSpd + i);
+            const depth = 0.65 + (i % 4) * 0.22;
+            const baseSz = Math.max(6, 15 * sH * lfSz * depth);
+
+            let spiralX = 0, spiralY = 0;
+            if (lfMotion === 'spiral') {
+              const ang = now * 2.2 * lfSpd + i * 1.3;
+              spiralX = Math.cos(ang) * 0.016 * w;
+              spiralY = Math.sin(ang) * 0.008 * h;
+            }
+            const flipRate = lfMotion === 'gentle' ? 1.1 : (lfMotion === 'gust' ? 3.2 : 2.3);
+            const flip = Math.cos(now * flipRate * lfSpd * (0.4 + 0.6 * lfSpin) + i);
+            const treeFade = isTree ? (p.y > 0.86 ? Math.max(0, 1 - (p.y - 0.86) / 0.14) : Math.min(1, (p.y - 0.06) / 0.12)) : 1.0;
+
             c.save();
-            c.translate(px, py);
+            c.globalAlpha = Math.max(0.08, Math.min(1.0, p.a * 1.15 * treeFade));
+            c.translate(px + spiralX, py + spiralY);
             c.rotate(p.rot);
-            c.scale(1, Math.max(0.28, Math.abs(flip)));
-            c.fillStyle = leafColors[i % leafColors.length];
-            c.beginPath();
-            c.moveTo(0, -sz);
-            c.bezierCurveTo(sz * 0.85, -sz * 0.55, sz * 0.95, sz * 0.35, 0, sz);
-            c.bezierCurveTo(-sz * 0.95, sz * 0.35, -sz * 0.85, -sz * 0.55, 0, -sz);
-            c.fill();
-            c.strokeStyle = 'rgba(255,237,213,0.35)';
-            c.lineWidth = Math.max(0.5, 0.7 * sH);
-            c.beginPath(); c.moveTo(0, -sz * 0.8); c.lineTo(0, sz * 1.15); c.stroke();
+            c.scale(1, Math.max(0.24, Math.abs(flip)));
+
+            if (spriteImg && spriteImg._ready && meta) {
+              const r = meta.rects[i % meta.rects.length];
+              const aspect = r[2] / Math.max(1, r[3]);
+              const drawH = baseSz * 2.1;
+              const drawW = drawH * aspect;
+              c.drawImage(spriteImg, r[0], r[1], r[2], r[3], -drawW * 0.5, -drawH * 0.5, drawW, drawH);
+            } else {
+              const sz = baseSz * 0.55;
+              c.fillStyle = leafColors[i % leafColors.length];
+              c.beginPath();
+              c.moveTo(0, -sz);
+              c.bezierCurveTo(sz * 0.85, -sz * 0.55, sz * 0.95, sz * 0.35, 0, sz);
+              c.bezierCurveTo(-sz * 0.95, sz * 0.35, -sz * 0.85, -sz * 0.55, 0, -sz);
+              c.fill();
+              c.strokeStyle = 'rgba(255,237,213,0.35)';
+              c.lineWidth = Math.max(0.5, 0.7 * sH);
+              c.beginPath(); c.moveTo(0, -sz * 0.8); c.lineTo(0, sz * 1.15); c.stroke();
+            }
             c.restore();
-            p.x += (Math.sin(now * 1.3 + i) * 0.0005 + 0.0003) * eSpd;
-            p.y += p.vy * 1.25 * eSpd;
-            p.rot += 0.022 * eSpd;
+
+            const swayAmp = lfMotion === 'gentle' ? 0.00045 : (lfMotion === 'gust' ? 0.00095 : 0.00065);
+            const gustBoost = lfMotion === 'gust' ? (1.6 + 0.7 * Math.sin(now * 1.8 + i * 0.2)) : 1.0;
+            p.x += (Math.sin(now * 1.3 + i) * swayAmp + 0.0007 * lfWind * gustBoost) * lfSpd * depth;
+            p.y += p.vy * (lfMotion === 'gentle' ? 0.85 : (lfMotion === 'gust' ? 1.45 : 1.2)) * lfSpd * depth;
+            p.rot += (lfMotion === 'spiral' ? 0.045 : (lfMotion === 'gentle' ? 0.012 : 0.026)) * lfSpd * lfSpin;
+            if (isTree && p.y > 0.98) {
+              p.y = 0.08 + ((i * 0.043) % 0.28);
+              p.x = 0.06 + ((i * 0.137 + now * 0.05) % 0.82);
+            }
           }
         }
 
@@ -3515,6 +3842,171 @@
           if (p.x > 1.05) p.x = -0.04; if (p.x < -0.05) p.x = 1.04;
         }
         c.restore();
+      }
+
+      // 4.3 Individual Bird Flock Flight Simulation (independent speed, wingbeat, glide, and depth)
+      if (cur.fxBirds) {
+        const sH = h / 1080;
+        const birdAtlasMeta = {
+          'geese-v': {
+            url: '/assets/birds-geese-v.png?v=1',
+            rects: [[179,423,93,51],[632,293,111,61],[752,232,134,84],[623,103,204,135],[833,2,189,187]]
+          },
+          'geese-detail': {
+            url: '/assets/birds-geese-detail.png?v=1',
+            rects: [[623,298,144,79],[492,333,150,91],[742,232,175,118],[602,91,211,158],[814,1,207,201]]
+          },
+          'geese-line': {
+            url: '/assets/birds-geese-line.png?v=1',
+            rects: [[661,253,48,29],[753,211,60,37],[557,262,46,39],[864,159,67,61]]
+          },
+          'seagulls': {
+            url: '/assets/birds-seagulls.png?v=3',
+            rects: [[0,0,192,192],[192,0,192,192],[384,0,192,192],[576,0,192,192]]
+          },
+          'crows-raven': {
+            url: '/assets/birds-crows-raven.png?v=3',
+            rects: [[0,0,192,192],[192,0,192,192],[384,0,192,192],[576,0,192,192]]
+          },
+          'crows-murder': {
+            url: '/assets/birds-crows-murder.png?v=3',
+            rects: [[0,0,192,192],[192,0,192,192],[384,0,192,192],[576,0,192,192]]
+          },
+          'crows-ascent': {
+            url: '/assets/birds-crows-ascent.png?v=3',
+            rects: [[0,0,192,192],[192,0,192,192],[384,0,192,192],[576,0,192,192]]
+          },
+          'crows-echelon': {
+            url: '/assets/birds-crows-echelon.png?v=3',
+            rects: [[0,0,192,192],[192,0,192,192],[384,0,192,192],[576,0,192,192]]
+          }
+        };
+        const bStyle = birdAtlasMeta[cur.birdStyle] ? cur.birdStyle : 'geese-v';
+        const bMeta = birdAtlasMeta[bStyle];
+        const bCache = window._rgBirdImgCache || (window._rgBirdImgCache = {});
+        let bImg = bCache[bStyle];
+        if (!bImg) {
+          bImg = new Image();
+          bImg._ready = false;
+          bImg.onload = () => { bImg._ready = true; };
+          bImg.src = bMeta.url;
+          bCache[bStyle] = bImg;
+        }
+        if (!bgEl._birdAgents) {
+          const agents = [];
+          for (let i = 0; i < 28; i++) {
+            const s1 = Math.sin(i * 12.9898 + 1.23) * 43758.5453;
+            const s2 = Math.sin(i * 78.233 + 4.56) * 43758.5453;
+            const r1 = s1 - Math.floor(s1);
+            const r2 = s2 - Math.floor(s2);
+            const depth = 0.42 + r1 * 0.78;
+            agents.push({
+              x: (i * 0.13 + r1 * 0.45) % 1.15 - 0.08,
+              y: 0.12 + r2 * 0.62,
+              depth,
+              speedMul: 0.68 + r1 * 0.68,
+              flapMul: 0.74 + r2 * 0.56,
+              wingPhase: r1 * Math.PI * 2,
+              glidePhase: r2 * 10.0,
+              bobPhase: (r1 + r2) * Math.PI
+            });
+          }
+          agents.sort((a, b) => a.depth - b.depth);
+          bgEl._birdAgents = agents;
+        }
+        if (bImg._ready && bImg.naturalWidth > 0) {
+          const bCnt = Math.max(4, Math.min(28, Math.round(cur.birdCount ?? 14)));
+          const bSpd = Math.max(0.3, Math.min(2.5, cur.birdSpeed ?? 1.0));
+          const bVar = Math.max(0.0, Math.min(1.0, cur.birdPaceVar ?? 0.65));
+          const bFlap = Math.max(0.3, Math.min(2.5, cur.birdFlapRate ?? 1.0));
+          const bSz = Math.max(0.5, Math.min(2.2, cur.birdSize ?? 1.0));
+          const bBright = Math.max(0.5, Math.min(2.2, cur.birdBrightness ?? 1.15));
+          const bDir = cur.birdDir === -1 ? -1 : 1;
+          const bForm = cur.birdFormation || 'free-soar';
+          const nowB = performance.now() * 0.001;
+          const dtB = Math.min(0.05, bgEl._lastBirdNow ? Math.max(0.001, nowB - bgEl._lastBirdNow) : 0.016);
+          bgEl._lastBirdNow = nowB;
+
+          c.save();
+          const fParts = [];
+          if (Math.abs(bBright - 1.0) > 0.03) fParts.push(`brightness(${bBright.toFixed(2)})`);
+          if (cur.birdRimLight) fParts.push('drop-shadow(0 0 2px rgba(203,213,225,0.45))');
+          if (fParts.length) c.filter = fParts.join(' ');
+          const leader = bgEl._birdAgents[0];
+          for (let i = 0; i < bCnt; i++) {
+            const ag = bgEl._birdAgents[i];
+            const pace = 1.0 + (ag.speedMul - 1.0) * bVar;
+            const flapPace = 1.0 + (ag.flapMul - 1.0) * bVar;
+            const glideWave = Math.sin(nowB * 0.68 * flapPace + ag.glidePhase);
+            const isGliding = glideWave > 0.52;
+            if (!isGliding) {
+              ag.wingPhase += dtB * 3.8 * bFlap * flapPace;
+            } else {
+              ag.wingPhase += (Math.sin(ag.wingPhase) * -0.08);
+            }
+
+            const vx = 0.092 * bSpd * pace * (0.65 + 0.45 * ag.depth) * bDir;
+            let vy = isGliding ? 0.006 * bSpd : -0.005 * Math.sin(ag.wingPhase) * bSpd;
+            if (bForm === 'thermal') {
+              vy += Math.sin(nowB * 0.9 * pace + ag.bobPhase) * 0.034 * bSpd;
+            } else if (bForm === 'v-flock') {
+              if (i === 0) {
+                const targetLeadY = 0.45 + Math.sin(nowB * 0.42 + ag.bobPhase) * 0.05;
+                vy += (targetLeadY - ag.y) * 0.85;
+              } else {
+                const side = (i % 2 === 1) ? -1 : 1;
+                const rank = Math.ceil(i / 2);
+                const maxRank = Math.max(1, Math.ceil(bCnt / 2));
+                const armStepY = Math.min(0.040, 0.30 / maxRank);
+                const driftOff = Math.sin(nowB * 0.75 + i) * 0.010 * bVar;
+                const targetX = leader.x - bDir * rank * 0.048 * (0.75 + 0.25 * bSz) + driftOff;
+                const targetY = Math.max(0.10, Math.min(0.84, leader.y + side * rank * armStepY + driftOff * 0.5));
+                let dxV = targetX - ag.x;
+                if (dxV > 0.6) dxV -= 1.28;
+                if (dxV < -0.6) dxV += 1.28;
+                ag.x += dxV * Math.min(1, dtB * 1.4);
+                vy += (targetY - ag.y) * 1.6;
+              }
+            } else {
+              vy += Math.sin(nowB * 0.55 * pace + ag.bobPhase) * 0.015 * bSpd;
+            }
+
+            ag.x += vx * dtB;
+            ag.y += vy * dtB;
+            if (ag.x > 1.14) ag.x = -0.14;
+            if (ag.x < -0.14) ag.x = 1.14;
+            if (ag.y > 0.88) ag.y = 0.86;
+            if (ag.y < 0.06) ag.y = 0.08;
+
+            // Smoothly cross-fade between adjacent wing-pose sprites (eliminates sudden popping)
+            const stroke = isGliding ? 0 : (0.5 - 0.5 * Math.cos(ag.wingPhase)) * (bMeta.rects.length - 1);
+            const idxA = Math.min(bMeta.rects.length - 1, Math.floor(stroke));
+            const idxB = Math.min(bMeta.rects.length - 1, idxA + 1);
+            const blend = stroke - idxA;
+            const rA = bMeta.rects[idxA];
+            const px = ag.x * w;
+            const py = ag.y * h;
+            const birdW = Math.max(22, (bStyle === 'seagulls' ? 76 : 88) * sH * ag.depth * bSz);
+            const bankPitch = (vy * 2.1) + (isGliding ? 0.04 : -0.035 * Math.sin(ag.wingPhase));
+            const baseAlpha = Math.max(0.62, Math.min(0.98, 0.58 + ag.depth * 0.40));
+
+            c.save();
+            c.translate(px, py);
+            if (bDir < 0) c.scale(-1, 1);
+            c.rotate(bankPitch);
+            const hA = birdW * (rA[3] / Math.max(1, rA[2]));
+            c.globalAlpha = baseAlpha * (1.0 - blend * 0.85);
+            c.drawImage(bImg, rA[0], rA[1], rA[2], rA[3], -birdW * 0.5, -hA * 0.5, birdW, hA);
+            if (blend > 0.05 && idxB !== idxA) {
+              const rB = bMeta.rects[idxB];
+              const hB = birdW * (rB[3] / Math.max(1, rB[2]));
+              c.globalAlpha = baseAlpha * blend;
+              c.drawImage(bImg, rB[0], rB[1], rB[2], rB[3], -birdW * 0.5, -hB * 0.5, birdW, hB);
+            }
+            c.restore();
+          }
+          c.restore();
+        }
       }
 
       const wrappedT = ((performance.now() * 0.001) % 600.0);
@@ -3546,7 +4038,7 @@
         cloudCvs.style.display = 'block';
         if (cloudCvs.width !== w || cloudCvs.height !== h) { cloudCvs.width = w; cloudCvs.height = h; }
         const cStyle = cur.cloudStyle || 'storm-bank';
-        const cMode = ({ 'storm-bank': 0, 'cumulus': 1, 'overcast': 2, 'anvil': 3 })[cStyle] ?? 0;
+        const cMode = ({ 'storm-bank': 0, 'cumulus': 1, 'overcast': 2, 'anvil': 3, 'cumulus-horizon': 4 })[cStyle] ?? 0;
         const sh = getSharedCloudGl();
         if (sh) {
           const cTex = sh.getCloudTex(cStyle);
@@ -3561,11 +4053,14 @@
             gl.bindTexture(gl.TEXTURE_2D, cTex);
             gl.uniform1i(sh.uTex, 0);
             const cRgb = parseHexRgb(cur.cloudColor, { r: 220, g: 230, b: 242 });
+            const cMot = cur.cloudMotion || 'drift';
+            const cSpdMul = cMot === 'timelapse' ? 2.8 : (cMot === 'turbulent' ? 1.45 : (cMot === 'billow' ? 0.85 : 1.0));
+            const cTurbMul = cMot === 'turbulent' ? 2.2 : (cMot === 'billow' ? 1.7 : (cMot === 'timelapse' ? 1.35 : 1.0));
             gl.uniform1f(sh.uT, wrappedT);
-            gl.uniform1f(sh.uSpd, cur.cloudSpeed ?? 1.0);
+            gl.uniform1f(sh.uSpd, (cur.cloudSpeed ?? 1.0) * cSpdMul);
             gl.uniform1f(sh.uScale, cur.cloudScale ?? 1.0);
             gl.uniform1f(sh.uOpacity, cur.cloudOpacity ?? 0.88);
-            gl.uniform1f(sh.uTurb, cur.cloudTurbulence ?? 1.0);
+            gl.uniform1f(sh.uTurb, (cur.cloudTurbulence ?? 1.0) * cTurbMul);
             gl.uniform1f(sh.uFlash, 0.0);
             gl.uniform1f(sh.uMode, cMode);
             gl.uniform3f(sh.uTint, cRgb.r / 255, cRgb.g / 255, cRgb.b / 255);
@@ -3674,12 +4169,16 @@
             gl.bindTexture(gl.TEXTURE_2D, fogTex);
             gl.uniform1i(sh.uFogTex, 0);
             const gRgb = parseHexRgb(cur.groundFogColor, { r: 220, g: 232, b: 245 });
+            const gfMot = cur.groundFogMotion || 'billow';
+            const gfSpdMul = gfMot === 'creep' ? 0.55 : (gfMot === 'wind' ? 1.45 : (gfMot === 'swirl' ? 1.25 : 1.05));
+            const gfTurbMul = gfMot === 'creep' ? 0.55 : (gfMot === 'swirl' ? 2.0 : (gfMot === 'billow' ? 1.45 : 1.0));
+            const gfWindVal = gfMot === 'wind' ? ((cur.groundFogWind ?? 0.35) >= 0 ? 1 : -1) * Math.max(0.65, Math.abs(cur.groundFogWind ?? 0.35) * 1.5) : (gfMot === 'swirl' ? Math.sin(wrappedT * 0.55) * 0.8 : (cur.groundFogWind ?? 0.35));
             gl.uniform1f(sh.uT, wrappedT);
-            gl.uniform1f(sh.uSpd, cur.groundFogSpeed ?? 1.0);
+            gl.uniform1f(sh.uSpd, (cur.groundFogSpeed ?? 1.0) * gfSpdMul);
             gl.uniform1f(sh.uH, cur.groundFogHeight ?? 0.48);
-            gl.uniform1f(sh.uTurb, cur.groundFogTurbulence ?? 1.0);
+            gl.uniform1f(sh.uTurb, (cur.groundFogTurbulence ?? 1.0) * gfTurbMul);
             gl.uniform1f(sh.uDens, cur.groundFogDensity ?? 0.85);
-            gl.uniform1f(sh.uWind, cur.groundFogWind ?? 0.35);
+            gl.uniform1f(sh.uWind, gfWindVal);
             gl.uniform3f(sh.uCol, gRgb.r / 255, gRgb.g / 255, gRgb.b / 255);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
             const fc2d = fogCvs.getContext('2d');
@@ -3688,6 +4187,45 @@
         }
       } else if (fogCvs) {
         fogCvs.style.display = 'none';
+      }
+
+      // 6.7 Animated Atmospheric Haze Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxHaze && hazeCvs) {
+        hazeCvs.style.display = 'block';
+        if (hazeCvs.width !== w || hazeCvs.height !== h) { hazeCvs.width = w; hazeCvs.height = h; }
+        const hStyle = cur.hazeStyle || 'swirl-haze';
+        const hMot = cur.hazeMotion || 'swirl';
+        const hMode = ({ 'swirl': 0, 'rise': 1, 'canopy': 2, 'shear': 4 })[hMot] ?? (({ 'swirl-haze': 0, 'rising-veil': 1, 'canopy-haze': 2, 'drift-band': 3, 'silky-veil': 4 })[hStyle] ?? 0);
+        const sh = getSharedHazeGl();
+        if (sh) {
+          const hTex = sh.getStyleTex(hStyle);
+          if (hTex && hTex._ready) {
+            const { off, gl } = sh;
+            if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+            gl.viewport(0, 0, w, h);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(sh.prog);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, hTex);
+            gl.uniform1i(sh.uHazeTex, 0);
+            const hRgb = parseHexRgb(cur.hazeColor, { r: 226, g: 232, b: 240 });
+            gl.uniform1f(sh.uT, wrappedT);
+            gl.uniform1f(sh.uSpd, cur.hazeSpeed ?? 1.0);
+            gl.uniform1f(sh.uOp, cur.hazeOpacity ?? 0.82);
+            gl.uniform1f(sh.uTurb, cur.hazeTurbulence ?? 1.0);
+            gl.uniform1f(sh.uWind, cur.hazeWind ?? 0.45);
+            gl.uniform1f(sh.uScale, cur.hazeScale ?? 1.0);
+            gl.uniform1f(sh.uPosY, cur.hazePosY ?? 0.5);
+            gl.uniform1f(sh.uMode, hMode);
+            gl.uniform3f(sh.uCol, hRgb.r / 255, hRgb.g / 255, hRgb.b / 255);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            const hc2d = hazeCvs.getContext('2d');
+            if (hc2d) { hc2d.clearRect(0, 0, w, h); hc2d.drawImage(off, 0, 0, w, h); }
+          }
+        }
+      } else if (hazeCvs) {
+        hazeCvs.style.display = 'none';
       }
 
       // 7. Real Ballistic Rising Spark Streaks for Fire Shader, Fire Replica & Uploaded Fire
@@ -4006,11 +4544,13 @@
       { id: 'water-ink', label: 'Ink Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'ink', bg: 'radial-gradient(circle at 30% 42%,#fff 0%,#0f172a 14%,transparent 18%),radial-gradient(circle at 70% 60%,#fff 0%,#0f172a 18%,transparent 22%),#e2e8f0' },
       { id: 'water-sky', label: 'Sky Glass', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'sky', bg: 'radial-gradient(circle at 30% 45%,#fff 0%,#0284c7 15%,transparent 20%),linear-gradient(135deg,#bae6fd,#7dd3fc)' },
       { id: 'ground-fog', label: 'Ground Fog', active: !hasCustomMedia && st.fxGroundFog, bg: 'url(/assets/fog-studio-floor.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+      { id: 'haze', label: 'Atmos Haze', active: !hasCustomMedia && st.fxHaze, bg: 'url(/assets/haze-swirl.png?v=1) center/cover no-repeat,#0b1120' },
       { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
       { id: 'clouds', label: 'Clouds', active: !hasCustomMedia && st.fxClouds, bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
       { id: 'lightning', label: 'Lightning', active: !hasCustomMedia && st.fxLightning, bg: 'linear-gradient(135deg,#060913 38%,rgba(147,197,253,0.85) 50%,#060913 62%)' },
       { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
       { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
+      { id: 'birds', label: 'Birds', active: !hasCustomMedia && st.fxBirds, bg: 'url(/assets/birds-geese-v.png?v=1) center/cover no-repeat,#cbd5e1' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
     const ubgSlider = (key, label, min, max, step, rawVal, unit, accent = '#38bdf8') => {
@@ -4152,6 +4692,10 @@
             </div>
             ${ubgSlider('rainSplashIntensity', 'Splash Intensity', 10, 150, 1, st.rainSplashIntensity, '%', '#38bdf8')}
             ${['rain-splash', 'silver-bokeh', 'silver-mist', 'forest-bokeh'].includes(st.rainStyle) ? ubgSlider('rainBokeh', 'Bokeh Depth', 10, 140, 1, st.rainBokeh, '%', '#38bdf8') : ''}
+            <span style="font-size:9.5px;font-weight:700;color:#7dd3fc;">Rain Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['steady','Steady Fall'],['storm','Diagonal Storm'],['squall','Gusting Squall'],['mist','Mist Drift']].map(([id,lbl])=>`<button type="button" class="ubg-rain-motion-btn" data-rain-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.rainMotion||'steady')===id?'#38bdf8':'rgba(255,255,255,0.1)'};background:${(st.rainMotion||'steady')===id?'rgba(56,189,248,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
           </div>
         ` : ''}
         ${st.fxLightning ? `
@@ -4171,20 +4715,130 @@
         ` : ''}
         ${st.fxSnow ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
-            <span style="font-size:9.5px;font-weight:700;color:#e2e8f0;">Snow Controls</span>
+            <span style="font-size:9.5px;font-weight:700;color:#e2e8f0;">Snow Style</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'classic', label: 'Classic Snow', bg: 'radial-gradient(circle at 30% 35%,#fff 0%,transparent 16%),radial-gradient(circle at 70% 65%,#cbd5e1 0%,transparent 16%),#0c1220' },
+                { id: 'crystals', label: 'Crystal Flakes', bg: 'url(/assets/snow-crystals.png?v=1) center/cover no-repeat,#0c1220' },
+                { id: 'flurry', label: 'Heavy Flurry', bg: 'url(/assets/snow-flurry.png?v=1) center/cover no-repeat,#0c1220' },
+                { id: 'bokeh', label: 'Bokeh Snow', bg: 'url(/assets/snow-bokeh.png?v=1) center/cover no-repeat,#0c1220' },
+                { id: 'midnight', label: 'Midnight Snow', bg: 'url(/assets/snow-midnight.png?v=1) center/cover no-repeat,#0f172a' },
+                { id: 'blizzard', label: 'Blizzard Gust', bg: 'url(/assets/snow-blizzard.png?v=1) center/cover no-repeat,#1e293b' }
+              ].map(sn => {
+                const active = (st.snowStyle || 'classic') === sn.id;
+                return `<button type="button" class="ubg-snow-style-btn" data-snow-style="${sn.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${sn.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${sn.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
             ${window.tplBuildColorSwatchHtml('snowColor', 'Snow Flake Color', st.snowColor)}
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Snow Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['gentle','Gentle Fall'],['flurry','Wind Flurry'],['blizzard','Blizzard Gust'],['swirl','Swirl Vortex']].map(([id,lbl])=>`<button type="button" class="ubg-snow-motion-btn" data-snow-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.snowMotion||'gentle')===id?'#38bdf8':'rgba(255,255,255,0.1)'};background:${(st.snowMotion||'gentle')===id?'rgba(56,189,248,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
             ${ubgSlider('snowDensity', 'Flake Density', 25, 200, 1, st.snowDensity, '%', '#94a3b8')}
             ${ubgSlider('snowSpeed', 'Fall Speed', 30, 250, 5, st.snowSpeed, 'x', '#94a3b8')}
             ${ubgSlider('snowSize', 'Flake Size', 50, 220, 5, st.snowSize, 'x', '#94a3b8')}
             ${ubgSlider('snowWind', 'Wind Sway', 0, 250, 5, st.snowWind, 'x', '#94a3b8')}
           </div>
         ` : ''}
-        ${(st.fxDust || st.fxStars || st.fxLeaves) ? `
+        ${st.fxLeaves ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#fb923c;">Leaves Style</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'classic', label: 'Classic Leaves', bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
+                { id: 'autumn-maple', label: 'Maple & Oak', bg: 'url(/assets/leaves-autumn-maple.png?v=1) center/cover no-repeat,#1e140c' },
+                { id: 'green-fresh', label: 'Fresh Green', bg: 'url(/assets/leaves-green-fresh.png?v=1) center/cover no-repeat,#0b1912' },
+                { id: 'golden-drift', label: 'Golden Willow', bg: 'url(/assets/leaves-golden-drift.png?v=1) center/cover no-repeat,#1c1406' },
+                { id: 'autumn-tree', label: 'Autumn Tree', bg: 'url(/assets/leaves-autumn-tree.jpg?v=1) center/cover no-repeat,#1a0f08' }
+              ].map(lf => {
+                const active = (st.leafStyle || 'classic') === lf.id;
+                return `<button type="button" class="ubg-leaf-style-btn" data-leaf-style="${lf.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#f97316' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(249,115,22,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${lf.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${lf.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            <span style="font-size:9.5px;font-weight:700;color:#fdba74;">Leaf Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[
+                { id: 'gentle', label: 'Gentle Drift' },
+                { id: 'flutter', label: 'Flutter & Spin' },
+                { id: 'gust', label: 'Wind Gust' },
+                { id: 'spiral', label: 'Swirl Vortex' }
+              ].map(lm => {
+                const active = (st.leafMotion || 'flutter') === lm.id;
+                return `<button type="button" class="ubg-leaf-motion-btn" data-leaf-motion="${lm.id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${active ? '#f97316' : 'rgba(255,255,255,0.1)'};background:${active ? 'rgba(249,115,22,0.22)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">${lm.label}</button>`;
+              }).join('')}
+            </div>
+            ${ubgSlider('leafDensity', 'Leaf Density', 25, 200, 1, st.leafDensity, '%', '#f97316')}
+            ${ubgSlider('leafSpeed', 'Fall Speed', 30, 250, 5, st.leafSpeed, 'x', '#f97316')}
+            ${ubgSlider('leafSize', 'Leaf Size', 50, 220, 5, st.leafSize, 'x', '#f97316')}
+            ${ubgSlider('leafWind', 'Wind Gust', -150, 150, 5, st.leafWind, '%', '#f97316')}
+            ${ubgSlider('leafSpin', 'Flutter / Spin', 0, 250, 5, st.leafSpin, 'x', '#f97316')}
+            ${st.leafStyle === 'autumn-tree' ? ubgSlider('leafTreeSway', 'Canopy Breeze', 0, 200, 5, st.leafTreeSway, '%', '#f59e0b') : ''}
+          </div>
+        ` : ''}
+        ${st.fxBirds ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#38bdf8;">Bird Flock Style</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[
+                { id: 'geese-v', label: 'Geese V-Flock', bg: 'url(/assets/birds-geese-v.png?v=1) center/cover no-repeat,#e2e8f0' },
+                { id: 'geese-detail', label: 'Wild Geese', bg: 'url(/assets/birds-geese-detail.png?v=1) center/cover no-repeat,#e2e8f0' },
+                { id: 'geese-line', label: 'Echelon Line', bg: 'url(/assets/birds-geese-line.png?v=1) center/cover no-repeat,#e2e8f0' },
+                { id: 'seagulls', label: 'Coastal Gulls', bg: 'url(/assets/birds-seagulls.png?v=3) center/cover no-repeat,#0f172a' },
+                { id: 'crows-raven', label: 'Raven Flight', bg: 'url(/assets/birds-crows-raven.png?v=1) center/cover no-repeat,#e2e8f0' },
+                { id: 'crows-murder', label: 'Crow Murder', bg: 'url(/assets/birds-crows-murder.png?v=1) center/cover no-repeat,#e2e8f0' },
+                { id: 'crows-ascent', label: 'Crow Ascent', bg: 'url(/assets/birds-crows-ascent.png?v=1) center/cover no-repeat,#e2e8f0' },
+                { id: 'crows-echelon', label: 'Crow Echelon', bg: 'url(/assets/birds-crows-echelon.png?v=1) center/cover no-repeat,#e2e8f0' }
+              ].map(bd => {
+                const active = (st.birdStyle || 'geese-v') === bd.id;
+                return `<button type="button" class="ubg-bird-style-btn" data-bird-style="${bd.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${bd.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${bd.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            <span style="font-size:9.5px;font-weight:700;color:#7dd3fc;">Flight Behavior</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'free-soar', label: 'Free Flight' },
+                { id: 'v-flock', label: 'V-Flock' },
+                { id: 'thermal', label: 'Thermal Soar' }
+              ].map(bf => {
+                const active = (st.birdFormation || 'free-soar') === bf.id;
+                return `<button type="button" class="ubg-bird-form-btn" data-bird-form="${bf.id}" style="padding:4px 5px;border-radius:6px;border:1px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.1)'};background:${active ? 'rgba(56,189,248,0.22)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">${bf.label}</button>`;
+              }).join('')}
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Flight Direction</span>
+              <button type="button" class="ubg-bird-dir-btn" style="padding:3px 8px;border-radius:5px;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.16);color:#e0f2fe;font-size:9px;font-weight:700;cursor:pointer;">${st.birdDir === -1 ? '← Right to Left' : 'Left to Right →'}</button>
+            </div>
+            ${ubgSlider('birdCount', 'Flock Count', 4, 28, 1, st.birdCount, '', '#38bdf8')}
+            ${ubgSlider('birdSpeed', 'Flight Speed', 30, 250, 5, st.birdSpeed, 'x', '#38bdf8')}
+            ${ubgSlider('birdPaceVar', 'Pace Variation', 0, 100, 5, st.birdPaceVar, '%', '#38bdf8')}
+            ${ubgSlider('birdFlapRate', 'Wing Flap Rate', 30, 250, 5, st.birdFlapRate, 'x', '#38bdf8')}
+            ${ubgSlider('birdSize', 'Bird Scale', 50, 220, 5, st.birdSize, 'x', '#38bdf8')}
+            ${ubgSlider('birdBrightness', 'Bird Brightness', 50, 220, 5, st.birdBrightness, '%', '#38bdf8')}
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Rim Edge Highlight</span>
+              <input type="checkbox" class="ubg-bird-rim-chk" ${st.birdRimLight ? 'checked' : ''} style="accent-color:#38bdf8;cursor:pointer;" />
+            </div>
+          </div>
+        ` : ''}
+        ${(st.fxDust || st.fxStars) ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             <span style="font-size:9.5px;font-weight:700;color:#fbbf24;">Atmosphere Particles</span>
             ${ubgSlider('envDensity', 'Particle Density', 25, 200, 1, st.envDensity, '%', '#f59e0b')}
             ${ubgSlider('envSpeed', 'Motion Speed', 30, 250, 5, st.envSpeed, 'x', '#f59e0b')}
             ${ubgSlider('envSize', 'Particle Size', 50, 200, 5, st.envSize, 'x', '#f59e0b')}
+            <span style="font-size:9.5px;font-weight:700;color:#fde68a;">Particle Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['float','Lazy Float'],['swirl','Swirl Eddy'],['rise','Upward Rise'],['pulse','Shimmer Pulse']].map(([id,lbl])=>`<button type="button" class="ubg-env-motion-btn" data-env-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.envMotion||'float')===id?'#f59e0b':'rgba(255,255,255,0.1)'};background:${(st.envMotion||'float')===id?'rgba(245,158,11,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
           </div>
         ` : ''}
         ${st.fxWaterDrops ? `
@@ -4207,7 +4861,11 @@
                 { id: 'dry-ice', label: 'Dry Ice', bg: 'url(/assets/fog-dry-ice.jpg?v=1) center bottom/cover no-repeat,#05060a' },
                 { id: 'wispy-bank', label: 'Wispy Bank', bg: 'url(/assets/fog-wispy-bank.jpg?v=1) center bottom/cover no-repeat,#05060a' },
                 { id: 'dense-mist', label: 'Dense Mist', bg: 'url(/assets/fog-dense-mist.jpg?v=1) center bottom/cover no-repeat,#05060a' },
-                { id: 'ground-haze', label: 'Ground Haze', bg: 'url(/assets/fog-ground-haze.jpg?v=1) center bottom/cover no-repeat,#05060a' }
+                { id: 'ground-haze', label: 'Ground Haze', bg: 'url(/assets/fog-ground-haze.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'rising-plume', label: 'Rising Plume', bg: 'url(/assets/fog-rising-plume.png?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'rolling-bank', label: 'Rolling Bank', bg: 'url(/assets/fog-rolling-bank.png?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'dual-mist', label: 'Dual Mist', bg: 'url(/assets/fog-dual-mist.png?v=1) center/cover no-repeat,#05060a' },
+                { id: 'billow-floor', label: 'Billow Floor', bg: 'url(/assets/fog-billow-floor.png?v=1) center bottom/cover no-repeat,#05060a' }
               ].map(gf => {
                 const active = st.groundFogStyle === gf.id;
                 return `<button type="button" class="ubg-gfog-style-btn" data-gfog-style="${gf.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
@@ -4222,6 +4880,41 @@
             <label style="font-size:9.5px;color:#cbd5e1;">Fog Density <input class="ubg-gfog-density" type="range" min="15" max="120" value="${Math.round(st.groundFogDensity*100)}" style="width:100%;accent-color:#38bdf8"></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Turbulence / Curl <input class="ubg-gfog-turb" type="range" min="30" max="250" value="${Math.round(st.groundFogTurbulence*100)}" style="width:100%;accent-color:#38bdf8"></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Wind Direction <input class="ubg-gfog-wind" type="range" min="-100" max="100" value="${Math.round(st.groundFogWind*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <span style="font-size:9.5px;font-weight:700;color:#7dd3fc;">Fog Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['creep','Floor Creep'],['billow','Billow Rise'],['wind','Crosswind'],['swirl','Swirl Eddy']].map(([id,lbl])=>`<button type="button" class="ubg-gfog-motion-btn" data-gfog-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.groundFogMotion||'billow')===id?'#38bdf8':'rgba(255,255,255,0.1)'};background:${(st.groundFogMotion||'billow')===id?'rgba(56,189,248,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${st.fxHaze ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Atmospheric Haze Style</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'swirl-haze', label: 'Swirl Haze', bg: 'url(/assets/haze-swirl.png?v=1) center/cover no-repeat,#0b1120' },
+                { id: 'rising-veil', label: 'Rising Veil', bg: 'url(/assets/haze-rising-veil.png?v=1) center bottom/cover no-repeat,#0b1120' },
+                { id: 'canopy-haze', label: 'Canopy Mist', bg: 'url(/assets/haze-canopy.png?v=1) center top/cover no-repeat,#0b1120' },
+                { id: 'drift-band', label: 'Drift Band', bg: 'url(/assets/haze-drift-band.png?v=1) center/cover no-repeat,#0b1120' },
+                { id: 'silky-veil', label: 'Silky Veil', bg: 'url(/assets/haze-silky-veil.png?v=1) center/cover no-repeat,#0b1120' }
+              ].map(hz => {
+                const active = st.hazeStyle === hz.id;
+                return `<button type="button" class="ubg-haze-style-btn" data-haze-style="${hz.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${hz.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${hz.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            ${window.tplBuildColorSwatchHtml('hazeColor', 'Haze Tint Color', st.hazeColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Haze Opacity <input class="ubg-haze-opacity" type="range" min="15" max="100" value="${Math.round(st.hazeOpacity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Drift Speed <input class="ubg-haze-speed" type="range" min="15" max="260" value="${Math.round(st.hazeSpeed*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Turbulence / Curl <input class="ubg-haze-turb" type="range" min="25" max="240" value="${Math.round(st.hazeTurbulence*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Wind Direction <input class="ubg-haze-wind" type="range" min="-100" max="100" value="${Math.round(st.hazeWind*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            ${['swirl-haze', 'silky-veil', 'drift-band'].includes(st.hazeStyle) ? `<label style="font-size:9.5px;color:#cbd5e1;">Haze Scale <input class="ubg-haze-scale" type="range" min="50" max="200" value="${Math.round(st.hazeScale*100)}" style="width:100%;accent-color:#38bdf8"></label>` : ''}
+            ${['rising-veil', 'canopy-haze', 'drift-band'].includes(st.hazeStyle) ? `<label style="font-size:9.5px;color:#cbd5e1;">${st.hazeStyle === 'drift-band' ? 'Band Position (Y)' : (st.hazeStyle === 'canopy-haze' ? 'Canopy Depth' : 'Mist Height')} <input class="ubg-haze-posy" type="range" min="15" max="90" value="${Math.round(st.hazePosY*100)}" style="width:100%;accent-color:#38bdf8"></label>` : ''}
+            <span style="font-size:9.5px;font-weight:700;color:#7dd3fc;">Haze Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['swirl','Swirl Curl'],['rise','Rising Veil'],['canopy','Canopy Drop'],['shear','Shear Drift']].map(([id,lbl])=>`<button type="button" class="ubg-haze-motion-btn" data-haze-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.hazeMotion||'swirl')===id?'#38bdf8':'rgba(255,255,255,0.1)'};background:${(st.hazeMotion||'swirl')===id?'rgba(56,189,248,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
           </div>
         ` : ''}
         ${st.fxEmbers ? `
@@ -4240,12 +4933,13 @@
         ${st.fxClouds ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Cloud Style</span>
-            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
               ${[
                 { id: 'storm-bank', label: 'Storm Bank', bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
                 { id: 'cumulus', label: 'Cumulus', bg: 'url(/assets/cloud-cumulus.png?v=1) center/cover no-repeat,#1e293b' },
                 { id: 'overcast', label: 'Dark Overcast', bg: 'url(/assets/cloud-overcast.png?v=1) center/cover no-repeat,#0b1120' },
-                { id: 'anvil', label: 'Storm Puff', bg: 'url(/assets/cloud-anvil.png?v=1) center/contain no-repeat,#1e293b' }
+                { id: 'anvil', label: 'Storm Puff', bg: 'url(/assets/cloud-anvil.png?v=1) center/contain no-repeat,#1e293b' },
+                { id: 'cumulus-horizon', label: 'Cumulus Horizon', bg: 'url(/assets/cloud-cumulus-horizon.png?v=1) center/cover no-repeat,#1e293b' }
               ].map(cp => {
                 const active = st.cloudStyle === cp.id;
                 return `<button type="button" class="ubg-cloud-style-btn" data-cloud-style="${cp.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
@@ -4259,6 +4953,10 @@
             <label style="font-size:9.5px;color:#cbd5e1;">Cloud Scale <input class="ubg-cloud-scale" type="range" min="50" max="200" value="${Math.round(st.cloudScale*100)}" style="width:100%;accent-color:#38bdf8"></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Billow Motion <input class="ubg-cloud-turb" type="range" min="20" max="220" value="${Math.round(st.cloudTurbulence*100)}" style="width:100%;accent-color:#38bdf8"></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Cloud Opacity <input class="ubg-cloud-opacity" type="range" min="15" max="100" value="${Math.round(st.cloudOpacity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <span style="font-size:9.5px;font-weight:700;color:#7dd3fc;">Cloud Motion</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['drift','Slow Drift'],['billow','Storm Billow'],['turbulent','Turbulent Roll'],['timelapse','Time-Lapse']].map(([id,lbl])=>`<button type="button" class="ubg-cloud-motion-btn" data-cloud-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.cloudMotion||'drift')===id?'#38bdf8':'rgba(255,255,255,0.1)'};background:${(st.cloudMotion||'drift')===id?'rgba(56,189,248,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
           </div>
         ` : ''}
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
@@ -4321,7 +5019,7 @@
         const st = resolveStageBackdropState(cur);
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
-          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxClouds = false; next.fxSilhouette = false;
+          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxClouds = false; next.fxHaze = false; next.fxBirds = false; next.fxSilhouette = false;
           next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
@@ -4396,12 +5094,16 @@
           window._rgLightningEpoch = performance.now();
         } else if (fx === 'ground-fog') {
           next.fxGroundFog = !st.fxGroundFog;
+        } else if (fx === 'haze') {
+          next.fxHaze = !st.fxHaze;
         } else if (fx === 'snow') {
           next.fxSnow = !st.fxSnow;
         } else if (fx === 'stars') {
           next.fxStars = !st.fxStars;
         } else if (fx === 'leaves') {
           next.fxLeaves = !st.fxLeaves;
+        } else if (fx === 'birds') {
+          next.fxBirds = !st.fxBirds;
         } else if (fx === 'silhouette') {
           next.fxSilhouette = !st.fxSilhouette;
         }
@@ -4410,6 +5112,26 @@
         refreshHost();
       };
     });
+    if (!window._rgPreloadedFxSprites) {
+      window._rgPreloadedFxSprites = true;
+      const warm = (cache, key, url) => {
+        if (cache[key]) return;
+        const im = new Image(); im._ready = false; im.onload = () => { im._ready = true; }; im.src = url; cache[key] = im;
+      };
+      const bc = window._rgBirdImgCache || (window._rgBirdImgCache = {});
+      warm(bc, 'geese-v', '/assets/birds-geese-v.png?v=1');
+      warm(bc, 'geese-detail', '/assets/birds-geese-detail.png?v=1');
+      warm(bc, 'geese-line', '/assets/birds-geese-line.png?v=1');
+      warm(bc, 'seagulls', '/assets/birds-seagulls.png?v=3');
+      warm(bc, 'crows-raven', '/assets/birds-crows-raven.png?v=3');
+      warm(bc, 'crows-murder', '/assets/birds-crows-murder.png?v=3');
+      warm(bc, 'crows-ascent', '/assets/birds-crows-ascent.png?v=3');
+      warm(bc, 'crows-echelon', '/assets/birds-crows-echelon.png?v=3');
+      const lc = window._rgLeafImgCache || (window._rgLeafImgCache = {});
+      warm(lc, 'autumn-maple', '/assets/leaves-autumn-maple.png?v=1');
+      warm(lc, 'green-fresh', '/assets/leaves-green-fresh.png?v=1');
+      warm(lc, 'golden-drift', '/assets/leaves-golden-drift.png?v=1');
+    }
     if (typeof window.tplWireColorPickers === 'function') {
       window.tplWireColorPickers(container.querySelector('.ubg-backdrop-section') || container, (key, hex) => {
         if (key === 'backdropTintColor') window.tplSetContextualData(tplId, { backdropStyle: 'color', bgPreset: 'color', backdropTintColor: hex });
@@ -4422,8 +5144,57 @@
         else if (key === 'lightningColor') window.tplSetContextualData(tplId, { lightningColor: hex });
         else if (key === 'groundFogColor') window.tplSetContextualData(tplId, { groundFogColor: hex });
         else if (key === 'cloudColor') window.tplSetContextualData(tplId, { cloudColor: hex });
+        else if (key === 'hazeColor') window.tplSetContextualData(tplId, { hazeColor: hex });
       });
     }
+    container.querySelectorAll('.ubg-snow-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { snowStyle: b.dataset.snowStyle }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-snow-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { snowMotion: b.dataset.snowMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-rain-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { rainMotion: b.dataset.rainMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-env-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { envMotion: b.dataset.envMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-gfog-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { groundFogMotion: b.dataset.gfogMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-haze-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { hazeMotion: b.dataset.hazeMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-cloud-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { cloudMotion: b.dataset.cloudMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-leaf-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { leafStyle: b.dataset.leafStyle }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-leaf-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { leafMotion: b.dataset.leafMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-bird-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { birdStyle: b.dataset.birdStyle }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-bird-form-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { birdFormation: b.dataset.birdForm }); refreshHost(); };
+    });
+    container.querySelector('.ubg-bird-dir-btn')?.addEventListener('click', () => {
+      const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+      window.tplSetContextualData(tplId, { birdDir: cur.birdDir === -1 ? 1 : -1 });
+      refreshHost();
+    });
+    container.querySelector('.ubg-bird-rim-chk')?.addEventListener('change', e => window.tplSetContextualData(tplId, { birdRimLight: e.target.checked }));
+    container.querySelectorAll('.ubg-haze-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { hazeStyle: b.dataset.hazeStyle }); refreshHost(); };
+    });
+    container.querySelector('.ubg-haze-opacity')?.addEventListener('input', e => window.tplSetContextualData(tplId, { hazeOpacity: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-haze-speed')?.addEventListener('input', e => window.tplSetContextualData(tplId, { hazeSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-haze-turb')?.addEventListener('input', e => window.tplSetContextualData(tplId, { hazeTurbulence: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-haze-wind')?.addEventListener('input', e => window.tplSetContextualData(tplId, { hazeWind: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-haze-scale')?.addEventListener('input', e => window.tplSetContextualData(tplId, { hazeScale: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-haze-posy')?.addEventListener('input', e => window.tplSetContextualData(tplId, { hazePosY: Number(e.target.value) / 100 }));
     container.querySelectorAll('.ubg-cloud-style-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { cloudStyle: b.dataset.cloudStyle }); refreshHost(); };
     });
@@ -4599,7 +5370,7 @@
       }
     }
 
-    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxGroundFog || st.fxSilhouette || st.fxDust || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
+    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxGroundFog || st.fxClouds || st.fxHaze || st.fxBirds || st.fxSilhouette || st.fxDust || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
     rootEl.classList.toggle('has-universal-bg', hasActiveBg);
     bgEl.className = ['tpl-universal-bg-layer', !bgUrl || st.bgAnimateFire ? styleCls : ''].filter(Boolean).join(' ');
     if (bgUrl && (isVideo || !st.bgAnimateFire)) {
