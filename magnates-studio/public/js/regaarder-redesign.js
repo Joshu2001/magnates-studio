@@ -3717,11 +3717,11 @@
       window.tplBuildAdidasPumaCosmicRegaarderPanes(panes, advDrawer, universalShellRefs);
       return;
     }
-    if (activeTplId === 'tweet' && typeof window.tplRenderContextualInspector === 'function') {
+    if (activeTplId === 'tweet' && typeof window.tplMountTweetInspectorHost === 'function') {
       const host = document.createElement('div');
       host.className = 'tw-inspector-host';
       panes.content.appendChild(host);
-      window.tplRenderContextualInspector('tweet', host);
+      window.tplMountTweetInspectorHost(host);
       return;
     }
 

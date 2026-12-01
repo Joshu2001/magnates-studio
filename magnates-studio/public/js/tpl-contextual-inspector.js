@@ -2069,6 +2069,17 @@
 
   window.tplWireUniversalBgControls = function(tplId, container) {
     if (!container) return;
+    const refreshHost = () => {
+      if (tplId === 'tweet' && typeof window.tplMountTweetInspectorHost === 'function') {
+        window.tplMountTweetInspectorHost(container.closest('.tw-inspector-host') || undefined);
+      } else if (container.classList && container.classList.contains('ubg-backdrop-host')) {
+        const d = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+        container.innerHTML = window.tplBuildUniversalBgHtml(d);
+        window.tplWireUniversalBgControls(tplId, container);
+      } else {
+        window.tplRenderContextualInspector(tplId);
+      }
+    };
     container.querySelectorAll('.ubg-style-btn').forEach(btn => {
       btn.onclick = () => {
         const style = btn.dataset.bgStyle || 'cyber_grid';
@@ -2086,7 +2097,7 @@
           bgPreset: style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
           bgMediaUrl: '', feedUrl: '', bgMediaType: 'image'
         });
-        window.tplRenderContextualInspector(tplId);
+        refreshHost();
       };
     });
     container.querySelectorAll('.ubg-fx-btn').forEach(btn => {
@@ -2106,7 +2117,7 @@
         }
         next.bgPreset = (next.backdropStyle === 'cyber_grid' && next.fxEmbers) ? 'cyber-embers' : (next.backdropStyle === 'none' ? 'transparent' : 'cyber-grid');
         window.tplSetContextualData(tplId, next);
-        window.tplRenderContextualInspector(tplId);
+        refreshHost();
       };
     });
     if (typeof window.tplWireColorPickers === 'function') {
@@ -6463,133 +6474,136 @@
   };
 
   // --- 4. RENDER CONTEXTUAL INSPECTOR MODULES ---
-  window.tplRenderContextualInspector = function(tplId, targetEl) {
-    if (tplId === 'tweet') {
-      const host = targetEl || document.querySelector('#rg-universal-inspector-shell .tw-inspector-host') || document.getElementById('tpl-modal-dynamic-controls');
-      if (host) {
-        const data = window.tplGetContextualData('tweet');
-        const logoOpts = [
-          { id: 'x', label: 'X' },
-          { id: 'twitter', label: 'Twitter' },
-          { id: 'instagram', label: 'Instagram' },
-          { id: 'threads', label: 'Threads' },
-          { id: 'linkedin', label: 'LinkedIn' },
-          { id: 'youtube', label: 'YouTube' },
-          { id: 'tiktok', label: 'TikTok' },
-          { id: 'none', label: 'Off' }
-        ];
-        const animOpts = [
-          { id: 'none', label: 'Off' },
-          { id: 'word-fade', label: 'Word Fade' },
-          { id: 'typewriter', label: 'Typewriter' },
-          { id: 'slide-up', label: 'Slide Up' },
-          { id: 'blur-in', label: 'Blur In' }
-        ];
-        const curLogo = data.logoType || 'x';
-        const isVer = data.verified !== false;
-        const verCol = data.verifiedColor || '#1d9bf0';
-        const curAnim = data.textAnim || 'word-fade';
-        const animDelay = typeof data.textAnimDelay === 'number' ? data.textAnimDelay : 0.2;
-        const animDur = typeof data.textAnimDuration === 'number' ? data.textAnimDuration : 1.4;
-        host.innerHTML = `
-          <div class="tw-inspector-root" style="display: flex; flex-direction: column; gap: 10px;">
-            ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
-            <div class="rg-inspector-section tw-controls-section" data-rm-always-open="true" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 10px;">
-              <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 0 6px 0;">
-                <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Card &amp; Text Animation</span>
-                <span style="font-size: 9px; color: #38bdf8; font-weight: 700; background: rgba(56,189,248,0.14); padding: 2px 6px; border-radius: 4px;">TAP TEXT ON CARD TO EDIT</span>
-              </div>
-              <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 7px 9px;">
-                <div>
-                  <div style="font-size: 10.5px; font-weight: 700; color: #f1f5f9;">Profile Picture</div>
-                  <div style="font-size: 9px; color: #64748b;">${data.avatarUrl ? 'Custom photo active' : 'Using author initial'}</div>
-                </div>
-                <div style="display: flex; gap: 5px; align-items: center;">
-                  ${data.avatarUrl ? `<button type="button" id="tw-clear-avatar" style="font-size: 9.5px; font-weight: 700; color: #fca5a5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); border-radius: 5px; padding: 4px 7px; cursor: pointer;">Reset</button>` : ''}
-                  <label style="font-size: 9.5px; font-weight: 700; color: #c4b5fd; background: rgba(139,92,246,0.2); border: 1px solid rgba(139,92,246,0.4); border-radius: 5px; padding: 4px 8px; cursor: pointer;">Upload Photo<input type="file" id="tw-up-avatar" accept="image/*" style="display: none;" /></label>
-                </div>
-              </div>
-              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Platform Logo</span>
-                  <label style="font-size: 9px; font-weight: 700; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.3);">+ Custom Logo<input type="file" id="tw-up-logo" accept="image/*" style="display: none;" /></label>
-                </div>
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
-                  ${logoOpts.map(o => `<button type="button" class="tw-logo-btn" data-logo="${o.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curLogo === o.id ? '#8b5cf6' : 'rgba(255,255,255,0.09)'}; background: ${curLogo === o.id ? 'rgba(139,92,246,0.22)' : 'rgba(15,23,42,0.6)'}; color: ${curLogo === o.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${o.label}</button>`).join('')}
-                </div>
-              </div>
-              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
-                <div style="display: flex; align-items: center; justify-content: space-between;">
-                  <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Verified Checkmark</span>
-                  <label style="display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #f1f5f9; cursor: pointer;"><input type="checkbox" id="tw-chk-verified" ${isVer ? 'checked' : ''} style="accent-color: #8b5cf6; cursor: pointer;" />${isVer ? 'On' : 'Off'}</label>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 6px; ${isVer ? '' : 'opacity:0.4;pointer-events:none;'}">
-                  ${window.tplBuildColorSwatchHtml ? window.tplBuildColorSwatchHtml('verifiedColor', 'Checkmark Color', verCol) : ''}
-                </div>
-              </div>
-              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
-                <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Text Animation &amp; Timing</span>
-                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-                  ${animOpts.map(a => `<button type="button" class="tw-anim-btn" data-anim="${a.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curAnim === a.id ? '#38bdf8' : 'rgba(255,255,255,0.09)'}; background: ${curAnim === a.id ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curAnim === a.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${a.label}</button>`).join('')}
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 5px; ${curAnim === 'none' ? 'opacity:0.4;pointer-events:none;' : ''}">
-                  <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;"><span>Start Delay</span><strong id="tw-delay-val">${animDelay.toFixed(1)}s</strong></div>
-                  <input type="range" id="tw-anim-delay" min="0" max="3" step="0.1" value="${animDelay}" style="width: 100%; accent-color: #38bdf8;" />
-                  <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;"><span>Reveal Duration</span><strong id="tw-dur-val">${animDur.toFixed(1)}s</strong></div>
-                  <input type="range" id="tw-anim-dur" min="0.2" max="5" step="0.1" value="${animDur}" style="width: 100%; accent-color: #38bdf8;" />
-                </div>
-              </div>
+  window.tplMountTweetInspectorHost = function(targetEl) {
+    const host = targetEl || document.querySelector('#rg-universal-inspector-shell .tw-inspector-host') || document.getElementById('tpl-modal-dynamic-controls');
+    if (!host) return;
+    const data = window.tplGetContextualData('tweet');
+    const logoOpts = [
+      { id: 'x', label: 'X' },
+      { id: 'twitter', label: 'Twitter' },
+      { id: 'instagram', label: 'Instagram' },
+      { id: 'threads', label: 'Threads' },
+      { id: 'linkedin', label: 'LinkedIn' },
+      { id: 'youtube', label: 'YouTube' },
+      { id: 'tiktok', label: 'TikTok' },
+      { id: 'none', label: 'Off' }
+    ];
+    const animOpts = [
+      { id: 'none', label: 'Off' },
+      { id: 'word-fade', label: 'Word Fade' },
+      { id: 'typewriter', label: 'Typewriter' },
+      { id: 'slide-up', label: 'Slide Up' },
+      { id: 'blur-in', label: 'Blur In' }
+    ];
+    const curLogo = data.logoType || 'x';
+    const isVer = data.verified !== false;
+    const verCol = data.verifiedColor || '#1d9bf0';
+    const curAnim = data.textAnim || 'word-fade';
+    const animDelay = typeof data.textAnimDelay === 'number' ? data.textAnimDelay : 0.2;
+    const animDur = typeof data.textAnimDuration === 'number' ? data.textAnimDuration : 1.4;
+    host.innerHTML = `
+      <div class="tw-inspector-root" style="display: flex; flex-direction: column; gap: 10px;">
+        ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
+        <div class="rg-inspector-section tw-controls-section" data-rm-always-open="true" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 0 6px 0;">
+            <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Card &amp; Text Animation</span>
+            <span style="font-size: 9px; color: #38bdf8; font-weight: 700; background: rgba(56,189,248,0.14); padding: 2px 6px; border-radius: 4px;">TAP TEXT ON CARD TO EDIT</span>
+          </div>
+          <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 7px 9px;">
+            <div>
+              <div style="font-size: 10.5px; font-weight: 700; color: #f1f5f9;">Profile Picture</div>
+              <div style="font-size: 9px; color: #64748b;">${data.avatarUrl ? 'Custom photo active' : 'Using author initial'}</div>
+            </div>
+            <div style="display: flex; gap: 5px; align-items: center;">
+              ${data.avatarUrl ? `<button type="button" id="tw-clear-avatar" style="font-size: 9.5px; font-weight: 700; color: #fca5a5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); border-radius: 5px; padding: 4px 7px; cursor: pointer;">Reset</button>` : ''}
+              <label style="font-size: 9.5px; font-weight: 700; color: #c4b5fd; background: rgba(139,92,246,0.2); border: 1px solid rgba(139,92,246,0.4); border-radius: 5px; padding: 4px 8px; cursor: pointer;">Upload Photo<input type="file" id="tw-up-avatar" accept="image/*" style="display: none;" /></label>
             </div>
           </div>
-        `;
-        if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls('tweet', host);
-        host.querySelector('#tw-up-avatar')?.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0]; if (!f) return;
-          window.tplSetContextualData('tweet', { avatarUrl: URL.createObjectURL(f) });
-          window.tplRenderContextualInspector('tweet', host);
-        });
-        host.querySelector('#tw-clear-avatar')?.addEventListener('click', () => {
-          window.tplSetContextualData('tweet', { avatarUrl: '' });
-          window.tplRenderContextualInspector('tweet', host);
-        });
-        host.querySelectorAll('.tw-logo-btn').forEach(btn => {
-          btn.onclick = () => {
-            window.tplSetContextualData('tweet', { logoType: btn.dataset.logo });
-            window.tplRenderContextualInspector('tweet', host);
-          };
-        });
-        host.querySelector('#tw-up-logo')?.addEventListener('change', (e) => {
-          const f = e.target.files && e.target.files[0]; if (!f) return;
-          window.tplSetContextualData('tweet', { logoType: 'custom', logoUrl: URL.createObjectURL(f) });
-          window.tplRenderContextualInspector('tweet', host);
-        });
-        host.querySelector('#tw-chk-verified')?.addEventListener('change', (e) => {
-          window.tplSetContextualData('tweet', { verified: e.target.checked });
-          window.tplRenderContextualInspector('tweet', host);
-        });
-        if (typeof window.tplWireColorPickers === 'function') {
-          window.tplWireColorPickers(host, (key, hex) => {
-            if (key === 'verifiedColor') window.tplSetContextualData('tweet', { verified: true, verifiedColor: hex });
-          });
-        }
-        host.querySelectorAll('.tw-anim-btn').forEach(btn => {
-          btn.onclick = () => {
-            window.tplSetContextualData('tweet', { textAnim: btn.dataset.anim });
-            window.tplRenderContextualInspector('tweet', host);
-          };
-        });
-        host.querySelector('#tw-anim-delay')?.addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value) || 0;
-          const lbl = host.querySelector('#tw-delay-val'); if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
-          window.tplSetContextualData('tweet', { textAnimDelay: v });
-        });
-        host.querySelector('#tw-anim-dur')?.addEventListener('input', (e) => {
-          const v = parseFloat(e.target.value) || 1;
-          const lbl = host.querySelector('#tw-dur-val'); if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
-          window.tplSetContextualData('tweet', { textAnimDuration: v });
-        });
-        return;
-      }
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Platform Logo</span>
+              <label style="font-size: 9px; font-weight: 700; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.3);">+ Custom Logo<input type="file" id="tw-up-logo" accept="image/*" style="display: none;" /></label>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+              ${logoOpts.map(o => `<button type="button" class="tw-logo-btn" data-logo="${o.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curLogo === o.id ? '#8b5cf6' : 'rgba(255,255,255,0.09)'}; background: ${curLogo === o.id ? 'rgba(139,92,246,0.22)' : 'rgba(15,23,42,0.6)'}; color: ${curLogo === o.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${o.label}</button>`).join('')}
+            </div>
+          </div>
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Verified Checkmark</span>
+              <label style="display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #f1f5f9; cursor: pointer;"><input type="checkbox" id="tw-chk-verified" ${isVer ? 'checked' : ''} style="accent-color: #8b5cf6; cursor: pointer;" />${isVer ? 'On' : 'Off'}</label>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; ${isVer ? '' : 'opacity:0.4;pointer-events:none;'}">
+              ${window.tplBuildColorSwatchHtml ? window.tplBuildColorSwatchHtml('verifiedColor', 'Checkmark Color', verCol) : ''}
+            </div>
+          </div>
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
+            <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Text Animation &amp; Timing</span>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+              ${animOpts.map(a => `<button type="button" class="tw-anim-btn" data-anim="${a.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curAnim === a.id ? '#38bdf8' : 'rgba(255,255,255,0.09)'}; background: ${curAnim === a.id ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curAnim === a.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${a.label}</button>`).join('')}
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 5px; ${curAnim === 'none' ? 'opacity:0.4;pointer-events:none;' : ''}">
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;"><span>Start Delay</span><strong id="tw-delay-val">${animDelay.toFixed(1)}s</strong></div>
+              <input type="range" id="tw-anim-delay" min="0" max="3" step="0.1" value="${animDelay}" style="width: 100%; accent-color: #38bdf8;" />
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;"><span>Reveal Duration</span><strong id="tw-dur-val">${animDur.toFixed(1)}s</strong></div>
+              <input type="range" id="tw-anim-dur" min="0.2" max="5" step="0.1" value="${animDur}" style="width: 100%; accent-color: #38bdf8;" />
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+    if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls('tweet', host);
+    host.querySelector('#tw-up-avatar')?.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      window.tplSetContextualData('tweet', { avatarUrl: URL.createObjectURL(f) });
+      window.tplMountTweetInspectorHost(host);
+    });
+    host.querySelector('#tw-clear-avatar')?.addEventListener('click', () => {
+      window.tplSetContextualData('tweet', { avatarUrl: '' });
+      window.tplMountTweetInspectorHost(host);
+    });
+    host.querySelectorAll('.tw-logo-btn').forEach(btn => {
+      btn.onclick = () => {
+        window.tplSetContextualData('tweet', { logoType: btn.dataset.logo });
+        window.tplMountTweetInspectorHost(host);
+      };
+    });
+    host.querySelector('#tw-up-logo')?.addEventListener('change', (e) => {
+      const f = e.target.files && e.target.files[0]; if (!f) return;
+      window.tplSetContextualData('tweet', { logoType: 'custom', logoUrl: URL.createObjectURL(f) });
+      window.tplMountTweetInspectorHost(host);
+    });
+    host.querySelector('#tw-chk-verified')?.addEventListener('change', (e) => {
+      window.tplSetContextualData('tweet', { verified: e.target.checked });
+      window.tplMountTweetInspectorHost(host);
+    });
+    if (typeof window.tplWireColorPickers === 'function') {
+      window.tplWireColorPickers(host.querySelector('.tw-controls-section') || host, (key, hex) => {
+        if (key === 'verifiedColor') window.tplSetContextualData('tweet', { verified: true, verifiedColor: hex });
+      });
+    }
+    host.querySelectorAll('.tw-anim-btn').forEach(btn => {
+      btn.onclick = () => {
+        window.tplSetContextualData('tweet', { textAnim: btn.dataset.anim });
+        window.tplMountTweetInspectorHost(host);
+      };
+    });
+    host.querySelector('#tw-anim-delay')?.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value) || 0;
+      const lbl = host.querySelector('#tw-delay-val'); if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
+      window.tplSetContextualData('tweet', { textAnimDelay: v });
+    });
+    host.querySelector('#tw-anim-dur')?.addEventListener('input', (e) => {
+      const v = parseFloat(e.target.value) || 1;
+      const lbl = host.querySelector('#tw-dur-val'); if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
+      window.tplSetContextualData('tweet', { textAnimDuration: v });
+    });
+  };
+
+  window.tplRenderContextualInspector = function(tplId, targetEl) {
+    if (tplId === 'tweet') {
+      window.tplMountTweetInspectorHost(targetEl);
+      return;
     }
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       const container = document.getElementById('tpl-modal-dynamic-controls');
