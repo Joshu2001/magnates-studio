@@ -1795,6 +1795,12 @@
       envSpeed: typeof d.envSpeed === 'number' ? d.envSpeed : 1.0,
       envSize: typeof d.envSize === 'number' ? d.envSize : 1.0,
       envMotion: ['float', 'swirl', 'rise', 'pulse'].includes(d.envMotion) ? d.envMotion : 'float',
+      starStyle: ['classic', 'twilight', 'glitter', 'deep-space', 'milky-way', 'galaxy'].includes(d.starStyle) ? d.starStyle : 'classic',
+      starMotion: ['twinkle', 'warp', 'orbit', 'meteor'].includes(d.starMotion) ? d.starMotion : 'warp',
+      starDensity: typeof d.starDensity === 'number' ? d.starDensity : 1.0,
+      starSpeed: typeof d.starSpeed === 'number' ? d.starSpeed : 1.0,
+      starSize: typeof d.starSize === 'number' ? d.starSize : 1.0,
+      starTwinkle: typeof d.starTwinkle === 'number' ? d.starTwinkle : 0.85,
       leafStyle: ['classic', 'autumn-maple', 'green-fresh', 'golden-drift', 'autumn-tree'].includes(d.leafStyle) ? d.leafStyle : 'classic',
       leafMotion: ['gentle', 'flutter', 'gust', 'spiral'].includes(d.leafMotion) ? d.leafMotion : 'flutter',
       leafDensity: typeof d.leafDensity === 'number' ? d.leafDensity : 1.0,
@@ -3478,22 +3484,174 @@
         const eSz = Math.max(0.5, Math.min(2.0, cur.envSize ?? 1.0));
         c.save();
 
-        // Stars: deep-space twinkling field + 4-point diffraction spikes on hero stars
+        // Stars: True 3D (x,y,z) multi-depth starflight over soft cosmic nebula atmosphere
         if (cur.fxStars) {
-          const stCnt = Math.min(envPts.length, Math.max(18, Math.round(85 * eDens)));
+          const stStyle = cur.starStyle || 'classic';
+          const stMot = cur.starMotion || 'warp';
+          const stDens = Math.max(0.25, Math.min(2.0, cur.starDensity ?? 1.0));
+          const stSpd = Math.max(0.25, Math.min(2.5, cur.starSpeed ?? 1.0));
+          const stSz = Math.max(0.5, Math.min(2.2, cur.starSize ?? 1.0));
+          const stTwk = Math.max(0.0, Math.min(1.5, cur.starTwinkle ?? 0.85));
+
+          const starFileMap = {
+            twilight: '/assets/stars-twilight.png?v=1',
+            glitter: '/assets/stars-glitter.png?v=1',
+            'deep-space': '/assets/stars-deep-space.jpg?v=1',
+            'milky-way': '/assets/stars-milky-way.png?v=1',
+            galaxy: '/assets/stars-galaxy.jpg?v=1'
+          };
+          if (starFileMap[stStyle]) {
+            const sCache = window._rgStarImgCache || (window._rgStarImgCache = {});
+            let stImg = sCache[stStyle];
+            if (!stImg) {
+              stImg = new Image(); stImg._ready = false; stImg.onload = () => { stImg._ready = true; }; stImg.src = starFileMap[stStyle]; sCache[stStyle] = stImg;
+            }
+            if ((stImg._ready || stImg.complete) && stImg.naturalWidth > 0) {
+              const cropTop = stStyle === 'milky-way' ? 18 : 0;
+              const sw = stImg.naturalWidth;
+              const sh = Math.max(1, stImg.naturalHeight - cropTop);
+              const baseScale = Math.max(w / sw, h / sh);
+              // Keep cosmic nebula as a soft deep-space backdrop (24%-42% opacity) so 3D stars pop in front
+              const nebAlpha = stStyle === 'glitter' ? 0.22 : (stStyle === 'twilight' ? 0.34 : 0.38);
+              c.save();
+              if (stStyle === 'deep-space') c.filter = 'brightness(1.45) contrast(1.15) saturate(1.25)';
+              else if (stStyle === 'galaxy') c.filter = 'brightness(1.15) saturate(1.30)';
+              else if (stStyle === 'glitter') c.globalCompositeOperation = 'screen';
+              if (stMot === 'orbit') {
+                const sc = baseScale * 1.28;
+                const dw = sw * sc, dh = sh * sc;
+                c.translate(w * 0.5, h * 0.5);
+                c.rotate(now * 0.018 * stSpd);
+                c.globalAlpha = nebAlpha;
+                c.drawImage(stImg, 0, cropTop, sw, sh, -dw * 0.5, -dh * 0.5, dw, dh);
+              } else {
+                const breath = stMot === 'warp' ? (1.04 + 0.04 * Math.sin(now * 0.35 * stSpd)) : 1.02;
+                const dw = sw * baseScale * breath, dh = sh * baseScale * breath;
+                c.globalAlpha = nebAlpha;
+                c.drawImage(stImg, 0, cropTop, sw, sh, (w - dw) * 0.5, (h - dh) * 0.5, dw, dh);
+              }
+              c.restore();
+            }
+          }
+
+          if (!bgEl._star3D) {
+            const arr3 = [];
+            for (let i = 0; i < 280; i++) {
+              const s1 = Math.sin(i * 12.9898 + 1.7) * 43758.5453;
+              const s2 = Math.sin(i * 78.233 + 3.1) * 43758.5453;
+              const s3 = Math.sin(i * 39.425 + 7.9) * 43758.5453;
+              const r1 = s1 - Math.floor(s1);
+              const r2 = s2 - Math.floor(s2);
+              const r3 = s3 - Math.floor(s3);
+              const z = 0.06 + r3 * 0.94;
+              arr3.push({
+                x: (r1 - 0.5) * 2.2,
+                y: (r2 - 0.5) * 2.2,
+                z,
+                pz: z,
+                twPhase: r1 * Math.PI * 2,
+                sizeMul: 0.65 + r2 * 0.95,
+                hueIdx: i % 12
+              });
+            }
+            bgEl._star3D = arr3;
+          }
+          const dtS = Math.min(0.05, bgEl._lastStarNow ? Math.max(0.001, now - bgEl._lastStarNow) : 0.016);
+          bgEl._lastStarNow = now;
+          const stCnt = Math.min(bgEl._star3D.length, Math.max(40, Math.round(160 * stDens)));
+
           for (let i = 0; i < stCnt; i++) {
-            const p = envPts[i];
-            const px = p.x * w, py = p.y * h;
-            const tw = 0.35 + 0.65 * Math.sin(now * (1.5 + (i % 4) * 0.6) * eSpd + i * 1.7);
-            const r = Math.max(0.55, p.s * sH * eSz * (i % 9 === 0 ? 1.8 : 0.95));
-            const starCol = i % 7 === 0 ? `rgba(186,230,253,${(p.a * tw).toFixed(2)})` : (i % 11 === 0 ? `rgba(254,240,138,${(p.a * tw).toFixed(2)})` : `rgba(255,255,255,${(p.a * tw).toFixed(2)})`);
+            const st3 = bgEl._star3D[i];
+            let sx, sy, px, py, depth;
+            if (stMot === 'warp') {
+              st3.pz = st3.z;
+              st3.z -= dtS * 0.28 * stSpd;
+              if (st3.z <= 0.04) {
+                st3.z = 1.0;
+                st3.pz = 1.0;
+                const ang = i * 2.39996 + now;
+                const rad = 0.12 + ((i * 0.17) % 0.95);
+                st3.x = Math.cos(ang) * rad;
+                st3.y = Math.sin(ang) * rad;
+              }
+              depth = 1.0 - st3.z;
+              sx = (0.5 + (st3.x / st3.z) * 0.42) * w;
+              sy = (0.5 + (st3.y / st3.z) * 0.42) * h;
+              px = (0.5 + (st3.x / st3.pz) * 0.42) * w;
+              py = (0.5 + (st3.y / st3.pz) * 0.42) * h;
+              if (sx < -20 || sx > w + 20 || sy < -20 || sy > h + 20) {
+                st3.z = 1.0; st3.pz = 1.0;
+                continue;
+              }
+            } else if (stMot === 'orbit') {
+              depth = 1.0 - st3.z;
+              const ang = dtS * (0.04 + 0.09 * depth) * stSpd;
+              const ca = Math.cos(ang), sa = Math.sin(ang);
+              const nx = st3.x * ca - st3.y * sa;
+              const ny = st3.x * sa + st3.y * ca;
+              st3.x = nx; st3.y = ny;
+              sx = (0.5 + st3.x * 0.55) * w;
+              sy = (0.5 + st3.y * 0.55) * h;
+              px = sx; py = sy;
+            } else {
+              depth = 1.0 - st3.z;
+              // 3D parallax drift: closer stars move faster than distant stars
+              st3.x += dtS * (0.012 + 0.055 * depth * depth) * stSpd;
+              if (st3.x > 1.15) st3.x = -1.15;
+              sx = (0.5 + st3.x * 0.5) * w;
+              sy = (0.5 + st3.y * 0.5) * h;
+              px = sx; py = sy;
+            }
+
+            const osc = 0.5 + 0.5 * Math.sin(now * (1.8 + (i % 6) * 0.6) * stSpd + st3.twPhase);
+            const r = Math.max(0.55, (0.7 + depth * 2.5) * sH * stSz * st3.sizeMul * (0.72 + 0.45 * osc));
+            const alphaS = Math.min(1.0, (0.28 + 0.72 * depth) * (0.35 + 0.65 * osc * Math.max(0.25, stTwk)));
+            const starCol = stStyle === 'galaxy'
+              ? (st3.hueIdx < 4 ? `rgba(244,114,182,${alphaS.toFixed(2)})` : (st3.hueIdx < 8 ? `rgba(196,181,253,${alphaS.toFixed(2)})` : `rgba(255,255,255,${alphaS.toFixed(2)})`))
+              : (stStyle === 'twilight' ? `rgba(186,230,253,${alphaS.toFixed(2)})` : (stStyle === 'milky-way' ? `rgba(216,180,254,${alphaS.toFixed(2)})` : (stStyle === 'deep-space' ? (st3.hueIdx % 2 === 0 ? `rgba(253,230,138,${alphaS.toFixed(2)})` : `rgba(165,180,252,${alphaS.toFixed(2)})`) : (st3.hueIdx === 0 ? `rgba(186,230,253,${alphaS.toFixed(2)})` : (st3.hueIdx === 5 ? `rgba(254,240,138,${alphaS.toFixed(2)})` : `rgba(255,255,255,${alphaS.toFixed(2)})`)))));
+
+            if (stMot === 'warp' && depth > 0.32) {
+              c.strokeStyle = starCol;
+              c.lineWidth = Math.max(0.6, r * 0.95);
+              c.beginPath(); c.moveTo(px, py); c.lineTo(sx, sy); c.stroke();
+            }
+            if (depth > 0.65 && osc > 0.4) {
+              const hg = c.createRadialGradient(sx, sy, 0, sx, sy, r * 3.2);
+              hg.addColorStop(0, starCol);
+              hg.addColorStop(1, 'rgba(255,255,255,0)');
+              c.fillStyle = hg;
+              c.beginPath(); c.arc(sx, sy, r * 3.2, 0, Math.PI * 2); c.fill();
+            }
             c.fillStyle = starCol;
-            c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
-            if (i % 9 === 0 && tw > 0.6) {
-              const sp = r * 4.5;
-              c.strokeStyle = `rgba(255,255,255,${(tw * 0.45).toFixed(2)})`;
-              c.lineWidth = Math.max(0.5, 0.8 * sH);
-              c.beginPath(); c.moveTo(px - sp, py); c.lineTo(px + sp, py); c.moveTo(px, py - sp); c.lineTo(px, py + sp); c.stroke();
+            c.beginPath(); c.arc(sx, sy, r, 0, Math.PI * 2); c.fill();
+            if (depth > 0.72 && i % 5 === 0 && osc * stTwk > 0.40) {
+              const sp = r * (3.4 + 2.8 * osc);
+              c.strokeStyle = `rgba(255,255,255,${Math.min(0.92, osc * 0.72 * stTwk).toFixed(2)})`;
+              c.lineWidth = Math.max(0.5, 0.85 * sH);
+              c.beginPath(); c.moveTo(sx - sp, sy); c.lineTo(sx + sp, sy); c.moveTo(sx, sy - sp); c.lineTo(sx, sy + sp); c.stroke();
+            }
+          }
+          if (stMot === 'meteor') {
+            for (let m = 0; m < 3; m++) {
+              const spdM = (0.38 + m * 0.14) * stSpd;
+              const cyc = (now * spdM + m * 0.37) % 1.0;
+              if (cyc < 0.38) {
+                const pr = cyc / 0.38;
+                const dirX = m === 1 ? -1 : 1;
+                const sx = ((m === 1 ? 0.85 : 0.12 + m * 0.28) + dirX * pr * 0.44) * w;
+                const sy = (0.06 + m * 0.15 + pr * 0.30) * h;
+                const len = (58 + m * 24) * sH * stSz;
+                const tx = sx - dirX * len, ty = sy - len * 0.68;
+                const mg = c.createLinearGradient(sx, sy, tx, ty);
+                const headA = Math.sin(pr * Math.PI);
+                mg.addColorStop(0, `rgba(255,255,255,${headA.toFixed(2)})`);
+                mg.addColorStop(1, 'rgba(186,230,253,0)');
+                c.strokeStyle = mg;
+                c.lineWidth = Math.max(1.2, 2.2 * sH);
+                c.beginPath(); c.moveTo(sx, sy); c.lineTo(tx, ty); c.stroke();
+                c.fillStyle = `rgba(255,255,255,${headA.toFixed(2)})`;
+                c.beginPath(); c.arc(sx, sy, Math.max(1.5, 2.6 * sH * stSz), 0, Math.PI * 2); c.fill();
+              }
             }
           }
         }
@@ -4829,7 +4987,36 @@
             </div>
           </div>
         ` : ''}
-        ${(st.fxDust || st.fxStars) ? `
+        ${st.fxStars ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#e2e8f0;">Starfield Style</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'classic', label: 'Classic Stars', bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 12%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 12%),#04060d' },
+                { id: 'twilight', label: 'Twilight Sky', bg: 'url(/assets/stars-twilight.png?v=1) center top/cover no-repeat,#091224' },
+                { id: 'glitter', label: 'Glitter Field', bg: 'url(/assets/stars-glitter.png?v=1) center/cover no-repeat,#04060d' },
+                { id: 'deep-space', label: 'Deep Space', bg: 'url(/assets/stars-deep-space.jpg?v=1) center/cover no-repeat,#050510' },
+                { id: 'milky-way', label: 'Milky Way', bg: 'url(/assets/stars-milky-way.png?v=1) center/cover no-repeat,#0b0818' },
+                { id: 'galaxy', label: 'Galaxy Flare', bg: 'url(/assets/stars-galaxy.jpg?v=1) center/cover no-repeat,#070514' }
+              ].map(sf => {
+                const active = (st.starStyle || 'classic') === sf.id;
+                return `<button type="button" class="ubg-star-style-btn" data-star-style="${sf.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#818cf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(129,140,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${sf.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${sf.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            <span style="font-size:9.5px;font-weight:700;color:#c7d2fe;">Star Motion (3D Depth)</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[['warp','Space Probe 3D'],['twinkle','3D Parallax'],['orbit','Orbital Roll'],['meteor','Meteor Shower']].map(([id,lbl])=>`<button type="button" class="ubg-star-motion-btn" data-star-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.starMotion||'warp')===id?'#818cf8':'rgba(255,255,255,0.1)'};background:${(st.starMotion||'warp')===id?'rgba(129,140,248,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
+            ${ubgSlider('starDensity', 'Star Density', 25, 200, 1, st.starDensity, '%', '#818cf8')}
+            ${ubgSlider('starSpeed', 'Motion Speed', 25, 250, 5, st.starSpeed, 'x', '#818cf8')}
+            ${ubgSlider('starSize', 'Star Size / Glow', 50, 220, 5, st.starSize, 'x', '#818cf8')}
+            ${ubgSlider('starTwinkle', 'Twinkle Intensity', 0, 150, 5, st.starTwinkle, '%', '#818cf8')}
+          </div>
+        ` : ''}
+        ${st.fxDust ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             <span style="font-size:9.5px;font-weight:700;color:#fbbf24;">Atmosphere Particles</span>
             ${ubgSlider('envDensity', 'Particle Density', 25, 200, 1, st.envDensity, '%', '#f59e0b')}
@@ -5131,6 +5318,12 @@
       warm(lc, 'autumn-maple', '/assets/leaves-autumn-maple.png?v=1');
       warm(lc, 'green-fresh', '/assets/leaves-green-fresh.png?v=1');
       warm(lc, 'golden-drift', '/assets/leaves-golden-drift.png?v=1');
+      const sc = window._rgStarImgCache || (window._rgStarImgCache = {});
+      warm(sc, 'twilight', '/assets/stars-twilight.png?v=1');
+      warm(sc, 'glitter', '/assets/stars-glitter.png?v=1');
+      warm(sc, 'deep-space', '/assets/stars-deep-space.jpg?v=1');
+      warm(sc, 'milky-way', '/assets/stars-milky-way.png?v=1');
+      warm(sc, 'galaxy', '/assets/stars-galaxy.jpg?v=1');
     }
     if (typeof window.tplWireColorPickers === 'function') {
       window.tplWireColorPickers(container.querySelector('.ubg-backdrop-section') || container, (key, hex) => {
@@ -5158,6 +5351,12 @@
     });
     container.querySelectorAll('.ubg-env-motion-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { envMotion: b.dataset.envMotion }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-star-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { starStyle: b.dataset.starStyle }); refreshHost(); };
+    });
+    container.querySelectorAll('.ubg-star-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { starMotion: b.dataset.starMotion }); refreshHost(); };
     });
     container.querySelectorAll('.ubg-gfog-motion-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { groundFogMotion: b.dataset.gfogMotion }); refreshHost(); };
