@@ -1735,20 +1735,21 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
-    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica;
+    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxGroundFog = !!d.fxGroundFog;
     return {
       style,
       fxGrid,
       fxEmbers,
       fxFire,
       fxFireReplica,
+      fxGroundFog,
       fxSilhouette,
       fxDust,
       fxRain,
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxGroundFog && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       tintColor: d.backdropTintColor || '#1e1b4b',
       emberCount: typeof d.emberCount === 'number' ? d.emberCount : 45,
       bottomFireGlow: d.bottomFireGlow !== false,
@@ -1759,6 +1760,13 @@
       fireColor: d.fireColor || '#ff5511',
       fireSmoke: d.fireSmoke !== false,
       fireReplicaStyle: ['bonfire', 'coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion'].includes(d.fireReplicaStyle) ? d.fireReplicaStyle : 'bonfire',
+      groundFogStyle: ['studio-floor', 'dry-ice', 'wispy-bank', 'dense-mist', 'ground-haze'].includes(d.groundFogStyle) ? d.groundFogStyle : 'studio-floor',
+      groundFogHeight: typeof d.groundFogHeight === 'number' ? d.groundFogHeight : 0.48,
+      groundFogSpeed: typeof d.groundFogSpeed === 'number' ? d.groundFogSpeed : 1.0,
+      groundFogDensity: typeof d.groundFogDensity === 'number' ? d.groundFogDensity : 0.85,
+      groundFogTurbulence: typeof d.groundFogTurbulence === 'number' ? d.groundFogTurbulence : 1.0,
+      groundFogWind: typeof d.groundFogWind === 'number' ? d.groundFogWind : 0.35,
+      groundFogColor: d.groundFogColor || '#dce8f5',
       gridColor: d.gridColor || '#c8dcff',
       gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room','synth-planes','iso-floor','cyber-tunnel','warped-mesh','green-horizon','mountain-valley','winding-canyon'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
@@ -1782,7 +1790,7 @@
   window.tplMountUniversalBgCanvas = function(bgEl, st) {
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxGroundFog && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -2066,6 +2074,150 @@
         uCol: gl.getUniformLocation(prog, 'uCol')
       };
       window._rgSharedFireRepGl = sh;
+      return sh;
+    };
+    let fogCvs = bgEl.querySelector('canvas.ubg-ground-fog-canvas');
+    if (!fogCvs) {
+      fogCvs = document.createElement('canvas');
+      fogCvs.className = 'ubg-ground-fog-canvas';
+      fogCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(fogCvs);
+    }
+    const getSharedGroundFogGl = () => {
+      let sh = window._rgSharedGroundFogGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5,1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uFogTex;
+        uniform float uT, uSpd, uH, uTurb, uDens, uWind;
+        uniform vec3 uCol;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+vec2(17.3,31.7);a*=0.5;}
+          return s;
+        }
+        float mirrorCoord(float x){
+          return abs(fract(x * 0.5) * 2.0 - 1.0);
+        }
+        float sampleFogPhase(sampler2D tex, float fy, float rise, float ph, float driftRate, float xScale, float xOff, float flipX, float seed){
+          float turb = clamp(uTurb, 0.3, 2.5);
+          float liftW = smoothstep(0.0, 0.45, rise);
+          float ty = fy + (ph - 0.35) * 0.14 * liftW;
+          if(ty < 0.005 || ty > 0.998) return 0.0;
+          float windPush = uT * uSpd * uWind * driftRate;
+          float nX = fbm(vec2(v.x * 4.2 + seed - windPush * 1.4, fy * 3.2 + uT * 0.45 * uSpd)) * 2.0 - 1.0;
+          float nY = fbm(vec2(v.x * 5.0 - seed + windPush * 0.9, fy * 3.8 - uT * 0.52 * uSpd)) * 2.0 - 1.0;
+          float rawX = (flipX < 0.0 ? 1.0 - v.x : v.x) * xScale + xOff - windPush + nX * 0.068 * turb * (0.25 + 0.75 * liftW);
+          float tx = clamp(mirrorCoord(rawX), 0.004, 0.996);
+          float sy = clamp(ty + nY * 0.042 * turb * liftW, 0.004, 0.996);
+          vec3 c = texture2D(tex, vec2(tx, sy)).rgb;
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          float wisp = fbm(vec2(rawX * 3.5 + seed, fy * 2.8 + uT * 0.38 * uSpd));
+          float topFade = smoothstep(0.01, 0.22, ty);
+          return lum * topFade * (0.72 + 0.48 * wisp);
+        }
+        float advectFog(sampler2D tex, float fy, float rise, float cycRate, float driftRate, float xScale, float xOff, float flipX, float seed){
+          float cyc = uT * cycRate * uSpd + seed * 0.29;
+          float ph0 = fract(cyc), ph1 = fract(cyc + 0.5);
+          float w0 = sin(ph0 * 3.14159265); w0 *= w0;
+          return sampleFogPhase(tex, fy, rise, ph0, driftRate, xScale, xOff, flipX, seed) * w0
+               + sampleFogPhase(tex, fy, rise, ph1, driftRate, xScale, xOff, flipX, seed + 4.7) * (1.0 - w0);
+        }
+        void main(){
+          float hScale = clamp(uH / 0.48, 0.35, 2.15);
+          float fy = 1.0 - (1.0 - v.y) / hScale;
+          if(fy < 0.0){ gl_FragColor = vec4(0.0); return; }
+          float rise = clamp((1.0 - v.y) / (0.85 * hScale), 0.0, 1.35);
+          float fBack  = advectFog(uFogTex, fy + 0.04, rise, 0.14, 0.08, 0.85, 0.12, -1.0, 1.7) * 0.68;
+          float fMid   = advectFog(uFogTex, fy,        rise, 0.22, 0.16, 1.00, 0.00,  1.0, 5.3) * 0.92;
+          float fFront = advectFog(uFogTex, fy - 0.03, rise, 0.31, 0.27, 1.25, 0.41, -1.0, 11.9) * 0.78;
+          float combined = 1.0 - (1.0 - fBack) * (1.0 - fMid) * (1.0 - fFront);
+          float billow = fbm(vec2(v.x * 3.4 - uT * uSpd * uWind * 0.22, fy * 2.5 + uT * 0.25 * uSpd));
+          float mist = clamp(combined * (0.82 + 0.36 * billow), 0.0, 1.0);
+          float alpha = clamp(mist * clamp(uDens, 0.1, 1.35), 0.0, 0.96);
+          vec3 col = mix(uCol * 0.82, mix(uCol, vec3(1.0), 0.35), smoothstep(0.25, 0.92, mist));
+          gl_FragColor = vec4(col * (0.75 + 0.35 * mist), alpha);
+        }`;
+      const comp = (t, s) => {
+        const sObj = gl.createShader(t);
+        gl.shaderSource(sObj, s);
+        gl.compileShader(sObj);
+        if (!gl.getShaderParameter(sObj, gl.COMPILE_STATUS)) console.warn('[GroundFogGL]', gl.getShaderInfoLog(sObj));
+        return sObj;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.warn('[GroundFogGL Link]', gl.getProgramInfoLog(prog));
+        return null;
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadFogTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      sh = {
+        off, gl, prog,
+        texMap: {},
+        getStyleTex(styleId) {
+          const fileMap = {
+            'studio-floor': '/assets/fog-studio-floor.jpg?v=1',
+            'dry-ice': '/assets/fog-dry-ice.jpg?v=1',
+            'wispy-bank': '/assets/fog-wispy-bank.jpg?v=1',
+            'dense-mist': '/assets/fog-dense-mist.jpg?v=1',
+            'ground-haze': '/assets/fog-ground-haze.jpg?v=1'
+          };
+          const key = fileMap[styleId] ? styleId : 'studio-floor';
+          if (!sh.texMap[key]) sh.texMap[key] = loadFogTex(fileMap[key]);
+          return sh.texMap[key];
+        },
+        uFogTex: gl.getUniformLocation(prog, 'uFogTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uH: gl.getUniformLocation(prog, 'uH'),
+        uTurb: gl.getUniformLocation(prog, 'uTurb'),
+        uDens: gl.getUniformLocation(prog, 'uDens'),
+        uWind: gl.getUniformLocation(prog, 'uWind'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedGroundFogGl = sh;
       return sh;
     };
     let fireCvs = bgEl.querySelector('canvas.ubg-fire-canvas');
@@ -2584,6 +2736,40 @@
         repCvs.style.display = 'none';
       }
 
+      // 6.5 Multi-Depth Animated Ground Level Fog Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxGroundFog && fogCvs) {
+        fogCvs.style.display = 'block';
+        if (fogCvs.width !== w || fogCvs.height !== h) { fogCvs.width = w; fogCvs.height = h; }
+        const sh = getSharedGroundFogGl();
+        if (sh) {
+          const fogTex = sh.getStyleTex(cur.groundFogStyle || 'studio-floor');
+          if (fogTex && fogTex._ready) {
+            const { off, gl } = sh;
+            if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+            gl.viewport(0, 0, w, h);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(sh.prog);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, fogTex);
+            gl.uniform1i(sh.uFogTex, 0);
+            const gRgb = parseHexRgb(cur.groundFogColor, { r: 220, g: 232, b: 245 });
+            gl.uniform1f(sh.uT, wrappedT);
+            gl.uniform1f(sh.uSpd, cur.groundFogSpeed ?? 1.0);
+            gl.uniform1f(sh.uH, cur.groundFogHeight ?? 0.48);
+            gl.uniform1f(sh.uTurb, cur.groundFogTurbulence ?? 1.0);
+            gl.uniform1f(sh.uDens, cur.groundFogDensity ?? 0.85);
+            gl.uniform1f(sh.uWind, cur.groundFogWind ?? 0.35);
+            gl.uniform3f(sh.uCol, gRgb.r / 255, gRgb.g / 255, gRgb.b / 255);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            const fc2d = fogCvs.getContext('2d');
+            if (fc2d) { fc2d.clearRect(0, 0, w, h); fc2d.drawImage(off, 0, 0, w, h); }
+          }
+        }
+      } else if (fogCvs) {
+        fogCvs.style.display = 'none';
+      }
+
       // 7. Real Ballistic Rising Spark Streaks for Fire Shader & Fire Replica
       if ((cur.fxFire || cur.fxFireReplica) && sparkCvs) {
         sparkCvs.style.display = 'block';
@@ -2814,6 +3000,7 @@
       { id: 'explosion', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
       { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
       { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain, bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
+      { id: 'ground-fog', label: 'Ground Fog', active: !hasCustomMedia && st.fxGroundFog, bg: 'url(/assets/fog-studio-floor.jpg?v=1) center bottom/cover no-repeat,#05060a' },
       { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
       { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
       { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
@@ -2904,6 +3091,32 @@
             </div>
           </div>
         ` : ''}
+        ${st.fxGroundFog ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Ground Fog Style</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'studio-floor', label: 'Studio Floor', bg: 'url(/assets/fog-studio-floor.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'dry-ice', label: 'Dry Ice', bg: 'url(/assets/fog-dry-ice.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'wispy-bank', label: 'Wispy Bank', bg: 'url(/assets/fog-wispy-bank.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'dense-mist', label: 'Dense Mist', bg: 'url(/assets/fog-dense-mist.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+                { id: 'ground-haze', label: 'Ground Haze', bg: 'url(/assets/fog-ground-haze.jpg?v=1) center bottom/cover no-repeat,#05060a' }
+              ].map(gf => {
+                const active = st.groundFogStyle === gf.id;
+                return `<button type="button" class="ubg-gfog-style-btn" data-gfog-style="${gf.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${gf.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${gf.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            ${window.tplBuildColorSwatchHtml('groundFogColor', 'Fog Tint Color', st.groundFogColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Fog Height <input class="ubg-gfog-height" type="range" min="20" max="100" value="${Math.round(st.groundFogHeight*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Drift Speed <input class="ubg-gfog-speed" type="range" min="20" max="250" value="${Math.round(st.groundFogSpeed*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Fog Density <input class="ubg-gfog-density" type="range" min="15" max="120" value="${Math.round(st.groundFogDensity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Turbulence / Curl <input class="ubg-gfog-turb" type="range" min="30" max="250" value="${Math.round(st.groundFogTurbulence*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Wind Direction <input class="ubg-gfog-wind" type="range" min="-100" max="100" value="${Math.round(st.groundFogWind*100)}" style="width:100%;accent-color:#38bdf8"></label>
+          </div>
+        ` : ''}
         ${st.fxEmbers ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px;color:#cbd5e1;">
@@ -2974,7 +3187,7 @@
         const st = resolveStageBackdropState(cur);
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
-          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxSilhouette = false;
+          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxGroundFog = false; next.fxSilhouette = false;
           next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
@@ -2996,6 +3209,8 @@
           next.fxDust = !st.fxDust;
         } else if (fx === 'rain') {
           next.fxRain = !st.fxRain;
+        } else if (fx === 'ground-fog') {
+          next.fxGroundFog = !st.fxGroundFog;
         } else if (fx === 'snow') {
           next.fxSnow = !st.fxSnow;
         } else if (fx === 'stars') {
@@ -3016,8 +3231,17 @@
         else if (key === 'gridColor') window.tplSetContextualData(tplId, { gridColor: hex });
         else if (key === 'emberColor') window.tplSetContextualData(tplId, { emberColor: hex });
         else if (key === 'fireColor') window.tplSetContextualData(tplId, { fireColor: hex });
+        else if (key === 'groundFogColor') window.tplSetContextualData(tplId, { groundFogColor: hex });
       });
     }
+    container.querySelectorAll('.ubg-gfog-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { groundFogStyle: b.dataset.gfogStyle }); refreshHost(); };
+    });
+    container.querySelector('.ubg-gfog-height')?.addEventListener('input', e => window.tplSetContextualData(tplId, { groundFogHeight: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-gfog-speed')?.addEventListener('input', e => window.tplSetContextualData(tplId, { groundFogSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-gfog-density')?.addEventListener('input', e => window.tplSetContextualData(tplId, { groundFogDensity: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-gfog-turb')?.addEventListener('input', e => window.tplSetContextualData(tplId, { groundFogTurbulence: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-gfog-wind')?.addEventListener('input', e => window.tplSetContextualData(tplId, { groundFogWind: Number(e.target.value) / 100 }));
     container.querySelectorAll('.ubg-fire-rep-style-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { fireReplicaStyle: b.dataset.fireRepStyle }); refreshHost(); };
     });
@@ -3135,7 +3359,7 @@
       }
     }
 
-    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxSilhouette);
+    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxGroundFog || st.fxSilhouette || st.fxDust || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
     rootEl.classList.toggle('has-universal-bg', hasActiveBg);
     bgEl.className = ['tpl-universal-bg-layer', !bgUrl ? styleCls : ''].filter(Boolean).join(' ');
     if (bgUrl) {
@@ -16060,7 +16284,7 @@
               <input id="sbt-ecol" type="color" value="${cur.emberColor}" style="width:32px;height:22px;border:none;background:transparent;cursor:pointer;">
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid #3B2A5F;padding-top:6px;">
-              ${[['fxDust','Dust'],['fxRain','Rain'],['fxSnow','Snow'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+              ${[['fxDust','Dust'],['fxRain','Rain'],['fxGroundFog','Ground Fog'],['fxSnow','Snow'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
             </div>
           `;
           pop.querySelectorAll('.sbt-part').forEach(b => b.onclick = () => { const k = b.dataset.pk; window.tplSetContextualData(tplId, { [k]: !cur[k] }); renderTab('embers'); });
