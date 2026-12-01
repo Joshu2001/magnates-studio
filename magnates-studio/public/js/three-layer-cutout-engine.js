@@ -239,91 +239,20 @@
   }
 
   function syncToolbarForLayer(stage, cfg, layerEl, layer) {
-    if (!window.RegaarderContextualToolbar || !cfg.editingEnabled || !layer || !layerEl) {
-      if (window.RegaarderContextualToolbar) window.RegaarderContextualToolbar.hide();
+    const toolbar = window.RegaarderContextualToolbar;
+    if (!toolbar || !cfg.editingEnabled || !layer || !layerEl) {
+      if (toolbar && typeof toolbar.hide === 'function') toolbar.hide();
       return;
     }
-    const objects = cfg.layers.map((item) => ({
-      id: item.id,
-      name: item.name,
-      variant: 'media'
-    }));
-
-    window.RegaarderContextualToolbar.show({
-      target: layerEl,
-      variant: 'media',
-      objectKey: layer.id,
-      objectName: layer.name,
-      objects: objects,
-      locked: !!layer.locked,
-      hidden: !layer.visible,
-      opacity: typeof layer.opacity === 'number' ? layer.opacity : 1,
-      onSelectObject: (nextId) => {
-        commitData({ selectedLayerId: nextId }, { rebuildInspector: true });
-      },
-      onCommand: (cmd, payload) => {
-        const latest = getLiveData();
-        const idx = latest.layers.findIndex((l) => l.id === layer.id);
-        if (idx === -1) return;
-        const layers = latest.layers.slice();
-        const target = Object.assign({}, layers[idx]);
-
-        if (cmd === 'replace') {
-          const fileInput = document.createElement('input');
-          fileInput.type = 'file';
-          fileInput.accept = 'image/*';
-          fileInput.onchange = (ev) => {
-            const file = ev.target.files && ev.target.files[0];
-            if (!file) return;
-            const url = URL.createObjectURL(file);
-            target.src = url;
-            layers[idx] = target;
-            commitData({ layers }, { rebuildInspector: true });
-          };
-          fileInput.click();
-        } else if (cmd === 'duplicate') {
-          const copy = Object.assign({}, target, {
-            id: 'layer-' + Date.now(),
-            name: target.name + ' (Copy)',
-            x: Math.min(80, (target.x || 0) + 5),
-            y: Math.min(80, (target.y || 0) + 5),
-            minimized: false
-          });
-          layers.splice(idx, 0, copy);
-          commitData({ layers, selectedLayerId: copy.id }, { rebuildInspector: true });
-        } else if (cmd === 'bring-forward' && idx > 0) {
-          layers.splice(idx, 1);
-          layers.splice(idx - 1, 0, target);
-          commitData({ layers }, { rebuildInspector: true });
-        } else if (cmd === 'send-backward' && idx < layers.length - 1) {
-          layers.splice(idx, 1);
-          layers.splice(idx + 1, 0, target);
-          commitData({ layers }, { rebuildInspector: true });
-        } else if (cmd === 'hide-toggle') {
-          target.visible = !target.visible;
-          layers[idx] = target;
-          commitData({ layers }, { rebuildInspector: true });
-        } else if (cmd === 'lock-toggle') {
-          target.locked = !target.locked;
-          layers[idx] = target;
-          commitData({ layers }, { rebuildInspector: true });
-        } else if (cmd === 'opacity' && payload && typeof payload.opacity === 'number') {
-          target.opacity = payload.opacity;
-          layers[idx] = target;
-          commitData({ layers }, { skipStageRender: false });
-        } else if (cmd === 'create-cutout') {
-          const cutoutTool = window.RegaarderCutoutStudio;
-          if (cutoutTool && typeof cutoutTool.openForSelection === 'function') {
-            cutoutTool.openForSelection({ target: layerEl, src: target.src });
-          }
-        } else if (cmd === 'delete') {
-          if (layers.length <= 1) return;
-          layers.splice(idx, 1);
-          const nextSelected = layers[Math.min(idx, layers.length - 1)].id;
-          commitData({ layers, selectedLayerId: nextSelected }, { rebuildInspector: true });
-        }
-      }
-    });
+    if (typeof toolbar.showForObject === 'function') {
+      toolbar.showForObject({
+        contextType: 'template',
+        objectKey: layer.id,
+        label: layer.name,
+        variant: 'media',
+        anchorElement: layerEl
+      });
+    }
   }
 
   function attachStageInteractions(stage, root, cfg) {
