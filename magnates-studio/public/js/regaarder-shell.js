@@ -363,12 +363,48 @@
    {value:'color',label:'Studio Tint',bg:'background:linear-gradient(135deg,#1e1b4b,#312e81);'},
    {value:'vox_cream',label:'Cream Doc',bg:'background:linear-gradient(135deg,#f5efe2,#e7decb);'}
  ]);
- mountVisualSelectCards('stage-fx-select',[
-   {value:'none',label:'Clean',bg:'background:#0d0e16;'},
-   {value:'grid',label:'3D Grid',bg:'background:linear-gradient(180deg,#090c18 20%,#1e1b4b 100%),repeating-linear-gradient(90deg,rgba(96,165,250,.28) 0 1px,transparent 1px 9px);'},
-   {value:'particles',label:'Embers',bg:'background:radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a;'},
-   {value:'silhouette',label:'Silhouette',bg:'background:radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%);'}
- ]);
+ (function mountMultiOverlayCards(){
+   const sel=document.getElementById('stage-fx-select');
+   if(!sel||sel.dataset.rmVisualCards)return;
+   sel.dataset.rmVisualCards='true';
+   sel.classList.add('rm-visual-select-hidden');
+   const items=[
+     {value:'none',label:'Clean',bg:'background:#0d0e16;'},
+     {value:'grid',label:'3D Grid',bg:'background:linear-gradient(180deg,#090c18 20%,#1e1b4b 100%),repeating-linear-gradient(90deg,rgba(96,165,250,.28) 0 1px,transparent 1px 9px);'},
+     {value:'particles',label:'Embers',bg:'background:radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a;'},
+     {value:'silhouette',label:'Silhouette',bg:'background:radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%);'}
+   ];
+   const grid=document.createElement('div');
+   grid.className='rm-visual-card-grid';
+   grid.innerHTML=items.map(it=>`<button type="button" class="rm-visual-card" data-val="${it.value}" title="${it.label}"><div class="rm-visual-thumb" style="${it.bg}"></div><span>${it.label}</span></button>`).join('');
+   sel.after(grid);
+   const sync=()=>{
+     const fs=window.fxState;
+     const g=fs?!!fs.grid?.enabled:sel.value==='grid';
+     const p=fs?!!fs.particles?.enabled:sel.value==='particles';
+     const s=fs?!!fs.silhouette?.enabled:sel.value==='silhouette';
+     const none=!g&&!p&&!s;
+     for(const b of grid.children){
+       const v=b.dataset.val;
+       b.classList.toggle('is-active',(v==='none'&&none)||(v==='grid'&&g)||(v==='particles'&&p)||(v==='silhouette'&&s));
+     }
+   };
+   window.syncStageFxVisualCards=sync;
+   grid.addEventListener('click',e=>{
+     const btn=e.target.closest('.rm-visual-card');
+     if(!btn)return;
+     const v=btn.dataset.val;
+     if(typeof window.toggleStageOverlayEffect==='function'){
+       window.toggleStageOverlayEffect(v);
+     }else{
+       sel.value=v;
+       sel.dispatchEvent(new Event('change',{bubbles:true}));
+     }
+     sync();
+   });
+   sel.addEventListener('change',sync);
+   sync();
+ })();
 
  // Custom Live-Font Picker for #text-font
  (function initLiveFontPicker(){
@@ -2061,8 +2097,8 @@
   const body=document.createElement('div');body.className='rm-task-body';
   for(const node of [...section.childNodes])body.appendChild(node);
   details.appendChild(body);section.appendChild(details);section.dataset.rmInspector='true';
-  const essential=/choose a scene|scene text|text & captions|scene media|shape & pose/i.test(title.textContent);
-  details.open=disclosureState.has(key)?disclosureState.get(key):section.dataset.rmStartClosed!=='true'&&(essential||index===0);
+  const essential=section.dataset.rmAlwaysOpen==='true'||/choose a scene|stage backdrop mode|shape & pose/i.test(title.textContent);
+  details.open=disclosureState.has(key)?disclosureState.get(key):section.dataset.rmStartClosed!=='true'&&essential;
   summary.setAttribute('aria-expanded',String(details.open));
   details.addEventListener('toggle',()=>{disclosureState.set(key,details.open);summary.setAttribute('aria-expanded',String(details.open));});
   // Labels must remain meaningful without hover; help is supplementary.
@@ -2078,6 +2114,8 @@
   if(!shell?.isConnected)return;
   for(const pane of shell.querySelectorAll('.rg-tab-pane')){
    for(const section of [...pane.children])if(section.classList.contains('rg-inspector-section')&&!section.dataset.rmInspector)splitGeneric(section);
+   const backdropSec=pane.querySelector('.ubg-backdrop-section');
+   if(backdropSec&&backdropSec.parentElement===pane&&pane.firstElementChild!==backdropSec)pane.prepend(backdropSec);
    [...pane.children].filter(n=>n.classList.contains('rg-inspector-section')).forEach(normalize);
    if(!pane.querySelector('.rg-inspector-section')&&!pane.querySelector('.rm-pane-empty')){
     const empty=document.createElement('p');empty.className='rm-pane-empty';empty.textContent='No '+(paneNames[pane.dataset.pane]||'additional controls').toLowerCase()+' settings for this template.';pane.appendChild(empty);

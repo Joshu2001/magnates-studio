@@ -3401,8 +3401,8 @@ function render(now) {
       window.PonziMinute7Opening.drawToCanvas(ctx, canvas.width, canvas.height, currentTime, pData);
     }
 
-    // 1. 3D Background Grid (when enabled and preset is cyber_grid)
-    if (bgType === 'cyber_grid' && fxState.grid.enabled !== false) {
+    // 1. 3D Background Grid (independent overlay, works on any Backdrop Style)
+    if (fxState.grid.enabled) {
       drawPerspectiveGrid();
     }
 
@@ -7558,19 +7558,6 @@ function applyBackdropMode(type, color) {
   fxState.stageBackground = { type, color: color || '#0a0b0e' };
   if (bgModeBadge) bgModeBadge.textContent = BG_MODE_LABELS[type] || type;
   if (bgColorPickerRow) bgColorPickerRow.style.display = (type === 'color') ? 'block' : 'none';
-  // Sync stage fx select dropdown
-  const stageFxSelect = document.getElementById('stage-fx-select');
-  if (stageFxSelect) {
-    if (type === 'cyber_grid') {
-      stageFxSelect.value = 'grid';
-      switchStageOverlayEffect('grid');
-    } else if (type === 'solid_black' || type === 'none') {
-      if (stageFxSelect.value === 'grid') {
-        stageFxSelect.value = 'none';
-        switchStageOverlayEffect('none');
-      }
-    }
-  }
   // Sync the active background clip at current playhead position
   const bgClips = timelineClips.background || [];
   const activeClip = bgClips.find(c => currentTime >= c.start && currentTime < c.start + c.duration);
@@ -7579,36 +7566,61 @@ function applyBackdropMode(type, color) {
     activeClip.bgColor = color || '#0a0b0e';
     renderAllTimelineTracks();
   }
+  if (typeof renderCanvas === 'function') renderCanvas();
 }
 
-// Switch and display Stage Overlay Effect (Option 1: Single dropdown selector)
-function switchStageOverlayEffect(effectKey) {
+function syncStageOverlayPanelsAndCards() {
+  if (typeof window !== 'undefined' && typeof fxState !== 'undefined') window.fxState = fxState;
   const panels = {
     grid: document.getElementById('panel-fx-grid'),
     particles: document.getElementById('panel-fx-particles'),
     silhouette: document.getElementById('panel-fx-silhouette')
   };
-
-  Object.keys(panels).forEach(key => {
-    if (panels[key]) panels[key].style.display = (key === effectKey) ? 'block' : 'none';
-  });
-
-  // Enable selected effect and disable the others
-  fxState.grid.enabled = (effectKey === 'grid');
-  fxState.particles.enabled = (effectKey === 'particles');
-  fxState.silhouette.enabled = (effectKey === 'silhouette');
+  if (panels.grid) panels.grid.style.display = fxState.grid.enabled ? 'block' : 'none';
+  if (panels.particles) panels.particles.style.display = fxState.particles.enabled ? 'block' : 'none';
+  if (panels.silhouette) panels.silhouette.style.display = fxState.silhouette.enabled ? 'block' : 'none';
 
   const gridToggle = document.getElementById('fx-grid-enable');
-  if (gridToggle) gridToggle.checked = (effectKey === 'grid');
-
+  if (gridToggle) gridToggle.checked = !!fxState.grid.enabled;
   const partToggle = document.getElementById('fx-particles-enable');
-  if (partToggle) partToggle.checked = (effectKey === 'particles');
-
+  if (partToggle) partToggle.checked = !!fxState.particles.enabled;
   const silToggle = document.getElementById('fx-silhouette-enable');
-  if (silToggle) silToggle.checked = (effectKey === 'silhouette');
+  if (silToggle) silToggle.checked = !!fxState.silhouette.enabled;
 
+  if (typeof window.syncStageFxVisualCards === 'function') window.syncStageFxVisualCards();
+}
+
+// Switch or toggle Stage Overlay Effects (supports simultaneous 3D Grid + Embers + Silhouette)
+function switchStageOverlayEffect(effectKey) {
+  if (effectKey === 'none') {
+    fxState.grid.enabled = false;
+    fxState.particles.enabled = false;
+    fxState.silhouette.enabled = false;
+  } else {
+    fxState.grid.enabled = (effectKey === 'grid');
+    fxState.particles.enabled = (effectKey === 'particles');
+    fxState.silhouette.enabled = (effectKey === 'silhouette');
+  }
+  syncStageOverlayPanelsAndCards();
   if (typeof renderCanvas === 'function') renderCanvas();
 }
+
+window.toggleStageOverlayEffect = function(effectKey) {
+  if (effectKey === 'none') {
+    fxState.grid.enabled = false;
+    fxState.particles.enabled = false;
+    fxState.silhouette.enabled = false;
+  } else if (effectKey === 'grid') {
+    fxState.grid.enabled = !fxState.grid.enabled;
+  } else if (effectKey === 'particles') {
+    fxState.particles.enabled = !fxState.particles.enabled;
+  } else if (effectKey === 'silhouette') {
+    fxState.silhouette.enabled = !fxState.silhouette.enabled;
+  }
+  syncStageOverlayPanelsAndCards();
+  if (typeof renderCanvas === 'function') renderCanvas();
+  recordState('Toggle Stage Overlay Effect');
+};
 
 document.getElementById('stage-fx-select')?.addEventListener('change', (e) => {
   switchStageOverlayEffect(e.target.value);
@@ -25941,7 +25953,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(135deg, #f8f8f8 0%, #e5e7eb 100%)',
     description: 'A Google icon button pops in, gets clicked, and expands into a search pill that types your query in gradient text.',
     tags: ['Google Search', 'Search Pill', 'Cursor Click', 'Gradient Text', 'Motion Element'],
-    defaultImage: '/assets/aistudio/image_e33ac0a6.png',
+    defaultImage: '',
+    isTesterTemplate: true
+  },
+  {
+    id: 'device-screen-mockup',
+    title: 'TV & Laptop Video Frame',
+    category: 'Animations',
+    origCategory: 'Animations',
+    badge: 'DEVICE MOCKUP',
+    difficulty: '1-Click',
+    timeToApply: '6 sec',
+    previewGradient: 'linear-gradient(135deg, #1f2437 0%, #06070c 100%)',
+    description: 'Play your own video or image inside a retro CRT TV, vintage console TV, modern smart TV, or laptop screen with custom backgrounds.',
+    tags: ['TV', 'Retro CRT', 'Smart TV', 'Laptop', 'Video Frame', 'Screen Mockup', 'Overlay'],
+    defaultImage: '',
     isTesterTemplate: true
   },
   {
@@ -29402,7 +29428,44 @@ function renderHomepageTemplates() {
       }
       applySelectedHomepageTemplate(tplId);
     });
+
+    mountHomepageStaticHeroPreview(card, tpl);
   });
+}
+
+function mountHomepageStaticHeroPreview(cardEl, tpl) {
+  if (!cardEl || !tpl) return;
+  const tplId = tpl.id;
+  const fxContainer = cardEl.querySelector(`#fx-container-${tplId}`);
+  const defaultImg = cardEl.querySelector(`#default-img-${tplId}`);
+  if (!fxContainer) return;
+  const ctxData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : null;
+  let mounted = false;
+  if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function' && typeof window.stepGoogleSearchPillAnimation === 'function') {
+    window.tplMountGoogleSearchPillStage(fxContainer, ctxData);
+    window.stepGoogleSearchPillAnimation(fxContainer, 4.2, ctxData);
+    mounted = true;
+  } else if (tplId === 'google' && typeof window.tplMountGoogleSearchTypingStage === 'function' && typeof window.stepGoogleSearchTypingAnimation === 'function') {
+    window.tplMountGoogleSearchTypingStage(fxContainer, ctxData);
+    window.stepGoogleSearchTypingAnimation(fxContainer, 2.4, ctxData);
+    mounted = true;
+  } else if (tplId === 'device-screen-mockup' && typeof window.tplMountDeviceScreenMockupStage === 'function' && typeof window.stepDeviceScreenMockupAnimation === 'function') {
+    window.tplMountDeviceScreenMockupStage(fxContainer, ctxData);
+    window.stepDeviceScreenMockupAnimation(fxContainer, 2.2, ctxData);
+    mounted = true;
+  } else if (tplId === 'imessage' && typeof window.tplMountIMessageStage === 'function' && typeof window.stepIMessageAnimation === 'function') {
+    window.tplMountIMessageStage(fxContainer, ctxData);
+    window.stepIMessageAnimation(fxContainer, 2.6, ctxData);
+    mounted = true;
+  } else if (['match-cut-mask', 'match-cut-screenshots'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function' && typeof window.stepMatchCutMaskAnimation === 'function') {
+    window.tplMountMatchCutMaskStage(fxContainer, ctxData);
+    window.stepMatchCutMaskAnimation(fxContainer, 0.2, ctxData);
+    mounted = true;
+  }
+  if (mounted) {
+    fxContainer.style.display = 'block';
+    if (defaultImg) defaultImg.style.opacity = '0';
+  }
 }
 
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
@@ -30208,6 +30271,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function') {
       window.tplMountGoogleSearchPillStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'MOTION ELEMENT';
+    } else if (tplId === 'device-screen-mockup' && typeof window.tplMountDeviceScreenMockupStage === 'function') {
+      window.tplMountDeviceScreenMockupStage(fxContainer, window.tplGetContextualData?.(tplId));
+      if (badgeEl) badgeEl.textContent = 'DEVICE MOCKUP';
     } else if (!UPGRADED_PRO_TESTER_IDS.has(tplId) && (tpl.isTesterTemplate || tpl.previewType) && typeof window.renderTesterTemplatePreview === 'function') {
       window.renderTesterTemplatePreview(fxContainer, tpl.previewType);
       return;
@@ -30616,7 +30682,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>`;
     } else if (tplId === 'google') {
       const gData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('google') : {};
-      if (typeof window.tplBuildGoogleSearchHtml === 'function') {
+      if (typeof window.tplMountGoogleSearchTypingStage === 'function') {
+        window.tplMountGoogleSearchTypingStage(fxContainer, gData);
+      } else if (typeof window.tplBuildGoogleSearchHtml === 'function') {
         fxContainer.innerHTML = window.tplBuildGoogleSearchHtml(gData);
         if (typeof window.tplTriggerGoogleSearchAnimation === 'function') {
           window.tplTriggerGoogleSearchAnimation(fxContainer, gData);
@@ -30753,33 +30821,55 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           <div class="kb-caption">${caption}</div>
         </div>`; } else if (tplId === 'tweet') {
       const twData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('tweet') : {};
-      const author = twData.author || 'Alex Hormozi';
-      const handle = twData.handle || '@AlexHormozi';
-      const text = twData.text || 'The best investment you can make is in skills nobody can tax or inflate away.';
-      const likes = twData.likes || '48.2K';
-      const retweets = twData.retweets || '9.4K';
-      fxContainer.innerHTML = `<div class="tpl-tweet">
+      if (!twData.bgPreset) twData.bgPreset = 'cyber-embers';
+      const author = twData.author !== undefined ? twData.author : 'Alex Hormozi';
+      const handle = twData.handle !== undefined ? twData.handle : '@AlexHormozi';
+      const text = twData.text !== undefined ? twData.text : 'The best investment you can make is in skills nobody can tax or inflate away.';
+      const likes = twData.likes !== undefined ? twData.likes : '48.2K';
+      const likesLabel = twData.likesLabel !== undefined ? twData.likesLabel : 'Likes';
+      const retweets = twData.retweets !== undefined ? twData.retweets : '9.4K';
+      const retweetsLabel = twData.retweetsLabel !== undefined ? twData.retweetsLabel : 'Reposts';
+      const avatarUrl = twData.avatarUrl || '';
+      const verified = twData.verified !== false;
+      const verifiedColor = twData.verifiedColor || '#1d9bf0';
+      const logoType = twData.logoType || 'x';
+      const logoUrl = twData.logoUrl || '';
+      const bgLayerHtml = (typeof window.tplRenderUniversalBgLayer === 'function') ? window.tplRenderUniversalBgLayer(twData) : '';
+      const avatarInner = avatarUrl
+        ? `<img src="${avatarUrl}" alt="${author}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`
+        : `${(author || 'A').charAt(0).toUpperCase()}`;
+      const logoHtml = (typeof window.tplGetSocialLogoHtml === 'function')
+        ? window.tplGetSocialLogoHtml(logoType, logoUrl)
+        : `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0f172a"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`;
+      const textHtml = (typeof window.tplBuildTweetTextHtml === 'function')
+        ? window.tplBuildTweetTextHtml(text, twData)
+        : text;
+      fxContainer.innerHTML = `<div class="tpl-tweet ${bgLayerHtml ? 'has-universal-bg' : ''}">
+          ${bgLayerHtml}
           <div class="tweet-card">
             <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
               <div style="display:flex;align-items:center;gap:10px;">
-                <div class="tw-avatar" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0f172a,#334155);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;">${author.charAt(0).toUpperCase()}</div>
+                <div class="tw-avatar tw-tap-target" data-tw-action="avatar" title="Tap to change profile picture" style="width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#0f172a,#334155);display:grid;place-items:center;color:#fff;font-weight:800;font-size:14px;overflow:hidden;flex-shrink:0;">${avatarInner}</div>
                 <div>
                   <div style="display:flex;align-items:center;gap:4px;">
-                    <strong class="tw-name" style="font-size:13px;color:#0f172a;font-weight:800;">${author}</strong>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="#1d9bf0"><path d="M22.5 12.5c0-1.58-.88-2.95-2.18-3.66.54-1.51.2-3.23-.97-4.4-1.17-1.17-2.89-1.51-4.4-.97C14.24 2.17 12.87 1.29 11.29 1.29s-2.95.88-3.66 2.18c-1.51-.54-3.23-.2-4.4.97-1.17 1.17-1.51 2.89-.97 4.4C.96 9.55.08 10.92.08 12.5s.88 2.95 2.18 3.66c-.54 1.51-.2 3.23.97 4.4 1.17 1.17 2.89 1.51 4.4.97.71 1.3 2.08 2.18 3.66 2.18s2.95-.88 3.66-2.18c1.51.54 3.23.2 4.4-.97 1.17-1.17 1.51-2.89.97-4.4 1.3-.71 2.18-2.08 2.18-3.66zM10.09 16.72l-4.24-4.24 1.41-1.41 2.83 2.83 6.36-6.36 1.41 1.41-7.77 7.77z"/></svg>
+                    <strong class="tw-name tw-editable" data-tw-field="author" title="Tap to edit name" style="font-size:13px;color:#0f172a;font-weight:800;">${author}</strong>
+                    <span class="tw-verified tw-tap-target" data-tw-action="verified" title="Tap to toggle or recolor checkmark" style="display:inline-flex;align-items:center;justify-content:center;${verified ? '' : 'opacity:0.22;filter:grayscale(1);'}">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="${verified ? verifiedColor : '#94a3b8'}"><path d="M22.5 12.5c0-1.58-.88-2.95-2.18-3.66.54-1.51.2-3.23-.97-4.4-1.17-1.17-2.89-1.51-4.4-.97C14.24 2.17 12.87 1.29 11.29 1.29s-2.95.88-3.66 2.18c-1.51-.54-3.23-.2-4.4.97-1.17 1.17-1.51 2.89-.97 4.4C.96 9.55.08 10.92.08 12.5s.88 2.95 2.18 3.66c-.54 1.51-.2 3.23.97 4.4 1.17 1.17 2.89 1.51 4.4.97.71 1.3 2.08 2.18 3.66 2.18s2.95-.88 3.66-2.18c1.51.54 3.23.2 4.4-.97 1.17-1.17 1.51-2.89.97-4.4 1.3-.71 2.18-2.08 2.18-3.66zM10.09 16.72l-4.24-4.24 1.41-1.41 2.83 2.83 6.36-6.36 1.41 1.41-7.77 7.77z"/></svg>
+                    </span>
                   </div>
-                  <span class="tw-handle" style="color:#64748b;font-size:11px;font-weight:500;">${handle}</span>
+                  <span class="tw-handle tw-editable" data-tw-field="handle" title="Tap to edit handle" style="color:#64748b;font-size:11px;font-weight:500;">${handle}</span>
                 </div>
               </div>
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="#0f172a"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>
+              <div class="tw-logo tw-tap-target" data-tw-action="logo" title="Tap to change logo" style="display:inline-flex;align-items:center;justify-content:center;padding:2px;min-width:18px;min-height:18px;">${logoHtml}</div>
             </div>
-            <div class="tw-text" style="font-size:13px;color:#0f172a;line-height:1.42;margin-bottom:10px;font-weight:500;">${text}</div>
-            <div class="tw-meta" style="font-size:11px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:8px;display:flex;gap:16px;">
-              <span><strong class="tw-retweets" style="color:#0f172a;">${retweets}</strong> Reposts</span>
-              <span><strong class="tw-likes" style="color:#0f172a;">${likes}</strong> Likes</span>
+            <div class="tw-text tw-editable" data-tw-field="text" title="Tap to edit text" style="font-size:13px;color:#0f172a;line-height:1.42;margin-bottom:10px;font-weight:500;">${textHtml}</div>
+            <div class="tw-meta" style="font-size:11px;color:#64748b;border-top:1px solid #f1f5f9;padding-top:8px;display:flex;gap:16px;flex-wrap:wrap;">
+              <span><strong class="tw-retweets tw-editable" data-tw-field="retweets" title="Tap to edit count" style="color:#0f172a;">${retweets}</strong> <span class="tw-retweets-label tw-editable" data-tw-field="retweetsLabel" title="Tap to edit label">${retweetsLabel}</span></span>
+              <span><strong class="tw-likes tw-editable" data-tw-field="likes" title="Tap to edit count" style="color:#0f172a;">${likes}</strong> <span class="tw-likes-label tw-editable" data-tw-field="likesLabel" title="Tap to edit label">${likesLabel}</span></span>
             </div>
           </div>
-        </div>`; } else if (tplId === 'money') {
+        </div>`;
+      if (typeof window.initTweetDirectEdit === 'function') window.initTweetDirectEdit(); } else if (tplId === 'money') {
       fxContainer.innerHTML = `<div class="tpl-money">
           <div style="text-align:center"><div class="dollar">$127,450</div><div class="label money-label">Monthly Revenue</div></div>
         </div>`; } else if (tplId === 'glitch') {
@@ -33628,6 +33718,16 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         `;
       }
     }
+    if (fxContainer && fxContainer.firstElementChild && window.NON_FULLSCREEN_BG_TEMPLATES && window.NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && typeof window.tplSyncUniversalBgStageLayer === 'function') {
+      const ubgData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : { bgPreset: 'cyber-embers', backdropStyle: 'cyber_grid', stageOverlayFx: 'particles' };
+      const stageRoot = fxContainer.firstElementChild;
+      if (stageRoot && stageRoot.nodeType === 1) {
+        if (!stageRoot.style.position && getComputedStyle(stageRoot).position === 'static') {
+          stageRoot.style.position = 'relative';
+        }
+        window.tplSyncUniversalBgStageLayer(stageRoot, ubgData);
+      }
+    }
     if (!fxContainer.innerHTML || !fxContainer.innerHTML.trim()) {
       fxContainer.style.display = 'none';
       if (defaultImg) defaultImg.style.opacity = '1';
@@ -33659,6 +33759,12 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     }
     if (tplId === 'imessage') {
       window.stepIMessageAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
+    }
+    if (tplId === 'google') {
+      window.stepGoogleSearchTypingAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
+    }
+    if (tplId === 'device-screen-mockup') {
+      window.stepDeviceScreenMockupAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
 
     if (tplId === 'pyramid-scheme') {
@@ -34922,6 +35028,7 @@ function stopTemplateHoverVideo(cardEl, tpl) {
     badgeEl.style.background = 'rgba(139, 92, 246, 0.9)';
     badgeEl.classList.remove('pulse-preview-badge');
   }
+  mountHomepageStaticHeroPreview(cardEl, tpl);
 }
 
 function applySelectedHomepageTemplate(templateId) {
@@ -37041,6 +37148,12 @@ function openTopTemplateCustomizer(tpl) {
         if (topCustomizerState.currentTpl?.id === 'imessage' && typeof window.setIMessageEditMode === 'function') {
           window.setIMessageEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
         }
+        if (topCustomizerState.currentTpl?.id === 'google' && typeof window.setGoogleSearchTypingEditMode === 'function') {
+          window.setGoogleSearchTypingEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
+        }
+        if (topCustomizerState.currentTpl?.id === 'device-screen-mockup' && typeof window.setDeviceScreenMockupEditMode === 'function') {
+          window.setDeviceScreenMockupEditMode(document.getElementById('tpl-modal-preview-stage'), is3D);
+        }
 
         // Enable or disable pointer events on selectable layers
         const leftWrap = document.getElementById('fx-hand-left-wrap-dark-power-sigil');
@@ -38511,6 +38624,20 @@ function renderTopTemplatePreviewStage() {
     window.tplMountIMessageStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
+  if (tplId === 'google') {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.tplMountGoogleSearchTypingStage?.(stage, window.tplGetContextualData?.(tplId));
+    return;
+  }
+  if (tplId === 'device-screen-mockup') {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.tplMountDeviceScreenMockupStage?.(stage, window.tplGetContextualData?.(tplId));
+    return;
+  }
   if (tplId === 'jani-cinematic-letterbox') {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
@@ -39715,6 +39842,14 @@ function updateTopCustomizerFrame(seqTime, now) {
   if (tplId === 'imessage') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepIMessageAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
+  }
+  if (tplId === 'google') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.stepGoogleSearchTypingAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
+  }
+  if (tplId === 'device-screen-mockup') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.stepDeviceScreenMockupAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
 
   if (tplId === 'regaarder-origins-slow-reveal') {

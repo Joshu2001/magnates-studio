@@ -3717,6 +3717,13 @@
       window.tplBuildAdidasPumaCosmicRegaarderPanes(panes, advDrawer, universalShellRefs);
       return;
     }
+    if (activeTplId === 'tweet' && typeof window.tplRenderContextualInspector === 'function') {
+      const host = document.createElement('div');
+      host.className = 'tw-inspector-host';
+      panes.content.appendChild(host);
+      window.tplRenderContextualInspector('tweet', host);
+      return;
+    }
 
     const isSectionActive = (el) => {
       if (!el) return false;
@@ -3807,27 +3814,49 @@
       targetContainer.appendChild(card);
     };
 
-    if (buckets.content.length > 0) {
-      appendBucketCard(panes.content, sceneTitleText, 'Edit the scene text, media layers, and callouts.', buckets.content);
-      const srcAddBtn = document.querySelector('#tpl-modal-dynamic-controls [data-mc-add-page]');
-      const firstContentCard = panes.content.querySelector('.rg-inspector-section');
-      if (srcAddBtn && firstContentCard) {
-        const cloneBtn = document.createElement('button');
-        cloneBtn.type = 'button';
-        cloneBtn.className = 'rg-quick-btn';
-        cloneBtn.style.cssText = 'width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px dashed rgba(168,85,247,0.55);background:rgba(147,83,245,0.14);color:#e9d5ff;font-weight:600;cursor:pointer;';
-        cloneBtn.textContent = srcAddBtn.textContent || '+ Add Page';
-        cloneBtn.addEventListener('click', () => {
-          srcAddBtn.click();
-          const srcArea = document.querySelector('#tpl-modal-dynamic-controls [data-mc-field="articleText"]');
-          const mirroredArea = firstContentCard.querySelector('textarea');
-          if (srcArea && mirroredArea) mirroredArea.value = srcArea.value;
-        });
-        firstContentCard.appendChild(cloneBtn);
+    const liveDyn = document.getElementById('tpl-modal-dynamic-controls');
+    const liveTweetRoot = (activeTplId === 'tweet' && liveDyn) ? liveDyn.querySelector('.tw-inspector-root') : null;
+    const liveUbgSec = liveDyn ? liveDyn.querySelector('.ubg-backdrop-section') : null;
+
+    if (liveTweetRoot) {
+      // Tweet / Social Proof: text is edited directly on tap on the card;
+      // show Stage Backdrop Mode & Card/Animation controls open without collapsed text clutter.
+      panes.content.appendChild(liveTweetRoot);
+    } else {
+      if (liveUbgSec) {
+        panes.content.appendChild(liveUbgSec);
+      } else if (window.NON_FULLSCREEN_BG_TEMPLATES && window.NON_FULLSCREEN_BG_TEMPLATES.has(activeTplId) && typeof window.tplBuildUniversalBgHtml === 'function') {
+        const ubgHost = document.createElement('div');
+        ubgHost.className = 'ubg-backdrop-host';
+        const ubgData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(activeTplId) : {};
+        ubgHost.innerHTML = window.tplBuildUniversalBgHtml(ubgData);
+        panes.content.appendChild(ubgHost);
+        if (typeof window.tplWireUniversalBgControls === 'function') {
+          window.tplWireUniversalBgControls(activeTplId, ubgHost);
+        }
       }
+      if (buckets.content.length > 0) {
+        appendBucketCard(panes.content, sceneTitleText, 'Edit the scene text, media layers, and callouts.', buckets.content);
+        const srcAddBtn = document.querySelector('#tpl-modal-dynamic-controls [data-mc-add-page]');
+        const firstContentCard = panes.content.querySelector('.rg-inspector-section:not(.ubg-backdrop-section)');
+        if (srcAddBtn && firstContentCard) {
+          const cloneBtn = document.createElement('button');
+          cloneBtn.type = 'button';
+          cloneBtn.className = 'rg-quick-btn';
+          cloneBtn.style.cssText = 'width:100%;margin-top:8px;padding:8px 10px;border-radius:8px;border:1px dashed rgba(168,85,247,0.55);background:rgba(147,83,245,0.14);color:#e9d5ff;font-weight:600;cursor:pointer;';
+          cloneBtn.textContent = srcAddBtn.textContent || '+ Add Page';
+          cloneBtn.addEventListener('click', () => {
+            srcAddBtn.click();
+            const srcArea = document.querySelector('#tpl-modal-dynamic-controls [data-mc-field="articleText"]');
+            const mirroredArea = firstContentCard.querySelector('textarea');
+            if (srcArea && mirroredArea) mirroredArea.value = srcArea.value;
+          });
+          firstContentCard.appendChild(cloneBtn);
+        }
+      }
+      panes.content.appendChild(createFallbackQuickStyleCard());
+      panes.content.appendChild(createFallbackSceneAnimationCard());
     }
-    panes.content.appendChild(createFallbackQuickStyleCard());
-    panes.content.appendChild(createFallbackSceneAnimationCard());
 
     if (buckets.motion.length > 0) {
       appendBucketCard(panes.motion, 'Camera & Choreography', 'Adjust 3D camera motion, speed, and spatial depth.', buckets.motion);

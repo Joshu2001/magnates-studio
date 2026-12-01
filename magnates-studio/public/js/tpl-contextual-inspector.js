@@ -730,6 +730,11 @@
       msg4: 'send me the filing PDF'
     }, (typeof window !== 'undefined' && window.IMESSAGE_CHAT_DEFAULTS) || {}),
 
+    // 13b. Device Screen Mockup (TV / CRT / Smart TV / Laptop)
+    'device-screen-mockup': Object.assign({
+      type: 'device-screen-mockup'
+    }, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}),
+
     // 14. Subscribe Button CTA
     'subscribe': {
       type: 'subscribe',
@@ -820,7 +825,25 @@
       handle: '@AlexHormozi',
       text: 'The best investment you can make is in skills nobody can tax or inflate away.',
       likes: '48.2K',
-      retweets: '9.4K'
+      likesLabel: 'Likes',
+      retweets: '9.4K',
+      retweetsLabel: 'Reposts',
+      avatarUrl: '',
+      logoType: 'x',
+      logoUrl: '',
+      verified: true,
+      verifiedColor: '#1d9bf0',
+      textAnim: 'word-fade',
+      textAnimDelay: 0.2,
+      textAnimDuration: 1.4,
+      bgPreset: 'cyber-embers',
+      backdropStyle: 'cyber_grid',
+      fxGrid: false,
+      fxEmbers: true,
+      fxSilhouette: false,
+      emberCount: 45,
+      bottomFireGlow: true,
+      emberColor: '#ff4114'
     },
 
     // 23. Money Counter
@@ -1642,7 +1665,26 @@
 
   window.TPL_CONTEXTUAL_DEFAULTS = DEFAULTS;
 
+  const NON_FULLSCREEN_BG_TEMPLATES = new Set([
+    'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
+    'device-screen-mockup', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
+    'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
+    'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine', 'zoom',
+    'dark-power-sigil', 'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
+    'jani-puzzle-narrative-suite', 'jani-ftx-logo-reveal', 'jani-countdown-panic-suite',
+    'typewriter', 'scramble', 'hormozi', 'text-texturing-grunge', 'kinetic-decode-typewriter',
+    'text-reveal-modifiers', 'magnates-media-printer-glitch-card', 'magnates-media-brand-wavy-hook',
+    'magnates-media-product-price-unfurl', 'magnates-media-globe-wavy-nothing',
+    'magnates-media-dual-silhouettes', 'magnates-media-ink-reveal', 'magnates-media-paper-blueprint',
+    'money', 'glitch', 'wealth', 'ticker', 'candle', 'compound', 'bloom', 'inflation',
+    'snowball', 'pie', 'countdown', 'redcircle', 'chart', 'comic', 'bearbull',
+    'cryptowallet', 'realestate', 'creditscore', 'budget', 'crash', 'dividend',
+    'supplydemand', 'kinetic', 'headline-fly', 'newspaper-3d'
+  ]);
+  window.NON_FULLSCREEN_BG_TEMPLATES = NON_FULLSCREEN_BG_TEMPLATES;
+
   const UNIVERSAL_BG_PRESETS = [
+    { id: 'cyber-embers', label: 'Cyber Set + Embers', dot: '#f97316' },
     { id: 'default', label: 'Default Scene', dot: '#64748b' },
     { id: 'cyber-grid', label: 'Cyber Set Grid', dot: '#38bdf8' },
     { id: 'cyber-3d-grid', label: '3D Cyber Grid', dot: '#c084fc' },
@@ -1654,26 +1696,368 @@
   ];
   window.UNIVERSAL_BG_PRESETS = UNIVERSAL_BG_PRESETS;
 
-  window.tplBuildUniversalBgHtml = function(data) {
-    const curPreset = (data && data.bgPreset) || 'default';
-    const hasCustomMedia = !!(data && data.bgMediaUrl);
+  function resolveStageBackdropState(data) {
+    const d = data || {};
+    const preset = d.bgPreset || 'default';
+    let style = d.backdropStyle;
+    if (!style) {
+      if (preset === 'cyber-embers' || preset === 'cyber-grid' || preset === 'cyber-3d-grid') style = 'cyber_grid';
+      else if (preset === 'solid-black') style = 'solid_black';
+      else if (preset === 'transparent') style = 'none';
+      else if (preset === 'vox-doc') style = 'vox_cream';
+      else if (preset === 'embers') style = 'solid_black';
+      else if (preset === 'color') style = 'color';
+      else style = 'default';
+    }
+    const fxGrid = typeof d.fxGrid === 'boolean'
+      ? d.fxGrid
+      : (d.stageOverlayFx === 'grid' || preset === 'cyber-grid' || preset === 'cyber-3d-grid');
+    const fxEmbers = typeof d.fxEmbers === 'boolean'
+      ? d.fxEmbers
+      : (d.stageOverlayFx === 'particles' || preset === 'cyber-embers' || preset === 'embers');
+    const fxSilhouette = typeof d.fxSilhouette === 'boolean'
+      ? d.fxSilhouette
+      : (d.stageOverlayFx === 'silhouette');
+    return {
+      style,
+      fxGrid,
+      fxEmbers,
+      fxSilhouette,
+      fxClean: !fxGrid && !fxEmbers && !fxSilhouette,
+      tintColor: d.backdropTintColor || '#1e1b4b',
+      emberCount: typeof d.emberCount === 'number' ? d.emberCount : 45,
+      bottomFireGlow: d.bottomFireGlow !== false,
+      emberColor: d.emberColor || '#ff4114',
+      gridColor: d.gridColor || '#c8dcff',
+      gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
+      preset
+    };
+  }
+
+  function parseHexRgb(hex, fb) {
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return fb;
+    return { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
+  }
+
+  window.tplMountUniversalBgCanvas = function(bgEl, st) {
+    if (!bgEl || !st) return;
+    bgEl._ubgState = st;
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxSilhouette) {
+      if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
+      bgEl.innerHTML = '';
+      return;
+    }
+    let cvs = bgEl.querySelector('canvas.ubg-stage-canvas');
+    if (!cvs) {
+      bgEl.innerHTML = '<canvas class="ubg-stage-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>';
+      cvs = bgEl.querySelector('canvas.ubg-stage-canvas');
+    }
+    if (bgEl._ubgRunning) return;
+    bgEl._ubgRunning = true;
+    const pts = Array.from({ length: 120 }, () => ({
+      x: Math.random(), y: Math.random(),
+      size: Math.random() * 2.8 + 0.8,
+      speedY: -(Math.random() * 2 + 1) * 1.6 / 1080,
+      speedX: (Math.random() - 0.5) * 1.5 / 1920,
+      alpha: Math.random() * 0.78 + 0.22
+    }));
+    const draw = () => {
+      if (!bgEl.isConnected) { bgEl._ubgRunning = false; return; }
+      const cur = bgEl._ubgState || st;
+      const w = bgEl.clientWidth || 640;
+      const h = bgEl.clientHeight || 360;
+      if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
+      const c = cvs.getContext('2d');
+      if (!c) { bgEl._ubgRunning = false; return; }
+      // Base fill matching timeline renderCanvas
+      if (cur.style === 'none') c.clearRect(0, 0, w, h);
+      else if (cur.style === 'solid_black') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
+      else if (cur.style === 'color') { c.fillStyle = cur.tintColor || '#1e1b4b'; c.fillRect(0, 0, w, h); }
+      else if (cur.style === 'vox_cream') { c.fillStyle = '#f4eedb'; c.fillRect(0, 0, w, h); }
+      else { c.fillStyle = '#0a0b0e'; c.fillRect(0, 0, w, h); }
+
+      // 1. 3D Cyber Perspective Grid (exact timeline drawPerspectiveGrid math)
+      if (cur.fxGrid) {
+        const horizon = h * 0.45;
+        const op = cur.gridOpacity || 0.25;
+        const rgb = parseHexRgb(cur.gridColor, { r: 200, g: 220, b: 255 });
+        c.save();
+        c.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${op})`;
+        c.lineWidth = Math.max(0.8, 1.5 * (h / 1080));
+        const numV = 26, vpX = w / 2;
+        for (let i = 0; i <= numV; i++) {
+          const bx = (w / numV) * i;
+          c.beginPath();
+          c.moveTo(vpX + (bx - vpX) * 0.1, horizon);
+          c.quadraticCurveTo(vpX + (bx - vpX) * 0.5, horizon + (h - horizon) * 0.4, bx, h);
+          c.stroke();
+          c.beginPath();
+          c.moveTo(vpX + (bx - vpX) * 0.1, 0);
+          c.lineTo(vpX + (bx - vpX) * 0.1, horizon);
+          c.stroke();
+        }
+        const floorN = 18;
+        for (let i = 0; i < floorN; i++) {
+          const ly = horizon + (h - horizon) * Math.pow(i / floorN, 2.2);
+          c.beginPath(); c.moveTo(0, ly); c.lineTo(w, ly); c.stroke();
+        }
+        for (let wy = horizon; wy >= 0; wy -= Math.max(18, 45 * (h / 1080))) {
+          c.beginPath(); c.moveTo(0, wy); c.lineTo(w, wy); c.stroke();
+        }
+        const grad = c.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.7);
+        grad.addColorStop(0, 'rgba(10,11,15,0)');
+        grad.addColorStop(1, 'rgba(5,6,8,0.85)');
+        c.fillStyle = grad;
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      }
+
+      // 2. Embers & Atmospheric Fire (exact 1080p-scaled timeline drawParticles math)
+      if (cur.fxEmbers) {
+        const scaleH = h / 1080;
+        const rgb = parseHexRgb(cur.emberColor, { r: 255, g: 65, b: 20 });
+        const gR = Math.min(255, rgb.r + 15), gG = Math.min(255, rgb.g + 55), gB = Math.min(255, rgb.b + 10);
+        const sR = Math.min(255, rgb.r + 35), sG = Math.min(255, rgb.g + 125), sB = Math.min(255, rgb.b + 55);
+        c.save();
+        c.globalCompositeOperation = 'screen';
+        if (cur.bottomFireGlow) {
+          const glowH = Math.max(44, Math.round(300 * scaleH));
+          const fg = c.createLinearGradient(0, h, 0, h - glowH);
+          fg.addColorStop(0, `rgba(${rgb.r},${rgb.g},${rgb.b},0.62)`);
+          fg.addColorStop(0.5, `rgba(${gR},${gG},${gB},0.22)`);
+          fg.addColorStop(1, 'rgba(0,0,0,0)');
+          c.fillStyle = fg;
+          c.fillRect(0, h - glowH, w, glowH);
+        }
+        const cnt = Math.min(pts.length, Math.max(8, cur.emberCount || 65));
+        for (let i = 0; i < cnt; i++) {
+          const p = pts[i];
+          const rPx = Math.max(0.75, p.size * scaleH);
+          c.fillStyle = `rgba(${sR},${sG},${sB},${Math.min(1, p.alpha * 1.15)})`;
+          c.beginPath();
+          c.arc(p.x * w, p.y * h, rPx, 0, Math.PI * 2);
+          c.fill();
+          p.y += p.speedY;
+          p.x += p.speedX;
+          if (p.y < 0) { p.y = 1; p.x = Math.random(); }
+        }
+        c.restore();
+      }
+
+      // 3. Silhouette spotlight
+      if (cur.fxSilhouette) {
+        c.save();
+        const sg = c.createRadialGradient(w * 0.5, h * 0.45, w * 0.05, w * 0.5, h * 0.45, w * 0.58);
+        sg.addColorStop(0, 'rgba(148,163,184,0.22)');
+        sg.addColorStop(1, 'rgba(5,6,10,0.82)');
+        c.fillStyle = sg;
+        c.fillRect(0, 0, w, h);
+        c.restore();
+      }
+
+      bgEl._ubgRaf = requestAnimationFrame(draw);
+    };
+    bgEl._ubgRaf = requestAnimationFrame(draw);
+  };
+
+  function rgbToHsv(r, g, b) {
+    r /= 255; g /= 255; b /= 255;
+    const max = Math.max(r, g, b), min = Math.min(r, g, b), d = max - min;
+    let h = 0;
+    if (d !== 0) {
+      if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6;
+      else if (max === g) h = ((b - r) / d + 2) / 6;
+      else h = ((r - g) / d + 4) / 6;
+    }
+    return { h: h * 360, s: max === 0 ? 0 : d / max, v: max };
+  }
+  function hsvToHex(h, s, v) {
+    const f = (n, k = (n + h / 60) % 6) => v - v * s * Math.max(Math.min(k, 4 - k, 1), 0);
+    const toHex = x => Math.round(x * 255).toString(16).padStart(2, '0');
+    return `#${toHex(f(5))}${toHex(f(3))}${toHex(f(1))}`;
+  }
+  window.tplBuildColorSwatchHtml = function(key, label, hex) {
+    const col = /^#[0-9a-f]{6}$/i.test(hex || '') ? hex : '#ff4114';
+    const rgb = parseHexRgb(col, { r: 255, g: 65, b: 20 });
+    const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+    const hueHex = hsvToHex(hsv.h, 1, 1);
     return `
-      <div style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 8px;">
-        <div style="display: flex; align-items: center; justify-content: space-between;">
-          <span style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">\ud83c\udf0c Studio Background &amp; Video B-Roll</span>
+      <div class="rg-cp-wrap" data-cp-key="${key}" data-h="${hsv.h.toFixed(1)}" data-s="${hsv.s.toFixed(3)}" data-v="${hsv.v.toFixed(3)}">
+        <button type="button" class="rg-cp-trigger">
+          <span class="rg-cp-dot" style="background:${col};"></span>
+          <span class="rg-cp-label">${label}</span>
+        </button>
+        <div class="rg-cp-panel">
+          <div class="rg-cp-sv" style="background:${hueHex};">
+            <div class="rg-cp-sv-white"></div>
+            <div class="rg-cp-sv-black"></div>
+            <div class="rg-cp-sv-thumb" style="left:${(hsv.s * 100).toFixed(1)}%;top:${((1 - hsv.v) * 100).toFixed(1)}%;"></div>
+          </div>
+          <div class="rg-cp-hue">
+            <div class="rg-cp-hue-thumb" style="left:${((hsv.h / 360) * 100).toFixed(1)}%;background:${hueHex};"></div>
+          </div>
+          <div class="rg-cp-footer">
+            <span class="rg-cp-footer-dot" style="background:${col};"></span>
+            <input type="text" class="rg-cp-hex-inp" value="${col}" maxlength="7" />
+            <button type="button" class="rg-cp-eye" title="Eyedropper">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+  };
+  window.tplWireColorPickers = function(container, onPick) {
+    if (!container) return;
+    container.querySelectorAll('.rg-cp-wrap').forEach(wrap => {
+      const key = wrap.dataset.cpKey;
+      const trig = wrap.querySelector('.rg-cp-trigger');
+      const panel = wrap.querySelector('.rg-cp-panel');
+      const sv = wrap.querySelector('.rg-cp-sv');
+      const svThumb = wrap.querySelector('.rg-cp-sv-thumb');
+      const hueBar = wrap.querySelector('.rg-cp-hue');
+      const hueThumb = wrap.querySelector('.rg-cp-hue-thumb');
+      const dot = wrap.querySelector('.rg-cp-dot');
+      const fDot = wrap.querySelector('.rg-cp-footer-dot');
+      const hexTag = wrap.querySelector('.rg-cp-hex-tag');
+      const hexInp = wrap.querySelector('.rg-cp-hex-inp');
+      const eyeBtn = wrap.querySelector('.rg-cp-eye');
+
+      const applyHex = (hex) => {
+        if (dot) dot.style.background = hex;
+        if (fDot) fDot.style.background = hex;
+        if (hexTag) hexTag.textContent = hex;
+        if (hexInp && document.activeElement !== hexInp) hexInp.value = hex;
+        if (onPick) onPick(key, hex);
+      };
+      const updateFromHsv = () => {
+        const h = parseFloat(wrap.dataset.h) || 0;
+        const s = parseFloat(wrap.dataset.s) || 0;
+        const v = parseFloat(wrap.dataset.v) || 0;
+        const hueHex = hsvToHex(h, 1, 1);
+        const hex = hsvToHex(h, s, v);
+        if (sv) sv.style.background = hueHex;
+        if (svThumb) { svThumb.style.left = `${(s * 100).toFixed(1)}%`; svThumb.style.top = `${((1 - v) * 100).toFixed(1)}%`; }
+        if (hueThumb) { hueThumb.style.left = `${((h / 360) * 100).toFixed(1)}%`; hueThumb.style.background = hueHex; }
+        applyHex(hex);
+      };
+
+      trig?.addEventListener('click', () => {
+        const willOpen = !panel.classList.contains('is-open');
+        container.querySelectorAll('.rg-cp-panel.is-open').forEach(p => { if (p !== panel) p.classList.remove('is-open'); });
+        panel.classList.toggle('is-open', willOpen);
+      });
+
+      const bindDrag = (el, fn) => {
+        const move = (ev) => {
+          const r = el.getBoundingClientRect();
+          const x = Math.max(0, Math.min(1, (ev.clientX - r.left) / (r.width || 1)));
+          const y = Math.max(0, Math.min(1, (ev.clientY - r.top) / (r.height || 1)));
+          fn(x, y);
+        };
+        el?.addEventListener('mousedown', (ev) => {
+          ev.preventDefault();
+          move(ev);
+          const up = () => { window.removeEventListener('mousemove', move); window.removeEventListener('mouseup', up); };
+          window.addEventListener('mousemove', move);
+          window.addEventListener('mouseup', up);
+        });
+      };
+      bindDrag(sv, (x, y) => { wrap.dataset.s = x.toFixed(3); wrap.dataset.v = (1 - y).toFixed(3); updateFromHsv(); });
+      bindDrag(hueBar, (x) => { wrap.dataset.h = (x * 360).toFixed(1); updateFromHsv(); });
+
+      hexInp?.addEventListener('input', (e) => {
+        const val = e.target.value.trim();
+        if (/^#[0-9a-f]{6}$/i.test(val)) {
+          const rgb = parseHexRgb(val, { r: 255, g: 65, b: 20 });
+          const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+          wrap.dataset.h = hsv.h.toFixed(1); wrap.dataset.s = hsv.s.toFixed(3); wrap.dataset.v = hsv.v.toFixed(3);
+          updateFromHsv();
+        }
+      });
+      eyeBtn?.addEventListener('click', async () => {
+        if (typeof window.EyeDropper === 'function') {
+          try {
+            const res = await new window.EyeDropper().open();
+            if (res && res.sRGBHex) {
+              const rgb = parseHexRgb(res.sRGBHex, { r: 255, g: 65, b: 20 });
+              const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
+              wrap.dataset.h = hsv.h.toFixed(1); wrap.dataset.s = hsv.s.toFixed(3); wrap.dataset.v = hsv.v.toFixed(3);
+              updateFromHsv();
+            }
+          } catch (_) {}
+        }
+      });
+    });
+  };
+
+  window.tplBuildUniversalBgHtml = function(data) {
+    const st = resolveStageBackdropState(data);
+    const hasCustomMedia = !!(data && data.bgMediaUrl);
+    const styles = [
+      { id: 'cyber_grid', label: 'Cyber Set', bg: 'linear-gradient(180deg,#090d1a 0%,#141a33 60%,#1e1b4b 100%)' },
+      { id: 'solid_black', label: 'Solid Black', bg: '#050508' },
+      { id: 'none', label: 'Transparent', bg: 'repeating-conic-gradient(#242636 0% 25%,#141622 0% 50%) 50%/10px 10px' },
+      { id: 'color', label: 'Studio Tint', bg: 'linear-gradient(135deg,#1e1b4b,#312e81)' },
+      { id: 'vox_cream', label: 'Cream Doc', bg: 'linear-gradient(135deg,#f5efe2,#e7decb)' }
+    ];
+    const fxs = [
+      { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
+      { id: 'grid', label: '3D Grid', active: !hasCustomMedia && st.fxGrid, bg: 'linear-gradient(180deg,#090c18 20%,#1e1b4b 100%)' },
+      { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: 'radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a' },
+      { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
+    ];
+    return `
+      <div class="rg-inspector-section ubg-backdrop-section" data-rm-always-open="true" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 9px;">
+        <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
+          <span class="rg-section-title" style="font-size: 10px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">Stage Backdrop Mode</span>
           ${hasCustomMedia ? `<button type="button" class="ubg-clear-media" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;">Clear Media</button>` : ''}
         </div>
-        <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px;">
-          ${UNIVERSAL_BG_PRESETS.map(p => {
-            const active = !hasCustomMedia && curPreset === p.id;
-            return `<button type="button" class="ubg-preset-btn" data-bg-preset="${p.id}" style="display:flex;align-items:center;gap:6px;padding:5px 7px;border-radius:5px;border:1px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.65)'};color:${active ? '#ffffff' : '#cbd5e1'};font-size:9.5px;font-weight:700;cursor:pointer;text-align:left;">
-              <span style="width:8px;height:8px;border-radius:50%;background:${p.dot};border:1px solid rgba(255,255,255,0.35);flex-shrink:0;"></span>
-              <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.label}</span>
-            </button>`;
-          }).join('')}
+        <div style="display: flex; flex-direction: column; gap: 5px;">
+          <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1;">Backdrop Style</span>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
+            ${styles.map(s => {
+              const active = !hasCustomMedia && st.style === s.id;
+              return `<button type="button" class="ubg-style-btn" data-bg-style="${s.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                <span style="width:100%;height:20px;border-radius:4px;background:${s.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${s.label}</span>
+              </button>`;
+            }).join('')}
+          </div>
+          ${st.style === 'color' ? window.tplBuildColorSwatchHtml('backdropTintColor', 'Studio Tint Color', st.tintColor) : ''}
         </div>
+        <div style="display: flex; flex-direction: column; gap: 5px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1;">Stage Overlay Effect</span>
+            <span style="font-size: 8.5px; color: #94a3b8;">Multi-select</span>
+          </div>
+          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
+            ${fxs.map(f => `<button type="button" class="ubg-fx-btn" data-bg-fx="${f.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${f.active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${f.active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${f.active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                <span style="width:100%;height:20px;border-radius:4px;background:${f.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                <span>${f.label}</span>
+              </button>`).join('')}
+          </div>
+        </div>
+        ${st.fxGrid ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            ${window.tplBuildColorSwatchHtml('gridColor', 'Grid Line Color', st.gridColor)}
+          </div>
+        ` : ''}
+        ${st.fxEmbers ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px;color:#cbd5e1;">
+              <span>Ember Count</span><strong>${st.emberCount}</strong>
+            </div>
+            <input type="range" class="ubg-ember-count" min="10" max="120" value="${st.emberCount}" style="width:100%;accent-color:#8b5cf6;" />
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Bottom Fire Glow</span>
+              <input type="checkbox" class="ubg-fire-glow-chk" ${st.bottomFireGlow ? 'checked' : ''} style="accent-color:#ef4444;cursor:pointer;" />
+            </div>
+            ${window.tplBuildColorSwatchHtml('emberColor', 'Fire & Ember Color', st.emberColor)}
+          </div>
+        ` : ''}
         <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
-          <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? '\ud83c\udfac Custom Video BG Active' : '\ud83d\uddbc\ufe0f Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
+          <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
           <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #38bdf8, #818cf8); padding: 4px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
             + Video / Image BG
             <input type="file" class="ubg-file-input" accept="video/*,image/*" style="display: none;" />
@@ -1685,16 +2069,58 @@
 
   window.tplWireUniversalBgControls = function(tplId, container) {
     if (!container) return;
-    container.querySelectorAll('.ubg-preset-btn').forEach(btn => {
+    container.querySelectorAll('.ubg-style-btn').forEach(btn => {
       btn.onclick = () => {
-        const p = btn.dataset.bgPreset || 'default';
+        const style = btn.dataset.bgStyle || 'cyber_grid';
+        const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+        const st = resolveStageBackdropState(cur);
         if (typeof topCustomizerState !== 'undefined' && topCustomizerState) {
           topCustomizerState.secondaryUrl = '';
           topCustomizerState.secondaryIsVideo = false;
         }
-        window.tplSetContextualData(tplId, { bgPreset: p, bgMediaUrl: '', feedUrl: '', bgMediaType: 'image' });
+        window.tplSetContextualData(tplId, {
+          backdropStyle: style,
+          fxGrid: st.fxGrid,
+          fxEmbers: st.fxEmbers,
+          fxSilhouette: st.fxSilhouette,
+          bgPreset: style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
+          bgMediaUrl: '', feedUrl: '', bgMediaType: 'image'
+        });
         window.tplRenderContextualInspector(tplId);
       };
+    });
+    container.querySelectorAll('.ubg-fx-btn').forEach(btn => {
+      btn.onclick = () => {
+        const fx = btn.dataset.bgFx || 'clean';
+        const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+        const st = resolveStageBackdropState(cur);
+        let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
+        if (fx === 'clean') {
+          next.fxGrid = false; next.fxEmbers = false; next.fxSilhouette = false;
+        } else if (fx === 'grid') {
+          next.fxGrid = !st.fxGrid; next.fxEmbers = st.fxEmbers; next.fxSilhouette = st.fxSilhouette;
+        } else if (fx === 'embers') {
+          next.fxEmbers = !st.fxEmbers; next.fxGrid = st.fxGrid; next.fxSilhouette = st.fxSilhouette;
+        } else if (fx === 'silhouette') {
+          next.fxSilhouette = !st.fxSilhouette; next.fxGrid = st.fxGrid; next.fxEmbers = st.fxEmbers;
+        }
+        next.bgPreset = (next.backdropStyle === 'cyber_grid' && next.fxEmbers) ? 'cyber-embers' : (next.backdropStyle === 'none' ? 'transparent' : 'cyber-grid');
+        window.tplSetContextualData(tplId, next);
+        window.tplRenderContextualInspector(tplId);
+      };
+    });
+    if (typeof window.tplWireColorPickers === 'function') {
+      window.tplWireColorPickers(container.querySelector('.ubg-backdrop-section') || container, (key, hex) => {
+        if (key === 'backdropTintColor') window.tplSetContextualData(tplId, { backdropStyle: 'color', bgPreset: 'color', backdropTintColor: hex });
+        else if (key === 'gridColor') window.tplSetContextualData(tplId, { gridColor: hex });
+        else if (key === 'emberColor') window.tplSetContextualData(tplId, { emberColor: hex });
+      });
+    }
+    container.querySelector('.ubg-ember-count')?.addEventListener('input', (e) => {
+      window.tplSetContextualData(tplId, { emberCount: parseInt(e.target.value, 10) || 65 });
+    });
+    container.querySelector('.ubg-fire-glow-chk')?.addEventListener('change', (e) => {
+      window.tplSetContextualData(tplId, { bottomFireGlow: e.target.checked });
     });
     const clearBtn = container.querySelector('.ubg-clear-media');
     if (clearBtn) {
@@ -1735,21 +2161,36 @@
     }
   };
 
-  window.tplRenderUniversalBgLayer = function(data) {
-    let preset = (data && data.bgPreset) || (data && data.type === 'scramble' ? 'cyber-3d-grid' : 'default');
-    if (data && data.type === 'scramble' && (!preset || preset === 'default')) {
-      preset = 'cyber-3d-grid';
+  function buildBgLayerMeta(data, isScramble) {
+    const st = resolveStageBackdropState(data);
+    let preset = st.preset;
+    if (isScramble && (!preset || preset === 'default')) {
+      preset = 'cyber-embers';
+      st.style = 'cyber_grid';
+      st.fxEmbers = true;
     }
+    const styleCls = st.style === 'cyber_grid' ? 'bg-preset-cyber-embers'
+      : (st.style === 'solid_black' ? 'bg-preset-solid-black'
+      : (st.style === 'none' ? 'bg-preset-transparent'
+      : (st.style === 'vox_cream' ? 'bg-preset-vox-doc'
+      : (st.style === 'color' ? 'bg-preset-color' : (preset !== 'default' ? `bg-preset-${preset}` : '')))));
+    const cssVars = `--ubg-tint-color:${st.tintColor};--ubg-ember-color:${st.emberColor};--ubg-ember-glow:${st.emberColor}66;`;
+    return { st, preset, styleCls, cssVars };
+  }
+
+  window.tplRenderUniversalBgLayer = function(data) {
+    const isScramble = Boolean(data && data.type === 'scramble');
     const bgUrl = (data && (data.bgMediaUrl || data.feedUrl)) || '';
     const isVideo = (data && data.bgMediaType === 'video') || (bgUrl && /\.(mp4|webm|mov)(\?|$)/i.test(bgUrl));
-    const cls = 'tpl-universal-bg-layer' + (!bgUrl && preset !== 'default' ? ` bg-preset-${preset}` : '');
+    const { styleCls, cssVars } = buildBgLayerMeta(data, isScramble);
+    const cls = ['tpl-universal-bg-layer', !bgUrl ? styleCls : ''].filter(Boolean).join(' ');
     if (bgUrl) {
       if (isVideo) {
         return `<div class="${cls}"><video class="tpl-universal-bg-video" src="${bgUrl}" autoplay loop muted playsinline></video></div>`;
       }
       return `<div class="${cls}" style="background:url('${bgUrl}') center/cover no-repeat;"></div>`;
     }
-    return `<div class="${cls}"></div>`;
+    return `<div class="${cls}" style="${cssVars}"></div>`;
   };
 
   window.tplSyncUniversalBgStageLayer = function(rootEl, data) {
@@ -1761,16 +2202,11 @@
       rootEl.prepend(bgEl);
     }
     const isScramble = rootEl.classList.contains('tpl-scramble');
-    let preset = (data && data.bgPreset) || (isScramble ? 'cyber-3d-grid' : 'default');
-    if (isScramble && (!preset || preset === 'default')) {
-      preset = 'cyber-3d-grid';
-    }
+    const { st, preset, styleCls, cssVars } = buildBgLayerMeta(data, isScramble);
     let bgUrl = (data && (data.bgMediaUrl || data.feedUrl)) || '';
     let isVideo = (data && data.bgMediaType === 'video') || (bgUrl && /\.(mp4|webm|mov)(\?|$)/i.test(bgUrl));
 
-    // Fall back to topCustomizerState ONLY if preset is 'default', NEVER for scramble,
-    // and never let primaryUrl (subject figure/portrait/robot) pollute the background layer!
-    if (!isScramble && !bgUrl && (!preset || preset === 'default') && typeof topCustomizerState !== 'undefined' && topCustomizerState) {
+    if (!isScramble && !bgUrl && (!preset || preset === 'default') && st.style === 'default' && typeof topCustomizerState !== 'undefined' && topCustomizerState) {
       if (topCustomizerState.secondaryIsVideo && topCustomizerState.secondaryUrl) {
         bgUrl = topCustomizerState.secondaryUrl;
         isVideo = true;
@@ -1780,12 +2216,13 @@
       }
     }
 
-    const hasActiveBg = Boolean(bgUrl || (preset && preset !== 'default'));
+    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxSilhouette);
     rootEl.classList.toggle('has-universal-bg', hasActiveBg);
-    bgEl.className = 'tpl-universal-bg-layer' + (!bgUrl && preset !== 'default' ? ` bg-preset-${preset}` : '');
+    bgEl.className = ['tpl-universal-bg-layer', !bgUrl ? styleCls : ''].filter(Boolean).join(' ');
     if (bgUrl) {
+      if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; bgEl._ubgRunning = false; }
       if (isVideo) {
-        bgEl.style.background = '';
+        bgEl.style.cssText = '';
         let v = bgEl.querySelector('video');
         if (!v) {
           bgEl.innerHTML = `<video class="tpl-universal-bg-video" autoplay loop muted playsinline></video>`;
@@ -1798,22 +2235,35 @@
         }
       } else {
         bgEl.innerHTML = '';
-        bgEl.style.background = `url("${bgUrl}") center/cover no-repeat`;
+        bgEl.style.cssText = `background:url("${bgUrl}") center/cover no-repeat;`;
       }
     } else {
-      bgEl.innerHTML = '';
-      bgEl.style.background = '';
+      bgEl.style.cssText = cssVars;
+      if (typeof window.tplMountUniversalBgCanvas === 'function') {
+        window.tplMountUniversalBgCanvas(bgEl, st);
+      }
     }
   };
 
   // --- 2. GET & SET CONTEXTUAL DATA ---
   window.tplGetContextualData = function(tplId) {
     if (!tplId) return {};
-        const d = DEFAULTS[tplId];
+    const d = DEFAULTS[tplId];
     if (!d) return {};
+    const base = JSON.parse(JSON.stringify(d));
+    if (NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && !base.bgPreset) {
+      base.bgPreset = 'cyber-embers';
+      base.backdropStyle = 'cyber_grid';
+      base.fxGrid = false;
+      base.fxEmbers = true;
+      base.fxSilhouette = false;
+      base.emberCount = 45;
+      base.bottomFireGlow = true;
+      base.emberColor = '#ff4114';
+    }
     const stored = (localStore[tplId] && Object.keys(localStore[tplId]).length > 0) ? localStore[tplId] : {};
     const live = (typeof topCustomizerState !== 'undefined' && topCustomizerState.customData && topCustomizerState.customData[tplId]) ? topCustomizerState.customData[tplId] : {};
-    return Object.assign({}, JSON.parse(JSON.stringify(d)), stored, live);
+    return Object.assign({}, base, stored, live);
   };
 
   window.tplSetContextualData = function(tplId, patch) {
@@ -4145,6 +4595,16 @@
 
   // --- 3. LIVE STAGE DOM UPDATER ---
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    if (tplId === 'google') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildGoogleSearchTypingInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
     if (tplId === 'imessage') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -4163,6 +4623,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'device-screen-mockup') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildDeviceScreenMockupInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {
@@ -4948,12 +5418,42 @@
       const m = fxc.querySelector('.notif-msg'); if (m && data.body) m.textContent = data.body;
       const tm = fxc.querySelector('.notif-time'); if (tm && data.time) tm.textContent = data.time;
     } else if (tplId === 'tweet') {
-      const name = fxc.querySelector('.tw-name'); if (name && data.author !== undefined) name.textContent = data.author;
-      const av = fxc.querySelector('.tw-avatar'); if (av && data.author) av.textContent = data.author.charAt(0).toUpperCase();
-      const h = fxc.querySelector('.tw-handle'); if (h && data.handle !== undefined) h.textContent = data.handle;
-      const txt = fxc.querySelector('.tw-text'); if (txt && data.text !== undefined) txt.textContent = data.text;
-      const l = fxc.querySelector('.tw-likes'); if (l && data.likes !== undefined) l.textContent = data.likes;
-      const rt = fxc.querySelector('.tw-retweets'); if (rt && data.retweets !== undefined) rt.textContent = data.retweets;
+      const root = fxc.querySelector('.tpl-tweet');
+      if (root && typeof window.tplSyncUniversalBgStageLayer === 'function') {
+        window.tplSyncUniversalBgStageLayer(root, data);
+      }
+      const name = fxc.querySelector('.tw-name'); if (name && data.author !== undefined && document.activeElement !== name) name.textContent = data.author;
+      const av = fxc.querySelector('.tw-avatar');
+      if (av) {
+        if (data.avatarUrl) {
+          av.innerHTML = `<img src="${data.avatarUrl}" alt="${data.author || ''}" style="width:100%;height:100%;object-fit:cover;border-radius:50%;display:block;" />`;
+        } else if (data.author !== undefined) {
+          av.textContent = (data.author || 'A').charAt(0).toUpperCase();
+        }
+      }
+      const ver = fxc.querySelector('.tw-verified');
+      if (ver) {
+        const isVer = data.verified !== false;
+        ver.style.opacity = isVer ? '1' : '0.22';
+        ver.style.filter = isVer ? '' : 'grayscale(1)';
+        const svg = ver.querySelector('svg');
+        if (svg) svg.setAttribute('fill', isVer ? (data.verifiedColor || '#1d9bf0') : '#94a3b8');
+      }
+      const logoEl = fxc.querySelector('.tw-logo');
+      if (logoEl && typeof window.tplGetSocialLogoHtml === 'function') {
+        logoEl.innerHTML = window.tplGetSocialLogoHtml(data.logoType || 'x', data.logoUrl || '');
+      }
+      const h = fxc.querySelector('.tw-handle'); if (h && data.handle !== undefined && document.activeElement !== h) h.textContent = data.handle;
+      const txt = fxc.querySelector('.tw-text');
+      if (txt && data.text !== undefined && document.activeElement !== txt) {
+        txt.innerHTML = (typeof window.tplBuildTweetTextHtml === 'function')
+          ? window.tplBuildTweetTextHtml(data.text, data)
+          : data.text;
+      }
+      const l = fxc.querySelector('.tw-likes'); if (l && data.likes !== undefined && document.activeElement !== l) l.textContent = data.likes;
+      const ll = fxc.querySelector('.tw-likes-label'); if (ll && data.likesLabel !== undefined && document.activeElement !== ll) ll.textContent = data.likesLabel;
+      const rt = fxc.querySelector('.tw-retweets'); if (rt && data.retweets !== undefined && document.activeElement !== rt) rt.textContent = data.retweets;
+      const rtl = fxc.querySelector('.tw-retweets-label'); if (rtl && data.retweetsLabel !== undefined && document.activeElement !== rtl) rtl.textContent = data.retweetsLabel;
     } else if (tplId === 'kinetic') {
       if (wrapSec) wrapSec.style.display = 'none';
       if (wrapText) wrapText.style.display = 'none';
@@ -5963,7 +6463,134 @@
   };
 
   // --- 4. RENDER CONTEXTUAL INSPECTOR MODULES ---
-  window.tplRenderContextualInspector = function(tplId) {
+  window.tplRenderContextualInspector = function(tplId, targetEl) {
+    if (tplId === 'tweet') {
+      const host = targetEl || document.querySelector('#rg-universal-inspector-shell .tw-inspector-host') || document.getElementById('tpl-modal-dynamic-controls');
+      if (host) {
+        const data = window.tplGetContextualData('tweet');
+        const logoOpts = [
+          { id: 'x', label: 'X' },
+          { id: 'twitter', label: 'Twitter' },
+          { id: 'instagram', label: 'Instagram' },
+          { id: 'threads', label: 'Threads' },
+          { id: 'linkedin', label: 'LinkedIn' },
+          { id: 'youtube', label: 'YouTube' },
+          { id: 'tiktok', label: 'TikTok' },
+          { id: 'none', label: 'Off' }
+        ];
+        const animOpts = [
+          { id: 'none', label: 'Off' },
+          { id: 'word-fade', label: 'Word Fade' },
+          { id: 'typewriter', label: 'Typewriter' },
+          { id: 'slide-up', label: 'Slide Up' },
+          { id: 'blur-in', label: 'Blur In' }
+        ];
+        const curLogo = data.logoType || 'x';
+        const isVer = data.verified !== false;
+        const verCol = data.verifiedColor || '#1d9bf0';
+        const curAnim = data.textAnim || 'word-fade';
+        const animDelay = typeof data.textAnimDelay === 'number' ? data.textAnimDelay : 0.2;
+        const animDur = typeof data.textAnimDuration === 'number' ? data.textAnimDuration : 1.4;
+        host.innerHTML = `
+          <div class="tw-inspector-root" style="display: flex; flex-direction: column; gap: 10px;">
+            ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
+            <div class="rg-inspector-section tw-controls-section" data-rm-always-open="true" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 10px;">
+              <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 0 6px 0;">
+                <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Card &amp; Text Animation</span>
+                <span style="font-size: 9px; color: #38bdf8; font-weight: 700; background: rgba(56,189,248,0.14); padding: 2px 6px; border-radius: 4px;">TAP TEXT ON CARD TO EDIT</span>
+              </div>
+              <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 7px 9px;">
+                <div>
+                  <div style="font-size: 10.5px; font-weight: 700; color: #f1f5f9;">Profile Picture</div>
+                  <div style="font-size: 9px; color: #64748b;">${data.avatarUrl ? 'Custom photo active' : 'Using author initial'}</div>
+                </div>
+                <div style="display: flex; gap: 5px; align-items: center;">
+                  ${data.avatarUrl ? `<button type="button" id="tw-clear-avatar" style="font-size: 9.5px; font-weight: 700; color: #fca5a5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); border-radius: 5px; padding: 4px 7px; cursor: pointer;">Reset</button>` : ''}
+                  <label style="font-size: 9.5px; font-weight: 700; color: #c4b5fd; background: rgba(139,92,246,0.2); border: 1px solid rgba(139,92,246,0.4); border-radius: 5px; padding: 4px 8px; cursor: pointer;">Upload Photo<input type="file" id="tw-up-avatar" accept="image/*" style="display: none;" /></label>
+                </div>
+              </div>
+              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                  <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Platform Logo</span>
+                  <label style="font-size: 9px; font-weight: 700; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.3);">+ Custom Logo<input type="file" id="tw-up-logo" accept="image/*" style="display: none;" /></label>
+                </div>
+                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+                  ${logoOpts.map(o => `<button type="button" class="tw-logo-btn" data-logo="${o.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curLogo === o.id ? '#8b5cf6' : 'rgba(255,255,255,0.09)'}; background: ${curLogo === o.id ? 'rgba(139,92,246,0.22)' : 'rgba(15,23,42,0.6)'}; color: ${curLogo === o.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${o.label}</button>`).join('')}
+                </div>
+              </div>
+              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
+                <div style="display: flex; align-items: center; justify-content: space-between;">
+                  <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Verified Checkmark</span>
+                  <label style="display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #f1f5f9; cursor: pointer;"><input type="checkbox" id="tw-chk-verified" ${isVer ? 'checked' : ''} style="accent-color: #8b5cf6; cursor: pointer;" />${isVer ? 'On' : 'Off'}</label>
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 6px; ${isVer ? '' : 'opacity:0.4;pointer-events:none;'}">
+                  ${window.tplBuildColorSwatchHtml ? window.tplBuildColorSwatchHtml('verifiedColor', 'Checkmark Color', verCol) : ''}
+                </div>
+              </div>
+              <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
+                <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Text Animation &amp; Timing</span>
+                <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+                  ${animOpts.map(a => `<button type="button" class="tw-anim-btn" data-anim="${a.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curAnim === a.id ? '#38bdf8' : 'rgba(255,255,255,0.09)'}; background: ${curAnim === a.id ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curAnim === a.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${a.label}</button>`).join('')}
+                </div>
+                <div style="display: flex; flex-direction: column; gap: 5px; ${curAnim === 'none' ? 'opacity:0.4;pointer-events:none;' : ''}">
+                  <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;"><span>Start Delay</span><strong id="tw-delay-val">${animDelay.toFixed(1)}s</strong></div>
+                  <input type="range" id="tw-anim-delay" min="0" max="3" step="0.1" value="${animDelay}" style="width: 100%; accent-color: #38bdf8;" />
+                  <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;"><span>Reveal Duration</span><strong id="tw-dur-val">${animDur.toFixed(1)}s</strong></div>
+                  <input type="range" id="tw-anim-dur" min="0.2" max="5" step="0.1" value="${animDur}" style="width: 100%; accent-color: #38bdf8;" />
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+        if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls('tweet', host);
+        host.querySelector('#tw-up-avatar')?.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          window.tplSetContextualData('tweet', { avatarUrl: URL.createObjectURL(f) });
+          window.tplRenderContextualInspector('tweet', host);
+        });
+        host.querySelector('#tw-clear-avatar')?.addEventListener('click', () => {
+          window.tplSetContextualData('tweet', { avatarUrl: '' });
+          window.tplRenderContextualInspector('tweet', host);
+        });
+        host.querySelectorAll('.tw-logo-btn').forEach(btn => {
+          btn.onclick = () => {
+            window.tplSetContextualData('tweet', { logoType: btn.dataset.logo });
+            window.tplRenderContextualInspector('tweet', host);
+          };
+        });
+        host.querySelector('#tw-up-logo')?.addEventListener('change', (e) => {
+          const f = e.target.files && e.target.files[0]; if (!f) return;
+          window.tplSetContextualData('tweet', { logoType: 'custom', logoUrl: URL.createObjectURL(f) });
+          window.tplRenderContextualInspector('tweet', host);
+        });
+        host.querySelector('#tw-chk-verified')?.addEventListener('change', (e) => {
+          window.tplSetContextualData('tweet', { verified: e.target.checked });
+          window.tplRenderContextualInspector('tweet', host);
+        });
+        if (typeof window.tplWireColorPickers === 'function') {
+          window.tplWireColorPickers(host, (key, hex) => {
+            if (key === 'verifiedColor') window.tplSetContextualData('tweet', { verified: true, verifiedColor: hex });
+          });
+        }
+        host.querySelectorAll('.tw-anim-btn').forEach(btn => {
+          btn.onclick = () => {
+            window.tplSetContextualData('tweet', { textAnim: btn.dataset.anim });
+            window.tplRenderContextualInspector('tweet', host);
+          };
+        });
+        host.querySelector('#tw-anim-delay')?.addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value) || 0;
+          const lbl = host.querySelector('#tw-delay-val'); if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
+          window.tplSetContextualData('tweet', { textAnimDelay: v });
+        });
+        host.querySelector('#tw-anim-dur')?.addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value) || 1;
+          const lbl = host.querySelector('#tw-dur-val'); if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
+          window.tplSetContextualData('tweet', { textAnimDuration: v });
+        });
+        return;
+      }
+    }
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -5972,6 +6599,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildMatchCutMaskInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'google') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildGoogleSearchTypingInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'imessage') {
@@ -5992,6 +6629,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'device-screen-mockup') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildDeviceScreenMockupInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {
@@ -13933,6 +14580,182 @@
       return;
     }
 
+    if (tplId === 'tweet') {
+      const logoOpts = [
+        { id: 'x', label: 'X' },
+        { id: 'twitter', label: 'Twitter' },
+        { id: 'instagram', label: 'Instagram' },
+        { id: 'threads', label: 'Threads' },
+        { id: 'linkedin', label: 'LinkedIn' },
+        { id: 'youtube', label: 'YouTube' },
+        { id: 'tiktok', label: 'TikTok' },
+        { id: 'none', label: 'Off' }
+      ];
+      const badgeColors = ['#1d9bf0', '#eab308', '#94a3b8', '#a855f7', '#22c55e', '#ef4444'];
+      const animOpts = [
+        { id: 'none', label: 'Off' },
+        { id: 'word-fade', label: 'Word Fade' },
+        { id: 'typewriter', label: 'Typewriter' },
+        { id: 'slide-up', label: 'Slide Up' },
+        { id: 'blur-in', label: 'Blur In' }
+      ];
+      const curLogo = data.logoType || 'x';
+      const isVer = data.verified !== false;
+      const verCol = data.verifiedColor || '#1d9bf0';
+      const curAnim = data.textAnim || 'word-fade';
+      const animDelay = typeof data.textAnimDelay === 'number' ? data.textAnimDelay : 0.2;
+      const animDur = typeof data.textAnimDuration === 'number' ? data.textAnimDuration : 1.4;
+
+      container.innerHTML = `
+        <div class="tw-inspector-root" style="display: flex; flex-direction: column; gap: 10px;">
+          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
+
+          <div class="rg-inspector-section tw-controls-section" data-rm-always-open="true" style="background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.1); border-radius: 10px; padding: 11px; display: flex; flex-direction: column; gap: 10px;">
+            <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.06); padding: 0 0 6px 0;">
+              <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Card &amp; Text Animation</span>
+              <span style="font-size: 9px; color: #38bdf8; font-weight: 700; background: rgba(56,189,248,0.14); padding: 2px 6px; border-radius: 4px;">TAP TEXT ON CARD TO EDIT</span>
+            </div>
+
+          <!-- Profile Picture -->
+          <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 7px 9px;">
+            <div>
+              <div style="font-size: 10.5px; font-weight: 700; color: #f1f5f9;">Profile Picture</div>
+              <div style="font-size: 9px; color: #64748b;">${data.avatarUrl ? 'Custom photo active' : 'Using author initial'}</div>
+            </div>
+            <div style="display: flex; gap: 5px; align-items: center;">
+              ${data.avatarUrl ? `<button type="button" id="tw-clear-avatar" style="font-size: 9.5px; font-weight: 700; color: #fca5a5; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); border-radius: 5px; padding: 4px 7px; cursor: pointer;">Reset</button>` : ''}
+              <label style="font-size: 9.5px; font-weight: 700; color: #c4b5fd; background: rgba(139,92,246,0.2); border: 1px solid rgba(139,92,246,0.4); border-radius: 5px; padding: 4px 8px; cursor: pointer;">
+                Upload Photo
+                <input type="file" id="tw-up-avatar" accept="image/*" style="display: none;" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Platform Logo -->
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 6px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Platform Logo</span>
+              <label style="font-size: 9px; font-weight: 700; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.14); border: 1px solid rgba(56,189,248,0.3);">
+                + Custom Logo
+                <input type="file" id="tw-up-logo" accept="image/*" style="display: none;" />
+              </label>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
+              ${logoOpts.map(o => `
+                <button type="button" class="tw-logo-btn" data-logo="${o.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curLogo === o.id ? '#8b5cf6' : 'rgba(255,255,255,0.09)'}; background: ${curLogo === o.id ? 'rgba(139,92,246,0.22)' : 'rgba(15,23,42,0.6)'}; color: ${curLogo === o.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${o.label}</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <!-- Verified Checkmark -->
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Verified Checkmark</span>
+              <label style="display: flex; align-items: center; gap: 5px; font-size: 10px; font-weight: 700; color: #f1f5f9; cursor: pointer;">
+                <input type="checkbox" id="tw-chk-verified" ${isVer ? 'checked' : ''} style="accent-color: #8b5cf6; cursor: pointer;" />
+                ${isVer ? 'On' : 'Off'}
+              </label>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 6px; ${isVer ? '' : 'opacity:0.4;pointer-events:none;'}">
+              ${window.tplBuildColorSwatchHtml ? window.tplBuildColorSwatchHtml('verifiedColor', 'Checkmark Color', verCol) : ''}
+            </div>
+          </div>
+
+          <!-- Text Animation & Timing -->
+          <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 7px; padding: 8px 9px; display: flex; flex-direction: column; gap: 7px;">
+            <span style="font-size: 10px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Text Animation &amp; Timing</span>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+              ${animOpts.map(a => `
+                <button type="button" class="tw-anim-btn" data-anim="${a.id}" style="padding: 4px 5px; border-radius: 5px; border: 1px solid ${curAnim === a.id ? '#38bdf8' : 'rgba(255,255,255,0.09)'}; background: ${curAnim === a.id ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curAnim === a.id ? '#fff' : '#cbd5e1'}; font-size: 9.5px; font-weight: 700; cursor: pointer;">${a.label}</button>
+              `).join('')}
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 5px; ${curAnim === 'none' ? 'opacity:0.4;pointer-events:none;' : ''}">
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
+                <span>Start Delay</span><strong id="tw-delay-val">${animDelay.toFixed(1)}s</strong>
+              </div>
+              <input type="range" id="tw-anim-delay" min="0" max="3" step="0.1" value="${animDelay}" style="width: 100%; accent-color: #38bdf8;" />
+              <div style="display: flex; align-items: center; justify-content: space-between; font-size: 9.5px; color: #cbd5e1;">
+                <span>Reveal Duration</span><strong id="tw-dur-val">${animDur.toFixed(1)}s</strong>
+              </div>
+              <input type="range" id="tw-anim-dur" min="0.2" max="5" step="0.1" value="${animDur}" style="width: 100%; accent-color: #38bdf8;" />
+            </div>
+          </div>
+
+          </div>
+        </div>
+      `;
+
+      if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls('tweet', container);
+
+      const bindInp = (id, key) => {
+        const el = container.querySelector(id);
+        if (el) el.oninput = (e) => window.tplSetContextualData('tweet', { [key]: e.target.value });
+      };
+      bindInp('#tw-inp-author', 'author');
+      bindInp('#tw-inp-handle', 'handle');
+      bindInp('#tw-inp-text', 'text');
+      bindInp('#tw-inp-retweets', 'retweets');
+      bindInp('#tw-inp-retweets-label', 'retweetsLabel');
+      bindInp('#tw-inp-likes', 'likes');
+      bindInp('#tw-inp-likes-label', 'likesLabel');
+
+      container.querySelector('#tw-up-avatar')?.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        window.tplSetContextualData('tweet', { avatarUrl: url });
+        window.tplRenderContextualInspector('tweet');
+      });
+      container.querySelector('#tw-clear-avatar')?.addEventListener('click', () => {
+        window.tplSetContextualData('tweet', { avatarUrl: '' });
+        window.tplRenderContextualInspector('tweet');
+      });
+
+      container.querySelectorAll('.tw-logo-btn').forEach(btn => {
+        btn.onclick = () => {
+          window.tplSetContextualData('tweet', { logoType: btn.dataset.logo });
+          window.tplRenderContextualInspector('tweet');
+        };
+      });
+      container.querySelector('#tw-up-logo')?.addEventListener('change', (e) => {
+        const f = e.target.files && e.target.files[0];
+        if (!f) return;
+        const url = URL.createObjectURL(f);
+        window.tplSetContextualData('tweet', { logoType: 'custom', logoUrl: url });
+        window.tplRenderContextualInspector('tweet');
+      });
+
+      container.querySelector('#tw-chk-verified')?.addEventListener('change', (e) => {
+        window.tplSetContextualData('tweet', { verified: e.target.checked });
+        window.tplRenderContextualInspector('tweet');
+      });
+      if (typeof window.tplWireColorPickers === 'function') {
+        window.tplWireColorPickers(container, (key, hex) => {
+          if (key === 'verifiedColor') window.tplSetContextualData('tweet', { verified: true, verifiedColor: hex });
+        });
+      }
+
+      container.querySelectorAll('.tw-anim-btn').forEach(btn => {
+        btn.onclick = () => {
+          window.tplSetContextualData('tweet', { textAnim: btn.dataset.anim });
+          window.tplRenderContextualInspector('tweet');
+        };
+      });
+      container.querySelector('#tw-anim-delay')?.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value) || 0;
+        const lbl = container.querySelector('#tw-delay-val');
+        if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
+        window.tplSetContextualData('tweet', { textAnimDelay: v });
+      });
+      container.querySelector('#tw-anim-dur')?.addEventListener('input', (e) => {
+        const v = parseFloat(e.target.value) || 1;
+        const lbl = container.querySelector('#tw-dur-val');
+        if (lbl) lbl.textContent = `${v.toFixed(1)}s`;
+        window.tplSetContextualData('tweet', { textAnimDuration: v });
+      });
+      return;
+    }
+
     // =========================================================================
     // GENERAL HANDLER: FOR ALL OTHER EXTRACTED TEMPLATES
     // Provides tailored, highly relevant controls specific to each template's fields
@@ -14036,6 +14859,184 @@
         }
         window.tplSetContextualData(tplId, { [k]: arr });
       };
+    });
+  };
+
+  window.tplGetSocialLogoHtml = function(logoType, logoUrl) {
+    if (logoType === 'none') {
+      return `<span style="font-size:9px;color:#94a3b8;border:1px dashed #cbd5e1;border-radius:4px;padding:1px 5px;">+ Logo</span>`;
+    }
+    if (logoType === 'custom' && logoUrl) {
+      return `<img src="${logoUrl}" alt="logo" style="width:18px;height:18px;object-fit:contain;border-radius:3px;display:block;" />`;
+    }
+    const icons = {
+      x: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0f172a"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>`,
+      twitter: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#1da1f2"><path d="M23.953 4.57a10 10 0 01-2.825.775 4.958 4.958 0 002.163-2.723c-.951.555-2.005.959-3.127 1.184a4.92 4.92 0 00-8.384 4.482C7.69 8.095 4.067 6.13 1.64 3.162a4.822 4.822 0 00-.666 2.475c0 1.71.87 3.213 2.188 4.096a4.904 4.904 0 01-2.228-.616v.06a4.923 4.923 0 003.946 4.827 4.996 4.996 0 01-2.212.085 4.936 4.936 0 004.604 3.417 9.867 9.867 0 01-6.102 2.105c-.39 0-.779-.023-1.17-.067a13.995 13.995 0 007.557 2.209c9.053 0 13.998-7.496 13.998-13.985 0-.21 0-.42-.015-.63A9.935 9.935 0 0024 4.59z"/></svg>`,
+      instagram: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#e1306c" stroke-width="2.1"><rect x="2" y="2" width="20" height="20" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#e1306c"/></svg>`,
+      threads: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2"><path d="M19 12a7 7 0 10-2.5 5.3M15.5 12c0 2-1.2 3.5-3.2 3.5-1.8 0-3-1.3-3-3s1.2-3 3-3c1.6 0 2.7 1 3.1 2.4.3 1.1.3 2.5-.2 3.6"/></svg>`,
+      linkedin: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0a66c2"><path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z"/></svg>`,
+      youtube: `<svg width="17" height="17" viewBox="0 0 24 24" fill="#ff0000"><path d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2 31.4 31.4 0 0 0 0 12a31.4 31.4 0 0 0 .5 5.8 3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1A31.4 31.4 0 0 0 24 12a31.4 31.4 0 0 0-.5-5.8zM9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`,
+      tiktok: `<svg width="16" height="16" viewBox="0 0 24 24" fill="#0f172a"><path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-2.88 2.5 2.89 2.89 0 0 1-2.89-2.89 2.89 2.89 0 0 1 2.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 0 0-.79-.05A6.34 6.34 0 0 0 3.15 15a6.34 6.34 0 0 0 6.34 6.34 6.34 6.34 0 0 0 6.34-6.34V8.87a8.16 8.16 0 0 0 4.76 1.52v-3.4a4.85 4.85 0 0 1-1-.3z"/></svg>`
+    };
+    return icons[logoType] || icons.x;
+  };
+
+  window.tplBuildTweetTextHtml = function(text, twData) {
+    const raw = String(text || '');
+    const anim = (twData && twData.textAnim) || 'word-fade';
+    const delay = twData && typeof twData.textAnimDelay === 'number' ? twData.textAnimDelay : 0.2;
+    const dur = twData && typeof twData.textAnimDuration === 'number' ? twData.textAnimDuration : 1.4;
+    const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    if (!anim || anim === 'none') return esc(raw);
+    if (anim === 'typewriter') {
+      const chars = raw.split('');
+      const step = chars.length > 1 ? dur / chars.length : 0.04;
+      return chars.map((ch, i) => `<span class="tw-anim-char" style="animation-delay:${(delay + i * step).toFixed(3)}s;">${esc(ch)}</span>`).join('');
+    }
+    const words = raw.split(/\s+/).filter(Boolean);
+    const step = words.length > 1 ? dur / words.length : 0.08;
+    const cls = anim === 'slide-up' ? 'is-slide-up' : (anim === 'blur-in' ? 'is-blur-in' : 'is-word-fade');
+    return words.map((w, i) => `<span class="tw-anim-word ${cls}" style="animation-delay:${(delay + i * step).toFixed(3)}s;">${esc(w)}</span>`).join(' ');
+  };
+
+  window.initTweetDirectEdit = function() {
+    if (window._tweetDirectEditInit) return;
+    window._tweetDirectEditInit = true;
+    const closePopover = () => {
+      const ex = document.getElementById('tw-active-popover');
+      if (ex) ex.remove();
+    };
+    const openPopover = (anchorEl, html, wireFn) => {
+      closePopover();
+      const pop = document.createElement('div');
+      pop.id = 'tw-active-popover';
+      pop.className = 'tw-quick-popover';
+      pop.innerHTML = html;
+      document.body.appendChild(pop);
+      const r = anchorEl.getBoundingClientRect();
+      pop.style.left = `${Math.min(window.innerWidth - 220, Math.max(8, r.left))}px`;
+      pop.style.top = `${Math.min(window.innerHeight - 200, r.bottom + 8)}px`;
+      if (wireFn) wireFn(pop, closePopover);
+    };
+
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#tw-active-popover')) return;
+      const inEditorStage = e.target.closest('#tpl-modal-preview-stage, #tpl-modal-preview-stage-container');
+      const actionEl = inEditorStage ? e.target.closest('.tpl-tweet [data-tw-action]') : null;
+      if (actionEl) {
+        e.stopPropagation();
+        const act = actionEl.dataset.twAction;
+        const data = window.tplGetContextualData ? window.tplGetContextualData('tweet') : {};
+        if (act === 'avatar') {
+          openPopover(actionEl, `
+            <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:6px;">Profile Picture</div>
+            <label style="display:block;text-align:center;padding:6px 8px;border-radius:6px;background:rgba(139,92,246,0.22);border:1px solid rgba(139,92,246,0.45);color:#e9d5ff;font-size:11px;font-weight:700;cursor:pointer;margin-bottom:5px;">
+              Upload Photo
+              <input type="file" id="tw-pop-av-file" accept="image/*" style="display:none;" />
+            </label>
+            <button type="button" id="tw-pop-av-reset" style="width:100%;padding:5px 8px;border-radius:6px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;font-size:10.5px;font-weight:600;cursor:pointer;">Reset to Initial</button>
+          `, (pop, close) => {
+            pop.querySelector('#tw-pop-av-file')?.addEventListener('change', (ev) => {
+              const f = ev.target.files && ev.target.files[0];
+              if (!f) return;
+              window.tplSetContextualData('tweet', { avatarUrl: URL.createObjectURL(f) });
+              window.tplRenderContextualInspector('tweet');
+              close();
+            });
+            pop.querySelector('#tw-pop-av-reset')?.addEventListener('click', () => {
+              window.tplSetContextualData('tweet', { avatarUrl: '' });
+              window.tplRenderContextualInspector('tweet');
+              close();
+            });
+          });
+        } else if (act === 'logo') {
+          const logos = [['x','X'],['twitter','Twitter'],['instagram','IG'],['threads','Threads'],['linkedin','LinkedIn'],['youtube','YT'],['tiktok','TikTok'],['none','Off']];
+          openPopover(actionEl, `
+            <div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;margin-bottom:6px;">Platform Logo</div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:6px;">
+              ${logos.map(([id, lbl]) => `<button type="button" class="tw-pop-logo" data-logo="${id}" style="padding:4px;border-radius:5px;border:1px solid ${(data.logoType||'x')===id?'#8b5cf6':'rgba(255,255,255,0.12)'};background:${(data.logoType||'x')===id?'rgba(139,92,246,0.25)':'rgba(255,255,255,0.05)'};color:#fff;font-size:10px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
+            <label style="display:block;text-align:center;padding:5px 8px;border-radius:6px;background:rgba(56,189,248,0.18);border:1px solid rgba(56,189,248,0.38);color:#bae6fd;font-size:10.5px;font-weight:700;cursor:pointer;">
+              Upload Custom Logo
+              <input type="file" id="tw-pop-logo-file" accept="image/*" style="display:none;" />
+            </label>
+          `, (pop, close) => {
+            pop.querySelectorAll('.tw-pop-logo').forEach(b => b.addEventListener('click', () => {
+              window.tplSetContextualData('tweet', { logoType: b.dataset.logo });
+              window.tplRenderContextualInspector('tweet');
+              close();
+            }));
+            pop.querySelector('#tw-pop-logo-file')?.addEventListener('change', (ev) => {
+              const f = ev.target.files && ev.target.files[0];
+              if (!f) return;
+              window.tplSetContextualData('tweet', { logoType: 'custom', logoUrl: URL.createObjectURL(f) });
+              window.tplRenderContextualInspector('tweet');
+              close();
+            });
+          });
+        } else if (act === 'verified') {
+          const isVer = data.verified !== false;
+          const colors = ['#1d9bf0', '#eab308', '#94a3b8', '#a855f7', '#22c55e', '#ef4444'];
+          openPopover(actionEl, `
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;">
+              <span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;">Checkmark</span>
+              <button type="button" id="tw-pop-ver-toggle" style="padding:3px 9px;border-radius:5px;border:1px solid ${isVer?'#22c55e':'#ef4444'};background:${isVer?'rgba(34,197,94,0.2)':'rgba(239,68,68,0.2)'};color:#fff;font-size:10px;font-weight:700;cursor:pointer;">${isVer ? 'On' : 'Off'}</button>
+            </div>
+            <div style="display:flex;align-items:center;gap:5px;">
+              ${colors.map(c => `<button type="button" class="tw-pop-vcol" data-color="${c}" style="width:18px;height:18px;border-radius:50%;background:${c};border:2px solid ${(data.verifiedColor||'#1d9bf0')===c?'#fff':'rgba(255,255,255,0.2)'};cursor:pointer;"></button>`).join('')}
+              <input type="color" id="tw-pop-vcol-inp" value="${data.verifiedColor || '#1d9bf0'}" style="width:24px;height:20px;border:none;background:transparent;cursor:pointer;" />
+            </div>
+          `, (pop, close) => {
+            pop.querySelector('#tw-pop-ver-toggle')?.addEventListener('click', () => {
+              window.tplSetContextualData('tweet', { verified: !(data.verified !== false) });
+              window.tplRenderContextualInspector('tweet');
+              close();
+            });
+            pop.querySelectorAll('.tw-pop-vcol').forEach(b => b.addEventListener('click', () => {
+              window.tplSetContextualData('tweet', { verified: true, verifiedColor: b.dataset.color });
+              window.tplRenderContextualInspector('tweet');
+              close();
+            }));
+            pop.querySelector('#tw-pop-vcol-inp')?.addEventListener('input', (ev) => {
+              window.tplSetContextualData('tweet', { verified: true, verifiedColor: ev.target.value });
+            });
+          });
+        }
+        return;
+      }
+
+      const fieldEl = inEditorStage ? e.target.closest('.tpl-tweet [data-tw-field]') : null;
+      if (fieldEl && !fieldEl.isContentEditable) {
+        closePopover();
+        const field = fieldEl.dataset.twField;
+        const curData = window.tplGetContextualData ? window.tplGetContextualData('tweet') : {};
+        if (field === 'text' && curData.text !== undefined) {
+          fieldEl.textContent = curData.text;
+        }
+        fieldEl.contentEditable = 'true';
+        fieldEl.focus();
+        const onBlur = () => {
+          fieldEl.contentEditable = 'false';
+          const val = fieldEl.textContent.trim();
+          window.tplSetContextualData('tweet', { [field]: val });
+          const inpMap = { author: '#tw-inp-author', handle: '#tw-inp-handle', text: '#tw-inp-text', retweets: '#tw-inp-retweets', retweetsLabel: '#tw-inp-retweets-label', likes: '#tw-inp-likes', likesLabel: '#tw-inp-likes-label' };
+          const inp = inpMap[field] ? document.querySelector(inpMap[field]) : null;
+          if (inp && inp.value !== val) inp.value = val;
+          fieldEl.removeEventListener('blur', onBlur);
+          fieldEl.removeEventListener('keydown', onKey);
+        };
+        const onKey = (ev) => {
+          if (ev.key === 'Enter' && field !== 'text') {
+            ev.preventDefault();
+            fieldEl.blur();
+          }
+        };
+        fieldEl.addEventListener('blur', onBlur);
+        fieldEl.addEventListener('keydown', onKey);
+        return;
+      }
+
+      closePopover();
     });
   };
 
