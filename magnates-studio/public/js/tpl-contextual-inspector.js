@@ -1735,7 +1735,7 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
-    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning, fxGroundFog = !!d.fxGroundFog;
+    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning, fxGroundFog = !!d.fxGroundFog, fxClouds = !!d.fxClouds;
     return {
       style,
       fxGrid,
@@ -1745,13 +1745,14 @@
       fxWaterDrops,
       fxLightning,
       fxGroundFog,
+      fxClouds,
       fxSilhouette,
       fxDust,
       fxRain,
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       lightningColor: d.lightningColor || '#93c5fd',
       lightningStyle: ['classic', 'arc-h', 'blue-surge', 'violet', 'plasma-arc', 'forked'].includes(d.lightningStyle) ? d.lightningStyle : 'classic',
       lightningFreq: typeof d.lightningFreq === 'number' ? d.lightningFreq : 1.0,
@@ -1813,6 +1814,12 @@
       groundFogTurbulence: typeof d.groundFogTurbulence === 'number' ? d.groundFogTurbulence : 1.0,
       groundFogWind: typeof d.groundFogWind === 'number' ? d.groundFogWind : 0.35,
       groundFogColor: d.groundFogColor || '#dce8f5',
+      cloudStyle: ['storm-bank', 'cumulus', 'overcast', 'anvil'].includes(d.cloudStyle) ? d.cloudStyle : 'storm-bank',
+      cloudSpeed: typeof d.cloudSpeed === 'number' ? d.cloudSpeed : 1.0,
+      cloudScale: typeof d.cloudScale === 'number' ? d.cloudScale : 1.0,
+      cloudOpacity: typeof d.cloudOpacity === 'number' ? d.cloudOpacity : 0.88,
+      cloudTurbulence: typeof d.cloudTurbulence === 'number' ? d.cloudTurbulence : 1.0,
+      cloudColor: d.cloudColor || '#dce6f2',
       gridColor: d.gridColor || '#c8dcff',
       gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room','synth-planes','iso-floor','cyber-tunnel','warped-mesh','green-horizon','mountain-valley','winding-canyon'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
@@ -1837,7 +1844,7 @@
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
     const isAnimCustomFire = !!(st.bgMediaUrl && st.bgMediaType !== 'video' && st.bgAnimateFire);
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -1847,6 +1854,155 @@
       bgEl.innerHTML = '<canvas class="ubg-stage-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>';
       cvs = bgEl.querySelector('canvas.ubg-stage-canvas');
     }
+    let cloudCvs = bgEl.querySelector('canvas.ubg-cloud-canvas');
+    if (!cloudCvs) {
+      cloudCvs = document.createElement('canvas');
+      cloudCvs.className = 'ubg-cloud-canvas';
+      cloudCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(cloudCvs);
+    }
+    const getSharedCloudGl = () => {
+      let sh = window._rgSharedCloudGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uTex;
+        uniform float uT, uSpd, uScale, uOpacity, uTurb, uFlash, uMode;
+        uniform vec3 uTint;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.02+vec2(11.3,23.7);a*=0.5;}
+          return s;
+        }
+        vec4 sampleCloudLayer(vec2 uv, float drift, float scale, float yOff, float turbAmp, float seed){
+          float t = uT * uSpd;
+          vec2 p = vec2((uv.x - 0.5) / max(0.35, scale) + 0.5 - drift, (uv.y - yOff - 0.5) / max(0.35, scale) + 0.5);
+          // Organic internal billowing advection
+          float nX = fbm(vec2(p.x * 3.2 + seed, p.y * 2.8 - t * 0.14)) * 2.0 - 1.0;
+          float nY = fbm(vec2(p.x * 3.6 - seed, p.y * 3.2 + t * 0.11)) * 2.0 - 1.0;
+          p += vec2(nX, nY * 0.65) * 0.045 * turbAmp;
+          // Wrap horizontally for continuous drifting
+          if(uMode < 0.5 || uMode > 2.5){
+            // Isolated/bank modes: wrap smoothly with margin
+            p.x = fract(p.x * 0.85 + 0.08) / 0.85 - 0.05;
+          } else {
+            p.x = fract(p.x);
+          }
+          if(p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return vec4(0.0);
+          vec4 tex = texture2D(uTex, clamp(p, 0.0, 1.0));
+          // Subtle billowing density modulation so cloud edges breathe organically
+          float billow = fbm(vec2(p.x * 4.5 + t * 0.16 + seed, p.y * 4.0 - t * 0.08));
+          tex.a *= smoothstep(0.02, 0.25, tex.a + (billow - 0.45) * 0.22 * turbAmp);
+          return tex;
+        }
+        void main(){
+          float t = uT * uSpd;
+          float turb = clamp(uTurb, 0.2, 2.5);
+          // 3 parallax depth layers for rich volumetric motion
+          vec4 farC  = sampleCloudLayer(v, t * 0.018, uScale * 1.25, -0.06, turb * 0.7, 1.3);
+          vec4 midC  = sampleCloudLayer(v, t * 0.036, uScale * 1.00,  0.00, turb * 1.0, 4.7);
+          vec4 nearC = sampleCloudLayer(v, t * 0.062, uScale * 0.86,  0.05, turb * 1.2, 8.9);
+
+          farC.a  *= 0.45;
+          nearC.a *= 0.52;
+
+          // Front-to-back premultiplied-style compositing
+          vec3 col = farC.rgb * farC.a;
+          float a = farC.a;
+          col = midC.rgb * midC.a + col * (1.0 - midC.a);
+          a = midC.a + a * (1.0 - midC.a);
+          col = nearC.rgb * nearC.a + col * (1.0 - nearC.a);
+          a = nearC.a + a * (1.0 - nearC.a);
+
+          if(a > 0.001) col /= a;
+          // Apply subtle mood tinting
+          col = mix(col, col * uTint * 1.25, 0.35);
+          // Lightning internal cloud illumination
+          if(uFlash > 0.005){
+            float coreGlow = smoothstep(0.15, 0.95, a);
+            col += vec3(0.65, 0.82, 1.0) * uFlash * (0.45 + 0.55 * coreGlow);
+          }
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(a * uOpacity, 0.0, 1.0));
+        }`;
+      const comp = (t, s) => {
+        const shd = gl.createShader(t);
+        gl.shaderSource(shd, s);
+        gl.compileShader(shd);
+        if (!gl.getShaderParameter(shd, gl.COMPILE_STATUS)) console.warn('[CloudGL]', gl.getShaderInfoLog(shd));
+        return shd;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadCloudTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      sh = {
+        off, gl, prog,
+        texMap: {},
+        getCloudTex(styleId) {
+          const fileMap = {
+            'storm-bank': '/assets/cloud-storm-bank.png?v=1',
+            'cumulus': '/assets/cloud-cumulus.png?v=1',
+            'overcast': '/assets/cloud-overcast.png?v=1',
+            'anvil': '/assets/cloud-anvil.png?v=1'
+          };
+          const key = fileMap[styleId] ? styleId : 'storm-bank';
+          if (!sh.texMap[key]) sh.texMap[key] = loadCloudTex(fileMap[key]);
+          return sh.texMap[key];
+        },
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uScale: gl.getUniformLocation(prog, 'uScale'),
+        uOpacity: gl.getUniformLocation(prog, 'uOpacity'),
+        uTurb: gl.getUniformLocation(prog, 'uTurb'),
+        uFlash: gl.getUniformLocation(prog, 'uFlash'),
+        uMode: gl.getUniformLocation(prog, 'uMode'),
+        uTint: gl.getUniformLocation(prog, 'uTint')
+      };
+      window._rgSharedCloudGl = sh;
+      return sh;
+    };
     let repCvs = bgEl.querySelector('canvas.ubg-fire-rep-canvas');
     if (!repCvs) {
       repCvs = document.createElement('canvas');
@@ -3385,6 +3541,43 @@
         }
       };
 
+      // 4.8 Animated Multi-Depth Cloud Shader Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxClouds && cloudCvs) {
+        cloudCvs.style.display = 'block';
+        if (cloudCvs.width !== w || cloudCvs.height !== h) { cloudCvs.width = w; cloudCvs.height = h; }
+        const cStyle = cur.cloudStyle || 'storm-bank';
+        const cMode = ({ 'storm-bank': 0, 'cumulus': 1, 'overcast': 2, 'anvil': 3 })[cStyle] ?? 0;
+        const sh = getSharedCloudGl();
+        if (sh) {
+          const cTex = sh.getCloudTex(cStyle);
+          if (cTex && cTex._ready) {
+            const { off, gl } = sh;
+            if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+            gl.viewport(0, 0, w, h);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(sh.prog);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, cTex);
+            gl.uniform1i(sh.uTex, 0);
+            const cRgb = parseHexRgb(cur.cloudColor, { r: 220, g: 230, b: 242 });
+            gl.uniform1f(sh.uT, wrappedT);
+            gl.uniform1f(sh.uSpd, cur.cloudSpeed ?? 1.0);
+            gl.uniform1f(sh.uScale, cur.cloudScale ?? 1.0);
+            gl.uniform1f(sh.uOpacity, cur.cloudOpacity ?? 0.88);
+            gl.uniform1f(sh.uTurb, cur.cloudTurbulence ?? 1.0);
+            gl.uniform1f(sh.uFlash, 0.0);
+            gl.uniform1f(sh.uMode, cMode);
+            gl.uniform3f(sh.uTint, cRgb.r / 255, cRgb.g / 255, cRgb.b / 255);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            const cc2d = cloudCvs.getContext('2d');
+            if (cc2d) { cc2d.clearRect(0, 0, w, h); cc2d.drawImage(off, 0, 0, w, h); }
+          }
+        }
+      } else if (cloudCvs) {
+        cloudCvs.style.display = 'none';
+      }
+
       // 5. Procedural WebGL FBM Fire Shader Overlay (shared offscreen WebGL -> 2D blit + clones)
       if (cur.fxFire && fireCvs) {
         fireCvs.style.display = 'block';
@@ -3814,6 +4007,8 @@
       { id: 'water-sky', label: 'Sky Glass', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'sky', bg: 'radial-gradient(circle at 30% 45%,#fff 0%,#0284c7 15%,transparent 20%),linear-gradient(135deg,#bae6fd,#7dd3fc)' },
       { id: 'ground-fog', label: 'Ground Fog', active: !hasCustomMedia && st.fxGroundFog, bg: 'url(/assets/fog-studio-floor.jpg?v=1) center bottom/cover no-repeat,#05060a' },
       { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
+      { id: 'clouds', label: 'Clouds', active: !hasCustomMedia && st.fxClouds, bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
+      { id: 'lightning', label: 'Lightning', active: !hasCustomMedia && st.fxLightning, bg: 'linear-gradient(135deg,#060913 38%,rgba(147,197,253,0.85) 50%,#060913 62%)' },
       { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
       { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
@@ -4042,6 +4237,30 @@
             ${window.tplBuildColorSwatchHtml('emberColor', 'Fire & Ember Color', st.emberColor)}
           </div>
         ` : ''}
+        ${st.fxClouds ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Cloud Style</span>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
+              ${[
+                { id: 'storm-bank', label: 'Storm Bank', bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
+                { id: 'cumulus', label: 'Cumulus', bg: 'url(/assets/cloud-cumulus.png?v=1) center/cover no-repeat,#1e293b' },
+                { id: 'overcast', label: 'Dark Overcast', bg: 'url(/assets/cloud-overcast.png?v=1) center/cover no-repeat,#0b1120' },
+                { id: 'anvil', label: 'Storm Puff', bg: 'url(/assets/cloud-anvil.png?v=1) center/contain no-repeat,#1e293b' }
+              ].map(cp => {
+                const active = st.cloudStyle === cp.id;
+                return `<button type="button" class="ubg-cloud-style-btn" data-cloud-style="${cp.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#38bdf8' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(56,189,248,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:22px;border-radius:4px;background:${cp.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${cp.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+            ${window.tplBuildColorSwatchHtml('cloudColor', 'Cloud Tint', st.cloudColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Drift Speed <input class="ubg-cloud-speed" type="range" min="15" max="300" value="${Math.round(st.cloudSpeed*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Cloud Scale <input class="ubg-cloud-scale" type="range" min="50" max="200" value="${Math.round(st.cloudScale*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Billow Motion <input class="ubg-cloud-turb" type="range" min="20" max="220" value="${Math.round(st.cloudTurbulence*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Cloud Opacity <input class="ubg-cloud-opacity" type="range" min="15" max="100" value="${Math.round(st.cloudOpacity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+          </div>
+        ` : ''}
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
           <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
           <div style="display:flex;align-items:center;gap:4px;">
@@ -4102,7 +4321,7 @@
         const st = resolveStageBackdropState(cur);
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
-          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxSilhouette = false;
+          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxClouds = false; next.fxSilhouette = false;
           next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
@@ -4122,6 +4341,8 @@
           next.fxFireReplica = !isSame;
           next.fireReplicaStyle = fx;
           next.fireMotionType = '';
+        } else if (fx === 'clouds') {
+          next.fxClouds = !st.fxClouds;
         } else if (fx === 'dust') {
           next.fxDust = !st.fxDust;
         } else if (fx === 'rain') {
@@ -4200,8 +4421,16 @@
         else if (key === 'snowColor') window.tplSetContextualData(tplId, { snowColor: hex });
         else if (key === 'lightningColor') window.tplSetContextualData(tplId, { lightningColor: hex });
         else if (key === 'groundFogColor') window.tplSetContextualData(tplId, { groundFogColor: hex });
+        else if (key === 'cloudColor') window.tplSetContextualData(tplId, { cloudColor: hex });
       });
     }
+    container.querySelectorAll('.ubg-cloud-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { cloudStyle: b.dataset.cloudStyle }); refreshHost(); };
+    });
+    container.querySelector('.ubg-cloud-speed')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-cloud-scale')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudScale: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-cloud-turb')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudTurbulence: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-cloud-opacity')?.addEventListener('input', e => window.tplSetContextualData(tplId, { cloudOpacity: Number(e.target.value) / 100 }));
     container.querySelectorAll('.ubg-gfog-style-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { groundFogStyle: b.dataset.gfogStyle }); refreshHost(); };
     });
@@ -17426,7 +17655,7 @@
               <input id="sbt-ecol" type="color" value="${cur.emberColor}" style="width:32px;height:22px;border:none;background:transparent;cursor:pointer;">
             </div>
             <div style="display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid #3B2A5F;padding-top:6px;">
-              ${[['fxDust','Dust'],['fxRain','Rain'],['fxGroundFog','Ground Fog'],['fxSnow','Snow'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+              ${[['fxDust','Dust'],['fxRain','Rain'],['fxGroundFog','Ground Fog'],['fxClouds','Clouds'],['fxSnow','Snow'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
             </div>
           `;
           pop.querySelectorAll('.sbt-part').forEach(b => b.onclick = () => { const k = b.dataset.pk; window.tplSetContextualData(tplId, { [k]: !cur[k] }); renderTab('embers'); });
