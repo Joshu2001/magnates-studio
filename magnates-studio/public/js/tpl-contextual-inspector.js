@@ -1729,6 +1729,7 @@
       bottomFireGlow: d.bottomFireGlow !== false,
       emberColor: d.emberColor || '#ff4114',
       gridColor: d.gridColor || '#c8dcff',
+      gridStyle: d.gridStyle === 'perspective-floor' ? 'perspective-floor' : 'classic',
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
       preset
     };
@@ -1784,25 +1785,42 @@
         c.save();
         c.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${op})`;
         c.lineWidth = Math.max(0.8, 1.5 * (h / 1080));
-        const numV = 26, vpX = w / 2;
-        for (let i = 0; i <= numV; i++) {
-          const bx = (w / numV) * i;
-          c.beginPath();
-          c.moveTo(vpX + (bx - vpX) * 0.1, horizon);
-          c.quadraticCurveTo(vpX + (bx - vpX) * 0.5, horizon + (h - horizon) * 0.4, bx, h);
-          c.stroke();
-          c.beginPath();
-          c.moveTo(vpX + (bx - vpX) * 0.1, 0);
-          c.lineTo(vpX + (bx - vpX) * 0.1, horizon);
-          c.stroke();
-        }
-        const floorN = 18;
-        for (let i = 0; i < floorN; i++) {
-          const ly = horizon + (h - horizon) * Math.pow(i / floorN, 2.2);
-          c.beginPath(); c.moveTo(0, ly); c.lineTo(w, ly); c.stroke();
-        }
-        for (let wy = horizon; wy >= 0; wy -= Math.max(18, 45 * (h / 1080))) {
-          c.beginPath(); c.moveTo(0, wy); c.lineTo(w, wy); c.stroke();
+        const vpX = w / 2;
+        if (cur.gridStyle === 'perspective-floor') {
+          const floorTop = h * 0.5;
+          c.beginPath(); c.rect(0, floorTop, w, h - floorTop); c.clip();
+          const rayCount = 30;
+          for (let i = 0; i <= rayCount; i++) {
+            const bottomX = w * i / rayCount;
+            c.beginPath(); c.moveTo(vpX, floorTop); c.lineTo(bottomX, h); c.stroke();
+          }
+          const crossCount = 22;
+          for (let i = 0; i < crossCount; i++) {
+            const t = (i + 1) / crossCount;
+            const y = floorTop + (h - floorTop) * t * t;
+            c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
+          }
+          c.globalAlpha = Math.min(1, op * 1.5);
+          c.lineWidth = Math.max(1, 1.8 * (h / 1080));
+          c.beginPath(); c.moveTo(0, floorTop); c.lineTo(w, floorTop); c.stroke();
+        } else {
+          const numV = 26;
+          for (let i = 0; i <= numV; i++) {
+            const bx = (w / numV) * i;
+            c.beginPath();
+            c.moveTo(vpX + (bx - vpX) * 0.1, horizon);
+            c.quadraticCurveTo(vpX + (bx - vpX) * 0.5, horizon + (h - horizon) * 0.4, bx, h);
+            c.stroke();
+            c.beginPath(); c.moveTo(vpX + (bx - vpX) * 0.1, 0); c.lineTo(vpX + (bx - vpX) * 0.1, horizon); c.stroke();
+          }
+          const floorN = 18;
+          for (let i = 0; i < floorN; i++) {
+            const ly = horizon + (h - horizon) * Math.pow(i / floorN, 2.2);
+            c.beginPath(); c.moveTo(0, ly); c.lineTo(w, ly); c.stroke();
+          }
+          for (let wy = horizon; wy >= 0; wy -= Math.max(18, 45 * (h / 1080))) {
+            c.beginPath(); c.moveTo(0, wy); c.lineTo(w, wy); c.stroke();
+          }
         }
         const grad = c.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.7);
         grad.addColorStop(0, 'rgba(10,11,15,0)');
@@ -2003,7 +2021,8 @@
     ];
     const fxs = [
       { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
-      { id: 'grid', label: '3D Grid', active: !hasCustomMedia && st.fxGrid, bg: 'linear-gradient(180deg,#090c18 20%,#1e1b4b 100%)' },
+      { id: 'grid', label: '3D Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle !== 'perspective-floor', bg: 'linear-gradient(180deg,#090c18 20%,#1e1b4b 100%)' },
+      { id: 'grid-floor', label: 'Perspective Floor', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'perspective-floor', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
       { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: 'radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
@@ -2108,8 +2127,11 @@
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
           next.fxGrid = false; next.fxEmbers = false; next.fxSilhouette = false;
-        } else if (fx === 'grid') {
-          next.fxGrid = !st.fxGrid; next.fxEmbers = st.fxEmbers; next.fxSilhouette = st.fxSilhouette;
+        } else if (fx === 'grid' || fx === 'grid-floor') {
+          const selectedMode = fx === 'grid-floor' ? 'perspective-floor' : 'classic';
+          const isSameSelection = st.fxGrid && st.gridStyle === selectedMode;
+          next.fxGrid = !isSameSelection; next.gridStyle = selectedMode;
+          next.fxEmbers = st.fxEmbers; next.fxSilhouette = st.fxSilhouette;
         } else if (fx === 'embers') {
           next.fxEmbers = !st.fxEmbers; next.fxGrid = st.fxGrid; next.fxSilhouette = st.fxSilhouette;
         } else if (fx === 'silhouette') {
