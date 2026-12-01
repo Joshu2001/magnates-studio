@@ -198,6 +198,8 @@
         depthFactor: 0.6,
         dropShadow: false
       }, l));
+    } else {
+      merged.layers = createDefaultLayers();
     }
     return merged;
   }

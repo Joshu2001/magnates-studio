@@ -10523,18 +10523,6 @@
       return;
     }
     if (tplId === 'three-layer-cutout') {
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) {
-        if (!stage.querySelector('#tlc-stage-root') && typeof window.tplMountThreeLayerCutoutStage === 'function') {
-          window.tplMountThreeLayerCutoutStage(stage, data);
-        }
-        if (typeof window.stepThreeLayerCutoutAnimation === 'function') {
-          window.stepThreeLayerCutoutAnimation(stage, tplId, 0, data);
-        }
-      }
-      return;
-    }
-    if (tplId === 'three-layer-cutout') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
       const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
