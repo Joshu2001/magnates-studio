@@ -1735,20 +1735,58 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
-    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica;
+    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning;
     return {
       style,
       fxGrid,
       fxEmbers,
       fxFire,
       fxFireReplica,
+      fxWaterDrops,
+      fxLightning,
       fxSilhouette,
       fxDust,
       fxRain,
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      lightningColor: d.lightningColor || '#93c5fd',
+      lightningStyle: ['classic', 'arc-h', 'blue-surge', 'violet', 'plasma-arc', 'forked'].includes(d.lightningStyle) ? d.lightningStyle : 'classic',
+      lightningFreq: typeof d.lightningFreq === 'number' ? d.lightningFreq : 1.0,
+      lightningTravel: typeof d.lightningTravel === 'number' ? d.lightningTravel : 1.0,
+      lightningGlow: typeof d.lightningGlow === 'number' ? d.lightningGlow : 0.9,
+      lightningFlash: typeof d.lightningFlash === 'number' ? d.lightningFlash : 0.45,
+      lightningScale: typeof d.lightningScale === 'number' ? d.lightningScale : 1.0,
+      lightningRandom: d.lightningRandom !== false,
+      dropDensity: typeof d.dropDensity === 'number' ? d.dropDensity : 1.0,
+      dropSpeed: typeof d.dropSpeed === 'number' ? d.dropSpeed : 1.0,
+      dropSize: typeof d.dropSize === 'number' ? d.dropSize : 1.0,
+      dropMetalBg: !!d.dropMetalBg,
+      waterDropStyle: ['classic', 'ink', 'sky'].includes(d.waterDropStyle) ? d.waterDropStyle : 'classic',
+      rainStyle: ['classic', 'downpour', 'storm-clouds', 'luminous', 'rain-splash', 'cloud-drizzle', 'heavy-torrent', 'silver-bokeh', 'silver-mist', 'forest-bokeh'].includes(d.rainStyle) ? d.rainStyle : 'classic',
+      rainClouds: typeof d.rainClouds === 'boolean' ? d.rainClouds : ['storm-clouds', 'cloud-drizzle'].includes(d.rainStyle),
+      rainCloudOpacity: typeof d.rainCloudOpacity === 'number' ? d.rainCloudOpacity : 0.85,
+      rainCloudHeight: typeof d.rainCloudHeight === 'number' ? d.rainCloudHeight : 0.34,
+      rainCloudSpeed: typeof d.rainCloudSpeed === 'number' ? d.rainCloudSpeed : 1.0,
+      rainCloudColor: d.rainCloudColor || '#cbd5e1',
+      rainDensity: typeof d.rainDensity === 'number' ? d.rainDensity : 1.0,
+      rainSpeed: typeof d.rainSpeed === 'number' ? d.rainSpeed : 1.0,
+      rainAngle: typeof d.rainAngle === 'number' ? d.rainAngle : (['downpour', 'luminous', 'rain-splash', 'silver-bokeh', 'silver-mist'].includes(d.rainStyle) ? 0 : -12),
+      rainLength: typeof d.rainLength === 'number' ? d.rainLength : 1.0,
+      rainGlow: typeof d.rainGlow === 'number' ? d.rainGlow : (d.rainStyle === 'luminous' ? 1.0 : 0.2),
+      rainSplashMist: typeof d.rainSplashMist === 'boolean' ? d.rainSplashMist : ['heavy-torrent', 'forest-bokeh'].includes(d.rainStyle),
+      rainSplashIntensity: typeof d.rainSplashIntensity === 'number' ? d.rainSplashIntensity : 0.8,
+      rainBokeh: typeof d.rainBokeh === 'number' ? d.rainBokeh : 0.75,
+      rainColor: d.rainColor || '#bae6fd',
+      snowDensity: typeof d.snowDensity === 'number' ? d.snowDensity : 1.0,
+      snowSpeed: typeof d.snowSpeed === 'number' ? d.snowSpeed : 1.0,
+      snowSize: typeof d.snowSize === 'number' ? d.snowSize : 1.0,
+      snowWind: typeof d.snowWind === 'number' ? d.snowWind : 1.0,
+      snowColor: d.snowColor || '#f1f5f9',
+      envDensity: typeof d.envDensity === 'number' ? d.envDensity : 1.0,
+      envSpeed: typeof d.envSpeed === 'number' ? d.envSpeed : 1.0,
+      envSize: typeof d.envSize === 'number' ? d.envSize : 1.0,
       tintColor: d.backdropTintColor || '#1e1b4b',
       emberCount: typeof d.emberCount === 'number' ? d.emberCount : 45,
       bottomFireGlow: d.bottomFireGlow !== false,
@@ -1758,7 +1796,15 @@
       fireTurbulence: typeof d.fireTurbulence === 'number' ? d.fireTurbulence : 1.2,
       fireColor: d.fireColor || '#ff5511',
       fireSmoke: d.fireSmoke !== false,
-      fireReplicaStyle: ['bonfire', 'coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion'].includes(d.fireReplicaStyle) ? d.fireReplicaStyle : 'bonfire',
+      fireReplicaStyle: ['bonfire', 'coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion', 'explosion1'].includes(d.fireReplicaStyle) ? d.fireReplicaStyle : 'bonfire',
+      fireMotionType: ['upward', 'coals', 'inferno', 'explosion'].includes(d.fireMotionType) ? d.fireMotionType : '',
+      fireAnchor: typeof d.fireAnchor === 'number' ? d.fireAnchor : 0.84,
+      fireBlackKey: typeof d.fireBlackKey === 'number' ? d.fireBlackKey : 0.03,
+      fireSparksCount: typeof d.fireSparksCount === 'number' ? d.fireSparksCount : 78,
+      bgAnimateFire: !!d.bgAnimateFire,
+      bgMediaUrl: d.bgMediaUrl || d.feedUrl || '',
+      bgMediaType: d.bgMediaType || 'image',
+      fireClones: Array.isArray(d.fireClones) ? d.fireClones : [],
       gridColor: d.gridColor || '#c8dcff',
       gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room','synth-planes','iso-floor','cyber-tunnel','warped-mesh','green-horizon','mountain-valley','winding-canyon'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
@@ -1782,7 +1828,8 @@
   window.tplMountUniversalBgCanvas = function(bgEl, st) {
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    const isAnimCustomFire = !!(st.bgMediaUrl && st.bgMediaType !== 'video' && st.bgAnimateFire);
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -1815,7 +1862,7 @@
         #endif
         varying vec2 v;
         uniform sampler2D uCoals, uFlameA, uFlameB, uPresetTex;
-        uniform float uT, uSpd, uH, uTurb, uSmoke, uMode;
+        uniform float uT, uSpd, uH, uTurb, uSmoke, uMode, uAnchor, uKey;
         uniform vec3 uCol;
         float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
         float noise(vec2 p){
@@ -1857,7 +1904,7 @@
         }
         vec3 sampleWallPhase(sampler2D tex, float fy, float rise, float ph, float travel, float xOff, float flipX, float seed){
           float turb = clamp(uTurb, 0.4, 2.6);
-          float liftW = smoothstep(0.0, 0.28, rise);
+          float liftW = mix(0.28, 1.0, smoothstep(0.0, 0.34, rise));
           float ty = fy + (ph - 0.22) * travel * liftW;
           if(ty < 0.01 || ty > 0.995) return vec3(0.0);
           float nX = fbm(vec2(v.x * 6.2 + seed, fy * 4.2 + uT * 2.1 * uSpd)) * 2.0 - 1.0;
@@ -1919,37 +1966,52 @@
             fireRgb = coal + wispCol;
             baseAlpha = smoothstep(0.02, 0.14, max(fireRgb.r, max(fireRgb.g, fireRgb.b))) * smoothstep(0.22, 0.48, v.y);
           } else if(uMode < 2.5){
-            // Mode 2: Wildfire (3-depth full-width roaring wall of flames)
-            float fy = 1.0 - (1.0 - v.y) / hScale;
-            float rise = clamp((1.0 - v.y) / (0.85 * hScale), 0.0, 1.3);
-            vec3 wBack  = advectWall(uPresetTex, fy + 0.03, rise, 0.42, 0.18, 0.18, -1.0, 2.1) * vec3(1.0, 0.65, 0.32) * 0.78;
-            vec3 wMid   = advectWall(uPresetTex, fy,        rise, 0.64, 0.24, 0.0,   1.0, 6.7) * 1.02;
-            vec3 wFront = advectWall(uPresetTex, fy - 0.02, rise, 0.92, 0.28, 0.47, -1.0, 13.4) * 0.92;
-            fireRgb = 1.0 - (1.0 - wBack) * (1.0 - wMid) * (1.0 - wFront);
-            baseAlpha = smoothstep(0.88, 0.98, v.y) * 0.95;
+            // Mode 2: Wildfire / Upward Flames (3-depth full-width roaring wall of flames, animated all the way to bottom)
+            float anch = clamp(uAnchor, 0.25, 0.99);
+            float fy = anch - (anch - v.y) / hScale;
+            float rise = clamp((anch - v.y) / (max(0.25, anch - 0.12) * hScale), 0.0, 1.3);
+            vec3 wBack  = advectWall(uPresetTex, clamp(fy + 0.03, 0.02, 0.98), rise, 0.42, 0.18, 0.18, -1.0, 2.1) * vec3(1.0, 0.65, 0.32) * 0.78;
+            vec3 wMid   = advectWall(uPresetTex, clamp(fy,        0.02, 0.98), rise, 0.64, 0.24, 0.0,   1.0, 6.7) * 1.02;
+            vec3 wFront = advectWall(uPresetTex, clamp(fy - 0.02, 0.02, 0.98), rise, 0.92, 0.28, 0.47, -1.0, 13.4) * 0.92;
+            vec3 wallFlames = 1.0 - (1.0 - wBack) * (1.0 - wMid) * (1.0 - wFront);
+            float baseShimX = (fbm(vec2(v.x * 8.0, v.y * 6.0 + uT * 2.4 * uSpd)) - 0.5) * 0.022 * turb;
+            float baseShimY = (fbm(vec2(v.x * 7.0 + 4.1, v.y * 5.0 + uT * 2.8 * uSpd)) - 0.5) * 0.015 * turb;
+            vec3 baseKeep = texture2D(uPresetTex, vec2(clamp(v.x + baseShimX, 0.0, 1.0), clamp(v.y + baseShimY, 0.0, 1.0))).rgb;
+            float basePulse = 0.88 + 0.26 * fbm(vec2(v.x * 9.0 - uT * 0.6 * uSpd, v.y * 8.0 + uT * 1.8 * uSpd));
+            float anchorBlend = smoothstep(0.95, 0.72, anch) * smoothstep(anch - 0.06, anch + 0.04, v.y);
+            fireRgb = mix(wallFlames, max(wallFlames * 0.65, baseKeep * basePulse), anchorBlend);
+            baseAlpha = smoothstep(0.84, 0.97, v.y) * smoothstep(0.02, 0.12, max(fireRgb.r, max(fireRgb.g, fireRgb.b)));
           } else if(uMode < 3.5){
-            // Mode 3: Inferno (stationary glowing rocks & shimmering wet reflection + rising fiery mist)
+            // Mode 3: Inferno (animated firelight on rocks + shimmering wet reflection + seamless rising fiery mist)
             float reflZone = smoothstep(0.74, 0.84, v.y);
-            float rippleX = sin(v.y * 110.0 - uT * 4.8 * uSpd + v.x * 16.0) * 0.0045 * turb * reflZone;
+            float heatZone = smoothstep(0.76, 0.56, v.y);
+            float rippleX = sin(v.y * 110.0 - uT * 4.8 * uSpd + v.x * 16.0) * 0.0045 * turb * reflZone
+                          + (fbm(vec2(v.x * 10.0, v.y * 8.0 + uT * 2.4 * uSpd)) - 0.5) * 0.012 * turb * heatZone;
             float rippleY = cos(v.y * 85.0 - uT * 3.6 * uSpd) * 0.0022 * reflZone;
             vec3 ground = texture2D(uPresetTex, vec2(clamp(v.x + rippleX, 0.0, 1.0), clamp(v.y + rippleY, 0.0, 1.0))).rgb;
-            float rockCrest = smoothstep(0.56, 0.72, v.y);
-            float fy = 0.68 - (0.70 - v.y) / hScale;
-            float rise = clamp((0.70 - v.y) / (0.60 * hScale), 0.0, 1.3);
-            vec3 mistBack = advectWall(uPresetTex, clamp(fy, 0.05, 0.68), rise, 0.48, 0.20, 0.25, -1.0, 3.2) * 0.85;
-            vec3 mistMid  = advectWall(uPresetTex, clamp(fy, 0.05, 0.68), rise, 0.75, 0.25, 0.0,   1.0, 9.8) * 1.05;
-            vec3 upperFire = (1.0 - (1.0 - mistBack) * (1.0 - mistMid)) * smoothstep(0.74, 0.50, v.y);
-            float gust = 0.84 + 0.36 * fbm(vec2(v.x * 7.0 - uT * 0.4 * uSpd, v.y * 8.0));
-            fireRgb = max(ground * rockCrest * gust, upperFire);
-            baseAlpha = smoothstep(0.62, 0.80, v.y) * smoothstep(0.03, 0.14, max(ground.r, max(ground.g, ground.b)));
+            float rockCrest = smoothstep(0.54, 0.70, v.y);
+            float fy = 0.66 - (0.72 - v.y) / hScale;
+            float rise = clamp((0.72 - v.y) / (0.62 * hScale), 0.0, 1.3);
+            vec3 mistBack = advectWall(uPresetTex, clamp(fy, 0.04, 0.66), rise, 0.48, 0.20, 0.25, -1.0, 3.2) * 0.85;
+            vec3 mistMid  = advectWall(uPresetTex, clamp(fy, 0.04, 0.66), rise, 0.75, 0.25, 0.0,   1.0, 9.8) * 1.05;
+            vec3 upperFire = (1.0 - (1.0 - mistBack) * (1.0 - mistMid)) * smoothstep(0.79, 0.50, v.y);
+            float gust1 = fbm(vec2(v.x * 6.5 - uT * 0.55 * uSpd, v.y * 7.5 + uT * 1.1 * uSpd));
+            float gust2 = fbm(vec2(v.x * 12.0 + uT * 0.85 * uSpd, v.y * 11.0 + uT * 2.1 * uSpd));
+            float rockHot = clamp((ground.r - ground.b * 1.15) * 1.4, 0.0, 1.0);
+            float rockPulse = mix(0.85, 0.72 + 0.78 * gust1 * gust2, rockHot * smoothstep(0.82, 0.56, v.y));
+            vec3 litGround = ground * rockCrest * rockPulse;
+            fireRgb = max(litGround, upperFire);
+            baseAlpha = smoothstep(0.58, 0.80, v.y) * smoothstep(0.03, 0.14, max(litGround.r, max(litGround.g, litGround.b)));
           } else if(uMode < 4.5){
-            // Mode 4: Flame Line (soft silky bottom flame strip with 3-depth licking tongues)
+            // Mode 4: Flame Line (soft silky bottom flame strip with 3-depth licking tongues, animated to bottom)
             float fy = 1.0 - (1.0 - v.y) / hScale;
             float rise = clamp((1.0 - v.y) / (0.65 * hScale), 0.0, 1.3);
-            vec3 lBack  = advectWall(uPresetTex, fy + 0.02, rise, 0.46, 0.16, 0.31, -1.0, 4.1) * vec3(1.0, 0.68, 0.35) * 0.80;
-            vec3 lMid   = advectWall(uPresetTex, fy,        rise, 0.72, 0.22, 0.0,   1.0, 8.9) * 1.05;
-            vec3 lFront = advectWall(uPresetTex, fy - 0.01, rise, 1.05, 0.26, 0.63,  1.0, 15.7) * 0.92;
-            vec3 baseGlow = texture2D(uPresetTex, vec2(v.x, clamp(v.y, 0.86, 0.99))).rgb * smoothstep(0.84, 0.97, v.y);
+            vec3 lBack  = advectWall(uPresetTex, clamp(fy + 0.02, 0.02, 0.98), rise, 0.46, 0.16, 0.31, -1.0, 4.1) * vec3(1.0, 0.68, 0.35) * 0.80;
+            vec3 lMid   = advectWall(uPresetTex, clamp(fy,        0.02, 0.98), rise, 0.72, 0.22, 0.0,   1.0, 8.9) * 1.05;
+            vec3 lFront = advectWall(uPresetTex, clamp(fy - 0.01, 0.02, 0.98), rise, 1.05, 0.26, 0.63,  1.0, 15.7) * 0.92;
+            float bShim = (fbm(vec2(v.x * 9.0, v.y * 8.0 + uT * 2.6 * uSpd)) - 0.5) * 0.02 * turb;
+            float bPulse = 0.88 + 0.22 * sin(uT * 6.4 * uSpd + v.x * 12.0);
+            vec3 baseGlow = texture2D(uPresetTex, vec2(clamp(v.x + bShim, 0.0, 1.0), clamp(v.y, 0.86, 0.99))).rgb * bPulse * smoothstep(0.84, 0.97, v.y);
             fireRgb = max(baseGlow, 1.0 - (1.0 - lBack) * (1.0 - lMid) * (1.0 - lFront));
             baseAlpha = smoothstep(0.86, 0.98, v.y) * 0.95;
           } else {
@@ -1982,7 +2044,8 @@
           }
 
           float flameLuma = max(fireRgb.r, max(fireRgb.g, fireRgb.b));
-          float alpha = clamp(max(baseAlpha, pow(smoothstep(0.025, 0.52, flameLuma), 0.85)), 0.0, 1.0);
+          float kLow = clamp(uKey, 0.005, 0.35);
+          float alpha = clamp(max(baseAlpha, pow(smoothstep(kLow, kLow + 0.48, flameLuma), 0.85)), 0.0, 1.0);
 
           if(uSmoke > 0.5 && uMode < 4.5){
             float smRise = clamp((0.84 - v.y) / max(0.25, 0.82 * hScale), 0.0, 1.2);
@@ -2046,12 +2109,38 @@
             'wildfire': '/assets/fire-wildfire.jpg?v=2',
             'inferno': '/assets/fire-inferno.jpg?v=2',
             'flame-line': '/assets/fire-flameline.jpg?v=2',
-            'explosion': '/assets/fire-explosion.jpg?v=2'
+            'explosion': '/assets/fire-explosion.jpg?v=2',
+            'explosion1': '/assets/fire-explosion1.jpg?v=1'
           };
           const url = fileMap[styleId];
           if (!url) return sh.texFlameA;
           if (!sh.presetTexMap[styleId]) sh.presetTexMap[styleId] = loadNpTex(url);
           return sh.presetTexMap[styleId];
+        },
+        getCustomTex(url) {
+          if (!url) return sh.texFlameA;
+          if (!sh.customTexMap) sh.customTexMap = {};
+          if (!sh.customTexMap[url]) {
+            const tex = gl.createTexture();
+            tex._ready = false;
+            gl.bindTexture(gl.TEXTURE_2D, tex);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+            gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+            const img = new Image();
+            if (!/^(blob:|data:|\/)/i.test(url)) img.crossOrigin = 'anonymous';
+            img.onload = () => {
+              if (gl.isContextLost()) return;
+              gl.bindTexture(gl.TEXTURE_2D, tex);
+              gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+              tex._ready = true;
+            };
+            img.src = url;
+            sh.customTexMap[url] = tex;
+          }
+          return sh.customTexMap[url];
         },
         uCoals: gl.getUniformLocation(prog, 'uCoals'),
         uFlameA: gl.getUniformLocation(prog, 'uFlameA'),
@@ -2063,6 +2152,8 @@
         uTurb: gl.getUniformLocation(prog, 'uTurb'),
         uSmoke: gl.getUniformLocation(prog, 'uSmoke'),
         uMode: gl.getUniformLocation(prog, 'uMode'),
+        uAnchor: gl.getUniformLocation(prog, 'uAnchor'),
+        uKey: gl.getUniformLocation(prog, 'uKey'),
         uCol: gl.getUniformLocation(prog, 'uCol')
       };
       window._rgSharedFireRepGl = sh;
@@ -2198,9 +2289,522 @@
       window._rgSharedFireGl = sh;
       return sh;
     };
+    let waterCvs = bgEl.querySelector('canvas.ubg-water-canvas');
+    if (!waterCvs) {
+      waterCvs = document.createElement('canvas');
+      waterCvs.className = 'ubg-water-canvas';
+      waterCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(waterCvs);
+    }
+    const getSharedWaterDropsGl = () => {
+      let sh = window._rgSharedWaterDropsGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform float uT, uDens, uSpd, uSize, uMetal, uAspect, uDropStyle;
+        vec3 hash31(float p){
+          vec3 p3 = fract(vec3(p) * vec3(0.1031, 0.1030, 0.0973));
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.xxy + p3.yzz) * p3.zyx);
+        }
+        float hash21(vec2 p){
+          p = fract(p * vec2(123.34, 456.21));
+          p += dot(p, p + 45.32);
+          return fract(p.x * p.y);
+        }
+        // Returns vec3(normal.xy, mask) for sliding drops + micro-trail
+        vec3 dropLayer(vec2 uv, float t, float scale, float dens){
+          vec2 st = uv * vec2(scale * uAspect, scale);
+          float colId = floor(st.x);
+          vec2 gv = fract(st) - 0.5;
+          float n = hash21(vec2(colId, floor(st.y)));
+          float colSeed = hash21(vec2(colId, 17.3));
+          float speed = (0.28 + colSeed * 0.45) * uSpd;
+          float yShift = t * speed + colSeed * 12.0;
+          st.y -= yShift;
+          vec2 id = floor(st);
+          gv = fract(st) - 0.5;
+          vec3 rnd = hash31(id.x * 131.7 + id.y * 57.3);
+          float active = step(1.0 - clamp(dens * 0.72, 0.15, 0.96), rnd.z);
+          float xWiggle = sin(st.y * 2.4 + rnd.x * 6.28) * 0.22 * (1.0 - abs(gv.x) * 0.4);
+          vec2 dropPos = vec2((rnd.x - 0.5) * 0.45 + xWiggle, sin(t * speed * 1.4 + rnd.y * 6.28) * 0.18);
+          vec2 d = (gv - dropPos) / vec2(1.0, 1.28);
+          float r = (0.14 + rnd.y * 0.14) * uSize;
+          float dist = length(d);
+          float mainMask = smoothstep(r, r * 0.62, dist) * active;
+          vec2 mainN = (d / max(0.001, r)) * mainMask;
+          // Trailing micro-beads left behind sliding drop
+          vec2 trailUv = vec2(gv.x - dropPos.x, fract(gv.y * 3.0) - 0.5);
+          float trailR = 0.055 * uSize;
+          float trailMask = smoothstep(trailR, trailR * 0.4, length(trailUv)) * smoothstep(dropPos.y, dropPos.y - 0.45, gv.y) * step(0.15, gv.y - dropPos.y) * active * 0.65;
+          vec2 trailN = (trailUv / max(0.001, trailR)) * trailMask;
+          return vec3(mainN + trailN * 0.7, clamp(mainMask + trailMask, 0.0, 1.0));
+        }
+        // Static/slow-growing condensation beads
+        vec3 staticDrops(vec2 uv, float t, float scale, float dens){
+          vec2 st = uv * vec2(scale * uAspect, scale);
+          vec2 id = floor(st);
+          vec2 gv = fract(st) - 0.5;
+          vec3 rnd = hash31(id.x * 73.1 + id.y * 199.7);
+          float active = step(1.0 - clamp(dens * 0.68, 0.12, 0.92), rnd.z);
+          vec2 off = (rnd.xy - 0.5) * 0.55;
+          vec2 d = gv - off;
+          // Organic non-circular wobble
+          float wob = 1.0 + 0.08 * sin(atan(d.y, d.x) * 3.0 + rnd.x * 6.28);
+          float pulse = 0.78 + 0.22 * sin(t * 0.7 * uSpd + rnd.z * 18.0);
+          float r = (0.11 + rnd.y * 0.16) * uSize * pulse * wob;
+          float dist = length(d);
+          float m = smoothstep(r, r * 0.58, dist) * active;
+          return vec3((d / max(0.001, r)) * m, m);
+        }
+        void main(){
+          vec3 d1 = dropLayer(v, uT, 5.5, uDens);
+          vec3 d2 = dropLayer(v + vec2(0.37, 0.19), uT * 0.78, 8.5, uDens * 0.9);
+          vec3 s1 = staticDrops(v, uT, 14.0, uDens);
+          vec3 s2 = staticDrops(v + vec2(0.51, 0.23), uT * 0.6, 22.0, uDens * 0.85);
+
+          vec2 n2 = d1.xy + d2.xy * 0.85 + s1.xy * 0.7 + s2.xy * 0.5;
+          float mask = clamp(d1.z + d2.z * 0.9 + s1.z * 0.85 + s2.z * 0.75, 0.0, 1.0);
+          float z = sqrt(max(0.02, 1.0 - dot(n2, n2) * 0.75));
+          vec3 N = normalize(vec3(n2, z));
+
+          // Studio lighting: crisp upper-left specular + bottom internal caustic + dark Fresnel rim
+          vec3 L = normalize(vec3(-0.52, -0.68, 0.52));
+          float spec = pow(max(0.0, dot(N, L)), 26.0) * mask;
+          float specSharp = pow(max(0.0, dot(N, L)), 90.0) * mask;
+          float caustic = pow(max(0.0, dot(N, normalize(vec3(0.25, 0.82, 0.48)))), 6.0) * mask;
+          float rim = pow(1.0 - max(0.0, N.z), 2.2) * mask;
+          float shadow = smoothstep(0.05, 0.5, length(max(vec2(0.0), n2 * vec2(0.8, 1.2)))) * (1.0 - mask * 0.5) * mask;
+
+          vec3 dropCol = vec3(0.08, 0.12, 0.18) * rim * 1.4
+                       + vec3(0.72, 0.88, 1.0) * caustic * 0.72
+                       + vec3(0.95, 0.98, 1.0) * (spec * 0.68 + specSharp * 1.15);
+
+          if(uMetal > 0.5){
+            // Procedural brushed metal plate with droplet refraction
+            vec2 ruv = v - n2 * 0.032;
+            float brush = sin(ruv.y * 520.0) * 0.025 + sin(ruv.y * 190.0 + ruv.x * 8.0) * 0.018;
+            float sheen = 0.36 + 0.24 * sin(ruv.x * 5.2 + ruv.y * 2.1) + 0.14 * cos(ruv.x * 11.0 - ruv.y * 3.0);
+            vec3 metal = vec3(0.42, 0.47, 0.53) * (sheen + brush);
+            vec3 outCol = mix(metal, metal * (0.72 + caustic * 0.85) + dropCol, mask);
+            outCol -= vec3(0.18) * shadow * (1.0 - mask * 0.4);
+            gl_FragColor = vec4(clamp(outCol, 0.0, 1.0), 1.0);
+          } else if(uDropStyle > 0.5 && uDropStyle < 1.5){
+            // Ink Glass Drops (high-contrast crisp dark rim + bright white specular glint on transparent glass)
+            float inkRim = smoothstep(0.18, 0.65, rim) * mask;
+            vec3 inkCol = mix(vec3(0.03, 0.04, 0.06), vec3(0.96, 0.98, 1.0), clamp(spec * 0.85 + specSharp * 1.2 + caustic * 0.55, 0.0, 1.0));
+            float inkAlpha = clamp(inkRim * 0.92 + spec * 0.85 + specSharp + caustic * 0.45, 0.0, 0.98);
+            gl_FragColor = vec4(inkCol, inkAlpha);
+          } else if(uDropStyle >= 1.5){
+            // Sky Glass Drops (bright sky-blue tinted condensation glass + crisp refraction)
+            vec3 skyTint = mix(vec3(0.55, 0.80, 0.95), vec3(0.84, 0.94, 0.99), 1.0 - v.y * 0.45);
+            vec3 skyDrops = mix(skyTint, vec3(0.05, 0.10, 0.16) * rim + vec3(1.0) * (spec + specSharp + caustic * 0.6), mask);
+            gl_FragColor = vec4(clamp(skyDrops, 0.0, 1.0), 0.94);
+          } else {
+            float alpha = clamp(rim * 0.55 + caustic * 0.58 + spec * 0.82 + specSharp + mask * 0.14, 0.0, 0.96);
+            gl_FragColor = vec4(clamp(dropCol, 0.0, 1.0), alpha);
+          }
+        }`;
+      const comp = (t, s) => {
+        const sh = gl.createShader(t);
+        gl.shaderSource(sh, s);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn('[WaterGL]', gl.getShaderInfoLog(sh));
+        return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      sh = {
+        off, gl, prog,
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uDens: gl.getUniformLocation(prog, 'uDens'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uSize: gl.getUniformLocation(prog, 'uSize'),
+        uMetal: gl.getUniformLocation(prog, 'uMetal'),
+        uAspect: gl.getUniformLocation(prog, 'uAspect'),
+        uDropStyle: gl.getUniformLocation(prog, 'uDropStyle')
+      };
+      window._rgSharedWaterDropsGl = sh;
+      return sh;
+    };
+    const getSharedCloudsGl = () => {
+      let sh = window._rgSharedCloudsGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform float uT, uOp, uH, uSpd;
+        uniform vec3 uCol;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<5;i++){s+=a*noise(p);p=p*2.04+vec2(17.3,9.7);a*=0.5;}
+          return s;
+        }
+        void main(){
+          float maxH = clamp(uH, 0.14, 0.65);
+          if(v.y > maxH + 0.08){ gl_FragColor = vec4(0.0); return; }
+          float drift = uT * 0.055 * uSpd;
+          vec2 q = vec2(v.x * 3.4 - drift, v.y * 5.2);
+          float w = fbm(q + vec2(drift * 0.4, 0.0));
+          float n1 = fbm(q * 1.45 + vec2(w * 1.35 - drift * 0.3, w * 0.6));
+          float n2 = fbm(q * 2.8 - vec2(w * 0.9, drift * 0.25));
+          float density = smoothstep(0.32, 0.78, n1 * 0.74 + n2 * 0.34);
+          float edgeFade = smoothstep(maxH + 0.06, maxH * 0.32, v.y);
+          float alpha = clamp(density * edgeFade * uOp, 0.0, 0.96);
+          float light = smoothstep(0.25, 0.85, (1.0 - v.y / maxH) * 0.6 + n2 * 0.55);
+          vec3 darkBase = uCol * 0.24 + vec3(0.04, 0.06, 0.10);
+          vec3 brightCrest = uCol * 1.05 + vec3(0.08);
+          vec3 col = mix(darkBase, brightCrest, light);
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), alpha);
+        }`;
+      const comp = (t, s) => { const shd = gl.createShader(t); gl.shaderSource(shd, s); gl.compileShader(shd); return shd; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      sh = {
+        off, gl, prog,
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uOp: gl.getUniformLocation(prog, 'uOp'),
+        uH: gl.getUniformLocation(prog, 'uH'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedCloudsGl = sh;
+      return sh;
+    };
+    const getSharedRainSplashGl = () => {
+      let sh = window._rgSharedRainSplashGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uTex;
+        uniform float uT, uSpd, uDens, uGlow, uMode, uBokeh, uSplash;
+        uniform vec3 uCol;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        vec3 sampleFall(float ph, float travel, float xOff, float flipX, float maxY){
+          float fy = v.y - ph * travel;
+          if(fy < 0.0 || fy > maxY) return vec3(0.0);
+          float tx = fract((flipX < 0.0 ? 1.0 - v.x : v.x) + xOff);
+          return texture2D(uTex, vec2(tx, fy)).rgb * smoothstep(0.0, 0.08, fy) * smoothstep(maxY, maxY - 0.14, fy);
+        }
+        void main(){
+          vec3 col = vec3(0.0);
+          float alpha = 0.0;
+          if(uMode < 0.5){
+            // Mode 0: Splash Rain
+            float cyc1 = fract(uT * 0.65 * uSpd), cyc2 = fract(cyc1 + 0.5);
+            float w1 = sin(cyc1 * 3.14159265); w1 *= w1;
+            vec3 fallMid = sampleFall(cyc1, 0.34, 0.0, 1.0, 0.78) * w1 + sampleFall(cyc2, 0.34, 0.0, 1.0, 0.78) * (1.0 - w1);
+            float cycF1 = fract(uT * 0.92 * uSpd + 0.27), cycF2 = fract(cycF1 + 0.5);
+            float wf1 = sin(cycF1 * 3.14159265); wf1 *= wf1;
+            vec3 fallFront = sampleFall(cycF1, 0.42, 0.37, -1.0, 0.78) * wf1 + sampleFall(cycF2, 0.42, 0.37, -1.0, 0.78) * (1.0 - wf1);
+            vec3 falling = max(fallMid, fallFront * 0.85) * smoothstep(0.79, 0.58, v.y);
+            float waterMask = smoothstep(0.62, 0.78, v.y);
+            float ripX = sin(v.y * 130.0 - uT * 5.2 * uSpd + v.x * 22.0) * 0.005 * smoothstep(0.72, 0.96, v.y);
+            float ripY = cos(v.y * 95.0 - uT * 4.0 * uSpd) * 0.0025 * smoothstep(0.72, 0.96, v.y);
+            vec3 water = texture2D(uTex, vec2(clamp(v.x + ripX, 0.0, 1.0), clamp(v.y + ripY, 0.0, 1.0))).rgb * waterMask;
+            water *= (0.78 + 0.48 * noise(vec2(v.x * 26.0, v.y * 22.0 - uT * 4.5 * uSpd)));
+            float mistZone = smoothstep(0.56, 0.71, v.y) * smoothstep(0.86, 0.71, v.y);
+            float mistN = noise(vec2(v.x * 8.5 - uT * 0.7 * uSpd, v.y * 10.0 - uT * 1.1 * uSpd));
+            col = max(falling, water) * clamp(uDens, 0.35, 1.8) + vec3(0.65, 0.78, 0.92) * mistN * mistZone * 0.25 * uSplash;
+          } else if(uMode < 1.5){
+            // Mode 1: Silver Bokeh Rain (top spotlight streaks + falling bokeh droplets)
+            float cyc1 = fract(uT * 0.55 * uSpd), cyc2 = fract(cyc1 + 0.5);
+            float w1 = sin(cyc1 * 3.14159265); w1 *= w1;
+            vec3 dBack = sampleFall(cyc1, 0.30, 0.0, 1.0, 0.99) * w1 + sampleFall(cyc2, 0.30, 0.0, 1.0, 0.99) * (1.0 - w1);
+            float cycF1 = fract(uT * 0.85 * uSpd + 0.33), cycF2 = fract(cycF1 + 0.5);
+            float wf1 = sin(cycF1 * 3.14159265); wf1 *= wf1;
+            vec3 dFront = sampleFall(cycF1, 0.42, 0.41, -1.0, 0.99) * wf1 + sampleFall(cycF2, 0.42, 0.41, -1.0, 0.99) * (1.0 - wf1);
+            vec3 spot = texture2D(uTex, vec2(v.x, v.y)).rgb * smoothstep(0.45, 0.0, v.y) * (0.85 + 0.25 * sin(uT * 2.2 * uSpd));
+            col = max(spot, max(dBack, dFront * clamp(uBokeh, 0.2, 1.4))) * clamp(uDens, 0.35, 1.8);
+          } else if(uMode < 2.5){
+            // Mode 2: Silver Mist Rain (fine misty drizzle + sparkling wet silver floor)
+            float cyc1 = fract(uT * 0.72 * uSpd), cyc2 = fract(cyc1 + 0.5);
+            float w1 = sin(cyc1 * 3.14159265); w1 *= w1;
+            vec3 mistFall = sampleFall(cyc1, 0.36, 0.0, 1.0, 0.82) * w1 + sampleFall(cyc2, 0.36, 0.0, 1.0, 0.82) * (1.0 - w1);
+            float floorMask = smoothstep(0.70, 0.84, v.y);
+            float ripX = sin(v.y * 120.0 - uT * 4.2 * uSpd + v.x * 18.0) * 0.004 * floorMask;
+            vec3 floorCol = texture2D(uTex, vec2(clamp(v.x + ripX, 0.0, 1.0), v.y)).rgb * floorMask;
+            floorCol *= (0.82 + 0.42 * noise(vec2(v.x * 28.0, v.y * 24.0 - uT * 5.0 * uSpd)));
+            col = max(mistFall, floorCol * (0.75 + 0.4 * uSplash)) * clamp(uDens, 0.35, 1.8);
+          } else {
+            // Mode 3: Forest Bokeh Rain (100% watermark-free procedural forest canopy bokeh + falling rain + misty water floor)
+            vec3 bg = mix(vec3(0.04, 0.09, 0.12), vec3(0.08, 0.16, 0.20), 1.0 - v.y);
+            float can = noise(vec2(v.x * 4.0, v.y * 4.5));
+            bg += vec3(0.05, 0.14, 0.08) * smoothstep(0.4, 0.85, can) * smoothstep(0.65, 0.0, v.x) * smoothstep(0.6, 0.0, v.y);
+            float droplets = 0.0;
+            for(int k=0;k<3;k++){
+              float fk = float(k);
+              vec2 st = v * vec2(12.0 + fk * 7.0, 4.0 + fk * 2.0);
+              st.y -= uT * (1.4 + fk * 0.7) * uSpd;
+              vec2 id = floor(st), gv = fract(st) - 0.5;
+              float r = hash(id + fk * 19.3);
+              float on = step(1.0 - clamp(0.28 * uDens, 0.08, 0.75), r);
+              float d = length((gv - vec2((r - 0.5)*0.4, 0.0)) * vec2(1.0, 0.55));
+              float bk = smoothstep(0.26, 0.04, d) * on * (0.35 + 0.65 * uBokeh);
+              droplets += bk * (0.65 + 0.35 * fk);
+            }
+            float mistBand = exp(-pow((v.y - 0.69) / 0.10, 2.0)) * (0.45 + 0.55 * noise(vec2(v.x * 6.0 - uT * 0.5 * uSpd, v.y * 8.0)));
+            float waterMask = smoothstep(0.68, 0.78, v.y);
+            float rip = sin(v.y * 140.0 - uT * 5.0 * uSpd + sin(v.x * 24.0) * 2.0) * 0.5 + 0.5;
+            vec3 water = mix(vec3(0.04, 0.08, 0.12), vec3(0.62, 0.78, 0.90), pow(rip, 4.0) * 0.75) * waterMask;
+            col = bg + vec3(0.75, 0.88, 0.98) * droplets * 0.75 + vec3(0.72, 0.84, 0.95) * mistBand * 0.45 * uSplash + water;
+            alpha = 0.92;
+          }
+          col *= mix(vec3(1.0), uCol * 1.25, 0.42) * (0.9 + uGlow * 0.35);
+          if(alpha < 0.01){
+            float luma = max(col.r, max(col.g, col.b));
+            alpha = clamp(pow(smoothstep(0.03, 0.44, luma), 0.85), 0.0, 1.0);
+          }
+          gl_FragColor = vec4(clamp(col, 0.0, 1.0), alpha);
+        }`;
+      const comp = (t, s) => { const shd = gl.createShader(t); gl.shaderSource(shd, s); gl.compileShader(shd); return shd; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      const texMap = {
+        'rain-splash': loadTex('/assets/rain-splash.jpg?v=1'),
+        'silver-bokeh': loadTex('/assets/rain-silver-bokeh.jpg?v=1'),
+        'silver-mist': loadTex('/assets/rain-silver-mist.jpg?v=1')
+      };
+      sh = {
+        off, gl, prog, texMap,
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uDens: gl.getUniformLocation(prog, 'uDens'),
+        uGlow: gl.getUniformLocation(prog, 'uGlow'),
+        uMode: gl.getUniformLocation(prog, 'uMode'),
+        uBokeh: gl.getUniformLocation(prog, 'uBokeh'),
+        uSplash: gl.getUniformLocation(prog, 'uSplash'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedRainSplashGl = sh;
+      return sh;
+    };
+    let lightCvs = bgEl.querySelector('canvas.ubg-lightning-canvas');
+    if (!lightCvs) {
+      lightCvs = document.createElement('canvas');
+      lightCvs.className = 'ubg-lightning-canvas';
+      lightCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(lightCvs);
+    }
+    const getSharedLightningGl = () => {
+      let sh = window._rgSharedLightningGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uTex;
+        uniform float uT, uFreq, uTravel, uGlow, uFlash, uScale, uRand, uDir, uStyle;
+        uniform vec3 uCol;
+        float hash(float n){return fract(sin(n)*43758.5453);}
+        void main(){
+          float cyc = uT * (0.48 * clamp(uFreq, 0.25, 3.0));
+          float strikeId = floor(cyc);
+          float ph = fract(cyc);
+
+          // Phase 1: Point A -> Point B Leader Propagation
+          float leaderDur = clamp(0.32 / clamp(uTravel, 0.3, 2.5), 0.08, 0.62);
+          float headPos = clamp(ph / leaderDur, 0.0, 1.0);
+          float leaderEnv = smoothstep(0.0, 0.03, ph) * (1.0 - smoothstep(leaderDur, leaderDur + 0.08, ph) * 0.25);
+
+          // Phase 2: Return-stroke bright flash & double flicker after reaching Point B
+          float hit = smoothstep(leaderDur * 0.72, leaderDur, ph);
+          float p1 = exp(-pow((ph - leaderDur) / 0.038, 2.0));
+          float p2 = exp(-pow((ph - (leaderDur + 0.11)) / 0.042, 2.0)) * 0.85;
+          float p3 = exp(-pow((ph - (leaderDur + 0.21)) / 0.028, 2.0)) * 0.55;
+          float tail = smoothstep(leaderDur + 0.55, leaderDur + 0.05, ph) * hit * 0.48;
+          float residual = 0.16 * (0.7 + 0.3 * sin(uT * 11.0 + strikeId)) * step(0.005, ph);
+          float env = clamp(max(residual, leaderEnv * 0.72 + (p1 + p2 + p3 + tail) * hit), 0.0, 1.35);
+
+          float r1 = hash(strikeId * 13.7 + 1.1);
+          float r2 = hash(strikeId * 29.3 + 4.7);
+          float flipX = (uRand > 0.5 && r1 > 0.5) ? -1.0 : 1.0;
+          float offX = (uRand > 0.5 && uDir < 0.5) ? (r2 - 0.5) * 0.30 : 0.0;
+          float offY = (uRand > 0.5 && uDir > 0.5) ? (r2 - 0.5) * 0.24 : 0.0;
+          float sc = clamp(uScale, 0.4, 2.0);
+          vec2 uv = vec2(0.5 + ((v.x - 0.5 - offX) * flipX) / sc, (uDir > 0.5 ? (0.5 + (v.y - 0.5 - offY) / sc) : v.y / sc));
+          // Electric arc jitter along perpendicular axis
+          float jit = sin((uDir > 0.5 ? v.x : v.y) * 58.0 + uT * 60.0 + strikeId) * 0.0045 * env;
+          if(uDir > 0.5) uv.y += jit; else uv.x += jit;
+
+          float bolt = 0.0;
+          float bloom = 0.0;
+          float headGlow = 0.0;
+          float coord = uDir > 0.5 ? (flipX < 0.0 ? 1.0 - uv.x : uv.x) : (uStyle < 0.5 ? (uv.x * 0.35 + uv.y * 0.65) : uv.y);
+          if(uv.x > 0.005 && uv.x < 0.995 && uv.y > 0.005 && uv.y < 0.995){
+            vec4 tx = texture2D(uTex, uv);
+            float core = max(tx.a, max(tx.r, max(tx.g, tx.b)) * tx.a);
+            float reveal = smoothstep(headPos * 1.06 + 0.02, headPos * 1.06 - 0.10, coord);
+            float headTip = exp(-pow((coord - headPos) / 0.055, 2.0)) * (1.0 - smoothstep(0.90, 1.0, headPos));
+            bolt = core * reveal;
+            headGlow = core * headTip * 1.5;
+            float o = 0.0065 * (0.6 + uGlow);
+            float b1 = texture2D(uTex, clamp(uv + vec2(o, 0.0), 0.0, 1.0)).a;
+            float b2 = texture2D(uTex, clamp(uv - vec2(o, 0.0), 0.0, 1.0)).a;
+            float b3 = texture2D(uTex, clamp(uv + vec2(0.0, o), 0.0, 1.0)).a;
+            float b4 = texture2D(uTex, clamp(uv - vec2(0.0, o), 0.0, 1.0)).a;
+            bloom = ((b1 + b2 + b3 + b4) * 0.25) * reveal;
+          }
+
+          float skyFlash = exp(-length((v - vec2(0.5 + offX, uDir > 0.5 ? 0.5 + offY : 0.22)) * vec2(1.0, 1.6)) * 2.2) * (p1 + p2) * hit * clamp(uFlash, 0.0, 1.5) * 0.65;
+          vec3 auraCol = uCol * (bloom * (0.9 + uGlow * 1.45) * env + skyFlash + headGlow);
+          vec3 coreCol = mix(uCol, vec3(1.0), 0.76) * (bolt * env * 1.75 + headGlow * 1.25);
+          vec3 outCol = auraCol + coreCol;
+          float alpha = clamp(bolt * env * 1.3 + bloom * env * (0.45 + uGlow * 0.55) + headGlow + skyFlash * 0.85, 0.0, 1.0);
+          gl_FragColor = vec4(clamp(outCol, 0.0, 1.0), alpha);
+        }`;
+      const comp = (t, s) => { const shd = gl.createShader(t); gl.shaderSource(shd, s); gl.compileShader(shd); return shd; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      const texMap = {
+        'classic': loadTex('/assets/lightning-bolt.png?v=1'),
+        'arc-h': loadTex('/assets/lightning-arc.png?v=1'),
+        'blue-surge': loadTex('/assets/lightning-blue-surge.png?v=1'),
+        'violet': loadTex('/assets/lightning-violet.png?v=1'),
+        'plasma-arc': loadTex('/assets/lightning-plasma-arc.png?v=1'),
+        'forked': loadTex('/assets/lightning-forked.png?v=1')
+      };
+      sh = {
+        off, gl, prog, texMap,
+        uTex: gl.getUniformLocation(prog, 'uTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uFreq: gl.getUniformLocation(prog, 'uFreq'),
+        uTravel: gl.getUniformLocation(prog, 'uTravel'),
+        uGlow: gl.getUniformLocation(prog, 'uGlow'),
+        uFlash: gl.getUniformLocation(prog, 'uFlash'),
+        uScale: gl.getUniformLocation(prog, 'uScale'),
+        uRand: gl.getUniformLocation(prog, 'uRand'),
+        uDir: gl.getUniformLocation(prog, 'uDir'),
+        uStyle: gl.getUniformLocation(prog, 'uStyle'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedLightningGl = sh;
+      return sh;
+    };
     if (bgEl._ubgRunning) return;
     bgEl._ubgRunning = true;
-    const envPts = Array.from({ length: 90 }, (_, idx) => ({
+    const envPts = Array.from({ length: 180 }, (_, idx) => ({
       x: Math.random(), y: Math.random(),
       s: Math.random() * 1.8 + 0.6,
       vx: (Math.random() - 0.5) * 0.0004,
@@ -2217,7 +2821,7 @@
       alpha: Math.random() * 0.78 + 0.22
     }));
     const resetSpark = (sp, randomAge, styleId) => {
-      if (styleId === 'explosion') {
+      if (styleId === 'explosion' || styleId === 'explosion1') {
         const ang = Math.random() * Math.PI * 2;
         const spd = 0.0028 + Math.random() * 0.0062;
         sp.x = 0.5 + Math.cos(ang) * 0.06;
@@ -2245,7 +2849,7 @@
       sp.freq = 2.2 + Math.random() * 3.8;
       return sp;
     };
-    const fireSparks = Array.from({ length: 78 }, () => resetSpark({}, true, st.fireReplicaStyle));
+    const fireSparks = Array.from({ length: 150 }, () => resetSpark({}, true, st.fireReplicaStyle));
     const draw = () => {
       if (!bgEl.isConnected) { bgEl._ubgRunning = false; return; }
       const cur = bgEl._ubgState || st;
@@ -2373,15 +2977,19 @@
       if (cur.fxDust || cur.fxRain || cur.fxSnow || cur.fxStars || cur.fxLeaves) {
         const sH = h / 1080;
         const now = performance.now() * 0.001;
+        const eDens = Math.max(0.25, Math.min(2.0, cur.envDensity ?? 1.0));
+        const eSpd = Math.max(0.3, Math.min(2.5, cur.envSpeed ?? 1.0));
+        const eSz = Math.max(0.5, Math.min(2.0, cur.envSize ?? 1.0));
         c.save();
 
         // Stars: deep-space twinkling field + 4-point diffraction spikes on hero stars
         if (cur.fxStars) {
-          for (let i = 0; i < 85; i++) {
+          const stCnt = Math.min(envPts.length, Math.max(18, Math.round(85 * eDens)));
+          for (let i = 0; i < stCnt; i++) {
             const p = envPts[i];
             const px = p.x * w, py = p.y * h;
-            const tw = 0.35 + 0.65 * Math.sin(now * (1.5 + (i % 4) * 0.6) + i * 1.7);
-            const r = Math.max(0.55, p.s * sH * (i % 9 === 0 ? 1.8 : 0.95));
+            const tw = 0.35 + 0.65 * Math.sin(now * (1.5 + (i % 4) * 0.6) * eSpd + i * 1.7);
+            const r = Math.max(0.55, p.s * sH * eSz * (i % 9 === 0 ? 1.8 : 0.95));
             const starCol = i % 7 === 0 ? `rgba(186,230,253,${(p.a * tw).toFixed(2)})` : (i % 11 === 0 ? `rgba(254,240,138,${(p.a * tw).toFixed(2)})` : `rgba(255,255,255,${(p.a * tw).toFixed(2)})`);
             c.fillStyle = starCol;
             c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
@@ -2398,88 +3006,181 @@
         if (cur.fxDust) {
           c.save();
           c.globalCompositeOperation = 'screen';
-          for (let i = 0; i < 65; i++) {
+          const dCnt = Math.min(envPts.length, Math.max(15, Math.round(65 * eDens)));
+          for (let i = 0; i < dCnt; i++) {
             const p = envPts[i];
             const px = p.x * w, py = p.y * h;
-            const r = Math.max(1.8, (2.5 + (i % 5) * 1.4) * sH);
-            const pulse = 0.55 + 0.45 * Math.sin(now * 0.9 + i * 2.1);
+            const r = Math.max(1.8, (2.5 + (i % 5) * 1.4) * sH * eSz);
+            const pulse = 0.55 + 0.45 * Math.sin(now * 0.9 * eSpd + i * 2.1);
             const g = c.createRadialGradient(px, py, 0, px, py, r);
             g.addColorStop(0, `rgba(255,244,204,${(p.a * pulse * 0.75).toFixed(2)})`);
             g.addColorStop(0.45, `rgba(253,224,130,${(p.a * pulse * 0.28).toFixed(2)})`);
             g.addColorStop(1, 'rgba(253,224,130,0)');
             c.fillStyle = g;
             c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
-            p.x += p.vx + Math.sin(now * 0.5 + i) * 0.00012;
-            p.y -= p.vy * 0.35;
+            p.x += (p.vx + Math.sin(now * 0.5 + i) * 0.00012) * eSpd;
+            p.y -= p.vy * 0.35 * eSpd;
           }
           c.restore();
         }
 
         // Snow: multi-depth bokeh flakes + crisp 6-arm crystalline snowflakes
         if (cur.fxSnow) {
-          for (let i = 0; i < 80; i++) {
+          const snDens = Math.max(0.25, Math.min(2.0, cur.snowDensity ?? 1.0));
+          const snSpd = Math.max(0.3, Math.min(2.5, cur.snowSpeed ?? 1.0));
+          const snSz = Math.max(0.5, Math.min(2.2, cur.snowSize ?? 1.0));
+          const snWind = Math.max(0.0, Math.min(2.5, cur.snowWind ?? 1.0));
+          const snRgb = parseHexRgb(cur.snowColor, { r: 241, g: 245, b: 249 });
+          const snCnt = Math.min(envPts.length, Math.max(20, Math.round(80 * snDens)));
+          for (let i = 0; i < snCnt; i++) {
             const p = envPts[i];
             const px = p.x * w, py = p.y * h;
             const depth = 0.5 + (i % 3) * 0.45;
             if (i % 6 === 0) {
-              const arm = Math.max(2.5, 4.8 * sH * depth);
-              c.save(); c.translate(px, py); c.rotate(p.rot + now * 0.35);
-              c.strokeStyle = `rgba(241,245,249,${(p.a * 0.85).toFixed(2)})`;
-              c.lineWidth = Math.max(0.6, 0.9 * sH);
+              const arm = Math.max(2.5, 4.8 * sH * depth * snSz);
+              c.save(); c.translate(px, py); c.rotate(p.rot + now * 0.35 * snSpd);
+              c.strokeStyle = `rgba(${snRgb.r},${snRgb.g},${snRgb.b},${(p.a * 0.85).toFixed(2)})`;
+              c.lineWidth = Math.max(0.6, 0.9 * sH * Math.min(1.5, snSz));
               for (let k = 0; k < 3; k++) {
                 c.rotate(Math.PI / 3);
                 c.beginPath(); c.moveTo(-arm, 0); c.lineTo(arm, 0); c.stroke();
               }
               c.restore();
             } else {
-              const r = Math.max(1.2, 2.6 * sH * depth);
+              const r = Math.max(1.2, 2.6 * sH * depth * snSz);
               const sg = c.createRadialGradient(px, py, 0, px, py, r);
-              sg.addColorStop(0, `rgba(255,255,255,${(p.a * 0.9).toFixed(2)})`);
-              sg.addColorStop(0.55, `rgba(226,232,240,${(p.a * 0.4).toFixed(2)})`);
-              sg.addColorStop(1, 'rgba(226,232,240,0)');
+              sg.addColorStop(0, `rgba(${Math.min(255, snRgb.r + 14)},${Math.min(255, snRgb.g + 10)},${Math.min(255, snRgb.b + 6)},${(p.a * 0.9).toFixed(2)})`);
+              sg.addColorStop(0.55, `rgba(${snRgb.r},${snRgb.g},${snRgb.b},${(p.a * 0.4).toFixed(2)})`);
+              sg.addColorStop(1, `rgba(${snRgb.r},${snRgb.g},${snRgb.b},0)`);
               c.fillStyle = sg;
               c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
             }
-            p.x += Math.sin(now * 1.1 + i) * 0.00035 * depth;
-            p.y += p.vy * 0.95 * depth;
+            p.x += Math.sin(now * 1.1 + i) * 0.00035 * depth * snWind;
+            p.y += p.vy * 0.95 * depth * snSpd;
           }
         }
 
-        // Rain: multi-depth gradient streaks + ground splash ripples
+        // Rain: WebGL FBM Storm Clouds + Downpour / Angled Storm / Luminous Streaks / Splash Rain
         if (cur.fxRain) {
-          for (let i = 0; i < 90; i++) {
-            const p = envPts[i];
-            const depth = 0.55 + (i % 3) * 0.4;
-            const px = p.x * w, py = p.y * h;
-            const len = Math.max(12, 28 * sH * depth);
-            const dx = -len * 0.22;
-            const rg = c.createLinearGradient(px - dx, py - len, px, py);
-            rg.addColorStop(0, 'rgba(147,197,253,0)');
-            rg.addColorStop(0.7, `rgba(186,230,253,${(p.a * 0.45 * depth).toFixed(2)})`);
-            rg.addColorStop(1, `rgba(224,242,254,${(p.a * 0.85).toFixed(2)})`);
-            c.strokeStyle = rg;
-            c.lineWidth = Math.max(0.65, 1.15 * sH * depth);
-            c.beginPath(); c.moveTo(px - dx, py - len); c.lineTo(px, py); c.stroke();
-            if (p.y > 0.84 && i % 4 === 0) {
-              const rip = ((p.y - 0.84) / 0.16);
-              const rx = Math.max(3, 12 * sH * rip);
-              c.strokeStyle = `rgba(186,230,253,${((1 - rip) * 0.45).toFixed(2)})`;
-              c.lineWidth = Math.max(0.5, 0.8 * sH);
-              c.beginPath(); c.ellipse(px, py, rx, rx * 0.32, 0, 0, Math.PI * 2); c.stroke();
+          const rDens = Math.max(0.25, Math.min(2.0, cur.rainDensity ?? 1.0));
+          const rSpd = Math.max(0.3, Math.min(2.5, cur.rainSpeed ?? 1.0));
+          const rAng = (typeof cur.rainAngle === 'number' ? cur.rainAngle : -12) * Math.PI / 180;
+          const rLenMul = Math.max(0.4, Math.min(2.2, cur.rainLength ?? 1.0));
+          const rGlow = Math.max(0, Math.min(1.5, cur.rainGlow ?? 0.2));
+          const rRgb = parseHexRgb(cur.rainColor, { r: 186, g: 230, b: 253 });
+          const tanA = Math.tan(rAng);
+
+          const isShaderRain = ['rain-splash', 'silver-bokeh', 'silver-mist', 'forest-bokeh'].includes(cur.rainStyle);
+          if (isShaderRain) {
+            const rsSh = getSharedRainSplashGl();
+            const rMode = ({ 'rain-splash': 0, 'silver-bokeh': 1, 'silver-mist': 2, 'forest-bokeh': 3 })[cur.rainStyle] || 0;
+            const activeTex = rsSh && (rMode === 3 ? rsSh.texMap['rain-splash'] : rsSh.texMap[cur.rainStyle]);
+            if (rsSh && (rMode === 3 || (activeTex && activeTex._ready))) {
+              const { off, gl } = rsSh;
+              if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+              gl.viewport(0, 0, w, h);
+              gl.clearColor(0, 0, 0, 0);
+              gl.clear(gl.COLOR_BUFFER_BIT);
+              gl.useProgram(rsSh.prog);
+              gl.activeTexture(gl.TEXTURE0);
+              gl.bindTexture(gl.TEXTURE_2D, activeTex);
+              gl.uniform1i(rsSh.uTex, 0);
+              gl.uniform1f(rsSh.uT, (now % 600.0));
+              gl.uniform1f(rsSh.uSpd, rSpd);
+              gl.uniform1f(rsSh.uDens, rDens);
+              gl.uniform1f(rsSh.uGlow, rGlow);
+              gl.uniform1f(rsSh.uMode, rMode);
+              gl.uniform1f(rsSh.uBokeh, typeof cur.rainBokeh === 'number' ? cur.rainBokeh : 0.75);
+              gl.uniform1f(rsSh.uSplash, typeof cur.rainSplashIntensity === 'number' ? cur.rainSplashIntensity : 0.8);
+              gl.uniform3f(rsSh.uCol, rRgb.r / 255, rRgb.g / 255, rRgb.b / 255);
+              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+              c.drawImage(off, 0, 0, w, h);
             }
-            p.x -= 0.0018 * depth;
-            p.y += p.vy * 9.5 * depth;
+          }
+
+          // Realistic WebGL FBM Billowing Storm Clouds across top
+          if (cur.rainClouds) {
+            const cSh = getSharedCloudsGl();
+            if (cSh) {
+              const { off, gl } = cSh;
+              const cw = Math.min(640, w), ch = Math.min(360, h);
+              if (off.width !== cw || off.height !== ch) { off.width = cw; off.height = ch; }
+              gl.viewport(0, 0, cw, ch);
+              gl.clearColor(0, 0, 0, 0);
+              gl.clear(gl.COLOR_BUFFER_BIT);
+              gl.useProgram(cSh.prog);
+              const cRgb = parseHexRgb(cur.rainCloudColor, { r: 203, g: 213, b: 225 });
+              gl.uniform1f(cSh.uT, (now % 600.0));
+              gl.uniform1f(cSh.uOp, Math.max(0.15, Math.min(1, cur.rainCloudOpacity ?? 0.85)));
+              gl.uniform1f(cSh.uH, Math.max(0.14, Math.min(0.65, cur.rainCloudHeight ?? 0.34)));
+              gl.uniform1f(cSh.uSpd, Math.max(0.2, Math.min(2.5, cur.rainCloudSpeed ?? 1.0)));
+              gl.uniform3f(cSh.uCol, cRgb.r / 255, cRgb.g / 255, cRgb.b / 255);
+              gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+              c.drawImage(off, 0, 0, w, h);
+            }
+          }
+
+          if (!isShaderRain) {
+            if (cur.rainSplashMist) {
+              const spInt = Math.max(0.1, Math.min(1.5, cur.rainSplashIntensity ?? 0.8));
+              c.save();
+              const mg = c.createLinearGradient(0, h, 0, h * 0.72);
+              mg.addColorStop(0, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${(0.32 * spInt).toFixed(2)})`);
+              mg.addColorStop(0.45, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${(0.14 * spInt).toFixed(2)})`);
+              mg.addColorStop(1, 'rgba(0,0,0,0)');
+              c.fillStyle = mg;
+              c.fillRect(0, h * 0.72, w, h * 0.28);
+              c.restore();
+            }
+            const rCount = Math.min(envPts.length, Math.max(20, Math.round(90 * rDens)));
+            const isLum = cur.rainStyle === 'luminous' || rGlow > 0.45;
+            c.save();
+            if (isLum) c.globalCompositeOperation = 'lighter';
+            for (let i = 0; i < rCount; i++) {
+              const p = envPts[i];
+              const depth = 0.55 + (i % 3) * 0.4;
+              const px = p.x * w, py = p.y * h;
+              const len = Math.max(12, 30 * sH * depth * rLenMul);
+              const dx = len * tanA;
+              const rg = c.createLinearGradient(px - dx, py - len, px, py);
+              rg.addColorStop(0, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},0)`);
+              rg.addColorStop(0.68, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${Math.min(1, p.a * (0.48 + rGlow * 0.35) * depth).toFixed(2)})`);
+              rg.addColorStop(1, `rgba(255,255,255,${Math.min(1, p.a * (0.78 + rGlow * 0.25)).toFixed(2)})`);
+              c.strokeStyle = rg;
+              c.lineWidth = Math.max(0.65, (1.15 + rGlow * 0.6) * sH * depth);
+              c.beginPath(); c.moveTo(px - dx, py - len); c.lineTo(px, py); c.stroke();
+              if (isLum && i % 3 === 0) {
+                const br = Math.max(2.2, (3.2 + rGlow * 2.5) * sH * depth);
+                const bg = c.createRadialGradient(px, py, 0, px, py, br);
+                bg.addColorStop(0, `rgba(255,255,255,${Math.min(0.95, 0.55 * rGlow).toFixed(2)})`);
+                bg.addColorStop(0.45, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${Math.min(0.7, 0.35 * rGlow).toFixed(2)})`);
+                bg.addColorStop(1, `rgba(${rRgb.r},${rRgb.g},${rRgb.b},0)`);
+                c.fillStyle = bg;
+                c.beginPath(); c.arc(px, py, br, 0, Math.PI * 2); c.fill();
+              }
+              if (p.y > 0.84 && i % 4 === 0) {
+                const rip = ((p.y - 0.84) / 0.16);
+                const rx = Math.max(3, 12 * sH * rip);
+                c.strokeStyle = `rgba(${rRgb.r},${rRgb.g},${rRgb.b},${((1 - rip) * 0.45).toFixed(2)})`;
+                c.lineWidth = Math.max(0.5, 0.8 * sH);
+                c.beginPath(); c.ellipse(px, py, rx, rx * 0.32, 0, 0, Math.PI * 2); c.stroke();
+              }
+              p.x += tanA * p.vy * 9.5 * depth * rSpd * (h / Math.max(1, w));
+              p.y += p.vy * 9.5 * depth * rSpd;
+            }
+            c.restore();
           }
         }
 
         // Leaves: detailed veined autumn leaf silhouettes tumbling in 3D
         if (cur.fxLeaves) {
           const leafColors = ['#ea580c', '#d97706', '#dc2626', '#ca8a04', '#b45309'];
-          for (let i = 0; i < 34; i++) {
+          const lfCnt = Math.min(envPts.length, Math.max(8, Math.round(34 * eDens)));
+          for (let i = 0; i < lfCnt; i++) {
             const p = envPts[i];
             const px = p.x * w, py = p.y * h;
-            const sz = Math.max(3.5, 7.5 * sH * (0.7 + (i % 3) * 0.3));
-            const flip = Math.cos(now * 2.2 + i);
+            const sz = Math.max(3.5, 7.5 * sH * eSz * (0.7 + (i % 3) * 0.3));
+            const flip = Math.cos(now * 2.2 * eSpd + i);
             c.save();
             c.translate(px, py);
             c.rotate(p.rot);
@@ -2494,9 +3195,9 @@
             c.lineWidth = Math.max(0.5, 0.7 * sH);
             c.beginPath(); c.moveTo(0, -sz * 0.8); c.lineTo(0, sz * 1.15); c.stroke();
             c.restore();
-            p.x += Math.sin(now * 1.3 + i) * 0.0005 + 0.0003;
-            p.y += p.vy * 1.25;
-            p.rot += 0.022;
+            p.x += (Math.sin(now * 1.3 + i) * 0.0005 + 0.0003) * eSpd;
+            p.y += p.vy * 1.25 * eSpd;
+            p.rot += 0.022 * eSpd;
           }
         }
 
@@ -2509,8 +3210,30 @@
       }
 
       const wrappedT = ((performance.now() * 0.001) % 600.0);
+      const blitWithClones = (targetCvs, srcOff, clones) => {
+        const ctx2d = targetCvs.getContext('2d');
+        if (!ctx2d) return;
+        ctx2d.clearRect(0, 0, w, h);
+        ctx2d.drawImage(srcOff, 0, 0, w, h);
+        if (Array.isArray(clones) && clones.length) {
+          for (let i = 0; i < clones.length; i++) {
+            const cl = clones[i];
+            const sc = Math.max(0.2, Math.min(2.2, Number(cl.scale) || 0.85));
+            const op = Math.max(0.05, Math.min(1, Number(cl.opacity) ?? 0.92));
+            const cx = (Number(cl.x) || 0) * w;
+            const cy = (Number(cl.y) || 0) * h;
+            ctx2d.save();
+            ctx2d.globalAlpha = op;
+            ctx2d.globalCompositeOperation = 'screen';
+            ctx2d.translate(w * 0.5 + cx, h * 0.85 + cy);
+            ctx2d.scale((cl.flipX === -1 ? -1 : 1) * sc, sc);
+            ctx2d.drawImage(srcOff, -w * 0.5, -h * 0.85, w, h);
+            ctx2d.restore();
+          }
+        }
+      };
 
-      // 5. Procedural WebGL FBM Fire Shader Overlay (shared offscreen WebGL -> 2D blit)
+      // 5. Procedural WebGL FBM Fire Shader Overlay (shared offscreen WebGL -> 2D blit + clones)
       if (cur.fxFire && fireCvs) {
         fireCvs.style.display = 'block';
         if (fireCvs.width !== w || fireCvs.height !== h) { fireCvs.width = w; fireCvs.height = h; }
@@ -2529,23 +3252,26 @@
           gl.uniform1f(sh.uSmoke, cur.fireSmoke !== false ? 1.0 : 0.0);
           gl.uniform3f(sh.uCol, fRgb.r / 255, fRgb.g / 255, fRgb.b / 255);
           gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-          const fc2d = fireCvs.getContext('2d');
-          if (fc2d) { fc2d.clearRect(0, 0, w, h); fc2d.drawImage(off, 0, 0, w, h); }
+          blitWithClones(fireCvs, off, cur.fireClones);
         }
       } else if (fireCvs) {
         fireCvs.style.display = 'none';
       }
 
-      // 6. Multi-Depth Upward-Advecting Photorealistic Fire Replica Overlay (shared offscreen WebGL -> 2D blit)
-      if (cur.fxFireReplica && repCvs) {
+      // 6. Multi-Depth Upward-Advecting Photorealistic Fire Replica & Uploaded Fire Image Overlay
+      const isCustomFireAnim = !!(cur.bgMediaUrl && cur.bgMediaType !== 'video' && cur.bgAnimateFire);
+      if ((cur.fxFireReplica || isCustomFireAnim) && repCvs) {
         repCvs.style.display = 'block';
         if (repCvs.width !== w || repCvs.height !== h) { repCvs.width = w; repCvs.height = h; }
         const repStyle = cur.fireReplicaStyle || 'bonfire';
-        const modeIdx = ({ 'bonfire': 0, 'coal-bed': 1, 'wildfire': 2, 'inferno': 3, 'flame-line': 4, 'explosion': 5 })[repStyle] || 0;
+        const motionMap = { 'upward': 2, 'coals': 1, 'inferno': 3, 'explosion': 5 };
+        const modeIdx = isCustomFireAnim
+          ? (motionMap[cur.fireMotionType] ?? 2)
+          : (cur.fireMotionType ? motionMap[cur.fireMotionType] : (({ 'bonfire': 0, 'coal-bed': 1, 'wildfire': 2, 'inferno': 3, 'flame-line': 4, 'explosion': 5, 'explosion1': 5 })[repStyle] || 0));
         const sh = getSharedFireRepGl();
         if (sh) {
-          const pTex = sh.getPresetTex(repStyle);
-          const ready = modeIdx === 0
+          const pTex = isCustomFireAnim ? sh.getCustomTex(cur.bgMediaUrl) : sh.getPresetTex(repStyle);
+          const ready = modeIdx === 0 && !isCustomFireAnim
             ? (sh.texCoals._ready && sh.texFlameA._ready && sh.texFlameB._ready)
             : Boolean(pTex && pTex._ready);
           if (ready) {
@@ -2574,22 +3300,24 @@
             gl.uniform1f(sh.uTurb, cur.fireTurbulence || 1.2);
             gl.uniform1f(sh.uSmoke, cur.fireSmoke !== false ? 1.0 : 0.0);
             gl.uniform1f(sh.uMode, modeIdx);
+            gl.uniform1f(sh.uAnchor, typeof cur.fireAnchor === 'number' ? cur.fireAnchor : 0.84);
+            gl.uniform1f(sh.uKey, typeof cur.fireBlackKey === 'number' ? cur.fireBlackKey : 0.03);
             gl.uniform3f(sh.uCol, fRgb.r / 255, fRgb.g / 255, fRgb.b / 255);
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            const rc2d = repCvs.getContext('2d');
-            if (rc2d) { rc2d.clearRect(0, 0, w, h); rc2d.drawImage(off, 0, 0, w, h); }
+            blitWithClones(repCvs, off, cur.fireClones);
           }
         }
       } else if (repCvs) {
         repCvs.style.display = 'none';
       }
 
-      // 7. Real Ballistic Rising Spark Streaks for Fire Shader & Fire Replica
-      if ((cur.fxFire || cur.fxFireReplica) && sparkCvs) {
+      // 7. Real Ballistic Rising Spark Streaks for Fire Shader, Fire Replica & Uploaded Fire
+      const activeSparksMax = Math.max(0, Math.min(fireSparks.length, typeof cur.fireSparksCount === 'number' ? cur.fireSparksCount : 78));
+      if ((cur.fxFire || cur.fxFireReplica || isCustomFireAnim) && activeSparksMax > 0 && sparkCvs) {
         sparkCvs.style.display = 'block';
         if (sparkCvs.width !== w || sparkCvs.height !== h) { sparkCvs.width = w; sparkCvs.height = h; }
         const sc = sparkCvs.getContext('2d');
-        const activeFireStyle = cur.fxFireReplica ? (cur.fireReplicaStyle || 'bonfire') : 'bonfire';
+        const activeFireStyle = (cur.fxFireReplica || isCustomFireAnim) ? (cur.fireMotionType === 'explosion' ? 'explosion' : (cur.fireMotionType === 'upward' ? 'wildfire' : (cur.fireReplicaStyle || 'bonfire'))) : 'bonfire';
         if (sc) {
           sc.clearRect(0, 0, w, h);
           sc.save();
@@ -2600,7 +3328,7 @@
           const turbMul = cur.fireTurbulence || 1.2;
           const sH = h / 1080;
           const fRgb = parseHexRgb(cur.fireColor, { r: 255, g: 85, b: 17 });
-          for (let i = 0; i < fireSparks.length; i++) {
+          for (let i = 0; i < activeSparksMax; i++) {
             const sp = fireSparks[i];
             sp.px = sp.x;
             sp.py = sp.y;
@@ -2637,6 +3365,71 @@
         }
       } else if (sparkCvs) {
         sparkCvs.style.display = 'none';
+      }
+
+      // 8. Realistic 3D Glass Water Drops Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxWaterDrops && waterCvs) {
+        waterCvs.style.display = 'block';
+        if (waterCvs.width !== w || waterCvs.height !== h) { waterCvs.width = w; waterCvs.height = h; }
+        const sh = getSharedWaterDropsGl();
+        if (sh) {
+          const { off, gl } = sh;
+          if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(sh.prog);
+          gl.uniform1f(sh.uT, wrappedT);
+          gl.uniform1f(sh.uDens, typeof cur.dropDensity === 'number' ? cur.dropDensity : 1.0);
+          gl.uniform1f(sh.uSpd, typeof cur.dropSpeed === 'number' ? cur.dropSpeed : 1.0);
+          gl.uniform1f(sh.uSize, typeof cur.dropSize === 'number' ? cur.dropSize : 1.0);
+          gl.uniform1f(sh.uMetal, cur.dropMetalBg ? 1.0 : 0.0);
+          gl.uniform1f(sh.uAspect, w / Math.max(1, h));
+          gl.uniform1f(sh.uDropStyle, cur.waterDropStyle === 'ink' ? 1.0 : (cur.waterDropStyle === 'sky' ? 2.0 : 0.0));
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          const wc2d = waterCvs.getContext('2d');
+          if (wc2d) { wc2d.clearRect(0, 0, w, h); wc2d.drawImage(off, 0, 0, w, h); }
+        }
+      } else if (waterCvs) {
+        waterCvs.style.display = 'none';
+      }
+
+      // 9. Multi-Pulse Electric Lightning Strike Overlay (Point A -> Point B propagation + 6 styles)
+      if (cur.fxLightning && lightCvs) {
+        lightCvs.style.display = 'block';
+        if (lightCvs.width !== w || lightCvs.height !== h) { lightCvs.width = w; lightCvs.height = h; }
+        const sh = getSharedLightningGl();
+        const lStyle = cur.lightningStyle || 'classic';
+        const lTex = sh && sh.texMap ? sh.texMap[lStyle] : null;
+        if (sh && lTex && lTex._ready) {
+          const { off, gl } = sh;
+          if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(sh.prog);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.bindTexture(gl.TEXTURE_2D, lTex);
+          gl.uniform1i(sh.uTex, 0);
+          const lRgb = parseHexRgb(cur.lightningColor, { r: 147, g: 197, b: 253 });
+          const isHoriz = ['arc-h', 'blue-surge', 'plasma-arc'].includes(lStyle) ? 1.0 : 0.0;
+          const sIdx = ({ 'classic': 0, 'arc-h': 1, 'blue-surge': 2, 'violet': 3, 'plasma-arc': 4, 'forked': 5 })[lStyle] || 0;
+          gl.uniform1f(sh.uT, ((performance.now() - (window._rgLightningEpoch || 0)) * 0.001) % 600.0);
+          gl.uniform1f(sh.uFreq, typeof cur.lightningFreq === 'number' ? cur.lightningFreq : 1.0);
+          gl.uniform1f(sh.uTravel, typeof cur.lightningTravel === 'number' ? cur.lightningTravel : 1.0);
+          gl.uniform1f(sh.uGlow, typeof cur.lightningGlow === 'number' ? cur.lightningGlow : 0.9);
+          gl.uniform1f(sh.uFlash, typeof cur.lightningFlash === 'number' ? cur.lightningFlash : 0.45);
+          gl.uniform1f(sh.uScale, typeof cur.lightningScale === 'number' ? cur.lightningScale : 1.0);
+          gl.uniform1f(sh.uRand, cur.lightningRandom !== false ? 1.0 : 0.0);
+          gl.uniform1f(sh.uDir, isHoriz);
+          gl.uniform1f(sh.uStyle, sIdx);
+          gl.uniform3f(sh.uCol, lRgb.r / 255, lRgb.g / 255, lRgb.b / 255);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          const lc2d = lightCvs.getContext('2d');
+          if (lc2d) { lc2d.clearRect(0, 0, w, h); lc2d.drawImage(off, 0, 0, w, h); }
+        }
+      } else if (lightCvs) {
+        lightCvs.style.display = 'none';
       }
 
       bgEl._ubgRaf = requestAnimationFrame(draw);
@@ -2812,13 +3605,37 @@
       { id: 'inferno', label: 'Inferno', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'inferno', bg: 'url(/assets/fire-inferno.jpg?v=2) center/cover no-repeat,#050304' },
       { id: 'flame-line', label: 'Flame Line', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'flame-line', bg: 'url(/assets/fire-flameline.jpg?v=2) center/cover no-repeat,#050304' },
       { id: 'explosion', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'explosion1', label: 'Explosion 1', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion1', bg: 'url(/assets/fire-explosion1.jpg?v=1) center/cover no-repeat,#050304' },
       { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
-      { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain, bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
+      { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'classic', bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
+      { id: 'rain-downpour', label: 'Downpour', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'downpour', bg: 'repeating-linear-gradient(90deg,#090d16 0 4px,rgba(226,232,240,0.45) 5px 6px)' },
+      { id: 'rain-storm', label: 'Storm Clouds', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'storm-clouds', bg: 'linear-gradient(180deg,rgba(226,232,240,0.65) 0%,rgba(51,65,85,0.6) 35%,#090d16 55%),repeating-linear-gradient(-10deg,transparent 0 6px,rgba(186,230,253,0.4) 7px 8px)' },
+      { id: 'rain-luminous', label: 'Luminous Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'luminous', bg: 'repeating-linear-gradient(90deg,#071324 0 6px,rgba(125,211,252,0.75) 7px 8px)' },
+      { id: 'rain-splash', label: 'Splash Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'rain-splash', bg: 'url(/assets/rain-splash.jpg?v=1) center/cover no-repeat,#050810' },
+      { id: 'rain-cloud-drizzle', label: 'Cloud Drizzle', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'cloud-drizzle', bg: 'linear-gradient(180deg,rgba(226,232,240,0.55) 0%,rgba(148,163,184,0.25) 35%,#0b101b 55%),repeating-linear-gradient(-16deg,transparent 0 7px,rgba(226,232,240,0.35) 8px 9px)' },
+      { id: 'rain-heavy-torrent', label: 'Heavy Torrent', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'heavy-torrent', bg: 'linear-gradient(180deg,#0f172a 0%,#1e293b 78%,rgba(226,232,240,0.45) 100%),repeating-linear-gradient(-14deg,transparent 0 4px,rgba(241,245,249,0.55) 5px 6px)' },
+      { id: 'rain-silver-bokeh', label: 'Silver Bokeh', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'silver-bokeh', bg: 'url(/assets/rain-silver-bokeh.jpg?v=1) center/cover no-repeat,#050608' },
+      { id: 'rain-silver-mist', label: 'Silver Mist', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'silver-mist', bg: 'url(/assets/rain-silver-mist.jpg?v=1) center/cover no-repeat,#1e293b' },
+      { id: 'rain-forest-bokeh', label: 'Forest Bokeh', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'forest-bokeh', bg: 'radial-gradient(circle at 22% 28%,rgba(34,197,94,0.35) 0%,transparent 36%),radial-gradient(circle at 65% 42%,rgba(186,230,253,0.45) 0%,transparent 22%),linear-gradient(180deg,#061318 0%,#0f292e 72%,#64748b 100%)' },
+      { id: 'lightning', label: 'Lightning', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'classic', bg: 'linear-gradient(135deg,#070b18 38%,#93c5fd 49%,#fff 50%,#93c5fd 52%,#070b18 64%)' },
+      { id: 'lightning-arc-h', label: 'Arc Horizontal', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'arc-h', bg: 'linear-gradient(0deg,#070b18 38%,#e2e8f0 49%,#fff 50%,#e2e8f0 52%,#070b18 64%)' },
+      { id: 'lightning-blue-surge', label: 'Blue Surge', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'blue-surge', bg: 'linear-gradient(0deg,#071324 36%,#38bdf8 49%,#bae6fd 50%,#38bdf8 52%,#071324 66%)' },
+      { id: 'lightning-violet', label: 'Violet Strike', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'violet', bg: 'linear-gradient(110deg,#0d071c 38%,#a78bfa 49%,#fff 50%,#a78bfa 52%,#0d071c 64%)' },
+      { id: 'lightning-plasma-arc', label: 'Plasma Arc', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'plasma-arc', bg: 'linear-gradient(0deg,#05101e 35%,#0284c7 49%,#7dd3fc 50%,#0284c7 52%,#05101e 67%)' },
+      { id: 'lightning-forked', label: 'Forked Strike', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'forked', bg: 'linear-gradient(125deg,#070718 36%,#818cf8 49%,#fff 50%,#818cf8 52%,#070718 66%)' },
+      { id: 'water-drops', label: 'Water Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'classic', bg: 'radial-gradient(circle at 28% 35%,rgba(224,242,254,0.9) 0%,rgba(56,189,248,0.35) 14%,transparent 22%),radial-gradient(circle at 70% 62%,rgba(224,242,254,0.85) 0%,rgba(56,189,248,0.3) 18%,transparent 28%),#1e293b' },
+      { id: 'water-ink', label: 'Ink Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'ink', bg: 'radial-gradient(circle at 30% 42%,#fff 0%,#0f172a 14%,transparent 18%),radial-gradient(circle at 70% 60%,#fff 0%,#0f172a 18%,transparent 22%),#e2e8f0' },
+      { id: 'water-sky', label: 'Sky Glass', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'sky', bg: 'radial-gradient(circle at 30% 45%,#fff 0%,#0284c7 15%,transparent 20%),linear-gradient(135deg,#bae6fd,#7dd3fc)' },
       { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
       { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
       { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
+    const ubgSlider = (key, label, min, max, step, rawVal, unit, accent = '#38bdf8') => {
+      const disp = unit === 'x' ? `${Number(rawVal).toFixed(1)}x` : (unit === '°' ? `${Math.round(rawVal)}°` : (unit === '%' ? `${Math.round(rawVal)}%` : `${Math.round(rawVal)}`));
+      const inpVal = (unit === '%' || unit === 'x') ? Math.round(rawVal * 100) : Math.round(rawVal);
+      return `<label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>${label}</span><strong data-ubg-out="${key}">${disp}</strong></span><input data-ubg-key="${key}" data-ubg-unit="${unit}" type="range" min="${min}" max="${max}" step="${step}" value="${inpVal}" style="width:100%;accent-color:${accent}"></label>`;
+    };
     return `
       <div class="rg-inspector-section ubg-backdrop-section" data-rm-always-open="true" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 9px;">
         <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
@@ -2881,7 +3698,8 @@
                 { id: 'wildfire', label: 'Wildfire', bg: 'url(/assets/fire-wildfire.jpg?v=1) center/cover no-repeat,#050304' },
                 { id: 'inferno', label: 'Inferno', bg: 'url(/assets/fire-inferno.jpg?v=1) center/cover no-repeat,#050304' },
                 { id: 'flame-line', label: 'Flame Line', bg: 'url(/assets/fire-flameline.jpg?v=1) center/cover no-repeat,#050304' },
-                { id: 'explosion', label: 'Explosion', bg: 'url(/assets/fire-explosion.jpg?v=1) center/cover no-repeat,#050304' }
+                { id: 'explosion', label: 'Explosion', bg: 'url(/assets/fire-explosion.jpg?v=1) center/cover no-repeat,#050304' },
+                { id: 'explosion1', label: 'Explosion 1', bg: 'url(/assets/fire-explosion1.jpg?v=1) center/cover no-repeat,#050304' }
               ].map(fp => {
                 const active = st.fireReplicaStyle === fp.id;
                 return `<button type="button" class="ubg-fire-rep-style-btn" data-fire-rep-style="${fp.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#f97316' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(249,115,22,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
@@ -2892,15 +3710,109 @@
             </div>
           </div>
         ` : ''}
-        ${(st.fxFire || st.fxFireReplica) ? `
+        ${(st.fxFire || st.fxFireReplica || (hasCustomMedia && st.bgAnimateFire)) ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            ${(st.fxFireReplica || (hasCustomMedia && st.bgAnimateFire)) ? `
+              <div style="display:flex;flex-direction:column;gap:4px;">
+                <span style="font-size:9px;font-weight:700;color:#cbd5e1;">Motion Type</span>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+                  ${[
+                    ['upward', 'Upward'],
+                    ['coals', 'Coals'],
+                    ['inferno', 'Inferno'],
+                    ['explosion', 'Blast']
+                  ].map(([mid, mlbl]) => {
+                    const mActive = st.fireMotionType === mid || (!st.fireMotionType && ((mid==='upward' && ['wildfire','flame-line'].includes(st.fireReplicaStyle)) || (mid==='coals' && st.fireReplicaStyle==='coal-bed') || (mid==='inferno' && st.fireReplicaStyle==='inferno') || (mid==='explosion' && st.fireReplicaStyle==='explosion')));
+                    return `<button type="button" class="ubg-fire-motion-btn" data-motion="${mid}" style="padding:3px 2px;border-radius:5px;border:1px solid ${mActive?'#f97316':'rgba(255,255,255,0.12)'};background:${mActive?'rgba(249,115,22,0.22)':'rgba(15,23,42,0.6)'};color:#fff;font-size:8.5px;font-weight:700;cursor:pointer;">${mlbl}</button>`;
+                  }).join('')}
+                </div>
+              </div>
+            ` : ''}
             ${window.tplBuildColorSwatchHtml('fireColor', 'Fire Flame Color', st.fireColor)}
-            <label style="font-size:9.5px;color:#cbd5e1;">Flame Height <input class="ubg-fire-height" type="range" min="25" max="100" value="${Math.round(st.fireHeight*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Flame Speed <input class="ubg-fire-speed" type="range" min="40" max="250" value="${Math.round(st.fireSpeed*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Turbulence <input class="ubg-fire-turb" type="range" min="50" max="250" value="${Math.round(st.fireTurbulence*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Flame Height</span><strong class="ubg-val-fh">${Math.round(st.fireHeight*100)}%</strong></span><input class="ubg-fire-height" type="range" min="25" max="100" value="${Math.round(st.fireHeight*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Flame Speed</span><strong class="ubg-val-fs">${Number(st.fireSpeed).toFixed(1)}x</strong></span><input class="ubg-fire-speed" type="range" min="40" max="250" value="${Math.round(st.fireSpeed*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Turbulence</span><strong class="ubg-val-ft">${Number(st.fireTurbulence).toFixed(1)}x</strong></span><input class="ubg-fire-turb" type="range" min="50" max="250" value="${Math.round(st.fireTurbulence*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Base Anchor</span><strong class="ubg-val-fa">${Math.round(st.fireAnchor*100)}%</strong></span><input class="ubg-fire-anchor" type="range" min="25" max="98" value="${Math.round(st.fireAnchor*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Black Key Cutoff</span><strong class="ubg-val-fk">${Math.round(st.fireBlackKey*100)}%</strong></span><input class="ubg-fire-key" type="range" min="1" max="25" value="${Math.round(st.fireBlackKey*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Sparks Amount</span><strong class="ubg-val-fsp">${st.fireSparksCount}</strong></span><input class="ubg-fire-sparks" type="range" min="0" max="150" value="${st.fireSparksCount}" style="width:100%;accent-color:#f97316"></label>
             <div style="display:flex;align-items:center;justify-content:space-between;">
               <span style="font-size:9.5px;color:#cbd5e1;">Smoke Wisps</span>
               <input type="checkbox" class="ubg-fire-smoke" ${st.fireSmoke ? 'checked' : ''} style="accent-color:#f97316;cursor:pointer;" />
+            </div>
+            <div style="display:flex;gap:5px;padding-top:3px;">
+              <button type="button" class="ubg-dup-fire-btn" style="flex:1;padding:4px 6px;border-radius:6px;border:1px solid rgba(249,115,22,0.5);background:rgba(249,115,22,0.18);color:#fed7aa;font-size:9px;font-weight:700;cursor:pointer;">+ Duplicate Fire (${st.fireClones.length})</button>
+              ${st.fireClones.length ? `<button type="button" class="ubg-clear-clones-btn" style="padding:4px 7px;border-radius:6px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.15);color:#fca5a5;font-size:9px;font-weight:700;cursor:pointer;">Clear</button>` : ''}
+            </div>
+          </div>
+        ` : ''}
+        ${st.fxRain ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#38bdf8;">Rain &amp; Storm Controls</span>
+            ${window.tplBuildColorSwatchHtml('rainColor', 'Rain Streak Color', st.rainColor)}
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Storm Clouds</span>
+              <input type="checkbox" class="ubg-rain-clouds" ${st.rainClouds ? 'checked' : ''} style="accent-color:#38bdf8;cursor:pointer;" />
+            </div>
+            ${st.rainClouds ? `
+              ${window.tplBuildColorSwatchHtml('rainCloudColor', 'Cloud Tint', st.rainCloudColor)}
+              ${ubgSlider('rainCloudHeight', 'Cloud Coverage', 14, 65, 1, st.rainCloudHeight, '%', '#38bdf8')}
+              ${ubgSlider('rainCloudOpacity', 'Cloud Opacity', 15, 100, 1, st.rainCloudOpacity, '%', '#38bdf8')}
+              ${ubgSlider('rainCloudSpeed', 'Cloud Drift', 20, 250, 5, st.rainCloudSpeed, 'x', '#38bdf8')}
+            ` : ''}
+            ${ubgSlider('rainDensity', 'Rain Density', 25, 200, 1, st.rainDensity, '%', '#38bdf8')}
+            ${ubgSlider('rainSpeed', 'Fall Speed', 30, 250, 5, st.rainSpeed, 'x', '#38bdf8')}
+            ${ubgSlider('rainAngle', 'Wind Angle', -35, 35, 1, st.rainAngle, '°', '#38bdf8')}
+            ${ubgSlider('rainLength', 'Streak Length', 40, 220, 5, st.rainLength, 'x', '#38bdf8')}
+            ${ubgSlider('rainGlow', 'Glow Intensity', 0, 150, 1, st.rainGlow, '%', '#38bdf8')}
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Bottom Splash Mist</span>
+              <input type="checkbox" class="ubg-rain-splash-mist" ${st.rainSplashMist ? 'checked' : ''} style="accent-color:#38bdf8;cursor:pointer;" />
+            </div>
+            ${ubgSlider('rainSplashIntensity', 'Splash Intensity', 10, 150, 1, st.rainSplashIntensity, '%', '#38bdf8')}
+            ${['rain-splash', 'silver-bokeh', 'silver-mist', 'forest-bokeh'].includes(st.rainStyle) ? ubgSlider('rainBokeh', 'Bokeh Depth', 10, 140, 1, st.rainBokeh, '%', '#38bdf8') : ''}
+          </div>
+        ` : ''}
+        ${st.fxLightning ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#93c5fd;">Lightning Controls</span>
+            ${window.tplBuildColorSwatchHtml('lightningColor', 'Bolt Electric Color', st.lightningColor)}
+            ${ubgSlider('lightningFreq', 'Strike Frequency', 25, 300, 5, st.lightningFreq, 'x', '#60a5fa')}
+            ${ubgSlider('lightningTravel', 'Travel Speed (A→B)', 30, 250, 5, st.lightningTravel, 'x', '#60a5fa')}
+            ${ubgSlider('lightningGlow', 'Glow Intensity', 10, 150, 1, st.lightningGlow, '%', '#60a5fa')}
+            ${ubgSlider('lightningFlash', 'Sky Flash', 0, 150, 1, st.lightningFlash, '%', '#60a5fa')}
+            ${ubgSlider('lightningScale', 'Bolt Scale', 40, 200, 5, st.lightningScale, 'x', '#60a5fa')}
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Randomize Angle / Flip</span>
+              <input type="checkbox" class="ubg-lightning-rand" ${st.lightningRandom ? 'checked' : ''} style="accent-color:#60a5fa;cursor:pointer;" />
+            </div>
+          </div>
+        ` : ''}
+        ${st.fxSnow ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#e2e8f0;">Snow Controls</span>
+            ${window.tplBuildColorSwatchHtml('snowColor', 'Snow Flake Color', st.snowColor)}
+            ${ubgSlider('snowDensity', 'Flake Density', 25, 200, 1, st.snowDensity, '%', '#94a3b8')}
+            ${ubgSlider('snowSpeed', 'Fall Speed', 30, 250, 5, st.snowSpeed, 'x', '#94a3b8')}
+            ${ubgSlider('snowSize', 'Flake Size', 50, 220, 5, st.snowSize, 'x', '#94a3b8')}
+            ${ubgSlider('snowWind', 'Wind Sway', 0, 250, 5, st.snowWind, 'x', '#94a3b8')}
+          </div>
+        ` : ''}
+        ${(st.fxDust || st.fxStars || st.fxLeaves) ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#fbbf24;">Atmosphere Particles</span>
+            ${ubgSlider('envDensity', 'Particle Density', 25, 200, 1, st.envDensity, '%', '#f59e0b')}
+            ${ubgSlider('envSpeed', 'Motion Speed', 30, 250, 5, st.envSpeed, 'x', '#f59e0b')}
+            ${ubgSlider('envSize', 'Particle Size', 50, 200, 5, st.envSize, 'x', '#f59e0b')}
+          </div>
+        ` : ''}
+        ${st.fxWaterDrops ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Drop Density</span><strong class="ubg-val-wd">${Math.round(st.dropDensity*100)}%</strong></span><input class="ubg-drop-dens" type="range" min="25" max="150" value="${Math.round(st.dropDensity*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Slide Speed</span><strong class="ubg-val-ws">${Number(st.dropSpeed).toFixed(1)}x</strong></span><input class="ubg-drop-spd" type="range" min="20" max="250" value="${Math.round(st.dropSpeed*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Drop Size</span><strong class="ubg-val-wz">${Number(st.dropSize).toFixed(1)}x</strong></span><input class="ubg-drop-size" type="range" min="50" max="200" value="${Math.round(st.dropSize*100)}" style="width:100%;accent-color:#38bdf8"></label>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Brushed Metal Surface</span>
+              <input type="checkbox" class="ubg-drop-metal" ${st.dropMetalBg ? 'checked' : ''} style="accent-color:#38bdf8;cursor:pointer;" />
             </div>
           </div>
         ` : ''}
@@ -2917,12 +3829,15 @@
             ${window.tplBuildColorSwatchHtml('emberColor', 'Fire & Ember Color', st.emberColor)}
           </div>
         ` : ''}
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
           <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
-          <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #38bdf8, #818cf8); padding: 4px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
-            + Video / Image BG
-            <input type="file" class="ubg-file-input" accept="video/*,image/*" style="display: none;" />
-          </label>
+          <div style="display:flex;align-items:center;gap:4px;">
+            ${(hasCustomMedia && data.bgMediaType !== 'video') ? `<button type="button" class="ubg-anim-upload-fire" style="font-size:9px;font-weight:800;padding:4px 7px;border-radius:5px;border:1px solid ${st.bgAnimateFire ? '#f97316' : 'rgba(249,115,22,0.45)'};background:${st.bgAnimateFire ? 'rgba(249,115,22,0.28)' : 'rgba(15,23,42,0.75)'};color:${st.bgAnimateFire ? '#fff' : '#fdba74'};cursor:pointer;white-space:nowrap;">${st.bgAnimateFire ? 'Fire Anim: ON' : 'Animate as Fire'}</button>` : ''}
+            <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #38bdf8, #818cf8); padding: 4px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
+              + Video / Image BG
+              <input type="file" class="ubg-file-input" accept="video/*,image/*" style="display: none;" />
+            </label>
+          </div>
         </div>
       </div>
     `;
@@ -2974,7 +3889,7 @@
         const st = resolveStageBackdropState(cur);
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
-          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxSilhouette = false;
+          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxSilhouette = false;
           next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
@@ -2988,14 +3903,63 @@
           const isSame = st.fxFireReplica && st.fireReplicaStyle === 'bonfire';
           next.fxFireReplica = !isSame;
           next.fireReplicaStyle = 'bonfire';
-        } else if (['coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion'].includes(fx)) {
+          next.fireMotionType = '';
+        } else if (['coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion', 'explosion1'].includes(fx)) {
           const isSame = st.fxFireReplica && st.fireReplicaStyle === fx;
           next.fxFireReplica = !isSame;
           next.fireReplicaStyle = fx;
+          next.fireMotionType = '';
         } else if (fx === 'dust') {
           next.fxDust = !st.fxDust;
         } else if (fx === 'rain') {
-          next.fxRain = !st.fxRain;
+          const isSame = st.fxRain && st.rainStyle === 'classic';
+          next.fxRain = !isSame; next.rainStyle = 'classic'; next.rainClouds = false; next.rainAngle = -12; next.rainGlow = 0.2;
+        } else if (fx === 'rain-downpour') {
+          const isSame = st.fxRain && st.rainStyle === 'downpour';
+          next.fxRain = !isSame; next.rainStyle = 'downpour'; next.rainClouds = false; next.rainAngle = 0; next.rainDensity = 1.6; next.rainGlow = 0.25;
+        } else if (fx === 'rain-storm') {
+          const isSame = st.fxRain && st.rainStyle === 'storm-clouds';
+          next.fxRain = !isSame; next.rainStyle = 'storm-clouds'; next.rainClouds = true; next.rainAngle = -10; next.rainDensity = 1.4; next.rainGlow = 0.2;
+        } else if (fx === 'rain-luminous') {
+          const isSame = st.fxRain && st.rainStyle === 'luminous';
+          next.fxRain = !isSame; next.rainStyle = 'luminous'; next.rainClouds = false; next.rainAngle = 0; next.rainDensity = 1.1; next.rainGlow = 1.05; next.rainLength = 1.35;
+        } else if (fx === 'rain-splash') {
+          const isSame = st.fxRain && st.rainStyle === 'rain-splash';
+          next.fxRain = !isSame; next.rainStyle = 'rain-splash'; next.rainClouds = false; next.rainAngle = 0; next.rainDensity = 1.0; next.rainGlow = 0.35;
+        } else if (fx === 'rain-cloud-drizzle') {
+          const isSame = st.fxRain && st.rainStyle === 'cloud-drizzle';
+          next.fxRain = !isSame; next.rainStyle = 'cloud-drizzle'; next.rainClouds = true; next.rainCloudOpacity = 0.72; next.rainCloudColor = '#e2e8f0'; next.rainAngle = -16; next.rainDensity = 0.85; next.rainLength = 0.85; next.rainGlow = 0.15; next.rainSplashMist = false;
+        } else if (fx === 'rain-heavy-torrent') {
+          const isSame = st.fxRain && st.rainStyle === 'heavy-torrent';
+          next.fxRain = !isSame; next.rainStyle = 'heavy-torrent'; next.rainClouds = false; next.rainAngle = -14; next.rainDensity = 1.95; next.rainSpeed = 1.65; next.rainLength = 1.35; next.rainGlow = 0.35; next.rainSplashMist = true; next.rainSplashIntensity = 0.95;
+        } else if (fx === 'rain-silver-bokeh') {
+          const isSame = st.fxRain && st.rainStyle === 'silver-bokeh';
+          next.fxRain = !isSame; next.rainStyle = 'silver-bokeh'; next.rainClouds = false; next.rainAngle = 0; next.rainDensity = 1.0; next.rainGlow = 0.35; next.rainBokeh = 0.85;
+        } else if (fx === 'rain-silver-mist') {
+          const isSame = st.fxRain && st.rainStyle === 'silver-mist';
+          next.fxRain = !isSame; next.rainStyle = 'silver-mist'; next.rainClouds = false; next.rainAngle = 0; next.rainDensity = 1.0; next.rainSplashIntensity = 0.9; next.rainGlow = 0.25;
+        } else if (fx === 'rain-forest-bokeh') {
+          const isSame = st.fxRain && st.rainStyle === 'forest-bokeh';
+          next.fxRain = !isSame; next.rainStyle = 'forest-bokeh'; next.rainClouds = false; next.rainAngle = 0; next.rainDensity = 1.05; next.rainBokeh = 0.85; next.rainSplashIntensity = 0.9;
+        } else if (fx === 'water-drops') {
+          const isSame = st.fxWaterDrops && st.waterDropStyle === 'classic';
+          next.fxWaterDrops = !isSame; next.waterDropStyle = 'classic';
+        } else if (fx === 'water-ink') {
+          const isSame = st.fxWaterDrops && st.waterDropStyle === 'ink';
+          next.fxWaterDrops = !isSame; next.waterDropStyle = 'ink';
+        } else if (fx === 'water-sky') {
+          const isSame = st.fxWaterDrops && st.waterDropStyle === 'sky';
+          next.fxWaterDrops = !isSame; next.waterDropStyle = 'sky';
+        } else if (fx === 'lightning') {
+          const isSame = st.fxLightning && st.lightningStyle === 'classic';
+          next.fxLightning = !isSame; next.lightningStyle = 'classic';
+          window._rgLightningEpoch = performance.now();
+        } else if (['lightning-arc-h', 'lightning-blue-surge', 'lightning-violet', 'lightning-plasma-arc', 'lightning-forked'].includes(fx)) {
+          const map = { 'lightning-arc-h': 'arc-h', 'lightning-blue-surge': 'blue-surge', 'lightning-violet': 'violet', 'lightning-plasma-arc': 'plasma-arc', 'lightning-forked': 'forked' };
+          const lStyle = map[fx];
+          const isSame = st.fxLightning && st.lightningStyle === lStyle;
+          next.fxLightning = !isSame; next.lightningStyle = lStyle;
+          window._rgLightningEpoch = performance.now();
         } else if (fx === 'snow') {
           next.fxSnow = !st.fxSnow;
         } else if (fx === 'stars') {
@@ -3016,15 +3980,62 @@
         else if (key === 'gridColor') window.tplSetContextualData(tplId, { gridColor: hex });
         else if (key === 'emberColor') window.tplSetContextualData(tplId, { emberColor: hex });
         else if (key === 'fireColor') window.tplSetContextualData(tplId, { fireColor: hex });
+        else if (key === 'rainColor') window.tplSetContextualData(tplId, { rainColor: hex });
+        else if (key === 'rainCloudColor') window.tplSetContextualData(tplId, { rainCloudColor: hex });
+        else if (key === 'snowColor') window.tplSetContextualData(tplId, { snowColor: hex });
+        else if (key === 'lightningColor') window.tplSetContextualData(tplId, { lightningColor: hex });
       });
     }
     container.querySelectorAll('.ubg-fire-rep-style-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { fireReplicaStyle: b.dataset.fireRepStyle }); refreshHost(); };
     });
-    container.querySelector('.ubg-fire-height')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fireHeight: Number(e.target.value) / 100 }));
-    container.querySelector('.ubg-fire-speed')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fireSpeed: Number(e.target.value) / 100 }));
-    container.querySelector('.ubg-fire-turb')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fireTurbulence: Number(e.target.value) / 100 }));
+    container.querySelectorAll('.ubg-fire-motion-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { fireMotionType: b.dataset.motion }); refreshHost(); };
+    });
+    container.querySelector('.ubg-anim-upload-fire')?.addEventListener('click', () => {
+      const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+      const nextOn = !cur.bgAnimateFire;
+      window.tplSetContextualData(tplId, { bgAnimateFire: nextOn, fireMotionType: cur.fireMotionType || 'upward' });
+      refreshHost();
+    });
+    container.querySelector('.ubg-dup-fire-btn')?.addEventListener('click', () => {
+      const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+      const clones = Array.isArray(cur.fireClones) ? [...cur.fireClones] : [];
+      const n = clones.length;
+      const offsetX = (n % 2 === 0 ? 1 : -1) * (0.14 + Math.floor(n / 2) * 0.08);
+      clones.push({ id: Date.now() + n, x: Math.max(-0.42, Math.min(0.42, offsetX)), y: -0.02 * (n % 3), scale: 0.85, opacity: 0.92, flipX: n % 2 === 0 ? -1 : 1 });
+      window.tplSetContextualData(tplId, { fireClones: clones });
+      refreshHost();
+    });
+    container.querySelector('.ubg-clear-clones-btn')?.addEventListener('click', () => {
+      window.tplSetContextualData(tplId, { fireClones: [] });
+      refreshHost();
+    });
+    container.querySelector('.ubg-fire-height')?.addEventListener('input', e => { const out = container.querySelector('.ubg-val-fh'); if (out) out.textContent = e.target.value + '%'; window.tplSetContextualData(tplId, { fireHeight: Number(e.target.value) / 100 }); });
+    container.querySelector('.ubg-fire-speed')?.addEventListener('input', e => { const v = Number(e.target.value) / 100; const out = container.querySelector('.ubg-val-fs'); if (out) out.textContent = v.toFixed(1) + 'x'; window.tplSetContextualData(tplId, { fireSpeed: v }); });
+    container.querySelector('.ubg-fire-turb')?.addEventListener('input', e => { const v = Number(e.target.value) / 100; const out = container.querySelector('.ubg-val-ft'); if (out) out.textContent = v.toFixed(1) + 'x'; window.tplSetContextualData(tplId, { fireTurbulence: v }); });
+    container.querySelector('.ubg-fire-anchor')?.addEventListener('input', e => { const out = container.querySelector('.ubg-val-fa'); if (out) out.textContent = e.target.value + '%'; window.tplSetContextualData(tplId, { fireAnchor: Number(e.target.value) / 100 }); });
+    container.querySelector('.ubg-fire-key')?.addEventListener('input', e => { const out = container.querySelector('.ubg-val-fk'); if (out) out.textContent = e.target.value + '%'; window.tplSetContextualData(tplId, { fireBlackKey: Number(e.target.value) / 100 }); });
+    container.querySelector('.ubg-fire-sparks')?.addEventListener('input', e => { const out = container.querySelector('.ubg-val-fsp'); if (out) out.textContent = e.target.value; window.tplSetContextualData(tplId, { fireSparksCount: Number(e.target.value) }); });
     container.querySelector('.ubg-fire-smoke')?.addEventListener('change', e => window.tplSetContextualData(tplId, { fireSmoke: e.target.checked }));
+    container.querySelector('.ubg-drop-dens')?.addEventListener('input', e => { const out = container.querySelector('.ubg-val-wd'); if (out) out.textContent = e.target.value + '%'; window.tplSetContextualData(tplId, { dropDensity: Number(e.target.value) / 100 }); });
+    container.querySelector('.ubg-drop-spd')?.addEventListener('input', e => { const v = Number(e.target.value) / 100; const out = container.querySelector('.ubg-val-ws'); if (out) out.textContent = v.toFixed(1) + 'x'; window.tplSetContextualData(tplId, { dropSpeed: v }); });
+    container.querySelector('.ubg-drop-size')?.addEventListener('input', e => { const v = Number(e.target.value) / 100; const out = container.querySelector('.ubg-val-wz'); if (out) out.textContent = v.toFixed(1) + 'x'; window.tplSetContextualData(tplId, { dropSize: v }); });
+    container.querySelector('.ubg-drop-metal')?.addEventListener('change', e => window.tplSetContextualData(tplId, { dropMetalBg: e.target.checked }));
+    container.querySelector('.ubg-rain-clouds')?.addEventListener('change', e => { window.tplSetContextualData(tplId, { rainClouds: e.target.checked }); refreshHost(); });
+    container.querySelector('.ubg-rain-splash-mist')?.addEventListener('change', e => { window.tplSetContextualData(tplId, { rainSplashMist: e.target.checked }); });
+    container.querySelector('.ubg-lightning-rand')?.addEventListener('change', e => { window.tplSetContextualData(tplId, { lightningRandom: e.target.checked }); });
+    container.querySelectorAll('input[data-ubg-key]').forEach(inp => {
+      inp.addEventListener('input', e => {
+        const key = inp.dataset.ubgKey;
+        const unit = inp.dataset.ubgUnit;
+        const raw = Number(e.target.value);
+        const out = container.querySelector(`[data-ubg-out="${key}"]`);
+        if (out) out.textContent = unit === 'x' ? (raw / 100).toFixed(1) + 'x' : (unit === '°' ? raw + '°' : (unit === '%' ? raw + '%' : String(raw)));
+        const val = (unit === '%' || unit === 'x') ? raw / 100 : raw;
+        window.tplSetContextualData(tplId, { [key]: val });
+      });
+    });
     container.querySelector('.ubg-ember-count')?.addEventListener('input', (e) => {
       window.tplSetContextualData(tplId, { emberCount: parseInt(e.target.value, 10) || 65 });
     });
@@ -3135,10 +4146,10 @@
       }
     }
 
-    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxSilhouette);
+    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxSilhouette);
     rootEl.classList.toggle('has-universal-bg', hasActiveBg);
-    bgEl.className = ['tpl-universal-bg-layer', !bgUrl ? styleCls : ''].filter(Boolean).join(' ');
-    if (bgUrl) {
+    bgEl.className = ['tpl-universal-bg-layer', !bgUrl || st.bgAnimateFire ? styleCls : ''].filter(Boolean).join(' ');
+    if (bgUrl && (isVideo || !st.bgAnimateFire)) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; bgEl._ubgRunning = false; }
       if (isVideo) {
         bgEl.style.cssText = '';
@@ -15993,16 +17004,57 @@
       bar.innerHTML = `
         <span style="display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#B794F4;padding-right:8px;border-right:1px solid #3B2A5F;">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-          Stage Backdrop
+          Stage &amp; Fire
         </span>
-        <button type="button" class="rg-sb-tab" data-tab="grid" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:rgba(130,60,240,0.22);color:#F3EFFE;font-weight:700;font-size:11px;cursor:pointer;">Grid</button>
+        <button type="button" class="rg-sb-tab" data-tab="fire" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Fire &amp; FX</button>
+        <button type="button" class="rg-sb-tab" data-tab="grid" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Grid</button>
         <button type="button" class="rg-sb-tab" data-tab="embers" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Embers</button>
         <button type="button" class="rg-sb-tab" data-tab="bg" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Background</button>
-        <button type="button" id="rg-sb-close" title="Close" style="margin-left:4px;padding:2px 6px;border-radius:6px;border:none;background:transparent;color:#A89EC4;font-size:14px;cursor:pointer;">&times;</button>
-        <div id="rg-sb-pop" style="position:absolute;top:calc(100% + 8px);left:0;min-width:270px;background:#171722;border:1px solid #3B2A5F;border-radius:12px;padding:10px 12px;box-shadow:0 16px 38px rgba(0,0,0,0.78);display:flex;flex-direction:column;gap:8px;"></div>
+        <span style="width:1px;height:16px;background:#3B2A5F;margin:0 2px;"></span>
+        <button type="button" id="rg-sb-dup" title="Duplicate active fire or effect" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(249,115,22,0.45);background:rgba(249,115,22,0.18);color:#fed7aa;font-weight:700;font-size:10.5px;cursor:pointer;">Duplicate</button>
+        <button type="button" id="rg-sb-copy" title="Copy all active stage effects" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#e2e8f0;font-weight:700;font-size:10.5px;cursor:pointer;">Copy</button>
+        <button type="button" id="rg-sb-paste" title="Paste copied stage effects" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#e2e8f0;font-weight:700;font-size:10.5px;cursor:pointer;display:${window._rgCopiedStageFx?'inline-block':'none'};">Paste</button>
+        <button type="button" id="rg-sb-close" title="Close" style="margin-left:2px;padding:2px 6px;border-radius:6px;border:none;background:transparent;color:#A89EC4;font-size:14px;cursor:pointer;">&times;</button>
+        <div id="rg-sb-pop" style="position:absolute;top:calc(100% + 8px);left:0;min-width:290px;max-height:70vh;overflow-y:auto;background:#171722;border:1px solid #3B2A5F;border-radius:12px;padding:10px 12px;box-shadow:0 16px 38px rgba(0,0,0,0.78);display:flex;flex-direction:column;gap:8px;"></div>
       `;
       document.body.appendChild(bar);
       bar.querySelector('#rg-sb-close').onclick = removeToolbar;
+      let activeCloneIdx = 0;
+      const syncInsp = () => {
+        const host = document.querySelector('.ubg-backdrop-host');
+        if (host && typeof window.tplBuildUniversalBgHtml === 'function') {
+          host.innerHTML = window.tplBuildUniversalBgHtml(window.tplGetContextualData(tplId));
+          if (typeof window.tplWireUniversalBgControls === 'function') window.tplWireUniversalBgControls(tplId, host);
+        }
+      };
+      bar.querySelector('#rg-sb-dup').onclick = () => {
+        const curD = window.tplGetContextualData(tplId);
+        const clones = Array.isArray(curD.fireClones) ? [...curD.fireClones] : [];
+        const n = clones.length;
+        const offsetX = (n % 2 === 0 ? 1 : -1) * (0.14 + Math.floor(n / 2) * 0.08);
+        clones.push({ id: Date.now() + n, x: Math.max(-0.42, Math.min(0.42, offsetX)), y: -0.02 * (n % 3), scale: 0.85, opacity: 0.92, flipX: n % 2 === 0 ? -1 : 1 });
+        activeCloneIdx = clones.length - 1;
+        window.tplSetContextualData(tplId, { fireClones: clones });
+        syncInsp();
+        renderTab('fire');
+      };
+      bar.querySelector('#rg-sb-copy').onclick = () => {
+        const curD = window.tplGetContextualData(tplId);
+        const keys = ['backdropStyle','backdropTintColor','fxGrid','gridStyle','gridThickness','gridDensity','gridDepth','gridHorizon','gridPerspective','gridOpacity','gridColor','fxEmbers','emberCount','bottomFireGlow','emberColor','fxFire','fxFireReplica','fireReplicaStyle','fireMotionType','fireHeight','fireSpeed','fireTurbulence','fireAnchor','fireBlackKey','fireSparksCount','fireColor','fireSmoke','fireClones','fxDust','fxRain','fxSnow','fxStars','fxLeaves','fxSilhouette','fogMode','fogIntensity','bgMediaUrl','bgMediaType','bgAnimateFire'];
+        const snap = {};
+        keys.forEach(k => { if (curD[k] !== undefined) snap[k] = JSON.parse(JSON.stringify(curD[k])); });
+        window._rgCopiedStageFx = snap;
+        const pBtn = bar.querySelector('#rg-sb-paste');
+        if (pBtn) pBtn.style.display = 'inline-block';
+        const cBtn = bar.querySelector('#rg-sb-copy');
+        if (cBtn) { cBtn.textContent = 'Copied!'; setTimeout(() => { if (cBtn) cBtn.textContent = 'Copy'; }, 900); }
+      };
+      bar.querySelector('#rg-sb-paste').onclick = () => {
+        if (!window._rgCopiedStageFx) return;
+        window.tplSetContextualData(tplId, JSON.parse(JSON.stringify(window._rgCopiedStageFx)));
+        syncInsp();
+        renderTab('fire');
+      };
 
       const renderTab = (tab) => {
         const cur = resolveStageBackdropState(window.tplGetContextualData(tplId));
@@ -16013,7 +17065,97 @@
           b.style.color = on ? '#F3EFFE' : '#A89EC4';
         });
         const pop = bar.querySelector('#rg-sb-pop');
-        if (tab === 'grid') {
+        if (tab === 'fire') {
+          const clones = cur.fireClones || [];
+          if (activeCloneIdx >= clones.length) activeCloneIdx = Math.max(0, clones.length - 1);
+          const ac = clones[activeCloneIdx];
+          pop.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:700;color:#fed7aa;">Fire Animator</span>
+              <div style="display:flex;gap:4px;">
+                ${(cur.bgMediaUrl && cur.bgMediaType !== 'video') ? `<button type="button" id="sbt-anim-up" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur.bgAnimateFire?'#f97316':'rgba(255,255,255,0.16)'};background:${cur.bgAnimateFire?'rgba(249,115,22,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${cur.bgAnimateFire?'Uploaded: ON':'Animate Upload'}</button>` : ''}
+                <button type="button" id="sbt-fire-rep-tog" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur.fxFireReplica?'#f97316':'rgba(255,255,255,0.16)'};background:${cur.fxFireReplica?'rgba(249,115,22,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Replica</button>
+                <button type="button" id="sbt-fire-shd-tog" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur.fxFire?'#f97316':'rgba(255,255,255,0.16)'};background:${cur.fxFire?'rgba(249,115,22,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Shader</button>
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+              ${[['upward','Upward'],['coals','Coals'],['inferno','Inferno'],['explosion','Blast']].map(([mid,lbl])=>`<button type="button" class="sbt-fmot" data-mot="${mid}" style="padding:3px 2px;border-radius:5px;border:1px solid ${cur.fireMotionType===mid?'#f97316':'rgba(255,255,255,0.12)'};background:${cur.fireMotionType===mid?'rgba(249,115,22,0.26)':'rgba(255,255,255,0.04)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
+            <label style="font-size:10px;color:#cbd5e1;">Height (<span id="sbt-fh-v">${Math.round(cur.fireHeight*100)}%</span>)
+              <input id="sbt-fh" type="range" min="25" max="100" value="${Math.round(cur.fireHeight*100)}" style="width:100%;accent-color:#f97316;">
+            </label>
+            <label style="font-size:10px;color:#cbd5e1;">Speed (<span id="sbt-fs-v">${cur.fireSpeed.toFixed(1)}x</span>)
+              <input id="sbt-fs" type="range" min="40" max="250" value="${Math.round(cur.fireSpeed*100)}" style="width:100%;accent-color:#f97316;">
+            </label>
+            <label style="font-size:10px;color:#cbd5e1;">Turbulence (<span id="sbt-ft-v">${cur.fireTurbulence.toFixed(1)}x</span>)
+              <input id="sbt-ft" type="range" min="50" max="250" value="${Math.round(cur.fireTurbulence*100)}" style="width:100%;accent-color:#f97316;">
+            </label>
+            <label style="font-size:10px;color:#cbd5e1;">Base Anchor (<span id="sbt-fa-v">${Math.round(cur.fireAnchor*100)}%</span>)
+              <input id="sbt-fa" type="range" min="25" max="98" value="${Math.round(cur.fireAnchor*100)}" style="width:100%;accent-color:#f97316;">
+            </label>
+            <label style="font-size:10px;color:#cbd5e1;">Black Key (<span id="sbt-fk-v">${Math.round(cur.fireBlackKey*100)}%</span>)
+              <input id="sbt-fk" type="range" min="1" max="25" value="${Math.round(cur.fireBlackKey*100)}" style="width:100%;accent-color:#f97316;">
+            </label>
+            <label style="font-size:10px;color:#cbd5e1;">Sparks (<span id="sbt-fsp-v">${cur.fireSparksCount}</span>)
+              <input id="sbt-fsp" type="range" min="0" max="150" value="${cur.fireSparksCount}" style="width:100%;accent-color:#f97316;">
+            </label>
+            ${clones.length ? `
+              <div style="border-top:1px solid #3B2A5F;padding-top:7px;display:flex;flex-direction:column;gap:5px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;">
+                  <span style="font-size:10px;font-weight:700;color:#fed7aa;">Duplicated Fires (${clones.length})</span>
+                  <button type="button" id="sbt-cl-clear" style="padding:2px 6px;border-radius:4px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.15);color:#fca5a5;font-size:9px;font-weight:700;cursor:pointer;">Clear All</button>
+                </div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px;">
+                  ${clones.map((_, idx) => `<button type="button" class="sbt-cl-sel" data-idx="${idx}" style="padding:2px 7px;border-radius:5px;border:1px solid ${idx===activeCloneIdx?'#f97316':'rgba(255,255,255,0.14)'};background:${idx===activeCloneIdx?'rgba(249,115,22,0.28)':'rgba(255,255,255,0.04)'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Clone ${idx+1}</button>`).join('')}
+                </div>
+                ${ac ? `
+                  <label style="font-size:9.5px;color:#cbd5e1;">Pos X (<span id="sbt-cx-v">${Math.round((ac.x||0)*100)}%</span>)
+                    <input id="sbt-cx" type="range" min="-50" max="50" value="${Math.round((ac.x||0)*100)}" style="width:100%;accent-color:#f97316;">
+                  </label>
+                  <label style="font-size:9.5px;color:#cbd5e1;">Pos Y (<span id="sbt-cy-v">${Math.round((ac.y||0)*100)}%</span>)
+                    <input id="sbt-cy" type="range" min="-50" max="30" value="${Math.round((ac.y||0)*100)}" style="width:100%;accent-color:#f97316;">
+                  </label>
+                  <label style="font-size:9.5px;color:#cbd5e1;">Scale (<span id="sbt-cs-v">${Number(ac.scale||0.85).toFixed(2)}x</span>)
+                    <input id="sbt-cs" type="range" min="30" max="180" value="${Math.round((ac.scale||0.85)*100)}" style="width:100%;accent-color:#f97316;">
+                  </label>
+                  <div style="display:flex;gap:5px;">
+                    <button type="button" id="sbt-cflip" style="flex:1;padding:3px 6px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Flip H</button>
+                    <button type="button" id="sbt-cdel" style="flex:1;padding:3px 6px;border-radius:5px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.18);color:#fca5a5;font-size:9.5px;font-weight:700;cursor:pointer;">Delete Clone</button>
+                  </div>
+                ` : ''}
+              </div>
+            ` : ''}
+          `;
+          pop.querySelector('#sbt-anim-up')?.addEventListener('click', () => { window.tplSetContextualData(tplId, { bgAnimateFire: !cur.bgAnimateFire, fireMotionType: cur.fireMotionType || 'upward' }); syncInsp(); renderTab('fire'); });
+          pop.querySelector('#sbt-fire-rep-tog').onclick = () => { window.tplSetContextualData(tplId, { fxFireReplica: !cur.fxFireReplica }); syncInsp(); renderTab('fire'); };
+          pop.querySelector('#sbt-fire-shd-tog').onclick = () => { window.tplSetContextualData(tplId, { fxFire: !cur.fxFire }); syncInsp(); renderTab('fire'); };
+          pop.querySelectorAll('.sbt-fmot').forEach(b => b.onclick = () => { window.tplSetContextualData(tplId, { fireMotionType: b.dataset.mot }); syncInsp(); renderTab('fire'); });
+          pop.querySelector('#sbt-fh').oninput = (ev) => { pop.querySelector('#sbt-fh-v').textContent = ev.target.value + '%'; window.tplSetContextualData(tplId, { fireHeight: Number(ev.target.value) / 100 }); };
+          pop.querySelector('#sbt-fs').oninput = (ev) => { const v = Number(ev.target.value) / 100; pop.querySelector('#sbt-fs-v').textContent = v.toFixed(1) + 'x'; window.tplSetContextualData(tplId, { fireSpeed: v }); };
+          pop.querySelector('#sbt-ft').oninput = (ev) => { const v = Number(ev.target.value) / 100; pop.querySelector('#sbt-ft-v').textContent = v.toFixed(1) + 'x'; window.tplSetContextualData(tplId, { fireTurbulence: v }); };
+          pop.querySelector('#sbt-fa').oninput = (ev) => { pop.querySelector('#sbt-fa-v').textContent = ev.target.value + '%'; window.tplSetContextualData(tplId, { fireAnchor: Number(ev.target.value) / 100 }); };
+          pop.querySelector('#sbt-fk').oninput = (ev) => { pop.querySelector('#sbt-fk-v').textContent = ev.target.value + '%'; window.tplSetContextualData(tplId, { fireBlackKey: Number(ev.target.value) / 100 }); };
+          pop.querySelector('#sbt-fsp').oninput = (ev) => { pop.querySelector('#sbt-fsp-v').textContent = ev.target.value; window.tplSetContextualData(tplId, { fireSparksCount: Number(ev.target.value) }); };
+          pop.querySelector('#sbt-cl-clear')?.addEventListener('click', () => { window.tplSetContextualData(tplId, { fireClones: [] }); syncInsp(); renderTab('fire'); });
+          pop.querySelectorAll('.sbt-cl-sel').forEach(b => b.onclick = () => { activeCloneIdx = parseInt(b.dataset.idx, 10) || 0; renderTab('fire'); });
+          const updateAc = (patch) => {
+            const arr = [...(window.tplGetContextualData(tplId).fireClones || [])];
+            if (!arr[activeCloneIdx]) return;
+            arr[activeCloneIdx] = { ...arr[activeCloneIdx], ...patch };
+            window.tplSetContextualData(tplId, { fireClones: arr });
+          };
+          pop.querySelector('#sbt-cx')?.addEventListener('input', (ev) => { pop.querySelector('#sbt-cx-v').textContent = ev.target.value + '%'; updateAc({ x: Number(ev.target.value) / 100 }); });
+          pop.querySelector('#sbt-cy')?.addEventListener('input', (ev) => { pop.querySelector('#sbt-cy-v').textContent = ev.target.value + '%'; updateAc({ y: Number(ev.target.value) / 100 }); });
+          pop.querySelector('#sbt-cs')?.addEventListener('input', (ev) => { const s = Number(ev.target.value) / 100; pop.querySelector('#sbt-cs-v').textContent = s.toFixed(2) + 'x'; updateAc({ scale: s }); });
+          pop.querySelector('#sbt-cflip')?.addEventListener('click', () => { updateAc({ flipX: ac.flipX === -1 ? 1 : -1 }); });
+          pop.querySelector('#sbt-cdel')?.addEventListener('click', () => {
+            const arr = [...(window.tplGetContextualData(tplId).fireClones || [])];
+            arr.splice(activeCloneIdx, 1);
+            activeCloneIdx = Math.max(0, activeCloneIdx - 1);
+            window.tplSetContextualData(tplId, { fireClones: arr });
+            syncInsp(); renderTab('fire');
+          });
+        } else if (tab === 'grid') {
           pop.innerHTML = `
             <div style="display:flex;justify-content:space-between;align-items:center;">
               <span style="font-weight:700;color:#cbd5e1;">Grid Overlay</span>
@@ -16096,7 +17238,7 @@
         }
       };
       bar.querySelectorAll('.rg-sb-tab').forEach(b => b.onclick = () => renderTab(b.dataset.tab));
-      renderTab(st.fxGrid ? 'grid' : (st.fxEmbers ? 'embers' : 'bg'));
+      renderTab((st.fxFire || st.fxFireReplica || (st.bgMediaUrl && st.bgAnimateFire)) ? 'fire' : (st.fxGrid ? 'grid' : (st.fxEmbers ? 'embers' : 'bg')));
     }, true);
   };
   if (typeof window !== 'undefined') window.initStageBackdropContextualToolbar();
