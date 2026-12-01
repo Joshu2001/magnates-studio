@@ -1729,8 +1729,12 @@
       bottomFireGlow: d.bottomFireGlow !== false,
       emberColor: d.emberColor || '#ff4114',
       gridColor: d.gridColor || '#c8dcff',
-      gridStyle: d.gridStyle === 'perspective-floor' ? 'perspective-floor' : 'classic',
+      gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
+      gridDensity: typeof d.gridDensity === 'number' ? d.gridDensity : 28,
+      gridHorizon: typeof d.gridHorizon === 'number' ? d.gridHorizon : 0.48,
+      gridPerspective: typeof d.gridPerspective === 'number' ? d.gridPerspective : 0.5,
+      gridGlow: !!d.gridGlow,
       preset
     };
   }
@@ -1779,31 +1783,15 @@
 
       // 1. 3D Cyber Perspective Grid (exact timeline drawPerspectiveGrid math)
       if (cur.fxGrid) {
-        const horizon = h * 0.45;
         const op = cur.gridOpacity || 0.25;
         const rgb = parseHexRgb(cur.gridColor, { r: 200, g: 220, b: 255 });
         c.save();
         c.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${op})`;
         c.lineWidth = Math.max(0.8, 1.5 * (h / 1080));
-        const vpX = w / 2;
-        if (cur.gridStyle === 'perspective-floor') {
-          const floorTop = h * 0.5;
-          c.beginPath(); c.rect(0, floorTop, w, h - floorTop); c.clip();
-          const rayCount = 30;
-          for (let i = 0; i <= rayCount; i++) {
-            const bottomX = w * i / rayCount;
-            c.beginPath(); c.moveTo(vpX, floorTop); c.lineTo(bottomX, h); c.stroke();
-          }
-          const crossCount = 22;
-          for (let i = 0; i < crossCount; i++) {
-            const t = (i + 1) / crossCount;
-            const y = floorTop + (h - floorTop) * t * t;
-            c.beginPath(); c.moveTo(0, y); c.lineTo(w, y); c.stroke();
-          }
-          c.globalAlpha = Math.min(1, op * 1.5);
-          c.lineWidth = Math.max(1, 1.8 * (h / 1080));
-          c.beginPath(); c.moveTo(0, floorTop); c.lineTo(w, floorTop); c.stroke();
+        if (cur.gridStyle !== 'classic' && window.drawEditableGridGeometry) {
+          window.drawEditableGridGeometry(c,w,h,cur);
         } else {
+          const horizon = h * 0.45, vpX = w / 2;
           const numV = 26;
           for (let i = 0; i <= numV; i++) {
             const bx = (w / numV) * i;
@@ -2021,8 +2009,11 @@
     ];
     const fxs = [
       { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
-      { id: 'grid', label: '3D Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle !== 'perspective-floor', bg: 'linear-gradient(180deg,#090c18 20%,#1e1b4b 100%)' },
-      { id: 'grid-floor', label: 'Perspective Floor', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'perspective-floor', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
+      { id: 'grid', label: 'Classic Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'classic', bg: 'linear-gradient(180deg,#090c18 20%,#1e1b4b 100%)' },
+      { id: 'grid-floor', label: 'Floor + Nodes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'floor-dots', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
+      { id: 'grid-room', label: 'Room / Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'room-tunnel', bg: 'linear-gradient(180deg,#090c18,#334155)' },
+      { id: 'grid-box', label: 'Corner / Box', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'corner-box', bg: 'linear-gradient(135deg,#090c18 48%,#1e293b 49%,#0b1020)' },
+      { id: 'grid-terrain', label: 'Wave Terrain', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'terrain', bg: 'linear-gradient(180deg,#090c18 45%,#1d4ed8)' },
       { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: 'radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
@@ -2060,6 +2051,10 @@
         ${st.fxGrid ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             ${window.tplBuildColorSwatchHtml('gridColor', 'Grid Line Color', st.gridColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Line Density <input class="ubg-grid-density" type="range" min="8" max="64" value="${st.gridDensity}" style="width:100%;accent-color:#8b5cf6"><span>${st.gridDensity}</span></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Horizon Height <input class="ubg-grid-horizon" type="range" min="25" max="72" value="${Math.round(st.gridHorizon*100)}" style="width:100%;accent-color:#8b5cf6"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Perspective Center <input class="ubg-grid-perspective" type="range" min="20" max="80" value="${Math.round(st.gridPerspective*100)}" style="width:100%;accent-color:#8b5cf6"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Grid Opacity <input class="ubg-grid-opacity" type="range" min="5" max="100" value="${Math.round(st.gridOpacity*100)}" style="width:100%;accent-color:#8b5cf6"></label>
           </div>
         ` : ''}
         ${st.fxEmbers ? `
@@ -2127,8 +2122,8 @@
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
           next.fxGrid = false; next.fxEmbers = false; next.fxSilhouette = false;
-        } else if (fx === 'grid' || fx === 'grid-floor') {
-          const selectedMode = fx === 'grid-floor' ? 'perspective-floor' : 'classic';
+        } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain'].includes(fx)) {
+          const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain'})[fx];
           const isSameSelection = st.fxGrid && st.gridStyle === selectedMode;
           next.fxGrid = !isSameSelection; next.gridStyle = selectedMode;
           next.fxEmbers = st.fxEmbers; next.fxSilhouette = st.fxSilhouette;
@@ -2152,6 +2147,10 @@
     container.querySelector('.ubg-ember-count')?.addEventListener('input', (e) => {
       window.tplSetContextualData(tplId, { emberCount: parseInt(e.target.value, 10) || 65 });
     });
+    container.querySelector('.ubg-grid-density')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridDensity:Number(e.target.value)}));
+    container.querySelector('.ubg-grid-horizon')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridHorizon:Number(e.target.value)/100}));
+    container.querySelector('.ubg-grid-perspective')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridPerspective:Number(e.target.value)/100}));
+    container.querySelector('.ubg-grid-opacity')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridOpacity:Number(e.target.value)/100}));
     container.querySelector('.ubg-fire-glow-chk')?.addEventListener('change', (e) => {
       window.tplSetContextualData(tplId, { bottomFireGlow: e.target.checked });
     });

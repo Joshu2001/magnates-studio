@@ -417,6 +417,10 @@ const fxState = {
     opacity: 0.25,
     vignette: 0.85,
     color: '#c8dcff',
+    style: 'classic',
+    density: 26,
+    horizon: 0.45,
+    perspective: 0.5,
     glowEnabled: false,
     glowIntensity: 0.6
   },
@@ -462,11 +466,74 @@ function parseColorToRgb(colorStr, defaultRgb = { r: 200, g: 220, b: 255 }) {
 }
 
 // Draw 3D Curved Perspective Grid
+function drawEditableGridGeometry(target, width, height, settings = {}) {
+  if (!target || width < 1 || height < 1) return;
+  const mode = settings.gridStyle || settings.style || 'classic';
+  if (mode === 'classic') return;
+  const rgb = parseColorToRgb(settings.gridColor || settings.color, { r: 200, g: 220, b: 255 });
+  const alpha = Number(settings.gridOpacity ?? settings.opacity ?? 0.25);
+  const density = Math.max(8, Math.min(64, Math.round(settings.gridDensity || settings.density || 28)));
+  const horizon = height * Math.max(0.25, Math.min(0.72, Number(settings.gridHorizon ?? settings.horizon ?? 0.48)));
+  const vpX = width * Math.max(0.2, Math.min(0.8, Number(settings.gridPerspective ?? settings.perspective ?? 0.5)));
+  const color = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha})`;
+  const line = (x1,y1,x2,y2) => { target.beginPath(); target.moveTo(x1,y1); target.lineTo(x2,y2); target.stroke(); };
+  target.save(); target.strokeStyle = color; target.lineWidth = Math.max(.65, height / 900);
+  if (settings.gridGlow ?? settings.glowEnabled) { target.shadowColor=color; target.shadowBlur=Math.max(3,height*.012); }
+  const crossbars = (top,bottom,draw) => {
+    for (let i=1;i<=density;i++) { const t=i/density, eased=t*t; draw(top+(bottom-top)*eased, t); }
+  };
+  if (mode === 'floor-dots' || mode === 'perspective-floor') {
+    const top=height*horizon;
+    target.beginPath();target.rect(0,top,width,height-top);target.clip();
+    for(let i=0;i<=density;i++) line(vpX,top,width*i/density,height);
+    crossbars(top,height,y=>line(0,y,width,y));
+    if(mode==='floor-dots') {
+      target.fillStyle=color;
+      for(let row=1;row<=density;row++) { const t=row/density,y=top+(height-top)*t*t; for(let col=0;col<=density;col++){const x=vpX+(width*col/density-vpX)*t;target.beginPath();target.arc(x,y,Math.max(1,height/550),0,Math.PI*2);target.fill();} }
+    }
+  } else if (mode === 'room-tunnel') {
+    const ceiling=height*.08, floor=height*.92, center=vpX, farY=horizon;
+    // Floor and ceiling depth ribs converge at the rear wall.
+    for(let i=0;i<=density;i++) { const x=width*i/density; line(center,farY,x,floor); line(center,farY,x,ceiling); }
+    crossbars(farY,floor,y=>line(0,y,width,y));
+    crossbars(farY,ceiling,y=>line(0,y,width,y));
+    // Side wall ribs and ceiling/floor edges close the room like the references.
+    for(let i=1;i<density;i++){const t=i/density;const y=ceiling+(farY-ceiling)*t;line(0,y,center,farY);line(width,y,center,farY);}
+    line(0,ceiling,0,floor);line(width,ceiling,width,floor);line(0,ceiling,width,ceiling);line(0,floor,width,floor);
+  } else if (mode === 'corner-box') {
+    const cx=width*0.36, cy=height*0.46, floor=height*.94;
+    // Three connected planes meet at an offset room corner.
+    for(let i=0;i<=density;i++) { const t=i/density; const x=width*t; line(cx,cy,x,0);line(cx,cy,x,floor);line(cx,cy,width,cy+(height*.12-cy)*t); }
+    for(let i=1;i<=density;i++){const t=i/density;const y=cy+(floor-cy)*t*t;line(0,y,width,y);const yt=cy-(cy-height*.08)*t*t;line(0,yt,width,yt);}
+    line(cx,0,cx,floor);line(0,cy,width,cy);
+  } else if (mode === 'terrain') {
+    const floor=height*.96;
+    for(let i=0;i<=density;i++){
+      const bx=width*i/density;
+      target.beginPath();target.moveTo(vpX,horizon);
+      for(let step=1;step<=32;step++){const t=step/32,x=vpX+(bx-vpX)*t,y=horizon+(floor-horizon)*t+Math.sin(t*Math.PI*4+i*.35)*height*.018*t;target.lineTo(x,y);}
+      target.stroke();
+    }
+    for(let row=1;row<=density;row++){const t=row/density,y=horizon+(floor-horizon)*t*t;target.beginPath();for(let col=0;col<=48;col++){const x=width*col/48,yy=y+Math.sin((x/width)*Math.PI*4+row*.22)*height*.015*t;col?target.lineTo(x,yy):target.moveTo(x,yy);}target.stroke();}
+  }
+  target.restore();
+}
+window.drawEditableGridGeometry = drawEditableGridGeometry;
+
 function drawPerspectiveGrid() {
   if (!fxState.grid.enabled) return;
+  const modal = document.getElementById('tpl-modal-preview-stage');
+  const activeTplId = window.topCustomizerState?.currentTpl?.id;
+  const backdropData = activeTplId && typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(activeTplId) : null;
+  // Template backdrop canvas owns its grid while the template editor is open; avoid drawing the global legacy grid over it.
+  if (modal && modal.offsetParent !== null && backdropData?.fxGrid) return;
 
   const w = canvas.width;
   const h = canvas.height;
+  if (fxState.grid.style && fxState.grid.style !== 'classic') {
+    drawEditableGridGeometry(ctx,w,h,{style:fxState.grid.style,density:fxState.grid.density,horizon:fxState.grid.horizon,perspective:fxState.grid.perspective,color:fxState.grid.color,opacity:fxState.grid.opacity,glowEnabled:fxState.grid.glowEnabled});
+    return;
+  }
   const horizon = h * 0.45;
   const op = fxState.grid.opacity;
 
@@ -7433,6 +7500,10 @@ document.getElementById('fx-grid-enable')?.addEventListener('change', (e) => {
 document.getElementById('fx-grid-depth').addEventListener('input', (e) => {
   fxState.grid.depth = parseInt(e.target.value);
 });
+document.getElementById('fx-grid-style')?.addEventListener('change',e=>{fxState.grid.style=e.target.value;renderCanvas();});
+document.getElementById('fx-grid-density')?.addEventListener('input',e=>{fxState.grid.density=Number(e.target.value);renderCanvas();});
+document.getElementById('fx-grid-horizon')?.addEventListener('input',e=>{fxState.grid.horizon=Number(e.target.value)/100;renderCanvas();});
+document.getElementById('fx-grid-perspective')?.addEventListener('input',e=>{fxState.grid.perspective=Number(e.target.value)/100;renderCanvas();});
 document.getElementById('fx-grid-opacity').addEventListener('input', (e) => {
   fxState.grid.opacity = parseInt(e.target.value) / 100;
 });
