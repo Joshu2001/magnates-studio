@@ -3724,6 +3724,17 @@
       window.tplMountTweetInspectorHost(host);
       return;
     }
+    if (activeTplId === 'stage-backdrop' && typeof window.tplBuildUniversalBgHtml === 'function') {
+      const ubgHost = document.createElement('div');
+      ubgHost.className = 'ubg-backdrop-host';
+      const sbData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('stage-backdrop') : {};
+      ubgHost.innerHTML = window.tplBuildUniversalBgHtml(sbData);
+      panes.content.appendChild(ubgHost);
+      if (typeof window.tplWireUniversalBgControls === 'function') {
+        window.tplWireUniversalBgControls('stage-backdrop', ubgHost);
+      }
+      return;
+    }
 
     const isSectionActive = (el) => {
       if (!el) return false;

@@ -818,6 +818,23 @@
       motion: 'Zoom In'
     },
 
+    // 0. Standalone Stage Backdrop & Fire
+    'stage-backdrop': {
+      type: 'stage-backdrop',
+      backdropStyle: 'solid_black',
+      fxFire: true,
+      fxEmbers: true,
+      emberCount: 65,
+      emberColor: '#ff4114',
+      bottomFireGlow: true,
+      fireHeight: 0.62,
+      fireSpeed: 1.15,
+      fireTurbulence: 1.25,
+      fireColor: '#ff5511',
+      fireSmoke: true,
+      bgPreset: 'cyber-embers'
+    },
+
     // 22. Tweet / Social Proof
     'tweet': {
       type: 'tweet',
@@ -1666,7 +1683,7 @@
   window.TPL_CONTEXTUAL_DEFAULTS = DEFAULTS;
 
   const NON_FULLSCREEN_BG_TEMPLATES = new Set([
-    'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
+    'stage-backdrop', 'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
     'device-screen-mockup', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
     'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
     'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine', 'zoom',
@@ -1718,23 +1735,41 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
+    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica;
     return {
       style,
       fxGrid,
       fxEmbers,
+      fxFire,
+      fxFireReplica,
       fxSilhouette,
-      fxClean: !fxGrid && !fxEmbers && !fxSilhouette,
+      fxDust,
+      fxRain,
+      fxSnow,
+      fxStars,
+      fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       tintColor: d.backdropTintColor || '#1e1b4b',
       emberCount: typeof d.emberCount === 'number' ? d.emberCount : 45,
       bottomFireGlow: d.bottomFireGlow !== false,
       emberColor: d.emberColor || '#ff4114',
+      fireHeight: typeof d.fireHeight === 'number' ? d.fireHeight : 0.58,
+      fireSpeed: typeof d.fireSpeed === 'number' ? d.fireSpeed : 1.1,
+      fireTurbulence: typeof d.fireTurbulence === 'number' ? d.fireTurbulence : 1.2,
+      fireColor: d.fireColor || '#ff5511',
+      fireSmoke: d.fireSmoke !== false,
+      fireReplicaStyle: ['bonfire', 'coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion'].includes(d.fireReplicaStyle) ? d.fireReplicaStyle : 'bonfire',
       gridColor: d.gridColor || '#c8dcff',
-      gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
+      gridStyle: d.gridStyle === 'perspective-floor' ? 'floor-dots' : (['classic','floor-dots','room-tunnel','corner-box','terrain','flat-grid','curved-room','split-planes','offset-walls','framed-room','synth-planes','iso-floor','cyber-tunnel','warped-mesh','green-horizon','mountain-valley','winding-canyon'].includes(d.gridStyle) ? d.gridStyle : 'classic'),
       gridOpacity: typeof d.gridOpacity === 'number' ? d.gridOpacity : 0.25,
       gridDensity: typeof d.gridDensity === 'number' ? d.gridDensity : 28,
+      gridThickness: typeof d.gridThickness === 'number' ? d.gridThickness : 1.2,
+      gridDepth: typeof d.gridDepth === 'number' ? d.gridDepth : 1.0,
       gridHorizon: typeof d.gridHorizon === 'number' ? d.gridHorizon : 0.48,
       gridPerspective: typeof d.gridPerspective === 'number' ? d.gridPerspective : 0.5,
       gridGlow: !!d.gridGlow,
+      fogMode: d.fogMode || 'clean',
+      fogIntensity: typeof d.fogIntensity === 'number' ? d.fogIntensity : 0.55,
       preset
     };
   }
@@ -1747,7 +1782,7 @@
   window.tplMountUniversalBgCanvas = function(bgEl, st) {
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxSilhouette) {
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -1757,8 +1792,423 @@
       bgEl.innerHTML = '<canvas class="ubg-stage-canvas" style="position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;"></canvas>';
       cvs = bgEl.querySelector('canvas.ubg-stage-canvas');
     }
+    let repCvs = bgEl.querySelector('canvas.ubg-fire-rep-canvas');
+    if (!repCvs) {
+      repCvs = document.createElement('canvas');
+      repCvs.className = 'ubg-fire-rep-canvas';
+      repCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(repCvs);
+    }
+    const getSharedFireRepGl = () => {
+      let sh = window._rgSharedFireRepGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+      if (!gl) return null;
+      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+      const fs = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform sampler2D uCoals, uFlameA, uFlameB, uPresetTex;
+        uniform float uT, uSpd, uH, uTurb, uSmoke, uMode;
+        uniform vec3 uCol;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.03+vec2(13.7,29.1);a*=0.5;}
+          return s;
+        }
+        vec3 samplePhase(sampler2D tex, float fy, float rise, float ph, float travel, float xScale, float xOff, float flipX, float seed){
+          float turb = clamp(uTurb, 0.4, 2.6);
+          float liftW = smoothstep(0.0, 0.34, rise);
+          float ty = fy + (ph - 0.28) * travel * liftW;
+          if(ty < 0.01 || ty > 0.84) return vec3(0.0);
+          float nX = fbm(vec2(v.x * 5.6 + seed, fy * 3.8 + uT * 1.95 * uSpd)) * 2.0 - 1.0;
+          float nY = fbm(vec2(v.x * 6.8 - seed, fy * 4.5 + uT * 2.35 * uSpd)) * 2.0 - 1.0;
+          float pinch = 1.0 + rise * 0.22 * ph;
+          float dx = ((v.x - 0.5 - xOff) * flipX) * xScale * pinch + nX * 0.048 * turb * smoothstep(0.02, 0.75, rise);
+          float tx = 0.5 + dx;
+          if(tx < 0.01 || tx > 0.99) return vec3(0.0);
+          vec3 c = texture2D(tex, vec2(tx, clamp(ty + nY * 0.026 * turb * liftW, 0.0, 1.0))).rgb;
+          float er = fbm(vec2(tx * 8.5 + seed * 1.3, fy * 5.4 + uT * 2.75 * uSpd));
+          float erMask = smoothstep(0.22, 0.98, rise) * (0.46 + 0.34 * ph);
+          float keep = smoothstep(erMask * 0.82, erMask * 0.82 + 0.38, er + 0.28);
+          float edgeFade = smoothstep(0.01, 0.09, ty) * smoothstep(0.84, 0.69, ty);
+          return c * keep * edgeFade;
+        }
+        vec3 advectFlame(sampler2D tex, float fy, float rise, float rate, float travel, float xScale, float xOff, float flipX, float seed){
+          float cyc = uT * rate * uSpd + seed * 0.37;
+          float ph0 = fract(cyc);
+          float ph1 = fract(cyc + 0.5);
+          float w0 = sin(ph0 * 3.14159265); w0 *= w0;
+          float w1 = 1.0 - w0;
+          vec3 c0 = samplePhase(tex, fy, rise, ph0, travel, xScale, xOff, flipX, seed);
+          vec3 c1 = samplePhase(tex, fy, rise, ph1, travel, xScale, xOff, flipX, seed + 5.17);
+          return c0 * w0 + c1 * w1;
+        }
+        vec3 sampleWallPhase(sampler2D tex, float fy, float rise, float ph, float travel, float xOff, float flipX, float seed){
+          float turb = clamp(uTurb, 0.4, 2.6);
+          float liftW = smoothstep(0.0, 0.28, rise);
+          float ty = fy + (ph - 0.22) * travel * liftW;
+          if(ty < 0.01 || ty > 0.995) return vec3(0.0);
+          float nX = fbm(vec2(v.x * 6.2 + seed, fy * 4.2 + uT * 2.1 * uSpd)) * 2.0 - 1.0;
+          float nY = fbm(vec2(v.x * 7.4 - seed, fy * 5.0 + uT * 2.6 * uSpd)) * 2.0 - 1.0;
+          float tx = fract((flipX < 0.0 ? 1.0 - v.x : v.x) + xOff + nX * 0.042 * turb * liftW);
+          vec3 c = texture2D(tex, vec2(tx, clamp(ty + nY * 0.028 * turb * liftW, 0.0, 0.995))).rgb;
+          float er = fbm(vec2(tx * 9.0 + seed, fy * 6.0 + uT * 2.9 * uSpd));
+          float erMask = smoothstep(0.28, 1.05, rise) * (0.38 + 0.35 * ph);
+          float keep = smoothstep(erMask * 0.78, erMask * 0.78 + 0.36, er + 0.32);
+          return c * keep * smoothstep(0.01, 0.12, ty);
+        }
+        vec3 advectWall(sampler2D tex, float fy, float rise, float rate, float travel, float xOff, float flipX, float seed){
+          float cyc = uT * rate * uSpd + seed * 0.31;
+          float ph0 = fract(cyc), ph1 = fract(cyc + 0.5);
+          float w0 = sin(ph0 * 3.14159265); w0 *= w0;
+          return sampleWallPhase(tex, fy, rise, ph0, travel, xOff, flipX, seed) * w0
+               + sampleWallPhase(tex, fy, rise, ph1, travel, xOff, flipX, seed + 4.3) * (1.0 - w0);
+        }
+        void main(){
+          float hScale = clamp(uH / 0.58, 0.45, 1.75);
+          float turb = clamp(uTurb, 0.4, 2.6);
+          vec3 fireRgb = vec3(0.0);
+          float baseAlpha = 0.0;
+
+          if(uMode < 0.5){
+            // Mode 0: Bonfire (3-depth flames over stationary charcoal bed)
+            float anchorY = 0.83;
+            float fy = 0.73 - (anchorY - v.y) / hScale;
+            float rise = clamp((anchorY - v.y) / (0.60 * hScale), 0.0, 1.35);
+            vec3 fBack = advectFlame(uFlameA, fy + 0.02, rise, 0.38, 0.19, 0.86, 0.0, 1.0, 1.3) * vec3(1.0, 0.66, 0.36) * 0.82;
+            vec3 fMid  = advectFlame(uFlameA, fy, rise, 0.58, 0.25, 1.00, 0.01, 1.0, 7.9) * 1.08;
+            vec3 fFrontA = advectFlame(uFlameB, fy - 0.01, rise, 0.84, 0.29, 0.96, 0.02, 1.0, 14.2);
+            vec3 fFrontB = advectFlame(uFlameB, fy + 0.01, rise, 0.72, 0.26, 1.05, -0.05, -1.0, 21.6) * 0.85;
+            vec3 fFront = (1.0 - (1.0 - fFrontA) * (1.0 - fFrontB)) * 1.05;
+            vec2 coalUv = vec2(v.x, clamp(v.y - 0.08, 0.0, 1.0));
+            vec3 coalRaw = texture2D(uCoals, coalUv).rgb;
+            float coalLuma = max(coalRaw.r, max(coalRaw.g, coalRaw.b));
+            float crevice = clamp((coalRaw.r - coalRaw.b * 1.35) * 1.5, 0.0, 1.0);
+            float gust = 0.76 + 0.48 * fbm(vec2(v.x * 7.5 - uT * 0.25 * uSpd, v.y * 8.0 + uT * 0.38 * uSpd));
+            vec3 coalCol = coalRaw * (0.95 + crevice * (gust - 0.82) * 0.95);
+            float coalMask = smoothstep(0.035, 0.16, coalLuma) * smoothstep(0.54, 0.66, v.y);
+            vec3 behind = mix(fBack, coalCol + fBack * 0.28, coalMask);
+            vec3 midFront = 1.0 - (1.0 - fMid) * (1.0 - fFront);
+            float frontOccl = smoothstep(0.89, 0.70, v.y);
+            fireRgb = 1.0 - (1.0 - behind) * (1.0 - midFront * (0.45 + 0.55 * frontOccl));
+            baseAlpha = coalMask;
+          } else if(uMode < 1.5){
+            // Mode 1: Coal Bed (grounded glowing coals with traveling heat gusts + rising heat wisps)
+            float gust1 = fbm(vec2(v.x * 4.5 - uT * 0.32 * uSpd, v.y * 5.0 + uT * 0.45 * uSpd));
+            float gust2 = fbm(vec2(v.x * 9.5 + uT * 0.22 * uSpd, v.y * 8.5 + uT * 0.65 * uSpd));
+            float shimmer = (fbm(vec2(v.x * 11.0, v.y * 7.0 + uT * 2.2 * uSpd)) - 0.5) * 0.012 * turb * smoothstep(0.55, 0.18, v.y);
+            vec3 coal = texture2D(uPresetTex, vec2(clamp(v.x + shimmer, 0.0, 1.0), v.y)).rgb;
+            float hotness = clamp((coal.r - coal.b * 1.25) * 1.4, 0.0, 1.0);
+            float breathe = 0.82 + 0.55 * gust1 * gust2;
+            coal *= mix(1.0, breathe, hotness * smoothstep(0.95, 0.55, v.y));
+            float wisp = pow(fbm(vec2(v.x * 6.5 * turb, v.y * 4.0 + uT * 1.65 * uSpd)), 2.2)
+                       * smoothstep(0.62, 0.36, v.y) * smoothstep(0.08, 0.38, v.y);
+            vec3 wispCol = vec3(1.0, 0.42, 0.08) * wisp * 0.65;
+            fireRgb = coal + wispCol;
+            baseAlpha = smoothstep(0.02, 0.14, max(fireRgb.r, max(fireRgb.g, fireRgb.b))) * smoothstep(0.22, 0.48, v.y);
+          } else if(uMode < 2.5){
+            // Mode 2: Wildfire (3-depth full-width roaring wall of flames)
+            float fy = 1.0 - (1.0 - v.y) / hScale;
+            float rise = clamp((1.0 - v.y) / (0.85 * hScale), 0.0, 1.3);
+            vec3 wBack  = advectWall(uPresetTex, fy + 0.03, rise, 0.42, 0.18, 0.18, -1.0, 2.1) * vec3(1.0, 0.65, 0.32) * 0.78;
+            vec3 wMid   = advectWall(uPresetTex, fy,        rise, 0.64, 0.24, 0.0,   1.0, 6.7) * 1.02;
+            vec3 wFront = advectWall(uPresetTex, fy - 0.02, rise, 0.92, 0.28, 0.47, -1.0, 13.4) * 0.92;
+            fireRgb = 1.0 - (1.0 - wBack) * (1.0 - wMid) * (1.0 - wFront);
+            baseAlpha = smoothstep(0.88, 0.98, v.y) * 0.95;
+          } else if(uMode < 3.5){
+            // Mode 3: Inferno (stationary glowing rocks & shimmering wet reflection + rising fiery mist)
+            float reflZone = smoothstep(0.74, 0.84, v.y);
+            float rippleX = sin(v.y * 110.0 - uT * 4.8 * uSpd + v.x * 16.0) * 0.0045 * turb * reflZone;
+            float rippleY = cos(v.y * 85.0 - uT * 3.6 * uSpd) * 0.0022 * reflZone;
+            vec3 ground = texture2D(uPresetTex, vec2(clamp(v.x + rippleX, 0.0, 1.0), clamp(v.y + rippleY, 0.0, 1.0))).rgb;
+            float rockCrest = smoothstep(0.56, 0.72, v.y);
+            float fy = 0.68 - (0.70 - v.y) / hScale;
+            float rise = clamp((0.70 - v.y) / (0.60 * hScale), 0.0, 1.3);
+            vec3 mistBack = advectWall(uPresetTex, clamp(fy, 0.05, 0.68), rise, 0.48, 0.20, 0.25, -1.0, 3.2) * 0.85;
+            vec3 mistMid  = advectWall(uPresetTex, clamp(fy, 0.05, 0.68), rise, 0.75, 0.25, 0.0,   1.0, 9.8) * 1.05;
+            vec3 upperFire = (1.0 - (1.0 - mistBack) * (1.0 - mistMid)) * smoothstep(0.74, 0.50, v.y);
+            float gust = 0.84 + 0.36 * fbm(vec2(v.x * 7.0 - uT * 0.4 * uSpd, v.y * 8.0));
+            fireRgb = max(ground * rockCrest * gust, upperFire);
+            baseAlpha = smoothstep(0.62, 0.80, v.y) * smoothstep(0.03, 0.14, max(ground.r, max(ground.g, ground.b)));
+          } else if(uMode < 4.5){
+            // Mode 4: Flame Line (soft silky bottom flame strip with 3-depth licking tongues)
+            float fy = 1.0 - (1.0 - v.y) / hScale;
+            float rise = clamp((1.0 - v.y) / (0.65 * hScale), 0.0, 1.3);
+            vec3 lBack  = advectWall(uPresetTex, fy + 0.02, rise, 0.46, 0.16, 0.31, -1.0, 4.1) * vec3(1.0, 0.68, 0.35) * 0.80;
+            vec3 lMid   = advectWall(uPresetTex, fy,        rise, 0.72, 0.22, 0.0,   1.0, 8.9) * 1.05;
+            vec3 lFront = advectWall(uPresetTex, fy - 0.01, rise, 1.05, 0.26, 0.63,  1.0, 15.7) * 0.92;
+            vec3 baseGlow = texture2D(uPresetTex, vec2(v.x, clamp(v.y, 0.86, 0.99))).rgb * smoothstep(0.84, 0.97, v.y);
+            fireRgb = max(baseGlow, 1.0 - (1.0 - lBack) * (1.0 - lMid) * (1.0 - lFront));
+            baseAlpha = smoothstep(0.86, 0.98, v.y) * 0.95;
+          } else {
+            // Mode 5: Explosion (radial outward billowing fireball + churning vortex core)
+            vec2 center = vec2(0.5, 0.52);
+            vec2 d = v - center;
+            float dist = length(d);
+            float cyc1 = fract(uT * 0.42 * uSpd);
+            float cyc2 = fract(cyc1 + 0.5);
+            float w1 = sin(cyc1 * 3.14159265); w1 *= w1;
+            float scale1 = mix(1.16, 0.82, cyc1);
+            float scale2 = mix(1.16, 0.82, cyc2);
+            float swirl1 = (fbm(vec2(d.x * 6.0 * turb, d.y * 6.0 * turb - uT * 1.4 * uSpd)) - 0.5) * 0.045 * turb;
+            float swirl2 = (fbm(vec2(d.x * 7.5 * turb + 5.1, d.y * 7.5 * turb - uT * 1.7 * uSpd)) - 0.5) * 0.045 * turb;
+            vec2 uv1 = center + d * scale1 / clamp(hScale * 0.85 + 0.2, 0.65, 1.45) + vec2(swirl1, swirl2 * 0.8);
+            vec2 uv2 = center + d * scale2 / clamp(hScale * 0.85 + 0.2, 0.65, 1.45) - vec2(swirl2, swirl1 * 0.8);
+            vec3 e1 = (uv1.x > 0.0 && uv1.x < 1.0 && uv1.y > 0.0 && uv1.y < 1.0) ? texture2D(uPresetTex, uv1).rgb * (1.0 - cyc1 * 0.28) : vec3(0.0);
+            vec3 e2 = (uv2.x > 0.0 && uv2.x < 1.0 && uv2.y > 0.0 && uv2.y < 1.0) ? texture2D(uPresetTex, uv2).rgb * (1.0 - cyc2 * 0.28) : vec3(0.0);
+            float corePulse = 0.90 + 0.22 * sin(uT * 5.2 * uSpd) * smoothstep(0.38, 0.0, dist);
+            fireRgb = (e1 * w1 + e2 * (1.0 - w1)) * corePulse;
+            baseAlpha = smoothstep(0.03, 0.22, max(fireRgb.r, max(fireRgb.g, fireRgb.b))) * smoothstep(0.55, 0.15, dist);
+          }
+
+          vec3 tintRef = vec3(1.0, 0.333, 0.067);
+          float tintDelta = length(uCol - tintRef);
+          if(tintDelta > 0.08){
+            float lum = dot(fireRgb, vec3(0.299, 0.587, 0.114));
+            vec3 recolored = mix(uCol * lum * 1.75, vec3(1.0, 0.97, 0.90) * lum, smoothstep(0.55, 0.96, lum));
+            fireRgb = mix(fireRgb, recolored, clamp(tintDelta * 1.15, 0.0, 0.88));
+          }
+
+          float flameLuma = max(fireRgb.r, max(fireRgb.g, fireRgb.b));
+          float alpha = clamp(max(baseAlpha, pow(smoothstep(0.025, 0.52, flameLuma), 0.85)), 0.0, 1.0);
+
+          if(uSmoke > 0.5 && uMode < 4.5){
+            float smRise = clamp((0.84 - v.y) / max(0.25, 0.82 * hScale), 0.0, 1.2);
+            float smHoriz = uMode < 0.5 ? smoothstep(0.36, 0.04, abs(v.x - 0.5)) : 1.0;
+            float smN = fbm(vec2(v.x * 4.6 + fbm(vec2(v.x*3.0, v.y*3.0 + uT*0.6))*0.5, v.y * 3.4 + uT * 0.85 * uSpd));
+            float smA = pow(clamp(smN, 0.0, 1.0), 2.4) * smoothstep(0.18, 0.55, smRise) * smoothstep(1.18, 0.58, smRise) * smHoriz * 0.24;
+            fireRgb = mix(vec3(0.32, 0.34, 0.38), fireRgb, clamp(alpha * 1.35, 0.0, 1.0));
+            alpha = max(alpha, smA);
+          }
+          gl_FragColor = vec4(fireRgb, clamp(alpha, 0.0, 1.0));
+        }`;
+      const comp = (t, s) => {
+        const sh = gl.createShader(t);
+        gl.shaderSource(sh, s);
+        gl.compileShader(sh);
+        if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) console.warn('[FireRepGL]', gl.getShaderInfoLog(sh));
+        return sh;
+      };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+        console.warn('[FireRepGL Link]', gl.getProgramInfoLog(prog));
+        return null;
+      }
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      const loadNpTex = (url) => {
+        const tex = gl.createTexture();
+        tex._ready = false;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,255]));
+        const img = new Image();
+        img.onload = () => {
+          if (gl.isContextLost()) return;
+          gl.bindTexture(gl.TEXTURE_2D, tex);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+          tex._ready = true;
+        };
+        img.src = url;
+        return tex;
+      };
+      sh = {
+        off, gl, prog,
+        texCoals: loadNpTex('/assets/fire-coals.jpg?v=3'),
+        texFlameA: loadNpTex('/assets/fire-flames-a.jpg?v=3'),
+        texFlameB: loadNpTex('/assets/fire-flames-b.jpg?v=3'),
+        presetTexMap: {},
+        getPresetTex(styleId) {
+          const fileMap = {
+            'coal-bed': '/assets/fire-coalbed.jpg?v=2',
+            'wildfire': '/assets/fire-wildfire.jpg?v=2',
+            'inferno': '/assets/fire-inferno.jpg?v=2',
+            'flame-line': '/assets/fire-flameline.jpg?v=2',
+            'explosion': '/assets/fire-explosion.jpg?v=2'
+          };
+          const url = fileMap[styleId];
+          if (!url) return sh.texFlameA;
+          if (!sh.presetTexMap[styleId]) sh.presetTexMap[styleId] = loadNpTex(url);
+          return sh.presetTexMap[styleId];
+        },
+        uCoals: gl.getUniformLocation(prog, 'uCoals'),
+        uFlameA: gl.getUniformLocation(prog, 'uFlameA'),
+        uFlameB: gl.getUniformLocation(prog, 'uFlameB'),
+        uPresetTex: gl.getUniformLocation(prog, 'uPresetTex'),
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uSpd: gl.getUniformLocation(prog, 'uSpd'),
+        uH: gl.getUniformLocation(prog, 'uH'),
+        uTurb: gl.getUniformLocation(prog, 'uTurb'),
+        uSmoke: gl.getUniformLocation(prog, 'uSmoke'),
+        uMode: gl.getUniformLocation(prog, 'uMode'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedFireRepGl = sh;
+      return sh;
+    };
+    let fireCvs = bgEl.querySelector('canvas.ubg-fire-canvas');
+    if (!fireCvs) {
+      fireCvs = document.createElement('canvas');
+      fireCvs.className = 'ubg-fire-canvas';
+      fireCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(fireCvs);
+    }
+    let sparkCvs = bgEl.querySelector('canvas.ubg-sparks-canvas');
+    if (!sparkCvs) {
+      sparkCvs = document.createElement('canvas');
+      sparkCvs.className = 'ubg-sparks-canvas';
+      sparkCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
+      bgEl.appendChild(sparkCvs);
+    }
+    const getSharedFireGl = () => {
+      let sh = window._rgSharedFireGl;
+      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+      const off = document.createElement('canvas');
+      off.width = 640; off.height = 360;
+      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false, antialias: false });
+      if (!gl) return null;
+      const vsSrc = 'attribute vec2 p;varying vec2 v;void main(){v=p*0.5+0.5;gl_Position=vec4(p,0.0,1.0);}';
+      const fsSrc = `
+        #ifdef GL_FRAGMENT_PRECISION_HIGH
+          precision highp float;
+        #else
+          precision mediump float;
+        #endif
+        varying vec2 v;
+        uniform float uT, uH, uTurb, uSmoke;
+        uniform vec3 uCol;
+        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+        float noise(vec2 p){
+          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+        }
+        float fbm(vec2 p){
+          float s=0.0,a=0.5;
+          for(int i=0;i<5;i++){s+=a*noise(p);p=p*2.03+vec2(17.1,31.7);a*=0.5;}
+          return s;
+        }
+        float flameLayer(vec2 uv, float yN, float spd, float xFreq, float yFreq, float seed, float turb){
+          float accelY = pow(max(0.0, yN), 0.76);
+          vec2 flowUv = vec2((uv.x - 0.5) * xFreq * turb, accelY * yFreq - uT * spd);
+          float wx = fbm(flowUv * 0.62 + vec2(seed, -uT * spd * 0.42)) * 2.0 - 1.0;
+          float wy = fbm(flowUv * 0.85 + vec2(seed + 9.3, -uT * spd * 0.62)) * 2.0 - 1.0;
+          vec2 wUv = flowUv + vec2(wx * (0.52 + 0.68 * yN), wy * 0.30);
+          float r1 = 1.0 - abs(fbm(wUv) * 2.0 - 1.0);
+          float r2 = 1.0 - abs(fbm(wUv * vec2(1.95, 1.35) + vec2(4.7, -uT * spd * 0.55)) * 2.0 - 1.0);
+          float ribbon = pow(r1, 2.35) * 0.74 + pow(r2, 3.15) * 0.46;
+          float erode = fbm(vec2((uv.x - 0.5) * xFreq * 1.15 - wx * 0.42, accelY * yFreq * 1.48 - uT * spd * 1.24 + seed));
+          float cut = mix(0.19, 0.76, clamp(pow(yN, 0.82), 0.0, 1.0));
+          return max(0.0, ribbon - (1.0 - erode) * cut) * 1.62;
+        }
+        void main(){
+          vec2 uv = v;
+          float hMax = clamp(uH, 0.22, 1.0) * 0.92;
+          float turb = clamp(uTurb, 0.4, 2.6) * 0.88;
+          float dx = uv.x - 0.5;
+          float yShift = max(0.0, uv.y - 0.06);
+          float yNorm = yShift / hMax;
+          float sway = (fbm(vec2(uv.y * 2.2, -uT * 0.85)) - 0.5) * 0.07 * clamp(yNorm, 0.0, 1.2);
+          float widthAtY = mix(0.31, 0.085, clamp(pow(yNorm, 0.72), 0.0, 1.0));
+          float horizMask = smoothstep(widthAtY, widthAtY * 0.14, abs(dx + sway));
+          float taper = pow(clamp(1.0 - yNorm, 0.0, 1.0), 1.08) * smoothstep(0.0, 0.05, uv.y);
+
+          // 3-Depth Anisotropic Vertical Flame Tongues (5x vertical stretch + rising tip pinch-off)
+          float dBack  = flameLayer(uv, yNorm * 0.93, 1.45, 9.8,  2.05, 1.7,  turb);
+          float dMid   = flameLayer(uv, yNorm,        2.25, 13.8, 2.45, 8.3,  turb);
+          float dFront = flameLayer(uv, yNorm * 1.07, 3.15, 18.8, 2.95, 19.1, turb);
+
+          float heat = (dBack * 0.40 + dMid * 0.68 + pow(dFront, 1.32) * 0.64) * horizMask * taper;
+
+          // Continuous Smooth Blackbody Emission Curve (zero 2-tone cartoon banding!)
+          vec3 tint = max(uCol, vec3(0.08)) / max(0.35, max(uCol.r, max(uCol.g, uCol.b)));
+          vec3 bb = vec3(
+            1.48 * pow(clamp(heat, 0.0, 1.25), 0.74),
+            1.08 * pow(clamp(heat, 0.0, 1.30), 1.86),
+            0.78 * pow(clamp(heat, 0.0, 1.38), 3.85)
+          );
+          vec3 flameCol = bb * mix(tint * vec3(1.14, 0.94, 0.82), vec3(1.0, 0.98, 0.92), clamp(pow(heat, 2.45), 0.0, 1.0));
+          flameCol = flameCol / (1.0 + flameCol * 0.24);
+          float flameAlpha = clamp(pow(clamp(heat * 1.06, 0.0, 1.0), 1.14) * 0.95, 0.0, 0.96);
+
+          // Procedural Grounded Cracked Charcoal / Ember Bed at Bottom
+          float bedShape = smoothstep(0.30, 0.06, abs(dx)) * smoothstep(0.15, 0.035, uv.y) * smoothstep(0.005, 0.035, uv.y);
+          float chunkN = fbm(vec2(dx * 22.0 + 3.1, uv.y * 36.0));
+          float fissure = pow(1.0 - abs(fbm(vec2(dx * 28.0, uv.y * 42.0)) * 2.0 - 1.0), 3.6);
+          float coalPulse = 0.74 + 0.52 * fbm(vec2(dx * 9.0, uv.y * 12.0 - uT * 0.42));
+          float coalMask = smoothstep(0.28, 0.52, chunkN * 0.65 + bedShape * 0.75) * smoothstep(0.155, 0.05, uv.y) * smoothstep(0.32, 0.12, abs(dx));
+          vec3 coalBark = vec3(0.045, 0.022, 0.018);
+          vec3 coalGlow = tint * vec3(1.35, 0.55, 0.12) * pow(fissure, 1.15) * coalPulse * 1.6 + vec3(1.0, 0.82, 0.38) * pow(fissure, 3.2) * coalPulse;
+          vec3 coalCol = coalBark + coalGlow * smoothstep(0.01, 0.12, uv.y);
+
+          vec3 col = mix(flameCol, coalCol + flameCol * 0.42, coalMask * smoothstep(0.12, 0.04, uv.y));
+          float alpha = max(flameAlpha, coalMask * 0.96);
+
+          if(uSmoke > 0.5){
+            float smY = clamp((uv.y - hMax * 0.28) / max(0.25, 1.0 - hMax * 0.28), 0.0, 1.0);
+            float smW = smoothstep(0.34, 0.05, abs(dx + sway * 1.4));
+            float smN = fbm(vec2(dx * 5.2 * turb, uv.y * 3.2 - uT * 0.78));
+            float sm = pow(clamp(smN, 0.0, 1.0), 2.5) * smoothstep(0.0, 0.25, smY) * (1.0 - smY) * smW * 0.28;
+            col = mix(vec3(0.34, 0.36, 0.40), col, clamp(alpha * 1.35, 0.0, 1.0));
+            alpha = max(alpha, sm);
+          }
+          gl_FragColor = vec4(col, clamp(alpha, 0.0, 1.0));
+        }`;
+      const comp = (type, src) => { const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh); return sh; };
+      const prog = gl.createProgram();
+      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vsSrc));
+      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fsSrc));
+      gl.linkProgram(prog);
+      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+      const loc = gl.getAttribLocation(prog, 'p');
+      gl.enableVertexAttribArray(loc);
+      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+      sh = {
+        off, gl, prog,
+        uT: gl.getUniformLocation(prog, 'uT'),
+        uH: gl.getUniformLocation(prog, 'uH'),
+        uTurb: gl.getUniformLocation(prog, 'uTurb'),
+        uSmoke: gl.getUniformLocation(prog, 'uSmoke'),
+        uCol: gl.getUniformLocation(prog, 'uCol')
+      };
+      window._rgSharedFireGl = sh;
+      return sh;
+    };
     if (bgEl._ubgRunning) return;
     bgEl._ubgRunning = true;
+    const envPts = Array.from({ length: 90 }, (_, idx) => ({
+      x: Math.random(), y: Math.random(),
+      s: Math.random() * 1.8 + 0.6,
+      vx: (Math.random() - 0.5) * 0.0004,
+      vy: Math.random() * 0.0008 + 0.0003,
+      a: Math.random() * 0.65 + 0.25,
+      rot: Math.random() * Math.PI * 2,
+      hue: idx % 2 === 0 ? '#f97316' : '#eab308'
+    }));
     const pts = Array.from({ length: 120 }, () => ({
       x: Math.random(), y: Math.random(),
       size: Math.random() * 2.8 + 0.8,
@@ -1766,6 +2216,36 @@
       speedX: (Math.random() - 0.5) * 1.5 / 1920,
       alpha: Math.random() * 0.78 + 0.22
     }));
+    const resetSpark = (sp, randomAge, styleId) => {
+      if (styleId === 'explosion') {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 0.0028 + Math.random() * 0.0062;
+        sp.x = 0.5 + Math.cos(ang) * 0.06;
+        sp.y = 0.52 + Math.sin(ang) * 0.06;
+        sp.vx = Math.cos(ang) * spd;
+        sp.vy = Math.sin(ang) * spd - 0.0012;
+      } else if (styleId === 'coal-bed' || styleId === 'wildfire' || styleId === 'inferno' || styleId === 'flame-line') {
+        sp.x = 0.05 + Math.random() * 0.90;
+        sp.y = (styleId === 'coal-bed' ? 0.48 : (styleId === 'inferno' ? 0.68 : 0.85)) + Math.random() * 0.14;
+        sp.vx = (Math.random() - 0.5) * 0.0028;
+        sp.vy = -(0.0034 + Math.random() * 0.0064);
+      } else {
+        const spread = (Math.random() + Math.random() - 1) * 0.22;
+        sp.x = 0.5 + spread;
+        sp.y = 0.82 + Math.random() * 0.10;
+        sp.vx = spread * 0.0022 + (Math.random() - 0.5) * 0.0026;
+        sp.vy = -(0.0038 + Math.random() * 0.0068);
+      }
+      sp.px = sp.x;
+      sp.py = sp.y;
+      sp.life = randomAge ? Math.random() : 0;
+      sp.decay = 0.006 + Math.random() * 0.011;
+      sp.size = 0.75 + Math.random() * 1.85;
+      sp.phase = Math.random() * Math.PI * 2;
+      sp.freq = 2.2 + Math.random() * 3.8;
+      return sp;
+    };
+    const fireSparks = Array.from({ length: 78 }, () => resetSpark({}, true, st.fireReplicaStyle));
     const draw = () => {
       if (!bgEl.isConnected) { bgEl._ubgRunning = false; return; }
       const cur = bgEl._ubgState || st;
@@ -1774,11 +2254,24 @@
       if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
       const c = cvs.getContext('2d');
       if (!c) { bgEl._ubgRunning = false; return; }
-      // Base fill matching timeline renderCanvas
+      // Base fill matching timeline renderCanvas (and Reference dark bases for custom grids)
       if (cur.style === 'none') c.clearRect(0, 0, w, h);
       else if (cur.style === 'solid_black') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
       else if (cur.style === 'color') { c.fillStyle = cur.tintColor || '#1e1b4b'; c.fillRect(0, 0, w, h); }
       else if (cur.style === 'vox_cream') { c.fillStyle = '#f4eedb'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'split-planes') { c.fillStyle = '#171a1e'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'framed-room') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'room-tunnel') { c.fillStyle = '#141517'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'corner-box') { c.fillStyle = '#0a0a0c'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'terrain') { c.fillStyle = '#030916'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'synth-planes') { c.fillStyle = '#020307'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'iso-floor') { c.fillStyle = '#2c2c2e'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'curved-room') { c.fillStyle = '#050a12'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'cyber-tunnel') { c.fillStyle = '#03050e'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'warped-mesh') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'green-horizon') { c.fillStyle = '#020a02'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'mountain-valley') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
+      else if (cur.fxGrid && cur.gridStyle === 'winding-canyon') { c.fillStyle = '#0b0e14'; c.fillRect(0, 0, w, h); }
       else { c.fillStyle = '#0a0b0e'; c.fillRect(0, 0, w, h); }
 
       // 1. 3D Cyber Perspective Grid (exact timeline drawPerspectiveGrid math)
@@ -1787,7 +2280,7 @@
         const rgb = parseHexRgb(cur.gridColor, { r: 200, g: 220, b: 255 });
         c.save();
         c.strokeStyle = `rgba(${rgb.r},${rgb.g},${rgb.b},${op})`;
-        c.lineWidth = Math.max(0.8, 1.5 * (h / 1080));
+        c.lineWidth = Number(cur.gridThickness) || Math.max(0.8, 1.5 * (h / 1080));
         if (cur.gridStyle !== 'classic' && window.drawEditableGridGeometry) {
           window.drawEditableGridGeometry(c,w,h,cur);
         } else {
@@ -1810,10 +2303,25 @@
             c.beginPath(); c.moveTo(0, wy); c.lineTo(w, wy); c.stroke();
           }
         }
-        const grad = c.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.7);
-        grad.addColorStop(0, 'rgba(10,11,15,0)');
-        grad.addColorStop(1, 'rgba(5,6,8,0.85)');
-        c.fillStyle = grad;
+        if (!['split-planes', 'framed-room', 'room-tunnel', 'corner-box', 'terrain', 'synth-planes', 'iso-floor', 'curved-room', 'cyber-tunnel', 'warped-mesh', 'green-horizon', 'mountain-valley', 'winding-canyon', 'offset-walls'].includes(cur.gridStyle)) {
+          const grad = c.createRadialGradient(w / 2, h / 2, w * 0.2, w / 2, h / 2, w * 0.7);
+          grad.addColorStop(0, 'rgba(10,11,15,0)');
+          grad.addColorStop(1, 'rgba(5,6,8,0.85)');
+          c.fillStyle = grad;
+          c.fillRect(0, 0, w, h);
+        }
+        c.restore();
+      }
+
+      // 1.5 Atmospheric Fog Overlay (Clean vs Foggy)
+      if (cur.fogMode === 'foggy') {
+        const fi = Math.max(0.1, Math.min(1, cur.fogIntensity ?? 0.55));
+        c.save();
+        const fogGrad = c.createRadialGradient(w * 0.5, h * 0.45, w * 0.05, w * 0.5, h * 0.48, w * 0.72);
+        fogGrad.addColorStop(0, `rgba(18,24,38,${(fi * 0.45).toFixed(3)})`);
+        fogGrad.addColorStop(0.55, `rgba(10,14,24,${(fi * 0.65).toFixed(3)})`);
+        fogGrad.addColorStop(1, `rgba(4,6,12,${(fi * 0.88).toFixed(3)})`);
+        c.fillStyle = fogGrad;
         c.fillRect(0, 0, w, h);
         c.restore();
       }
@@ -1859,6 +2367,276 @@
         c.fillStyle = sg;
         c.fillRect(0, 0, w, h);
         c.restore();
+      }
+
+      // 4. Realistic Multi-Depth Environment Particles (Dust, Rain, Snow, Stars, Leaves)
+      if (cur.fxDust || cur.fxRain || cur.fxSnow || cur.fxStars || cur.fxLeaves) {
+        const sH = h / 1080;
+        const now = performance.now() * 0.001;
+        c.save();
+
+        // Stars: deep-space twinkling field + 4-point diffraction spikes on hero stars
+        if (cur.fxStars) {
+          for (let i = 0; i < 85; i++) {
+            const p = envPts[i];
+            const px = p.x * w, py = p.y * h;
+            const tw = 0.35 + 0.65 * Math.sin(now * (1.5 + (i % 4) * 0.6) + i * 1.7);
+            const r = Math.max(0.55, p.s * sH * (i % 9 === 0 ? 1.8 : 0.95));
+            const starCol = i % 7 === 0 ? `rgba(186,230,253,${(p.a * tw).toFixed(2)})` : (i % 11 === 0 ? `rgba(254,240,138,${(p.a * tw).toFixed(2)})` : `rgba(255,255,255,${(p.a * tw).toFixed(2)})`);
+            c.fillStyle = starCol;
+            c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+            if (i % 9 === 0 && tw > 0.6) {
+              const sp = r * 4.5;
+              c.strokeStyle = `rgba(255,255,255,${(tw * 0.45).toFixed(2)})`;
+              c.lineWidth = Math.max(0.5, 0.8 * sH);
+              c.beginPath(); c.moveTo(px - sp, py); c.lineTo(px + sp, py); c.moveTo(px, py - sp); c.lineTo(px, py + sp); c.stroke();
+            }
+          }
+        }
+
+        // Dust: soft out-of-focus warm bokeh motes drifting lazily
+        if (cur.fxDust) {
+          c.save();
+          c.globalCompositeOperation = 'screen';
+          for (let i = 0; i < 65; i++) {
+            const p = envPts[i];
+            const px = p.x * w, py = p.y * h;
+            const r = Math.max(1.8, (2.5 + (i % 5) * 1.4) * sH);
+            const pulse = 0.55 + 0.45 * Math.sin(now * 0.9 + i * 2.1);
+            const g = c.createRadialGradient(px, py, 0, px, py, r);
+            g.addColorStop(0, `rgba(255,244,204,${(p.a * pulse * 0.75).toFixed(2)})`);
+            g.addColorStop(0.45, `rgba(253,224,130,${(p.a * pulse * 0.28).toFixed(2)})`);
+            g.addColorStop(1, 'rgba(253,224,130,0)');
+            c.fillStyle = g;
+            c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+            p.x += p.vx + Math.sin(now * 0.5 + i) * 0.00012;
+            p.y -= p.vy * 0.35;
+          }
+          c.restore();
+        }
+
+        // Snow: multi-depth bokeh flakes + crisp 6-arm crystalline snowflakes
+        if (cur.fxSnow) {
+          for (let i = 0; i < 80; i++) {
+            const p = envPts[i];
+            const px = p.x * w, py = p.y * h;
+            const depth = 0.5 + (i % 3) * 0.45;
+            if (i % 6 === 0) {
+              const arm = Math.max(2.5, 4.8 * sH * depth);
+              c.save(); c.translate(px, py); c.rotate(p.rot + now * 0.35);
+              c.strokeStyle = `rgba(241,245,249,${(p.a * 0.85).toFixed(2)})`;
+              c.lineWidth = Math.max(0.6, 0.9 * sH);
+              for (let k = 0; k < 3; k++) {
+                c.rotate(Math.PI / 3);
+                c.beginPath(); c.moveTo(-arm, 0); c.lineTo(arm, 0); c.stroke();
+              }
+              c.restore();
+            } else {
+              const r = Math.max(1.2, 2.6 * sH * depth);
+              const sg = c.createRadialGradient(px, py, 0, px, py, r);
+              sg.addColorStop(0, `rgba(255,255,255,${(p.a * 0.9).toFixed(2)})`);
+              sg.addColorStop(0.55, `rgba(226,232,240,${(p.a * 0.4).toFixed(2)})`);
+              sg.addColorStop(1, 'rgba(226,232,240,0)');
+              c.fillStyle = sg;
+              c.beginPath(); c.arc(px, py, r, 0, Math.PI * 2); c.fill();
+            }
+            p.x += Math.sin(now * 1.1 + i) * 0.00035 * depth;
+            p.y += p.vy * 0.95 * depth;
+          }
+        }
+
+        // Rain: multi-depth gradient streaks + ground splash ripples
+        if (cur.fxRain) {
+          for (let i = 0; i < 90; i++) {
+            const p = envPts[i];
+            const depth = 0.55 + (i % 3) * 0.4;
+            const px = p.x * w, py = p.y * h;
+            const len = Math.max(12, 28 * sH * depth);
+            const dx = -len * 0.22;
+            const rg = c.createLinearGradient(px - dx, py - len, px, py);
+            rg.addColorStop(0, 'rgba(147,197,253,0)');
+            rg.addColorStop(0.7, `rgba(186,230,253,${(p.a * 0.45 * depth).toFixed(2)})`);
+            rg.addColorStop(1, `rgba(224,242,254,${(p.a * 0.85).toFixed(2)})`);
+            c.strokeStyle = rg;
+            c.lineWidth = Math.max(0.65, 1.15 * sH * depth);
+            c.beginPath(); c.moveTo(px - dx, py - len); c.lineTo(px, py); c.stroke();
+            if (p.y > 0.84 && i % 4 === 0) {
+              const rip = ((p.y - 0.84) / 0.16);
+              const rx = Math.max(3, 12 * sH * rip);
+              c.strokeStyle = `rgba(186,230,253,${((1 - rip) * 0.45).toFixed(2)})`;
+              c.lineWidth = Math.max(0.5, 0.8 * sH);
+              c.beginPath(); c.ellipse(px, py, rx, rx * 0.32, 0, 0, Math.PI * 2); c.stroke();
+            }
+            p.x -= 0.0018 * depth;
+            p.y += p.vy * 9.5 * depth;
+          }
+        }
+
+        // Leaves: detailed veined autumn leaf silhouettes tumbling in 3D
+        if (cur.fxLeaves) {
+          const leafColors = ['#ea580c', '#d97706', '#dc2626', '#ca8a04', '#b45309'];
+          for (let i = 0; i < 34; i++) {
+            const p = envPts[i];
+            const px = p.x * w, py = p.y * h;
+            const sz = Math.max(3.5, 7.5 * sH * (0.7 + (i % 3) * 0.3));
+            const flip = Math.cos(now * 2.2 + i);
+            c.save();
+            c.translate(px, py);
+            c.rotate(p.rot);
+            c.scale(1, Math.max(0.28, Math.abs(flip)));
+            c.fillStyle = leafColors[i % leafColors.length];
+            c.beginPath();
+            c.moveTo(0, -sz);
+            c.bezierCurveTo(sz * 0.85, -sz * 0.55, sz * 0.95, sz * 0.35, 0, sz);
+            c.bezierCurveTo(-sz * 0.95, sz * 0.35, -sz * 0.85, -sz * 0.55, 0, -sz);
+            c.fill();
+            c.strokeStyle = 'rgba(255,237,213,0.35)';
+            c.lineWidth = Math.max(0.5, 0.7 * sH);
+            c.beginPath(); c.moveTo(0, -sz * 0.8); c.lineTo(0, sz * 1.15); c.stroke();
+            c.restore();
+            p.x += Math.sin(now * 1.3 + i) * 0.0005 + 0.0003;
+            p.y += p.vy * 1.25;
+            p.rot += 0.022;
+          }
+        }
+
+        for (let i = 0; i < envPts.length; i++) {
+          const p = envPts[i];
+          if (p.y > 1.05) p.y = -0.04; if (p.y < -0.05) p.y = 1.04;
+          if (p.x > 1.05) p.x = -0.04; if (p.x < -0.05) p.x = 1.04;
+        }
+        c.restore();
+      }
+
+      const wrappedT = ((performance.now() * 0.001) % 600.0);
+
+      // 5. Procedural WebGL FBM Fire Shader Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxFire && fireCvs) {
+        fireCvs.style.display = 'block';
+        if (fireCvs.width !== w || fireCvs.height !== h) { fireCvs.width = w; fireCvs.height = h; }
+        const sh = getSharedFireGl();
+        if (sh) {
+          const { off, gl } = sh;
+          if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+          gl.viewport(0, 0, w, h);
+          gl.clearColor(0, 0, 0, 0);
+          gl.clear(gl.COLOR_BUFFER_BIT);
+          gl.useProgram(sh.prog);
+          const fRgb = parseHexRgb(cur.fireColor, { r: 255, g: 85, b: 17 });
+          gl.uniform1f(sh.uT, wrappedT * (cur.fireSpeed || 1.1));
+          gl.uniform1f(sh.uH, cur.fireHeight || 0.58);
+          gl.uniform1f(sh.uTurb, cur.fireTurbulence || 1.2);
+          gl.uniform1f(sh.uSmoke, cur.fireSmoke !== false ? 1.0 : 0.0);
+          gl.uniform3f(sh.uCol, fRgb.r / 255, fRgb.g / 255, fRgb.b / 255);
+          gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+          const fc2d = fireCvs.getContext('2d');
+          if (fc2d) { fc2d.clearRect(0, 0, w, h); fc2d.drawImage(off, 0, 0, w, h); }
+        }
+      } else if (fireCvs) {
+        fireCvs.style.display = 'none';
+      }
+
+      // 6. Multi-Depth Upward-Advecting Photorealistic Fire Replica Overlay (shared offscreen WebGL -> 2D blit)
+      if (cur.fxFireReplica && repCvs) {
+        repCvs.style.display = 'block';
+        if (repCvs.width !== w || repCvs.height !== h) { repCvs.width = w; repCvs.height = h; }
+        const repStyle = cur.fireReplicaStyle || 'bonfire';
+        const modeIdx = ({ 'bonfire': 0, 'coal-bed': 1, 'wildfire': 2, 'inferno': 3, 'flame-line': 4, 'explosion': 5 })[repStyle] || 0;
+        const sh = getSharedFireRepGl();
+        if (sh) {
+          const pTex = sh.getPresetTex(repStyle);
+          const ready = modeIdx === 0
+            ? (sh.texCoals._ready && sh.texFlameA._ready && sh.texFlameB._ready)
+            : Boolean(pTex && pTex._ready);
+          if (ready) {
+            const { off, gl } = sh;
+            if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+            gl.viewport(0, 0, w, h);
+            gl.clearColor(0, 0, 0, 0);
+            gl.clear(gl.COLOR_BUFFER_BIT);
+            gl.useProgram(sh.prog);
+            gl.activeTexture(gl.TEXTURE0);
+            gl.bindTexture(gl.TEXTURE_2D, sh.texCoals);
+            gl.uniform1i(sh.uCoals, 0);
+            gl.activeTexture(gl.TEXTURE1);
+            gl.bindTexture(gl.TEXTURE_2D, sh.texFlameA);
+            gl.uniform1i(sh.uFlameA, 1);
+            gl.activeTexture(gl.TEXTURE2);
+            gl.bindTexture(gl.TEXTURE_2D, sh.texFlameB);
+            gl.uniform1i(sh.uFlameB, 2);
+            gl.activeTexture(gl.TEXTURE3);
+            gl.bindTexture(gl.TEXTURE_2D, pTex);
+            gl.uniform1i(sh.uPresetTex, 3);
+            const fRgb = parseHexRgb(cur.fireColor, { r: 255, g: 85, b: 17 });
+            gl.uniform1f(sh.uT, wrappedT);
+            gl.uniform1f(sh.uSpd, cur.fireSpeed || 1.1);
+            gl.uniform1f(sh.uH, cur.fireHeight || 0.58);
+            gl.uniform1f(sh.uTurb, cur.fireTurbulence || 1.2);
+            gl.uniform1f(sh.uSmoke, cur.fireSmoke !== false ? 1.0 : 0.0);
+            gl.uniform1f(sh.uMode, modeIdx);
+            gl.uniform3f(sh.uCol, fRgb.r / 255, fRgb.g / 255, fRgb.b / 255);
+            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+            const rc2d = repCvs.getContext('2d');
+            if (rc2d) { rc2d.clearRect(0, 0, w, h); rc2d.drawImage(off, 0, 0, w, h); }
+          }
+        }
+      } else if (repCvs) {
+        repCvs.style.display = 'none';
+      }
+
+      // 7. Real Ballistic Rising Spark Streaks for Fire Shader & Fire Replica
+      if ((cur.fxFire || cur.fxFireReplica) && sparkCvs) {
+        sparkCvs.style.display = 'block';
+        if (sparkCvs.width !== w || sparkCvs.height !== h) { sparkCvs.width = w; sparkCvs.height = h; }
+        const sc = sparkCvs.getContext('2d');
+        const activeFireStyle = cur.fxFireReplica ? (cur.fireReplicaStyle || 'bonfire') : 'bonfire';
+        if (sc) {
+          sc.clearRect(0, 0, w, h);
+          sc.save();
+          sc.globalCompositeOperation = 'lighter';
+          sc.lineCap = 'round';
+          const nowS = performance.now() * 0.001;
+          const spdMul = (cur.fireSpeed || 1.1) * 0.92;
+          const turbMul = cur.fireTurbulence || 1.2;
+          const sH = h / 1080;
+          const fRgb = parseHexRgb(cur.fireColor, { r: 255, g: 85, b: 17 });
+          for (let i = 0; i < fireSparks.length; i++) {
+            const sp = fireSparks[i];
+            sp.px = sp.x;
+            sp.py = sp.y;
+            const curlX = Math.sin(nowS * sp.freq + sp.phase + sp.y * 9.0) * 0.0018 * turbMul;
+            sp.x += (sp.vx + curlX) * spdMul;
+            sp.y += sp.vy * spdMul * (1.0 - sp.life * 0.25);
+            sp.life += sp.decay * spdMul;
+            if (sp.life >= 1 || sp.y < 0.02 || sp.x < 0.02 || sp.x > 0.98) {
+              resetSpark(sp, false, activeFireStyle);
+              continue;
+            }
+            const fadeIn = Math.min(1, sp.life * 6.5);
+            const fadeOut = Math.pow(1 - sp.life, 1.35);
+            const flick = 0.65 + 0.35 * Math.sin(nowS * 18.0 + sp.phase * 3.0);
+            const a = fadeIn * fadeOut * flick;
+            if (a < 0.03) continue;
+            const x1 = sp.x * w, y1 = sp.y * h;
+            const dx = (sp.x - sp.px) * w * 2.35;
+            const dy = (sp.y - sp.py) * h * 2.35;
+            const x0 = x1 - dx, y0 = y1 - dy;
+            const lw = Math.max(0.7, sp.size * sH * (0.45 + 0.55 * fadeOut));
+            // Outer warm ember glow streak
+            sc.strokeStyle = `rgba(${fRgb.r},${Math.min(255, fRgb.g + 35)},${Math.min(255, fRgb.b + 10)},${(a * 0.55).toFixed(3)})`;
+            sc.lineWidth = lw * 2.4;
+            sc.beginPath(); sc.moveTo(x0, y0); sc.lineTo(x1, y1); sc.stroke();
+            // Hot incandescent white-gold spark core
+            const hotG = Math.round(245 - sp.life * 95);
+            const hotB = Math.round(185 - sp.life * 155);
+            sc.strokeStyle = `rgba(255,${hotG},${Math.max(20, hotB)},${Math.min(1, a * 0.95).toFixed(3)})`;
+            sc.lineWidth = lw;
+            sc.beginPath(); sc.moveTo(x1 - dx * 0.55, y1 - dy * 0.55); sc.lineTo(x1, y1); sc.stroke();
+          }
+          sc.restore();
+        }
+      } else if (sparkCvs) {
+        sparkCvs.style.display = 'none';
       }
 
       bgEl._ubgRaf = requestAnimationFrame(draw);
@@ -2016,10 +2794,29 @@
       { id: 'grid-terrain', label: 'Wave Terrain', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'terrain', bg: 'linear-gradient(180deg,#090c18 45%,#1d4ed8)' },
       { id: 'grid-flat', label: 'Flat Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'flat-grid', bg: 'repeating-linear-gradient(0deg,#111827 0 10px,#334155 11px 12px)' },
       { id: 'grid-curved', label: 'Curved Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'curved-room', bg: 'radial-gradient(ellipse at 50% 45%,#0b1020,#164e63)' },
-      { id: 'grid-split', label: 'Split Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'split-planes', bg: 'linear-gradient(180deg,#0b1020 45%,#164e63 49%,#0b1020 54%)' },
+      { id: 'grid-split', label: 'Split Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'split-planes', bg: 'linear-gradient(180deg,rgba(45,226,232,0.85) 0%,rgba(15,61,71,0.5) 35%,#171a1e 39%,#171a1e 61%,rgba(15,61,71,0.5) 65%,rgba(45,226,232,0.85) 100%)' },
       { id: 'grid-offset', label: 'Offset Walls', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'offset-walls', bg: 'linear-gradient(135deg,#080a11 50%,#273449 51%,#080a11)' },
-      { id: 'grid-framed', label: 'Framed Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'framed-room', bg: 'linear-gradient(180deg,#0b1020,#1e293b)' },
+      { id: 'grid-framed', label: 'Framed Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'framed-room', bg: 'radial-gradient(ellipse at 50% 78%,rgba(255,225,95,0.9) 0%,transparent 36%),linear-gradient(#000,#000) center/50% 44% no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,0.34) 0 1px,transparent 1px 6px),#050608' },
+      { id: 'grid-synth', label: 'Synth Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'synth-planes', bg: 'linear-gradient(180deg,rgba(78,132,255,0.75) 0%,rgba(78,132,255,0.2) 32%,#020307 35%,#020307 65%,rgba(232,78,196,0.2) 68%,rgba(232,78,196,0.75) 100%)' },
+      { id: 'grid-iso', label: 'Iso Floor', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'iso-floor', bg: 'linear-gradient(180deg,#2c2c2e 0%,#2c2c2e 40%,rgba(235,105,22,0.55) 100%)' },
+      { id: 'grid-tunnel', label: 'Cyber Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'cyber-tunnel', bg: 'radial-gradient(circle at 50% 45%,#03050e 30%,rgba(64,224,245,0.45) 100%)' },
+      { id: 'grid-warped', label: 'Warped Mesh', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'warped-mesh', bg: 'repeating-linear-gradient(0deg,#000 0 5px,rgba(255,255,255,0.35) 6px 7px)' },
+      { id: 'grid-green', label: 'Green Horizon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'green-horizon', bg: 'linear-gradient(180deg,rgba(34,197,94,0.45) 0%,#020a02 48%,#020a02 52%,rgba(34,197,94,0.45) 100%)' },
+      { id: 'grid-canyon', label: 'Wire Canyon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'mountain-valley', bg: 'linear-gradient(180deg,#000 45%,rgba(226,232,240,0.45) 100%)' },
+      { id: 'grid-winding', label: 'Winding Valley', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'winding-canyon', bg: 'linear-gradient(180deg,#0b0e14 40%,rgba(108,146,214,0.5) 100%)' },
       { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: 'radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a' },
+      { id: 'fire', label: 'Fire Shader', active: !hasCustomMedia && st.fxFire, bg: 'radial-gradient(ellipse at 50% 85%,#fef08a 0%,#f97316 32%,#991b1b 60%,#050304 90%)' },
+      { id: 'fire-replica', label: 'Fire Replica', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'bonfire', bg: 'url(/assets/fire-replica.jpg?v=3) center/cover no-repeat,#050304' },
+      { id: 'coal-bed', label: 'Coal Bed', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'coal-bed', bg: 'url(/assets/fire-coalbed.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'wildfire', label: 'Wildfire', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'wildfire', bg: 'url(/assets/fire-wildfire.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'inferno', label: 'Inferno', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'inferno', bg: 'url(/assets/fire-inferno.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'flame-line', label: 'Flame Line', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'flame-line', bg: 'url(/assets/fire-flameline.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'explosion', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
+      { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain, bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
+      { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
+      { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
+      { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
     return `
@@ -2056,10 +2853,55 @@
         ${st.fxGrid ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             ${window.tplBuildColorSwatchHtml('gridColor', 'Grid Line Color', st.gridColor)}
-            <label style="font-size:9.5px;color:#cbd5e1;">Line Density <input class="ubg-grid-density" type="range" min="8" max="64" value="${st.gridDensity}" style="width:100%;accent-color:#8b5cf6"><span>${st.gridDensity}</span></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Line Thickness <input class="ubg-grid-thickness" type="range" min="0.5" max="4" step="0.1" value="${st.gridThickness}" style="width:100%;accent-color:#8b5cf6"><span>${Number(st.gridThickness).toFixed(1)}px</span></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Line Closeness (Density) <input class="ubg-grid-density" type="range" min="8" max="64" value="${st.gridDensity}" style="width:100%;accent-color:#8b5cf6"><span>${st.gridDensity}</span></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Perspective Depth <input class="ubg-grid-depth" type="range" min="30" max="240" value="${Math.round(st.gridDepth*100)}" style="width:100%;accent-color:#8b5cf6"><span>${Number(st.gridDepth).toFixed(1)}x</span></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Horizon Height <input class="ubg-grid-horizon" type="range" min="25" max="72" value="${Math.round(st.gridHorizon*100)}" style="width:100%;accent-color:#8b5cf6"></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Perspective Center <input class="ubg-grid-perspective" type="range" min="20" max="80" value="${Math.round(st.gridPerspective*100)}" style="width:100%;accent-color:#8b5cf6"></label>
             <label style="font-size:9.5px;color:#cbd5e1;">Grid Opacity <input class="ubg-grid-opacity" type="range" min="5" max="100" value="${Math.round(st.gridOpacity*100)}" style="width:100%;accent-color:#8b5cf6"></label>
+          </div>
+        ` : ''}
+        <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Background Atmosphere</span>
+            <div style="display:flex;gap:4px;">
+              <button type="button" class="ubg-fog-btn" data-fog="clean" style="padding:3px 8px;border-radius:5px;border:1px solid ${st.fogMode!=='foggy'?'#8b5cf6':'rgba(255,255,255,0.12)'};background:${st.fogMode!=='foggy'?'rgba(139,92,246,0.22)':'rgba(15,23,42,0.6)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">Clean</button>
+              <button type="button" class="ubg-fog-btn" data-fog="foggy" style="padding:3px 8px;border-radius:5px;border:1px solid ${st.fogMode==='foggy'?'#8b5cf6':'rgba(255,255,255,0.12)'};background:${st.fogMode==='foggy'?'rgba(139,92,246,0.22)':'rgba(15,23,42,0.6)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">Foggy</button>
+            </div>
+          </div>
+          ${st.fogMode==='foggy' ? `<label style="font-size:9.5px;color:#cbd5e1;">Fog Depth <input class="ubg-fog-intensity" type="range" min="15" max="100" value="${Math.round(st.fogIntensity*100)}" style="width:100%;accent-color:#8b5cf6"></label>` : ''}
+        </div>
+        ${st.fxFireReplica ? `
+          <div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Fire Replica Style</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
+              ${[
+                { id: 'bonfire', label: 'Bonfire', bg: 'url(/assets/fire-replica.jpg?v=3) center/cover no-repeat,#050304' },
+                { id: 'coal-bed', label: 'Coal Bed', bg: 'url(/assets/fire-coalbed.jpg?v=1) center/cover no-repeat,#050304' },
+                { id: 'wildfire', label: 'Wildfire', bg: 'url(/assets/fire-wildfire.jpg?v=1) center/cover no-repeat,#050304' },
+                { id: 'inferno', label: 'Inferno', bg: 'url(/assets/fire-inferno.jpg?v=1) center/cover no-repeat,#050304' },
+                { id: 'flame-line', label: 'Flame Line', bg: 'url(/assets/fire-flameline.jpg?v=1) center/cover no-repeat,#050304' },
+                { id: 'explosion', label: 'Explosion', bg: 'url(/assets/fire-explosion.jpg?v=1) center/cover no-repeat,#050304' }
+              ].map(fp => {
+                const active = st.fireReplicaStyle === fp.id;
+                return `<button type="button" class="ubg-fire-rep-style-btn" data-fire-rep-style="${fp.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#f97316' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(249,115,22,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+                  <span style="width:100%;height:20px;border-radius:4px;background:${fp.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${fp.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+        ${(st.fxFire || st.fxFireReplica) ? `
+          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+            ${window.tplBuildColorSwatchHtml('fireColor', 'Fire Flame Color', st.fireColor)}
+            <label style="font-size:9.5px;color:#cbd5e1;">Flame Height <input class="ubg-fire-height" type="range" min="25" max="100" value="${Math.round(st.fireHeight*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Flame Speed <input class="ubg-fire-speed" type="range" min="40" max="250" value="${Math.round(st.fireSpeed*100)}" style="width:100%;accent-color:#f97316"></label>
+            <label style="font-size:9.5px;color:#cbd5e1;">Turbulence <input class="ubg-fire-turb" type="range" min="50" max="250" value="${Math.round(st.fireTurbulence*100)}" style="width:100%;accent-color:#f97316"></label>
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:9.5px;color:#cbd5e1;">Smoke Wisps</span>
+              <input type="checkbox" class="ubg-fire-smoke" ${st.fireSmoke ? 'checked' : ''} style="accent-color:#f97316;cursor:pointer;" />
+            </div>
           </div>
         ` : ''}
         ${st.fxEmbers ? `
@@ -2111,6 +2953,12 @@
         window.tplSetContextualData(tplId, {
           backdropStyle: style,
           fxGrid: st.fxGrid,
+          gridStyle: st.gridStyle,
+          gridDensity: st.gridDensity,
+          gridHorizon: st.gridHorizon,
+          gridPerspective: st.gridPerspective,
+          gridOpacity: st.gridOpacity,
+          gridColor: st.gridColor,
           fxEmbers: st.fxEmbers,
           fxSilhouette: st.fxSilhouette,
           bgPreset: style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
@@ -2126,16 +2974,36 @@
         const st = resolveStageBackdropState(cur);
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
-          next.fxGrid = false; next.fxEmbers = false; next.fxSilhouette = false;
-        } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed'].includes(fx)) {
-          const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room'})[fx];
+          next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxSilhouette = false;
+          next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
+        } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
+          const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
           const isSameSelection = st.fxGrid && st.gridStyle === selectedMode;
           next.fxGrid = !isSameSelection; next.gridStyle = selectedMode;
-          next.fxEmbers = st.fxEmbers; next.fxSilhouette = st.fxSilhouette;
         } else if (fx === 'embers') {
-          next.fxEmbers = !st.fxEmbers; next.fxGrid = st.fxGrid; next.fxSilhouette = st.fxSilhouette;
+          next.fxEmbers = !st.fxEmbers;
+        } else if (fx === 'fire') {
+          next.fxFire = !st.fxFire;
+        } else if (fx === 'fire-replica') {
+          const isSame = st.fxFireReplica && st.fireReplicaStyle === 'bonfire';
+          next.fxFireReplica = !isSame;
+          next.fireReplicaStyle = 'bonfire';
+        } else if (['coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion'].includes(fx)) {
+          const isSame = st.fxFireReplica && st.fireReplicaStyle === fx;
+          next.fxFireReplica = !isSame;
+          next.fireReplicaStyle = fx;
+        } else if (fx === 'dust') {
+          next.fxDust = !st.fxDust;
+        } else if (fx === 'rain') {
+          next.fxRain = !st.fxRain;
+        } else if (fx === 'snow') {
+          next.fxSnow = !st.fxSnow;
+        } else if (fx === 'stars') {
+          next.fxStars = !st.fxStars;
+        } else if (fx === 'leaves') {
+          next.fxLeaves = !st.fxLeaves;
         } else if (fx === 'silhouette') {
-          next.fxSilhouette = !st.fxSilhouette; next.fxGrid = st.fxGrid; next.fxEmbers = st.fxEmbers;
+          next.fxSilhouette = !st.fxSilhouette;
         }
         next.bgPreset = (next.backdropStyle === 'cyber_grid' && next.fxEmbers) ? 'cyber-embers' : (next.backdropStyle === 'none' ? 'transparent' : 'cyber-grid');
         window.tplSetContextualData(tplId, next);
@@ -2147,15 +3015,29 @@
         if (key === 'backdropTintColor') window.tplSetContextualData(tplId, { backdropStyle: 'color', bgPreset: 'color', backdropTintColor: hex });
         else if (key === 'gridColor') window.tplSetContextualData(tplId, { gridColor: hex });
         else if (key === 'emberColor') window.tplSetContextualData(tplId, { emberColor: hex });
+        else if (key === 'fireColor') window.tplSetContextualData(tplId, { fireColor: hex });
       });
     }
+    container.querySelectorAll('.ubg-fire-rep-style-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { fireReplicaStyle: b.dataset.fireRepStyle }); refreshHost(); };
+    });
+    container.querySelector('.ubg-fire-height')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fireHeight: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-fire-speed')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fireSpeed: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-fire-turb')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fireTurbulence: Number(e.target.value) / 100 }));
+    container.querySelector('.ubg-fire-smoke')?.addEventListener('change', e => window.tplSetContextualData(tplId, { fireSmoke: e.target.checked }));
     container.querySelector('.ubg-ember-count')?.addEventListener('input', (e) => {
       window.tplSetContextualData(tplId, { emberCount: parseInt(e.target.value, 10) || 65 });
     });
+    container.querySelector('.ubg-grid-thickness')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridThickness:Number(e.target.value)}));
     container.querySelector('.ubg-grid-density')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridDensity:Number(e.target.value)}));
+    container.querySelector('.ubg-grid-depth')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridDepth:Number(e.target.value)/100}));
     container.querySelector('.ubg-grid-horizon')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridHorizon:Number(e.target.value)/100}));
     container.querySelector('.ubg-grid-perspective')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridPerspective:Number(e.target.value)/100}));
     container.querySelector('.ubg-grid-opacity')?.addEventListener('input', e => window.tplSetContextualData(tplId,{gridOpacity:Number(e.target.value)/100}));
+    container.querySelectorAll('.ubg-fog-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { fogMode: b.dataset.fog }); refreshHost(); };
+    });
+    container.querySelector('.ubg-fog-intensity')?.addEventListener('input', e => window.tplSetContextualData(tplId, { fogIntensity: Number(e.target.value) / 100 }));
     container.querySelector('.ubg-fire-glow-chk')?.addEventListener('change', (e) => {
       window.tplSetContextualData(tplId, { bottomFireGlow: e.target.checked });
     });
@@ -15079,6 +15961,145 @@
       closePopover();
     });
   };
+
+  window.initStageBackdropContextualToolbar = function() {
+    if (window._rgStageBackdropToolbarInit) return;
+    window._rgStageBackdropToolbarInit = true;
+    const removeToolbar = () => {
+      const ex = document.getElementById('rg-stage-backdrop-toolbar');
+      if (ex) ex.remove();
+    };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') removeToolbar(); });
+    document.addEventListener('click', (e) => {
+      if (e.target.closest('#rg-stage-backdrop-toolbar')) return;
+      const stage = e.target.closest('#tpl-modal-preview-stage, #tpl-modal-preview-stage-container');
+      if (!stage) { removeToolbar(); return; }
+      const isEditing = !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d' || document.getElementById('btn-paper-rip-mode-3d')?.classList.contains('active'));
+      if (!isEditing) return;
+      if (e.target.closest('.tweet-card, [data-layer-id], [data-object-type], .rg-ctx-toolbar, .tw-quick-popover')) return;
+      const tplId = window.topCustomizerState?.currentTpl?.id;
+      if (!tplId || !window.NON_FULLSCREEN_BG_TEMPLATES?.has(tplId)) return;
+
+      removeToolbar();
+      const d = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+      const st = resolveStageBackdropState(d);
+      const bar = document.createElement('div');
+      bar.id = 'rg-stage-backdrop-toolbar';
+      bar.style.cssText = 'position:fixed;z-index:100010;display:flex;align-items:center;gap:6px;padding:6px 10px;border-radius:12px;background:var(--rg-toolbar-bg,#1B1628);border:1px solid #3B2A5F;box-shadow:0 14px 34px rgba(0,0,0,0.72);color:#F3EFFE;font-family:Inter,sans-serif;font-size:11.5px;user-select:none;';
+      const sr = stage.getBoundingClientRect();
+      bar.style.left = `${Math.max(12, Math.min(window.innerWidth - 380, sr.left + sr.width / 2 - 175))}px`;
+      bar.style.top = `${Math.max(58, sr.top + 14)}px`;
+
+      bar.innerHTML = `
+        <span style="display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#B794F4;padding-right:8px;border-right:1px solid #3B2A5F;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          Stage Backdrop
+        </span>
+        <button type="button" class="rg-sb-tab" data-tab="grid" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:rgba(130,60,240,0.22);color:#F3EFFE;font-weight:700;font-size:11px;cursor:pointer;">Grid</button>
+        <button type="button" class="rg-sb-tab" data-tab="embers" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Embers</button>
+        <button type="button" class="rg-sb-tab" data-tab="bg" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Background</button>
+        <button type="button" id="rg-sb-close" title="Close" style="margin-left:4px;padding:2px 6px;border-radius:6px;border:none;background:transparent;color:#A89EC4;font-size:14px;cursor:pointer;">&times;</button>
+        <div id="rg-sb-pop" style="position:absolute;top:calc(100% + 8px);left:0;min-width:270px;background:#171722;border:1px solid #3B2A5F;border-radius:12px;padding:10px 12px;box-shadow:0 16px 38px rgba(0,0,0,0.78);display:flex;flex-direction:column;gap:8px;"></div>
+      `;
+      document.body.appendChild(bar);
+      bar.querySelector('#rg-sb-close').onclick = removeToolbar;
+
+      const renderTab = (tab) => {
+        const cur = resolveStageBackdropState(window.tplGetContextualData(tplId));
+        bar.querySelectorAll('.rg-sb-tab').forEach(b => {
+          const on = b.dataset.tab === tab;
+          b.style.background = on ? 'rgba(130,60,240,0.32)' : 'transparent';
+          b.style.borderColor = on ? '#823CF0' : 'transparent';
+          b.style.color = on ? '#F3EFFE' : '#A89EC4';
+        });
+        const pop = bar.querySelector('#rg-sb-pop');
+        if (tab === 'grid') {
+          pop.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:700;color:#cbd5e1;">Grid Overlay</span>
+              <input type="checkbox" id="sbt-grid-on" ${cur.fxGrid ? 'checked' : ''} style="accent-color:#823CF0;cursor:pointer;">
+            </div>
+            <label style="font-size:10.5px;color:#cbd5e1;">Line Thickness (<span id="sbt-thk-v">${Number(cur.gridThickness).toFixed(1)}</span>px)
+              <input id="sbt-thk" type="range" min="0.5" max="4" step="0.1" value="${cur.gridThickness}" style="width:100%;accent-color:#823CF0;">
+            </label>
+            <label style="font-size:10.5px;color:#cbd5e1;">Line Closeness (<span id="sbt-den-v">${cur.gridDensity}</span>)
+              <input id="sbt-den" type="range" min="8" max="64" value="${cur.gridDensity}" style="width:100%;accent-color:#823CF0;">
+            </label>
+            <label style="font-size:10.5px;color:#cbd5e1;">Perspective Depth (<span id="sbt-dep-v">${Number(cur.gridDepth).toFixed(1)}</span>x)
+              <input id="sbt-dep" type="range" min="30" max="240" value="${Math.round(cur.gridDepth*100)}" style="width:100%;accent-color:#823CF0;">
+            </label>
+            <label style="font-size:10.5px;color:#cbd5e1;">Opacity (<span id="sbt-op-v">${Math.round(cur.gridOpacity*100)}%</span>)
+              <input id="sbt-op" type="range" min="5" max="100" value="${Math.round(cur.gridOpacity*100)}" style="width:100%;accent-color:#823CF0;">
+            </label>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:10.5px;color:#cbd5e1;">Line Color</span>
+              <input id="sbt-gcol" type="color" value="${cur.gridColor}" style="width:32px;height:22px;border:none;background:transparent;cursor:pointer;">
+            </div>
+          `;
+          pop.querySelector('#sbt-grid-on').onchange = (ev) => window.tplSetContextualData(tplId, { fxGrid: ev.target.checked });
+          pop.querySelector('#sbt-thk').oninput = (ev) => { pop.querySelector('#sbt-thk-v').textContent = Number(ev.target.value).toFixed(1); window.tplSetContextualData(tplId, { fxGrid: true, gridThickness: Number(ev.target.value) }); };
+          pop.querySelector('#sbt-den').oninput = (ev) => { pop.querySelector('#sbt-den-v').textContent = ev.target.value; window.tplSetContextualData(tplId, { fxGrid: true, gridDensity: Number(ev.target.value) }); };
+          pop.querySelector('#sbt-dep').oninput = (ev) => { const d = Number(ev.target.value) / 100; pop.querySelector('#sbt-dep-v').textContent = d.toFixed(1); window.tplSetContextualData(tplId, { fxGrid: true, gridDepth: d }); };
+          pop.querySelector('#sbt-op').oninput = (ev) => { pop.querySelector('#sbt-op-v').textContent = ev.target.value + '%'; window.tplSetContextualData(tplId, { fxGrid: true, gridOpacity: Number(ev.target.value) / 100 }); };
+          pop.querySelector('#sbt-gcol').oninput = (ev) => window.tplSetContextualData(tplId, { fxGrid: true, gridColor: ev.target.value });
+        } else if (tab === 'embers') {
+          pop.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-weight:700;color:#cbd5e1;">Embers</span>
+              <input type="checkbox" id="sbt-emb-on" ${cur.fxEmbers ? 'checked' : ''} style="accent-color:#823CF0;cursor:pointer;">
+            </div>
+            <label style="font-size:10.5px;color:#cbd5e1;">Ember Amount (<span id="sbt-ecnt-v">${cur.emberCount}</span>)
+              <input id="sbt-ecnt" type="range" min="10" max="120" value="${cur.emberCount}" style="width:100%;accent-color:#823CF0;">
+            </label>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:10.5px;color:#cbd5e1;">Bottom Fire Glow</span>
+              <input type="checkbox" id="sbt-fglow" ${cur.bottomFireGlow ? 'checked' : ''} style="accent-color:#ef4444;cursor:pointer;">
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:10.5px;color:#cbd5e1;">Ember Color</span>
+              <input id="sbt-ecol" type="color" value="${cur.emberColor}" style="width:32px;height:22px;border:none;background:transparent;cursor:pointer;">
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:4px;border-top:1px solid #3B2A5F;padding-top:6px;">
+              ${[['fxDust','Dust'],['fxRain','Rain'],['fxSnow','Snow'],['fxStars','Stars'],['fxLeaves','Leaves']].map(([k,lbl])=>`<button type="button" class="sbt-part" data-pk="${k}" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur[k]?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur[k]?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
+          `;
+          pop.querySelectorAll('.sbt-part').forEach(b => b.onclick = () => { const k = b.dataset.pk; window.tplSetContextualData(tplId, { [k]: !cur[k] }); renderTab('embers'); });
+          pop.querySelector('#sbt-emb-on').onchange = (ev) => window.tplSetContextualData(tplId, { fxEmbers: ev.target.checked });
+          pop.querySelector('#sbt-ecnt').oninput = (ev) => { pop.querySelector('#sbt-ecnt-v').textContent = ev.target.value; window.tplSetContextualData(tplId, { fxEmbers: true, emberCount: Number(ev.target.value) }); };
+          pop.querySelector('#sbt-fglow').onchange = (ev) => window.tplSetContextualData(tplId, { bottomFireGlow: ev.target.checked });
+          pop.querySelector('#sbt-ecol').oninput = (ev) => window.tplSetContextualData(tplId, { fxEmbers: true, emberColor: ev.target.value });
+        } else {
+          pop.innerHTML = `
+            <span style="font-weight:700;color:#cbd5e1;">Background Base</span>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">
+              ${[['solid_black','Clean Black'],['cyber_grid','Cyber Set'],['none','Transparent'],['color','Custom Tint'],['vox_cream','Cream Doc']].map(([id,lbl])=>`<button type="button" class="sbt-bg" data-bg="${id}" style="padding:5px 4px;border-radius:6px;border:1px solid ${cur.style===id?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur.style===id?'rgba(130,60,240,0.28)':'rgba(255,255,255,0.04)'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:10.5px;color:#cbd5e1;">Custom Tint Color</span>
+              <input id="sbt-tcol" type="color" value="${cur.tintColor}" style="width:32px;height:22px;border:none;background:transparent;cursor:pointer;">
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;border-top:1px solid #3B2A5F;padding-top:6px;">
+              <span style="font-size:10.5px;color:#cbd5e1;">Atmosphere</span>
+              <div style="display:flex;gap:4px;">
+                <button type="button" class="sbt-fog" data-fog="clean" style="padding:3px 8px;border-radius:5px;border:1px solid ${cur.fogMode!=='foggy'?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur.fogMode!=='foggy'?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Clean</button>
+                <button type="button" class="sbt-fog" data-fog="foggy" style="padding:3px 8px;border-radius:5px;border:1px solid ${cur.fogMode==='foggy'?'#823CF0':'rgba(255,255,255,0.12)'};background:${cur.fogMode==='foggy'?'rgba(130,60,240,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Foggy</button>
+              </div>
+            </div>
+            <label style="font-size:10.5px;color:#cbd5e1;">Fog Depth (<span id="sbt-fog-v">${Math.round(cur.fogIntensity*100)}%</span>)
+              <input id="sbt-fogi" type="range" min="15" max="100" value="${Math.round(cur.fogIntensity*100)}" style="width:100%;accent-color:#823CF0;">
+            </label>
+          `;
+          pop.querySelectorAll('.sbt-bg').forEach(b => b.onclick = () => { window.tplSetContextualData(tplId, { backdropStyle: b.dataset.bg }); renderTab('bg'); });
+          pop.querySelector('#sbt-tcol').oninput = (ev) => window.tplSetContextualData(tplId, { backdropStyle: 'color', backdropTintColor: ev.target.value });
+          pop.querySelectorAll('.sbt-fog').forEach(b => b.onclick = () => { window.tplSetContextualData(tplId, { fogMode: b.dataset.fog }); renderTab('bg'); });
+          pop.querySelector('#sbt-fogi').oninput = (ev) => { pop.querySelector('#sbt-fog-v').textContent = ev.target.value + '%'; window.tplSetContextualData(tplId, { fogMode: 'foggy', fogIntensity: Number(ev.target.value) / 100 }); };
+        }
+      };
+      bar.querySelectorAll('.rg-sb-tab').forEach(b => b.onclick = () => renderTab(b.dataset.tab));
+      renderTab(st.fxGrid ? 'grid' : (st.fxEmbers ? 'embers' : 'bg'));
+    }, true);
+  };
+  if (typeof window !== 'undefined') window.initStageBackdropContextualToolbar();
 
   // --- 5. INITIALIZE ON LOAD ---
   if (typeof window !== 'undefined') {

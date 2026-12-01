@@ -472,104 +472,755 @@ function drawEditableGridGeometry(target, width, height, settings = {}) {
   if (mode === 'classic') return;
   const rgb = parseColorToRgb(settings.gridColor || settings.color, { r: 200, g: 220, b: 255 });
   const alpha = Number(settings.gridOpacity ?? settings.opacity ?? 0.25);
-  const density = Math.max(8, Math.min(64, Math.round(settings.gridDensity || settings.density || 28)));
+  const density = Math.max(8, Math.min(64, Math.round((settings.gridDensity || settings.density || 28) * (Number(settings.gridDepth) || 1))));
+  const depthScale = Math.max(0.3, Math.min(2.4, Number(settings.gridDepth) || 1));
   const horizon = height * Math.max(0.25, Math.min(0.72, Number(settings.gridHorizon ?? settings.horizon ?? 0.48)));
   const vpX = width * Math.max(0.2, Math.min(0.8, Number(settings.gridPerspective ?? settings.perspective ?? 0.5)));
   const color = `rgba(${rgb.r},${rgb.g},${rgb.b},${alpha})`;
   const line = (x1,y1,x2,y2) => { target.beginPath(); target.moveTo(x1,y1); target.lineTo(x2,y2); target.stroke(); };
-  target.save(); target.strokeStyle = color; target.lineWidth = Math.max(.65, height / 900);
+  target.save(); target.strokeStyle = color; target.lineWidth = Number(settings.gridThickness) || Math.max(.65, height / 900);
   if (settings.gridGlow ?? settings.glowEnabled) { target.shadowColor=color; target.shadowBlur=Math.max(3,height*.012); }
   const crossbars = (top,bottom,draw) => {
     for (let i=1;i<=density;i++) { const t=i/density, eased=t*t; draw(top+(bottom-top)*eased, t); }
   };
   if (mode === 'floor-dots' || mode === 'perspective-floor') {
-    const top=height*horizon;
+    const top = horizon;
     target.beginPath();target.rect(0,top,width,height-top);target.clip();
     for(let i=0;i<=density;i++) line(vpX,top,width*i/density,height);
     crossbars(top,height,y=>line(0,y,width,y));
     if(mode==='floor-dots') {
       target.fillStyle=color;
-      for(let row=1;row<=density;row++) { const t=row/density,y=top+(height-top)*t*t; for(let col=0;col<=density;col++){const x=vpX+(width*col/density-vpX)*t;target.beginPath();target.arc(x,y,Math.max(1,height/550),0,Math.PI*2);target.fill();} }
+      for(let row=1;row<=density;row++) { const t=row/density,y=top+(height-top)*t*t; for(let col=0;col<=density;col++){const x=vpX+(width*col/density-vpX)*t;target.beginPath();target.arc(x,y,Math.max(1.2,height/420),0,Math.PI*2);target.fill();} }
     }
   } else if (mode === 'room-tunnel') {
-    const ceiling=height*.08, floor=height*.92, center=vpX, farY=horizon;
-    // Floor and ceiling depth ribs converge at the rear wall.
-    for(let i=0;i<=density;i++) { const x=width*i/density; line(center,farY,x,floor); line(center,farY,x,ceiling); }
-    crossbars(farY,floor,y=>line(0,y,width,y));
-    crossbars(farY,ceiling,y=>line(0,y,width,y));
-    // Side wall ribs and ceiling/floor edges close the room like the references.
-    for(let i=1;i<density;i++){const t=i/density;const y=ceiling+(farY-ceiling)*t;line(0,y,center,farY);line(width,y,center,farY);}
-    line(0,ceiling,0,floor);line(width,ceiling,width,floor);line(0,ceiling,width,ceiling);line(0,floor,width,floor);
+    // Image 1: Clean 1-Point Perspective 4-Wall Charcoal Corridor with Deep Empty Back Wall
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const rtRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 215, g: 218, b: 224 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.4, 0.58));
+    const L = vpX - width * 0.23, R = vpX + width * 0.23;
+    const T = horizon - height * 0.19, B = horizon + height * 0.19;
+    const oL = -width * 0.03, oR = width * 1.03, oT = -height * 0.03, oB = height * 1.03;
+    const cols = Math.max(8, Math.min(22, Math.round(density * 0.5)));
+    const wallRows = Math.max(5, Math.min(14, Math.round(cols * 0.6)));
+    const rings = Math.max(6, Math.min(18, Math.round(density * 0.42)));
+
+    target.lineWidth = Math.max(0.85, height / 760);
+    for (let k = 0; k <= rings; k++) {
+      const p = Math.pow(k / rings, 1.55);
+      const rL = L + (oL - L) * p, rR = R + (oR - R) * p;
+      const rT = T + (oT - T) * p, rB = B + (oB - B) * p;
+      const rA = baseOp * (0.14 + 0.86 * Math.pow(p, 0.7));
+      target.strokeStyle = `rgba(${rtRgb.r},${rtRgb.g},${rtRgb.b},${rA.toFixed(3)})`;
+      target.strokeRect(rL, rT, rR - rL, rB - rT);
+    }
+    const drawFadeRay = (x1, y1, x2, y2) => {
+      const g = target.createLinearGradient(x1, y1, x2, y2);
+      g.addColorStop(0, `rgba(${rtRgb.r},${rtRgb.g},${rtRgb.b},${(baseOp * 0.12).toFixed(3)})`);
+      g.addColorStop(0.35, `rgba(${rtRgb.r},${rtRgb.g},${rtRgb.b},${(baseOp * 0.65).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${rtRgb.r},${rtRgb.g},${rtRgb.b},${baseOp.toFixed(3)})`);
+      target.strokeStyle = g;
+      line(x1, y1, x2, y2);
+    };
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      drawFadeRay(L + (R - L) * u, T, oL + (oR - oL) * u, oT);
+      drawFadeRay(L + (R - L) * u, B, oL + (oR - oL) * u, oB);
+    }
+    for (let j = 1; j < wallRows; j++) {
+      const v = j / wallRows;
+      drawFadeRay(L, T + (B - T) * v, oL, oT + (oB - oT) * v);
+      drawFadeRay(R, T + (B - T) * v, oR, oT + (oB - oT) * v);
+    }
+    target.fillStyle = '#141517';
+    target.fillRect(L, T, R - L, B - T);
   } else if (mode === 'corner-box') {
-    const cx=width*0.36, cy=height*0.46, floor=height*.94;
-    // Three connected planes meet at an offset room corner.
-    for(let i=0;i<=density;i++) { const t=i/density; const x=width*t; line(cx,cy,x,0);line(cx,cy,x,floor);line(cx,cy,width,cy+(height*.12-cy)*t); }
-    for(let i=1;i<=density;i++){const t=i/density;const y=cy+(floor-cy)*t*t;line(0,y,width,y);const yt=cy-(cy-height*.08)*t*t;line(0,yt,width,yt);}
-    line(cx,0,cx,floor);line(0,cy,width,cy);
+    // Image 2: Exterior 3D Wireframe Cube Corner (Top, Left & Right faces fading into darkness)
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const cbRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 226, g: 230, b: 238 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.6, 0.72));
+    const cx = width * (0.35 + (vpX / width - 0.5) * 0.4);
+    const cy = height * (0.25 + (horizon / height - 0.48) * 0.4);
+    const botY = height * 0.94;
+    const lx = width * 0.05, lyTop = height * 0.12, lyBot = height * 0.82;
+    const rx = width * 0.95, ryTop = height * 0.18, ryBot = height * 0.86;
+    const bx = width * 0.52, by = height * 0.10;
+    const colsL = Math.max(8, Math.min(20, Math.round(density * 0.45)));
+    const colsR = Math.max(10, Math.min(28, Math.round(density * 0.65)));
+    const rowsV = Math.max(10, Math.min(28, Math.round(density * 0.65)));
+
+    target.lineWidth = Math.max(0.85, height / 780);
+    // Left face
+    for (let i = 0; i <= colsL; i++) {
+      const u = i / colsL;
+      const x = cx + (lx - cx) * u, yt = cy + (lyTop - cy) * u, yb = botY + (lyBot - botY) * u;
+      const a = baseOp * Math.pow(1 - u, 1.35);
+      target.strokeStyle = `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},${a.toFixed(3)})`;
+      line(x, yt, x, yb);
+    }
+    for (let j = 0; j <= rowsV; j++) {
+      const v = j / rowsV;
+      const y1 = cy + (botY - cy) * v, y2 = lyTop + (lyBot - lyTop) * v;
+      const g = target.createLinearGradient(cx, y1, lx, y2);
+      const vFade = 1 - 0.55 * v;
+      g.addColorStop(0, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},${(baseOp * vFade).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},0)`);
+      target.strokeStyle = g;
+      line(cx, y1, lx, y2);
+    }
+    // Right face
+    for (let i = 0; i <= colsR; i++) {
+      const u = i / colsR;
+      const x = cx + (rx - cx) * u, yt = cy + (ryTop - cy) * u, yb = botY + (ryBot - botY) * u;
+      const a = baseOp * Math.pow(1 - u, 1.15);
+      target.strokeStyle = `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},${a.toFixed(3)})`;
+      line(x, yt, x, yb);
+    }
+    for (let j = 0; j <= rowsV; j++) {
+      const v = j / rowsV;
+      const y1 = cy + (botY - cy) * v, y2 = ryTop + (ryBot - ryTop) * v;
+      const g = target.createLinearGradient(cx, y1, rx, y2);
+      const vFade = 1 - 0.65 * v;
+      g.addColorStop(0, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},${(baseOp * vFade).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},0)`);
+      target.strokeStyle = g;
+      line(cx, y1, rx, y2);
+    }
+    // Top face
+    for (let i = 0; i <= colsL; i++) {
+      const u = i / colsL;
+      const x1 = cx + (lx - cx) * u, y1 = cy + (lyTop - cy) * u;
+      const x2 = rx + (bx - rx) * u, y2 = ryTop + (by - ryTop) * u;
+      const g = target.createLinearGradient(x1, y1, x2, y2);
+      const uFade = Math.pow(1 - u * 0.85, 1.2);
+      g.addColorStop(0, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},${(baseOp * uFade).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},0)`);
+      target.strokeStyle = g;
+      line(x1, y1, x2, y2);
+    }
+    for (let i = 0; i <= colsR; i++) {
+      const u = i / colsR;
+      const x1 = cx + (rx - cx) * u, y1 = cy + (ryTop - cy) * u;
+      const x2 = lx + (bx - lx) * u, y2 = lyTop + (by - lyTop) * u;
+      const g = target.createLinearGradient(x1, y1, x2, y2);
+      const uFade = Math.pow(1 - u * 0.85, 1.2);
+      g.addColorStop(0, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},${(baseOp * uFade).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${cbRgb.r},${cbRgb.g},${cbRgb.b},0)`);
+      target.strokeStyle = g;
+      line(x1, y1, x2, y2);
+    }
   } else if (mode === 'terrain') {
-    const floor=height*.96;
-    for(let i=0;i<=density;i++){
-      const bx=width*i/density;
-      target.beginPath();target.moveTo(vpX,horizon);
-      for(let step=1;step<=32;step++){const t=step/32,x=vpX+(bx-vpX)*t,y=horizon+(floor-horizon)*t+Math.sin(t*Math.PI*4+i*.35)*height*.018*t;target.lineTo(x,y);}
+    // Image 5: Deep Blue Rolling 3D Wave Terrain fading smoothly into dark horizon
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const trRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 46, g: 138, b: 224 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.5, 0.72));
+    const cols = Math.max(16, Math.min(44, Math.round(density * 1.1)));
+    const rows = Math.max(14, Math.min(36, Math.round(density * 0.9)));
+    const topY = horizon - height * 0.02, botY = height * 1.03;
+    const waveOffset = (uNorm, zNorm) => {
+      const xW = (uNorm - 0.5) * 6.2;
+      const zW = zNorm * 4.5;
+      const hVal = Math.sin(xW * 1.15 + 0.6) * Math.cos(zW * 1.1) * 0.55
+        + Math.sin(xW * 2.1 - zW * 1.4) * 0.25
+        + Math.cos(xW * 0.7 + zW * 2.0) * 0.2;
+      return hVal * height * 0.055 * (0.35 + 0.65 * zNorm);
+    };
+    const projectPt = (u, z) => {
+      const zEased = Math.pow(z, 1.75);
+      const spread = 0.28 + 0.92 * zEased;
+      const x = vpX + (u - 0.5) * width * spread;
+      const y = topY + (botY - topY) * zEased + waveOffset(u, z);
+      return [x, y];
+    };
+
+    target.lineWidth = Math.max(0.85, height / 760);
+    // Longitudinal terrain lines
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      const g = target.createLinearGradient(vpX, topY, vpX, botY);
+      g.addColorStop(0, `rgba(${trRgb.r},${trRgb.g},${trRgb.b},0)`);
+      g.addColorStop(0.25, `rgba(${trRgb.r},${trRgb.g},${trRgb.b},${(baseOp * 0.35).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${trRgb.r},${trRgb.g},${trRgb.b},${baseOp.toFixed(3)})`);
+      target.strokeStyle = g;
+      target.beginPath();
+      for (let s = 0; s <= 28; s++) {
+        const [px, py] = projectPt(u, s / 28);
+        if (s === 0) target.moveTo(px, py); else target.lineTo(px, py);
+      }
       target.stroke();
     }
-    for(let row=1;row<=density;row++){const t=row/density,y=horizon+(floor-horizon)*t*t;target.beginPath();for(let col=0;col<=48;col++){const x=width*col/48,yy=y+Math.sin((x/width)*Math.PI*4+row*.22)*height*.015*t;col?target.lineTo(x,yy):target.moveTo(x,yy);}target.stroke();}
+    // Transverse contour wave lines
+    for (let r = 1; r <= rows; r++) {
+      const z = r / rows;
+      const rA = baseOp * Math.pow(z, 1.35);
+      target.strokeStyle = `rgba(${trRgb.r},${trRgb.g},${trRgb.b},${rA.toFixed(3)})`;
+      target.beginPath();
+      for (let s = 0; s <= 40; s++) {
+        const [px, py] = projectPt(s / 40, z);
+        if (s === 0) target.moveTo(px, py); else target.lineTo(px, py);
+      }
+      target.stroke();
+    }
+  } else if (mode === 'synth-planes') {
+    // Image 3: Dual Synthwave Trapezoid Planes (Blue Top + Pink/Magenta Bottom + Starfield)
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const useSynthColors = !rawCol || rawCol === '#c8dcff';
+    const topRgb = useSynthColors ? { r: 78, g: 132, b: 255 } : rgb;
+    const botRgb = useSynthColors ? { r: 232, g: 78, b: 196 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.8, 0.85));
+    const cols = Math.max(8, Math.min(20, Math.round(density * 0.42)));
+    const rows = Math.max(6, Math.min(16, Math.round(density * 0.35)));
+    const innerHalfW = width * 0.20, outerHalfW = width * 0.44;
+    const topInnerY = horizon - height * 0.11, topOuterY = height * 0.16;
+    const botInnerY = horizon + height * 0.11, botOuterY = height * 0.84;
+
+    // Subtle crisp starfield
+    target.fillStyle = 'rgba(255,255,255,0.45)';
+    for (let s = 0; s < 55; s++) {
+      const sx = ((s * 173 + 31) % 997) / 997 * width;
+      const sy = ((s * 311 + 67) % 991) / 991 * height;
+      const sr = (s % 4 === 0) ? Math.max(1.1, height / 650) : Math.max(0.65, height / 950);
+      target.beginPath(); target.arc(sx, sy, sr, 0, Math.PI * 2); target.fill();
+    }
+
+    const drawTrapPlane = (innerY, outerY, pRgb) => {
+      target.lineWidth = Math.max(1.1, height / 620);
+      for (let r = 0; r <= rows; r++) {
+        const u = Math.pow(r / rows, 1.55);
+        const y = innerY + (outerY - innerY) * u;
+        const hw = innerHalfW + (outerHalfW - innerHalfW) * u;
+        const a = baseOp * (0.14 + 0.86 * Math.pow(u, 0.7));
+        target.strokeStyle = `rgba(${pRgb.r},${pRgb.g},${pRgb.b},${a.toFixed(3)})`;
+        line(vpX - hw, y, vpX + hw, y);
+      }
+      for (let i = 0; i <= cols; i++) {
+        const f = (i / cols) * 2 - 1;
+        const x1 = vpX + f * innerHalfW, x2 = vpX + f * outerHalfW;
+        const g = target.createLinearGradient(x1, innerY, x2, outerY);
+        g.addColorStop(0, `rgba(${pRgb.r},${pRgb.g},${pRgb.b},${(baseOp * 0.12).toFixed(3)})`);
+        g.addColorStop(1, `rgba(${pRgb.r},${pRgb.g},${pRgb.b},${baseOp.toFixed(3)})`);
+        target.strokeStyle = g;
+        line(x1, innerY, x2, outerY);
+      }
+    };
+    drawTrapPlane(topInnerY, topOuterY, topRgb);
+    drawTrapPlane(botInnerY, botOuterY, botRgb);
+  } else if (mode === 'iso-floor') {
+    // Image 1: True 3D Perspective Orange Floor Grid + Grounded 3D Cube sitting directly on the floor (gy = 0)
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const isoRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 235, g: 105, b: 22 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.6, 0.80));
+    const gridCount = Math.max(14, Math.min(34, Math.round(density * 0.85)));
+    const halfG = Math.round(gridCount * 0.55);
+
+    // True 3D camera projection (rotated 45 deg, pitched down ~26 deg, +Y is UP)
+    const cosA = 0.766, sinA = 0.643;
+    const cosP = 0.89, sinP = 0.455;
+    const camDist = 11.5;
+    const fov = Math.min(width, height) * 1.45;
+    const proj3D = (gx, gy, gz) => {
+      const rx = gx * cosA - gz * sinA;
+      const rz = gx * sinA + gz * cosA;
+      const camY = gy * cosP + rz * sinP;
+      const camZ = -gy * sinP + rz * cosP + camDist;
+      const sc = fov / Math.max(1.2, camZ);
+      return [vpX + rx * sc, horizon + height * 0.05 - camY * sc, camZ];
+    };
+
+    target.lineWidth = Math.max(0.95, height / 720);
+    for (let i = -halfG; i <= halfG; i++) {
+      const [ax1, ay1] = proj3D(i, 0, -halfG), [ax2, ay2] = proj3D(i, 0, halfG);
+      const ga = target.createLinearGradient(ax1, ay1, ax2, ay2);
+      ga.addColorStop(0, `rgba(${isoRgb.r},${isoRgb.g},${isoRgb.b},${baseOp.toFixed(3)})`);
+      ga.addColorStop(0.65, `rgba(${isoRgb.r},${isoRgb.g},${isoRgb.b},${(baseOp * 0.55).toFixed(3)})`);
+      ga.addColorStop(1, `rgba(${isoRgb.r},${isoRgb.g},${isoRgb.b},0)`);
+      target.strokeStyle = ga;
+      line(ax1, ay1, ax2, ay2);
+
+      const [bx1, by1] = proj3D(-halfG, 0, i), [bx2, by2] = proj3D(halfG, 0, i);
+      const gb = target.createLinearGradient(bx1, by1, bx2, by2);
+      gb.addColorStop(0, `rgba(${isoRgb.r},${isoRgb.g},${isoRgb.b},${baseOp.toFixed(3)})`);
+      gb.addColorStop(0.65, `rgba(${isoRgb.r},${isoRgb.g},${isoRgb.b},${(baseOp * 0.55).toFixed(3)})`);
+      gb.addColorStop(1, `rgba(${isoRgb.r},${isoRgb.g},${isoRgb.b},0)`);
+      target.strokeStyle = gb;
+      line(bx1, by1, bx2, by2);
+    }
+
+    // Soft curved horizon fade into #2c2c2e
+    const hGrad = target.createLinearGradient(0, 0, 0, horizon + height * 0.02);
+    hGrad.addColorStop(0, '#2c2c2e');
+    hGrad.addColorStop(0.55, '#2c2c2e');
+    hGrad.addColorStop(1, 'rgba(44,44,46,0)');
+    target.fillStyle = hGrad;
+    target.fillRect(0, 0, width, horizon + height * 0.02);
+
+    // 3D Cube projected with the EXACT same proj3D() at gy = 0..cubeH so it sits solidly on the floor
+    const s = 1.15, hCube = 2.05;
+    const p000 = proj3D(-s, 0, -s), p100 = proj3D(s, 0, -s), p101 = proj3D(s, 0, s), p001 = proj3D(-s, 0, s);
+    const p010 = proj3D(-s, hCube, -s), p110 = proj3D(s, hCube, -s), p111 = proj3D(s, hCube, s), p011 = proj3D(-s, hCube, s);
+
+    // Contact shadow on floor right under base
+    target.fillStyle = 'rgba(0,0,0,0.42)';
+    target.beginPath();
+    target.moveTo(p000[0] - 8, p000[1] + 4); target.lineTo(p100[0] + 8, p100[1] + 4);
+    target.lineTo(p101[0] + 8, p101[1] + 6); target.lineTo(p001[0] - 8, p001[1] + 6);
+    target.closePath(); target.fill();
+
+    // Left visible face (medium dark charcoal)
+    target.fillStyle = '#27272a';
+    target.beginPath(); target.moveTo(p000[0], p000[1]); target.lineTo(p001[0], p001[1]); target.lineTo(p011[0], p011[1]); target.lineTo(p010[0], p010[1]); target.closePath(); target.fill();
+    // Front/Right visible face (deep shadow)
+    target.fillStyle = '#09090b';
+    target.beginPath(); target.moveTo(p000[0], p000[1]); target.lineTo(p100[0], p100[1]); target.lineTo(p110[0], p110[1]); target.lineTo(p010[0], p010[1]); target.closePath(); target.fill();
+    // Top face (lit gray)
+    target.fillStyle = '#9ca3af';
+    target.beginPath(); target.moveTo(p010[0], p010[1]); target.lineTo(p110[0], p110[1]); target.lineTo(p111[0], p111[1]); target.lineTo(p011[0], p011[1]); target.closePath(); target.fill();
+  } else if (mode === 'mountain-valley') {
+    // Image 3: Sharp Jagged Triangulated Wireframe Canyon with Flat Center Road
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const mvRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 226, g: 232, b: 240 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.6, 0.82));
+    const cols = 30, rows = 20;
+    const hash = (a, b) => Math.abs(Math.sin(a * 127.1 + b * 311.7) * 43758.5453) % 1;
+    const pts = [];
+    for (let r = 0; r <= rows; r++) {
+      const z = r / rows; // 0 = far horizon, 1 = near camera
+      const zEased = Math.pow(z, 2.05);
+      const yBase = horizon + height * 0.04 + (height * 1.02 - (horizon + height * 0.04)) * zEased;
+      const spread = 0.24 + 0.92 * zEased;
+      const rowPts = [];
+      for (let c = 0; c <= cols; c++) {
+        const u = (c / cols) * 2 - 1; // -1 .. +1
+        const absU = Math.abs(u);
+        let peak = 0;
+        if (absU > 0.22) {
+          const m = (absU - 0.22) / 0.78;
+          peak = Math.pow(m, 1.35) * (0.25 + 0.75 * hash(c, r)) * height * 0.28 * (0.35 + 0.65 * z);
+        }
+        rowPts.push([vpX + u * width * 0.55 * spread, yBase - peak]);
+      }
+      pts.push(rowPts);
+    }
+    target.lineWidth = Math.max(0.85, height / 780);
+    for (let r = 0; r < rows; r++) {
+      const z = (r + 1) / rows;
+      const a = baseOp * Math.pow(z, 1.25);
+      target.strokeStyle = `rgba(${mvRgb.r},${mvRgb.g},${mvRgb.b},${a.toFixed(3)})`;
+      for (let c = 0; c < cols; c++) {
+        const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c], p11 = pts[r + 1][c + 1];
+        line(p00[0], p00[1], p10[0], p10[1]);
+        line(p00[0], p00[1], p01[0], p01[1]);
+        if (Math.abs((c / cols) * 2 - 1) > 0.22) {
+          line(p00[0], p00[1], p11[0], p11[1]);
+        }
+      }
+    }
+  } else if (mode === 'winding-canyon') {
+    // Image 4: Winding S-Curved Valley & Steel-Blue Wireframe Mountain Ridges
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const wcRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 108, g: 146, b: 214 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.5, 0.78));
+    const cols = 32, rows = 22;
+    const pts = [];
+    for (let r = 0; r <= rows; r++) {
+      const z = r / rows;
+      const zEased = Math.pow(z, 1.95);
+      const yBase = horizon + (height * 1.03 - horizon) * zEased;
+      const spread = 0.26 + 0.94 * zEased;
+      const riverCenter = Math.sin((1 - z) * Math.PI * 1.35) * 0.22;
+      const rowPts = [];
+      for (let c = 0; c <= cols; c++) {
+        const u = (c / cols) * 2 - 1;
+        const dist = Math.abs(u - riverCenter);
+        let ridge = 0;
+        if (dist > 0.24) {
+          const m = (dist - 0.24) / 0.76;
+          ridge = Math.pow(m, 1.45) * (0.55 + 0.45 * Math.sin(u * 7.5 + z * 5.2) * Math.cos(u * 4.2 - z * 3.1)) * height * 0.34 * (0.3 + 0.7 * z);
+        }
+        rowPts.push([vpX + u * width * 0.56 * spread, yBase - Math.max(0, ridge)]);
+      }
+      pts.push(rowPts);
+    }
+    target.lineWidth = Math.max(0.85, height / 760);
+    for (let r = 0; r < rows; r++) {
+      const z = (r + 1) / rows;
+      const a = baseOp * (0.2 + 0.8 * Math.pow(z, 0.85));
+      target.strokeStyle = `rgba(${wcRgb.r},${wcRgb.g},${wcRgb.b},${a.toFixed(3)})`;
+      for (let c = 0; c < cols; c++) {
+        const p00 = pts[r][c], p10 = pts[r][c + 1], p01 = pts[r + 1][c];
+        line(p00[0], p00[1], p10[0], p10[1]);
+        line(p00[0], p00[1], p01[0], p01[1]);
+      }
+    }
+    const haze = target.createRadialGradient(vpX + width * 0.1, horizon + height * 0.04, width * 0.02, vpX + width * 0.1, horizon + height * 0.04, width * 0.26);
+    haze.addColorStop(0, `rgba(${wcRgb.r},${wcRgb.g},${wcRgb.b},0.34)`);
+    haze.addColorStop(1, 'rgba(11,14,20,0)');
+    target.fillStyle = haze;
+    target.fillRect(0, horizon - height * 0.1, width, height * 0.35);
   } else if (mode === 'flat-grid') {
     // Orthographic grid: uniform spacing with no perspective convergence.
     for(let i=0;i<=density;i++){const p=i/density;line(width*p,0,width*p,height);line(0,height*p,width,height*p);}
   } else if (mode === 'curved-room') {
-    // Continuous tunnel whose floor, side walls, and ceiling bow around the viewer.
-    const cx=vpX, cy=horizon, samples=40;
-    for(let i=0;i<=density;i++){
-      const t=i/density, edgeX=width*t;
+    // Image 1: Continuous Curved Cyan-Blue 4-Wall Room + Rounded Back Wall
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const crRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 86, g: 204, b: 242 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.6, 0.78));
+    const L = width * 0.25, R = width * 0.75, T = height * 0.22, B = height * 0.74;
+    const cols = Math.max(10, Math.min(26, Math.round(density * 0.58)));
+    const rows = Math.max(6, Math.min(18, Math.round(density * 0.4)));
+    const rings = Math.max(5, Math.min(14, Math.round(density * 0.32)));
+
+    target.lineWidth = Math.max(0.95, height / 700);
+    const drawRoundedRect = (x, y, w, h, rad) => {
+      const r = Math.min(rad, w * 0.45, h * 0.45);
       target.beginPath();
-      for(let s=0;s<=samples;s++){const u=s/samples, x=cx+(edgeX-cx)*u, bend=Math.sin(u*Math.PI*.5), y=cy+(height*.48)*(2*t-1)*bend; s?target.lineTo(x,y):target.moveTo(x,y);}
+      target.moveTo(x + r, y);
+      target.lineTo(x + w - r, y); target.quadraticCurveTo(x + w, y, x + w, y + r);
+      target.lineTo(x + w, y + h - r); target.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+      target.lineTo(x + r, y + h); target.quadraticCurveTo(x, y + h, x, y + h - r);
+      target.lineTo(x, y + r); target.quadraticCurveTo(x, y, x + r, y);
+      target.stroke();
+    };
+    // Depth rings from rounded back-wall to outer edges
+    for (let k = 0; k <= rings; k++) {
+      const p = Math.pow(k / rings, 1.55);
+      const rL = L * (1 - p), rR = R + (width - R) * p;
+      const rT = T * (1 - p), rB = B + (height - B) * p;
+      const rad = Math.min(width, height) * 0.08 * (1 - p * 0.85);
+      const a = baseOp * (0.45 + 0.55 * p);
+      target.strokeStyle = `rgba(${crRgb.r},${crRgb.g},${crRgb.b},${a.toFixed(3)})`;
+      drawRoundedRect(rL, rT, rR - rL, rB - rT, rad);
+    }
+    // Back-wall vertical & horizontal grid lines curving smoothly into floor/ceiling/walls
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      const bx = L + (R - L) * u;
+      const ox = width * u;
+      target.strokeStyle = `rgba(${crRgb.r},${crRgb.g},${crRgb.b},${(baseOp * 0.85).toFixed(3)})`;
+      target.beginPath();
+      target.moveTo(ox, 0);
+      target.quadraticCurveTo(bx, T * 0.85, bx, T + (B - T) * 0.2);
+      target.lineTo(bx, B - (B - T) * 0.2);
+      target.quadraticCurveTo(bx, B + (height - B) * 0.15, ox, height);
       target.stroke();
     }
-    for(let row=1;row<=density;row++){
-      const t=row/density; target.beginPath();
-      for(let col=0;col<=samples;col++){const u=col/samples,x=width*u,side=Math.abs(2*u-1), y=cy+(height*.48)*(2*t-1)*Math.pow(side,.72);col?target.lineTo(x,y):target.moveTo(x,y);}
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows;
+      const by = T + (B - T) * v;
+      const oy = height * v;
+      target.strokeStyle = `rgba(${crRgb.r},${crRgb.g},${crRgb.b},${(baseOp * 0.8).toFixed(3)})`;
+      target.beginPath();
+      target.moveTo(0, oy);
+      target.quadraticCurveTo(L * 0.85, by, L + (R - L) * 0.15, by);
+      target.lineTo(R - (R - L) * 0.15, by);
+      target.quadraticCurveTo(R + (width - R) * 0.15, by, width, oy);
       target.stroke();
     }
+  } else if (mode === 'cyber-tunnel') {
+    // Image 2: Deep Cyan-Teal 4-Wall Tunnel fading smoothly into pitch-dark center void
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const ctRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 64, g: 224, b: 245 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.8, 0.82));
+    const L = vpX - width * 0.16, R = vpX + width * 0.16;
+    const T = horizon - height * 0.14, B = horizon + height * 0.15;
+    const oL = -width * 0.04, oR = width * 1.04, oT = -height * 0.04, oB = height * 1.04;
+    const cols = Math.max(10, Math.min(24, Math.round(density * 0.52)));
+    const wallRows = Math.max(6, Math.min(16, Math.round(cols * 0.65)));
+    const rings = Math.max(8, Math.min(22, Math.round(density * 0.52)));
+
+    target.lineWidth = Math.max(0.95, height / 700);
+    for (let k = 0; k <= rings; k++) {
+      const p = Math.pow(k / rings, 1.75);
+      const rL = L + (oL - L) * p, rR = R + (oR - R) * p;
+      const rT = T + (oT - T) * p, rB = B + (oB - B) * p;
+      const a = baseOp * Math.pow(p, 1.15);
+      target.strokeStyle = `rgba(${ctRgb.r},${ctRgb.g},${ctRgb.b},${a.toFixed(3)})`;
+      target.strokeRect(rL, rT, rR - rL, rB - rT);
+    }
+    const drawTunnelRay = (x1, y1, x2, y2) => {
+      const g = target.createLinearGradient(x1, y1, x2, y2);
+      g.addColorStop(0, `rgba(${ctRgb.r},${ctRgb.g},${ctRgb.b},0)`);
+      g.addColorStop(0.28, `rgba(${ctRgb.r},${ctRgb.g},${ctRgb.b},${(baseOp * 0.35).toFixed(3)})`);
+      g.addColorStop(1, `rgba(${ctRgb.r},${ctRgb.g},${ctRgb.b},${baseOp.toFixed(3)})`);
+      target.strokeStyle = g;
+      line(x1, y1, x2, y2);
+    };
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      drawTunnelRay(L + (R - L) * u, T, oL + (oR - oL) * u, oT);
+      drawTunnelRay(L + (R - L) * u, B, oL + (oR - oL) * u, oB);
+    }
+    for (let j = 1; j < wallRows; j++) {
+      const v = j / wallRows;
+      drawTunnelRay(L, T + (B - T) * v, oL, oT + (oB - oT) * v);
+      drawTunnelRay(R, T + (B - T) * v, oR, oT + (oB - oT) * v);
+    }
+    const centerVoid = target.createRadialGradient(vpX, horizon, Math.min(width, height) * 0.08, vpX, horizon, Math.min(width, height) * 0.34);
+    centerVoid.addColorStop(0, 'rgba(3,5,14,1)');
+    centerVoid.addColorStop(0.65, 'rgba(3,5,14,0.88)');
+    centerVoid.addColorStop(1, 'rgba(3,5,14,0)');
+    target.fillStyle = centerVoid;
+    target.fillRect(0, 0, width, height);
+  } else if (mode === 'warped-mesh') {
+    // Images 3 & 4: Organic Wavy Black & White Distorted Mesh Grid
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const wmRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 212, g: 214, b: 218 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.5, 0.72));
+    const cols = Math.max(18, Math.min(54, Math.round(density * 1.45)));
+    const rows = Math.max(12, Math.min(36, Math.round(cols * 0.56)));
+    const warp = (u, v) => {
+      const dx = (Math.sin(v * Math.PI * 3.1 + u * 2.4) * 0.016 + Math.cos(v * Math.PI * 5.2 - u * 3.8) * 0.009) * width;
+      const dy = (Math.cos(u * Math.PI * 3.4 + v * 2.6) * 0.024 + Math.sin(u * Math.PI * 5.5 - v * 3.2) * 0.014) * height;
+      return [u * width + dx, v * height + dy];
+    };
+    target.strokeStyle = `rgba(${wmRgb.r},${wmRgb.g},${wmRgb.b},${baseOp.toFixed(3)})`;
+    target.lineWidth = Math.max(0.85, height / 780);
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      target.beginPath();
+      for (let s = 0; s <= 32; s++) {
+        const [px, py] = warp(u, s / 32);
+        if (s === 0) target.moveTo(px, py); else target.lineTo(px, py);
+      }
+      target.stroke();
+    }
+    for (let j = 0; j <= rows; j++) {
+      const v = j / rows;
+      target.beginPath();
+      for (let s = 0; s <= 40; s++) {
+        const [px, py] = warp(s / 40, v);
+        if (s === 0) target.moveTo(px, py); else target.lineTo(px, py);
+      }
+      target.stroke();
+    }
+  } else if (mode === 'green-horizon') {
+    // Image 5: Retro Neon Green Dual Horizon Planes meeting at the center horizon
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const ghRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 34, g: 197, b: 94 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.6, 0.78));
+    const cols = Math.max(12, Math.min(32, Math.round(density * 0.75)));
+    const rows = Math.max(8, Math.min(22, Math.round(density * 0.45)));
+
+    target.lineWidth = Math.max(1.0, height / 700);
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      const bx = width * u;
+      const hx = vpX + (bx - vpX) * 0.14;
+      const gTop = target.createLinearGradient(hx, horizon, bx, 0);
+      gTop.addColorStop(0, `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},0.06)`);
+      gTop.addColorStop(0.45, `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},${(baseOp * 0.7).toFixed(3)})`);
+      gTop.addColorStop(1, `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},${baseOp.toFixed(3)})`);
+      target.strokeStyle = gTop;
+      line(hx, horizon, bx, 0);
+
+      const gBot = target.createLinearGradient(hx, horizon, bx, height);
+      gBot.addColorStop(0, `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},0.06)`);
+      gBot.addColorStop(0.45, `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},${(baseOp * 0.7).toFixed(3)})`);
+      gBot.addColorStop(1, `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},${baseOp.toFixed(3)})`);
+      target.strokeStyle = gBot;
+      line(hx, horizon, bx, height);
+    }
+    for (let r = 1; r <= rows; r++) {
+      const t = Math.pow(r / rows, 1.85);
+      const a = baseOp * (0.1 + 0.9 * t);
+      target.strokeStyle = `rgba(${ghRgb.r},${ghRgb.g},${ghRgb.b},${a.toFixed(3)})`;
+      line(0, horizon * (1 - t), width, horizon * (1 - t));
+      line(0, horizon + (height - horizon) * t, width, horizon + (height - horizon) * t);
+    }
+    // Soft dark band right along the horizon
+    const hFade = target.createLinearGradient(0, horizon - height * 0.18, 0, horizon + height * 0.18);
+    hFade.addColorStop(0, 'rgba(2,10,2,0)');
+    hFade.addColorStop(0.5, 'rgba(2,10,2,0.82)');
+    hFade.addColorStop(1, 'rgba(2,10,2,0)');
+    target.fillStyle = hFade;
+    target.fillRect(0, horizon - height * 0.18, width, height * 0.36);
   } else if (mode === 'split-planes') {
-    // Two independent, opposed grid planes with a clear central gap.
-    const mid=horizon, gap=height*.08, half=height*.42;
-    for(let i=0;i<=density;i++){
-      const x=width*i/density;
-      line(vpX,mid-gap,x,mid-gap-half); line(vpX,mid+gap,x,mid+gap+half);
-    }
-    for(let row=1;row<=density;row++){
-      const t=(row/density)**2, yTop=mid-gap-half*t, yBottom=mid+gap+half*t;
-      line(0,yTop,width,yTop); line(0,yBottom,width,yBottom);
-    }
+    // Reference 1: Dual Curved Cyan Horizon Planes (top canopy + bottom floor with clean empty center band)
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const useCyanDefault = !rawCol || rawCol === '#c8dcff';
+    const spRgb = useCyanDefault ? { r: 45, g: 226, b: 232 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.8, 0.82));
+    const cols = Math.max(10, Math.min(32, Math.round(density * 0.65)));
+    const rows = Math.max(8, Math.min(24, Math.round(density * 0.5)));
+    const gapHalf = height * 0.075;
+    const topInnerY = horizon - gapHalf;
+    const botInnerY = horizon + gapHalf;
+    const innerHalfW = width * 0.21;
+    const outerHalfW = width * 0.55;
+    const halfWAt = (u) => innerHalfW + (outerHalfW - innerHalfW) * Math.pow(u, 0.74);
+
+    const drawCurvedPlane = (innerY, outerY, dirSign) => {
+      const spanY = outerY - innerY; // negative for top, positive for bottom
+      // Transverse curved cross-arcs with depth fade toward inner horizon
+      for (let r = 0; r <= rows; r++) {
+        const u = Math.pow(r / rows, 1.78);
+        const hw = halfWAt(u);
+        const yEdge = innerY + spanY * u;
+        const bow = dirSign * height * 0.022 * Math.sin(u * Math.PI * 0.85);
+        const rowAlpha = baseOp * (0.18 + 0.82 * Math.pow(u, 0.55));
+        target.strokeStyle = `rgba(${spRgb.r},${spRgb.g},${spRgb.b},${rowAlpha.toFixed(3)})`;
+        target.beginPath();
+        target.moveTo(vpX - hw, yEdge);
+        target.quadraticCurveTo(vpX, yEdge + bow, vpX + hw, yEdge);
+        target.stroke();
+      }
+      // Longitudinal curved ribs locked to halfWAt(u)
+      const steps = 24;
+      for (let i = 0; i <= cols; i++) {
+        const s = (i / cols) * 2 - 1; // -1 .. +1
+        const grad = target.createLinearGradient(vpX, innerY, vpX, outerY);
+        grad.addColorStop(0, `rgba(${spRgb.r},${spRgb.g},${spRgb.b},${(baseOp * 0.16).toFixed(3)})`);
+        grad.addColorStop(0.35, `rgba(${spRgb.r},${spRgb.g},${spRgb.b},${(baseOp * 0.72).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(${spRgb.r},${spRgb.g},${spRgb.b},${baseOp.toFixed(3)})`);
+        target.strokeStyle = grad;
+        target.beginPath();
+        for (let k = 0; k <= steps; k++) {
+          const u = k / steps;
+          const x = vpX + s * halfWAt(u);
+          const bow = dirSign * height * 0.022 * Math.sin(u * Math.PI * 0.85) * (1 - s * s);
+          const y = innerY + spanY * u + bow;
+          if (k === 0) target.moveTo(x, y); else target.lineTo(x, y);
+        }
+        target.stroke();
+      }
+    };
+
+    target.lineWidth = Math.max(1.0, height / 620);
+    drawCurvedPlane(topInnerY, -height * 0.02, -1);
+    drawCurvedPlane(botInnerY, height * 1.02, 1);
   } else if (mode === 'offset-walls') {
-    // Asymmetric cutaway: two offset wall planes and a short floor plane.
-    const jointX=width*.36, jointY=height*.34, floorY=height*.94, leftX=width*.06, rightX=width*.94;
-    for(let i=0;i<=density;i++){
-      const t=i/density, x=leftX+(jointX-leftX)*t;
-      line(x,height*.06,x,jointY); line(jointX,jointY,x,floorY);
-      const xr=jointX+(rightX-jointX)*t;
-      line(jointX,jointY,xr,height*.12); line(jointX,jointY,xr,floorY);
-    }
-    for(let row=1;row<=density;row++){
-      const t=row/density, yWall=height*.06+(jointY-height*.06)*t, yFloor=jointY+(floorY-jointY)*t*t;
-      line(leftX,yWall,jointX,yWall); line(jointX,yFloor,rightX,yFloor);
-    }
+    // Stepped/Staggered Opposing L-Shaped Cutaway Panels with opaque occlusion so back panels don't bleed through
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const owRgb = (!rawCol || rawCol === '#c8dcff') ? { r: 226, g: 232, b: 240 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.6, 0.78));
+    target.lineWidth = Number(settings.gridThickness) || Math.max(0.85, height / 780);
+
+    const steps = 4;
+    const drawSteppedL = (isTopLeft) => {
+      for (let s = steps - 1; s >= 0; s--) {
+        const sc = s / steps;
+        const x0 = isTopLeft ? 0 : width * (0.55 + sc * 0.08 * depthScale);
+        const x1 = isTopLeft ? width * (0.30 + sc * 0.05 * depthScale) : width;
+        const yCorner = isTopLeft ? height * (0.14 + sc * 0.08) : height * (0.86 - sc * 0.08);
+        const yEdge = isTopLeft ? 0 : height;
+        const wallH = height * (0.36 - sc * 0.03);
+        const yWallEnd = isTopLeft ? yCorner + wallH : yCorner - wallH;
+        const cols = 7, rows = 8;
+        const xOuter0 = isTopLeft ? x0 - width * 0.06 : x0 + width * 0.06;
+        const xOuter1 = isTopLeft ? x1 - width * 0.06 : x1 + width * 0.06;
+        // Opaque black occlusion fill so front panels cleanly hide rear panels
+        target.fillStyle = '#000000';
+        target.beginPath();
+        target.moveTo(xOuter0, yEdge); target.lineTo(xOuter1, yEdge);
+        target.lineTo(x1, yCorner); target.lineTo(x1, yWallEnd);
+        target.lineTo(x0, yWallEnd); target.lineTo(x0, yCorner);
+        target.closePath(); target.fill();
+
+        const pOp = baseOp * (1 - sc * 0.25);
+        target.strokeStyle = `rgba(${owRgb.r},${owRgb.g},${owRgb.b},${pOp.toFixed(3)})`;
+        for (let i = 0; i <= cols; i++) {
+          const u = i / cols;
+          const xStart = x0 + (x1 - x0) * u;
+          const xSkew = isTopLeft ? xStart - width * 0.06 : xStart + width * 0.06;
+          line(xSkew, yEdge, xStart, yCorner);
+        }
+        for (let r = 0; r <= 4; r++) {
+          const v = r / 4;
+          const y = yEdge + (yCorner - yEdge) * v;
+          const xL = (isTopLeft ? x0 - width * 0.06 * (1 - v) : x0 + width * 0.06 * (1 - v));
+          const xR = (isTopLeft ? x1 - width * 0.06 * (1 - v) : x1 + width * 0.06 * (1 - v));
+          line(xL, y, xR, y);
+        }
+        for (let i = 0; i <= cols; i++) {
+          const u = i / cols;
+          const x = x0 + (x1 - x0) * u;
+          line(x, yCorner, x, yWallEnd);
+        }
+        for (let j = 0; j <= rows; j++) {
+          const v = j / rows;
+          const y = yCorner + (yWallEnd - yCorner) * v;
+          line(x0, y, x1, y);
+        }
+      }
+    };
+    drawSteppedL(true);
+    drawSteppedL(false);
   } else if (mode === 'framed-room') {
-    // Box-like room with a clearly framed back wall and separate floor/ceiling grids.
-    const left=width*.22,right=width*.78,top=height*.2,bottom=height*.8, backY=horizon;
-    for(let i=0;i<=density;i++){
-      const t=i/density,x=width*t;
-      line((left+right)/2,backY,x,0); line((left+right)/2,backY,x,height);
-      const yTop=top+(height*.02-top)*t, yBottom=bottom+(height*.98-bottom)*t;
-      line(0,yTop,width,yTop); line(0,yBottom,width,yBottom);
+    // Reference 2: 4-Wall 1-Point Perspective Rectangular Tunnel with Empty Black Portal & Golden Floor Glow
+    const rawCol = String(settings.gridColor || settings.color || '').toLowerCase();
+    const useCrispWhite = !rawCol || rawCol === '#c8dcff';
+    const frRgb = useCrispWhite ? { r: 235, g: 238, b: 245 } : rgb;
+    const baseOp = Math.min(1, Math.max(alpha * 2.8, 0.78));
+
+    const L = vpX - width * 0.19;
+    const R = vpX + width * 0.19;
+    const T = horizon - height * 0.17;
+    const B = horizon + height * 0.14;
+    const oL = -width * 0.04, oR = width * 1.04, oT = -height * 0.04, oB = height * 1.04;
+
+    const cols = Math.max(8, Math.min(20, Math.round(density * 0.45)));
+    const wallRows = Math.max(5, Math.min(14, Math.round(cols * 0.58)));
+    const rings = Math.max(6, Math.min(18, Math.round(density * 0.4)));
+
+    target.lineWidth = Math.max(0.95, height / 680);
+
+    // 1. Concentric rectangular depth rings (ceiling, floor, left wall, right wall meet at exact corners)
+    for (let k = 0; k <= rings; k++) {
+      const p = Math.pow(k / rings, 1.65);
+      const rL = L + (oL - L) * p;
+      const rR = R + (oR - R) * p;
+      const rT = T + (oT - T) * p;
+      const rB = B + (oB - B) * p;
+      const ringAlpha = baseOp * (k === 0 ? 0.95 : (1 - 0.55 * Math.pow(p, 1.4)));
+      target.strokeStyle = `rgba(${frRgb.r},${frRgb.g},${frRgb.b},${ringAlpha.toFixed(3)})`;
+      target.strokeRect(rL, rT, rR - rL, rB - rT);
     }
-    for(let i=1;i<density;i++){
-      const t=i/density, x=left+(right-left)*t, y=top+(bottom-top)*t;
-      line(x,top,x,bottom); line(0,backY+(y-backY)*.18,width,backY+(y-backY)*.18);
+
+    // 2. Ceiling & Floor longitudinal perspective rays (STOP strictly at T and B — never enter center portal)
+    target.strokeStyle = `rgba(${frRgb.r},${frRgb.g},${frRgb.b},${(baseOp * 0.82).toFixed(3)})`;
+    for (let i = 0; i <= cols; i++) {
+      const u = i / cols;
+      line(L + (R - L) * u, T, oL + (oR - oL) * u, oT);
+      line(L + (R - L) * u, B, oL + (oR - oL) * u, oB);
     }
-    target.strokeRect(left,top,right-left,bottom-top);
+
+    // 3. Left & Right Wall longitudinal perspective rays (STOP strictly at L and R — never enter center portal)
+    for (let j = 1; j < wallRows; j++) {
+      const v = j / wallRows;
+      line(L, T + (B - T) * v, oL, oT + (oB - oT) * v);
+      line(R, T + (B - T) * v, oR, oT + (oB - oT) * v);
+    }
+
+    // 4. Pitch-black empty center back-wall portal (guarantees 100% clean dark frame behind Tweet/card)
+    target.fillStyle = '#000000';
+    target.fillRect(L + 0.5, T + 0.5, (R - L) - 1, (B - T) - 1);
+    target.strokeStyle = `rgba(${frRgb.r},${frRgb.g},${frRgb.b},${Math.min(1, baseOp * 0.95).toFixed(3)})`;
+    target.strokeRect(L, T, R - L, B - T);
+
+    // 5. Warm golden floor glow right at the base of the back wall (matching Reference 2)
+    target.save();
+    target.globalCompositeOperation = 'screen';
+    const glowX = (L + R) * 0.5;
+    const glowY = B + (height - B) * 0.11;
+    const glowRx = (R - L) * 0.46;
+    const glowRy = Math.max(14, (height - B) * 0.16);
+    target.translate(glowX, glowY);
+    target.scale(1, glowRy / glowRx);
+    const gg = target.createRadialGradient(0, 0, 0, 0, 0, glowRx);
+    gg.addColorStop(0, `rgba(255,232,110,${(0.82 * Math.min(1, baseOp + 0.15)).toFixed(3)})`);
+    gg.addColorStop(0.38, `rgba(245,175,35,${(0.42 * baseOp).toFixed(3)})`);
+    gg.addColorStop(1, 'rgba(0,0,0,0)');
+    target.fillStyle = gg;
+    target.beginPath();
+    target.arc(0, 0, glowRx, 0, Math.PI * 2);
+    target.fill();
+    target.restore();
+
+    // 6. Smooth outer perimeter fade into black (keeps center portal & inner walls bright while feathering outer edges)
+    const vig = target.createRadialGradient(vpX, horizon, Math.min(width, height) * 0.34, vpX, horizon, Math.max(width, height) * 0.62);
+    vig.addColorStop(0, 'rgba(0,0,0,0)');
+    vig.addColorStop(1, 'rgba(0,0,0,0.88)');
+    target.fillStyle = vig;
+    target.fillRect(0, 0, width, height);
   }
   target.restore();
 }
@@ -26654,6 +27305,19 @@ const EFFECT_TEMPLATES_DATA = [
     defaultImage: '/tokyo_1987_cinematic.jpg'
   },
   {
+    id: 'stage-backdrop',
+    title: 'Stage Backdrop & Fire',
+    category: 'Animations',
+    origCategory: 'Animations',
+    badge: 'BACKGROUND',
+    difficulty: '1-Click',
+    timeToApply: '2 sec',
+    previewGradient: 'linear-gradient(180deg, #06070a 0%, #1a0b05 70%, #ff5511 100%)',
+    description: 'Standalone customizable stage background with 3D grids, procedural fire, embers, rain, snow, and fog.',
+    tags: ['Animations', 'Stage Backdrop', 'Fire', '3D Grid', 'Motion Template'],
+    defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="fg" cx="50%" cy="95%" r="65%"><stop offset="0%" stop-color="#fef08a"/><stop offset="40%" stop-color="#f97316" stop-opacity="0.75"/><stop offset="85%" stop-color="#050508" stop-opacity="0"/></radialGradient></defs><rect width="400" height="225" fill="#050508"/><rect width="400" height="225" fill="url(#fg)"/><text x="200" y="110" fill="#fed7aa" font-family="'Inter', sans-serif" font-weight="800" font-size="14" letter-spacing="2" text-anchor="middle">STAGE BACKDROP &amp; FIRE</text></svg>`)}`
+  },
+  {
     id: 'tweet',
     title: 'Tweet / Social Proof',
     category: 'Animations',
@@ -30945,7 +31609,15 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       fxContainer.innerHTML = `<div class="tpl-kenburns">
           <div class="kb-img" style="background-image: url('${imgUrl}'); ${animStyle}"></div>
           <div class="kb-caption">${caption}</div>
-        </div>`; } else if (tplId === 'tweet') {
+        </div>`; } else if (tplId === 'stage-backdrop') {
+      const sbData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('stage-backdrop') : {};
+      const bgLayerHtml = (typeof window.tplRenderUniversalBgLayer === 'function') ? window.tplRenderUniversalBgLayer(sbData) : '';
+      fxContainer.innerHTML = `<div class="tpl-stage-backdrop has-universal-bg" style="position:relative;width:100%;height:100%;overflow:hidden;">${bgLayerHtml}</div>`;
+      if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
+        const root = fxContainer.querySelector('.tpl-stage-backdrop');
+        if (root) window.tplSyncUniversalBgStageLayer(root, sbData);
+      }
+    } else if (tplId === 'tweet') {
       const twData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('tweet') : {};
       if (!twData.bgPreset) twData.bgPreset = 'cyber-embers';
       const author = twData.author !== undefined ? twData.author : 'Alex Hormozi';
