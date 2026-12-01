@@ -529,6 +529,10 @@
       subjectQuote: '"I BUILT AN EMPIRE BEFORE ANYONE KNEW WHAT WAS REAL."',
       duration: 5.0
     }),
+    // 0. Three-Layer Cutout Template (Static-first, procedural editable layers)
+    'three-layer-cutout': (typeof window !== 'undefined' && typeof window.getThreeLayerCutoutDefaultConfig === 'function')
+      ? window.getThreeLayerCutoutDefaultConfig()
+      : { type: 'three-layer-cutout', motionMode: 'static', editingEnabled: true, layers: [] },
     // 1. Depth Parallax Multi-Layer
     'parallax': {
       type: 'parallax',
@@ -8219,6 +8223,18 @@
       }
       return;
     }
+    if (tplId === 'three-layer-cutout') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (!stage.querySelector('#tlc-stage-root') && typeof window.tplMountThreeLayerCutoutStage === 'function') {
+          window.tplMountThreeLayerCutoutStage(stage, data);
+        }
+        if (typeof window.stepThreeLayerCutoutAnimation === 'function') {
+          window.stepThreeLayerCutoutAnimation(stage, tplId, 0, data);
+        }
+      }
+      return;
+    }
     if (tplId === 'jani-spin-flash-glitch-reveal') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -10502,6 +10518,39 @@
         const data = window.tplGetContextualData(tplId);
         if (typeof window.tplBuildOriginsSlowRevealInspector === 'function') {
           window.tplBuildOriginsSlowRevealInspector(container, data, tplId);
+        }
+      }
+      return;
+    }
+    if (tplId === 'three-layer-cutout') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (!stage.querySelector('#tlc-stage-root') && typeof window.tplMountThreeLayerCutoutStage === 'function') {
+          window.tplMountThreeLayerCutoutStage(stage, data);
+        }
+        if (typeof window.stepThreeLayerCutoutAnimation === 'function') {
+          window.stepThreeLayerCutoutAnimation(stage, tplId, 0, data);
+        }
+      }
+      return;
+    }
+    if (tplId === 'three-layer-cutout') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) {
+        container.style.display = 'flex';
+        if (stdLayers) stdLayers.style.display = 'none';
+        if (wrapPrim) wrapPrim.style.display = 'none';
+        if (wrapSec) wrapSec.style.display = 'none';
+        if (wrapText) wrapText.style.display = 'none';
+        const data = window.tplGetContextualData(tplId);
+        if (typeof window.tplBuildThreeLayerCutoutInspector === 'function') {
+          window.tplBuildThreeLayerCutoutInspector(container, data);
         }
       }
       return;

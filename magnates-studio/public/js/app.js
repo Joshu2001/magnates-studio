@@ -26862,6 +26862,21 @@ const EFFECT_TEMPLATES_DATA = [
     secondaryImage: '/assets/regaarder-motion/reveal.png'
   },
   {
+    id: 'three-layer-cutout',
+    title: '3-Layer Cutout Scene',
+    category: 'Parallax',
+    origCategory: 'Parallax',
+    libraryKind: 'effect',
+    badge: 'NEW • LAYERED CUTOUT',
+    difficulty: 'Beginner',
+    timeToApply: '5 sec',
+    previewGradient: 'linear-gradient(135deg, rgba(5, 11, 31, 0.96), rgba(27, 59, 111, 0.72), rgba(5, 46, 22, 0.92))',
+    description: 'Static 3-layer cutout template with procedural editable placeholders for Foreground, Atmosphere, and Sky. Add, remove, minimize, drag-and-drop reorder, and resize layers.',
+    tags: ['3 Layers', 'Cutout', 'Static', 'Drag & Drop', 'Procedural Placeholders', 'Resizable'],
+    defaultImage: '',
+    secondaryImage: ''
+  },
+  {
     id: 'jani-spin-flash-glitch-reveal',
     title: 'Circular Spin',
     category: '3D Spatial',
@@ -30260,7 +30275,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
 
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
-const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
+const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }
@@ -37074,6 +37089,15 @@ function openTopTemplateCustomizer(tpl) {
         const stage = document.getElementById('tpl-modal-preview-stage');
         if (stage) window.renderRegaarderNative3DStage(stage, tpl.id, false);
       }
+    } else if (tpl.id === 'three-layer-cutout') {
+      topCustomizerState.primaryUrl = '';
+      topCustomizerState.secondaryUrl = '';
+      topCustomizerState.originalPhotoUrl = '';
+      if (typeof window.tplMountThreeLayerCutoutStage === 'function') {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
+        if (stage) window.tplMountThreeLayerCutoutStage(stage, tlcData);
+      }
     } else if (tpl.id === 'jani-spin-flash-glitch-reveal') {
       topCustomizerState.primaryUrl = '/interview_cutin_cinematic.jpg';
       topCustomizerState.secondaryUrl = '/cinematic_split_scene.jpg';
@@ -39489,6 +39513,18 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Three-Layer Cutout Template (Static-first, procedural editable layers)
+  if (tplId === 'three-layer-cutout') {
+    const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountThreeLayerCutoutStage === 'function') {
+      window.tplMountThreeLayerCutoutStage(stage, tlcData);
+    }
+    return;
+  }
+
   // Circular Spin, Falling Particles, 1+3 Flashlight Strobe & Glitch Reveal Engine
   if (tplId === 'jani-spin-flash-glitch-reveal') {
     const sfgData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('jani-spin-flash-glitch-reveal') : (window.JANI_SPIN_FLASH_GLITCH_CONFIG || {});
@@ -40669,6 +40705,14 @@ function updateTopCustomizerFrame(seqTime, now) {
     if (typeof window.stepRegaarderNative3DAnimation === 'function') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       window.stepRegaarderNative3DAnimation(stage, tplId, localSceneT);
+    }
+  }
+
+  if (tplId === 'three-layer-cutout') {
+    if (typeof window.stepThreeLayerCutoutAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
+      window.stepThreeLayerCutoutAnimation(stage, 'three-layer-cutout', localSceneT, tlcData);
     }
   }
 
