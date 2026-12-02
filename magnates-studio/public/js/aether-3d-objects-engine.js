@@ -1287,6 +1287,15 @@
     }
 
     const glbAssetMap = {
+      'male-highpoly': ['/assets/3d/male-highpoly.glb', 'Male Body (High-Poly)'],
+      'male-head': ['/assets/3d/male-head.glb', 'Male Head Sculpt'],
+      'male-longsleeve': ['/assets/3d/male-longsleeve.glb', 'Male Longsleeve Shirt'],
+      'male-boots': ['/assets/3d/male-boots.glb', 'Male Boots'],
+      'residential-block': ['/assets/3d/residential-block.glb', 'Residential Buildings Block'],
+      'modern-city-block': ['/assets/3d/modern-city-block.glb', 'Modern City Block'],
+      'city-block': ['/assets/3d/city-block.glb', 'City Block'],
+      'pub-interior': ['/assets/3d/pub-interior.glb', 'Pub Interior'],
+      'earth': ['/assets/3d/earth.glb', 'Planet Earth'],
       'casey-nora': ['/assets/3d/casey-nora-walking-pair.glb', 'Casey & Nora Walking Pair'],
       'rowan-bench': ['/assets/3d/rowan-seated-bench.glb', 'Rowan Seated on Bench'],
       'leo-boy': ['/assets/3d/leo-boy.glb', 'Leo (Boy)'],
@@ -1953,6 +1962,15 @@
     const presets = [
       { id: 'male-base', label: 'Male (Rig)' },
       { id: 'female-base', label: 'Female (Rig)' },
+      { id: 'male-highpoly', label: 'Male HighPoly' },
+      { id: 'male-head', label: 'Male Head' },
+      { id: 'male-longsleeve', label: 'Longsleeve' },
+      { id: 'male-boots', label: 'Male Boots' },
+      { id: 'residential-block', label: 'Residential' },
+      { id: 'modern-city-block', label: 'Modern City' },
+      { id: 'city-block', label: 'City Block' },
+      { id: 'pub-interior', label: 'Pub Interior' },
+      { id: 'earth', label: 'Earth' },
       { id: 'casey-nora', label: 'Older Pair' },
       { id: 'rowan-bench', label: 'Seated Bench' },
       { id: 'leo-boy', label: 'Leo (Boy)' },
