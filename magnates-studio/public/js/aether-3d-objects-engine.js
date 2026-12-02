@@ -302,11 +302,11 @@
     if (!root || !root.userData || !root.userData.isRiggedHumanoid) return;
     const THREE = global.THREE;
     const variant = root.userData.variant;
-    const mode = cfg.clothingMode === 'auto' ? (variant === 'female' ? 'bodysuit' : 'briefs') : cfg.clothingMode;
+    const isFemale = variant === 'female' || variant === 'athletic';
+    const mode = cfg.clothingMode === 'auto' ? (isFemale ? 'bodysuit' : 'briefs') : cfg.clothingMode;
 
     const skinCol = new THREE.Color(cfg.skinColor || '#dfb195').convertSRGBToLinear();
     const clothCol = new THREE.Color(cfg.clothingColor || '#c8b6aa').convertSRGBToLinear();
-    const isFemale = variant === 'female';
     const maxH = isFemale ? 1.593 : 1.786;
 
     root.traverse((child) => {
@@ -332,9 +332,12 @@
         if (mode === 'briefs') {
           if (y >= 0.42 && y <= 0.56 && Math.abs(x) < 0.24) inCloth = true;
         } else if (mode === 'bodysuit') {
-          if (y >= 0.43 && y <= 0.77 && Math.abs(x) < 0.21) inCloth = true;
+          // High-cut athletic scoop-neck bodysuit
+          const scoopCurve = 0.72 + Math.min(0.05, Math.pow(Math.abs(x) * 6.5, 2) * 0.045);
+          const legCut = 0.44 + Math.max(0, Math.abs(x) - 0.05) * 0.65;
+          if (y >= legCut && y <= scoopCurve && Math.abs(x) < 0.22) inCloth = true;
           // tank straps on shoulders
-          if (y > 0.77 && y <= 0.82 && Math.abs(x) > 0.06 && Math.abs(x) < 0.145 && Math.abs(z) < 0.13) inCloth = true;
+          if (y > scoopCurve && y <= 0.82 && Math.abs(x) > 0.065 && Math.abs(x) < 0.145 && Math.abs(z) < 0.14) inCloth = true;
         }
 
         const c = inCloth ? clothCol : skinCol;
@@ -379,6 +382,8 @@
     const t = animTimeSec || 0;
 
     let breathSpine = 0, breathChest = 0, walkLeg = 0, walkArm = 0, walkKneeL = 0, walkKneeR = 0;
+    let extraElbow = 0, leanSpine = 0, extraHipPitch = 0, extraHipRoll = 0, extraKnee = 0, extraAnkle = 0, rootY = 0;
+
     if (anim === 'idle') {
       breathSpine = Math.sin(t * 1.8) * 1.6;
       breathChest = Math.sin(t * 1.8 - 0.5) * 2.0;
@@ -389,15 +394,45 @@
       walkKneeL = Math.max(0, -Math.cos(cyc)) * 32;
       walkKneeR = Math.max(0, Math.cos(cyc)) * 32;
       breathSpine = Math.sin(cyc * 2) * 1.5;
+      rootY = Math.abs(Math.sin(cyc)) * 0.025;
+    } else if (anim === 'jog') {
+      const cyc = t * 6.2;
+      walkLeg = Math.sin(cyc) * 38;
+      walkArm = Math.sin(cyc) * 36;
+      walkKneeL = Math.max(0, -Math.cos(cyc)) * 58 + 12;
+      walkKneeR = Math.max(0, Math.cos(cyc)) * 58 + 12;
+      extraElbow = 68;
+      leanSpine = 8;
+      rootY = Math.abs(Math.sin(cyc)) * 0.065;
+    } else if (anim === 'run') {
+      const cyc = t * 8.6;
+      walkLeg = Math.sin(cyc) * 54;
+      walkArm = Math.sin(cyc) * 52;
+      walkKneeL = Math.max(0, -Math.cos(cyc)) * 82 + 16;
+      walkKneeR = Math.max(0, Math.cos(cyc)) * 82 + 16;
+      extraElbow = 88;
+      leanSpine = 15;
+      rootY = Math.abs(Math.sin(cyc)) * 0.11;
+    } else if (anim === 'sit') {
+      rootY = -0.72;
+      leanSpine = 6;
+      extraHipPitch = -82;
+      extraHipRoll = 10;
+      extraKnee = 42;
+      extraAnkle = 18;
+      extraElbow = 26;
+      breathSpine = Math.sin(t * 1.5) * 1.2;
     }
+
+    root.position.y = rootY;
 
     // Head & Neck
     applyBoneOffset(bones, 'neck01', p.headPitch * 0.35, p.headYaw * 0.35, p.headRoll * 0.35);
     applyBoneOffset(bones, 'head', p.headPitch * 0.65, p.headYaw * 0.65, p.headRoll * 0.65);
 
     // Spine
-    applyBoneOffset(bones, 'spine02', (p.spinePitch + breathSpine) * 0.45, p.spineYaw * 0.45, p.spineRoll * 0.45);
-    applyBoneOffset(bones, 'spine04', (p.spinePitch + breathChest) * 0.55, p.spineYaw * 0.55, p.spineRoll * 0.55);
+    applyBoneOffset(bones, 'spine02', (p.spinePitch + leanSpine + breathSpine) * 0.45, p.spineYaw * 0.45, p.spineRoll * 0.45);
+    applyBoneOffset(bones, 'spine04', (p.spinePitch + leanSpine + breathChest) * 0.55, p.spineYaw * 0.55, p.spineRoll * 0.55);
 
     // Shoulders & Arms
     applyBoneOffset(bones, 'clavicle.L', 0, 0, p.lShoulderRoll * 0.25);
@@ -406,8 +441,8 @@
     applyBoneOffset(bones, 'upperarm01.R', p.rShoulderPitch + walkArm, 0, p.rShoulderRoll);
 
     // Elbows
-    applyBoneOffset(bones, 'lowerarm01.L', p.lElbow, 0, 0);
-    applyBoneOffset(bones, 'lowerarm01.R', p.rElbow, 0, 0);
+    applyBoneOffset(bones, 'lowerarm01.L', p.lElbow + extraElbow, 0, 0);
+    applyBoneOffset(bones, 'lowerarm01.R', p.rElbow + extraElbow, 0, 0);
 
     // Wrists
     applyBoneOffset(bones, 'wrist.L', p.lWristPitch, p.lWristRoll, 0);
@@ -425,12 +460,12 @@
     }
 
     // Hips, Knees & Ankles
-    applyBoneOffset(bones, 'upperleg01.L', p.lHipPitch + walkLeg, 0, p.lHipRoll);
-    applyBoneOffset(bones, 'upperleg01.R', p.rHipPitch - walkLeg, 0, p.rHipRoll);
-    applyBoneOffset(bones, 'lowerleg01.L', p.lKnee + walkKneeL, 0, 0);
-    applyBoneOffset(bones, 'lowerleg01.R', p.rKnee + walkKneeR, 0, 0);
-    applyBoneOffset(bones, 'foot.L', p.lAnkle, 0, 0);
-    applyBoneOffset(bones, 'foot.R', p.rAnkle, 0, 0);
+    applyBoneOffset(bones, 'upperleg01.L', p.lHipPitch + extraHipPitch + walkLeg, 0, p.lHipRoll + extraHipRoll);
+    applyBoneOffset(bones, 'upperleg01.R', p.rHipPitch + extraHipPitch - walkLeg, 0, p.rHipRoll - extraHipRoll);
+    applyBoneOffset(bones, 'lowerleg01.L', p.lKnee + extraKnee + walkKneeL, 0, 0);
+    applyBoneOffset(bones, 'lowerleg01.R', p.rKnee + extraKnee + walkKneeR, 0, 0);
+    applyBoneOffset(bones, 'foot.L', p.lAnkle + extraAnkle, 0, 0);
+    applyBoneOffset(bones, 'foot.R', p.rAnkle + extraAnkle, 0, 0);
   }
 
   function applyProportionsToState() {
@@ -475,9 +510,10 @@
     if (!activeState) return;
     const THREE = global.THREE;
     const st = activeState;
-    const isFemale = variant === 'female';
-    const url = isFemale ? '/assets/3d/female-base.glb' : '/assets/3d/male-base.glb';
-    const label = isFemale ? 'Female Humanoid (Base)' : 'Male Humanoid (Base)';
+    const isAthletic = variant === 'athletic';
+    const isFemale = variant === 'female' || isAthletic;
+    const url = isAthletic ? '/assets/3d/female-athletic.glb' : (isFemale ? '/assets/3d/female-base.glb' : '/assets/3d/male-base.glb');
+    const label = isAthletic ? 'Female Athletic (Reference)' : (isFemale ? 'Female Humanoid (Base)' : 'Male Humanoid (Base)');
 
     if (!THREE.GLTFLoader) {
       showToast('GLTFLoader not available');
@@ -494,9 +530,19 @@
         if (!activeState || activeState !== st || st.loadSeq !== requestId) return;
         const root = gltf.scene;
         root.name = label;
-        root.userData.assetType = isFemale ? 'female-base' : 'male-base';
+        root.userData.assetType = isAthletic ? 'female-athletic' : (isFemale ? 'female-base' : 'male-base');
         root.userData.isRiggedHumanoid = true;
         root.userData.variant = variant;
+
+        if (isAthletic) {
+          st.config.skinColor = '#c98a63';
+          st.config.clothingColor = '#6d615d';
+          st.config.clothingMode = 'auto';
+          const skinIn = document.getElementById('a3d-skin-color');
+          const clothIn = document.getElementById('a3d-cloth-color');
+          if (skinIn) skinIn.value = st.config.skinColor;
+          if (clothIn) clothIn.value = st.config.clothingColor;
+        }
 
         const bonesByName = {};
         const skinTex = getProceduralTextures('skin');
@@ -535,6 +581,44 @@
         });
 
         root.userData.bonesByName = bonesByName;
+
+        // Attach sculpted dark high-ponytail hair to head bone for Athletic Female preset
+        if (isAthletic && bonesByName.head) {
+          const hairMat = new THREE.MeshStandardMaterial({
+            color: 0x181414,
+            roughness: 0.42,
+            metalness: 0.12
+          });
+          const hairGroup = new THREE.Group();
+          hairGroup.name = 'HighPonytailHair';
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.094, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+          cap.position.set(0, 0.055, -0.012);
+          cap.scale.set(0.96, 1.02, 1.08);
+          cap.rotation.x = -0.22;
+          cap.castShadow = true;
+          hairGroup.add(cap);
+
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0f0f12, roughness: 0.7 }));
+          tie.position.set(0, 0.125, -0.092);
+          tie.rotation.x = 0.6;
+          hairGroup.add(tie);
+
+          const tailPts = [[0.0, 0.0], [0.022, -0.02], [0.036, -0.09], [0.032, -0.21], [0.020, -0.32], [0.005, -0.38]].map(pt => new THREE.Vector2(pt[0], pt[1]));
+          const tail = new THREE.Mesh(new THREE.LatheGeometry(tailPts, 20), hairMat);
+          tail.position.set(0, 0.125, -0.095);
+          tail.rotation.x = -0.35;
+          tail.castShadow = true;
+          hairGroup.add(tail);
+
+          [-0.068, 0.068].forEach(sx => {
+            const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.003, 0.11, 10), hairMat);
+            strand.position.set(sx, 0.02, 0.035);
+            strand.rotation.z = sx > 0 ? 0.14 : -0.14;
+            hairGroup.add(strand);
+          });
+
+          bonesByName.head.add(hairGroup);
+        }
 
         // Skeleton helper for rig visualization
         const skelHelper = new THREE.SkeletonHelper(root);
@@ -1281,8 +1365,8 @@
       btn.style.color = match ? '#fff' : '#cbd5e1';
     });
 
-    if (type === 'male-base' || type === 'female-base') {
-      spawnRiggedHumanoidGLB(type === 'female-base' ? 'female' : 'male');
+    if (type === 'male-base' || type === 'female-base' || type === 'female-athletic') {
+      spawnRiggedHumanoidGLB(type === 'female-athletic' ? 'athletic' : (type === 'female-base' ? 'female' : 'male'));
       return;
     }
 
@@ -1962,6 +2046,7 @@
     const presets = [
       { id: 'male-base', label: 'Male (Rig)' },
       { id: 'female-base', label: 'Female (Rig)' },
+      { id: 'female-athletic', label: 'Female Athletic' },
       { id: 'male-highpoly', label: 'Male HighPoly' },
       { id: 'male-head', label: 'Male Head' },
       { id: 'male-longsleeve', label: 'Longsleeve' },
@@ -2016,7 +2101,7 @@
 
     const p = cfg.rigPose;
     const pr = cfg.proportions;
-    const isHumanoid = cfg.activePreset === 'male-base' || cfg.activePreset === 'female-base';
+    const isHumanoid = cfg.activePreset === 'male-base' || cfg.activePreset === 'female-base' || cfg.activePreset === 'female-athletic';
 
     container.innerHTML = `
       <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="display:flex;flex-direction:column;gap:14px;">
@@ -2059,7 +2144,15 @@
           <div id="a3d-saved-poses-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;"></div>
 
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px;">
-            ${['none', 'idle', 'walk', 'turntable'].map(am => `<button type="button" data-a3d-anim="${am}" style="${btnStyle(cfg.animMode === am)}">${am === 'none' ? 'Static' : am === 'idle' ? 'Idle' : am === 'walk' ? 'Walk' : 'Spin'}</button>`).join('')}
+            ${[
+              ['none', 'Static'],
+              ['idle', 'Idle'],
+              ['walk', 'Walk'],
+              ['jog', 'Jog'],
+              ['run', 'Run'],
+              ['sit', 'Sit Floor'],
+              ['turntable', 'Spin']
+            ].map(([am, lbl]) => `<button type="button" data-a3d-anim="${am}" style="${btnStyle(cfg.animMode === am)}">${lbl}</button>`).join('')}
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
