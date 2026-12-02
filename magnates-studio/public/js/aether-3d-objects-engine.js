@@ -400,17 +400,24 @@
     });
   }
 
-  function applyBoneOffset(bonesByName, name, rxDeg, ryDeg, rzDeg) {
+  function applyWorldBoneOffset(bonesByName, name, wxDeg, wyDeg, wzDeg) {
     const bone = bonesByName[name];
-    if (!bone || !bone.userData.restEuler) return;
+    if (!bone || !bone.userData.restQuat) return;
     const THREE = global.THREE;
-    const rest = bone.userData.restEuler;
-    bone.rotation.set(
-      rest.x + THREE.MathUtils.degToRad(rxDeg || 0),
-      rest.y + THREE.MathUtils.degToRad(ryDeg || 0),
-      rest.z + THREE.MathUtils.degToRad(rzDeg || 0),
-      rest.order
+    const parentQuat = new THREE.Quaternion();
+    if (bone.parent) bone.parent.getWorldQuaternion(parentQuat);
+    const invParent = parentQuat.clone().invert();
+    const deltaWorld = new THREE.Quaternion().setFromEuler(
+      new THREE.Euler(
+        THREE.MathUtils.degToRad(wxDeg || 0),
+        THREE.MathUtils.degToRad(wyDeg || 0),
+        THREE.MathUtils.degToRad(wzDeg || 0),
+        'XYZ'
+      )
     );
+    const localDelta = invParent.multiply(deltaWorld).multiply(parentQuat);
+    bone.quaternion.copy(localDelta).multiply(bone.userData.restQuat);
+    bone.updateMatrixWorld(true);
   }
 
   function applyRigPoseToState(animTimeSec) {
@@ -418,95 +425,117 @@
     const root = activeState.selectedObject;
     const bones = root.userData.bonesByName;
     if (!bones) return;
+    root.updateMatrixWorld(true);
+
     const p = activeState.config.rigPose;
     const anim = activeState.config.animMode;
     const t = animTimeSec || 0;
 
-    let breathSpine = 0, breathChest = 0, walkLeg = 0, walkArm = 0, walkKneeL = 0, walkKneeR = 0;
-    let extraElbow = 0, leanSpine = 0, extraHipPitch = 0, extraHipRoll = 0, extraKnee = 0, extraAnkle = 0, rootY = 0;
+    let breathSpine = 0, breathChest = 0;
+    let legL = 0, legR = 0, armL = 0, armR = 0, kneeL = 0, kneeR = 0, ankleL = 0, ankleR = 0;
+    let extraElbow = 0, leanSpine = 0, hipTwist = 0, extraHipPitch = 0, extraHipRoll = 0, extraKnee = 0, extraAnkle = 0, rootY = 0;
 
     if (anim === 'idle') {
-      breathSpine = Math.sin(t * 1.8) * 1.6;
-      breathChest = Math.sin(t * 1.8 - 0.5) * 2.0;
+      breathSpine = Math.sin(t * 1.8) * 1.2;
+      breathChest = Math.sin(t * 1.8 - 0.5) * 1.6;
+      root.position.z = 0;
     } else if (anim === 'walk') {
-      const cyc = t * 3.8;
-      walkLeg = Math.sin(cyc) * 24;
-      walkArm = Math.sin(cyc) * 20;
-      walkKneeL = Math.max(0, -Math.cos(cyc)) * 32;
-      walkKneeR = Math.max(0, Math.cos(cyc)) * 32;
-      breathSpine = Math.sin(cyc * 2) * 1.5;
-      rootY = Math.abs(Math.sin(cyc)) * 0.025;
+      const cyc = t * 4.2;
+      const s = Math.sin(cyc);
+      // Negative X swings -Y limb forward (+Z); positive X swings backward (-Z)
+      legL = -s * 24;
+      legR = s * 24;
+      armL = s * 18;
+      armR = -s * 18;
+      // Positive X bends knee backward (-Z) during swing-through
+      kneeL = Math.max(0, -Math.cos(cyc)) * 34 + 6;
+      kneeR = Math.max(0, Math.cos(cyc)) * 34 + 6;
+      ankleL = Math.sin(cyc + 0.5) * 10;
+      ankleR = -Math.sin(cyc + 0.5) * 10;
+      hipTwist = s * 5;
+      leanSpine = 3;
+      rootY = -Math.abs(s) * 0.014;
+      root.position.z = ((t * 0.95) % 4.0) - 2.0;
     } else if (anim === 'jog') {
-      const cyc = t * 6.2;
-      walkLeg = Math.sin(cyc) * 38;
-      walkArm = Math.sin(cyc) * 36;
-      walkKneeL = Math.max(0, -Math.cos(cyc)) * 58 + 12;
-      walkKneeR = Math.max(0, Math.cos(cyc)) * 58 + 12;
-      extraElbow = 68;
-      leanSpine = 8;
-      rootY = Math.abs(Math.sin(cyc)) * 0.065;
+      const cyc = t * 6.4;
+      const s = Math.sin(cyc);
+      legL = -s * 36;
+      legR = s * 36;
+      armL = s * 32;
+      armR = -s * 32;
+      kneeL = Math.max(0, -Math.cos(cyc)) * 56 + 10;
+      kneeR = Math.max(0, Math.cos(cyc)) * 56 + 10;
+      ankleL = Math.sin(cyc + 0.4) * 14;
+      ankleR = -Math.sin(cyc + 0.4) * 14;
+      extraElbow = -68;
+      hipTwist = s * 8;
+      leanSpine = 9;
+      rootY = -Math.abs(s) * 0.025;
+      root.position.z = ((t * 1.85) % 4.4) - 2.2;
     } else if (anim === 'run') {
-      const cyc = t * 8.6;
-      walkLeg = Math.sin(cyc) * 54;
-      walkArm = Math.sin(cyc) * 52;
-      walkKneeL = Math.max(0, -Math.cos(cyc)) * 82 + 16;
-      walkKneeR = Math.max(0, Math.cos(cyc)) * 82 + 16;
-      extraElbow = 88;
+      const cyc = t * 8.8;
+      const s = Math.sin(cyc);
+      legL = -s * 50;
+      legR = s * 50;
+      armL = s * 46;
+      armR = -s * 46;
+      kneeL = Math.max(0, -Math.cos(cyc)) * 78 + 14;
+      kneeR = Math.max(0, Math.cos(cyc)) * 78 + 14;
+      ankleL = Math.sin(cyc + 0.4) * 18;
+      ankleR = -Math.sin(cyc + 0.4) * 18;
+      extraElbow = -88;
+      hipTwist = s * 11;
       leanSpine = 15;
-      rootY = Math.abs(Math.sin(cyc)) * 0.11;
+      rootY = -Math.abs(s) * 0.032;
+      root.position.z = ((t * 2.8) % 5.0) - 2.5;
     } else if (anim === 'sit') {
       rootY = -0.72;
+      root.position.z = 0;
       leanSpine = 6;
       extraHipPitch = -82;
       extraHipRoll = 10;
-      extraKnee = 42;
-      extraAnkle = 18;
-      extraElbow = 26;
+      extraKnee = 44;
+      extraAnkle = 16;
+      extraElbow = -26;
       breathSpine = Math.sin(t * 1.5) * 1.2;
+    } else {
+      root.position.z = 0;
     }
 
     root.position.y = rootY;
 
-    // Head & Neck
-    applyBoneOffset(bones, 'neck01', p.headPitch * 0.35, p.headYaw * 0.35, p.headRoll * 0.35);
-    applyBoneOffset(bones, 'head', p.headPitch * 0.65, p.headYaw * 0.65, p.headRoll * 0.65);
-
-    // Spine
-    applyBoneOffset(bones, 'spine02', (p.spinePitch + leanSpine + breathSpine) * 0.45, p.spineYaw * 0.45, p.spineRoll * 0.45);
-    applyBoneOffset(bones, 'spine04', (p.spinePitch + leanSpine + breathChest) * 0.55, p.spineYaw * 0.55, p.spineRoll * 0.55);
+    // Spine & Head (world-space anatomical rotations, top-down)
+    applyWorldBoneOffset(bones, 'spine02', (p.spinePitch + leanSpine + breathSpine) * 0.45, (p.spineYaw + hipTwist) * 0.45, p.spineRoll * 0.45);
+    applyWorldBoneOffset(bones, 'spine04', (p.spinePitch + leanSpine + breathChest) * 0.55, (p.spineYaw - hipTwist * 0.6) * 0.55, p.spineRoll * 0.55);
+    applyWorldBoneOffset(bones, 'neck01', p.headPitch * 0.35, p.headYaw * 0.35, p.headRoll * 0.35);
+    applyWorldBoneOffset(bones, 'head', p.headPitch * 0.65, p.headYaw * 0.65, p.headRoll * 0.65);
 
     // Shoulders & Arms
-    applyBoneOffset(bones, 'clavicle.L', 0, 0, p.lShoulderRoll * 0.25);
-    applyBoneOffset(bones, 'clavicle.R', 0, 0, p.rShoulderRoll * 0.25);
-    applyBoneOffset(bones, 'upperarm01.L', p.lShoulderPitch - walkArm, 0, p.lShoulderRoll);
-    applyBoneOffset(bones, 'upperarm01.R', p.rShoulderPitch + walkArm, 0, p.rShoulderRoll);
+    applyWorldBoneOffset(bones, 'clavicle.L', 0, 0, p.lShoulderRoll * 0.25);
+    applyWorldBoneOffset(bones, 'clavicle.R', 0, 0, p.rShoulderRoll * 0.25);
+    applyWorldBoneOffset(bones, 'upperarm01.L', p.lShoulderPitch + armL, 0, p.lShoulderRoll);
+    applyWorldBoneOffset(bones, 'upperarm01.R', p.rShoulderPitch + armR, 0, p.rShoulderRoll);
+    applyWorldBoneOffset(bones, 'lowerarm01.L', -Math.abs(p.lElbow) + extraElbow, 0, 0);
+    applyWorldBoneOffset(bones, 'lowerarm01.R', -Math.abs(p.rElbow) + extraElbow, 0, 0);
+    applyWorldBoneOffset(bones, 'wrist.L', p.lWristPitch, p.lWristRoll, 0);
+    applyWorldBoneOffset(bones, 'wrist.R', p.rWristPitch, p.rWristRoll, 0);
 
-    // Elbows
-    applyBoneOffset(bones, 'lowerarm01.L', p.lElbow + extraElbow, 0, 0);
-    applyBoneOffset(bones, 'lowerarm01.R', p.rElbow + extraElbow, 0, 0);
-
-    // Wrists
-    applyBoneOffset(bones, 'wrist.L', p.lWristPitch, p.lWristRoll, 0);
-    applyBoneOffset(bones, 'wrist.R', p.rWristPitch, p.rWristRoll, 0);
-
-    // Fingers (1-5, joints 1-3)
+    // Fingers
     for (let f = 1; f <= 5; f++) {
       for (let j = 1; j <= 3; j++) {
-        const lName = `finger${f}-${j}.L`;
-        const rName = `finger${f}-${j}.R`;
         const factor = f === 1 ? 0.55 : 0.85;
-        applyBoneOffset(bones, lName, (p.lFingers || 0) * factor, 0, 0);
-        applyBoneOffset(bones, rName, (p.rFingers || 0) * factor, 0, 0);
+        applyWorldBoneOffset(bones, `finger${f}-${j}.L`, -(p.lFingers || 0) * factor, 0, 0);
+        applyWorldBoneOffset(bones, `finger${f}-${j}.R`, -(p.rFingers || 0) * factor, 0, 0);
       }
     }
 
     // Hips, Knees & Ankles
-    applyBoneOffset(bones, 'upperleg01.L', p.lHipPitch + extraHipPitch + walkLeg, 0, p.lHipRoll + extraHipRoll);
-    applyBoneOffset(bones, 'upperleg01.R', p.rHipPitch + extraHipPitch - walkLeg, 0, p.rHipRoll - extraHipRoll);
-    applyBoneOffset(bones, 'lowerleg01.L', p.lKnee + extraKnee + walkKneeL, 0, 0);
-    applyBoneOffset(bones, 'lowerleg01.R', p.rKnee + extraKnee + walkKneeR, 0, 0);
-    applyBoneOffset(bones, 'foot.L', p.lAnkle + extraAnkle, 0, 0);
-    applyBoneOffset(bones, 'foot.R', p.rAnkle + extraAnkle, 0, 0);
+    applyWorldBoneOffset(bones, 'upperleg01.L', p.lHipPitch + extraHipPitch + legL, 0, p.lHipRoll + extraHipRoll);
+    applyWorldBoneOffset(bones, 'upperleg01.R', p.rHipPitch + extraHipPitch + legR, 0, p.rHipRoll - extraHipRoll);
+    applyWorldBoneOffset(bones, 'lowerleg01.L', p.lKnee + extraKnee + kneeL, 0, 0);
+    applyWorldBoneOffset(bones, 'lowerleg01.R', p.rKnee + extraKnee + kneeR, 0, 0);
+    applyWorldBoneOffset(bones, 'foot.L', p.lAnkle + extraAnkle + ankleL, 0, 0);
+    applyWorldBoneOffset(bones, 'foot.R', p.rAnkle + extraAnkle + ankleR, 0, 0);
   }
 
   function applyProportionsToState() {
@@ -597,6 +626,7 @@
           if (child.isBone) {
             bonesByName[child.name] = child;
             child.userData.restEuler = child.rotation.clone();
+            child.userData.restQuat = child.quaternion.clone();
             child.userData.restScale = child.scale.clone();
           }
           if (child.isMesh) {
@@ -640,10 +670,10 @@
           const hairMat = new THREE.MeshStandardMaterial({
             map: hairTex.map,
             bumpMap: hairTex.bumpMap,
-            bumpScale: 0.018,
+            bumpScale: 0.012,
             color: 0xffffff,
-            roughness: 0.34,
-            metalness: 0.14,
+            roughness: 0.56,
+            metalness: 0.04,
             side: THREE.DoubleSide
           });
           const hairGroup = new THREE.Group();
@@ -653,22 +683,16 @@
 
           const markHair = (m) => { m.userData.isHair = true; m.castShadow = true; hairGroup.add(m); };
 
-          // Fuller wrap-around hair cap covering crown, hairline, temples, and nape
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.110, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
-          cap.position.set(0, 0.002, -0.010);
-          cap.scale.set(0.96, 1.06, 1.15);
-          cap.rotation.x = -0.32;
+          // Sleek swept-back hair cap hugging the scalp (leaves forehead & face completely open)
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.091, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
+          cap.position.set(0, 0.014, -0.014);
+          cap.scale.set(0.92, 1.0, 1.08);
+          cap.rotation.x = -0.58;
           markHair(cap);
 
-          // Back nape coverage so skull never shows below cap
-          const napeCap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
-          napeCap.position.set(0, -0.032, -0.032);
-          napeCap.rotation.x = -1.65;
-          markHair(napeCap);
-
           // Ponytail hair tie at upper back crown
-          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.65 }));
-          tie.position.set(0, 0.055, -0.105);
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.7 }));
+          tie.position.set(0, 0.052, -0.098);
           tie.rotation.x = Math.PI / 2 - 0.35;
           markHair(tie);
 
