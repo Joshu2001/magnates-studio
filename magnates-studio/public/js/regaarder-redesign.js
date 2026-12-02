@@ -5067,6 +5067,10 @@
         window.applyRegaarderBlankToolbarAction('color', state.objectKey, hex);
         return;
       }
+      if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+        window.applyCorporateWallToolbarAction('color', state.objectKey, hex);
+        return;
+      }
 
       if (state.contextType === 'blueprint') {
         if (typeof window.applyMagnatesBPLayerGlow === 'function') {
@@ -5103,6 +5107,10 @@
       }
       if ((state.contextType === 'blank' || String(state.objectKey || '').startsWith('blank_')) && typeof window.applyRegaarderBlankToolbarAction === 'function') {
         window.applyRegaarderBlankToolbarAction('opacity', state.objectKey, val);
+        return;
+      }
+      if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+        window.applyCorporateWallToolbarAction('opacity', state.objectKey, val);
         return;
       }
       const domEl = (() => {
@@ -5205,6 +5213,10 @@
       }
 
       if (cmd === 'replace') {
+        if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+          window.applyCorporateWallToolbarAction('replace', state.objectKey);
+          return;
+        }
         if (state.contextType === 'blueprint') {
           const fileInput = (meta.fileInputId && document.getElementById(meta.fileInputId)) ||
             document.getElementById('magnates-bp-float-replace-input');
@@ -5219,6 +5231,10 @@
       }
 
       if (cmd === 'duplicate') {
+        if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+          window.applyCorporateWallToolbarAction('duplicate', state.objectKey);
+          return;
+        }
         if ((state.contextType === 'blank' || String(state.objectKey || '').startsWith('blank_')) && typeof window.applyRegaarderBlankToolbarAction === 'function') {
           window.applyRegaarderBlankToolbarAction('duplicate', state.objectKey);
           return;
@@ -5277,6 +5293,12 @@
       }
 
       if (cmd === 'hide-toggle') {
+        if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+          window.applyCorporateWallToolbarAction('hide-toggle', state.objectKey);
+          closeAllPopovers();
+          hide();
+          return;
+        }
         state.hidden = !state.hidden;
         if (domEl) {
           domEl.style.visibility = state.hidden ? 'hidden' : 'visible';
@@ -5295,6 +5317,11 @@
       }
 
       if (cmd === 'copy-style') {
+        if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+          window.applyCorporateWallToolbarAction('copy-style', state.objectKey);
+          closeAllPopovers();
+          return;
+        }
         state.copiedStyle = {
           colorHex: state.colorHex,
           opacity: state.opacity,
@@ -5305,6 +5332,11 @@
       }
 
       if (cmd === 'paste-style') {
+        if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+          window.applyCorporateWallToolbarAction('paste-style', state.objectKey);
+          closeAllPopovers();
+          return;
+        }
         if (state.copiedStyle) {
           applyColorToSelectedObject(state.copiedStyle.colorHex);
           applyOpacityToSelectedObject(state.copiedStyle.opacity);
@@ -5314,6 +5346,12 @@
       }
 
       if (cmd === 'delete') {
+        if (String(state.objectKey || '').startsWith('cw_') && typeof window.applyCorporateWallToolbarAction === 'function') {
+          window.applyCorporateWallToolbarAction('delete', state.objectKey);
+          closeAllPopovers();
+          hide();
+          return;
+        }
         if ((state.contextType === 'blank' || String(state.objectKey || '').startsWith('blank_')) && typeof window.applyRegaarderBlankToolbarAction === 'function') {
           window.applyRegaarderBlankToolbarAction('delete', state.objectKey);
           hide();
@@ -5715,6 +5753,7 @@
           e.stopPropagation();
           const presetId = item.getAttribute('data-ctx-quick-style');
           if (presetId) {
+            if(String(state.objectKey||'').startsWith('cw_')){window.applyCorporateWallToolbarAction?.('style',state.objectKey,presetId);closeAllPopovers();return;}
             if(String(state.objectKey||'').startsWith('n3d_')){window.applyRegaarderNative3DToolbarAction?.('style',state.objectKey,presetId);closeAllPopovers();return;}
             const inspStyleBtn = document.querySelector(`.rg-style-card[data-style-preset="${presetId}"]`);
             if (inspStyleBtn) {
