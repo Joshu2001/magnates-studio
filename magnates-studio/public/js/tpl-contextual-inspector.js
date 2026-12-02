@@ -15611,10 +15611,10 @@
       container.querySelector('#ceo-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { accentColor: e.target.value }));
       container.querySelector('#ceo-up-photo')?.addEventListener('change', e => {
         const f = e.target.files && e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('ceo-portrait', { cutoutUrl: url });
-        }
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => { if (typeof reader.result === 'string') window.tplSetContextualData('ceo-portrait', { cutoutUrl: reader.result }); };
+        reader.readAsDataURL(f);
       });
       container.querySelector('#ceo-btn-cutout')?.addEventListener('click', () => {
         const curUrl = (window.tplGetContextualData('ceo-portrait').cutoutUrl) || '/ceo_portrait_cutout.jpg';

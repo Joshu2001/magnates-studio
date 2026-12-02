@@ -14038,6 +14038,15 @@ body.tool-slide-active {
 }
 #tpl-modal-preview-stage .tpl-ceo-portrait .ceo-cutout-wrap {cursor:grab;pointer-events:auto;}
 
+/* The shared background helper sets relative positioning on non-background children.
+   Explicit scene stacking keeps this template's independent planes anchored. */
+.tpl-ceo-portrait.has-universal-bg > .ceo-window-layer,
+.tpl-ceo-portrait.has-universal-bg > .ceo-halo-glow {position:absolute;z-index:1;}
+.tpl-ceo-portrait.has-universal-bg > .ceo-cutout-wrap {position:absolute;z-index:2;}
+.tpl-ceo-portrait.has-universal-bg > .ceo-vignette {position:absolute;z-index:3;}
+.tpl-ceo-portrait.has-universal-bg > .ceo-fog-layer {position:absolute;z-index:4;}
+.tpl-ceo-portrait.has-universal-bg > .ceo-info-card {position:absolute;z-index:5;}
+
 /* === POWER MEETING CINEMATIC ENGINE (.tpl-power-meeting) === */
 .tpl-power-meeting {
   position: absolute; inset: 0; overflow: hidden; background: #000;
