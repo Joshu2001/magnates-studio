@@ -119,12 +119,12 @@
       bgA: '/boardroom_scene_hd_thumb.jpg',
       bgB: '/assets/whip-pan-skyline.jpg',
       cutoutUrl: '/portrait_cutout_clean.png',
-      beatText: '',
+      beatText: 'WAIT FOR IT...',
       revealTitle: 'THE REVEAL',
       fontFamily: "'Bebas Neue', Impact, sans-serif",
       titleColor: '#ffffff',
       accentColor: '#fbbf24',
-      blackoutRatio: 0.67,
+      blackoutRatio: 0.70,
       duration: 7.5
     },
     'quote-reveal': {
@@ -10369,6 +10369,46 @@
       }
     }
 
+    // Live update for Spotlight, Black Cut, and Quote Reveal
+    if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        const spot = stage.querySelector('#customizer-live-spotlight');
+        const pinS = stage.querySelector('.sp-kf-pin[data-sp-pin="start"]');
+        const pinE = stage.querySelector('.sp-kf-pin[data-sp-pin="end"]');
+        const tWrap = stage.querySelector('#tpl-modal-preview-text');
+        const tH2 = tWrap && tWrap.querySelector('h2');
+        const sizePx = Number(data.spotSize ?? 175);
+        const featherPx = Number(data.spotFeather ?? 26);
+        const dimOp = Number(data.dimOpacity ?? 0.86);
+        if (spot) {
+          spot.style.width = sizePx + 'px';
+          spot.style.height = sizePx + 'px';
+          spot.style.boxShadow = `inset 0 0 ${featherPx}px ${Math.round(featherPx * 0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp})`;
+          if (data.startX !== undefined) spot.style.left = data.startX + '%';
+          if (data.startY !== undefined) spot.style.top = data.startY + '%';
+        }
+        if (pinS) {
+          if (data.startX !== undefined) pinS.style.left = data.startX + '%';
+          if (data.startY !== undefined) pinS.style.top = data.startY + '%';
+        }
+        if (pinE) {
+          if (data.endX !== undefined) pinE.style.left = data.endX + '%';
+          if (data.endY !== undefined) pinE.style.top = data.endY + '%';
+        }
+        if (tWrap) tWrap.style.display = data.showTitle === false ? 'none' : '';
+        if (tH2) {
+          if (data.mainText !== undefined) tH2.textContent = data.mainText;
+          if (data.fontFamily) tH2.style.fontFamily = data.fontFamily;
+          if (data.titleColor) tH2.style.color = data.titleColor;
+        }
+      }
+    } else if (tplId === 'black-cut' || tplId === 'quote-reveal') {
+      if (typeof window.renderModalPreviewStage === 'function') {
+        window.renderModalPreviewStage();
+      }
+    }
+
     // Universal Background Video / Image / Preset Stage Sync across ALL templates
     const anyStageRoot = fxc.firstElementChild;
     if (anyStageRoot && typeof window.tplSyncUniversalBgStageLayer === 'function') {
@@ -16373,7 +16413,7 @@
     if (tplId === 'black-cut') {
       if (wrapSec) wrapSec.style.display = 'none';
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Dramatic Black Cut &amp; Reveal</span>
           </div>
@@ -16383,7 +16423,7 @@
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Text (Optional)</span>
-            <input type="text" id="bc-inp-beat" placeholder="Leave blank for pure black silence" value="${data.beatText !== undefined ? data.beatText : ''}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
+            <input type="text" id="bc-inp-beat" placeholder="Leave blank for pure black silence" value="${data.beatText !== undefined ? data.beatText : 'WAIT FOR IT...'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
           </div>
           <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
             <div style="display: flex; flex-direction: column; gap: 3px;">
@@ -16435,7 +16475,7 @@
     if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
       if (wrapSec) wrapSec.style.display = 'none';
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Spotlight Journey &amp; Keyframes</span>
             <span style="font-size: 9px; color: #94a3b8;">Drag S / E pins on stage</span>
@@ -16514,7 +16554,7 @@
       if (wrapSec) wrapSec.style.display = 'none';
       const curPreset = data.stylePreset || 'purple-glow';
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Quote Reveal Studio</span>
           </div>

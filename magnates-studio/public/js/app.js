@@ -39608,7 +39608,7 @@ function renderTopTemplatePreviewStage() {
     const bgA = bcData.bgA || '/boardroom_scene_hd_thumb.jpg';
     const bgB = bcData.bgB || '/assets/whip-pan-skyline.jpg';
     const cutoutUrl = bcData.cutoutUrl || '/portrait_cutout_clean.png';
-    const beatText = bcData.beatText !== undefined ? bcData.beatText : '';
+    const beatText = bcData.beatText !== undefined ? bcData.beatText : 'WAIT FOR IT...';
     const revealTitle = bcData.revealTitle !== undefined ? bcData.revealTitle : 'THE REVEAL';
     const fontFamily = bcData.fontFamily || "'Bebas Neue', Impact, sans-serif";
     const titleColor = bcData.titleColor || '#ffffff';
@@ -39664,8 +39664,8 @@ function renderTopTemplatePreviewStage() {
         ${st.sweep ? `<div id="qr-sweep" style="position:absolute;inset:-20%;background:linear-gradient(115deg, transparent 38%, ${accentColor}22 50%, transparent 62%);pointer-events:none;transform:translateX(-60%);z-index:1;"></div>` : ''}
         <div id="qr-card" style="position:relative;z-index:2;max-width:86%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;">
           <div id="qr-mark" style="font-family:Georgia,serif;font-size:clamp(46px,6.2vw,84px);line-height:0.65;color:${accentColor};text-shadow:${st.sweep ? `0 0 32px ${accentColor}88` : 'none'};opacity:${qrData.stylePreset === 'minimal-noir' ? '0.45' : '0.95'};user-select:none;">\u201c</div>
-          <div id="qr-words" style="font-family:${fontFamily};font-style:${st.italic ? 'italic' : 'normal'};font-size:clamp(22px,${(fontSize/10).toFixed(2)}vw,${Math.round(fontSize*1.25)}px);font-weight:${qrData.stylePreset === 'minimal-noir' ? '500' : '800'};line-height:1.2;color:${textColor};text-shadow:${st.sweep ? `0 6px 32px rgba(0,0,0,0.9), 0 0 28px ${accentColor}44` : 'none'};display:flex;flex-wrap:wrap;justify-content:center;gap:0.28em;">
-            ${words.map((w, i) => `<span class="qr-word" data-idx="${i}" style="display:inline-block;opacity:0;transform:translateY(14px) scale(0.94);filter:blur(6px);"></span>`).join('')}
+          <div id="qr-words" class="tpl-qr-words" data-tpl-target="text" style="font-family:${fontFamily};font-style:${st.italic ? 'italic' : 'normal'};font-size:clamp(22px,${(fontSize/10).toFixed(2)}vw,${Math.round(fontSize*1.25)}px);font-weight:${qrData.stylePreset === 'minimal-noir' ? '500' : '800'};line-height:1.2;color:${textColor};text-shadow:${st.sweep ? `0 6px 32px rgba(0,0,0,0.9), 0 0 28px ${accentColor}44` : 'none'};display:flex;flex-wrap:wrap;justify-content:center;gap:0.28em;pointer-events:auto;cursor:pointer;">
+            ${words.map((w, i) => `<span class="qr-word" data-idx="${i}" style="display:inline-block;opacity:1;transform:translateY(0) scale(1);filter:none;"></span>`).join('')}
           </div>
           ${st.showRule ? `<div id="qr-rule" style="width:0%;max-width:180px;height:2px;background:linear-gradient(90deg,transparent,${accentColor},transparent);box-shadow:0 0 14px ${accentColor};"></div>` : ''}
           <div id="qr-author" style="font-family:'Inter',sans-serif;font-size:clamp(11px,1.25vw,15px);font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:${accentColor};opacity:0;"></div>
@@ -39676,6 +39676,15 @@ function renderTopTemplatePreviewStage() {
     words.forEach((w, i) => { if (wordEls[i]) wordEls[i].textContent = w; });
     const authEl = stage.querySelector('#qr-author');
     if (authEl) authEl.textContent = authorText ? `\u2014 ${authorText}` : '';
+    const qrWordsEl = stage.querySelector('#qr-words');
+    if (qrWordsEl) {
+      qrWordsEl.id = 'tpl-modal-preview-text';
+      qrWordsEl.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (typeof window.selectTplStageTarget === 'function') window.selectTplStageTarget('text');
+        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', label: 'Quote Text', variant: 'text', anchorElement: qrWordsEl });
+      });
+    }
     return;
   }
 
@@ -40653,8 +40662,8 @@ function renderTopTemplatePreviewStage() {
         <div class="sp-kf-pin" data-sp-pin="start" title="Drag Start Keyframe" style="position:absolute;left:${startX}%;top:${startY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(130,60,240,0.9);border:2px solid #fff;color:#fff;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(155,107,255,0.7);">S</div>
         <div class="sp-kf-pin" data-sp-pin="end" title="Drag End Keyframe" style="position:absolute;left:${endX}%;top:${endY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,0.9);border:2px solid #fff;color:#0f172a;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(56,189,248,0.7);">E</div>
         ${showTitle ? `
-        <div id="sp-title-wrap" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 6px 14px; text-align: center; pointer-events: auto; cursor: pointer; z-index: 9;">
-          <h2 id="tpl-modal-preview-text" style="font-family: ${titleFont}; font-size: 28px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap;">
+        <div id="tpl-modal-preview-text" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 0; right: 0; margin: 0 auto; width: fit-content; padding: 6px 14px; text-align: center; pointer-events: auto; cursor: pointer; z-index: 9;">
+          <h2 id="sp-title-h2" style="font-family: ${titleFont}; font-size: 28px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap;">
             ${spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET')}
           </h2>
           ${subTxt ? `<span style="font-family: monospace; font-size: 10px; color: #c084fc; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; display: block;">${subTxt}</span>` : ''}
@@ -40663,7 +40672,7 @@ function renderTopTemplatePreviewStage() {
     `;
     const inner = stage.querySelector('#customizer-stage-inner');
     const liveSpot = stage.querySelector('#customizer-live-spotlight');
-    const titleWrap = stage.querySelector('#sp-title-wrap');
+    const titleWrap = stage.querySelector('#tpl-modal-preview-text');
     if (titleWrap) {
       titleWrap.addEventListener('click', (ev) => {
         ev.stopPropagation();
@@ -40947,10 +40956,10 @@ function updateTopCustomizerFrame(seqTime, now) {
     const root = stage && stage.querySelector('#bc-stage-root');
     if (root) {
       const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
-      const dur = Math.max(5.5, Number(bcData.duration || 7.5));
+      const dur = Math.max(6.5, Number(bcData.duration || 7.5));
       const p = Math.max(0, Math.min(1, localSceneT / dur));
-      const cutStart = 0.18;
-      const cutEnd = Math.min(0.88, cutStart + Math.max(0.55, Number(bcData.blackoutRatio || 0.67)));
+      const cutStart = 0.16;
+      const cutEnd = Math.min(0.88, cutStart + Math.max(0.68, Number(bcData.blackoutRatio || 0.70)));
       const sceneA = root.querySelector('#bc-scene-a');
       const blackout = root.querySelector('#bc-blackout');
       const beatText = root.querySelector('#bc-beat-text');
@@ -40968,7 +40977,7 @@ function updateTopCustomizerFrame(seqTime, now) {
         const u = (p - cutStart) / Math.max(0.01, cutEnd - cutStart);
         if (sceneA) sceneA.style.opacity = '0';
         if (blackout) blackout.style.opacity = '1';
-        if (beatText) beatText.style.opacity = String(Math.sin(u * Math.PI));
+        if (beatText) beatText.style.opacity = String(Math.min(1, Math.sin(u * Math.PI) * 1.4 + 0.25));
         if (sceneB) sceneB.style.opacity = '0';
       } else {
         const u = (p - cutEnd) / Math.max(0.01, 1 - cutEnd);
@@ -41981,7 +41990,7 @@ function updateTopCustomizerFrame(seqTime, now) {
       spot.style.height = `${spotPulse.toFixed(0)}px`;
       spot.style.transform = 'translate(-50%, -50%)';
     }
-    const titleWrap = document.getElementById('sp-title-wrap');
+    const titleWrap = document.getElementById('tpl-modal-preview-text');
     if (titleWrap && spData.titleFadeOut) {
       titleWrap.style.opacity = String(Math.max(0, 1 - uRaw * 2.2));
     }
