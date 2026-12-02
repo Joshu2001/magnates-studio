@@ -4724,9 +4724,21 @@
     };
     return `
       <div class="rg-inspector-section ubg-backdrop-section" data-rm-always-open="true" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 9px;">
-        <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
+        <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0; gap: 6px;">
           <span class="rg-section-title" style="font-size: 10px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">Stage Backdrop Mode</span>
-          ${hasCustomMedia ? `<button type="button" class="ubg-clear-media" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;">Clear Media</button>` : ''}
+          <div style="display:flex;align-items:center;gap:4px;">
+            <button type="button" class="ubg-copy-fx-btn" title="Copy active effects (Ctrl+C)" style="background:rgba(139,92,246,0.16);border:1px solid rgba(139,92,246,0.4);color:#ddd6fe;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;">Copy FX</button>
+            <button type="button" class="ubg-paste-fx-btn" title="Paste copied effects (Ctrl+V)" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;display:${window._rgCopiedStageFx ? 'inline-block' : 'none'};">Paste FX</button>
+            ${hasCustomMedia ? `<button type="button" class="ubg-clear-media" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;">Clear Media</button>` : ''}
+          </div>
+        </div>
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.07);border-radius:7px;padding:5px 8px;">
+          <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">FX Layer Order</span>
+          <select class="ubg-fx-zindex" style="background:#1B1628;color:#F3EFFE;border:1px solid #3B2A5F;border-radius:5px;padding:3px 6px;font-size:9.5px;font-weight:600;cursor:pointer;">
+            <option value="0" ${(data && Number(data.fxZIndex) === 0) || data?.fxZIndex === undefined ? 'selected' : ''}>Behind Background (Back)</option>
+            <option value="3" ${data && Number(data.fxZIndex) === 3 ? 'selected' : ''}>Between Layers (Mid)</option>
+            <option value="8" ${data && Number(data.fxZIndex) >= 8 ? 'selected' : ''}>In Front of Subject (Front)</option>
+          </select>
         </div>
         <div style="display: flex; flex-direction: column; gap: 5px;">
           <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1;">Backdrop Style</span>
@@ -5220,6 +5232,29 @@
         refreshHost();
       };
     });
+    const copyFxBtn = container.querySelector('.ubg-copy-fx-btn');
+    if (copyFxBtn) {
+      copyFxBtn.onclick = () => {
+        if (typeof window.tplCopyStageFx === 'function') window.tplCopyStageFx(tplId);
+        copyFxBtn.textContent = 'Copied!';
+        setTimeout(() => { if (copyFxBtn) copyFxBtn.textContent = 'Copy FX'; }, 900);
+        const pasteBtn = container.querySelector('.ubg-paste-fx-btn');
+        if (pasteBtn) pasteBtn.style.display = 'inline-block';
+      };
+    }
+    const pasteFxBtn = container.querySelector('.ubg-paste-fx-btn');
+    if (pasteFxBtn) {
+      pasteFxBtn.onclick = () => {
+        if (typeof window.tplPasteStageFx === 'function') window.tplPasteStageFx(tplId);
+        refreshHost();
+      };
+    }
+    const fxZSel = container.querySelector('.ubg-fx-zindex');
+    if (fxZSel) {
+      fxZSel.onchange = (e) => {
+        window.tplSetContextualData(tplId, { fxZIndex: parseInt(e.target.value, 10) });
+      };
+    }
     container.querySelectorAll('.ubg-tint-swatch').forEach(sw => {
       sw.onclick = () => {
         const hex = sw.dataset.tintHex;
@@ -5632,7 +5667,90 @@
         window.tplMountUniversalBgCanvas(bgEl, st);
       }
     }
+    if (data && data.fxZIndex !== undefined) {
+      bgEl.style.zIndex = String(data.fxZIndex);
+    }
   };
+
+  const STAGE_FX_CLIPBOARD_KEYS = [
+    'backdropStyle', 'backdropTintColor', 'bgPreset', 'fxZIndex',
+    'fxGrid', 'gridStyle', 'gridThickness', 'gridDensity', 'gridDepth', 'gridHorizon', 'gridPerspective', 'gridOpacity', 'gridColor',
+    'fxEmbers', 'emberCount', 'bottomFireGlow', 'emberColor',
+    'fxFire', 'fxFireReplica', 'fireReplicaStyle', 'fireMotionType', 'fireHeight', 'fireSpeed', 'fireTurbulence', 'fireAnchor', 'fireBlackKey', 'fireSparksCount', 'fireColor', 'fireSmoke', 'fireClones',
+    'fxDust', 'fxRain', 'rainStyle', 'rainMotion', 'rainColor',
+    'fxSnow', 'snowStyle', 'snowMotion', 'snowColor',
+    'fxStars', 'starStyle', 'starMotion',
+    'fxLeaves', 'leafStyle', 'leafMotion',
+    'fxBirds', 'birdStyle', 'birdFormation', 'birdDir', 'birdRim',
+    'fxWaterDrops', 'waterDropStyle',
+    'fxLightning', 'lightningStyle',
+    'fxGroundFog', 'groundFogStyle', 'groundFogColor', 'groundFogHeight', 'groundFogSpeed', 'groundFogDensity', 'groundFogTurbulence', 'groundFogWind', 'groundFogMotion',
+    'fxHaze', 'hazeStyle', 'hazeColor', 'hazeOpacity', 'hazeSpeed', 'hazeTurbulence', 'hazeWind', 'hazeScale', 'hazePosY', 'hazeMotion',
+    'fxClouds', 'cloudStyle', 'cloudColor', 'cloudSpeed', 'cloudScale', 'cloudTurbulence', 'cloudOpacity', 'cloudMotion',
+    'fxSilhouette', 'fogMode', 'fogIntensity', 'bgMediaUrl', 'bgMediaType', 'bgAnimateFire'
+  ];
+
+  window.tplCopyStageFx = function(tplId) {
+    const id = tplId || (window.topCustomizerState && window.topCustomizerState.currentTpl && window.topCustomizerState.currentTpl.id);
+    if (!id) return null;
+    const curD = window.tplGetContextualData ? window.tplGetContextualData(id) : {};
+    const snap = {};
+    STAGE_FX_CLIPBOARD_KEYS.forEach((k) => {
+      if (curD[k] !== undefined) snap[k] = JSON.parse(JSON.stringify(curD[k]));
+    });
+    window._rgCopiedStageFx = snap;
+    try { sessionStorage.setItem('rg_copied_stage_fx', JSON.stringify(snap)); } catch (e) {}
+    return snap;
+  };
+
+  window.tplPasteStageFx = function(tplId) {
+    const id = tplId || (window.topCustomizerState && window.topCustomizerState.currentTpl && window.topCustomizerState.currentTpl.id);
+    if (!id) return false;
+    let payload = window._rgCopiedStageFx;
+    if (!payload) {
+      try {
+        const raw = sessionStorage.getItem('rg_copied_stage_fx');
+        if (raw) payload = JSON.parse(raw);
+      } catch (e) {}
+    }
+    if (!payload) return false;
+    const copy = JSON.parse(JSON.stringify(payload));
+    if (copy.fxZIndex === undefined && (id === 'parallax' || id === 'three-layer-cutout')) {
+      copy.fxZIndex = 3;
+    }
+    window.tplSetContextualData(id, copy);
+    if (typeof window.renderTopTemplatePreviewStage === 'function') {
+      window.renderTopTemplatePreviewStage();
+    }
+    if (typeof window.tplRenderContextualInspector === 'function') {
+      window.tplRenderContextualInspector(id);
+    }
+    return true;
+  };
+
+  if (typeof document !== 'undefined' && !window._rgStageFxClipboardBound) {
+    window._rgStageFxClipboardBound = true;
+    document.addEventListener('keydown', (e) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      const activeEl = document.activeElement;
+      if (activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.isContentEditable)) return;
+      const modal = document.getElementById('tpl-customizer-modal');
+      if (!modal || modal.style.display === 'none') return;
+      const tplId = window.topCustomizerState && window.topCustomizerState.currentTpl && window.topCustomizerState.currentTpl.id;
+      if (!tplId) return;
+      const key = String(e.key || '').toLowerCase();
+      if (key === 'c') {
+        if (window.tplCopyStageFx(tplId)) {
+          if (typeof showTextTimingAlert === 'function') showTextTimingAlert('Copied stage effect! Press Ctrl+V on any template to paste.', 'success');
+        }
+      } else if (key === 'v') {
+        if (window.tplPasteStageFx(tplId)) {
+          e.preventDefault();
+          if (typeof showTextTimingAlert === 'function') showTextTimingAlert('Pasted stage effect!', 'success');
+        }
+      }
+    });
+  }
 
   // --- 2. GET & SET CONTEXTUAL DATA ---
   window.tplGetContextualData = function(tplId) {
@@ -11997,30 +12115,33 @@
     }
 
     if (tplId === 'parallax') {
+      const extraLayers = Array.isArray(data.extraLayers) ? data.extraLayers : [];
       container.innerHTML = `
         <div style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">\ud83c\udf04</span>
               <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
             </div>
-            <label for="parallax-add-custom-layer" style="font-size: 10px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(168,85,247,0.15); border: 1px solid rgba(168,85,247,0.3);">
+            <label for="parallax-add-custom-layer" style="font-size: 10px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 3px 8px; border-radius: 5px; background: rgba(168,85,247,0.18); border: 1px solid rgba(168,85,247,0.38);">
               + Add Layer
-              <input type="file" id="parallax-add-custom-layer" accept="image/*,video/*" style="display: none;" />
+              <input type="file" id="parallax-add-custom-layer" accept="image/*" style="display: none;" />
             </label>
           </div>
 
-          <!-- Layer 1: Foreground Figure -->
+          <!-- Foreground Subject -->
           <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=3 (FG)</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Foreground Silhouette</span>
+                <span style="font-size: 9px; font-weight: 700; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 5px; border-radius: 4px;">Foreground</span>
+                <span style="font-size: 11px; font-weight: 600; color: #fff;">Foreground Subject</span>
               </div>
-              <label for="parallax-upload-fg" style="font-size: 9.5px; font-weight: 600; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25);">
-                Replace
-                <input type="file" id="parallax-upload-fg" accept="image/*,video/*" style="display: none;" />
-              </label>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" id="parallax-cutout-fg" style="font-size: 9.5px; font-weight: 600; color: #e9d5ff; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(130,60,240,0.2); border: 1px solid rgba(155,107,255,0.35);">Cutout</button>
+                <label for="parallax-upload-fg" style="font-size: 9.5px; font-weight: 600; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25);">
+                  Replace
+                  <input type="file" id="parallax-upload-fg" accept="image/*,video/*" style="display: none;" />
+                </label>
+              </div>
             </div>
             <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-top: 4px;">
               <span>Zoom Scale</span>
@@ -12029,26 +12150,51 @@
             <input type="range" id="parallax-input-zoom" min="100" max="180" value="${Math.round((data.zoomScale || 1.15) * 100)}" style="accent-color: #38bdf8; height: 3px; cursor: pointer;" />
           </div>
 
-          <!-- Layer 2: Midground Mountain Range -->
+          <!-- Midground Mountains -->
           <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(168,85,247,0.2); color: #c084fc; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=2 (MID)</span>
+                <span style="font-size: 9px; font-weight: 700; background: rgba(168,85,247,0.2); color: #c084fc; padding: 2px 5px; border-radius: 4px;">Midground</span>
                 <span style="font-size: 11px; font-weight: 600; color: #fff;">Mountains / Terrain</span>
               </div>
-              <label for="parallax-upload-mid" style="font-size: 9.5px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25);">
-                Replace
-                <input type="file" id="parallax-upload-mid" accept="image/*,video/*" style="display: none;" />
-              </label>
+              <div style="display:flex;align-items:center;gap:4px;">
+                <button type="button" id="parallax-cutout-mid" style="font-size: 9.5px; font-weight: 600; color: #e9d5ff; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(130,60,240,0.2); border: 1px solid rgba(155,107,255,0.35);">Cutout</button>
+                <label for="parallax-upload-mid" style="font-size: 9.5px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25);">
+                  Replace
+                  <input type="file" id="parallax-upload-mid" accept="image/*,video/*" style="display: none;" />
+                </label>
+              </div>
             </div>
           </div>
 
-          <!-- Layer 3: Sun / Atmospheric Orb -->
+          ${extraLayers.map((el, idx) => `
+            <div class="parallax-extra-card" data-extra-idx="${idx}" style="display:flex;flex-direction:column;gap:6px;background:rgba(15,23,42,0.72);border:1px solid rgba(139,92,246,0.3);border-radius:8px;padding:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <span style="font-size:11px;font-weight:700;color:#F3EFFE;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${el.name || ('Custom Layer ' + (idx + 1))}</span>
+                <div style="display:flex;align-items:center;gap:4px;">
+                  <select class="parallax-extra-z" data-extra-idx="${idx}" style="background:#1B1628;color:#F3EFFE;border:1px solid #3B2A5F;border-radius:4px;padding:2px 4px;font-size:9.5px;">
+                    <option value="1" ${Number(el.zIndex) <= 1 ? 'selected' : ''}>Behind Mountains</option>
+                    <option value="3" ${Number(el.zIndex) > 1 && Number(el.zIndex) < 6 ? 'selected' : ''}>In Front of Mountains</option>
+                    <option value="7" ${Number(el.zIndex) >= 6 ? 'selected' : ''}>In Front of Subject</option>
+                  </select>
+                  <button type="button" class="parallax-extra-cutout" data-extra-idx="${idx}" style="font-size:9px;font-weight:600;color:#e9d5ff;background:rgba(130,60,240,0.2);border:1px solid rgba(155,107,255,0.35);border-radius:4px;padding:2px 5px;cursor:pointer;">Cutout</button>
+                  <button type="button" class="parallax-extra-del" data-extra-idx="${idx}" style="font-size:9.5px;font-weight:700;color:#f87171;background:rgba(239,68,68,0.14);border:1px solid rgba(248,113,113,0.35);border-radius:4px;padding:2px 6px;cursor:pointer;">✕</button>
+                </div>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:9.5px;color:#94a3b8;">
+                <label>Scale <input type="range" class="parallax-extra-scale" data-extra-idx="${idx}" min="20" max="220" value="${Math.round((el.scale || 1) * 100)}" style="width:100%;accent-color:#9B6BFF;" /></label>
+                <label>Pos X <input type="range" class="parallax-extra-x" data-extra-idx="${idx}" min="-60" max="60" value="${Math.round(el.x || 0)}" style="width:100%;accent-color:#38bdf8;" /></label>
+                <label>Pos Y <input type="range" class="parallax-extra-y" data-extra-idx="${idx}" min="-60" max="60" value="${Math.round(el.y || 0)}" style="width:100%;accent-color:#38bdf8;" /></label>
+              </div>
+            </div>
+          `).join('')}
+
+          <!-- Atmosphere / Sun -->
           <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(245,158,11,0.2); color: #fbbf24; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=1 (ATM)</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Sun Glow & Size</span>
+                <span style="font-size: 9px; font-weight: 700; background: rgba(245,158,11,0.2); color: #fbbf24; padding: 2px 5px; border-radius: 4px;">Atmosphere</span>
+                <span style="font-size: 11px; font-weight: 600; color: #fff;">Sun Glow &amp; Size</span>
               </div>
               <input type="color" id="parallax-input-sun-col" value="${data.sunColor || '#ff7a59'}" style="width: 24px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sun Core Color" />
             </div>
@@ -12059,10 +12205,10 @@
             <input type="range" id="parallax-input-sun-size" min="30" max="140" value="${data.sunSize || 64}" style="accent-color: #fbbf24; height: 3px; cursor: pointer;" />
           </div>
 
-          <!-- Layer 4: Sky Backdrop Gradient -->
+          <!-- Background Sky -->
           <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
             <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 9px; font-weight: 700; background: rgba(100,116,139,0.2); color: #cbd5e1; padding: 2px 5px; border-radius: 4px; font-family: monospace;">Z=0 (BG)</span>
+              <span style="font-size: 9px; font-weight: 700; background: rgba(100,116,139,0.2); color: #cbd5e1; padding: 2px 5px; border-radius: 4px;">Background</span>
               <span style="font-size: 11px; font-weight: 600; color: #fff;">Sky Horizon</span>
             </div>
             <div style="display: flex; align-items: center; gap: 6px;">
@@ -12071,8 +12217,20 @@
               <input type="color" id="parallax-input-sky-bot" value="${data.skyBottom || '#ff7a59'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sky Horizon Glow" />
             </div>
           </div>
+
+          <details style="background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:8px;">
+            <summary style="cursor:pointer;font-size:10.5px;font-weight:700;color:#38bdf8;">Stage Backdrop &amp; FX (Birds, Fire, Grid · Ctrl+V)</summary>
+            <div class="ubg-backdrop-host" style="margin-top:8px;">
+              ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
+            </div>
+          </details>
         </div>
       `;
+
+      const ubgHost = container.querySelector('.ubg-backdrop-host');
+      if (ubgHost && typeof window.tplWireUniversalBgControls === 'function') {
+        window.tplWireUniversalBgControls('parallax', ubgHost);
+      }
 
       // Wire Parallax Controls
       const sunCol = container.querySelector('#parallax-input-sun-col');
@@ -12096,6 +12254,20 @@
         window.tplSetContextualData('parallax', { zoomScale: sc });
       };
 
+      const launchCutoutOnSelector = (selector, fallbackSrc) => {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const target = stage ? stage.querySelector(selector) : null;
+        if (window.RegaarderCutoutStudio && typeof window.RegaarderCutoutStudio.openForSelection === 'function') {
+          window.RegaarderCutoutStudio.openForSelection({ target: target || stage, src: fallbackSrc || '' });
+        }
+      };
+      container.querySelector('#parallax-cutout-fg')?.addEventListener('click', () => {
+        launchCutoutOnSelector('.tpl-parallax .figure-img', data.figureImg || '/hiker_cutout_clean_final.png');
+      });
+      container.querySelector('#parallax-cutout-mid')?.addEventListener('click', () => {
+        launchCutoutOnSelector('.tpl-parallax .mtn-back', data.mountainsImg || '/hiker_background_inpainted.png');
+      });
+
       // File upload replacers
       const upFg = container.querySelector('#parallax-upload-fg');
       if (upFg) upFg.onchange = (e) => {
@@ -12118,10 +12290,62 @@
         const f = e.target.files[0];
         if (f) {
           const url = URL.createObjectURL(f);
-          window.tplSetContextualData('parallax', { figureImg: url });
-          if (typeof showTextTimingAlert === 'function') showTextTimingAlert('Added custom parallax plane!', 'success');
+          const cur = window.tplGetContextualData('parallax') || {};
+          const arr = Array.isArray(cur.extraLayers) ? cur.extraLayers.slice() : [];
+          arr.push({
+            id: 'px-layer-' + Date.now(),
+            name: f.name ? f.name.replace(/\.[^.]+$/, '') : ('Layer ' + (arr.length + 1)),
+            src: url,
+            zIndex: 3,
+            scale: 1,
+            x: 0,
+            y: 0,
+            visible: true
+          });
+          window.tplSetContextualData('parallax', { extraLayers: arr });
+          window.tplRenderContextualInspector('parallax');
+          if (typeof showTextTimingAlert === 'function') showTextTimingAlert('Added custom parallax layer!', 'success');
         }
       };
+
+      const updateExtra = (idx, patch, rebuild) => {
+        const cur = window.tplGetContextualData('parallax') || {};
+        const arr = Array.isArray(cur.extraLayers) ? cur.extraLayers.slice() : [];
+        if (!arr[idx]) return;
+        arr[idx] = Object.assign({}, arr[idx], patch);
+        window.tplSetContextualData('parallax', { extraLayers: arr });
+        if (rebuild) window.tplRenderContextualInspector('parallax');
+      };
+      container.querySelectorAll('.parallax-extra-z').forEach(sel => {
+        sel.onchange = () => updateExtra(Number(sel.dataset.extraIdx), { zIndex: parseInt(sel.value, 10) }, false);
+      });
+      container.querySelectorAll('.parallax-extra-scale').forEach(rng => {
+        rng.oninput = () => updateExtra(Number(rng.dataset.extraIdx), { scale: parseInt(rng.value, 10) / 100 }, false);
+      });
+      container.querySelectorAll('.parallax-extra-x').forEach(rng => {
+        rng.oninput = () => updateExtra(Number(rng.dataset.extraIdx), { x: parseInt(rng.value, 10) }, false);
+      });
+      container.querySelectorAll('.parallax-extra-y').forEach(rng => {
+        rng.oninput = () => updateExtra(Number(rng.dataset.extraIdx), { y: parseInt(rng.value, 10) }, false);
+      });
+      container.querySelectorAll('.parallax-extra-cutout').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.extraIdx);
+          const cur = window.tplGetContextualData('parallax') || {};
+          const item = (cur.extraLayers || [])[idx];
+          if (item) launchCutoutOnSelector(`.tpl-parallax .px-extra-layer[data-extra-id="${item.id}"]`, item.src);
+        };
+      });
+      container.querySelectorAll('.parallax-extra-del').forEach(btn => {
+        btn.onclick = () => {
+          const idx = Number(btn.dataset.extraIdx);
+          const cur = window.tplGetContextualData('parallax') || {};
+          const arr = Array.isArray(cur.extraLayers) ? cur.extraLayers.slice() : [];
+          arr.splice(idx, 1);
+          window.tplSetContextualData('parallax', { extraLayers: arr });
+          window.tplRenderContextualInspector('parallax');
+        };
+      });
       return;
     }
 
@@ -18531,19 +18755,14 @@
         renderTab('fire');
       };
       bar.querySelector('#rg-sb-copy').onclick = () => {
-        const curD = window.tplGetContextualData(tplId);
-        const keys = ['backdropStyle','backdropTintColor','fxGrid','gridStyle','gridThickness','gridDensity','gridDepth','gridHorizon','gridPerspective','gridOpacity','gridColor','fxEmbers','emberCount','bottomFireGlow','emberColor','fxFire','fxFireReplica','fireReplicaStyle','fireMotionType','fireHeight','fireSpeed','fireTurbulence','fireAnchor','fireBlackKey','fireSparksCount','fireColor','fireSmoke','fireClones','fxDust','fxRain','fxSnow','fxStars','fxLeaves','fxSilhouette','fogMode','fogIntensity','bgMediaUrl','bgMediaType','bgAnimateFire'];
-        const snap = {};
-        keys.forEach(k => { if (curD[k] !== undefined) snap[k] = JSON.parse(JSON.stringify(curD[k])); });
-        window._rgCopiedStageFx = snap;
+        if (typeof window.tplCopyStageFx === 'function') window.tplCopyStageFx(tplId);
         const pBtn = bar.querySelector('#rg-sb-paste');
         if (pBtn) pBtn.style.display = 'inline-block';
         const cBtn = bar.querySelector('#rg-sb-copy');
         if (cBtn) { cBtn.textContent = 'Copied!'; setTimeout(() => { if (cBtn) cBtn.textContent = 'Copy'; }, 900); }
       };
       bar.querySelector('#rg-sb-paste').onclick = () => {
-        if (!window._rgCopiedStageFx) return;
-        window.tplSetContextualData(tplId, JSON.parse(JSON.stringify(window._rgCopiedStageFx)));
+        if (typeof window.tplPasteStageFx === 'function') window.tplPasteStageFx(tplId);
         syncInsp();
         renderTab('fire');
       };

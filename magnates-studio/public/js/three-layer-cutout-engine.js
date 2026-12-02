@@ -441,6 +441,13 @@
 
     container.appendChild(root);
 
+    if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
+      const hasAnyFx = Boolean(cfg.fxGrid || cfg.fxEmbers || cfg.fxFire || cfg.fxFireReplica || cfg.fxBirds || cfg.fxRain || cfg.fxSnow || cfg.fxStars || cfg.fxGroundFog || cfg.fxHaze || cfg.fxClouds || cfg.fxDust || cfg.fxWaterDrops || cfg.fxLightning || cfg.fxLeaves || cfg.fxSilhouette || cfg.bgMediaUrl);
+      if (hasAnyFx) {
+        window.tplSyncUniversalBgStageLayer(root, cfg);
+      }
+    }
+
     if (isModalStage) {
       attachStageInteractions(container, root, cfg);
       const selected = getSelectedLayer(cfg);
@@ -527,10 +534,11 @@
 
                 ${layer.minimized ? '' : `
                   <div style="margin-top:9px; padding-top:9px; border-top:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:8px;">
-                    <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="display:flex; align-items:center; gap:6px;">
                       <img src="${layer.src}" alt="" style="width:48px; height:32px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.15); background:#0b0e18;" />
-                      <label style="flex:1; text-align:center; padding:5px 8px; border-radius:6px; background:rgba(130,60,240,0.18); border:1px solid rgba(155,107,255,0.4); color:#e9d5ff; font-size:11px; font-weight:600; cursor:pointer;">
-                        Replace Cutout / Image
+                      <button type="button" class="tlc-btn-cutout" data-layer-id="${layer.id}" style="padding:5px 8px; border-radius:6px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#bae6fd; font-size:10.5px; font-weight:600; cursor:pointer;">Cutout</button>
+                      <label style="flex:1; text-align:center; padding:5px 8px; border-radius:6px; background:rgba(130,60,240,0.18); border:1px solid rgba(155,107,255,0.4); color:#e9d5ff; font-size:10.5px; font-weight:600; cursor:pointer;">
+                        Replace
                         <input type="file" class="tlc-input-file" data-layer-id="${layer.id}" accept="image/*" style="display:none;" />
                       </label>
                     </div>
@@ -616,8 +624,19 @@
             </div>
           </div>
         </details>
+        <details style="border-radius:10px; background:rgba(20,18,32,0.82); border:1px solid #3B2A5F; padding:10px 12px;">
+          <summary style="cursor:pointer; font-weight:600; color:#F3EFFE; font-size:11.5px;">Stage Backdrop &amp; FX (Birds, Fire, Grid · Ctrl+V)</summary>
+          <div class="ubg-backdrop-host" style="margin-top:8px;">
+            ${typeof window.tplBuildUniversalBgHtml === 'function' ? window.tplBuildUniversalBgHtml(cfg) : ''}
+          </div>
+        </details>
       </div>
     `;
+
+    const ubgHost = container.querySelector('.ubg-backdrop-host');
+    if (ubgHost && typeof window.tplWireUniversalBgControls === 'function') {
+      window.tplWireUniversalBgControls(TEMPLATE_ID, ubgHost);
+    }
 
     const toggleEdit = container.querySelector('#tlc-toggle-editing');
     if (toggleEdit) {
@@ -746,6 +765,17 @@
 
     container.querySelectorAll('.tlc-input-name').forEach((inp) => {
       inp.onchange = () => updateLayerField(inp.dataset.layerId, { name: inp.value.trim() || 'Cutout Layer' }, false);
+    });
+
+    container.querySelectorAll('.tlc-btn-cutout').forEach((btn) => {
+      btn.onclick = () => {
+        const layer = getLiveData().layers.find((l) => l.id === btn.dataset.layerId);
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const target = stage ? stage.querySelector(`.tlc-layer-node[data-layer-id="${btn.dataset.layerId}"]`) : null;
+        if (layer && window.RegaarderCutoutStudio && typeof window.RegaarderCutoutStudio.openForSelection === 'function') {
+          window.RegaarderCutoutStudio.openForSelection({ target: target || stage, src: layer.src });
+        }
+      };
     });
 
     container.querySelectorAll('.tlc-input-file').forEach((inp) => {
