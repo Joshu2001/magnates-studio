@@ -1,0 +1,420 @@
+{
+  "set1": [
+    {
+      "file": "/assets/cash/cash_set1_01.png",
+      "w": 516,
+      "h": 271,
+      "orig_area": 70896
+    },
+    {
+      "file": "/assets/cash/cash_set1_02.png",
+      "w": 366,
+      "h": 277,
+      "orig_area": 38178
+    },
+    {
+      "file": "/assets/cash/cash_set1_03.png",
+      "w": 214,
+      "h": 179,
+      "orig_area": 16718
+    },
+    {
+      "file": "/assets/cash/cash_set1_04.png",
+      "w": 199,
+      "h": 154,
+      "orig_area": 10636
+    },
+    {
+      "file": "/assets/cash/cash_set1_05.png",
+      "w": 172,
+      "h": 104,
+      "orig_area": 7522
+    },
+    {
+      "file": "/assets/cash/cash_set1_06.png",
+      "w": 96,
+      "h": 103,
+      "orig_area": 3197
+    },
+    {
+      "file": "/assets/cash/cash_set1_07.png",
+      "w": 86,
+      "h": 60,
+      "orig_area": 1947
+    },
+    {
+      "file": "/assets/cash/cash_set1_08.png",
+      "w": 73,
+      "h": 53,
+      "orig_area": 1535
+    },
+    {
+      "file": "/assets/cash/cash_set1_09.png",
+      "w": 63,
+      "h": 54,
+      "orig_area": 1228
+    },
+    {
+      "file": "/assets/cash/cash_set1_10.png",
+      "w": 56,
+      "h": 49,
+      "orig_area": 938
+    }
+  ],
+  "set2": [
+    {
+      "file": "/assets/cash/cash_set2_01.png",
+      "w": 311,
+      "h": 250,
+      "orig_area": 31694
+    },
+    {
+      "file": "/assets/cash/cash_set2_02.png",
+      "w": 295,
+      "h": 246,
+      "orig_area": 30556
+    },
+    {
+      "file": "/assets/cash/cash_set2_03.png",
+      "w": 200,
+      "h": 171,
+      "orig_area": 14384
+    },
+    {
+      "file": "/assets/cash/cash_set2_04.png",
+      "w": 181,
+      "h": 175,
+      "orig_area": 13082
+    },
+    {
+      "file": "/assets/cash/cash_set2_05.png",
+      "w": 178,
+      "h": 149,
+      "orig_area": 10522
+    },
+    {
+      "file": "/assets/cash/cash_set2_06.png",
+      "w": 186,
+      "h": 121,
+      "orig_area": 10513
+    },
+    {
+      "file": "/assets/cash/cash_set2_07.png",
+      "w": 145,
+      "h": 147,
+      "orig_area": 9262
+    },
+    {
+      "file": "/assets/cash/cash_set2_08.png",
+      "w": 161,
+      "h": 111,
+      "orig_area": 7842
+    },
+    {
+      "file": "/assets/cash/cash_set2_09.png",
+      "w": 131,
+      "h": 98,
+      "orig_area": 6780
+    },
+    {
+      "file": "/assets/cash/cash_set2_10.png",
+      "w": 96,
+      "h": 106,
+      "orig_area": 4952
+    },
+    {
+      "file": "/assets/cash/cash_set2_11.png",
+      "w": 102,
+      "h": 107,
+      "orig_area": 4443
+    },
+    {
+      "file": "/assets/cash/cash_set2_12.png",
+      "w": 111,
+      "h": 79,
+      "orig_area": 4056
+    },
+    {
+      "file": "/assets/cash/cash_set2_13.png",
+      "w": 118,
+      "h": 70,
+      "orig_area": 3395
+    },
+    {
+      "file": "/assets/cash/cash_set2_14.png",
+      "w": 103,
+      "h": 74,
+      "orig_area": 3116
+    },
+    {
+      "file": "/assets/cash/cash_set2_15.png",
+      "w": 88,
+      "h": 96,
+      "orig_area": 2901
+    },
+    {
+      "file": "/assets/cash/cash_set2_16.png",
+      "w": 83,
+      "h": 73,
+      "orig_area": 2842
+    }
+  ],
+  "set3": [
+    {
+      "file": "/assets/cash/cash_set3_01.png",
+      "w": 259,
+      "h": 190,
+      "orig_area": 18416
+    },
+    {
+      "file": "/assets/cash/cash_set3_02.png",
+      "w": 267,
+      "h": 176,
+      "orig_area": 17264
+    },
+    {
+      "file": "/assets/cash/cash_set3_03.png",
+      "w": 170,
+      "h": 124,
+      "orig_area": 8922
+    },
+    {
+      "file": "/assets/cash/cash_set3_04.png",
+      "w": 170,
+      "h": 136,
+      "orig_area": 8545
+    },
+    {
+      "file": "/assets/cash/cash_set3_05.png",
+      "w": 143,
+      "h": 123,
+      "orig_area": 6513
+    },
+    {
+      "file": "/assets/cash/cash_set3_06.png",
+      "w": 134,
+      "h": 115,
+      "orig_area": 6092
+    },
+    {
+      "file": "/assets/cash/cash_set3_07.png",
+      "w": 150,
+      "h": 96,
+      "orig_area": 5242
+    },
+    {
+      "file": "/assets/cash/cash_set3_08.png",
+      "w": 117,
+      "h": 108,
+      "orig_area": 4737
+    },
+    {
+      "file": "/assets/cash/cash_set3_09.png",
+      "w": 129,
+      "h": 73,
+      "orig_area": 4344
+    },
+    {
+      "file": "/assets/cash/cash_set3_10.png",
+      "w": 110,
+      "h": 95,
+      "orig_area": 4122
+    },
+    {
+      "file": "/assets/cash/cash_set3_11.png",
+      "w": 100,
+      "h": 110,
+      "orig_area": 4095
+    },
+    {
+      "file": "/assets/cash/cash_set3_12.png",
+      "w": 102,
+      "h": 88,
+      "orig_area": 3513
+    },
+    {
+      "file": "/assets/cash/cash_set3_13.png",
+      "w": 101,
+      "h": 85,
+      "orig_area": 3373
+    },
+    {
+      "file": "/assets/cash/cash_set3_14.png",
+      "w": 83,
+      "h": 97,
+      "orig_area": 3343
+    },
+    {
+      "file": "/assets/cash/cash_set3_15.png",
+      "w": 128,
+      "h": 87,
+      "orig_area": 2735
+    },
+    {
+      "file": "/assets/cash/cash_set3_16.png",
+      "w": 99,
+      "h": 67,
+      "orig_area": 2644
+    },
+    {
+      "file": "/assets/cash/cash_set3_17.png",
+      "w": 86,
+      "h": 85,
+      "orig_area": 2499
+    },
+    {
+      "file": "/assets/cash/cash_set3_18.png",
+      "w": 87,
+      "h": 63,
+      "orig_area": 2482
+    }
+  ],
+  "set4": [
+    {
+      "file": "/assets/cash/cash_set4_01.png",
+      "w": 560,
+      "h": 411,
+      "orig_area": 193962
+    },
+    {
+      "file": "/assets/cash/cash_set4_02.png",
+      "w": 400,
+      "h": 307,
+      "orig_area": 52750
+    },
+    {
+      "file": "/assets/cash/cash_set4_03.png",
+      "w": 375,
+      "h": 242,
+      "orig_area": 52715
+    },
+    {
+      "file": "/assets/cash/cash_set4_04.png",
+      "w": 232,
+      "h": 188,
+      "orig_area": 14071
+    },
+    {
+      "file": "/assets/cash/cash_set4_05.png",
+      "w": 150,
+      "h": 132,
+      "orig_area": 8069
+    },
+    {
+      "file": "/assets/cash/cash_set4_06.png",
+      "w": 122,
+      "h": 98,
+      "orig_area": 4627
+    },
+    {
+      "file": "/assets/cash/cash_set4_07.png",
+      "w": 92,
+      "h": 101,
+      "orig_area": 3424
+    },
+    {
+      "file": "/assets/cash/cash_set4_08.png",
+      "w": 113,
+      "h": 59,
+      "orig_area": 2873
+    },
+    {
+      "file": "/assets/cash/cash_set4_09.png",
+      "w": 51,
+      "h": 81,
+      "orig_area": 2100
+    },
+    {
+      "file": "/assets/cash/cash_set4_10.png",
+      "w": 86,
+      "h": 50,
+      "orig_area": 1533
+    },
+    {
+      "file": "/assets/cash/cash_set4_11.png",
+      "w": 67,
+      "h": 69,
+      "orig_area": 1526
+    },
+    {
+      "file": "/assets/cash/cash_set4_12.png",
+      "w": 68,
+      "h": 64,
+      "orig_area": 1226
+    },
+    {
+      "file": "/assets/cash/cash_set4_13.png",
+      "w": 57,
+      "h": 52,
+      "orig_area": 1018
+    },
+    {
+      "file": "/assets/cash/cash_set4_14.png",
+      "w": 52,
+      "h": 33,
+      "orig_area": 636
+    },
+    {
+      "file": "/assets/cash/cash_set4_15.png",
+      "w": 33,
+      "h": 39,
+      "orig_area": 572
+    }
+  ],
+  "set5": [
+    {
+      "file": "/assets/cash/cash_set5_01.png",
+      "w": 255,
+      "h": 213,
+      "orig_area": 22042
+    },
+    {
+      "file": "/assets/cash/cash_set5_02.png",
+      "w": 208,
+      "h": 193,
+      "orig_area": 20614
+    },
+    {
+      "file": "/assets/cash/cash_set5_03.png",
+      "w": 203,
+      "h": 117,
+      "orig_area": 12666
+    },
+    {
+      "file": "/assets/cash/cash_set5_04.png",
+      "w": 133,
+      "h": 163,
+      "orig_area": 9097
+    },
+    {
+      "file": "/assets/cash/cash_set5_05.png",
+      "w": 163,
+      "h": 71,
+      "orig_area": 4474
+    },
+    {
+      "file": "/assets/cash/cash_set5_06.png",
+      "w": 89,
+      "h": 104,
+      "orig_area": 2434
+    },
+    {
+      "file": "/assets/cash/cash_set5_07.png",
+      "w": 101,
+      "h": 33,
+      "orig_area": 1549
+    },
+    {
+      "file": "/assets/cash/cash_set5_08.png",
+      "w": 62,
+      "h": 43,
+      "orig_area": 990
+    },
+    {
+      "file": "/assets/cash/cash_set5_09.png",
+      "w": 46,
+      "h": 52,
+      "orig_area": 543
+    }
+  ]
+}

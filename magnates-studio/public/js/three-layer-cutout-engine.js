@@ -442,7 +442,7 @@
     container.appendChild(root);
 
     if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
-      const hasAnyFx = Boolean(cfg.fxGrid || cfg.fxEmbers || cfg.fxFire || cfg.fxFireReplica || cfg.fxBirds || cfg.fxRain || cfg.fxSnow || cfg.fxStars || cfg.fxGroundFog || cfg.fxHaze || cfg.fxClouds || cfg.fxDust || cfg.fxWaterDrops || cfg.fxLightning || cfg.fxLeaves || cfg.fxSilhouette || cfg.bgMediaUrl);
+      const hasAnyFx = Boolean(cfg.fxGrid || cfg.fxEmbers || cfg.fxFire || cfg.fxFireReplica || cfg.fxBirds || cfg.fxCash || cfg.fxRain || cfg.fxSnow || cfg.fxStars || cfg.fxGroundFog || cfg.fxHaze || cfg.fxClouds || cfg.fxDust || cfg.fxWaterDrops || cfg.fxLightning || cfg.fxLeaves || cfg.fxSilhouette || cfg.bgMediaUrl);
       if (hasAnyFx) {
         window.tplSyncUniversalBgStageLayer(root, cfg);
       }
