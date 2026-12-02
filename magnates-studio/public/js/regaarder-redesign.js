@@ -3828,6 +3828,9 @@
     };
 
     const liveDyn = document.getElementById('tpl-modal-dynamic-controls');
+    if (liveDyn && (activeTplId === 'parallax' || activeTplId === 'three-layer-cutout') && !liveDyn.querySelector('.rg-custom-layer-inspector') && typeof window.tplRenderContextualInspector === 'function') {
+      window.tplRenderContextualInspector(activeTplId);
+    }
     const liveTweetRoot = (activeTplId === 'tweet' && liveDyn) ? liveDyn.querySelector('.tw-inspector-root') : null;
     const liveCustomLayerRoot = liveDyn ? liveDyn.querySelector('.rg-custom-layer-inspector') : null;
     const liveUbgSec = liveDyn ? liveDyn.querySelector('.ubg-backdrop-section') : null;
@@ -4951,7 +4954,9 @@
         const clampedW = Math.max(0, clampedRight - clampedLeft);
         const clampedH = Math.max(0, clampedBottom - clampedTop);
         const isOversized = clampedW >= stageRect.width * 0.96 && clampedH >= stageRect.height * 0.96;
-        if (!isStageBackdrop && !isOversized && clampedW > 12 && clampedH > 12) {
+        const stageTfBox = document.getElementById('stage-universal-transform-box');
+        const hasStageTfBox = !!(state.contextType === 'template' && stageTfBox && stageTfBox.style.display !== 'none');
+        if (!hasStageTfBox && !isStageBackdrop && !isOversized && clampedW > 12 && clampedH > 12) {
           selectionFrameEl.style.left = `${Math.round(clampedLeft)}px`;
           selectionFrameEl.style.top = `${Math.round(clampedTop)}px`;
           selectionFrameEl.style.width = `${Math.round(clampedW)}px`;
@@ -5229,8 +5234,9 @@
 
       if (cmd === 'bring-forward' || cmd === 'arrange') {
         if (domEl) {
-          const curZ = parseInt(window.getComputedStyle(domEl).zIndex || '10', 10) || 10;
-          domEl.style.zIndex = String(curZ + 5);
+          const zEl = domEl.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || domEl;
+          const curZ = parseInt(window.getComputedStyle(zEl).zIndex || '5', 10) || 5;
+          zEl.style.zIndex = String(curZ + 3);
         }
         closeAllPopovers();
         return;
@@ -5238,8 +5244,9 @@
 
       if (cmd === 'send-backward') {
         if (domEl) {
-          const curZ = parseInt(window.getComputedStyle(domEl).zIndex || '10', 10) || 10;
-          domEl.style.zIndex = String(Math.max(1, curZ - 5));
+          const zEl = domEl.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || domEl;
+          const curZ = parseInt(window.getComputedStyle(zEl).zIndex || '5', 10) || 5;
+          zEl.style.zIndex = String(Math.max(0, curZ - 3));
         }
         closeAllPopovers();
         return;

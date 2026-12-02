@@ -37478,6 +37478,45 @@ function openTopTemplateCustomizer(tpl) {
   };
   syncPaperModeButtons();
 
+  // Global Enable Editing (#btn-toggle-3d-interactive-mode) binding for ALL templates
+  const globalBtnToggle3D = document.getElementById('btn-toggle-3d-interactive-mode');
+  if (globalBtnToggle3D) {
+    const syncGlobalEditBtn = () => {
+      const isEdit = !!topCustomizerState.is3DMode;
+      globalBtnToggle3D.setAttribute('aria-pressed', String(isEdit));
+      globalBtnToggle3D.classList.toggle('active', isEdit);
+      const lbl = document.getElementById('label-3d-mode');
+      if (lbl) lbl.textContent = isEdit ? 'Edit mode' : 'Enable editing';
+    };
+    window._syncGlobalEditModeBtn = syncGlobalEditBtn;
+    syncGlobalEditBtn();
+    if (!globalBtnToggle3D.dataset.boundGlobal3d) {
+      globalBtnToggle3D.dataset.boundGlobal3d = '1';
+      globalBtnToggle3D.addEventListener('click', () => {
+        if (topCustomizerState.currentTpl?.id === 'regaarder-native3d-surface-builder') {
+          if (typeof window.openNative3DWorkshop === 'function') {
+            window.openNative3DWorkshop();
+            return;
+          }
+        }
+        topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
+        topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
+        syncGlobalEditBtn();
+        if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();
+        requestAnimationFrame(() => {
+          if (typeof window.initUniversalStageTransformEngine === 'function') {
+            window.initUniversalStageTransformEngine();
+          }
+          if (typeof window.syncUniversal3DStageMode === 'function') {
+            window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
+          }
+        });
+        showTextTimingAlert(topCustomizerState.is3DMode ? 'Edit Mode ON: Click any layer to select or edit' : 'Edit Mode OFF', 'info');
+        setTimeout(() => showTextTimingAlert(''), 2000);
+      });
+    }
+  }
+
   if (typeof initDocFullscreenToggle === 'function') initDocFullscreenToggle();
   if (typeof window.tplInitTheaterToggle === 'function') window.tplInitTheaterToggle();
   if (typeof window.tplRenderContextualInspector === 'function') {
@@ -38621,7 +38660,7 @@ function openTopTemplateCustomizer(tpl) {
   // 2.5D Parallax Photo Transform Panel Sync
   const wrapSpooner = document.getElementById('tpl-modal-spooner-controls');
   if (wrapSpooner) {
-    const isParallaxTpl = (tpl.id === 'spooner-2-5d-photo-parallax' || tpl.id === 'subject-25d-parallax' || tpl.id === 'parallax-zoom' || tpl.category === 'Parallax');
+    const isParallaxTpl = (tpl.id === 'spooner-2-5d-photo-parallax' || tpl.id === 'subject-25d-parallax' || tpl.id === 'parallax-zoom');
     if (isParallaxTpl) {
       wrapSpooner.style.display = 'flex';
       if (wrapText) wrapText.style.display = 'none';
