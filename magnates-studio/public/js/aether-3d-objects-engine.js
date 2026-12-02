@@ -304,8 +304,8 @@
     const variant = root.userData.variant;
     const mode = cfg.clothingMode === 'auto' ? (variant === 'female' ? 'bodysuit' : 'briefs') : cfg.clothingMode;
 
-    const skinCol = new THREE.Color(cfg.skinColor || '#dfb195');
-    const clothCol = new THREE.Color(cfg.clothingColor || '#c8b6aa');
+    const skinCol = new THREE.Color(cfg.skinColor || '#dfb195').convertSRGBToLinear();
+    const clothCol = new THREE.Color(cfg.clothingColor || '#c8b6aa').convertSRGBToLinear();
     const isFemale = variant === 'female';
     const maxH = isFemale ? 1.593 : 1.786;
 
@@ -1286,6 +1286,39 @@
       return;
     }
 
+    const glbAssetMap = {
+      'plant-potted': ['/assets/3d/plant-potted.glb', 'Potted Monstera Plant'],
+      'plant-bird': ['/assets/3d/plant-bird-of-paradise.glb', 'Bird of Paradise Plant'],
+      'plant-fig': ['/assets/3d/plant-fiddle-fig.glb', 'Fiddle Leaf Fig Tree'],
+      'chair-sheen': ['/assets/3d/chair-sheen.glb', 'Designer Sheen Chair']
+    };
+    if (glbAssetMap[type]) {
+      const [url, title] = glbAssetMap[type];
+      if (!global.THREE || !global.THREE.GLTFLoader) { showToast('GLTFLoader not available'); return; }
+      const requestId = ++st.loadSeq;
+      showToast(`Loading ${title}...`);
+      new global.THREE.GLTFLoader().load(
+        url,
+        (gltf) => {
+          if (!activeState || activeState !== st || st.loadSeq !== requestId) return;
+          if (st.transformControls) st.transformControls.detach();
+          st.sceneObjects.forEach(o => {
+            if (o.userData && o.userData.skeletonHelper) st.scene.remove(o.userData.skeletonHelper);
+            st.scene.remove(o);
+          });
+          st.sceneObjects = [];
+          st.selectedObject = null;
+          st.activeAirplane = null;
+          normalizeAndAddImportedModel(gltf.scene, title);
+          if (st.orbitControls) st.orbitControls.target.set(0, 0.9, 0);
+          st.camera.position.set(2.2, 1.5, 2.6);
+        },
+        undefined,
+        () => showToast(`Failed to load ${title}`)
+      );
+      return;
+    }
+
     st.loadSeq++; // cancel any pending GLB load
     if (st.transformControls) st.transformControls.detach();
     st.sceneObjects.forEach(o => {
@@ -1896,7 +1929,7 @@
 
   function stepAether3DObjectsAnimation(stage, t, config) {
     if (!activeState || activeState.stage !== stage) return;
-    if (config) activeState.config = Object.assign(activeState.config, config);
+    // Do NOT overwrite activeState.config here: user pose, joint sliders, and skin tone live in activeState.config.
   }
   global.stepAether3DObjectsAnimation = stepAether3DObjectsAnimation;
 
@@ -1911,6 +1944,10 @@
     const presets = [
       { id: 'male-base', label: 'Male' },
       { id: 'female-base', label: 'Female' },
+      { id: 'plant-potted', label: 'Potted Plant' },
+      { id: 'plant-bird', label: 'Tropical Plant' },
+      { id: 'plant-fig', label: 'Fiddle Fig' },
+      { id: 'chair-sheen', label: 'Sheen Chair' },
       { id: 'table', label: 'Table' },
       { id: 'building', label: 'Building' },
       { id: 'gun', label: 'Gun' },
@@ -2039,7 +2076,7 @@
             <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#cbd5e1;margin:6px 0;">
               <span>Skin Tone</span>
               <div style="display:flex;gap:4px;align-items:center;">
-                ${['#f2d0be', '#dfb195', '#c58c6d', '#8d5524', '#d8cfc8'].map(hex => `<button type="button" data-a3d-skin="${hex}" style="width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:${hex};cursor:pointer;"></button>`).join('')}
+                ${['#f7e7dc', '#e8bda3', '#c68b59', '#7b4b2a', '#2e1c14', '#7c3aed', '#d8cfc8'].map(hex => `<button type="button" data-a3d-skin="${hex}" title="${hex}" style="width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,0.35);background:${hex};cursor:pointer;"></button>`).join('')}
                 <input type="color" id="a3d-skin-color" value="${cfg.skinColor}" style="width:22px;height:18px;border:none;background:transparent;cursor:pointer;" />
               </div>
             </div>
