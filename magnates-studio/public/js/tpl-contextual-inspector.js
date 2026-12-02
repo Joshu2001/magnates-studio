@@ -12115,13 +12115,22 @@
     }
 
     if (tplId === 'parallax') {
+      const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (stdLayers) stdLayers.style.display = 'none';
+      if (wrapPrim) wrapPrim.style.display = 'none';
+      if (wrapSec) wrapSec.style.display = 'none';
+      if (wrapText) wrapText.style.display = 'none';
+      container.style.display = 'flex';
       const extraLayers = Array.isArray(data.extraLayers) ? data.extraLayers : [];
       container.innerHTML = `
-        <div style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
-            </div>
+        <div class="rg-inspector-section" data-rm-preserve="true" data-rm-always-open="true" style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
+            <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
             <label for="parallax-add-custom-layer" style="font-size: 10px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 3px 8px; border-radius: 5px; background: rgba(168,85,247,0.18); border: 1px solid rgba(168,85,247,0.38);">
               + Add Layer
               <input type="file" id="parallax-add-custom-layer" accept="image/*" style="display: none;" />

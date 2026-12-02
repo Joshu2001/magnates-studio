@@ -37466,8 +37466,13 @@ function openTopTemplateCustomizer(tpl) {
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('pyramid-scheme');
       if (typeof window.applyModeLayout === 'function') window.applyModeLayout(true);
     }
-    const btn3dInteractive = document.getElementById('btn-3d-mode-interactive');
-    if (btn3dInteractive && tpl.id !== 'map' && tpl.id !== 'empire-timeline' && tpl.id !== 'empire-map') btn3dInteractive.click();
+    const btn3dInteractive = document.getElementById('btn-toggle-3d-interactive-mode');
+    if (btn3dInteractive) {
+      btn3dInteractive.setAttribute('aria-pressed', 'true');
+      btn3dInteractive.classList.add('active');
+      const lbl = document.getElementById('label-3d-mode');
+      if (lbl) lbl.textContent = 'Edit mode';
+    }
     syncPaperModeButtons();
     if (tpl.id !== 'map' && tpl.id !== 'empire-timeline' && tpl.id !== 'empire-map') renderTopTemplatePreviewStage();
   };
@@ -38008,8 +38013,13 @@ function openTopTemplateCustomizer(tpl) {
           }
         }
         topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
+        topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
         update3DModeUI();
+        if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();
         requestAnimationFrame(() => {
+          if (typeof window.initUniversalStageTransformEngine === 'function') {
+            window.initUniversalStageTransformEngine();
+          }
           if (typeof window.syncUniversal3DStageMode === 'function') {
             window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
           }

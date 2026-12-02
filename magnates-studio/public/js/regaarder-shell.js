@@ -2067,6 +2067,7 @@
   section.appendChild(header);for(const child of children)section.appendChild(child);return section;
  }
  function splitGeneric(section){
+  if(section.dataset.rmPreserve==='true')return;
   const controls=[...section.children].filter(n=>n.dataset.inspectorKind);
   if(!controls.length)return;
   const pane=section.parentElement,groups=new Map();

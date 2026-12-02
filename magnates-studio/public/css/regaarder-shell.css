@@ -3110,14 +3110,16 @@ body.rm-in-editor #rm-auth-actions,
   transition: background 0.15s ease;
 }
 
-#btn-toggle-3d-interactive-mode[aria-pressed="true"] {
+#btn-toggle-3d-interactive-mode[aria-pressed="true"],
+#btn-toggle-3d-interactive-mode.active {
   color: #86efac !important;
-  background: rgba(34, 197, 94, 0.2) !important;
-  border-color: rgba(34, 197, 94, 0.65) !important;
+  background: rgba(34, 197, 94, 0.22) !important;
+  border-color: rgba(34, 197, 94, 0.72) !important;
   border-radius: 7px !important;
 }
 
-#btn-toggle-3d-interactive-mode[aria-pressed="true"]::before {
+#btn-toggle-3d-interactive-mode[aria-pressed="true"]::before,
+#btn-toggle-3d-interactive-mode.active::before {
   background: #22c55e;
   box-shadow: 0 0 8px #22c55e;
   animation: rmProjPulse 1.8s infinite;

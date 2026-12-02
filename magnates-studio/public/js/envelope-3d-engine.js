@@ -580,14 +580,14 @@
 
     const flapH = envHeight * 0.44;
     const flapGeo = new THREE.PlaneGeometry(envWidth, flapH);
-    flapGeo.translate(0, 0, flapH * 0.5); // Pivot along hinge edge
+    flapGeo.translate(0, -flapH * 0.5, 0); // Hinge cleanly along top edge
 
     envelopeFlapPivot = new THREE.Group();
     // Position hinge along top back edge of envelope
-    envelopeFlapPivot.position.set(0, envDepth + 0.1, -envHeight * 0.5);
+    envelopeFlapPivot.position.set(0, envDepth + 0.2, -envHeight * 0.5);
 
     envelopeFlapMesh = new THREE.Mesh(flapGeo, flapMat);
-    envelopeFlapMesh.rotation.x = Math.PI / 2; // Flat closed over the pocket
+    envelopeFlapMesh.rotation.x = -Math.PI / 2; // Flat closed over the pocket
     envelopeFlapMesh.castShadow = true;
     envelopeFlapMesh.receiveShadow = true;
 
@@ -624,9 +624,9 @@
 
     envGroup.add(stringGroup);
 
-    // Apply 3D Perspective Tilt on the entire assembly (Vox / Magnates investigative standard)
-    envGroup.rotation.y = THREE.MathUtils.degToRad(-18);
-    envGroup.rotation.x = THREE.MathUtils.degToRad(8);
+    // Upright vertical presentation facing the viewer
+    envGroup.rotation.y = THREE.MathUtils.degToRad(-8);
+    envGroup.rotation.x = THREE.MathUtils.degToRad(62);
     envGroup.position.set(0, 0, 0);
 
     envScene.add(envGroup);
@@ -639,8 +639,8 @@
     if (!envCamera) return;
 
     if (data.cameraPreset === 'isometric_evidence') {
-      envCamera.position.set(-140, 160, 210);
-      envCamera.lookAt(0, 8, 0);
+      envCamera.position.set(-28, 36, 225);
+      envCamera.lookAt(0, 12, 0);
     } else if (data.cameraPreset === 'top_down_dossier') {
       envCamera.position.set(0, 260, 40);
       envCamera.lookAt(0, 0, 0);
@@ -867,16 +867,6 @@
 
         <!-- 3D Three.js WebGL Viewport -->
         <div id="envelope-3d-viewport" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;"></div>
-
-        <!-- Telemetry & Camera Telemetry HUD Pill -->
-        <div style="position: absolute; bottom: 12px; left: 14px; pointer-events: none; z-index: 40; display: flex; align-items: center; gap: 8px;">
-          <span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #ef4444; background: rgba(10,12,18,0.9); border: 1px solid rgba(239,68,68,0.4); padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">
-            3D EVIDENCE RIG &bull; 28LB MANILA &bull; CONFIDENTIAL RUBBER STAMP &bull; STRING-TIE
-          </span>
-          <span style="font-family: monospace; font-size: 9px; color: #94a3b8; background: rgba(10,12,18,0.75); border: 1px solid rgba(255,255,255,0.08); padding: 3px 6px; border-radius: 4px;">
-            DRAG TO ORBIT
-          </span>
-        </div>
       </div>
     `;
 
