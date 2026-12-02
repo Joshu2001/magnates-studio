@@ -895,6 +895,13 @@
 
       renderToolbar();
       updateBox();
+      if (currentTargetEl && type !== 'bg' && window.RegaarderContextualToolbar && typeof window.RegaarderContextualToolbar.showForObject === 'function') {
+        window.RegaarderContextualToolbar.showForObject({
+          contextType: 'template',
+          objectKey: type,
+          anchorElement: currentTargetEl
+        });
+      }
     };
 
     // Update bounding box position (tightly fitted to actual visual item/icon, never full-player box)

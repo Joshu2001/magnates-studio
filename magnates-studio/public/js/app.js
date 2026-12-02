@@ -38005,33 +38005,36 @@ function openTopTemplateCustomizer(tpl) {
         }
       };
 
-      btnToggle3D?.addEventListener('click', () => {
-        if (topCustomizerState.currentTpl?.id === 'regaarder-native3d-surface-builder') {
-          if (typeof window.openNative3DWorkshop === 'function') {
-            window.openNative3DWorkshop();
-            return;
+      if (btnToggle3D && !btnToggle3D.dataset.bound3d) {
+        btnToggle3D.dataset.bound3d = '1';
+        btnToggle3D.addEventListener('click', () => {
+          if (topCustomizerState.currentTpl?.id === 'regaarder-native3d-surface-builder') {
+            if (typeof window.openNative3DWorkshop === 'function') {
+              window.openNative3DWorkshop();
+              return;
+            }
           }
-        }
-        topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
-        topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
-        update3DModeUI();
-        if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();
-        requestAnimationFrame(() => {
-          if (typeof window.initUniversalStageTransformEngine === 'function') {
-            window.initUniversalStageTransformEngine();
-          }
-          if (typeof window.syncUniversal3DStageMode === 'function') {
-            window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
-          }
-          if (topCustomizerState.currentTpl?.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
-            window.tplSetContextualData('empire-timeline', { is3DMode: topCustomizerState.is3DMode });
-            syncPaperModeButtons();
-            if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('empire-timeline');
-          }
+          topCustomizerState.is3DMode = !topCustomizerState.is3DMode;
+          topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
+          update3DModeUI();
+          if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();
+          requestAnimationFrame(() => {
+            if (typeof window.initUniversalStageTransformEngine === 'function') {
+              window.initUniversalStageTransformEngine();
+            }
+            if (typeof window.syncUniversal3DStageMode === 'function') {
+              window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
+            }
+            if (topCustomizerState.currentTpl?.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
+              window.tplSetContextualData('empire-timeline', { is3DMode: topCustomizerState.is3DMode });
+              syncPaperModeButtons();
+              if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('empire-timeline');
+            }
+          });
+          showTextTimingAlert(topCustomizerState.is3DMode ? 'Edit Mode ON: Click any layer to select or edit' : 'Edit Mode OFF', 'info');
+          setTimeout(() => showTextTimingAlert(''), 2000);
         });
-        showTextTimingAlert(topCustomizerState.is3DMode ? 'Edit Mode ON: Click any layer to select or edit' : 'Edit Mode OFF', 'info');
-        setTimeout(() => showTextTimingAlert(''), 2000);
-      });
+      }
 
       // Layer Selection & Canvas Drag-to-Position
       let isDraggingLayer = false;
