@@ -826,6 +826,8 @@
     'stage-backdrop': {
       type: 'stage-backdrop',
       backdropStyle: 'solid_black',
+      fxGrid: true,
+      gridStyle: 'floor-dots',
       fxFire: true,
       fxEmbers: true,
       emberCount: 65,
@@ -4655,12 +4657,11 @@
       { id: 'cyber_grid', label: 'Cyber Set', bg: 'linear-gradient(180deg,#090d1a 0%,#141a33 60%,#1e1b4b 100%)' },
       { id: 'solid_black', label: 'Solid Black', bg: '#050508' },
       { id: 'none', label: 'Transparent', bg: 'repeating-conic-gradient(#242636 0% 25%,#141622 0% 50%) 50%/10px 10px' },
-      { id: 'color', label: 'Studio Tint', bg: 'linear-gradient(135deg,#1e1b4b,#312e81)' },
+      { id: 'color', label: 'Studio Tint', bg: st.tintColor || '#1e1b4b' },
       { id: 'vox_cream', label: 'Cream Doc', bg: 'linear-gradient(135deg,#f5efe2,#e7decb)' }
     ];
     const fxs = [
       { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
-      { id: 'grid', label: 'Classic Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'classic', bg: 'linear-gradient(180deg,#090c18 20%,#1e1b4b 100%)' },
       { id: 'grid-floor', label: 'Floor + Nodes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'floor-dots', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
       { id: 'grid-room', label: 'Room / Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'room-tunnel', bg: 'linear-gradient(180deg,#090c18,#334155)' },
       { id: 'grid-box', label: 'Corner / Box', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'corner-box', bg: 'linear-gradient(135deg,#090c18 48%,#1e293b 49%,#0b1020)' },
@@ -4738,7 +4739,17 @@
               </button>`;
             }).join('')}
           </div>
-          ${st.style === 'color' ? window.tplBuildColorSwatchHtml('backdropTintColor', 'Studio Tint Color', st.tintColor) : ''}
+          ${st.style === 'color' && window._ubgTintPickerOpen ? `
+            <div class="ubg-tint-drawer" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:7px;background:rgba(15,23,42,0.78);border:1px solid rgba(139,92,246,0.35);">
+              ${['#1e1b4b','#0f172a','#1e293b','#3b0764','#450a0a','#064e3b','#7c2d12'].map(hex => `
+                <button type="button" class="ubg-tint-swatch" data-tint-hex="${hex}" style="width:18px;height:18px;border-radius:5px;background:${hex};border:1.5px solid ${(st.tintColor||'').toLowerCase()===hex ? '#fff' : 'rgba(255,255,255,0.2)'};cursor:pointer;padding:0;" title="${hex}"></button>
+              `).join('')}
+              <label style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:9px;color:#cbd5e1;cursor:pointer;">
+                <span>Custom</span>
+                <input type="color" class="ubg-tint-native" value="${st.tintColor || '#1e1b4b'}" style="width:22px;height:18px;border:none;background:transparent;cursor:pointer;padding:0;" />
+              </label>
+            </div>
+          ` : ''}
         </div>
         <div style="display: flex; flex-direction: column; gap: 5px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 7px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
@@ -5183,6 +5194,11 @@
         const style = btn.dataset.bgStyle || 'cyber_grid';
         const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
         const st = resolveStageBackdropState(cur);
+        if (style === 'color') {
+          window._ubgTintPickerOpen = (st.style === 'color') ? !window._ubgTintPickerOpen : true;
+        } else {
+          window._ubgTintPickerOpen = false;
+        }
         if (typeof topCustomizerState !== 'undefined' && topCustomizerState) {
           topCustomizerState.secondaryUrl = '';
           topCustomizerState.secondaryIsVideo = false;
@@ -5204,6 +5220,21 @@
         refreshHost();
       };
     });
+    container.querySelectorAll('.ubg-tint-swatch').forEach(sw => {
+      sw.onclick = () => {
+        const hex = sw.dataset.tintHex;
+        if (!hex) return;
+        window.tplSetContextualData(tplId, { backdropStyle: 'color', bgPreset: 'color', backdropTintColor: hex });
+        refreshHost();
+      };
+    });
+    const tintNative = container.querySelector('.ubg-tint-native');
+    if (tintNative) {
+      tintNative.oninput = (e) => {
+        window.tplSetContextualData(tplId, { backdropStyle: 'color', bgPreset: 'color', backdropTintColor: e.target.value });
+      };
+      tintNative.onchange = () => refreshHost();
+    }
     container.querySelectorAll('.ubg-fx-btn').forEach(btn => {
       btn.onclick = () => {
         const fx = btn.dataset.bgFx || 'clean';
