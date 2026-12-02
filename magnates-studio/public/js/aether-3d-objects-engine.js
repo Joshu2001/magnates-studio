@@ -1,30 +1,60 @@
 /**
  * AETHER 3D OBJECTS ENGINE — Regaarder Studio Integration
  * Standardized 3D Object Studio template ('3d-object-templates'):
+ *   - Rigged Male & Female GLB Humanoids (GLTFLoader, SkinnedMesh, 163-bone Skeleton, Skin Weights)
+ *   - Independent Joint Articulation (Head, Spine, Shoulders, Elbows, Wrists, Fingers, Hips, Knees, Ankles)
+ *   - Editable Body Proportions, Skin Shading, Clothing Overlay & Pose Saving
  *   - Procedural PBR Textures (10 materials + custom albedo upload)
- *   - 6 Realistic Procedural 3D Presets (Humanoid, Table, Building, Gun, Airplane, Clay Bust)
+ *   - 5 Additional Procedural 3D Presets (Table, Building, Gun, Airplane, Clay Bust)
  *   - Real-time Vertex Sculpting (Build, Carve, Smooth, X-Symmetry, 4x Subdivision)
  *   - Transform Gizmo (Select, Move, Rotate, Scale) + Numeric XYZ + Scene Outliner
- *   - .OBJ / .GLTF / .GLB Import & .OBJ Export
+ *   - .OBJ / .GLTF / .GLB Import & .GLB / .OBJ Export
  */
 (function (global) {
   'use strict';
 
+  const DEFAULT_RIG_POSE = {
+    headPitch: 0, headYaw: 0, headRoll: 0,
+    spinePitch: 0, spineYaw: 0, spineRoll: 0,
+    lShoulderPitch: 0, lShoulderRoll: 6, rShoulderPitch: 0, rShoulderRoll: -6,
+    lElbow: 8, rElbow: 8,
+    lWristPitch: 0, lWristRoll: 0, rWristPitch: 0, rWristRoll: 0,
+    lFingers: 12, rFingers: 12,
+    lHipPitch: 0, lHipRoll: 2, rHipPitch: 0, rHipRoll: -2,
+    lKnee: 4, rKnee: 4,
+    lAnkle: 0, rAnkle: 0
+  };
+
+  const DEFAULT_PROPORTIONS = {
+    height: 1.0,
+    shoulders: 1.0,
+    chest: 1.0,
+    waist: 1.0,
+    hips: 1.0,
+    bulk: 1.0
+  };
+
   const DEFAULT_CONFIG = {
     type: '3d-object-templates',
-    activePreset: 'humanoid',
+    activePreset: 'male-base',
     environment: 'studio',
     toolMode: 'select',
-    sculptRadius: 0.35,
-    sculptStrength: 0.08,
+    sculptRadius: 0.25,
+    sculptStrength: 0.06,
     sculptSymmetry: true,
     matColor: '#ffffff',
-    matRoughness: 0.48,
-    matMetalness: 0.05,
-    matBump: 0.015,
+    matRoughness: 0.46,
+    matMetalness: 0.02,
+    matBump: 0.008,
     wireframe: false,
-    poseArms: 15,
-    poseHead: 0,
+    skinColor: '#dfb195',
+    clothingMode: 'auto',
+    clothingColor: '#c8b6aa',
+    showSkeleton: false,
+    animMode: 'idle',
+    rigTab: 'upper',
+    rigPose: Object.assign({}, DEFAULT_RIG_POSE),
+    proportions: Object.assign({}, DEFAULT_PROPORTIONS),
     flightEnabled: true,
     flightThrottle: 85,
     flightPitch: 6,
@@ -32,8 +62,23 @@
     duration: 6.0
   };
 
+  const BUILTIN_POSES = {
+    rest: Object.assign({}, DEFAULT_RIG_POSE),
+    relaxed: Object.assign({}, DEFAULT_RIG_POSE, {
+      headYaw: 6, spinePitch: 3,
+      lShoulderRoll: 12, rShoulderRoll: -12, lElbow: 14, rElbow: 14,
+      lFingers: 18, rFingers: 18, lHipRoll: 3, rHipRoll: -3, lKnee: 6, rKnee: 6
+    }),
+    action: Object.assign({}, DEFAULT_RIG_POSE, {
+      headPitch: -6, headYaw: -14, spinePitch: 10, spineYaw: 12,
+      lShoulderPitch: -28, lShoulderRoll: 22, lElbow: 48, lFingers: 55,
+      rShoulderPitch: 20, rShoulderRoll: -18, rElbow: 36, rFingers: 45,
+      lHipPitch: -18, lKnee: 24, rHipPitch: 14, rKnee: 16
+    })
+  };
+
   function getAether3DObjectsDefaultConfig() {
-    return Object.assign({}, DEFAULT_CONFIG);
+    return JSON.parse(JSON.stringify(DEFAULT_CONFIG));
   }
   global.getAether3DObjectsDefaultConfig = getAether3DObjectsDefaultConfig;
 
@@ -41,7 +86,11 @@
   let activeState = null;
 
   function ensureConfig(cfg) {
-    return Object.assign({}, DEFAULT_CONFIG, cfg || {});
+    const merged = Object.assign({}, getAether3DObjectsDefaultConfig(), cfg || {});
+    merged.rigPose = Object.assign({}, DEFAULT_RIG_POSE, (cfg && cfg.rigPose) || {});
+    merged.proportions = Object.assign({}, DEFAULT_PROPORTIONS, (cfg && cfg.proportions) || {});
+    if (merged.activePreset === 'humanoid') merged.activePreset = 'male-base';
+    return merged;
   }
 
   function showToast(msg) {
@@ -69,19 +118,19 @@
     const bCtx = bumpCanvas.getContext('2d');
 
     if (type === 'skin') {
-      aCtx.fillStyle = '#dca688';
+      aCtx.fillStyle = '#e5bba0';
       aCtx.fillRect(0, 0, size, size);
       bCtx.fillStyle = '#808080';
       bCtx.fillRect(0, 0, size, size);
       for (let i = 0; i < 18000; i++) {
         const x = Math.random() * size;
         const y = Math.random() * size;
-        const r = Math.random() * 1.6;
-        aCtx.fillStyle = Math.random() > 0.5 ? 'rgba(225, 135, 115, 0.08)' : 'rgba(255, 225, 200, 0.08)';
+        const r = Math.random() * 1.5;
+        aCtx.fillStyle = Math.random() > 0.5 ? 'rgba(225, 135, 115, 0.06)' : 'rgba(255, 232, 215, 0.06)';
         aCtx.beginPath();
         aCtx.arc(x, y, r, 0, Math.PI * 2);
         aCtx.fill();
-        bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(40,40,40,0.18)' : 'rgba(210,210,210,0.12)';
+        bCtx.fillStyle = Math.random() > 0.5 ? 'rgba(45,45,45,0.14)' : 'rgba(210,210,210,0.10)';
         bCtx.fillRect(x, y, 1.5, 1.5);
       }
     } else if (type === 'walnut') {
@@ -150,10 +199,7 @@
       aCtx.fillRect(0, 0, size, size);
       bCtx.fillStyle = '#303030';
       bCtx.fillRect(0, 0, size, size);
-      const rows = 8;
-      const cols = 4;
-      const bh = size / rows;
-      const bw = size / cols;
+      const rows = 8, cols = 4, bh = size / rows, bw = size / cols;
       for (let r = 0; r < rows; r++) {
         const offset = (r % 2) * (bw / 2);
         for (let c = -1; c <= cols; c++) {
@@ -248,130 +294,283 @@
     return TEXTURE_CACHE[type];
   }
 
-  function createAnatomicalLimb(profilePoints, radialSegs) {
+  // =========================================================================
+  // RIGGED GLB HUMANOID LOADER (Male & Female MakeHuman 163-Bone SkinnedMesh)
+  // =========================================================================
+
+  function updateHumanoidSkinAndClothing(root, cfg) {
+    if (!root || !root.userData || !root.userData.isRiggedHumanoid) return;
     const THREE = global.THREE;
-    const pts = profilePoints.map(p => new THREE.Vector2(p[0], p[1]));
-    const geo = new THREE.LatheGeometry(pts, radialSegs || 28);
-    geo.computeVertexNormals();
-    return geo;
-  }
+    const variant = root.userData.variant;
+    const mode = cfg.clothingMode === 'auto' ? (variant === 'female' ? 'bodysuit' : 'briefs') : cfg.clothingMode;
 
-  function buildRealisticHumanoid() {
-    const THREE = global.THREE;
-    const root = new THREE.Group();
-    root.name = 'Realistic Humanoid';
-    root.userData.assetType = 'humanoid';
+    const skinCol = new THREE.Color(cfg.skinColor || '#dfb195');
+    const clothCol = new THREE.Color(cfg.clothingColor || '#c8b6aa');
+    const isFemale = variant === 'female';
+    const maxH = isFemale ? 1.593 : 1.786;
 
-    const skinTex = getProceduralTextures('skin');
-    const skinMat = new THREE.MeshStandardMaterial({
-      map: skinTex.map,
-      bumpMap: skinTex.bumpMap,
-      bumpScale: 0.008,
-      roughness: 0.48,
-      metalness: 0.02
-    });
-    const fabricMat = new THREE.MeshStandardMaterial({
-      color: 0x263040,
-      roughness: 0.85,
-      metalness: 0.05
-    });
+    root.traverse((child) => {
+      if (!child.isMesh) return;
+      if (child.name === 'high-poly') return; // preserve eyes
 
-    const torsoGeo = createAnatomicalLimb([
-      [0.00, 0.00], [0.13, 0.02], [0.16, 0.10], [0.14, 0.24],
-      [0.165, 0.42], [0.185, 0.54], [0.14, 0.62], [0.065, 0.67], [0.058, 0.74]
-    ], 36);
-    torsoGeo.scale(1.15, 1.0, 0.72);
-    const torso = new THREE.Mesh(torsoGeo, skinMat);
-    torso.position.y = 0.92;
-    torso.castShadow = true;
-    torso.receiveShadow = true;
-    torso.name = 'Torso';
-    root.add(torso);
+      const geo = child.geometry;
+      if (!geo || !geo.attributes || !geo.attributes.position) return;
 
-    const pelvisGeo = createAnatomicalLimb([
-      [0.0, -0.05], [0.15, 0.0], [0.17, 0.14], [0.145, 0.22], [0.0, 0.22]
-    ], 32);
-    pelvisGeo.scale(1.15, 1.0, 0.76);
-    const pelvis = new THREE.Mesh(pelvisGeo, fabricMat);
-    pelvis.position.y = 0.86;
-    pelvis.castShadow = true;
-    root.add(pelvis);
-
-    const headPivot = new THREE.Group();
-    headPivot.position.set(0, 1.64, 0.01);
-    headPivot.name = 'HeadPivot';
-
-    const craniumGeo = new THREE.SphereGeometry(0.118, 36, 36);
-    const pos = craniumGeo.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      let x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
-      if (y < 0) {
-        x *= (1 + y * 2.2);
-        if (z > 0) z += y * -0.15;
+      if (!child.userData.bindPositions) {
+        child.userData.bindPositions = new Float32Array(geo.attributes.position.array);
       }
-      z *= 1.12;
-      pos.setXYZ(i, x, y, z);
-    }
-    craniumGeo.computeVertexNormals();
-    const headMesh = new THREE.Mesh(craniumGeo, skinMat);
-    headMesh.position.y = 0.11;
-    headMesh.castShadow = true;
-    headPivot.add(headMesh);
+      const pos = child.userData.bindPositions;
+      const count = pos.length / 3;
+      const colors = new Float32Array(count * 3);
 
-    const nose = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.055, 16), skinMat);
-    nose.position.set(0, 0.105, 0.128);
-    nose.rotation.x = 0.25;
-    headPivot.add(nose);
-    root.add(headPivot);
-    root.userData.headPivot = headPivot;
+      for (let i = 0; i < count; i++) {
+        const x = pos[i * 3];
+        const y = pos[i * 3 + 1] / maxH; // normalized height 0..1
+        const z = pos[i * 3 + 2];
 
-    const armGeo = createAnatomicalLimb([
-      [0.0, 0.0], [0.058, -0.02], [0.052, -0.16], [0.044, -0.28],
-      [0.046, -0.34], [0.036, -0.52], [0.028, -0.58], [0.038, -0.68], [0.0, -0.72]
-    ], 24);
+        let inCloth = false;
+        if (mode === 'briefs') {
+          if (y >= 0.42 && y <= 0.56 && Math.abs(x) < 0.24) inCloth = true;
+        } else if (mode === 'bodysuit') {
+          if (y >= 0.43 && y <= 0.77 && Math.abs(x) < 0.21) inCloth = true;
+          // tank straps on shoulders
+          if (y > 0.77 && y <= 0.82 && Math.abs(x) > 0.06 && Math.abs(x) < 0.145 && Math.abs(z) < 0.13) inCloth = true;
+        }
 
-    const leftArmPivot = new THREE.Group();
-    leftArmPivot.position.set(0.22, 1.52, 0);
-    const leftArm = new THREE.Mesh(armGeo, skinMat);
-    leftArm.castShadow = true;
-    leftArmPivot.add(leftArm);
-    leftArmPivot.rotation.z = THREE.MathUtils.degToRad(15);
-    root.add(leftArmPivot);
+        const c = inCloth ? clothCol : skinCol;
+        colors[i * 3] = c.r;
+        colors[i * 3 + 1] = c.g;
+        colors[i * 3 + 2] = c.b;
+      }
+      geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+      geo.attributes.color.needsUpdate = true;
 
-    const rightArmPivot = new THREE.Group();
-    rightArmPivot.position.set(-0.22, 1.52, 0);
-    const rightArm = new THREE.Mesh(armGeo, skinMat);
-    rightArm.castShadow = true;
-    rightArmPivot.add(rightArm);
-    rightArmPivot.rotation.z = THREE.MathUtils.degToRad(-15);
-    root.add(rightArmPivot);
-
-    root.userData.leftArm = leftArmPivot;
-    root.userData.rightArm = rightArmPivot;
-
-    const legGeo = createAnatomicalLimb([
-      [0.0, 0.0], [0.088, -0.02], [0.078, -0.24], [0.062, -0.44],
-      [0.066, -0.52], [0.048, -0.78], [0.042, -0.86], [0.0, -0.88]
-    ], 24);
-
-    [-0.095, 0.095].forEach(xOffset => {
-      const leg = new THREE.Mesh(legGeo, fabricMat);
-      leg.position.set(xOffset, 0.88, 0);
-      leg.castShadow = true;
-      leg.receiveShadow = true;
-      root.add(leg);
-
-      const shoe = new THREE.Mesh(
-        new THREE.BoxGeometry(0.095, 0.055, 0.22, 4, 2, 6),
-        new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.35, metalness: 0.1 })
-      );
-      shoe.position.set(xOffset, 0.028, 0.04);
-      shoe.castShadow = true;
-      root.add(shoe);
+      if (child.material) {
+        child.material.vertexColors = true;
+        child.material.color.setHex(0xffffff);
+        child.material.roughness = cfg.matRoughness !== undefined ? cfg.matRoughness : 0.46;
+        child.material.metalness = cfg.matMetalness !== undefined ? cfg.matMetalness : 0.02;
+        child.material.wireframe = !!cfg.wireframe;
+        child.material.needsUpdate = true;
+      }
     });
-
-    return root;
   }
+
+  function applyBoneOffset(bonesByName, name, rxDeg, ryDeg, rzDeg) {
+    const bone = bonesByName[name];
+    if (!bone || !bone.userData.restEuler) return;
+    const THREE = global.THREE;
+    const rest = bone.userData.restEuler;
+    bone.rotation.set(
+      rest.x + THREE.MathUtils.degToRad(rxDeg || 0),
+      rest.y + THREE.MathUtils.degToRad(ryDeg || 0),
+      rest.z + THREE.MathUtils.degToRad(rzDeg || 0),
+      rest.order
+    );
+  }
+
+  function applyRigPoseToState(animTimeSec) {
+    if (!activeState || !activeState.selectedObject || !activeState.selectedObject.userData.isRiggedHumanoid) return;
+    const root = activeState.selectedObject;
+    const bones = root.userData.bonesByName;
+    if (!bones) return;
+    const p = activeState.config.rigPose;
+    const anim = activeState.config.animMode;
+    const t = animTimeSec || 0;
+
+    let breathSpine = 0, breathChest = 0, walkLeg = 0, walkArm = 0, walkKneeL = 0, walkKneeR = 0;
+    if (anim === 'idle') {
+      breathSpine = Math.sin(t * 1.8) * 1.6;
+      breathChest = Math.sin(t * 1.8 - 0.5) * 2.0;
+    } else if (anim === 'walk') {
+      const cyc = t * 3.8;
+      walkLeg = Math.sin(cyc) * 24;
+      walkArm = Math.sin(cyc) * 20;
+      walkKneeL = Math.max(0, -Math.cos(cyc)) * 32;
+      walkKneeR = Math.max(0, Math.cos(cyc)) * 32;
+      breathSpine = Math.sin(cyc * 2) * 1.5;
+    }
+
+    // Head & Neck
+    applyBoneOffset(bones, 'neck01', p.headPitch * 0.35, p.headYaw * 0.35, p.headRoll * 0.35);
+    applyBoneOffset(bones, 'head', p.headPitch * 0.65, p.headYaw * 0.65, p.headRoll * 0.65);
+
+    // Spine
+    applyBoneOffset(bones, 'spine02', (p.spinePitch + breathSpine) * 0.45, p.spineYaw * 0.45, p.spineRoll * 0.45);
+    applyBoneOffset(bones, 'spine04', (p.spinePitch + breathChest) * 0.55, p.spineYaw * 0.55, p.spineRoll * 0.55);
+
+    // Shoulders & Arms
+    applyBoneOffset(bones, 'clavicle.L', 0, 0, p.lShoulderRoll * 0.25);
+    applyBoneOffset(bones, 'clavicle.R', 0, 0, p.rShoulderRoll * 0.25);
+    applyBoneOffset(bones, 'upperarm01.L', p.lShoulderPitch - walkArm, 0, p.lShoulderRoll);
+    applyBoneOffset(bones, 'upperarm01.R', p.rShoulderPitch + walkArm, 0, p.rShoulderRoll);
+
+    // Elbows
+    applyBoneOffset(bones, 'lowerarm01.L', p.lElbow, 0, 0);
+    applyBoneOffset(bones, 'lowerarm01.R', p.rElbow, 0, 0);
+
+    // Wrists
+    applyBoneOffset(bones, 'wrist.L', p.lWristPitch, p.lWristRoll, 0);
+    applyBoneOffset(bones, 'wrist.R', p.rWristPitch, p.rWristRoll, 0);
+
+    // Fingers (1-5, joints 1-3)
+    for (let f = 1; f <= 5; f++) {
+      for (let j = 1; j <= 3; j++) {
+        const lName = `finger${f}-${j}.L`;
+        const rName = `finger${f}-${j}.R`;
+        const factor = f === 1 ? 0.55 : 0.85;
+        applyBoneOffset(bones, lName, (p.lFingers || 0) * factor, 0, 0);
+        applyBoneOffset(bones, rName, (p.rFingers || 0) * factor, 0, 0);
+      }
+    }
+
+    // Hips, Knees & Ankles
+    applyBoneOffset(bones, 'upperleg01.L', p.lHipPitch + walkLeg, 0, p.lHipRoll);
+    applyBoneOffset(bones, 'upperleg01.R', p.rHipPitch - walkLeg, 0, p.rHipRoll);
+    applyBoneOffset(bones, 'lowerleg01.L', p.lKnee + walkKneeL, 0, 0);
+    applyBoneOffset(bones, 'lowerleg01.R', p.rKnee + walkKneeR, 0, 0);
+    applyBoneOffset(bones, 'foot.L', p.lAnkle, 0, 0);
+    applyBoneOffset(bones, 'foot.R', p.rAnkle, 0, 0);
+  }
+
+  function applyProportionsToState() {
+    if (!activeState || !activeState.selectedObject || !activeState.selectedObject.userData.isRiggedHumanoid) return;
+    const root = activeState.selectedObject;
+    const bones = root.userData.bonesByName;
+    const pr = activeState.config.proportions;
+    if (!bones) return;
+
+    root.scale.setScalar(pr.height || 1.0);
+
+    const setBoneScale = (name, sx, sy, sz) => {
+      const b = bones[name];
+      if (!b || !b.userData.restScale) return;
+      b.scale.set(
+        b.userData.restScale.x * sx,
+        b.userData.restScale.y * sy,
+        b.userData.restScale.z * sz
+      );
+    };
+
+    const sh = pr.shoulders || 1.0;
+    const ch = pr.chest || 1.0;
+    const wa = pr.waist || 1.0;
+    const hi = pr.hips || 1.0;
+    const bk = pr.bulk || 1.0;
+
+    setBoneScale('clavicle.L', sh, 1, 1);
+    setBoneScale('clavicle.R', sh, 1, 1);
+    setBoneScale('spine04', ch, 1, ch);
+    setBoneScale('breast.L', ch, ch, ch);
+    setBoneScale('breast.R', ch, ch, ch);
+    setBoneScale('spine02', wa, 1, wa);
+    setBoneScale('pelvis.L', hi, 1, hi);
+    setBoneScale('pelvis.R', hi, 1, hi);
+    ['upperarm01.L', 'upperarm01.R', 'lowerarm01.L', 'lowerarm01.R', 'upperleg01.L', 'upperleg01.R', 'lowerleg01.L', 'lowerleg01.R'].forEach(n => {
+      setBoneScale(n, bk, 1, bk);
+    });
+  }
+
+  function spawnRiggedHumanoidGLB(variant) {
+    if (!activeState) return;
+    const THREE = global.THREE;
+    const st = activeState;
+    const isFemale = variant === 'female';
+    const url = isFemale ? '/assets/3d/female-base.glb' : '/assets/3d/male-base.glb';
+    const label = isFemale ? 'Female Humanoid (Base)' : 'Male Humanoid (Base)';
+
+    if (!THREE.GLTFLoader) {
+      showToast('GLTFLoader not available');
+      return;
+    }
+
+    const requestId = ++st.loadSeq;
+    showToast(`Loading ${label}...`);
+
+    const loader = new THREE.GLTFLoader();
+    loader.load(
+      url,
+      (gltf) => {
+        if (!activeState || activeState !== st || st.loadSeq !== requestId) return;
+        const root = gltf.scene;
+        root.name = label;
+        root.userData.assetType = isFemale ? 'female-base' : 'male-base';
+        root.userData.isRiggedHumanoid = true;
+        root.userData.variant = variant;
+
+        const bonesByName = {};
+        const skinTex = getProceduralTextures('skin');
+
+        root.traverse((child) => {
+          if (child.isBone) {
+            bonesByName[child.name] = child;
+            child.userData.restEuler = child.rotation.clone();
+            child.userData.restScale = child.scale.clone();
+          }
+          if (child.isMesh) {
+            child.castShadow = true;
+            child.receiveShadow = true;
+            child.frustumCulled = false; // prevent SkinnedMesh culling when posed
+            if (child.name === 'high-poly') {
+              child.material = new THREE.MeshPhysicalMaterial({
+                color: 0x1e293b,
+                roughness: 0.12,
+                metalness: 0.1,
+                clearcoat: 0.9
+              });
+            } else {
+              child.material = new THREE.MeshPhysicalMaterial({
+                color: 0xffffff,
+                bumpMap: skinTex.bumpMap,
+                bumpScale: st.config.matBump || 0.008,
+                roughness: st.config.matRoughness || 0.46,
+                metalness: st.config.matMetalness || 0.02,
+                clearcoat: 0.08,
+                clearcoatRoughness: 0.55,
+                vertexColors: true,
+                skinning: true
+              });
+            }
+          }
+        });
+
+        root.userData.bonesByName = bonesByName;
+
+        // Skeleton helper for rig visualization
+        const skelHelper = new THREE.SkeletonHelper(root);
+        skelHelper.visible = !!st.config.showSkeleton;
+        root.userData.skeletonHelper = skelHelper;
+
+        // Clear existing & mount rigged GLB
+        if (st.transformControls) st.transformControls.detach();
+        st.sceneObjects.forEach((o) => {
+          if (o.userData && o.userData.skeletonHelper) st.scene.remove(o.userData.skeletonHelper);
+          st.scene.remove(o);
+        });
+        st.sceneObjects = [root];
+        st.scene.add(root);
+        st.scene.add(skelHelper);
+
+        if (st.orbitControls) st.orbitControls.target.set(0, isFemale ? 0.86 : 0.96, 0);
+        st.camera.position.set(0.35, isFemale ? 1.15 : 1.28, isFemale ? 2.55 : 2.75);
+
+        selectObjectInState(root);
+        updateHumanoidSkinAndClothing(root, st.config);
+        applyProportionsToState();
+        applyRigPoseToState(0);
+        showToast(`Loaded ${label}`);
+      },
+      undefined,
+      (err) => {
+        console.error('GLB Load Error:', err);
+        showToast(`Failed to load ${url}`);
+      }
+    );
+  }
+
+  // =========================================================================
+  // ADDITIONAL PROCEDURAL PRESETS (Table, Building, Gun, Airplane, Clay Bust)
+  // =========================================================================
 
   function buildRealisticTable() {
     const THREE = global.THREE;
@@ -381,21 +580,11 @@
 
     const woodTex = getProceduralTextures('walnut');
     const woodMat = new THREE.MeshStandardMaterial({
-      map: woodTex.map,
-      bumpMap: woodTex.bumpMap,
-      bumpScale: 0.015,
-      roughness: 0.32,
-      metalness: 0.05
+      map: woodTex.map, bumpMap: woodTex.bumpMap, bumpScale: 0.015, roughness: 0.32, metalness: 0.05
     });
-
     const steelTex = getProceduralTextures('brushed_steel');
     const steelMat = new THREE.MeshStandardMaterial({
-      map: steelTex.map,
-      bumpMap: steelTex.bumpMap,
-      bumpScale: 0.006,
-      color: 0x334155,
-      roughness: 0.28,
-      metalness: 0.88
+      map: steelTex.map, bumpMap: steelTex.bumpMap, bumpScale: 0.006, color: 0x334155, roughness: 0.28, metalness: 0.88
     });
 
     const topGeo = new THREE.BoxGeometry(2.2, 0.065, 1.1, 32, 4, 20);
@@ -407,21 +596,14 @@
       pos.setXYZ(i, x, y, z);
     }
     topGeo.computeVertexNormals();
-
     const tableTop = new THREE.Mesh(topGeo, woodMat);
     tableTop.position.y = 0.76;
     tableTop.castShadow = true;
     tableTop.receiveShadow = true;
-    tableTop.name = 'Walnut Tabletop';
     root.add(tableTop);
 
     const legGeo = new THREE.CylinderGeometry(0.024, 0.016, 0.76, 16);
-    [
-      [-0.88, -0.40, 0.08, 0.06],
-      [0.88, -0.40, -0.08, 0.06],
-      [-0.88, 0.40, 0.08, -0.06],
-      [0.88, 0.40, -0.08, -0.06]
-    ].forEach(([lx, lz, rz, rx]) => {
+    [[-0.88, -0.40, 0.08, 0.06], [0.88, -0.40, -0.08, 0.06], [-0.88, 0.40, 0.08, -0.06], [0.88, 0.40, -0.08, -0.06]].forEach(([lx, lz, rz, rx]) => {
       const leg = new THREE.Mesh(legGeo, steelMat);
       leg.position.set(lx, 0.37, lz);
       leg.rotation.set(rx, 0, rz);
@@ -434,17 +616,12 @@
     apron.castShadow = true;
     root.add(apron);
 
-    const vasePts = [
-      [0.0, 0.0], [0.06, 0.0], [0.09, 0.08], [0.07, 0.18], [0.035, 0.24], [0.042, 0.27]
-    ].map(p => new THREE.Vector2(p[0], p[1]));
-    const vaseGeo = new THREE.LatheGeometry(vasePts, 28);
+    const vasePts = [[0.0, 0.0], [0.06, 0.0], [0.09, 0.08], [0.07, 0.18], [0.035, 0.24], [0.042, 0.27]].map(p => new THREE.Vector2(p[0], p[1]));
     const marbleTex = getProceduralTextures('marble');
-    const vaseMat = new THREE.MeshStandardMaterial({
-      map: marbleTex.map,
-      roughness: 0.18,
-      metalness: 0.05
-    });
-    const vase = new THREE.Mesh(vaseGeo, vaseMat);
+    const vase = new THREE.Mesh(
+      new THREE.LatheGeometry(vasePts, 28),
+      new THREE.MeshStandardMaterial({ map: marbleTex.map, roughness: 0.18, metalness: 0.05 })
+    );
     vase.position.set(0.35, 0.792, -0.1);
     vase.castShadow = true;
     root.add(vase);
@@ -460,59 +637,33 @@
 
     const concreteTex = getProceduralTextures('concrete');
     const concreteMat = new THREE.MeshStandardMaterial({
-      map: concreteTex.map,
-      bumpMap: concreteTex.bumpMap,
-      bumpScale: 0.025,
-      roughness: 0.78,
-      metalness: 0.05
+      map: concreteTex.map, bumpMap: concreteTex.bumpMap, bumpScale: 0.025, roughness: 0.78, metalness: 0.05
     });
-
     const brickTex = getProceduralTextures('brick');
     const brickMat = new THREE.MeshStandardMaterial({
-      map: brickTex.map,
-      bumpMap: brickTex.bumpMap,
-      bumpScale: 0.04,
-      roughness: 0.85,
-      metalness: 0.02
+      map: brickTex.map, bumpMap: brickTex.bumpMap, bumpScale: 0.04, roughness: 0.85, metalness: 0.02
     });
-
     const glassMat = new THREE.MeshPhysicalMaterial({
-      color: 0xbae6fd,
-      roughness: 0.08,
-      metalness: 0.1,
-      transmission: 0.65,
-      transparent: true,
-      opacity: 0.78
+      color: 0xbae6fd, roughness: 0.08, metalness: 0.1, transmission: 0.65, transparent: true, opacity: 0.78
     });
+    const darkTrimMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.35, metalness: 0.75 });
 
-    const darkTrimMat = new THREE.MeshStandardMaterial({
-      color: 0x1e293b,
-      roughness: 0.35,
-      metalness: 0.75
-    });
-
-    // Architectural Foundation Plinth
     const plinth = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.22, 4.4, 8, 2, 8), concreteMat);
     plinth.position.y = 0.11;
     plinth.castShadow = true;
     plinth.receiveShadow = true;
-    plinth.name = 'Concrete Plinth';
     root.add(plinth);
 
-    // Ground Floor Brick Core Wing
     const brickWing = new THREE.Mesh(new THREE.BoxGeometry(2.3, 1.85, 3.3, 8, 8, 8), brickMat);
     brickWing.position.set(-1.35, 1.14, -0.15);
     brickWing.castShadow = true;
     brickWing.receiveShadow = true;
-    brickWing.name = 'Masonry Wing';
     root.add(brickWing);
 
-    // Ground Floor Glass Atrium Volume
     const atriumGlass = new THREE.Mesh(new THREE.BoxGeometry(2.6, 1.72, 2.9), glassMat);
     atriumGlass.position.set(1.15, 1.08, -0.1);
     root.add(atriumGlass);
 
-    // Ground Floor Steel Mullions & Columns
     [-0.1, 0.75, 1.6, 2.42].forEach(mx => {
       const mullion = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.82, 0.08), darkTrimMat);
       mullion.position.set(mx, 1.13, 1.36);
@@ -520,23 +671,18 @@
       root.add(mullion);
     });
 
-    // Cantilevered Mid-Floor Concrete Slab
     const midSlab = new THREE.Mesh(new THREE.BoxGeometry(5.6, 0.24, 4.1, 12, 2, 10), concreteMat);
     midSlab.position.set(0.1, 2.15, 0.1);
     midSlab.castShadow = true;
     midSlab.receiveShadow = true;
-    midSlab.name = 'Cantilevered Floor Slab';
     root.add(midSlab);
 
-    // Second Story Concrete Tower Block
     const upperCore = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.75, 3.0, 10, 8, 10), concreteMat);
     upperCore.position.set(-0.65, 3.14, -0.25);
     upperCore.castShadow = true;
     upperCore.receiveShadow = true;
-    upperCore.name = 'Upper Concrete Volume';
     root.add(upperCore);
 
-    // Second Story Panoramic Ribbon Window + Trim
     const upperGlass = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.32, 2.4), glassMat);
     upperGlass.position.set(1.55, 2.96, -0.15);
     root.add(upperGlass);
@@ -546,7 +692,6 @@
     upperFrameTop.castShadow = true;
     root.add(upperFrameTop);
 
-    // Roof Dark Steel Parapet Cap & Skylight Louvers
     const parapet = new THREE.Mesh(new THREE.BoxGeometry(5.26, 0.08, 3.56), darkTrimMat);
     parapet.position.set(0.15, 4.25, -0.1);
     root.add(parapet);
@@ -557,7 +702,6 @@
       root.add(louver);
     }
 
-    // Balcony Glass Railing
     const balconyGlass = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.55, 0.04), glassMat);
     balconyGlass.position.set(1.5, 2.54, 1.88);
     root.add(balconyGlass);
@@ -577,26 +721,14 @@
 
     const gunTex = getProceduralTextures('gunmetal');
     const receiverMat = new THREE.MeshStandardMaterial({
-      map: gunTex.map,
-      bumpMap: gunTex.bumpMap,
-      bumpScale: 0.012,
-      color: 0x334155,
-      roughness: 0.30,
-      metalness: 0.88
+      map: gunTex.map, bumpMap: gunTex.bumpMap, bumpScale: 0.012, color: 0x334155, roughness: 0.30, metalness: 0.88
     });
     const barrelMat = new THREE.MeshStandardMaterial({ color: 0x181c24, roughness: 0.20, metalness: 0.95 });
     const boltSteelMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.16, metalness: 0.96 });
     const polymerMat = new THREE.MeshStandardMaterial({ color: 0x18181b, roughness: 0.65, metalness: 0.12 });
     const fdeAccentMat = new THREE.MeshStandardMaterial({ color: 0x78654e, roughness: 0.55, metalness: 0.22 });
     const lensMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0ea5e9,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.35,
-      roughness: 0.04,
-      metalness: 0.15,
-      transmission: 0.72,
-      transparent: true,
-      opacity: 0.88
+      color: 0x0ea5e9, emissive: 0x0284c7, emissiveIntensity: 0.35, roughness: 0.04, metalness: 0.15, transmission: 0.72, transparent: true, opacity: 0.88
     });
 
     const assembly = new THREE.Group();
@@ -806,25 +938,13 @@
 
     const aeroTex = getProceduralTextures('aerospace');
     const fuselageMat = new THREE.MeshStandardMaterial({
-      map: aeroTex.map,
-      bumpMap: aeroTex.bumpMap,
-      bumpScale: 0.015,
-      color: 0xf8fafc,
-      roughness: 0.24,
-      metalness: 0.82
+      map: aeroTex.map, bumpMap: aeroTex.bumpMap, bumpScale: 0.015, color: 0xf8fafc, roughness: 0.24, metalness: 0.82
     });
     const liveryBlueMat = new THREE.MeshStandardMaterial({ color: 0x1d4ed8, roughness: 0.20, metalness: 0.65 });
     const liveryRedMat = new THREE.MeshStandardMaterial({ color: 0xdc2626, roughness: 0.22, metalness: 0.55 });
     const darkTitaniumMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.32, metalness: 0.90 });
     const canopyGlassMat = new THREE.MeshPhysicalMaterial({
-      color: 0x0f172a,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.15,
-      roughness: 0.05,
-      metalness: 0.15,
-      transmission: 0.65,
-      transparent: true,
-      opacity: 0.86
+      color: 0x0f172a, emissive: 0x0284c7, emissiveIntensity: 0.15, roughness: 0.05, metalness: 0.15, transmission: 0.65, transparent: true, opacity: 0.86
     });
 
     const fuselageProfile = [
@@ -839,7 +959,6 @@
     const fuselage = new THREE.Mesh(fuselageGeo, fuselageMat);
     fuselage.castShadow = true;
     fuselage.receiveShadow = true;
-    fuselage.name = 'Riveted Fuselage';
     airframe.add(fuselage);
 
     const noseConeGeo = new THREE.ConeGeometry(0.155, 0.42, 28);
@@ -874,11 +993,7 @@
     wingShape.closePath();
 
     const wingGeo = new THREE.ExtrudeGeometry(wingShape, {
-      depth: 0.065,
-      bevelEnabled: true,
-      bevelThickness: 0.018,
-      bevelSize: 0.025,
-      bevelSegments: 3
+      depth: 0.065, bevelEnabled: true, bevelThickness: 0.018, bevelSize: 0.025, bevelSegments: 3
     });
     wingGeo.rotateX(Math.PI / 2);
 
@@ -895,10 +1010,7 @@
     leftWing.rotation.z = -0.05;
     airframe.add(leftWing);
 
-    [
-      { x: 2.66, color: 0x22c55e, emissive: 0x16a34a },
-      { x: -2.66, color: 0xef4444, emissive: 0xdc2626 }
-    ].forEach(tip => {
+    [{ x: 2.66, color: 0x22c55e, emissive: 0x16a34a }, { x: -2.66, color: 0xef4444, emissive: 0xdc2626 }].forEach(tip => {
       const winglet = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.34, 0.32), liveryBlueMat);
       winglet.position.set(tip.x, 0.24, -0.45);
       winglet.rotation.z = tip.x > 0 ? -0.25 : 0.25;
@@ -918,7 +1030,6 @@
     [-0.95, 0.95].forEach(ex => {
       const engineGroup = new THREE.Group();
       engineGroup.position.set(ex, -0.18, 0.15);
-
       const nacelleGeo = new THREE.CylinderGeometry(0.18, 0.15, 0.95, 28);
       nacelleGeo.rotateX(Math.PI / 2);
       const nacelle = new THREE.Mesh(nacelleGeo, darkTitaniumMat);
@@ -944,10 +1055,9 @@
       engineGroup.add(fanGroup);
       turbines.push(fanGroup);
 
-      const exhaustMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
       const plumeGeo = new THREE.ConeGeometry(0.12, 0.65, 20);
       plumeGeo.rotateX(-Math.PI / 2);
-      const plume = new THREE.Mesh(plumeGeo, exhaustMat);
+      const plume = new THREE.Mesh(plumeGeo, new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 }));
       plume.position.z = -0.78;
       engineGroup.add(plume);
       afterburners.push(plume);
@@ -966,10 +1076,7 @@
     tailFinShape.closePath();
 
     const tailFinGeo = new THREE.ExtrudeGeometry(tailFinShape, {
-      depth: 0.04,
-      bevelEnabled: true,
-      bevelThickness: 0.01,
-      bevelSize: 0.015
+      depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.015
     });
     tailFinGeo.rotateY(Math.PI / 2);
     const verticalTail = new THREE.Mesh(tailFinGeo, liveryBlueMat);
@@ -996,19 +1103,13 @@
 
     const skinTex = getProceduralTextures('skin');
     const clayMat = new THREE.MeshStandardMaterial({
-      map: skinTex.map,
-      bumpMap: skinTex.bumpMap,
-      bumpScale: 0.012,
-      color: 0xd99b78,
-      roughness: 0.55,
-      metalness: 0.04
+      map: skinTex.map, bumpMap: skinTex.bumpMap, bumpScale: 0.012, color: 0xd99b78, roughness: 0.55, metalness: 0.04
     });
 
     const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.65, 64, 64), clayMat);
     mesh.position.y = 1.25;
     mesh.castShadow = true;
     mesh.receiveShadow = true;
-    mesh.name = 'Sculpt Mesh';
     root.add(mesh);
 
     const marbleTex = getProceduralTextures('marble');
@@ -1024,6 +1125,10 @@
     return root;
   }
 
+  // =========================================================================
+  // SCENE STATE, ENVIRONMENT, OUTLINER, SCULPTING & I/O
+  // =========================================================================
+
   function applyEnvironmentToState(state, preset) {
     if (!state || !state.scene) return;
     state.config.environment = preset;
@@ -1031,9 +1136,9 @@
       state.scene.background.setHex(0x11141c);
       state.scene.fog.color.setHex(0x11141c);
       state.dirLight.color.setHex(0xfff7ed);
-      state.dirLight.intensity = 1.8;
+      state.dirLight.intensity = 1.85;
       state.fillLight.color.setHex(0x93c5fd);
-      state.ambientLight.intensity = 0.65;
+      state.ambientLight.intensity = 0.72;
     } else if (preset === 'daylight') {
       state.scene.background.setHex(0x87a8c9);
       state.scene.fog.color.setHex(0x87a8c9);
@@ -1047,7 +1152,7 @@
       state.dirLight.color.setHex(0xff9e5e);
       state.dirLight.intensity = 2.4;
       state.fillLight.color.setHex(0x6366f1);
-      state.ambientLight.intensity = 0.5;
+      state.ambientLight.intensity = 0.55;
     }
   }
 
@@ -1082,7 +1187,7 @@
         const item = document.createElement('button');
         item.type = 'button';
         item.style.cssText = `width:100%;display:flex;align-items:center;justify-content:space-between;padding:6px 9px;border-radius:7px;font-size:11px;cursor:pointer;text-align:left;border:1px solid ${isSel ? 'rgba(99,102,241,0.7)' : 'rgba(255,255,255,0.08)'};background:${isSel ? 'rgba(99,102,241,0.22)' : 'rgba(15,23,42,0.75)'};color:${isSel ? '#fff' : '#cbd5e1'};`;
-        item.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${obj.name || 'Model ' + (idx + 1)}</span><span style="font-size:9px;color:#94a3b8;text-transform:uppercase;margin-left:8px;">${obj.userData.assetType || 'Mesh'}</span>`;
+        item.innerHTML = `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${obj.name || 'Model ' + (idx + 1)}</span><span style="font-size:9px;color:#94a3b8;text-transform:uppercase;margin-left:8px;">${obj.userData.isRiggedHumanoid ? 'RIGGED GLB' : (obj.userData.assetType || 'Mesh')}</span>`;
         item.addEventListener('click', () => selectObjectInState(obj));
         listEl.appendChild(item);
       });
@@ -1097,9 +1202,9 @@
       pz.value = st.selectedObject.position.z.toFixed(2);
     }
 
-    const posePanel = document.getElementById('a3d-humanoid-pose-panel');
-    if (posePanel) {
-      posePanel.style.display = (st.selectedObject && st.selectedObject.userData.assetType === 'humanoid') ? 'block' : 'none';
+    const rigPanel = document.getElementById('a3d-humanoid-rig-panel');
+    if (rigPanel) {
+      rigPanel.style.display = (st.selectedObject && st.selectedObject.userData.isRiggedHumanoid) ? 'block' : 'none';
     }
     const flightPanel = document.getElementById('a3d-airplane-flight-panel');
     if (flightPanel) {
@@ -1145,9 +1250,7 @@
     }
 
     const sculptPanel = document.getElementById('a3d-sculpt-settings-panel');
-    if (sculptPanel) {
-      sculptPanel.style.display = mode.startsWith('sculpt_') ? 'block' : 'none';
-    }
+    if (sculptPanel) sculptPanel.style.display = mode.startsWith('sculpt_') ? 'block' : 'none';
 
     if (activeState.stageRoot) {
       activeState.stageRoot.querySelectorAll('[data-a3d-tool]').forEach(btn => {
@@ -1168,10 +1271,27 @@
   function spawnAssetInState(type) {
     if (!activeState) return;
     const st = activeState;
+    if (type === 'humanoid') type = 'male-base';
     st.config.activePreset = type;
 
+    document.querySelectorAll('[data-a3d-preset]').forEach(btn => {
+      const match = btn.getAttribute('data-a3d-preset') === type;
+      btn.style.background = match ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
+      btn.style.borderColor = match ? '#818cf8' : 'rgba(255,255,255,0.1)';
+      btn.style.color = match ? '#fff' : '#cbd5e1';
+    });
+
+    if (type === 'male-base' || type === 'female-base') {
+      spawnRiggedHumanoidGLB(type === 'female-base' ? 'female' : 'male');
+      return;
+    }
+
+    st.loadSeq++; // cancel any pending GLB load
     if (st.transformControls) st.transformControls.detach();
-    st.sceneObjects.forEach(o => st.scene.remove(o));
+    st.sceneObjects.forEach(o => {
+      if (o.userData && o.userData.skeletonHelper) st.scene.remove(o.userData.skeletonHelper);
+      st.scene.remove(o);
+    });
     st.sceneObjects = [];
     st.selectedObject = null;
     st.activeAirplane = null;
@@ -1194,29 +1314,17 @@
       st.activeAirplane = assetGroup;
       if (st.orbitControls) st.orbitControls.target.set(0, 2.1, 0);
       st.camera.position.set(5.2, 3.4, 5.8);
-    } else if (type === 'sculpt_sphere') {
+    } else {
       assetGroup = buildSculptBust();
       if (st.orbitControls) st.orbitControls.target.set(0, 1.2, 0);
       st.camera.position.set(1.8, 1.5, 2.2);
-    } else {
-      assetGroup = buildRealisticHumanoid();
-      if (st.orbitControls) st.orbitControls.target.set(0, 1.05, 0);
-      st.camera.position.set(2.4, 1.8, 3.2);
     }
 
     st.scene.add(assetGroup);
     st.sceneObjects.push(assetGroup);
     selectObjectInState(assetGroup);
-    applyHumanoidPoseToState();
     applyFlightParamsToState();
     showToast(`Loaded ${assetGroup.name}`);
-
-    document.querySelectorAll('[data-a3d-preset]').forEach(btn => {
-      const match = btn.getAttribute('data-a3d-preset') === type;
-      btn.style.background = match ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
-      btn.style.borderColor = match ? '#818cf8' : 'rgba(255,255,255,0.1)';
-      btn.style.color = match ? '#fff' : '#cbd5e1';
-    });
   }
 
   function performSculptStroke(hitPoint, targetMesh) {
@@ -1281,11 +1389,18 @@
     if (modified) {
       posAttr.needsUpdate = true;
       geo.computeVertexNormals();
+      if (targetMesh.userData && targetMesh.userData.bindPositions) {
+        targetMesh.userData.bindPositions = new Float32Array(posAttr.array);
+      }
     }
   }
 
   function subdivideSelectedInState() {
     if (!activeState || !activeState.selectedObject) return;
+    if (activeState.selectedObject.userData.isRiggedHumanoid) {
+      showToast('Humanoid GLB is already 63,750 high-res vertices');
+      return;
+    }
     const THREE = global.THREE;
     let count = 0;
     activeState.selectedObject.traverse(child => {
@@ -1327,7 +1442,7 @@
     if (!activeState || !activeState.selectedObject) return;
     const tex = getProceduralTextures(presetName);
     const props = {
-      skin: { roughness: 0.48, metalness: 0.02, bump: 0.01 },
+      skin: { roughness: 0.46, metalness: 0.02, bump: 0.008 },
       walnut: { roughness: 0.32, metalness: 0.05, bump: 0.02 },
       concrete: { roughness: 0.78, metalness: 0.05, bump: 0.035 },
       marble: { roughness: 0.16, metalness: 0.05, bump: 0.008 },
@@ -1341,7 +1456,7 @@
     if (!props) return;
 
     activeState.selectedObject.traverse(child => {
-      if (child.isMesh && child.material) {
+      if (child.isMesh && child.material && child.name !== 'high-poly') {
         child.material.map = tex.map;
         child.material.bumpMap = tex.bumpMap;
         child.material.bumpScale = props.bump;
@@ -1379,29 +1494,14 @@
     if (!activeState || !activeState.selectedObject) return;
     const cfg = activeState.config;
     activeState.selectedObject.traverse(child => {
-      if (child.isMesh && child.material) {
-        child.material.color.set(cfg.matColor);
+      if (child.isMesh && child.material && child.name !== 'high-poly') {
+        if (!child.material.vertexColors) child.material.color.set(cfg.matColor);
         child.material.roughness = cfg.matRoughness;
         child.material.metalness = cfg.matMetalness;
         child.material.wireframe = !!cfg.wireframe;
         if (child.material.bumpMap) child.material.bumpScale = cfg.matBump;
       }
     });
-  }
-
-  function applyHumanoidPoseToState() {
-    if (!activeState || !activeState.selectedObject || activeState.selectedObject.userData.assetType !== 'humanoid') return;
-    const THREE = global.THREE;
-    const obj = activeState.selectedObject;
-    const armDeg = activeState.config.poseArms;
-    const headDeg = activeState.config.poseHead;
-    if (obj.userData.leftArm && obj.userData.rightArm) {
-      obj.userData.leftArm.rotation.z = THREE.MathUtils.degToRad(armDeg);
-      obj.userData.rightArm.rotation.z = THREE.MathUtils.degToRad(-armDeg);
-    }
-    if (obj.userData.headPivot) {
-      obj.userData.headPivot.rotation.y = THREE.MathUtils.degToRad(headDeg);
-    }
   }
 
   function applyFlightParamsToState() {
@@ -1470,7 +1570,6 @@
     const THREE = global.THREE;
     const cfg = ensureConfig(config);
 
-    // Reuse live mount if already active in this stage
     if (activeState && activeState.stage === stage && stage.querySelector('#aether3d-stage-root')) {
       activeState.config = cfg;
       applyEnvironmentToState(activeState, cfg.environment);
@@ -1501,10 +1600,9 @@
     let toastEl = null;
 
     if (!isHoverPreview) {
-      // Compact left tool rail on stage
       const rail = document.createElement('div');
       rail.style.cssText = 'position:absolute;left:10px;top:50%;transform:translateY(-50%);z-index:12;display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:12px;background:rgba(15,23,42,0.82);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,0.12);';
-      const tools = [
+      [
         { id: 'select', label: 'Select (Q)', icon: '⊹' },
         { id: 'translate', label: 'Move (W)', icon: '✥' },
         { id: 'rotate', label: 'Rotate (E)', icon: '↻' },
@@ -1512,8 +1610,7 @@
         { id: 'sculpt_draw', label: 'Sculpt Build (S)', icon: '●' },
         { id: 'sculpt_carve', label: 'Sculpt Carve (D)', icon: '○' },
         { id: 'sculpt_smooth', label: 'Smooth (F)', icon: '≈' }
-      ];
-      tools.forEach(t => {
+      ].forEach(t => {
         const b = document.createElement('button');
         b.type = 'button';
         b.setAttribute('data-a3d-tool', t.id);
@@ -1528,7 +1625,6 @@
       });
       root.appendChild(rail);
 
-      // Clean bottom HUD
       const hud = document.createElement('div');
       hud.style.cssText = 'position:absolute;left:12px;right:12px;bottom:10px;z-index:10;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none;';
       hud.innerHTML = `
@@ -1558,7 +1654,7 @@
     scene.fog = new THREE.FogExp2(0x11141c, 0.022);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 200);
-    camera.position.set(2.4, 1.8, 3.2);
+    camera.position.set(0.35, 1.28, 2.75);
 
     const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
     renderer.setSize(width, height);
@@ -1574,7 +1670,7 @@
       orbitControls = new THREE.OrbitControls(camera, renderer.domElement);
       orbitControls.enableDamping = true;
       orbitControls.dampingFactor = 0.06;
-      orbitControls.target.set(0, 1.05, 0);
+      orbitControls.target.set(0, 0.96, 0);
       orbitControls.maxPolarAngle = Math.PI / 2 - 0.02;
     }
 
@@ -1584,9 +1680,7 @@
       transformControls.addEventListener('dragging-changed', (event) => {
         if (orbitControls) orbitControls.enabled = !event.value;
       });
-      transformControls.addEventListener('change', () => {
-        syncOutlinerAndHud();
-      });
+      transformControls.addEventListener('change', () => syncOutlinerAndHud());
       scene.add(transformControls);
     }
 
@@ -1603,10 +1697,10 @@
     grid.position.y = 0.002;
     scene.add(grid);
 
-    const ambientLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.65);
+    const ambientLight = new THREE.HemisphereLight(0xdbeafe, 0x1e293b, 0.72);
     scene.add(ambientLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.8);
+    const dirLight = new THREE.DirectionalLight(0xfff7ed, 1.85);
     dirLight.position.set(5, 9, 6);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 2048;
@@ -1621,11 +1715,11 @@
     dirLight.shadow.bias = -0.0005;
     scene.add(dirLight);
 
-    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.65);
+    const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.68);
     fillLight.position.set(-6, 4, 3);
     scene.add(fillLight);
 
-    const rimLight = new THREE.DirectionalLight(0xe0e7ff, 0.85);
+    const rimLight = new THREE.DirectionalLight(0xe0e7ff, 0.9);
     rimLight.position.set(0, 5, -7);
     scene.add(rimLight);
 
@@ -1658,6 +1752,7 @@
       selectedObject: null,
       activeAirplane: null,
       isSculpting: false,
+      loadSeq: 0,
       hudActiveEl,
       hudPolyEl,
       hudHintEl,
@@ -1762,6 +1857,13 @@
       const delta = activeState.clock.getDelta();
       const elapsed = activeState.clock.getElapsedTime();
 
+      if (activeState.selectedObject && activeState.selectedObject.userData.isRiggedHumanoid) {
+        if (activeState.config.animMode === 'turntable') {
+          activeState.selectedObject.rotation.y += delta * 0.65;
+        }
+        applyRigPoseToState(elapsed);
+      }
+
       if (activeState.activeAirplane && activeState.activeAirplane.userData.airframe) {
         const throttle = (activeState.config.flightThrottle || 85) / 100;
         if (activeState.activeAirplane.userData.turbines) {
@@ -1798,12 +1900,17 @@
   }
   global.stepAether3DObjectsAnimation = stepAether3DObjectsAnimation;
 
+  function getSavedPosesMap() {
+    try { return JSON.parse(localStorage.getItem('a3d_saved_poses_v1') || '{}'); } catch (e) { return {}; }
+  }
+
   function tplBuildAether3DObjectsInspector(container, data) {
     if (!container) return;
     const cfg = ensureConfig(data);
 
     const presets = [
-      { id: 'humanoid', label: 'Humanoid' },
+      { id: 'male-base', label: 'Male' },
+      { id: 'female-base', label: 'Female' },
       { id: 'table', label: 'Table' },
       { id: 'building', label: 'Building' },
       { id: 'gun', label: 'Gun' },
@@ -1827,26 +1934,122 @@
     const btnStyle = (active) =>
       `padding:6px 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ${active ? '#818cf8' : 'rgba(255,255,255,0.1)'};background:${active ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)'};color:${active ? '#fff' : '#cbd5e1'};`;
 
+    const sliderRow = (id, label, min, max, step, val, unit) => `
+      <div style="margin-bottom:5px;">
+        <div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>${label}</span><span id="${id}-val">${val}${unit || ''}</span></div>
+        <input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" style="width:100%;accent-color:#818cf8;" />
+      </div>
+    `;
+
+    const p = cfg.rigPose;
+    const pr = cfg.proportions;
+    const isHumanoid = cfg.activePreset === 'male-base' || cfg.activePreset === 'female-base';
+
     container.innerHTML = `
       <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="display:flex;flex-direction:column;gap:14px;">
         <div>
           <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">3D Object Presets</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            ${presets.map(p => `<button type="button" data-a3d-preset="${p.id}" style="${btnStyle(cfg.activePreset === p.id)}">${p.label}</button>`).join('')}
+            ${presets.map(ps => `<button type="button" data-a3d-preset="${ps.id}" style="${btnStyle(cfg.activePreset === ps.id)}">${ps.label}</button>`).join('')}
           </div>
         </div>
 
         <div>
-          <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">Environment &amp; I/O</div>
+          <div style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:7px;">Environment &amp; Export</div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
             ${['studio', 'daylight', 'sunset'].map(env => `<button type="button" data-a3d-env="${env}" style="${btnStyle(cfg.environment === env)}">${env === 'studio' ? 'Studio' : env === 'daylight' ? 'Daylight' : 'Golden Hour'}</button>`).join('')}
           </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <label style="padding:7px 8px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;text-align:center;background:rgba(99,102,241,0.22);border:1px solid rgba(129,140,248,0.45);color:#e0e7ff;">
-              Import OBJ/GLTF
+          <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;">
+            <label style="padding:7px 6px;border-radius:7px;font-size:10px;font-weight:600;cursor:pointer;text-align:center;background:rgba(99,102,241,0.22);border:1px solid rgba(129,140,248,0.45);color:#e0e7ff;">
+              Import GLB/OBJ
               <input type="file" id="a3d-import-file" accept=".obj,.gltf,.glb" style="display:none;" />
             </label>
+            <button type="button" id="a3d-export-glb" style="${btnStyle(true)}">Export .GLB</button>
             <button type="button" id="a3d-export-obj" style="${btnStyle(false)}">Export .OBJ</button>
+          </div>
+        </div>
+
+        <div id="a3d-humanoid-rig-panel" style="display:${isHumanoid ? 'block' : 'none'};background:rgba(15,23,42,0.65);border:1px solid rgba(129,140,248,0.25);border-radius:10px;padding:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-size:11px;font-weight:700;color:#c7d2fe;text-transform:uppercase;letter-spacing:0.05em;">Rigging, Pose &amp; Anatomy</span>
+            <label style="display:flex;align-items:center;gap:4px;font-size:10px;color:#94a3b8;cursor:pointer;">
+              <input type="checkbox" id="a3d-show-skeleton" ${cfg.showSkeleton ? 'checked' : ''} /> Show Rig
+            </label>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
+            <button type="button" data-a3d-pose="rest" style="${btnStyle(false)}">Rest</button>
+            <button type="button" data-a3d-pose="relaxed" style="${btnStyle(false)}">Relaxed</button>
+            <button type="button" data-a3d-pose="action" style="${btnStyle(false)}">Action</button>
+            <button type="button" id="a3d-save-pose" style="padding:6px 4px;border-radius:7px;font-size:10px;font-weight:600;cursor:pointer;border:1px solid rgba(56,189,248,0.45);background:rgba(56,189,248,0.18);color:#bae6fd;">+ Save</button>
+          </div>
+          <div id="a3d-saved-poses-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;"></div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:9px;">
+            ${['none', 'idle', 'walk', 'turntable'].map(am => `<button type="button" data-a3d-anim="${am}" style="${btnStyle(cfg.animMode === am)}">${am === 'none' ? 'Static' : am === 'idle' ? 'Idle' : am === 'walk' ? 'Walk' : 'Spin'}</button>`).join('')}
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-bottom:8px;">
+            <button type="button" data-a3d-rigtab="upper" style="${btnStyle(cfg.rigTab === 'upper')}">Head/Spine</button>
+            <button type="button" data-a3d-rigtab="arms" style="${btnStyle(cfg.rigTab === 'arms')}">Arms/Hands</button>
+            <button type="button" data-a3d-rigtab="legs" style="${btnStyle(cfg.rigTab === 'legs')}">Hips/Legs</button>
+            <button type="button" data-a3d-rigtab="body" style="${btnStyle(cfg.rigTab === 'body')}">Shape/Skin</button>
+          </div>
+
+          <div data-a3d-rigpane="upper" style="display:${cfg.rigTab === 'upper' ? 'block' : 'none'};">
+            ${sliderRow('a3d-rig-headPitch', 'Head Tilt (Pitch)', -40, 40, 1, p.headPitch, '°')}
+            ${sliderRow('a3d-rig-headYaw', 'Head Turn (Yaw)', -65, 65, 1, p.headYaw, '°')}
+            ${sliderRow('a3d-rig-headRoll', 'Head Lean (Roll)', -30, 30, 1, p.headRoll, '°')}
+            ${sliderRow('a3d-rig-spinePitch', 'Spine Bend', -30, 45, 1, p.spinePitch, '°')}
+            ${sliderRow('a3d-rig-spineYaw', 'Spine Twist', -45, 45, 1, p.spineYaw, '°')}
+            ${sliderRow('a3d-rig-spineRoll', 'Spine Side Lean', -25, 25, 1, p.spineRoll, '°')}
+          </div>
+
+          <div data-a3d-rigpane="arms" style="display:${cfg.rigTab === 'arms' ? 'block' : 'none'};">
+            ${sliderRow('a3d-rig-lShoulderPitch', 'L Shoulder Swing', -90, 90, 1, p.lShoulderPitch, '°')}
+            ${sliderRow('a3d-rig-lShoulderRoll', 'L Shoulder Raise', -30, 110, 1, p.lShoulderRoll, '°')}
+            ${sliderRow('a3d-rig-lElbow', 'L Elbow Bend', 0, 130, 1, p.lElbow, '°')}
+            ${sliderRow('a3d-rig-lWristPitch', 'L Wrist Flex', -60, 60, 1, p.lWristPitch, '°')}
+            ${sliderRow('a3d-rig-lFingers', 'L Fingers Curl', 0, 90, 1, p.lFingers, '°')}
+            ${sliderRow('a3d-rig-rShoulderPitch', 'R Shoulder Swing', -90, 90, 1, p.rShoulderPitch, '°')}
+            ${sliderRow('a3d-rig-rShoulderRoll', 'R Shoulder Raise', -110, 30, 1, p.rShoulderRoll, '°')}
+            ${sliderRow('a3d-rig-rElbow', 'R Elbow Bend', 0, 130, 1, p.rElbow, '°')}
+            ${sliderRow('a3d-rig-rWristPitch', 'R Wrist Flex', -60, 60, 1, p.rWristPitch, '°')}
+            ${sliderRow('a3d-rig-rFingers', 'R Fingers Curl', 0, 90, 1, p.rFingers, '°')}
+          </div>
+
+          <div data-a3d-rigpane="legs" style="display:${cfg.rigTab === 'legs' ? 'block' : 'none'};">
+            ${sliderRow('a3d-rig-lHipPitch', 'L Hip Swing', -85, 45, 1, p.lHipPitch, '°')}
+            ${sliderRow('a3d-rig-lHipRoll', 'L Hip Spread', -25, 45, 1, p.lHipRoll, '°')}
+            ${sliderRow('a3d-rig-lKnee', 'L Knee Bend', 0, 130, 1, p.lKnee, '°')}
+            ${sliderRow('a3d-rig-lAnkle', 'L Ankle Flex', -45, 45, 1, p.lAnkle, '°')}
+            ${sliderRow('a3d-rig-rHipPitch', 'R Hip Swing', -85, 45, 1, p.rHipPitch, '°')}
+            ${sliderRow('a3d-rig-rHipRoll', 'R Hip Spread', -45, 25, 1, p.rHipRoll, '°')}
+            ${sliderRow('a3d-rig-rKnee', 'R Knee Bend', 0, 130, 1, p.rKnee, '°')}
+            ${sliderRow('a3d-rig-rAnkle', 'R Ankle Flex', -45, 45, 1, p.rAnkle, '°')}
+          </div>
+
+          <div data-a3d-rigpane="body" style="display:${cfg.rigTab === 'body' ? 'block' : 'none'};">
+            ${sliderRow('a3d-prop-height', 'Height Scale', 0.85, 1.15, 0.01, pr.height, 'x')}
+            ${sliderRow('a3d-prop-shoulders', 'Shoulder Width', 0.85, 1.25, 0.01, pr.shoulders, 'x')}
+            ${sliderRow('a3d-prop-chest', 'Chest / Bust', 0.85, 1.25, 0.01, pr.chest, 'x')}
+            ${sliderRow('a3d-prop-waist', 'Waist Width', 0.80, 1.25, 0.01, pr.waist, 'x')}
+            ${sliderRow('a3d-prop-hips', 'Hip Width', 0.85, 1.25, 0.01, pr.hips, 'x')}
+            ${sliderRow('a3d-prop-bulk', 'Limb Muscle Bulk', 0.85, 1.25, 0.01, pr.bulk, 'x')}
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#cbd5e1;margin:6px 0;">
+              <span>Skin Tone</span>
+              <div style="display:flex;gap:4px;align-items:center;">
+                ${['#f2d0be', '#dfb195', '#c58c6d', '#8d5524', '#d8cfc8'].map(hex => `<button type="button" data-a3d-skin="${hex}" style="width:16px;height:16px;border-radius:50%;border:1px solid rgba(255,255,255,0.3);background:${hex};cursor:pointer;"></button>`).join('')}
+                <input type="color" id="a3d-skin-color" value="${cfg.skinColor}" style="width:22px;height:18px;border:none;background:transparent;cursor:pointer;" />
+              </div>
+            </div>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:6px;">
+              ${['auto', 'briefs', 'bodysuit', 'none'].map(cm => `<button type="button" data-a3d-cloth="${cm}" style="${btnStyle(cfg.clothingMode === cm)}">${cm === 'auto' ? 'Auto' : cm === 'briefs' ? 'Briefs' : cm === 'bodysuit' ? 'Suit' : 'Base'}</button>`).join('')}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:10px;color:#cbd5e1;margin-top:6px;">
+              <span>Outfit Color</span>
+              <input type="color" id="a3d-cloth-color" value="${cfg.clothingColor}" style="width:28px;height:18px;border:none;background:transparent;cursor:pointer;" />
+            </div>
           </div>
         </div>
 
@@ -1855,7 +2058,7 @@
             <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;">Scene Outliner</span>
             <span id="a3d-object-count" style="font-size:10px;color:#64748b;">1 Object</span>
           </div>
-          <div id="a3d-scene-hierarchy" style="display:flex;flex-direction:column;gap:4px;max-height:92px;overflow-y:auto;"></div>
+          <div id="a3d-scene-hierarchy" style="display:flex;flex-direction:column;gap:4px;max-height:80px;overflow-y:auto;"></div>
           <button type="button" id="a3d-delete-obj" style="margin-top:6px;width:100%;padding:5px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;background:rgba(239,68,68,0.12);border:1px solid rgba(239,68,68,0.3);color:#fca5a5;">Delete Selected Object</button>
         </div>
 
@@ -1889,14 +2092,6 @@
             <input type="checkbox" id="a3d-sculpt-symmetry" ${cfg.sculptSymmetry ? 'checked' : ''} /> X-Axis Mirror Symmetry
           </label>
           <button type="button" id="a3d-subdivide" style="width:100%;padding:6px;border-radius:6px;font-size:11px;font-weight:600;cursor:pointer;background:rgba(56,189,248,0.2);border:1px solid rgba(56,189,248,0.4);color:#e0f2fe;">+ Subdivide Mesh (4x Detail)</button>
-        </div>
-
-        <div id="a3d-humanoid-pose-panel" style="display:${cfg.activePreset === 'humanoid' ? 'block' : 'none'};background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:9px;">
-          <div style="font-size:11px;font-weight:700;color:#94a3b8;margin-bottom:6px;">Humanoid Articulation</div>
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>Arm Raise</span><span id="a3d-val-pose-arms">${cfg.poseArms}°</span></div>
-          <input type="range" id="a3d-pose-arms" min="-45" max="160" value="${cfg.poseArms}" style="width:100%;accent-color:#818cf8;margin-bottom:6px;" />
-          <div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>Head Turn</span><span id="a3d-val-pose-head">${cfg.poseHead}°</span></div>
-          <input type="range" id="a3d-pose-head" min="-75" max="75" value="${cfg.poseHead}" style="width:100%;accent-color:#818cf8;" />
         </div>
 
         <div id="a3d-airplane-flight-panel" style="display:${cfg.activePreset === 'airplane' ? 'block' : 'none'};background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:9px;">
@@ -1938,7 +2133,7 @@
       </div>
     `;
 
-    // Wire events
+    // Wire presets & environment
     container.querySelectorAll('[data-a3d-preset]').forEach(btn => {
       btn.addEventListener('click', () => {
         const preset = btn.getAttribute('data-a3d-preset');
@@ -1961,6 +2156,181 @@
       });
     });
 
+    // Rigging tabs
+    container.querySelectorAll('[data-a3d-rigtab]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tab = btn.getAttribute('data-a3d-rigtab');
+        if (activeState) activeState.config.rigTab = tab;
+        if (data) data.rigTab = tab;
+        container.querySelectorAll('[data-a3d-rigtab]').forEach(b => {
+          const act = b.getAttribute('data-a3d-rigtab') === tab;
+          b.style.background = act ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
+          b.style.borderColor = act ? '#818cf8' : 'rgba(255,255,255,0.1)';
+          b.style.color = act ? '#fff' : '#cbd5e1';
+        });
+        container.querySelectorAll('[data-a3d-rigpane]').forEach(pn => {
+          pn.style.display = pn.getAttribute('data-a3d-rigpane') === tab ? 'block' : 'none';
+        });
+      });
+    });
+
+    const syncRigSliders = (poseObj) => {
+      Object.keys(poseObj).forEach(k => {
+        const inp = container.querySelector('#a3d-rig-' + k);
+        const lbl = container.querySelector('#a3d-rig-' + k + '-val');
+        if (inp) inp.value = poseObj[k];
+        if (lbl) lbl.textContent = poseObj[k] + '°';
+      });
+    };
+
+    const renderSavedPoses = () => {
+      const wrap = container.querySelector('#a3d-saved-poses-list');
+      if (!wrap) return;
+      const saved = getSavedPosesMap();
+      wrap.innerHTML = '';
+      Object.keys(saved).forEach(name => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.textContent = name;
+        b.style.cssText = 'padding:3px 7px;border-radius:5px;font-size:10px;cursor:pointer;background:rgba(99,102,241,0.2);border:1px solid rgba(129,140,248,0.4);color:#e0e7ff;';
+        b.addEventListener('click', () => {
+          if (!activeState) return;
+          activeState.config.rigPose = Object.assign({}, DEFAULT_RIG_POSE, saved[name]);
+          syncRigSliders(activeState.config.rigPose);
+          applyRigPoseToState(0);
+          showToast(`Loaded Pose "${name}"`);
+        });
+        wrap.appendChild(b);
+      });
+    };
+    renderSavedPoses();
+
+    container.querySelectorAll('[data-a3d-pose]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-a3d-pose');
+        const pose = BUILTIN_POSES[key];
+        if (!pose || !activeState) return;
+        activeState.config.rigPose = Object.assign({}, pose);
+        syncRigSliders(activeState.config.rigPose);
+        applyRigPoseToState(0);
+        showToast(`Applied ${key.toUpperCase()} Pose`);
+      });
+    });
+
+    const savePoseBtn = container.querySelector('#a3d-save-pose');
+    if (savePoseBtn) {
+      savePoseBtn.addEventListener('click', () => {
+        if (!activeState) return;
+        const saved = getSavedPosesMap();
+        const idx = Object.keys(saved).length + 1;
+        const name = `Pose ${idx}`;
+        saved[name] = Object.assign({}, activeState.config.rigPose);
+        try { localStorage.setItem('a3d_saved_poses_v1', JSON.stringify(saved)); } catch (e) {}
+        renderSavedPoses();
+        showToast(`Saved "${name}"`);
+      });
+    }
+
+    container.querySelectorAll('[data-a3d-anim]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const am = btn.getAttribute('data-a3d-anim');
+        if (activeState) activeState.config.animMode = am;
+        if (data) data.animMode = am;
+        container.querySelectorAll('[data-a3d-anim]').forEach(b => {
+          const act = b.getAttribute('data-a3d-anim') === am;
+          b.style.background = act ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
+          b.style.borderColor = act ? '#818cf8' : 'rgba(255,255,255,0.1)';
+          b.style.color = act ? '#fff' : '#cbd5e1';
+        });
+      });
+    });
+
+    const skelChk = container.querySelector('#a3d-show-skeleton');
+    if (skelChk) {
+      skelChk.addEventListener('change', () => {
+        if (!activeState) return;
+        activeState.config.showSkeleton = !!skelChk.checked;
+        if (activeState.selectedObject && activeState.selectedObject.userData.skeletonHelper) {
+          activeState.selectedObject.userData.skeletonHelper.visible = !!skelChk.checked;
+        }
+      });
+    }
+
+    // Wire all joint sliders
+    Object.keys(DEFAULT_RIG_POSE).forEach(k => {
+      const inp = container.querySelector('#a3d-rig-' + k);
+      const lbl = container.querySelector('#a3d-rig-' + k + '-val');
+      if (inp) {
+        inp.addEventListener('input', () => {
+          const v = parseFloat(inp.value);
+          if (activeState) activeState.config.rigPose[k] = v;
+          if (lbl) lbl.textContent = `${v}°`;
+          applyRigPoseToState(0);
+        });
+      }
+    });
+
+    // Wire proportion sliders
+    Object.keys(DEFAULT_PROPORTIONS).forEach(k => {
+      const inp = container.querySelector('#a3d-prop-' + k);
+      const lbl = container.querySelector('#a3d-prop-' + k + '-val');
+      if (inp) {
+        inp.addEventListener('input', () => {
+          const v = parseFloat(inp.value);
+          if (activeState) activeState.config.proportions[k] = v;
+          if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
+          applyProportionsToState();
+        });
+      }
+    });
+
+    // Skin & Clothing
+    const skinPicker = container.querySelector('#a3d-skin-color');
+    container.querySelectorAll('[data-a3d-skin]').forEach(sw => {
+      sw.addEventListener('click', () => {
+        const hex = sw.getAttribute('data-a3d-skin');
+        if (skinPicker) skinPicker.value = hex;
+        if (activeState) {
+          activeState.config.skinColor = hex;
+          updateHumanoidSkinAndClothing(activeState.selectedObject, activeState.config);
+        }
+      });
+    });
+    if (skinPicker) {
+      skinPicker.addEventListener('input', () => {
+        if (activeState) {
+          activeState.config.skinColor = skinPicker.value;
+          updateHumanoidSkinAndClothing(activeState.selectedObject, activeState.config);
+        }
+      });
+    }
+
+    container.querySelectorAll('[data-a3d-cloth]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cm = btn.getAttribute('data-a3d-cloth');
+        if (activeState) {
+          activeState.config.clothingMode = cm;
+          updateHumanoidSkinAndClothing(activeState.selectedObject, activeState.config);
+        }
+        container.querySelectorAll('[data-a3d-cloth]').forEach(b => {
+          const act = b.getAttribute('data-a3d-cloth') === cm;
+          b.style.background = act ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
+          b.style.borderColor = act ? '#818cf8' : 'rgba(255,255,255,0.1)';
+          b.style.color = act ? '#fff' : '#cbd5e1';
+        });
+      });
+    });
+
+    const clothPicker = container.querySelector('#a3d-cloth-color');
+    if (clothPicker) {
+      clothPicker.addEventListener('input', () => {
+        if (activeState) {
+          activeState.config.clothingColor = clothPicker.value;
+          updateHumanoidSkinAndClothing(activeState.selectedObject, activeState.config);
+        }
+      });
+    }
+
     container.querySelectorAll('[data-a3d-insp-tool]').forEach(btn => {
       btn.addEventListener('click', () => setToolModeInState(btn.getAttribute('data-a3d-insp-tool')));
     });
@@ -1974,6 +2344,9 @@
       delBtn.addEventListener('click', () => {
         if (!activeState || !activeState.selectedObject) return;
         if (activeState.transformControls) activeState.transformControls.detach();
+        if (activeState.selectedObject.userData && activeState.selectedObject.userData.skeletonHelper) {
+          activeState.scene.remove(activeState.selectedObject.userData.skeletonHelper);
+        }
         activeState.scene.remove(activeState.selectedObject);
         activeState.sceneObjects = activeState.sceneObjects.filter(o => o !== activeState.selectedObject);
         selectObjectInState(activeState.sceneObjects[0] || null);
@@ -2020,25 +2393,6 @@
     }
     const subBtn = container.querySelector('#a3d-subdivide');
     if (subBtn) subBtn.addEventListener('click', subdivideSelectedInState);
-
-    const armsEl = container.querySelector('#a3d-pose-arms');
-    const headEl = container.querySelector('#a3d-pose-head');
-    if (armsEl) {
-      armsEl.addEventListener('input', () => {
-        const v = parseFloat(armsEl.value);
-        if (activeState) { activeState.config.poseArms = v; applyHumanoidPoseToState(); }
-        const lbl = container.querySelector('#a3d-val-pose-arms');
-        if (lbl) lbl.textContent = `${v}°`;
-      });
-    }
-    if (headEl) {
-      headEl.addEventListener('input', () => {
-        const v = parseFloat(headEl.value);
-        if (activeState) { activeState.config.poseHead = v; applyHumanoidPoseToState(); }
-        const lbl = container.querySelector('#a3d-val-pose-head');
-        if (lbl) lbl.textContent = `${v}°`;
-      });
-    }
 
     const flightBtn = container.querySelector('#a3d-toggle-flight');
     if (flightBtn) {
@@ -2087,9 +2441,9 @@
       el.addEventListener('input', () => {
         if (!activeState) return;
         activeState.config.matColor = colEl ? colEl.value : '#ffffff';
-        activeState.config.matRoughness = rghEl ? parseFloat(rghEl.value) : 0.48;
-        activeState.config.matMetalness = metEl ? parseFloat(metEl.value) : 0.05;
-        activeState.config.matBump = bmpEl ? parseFloat(bmpEl.value) : 0.015;
+        activeState.config.matRoughness = rghEl ? parseFloat(rghEl.value) : 0.46;
+        activeState.config.matMetalness = metEl ? parseFloat(metEl.value) : 0.02;
+        activeState.config.matBump = bmpEl ? parseFloat(bmpEl.value) : 0.008;
         activeState.config.wireframe = wirEl ? !!wirEl.checked : false;
         const rv = container.querySelector('#a3d-val-roughness');
         const mv = container.querySelector('#a3d-val-metalness');
@@ -2116,7 +2470,7 @@
             customTex.encoding = THREE.sRGBEncoding;
             customTex.needsUpdate = true;
             activeState.selectedObject.traverse(child => {
-              if (child.isMesh && child.material) {
+              if (child.isMesh && child.material && child.name !== 'high-poly') {
                 child.material.map = customTex;
                 child.material.bumpMap = customTex;
                 child.material.color.setHex(0xffffff);
@@ -2162,6 +2516,30 @@
           showToast('Use .OBJ, .GLTF, or .GLB');
         }
         ev.target.value = '';
+      });
+    }
+
+    const exportGlbBtn = container.querySelector('#a3d-export-glb');
+    if (exportGlbBtn) {
+      exportGlbBtn.addEventListener('click', () => {
+        if (!activeState || !activeState.selectedObject) { showToast('Select an object first'); return; }
+        if (!global.THREE || !global.THREE.GLTFExporter) { showToast('GLTFExporter not available'); return; }
+        try {
+          new global.THREE.GLTFExporter().parse(
+            activeState.selectedObject,
+            (result) => {
+              const blob = new Blob([result], { type: 'model/gltf-binary' });
+              const link = document.createElement('a');
+              link.href = URL.createObjectURL(blob);
+              link.download = `${activeState.selectedObject.name.replace(/\s+/g, '_')}.glb`;
+              link.click();
+              showToast('Exported Rigged .GLB');
+            },
+            { binary: true }
+          );
+        } catch (err) {
+          showToast('GLB Export failed');
+        }
       });
     }
 
