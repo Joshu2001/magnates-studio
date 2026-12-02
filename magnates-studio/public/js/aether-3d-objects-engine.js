@@ -341,19 +341,19 @@
           clothAlpha = aBot * aTop * aLat;
         } else if (mode === 'bodysuit') {
           const ax = Math.abs(x);
-          const scoopCurve = 0.72 + Math.min(0.055, Math.pow(ax * 6.0, 2) * 0.048);
+          const scoopCurve = 0.752 + Math.min(0.052, Math.pow(ax * 5.8, 2) * 0.048);
           const legCut = 0.44 + Math.max(0, ax - 0.045) * 0.72;
           const maxBodyX = y > 0.64 ? 0.165 : 0.215;
           const aBot = smoothBand(legCut - 0.012, legCut + 0.012, y);
-          const aTop = 1.0 - smoothBand(scoopCurve - 0.012, scoopCurve + 0.012, y);
+          const aTop = 1.0 - smoothBand(scoopCurve - 0.014, scoopCurve + 0.014, y);
           const aLat = 1.0 - smoothBand(maxBodyX - 0.015, maxBodyX + 0.01, ax);
           const mainSuit = aBot * aTop * aLat;
 
-          const strapIn = smoothBand(0.062, 0.075, ax);
-          const strapOut = 1.0 - smoothBand(0.118, 0.132, ax);
-          const strapTop = 1.0 - smoothBand(0.805, 0.822, y);
-          const strapBot = smoothBand(scoopCurve - 0.012, scoopCurve + 0.01, y);
-          const strapZ = 1.0 - smoothBand(0.11, 0.135, Math.abs(z - 0.03));
+          const strapIn = smoothBand(0.064, 0.076, ax);
+          const strapOut = 1.0 - smoothBand(0.122, 0.136, ax);
+          const strapTop = 1.0 - smoothBand(0.825, 0.848, y);
+          const strapBot = smoothBand(scoopCurve - 0.025, scoopCurve + 0.005, y);
+          const strapZ = 1.0 - smoothBand(0.125, 0.155, Math.abs(z - 0.025));
           const straps = strapIn * strapOut * strapTop * strapBot * strapZ;
 
           clothAlpha = Math.max(mainSuit, straps);
@@ -603,44 +603,76 @@
 
         root.userData.bonesByName = bonesByName;
 
-        // Attach sculpted dark high-ponytail hair to head bone aligned to world skull center
+        // Attach sculpted dark high-ponytail hair aligned to world-up via head bone inverse quaternion
         if (isAthletic && bonesByName.head) {
           root.updateMatrixWorld(true);
-          const skullWorld = new THREE.Vector3(0, 1.505, 0.025);
+          const skullWorld = new THREE.Vector3(0, 1.508, 0.028);
           const skullLocal = bonesByName.head.worldToLocal(skullWorld.clone());
+          const headWorldQuat = new THREE.Quaternion();
+          bonesByName.head.getWorldQuaternion(headWorldQuat);
 
           const hairMat = new THREE.MeshStandardMaterial({
-            color: 0x181414,
-            roughness: 0.40,
-            metalness: 0.12
+            color: 0x141112,
+            roughness: 0.36,
+            metalness: 0.14,
+            side: THREE.DoubleSide
           });
           const hairGroup = new THREE.Group();
           hairGroup.name = 'HighPonytailHair';
           hairGroup.position.copy(skullLocal);
+          hairGroup.quaternion.copy(headWorldQuat).invert();
 
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.102, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
-          cap.position.set(0, 0.008, -0.006);
-          cap.scale.set(0.95, 1.04, 1.12);
-          cap.rotation.x = -0.24;
+          // Hair cap wrapping crown, temples, and back of skull
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.106, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+          cap.position.set(0, 0.004, -0.008);
+          cap.scale.set(0.95, 1.05, 1.14);
+          cap.rotation.x = -0.28;
           cap.castShadow = true;
           hairGroup.add(cap);
 
-          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0f0f12, roughness: 0.7 }));
-          tie.position.set(0, 0.072, -0.095);
-          tie.rotation.x = 0.65;
+          // Ponytail hair tie at upper back crown
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.008, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.65 }));
+          tie.position.set(0, 0.055, -0.105);
+          tie.rotation.x = Math.PI / 2 - 0.35;
           hairGroup.add(tie);
 
-          const tailPts = [[0.0, 0.0], [0.024, -0.02], [0.038, -0.09], [0.034, -0.22], [0.022, -0.34], [0.006, -0.40]].map(pt => new THREE.Vector2(pt[0], pt[1]));
-          const tail = new THREE.Mesh(new THREE.LatheGeometry(tailPts, 20), hairMat);
-          tail.position.set(0, 0.072, -0.098);
-          tail.rotation.x = -0.36;
+          // Flowing high ponytail curving backward (-Z) and down (-Y) behind the neck
+          const tailCurve = new THREE.CatmullRomCurve3([
+            new THREE.Vector3(0, 0.055, -0.105),
+            new THREE.Vector3(0, 0.042, -0.155),
+            new THREE.Vector3(0, -0.045, -0.185),
+            new THREE.Vector3(0, -0.175, -0.175),
+            new THREE.Vector3(0, -0.305, -0.155)
+          ]);
+          const tailGeo = new THREE.TubeGeometry(tailCurve, 24, 0.032, 16, false);
+          // Taper ponytail radius smoothly from root to tip
+          const tPos = tailGeo.attributes.position;
+          const tCenter = new THREE.Vector3();
+          for (let i = 0; i < tPos.count; i++) {
+            const vy = tPos.getY(i);
+            const prog = Math.max(0, Math.min(1, (0.055 - vy) / 0.36));
+            const taper = 1.05 - prog * 0.72;
+            tailCurve.getPointAt(prog, tCenter);
+            tPos.setXYZ(
+              i,
+              tCenter.x + (tPos.getX(i) - tCenter.x) * taper,
+              tCenter.y + (tPos.getY(i) - tCenter.y) * taper,
+              tCenter.z + (tPos.getZ(i) - tCenter.z) * taper
+            );
+          }
+          tailGeo.computeVertexNormals();
+          const tail = new THREE.Mesh(tailGeo, hairMat);
           tail.castShadow = true;
           hairGroup.add(tail);
 
-          [-0.072, 0.072].forEach(sx => {
-            const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.003, 0.12, 10), hairMat);
-            strand.position.set(sx, -0.025, 0.042);
-            strand.rotation.z = sx > 0 ? 0.15 : -0.15;
+          // Soft face-framing strands hugging the cheekbones
+          [-1, 1].forEach(side => {
+            const strandCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(side * 0.052, 0.055, 0.055),
+              new THREE.Vector3(side * 0.068, -0.005, 0.062),
+              new THREE.Vector3(side * 0.058, -0.065, 0.052)
+            ]);
+            const strand = new THREE.Mesh(new THREE.TubeGeometry(strandCurve, 12, 0.006, 8, false), hairMat);
             hairGroup.add(strand);
           });
 
