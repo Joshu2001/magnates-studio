@@ -272,8 +272,8 @@
   "set4": [
     {
       "file": "/assets/cash/cash_set4_01.png",
-      "w": 560,
-      "h": 411,
+      "w": 783,
+      "h": 576,
       "orig_area": 193962
     },
     {
@@ -347,18 +347,6 @@
       "w": 57,
       "h": 52,
       "orig_area": 1018
-    },
-    {
-      "file": "/assets/cash/cash_set4_14.png",
-      "w": 52,
-      "h": 33,
-      "orig_area": 636
-    },
-    {
-      "file": "/assets/cash/cash_set4_15.png",
-      "w": 33,
-      "h": 39,
-      "orig_area": 572
     }
   ],
   "set5": [
@@ -400,21 +388,9 @@
     },
     {
       "file": "/assets/cash/cash_set5_07.png",
-      "w": 101,
-      "h": 33,
-      "orig_area": 1549
-    },
-    {
-      "file": "/assets/cash/cash_set5_08.png",
       "w": 62,
       "h": 43,
       "orig_area": 990
-    },
-    {
-      "file": "/assets/cash/cash_set5_09.png",
-      "w": 46,
-      "h": 52,
-      "orig_area": 543
     }
   ]
 }

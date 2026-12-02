@@ -1818,6 +1818,7 @@
       leafTreeSway: typeof d.leafTreeSway === 'number' ? d.leafTreeSway : 0.85,
       cashStyle: ['cash-glide', 'cash-rain', 'cash-storm', 'cash-macro', 'cash-ribbon'].includes(d.cashStyle) ? d.cashStyle : 'cash-glide',
       cashMotion: ['glide', 'rain', 'storm', 'macro', 'ribbon', 'burst'].includes(d.cashMotion) ? d.cashMotion : 'glide',
+      cashDirection: ['top-bottom', 'left-right', 'right-left', 'bottom-top'].includes(d.cashDirection) ? d.cashDirection : 'top-bottom',
       cashDensity: typeof d.cashDensity === 'number' ? d.cashDensity : 1.0,
       cashSpeed: typeof d.cashSpeed === 'number' ? d.cashSpeed : 1.0,
       cashSize: typeof d.cashSize === 'number' ? d.cashSize : 1.0,
@@ -3372,9 +3373,15 @@
       const cur = bgEl._ubgState || st;
       const w = bgEl.clientWidth || 640;
       const h = bgEl.clientHeight || 360;
-      if (cvs.width !== w || cvs.height !== h) { cvs.width = w; cvs.height = h; }
+      const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      const targetW = Math.round(w * dpr);
+      const targetH = Math.round(h * dpr);
+      if (cvs.width !== targetW || cvs.height !== targetH) { cvs.width = targetW; cvs.height = targetH; }
       const c = cvs.getContext('2d');
       if (!c) { bgEl._ubgRunning = false; return; }
+      c.setTransform(dpr, 0, 0, dpr, 0, 0);
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
       // Base fill matching timeline renderCanvas (and Reference dark bases for custom grids)
       if (cur.style === 'none') c.clearRect(0, 0, w, h);
       else if (cur.style === 'solid_black') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
@@ -4182,7 +4189,7 @@
         }
       }
 
-      // 4.4 Individual Dollar Bill Animations (5 extracted bill sets + 6 distinct per-bill motion engines)
+      // 4.4 Individual Dollar Bill Animations (5 extracted bill sets + 6 distinct per-bill motion engines + 4 flow directions)
       if (cur.fxCash) {
         const sH = h / 1080;
         const cStyle = cur.cashStyle || 'cash-glide';
@@ -4193,47 +4200,55 @@
           'cash-macro': 'macro',
           'cash-ribbon': 'ribbon'
         }[cStyle] || 'glide');
-        const cDens = Math.max(0.25, Math.min(2.0, cur.cashDensity ?? 1.0));
-        const cSpd = Math.max(0.2, Math.min(2.5, cur.cashSpeed ?? 1.0));
+        const cDir = cur.cashDirection || 'top-bottom';
+        const dirVec = ({
+          'top-bottom': { dx: 0, dy: 1, px: 1, py: 0 },
+          'left-right': { dx: 1, dy: 0, px: 0, py: 1 },
+          'right-left': { dx: -1, dy: 0, px: 0, py: 1 },
+          'bottom-top': { dx: 0, dy: -1, px: 1, py: 0 }
+        })[cDir] || { dx: 0, dy: 1, px: 1, py: 0 };
+
+        const cDens = Math.max(0.25, Math.min(6.0, cur.cashDensity ?? 1.0));
+        const cSpd = Math.max(0.2, Math.min(5.0, cur.cashSpeed ?? 1.0));
         const cSz = Math.max(0.4, Math.min(2.2, cur.cashSize ?? 1.0));
-        const cWind = Math.max(-1.5, Math.min(1.5, cur.cashWind ?? 0.35));
+        const cWind = Math.max(-5.0, Math.min(5.0, cur.cashWind ?? 0.35));
         const cTurb = Math.max(0.0, Math.min(2.5, cur.cashTurbulence ?? 1.0));
 
         const cashSetMeta = {
           'cash-glide': { prefix: 'set1', count: 10, baseCount: 16, baseScale: 135 },
           'cash-rain': { prefix: 'set2', count: 16, baseCount: 28, baseScale: 110 },
           'cash-storm': { prefix: 'set3', count: 18, baseCount: 38, baseScale: 92 },
-          'cash-macro': { prefix: 'set4', count: 15, baseCount: 16, baseScale: 165 },
-          'cash-ribbon': { prefix: 'set5', count: 9, baseCount: 18, baseScale: 125 }
+          'cash-macro': { prefix: 'set4', count: 13, baseCount: 16, baseScale: 165 },
+          'cash-ribbon': { prefix: 'set5', count: 7, baseCount: 18, baseScale: 125 }
         };
         const meta = cashSetMeta[cStyle] || cashSetMeta['cash-glide'];
         const cCache = window._rgCashImgCache || (window._rgCashImgCache = {});
-        if (!cCache[meta.prefix]) {
+        if (!cCache[meta.prefix] || cCache[meta.prefix].length !== meta.count) {
           const arr = [];
           for (let idx = 1; idx <= meta.count; idx++) {
             const im = new Image();
             im._ready = false;
             im.onload = () => { im._ready = true; };
-            im.src = `/assets/cash/cash_${meta.prefix}_${String(idx).padStart(2, '0')}.png?v=1`;
+            im.src = `/assets/cash/cash_${meta.prefix}_${String(idx).padStart(2, '0')}.png?v=2`;
             arr.push(im);
           }
           cCache[meta.prefix] = arr;
         }
         const sprites = cCache[meta.prefix];
 
-        const maxPool = 76;
+        const maxPool = 240;
         if (!bgEl._cashPool || bgEl._cashPool.length !== maxPool) {
           const pool = [];
           for (let i = 0; i < maxPool; i++) {
-            const z = 0.35 + ((i * 0.6180339) % 1) * 0.90;
-            const ang = ((i * 2.39996) % (Math.PI * 2));
+            const z = 0.35 + ((i * 0.6180339887) % 1) * 0.90;
+            const ang = ((i * 2.3999632) % (Math.PI * 2));
             pool.push({
-              x: ((i * 0.371) % 1.16) - 0.08,
-              y: ((i * 0.293) % 1.18) - 0.09,
+              x: ((i * 0.3719) % 1.16) - 0.08,
+              y: ((i * 0.2931) % 1.18) - 0.09,
               z,
               vx: Math.cos(ang) * 0.04,
               vy: 0.05 + z * 0.06,
-              rot: ((i * 1.13) % (Math.PI * 2)) - Math.PI,
+              rot: ((i * 1.137) % (Math.PI * 2)) - Math.PI,
               vRot: (((i % 2 === 0 ? 1 : -1) * (0.4 + (i % 7) * 0.18))),
               phase: i * 1.47,
               freq: 0.75 + (i % 9) * 0.16,
@@ -4261,20 +4276,23 @@
           const spr = sprites[b.spriteIdx % sprites.length];
           if (!spr || !spr._ready || !spr.naturalWidth) continue;
 
-          let drawX = b.x;
-          let drawY = b.y;
           let scaleX = 1.0;
           let scaleY = 1.0;
           let skewX = 0.0;
           let drawRot = b.rot;
-          let alpha = Math.min(1.0, 0.42 + b.z * 0.52);
+          let alpha = Math.min(1.0, 0.45 + b.z * 0.52);
+
+          // Primary travel + lateral sway speeds along chosen flow direction
+          let fwdSpd = 0;
+          let latSpd = 0;
+          const windLat = cWind * 0.075;
 
           if (cMotion === 'glide') {
             // 1. Aerodynamic Leaf-Flutter & Glide: wide S-curve glide with gentle pitch/roll rocking
             const sway = Math.sin(nowC * b.freq * cSpd + b.phase);
             const swayCos = Math.cos(nowC * b.freq * cSpd + b.phase);
-            b.x += (swayCos * b.amp * 0.65 + cWind * 0.045) * cSpd * b.z * dtC;
-            b.y += (0.042 + 0.022 * Math.abs(swayCos)) * cSpd * b.z * dtC;
+            latSpd = (swayCos * b.amp * 0.72 + windLat * 0.8) * cSpd * b.z;
+            fwdSpd = (0.048 + 0.024 * Math.abs(swayCos)) * cSpd * b.z;
             drawRot = b.rot + sway * 0.42 * (0.5 + 0.5 * cTurb);
             scaleY = 0.45 + 0.55 * Math.abs(Math.cos(nowC * b.flipRate * 0.65 * cSpd + b.tiltPhase));
             skewX = sway * 0.14 * cTurb;
@@ -4283,22 +4301,23 @@
             const isFg = b.z > 0.88;
             const speedMul = isFg ? 0.65 : (1.15 + (1.0 - b.z) * 0.55);
             const sway = Math.sin(nowC * b.freq * 0.9 * cSpd + b.phase);
-            b.x += (sway * 0.025 * cTurb + cWind * 0.05) * cSpd * b.z * dtC;
-            b.y += (0.095 * speedMul) * cSpd * dtC;
+            latSpd = (sway * 0.028 * cTurb + windLat) * cSpd * b.z;
+            fwdSpd = (0.105 * speedMul) * cSpd;
             b.rot += b.vRot * (isFg ? 0.16 : 0.45) * cSpd * dtC;
             drawRot = b.rot;
             scaleY = 0.55 + 0.45 * Math.abs(Math.cos(nowC * b.flipRate * 0.55 * cSpd + b.tiltPhase));
-            if (!isFg) alpha *= 0.78;
+            if (!isFg) alpha *= 0.80;
           } else if (cMotion === 'storm') {
-            // 3. Turbulent Vortex & Crosswind Swirl: curl/orbit around drifting eye + rapid spin
+            // 3. Turbulent Vortex & Crosswind Swirl: curl/orbit around drifting eye with soft center repulsion
             const cx = 0.5 + Math.sin(nowC * 0.35 * cSpd) * 0.18;
             const cy = 0.48 + Math.cos(nowC * 0.28 * cSpd) * 0.12;
             const dx = b.x - cx;
             const dy = b.y - cy;
             const dist = Math.max(0.08, Math.hypot(dx, dy));
-            const swirl = (0.14 / dist) * cTurb * b.corkDir;
-            b.x += (-dy * swirl + cWind * 0.11 + Math.sin(nowC * 2.1 + b.phase) * 0.04 * cTurb) * cSpd * b.z * dtC;
-            b.y += (dx * swirl * 0.75 + 0.065) * cSpd * b.z * dtC;
+            const swirl = (0.13 / (dist + 0.06)) * cTurb * b.corkDir;
+            const repel = dist < 0.15 ? (0.15 - dist) * 0.45 : 0;
+            b.x += (-dy * swirl + (dx / dist) * repel + dirVec.dx * 0.065 + dirVec.px * (windLat * 1.35) + Math.sin(nowC * 2.1 + b.phase) * 0.035 * cTurb) * cSpd * b.z * dtC;
+            b.y += (dx * swirl * 0.75 + (dy / dist) * repel + dirVec.dy * 0.065 + dirVec.py * (windLat * 1.35)) * cSpd * b.z * dtC;
             b.rot += b.vRot * 1.45 * (0.5 + 0.5 * cTurb) * cSpd * dtC;
             drawRot = b.rot;
             const flip = Math.cos(nowC * b.flipRate * 1.3 * cSpd + b.tiltPhase);
@@ -4306,54 +4325,68 @@
             scaleY = 0.38 + 0.62 * Math.abs(Math.sin(nowC * b.flipRate * 1.1 * cSpd + b.phase));
           } else if (cMotion === 'macro') {
             // 4. Cinematic Macro Zero-G Float & Breath: slow-motion counter-directional drift
-            const dir = b.z > 0.85 ? 1 : -1;
-            b.x += (dir * 0.016 + cWind * 0.018 + Math.sin(nowC * 0.5 * cSpd + b.phase) * 0.012) * cSpd * dtC;
-            b.y += (Math.cos(nowC * 0.42 * cSpd + b.tiltPhase) * 0.016 + 0.012) * cSpd * dtC;
+            const layerDir = b.z > 0.85 ? 1 : -1;
+            latSpd = (layerDir * 0.018 + windLat * 0.45 + Math.sin(nowC * 0.5 * cSpd + b.phase) * 0.012) * cSpd;
+            fwdSpd = (Math.cos(nowC * 0.42 * cSpd + b.tiltPhase) * 0.016 + 0.014) * cSpd;
             b.rot += b.vRot * 0.12 * cSpd * dtC;
             drawRot = b.rot + Math.sin(nowC * 0.65 * cSpd + b.phase) * 0.14;
             const breath = 1.0 + 0.08 * Math.sin(nowC * 0.85 * cSpd + b.phase);
             scaleX = breath;
             scaleY = breath * (0.78 + 0.22 * Math.cos(nowC * 0.7 * cSpd + b.tiltPhase));
-            alpha = b.z > 0.85 ? 0.96 : 0.68;
+            alpha = b.z > 0.85 ? 0.96 : 0.70;
           } else if (cMotion === 'ribbon') {
             // 5. Helical Ribbon Tumble & Corkscrew: phase-offset X/Y foreshortening + updraft bob
             const helix = nowC * b.flipRate * 1.45 * cSpd + b.phase;
-            b.x += (Math.cos(helix) * 0.065 * cTurb + cWind * 0.04) * cSpd * b.z * dtC;
-            b.y += (0.058 + Math.sin(helix * 1.5) * 0.028 * cTurb) * cSpd * b.z * dtC;
+            latSpd = (Math.cos(helix) * 0.068 * cTurb + windLat * 0.85) * cSpd * b.z;
+            fwdSpd = (0.062 + Math.sin(helix * 1.5) * 0.028 * cTurb) * cSpd * b.z;
             b.rot += b.vRot * 0.85 * b.corkDir * cSpd * dtC;
             drawRot = b.rot;
             scaleX = 0.34 + 0.66 * Math.abs(Math.cos(helix));
             scaleY = 0.34 + 0.66 * Math.abs(Math.sin(helix * 0.85 + 0.7));
             skewX = Math.sin(helix) * 0.28 * b.corkDir;
           } else {
-            // 6. Updraft Burst / Money Cannon: erupt upward/outward then flutter down
-            b.vy += 0.14 * cSpd * dtC; // gravity pull
-            b.vx *= Math.pow(0.45, dtC * cSpd); // air drag
-            b.x += (b.vx + cWind * 0.04 + Math.sin(nowC * b.freq + b.phase) * 0.025) * cSpd * dtC;
-            b.y += b.vy * cSpd * dtC;
+            // 6. Updraft Burst / Money Cannon: erupt along flow direction then flutter
+            b.vx += dirVec.dx * 0.14 * cSpd * dtC;
+            b.vy += dirVec.dy * 0.14 * cSpd * dtC;
+            b.vx *= Math.pow(0.45, dtC * cSpd);
+            b.vy *= Math.pow(0.45, dtC * cSpd);
+            b.x += (b.vx + dirVec.px * (windLat * 0.6 + Math.sin(nowC * b.freq + b.phase) * 0.025)) * cSpd * dtC;
+            b.y += (b.vy + dirVec.py * (windLat * 0.6 + Math.sin(nowC * b.freq + b.phase) * 0.025)) * cSpd * dtC;
             b.rot += b.vRot * 1.1 * cSpd * dtC;
             drawRot = b.rot;
             scaleY = 0.4 + 0.6 * Math.abs(Math.cos(nowC * b.flipRate * cSpd + b.tiltPhase));
-            if (b.y > 1.16) {
-              b.x = 0.5 + (((b.spriteIdx * 0.37) % 1) - 0.5) * 0.28;
-              b.y = 1.08;
-              const launchAng = -Math.PI * 0.5 + (((b.spriteIdx * 0.618) % 1) - 0.5) * 1.35;
-              const launchSpd = 0.32 + ((b.spriteIdx * 0.29) % 1) * 0.24;
+            const outOfBounds = (cDir === 'top-bottom' && b.y > 1.16) ||
+              (cDir === 'bottom-top' && b.y < -0.16) ||
+              (cDir === 'left-right' && b.x > 1.16) ||
+              (cDir === 'right-left' && b.x < -0.16);
+            if (outOfBounds) {
+              const jitter = (((b.spriteIdx * 0.37) % 1) - 0.5) * 0.28;
+              const baseAng = Math.atan2(-dirVec.dy, -dirVec.dx);
+              const launchAng = baseAng + (((b.spriteIdx * 0.618) % 1) - 0.5) * 1.35;
+              const launchSpd = 0.34 + ((b.spriteIdx * 0.29) % 1) * 0.26;
+              b.x = dirVec.dx !== 0 ? (dirVec.dx > 0 ? -0.08 : 1.08) : 0.5 + jitter;
+              b.y = dirVec.dy !== 0 ? (dirVec.dy > 0 ? 1.08 : -0.08) : 0.5 + jitter;
               b.vx = Math.cos(launchAng) * launchSpd;
               b.vy = Math.sin(launchAng) * launchSpd;
             }
           }
 
-          // Wrap around screen edges cleanly (except burst which respawns at bottom cannon)
-          if (cMotion !== 'burst') {
-            if (b.y > 1.18) { b.y = -0.16; b.x = ((b.x + 1.37) % 1.14) - 0.07; }
-            if (b.y < -0.18) { b.y = 1.16; }
-            if (b.x > 1.18) { b.x = -0.16; }
-            if (b.x < -0.18) { b.x = 1.16; }
+          if (cMotion !== 'storm' && cMotion !== 'burst') {
+            b.x += (dirVec.dx * fwdSpd + dirVec.px * latSpd) * dtC;
+            b.y += (dirVec.dy * fwdSpd + dirVec.py * latSpd) * dtC;
           }
 
-          const px = drawX * w;
-          const py = drawY * h;
+          // Organic seeded edge wrapping so 240-bill swarms never form repeating lanes
+          if (cMotion !== 'burst') {
+            const jx = ((Math.sin(b.phase * 12.9898 + nowC) * 43758.5453) % 1 + 1) % 1;
+            if (b.y > 1.18) { b.y = -0.16; b.x = jx * 1.12 - 0.06; }
+            else if (b.y < -0.18) { b.y = 1.16; b.x = jx * 1.12 - 0.06; }
+            if (b.x > 1.18) { b.x = -0.16; b.y = jx * 1.12 - 0.06; }
+            else if (b.x < -0.18) { b.x = 1.16; b.y = jx * 1.12 - 0.06; }
+          }
+
+          const px = b.x * w;
+          const py = b.y * h;
           const targetDiag = meta.baseScale * sH * b.z * cSz;
           const natMax = Math.max(1, Math.max(spr.naturalWidth, spr.naturalHeight));
           const dw = spr.naturalWidth * (targetDiag / natMax);
@@ -4361,6 +4394,11 @@
 
           c.save();
           c.globalAlpha = alpha;
+          if (b.z > 0.82) {
+            c.shadowColor = 'rgba(0,0,0,0.35)';
+            c.shadowBlur = 10 * sH * b.z;
+            c.shadowOffsetY = 4 * sH * b.z;
+          }
           c.translate(px, py);
           c.rotate(drawRot);
           if (skewX !== 0) c.transform(1, 0, skewX, 1, 0, 0);
@@ -5126,11 +5164,11 @@
             <span style="font-size:9.5px;font-weight:700;color:#4ade80;">Dollar Bill Set</span>
             <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:5px;">
               ${[
-                { id: 'cash-glide', label: 'Sparse $100s', bg: 'url(/assets/cash/cash_set1_01.png?v=1) center/contain no-repeat,#0b1710' },
-                { id: 'cash-rain', label: 'Mixed $1-$100', bg: 'url(/assets/cash/cash_set2_01.png?v=1) center/contain no-repeat,#0a1912' },
-                { id: 'cash-storm', label: 'Dense Swarm', bg: 'url(/assets/cash/cash_set3_01.png?v=1) center/contain no-repeat,#060b08' },
-                { id: 'cash-macro', label: 'Hero Close-Up', bg: 'url(/assets/cash/cash_set4_01.png?v=1) center/contain no-repeat,#070908' },
-                { id: 'cash-ribbon', label: 'Curled Ribbon', bg: 'url(/assets/cash/cash_set5_01.png?v=1) center/contain no-repeat,#0e1b13' }
+                { id: 'cash-glide', label: 'Sparse $100s', bg: 'url(/assets/cash/cash_set1_01.png?v=2) center/contain no-repeat,#0b1710' },
+                { id: 'cash-rain', label: 'Mixed $1-$100', bg: 'url(/assets/cash/cash_set2_01.png?v=2) center/contain no-repeat,#0a1912' },
+                { id: 'cash-storm', label: 'Dense Swarm', bg: 'url(/assets/cash/cash_set3_01.png?v=2) center/contain no-repeat,#060b08' },
+                { id: 'cash-macro', label: 'Hero Close-Up', bg: 'url(/assets/cash/cash_set4_01.png?v=2) center/contain no-repeat,#070908' },
+                { id: 'cash-ribbon', label: 'Curled Ribbon', bg: 'url(/assets/cash/cash_set5_01.png?v=2) center/contain no-repeat,#0e1b13' }
               ].map(cs => {
                 const active = (st.cashStyle || 'cash-glide') === cs.id;
                 return `<button type="button" class="ubg-cash-style-btn" data-cash-style="${cs.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;border-radius:7px;border:1.5px solid ${active ? '#22c55e' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(34,197,94,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
@@ -5153,10 +5191,22 @@
                 return `<button type="button" class="ubg-cash-motion-btn" data-cash-motion="${cm.id}" style="padding:4px 5px;border-radius:6px;border:1px solid ${active ? '#22c55e' : 'rgba(255,255,255,0.1)'};background:${active ? 'rgba(34,197,94,0.22)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:8.5px;font-weight:700;cursor:pointer;">${cm.label}</button>`;
               }).join('')}
             </div>
-            ${ubgSlider('cashDensity', 'Bill Count', 25, 200, 1, st.cashDensity, '%', '#22c55e')}
-            ${ubgSlider('cashSpeed', 'Motion Speed', 20, 250, 5, st.cashSpeed, 'x', '#22c55e')}
+            <span style="font-size:9.5px;font-weight:700;color:#86efac;">Flow Direction</span>
+            <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+              ${[
+                { id: 'top-bottom', label: 'Top ↓' },
+                { id: 'left-right', label: 'Left →' },
+                { id: 'right-left', label: '← Right' },
+                { id: 'bottom-top', label: 'Bottom ↑' }
+              ].map(cd => {
+                const active = (st.cashDirection || 'top-bottom') === cd.id;
+                return `<button type="button" class="ubg-cash-dir-btn" data-cash-dir="${cd.id}" style="padding:4px 3px;border-radius:6px;border:1px solid ${active ? '#22c55e' : 'rgba(255,255,255,0.1)'};background:${active ? 'rgba(34,197,94,0.22)' : 'rgba(15,23,42,0.65)'};color:${active ? '#fff' : '#cbd5e1'};font-size:8.5px;font-weight:700;cursor:pointer;">${cd.label}</button>`;
+              }).join('')}
+            </div>
+            ${ubgSlider('cashDensity', 'Bill Count', 25, 600, 5, st.cashDensity, '%', '#22c55e')}
+            ${ubgSlider('cashSpeed', 'Motion Speed', 20, 500, 5, st.cashSpeed, 'x', '#22c55e')}
             ${ubgSlider('cashSize', 'Bill Scale', 40, 220, 5, st.cashSize, 'x', '#22c55e')}
-            ${ubgSlider('cashWind', 'Crosswind', -150, 150, 5, st.cashWind, '%', '#22c55e')}
+            ${ubgSlider('cashWind', 'Crosswind', -500, 500, 10, st.cashWind, '%', '#22c55e')}
             ${ubgSlider('cashTurbulence', 'Flutter / Swirl', 0, 250, 5, st.cashTurbulence, 'x', '#22c55e')}
           </div>
         ` : ''}
@@ -5683,6 +5733,9 @@
     container.querySelectorAll('.ubg-cash-motion-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { cashMotion: b.dataset.cashMotion }); refreshHost(); };
     });
+    container.querySelectorAll('.ubg-cash-dir-btn').forEach(b => {
+      b.onclick = () => { window.tplSetContextualData(tplId, { cashDirection: b.dataset.cashDir }); refreshHost(); };
+    });
     container.querySelectorAll('.ubg-gfog-motion-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { groundFogMotion: b.dataset.gfogMotion }); refreshHost(); };
     });
@@ -5936,7 +5989,7 @@
     'fxStars', 'starStyle', 'starMotion',
     'fxLeaves', 'leafStyle', 'leafMotion',
     'fxBirds', 'birdStyle', 'birdFormation', 'birdDir', 'birdRim',
-    'fxCash', 'cashStyle', 'cashMotion', 'cashDensity', 'cashSpeed', 'cashSize', 'cashWind', 'cashTurbulence',
+    'fxCash', 'cashStyle', 'cashMotion', 'cashDirection', 'cashDensity', 'cashSpeed', 'cashSize', 'cashWind', 'cashTurbulence',
     'fxWaterDrops', 'waterDropStyle',
     'fxLightning', 'lightningStyle',
     'fxGroundFog', 'groundFogStyle', 'groundFogColor', 'groundFogHeight', 'groundFogSpeed', 'groundFogDensity', 'groundFogTurbulence', 'groundFogWind', 'groundFogMotion',
