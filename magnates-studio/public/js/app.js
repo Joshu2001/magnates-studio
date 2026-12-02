@@ -39636,28 +39636,38 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
-  // Quote Reveal — Large Kinetic Editorial Quote with Conspicuous Glow & Light Sweep
+  // Quote Reveal — Large Kinetic Editorial Quote with Styles & Selectable Stage Backdrops
   if (tplId === 'quote-reveal') {
     const qrData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('quote-reveal') : {};
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
+    const stylePresets = {
+      'purple-glow': { bg: 'radial-gradient(circle at 50% 42%, rgba(168,85,247,0.18) 0%, #0b0d17 58%, #04050a 100%)', text: '#f8fafc', accent: '#a855f7', italic: false, showRule: true, sweep: true },
+      'minimal-noir': { bg: 'linear-gradient(180deg, #070910 0%, #030408 100%)', text: '#e2e8f0', accent: '#64748b', italic: true, showRule: false, sweep: false },
+      'gold-editorial': { bg: 'radial-gradient(circle at 50% 42%, rgba(251,191,36,0.16) 0%, #070b14 58%, #020409 100%)', text: '#fefce8', accent: '#fbbf24', italic: false, showRule: true, sweep: true },
+      'warm-parchment': { bg: 'linear-gradient(135deg, #f5e6d3 0%, #e5cfb0 100%)', text: '#2c1810', accent: '#9a3412', italic: true, showRule: true, sweep: false },
+      'cyber-emerald': { bg: 'radial-gradient(circle at 50% 42%, rgba(16,185,129,0.16) 0%, #020d0a 58%, #010604 100%)', text: '#ecfdf5', accent: '#10b981', italic: false, showRule: true, sweep: true }
+    };
+    const st = stylePresets[qrData.stylePreset || 'purple-glow'] || stylePresets['purple-glow'];
     const quoteText = qrData.quote !== undefined ? qrData.quote : 'The truth will be revealed.';
-    const authorText = qrData.author !== undefined ? qrData.author : 'MARCUS AURELIUS';
+    const authorText = qrData.author !== undefined ? qrData.author : (qrData.stylePreset === 'minimal-noir' ? '' : 'MARCUS AURELIUS');
     const fontFamily = qrData.fontFamily || "'Playfair Display', Georgia, serif";
-    const fontSize = Number(qrData.fontSize || 46);
-    const textColor = qrData.textColor || '#f8fafc';
-    const accentColor = qrData.accentColor || '#a855f7';
+    const fontSize = Number(qrData.fontSize || (qrData.stylePreset === 'minimal-noir' ? 32 : 46));
+    const textColor = qrData.textColor || st.text;
+    const accentColor = qrData.accentColor || st.accent;
+    const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(qrData) : '';
     const words = String(quoteText).trim().split(/\s+/).filter(Boolean);
     stage.innerHTML = `
-      <div id="qr-stage-root" style="position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 42%, ${accentColor}26 0%, #0b0d17 58%, #04050a 100%);display:flex;align-items:center;justify-content:center;padding:6% 9%;box-sizing:border-box;">
-        <div id="qr-sweep" style="position:absolute;inset:-20%;background:linear-gradient(115deg, transparent 38%, ${accentColor}22 50%, transparent 62%);pointer-events:none;transform:translateX(-60%);"></div>
+      <div id="qr-stage-root" style="position:relative;width:100%;height:100%;overflow:hidden;background:${st.bg};display:flex;align-items:center;justify-content:center;padding:6% 9%;box-sizing:border-box;">
+        ${bgLayerHtml}
+        ${st.sweep ? `<div id="qr-sweep" style="position:absolute;inset:-20%;background:linear-gradient(115deg, transparent 38%, ${accentColor}22 50%, transparent 62%);pointer-events:none;transform:translateX(-60%);z-index:1;"></div>` : ''}
         <div id="qr-card" style="position:relative;z-index:2;max-width:86%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;">
-          <div id="qr-mark" style="font-family:Georgia,serif;font-size:clamp(54px,7vw,92px);line-height:0.65;color:${accentColor};text-shadow:0 0 32px ${accentColor}88;opacity:0.95;user-select:none;">\u201c</div>
-          <div id="qr-words" style="font-family:${fontFamily};font-size:clamp(24px,${(fontSize/10).toFixed(2)}vw,${Math.round(fontSize*1.25)}px);font-weight:800;line-height:1.18;color:${textColor};text-shadow:0 6px 32px rgba(0,0,0,0.9), 0 0 28px ${accentColor}44;display:flex;flex-wrap:wrap;justify-content:center;gap:0.28em;">
+          <div id="qr-mark" style="font-family:Georgia,serif;font-size:clamp(46px,6.2vw,84px);line-height:0.65;color:${accentColor};text-shadow:${st.sweep ? `0 0 32px ${accentColor}88` : 'none'};opacity:${qrData.stylePreset === 'minimal-noir' ? '0.45' : '0.95'};user-select:none;">\u201c</div>
+          <div id="qr-words" style="font-family:${fontFamily};font-style:${st.italic ? 'italic' : 'normal'};font-size:clamp(22px,${(fontSize/10).toFixed(2)}vw,${Math.round(fontSize*1.25)}px);font-weight:${qrData.stylePreset === 'minimal-noir' ? '500' : '800'};line-height:1.2;color:${textColor};text-shadow:${st.sweep ? `0 6px 32px rgba(0,0,0,0.9), 0 0 28px ${accentColor}44` : 'none'};display:flex;flex-wrap:wrap;justify-content:center;gap:0.28em;">
             ${words.map((w, i) => `<span class="qr-word" data-idx="${i}" style="display:inline-block;opacity:0;transform:translateY(14px) scale(0.94);filter:blur(6px);"></span>`).join('')}
           </div>
-          <div id="qr-rule" style="width:0%;max-width:180px;height:2px;background:linear-gradient(90deg,transparent,${accentColor},transparent);box-shadow:0 0 14px ${accentColor};"></div>
+          ${st.showRule ? `<div id="qr-rule" style="width:0%;max-width:180px;height:2px;background:linear-gradient(90deg,transparent,${accentColor},transparent);box-shadow:0 0 14px ${accentColor};"></div>` : ''}
           <div id="qr-author" style="font-family:'Inter',sans-serif;font-size:clamp(11px,1.25vw,15px);font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:${accentColor};opacity:0;"></div>
         </div>
       </div>
@@ -40640,11 +40650,11 @@ function renderTopTemplatePreviewStage() {
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
         <img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover;" />
         <div id="customizer-live-spotlight" style="position: absolute; left: ${startX}%; top: ${startY}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
-        <div class="sp-kf-pin" data-sp-pin="start" title="Drag Start Keyframe" style="position:absolute;left:${startX}%;top:${startY}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:rgba(130,60,240,0.85);border:2px solid #fff;color:#fff;font:800 9px/16px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(155,107,255,0.7);opacity:0.85;">S</div>
-        <div class="sp-kf-pin" data-sp-pin="end" title="Drag End Keyframe" style="position:absolute;left:${endX}%;top:${endY}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:rgba(56,189,248,0.85);border:2px solid #fff;color:#0f172a;font:800 9px/16px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(56,189,248,0.7);opacity:0.85;">E</div>
+        <div class="sp-kf-pin" data-sp-pin="start" title="Drag Start Keyframe" style="position:absolute;left:${startX}%;top:${startY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(130,60,240,0.9);border:2px solid #fff;color:#fff;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(155,107,255,0.7);">S</div>
+        <div class="sp-kf-pin" data-sp-pin="end" title="Drag End Keyframe" style="position:absolute;left:${endX}%;top:${endY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,0.9);border:2px solid #fff;color:#0f172a;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(56,189,248,0.7);">E</div>
         ${showTitle ? `
-        <div id="sp-title-wrap" style="position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 5;">
-          <h2 style="font-family: ${titleFont}; font-size: 28px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92);">
+        <div id="sp-title-wrap" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); padding: 6px 14px; text-align: center; pointer-events: auto; cursor: pointer; z-index: 9;">
+          <h2 id="tpl-modal-preview-text" style="font-family: ${titleFont}; font-size: 28px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap;">
             ${spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET')}
           </h2>
           ${subTxt ? `<span style="font-family: monospace; font-size: 10px; color: #c084fc; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; display: block;">${subTxt}</span>` : ''}
@@ -40652,24 +40662,41 @@ function renderTopTemplatePreviewStage() {
       </div>
     `;
     const inner = stage.querySelector('#customizer-stage-inner');
+    const liveSpot = stage.querySelector('#customizer-live-spotlight');
+    const titleWrap = stage.querySelector('#sp-title-wrap');
+    if (titleWrap) {
+      titleWrap.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        if (typeof window.selectTplStageTarget === 'function') window.selectTplStageTarget('text');
+        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', label: 'Focal Title', variant: 'text', anchorElement: titleWrap });
+      });
+    }
     inner?.querySelectorAll('.sp-kf-pin').forEach(pin => {
+      pin.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
+      pin.addEventListener('mousedown', (ev) => { ev.stopPropagation(); });
       pin.addEventListener('pointerdown', (ev) => {
         ev.stopPropagation();
         ev.preventDefault();
         const kind = pin.dataset.spPin;
+        let lastPx = Number(pin.style.left.replace('%','')) || 50;
+        let lastPy = Number(pin.style.top.replace('%','')) || 50;
         const onMove = (me) => {
           const r = inner.getBoundingClientRect();
-          const px = Math.max(5, Math.min(95, Math.round(((me.clientX - r.left) / r.width) * 100)));
-          const py = Math.max(5, Math.min(95, Math.round(((me.clientY - r.top) / r.height) * 100)));
-          pin.style.left = px + '%';
-          pin.style.top = py + '%';
-          if (typeof window.tplSetContextualData === 'function') {
-            window.tplSetContextualData(tplId, kind === 'start' ? { startX: px, startY: py } : { endX: px, endY: py });
+          lastPx = Math.max(5, Math.min(95, Math.round(((me.clientX - r.left) / r.width) * 100)));
+          lastPy = Math.max(5, Math.min(95, Math.round(((me.clientY - r.top) / r.height) * 100)));
+          pin.style.left = lastPx + '%';
+          pin.style.top = lastPy + '%';
+          if (liveSpot && kind === 'start') {
+            liveSpot.style.left = lastPx + '%';
+            liveSpot.style.top = lastPy + '%';
           }
         };
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
+          if (typeof window.tplSetContextualData === 'function') {
+            window.tplSetContextualData(tplId, kind === 'start' ? { startX: lastPx, startY: lastPy } : { endX: lastPx, endY: lastPy });
+          }
         };
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
@@ -40920,10 +40947,10 @@ function updateTopCustomizerFrame(seqTime, now) {
     const root = stage && stage.querySelector('#bc-stage-root');
     if (root) {
       const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
-      const dur = Math.max(0.8, Number(bcData.duration || 2.0));
+      const dur = Math.max(5.5, Number(bcData.duration || 7.5));
       const p = Math.max(0, Math.min(1, localSceneT / dur));
-      const cutStart = 0.34;
-      const cutEnd = cutStart + Math.max(0.1, Math.min(0.4, Number(bcData.blackoutRatio || 0.22)));
+      const cutStart = 0.18;
+      const cutEnd = Math.min(0.88, cutStart + Math.max(0.55, Number(bcData.blackoutRatio || 0.67)));
       const sceneA = root.querySelector('#bc-scene-a');
       const blackout = root.querySelector('#bc-blackout');
       const beatText = root.querySelector('#bc-beat-text');

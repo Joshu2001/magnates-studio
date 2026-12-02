@@ -124,17 +124,18 @@
       fontFamily: "'Bebas Neue', Impact, sans-serif",
       titleColor: '#ffffff',
       accentColor: '#fbbf24',
-      blackoutRatio: 0.22,
-      duration: 2.0
+      blackoutRatio: 0.67,
+      duration: 7.5
     },
     'quote-reveal': {
       type: 'quote-reveal',
+      stylePreset: 'purple-glow',
       quote: 'The truth will be revealed.',
       author: 'MARCUS AURELIUS',
       fontFamily: "'Playfair Display', Georgia, serif",
       fontSize: 46,
-      textColor: '#f8fafc',
-      accentColor: '#a855f7',
+      textColor: '',
+      accentColor: '',
       duration: 3.0
     },
     'google-search-pill': Object.assign({ type: 'google-search-pill' }, (typeof window !== 'undefined' && window.GOOGLE_SEARCH_PILL_DEFAULTS) || {}),
@@ -16411,8 +16412,8 @@
             </label>
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Length</span>
-            <input type="range" id="bc-inp-ratio" min="0.1" max="0.4" step="0.02" value="${data.blackoutRatio ?? 0.22}" style="width:100%;accent-color:#fbbf24;" />
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Hold Ratio (5s+ at 7.5s)</span>
+            <input type="range" id="bc-inp-ratio" min="0.4" max="0.75" step="0.02" value="${data.blackoutRatio ?? 0.67}" style="width:100%;accent-color:#fbbf24;" />
           </div>
         </div>
       `;
@@ -16511,18 +16512,29 @@
     // =========================================================================
     if (tplId === 'quote-reveal') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const curPreset = data.stylePreset || 'purple-glow';
       container.innerHTML = `
         <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Quote Reveal Studio</span>
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Quote Style &amp; Look</span>
+            <select id="qr-inp-style" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600;">
+              <option value="purple-glow" ${curPreset === 'purple-glow' ? 'selected' : ''}>Purple Spotlight (Dramatic)</option>
+              <option value="minimal-noir" ${curPreset === 'minimal-noir' ? 'selected' : ''}>Minimal Anonymous (Clean Italic)</option>
+              <option value="gold-editorial" ${curPreset === 'gold-editorial' ? 'selected' : ''}>Midnight Gold Editorial</option>
+              <option value="warm-parchment" ${curPreset === 'warm-parchment' ? 'selected' : ''}>Warm Parchment Paper</option>
+              <option value="cyber-emerald" ${curPreset === 'cyber-emerald' ? 'selected' : ''}>Emerald Vault</option>
+            </select>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Quote Statement</span>
             <textarea id="qr-inp-quote" rows="2" style="width:100%;box-sizing:border-box;background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600;">${data.quote !== undefined ? data.quote : 'The truth will be revealed.'}</textarea>
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Author / Attribution</span>
-            <input type="text" id="qr-inp-author" value="${data.author !== undefined ? data.author : 'MARCUS AURELIUS'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #c084fc; font-size: 10.5px; font-weight: 700;" />
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Author / Attribution (Optional)</span>
+            <input type="text" id="qr-inp-author" placeholder="Leave blank for anonymous" value="${data.author !== undefined ? data.author : 'MARCUS AURELIUS'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #c084fc; font-size: 10.5px; font-weight: 700;" />
           </div>
           <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
             <div>
@@ -16538,9 +16550,11 @@
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font Size: <b id="qr-sz-lbl" style="color:#c084fc;">${data.fontSize || 46}px</b></span>
             <input type="range" id="qr-inp-size" min="26" max="76" step="2" value="${data.fontSize || 46}" style="width:100%;accent-color:#a855f7;" />
           </div>
+          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
         </div>
       `;
       const setQr = (patch) => window.tplSetContextualData('quote-reveal', patch);
+      container.querySelector('#qr-inp-style')?.addEventListener('change', e => setQr({ stylePreset: e.target.value, textColor: '', accentColor: '' }));
       container.querySelector('#qr-inp-quote')?.addEventListener('input', e => setQr({ quote: e.target.value }));
       container.querySelector('#qr-inp-author')?.addEventListener('input', e => setQr({ author: e.target.value }));
       container.querySelector('#qr-inp-font')?.addEventListener('change', e => setQr({ fontFamily: e.target.value }));
@@ -16551,6 +16565,7 @@
         if (lbl) lbl.textContent = e.target.value + 'px';
         setQr({ fontSize: Number(e.target.value) });
       });
+      if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls('quote-reveal', container);
       return;
     }
 

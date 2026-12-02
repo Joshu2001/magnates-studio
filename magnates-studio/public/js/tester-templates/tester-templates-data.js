@@ -803,7 +803,7 @@
     "origCategory": "Transitions",
     "badge": "EASY",
     "difficulty": "Easy",
-    "timeToApply": "1-2s",
+    "timeToApply": "7.5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
     "description": "The screen snaps suddenly to black for a beat before a major reveal.",
     "tags": [

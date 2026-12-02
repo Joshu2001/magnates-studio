@@ -2,6 +2,23 @@
 // Each snapshot visually mirrors the template's real layout, graphic assets, typography, and motion atmosphere.
 (function () {
   const SNAPSHOTS = {
+    'quote-reveal': `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
+        <defs>
+          <radialGradient id="qr-snap-bg" cx="50%" cy="44%" r="65%">
+            <stop offset="0%" stop-color="#2e1065" stop-opacity="0.72"/>
+            <stop offset="55%" stop-color="#0b0d17"/>
+            <stop offset="100%" stop-color="#04050a"/>
+          </radialGradient>
+        </defs>
+        <rect width="400" height="225" fill="url(#qr-snap-bg)"/>
+        <text x="200" y="72" fill="#a855f7" font-family="Georgia, serif" font-size="44" font-weight="700" text-anchor="middle">&#x201C;</text>
+        <text x="200" y="112" fill="#f8fafc" font-family="Georgia, serif" font-size="22" font-weight="800" text-anchor="middle">The truth will be</text>
+        <text x="200" y="140" fill="#f8fafc" font-family="Georgia, serif" font-size="22" font-weight="800" text-anchor="middle">revealed.</text>
+        <line x1="145" y1="158" x2="255" y2="158" stroke="#a855f7" stroke-width="1.5" opacity="0.85"/>
+        <text x="200" y="178" fill="#a855f7" font-family="sans-serif" font-size="8.5" font-weight="700" letter-spacing="2.2" text-anchor="middle">&#x2014; MARCUS AURELIUS</text>
+      </svg>
+    `)}`,
     'black-cut': `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
         <defs>
