@@ -119,13 +119,23 @@
       bgA: '/boardroom_scene_hd_thumb.jpg',
       bgB: '/assets/whip-pan-skyline.jpg',
       cutoutUrl: '/portrait_cutout_clean.png',
-      beatText: 'WAIT FOR IT...',
+      beatText: '',
       revealTitle: 'THE REVEAL',
       fontFamily: "'Bebas Neue', Impact, sans-serif",
       titleColor: '#ffffff',
       accentColor: '#fbbf24',
       blackoutRatio: 0.22,
       duration: 2.0
+    },
+    'quote-reveal': {
+      type: 'quote-reveal',
+      quote: 'The truth will be revealed.',
+      author: 'MARCUS AURELIUS',
+      fontFamily: "'Playfair Display', Georgia, serif",
+      fontSize: 46,
+      textColor: '#f8fafc',
+      accentColor: '#a855f7',
+      duration: 3.0
     },
     'google-search-pill': Object.assign({ type: 'google-search-pill' }, (typeof window !== 'undefined' && window.GOOGLE_SEARCH_PILL_DEFAULTS) || {}),
     'ponzi-minute7-documentary': { type: 'ponzi-minute7-documentary', ponziOpeningV2: null },
@@ -16371,8 +16381,8 @@
             <input type="text" id="bc-inp-title" value="${data.revealTitle !== undefined ? data.revealTitle : 'THE REVEAL'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Text</span>
-            <input type="text" id="bc-inp-beat" value="${data.beatText !== undefined ? data.beatText : 'WAIT FOR IT...'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Text (Optional)</span>
+            <input type="text" id="bc-inp-beat" placeholder="Leave blank for pure black silence" value="${data.beatText !== undefined ? data.beatText : ''}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
           </div>
           <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
             <div style="display: flex; flex-direction: column; gap: 3px;">
@@ -16415,6 +16425,132 @@
       const bindImg = (id, key) => container.querySelector(id)?.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { if (typeof r.result === 'string') window.tplSetContextualData('black-cut', { [key]: r.result }); }; r.readAsDataURL(f); });
       bindImg('#bc-up-cutout', 'cutoutUrl');
       bindImg('#bc-up-bgb', 'bgB');
+      return;
+    }
+
+    // =========================================================================
+    // SPECIAL HANDLER: DARK SPOTLIGHT FOCUS (anim-dark-spotlight / spotlight-lens-sweep)
+    // =========================================================================
+    if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
+      if (wrapSec) wrapSec.style.display = 'none';
+      container.innerHTML = `
+        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Spotlight Journey &amp; Keyframes</span>
+            <span style="font-size: 9px; color: #94a3b8;">Drag S / E pins on stage</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Start X (%)</span>
+              <input type="range" id="sp-sx" min="5" max="95" step="1" value="${data.startX ?? 38}" style="width:100%;accent-color:#9333ea;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Start Y (%)</span>
+              <input type="range" id="sp-sy" min="5" max="95" step="1" value="${data.startY ?? 38}" style="width:100%;accent-color:#9333ea;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">Target End X (%)</span>
+              <input type="range" id="sp-ex" min="5" max="95" step="1" value="${data.endX ?? 54}" style="width:100%;accent-color:#38bdf8;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">Target End Y (%)</span>
+              <input type="range" id="sp-ey" min="5" max="95" step="1" value="${data.endY ?? 52}" style="width:100%;accent-color:#38bdf8;" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Spotlight Size</span>
+              <input type="range" id="sp-size" min="70" max="280" step="5" value="${data.spotSize ?? 175}" style="width:100%;accent-color:#a855f7;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Edge Softness</span>
+              <input type="range" id="sp-feather" min="0" max="80" step="2" value="${data.spotFeather ?? 26}" style="width:100%;accent-color:#a855f7;" />
+            </div>
+          </div>
+          <div>
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Background Darkness</span>
+            <input type="range" id="sp-dim" min="0.45" max="0.98" step="0.02" value="${data.dimOpacity ?? 0.86}" style="width:100%;accent-color:#a855f7;" />
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Focal Title</span>
+            <input type="text" id="sp-title" value="${data.mainText !== undefined ? data.mainText : 'FOCAL TARGET'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1.4fr auto; gap: 6px; align-items: end;">
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
+              <select id="sp-font" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
+                ${fontOptionsHtml(data.fontFamily || 'Impact, sans-serif')}
+              </select>
+            </div>
+            <input type="color" id="sp-tcol" value="${data.titleColor || '#ffffff'}" style="width:28px;height:28px;border:none;background:transparent;cursor:pointer;" />
+          </div>
+          <div style="display: flex; gap: 12px; font-size: 10.5px; color: #e2e8f0;">
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-show-title" ${data.showTitle !== false ? 'checked' : ''} /> Show title</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-fade-title" ${data.titleFadeOut ? 'checked' : ''} /> Fade out title</label>
+          </div>
+        </div>
+      `;
+      const setSp = (patch) => window.tplSetContextualData(tplId, patch);
+      container.querySelector('#sp-sx')?.addEventListener('input', e => setSp({ startX: Number(e.target.value) }));
+      container.querySelector('#sp-sy')?.addEventListener('input', e => setSp({ startY: Number(e.target.value) }));
+      container.querySelector('#sp-ex')?.addEventListener('input', e => setSp({ endX: Number(e.target.value) }));
+      container.querySelector('#sp-ey')?.addEventListener('input', e => setSp({ endY: Number(e.target.value) }));
+      container.querySelector('#sp-size')?.addEventListener('input', e => setSp({ spotSize: Number(e.target.value) }));
+      container.querySelector('#sp-feather')?.addEventListener('input', e => setSp({ spotFeather: Number(e.target.value) }));
+      container.querySelector('#sp-dim')?.addEventListener('input', e => setSp({ dimOpacity: Number(e.target.value) }));
+      container.querySelector('#sp-title')?.addEventListener('input', e => setSp({ mainText: e.target.value }));
+      container.querySelector('#sp-font')?.addEventListener('change', e => setSp({ fontFamily: e.target.value }));
+      container.querySelector('#sp-tcol')?.addEventListener('input', e => setSp({ titleColor: e.target.value }));
+      container.querySelector('#sp-show-title')?.addEventListener('change', e => setSp({ showTitle: e.target.checked }));
+      container.querySelector('#sp-fade-title')?.addEventListener('change', e => setSp({ titleFadeOut: e.target.checked }));
+      return;
+    }
+
+    // =========================================================================
+    // SPECIAL HANDLER: QUOTE REVEAL (quote-reveal)
+    // =========================================================================
+    if (tplId === 'quote-reveal') {
+      if (wrapSec) wrapSec.style.display = 'none';
+      container.innerHTML = `
+        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Quote Reveal Studio</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Quote Statement</span>
+            <textarea id="qr-inp-quote" rows="2" style="width:100%;box-sizing:border-box;background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600;">${data.quote !== undefined ? data.quote : 'The truth will be revealed.'}</textarea>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Author / Attribution</span>
+            <input type="text" id="qr-inp-author" value="${data.author !== undefined ? data.author : 'MARCUS AURELIUS'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #c084fc; font-size: 10.5px; font-weight: 700;" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
+              <select id="qr-inp-font" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
+                ${fontOptionsHtml(data.fontFamily || "'Playfair Display', Georgia, serif")}
+              </select>
+            </div>
+            <input type="color" id="qr-inp-tcol" title="Text color" value="${data.textColor || '#f8fafc'}" style="width:26px;height:26px;border:none;background:transparent;cursor:pointer;" />
+            <input type="color" id="qr-inp-acol" title="Accent glow color" value="${data.accentColor || '#a855f7'}" style="width:26px;height:26px;border:none;background:transparent;cursor:pointer;" />
+          </div>
+          <div>
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font Size: <b id="qr-sz-lbl" style="color:#c084fc;">${data.fontSize || 46}px</b></span>
+            <input type="range" id="qr-inp-size" min="26" max="76" step="2" value="${data.fontSize || 46}" style="width:100%;accent-color:#a855f7;" />
+          </div>
+        </div>
+      `;
+      const setQr = (patch) => window.tplSetContextualData('quote-reveal', patch);
+      container.querySelector('#qr-inp-quote')?.addEventListener('input', e => setQr({ quote: e.target.value }));
+      container.querySelector('#qr-inp-author')?.addEventListener('input', e => setQr({ author: e.target.value }));
+      container.querySelector('#qr-inp-font')?.addEventListener('change', e => setQr({ fontFamily: e.target.value }));
+      container.querySelector('#qr-inp-tcol')?.addEventListener('input', e => setQr({ textColor: e.target.value }));
+      container.querySelector('#qr-inp-acol')?.addEventListener('input', e => setQr({ accentColor: e.target.value }));
+      container.querySelector('#qr-inp-size')?.addEventListener('input', e => {
+        const lbl = container.querySelector('#qr-sz-lbl');
+        if (lbl) lbl.textContent = e.target.value + 'px';
+        setQr({ fontSize: Number(e.target.value) });
+      });
       return;
     }
 

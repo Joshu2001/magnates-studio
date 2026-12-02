@@ -38440,7 +38440,7 @@ function openTopTemplateCustomizer(tpl) {
     if (wrapSec) wrapSec.style.display = 'none';
     topCustomizerState.hasTextBehind = false;
     topCustomizerState.mainText = 'FOCAL TARGET';
-    topCustomizerState.subText = 'CINEMATIC DARK SPOTLIGHT';
+    topCustomizerState.subText = '';
     topCustomizerState.textColor = '#c084fc';
   } else if (tpl.id === 'anim-animated-highlighter') {
     if (labelPrim) labelPrim.textContent = '\ud83d\udcdc Document Text Scan';
@@ -39608,7 +39608,7 @@ function renderTopTemplatePreviewStage() {
     const bgA = bcData.bgA || '/boardroom_scene_hd_thumb.jpg';
     const bgB = bcData.bgB || '/assets/whip-pan-skyline.jpg';
     const cutoutUrl = bcData.cutoutUrl || '/portrait_cutout_clean.png';
-    const beatText = bcData.beatText !== undefined ? bcData.beatText : 'WAIT FOR IT...';
+    const beatText = bcData.beatText !== undefined ? bcData.beatText : '';
     const revealTitle = bcData.revealTitle !== undefined ? bcData.revealTitle : 'THE REVEAL';
     const fontFamily = bcData.fontFamily || "'Bebas Neue', Impact, sans-serif";
     const titleColor = bcData.titleColor || '#ffffff';
@@ -39616,15 +39616,15 @@ function renderTopTemplatePreviewStage() {
     stage.innerHTML = `
       <div id="bc-stage-root" style="position:relative;width:100%;height:100%;overflow:hidden;background:#000;">
         <div id="bc-scene-a" style="position:absolute;inset:0;background:url('${bgA}') center/cover no-repeat;transition:none;">
-          <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.18), rgba(0,0,0,0.72));"></div>
-          <img id="bc-cutout-a" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:86%;width:auto;transform:translateX(-50%);object-fit:contain;filter:brightness(0.82) contrast(1.06);" />
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.18), rgba(0,0,0,0.78));"></div>
+          <img id="bc-cutout-a" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:86%;width:auto;transform:translateX(-50%);object-fit:contain;filter:brightness(0.84) contrast(1.04);-webkit-mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);" />
         </div>
         <div id="bc-blackout" style="position:absolute;inset:0;background:#000000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;">
           <div id="bc-beat-text" style="font-family:${fontFamily};font-size:clamp(22px,3.2vw,42px);letter-spacing:0.18em;color:${accentColor};text-transform:uppercase;text-shadow:0 0 24px ${accentColor}66;"></div>
         </div>
         <div id="bc-scene-b" style="position:absolute;inset:0;background:url('${bgB}') center/cover no-repeat;opacity:0;pointer-events:none;">
-          <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, ${accentColor}2e, rgba(2,6,18,0.78));"></div>
-          <img id="bc-cutout-b" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:90%;width:auto;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,0.75));" />
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, ${accentColor}2e, rgba(2,6,18,0.8));"></div>
+          <img id="bc-cutout-b" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:90%;width:auto;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,0.75));-webkit-mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);" />
           <div id="bc-reveal-title" style="position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-family:${fontFamily};font-size:clamp(30px,5.2vw,68px);font-weight:900;letter-spacing:0.08em;color:${titleColor};text-shadow:0 4px 28px rgba(0,0,0,0.9), 0 0 26px ${accentColor}55;text-align:center;white-space:nowrap;"></div>
         </div>
       </div>
@@ -39633,6 +39633,39 @@ function renderTopTemplatePreviewStage() {
     const titleEl = stage.querySelector('#bc-reveal-title');
     if (beatEl) beatEl.textContent = beatText;
     if (titleEl) titleEl.textContent = revealTitle;
+    return;
+  }
+
+  // Quote Reveal — Large Kinetic Editorial Quote with Conspicuous Glow & Light Sweep
+  if (tplId === 'quote-reveal') {
+    const qrData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('quote-reveal') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    const quoteText = qrData.quote !== undefined ? qrData.quote : 'The truth will be revealed.';
+    const authorText = qrData.author !== undefined ? qrData.author : 'MARCUS AURELIUS';
+    const fontFamily = qrData.fontFamily || "'Playfair Display', Georgia, serif";
+    const fontSize = Number(qrData.fontSize || 46);
+    const textColor = qrData.textColor || '#f8fafc';
+    const accentColor = qrData.accentColor || '#a855f7';
+    const words = String(quoteText).trim().split(/\s+/).filter(Boolean);
+    stage.innerHTML = `
+      <div id="qr-stage-root" style="position:relative;width:100%;height:100%;overflow:hidden;background:radial-gradient(circle at 50% 42%, ${accentColor}26 0%, #0b0d17 58%, #04050a 100%);display:flex;align-items:center;justify-content:center;padding:6% 9%;box-sizing:border-box;">
+        <div id="qr-sweep" style="position:absolute;inset:-20%;background:linear-gradient(115deg, transparent 38%, ${accentColor}22 50%, transparent 62%);pointer-events:none;transform:translateX(-60%);"></div>
+        <div id="qr-card" style="position:relative;z-index:2;max-width:86%;text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;">
+          <div id="qr-mark" style="font-family:Georgia,serif;font-size:clamp(54px,7vw,92px);line-height:0.65;color:${accentColor};text-shadow:0 0 32px ${accentColor}88;opacity:0.95;user-select:none;">\u201c</div>
+          <div id="qr-words" style="font-family:${fontFamily};font-size:clamp(24px,${(fontSize/10).toFixed(2)}vw,${Math.round(fontSize*1.25)}px);font-weight:800;line-height:1.18;color:${textColor};text-shadow:0 6px 32px rgba(0,0,0,0.9), 0 0 28px ${accentColor}44;display:flex;flex-wrap:wrap;justify-content:center;gap:0.28em;">
+            ${words.map((w, i) => `<span class="qr-word" data-idx="${i}" style="display:inline-block;opacity:0;transform:translateY(14px) scale(0.94);filter:blur(6px);"></span>`).join('')}
+          </div>
+          <div id="qr-rule" style="width:0%;max-width:180px;height:2px;background:linear-gradient(90deg,transparent,${accentColor},transparent);box-shadow:0 0 14px ${accentColor};"></div>
+          <div id="qr-author" style="font-family:'Inter',sans-serif;font-size:clamp(11px,1.25vw,15px);font-weight:700;letter-spacing:0.24em;text-transform:uppercase;color:${accentColor};opacity:0;"></div>
+        </div>
+      </div>
+    `;
+    const wordEls = stage.querySelectorAll('.qr-word');
+    words.forEach((w, i) => { if (wordEls[i]) wordEls[i].textContent = w; });
+    const authEl = stage.querySelector('#qr-author');
+    if (authEl) authEl.textContent = authorText ? `\u2014 ${authorText}` : '';
     return;
   }
 
@@ -40591,21 +40624,57 @@ function renderTopTemplatePreviewStage() {
       </div>
     `;
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
+    const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
+    const sizePx = Number(spData.spotSize || 175);
+    const featherPx = Number(spData.spotFeather ?? 26);
+    const dimOp = Number(spData.dimOpacity ?? 0.86);
+    const startX = Number(spData.startX ?? 38);
+    const startY = Number(spData.startY ?? 38);
+    const endX = Number(spData.endX ?? 54);
+    const endY = Number(spData.endY ?? 52);
+    const showTitle = spData.showTitle !== false && isTextShowing;
+    const titleFont = spData.fontFamily || 'Impact, sans-serif';
+    const titleCol = spData.titleColor || '#ffffff';
+    const subTxt = spData.subText !== undefined ? spData.subText : (topCustomizerState.subText || '');
     stage.innerHTML = `
-      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: crosshair;">
+      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
         <img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover;" />
-        <div id="customizer-live-spotlight" style="position: absolute; width: 170px; height: 170px; border-radius: 50%; box-shadow: 0 0 0 9999px rgba(0,0,0,0.85); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.7); z-index: 2;"></div>
-        ${isTextShowing ? `
-        <div style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 5;">
-          <h2 style="font-family: Impact, sans-serif; font-size: 26px; color: #fff; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 15px rgba(0,0,0,0.9);">
-            ${topCustomizerState.mainText || 'FOCAL TARGET'}
+        <div id="customizer-live-spotlight" style="position: absolute; left: ${startX}%; top: ${startY}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
+        <div class="sp-kf-pin" data-sp-pin="start" title="Drag Start Keyframe" style="position:absolute;left:${startX}%;top:${startY}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:rgba(130,60,240,0.85);border:2px solid #fff;color:#fff;font:800 9px/16px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(155,107,255,0.7);opacity:0.85;">S</div>
+        <div class="sp-kf-pin" data-sp-pin="end" title="Drag End Keyframe" style="position:absolute;left:${endX}%;top:${endY}%;transform:translate(-50%,-50%);width:20px;height:20px;border-radius:50%;background:rgba(56,189,248,0.85);border:2px solid #fff;color:#0f172a;font:800 9px/16px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(56,189,248,0.7);opacity:0.85;">E</div>
+        ${showTitle ? `
+        <div id="sp-title-wrap" style="position: absolute; bottom: 22px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 5;">
+          <h2 style="font-family: ${titleFont}; font-size: 28px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92);">
+            ${spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET')}
           </h2>
-          <span style="font-family: monospace; font-size: 10px; color: #c084fc; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; display: block;">
-            ${topCustomizerState.subText || 'CINEMATIC DARK SPOTLIGHT'}
-          </span>
+          ${subTxt ? `<span style="font-family: monospace; font-size: 10px; color: #c084fc; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; display: block;">${subTxt}</span>` : ''}
         </div>` : ''}
       </div>
     `;
+    const inner = stage.querySelector('#customizer-stage-inner');
+    inner?.querySelectorAll('.sp-kf-pin').forEach(pin => {
+      pin.addEventListener('pointerdown', (ev) => {
+        ev.stopPropagation();
+        ev.preventDefault();
+        const kind = pin.dataset.spPin;
+        const onMove = (me) => {
+          const r = inner.getBoundingClientRect();
+          const px = Math.max(5, Math.min(95, Math.round(((me.clientX - r.left) / r.width) * 100)));
+          const py = Math.max(5, Math.min(95, Math.round(((me.clientY - r.top) / r.height) * 100)));
+          pin.style.left = px + '%';
+          pin.style.top = py + '%';
+          if (typeof window.tplSetContextualData === 'function') {
+            window.tplSetContextualData(tplId, kind === 'start' ? { startX: px, startY: py } : { endX: px, endY: py });
+          }
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+    });
   } else if (tplId === 'anim-animated-highlighter' || tplId === 'archival-ink-highlight') {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #0e1017; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: crosshair;">
@@ -40883,6 +40952,33 @@ function updateTopCustomizerFrame(seqTime, now) {
         if (cutB) cutB.style.transform = `translateX(-50%) scale(${(1.10 - 0.10 * easeOut).toFixed(4)})`;
         if (titleEl) titleEl.style.transform = `translateX(-50%) translateY(${((1 - easeOut) * 18).toFixed(1)}px) scale(${(0.92 + 0.08 * easeOut).toFixed(4)})`;
       }
+    }
+  }
+
+  if (tplId === 'quote-reveal') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    const root = stage && stage.querySelector('#qr-stage-root');
+    if (root) {
+      const qrData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('quote-reveal') : {};
+      const dur = Math.max(1.0, Number(qrData.duration || 3.0));
+      const p = Math.max(0, Math.min(1, localSceneT / dur));
+      const wordEls = root.querySelectorAll('.qr-word');
+      const total = Math.max(1, wordEls.length);
+      wordEls.forEach((el, idx) => {
+        const start = (idx / total) * 0.55;
+        const wProg = Math.max(0, Math.min(1, (p - start) / 0.25));
+        const eOut = 1 - Math.pow(1 - wProg, 3);
+        el.style.opacity = eOut.toFixed(3);
+        el.style.transform = `translateY(${((1 - eOut) * 16).toFixed(1)}px) scale(${(0.92 + 0.08 * eOut).toFixed(4)})`;
+        el.style.filter = `blur(${((1 - eOut) * 6).toFixed(1)}px)`;
+      });
+      const rule = root.querySelector('#qr-rule');
+      const auth = root.querySelector('#qr-author');
+      const sweep = root.querySelector('#qr-sweep');
+      const postP = Math.max(0, Math.min(1, (p - 0.5) / 0.35));
+      if (rule) rule.style.width = `${(postP * 180).toFixed(0)}px`;
+      if (auth) auth.style.opacity = postP.toFixed(3);
+      if (sweep) sweep.style.transform = `translateX(${(-60 + p * 120).toFixed(1)}%)`;
     }
   }
 
@@ -41840,14 +41936,27 @@ function updateTopCustomizerFrame(seqTime, now) {
     const overlay = document.getElementById('customizer-live-white-overlay');
     if (overlay) overlay.style.opacity = fadeOp.toFixed(2);
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
-    const spotPulse = 140 + Math.sin(localSceneT * 2.5) * 35;
-    const spotX = Math.sin(localSceneT * 1.8) * 30;
-    const spotY = Math.cos(localSceneT * 1.5) * 20;
+    const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
+    const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));
+    const uRaw = Math.max(0, Math.min(1, localSceneT / dur));
+    const u = uRaw < 0.5 ? 4 * uRaw * uRaw * uRaw : 1 - Math.pow(-2 * uRaw + 2, 3) / 2;
+    const sx = Number(spData.startX ?? 38), sy = Number(spData.startY ?? 38);
+    const ex = Number(spData.endX ?? 54), ey = Number(spData.endY ?? 52);
+    const curX = sx + (ex - sx) * u;
+    const curY = sy + (ey - sy) * u;
+    const baseSize = Number(spData.spotSize || 175);
+    const spotPulse = baseSize + Math.sin(localSceneT * 2.5) * 14;
     const spot = document.getElementById('customizer-live-spotlight');
     if (spot) {
+      spot.style.left = `${curX.toFixed(2)}%`;
+      spot.style.top = `${curY.toFixed(2)}%`;
       spot.style.width = `${spotPulse.toFixed(0)}px`;
       spot.style.height = `${spotPulse.toFixed(0)}px`;
-      spot.style.transform = `translate(${spotX.toFixed(1)}px, ${spotY.toFixed(1)}px)`;
+      spot.style.transform = 'translate(-50%, -50%)';
+    }
+    const titleWrap = document.getElementById('sp-title-wrap');
+    if (titleWrap && spData.titleFadeOut) {
+      titleWrap.style.opacity = String(Math.max(0, 1 - uRaw * 2.2));
     }
   } else if (tplId === 'anim-animated-highlighter' || tplId === 'archival-ink-highlight') {
     const hlProg = Math.min(100, Math.floor(((localSceneT * 1.2) % 1.6 / 1.6) * 100));
