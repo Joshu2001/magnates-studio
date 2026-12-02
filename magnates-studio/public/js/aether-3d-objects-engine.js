@@ -328,22 +328,43 @@
         const y = pos[i * 3 + 1] / maxH; // normalized height 0..1
         const z = pos[i * 3 + 2];
 
-        let inCloth = false;
+        const smoothBand = (e0, e1, v) => {
+          const t = Math.max(0, Math.min(1, (v - e0) / (e1 - e0)));
+          return t * t * (3 - 2 * t);
+        };
+
+        let clothAlpha = 0.0;
         if (mode === 'briefs') {
-          if (y >= 0.42 && y <= 0.56 && Math.abs(x) < 0.24) inCloth = true;
+          const aBot = smoothBand(0.415, 0.43, y);
+          const aTop = 1.0 - smoothBand(0.55, 0.565, y);
+          const aLat = 1.0 - smoothBand(0.21, 0.235, Math.abs(x));
+          clothAlpha = aBot * aTop * aLat;
         } else if (mode === 'bodysuit') {
-          // High-cut athletic scoop-neck bodysuit
-          const scoopCurve = 0.72 + Math.min(0.05, Math.pow(Math.abs(x) * 6.5, 2) * 0.045);
-          const legCut = 0.44 + Math.max(0, Math.abs(x) - 0.05) * 0.65;
-          if (y >= legCut && y <= scoopCurve && Math.abs(x) < 0.22) inCloth = true;
-          // tank straps on shoulders
-          if (y > scoopCurve && y <= 0.82 && Math.abs(x) > 0.065 && Math.abs(x) < 0.145 && Math.abs(z) < 0.14) inCloth = true;
+          const ax = Math.abs(x);
+          const scoopCurve = 0.72 + Math.min(0.055, Math.pow(ax * 6.0, 2) * 0.048);
+          const legCut = 0.44 + Math.max(0, ax - 0.045) * 0.72;
+          const maxBodyX = y > 0.64 ? 0.165 : 0.215;
+          const aBot = smoothBand(legCut - 0.012, legCut + 0.012, y);
+          const aTop = 1.0 - smoothBand(scoopCurve - 0.012, scoopCurve + 0.012, y);
+          const aLat = 1.0 - smoothBand(maxBodyX - 0.015, maxBodyX + 0.01, ax);
+          const mainSuit = aBot * aTop * aLat;
+
+          const strapIn = smoothBand(0.062, 0.075, ax);
+          const strapOut = 1.0 - smoothBand(0.118, 0.132, ax);
+          const strapTop = 1.0 - smoothBand(0.805, 0.822, y);
+          const strapBot = smoothBand(scoopCurve - 0.012, scoopCurve + 0.01, y);
+          const strapZ = 1.0 - smoothBand(0.11, 0.135, Math.abs(z - 0.03));
+          const straps = strapIn * strapOut * strapTop * strapBot * strapZ;
+
+          clothAlpha = Math.max(mainSuit, straps);
         }
 
-        const c = inCloth ? clothCol : skinCol;
-        colors[i * 3] = c.r;
-        colors[i * 3 + 1] = c.g;
-        colors[i * 3 + 2] = c.b;
+        const r = skinCol.r + (clothCol.r - skinCol.r) * clothAlpha;
+        const g = skinCol.g + (clothCol.g - skinCol.g) * clothAlpha;
+        const b = skinCol.b + (clothCol.b - skinCol.b) * clothAlpha;
+        colors[i * 3] = r;
+        colors[i * 3 + 1] = g;
+        colors[i * 3 + 2] = b;
       }
       geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
       geo.attributes.color.needsUpdate = true;
@@ -582,38 +603,44 @@
 
         root.userData.bonesByName = bonesByName;
 
-        // Attach sculpted dark high-ponytail hair to head bone for Athletic Female preset
+        // Attach sculpted dark high-ponytail hair to head bone aligned to world skull center
         if (isAthletic && bonesByName.head) {
+          root.updateMatrixWorld(true);
+          const skullWorld = new THREE.Vector3(0, 1.505, 0.025);
+          const skullLocal = bonesByName.head.worldToLocal(skullWorld.clone());
+
           const hairMat = new THREE.MeshStandardMaterial({
             color: 0x181414,
-            roughness: 0.42,
+            roughness: 0.40,
             metalness: 0.12
           });
           const hairGroup = new THREE.Group();
           hairGroup.name = 'HighPonytailHair';
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.094, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-          cap.position.set(0, 0.055, -0.012);
-          cap.scale.set(0.96, 1.02, 1.08);
-          cap.rotation.x = -0.22;
+          hairGroup.position.copy(skullLocal);
+
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.102, 28, 24, 0, Math.PI * 2, 0, Math.PI * 0.56), hairMat);
+          cap.position.set(0, 0.008, -0.006);
+          cap.scale.set(0.95, 1.04, 1.12);
+          cap.rotation.x = -0.24;
           cap.castShadow = true;
           hairGroup.add(cap);
 
           const tie = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0f0f12, roughness: 0.7 }));
-          tie.position.set(0, 0.125, -0.092);
-          tie.rotation.x = 0.6;
+          tie.position.set(0, 0.072, -0.095);
+          tie.rotation.x = 0.65;
           hairGroup.add(tie);
 
-          const tailPts = [[0.0, 0.0], [0.022, -0.02], [0.036, -0.09], [0.032, -0.21], [0.020, -0.32], [0.005, -0.38]].map(pt => new THREE.Vector2(pt[0], pt[1]));
+          const tailPts = [[0.0, 0.0], [0.024, -0.02], [0.038, -0.09], [0.034, -0.22], [0.022, -0.34], [0.006, -0.40]].map(pt => new THREE.Vector2(pt[0], pt[1]));
           const tail = new THREE.Mesh(new THREE.LatheGeometry(tailPts, 20), hairMat);
-          tail.position.set(0, 0.125, -0.095);
-          tail.rotation.x = -0.35;
+          tail.position.set(0, 0.072, -0.098);
+          tail.rotation.x = -0.36;
           tail.castShadow = true;
           hairGroup.add(tail);
 
-          [-0.068, 0.068].forEach(sx => {
-            const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.009, 0.003, 0.11, 10), hairMat);
-            strand.position.set(sx, 0.02, 0.035);
-            strand.rotation.z = sx > 0 ? 0.14 : -0.14;
+          [-0.072, 0.072].forEach(sx => {
+            const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.010, 0.003, 0.12, 10), hairMat);
+            strand.position.set(sx, -0.025, 0.042);
+            strand.rotation.z = sx > 0 ? 0.15 : -0.15;
             hairGroup.add(strand);
           });
 
@@ -1294,6 +1321,46 @@
     if (flightPanel) {
       flightPanel.style.display = (st.selectedObject && st.selectedObject.userData.assetType === 'airplane') ? 'block' : 'none';
     }
+    updateReferenceMetrics();
+  }
+
+  function updateReferenceMetrics() {
+    if (!activeState || !activeState.selectedObject || !global.THREE) return;
+    const metricsEl = document.getElementById('a3d-ref-metrics');
+    const badgeEl = document.getElementById('a3d-ref-match-badge');
+    if (!metricsEl) return;
+
+    const THREE = global.THREE;
+    const box = new THREE.Box3().setFromObject(activeState.selectedObject);
+    const size = box.getSize(new THREE.Vector3());
+    const pr = activeState.config.proportions || DEFAULT_PROPORTIONS;
+    const isFemale = activeState.selectedObject.userData && (activeState.selectedObject.userData.variant === 'female' || activeState.selectedObject.userData.variant === 'athletic');
+
+    const targetH = isFemale ? 1.68 : 1.79;
+    const hDiff = ((size.y - targetH) / targetH) * 100;
+    const hipWaist = ((pr.hips || 1) / Math.max(0.5, pr.waist || 1)) * 1.32;
+    const shWaist = ((pr.shoulders || 1) / Math.max(0.5, pr.waist || 1)) * 1.42;
+    const matchPct = Math.max(0, Math.min(99.9, 100 - Math.abs(hDiff) * 0.45 - Math.abs(hipWaist - 1.38) * 18 - Math.abs(shWaist - 1.44) * 15));
+
+    if (badgeEl) badgeEl.textContent = `${matchPct.toFixed(1)}% Match`;
+    metricsEl.innerHTML = `
+      <div style="background:rgba(15,23,42,0.8);padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:9px;color:#94a3b8;">Height (Δ Target)</div>
+        <div style="font-weight:700;color:#f8fafc;">${size.y.toFixed(2)}m <span style="color:#38bdf8;font-weight:500;">(${hDiff >= 0 ? '+' : ''}${hDiff.toFixed(1)}%)</span></div>
+      </div>
+      <div style="background:rgba(15,23,42,0.8);padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:9px;color:#94a3b8;">Span W × D</div>
+        <div style="font-weight:700;color:#f8fafc;">${size.x.toFixed(2)} × ${size.z.toFixed(2)}m</div>
+      </div>
+      <div style="background:rgba(15,23,42,0.8);padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:9px;color:#94a3b8;">Hip / Waist Ratio</div>
+        <div style="font-weight:700;color:#f8fafc;">${hipWaist.toFixed(2)} <span style="color:#94a3b8;font-weight:400;">(ref 1.38)</span></div>
+      </div>
+      <div style="background:rgba(15,23,42,0.8);padding:5px 7px;border-radius:6px;border:1px solid rgba(255,255,255,0.06);">
+        <div style="font-size:9px;color:#94a3b8;">Shoulder / Waist</div>
+        <div style="font-weight:700;color:#f8fafc;">${shWaist.toFixed(2)} <span style="color:#94a3b8;font-weight:400;">(ref 1.44)</span></div>
+      </div>
+    `;
   }
 
   function selectObjectInState(obj) {
@@ -1728,6 +1795,12 @@
     canvas.id = 'aether3d-canvas';
     canvas.style.cssText = 'width:100%;height:100%;display:block;touch-action:none;';
     root.appendChild(canvas);
+
+    const refOverlay = document.createElement('img');
+    refOverlay.id = 'a3d-ref-overlay';
+    refOverlay.alt = '';
+    refOverlay.style.cssText = 'position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;z-index:6;opacity:0;display:none;transform-origin:center center;';
+    root.appendChild(refOverlay);
 
     let hudActiveEl = null;
     let hudPolyEl = null;
@@ -2221,6 +2294,35 @@
 
         <div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;">Reference Match &amp; Measure</span>
+            <span id="a3d-ref-match-badge" style="font-size:10px;font-weight:700;color:#38bdf8;font-family:monospace;">--</span>
+          </div>
+          <div style="background:rgba(15,23,42,0.65);border:1px solid rgba(56,189,248,0.22);border-radius:9px;padding:9px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:grid;grid-template-columns:1fr auto;gap:5px;">
+              <label style="padding:6px 8px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;text-align:center;background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.38);color:#bae6fd;">
+                Upload Reference Image
+                <input type="file" id="a3d-ref-upload" accept="image/*" style="display:none;" />
+              </label>
+              <button type="button" id="a3d-ref-clear" style="padding:6px 8px;border-radius:6px;font-size:10px;font-weight:600;cursor:pointer;background:rgba(15,23,42,0.8);border:1px solid rgba(255,255,255,0.12);color:#94a3b8;">Clear</button>
+            </div>
+            <div id="a3d-ref-picker-wrap" style="display:none;flex-direction:column;gap:5px;">
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;">
+                <button type="button" data-a3d-pick-target="skin" style="${btnStyle(true)}">Pick → Skin</button>
+                <button type="button" data-a3d-pick-target="cloth" style="${btnStyle(false)}">Pick → Outfit</button>
+              </div>
+              <canvas id="a3d-ref-picker-canvas" width="240" height="140" style="width:100%;height:auto;border-radius:6px;border:1px solid rgba(255,255,255,0.14);cursor:crosshair;background:#090d16;"></canvas>
+              <div style="font-size:9px;color:#94a3b8;text-align:center;">Click image to sample Skin or Outfit color</div>
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>Overlay Opacity</span><span id="a3d-val-ref-opacity">35%</span></div>
+              <input type="range" id="a3d-ref-opacity" min="0" max="90" value="35" style="width:100%;accent-color:#38bdf8;" />
+              <div style="display:flex;justify-content:space-between;font-size:10px;color:#cbd5e1;"><span>Overlay Scale</span><span id="a3d-val-ref-scale">100%</span></div>
+              <input type="range" id="a3d-ref-scale" min="60" max="150" value="100" style="width:100%;accent-color:#38bdf8;" />
+            </div>
+            <div id="a3d-ref-metrics" style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;font-size:10px;color:#cbd5e1;"></div>
+          </div>
+        </div>
+
+        <div>
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
             <span style="font-size:11px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.06em;">Scene Outliner</span>
             <span id="a3d-object-count" style="font-size:10px;color:#64748b;">1 Object</span>
           </div>
@@ -2422,6 +2524,105 @@
       });
     }
 
+    // Reference Match & Measure events
+    let refPickTarget = 'skin';
+    container.querySelectorAll('[data-a3d-pick-target]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        refPickTarget = btn.getAttribute('data-a3d-pick-target');
+        container.querySelectorAll('[data-a3d-pick-target]').forEach(b => {
+          const act = b.getAttribute('data-a3d-pick-target') === refPickTarget;
+          b.style.background = act ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
+          b.style.borderColor = act ? '#818cf8' : 'rgba(255,255,255,0.1)';
+          b.style.color = act ? '#fff' : '#cbd5e1';
+        });
+      });
+    });
+
+    const refUpload = container.querySelector('#a3d-ref-upload');
+    const refClear = container.querySelector('#a3d-ref-clear');
+    const refWrap = container.querySelector('#a3d-ref-picker-wrap');
+    const refCanvas = container.querySelector('#a3d-ref-picker-canvas');
+    const refOp = container.querySelector('#a3d-ref-opacity');
+    const refSc = container.querySelector('#a3d-ref-scale');
+
+    const updateOverlayStyle = () => {
+      const ov = document.getElementById('a3d-ref-overlay');
+      if (!ov) return;
+      const op = refOp ? parseFloat(refOp.value) / 100 : 0.35;
+      const sc = refSc ? parseFloat(refSc.value) / 100 : 1.0;
+      ov.style.opacity = String(op);
+      ov.style.transform = `scale(${sc})`;
+      const opLbl = container.querySelector('#a3d-val-ref-opacity');
+      const scLbl = container.querySelector('#a3d-val-ref-scale');
+      if (opLbl && refOp) opLbl.textContent = `${refOp.value}%`;
+      if (scLbl && refSc) scLbl.textContent = `${refSc.value}%`;
+    };
+
+    if (refOp) refOp.addEventListener('input', updateOverlayStyle);
+    if (refSc) refSc.addEventListener('input', updateOverlayStyle);
+
+    if (refUpload) {
+      refUpload.addEventListener('change', (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const ov = document.getElementById('a3d-ref-overlay');
+          if (ov) {
+            ov.src = e.target.result;
+            ov.style.display = 'block';
+            updateOverlayStyle();
+          }
+          if (refWrap) refWrap.style.display = 'flex';
+          if (refCanvas) {
+            const img = new Image();
+            img.onload = () => {
+              const ctx = refCanvas.getContext('2d');
+              ctx.clearRect(0, 0, refCanvas.width, refCanvas.height);
+              const ratio = Math.min(refCanvas.width / img.width, refCanvas.height / img.height);
+              const dw = img.width * ratio, dh = img.height * ratio;
+              ctx.drawImage(img, (refCanvas.width - dw) / 2, (refCanvas.height - dh) / 2, dw, dh);
+            };
+            img.src = e.target.result;
+          }
+          showToast('Reference Image Loaded');
+        };
+        reader.readAsDataURL(file);
+        ev.target.value = '';
+      });
+    }
+
+    if (refClear) {
+      refClear.addEventListener('click', () => {
+        const ov = document.getElementById('a3d-ref-overlay');
+        if (ov) { ov.src = ''; ov.style.display = 'none'; }
+        if (refWrap) refWrap.style.display = 'none';
+      });
+    }
+
+    if (refCanvas) {
+      refCanvas.addEventListener('click', (ev) => {
+        const rect = refCanvas.getBoundingClientRect();
+        const x = Math.floor(((ev.clientX - rect.left) / rect.width) * refCanvas.width);
+        const y = Math.floor(((ev.clientY - rect.top) / rect.height) * refCanvas.height);
+        const pxData = refCanvas.getContext('2d').getImageData(x, y, 1, 1).data;
+        const hex = '#' + [pxData[0], pxData[1], pxData[2]].map(v => v.toString(16).padStart(2, '0')).join('');
+        if (!activeState) return;
+        if (refPickTarget === 'cloth') {
+          activeState.config.clothingColor = hex;
+          const cp = container.querySelector('#a3d-cloth-color');
+          if (cp) cp.value = hex;
+          showToast(`Sampled Outfit ${hex}`);
+        } else {
+          activeState.config.skinColor = hex;
+          const sp = container.querySelector('#a3d-skin-color');
+          if (sp) sp.value = hex;
+          showToast(`Sampled Skin ${hex}`);
+        }
+        updateHumanoidSkinAndClothing(activeState.selectedObject, activeState.config);
+      });
+    }
+
     // Wire all joint sliders
     Object.keys(DEFAULT_RIG_POSE).forEach(k => {
       const inp = container.querySelector('#a3d-rig-' + k);
@@ -2446,6 +2647,7 @@
           if (activeState) activeState.config.proportions[k] = v;
           if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
           applyProportionsToState();
+          updateReferenceMetrics();
         });
       }
     });
