@@ -948,7 +948,16 @@
         const imgEl = currentTargetEl.tagName === 'IMG' ? currentTargetEl : currentTargetEl.querySelector('img');
         const bgStr = (currentTargetEl.style && currentTargetEl.style.background) || '';
         const srcStr = ((imgEl && (imgEl.currentSrc || imgEl.src)) || bgStr || '');
-        if (currentTargetEl.classList.contains('ceo-cutout-wrap') || srcStr.includes('ceo_portrait_alpha_cutout')) {
+        if (currentTargetEl.classList.contains('ceo-cutout-wrap') && imgEl && imgEl.naturalWidth && imgEl.naturalHeight) {
+          // The portrait now occupies a dedicated frame, not a full-stage landscape.
+          // Fit the selection to the contained image instead of shrinking it twice.
+          const rect = imgEl.getBoundingClientRect();
+          const fit = Math.min(rect.width / imgEl.naturalWidth, rect.height / imgEl.naturalHeight);
+          const fitW = imgEl.naturalWidth * fit, fitH = imgEl.naturalHeight * fit;
+          left = rect.left - parentRect.left + (rect.width - fitW) / 2;
+          top = rect.top - parentRect.top + rect.height - fitH;
+          width = fitW; height = fitH;
+        } else if (srcStr.includes('ceo_portrait_alpha_cutout')) {
           const newW = width * 0.48;
           const newH = height * 0.92;
           left += (width - newW) * 0.5;

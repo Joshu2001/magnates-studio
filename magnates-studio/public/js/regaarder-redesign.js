@@ -3728,6 +3728,9 @@
       window.tplBuildAdidasPumaCosmicRegaarderPanes(panes, advDrawer, universalShellRefs);
       return;
     }
+    if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
+      window.CorporateLogoWall.inspectorPanes(panes,advDrawer);return;
+    }
     if (activeTplId === 'tweet' && typeof window.tplMountTweetInspectorHost === 'function') {
       const host = document.createElement('div');
       host.className = 'tw-inspector-host';

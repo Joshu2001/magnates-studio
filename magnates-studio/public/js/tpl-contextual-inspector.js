@@ -113,6 +113,7 @@
   const DEFAULTS = {
     'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
+    'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
     'google-search-pill': Object.assign({ type: 'google-search-pill' }, (typeof window !== 'undefined' && window.GOOGLE_SEARCH_PILL_DEFAULTS) || {}),
     'ponzi-minute7-documentary': { type: 'ponzi-minute7-documentary', ponziOpeningV2: null },
     // Photorealistic 3D Investigative Evidence Envelope Engine
@@ -1305,14 +1306,18 @@
       ceoName: 'ALEXANDER VANCE',
       ceoRole: 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL',
       ceoBadge: 'EXECUTIVE DOSSIER // VERIFIED',
-      fontFamily: "'Space Grotesk', sans-serif",
+      fontFamily: "Georgia, serif",
       fontSize: 32,
-      nameColor: '#ffffff',
+      nameColor: '#f5ecd9',
       accentColor: '#fbbf24',
-      cutoutUrl: '/ceo_portrait_cutout.jpg',
+      cutoutUrl: '/assets/ceo-portrait-reveal/portrait-masked.svg',
       portraitScale: 1.0,
       bgPreset: 'default',
-      bgMediaUrl: '',
+      bgMediaUrl: '/assets/luckin-coffee-storyboard/plates/city_night_plate.webp',
+      fogOpacity: .64,
+      windowOpacity: 1,
+      rimOpacity: .8,
+      revealSpeed: 1,
       bgMediaType: 'image'
     },
 
@@ -6086,7 +6091,14 @@
     }
     const stored = (localStore[tplId] && Object.keys(localStore[tplId]).length > 0) ? localStore[tplId] : {};
     const live = (typeof topCustomizerState !== 'undefined' && topCustomizerState.customData && topCustomizerState.customData[tplId]) ? topCustomizerState.customData[tplId] : {};
-    return Object.assign({}, base, stored, live);
+    const result = Object.assign({}, base, stored, live);
+    if (tplId === 'ceo-portrait' && !result.cinematicLayoutVersion) {
+      if (['/ceo_portrait_cutout.jpg','/ceo_portrait_alpha_cutout.png'].includes(result.cutoutUrl)) result.cutoutUrl = base.cutoutUrl;
+      if (!result.bgMediaUrl && (!result.bgPreset || result.bgPreset === 'default')) result.bgMediaUrl = base.bgMediaUrl;
+      if (result.fontFamily === "'Space Grotesk', sans-serif") result.fontFamily = base.fontFamily;
+      result.cinematicLayoutVersion = 2;
+    }
+    return result;
   };
 
   window.tplSetContextualData = function(tplId, patch) {
@@ -8438,6 +8450,18 @@
       window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
+    if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display='flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el=document.getElementById(id);if(el)el.style.display='none';
+      }
+      window.CorporateLogoWall.inspector(container, window.tplGetContextualData(tplId));
+      const stage=document.getElementById('tpl-modal-preview-stage');
+      if(stage && stage.querySelector('[data-corporate-wall]')) window.CorporateLogoWall.step(stage,stage._corporateWallTime||0,window.tplGetContextualData(tplId),stage._corporateWallDuration||3);
+      return;
+    }
     if (tplId === 'google-search-pill') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -9835,6 +9859,13 @@
       if (root && typeof window.tplSyncUniversalBgStageLayer === 'function') {
         window.tplSyncUniversalBgStageLayer(root, data);
       }
+      if (root) {
+        root.style.setProperty('--ceo-accent', data.accentColor || '#fbbf24');
+        root.style.setProperty('--ceo-fog', String(data.fogOpacity ?? .64));
+        root.style.setProperty('--ceo-window', String(data.windowOpacity ?? 1));
+        root.style.setProperty('--ceo-rim', String(data.rimOpacity ?? .8));
+        root.style.setProperty('--ceo-name-size', String(Number(data.fontSize || 32) / 32 * 4.45) + 'cqw');
+      }
       const img = fxc.querySelector('.ceo-cutout-img');
       if (img && data.cutoutUrl) img.src = data.cutoutUrl;
       const wrap = fxc.querySelector('.ceo-cutout-wrap');
@@ -9852,7 +9883,7 @@
       if (nm) {
         if (data.ceoName !== undefined) nm.textContent = data.ceoName;
         if (data.fontFamily) nm.style.fontFamily = data.fontFamily;
-        if (data.fontSize) nm.style.fontSize = `${data.fontSize}px`;
+        if (data.fontSize) nm.style.fontSize = '';
         if (data.nameColor) nm.style.color = data.nameColor;
       }
       const rl = fxc.querySelector('.ceo-role-sub');
@@ -10481,6 +10512,18 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display='flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el=document.getElementById(id);if(el)el.style.display='none';
+      }
+      window.CorporateLogoWall.inspector(container, window.tplGetContextualData(tplId));
+      const stage=document.getElementById('tpl-modal-preview-stage');
+      if(stage && stage.querySelector('[data-corporate-wall]')) window.CorporateLogoWall.step(stage,stage._corporateWallTime||0,window.tplGetContextualData(tplId),stage._corporateWallDuration||3);
       return;
     }
     if (tplId === 'google-search-pill') {
@@ -16254,9 +16297,16 @@
             </div>
           </div>
 
+          <div class="rg-inspector-section">
+            <div class="rg-section-header"><span class="rg-section-title">Cinematic atmosphere &amp; reveal</span></div>
+            <div class="rg-section-body">
+              ${[['fogOpacity','Foreground fog',.64,0,1],['windowOpacity','Window overlay',1,0,1],['rimOpacity','Warm rim light',.8,0,1],['revealSpeed','Reveal speed',1,.25,2]].map(([key,label,initial,min,max]) => `<div class="rg-ctrl-row"><label class="rg-ctrl-label">${label}</label><input type="range" class="rg-range" data-ceo-cinematic="${key}" min="${min}" max="${max}" step=".05" value="${data[key] ?? initial}"></div>`).join('')}
+            </div>
+          </div>
           ${window.tplBuildUniversalBgHtml(data)}
         </div>
       `;
+      container.querySelectorAll('[data-ceo-cinematic]').forEach(input => input.addEventListener('input', () => window.tplSetContextualData('ceo-portrait', { [input.dataset.ceoCinematic]: Number(input.value) })));
       container.querySelector('#ceo-inp-name')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { ceoName: e.target.value }));
       container.querySelector('#ceo-inp-role')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { ceoRole: e.target.value }));
       container.querySelector('#ceo-inp-badge')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { ceoBadge: e.target.value }));
@@ -16270,10 +16320,10 @@
       container.querySelector('#ceo-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { accentColor: e.target.value }));
       container.querySelector('#ceo-up-photo')?.addEventListener('change', e => {
         const f = e.target.files && e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          window.tplSetContextualData('ceo-portrait', { cutoutUrl: url });
-        }
+        if (!f) return;
+        const reader = new FileReader();
+        reader.onload = () => { if (typeof reader.result === 'string') window.tplSetContextualData('ceo-portrait', { cutoutUrl: reader.result }); };
+        reader.readAsDataURL(f);
       });
       container.querySelector('#ceo-btn-cutout')?.addEventListener('click', () => {
         const curUrl = (window.tplGetContextualData('ceo-portrait').cutoutUrl) || '/ceo_portrait_cutout.jpg';
