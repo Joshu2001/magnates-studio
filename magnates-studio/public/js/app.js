@@ -40657,7 +40657,7 @@ function renderTopTemplatePreviewStage() {
     const subTxt = spData.subText !== undefined ? spData.subText : (topCustomizerState.subText || '');
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
-        <img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover;" />
+        <img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover; pointer-events: none;" />
         <div id="customizer-live-spotlight" style="position: absolute; left: ${startX}%; top: ${startY}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
         <div class="sp-kf-pin" data-sp-pin="start" title="Drag Start Keyframe" style="position:absolute;left:${startX}%;top:${startY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(130,60,240,0.9);border:2px solid #fff;color:#fff;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(155,107,255,0.7);">S</div>
         <div class="sp-kf-pin" data-sp-pin="end" title="Drag End Keyframe" style="position:absolute;left:${endX}%;top:${endY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,0.9);border:2px solid #fff;color:#0f172a;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(56,189,248,0.7);">E</div>
@@ -40997,7 +40997,7 @@ function updateTopCustomizerFrame(seqTime, now) {
     if (root) {
       const qrData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('quote-reveal') : {};
       const dur = Math.max(1.0, Number(qrData.duration || 3.0));
-      const p = Math.max(0, Math.min(1, localSceneT / dur));
+      const p = localSceneT <= 0.02 ? 1 : Math.max(0, Math.min(1, localSceneT / dur));
       const wordEls = root.querySelectorAll('.qr-word');
       const total = Math.max(1, wordEls.length);
       wordEls.forEach((el, idx) => {

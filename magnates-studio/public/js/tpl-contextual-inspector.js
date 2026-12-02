@@ -10410,8 +10410,9 @@
     }
 
     // Universal Background Video / Image / Preset Stage Sync across ALL templates
+    const skipAutoUbg = ['anim-dark-spotlight', 'spotlight-lens-sweep', 'black-cut'].includes(tplId);
     const anyStageRoot = fxc.firstElementChild;
-    if (anyStageRoot && typeof window.tplSyncUniversalBgStageLayer === 'function') {
+    if (!skipAutoUbg && anyStageRoot && typeof window.tplSyncUniversalBgStageLayer === 'function') {
       window.tplSyncUniversalBgStageLayer(anyStageRoot, data);
     }
   };
