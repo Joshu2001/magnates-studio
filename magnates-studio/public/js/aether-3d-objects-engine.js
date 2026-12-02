@@ -281,6 +281,26 @@
           bCtx.fillRect(r, p + 5, 2, 2);
         }
       }
+    } else if (type === 'hair') {
+      aCtx.fillStyle = '#141112';
+      aCtx.fillRect(0, 0, size, size);
+      bCtx.fillStyle = '#808080';
+      bCtx.fillRect(0, 0, size, size);
+      for (let x = 0; x < size; x += 2) {
+        const shade = Math.random();
+        aCtx.fillStyle = shade > 0.72 ? '#292224' : (shade > 0.35 ? '#181415' : '#0d0b0c');
+        aCtx.fillRect(x, 0, 2, size);
+        const bv = Math.floor(70 + shade * 145);
+        bCtx.fillStyle = `rgb(${bv},${bv},${bv})`;
+        bCtx.fillRect(x, 0, 2, size);
+      }
+      for (let i = 0; i < 1800; i++) {
+        const x = Math.random() * size;
+        const y = Math.random() * size;
+        const h = 24 + Math.random() * 64;
+        aCtx.fillStyle = Math.random() > 0.5 ? 'rgba(58, 46, 44, 0.25)' : 'rgba(6, 5, 6, 0.35)';
+        aCtx.fillRect(x, y, 1.5, h);
+      }
     }
 
     const map = new THREE.CanvasTexture(albedoCanvas);
@@ -311,7 +331,7 @@
 
     root.traverse((child) => {
       if (!child.isMesh) return;
-      if (child.name === 'high-poly') return; // preserve eyes
+      if (child.name === 'high-poly' || child.userData.isHair) return; // preserve eyes & hair
 
       const geo = child.geometry;
       if (!geo || !geo.attributes || !geo.attributes.position) return;
@@ -556,9 +576,14 @@
         root.userData.variant = variant;
 
         if (isAthletic) {
-          st.config.skinColor = '#c98a63';
+          st.config.skinColor = '#b8734b';
           st.config.clothingColor = '#6d615d';
           st.config.clothingMode = 'auto';
+          st.config.matRoughness = 0.38;
+          st.config.rigPose.lShoulderRoll = -22;
+          st.config.rigPose.rShoulderRoll = 22;
+          st.config.rigPose.lElbow = 10;
+          st.config.rigPose.rElbow = 10;
           const skinIn = document.getElementById('a3d-skin-color');
           const clothIn = document.getElementById('a3d-cloth-color');
           if (skinIn) skinIn.value = st.config.skinColor;
@@ -611,9 +636,13 @@
           const headWorldQuat = new THREE.Quaternion();
           bonesByName.head.getWorldQuaternion(headWorldQuat);
 
+          const hairTex = getProceduralTextures('hair');
           const hairMat = new THREE.MeshStandardMaterial({
-            color: 0x141112,
-            roughness: 0.36,
+            map: hairTex.map,
+            bumpMap: hairTex.bumpMap,
+            bumpScale: 0.018,
+            color: 0xffffff,
+            roughness: 0.34,
             metalness: 0.14,
             side: THREE.DoubleSide
           });
@@ -622,58 +651,73 @@
           hairGroup.position.copy(skullLocal);
           hairGroup.quaternion.copy(headWorldQuat).invert();
 
-          // Hair cap wrapping crown, temples, and back of skull
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.106, 32, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
-          cap.position.set(0, 0.004, -0.008);
-          cap.scale.set(0.95, 1.05, 1.14);
-          cap.rotation.x = -0.28;
-          cap.castShadow = true;
-          hairGroup.add(cap);
+          const markHair = (m) => { m.userData.isHair = true; m.castShadow = true; hairGroup.add(m); };
+
+          // Fuller wrap-around hair cap covering crown, hairline, temples, and nape
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.110, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+          cap.position.set(0, 0.002, -0.010);
+          cap.scale.set(0.96, 1.06, 1.15);
+          cap.rotation.x = -0.32;
+          markHair(cap);
+
+          // Back nape coverage so skull never shows below cap
+          const napeCap = new THREE.Mesh(new THREE.SphereGeometry(0.088, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
+          napeCap.position.set(0, -0.032, -0.032);
+          napeCap.rotation.x = -1.65;
+          markHair(napeCap);
 
           // Ponytail hair tie at upper back crown
-          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.025, 0.008, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0c0c0f, roughness: 0.65 }));
+          const tie = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.008, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.65 }));
           tie.position.set(0, 0.055, -0.105);
           tie.rotation.x = Math.PI / 2 - 0.35;
-          hairGroup.add(tie);
+          markHair(tie);
 
-          // Flowing high ponytail curving backward (-Z) and down (-Y) behind the neck
-          const tailCurve = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(0, 0.055, -0.105),
-            new THREE.Vector3(0, 0.042, -0.155),
-            new THREE.Vector3(0, -0.045, -0.185),
-            new THREE.Vector3(0, -0.175, -0.175),
-            new THREE.Vector3(0, -0.305, -0.155)
-          ]);
-          const tailGeo = new THREE.TubeGeometry(tailCurve, 24, 0.032, 16, false);
-          // Taper ponytail radius smoothly from root to tip
-          const tPos = tailGeo.attributes.position;
-          const tCenter = new THREE.Vector3();
-          for (let i = 0; i < tPos.count; i++) {
-            const vy = tPos.getY(i);
-            const prog = Math.max(0, Math.min(1, (0.055 - vy) / 0.36));
-            const taper = 1.05 - prog * 0.72;
-            tailCurve.getPointAt(prog, tCenter);
-            tPos.setXYZ(
-              i,
-              tCenter.x + (tPos.getX(i) - tCenter.x) * taper,
-              tCenter.y + (tPos.getY(i) - tCenter.y) * taper,
-              tCenter.z + (tPos.getZ(i) - tCenter.z) * taper
-            );
-          }
-          tailGeo.computeVertexNormals();
-          const tail = new THREE.Mesh(tailGeo, hairMat);
-          tail.castShadow = true;
-          hairGroup.add(tail);
+          // 7 layered wavy hair locks forming a natural granular ponytail
+          const lockOffsets = [
+            [0.0, 0.022, 0.0],
+            [-0.014, 0.018, -0.012],
+            [0.014, 0.018, -0.012],
+            [-0.022, 0.015, 0.010],
+            [0.022, 0.015, 0.010],
+            [-0.010, 0.016, 0.018],
+            [0.010, 0.016, 0.018]
+          ];
+          lockOffsets.forEach(([ox, rad, oz], idx) => {
+            const sway = (idx % 2 === 0 ? 1 : -1) * 0.008;
+            const tailCurve = new THREE.CatmullRomCurve3([
+              new THREE.Vector3(ox * 0.4, 0.055, -0.105),
+              new THREE.Vector3(ox * 1.1, 0.040, -0.155 + oz * 0.4),
+              new THREE.Vector3(ox * 1.4 + sway, -0.050, -0.185 + oz),
+              new THREE.Vector3(ox * 1.3 - sway, -0.180, -0.175 + oz),
+              new THREE.Vector3(ox * 0.9, -0.315, -0.155 + oz * 0.6)
+            ]);
+            const tailGeo = new THREE.TubeGeometry(tailCurve, 22, rad, 12, false);
+            const tPos = tailGeo.attributes.position;
+            const tCenter = new THREE.Vector3();
+            for (let i = 0; i < tPos.count; i++) {
+              const vy = tPos.getY(i);
+              const prog = Math.max(0, Math.min(1, (0.055 - vy) / 0.37));
+              const taper = 1.05 - prog * 0.78;
+              tailCurve.getPointAt(prog, tCenter);
+              tPos.setXYZ(
+                i,
+                tCenter.x + (tPos.getX(i) - tCenter.x) * taper,
+                tCenter.y + (tPos.getY(i) - tCenter.y) * taper,
+                tCenter.z + (tPos.getZ(i) - tCenter.z) * taper
+              );
+            }
+            tailGeo.computeVertexNormals();
+            markHair(new THREE.Mesh(tailGeo, hairMat));
+          });
 
           // Soft face-framing strands hugging the cheekbones
           [-1, 1].forEach(side => {
             const strandCurve = new THREE.CatmullRomCurve3([
-              new THREE.Vector3(side * 0.052, 0.055, 0.055),
+              new THREE.Vector3(side * 0.050, 0.055, 0.055),
               new THREE.Vector3(side * 0.068, -0.005, 0.062),
-              new THREE.Vector3(side * 0.058, -0.065, 0.052)
+              new THREE.Vector3(side * 0.056, -0.070, 0.050)
             ]);
-            const strand = new THREE.Mesh(new THREE.TubeGeometry(strandCurve, 12, 0.006, 8, false), hairMat);
-            hairGroup.add(strand);
+            markHair(new THREE.Mesh(new THREE.TubeGeometry(strandCurve, 12, 0.006, 8, false), hairMat));
           });
 
           bonesByName.head.add(hairGroup);
@@ -1690,7 +1734,7 @@
     if (!props) return;
 
     activeState.selectedObject.traverse(child => {
-      if (child.isMesh && child.material && child.name !== 'high-poly') {
+      if (child.isMesh && child.material && child.name !== 'high-poly' && !child.userData.isHair) {
         child.material.map = tex.map;
         child.material.bumpMap = tex.bumpMap;
         child.material.bumpScale = props.bump;
@@ -1728,7 +1772,7 @@
     if (!activeState || !activeState.selectedObject) return;
     const cfg = activeState.config;
     activeState.selectedObject.traverse(child => {
-      if (child.isMesh && child.material && child.name !== 'high-poly') {
+      if (child.isMesh && child.material && child.name !== 'high-poly' && !child.userData.isHair) {
         if (!child.material.vertexColors) child.material.color.set(cfg.matColor);
         child.material.roughness = cfg.matRoughness;
         child.material.metalness = cfg.matMetalness;
