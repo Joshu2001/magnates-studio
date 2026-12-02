@@ -639,8 +639,8 @@
     if (!envCamera) return;
 
     if (data.cameraPreset === 'isometric_evidence') {
-      envCamera.position.set(-28, 36, 225);
-      envCamera.lookAt(0, 12, 0);
+      envCamera.position.set(-22, 24, 305);
+      envCamera.lookAt(0, 14, 0);
     } else if (data.cameraPreset === 'top_down_dossier') {
       envCamera.position.set(0, 260, 40);
       envCamera.lookAt(0, 0, 0);
@@ -689,21 +689,19 @@
       letterLift = Math.sin(easeSlide * Math.PI) * 4.5 + easeSlide * 2.5;
     }
 
-    // Apply flap rotation: rotates back along X hinge
-    envelopeFlapPivot.rotation.x = flapAngle;
+    // Apply flap rotation: opens upward/backward away from the envelope pocket
+    envelopeFlapPivot.rotation.x = -flapAngle;
 
-    // Apply letter translation: slides forward along Z axis, rises slightly
-    letterMesh.position.z = letterSlide * 0.85;
+    // Apply letter translation: slides upward out of the open top mouth (-Z along envelope plane)
+    letterMesh.position.z = -letterSlide * 0.85;
     letterMesh.position.y = (DEFAULT_CONFIG.type ? 3.5 : 2.0) + letterLift;
-    // Organic slight angular skew as it pulls out (never robotic/perfect)
-    letterMesh.rotation.y = THREE.MathUtils.degToRad(Math.sin(letterSlide * 0.05) * 3.2);
+    letterMesh.rotation.y = THREE.MathUtils.degToRad(Math.sin(letterSlide * 0.05) * 2.2);
 
-    // Subtle Macro Camera Flight: slow tracking push-in focusing onto the letter
-    if (envCamera && !isManualScrub) {
-      const baseCam = data.cameraPreset === 'macro_cinematic' ? new THREE.Vector3(-85, 125, 195) : envCamera.position;
+    // Subtle Macro Camera Flight without mutating base coordinates
+    if (envCamera && !isManualScrub && data.cameraPreset === 'macro_cinematic') {
       const pushFactor = Math.min(1.0, progress * 1.15);
-      envCamera.position.z = baseCam.z - pushFactor * 18;
-      envCamera.position.y = baseCam.y - pushFactor * 6;
+      envCamera.position.z = 195 - pushFactor * 18;
+      envCamera.position.y = 125 - pushFactor * 6;
     }
   }
 

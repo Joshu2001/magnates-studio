@@ -18,7 +18,26 @@
   'use strict';
 
   const TEMPLATE_ID = 'text-texturing-grunge';
-  const DEFAULT_PLATE = '/jani_clean_kraft_plate_hd.png';
+  const DEFAULT_PLATE = 'data:image/svg+xml;utf8,' + encodeURIComponent(`
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
+      <defs>
+        <radialGradient id="jg-paper-grad" cx="50%" cy="48%" r="72%">
+          <stop offset="0%" stop-color="#e8d8b9"/>
+          <stop offset="55%" stop-color="#cfb484"/>
+          <stop offset="85%" stop-color="#9e7f4e"/>
+          <stop offset="100%" stop-color="#4e3a21"/>
+        </radialGradient>
+        <filter id="jg-paper-noise">
+          <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" stitchTiles="stitch"/>
+          <feColorMatrix type="saturate" values="0.25"/>
+        </filter>
+      </defs>
+      <rect width="1280" height="720" fill="url(#jg-paper-grad)"/>
+      <rect width="1280" height="720" filter="url(#jg-paper-noise)" opacity="0.22"/>
+      <path d="M0,180 Q420,165 860,185 T1280,175" stroke="rgba(90,62,32,0.14)" stroke-width="2" fill="none"/>
+      <path d="M0,545 Q380,560 820,535 T1280,550" stroke="rgba(90,62,32,0.12)" stroke-width="2" fill="none"/>
+    </svg>
+  `.trim());
   const ARCHIVAL_NEWS_URL = '/paper_tear_stock_archival_news.jpg';
 
   // Deterministic pseudo-random hash for per-frame reproducible organic weave

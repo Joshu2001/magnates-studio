@@ -37,15 +37,15 @@
     cameraTremor: true, // Impact shake on foundation failure
     cameraPitch: 28,
     cameraYaw: -14,
-    headlineText: 'STRUCTURE UNSUSTAINABLE',
-    tier1Text: 'FOUNDER',
-    tier2Text: 'EARLY INVESTORS · +400%',
-    tier3Text: 'LATE ADOPTERS · BREAK-EVEN',
-    tier4Text: 'LAST 90% · TOTAL LOSS',
-    tier1Color: '#d6d1c7', // Founder stone
-    tier2Color: '#e5a43b', // Early investors amber/gold
-    tier3Color: '#b8b1a3', // Late adopters neutral stone
-    tier4Color: '#963434', // Last 90% warning red
+    headlineText: 'STRUCTURAL COLLAPSE',
+    tier1Text: 'PENTHOUSE',
+    tier2Text: 'UPPER FLOORS',
+    tier3Text: 'MID FLOORS',
+    tier4Text: 'FOUNDATION',
+    tier1Color: '#cbd5e1',
+    tier2Color: '#94a3b8',
+    tier3Color: '#64748b',
+    tier4Color: '#7f1d1d',
     colorTheme: 'brutalist', // 'brutalist', 'ponzi_heatmap', 'obsidian_gold', 'custom'
     showBinaryGlow: true,
     binaryGlowColor: '#00f0ff',
@@ -173,24 +173,30 @@
         });
       }
 
-      // Engraved typography with 3D drop shadow
-      if (text) {
-        ctx.font = '900 44px "JetBrains Mono", "Inter", sans-serif';
-        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        const cx = w * 0.5;
-        const cy = h * 0.52;
-
-        // Shadow carving into stone
-        ctx.fillStyle = 'rgba(10, 8, 6, 0.85)';
-        ctx.fillText(text, cx + 2.5, cy + 3.5);
-
-        // Specular upper bevel highlight
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.32)';
-        ctx.fillText(text, cx - 1.5, cy - 1.5);
-
-        // Crisp engraved core
-        ctx.fillStyle = tierIndex === 1 ? '#fff0c7' : (tierIndex === 3 ? '#ffe5e5' : '#ffffff');
-        ctx.fillText(text, cx, cy);
+      // Architectural Building Windows & Mullions
+      const winCols = tierIndex === 0 ? 5 : 6;
+      const padX = w * 0.08;
+      const spanW = (w - padX * 2) / winCols;
+      const winW = spanW * 0.56;
+      const winH = h * 0.56;
+      const winY = (h - winH) * 0.5;
+      for (let wi = 0; wi < winCols; wi++) {
+        const wx = padX + wi * spanW + (spanW - winW) * 0.5;
+        ctx.fillStyle = 'rgba(10, 15, 28, 0.88)';
+        ctx.fillRect(wx - 2, winY - 2, winW + 4, winH + 4);
+        const lit = ((wi + tierIndex * 2) % 3 !== 1);
+        if (lit) {
+          const wGrad = ctx.createLinearGradient(0, winY, 0, winY + winH);
+          wGrad.addColorStop(0, tierIndex === 3 ? '#fca5a5' : '#fef08a');
+          wGrad.addColorStop(1, tierIndex === 3 ? '#dc2626' : '#d97706');
+          ctx.fillStyle = wGrad;
+        } else {
+          ctx.fillStyle = '#1e293b';
+        }
+        ctx.fillRect(wx, winY, winW, winH);
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.75)';
+        ctx.fillRect(wx + winW * 0.48, winY, 3, winH);
+        ctx.fillRect(wx, winY + winH * 0.48, winW, 3);
       }
     }
 
@@ -380,20 +386,20 @@
     shadowMesh.position.set(0, -1.2, 0);
     pcGroup.add(shadowMesh);
 
-    // 3. Tiers 0, 1, 2, 3 Configuration
+    // 3. Multi-Story Architectural Building Configuration
     const tierDefs = [
-      { idx: 0, w: 76, d: 76, h: 26, y: 78, text: data.tier1Text || 'FOUNDER', col: data.tier1Color || '#d6d1c7' },
-      { idx: 1, w: 138, d: 138, h: 26, y: 52, text: data.tier2Text || 'EARLY INVESTORS · +400%', col: data.tier2Color || '#e5a43b' },
-      { idx: 2, w: 200, d: 200, h: 26, y: 26, text: data.tier3Text || 'LATE ADOPTERS · BREAK-EVEN', col: data.tier3Color || '#b8b1a3' },
-      { idx: 3, w: 264, d: 264, h: 26, y: 0, text: data.tier4Text || 'LAST 90% · TOTAL LOSS', col: data.tier4Color || '#963434' }
+      { idx: 0, w: 124, d: 102, h: 24, y: 92, text: '', col: data.tier1Color || '#cbd5e1' },
+      { idx: 1, w: 148, d: 120, h: 32, y: 60, text: '', col: data.tier2Color || '#94a3b8' },
+      { idx: 2, w: 148, d: 120, h: 32, y: 28, text: '', col: data.tier3Color || '#64748b' },
+      { idx: 3, w: 164, d: 134, h: 28, y: 0, text: '', col: data.tier4Color || '#7f1d1d' }
     ];
 
     tierDefs.forEach(def => {
-      // Build Tier Slabs with Bump and Detail
+      // Build Building Story Slabs with Windows on all 4 facades
       const slabGeo = new THREE.BoxGeometry(def.w, def.h, def.d);
       const diffTex = generateConcreteTexture(def.idx, def.text, def.col, false, 1024, 256);
       const bumpTex = generateConcreteTexture(def.idx, def.text, def.col, true, 1024, 256);
-      const sideTex = generateConcreteTexture(def.idx, '', def.col, false, 512, 256);
+      const sideTex = generateConcreteTexture(def.idx, '', def.col, false, 768, 256);
 
       const frontMat = new THREE.MeshStandardMaterial({
         map: diffTex,
@@ -827,20 +833,9 @@
     }
 
     const isMatrix = d.styleMode === 'matrix';
-    const bgPlate = isMatrix ? '/pyramid_matrix_plate_clean.png' : '/pyramid_concrete_plate_clean.png';
-
     stage.innerHTML = `
-      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: ${isMatrix ? '#04070e' : '#080a0f'}; overflow: hidden; cursor: grab; user-select: none;">
-        <img id="pyramid-plate-bg" src="${bgPlate}" alt="Pyramid Collapse Plate" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 1; opacity: 0.25; filter: contrast(120%) brightness(85%);" />
+      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: ${isMatrix ? 'radial-gradient(circle at 50% 40%, #091326 0%, #03060d 100%)' : 'radial-gradient(circle at 50% 40%, #161e2e 0%, #06080f 100%)'}; overflow: hidden; cursor: grab; user-select: none;">
         <div id="pyramid-collapse-3d-viewport" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;"></div>
-        <div style="position: absolute; bottom: 12px; left: 14px; pointer-events: none; z-index: 40; display: flex; align-items: center; gap: 8px;">
-          <span style="font-family: monospace; font-size: 9px; font-weight: 700; color: ${isMatrix ? '#2effc6' : '#f59e0b'}; background: rgba(10,12,18,0.92); border: 1px solid ${isMatrix ? 'rgba(46,255,198,0.4)' : 'rgba(245,158,11,0.4)'}; padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">
-            ${d.actionEffect ? d.actionEffect.toUpperCase() : 'CRUMBLE'} FX &bull; 3D BRUTALIST DESTRUCTION
-          </span>
-          <span style="font-family: monospace; font-size: 9px; color: #38bdf8; background: rgba(10,12,18,0.85); border: 1px solid rgba(56,189,248,0.3); padding: 3px 6px; border-radius: 4px; font-weight: 700;">
-            DRAG TO ORBIT / TILT
-          </span>
-        </div>
       </div>
     `;
 

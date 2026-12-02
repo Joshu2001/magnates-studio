@@ -26957,7 +26957,7 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
     description: 'The foreground pushes forward while the background pulls the opposite way to create 3D depth.',
     tags: ['Parallax', 'Depth Parallax Multi-Layer', 'Creator Motion'],
-    defaultImage: '/parallax_multilayer_thumb.png',
+    defaultImage: '/hiker_parallax_reference.png',
     secondaryImage: '/hiker_background_inpainted.png'
   },
   {
@@ -27562,19 +27562,6 @@ id: 'map',
     secondaryImage: '/vhs_summer_1989_bg.jpg'
   },
   {
-    id: 'progress',
-    title: 'Progress HUD',
-    category: 'Animations',
-    origCategory: 'Animations',
-    badge: 'DOC DATA HUD',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    previewGradient: 'linear-gradient(135deg, rgba(12, 18, 34, 0.96), rgba(5, 8, 16, 0.98))',
-    description: 'A sleek violet-to-cyan progress bar fills smoothly across a dark documentary HUD.',
-    tags: ['Animations', 'Cinematic Progress HUD', 'Project Funding', 'Documentary Data', 'Financial Storytelling'],
-    defaultImage: '/assets/aistudio/image_fb1bacf4.png'
-  },
-  {
     id: 'scramble',
     title: 'Text Scramble / Hacker',
     category: 'Text & Titles',
@@ -27727,18 +27714,16 @@ id: 'map',
   },
   {
     id: 'pyramid-scheme',
-    title: 'Pyramid Scheme Collapse',
+    title: '3D Building Collapse',
     category: 'Business Storytelling',
     origCategory: 'Business Storytelling',
-    badge: 'SCANDAL',
+    badge: '3D DEMOLITION',
     difficulty: '1-Click',
-    timeToApply: '3 sec',
-    previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
-    description: 'A tiered pyramid fills with investors layer by layer until the base cracks and collapses.',
-    tags: ['Business Storytelling', 'Pyramid Scheme Collapse', 'Motion Template'],
-    defaultImage: '/pyramid_concrete_plate_clean.png',
-    secondaryImage: '/pyramid_matrix_plate_clean.png',
-    legacyImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="bg-pyr" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1c0f0f"/><stop offset="100%" stop-color="#0a0505"/></linearGradient></defs><rect width="400" height="225" fill="url(#bg-pyr)"/><text x="200" y="26" fill="#ff4757" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="11" letter-spacing="2" text-anchor="middle">STRUCTURE UNSUSTAINABLE</text><polygon points="200,42 236,84 164,84" fill="#ffd23f"/><text x="200" y="72" fill="#000" font-family="monospace" font-weight="900" font-size="9" text-anchor="middle">FOUNDER</text><polygon points="150,96 250,96 268,128 132,128" fill="#ff8c42"/><text x="200" y="118" fill="#000" font-family="monospace" font-weight="700" font-size="9" text-anchor="middle">EARLY INVESTORS \u00b7 +400%</text><polygon points="120,140 280,140 302,172 98,172" fill="#c1440e"/><text x="200" y="162" fill="#fff" font-family="monospace" font-weight="700" font-size="9" text-anchor="middle">LATE ADOPTERS \u00b7 BREAK-EVEN</text><polygon points="88,184 312,184 336,214 64,214" fill="#5a1e1e"/><text x="200" y="204" fill="#ff9d9d" font-family="monospace" font-weight="700" font-size="9" text-anchor="middle">LAST 90% \u00b7 TOTAL LOSS</text><path d="M 196 42 L 204 96 L 192 140 L 206 214" stroke="#000" stroke-width="3" fill="none" opacity="0.55"/></svg>`)}`
+    timeToApply: '3.5 sec',
+    previewGradient: 'linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(9, 10, 18, 0.98))',
+    description: 'A multi-story architectural building fractures at the foundation and collapses floor by floor into 3D rubble and dust.',
+    tags: ['Business Storytelling', '3D Building Collapse', 'House Collapse', 'Structural Failure', 'Motion Template'],
+    defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="bc-bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#1e293b"/><stop offset="65%" stop-color="#0b101b"/><stop offset="100%" stop-color="#04060b"/></radialGradient></defs><rect width="400" height="225" fill="url(#bc-bg)"/><ellipse cx="200" cy="196" rx="130" ry="18" fill="rgba(0,0,0,0.65)"/><g transform="translate(200,112) rotate(-3)"><rect x="-56" y="-76" width="112" height="24" rx="2" fill="#cbd5e1" stroke="#475569"/><rect x="-64" y="-50" width="128" height="32" rx="2" fill="#94a3b8" stroke="#334155"/><g fill="#fde047" opacity="0.85"><rect x="-50" y="-42" width="14" height="16"/><rect x="-26" y="-42" width="14" height="16"/><rect x="12" y="-42" width="14" height="16"/><rect x="36" y="-42" width="14" height="16"/></g></g><g transform="translate(203,144) rotate(4)"><rect x="-64" y="-14" width="128" height="32" rx="2" fill="#64748b" stroke="#1e293b"/><g fill="#f59e0b" opacity="0.8"><rect x="-50" y="-6" width="14" height="16"/><rect x="-26" y="-6" width="14" height="16"/><rect x="12" y="-6" width="14" height="16"/><rect x="36" y="-6" width="14" height="16"/></g></g><g transform="translate(198,176) rotate(-2)"><rect x="-70" y="-14" width="140" height="26" rx="2" fill="#7f1d1d" stroke="#ef4444"/><path d="M-40,-14 L-28,0 L-36,12 M18,-14 L8,2 L16,12" stroke="#fca5a5" stroke-width="2" fill="none"/></g><g fill="#94a3b8" opacity="0.7"><polygon points="112,188 124,182 128,194 114,196"/><polygon points="274,184 290,180 294,194 278,196"/><polygon points="150,194 164,190 166,200 152,202"/></g></svg>`)}`
   },
   {
     id: 'investigate-globe',
@@ -30361,35 +30346,16 @@ function bizStoryHoverMarkup(id) {
         <div class="ht-legend"><span><em style="background:#ff4757"></em>Predator Fund 51%</span><span><em style="background:#7c5cff"></em>Founders 25%</span><span><em style="background:#8a8a95"></em>Float 24%</span></div>`;
     case 'pyramid-scheme':
       return `
-        <div style="position: absolute; inset: 0; background: #06080e; overflow: hidden; display: flex; align-items: center; justify-content: center; perspective: 1000px; user-select: none;">
-          <img src="/pyramid_concrete_plate_clean.png" alt="Pyramid Collapse" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.38; filter: contrast(135%) brightness(85%); transform: scale(1.05);" />
-          <div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 45%, transparent 25%, rgba(4,6,12,0.85) 90%); pointer-events: none;"></div>
-          <div style="position: absolute; inset: 0; opacity: 0.18; background-image: linear-gradient(rgba(56,189,248,0.2) 1px, transparent 1px), linear-gradient(90deg, rgba(56,189,248,0.2) 1px, transparent 1px); background-size: 20px 20px; pointer-events: none;"></div>
-          <div style="position: absolute; top: 9px; left: 12px; display: flex; flex-direction: column; gap: 2px; z-index: 20; pointer-events: none;">
-            <span style="font-family: 'Space Grotesk', sans-serif; font-size: 9.5px; font-weight: 900; color: #ff4757; letter-spacing: 0.14em; text-transform: uppercase; text-shadow: 0 0 10px rgba(255,71,87,0.7);">STRUCTURE UNSUSTAINABLE</span>
-            <span style="font-family: 'JetBrains Mono', monospace; font-size: 7.5px; color: #38bdf8; font-weight: 700; opacity: 0.95;">TIER 4 FAILURE // PONZI COLLAPSE</span>
-          </div>
-          <div style="position: absolute; top: 9px; right: 10px; padding: 2.5px 7.5px; border-radius: 5px; background: linear-gradient(135deg, #ef4444, #f59e0b); color: #fff; font-size: 8px; font-weight: 900; letter-spacing: 0.08em; z-index: 30; box-shadow: 0 4px 14px rgba(239,68,68,0.6); display: flex; align-items: center; gap: 4px;">
-            ⬡ 3D CRUMBLE
-          </div>
-          <div id="fx-ps-rig" style="position: relative; width: 80%; height: 70%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; transform: rotateX(24deg) rotateY(-12deg) scale(0.92); transform-style: preserve-3d; filter: drop-shadow(0 18px 30px rgba(0,0,0,0.92)); z-index: 10;">
-            <div style="width: 32%; height: 21px; background: linear-gradient(180deg, #f5ebd9 0%, #d4c8b2 100%); border: 1px solid rgba(255,255,255,0.4); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 7.5px; font-weight: 900; color: #1a1612; box-shadow: 0 4px 8px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.8); transform: translateY(0px) rotateZ(-1deg); transition: transform 0.15s ease;">
-              FOUNDER
+        <div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 38%, #1e293b 0%, #090d16 70%, #04060b 100%); overflow: hidden; display: flex; align-items: center; justify-content: center; perspective: 900px; user-select: none;">
+          <div id="fx-ps-rig" style="position: relative; width: 52%; height: 78%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; transform: rotateX(14deg) rotateY(-16deg); transform-style: preserve-3d; filter: drop-shadow(0 18px 28px rgba(0,0,0,0.88));">
+            <div style="width: 78%; height: 18px; background: linear-gradient(180deg,#e2e8f0,#94a3b8); border: 1px solid rgba(255,255,255,0.35); border-radius: 2px; transform: rotateZ(-2deg);"></div>
+            <div style="width: 92%; height: 28px; background: linear-gradient(180deg,#cbd5e1,#64748b); border: 1px solid rgba(255,255,255,0.25); border-radius: 2px; display:flex; align-items:center; justify-content:space-around; padding:0 8px; transform: rotateZ(2.2deg);">
+              <span style="width:10px;height:14px;background:#fde047;opacity:0.85;"></span><span style="width:10px;height:14px;background:#0f172a;"></span><span style="width:10px;height:14px;background:#fde047;opacity:0.85;"></span><span style="width:10px;height:14px;background:#fde047;opacity:0.75;"></span>
             </div>
-            <div style="width: 54%; height: 22px; background: linear-gradient(180deg, #f59e0b 0%, #b45309 100%); border: 1px solid rgba(251,191,36,0.6); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 7.5px; font-weight: 800; color: #000; box-shadow: 0 6px 12px rgba(0,0,0,0.7), inset 0 1px 0 rgba(255,255,255,0.5); transform: translateY(1px) rotateZ(1.2deg); transition: transform 0.15s ease;">
-              EARLY INVESTORS · +400%
+            <div style="width: 92%; height: 28px; background: linear-gradient(180deg,#94a3b8,#475569); border: 1px solid rgba(255,255,255,0.2); border-radius: 2px; display:flex; align-items:center; justify-content:space-around; padding:0 8px; transform: translateX(3px) rotateZ(-3deg);">
+              <span style="width:10px;height:14px;background:#f59e0b;opacity:0.85;"></span><span style="width:10px;height:14px;background:#f59e0b;opacity:0.8;"></span><span style="width:10px;height:14px;background:#0f172a;"></span><span style="width:10px;height:14px;background:#f59e0b;opacity:0.85;"></span>
             </div>
-            <div style="width: 76%; height: 22px; background: linear-gradient(180deg, #c2410c 0%, #7c2d12 100%); border: 1px solid rgba(234,88,12,0.5); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 7.5px; font-weight: 800; color: #fff; box-shadow: 0 8px 16px rgba(0,0,0,0.75); transform: translateY(2px) rotateZ(-2.2deg); transition: transform 0.15s ease;">
-              LATE ADOPTERS · BREAK-EVEN
-            </div>
-            <div style="position: relative; width: 96%; height: 24px; background: linear-gradient(180deg, #7f1d1d 0%, #450a0a 100%); border: 1px solid rgba(239,68,68,0.7); border-radius: 3px; display: flex; align-items: center; justify-content: center; font-family: 'JetBrains Mono', monospace; font-size: 8px; font-weight: 900; color: #fca5a5; box-shadow: 0 10px 22px rgba(0,0,0,0.9), 0 0 15px rgba(239,68,68,0.4); transform: translateY(4px) rotateZ(3.5deg); transition: transform 0.15s ease;">
-              LAST 90% · TOTAL LOSS
-              <div style="position: absolute; inset: 0; background: linear-gradient(90deg, transparent 40%, rgba(46,255,198,0.6) 50%, transparent 60%); mix-blend-mode: screen; filter: drop-shadow(0 0 4px #2effc6);"></div>
-            </div>
-          </div>
-          <div style="position: absolute; bottom: 8px; left: 12px; right: 12px; display: flex; align-items: center; justify-content: space-between; font-family: 'JetBrains Mono', monospace; font-size: 7px; color: rgba(255,255,255,0.7); z-index: 20; pointer-events: none;">
-            <span style="color: #2effc6; font-weight: 700;">● PROCEDURAL 3D DEMOLITION</span>
-            <span style="color: #f59e0b; font-weight: 700;">GRANULAR INSPECTOR ➔</span>
+            <div style="width: 98%; height: 24px; background: linear-gradient(180deg,#7f1d1d,#450a0a); border: 1px solid rgba(239,68,68,0.65); border-radius: 2px; transform: rotateZ(2.5deg);"></div>
           </div>
         </div>
       `;
