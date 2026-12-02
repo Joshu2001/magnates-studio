@@ -531,11 +531,17 @@
         const curColor = textData.color || textData.textColor || textData.titleColor || textData.nameColor || (tplId === 'scramble' ? '#00ff88' : '#ffffff');
         const fonts = [
           { label: 'Space Grotesk', val: "'Space Grotesk', sans-serif" },
-          { label: 'Impact', val: 'Impact, sans-serif' },
-          { label: 'Montserrat', val: "'Montserrat', sans-serif" },
-          { label: 'Cinzel', val: "'Cinzel', Georgia, serif" },
-          { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
           { label: 'Inter', val: "'Inter', sans-serif" },
+          { label: 'Montserrat', val: "'Montserrat', sans-serif" },
+          { label: 'Oswald', val: "'Oswald', sans-serif" },
+          { label: 'Bebas Neue', val: "'Bebas Neue', sans-serif" },
+          { label: 'Syne', val: "'Syne', sans-serif" },
+          { label: 'Playfair Display', val: "'Playfair Display', serif" },
+          { label: 'Cinzel', val: "'Cinzel', Georgia, serif" },
+          { label: 'Cormorant Garamond', val: "'Cormorant Garamond', serif" },
+          { label: 'Chakra Petch', val: "'Chakra Petch', sans-serif" },
+          { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
+          { label: 'Impact', val: 'Impact, sans-serif' },
           { label: 'Georgia', val: "'Georgia', serif" }
         ];
         toolbar.innerHTML = `

@@ -39599,6 +39599,43 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Dramatic Black Cut (Scene A -> Beat to Black -> Cutout + Title Reveal)
+  if (tplId === 'black-cut') {
+    const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    const bgA = bcData.bgA || '/boardroom_scene_hd_thumb.jpg';
+    const bgB = bcData.bgB || '/assets/whip-pan-skyline.jpg';
+    const cutoutUrl = bcData.cutoutUrl || '/portrait_cutout_clean.png';
+    const beatText = bcData.beatText !== undefined ? bcData.beatText : 'WAIT FOR IT...';
+    const revealTitle = bcData.revealTitle !== undefined ? bcData.revealTitle : 'THE REVEAL';
+    const fontFamily = bcData.fontFamily || "'Bebas Neue', Impact, sans-serif";
+    const titleColor = bcData.titleColor || '#ffffff';
+    const accentColor = bcData.accentColor || '#fbbf24';
+    stage.innerHTML = `
+      <div id="bc-stage-root" style="position:relative;width:100%;height:100%;overflow:hidden;background:#000;">
+        <div id="bc-scene-a" style="position:absolute;inset:0;background:url('${bgA}') center/cover no-repeat;transition:none;">
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.18), rgba(0,0,0,0.72));"></div>
+          <img id="bc-cutout-a" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:86%;width:auto;transform:translateX(-50%);object-fit:contain;filter:brightness(0.82) contrast(1.06);" />
+        </div>
+        <div id="bc-blackout" style="position:absolute;inset:0;background:#000000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;">
+          <div id="bc-beat-text" style="font-family:${fontFamily};font-size:clamp(22px,3.2vw,42px);letter-spacing:0.18em;color:${accentColor};text-transform:uppercase;text-shadow:0 0 24px ${accentColor}66;"></div>
+        </div>
+        <div id="bc-scene-b" style="position:absolute;inset:0;background:url('${bgB}') center/cover no-repeat;opacity:0;pointer-events:none;">
+          <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, ${accentColor}2e, rgba(2,6,18,0.78));"></div>
+          <img id="bc-cutout-b" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:90%;width:auto;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,0.75));" />
+          <div id="bc-reveal-title" style="position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-family:${fontFamily};font-size:clamp(30px,5.2vw,68px);font-weight:900;letter-spacing:0.08em;color:${titleColor};text-shadow:0 4px 28px rgba(0,0,0,0.9), 0 0 26px ${accentColor}55;text-align:center;white-space:nowrap;"></div>
+        </div>
+      </div>
+    `;
+    const beatEl = stage.querySelector('#bc-beat-text');
+    const titleEl = stage.querySelector('#bc-reveal-title');
+    if (beatEl) beatEl.textContent = beatText;
+    if (titleEl) titleEl.textContent = revealTitle;
+    return;
+  }
+
   // Circular Spin, Falling Particles, 1+3 Flashlight Strobe & Glitch Reveal Engine
   if (tplId === 'jani-spin-flash-glitch-reveal') {
     const sfgData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('jani-spin-flash-glitch-reveal') : (window.JANI_SPIN_FLASH_GLITCH_CONFIG || {});
@@ -40806,6 +40843,46 @@ function updateTopCustomizerFrame(seqTime, now) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const wpData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('whip-pan') : {};
       window.stepWhipPanAnimation(stage, localSceneT, wpData);
+    }
+  }
+
+  if (tplId === 'black-cut') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    const root = stage && stage.querySelector('#bc-stage-root');
+    if (root) {
+      const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
+      const dur = Math.max(0.8, Number(bcData.duration || 2.0));
+      const p = Math.max(0, Math.min(1, localSceneT / dur));
+      const cutStart = 0.34;
+      const cutEnd = cutStart + Math.max(0.1, Math.min(0.4, Number(bcData.blackoutRatio || 0.22)));
+      const sceneA = root.querySelector('#bc-scene-a');
+      const blackout = root.querySelector('#bc-blackout');
+      const beatText = root.querySelector('#bc-beat-text');
+      const sceneB = root.querySelector('#bc-scene-b');
+      const cutA = root.querySelector('#bc-cutout-a');
+      const cutB = root.querySelector('#bc-cutout-b');
+      const titleEl = root.querySelector('#bc-reveal-title');
+      if (p < cutStart) {
+        const u = p / cutStart;
+        if (sceneA) { sceneA.style.opacity = '1'; sceneA.style.transform = `scale(${(1 + 0.04 * u).toFixed(4)})`; }
+        if (cutA) cutA.style.transform = `translateX(-50%) scale(${(1 + 0.05 * u).toFixed(4)})`;
+        if (blackout) blackout.style.opacity = '0';
+        if (sceneB) sceneB.style.opacity = '0';
+      } else if (p < cutEnd) {
+        const u = (p - cutStart) / Math.max(0.01, cutEnd - cutStart);
+        if (sceneA) sceneA.style.opacity = '0';
+        if (blackout) blackout.style.opacity = '1';
+        if (beatText) beatText.style.opacity = String(Math.sin(u * Math.PI));
+        if (sceneB) sceneB.style.opacity = '0';
+      } else {
+        const u = (p - cutEnd) / Math.max(0.01, 1 - cutEnd);
+        const easeOut = 1 - Math.pow(1 - u, 3);
+        if (sceneA) sceneA.style.opacity = '0';
+        if (blackout) blackout.style.opacity = '0';
+        if (sceneB) { sceneB.style.opacity = '1'; sceneB.style.transform = `scale(${(1.06 - 0.06 * easeOut).toFixed(4)})`; }
+        if (cutB) cutB.style.transform = `translateX(-50%) scale(${(1.10 - 0.10 * easeOut).toFixed(4)})`;
+        if (titleEl) titleEl.style.transform = `translateX(-50%) translateY(${((1 - easeOut) * 18).toFixed(1)}px) scale(${(0.92 + 0.08 * easeOut).toFixed(4)})`;
+      }
     }
   }
 

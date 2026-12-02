@@ -5583,7 +5583,7 @@
                 </span>
                 <span style="display:inline-flex;align-items:center;gap:4px;">
                   <button type="button" data-ctx-z-step="-1" style="width:20px;height:20px;border-radius:4px;border:1px solid #3B2A5F;background:#261C3D;color:#F3EFFE;cursor:pointer;font-weight:700;line-height:1;">-</button>
-                  <input type="number" data-ctx-z-input min="0" max="99" value="${(() => { const d = resolveActiveDomEl(); const zEl = d ? (d.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || d) : null; const z = zEl ? parseInt(window.getComputedStyle(zEl).zIndex, 10) : 5; return Number.isFinite(z) ? z : 5; })()}" style="width:38px;height:22px;border-radius:4px;border:1px solid #3B2A5F;background:#120E1D;color:#F3EFFE;text-align:center;font-size:11px;font-weight:700;" aria-label="Layer Order" />
+                  <input type="number" data-ctx-z-input min="0" max="99" value="${(() => { const d = getTargetDomElement(); const zEl = d ? (d.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || d) : null; const z = zEl ? parseInt(window.getComputedStyle(zEl).zIndex, 10) : 5; return Number.isFinite(z) ? z : 5; })()}" style="width:38px;height:22px;border-radius:4px;border:1px solid #3B2A5F;background:#120E1D;color:#F3EFFE;text-align:center;font-size:11px;font-weight:700;" aria-label="Layer Order" />
                   <button type="button" data-ctx-z-step="1" style="width:20px;height:20px;border-radius:4px;border:1px solid #3B2A5F;background:#261C3D;color:#F3EFFE;cursor:pointer;font-weight:700;line-height:1;">+</button>
                 </span>
               </div>
@@ -5694,7 +5694,7 @@
       const zInput = toolbarEl.querySelector('[data-ctx-z-input]');
       const applyZOrder = (nextVal) => {
         const val = Math.max(0, Math.min(99, parseInt(nextVal, 10) || 0));
-        const d = resolveActiveDomEl();
+        const d = getTargetDomElement();
         if (d) {
           const zEl = d.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || d;
           zEl.style.zIndex = String(val);

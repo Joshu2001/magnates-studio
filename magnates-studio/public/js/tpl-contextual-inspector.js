@@ -114,6 +114,19 @@
     'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
+    'black-cut': {
+      type: 'black-cut',
+      bgA: '/boardroom_scene_hd_thumb.jpg',
+      bgB: '/assets/whip-pan-skyline.jpg',
+      cutoutUrl: '/portrait_cutout_clean.png',
+      beatText: 'WAIT FOR IT...',
+      revealTitle: 'THE REVEAL',
+      fontFamily: "'Bebas Neue', Impact, sans-serif",
+      titleColor: '#ffffff',
+      accentColor: '#fbbf24',
+      blackoutRatio: 0.22,
+      duration: 2.0
+    },
     'google-search-pill': Object.assign({ type: 'google-search-pill' }, (typeof window !== 'undefined' && window.GOOGLE_SEARCH_PILL_DEFAULTS) || {}),
     'ponzi-minute7-documentary': { type: 'ponzi-minute7-documentary', ponziOpeningV2: null },
     // Photorealistic 3D Investigative Evidence Envelope Engine
@@ -15948,12 +15961,18 @@
 
     const fontOptionsHtml = (selectedFont) => [
       { label: 'Space Grotesk', val: "'Space Grotesk', sans-serif" },
-      { label: 'Cinzel Serif', val: "'Cinzel', Georgia, serif" },
-      { label: 'Impact Bold', val: 'Impact, sans-serif' },
-      { label: 'Montserrat', val: "'Montserrat', sans-serif" },
-      { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
       { label: 'Inter', val: "'Inter', sans-serif" },
-      { label: 'Playfair Display', val: "'Playfair Display', serif" }
+      { label: 'Montserrat', val: "'Montserrat', sans-serif" },
+      { label: 'Oswald', val: "'Oswald', sans-serif" },
+      { label: 'Bebas Neue', val: "'Bebas Neue', sans-serif" },
+      { label: 'Syne', val: "'Syne', sans-serif" },
+      { label: 'Playfair Display', val: "'Playfair Display', serif" },
+      { label: 'Cinzel Serif', val: "'Cinzel', Georgia, serif" },
+      { label: 'Cormorant Garamond', val: "'Cormorant Garamond', serif" },
+      { label: 'Chakra Petch', val: "'Chakra Petch', sans-serif" },
+      { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" },
+      { label: 'Impact Bold', val: 'Impact, sans-serif' },
+      { label: 'Georgia Serif', val: 'Georgia, serif' }
     ].map(f => `<option value="${f.val}" ${f.val === selectedFont ? 'selected' : ''} style="background:#0f172a;color:#fff;">${f.label}</option>`).join('');
 
     // =========================================================================
@@ -16334,6 +16353,68 @@
         }
       });
       window.tplWireUniversalBgControls('ceo-portrait', container);
+      return;
+    }
+
+    // =========================================================================
+    // SPECIAL HANDLER: DRAMATIC BLACK CUT (black-cut)
+    // =========================================================================
+    if (tplId === 'black-cut') {
+      if (wrapSec) wrapSec.style.display = 'none';
+      container.innerHTML = `
+        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Dramatic Black Cut &amp; Reveal</span>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Reveal Title</span>
+            <input type="text" id="bc-inp-title" value="${data.revealTitle !== undefined ? data.revealTitle : 'THE REVEAL'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Text</span>
+            <input type="text" id="bc-inp-beat" value="${data.beatText !== undefined ? data.beatText : 'WAIT FOR IT...'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
+          </div>
+          <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
+            <div style="display: flex; flex-direction: column; gap: 3px;">
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
+              <select id="bc-inp-font" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
+                ${fontOptionsHtml(data.fontFamily || "'Bebas Neue', Impact, sans-serif")}
+              </select>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
+              <span style="font-size: 8.5px; color: #94a3b8;">Title</span>
+              <input type="color" id="bc-inp-tcol" value="${data.titleColor || '#ffffff'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
+              <span style="font-size: 8.5px; color: #94a3b8;">Accent</span>
+              <input type="color" id="bc-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
+              Replace Subject Cutout
+              <input type="file" id="bc-up-cutout" accept="image/*" style="display:none;" />
+            </label>
+            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
+              Replace Reveal Backdrop
+              <input type="file" id="bc-up-bgb" accept="image/*" style="display:none;" />
+            </label>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 3px;">
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Length</span>
+            <input type="range" id="bc-inp-ratio" min="0.1" max="0.4" step="0.02" value="${data.blackoutRatio ?? 0.22}" style="width:100%;accent-color:#fbbf24;" />
+          </div>
+        </div>
+      `;
+      container.querySelector('#bc-inp-title')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { revealTitle: e.target.value }));
+      container.querySelector('#bc-inp-beat')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { beatText: e.target.value }));
+      container.querySelector('#bc-inp-font')?.addEventListener('change', e => window.tplSetContextualData('black-cut', { fontFamily: e.target.value }));
+      container.querySelector('#bc-inp-tcol')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { titleColor: e.target.value }));
+      container.querySelector('#bc-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { accentColor: e.target.value }));
+      container.querySelector('#bc-inp-ratio')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { blackoutRatio: Number(e.target.value) }));
+      const bindImg = (id, key) => container.querySelector(id)?.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { if (typeof r.result === 'string') window.tplSetContextualData('black-cut', { [key]: r.result }); }; r.readAsDataURL(f); });
+      bindImg('#bc-up-cutout', 'cutoutUrl');
+      bindImg('#bc-up-bgb', 'bgB');
       return;
     }
 

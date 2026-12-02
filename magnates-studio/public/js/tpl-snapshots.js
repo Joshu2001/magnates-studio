@@ -2,6 +2,43 @@
 // Each snapshot visually mirrors the template's real layout, graphic assets, typography, and motion atmosphere.
 (function () {
   const SNAPSHOTS = {
+    'black-cut': `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
+        <defs>
+          <linearGradient id="bc-bg-a" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#0f172a"/>
+            <stop offset="100%" stop-color="#1e293b"/>
+          </linearGradient>
+          <linearGradient id="bc-bg-b" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#1a1025"/>
+            <stop offset="100%" stop-color="#090d16"/>
+          </linearGradient>
+          <radialGradient id="bc-rim" cx="50%" cy="45%" r="55%">
+            <stop offset="0%" stop-color="rgba(251,191,36,0.38)"/>
+            <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
+          </radialGradient>
+        </defs>
+        <!-- Left frame: Scene A -->
+        <rect x="0" y="0" width="142" height="225" fill="url(#bc-bg-a)"/>
+        <rect x="18" y="42" width="106" height="62" rx="4" fill="rgba(255,255,255,0.06)" stroke="rgba(148,163,184,0.2)"/>
+        <!-- Center beat: Pure Black Cut -->
+        <rect x="142" y="0" width="84" height="225" fill="#000000"/>
+        <line x1="142" y1="0" x2="142" y2="225" stroke="rgba(251,191,36,0.45)" stroke-width="1.5"/>
+        <line x1="226" y1="0" x2="226" y2="225" stroke="rgba(251,191,36,0.45)" stroke-width="1.5"/>
+        <text x="184" y="116" fill="#64748b" font-family="monospace" font-size="9" font-weight="700" letter-spacing="1.5" text-anchor="middle">BLACK</text>
+        <text x="184" y="129" fill="#475569" font-family="monospace" font-size="8" font-weight="600" letter-spacing="1" text-anchor="middle">BEAT</text>
+        <!-- Right frame: Dramatic Cutout Reveal -->
+        <rect x="226" y="0" width="174" height="225" fill="url(#bc-bg-b)"/>
+        <rect x="226" y="0" width="174" height="225" fill="url(#bc-rim)"/>
+        <!-- Subject cutout silhouette -->
+        <g transform="translate(313,128)">
+          <circle cx="0" cy="-42" r="22" fill="#e2e8f0" opacity="0.92"/>
+          <path d="M-42,68 C-40,18 -24,-8 0,-8 C24,-8 40,18 42,68 Z" fill="#cbd5e1" opacity="0.92"/>
+          <path d="M-12,-6 L0,20 L12,-6 Z" fill="#1e293b"/>
+        </g>
+        <text x="313" y="192" fill="#fbbf24" font-family="sans-serif" font-size="14" font-weight="900" letter-spacing="1.5" text-anchor="middle">THE REVEAL</text>
+      </svg>
+    `)}`,
     '3d-object-templates': `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
         <defs>

@@ -13995,7 +13995,9 @@ body.tool-slide-active {
   opacity:var(--ceo-portrait-in,1);
   transform:translateY(var(--ceo-portrait-y,0%)) scale(var(--ceo-portrait-zoom,1));
   transform-origin:center bottom;
-  filter:contrast(1.04) saturate(.96) drop-shadow(2px -1px 5px rgba(229,161,88,.24));
+  filter:saturate(.96) brightness(.98);
+  -webkit-mask-image:linear-gradient(to top, transparent 0%, #000 7%, #000 100%);
+  mask-image:linear-gradient(to top, transparent 0%, #000 7%, #000 100%);
 }
 .tpl-ceo-portrait .ceo-vignette {
   position:absolute; inset:0; z-index:3; pointer-events:none;
@@ -14004,13 +14006,13 @@ body.tool-slide-active {
 .tpl-ceo-portrait .ceo-fog-layer {
   position:absolute; inset:-3%; z-index:4; pointer-events:none;
   background:url('/assets/ceo-portrait-reveal/foreground-fog.svg') center/cover no-repeat;
-  opacity:var(--ceo-fog,.64); transform:translateX(var(--ceo-fog-x,0%));
+  opacity:var(--ceo-fog,.35); transform:translateX(var(--ceo-fog-x,0%));
 }
 .tpl-ceo-portrait .ceo-info-card,
 #tpl-modal-preview-stage .tpl-ceo-portrait .ceo-info-card {
   position:absolute; left:5.5%; bottom:18%; z-index:5; width:48%; max-width:50%;
   padding:1.1cqw 1.6cqw; border:0; border-left:0.28cqw solid var(--ceo-accent);
-  border-radius:1.4cqw 0 0 1.4cqw; box-sizing:border-box;
+  border-radius:0; box-sizing:border-box;
   background:linear-gradient(90deg,rgba(4,10,16,.63),rgba(4,10,16,.05));
   box-shadow:none; backdrop-filter:none; cursor:grab; pointer-events:auto; user-select:none;
   opacity:var(--ceo-badge-in,1);
