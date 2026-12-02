@@ -39565,6 +39565,18 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Whip Pan Transition + Kinetic Text
+  if (tplId === 'whip-pan') {
+    const wpData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('whip-pan') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountWhipPanStage === 'function') {
+      window.tplMountWhipPanStage(stage, wpData);
+    }
+    return;
+  }
+
   // Circular Spin, Falling Particles, 1+3 Flashlight Strobe & Glitch Reveal Engine
   if (tplId === 'jani-spin-flash-glitch-reveal') {
     const sfgData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('jani-spin-flash-glitch-reveal') : (window.JANI_SPIN_FLASH_GLITCH_CONFIG || {});
@@ -40761,6 +40773,14 @@ function updateTopCustomizerFrame(seqTime, now) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const a3dData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('3d-object-templates') : {};
       window.stepAether3DObjectsAnimation(stage, localSceneT, a3dData);
+    }
+  }
+
+  if (tplId === 'whip-pan') {
+    if (typeof window.stepWhipPanAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const wpData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('whip-pan') : {};
+      window.stepWhipPanAnimation(stage, localSceneT, wpData);
     }
   }
 

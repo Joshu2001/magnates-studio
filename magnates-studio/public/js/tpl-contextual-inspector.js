@@ -537,6 +537,10 @@
     '3d-object-templates': (typeof window !== 'undefined' && typeof window.getAether3DObjectsDefaultConfig === 'function')
       ? window.getAether3DObjectsDefaultConfig()
       : { type: '3d-object-templates', activePreset: 'humanoid', environment: 'studio', toolMode: 'select', duration: 6.0 },
+    // 0c. Whip Pan Transition + Kinetic Text
+    'whip-pan': (typeof window !== 'undefined' && typeof window.getWhipPanDefaultConfig === 'function')
+      ? window.getWhipPanDefaultConfig()
+      : { type: 'whip-pan', backdropImg: '/assets/whip-pan-skyline.jpg', kicker: 'BREAKING HORIZON', headline: 'THE CITY NEVER SLEEPS', subtitle: 'Whip-Pan Kinetic Title Sequence', duration: 3.0 },
     // 1. Depth Parallax Multi-Layer
     'parallax': {
       type: 'parallax',
@@ -8709,6 +8713,18 @@
       }
       return;
     }
+    if (tplId === 'whip-pan') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (!stage.querySelector('#wp-stage-root') && typeof window.tplMountWhipPanStage === 'function') {
+          window.tplMountWhipPanStage(stage, data);
+        }
+        if (typeof window.stepWhipPanAnimation === 'function') {
+          window.stepWhipPanAnimation(stage, 0.95, data);
+        }
+      }
+      return;
+    }
     if (tplId === 'jani-spin-flash-glitch-reveal') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -11034,6 +11050,27 @@
         const data = window.tplGetContextualData(tplId);
         if (typeof window.tplBuildAether3DObjectsInspector === 'function') {
           window.tplBuildAether3DObjectsInspector(container, data);
+        }
+      }
+      return;
+    }
+    if (tplId === 'whip-pan') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) {
+        container.style.display = 'flex';
+        if (stdLayers) stdLayers.style.display = 'none';
+        if (wrapPrim) wrapPrim.style.display = 'none';
+        if (wrapSec) wrapSec.style.display = 'none';
+        if (wrapText) wrapText.style.display = 'none';
+        const data = window.tplGetContextualData(tplId);
+        if (typeof window.tplBuildWhipPanInspector === 'function') {
+          window.tplBuildWhipPanInspector(container, data);
         }
       }
       return;
