@@ -1644,6 +1644,15 @@
           if (animSelect.value === 'spring_pop') writeDomVal('magnates-bp-printer-unfold-dur', '0.55');
           else if (animSelect.value === 'glitch_snap') writeDomVal('magnates-bp-printer-glitch-intensity', '160');
           else if (animSelect.value === 'cinematic_float') writeDomVal('magnates-bp-printer-zoom-dur', '2.10');
+          else if (animSelect.value === 'whip_pan') {
+            writeDomVal('magnates-bp-printer-unfold-dur', '0.65');
+            const stage = document.getElementById('tpl-modal-preview-stage');
+            if (stage) {
+              stage.style.animation = 'none';
+              void stage.offsetWidth;
+              stage.style.animation = 'rg-whip-pan-pulse 0.85s cubic-bezier(0.22, 1, 0.36, 1)';
+            }
+          }
           else writeDomVal('magnates-bp-printer-unfold-dur', '0.85');
           triggerBlueprintRender();
         });

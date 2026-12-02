@@ -4355,3 +4355,10 @@ body.rg-cutout-editor-active #stage-tf-box {
   padding-top: 2px;
   padding-bottom: 2px;
 }
+
+@keyframes rg-whip-pan-pulse {
+  0% { transform: translate3d(0,0,0); filter: blur(0px); }
+  35% { transform: translate3d(-18%,0,0) skewX(-6deg); filter: blur(14px); opacity: 0.45; }
+  65% { transform: translate3d(18%,0,0) skewX(6deg); filter: blur(14px); opacity: 0.45; }
+  100% { transform: translate3d(0,0,0) skewX(0deg); filter: blur(0px); opacity: 1; }
+}
