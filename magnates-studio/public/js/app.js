@@ -26946,22 +26946,6 @@ const EFFECT_TEMPLATES_DATA = [
     defaultImage: '/assets/ponzi-min7/fg_ponzi_magazine.svg',
     secondaryImage: '/assets/ponzi-min7/bg_dollar_bills.svg'
   },
-    {
-    id: 'creator-cinematic-studio',
-    title: 'Creator Studio',
-    category: 'Vlog & Story',
-    origCategory: 'Vlog & Story',
-    badge: 'NEW • CALIBRATABLE STUDIO',
-    difficulty: '1-Click',
-    timeToApply: '6 sec',
-    previewGradient: 'linear-gradient(135deg, rgba(8, 47, 73, 0.95), rgba(3, 28, 45, 0.95))',
-    description: 'Soft studio lights glow behind your subject as the background gently blurs out of focus.',
-    tags: ['Background Blur', 'Depth of Field', 'Lighting Calibration', 'Face Tracking', 'Studio Bokeh', 'Hold-out Brush'],
-    defaultImage: '/creator_studio_bokeh_preset.png',
-    cutoutImage: '',
-    secondaryImage: '/creator_studio_bokeh_preset.png',
-    originalImage: ''
-  },
   {
     id: 'parallax',
     title: 'Depth Parallax Multi-Layer',
@@ -30275,7 +30259,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
 
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
-const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
+const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }

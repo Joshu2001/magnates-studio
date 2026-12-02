@@ -2120,12 +2120,13 @@
           if(ty < 0.01 || ty > 0.995) return vec3(0.0);
           float nX = fbm(vec2(v.x * 6.2 + seed, fy * 4.2 + uT * 2.1 * uSpd)) * 2.0 - 1.0;
           float nY = fbm(vec2(v.x * 7.4 - seed, fy * 5.0 + uT * 2.6 * uSpd)) * 2.0 - 1.0;
-          float tx = fract((flipX < 0.0 ? 1.0 - v.x : v.x) + xOff + nX * 0.042 * turb * liftW);
-          vec3 c = texture2D(tex, vec2(tx, clamp(ty + nY * 0.028 * turb * liftW, 0.0, 0.995))).rgb;
+          float rawX = (flipX < 0.0 ? 1.0 - v.x : v.x) + xOff + nX * 0.042 * turb * liftW;
+          float tx = 1.0 - abs(fract(rawX * 0.5) * 2.0 - 1.0);
+          vec3 c = texture2D(tex, vec2(clamp(tx, 0.005, 0.995), clamp(ty + nY * 0.028 * turb * liftW, 0.0, 0.995))).rgb;
           float er = fbm(vec2(tx * 9.0 + seed, fy * 6.0 + uT * 2.9 * uSpd));
           float erMask = smoothstep(0.28, 1.05, rise) * (0.38 + 0.35 * ph);
           float keep = smoothstep(erMask * 0.78, erMask * 0.78 + 0.36, er + 0.32);
-          return c * keep * smoothstep(0.01, 0.12, ty);
+          return c * keep * smoothstep(0.01, 0.18, ty);
         }
         vec3 advectWall(sampler2D tex, float fy, float rise, float rate, float travel, float xOff, float flipX, float seed){
           float cyc = uT * rate * uSpd + seed * 0.31;
@@ -2263,7 +2264,7 @@
             float smHoriz = uMode < 0.5 ? smoothstep(0.36, 0.04, abs(v.x - 0.5)) : 1.0;
             float smN = fbm(vec2(v.x * 4.6 + fbm(vec2(v.x*3.0, v.y*3.0 + uT*0.6))*0.5, v.y * 3.4 + uT * 0.85 * uSpd));
             float smA = pow(clamp(smN, 0.0, 1.0), 2.4) * smoothstep(0.18, 0.55, smRise) * smoothstep(1.18, 0.58, smRise) * smHoriz * 0.24;
-            fireRgb = mix(vec3(0.32, 0.34, 0.38), fireRgb, clamp(alpha * 1.35, 0.0, 1.0));
+            fireRgb = mix(fireRgb, vec3(0.32, 0.34, 0.38), smA * (1.0 - alpha));
             alpha = max(alpha, smA);
           }
           gl_FragColor = vec4(fireRgb, clamp(alpha, 0.0, 1.0));
