@@ -12128,7 +12128,7 @@
       container.style.display = 'flex';
       const extraLayers = Array.isArray(data.extraLayers) ? data.extraLayers : [];
       container.innerHTML = `
-        <div class="rg-inspector-section" data-rm-preserve="true" data-rm-always-open="true" style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
             <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
             <label for="parallax-add-custom-layer" style="font-size: 10px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 3px 8px; border-radius: 5px; background: rgba(168,85,247,0.18); border: 1px solid rgba(168,85,247,0.38);">

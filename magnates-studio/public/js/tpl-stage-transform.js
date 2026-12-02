@@ -899,6 +899,7 @@
         window.RegaarderContextualToolbar.showForObject({
           contextType: 'template',
           objectKey: type,
+          variant: type === 'text' ? 'text' : 'media',
           anchorElement: currentTargetEl
         });
       }

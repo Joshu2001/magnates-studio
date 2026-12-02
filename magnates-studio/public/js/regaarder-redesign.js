@@ -3746,8 +3746,10 @@
       return true;
     };
 
+    const dynEl = document.getElementById('tpl-modal-dynamic-controls');
+    const hasCustomLayerInspector = !!(dynEl && dynEl.querySelector('.rg-custom-layer-inspector'));
     const candidateRoots = [
-      document.getElementById('tpl-modal-dynamic-controls'),
+      hasCustomLayerInspector ? null : dynEl,
       document.getElementById('tpl-modal-standard-layers-section'),
       document.getElementById('tpl-modal-wrap-text'),
       document.getElementById('tpl-modal-wrap-creator-calibration'),
@@ -3827,12 +3829,15 @@
 
     const liveDyn = document.getElementById('tpl-modal-dynamic-controls');
     const liveTweetRoot = (activeTplId === 'tweet' && liveDyn) ? liveDyn.querySelector('.tw-inspector-root') : null;
+    const liveCustomLayerRoot = liveDyn ? liveDyn.querySelector('.rg-custom-layer-inspector') : null;
     const liveUbgSec = liveDyn ? liveDyn.querySelector('.ubg-backdrop-section') : null;
 
     if (liveTweetRoot) {
       // Tweet / Social Proof: text is edited directly on tap on the card;
       // show Stage Backdrop Mode & Card/Animation controls open without collapsed text clutter.
       panes.content.appendChild(liveTweetRoot);
+    } else if (liveCustomLayerRoot) {
+      panes.content.appendChild(liveCustomLayerRoot);
     } else {
       if (liveUbgSec) {
         panes.content.appendChild(liveUbgSec);

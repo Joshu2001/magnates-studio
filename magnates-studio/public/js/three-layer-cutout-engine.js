@@ -493,7 +493,7 @@
     let dragSourceIndex = null;
 
     container.innerHTML = `
-      <div class="rg-inspector-shell" data-tpl="${TEMPLATE_ID}" style="display:flex; flex-direction:column; gap:12px; color:#e2e8f0; font-family:Inter,sans-serif; font-size:12px;">
+      <div class="rg-inspector-shell rg-custom-layer-inspector" data-tpl="${TEMPLATE_ID}" style="display:flex; flex-direction:column; gap:12px; color:#e2e8f0; font-family:Inter,sans-serif; font-size:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:10px; background:rgba(27,22,40,0.85); border:1px solid #3B2A5F;">
           <div>
             <div style="font-weight:700; color:#F3EFFE; font-size:12.5px;">Cutout Layer Stack</div>
