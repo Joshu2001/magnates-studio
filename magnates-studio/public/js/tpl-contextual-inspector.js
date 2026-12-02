@@ -113,6 +113,7 @@
   const DEFAULTS = {
     'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
+    'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
     'google-search-pill': Object.assign({ type: 'google-search-pill' }, (typeof window !== 'undefined' && window.GOOGLE_SEARCH_PILL_DEFAULTS) || {}),
     'ponzi-minute7-documentary': { type: 'ponzi-minute7-documentary', ponziOpeningV2: null },
     // Photorealistic 3D Investigative Evidence Envelope Engine
@@ -7979,6 +7980,18 @@
       window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
+    if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display='flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el=document.getElementById(id);if(el)el.style.display='none';
+      }
+      window.CorporateLogoWall.inspector(container, window.tplGetContextualData(tplId));
+      const stage=document.getElementById('tpl-modal-preview-stage');
+      if(stage && stage.querySelector('[data-corporate-wall]')) window.CorporateLogoWall.step(stage,stage._corporateWallTime||0,window.tplGetContextualData(tplId),stage._corporateWallDuration||3);
+      return;
+    }
     if (tplId === 'google-search-pill') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -9993,6 +10006,18 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display='flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el=document.getElementById(id);if(el)el.style.display='none';
+      }
+      window.CorporateLogoWall.inspector(container, window.tplGetContextualData(tplId));
+      const stage=document.getElementById('tpl-modal-preview-stage');
+      if(stage && stage.querySelector('[data-corporate-wall]')) window.CorporateLogoWall.step(stage,stage._corporateWallTime||0,window.tplGetContextualData(tplId),stage._corporateWallDuration||3);
       return;
     }
     if (tplId === 'google-search-pill') {

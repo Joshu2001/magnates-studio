@@ -4037,7 +4037,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.corporateWall ? 'corporateWall' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4062,6 +4062,8 @@ function drawSortedVisualLayers() {
   activeItems.forEach(item => {
     if (item.type === 'image' && item.clip && item.clip.fxScene && window.tplFxDrawClip) {
       window.tplFxDrawClip(item.clip);
+    } else if (item.type === 'corporateWall') {
+      window.CorporateLogoWall?.draw(ctx, canvas.width, canvas.height, item.clip.corporateWallConfig, currentTime-item.clip.start, item.clip.duration);
     } else if (item.type === 'matchCutMask') {
       window.drawMatchCutMaskCanvas?.(ctx, canvas.width, canvas.height, item.clip.matchCutConfig || {}, currentTime - item.clip.start);
     } else if (item.type === 'video' || item.type === 'image' || item.type === 'chart') {
@@ -14911,6 +14913,8 @@ function getSerializableClips() {
       drawMode: c.drawMode,
       staggerParts: c.staggerParts,
       chartConfig: c.chartConfig ? JSON.parse(JSON.stringify(c.chartConfig)) : undefined,
+      corporateWall: c.corporateWall,
+      corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
       matchCutMask: c.matchCutMask,
       matchCutConfig: c.matchCutConfig ? JSON.parse(JSON.stringify(c.matchCutConfig)) : undefined,
       isIconSticker: c.isIconSticker,
@@ -30231,7 +30235,11 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
   if (!fxContainer) return;
   const ctxData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : null;
   let mounted = false;
-  if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function' && typeof window.stepGoogleSearchPillAnimation === 'function') {
+  if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+    window.CorporateLogoWall.mount(fxContainer, ctxData);
+    window.CorporateLogoWall.step(fxContainer, 2.5, ctxData);
+    mounted = true;
+  } else if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function' && typeof window.stepGoogleSearchPillAnimation === 'function') {
     window.tplMountGoogleSearchPillStage(fxContainer, ctxData);
     window.stepGoogleSearchPillAnimation(fxContainer, 4.2, ctxData);
     mounted = true;
@@ -31053,6 +31061,14 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (defaultImg) defaultImg.style.opacity = '0';
   if (centerLabel) centerLabel.style.opacity = '0';
 
+  if (fxContainer && tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+    fxContainer.style.display = 'block';
+    window.CorporateLogoWall.mount(fxContainer, window.tplGetContextualData?.(tplId));
+    if (manual) return tt => window.CorporateLogoWall.step(fxContainer, tt, window.tplGetContextualData?.(tplId));
+    const start = performance.now();
+    const loop = now => { window.CorporateLogoWall.step(fxContainer, ((now-start)/1000)%3, window.tplGetContextualData?.(tplId)); activeHoverAnimFrame=requestAnimationFrame(loop); };
+    activeHoverAnimFrame=requestAnimationFrame(loop); return;
+  }
   if (fxContainer) {
     fxContainer.style.display = 'block';
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function') {
@@ -39435,6 +39451,11 @@ function renderTopTemplatePreviewStage() {
     window.tplMountMatchCutMaskStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
+  if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false; hoverExternalT = null;
+    window.CorporateLogoWall.mount(stage, window.tplGetContextualData?.(tplId)); return;
+  }
   if (tplId === 'google-search-pill') {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
@@ -40660,6 +40681,9 @@ function updateTopCustomizerFrame(seqTime, now) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepMatchCutMaskAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
+  if (tplId === 'corporate-logo-wall') {
+    window.CorporateLogoWall?.step(document.getElementById('tpl-modal-preview-stage'), localSceneT, window.tplGetContextualData?.(tplId), Number(topCustomizerState.duration)||3);
+  }
   if (tplId === 'google-search-pill') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepGoogleSearchPillAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
@@ -41833,6 +41857,11 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
   let textClips = [];
   let focusClip = null;
 
+  if (tpl.id === 'corporate-logo-wall' && window.CorporateLogoWall) {
+    const config=window.CorporateLogoWall.config(opts.customData || window.tplGetContextualData?.(tpl.id));
+    const clip={id:'corporate-wall-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:'Corporate Logo Wall',url:tpl.defaultImage,file:{name:'Corporate Logo Wall',url:tpl.defaultImage,isImage:true},start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,corporateWall:true,corporateWallConfig:JSON.parse(JSON.stringify(config)),layerOrder:'front'};
+    return {imageClips:[clip],textClips:[],focusClip:clip};
+  }
   if (tpl.id === 'jani-cinematic-letterbox' && typeof window.tplJaniCinematicLetterboxMakeClips === 'function') {
     return window.tplJaniCinematicLetterboxMakeClips(tpl, sceneStart, dur, opts);
   }
