@@ -4751,17 +4751,7 @@
               </button>`;
             }).join('')}
           </div>
-          ${st.style === 'color' && window._ubgTintPickerOpen ? `
-            <div class="ubg-tint-drawer" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:6px 8px;border-radius:7px;background:rgba(15,23,42,0.78);border:1px solid rgba(139,92,246,0.35);">
-              ${['#1e1b4b','#0f172a','#1e293b','#3b0764','#450a0a','#064e3b','#7c2d12'].map(hex => `
-                <button type="button" class="ubg-tint-swatch" data-tint-hex="${hex}" style="width:18px;height:18px;border-radius:5px;background:${hex};border:1.5px solid ${(st.tintColor||'').toLowerCase()===hex ? '#fff' : 'rgba(255,255,255,0.2)'};cursor:pointer;padding:0;" title="${hex}"></button>
-              `).join('')}
-              <label style="margin-left:auto;display:flex;align-items:center;gap:4px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <span>Custom</span>
-                <input type="color" class="ubg-tint-native" value="${st.tintColor || '#1e1b4b'}" style="width:22px;height:18px;border:none;background:transparent;cursor:pointer;padding:0;" />
-              </label>
-            </div>
-          ` : ''}
+          ${st.style === 'color' ? window.tplBuildColorSwatchHtml('backdropTintColor', 'Studio Tint Color', st.tintColor) : ''}
         </div>
         <div style="display: flex; flex-direction: column; gap: 5px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 7px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
