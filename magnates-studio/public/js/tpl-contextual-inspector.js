@@ -533,6 +533,10 @@
     'three-layer-cutout': (typeof window !== 'undefined' && typeof window.getThreeLayerCutoutDefaultConfig === 'function')
       ? window.getThreeLayerCutoutDefaultConfig()
       : { type: 'three-layer-cutout', motionMode: 'static', editingEnabled: true, layers: [] },
+    // 0b. 3D Object Templates (Aether3D Studio)
+    '3d-object-templates': (typeof window !== 'undefined' && typeof window.getAether3DObjectsDefaultConfig === 'function')
+      ? window.getAether3DObjectsDefaultConfig()
+      : { type: '3d-object-templates', activePreset: 'humanoid', environment: 'studio', toolMode: 'select', duration: 6.0 },
     // 1. Depth Parallax Multi-Layer
     'parallax': {
       type: 'parallax',
@@ -8693,6 +8697,18 @@
       }
       return;
     }
+    if (tplId === '3d-object-templates') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (!stage.querySelector('#aether3d-stage-root') && typeof window.tplMountAether3DObjectsStage === 'function') {
+          window.tplMountAether3DObjectsStage(stage, data, false);
+        }
+        if (typeof window.stepAether3DObjectsAnimation === 'function') {
+          window.stepAether3DObjectsAnimation(stage, 0, data);
+        }
+      }
+      return;
+    }
     if (tplId === 'jani-spin-flash-glitch-reveal') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -10997,6 +11013,27 @@
         const data = window.tplGetContextualData(tplId);
         if (typeof window.tplBuildThreeLayerCutoutInspector === 'function') {
           window.tplBuildThreeLayerCutoutInspector(container, data);
+        }
+      }
+      return;
+    }
+    if (tplId === '3d-object-templates') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) {
+        container.style.display = 'flex';
+        if (stdLayers) stdLayers.style.display = 'none';
+        if (wrapPrim) wrapPrim.style.display = 'none';
+        if (wrapSec) wrapSec.style.display = 'none';
+        if (wrapText) wrapText.style.display = 'none';
+        const data = window.tplGetContextualData(tplId);
+        if (typeof window.tplBuildAether3DObjectsInspector === 'function') {
+          window.tplBuildAether3DObjectsInspector(container, data);
         }
       }
       return;

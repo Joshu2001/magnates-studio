@@ -2,6 +2,40 @@
 // Each snapshot visually mirrors the template's real layout, graphic assets, typography, and motion atmosphere.
 (function () {
   const SNAPSHOTS = {
+    '3d-object-templates': `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
+        <defs>
+          <radialGradient id="a3d-bg" cx="50%" cy="42%" r="65%">
+            <stop offset="0%" stop-color="#1e293b"/>
+            <stop offset="100%" stop-color="#090d16"/>
+          </radialGradient>
+          <linearGradient id="a3d-accent" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#38bdf8"/>
+            <stop offset="100%" stop-color="#818cf8"/>
+          </linearGradient>
+        </defs>
+        <rect width="400" height="225" fill="url(#a3d-bg)"/>
+        <g stroke="rgba(148,163,184,0.14)" stroke-width="1">
+          <line x1="40" y1="165" x2="360" y2="165"/>
+          <line x1="70" y1="185" x2="330" y2="185"/>
+          <line x1="120" y1="145" x2="70" y2="210"/>
+          <line x1="200" y1="145" x2="200" y2="210"/>
+          <line x1="280" y1="145" x2="330" y2="210"/>
+        </g>
+        <g transform="translate(200,104)">
+          <polygon points="0,-54 48,-26 48,30 0,58 -48,30 -48,-26" fill="rgba(99,102,241,0.18)" stroke="url(#a3d-accent)" stroke-width="2.2"/>
+          <line x1="0" y1="-54" x2="0" y2="58" stroke="rgba(56,189,248,0.55)" stroke-width="1.5"/>
+          <line x1="-48" y1="-26" x2="48" y2="30" stroke="rgba(129,140,248,0.45)" stroke-width="1.2"/>
+          <line x1="48" y1="-26" x2="-48" y2="30" stroke="rgba(129,140,248,0.45)" stroke-width="1.2"/>
+          <circle cx="0" cy="-54" r="3.5" fill="#38bdf8"/>
+          <circle cx="48" cy="-26" r="3.5" fill="#818cf8"/>
+          <circle cx="-48" cy="-26" r="3.5" fill="#818cf8"/>
+        </g>
+        <rect x="16" y="14" width="112" height="20" rx="10" fill="rgba(15,23,42,0.85)" stroke="rgba(56,189,248,0.5)" stroke-width="1"/>
+        <text x="72" y="27.5" fill="#e0f2fe" font-family="sans-serif" font-size="9" font-weight="700" text-anchor="middle">3D OBJECT STUDIO</text>
+        <text x="200" y="204" fill="#94a3b8" font-family="sans-serif" font-size="10" font-weight="600" text-anchor="middle">Humanoid · Table · Building · Rifle · Jet · Sculpt</text>
+      </svg>
+    `)}`,
     'three-layer-cutout': `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
         <defs>

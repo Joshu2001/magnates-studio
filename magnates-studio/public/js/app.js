@@ -26862,6 +26862,21 @@ const EFFECT_TEMPLATES_DATA = [
     secondaryImage: '/assets/regaarder-motion/reveal.png'
   },
   {
+    id: '3d-object-templates',
+    title: '3D Object Templates',
+    category: '3D Animations',
+    origCategory: '3D Animations',
+    libraryKind: 'scene',
+    is3D: true,
+    badge: '3D STUDIO • SCULPT & PBR',
+    difficulty: 'Intermediate',
+    timeToApply: 'Instant',
+    duration: 6.0,
+    previewGradient: 'linear-gradient(135deg, rgba(30, 41, 59, 0.96), rgba(9, 13, 22, 0.98))',
+    description: 'Interactive 3D studio with Humanoid, Table, Architectural Building, Tactical Rifle, Twin-Jet Airplane, and Clay Bust — with PBR textures, vertex sculpting, gizmos, and OBJ/GLTF import.',
+    tags: ['3D', '3D Animations', 'Sculpting', 'PBR', 'Humanoid', 'Building', 'Airplane', 'Rifle', 'Table', 'OBJ', 'GLTF']
+  },
+  {
     id: 'three-layer-cutout',
     title: '3-Layer Cutout Scene',
     category: 'Parallax',
@@ -28801,6 +28816,7 @@ const TEMPLATE_CATEGORIES = [
   'Transitions',
   'Finance',
   'Animations',
+  '3D Animations',
   '3D Spatial',
   'Paper / Cutout',
   'Color & Vibe',
@@ -39537,6 +39553,18 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // 3D Object Templates (Aether3D Studio)
+  if (tplId === '3d-object-templates') {
+    const a3dData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('3d-object-templates') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountAether3DObjectsStage === 'function') {
+      window.tplMountAether3DObjectsStage(stage, a3dData, false);
+    }
+    return;
+  }
+
   // Circular Spin, Falling Particles, 1+3 Flashlight Strobe & Glitch Reveal Engine
   if (tplId === 'jani-spin-flash-glitch-reveal') {
     const sfgData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('jani-spin-flash-glitch-reveal') : (window.JANI_SPIN_FLASH_GLITCH_CONFIG || {});
@@ -40725,6 +40753,14 @@ function updateTopCustomizerFrame(seqTime, now) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
       window.stepThreeLayerCutoutAnimation(stage, 'three-layer-cutout', localSceneT, tlcData);
+    }
+  }
+
+  if (tplId === '3d-object-templates') {
+    if (typeof window.stepAether3DObjectsAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const a3dData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('3d-object-templates') : {};
+      window.stepAether3DObjectsAnimation(stage, localSceneT, a3dData);
     }
   }
 
