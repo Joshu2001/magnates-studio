@@ -867,6 +867,7 @@
               <option value="spring_pop" ${activeAnim === 'spring_pop' ? 'selected' : ''}>Spring Pop</option>
               <option value="glitch_snap" ${activeAnim === 'glitch_snap' ? 'selected' : ''}>Glitch Snap</option>
               <option value="cinematic_float" ${activeAnim === 'cinematic_float' ? 'selected' : ''}>Cinematic Float</option>
+              <option value="whip_pan" ${activeAnim === 'whip_pan' ? 'selected' : ''}>Whip Pan</option>
             </select>
             <span class="rg-anim-select-chevron">${LUCIDE_ICONS.chevronDown}</span>
           </div>
@@ -3412,6 +3413,7 @@
             <option value="spring_pop">Dynamic Spring</option>
             <option value="cinematic_push">Cinematic Push</option>
             <option value="editorial_snap">Editorial Snap</option>
+            <option value="whip_pan">Whip Pan</option>
           </select>
           <span class="rg-anim-select-chevron">${LUCIDE_ICONS.chevronDown}</span>
         </div>

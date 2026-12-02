@@ -28537,19 +28537,6 @@ id: 'map',
     secondaryImage: '/silhouette_sitting_phone.png'
   },
   {
-    id: 'magnates-media-ink-reveal',
-    title: 'Ink Reveal',
-    category: 'Text & Titles',
-    badge: 'Magnates Media Signature',
-    difficulty: '1-Click',
-    timeToApply: '2 sec',
-    previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'Organic ink splatters bleed across the screen to reveal bold, stretching title text.',
-    tags: ['Ink Bleed', 'Stretchy Text', 'Chapter Reveal', 'Organic Splatter', 'Magnates Media'],
-    defaultImage: 'https://images.unsplash.com/photo-1457369804613-52c61a468e7d?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1455390582262-044cdead277a?w=800&auto=format&fit=crop&q=80'
-  },
-  {
     id: 'magnates-media-article-highlight',
     title: 'Article',
     category: 'Paper / Cutout',
@@ -28683,19 +28670,6 @@ id: 'map',
     description: 'Bear and bull icons face off beside animated percentage cards to show market mood.',
     tags: ['Bear Market', 'Bull Market', 'Stocks', 'Finance', 'Sentiment'],
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="bg-bb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#121324"/><stop offset="100%" stop-color="#090a12"/></linearGradient><linearGradient id="bear-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#ef4444"/><stop offset="100%" stop-color="#ff7a59"/></linearGradient><linearGradient id="bull-g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#06b6d4"/></linearGradient></defs><rect width="400" height="225" fill="url(#bg-bb)"/><circle cx="110" cy="95" r="38" fill="url(#bear-g)"/><text x="110" y="105" font-size="34" text-anchor="middle">\ud83d\udc3b</text><text x="110" y="152" fill="#ffffff" font-family="'Inter', sans-serif" font-weight="800" font-size="14" letter-spacing="1" text-anchor="middle">BEAR</text><text x="110" y="176" fill="#ef4444" font-family="monospace" font-weight="900" font-size="18" text-anchor="middle">-20%</text><text x="200" y="104" fill="rgba(255,255,255,0.3)" font-family="'Inter', sans-serif" font-weight="900" font-size="22" letter-spacing="2" text-anchor="middle">VS</text><circle cx="290" cy="95" r="38" fill="url(#bull-g)"/><text x="290" y="105" font-size="34" text-anchor="middle">\ud83d\udc02</text><text x="290" y="152" fill="#ffffff" font-family="'Inter', sans-serif" font-weight="800" font-size="14" letter-spacing="1" text-anchor="middle">BULL</text><text x="290" y="176" fill="#10b981" font-family="monospace" font-weight="900" font-size="18" text-anchor="middle">+150%</text></svg>`)}`
-  },
-  {
-    id: 'certificate',
-    title: 'Stock Certificate',
-    category: 'Finance',
-    origCategory: 'Market Analysis',
-    badge: 'VALUE',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    previewGradient: 'linear-gradient(135deg, #1f130a 0%, #0d0703 100%)',
-    description: 'A vintage stock certificate with a gold seal animates into frame for company history stories.',
-    tags: ['Stock Certificate', 'Apple', 'Shares', 'Vintage', 'Finance'],
-    defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="bg-cert" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#1f130a"/><stop offset="100%" stop-color="#0d0703"/></linearGradient><linearGradient id="cert-paper" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f8f2e4"/><stop offset="100%" stop-color="#eddcc2"/></linearGradient><radialGradient id="gold-seal" cx="50%" cy="50%" r="50%"><stop offset="0%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#b45309"/></radialGradient></defs><rect width="400" height="225" fill="url(#bg-cert)"/><g transform="translate(60, 20)"><rect width="280" height="185" rx="5" fill="url(#cert-paper)" stroke="#8b5a3c" stroke-width="2.5"/><rect x="6" y="6" width="268" height="173" rx="3" fill="none" stroke="#8b5a3c" stroke-width="1" stroke-dasharray="4,2"/><text x="140" y="38" fill="#3a2418" font-family="'Playfair Display', Georgia, serif" font-weight="700" font-size="17" text-anchor="middle">Apple Inc.</text><text x="140" y="52" fill="#8b5a3c" font-family="monospace" font-size="7.5" font-weight="700" letter-spacing="2" text-anchor="middle">SHARES OF COMMON STOCK</text><line x1="40" y1="60" x2="240" y2="60" stroke="#8b5a3c" stroke-width="0.8"/><text x="140" y="80" fill="#3a2418" font-family="'Playfair Display', Georgia, serif" font-size="11" text-anchor="middle">This certifies that holder owns</text><text x="140" y="112" fill="#7c3aed" font-family="monospace" font-weight="900" font-size="24" text-anchor="middle">100 SHARES</text><text x="140" y="138" fill="#3a2418" font-family="'Playfair Display', Georgia, serif" font-size="10.5" text-anchor="middle">Dated January 1, 2024</text><circle cx="242" cy="150" r="18" fill="url(#gold-seal)"/><text x="242" y="156" font-size="14" text-anchor="middle">\ud83c\udfc6</text></g></svg>`)}`
   },
   {
     id: 'cryptowallet',
