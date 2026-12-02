@@ -1,0 +1,71 @@
+{
+  "templateId": "ceo-portrait",
+  "canvas": {
+    "width": 1920,
+    "height": 1080,
+    "duration": 2
+  },
+  "layers": [
+    {
+      "id": "city",
+      "source": "/assets/luckin-coffee-storyboard/plates/city_night_plate.webp",
+      "depth": -300,
+      "fit": "cover"
+    },
+    {
+      "id": "window",
+      "source": "/assets/ceo-portrait-reveal/window-light.svg",
+      "depth": -150,
+      "opacity": 1
+    },
+    {
+      "id": "portrait",
+      "source": "/assets/ceo-portrait-reveal/portrait-masked.svg",
+      "depth": 100,
+      "rect": [
+        0.4,
+        -0.01,
+        0.57,
+        1.02
+      ]
+    },
+    {
+      "id": "fog",
+      "source": "/assets/ceo-portrait-reveal/foreground-fog.svg",
+      "depth": 220,
+      "opacity": 0.64
+    },
+    {
+      "id": "identity",
+      "type": "editable-text",
+      "depth": 300,
+      "rect": [
+        0.055,
+        0.6,
+        0.48,
+        0.22
+      ],
+      "font": "Georgia",
+      "accent": "#fbbf24"
+    }
+  ],
+  "timing": {
+    "portrait": [
+      0.08,
+      0.72
+    ],
+    "badge": [
+      0.35,
+      0.75
+    ],
+    "name": [
+      0.53,
+      1.1
+    ],
+    "role": [
+      0.83,
+      1.27
+    ]
+  },
+  "notes": "The background photo is a repository-native fallback; the separately generated city-window PNG can be uploaded using Background. Turn Window overlay to zero when using a photo that already has window mullions."
+}

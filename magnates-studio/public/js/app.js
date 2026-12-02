@@ -32210,29 +32210,39 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>`;
     } else if (tplId === 'ceo-portrait') {
       const cData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('ceo-portrait') : {};
-      const customCutout = cData.cutoutUrl || ((typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg')) ? topCustomizerState.primaryUrl : '/ceo_portrait_cutout.jpg');
+      const customCutout = cData.cutoutUrl || '/assets/ceo-portrait-reveal/portrait-masked.svg';
       const ceoName = cData.ceoName || 'ALEXANDER VANCE';
       const ceoRole = cData.ceoRole || 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL';
       const ceoBadge = cData.ceoBadge || 'EXECUTIVE DOSSIER // VERIFIED';
-      const nameFont = cData.fontFamily || "'Space Grotesk', sans-serif";
-      const nameColor = cData.nameColor || '#ffffff';
+      const nameFont = cData.fontFamily || "Georgia, serif";
+      const nameColor = cData.nameColor || '#f5ecd9';
       const accentColor = cData.accentColor || '#fbbf24';
       const portraitScale = cData.portraitScale ? Number(cData.portraitScale) : 1;
       const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(cData) : '';
       fxContainer.innerHTML = `
-        <div class="tpl-ceo-portrait">
+        <div class="tpl-ceo-portrait" style="--ceo-accent:${accentColor};--ceo-fog:${Number(cData.fogOpacity ?? .64)};--ceo-window:${Number(cData.windowOpacity ?? 1)};--ceo-rim:${Number(cData.rimOpacity ?? .8)};">
           ${bgLayerHtml}
-          <div class="ceo-halo-glow"></div>
-          <div class="ceo-cutout-wrap" style="${portraitScale !== 1 ? `transform:scale(${portraitScale});animation:none;` : ''}">
-            <img class="ceo-cutout-img" src="${customCutout}" alt="${ceoName}" />
+          <div class="ceo-window-layer" aria-hidden="true"></div>
+          <div class="ceo-halo-glow" aria-hidden="true"></div>
+          <div class="ceo-cutout-wrap" style="${portraitScale !== 1 ? `transform:scale(${portraitScale});` : ''}">
+            <img class="ceo-cutout-img" src="${customCutout}" alt="" />
           </div>
-          <div class="ceo-vignette"></div>
+          <div class="ceo-vignette" aria-hidden="true"></div>
+          <div class="ceo-fog-layer" aria-hidden="true"></div>
           <div class="ceo-info-card" style="border-left-color:${accentColor};">
-            <div class="ceo-badge-tag" style="color:${accentColor};">${ceoBadge}</div>
-            <div class="ceo-name-title" style="font-family:${nameFont};color:${nameColor};${cData.fontSize ? `font-size:${cData.fontSize}px;` : ''}">${ceoName}</div>
-            <div class="ceo-role-sub">${ceoRole}</div>
+            <div class="ceo-badge-tag" style="color:${accentColor};"></div>
+            <div class="ceo-name-title" style="font-family:${nameFont};color:${nameColor};"></div>
+            <div class="ceo-gold-rule" aria-hidden="true"></div>
+            <div class="ceo-role-sub"></div>
           </div>
         </div>`;
+      const ceoRoot = fxContainer.querySelector('.tpl-ceo-portrait');
+      ceoRoot.querySelector('.ceo-badge-tag').textContent = ceoBadge;
+      ceoRoot.querySelector('.ceo-name-title').textContent = ceoName;
+      ceoRoot.querySelector('.ceo-role-sub').textContent = ceoRole;
+      ceoRoot.querySelector('.ceo-cutout-img').alt = ceoName;
+      if (cData.fontSize) ceoRoot.style.setProperty('--ceo-name-size', String(Number(cData.fontSize) / 32 * 4.45) + 'cqw');
+      /* end portrait markup */
     } else if (tplId === 'interview-cutin') {
       const iData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('interview-cutin') : {};
       const interviewBg = iData.interviewBg || ((typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg')) ? topCustomizerState.primaryUrl : '/interview_cutin_cinematic.jpg');
@@ -34549,6 +34559,23 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       : ((hoverBridgeActive && hoverExternalT !== null) ? hoverExternalT : (now - hoverStartTime) / 1000) * (hoverBridgeActive ? resolveSpeedMult(window.tpl3DFx && window.tpl3DFx.speed) : 1);
     const _fx = manual ? Object.assign({ pitch: 0, yaw: 0, roll: 0, zoom: 1 }, manual.fx || {}) : ((hoverBridgeActive && window.tpl3DFx) ? window.tpl3DFx : { pitch: 0, yaw: 0, roll: 0, zoom: 1 });
 
+    if (tplId === 'ceo-portrait') {
+      const root = fxContainer?.querySelector('.tpl-ceo-portrait');
+      if (root) {
+        const d = window.tplGetContextualData?.(tplId) || {};
+        const tt = Math.max(0, Number(t) || 0) * Math.max(.25, Number(d.revealSpeed) || 1);
+        const ease = (start, duration) => { const v = Math.max(0, Math.min(1, (tt-start)/duration)); return 1 - Math.pow(1-v,3); };
+        const p = ease(.08,.64), badge = ease(.35,.4), title = ease(.53,.57), role = ease(.83,.44);
+        root.style.setProperty('--ceo-bg-scale', String(1.035 + .025 * ease(0,2)));
+        root.style.setProperty('--ceo-portrait-in', String(p));
+        root.style.setProperty('--ceo-portrait-y', String((1-p)*5)+'%');
+        root.style.setProperty('--ceo-portrait-zoom', String(.97 + .045*ease(.08,1.6)));
+        root.style.setProperty('--ceo-badge-in', String(badge));
+        root.style.setProperty('--ceo-title-in', String(title));
+        root.style.setProperty('--ceo-role-in', String(role));
+        root.style.setProperty('--ceo-fog-x', String(2.8*Math.sin(tt*.55))+'%');
+      }
+    }
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       window.stepMatchCutMaskAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
