@@ -379,9 +379,23 @@
           clothAlpha = Math.max(mainSuit, straps);
         }
 
-        const r = skinCol.r + (clothCol.r - skinCol.r) * clothAlpha;
-        const g = skinCol.g + (clothCol.g - skinCol.g) * clothAlpha;
-        const b = skinCol.b + (clothCol.b - skinCol.b) * clothAlpha;
+        let r = skinCol.r + (clothCol.r - skinCol.r) * clothAlpha;
+        let g = skinCol.g + (clothCol.g - skinCol.g) * clothAlpha;
+        let b = skinCol.b + (clothCol.b - skinCol.b) * clothAlpha;
+
+        // Paint sleek swept-back dark hairline directly onto scalp for Female Athletic (zero helmet gap)
+        if (variant === 'athletic' && y >= 0.902) {
+          const ax = Math.abs(x);
+          const hairlineZ = 0.088 + (y - 0.94) * 0.65 - ax * 0.25;
+          const scalpTop = smoothBand(0.902, 0.920, y);
+          const scalpBack = 1.0 - smoothBand(hairlineZ - 0.010, hairlineZ + 0.010, z);
+          const hairAlpha = scalpTop * scalpBack;
+          const hr = 0.012, hg = 0.009, hb = 0.010;
+          r = r + (hr - r) * hairAlpha;
+          g = g + (hg - g) * hairAlpha;
+          b = b + (hb - b) * hairAlpha;
+        }
+
         colors[i * 3] = r;
         colors[i * 3 + 1] = g;
         colors[i * 3 + 2] = b;
@@ -431,63 +445,56 @@
     const anim = activeState.config.animMode;
     const t = animTimeSec || 0;
 
+    // 8-phase asymmetrical biomechanical human gait keyframe table [hipDeg, kneeDeg, ankleDeg]
+    const GAIT_KEYS = [
+      [-24, 4, -8],   // 0.00 Heel strike
+      [-16, 16, 6],   // 0.125 Loading response (weight acceptance)
+      [-2, 6, 0],     // 0.25 Mid-stance (planted leg straightens)
+      [16, 4, -10],   // 0.375 Terminal stance (push-off behind)
+      [12, 36, 16],   // 0.50 Pre-swing / toe-off
+      [-10, 58, 10],  // 0.625 Initial swing (knee bends to clear floor)
+      [-28, 42, 0],   // 0.75 Mid-swing (leg swings forward)
+      [-26, 12, -6]   // 0.875 Terminal swing (extends for heel strike)
+    ];
+    const sampleGait = (phase, amp) => {
+      const p0 = ((phase % 1) + 1) % 1;
+      const scaled = p0 * GAIT_KEYS.length;
+      const i0 = Math.floor(scaled) % GAIT_KEYS.length;
+      const i1 = (i0 + 1) % GAIT_KEYS.length;
+      const f = scaled - Math.floor(scaled);
+      const sm = f * f * (3 - 2 * f);
+      return [
+        (GAIT_KEYS[i0][0] + (GAIT_KEYS[i1][0] - GAIT_KEYS[i0][0]) * sm) * amp,
+        (GAIT_KEYS[i0][1] + (GAIT_KEYS[i1][1] - GAIT_KEYS[i0][1]) * sm) * amp,
+        (GAIT_KEYS[i0][2] + (GAIT_KEYS[i1][2] - GAIT_KEYS[i0][2]) * sm) * amp
+      ];
+    };
+
     let breathSpine = 0, breathChest = 0;
     let legL = 0, legR = 0, armL = 0, armR = 0, kneeL = 0, kneeR = 0, ankleL = 0, ankleR = 0;
-    let extraElbow = 0, leanSpine = 0, hipTwist = 0, extraHipPitch = 0, extraHipRoll = 0, extraKnee = 0, extraAnkle = 0, rootY = 0;
+    let extraElbow = 0, leanSpine = 0, hipTwist = 0, hipShift = 0, extraHipPitch = 0, extraHipRoll = 0, extraKnee = 0, extraAnkle = 0, rootY = 0;
 
     if (anim === 'idle') {
       breathSpine = Math.sin(t * 1.8) * 1.2;
       breathChest = Math.sin(t * 1.8 - 0.5) * 1.6;
       root.position.z = 0;
-    } else if (anim === 'walk') {
-      const cyc = t * 4.2;
-      const s = Math.sin(cyc);
-      // Negative X swings -Y limb forward (+Z); positive X swings backward (-Z)
-      legL = -s * 24;
-      legR = s * 24;
-      armL = s * 18;
-      armR = -s * 18;
-      // Positive X bends knee backward (-Z) during swing-through
-      kneeL = Math.max(0, -Math.cos(cyc)) * 34 + 6;
-      kneeR = Math.max(0, Math.cos(cyc)) * 34 + 6;
-      ankleL = Math.sin(cyc + 0.5) * 10;
-      ankleR = -Math.sin(cyc + 0.5) * 10;
-      hipTwist = s * 5;
-      leanSpine = 3;
-      rootY = -Math.abs(s) * 0.014;
-      root.position.z = ((t * 0.95) % 4.0) - 2.0;
-    } else if (anim === 'jog') {
-      const cyc = t * 6.4;
-      const s = Math.sin(cyc);
-      legL = -s * 36;
-      legR = s * 36;
-      armL = s * 32;
-      armR = -s * 32;
-      kneeL = Math.max(0, -Math.cos(cyc)) * 56 + 10;
-      kneeR = Math.max(0, Math.cos(cyc)) * 56 + 10;
-      ankleL = Math.sin(cyc + 0.4) * 14;
-      ankleR = -Math.sin(cyc + 0.4) * 14;
-      extraElbow = -68;
-      hipTwist = s * 8;
-      leanSpine = 9;
-      rootY = -Math.abs(s) * 0.025;
-      root.position.z = ((t * 1.85) % 4.4) - 2.2;
-    } else if (anim === 'run') {
-      const cyc = t * 8.8;
-      const s = Math.sin(cyc);
-      legL = -s * 50;
-      legR = s * 50;
-      armL = s * 46;
-      armR = -s * 46;
-      kneeL = Math.max(0, -Math.cos(cyc)) * 78 + 14;
-      kneeR = Math.max(0, Math.cos(cyc)) * 78 + 14;
-      ankleL = Math.sin(cyc + 0.4) * 18;
-      ankleR = -Math.sin(cyc + 0.4) * 18;
-      extraElbow = -88;
-      hipTwist = s * 11;
-      leanSpine = 15;
-      rootY = -Math.abs(s) * 0.032;
-      root.position.z = ((t * 2.8) % 5.0) - 2.5;
+    } else if (anim === 'walk' || anim === 'jog' || anim === 'run') {
+      const speed = anim === 'run' ? 1.55 : (anim === 'jog' ? 1.15 : 0.78);
+      const amp = anim === 'run' ? 1.55 : (anim === 'jog' ? 1.25 : 0.95);
+      const phase = (t * speed) % 1.0;
+      const [hL, kL, aL] = sampleGait(phase, amp);
+      const [hR, kR, aR] = sampleGait(phase + 0.5, amp);
+      legL = hL; kneeL = kL; ankleL = aL;
+      legR = hR; kneeR = kR; ankleR = aR;
+      armL = -hL * 0.72;
+      armR = -hR * 0.72;
+      extraElbow = anim === 'run' ? -86 : (anim === 'jog' ? -66 : -14);
+      leanSpine = anim === 'run' ? 14 : (anim === 'jog' ? 8 : 3);
+      hipTwist = Math.cos(phase * Math.PI * 2) * (anim === 'run' ? 10 : 5);
+      hipShift = Math.sin(phase * Math.PI * 2) * 2.2;
+      rootY = -Math.abs(Math.sin(phase * Math.PI * 2)) * (anim === 'run' ? 0.028 : 0.012);
+      const travelSpeed = anim === 'run' ? 2.6 : (anim === 'jog' ? 1.65 : 0.95);
+      root.position.z = ((t * travelSpeed) % 4.4) - 2.2;
     } else if (anim === 'sit') {
       rootY = -0.72;
       root.position.z = 0;
@@ -505,7 +512,7 @@
     root.position.y = rootY;
 
     // Spine & Head (world-space anatomical rotations, top-down)
-    applyWorldBoneOffset(bones, 'spine02', (p.spinePitch + leanSpine + breathSpine) * 0.45, (p.spineYaw + hipTwist) * 0.45, p.spineRoll * 0.45);
+    applyWorldBoneOffset(bones, 'spine02', (p.spinePitch + leanSpine + breathSpine) * 0.45, (p.spineYaw + hipTwist) * 0.45, (p.spineRoll + hipShift) * 0.45);
     applyWorldBoneOffset(bones, 'spine04', (p.spinePitch + leanSpine + breathChest) * 0.55, (p.spineYaw - hipTwist * 0.6) * 0.55, p.spineRoll * 0.55);
     applyWorldBoneOffset(bones, 'neck01', p.headPitch * 0.35, p.headYaw * 0.35, p.headRoll * 0.35);
     applyWorldBoneOffset(bones, 'head', p.headPitch * 0.65, p.headYaw * 0.65, p.headRoll * 0.65);
@@ -683,14 +690,7 @@
 
           const markHair = (m) => { m.userData.isHair = true; m.castShadow = true; hairGroup.add(m); };
 
-          // Sleek swept-back hair cap hugging the scalp (leaves forehead & face completely open)
-          const cap = new THREE.Mesh(new THREE.SphereGeometry(0.091, 36, 28, 0, Math.PI * 2, 0, Math.PI * 0.45), hairMat);
-          cap.position.set(0, 0.014, -0.014);
-          cap.scale.set(0.92, 1.0, 1.08);
-          cap.rotation.x = -0.58;
-          markHair(cap);
-
-          // Ponytail hair tie at upper back crown
+          // Ponytail hair tie at upper back crown (scalp hairline is painted flush onto head mesh)
           const tie = new THREE.Mesh(new THREE.TorusGeometry(0.024, 0.007, 10, 20), new THREE.MeshStandardMaterial({ color: 0x0b0b0e, roughness: 0.7 }));
           tie.position.set(0, 0.052, -0.098);
           tie.rotation.x = Math.PI / 2 - 0.35;
@@ -1415,7 +1415,7 @@
 
     const rigPanel = document.getElementById('a3d-humanoid-rig-panel');
     if (rigPanel) {
-      rigPanel.style.display = (st.selectedObject && st.selectedObject.userData.isRiggedHumanoid) ? 'block' : 'none';
+      rigPanel.style.display = (st.selectedObject && (st.selectedObject.userData.isRiggedHumanoid || st.selectedObject.userData.mixer)) ? 'block' : 'none';
     }
     const flightPanel = document.getElementById('a3d-airplane-flight-panel');
     if (flightPanel) {
@@ -1538,6 +1538,8 @@
     }
 
     const glbAssetMap = {
+      'mocap-soldier': ['/assets/3d/mocap-soldier.glb', 'Soldier (Mocap Walk/Run)'],
+      'mocap-michelle': ['/assets/3d/mocap-michelle.glb', 'Michelle (Mocap Dance)'],
       'male-highpoly': ['/assets/3d/male-highpoly.glb', 'Male Body (High-Poly)'],
       'male-head': ['/assets/3d/male-head.glb', 'Male Head Sculpt'],
       'male-longsleeve': ['/assets/3d/male-longsleeve.glb', 'Male Longsleeve Shirt'],
@@ -1579,6 +1581,22 @@
           st.selectedObject = null;
           st.activeAirplane = null;
           normalizeAndAddImportedModel(gltf.scene, title);
+          if (gltf.animations && gltf.animations.length > 0 && global.THREE.AnimationMixer) {
+            const mixer = new global.THREE.AnimationMixer(gltf.scene);
+            const actions = {};
+            gltf.animations.forEach(clip => {
+              actions[clip.name.toLowerCase()] = mixer.clipAction(clip);
+            });
+            gltf.scene.userData.mixer = mixer;
+            gltf.scene.userData.mocapActions = actions;
+            const preferred = actions.walk || actions.sambadance || actions.idle || Object.values(actions)[0];
+            if (preferred) {
+              preferred.play();
+              gltf.scene.userData.activeAction = preferred;
+            }
+            const clipNames = gltf.animations.map(a => a.name).join(', ');
+            showToast(`Loaded Mocap Clips: ${clipNames}`);
+          }
           if (st.orbitControls) st.orbitControls.target.set(0, 0.9, 0);
           st.camera.position.set(2.2, 1.5, 2.6);
         },
@@ -2165,6 +2183,13 @@
       const delta = activeState.clock.getDelta();
       const elapsed = activeState.clock.getElapsedTime();
 
+      if (activeState.selectedObject && activeState.selectedObject.userData.mixer) {
+        activeState.selectedObject.userData.mixer.update(delta);
+        if (activeState.config.animMode === 'turntable') {
+          activeState.selectedObject.rotation.y += delta * 0.65;
+        }
+      }
+
       if (activeState.selectedObject && activeState.selectedObject.userData.isRiggedHumanoid) {
         if (activeState.config.animMode === 'turntable') {
           activeState.selectedObject.rotation.y += delta * 0.65;
@@ -2220,6 +2245,8 @@
       { id: 'male-base', label: 'Male (Rig)' },
       { id: 'female-base', label: 'Female (Rig)' },
       { id: 'female-athletic', label: 'Female Athletic' },
+      { id: 'mocap-soldier', label: 'Soldier (Mocap)' },
+      { id: 'mocap-michelle', label: 'Michelle (Mocap)' },
       { id: 'male-highpoly', label: 'Male HighPoly' },
       { id: 'male-head', label: 'Male Head' },
       { id: 'male-longsleeve', label: 'Longsleeve' },
@@ -2604,6 +2631,19 @@
         const am = btn.getAttribute('data-a3d-anim');
         if (activeState) activeState.config.animMode = am;
         if (data) data.animMode = am;
+        if (activeState && activeState.selectedObject && activeState.selectedObject.userData.mocapActions) {
+          const acts = activeState.selectedObject.userData.mocapActions;
+          const prev = activeState.selectedObject.userData.activeAction;
+          const next = (am === 'none') ? (acts.tpose || null) : (acts[am] || acts.sambadance || acts.walk || acts.idle || Object.values(acts)[0]);
+          if (next && next !== prev) {
+            if (prev) prev.fadeOut(0.25);
+            next.reset().fadeIn(0.25).play();
+            activeState.selectedObject.userData.activeAction = next;
+          } else if (!next && prev) {
+            prev.stop();
+            activeState.selectedObject.userData.activeAction = null;
+          }
+        }
         container.querySelectorAll('[data-a3d-anim]').forEach(b => {
           const act = b.getAttribute('data-a3d-anim') === am;
           b.style.background = act ? 'rgba(99,102,241,0.35)' : 'rgba(15,23,42,0.75)';
