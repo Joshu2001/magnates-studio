@@ -1287,6 +1287,15 @@
     }
 
     const glbAssetMap = {
+      'casey-nora': ['/assets/3d/casey-nora-walking-pair.glb', 'Casey & Nora Walking Pair'],
+      'rowan-bench': ['/assets/3d/rowan-seated-bench.glb', 'Rowan Seated on Bench'],
+      'leo-boy': ['/assets/3d/leo-boy.glb', 'Leo (Boy)'],
+      'zuri-running': ['/assets/3d/zuri-child-running.glb', 'Zuri Running (Age 8)'],
+      'maya-girl': ['/assets/3d/maya-girl.glb', 'Maya (Girl)'],
+      'nora-walker': ['/assets/3d/nora-with-walker.glb', 'Nora with Walker'],
+      'nora-walking': ['/assets/3d/nora-walking.glb', 'Nora Walking'],
+      'eli-standing': ['/assets/3d/eli-child-standing.glb', 'Eli Standing (Age 6)'],
+      'ellis-cane': ['/assets/3d/ellis-with-cane.glb', 'Ellis with Cane'],
       'plant-potted': ['/assets/3d/plant-potted.glb', 'Potted Monstera Plant'],
       'plant-bird': ['/assets/3d/plant-bird-of-paradise.glb', 'Bird of Paradise Plant'],
       'plant-fig': ['/assets/3d/plant-fiddle-fig.glb', 'Fiddle Leaf Fig Tree'],
@@ -1942,8 +1951,17 @@
     const cfg = ensureConfig(data);
 
     const presets = [
-      { id: 'male-base', label: 'Male' },
-      { id: 'female-base', label: 'Female' },
+      { id: 'male-base', label: 'Male (Rig)' },
+      { id: 'female-base', label: 'Female (Rig)' },
+      { id: 'casey-nora', label: 'Older Pair' },
+      { id: 'rowan-bench', label: 'Seated Bench' },
+      { id: 'leo-boy', label: 'Leo (Boy)' },
+      { id: 'maya-girl', label: 'Maya (Girl)' },
+      { id: 'zuri-running', label: 'Zuri (Run)' },
+      { id: 'eli-standing', label: 'Eli (Child)' },
+      { id: 'nora-walker', label: 'Nora (Walker)' },
+      { id: 'nora-walking', label: 'Nora (Walk)' },
+      { id: 'ellis-cane', label: 'Ellis (Cane)' },
       { id: 'plant-potted', label: 'Potted Plant' },
       { id: 'plant-bird', label: 'Tropical Plant' },
       { id: 'plant-fig', label: 'Fiddle Fig' },
