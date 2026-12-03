@@ -150,13 +150,21 @@
       [key, draft[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)]));
   }
   function sceneDuration(id, base = 2) {
+    if (id === 'tension-text') {
+      const c = settings(id);
+      return Math.max(base, ((c.heHold + c.lostHold + c.lastHold) / c.wordSpeed + .12) / (1 - c.wordStart));
+    }
+    if (id === 'flash-frame') {
+      const rate = Math.abs(settings(id).rate);
+      return rate > 0 ? Math.max(base, 2 / rate) : base;
+    }
     if (id !== punch) return base;
     const c = settings(id);
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (id !== punch || !root) return;
-    const duration = sceneDuration(id);
+    if (!root || ![punch, 'tension-text', 'flash-frame'].includes(id)) return;
+    const duration = sceneDuration(id, id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
     if (typeof projectScenes !== 'undefined' && projectScenes[activeStoryboardSceneIndex]?.tplId === id) {

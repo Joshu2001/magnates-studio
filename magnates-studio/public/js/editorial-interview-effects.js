@@ -42,6 +42,11 @@
       ['preset', 'Tension preset', ['Celebration to testimony', 'Classic study']],
       ['darkness', 'Testimony darkness', 0, 1, .01, .64],
       ['darkRadius', 'Spotlight radius', .15, .8, .01, .42],
+      ['dotInterval', 'Final dot interval', .04, .25, .01, .12],
+      ['finalPunch', 'Final word punch', 0, .65, .01, .2],
+      ['testimonyPunch', 'Testimony camera punch', 0, .8, .01, .24],
+      ['testimonyFocusX', 'Testimony focus X', 15, 85, 1, 47],
+      ['testimonyFocusY', 'Testimony focus Y', 15, 85, 1, 40],
       ['wordStart', 'Word sequence start', 0, .6, .01, .08],
       ['heHold', 'First word hold', .1, 2, .05, .95],
       ['lostHold', 'Second word hold', .1, 2, .05, .48],
@@ -99,7 +104,8 @@
       const last = i === words.length - 1;
       const hold = last ? config.lastHold : i === 0 ? config.heHold : config.lostHold;
       if (remaining <= hold) {
-        return {text: words[i].toUpperCase(), last, opacity: smooth(remaining / (last ? .025 : i === 0 ? .42 : .09))};
+        const dots = last ? '.'.repeat(Math.min(3, Math.floor(remaining / Math.min(config.dotInterval ?? .12, hold / 3.5)))) : '';
+        return {text: words[i].toUpperCase().replace(last ? /\.{1,3}$/ : /$^/, '') + dots, last, age: remaining, opacity: smooth(remaining / (last ? .025 : i === 0 ? .42 : .09))};
       }
       remaining -= hold;
     }
@@ -170,14 +176,22 @@
       const first = c.beforeImage || base + 'celebration.webp';
       const second = c.interviewImage || (classic ? '/interview_cutin_cinematic.jpg' : base + 'interview-close.webp');
       paint(ctx, first, w, h, {scale: 1.025 + blend * ((c.zoom ?? 1.055) - 1), filter: 'brightness(.72)'});
-      paint(ctx, second, w, h, {scale: 1.025 + blend * ((c.zoom ?? 1.055) - 1), alpha: blend});
+      const punchAt = c.wordStart + (c.heHold + c.lostHold) / (duration * c.wordSpeed);
+      const approach = smooth((t - .1) / Math.max(.15, punchAt - .1));
+      const punch = smooth((t - punchAt) / .13);
+      const zoom = 1.015 + approach * ((c.zoom ?? 1.055) - 1) * 2 + punch * (c.testimonyPunch ?? .24);
+      paint(ctx, second, w, h, {
+        scale: zoom, alpha: blend,
+        x: w * (.5 - (c.testimonyFocusX ?? 47) / 100) * (zoom - 1),
+        y: h * (.5 - (c.testimonyFocusY ?? 40) / 100) * (zoom - 1)
+      });
       const spotlight = ctx.createRadialGradient(w * .5, h * .4, h * .08, w * .5, h * .4, Math.max(h * .15, w * (c.darkRadius ?? .42)));
       spotlight.addColorStop(0, 'transparent');
       spotlight.addColorStop(1, `rgba(0,0,0,${blend * (c.darkness ?? .64)})`);
       ctx.fillStyle = spotlight; ctx.fillRect(0, 0, w, h);
       const impact=phase>.8&&phase<1.18?Math.sin((phase-.8)/.38*Math.PI)*Number(c.intensity??.68):0;if(impact){ctx.fillStyle=`rgba(255,240,218,${impact*.15})`;ctx.fillRect(0,0,w,h)}
       const reveal=smooth((phase-.14)/.22),motion=c.motion||'Soft focus',word=flashWord(c, time, duration),text=word.text,font=String(c.fontFamily||'Space Grotesk');
-      ctx.save();ctx.globalAlpha=motion==='Flicker cut'&&impact>.4?.52 * word.opacity:word.opacity;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${h*.084*(1+impact*.1)}px "${font}",Arial,sans-serif`;ctx.fillStyle=word.last ? c.lastColor : c.textColor||'#f8fafc';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=h*.025;ctx.shadowOffsetY=h*.008;
+      ctx.save();ctx.globalAlpha=motion==='Flicker cut'&&impact>.4?.52 * word.opacity:word.opacity;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${h*.084*(1+impact*.1+(word.last ? (c.finalPunch ?? .2)*Math.exp(-word.age*9) : 0))}px "${font}",Arial,sans-serif`;ctx.fillStyle=word.last ? c.lastColor : c.textColor||'#f8fafc';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=h*.025;ctx.shadowOffsetY=h*.008;
       if(motion==='Tracking reveal')ctx.letterSpacing=`${(1-reveal)*w*.045}px`;ctx.fillText(text,w*.5,h*.51+(motion==='Quick punch'?(1-reveal)*h*.03:0),w*.84);ctx.restore();
       ctx.save();ctx.globalAlpha=.75;ctx.textAlign='center';ctx.textBaseline='top';ctx.font=`700 ${h*.018}px "JetBrains Mono",monospace`;ctx.fillStyle=c.accentColor||'#fbbf24';ctx.letterSpacing=`${w*.002}px`;ctx.fillText(String(c.cue||'KEY TESTIMONY').toUpperCase(),w*.5,h*Number(c.cuePosition??8)/100,w*.7);ctx.restore();
     }

@@ -1176,10 +1176,36 @@
       };
     }
 
+    const atmosphere = document.createElement('details');
+    atmosphere.innerHTML = '<summary>Window lighting, rain and vignette</summary>';
+    for (const [key, label, value, type, max] of [
+      ['sceneEdge', 'Vignette intensity', .28], ['sceneEdgeColor', 'Vignette tint', '#060a10', 'color'],
+      ['windowShade', 'Darkness beyond glass', .24], ['beamLight', 'Moving light intensity', .35],
+      ['beamColor', 'Window light color', '#91e4ff', 'color'], ['beamRate', 'Beam speed', .7, 'range', 3],
+      ['windowRain', 'Rain intensity', .35], ['rainRate', 'Rain speed', .65, 'range', 3],
+      ['windowMotes', 'Light particles', .22]
+    ]) {
+      const row = document.createElement('label');
+      const input = document.createElement('input');
+      row.style.display = 'block';
+      input.type = type || 'range';
+      if (input.type === 'range') { input.min = 0; input.max = max ?? 1; input.step = .01; }
+      input.value = activeConfig[key] ?? value;
+      input.oninput = () => {
+        activeConfig[key] = input.type === 'range' ? Number(input.value) : input.value;
+        persistConfig();
+        window.updateJaniCinematicLetterboxFrame(window.topCustomizerState?.currentTime ?? 0);
+      };
+      row.append(label, input); atmosphere.append(row);
+    }
+    container.append(atmosphere);
     const selectCaptionAnimation = container.querySelector('#jcl-select-caption-animation');
     const selectCaptionCase = container.querySelector('#jcl-select-caption-case');
     const inputCaptionStart = container.querySelector('#jcl-input-caption-start');
     const inputCaptionDuration = container.querySelector('#jcl-input-caption-duration');
+    selectCaptionAnimation?.add(new Option('Reveal from right', 'reverse-reveal'));
+    selectCaptionAnimation?.add(new Option('Focus pull', 'focus-pull'));
+    if (selectCaptionAnimation) selectCaptionAnimation.value = activeConfig.captionAnim;
     if (selectCaptionAnimation) selectCaptionAnimation.onchange = (e) => {
       activeConfig.captionAnim = e.target.value;
       updateCaptionStyle();
@@ -1261,6 +1287,42 @@
   /**
    * Frame-accurate timeline sync for Studio Editor playback & scrubbing
    */
+  function paintWindowEffects(ctx, w, h, cfg, time) {
+    ctx.save();
+    const shade = ctx.createRadialGradient(w * .49, h * .47, h * .12, w * .49, h * .47, w * .62);
+    shade.addColorStop(0, 'transparent');
+    shade.addColorStop(1, cfg.sceneEdgeColor || '#060a10');
+    ctx.globalAlpha = cfg.sceneEdge ?? .28;
+    ctx.fillStyle = shade; ctx.fillRect(0, 0, w, h);
+    // The stock room has three panes and a foreground figure obscuring the center pane.
+    if (cfg.mediaUrl === DEFAULT_IMAGE) {
+      ctx.beginPath();
+      for (const [x, y, width, height] of [[.28,.04,.08,.29],[.37,.04,.09,.16],[.50,.04,.22,.29],[.73,.04,.08,.18]]) {
+        ctx.rect(x*w, y*h, width*w, height*h);
+      }
+      ctx.clip();
+      ctx.globalAlpha = cfg.windowShade ?? .24;
+      ctx.fillStyle = '#030914'; ctx.fillRect(0, 0, w, h);
+      const x = w * (.55 + Math.sin(time * (cfg.beamRate ?? .7)) * .12);
+      const light = ctx.createRadialGradient(x, h*.1, 0, x, h*.1, w*.25);
+      light.addColorStop(0, cfg.beamColor || '#91e4ff'); light.addColorStop(1, 'transparent');
+      ctx.globalAlpha = cfg.beamLight ?? .35;
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = light; ctx.fillRect(0, 0, w, h);
+      for (let i = 0; i < 110; i++) {
+        const px = ((i * .618) % 1) * w;
+        const py = ((i * .193 + time * (cfg.rainRate ?? .65) * (.15 + i%5*.06)) % 1) * h;
+        ctx.globalAlpha = (cfg.windowRain ?? .35) * (.25 + i%4*.12);
+        ctx.fillStyle = '#c4eaff'; ctx.fillRect(px, py, w*.001, h*(.012+i%4*.004));
+        ctx.globalAlpha = (cfg.windowMotes ?? .22) * (.5 + .5*Math.sin(time*2+i));
+        ctx.fillRect(px, py+h*.028, w*.002, w*.002);
+      }
+    }
+    ctx.restore();
+  }
+
+  window.paintJaniLetterboxWindowEffects = paintWindowEffects;
+
   window.updateJaniCinematicLetterboxFrame = function(localSceneT) {
     const stage = activeStageEl || document.getElementById('tpl-modal-preview-stage');
     if (!stage) return;
@@ -1277,6 +1339,19 @@
       mediaWrap.style.transform = `translate(${cfg.mediaX || 0}px, ${cfg.mediaY || 0}px) scale(${scale.toFixed(4)})`;
     }
 
+    if (mediaWrap) {
+      let fx = mediaWrap.querySelector('.jcl-window-effects');
+      if (!fx) {
+        fx = document.createElement('canvas');
+        fx.className = 'jcl-window-effects';
+        fx.width = 960; fx.height = 540;
+        fx.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;';
+        mediaWrap.append(fx);
+      }
+      const ctx = fx.getContext('2d');
+      ctx.clearRect(0, 0, fx.width, fx.height);
+      paintWindowEffects(ctx, fx.width, fx.height, cfg, t);
+    }
     if (!captionEl) return;
     if (document.activeElement === captionEl) {
       captionEl.style.animation = 'none';
@@ -1293,6 +1368,14 @@
     const baseY = Number(cfg.captionOffsetY) || 0;
 
     captionEl.style.animation = 'none';
+    captionEl.style.filter = 'none';
+    if (anim === 'reverse-reveal' || anim === 'focus-pull') {
+      captionEl.style.opacity = String(t < start ? 0 : progress);
+      captionEl.style.transform = `translate(-50%, calc(-50% + ${baseY}px))`;
+      captionEl.style.clipPath = anim === 'reverse-reveal' ? `inset(0 0 0 ${100*(1-progress)}%)` : 'none';
+      if (anim === 'focus-pull') captionEl.style.filter = `blur(${8*(1-progress)}px)`;
+      return;
+    }
 
     if (anim === 'typewriter') {
       captionEl.style.opacity = '1';
@@ -1341,6 +1424,7 @@
     const topColor = cfg.separateBarColors ? (cfg.topBarColor || '#000000') : (cfg.barColor || '#000000');
     const bottomColor = cfg.separateBarColors ? (cfg.bottomBarColor || '#000000') : (cfg.barColor || '#000000');
 
+    paintWindowEffects(ctx, w, h, cfg, timeElapsed || 0);
     // 1. Draw Top Matte Bar
     ctx.save();
     ctx.fillStyle = topColor;
@@ -1388,7 +1472,7 @@
       parallaxRig: 'bg',
       parallaxDepth: Math.max(4, Math.min(80, Number(cfg.parallaxDepth) || 7)),
       parallaxMotion: 'push',
-      letterboxConfig: Object.assign({}, cfg),
+      letterboxConfig: Object.assign({}, cfg, {mediaUrl}),
       zIndex: 15
     };
 

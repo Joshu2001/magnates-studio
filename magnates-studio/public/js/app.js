@@ -4059,12 +4059,19 @@ function drawSortedVisualLayers() {
     });
   }
 
+  for (const item of activeItems.slice()) {
+    if (item.clip?.cinematicLetterbox && item.clip.letterboxConfig) {
+      activeItems.push({type: 'letterboxWindowEffects', clip: item.clip, zIndex: item.zIndex + .1});
+    }
+  }
   // Sort ascending: lowest zIndex rendered first (in back), highest rendered last (in front)
   activeItems.sort((a, b) => a.zIndex - b.zIndex);
 
   activeItems.forEach(item => {
     if (item.type === 'image' && item.clip && item.clip.fxScene && window.tplFxDrawClip) {
       window.tplFxDrawClip(item.clip);
+    } else if (item.type === 'letterboxWindowEffects') {
+      window.paintJaniLetterboxWindowEffects?.(ctx, canvas.width, canvas.height, item.clip.letterboxConfig, currentTime - item.clip.start);
     } else if (item.type === 'motionTemplateEffect') {
       window.MotionTemplateEffects.draw(ctx, canvas.width, canvas.height, item.clip.motionTemplateEffect, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'newspaperHeadline') {
@@ -27924,10 +27931,10 @@ id: 'map',
     timeToApply: '6 sec',
     previewGradient: 'linear-gradient(to top, rgba(88, 28, 135, 0.7), rgba(76, 29, 149, 0.4), rgba(15, 23, 42, 0.9))',
     description: 'Your cutout subject floats forward in 3D space while the background pans slowly behind it.',
-    tags: ['2.5D Cutout', 'BG Removed', 'Vox Style'],
-    defaultImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80',
+    tags: ['2.5D Cutout', 'Vox Style'],
+    defaultImage: '/portrait_cutout_clean.png',
     cutoutImage: '/portrait_cutout_clean.png',
-    secondaryImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&auto=format&fit=crop&q=80'
+    secondaryImage: '/assets/editorial-motion/rain-street.webp'
   },
   {
     id: 'paper-rip-shred',
@@ -33535,9 +33542,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
               <img id="fx-fg-${tplId}" src="${tpl.defaultImage}" alt="Isolated Subject" style="max-height: 92%; object-fit: contain; filter: drop-shadow(0 15px 25px rgba(0,0,0,0.95));" />
             </div>
           </div>
-          <div style="position: absolute; top: 12px; right: 12px; padding: 2px 8px; border-radius: 6px; background: rgba(147, 51, 234, 0.9); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; box-shadow: 0 4px 12px rgba(0,0,0,0.6); border: 1px solid rgba(192, 132, 252, 0.5);">
-            \u2702\ufe0f BG REMOVED
-          </div>
+
         </div>
       `;
     } else if (tplId === 'directional-push-split-wipe') {
@@ -35036,7 +35041,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }
     } else if (tplId === 'vintage-film-burn' || tplId === 'horizontal-scene-reveal') {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
-    } else if (tplId === 'parallax-zoom') {
+    } else if (tplId === 'parallax-zoom' || tplId === 'subject-25d-parallax') {
       // 3D Parallax Depth Zoom: foreground floats faster than blurred background
       const shiftX = Math.sin(t * 2.8) * 14;
       const shiftY = Math.cos(t * 2.2) * 8;
@@ -41421,6 +41426,13 @@ function updateTopCustomizerFrame(seqTime, now) {
       txtBehind.style.transform = `scale(${tZoom.toFixed(4)}) translate(${(-panOffset * 0.15).toFixed(2)}px, 0px)`;
     }
   } else if (tplId === 'subject-25d-parallax') {
+    const behind = document.getElementById('customizer-live-text-behind');
+    if (behind) {
+      const enter = Math.min(1, Math.max(0, localSceneT / .55));
+      const exit = Math.min(1, Math.max(0, (topCustomizerState.duration - localSceneT) / .5));
+      behind.style.opacity = String(enter * exit);
+      behind.style.transform = `translateY(${(1 - enter) * 20 - (1 - exit) * 16}px)`;
+    }
     const bg = document.getElementById('customizer-live-bg');
     const fg = document.getElementById('customizer-live-fg-wrap');
     const fgDir = topCustomizerState.spoonerFgDir || 'push';
@@ -41437,7 +41449,8 @@ function updateTopCustomizerFrame(seqTime, now) {
       else if (bgDir === 'pull') bgScale = 1.16 - Math.sin(localSceneT * 0.8) * 0.08 * depthFactor;
       else bgScale = 1.08 + Math.sin(localSceneT * 0.4) * 0.02 * depthFactor;
       const bgX = Math.sin(localSceneT * 0.7) * 12 * depthFactor + userBgX;
-      bg.style.transform = `scale(${(bgScale * userBgScale).toFixed(4)}) translate(${bgX.toFixed(2)}px, ${userBgY.toFixed(2)}px)`;
+      const pad = 1 + 2 * Math.max(Math.abs(bgX) / Math.max(1, bg.parentElement.clientWidth), Math.abs(userBgY) / Math.max(1, bg.parentElement.clientHeight));
+      bg.style.transform = `translate(${bgX.toFixed(2)}px, ${userBgY.toFixed(2)}px) scale(${Math.max(pad, bgScale * userBgScale).toFixed(4)})`;
     }
     if (fg) {
       let fgScale = 1.0;

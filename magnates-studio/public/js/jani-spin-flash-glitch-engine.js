@@ -692,14 +692,15 @@
     for (let i = 0; i < count; i++) {
       const p = particlePool[i];
       const fallDist = t * 0.22 * fallSpeed * p.speedMult;
-      const pyNorm = (p.y0 + fallDist) % 1.08 - 0.04;
+      const direction = d.particleMotion === 'Rise' ? -1 : d.particleMotion === 'Drift' ? .18 : 1;
+      const pyNorm = ((p.y0 + fallDist * direction) % 1.08 + 1.08) % 1.08 - .04;
       const swayOffset = Math.sin(t * p.swayFreq + p.swayPhase) * 0.035 * windSway;
-      const pxNorm = ((p.x0 + swayOffset + t * 0.02 * windSway) % 1.08 + 1.08) % 1.08 - 0.04;
+      const pxNorm = ((p.x0 + swayOffset + t * (d.particleMotion === 'Drift' ? .2 : .02) * windSway) % 1.08 + 1.08) % 1.08 - 0.04;
 
       const px = pxNorm * w;
       const py = pyNorm * h;
       const rad = baseSize * p.sizeMult * (w / 640);
-      const alpha = clamp((p.alphaBase + (flashBoost || 0) * 0.45) * layerOp, 0.05, 1.0);
+      const alpha = clamp((p.alphaBase + (flashBoost || 0) * 0.45) * layerOp * (d.particleIntensity ?? 1) * (d.particleMotion === 'Twinkle' ? .3 + .7 * (Math.sin(t * 4 + i) ** 2) : 1), 0, 1.0);
 
       const grad = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.8);
       grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(2)})`);
@@ -1604,14 +1605,14 @@
                 <span>Start Angle (Left)</span>
                 <span id="sfg-val-startdeg">${d.spinStartAngle ?? -18}°</span>
               </div>
-              <input type="range" id="sfg-inp-startdeg" min="-60" max="15" step="1" value="${d.spinStartAngle ?? -18}" style="width: 100%; accent-color: #f43f5e;" />
+              <input type="range" id="sfg-inp-startdeg" min="-180" max="180" step="1" value="${d.spinStartAngle ?? -18}" style="width: 100%; accent-color: #f43f5e;" />
             </div>
             <div>
               <div style="display: flex; justify-content: space-between; font-size: 10px; color: #cbd5e1;">
                 <span>End Angle (Right)</span>
                 <span id="sfg-val-enddeg">${d.spinEndAngle ?? 22}°</span>
               </div>
-              <input type="range" id="sfg-inp-enddeg" min="-10" max="180" step="1" value="${d.spinEndAngle ?? 22}" style="width: 100%; accent-color: #f43f5e;" />
+              <input type="range" id="sfg-inp-enddeg" min="-180" max="180" step="1" value="${d.spinEndAngle ?? 22}" style="width: 100%; accent-color: #f43f5e;" />
             </div>
           </div>
 
@@ -1931,6 +1932,14 @@
     bindSlider('sfg-inp-arcx', 'sfg-val-arcx', 'spinArcRadiusX', parseInt, v => v + 'px');
     bindSlider('sfg-inp-tilt3d', 'sfg-val-tilt3d', 'spin3DTilt', parseInt, v => v + '°');
     bindSlider('sfg-inp-pcount', 'sfg-val-pcount', 'particleCount', parseInt, v => String(v));
+    const motionOptions = document.createElement('div');
+    motionOptions.innerHTML = `<label>Particle motion <select id="sfg-motion">${['Fall','Rise','Drift','Twinkle'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
+      <label>Particle intensity <input id="sfg-intensity" type="range" min="0" max="1" step=".01" value="${d.particleIntensity ?? 1}"></label>`;
+    container.querySelector('#sfg-inp-pspeed')?.after(motionOptions);
+    const particleMotion = motionOptions.querySelector('#sfg-motion');
+    particleMotion.value = d.particleMotion || 'Fall';
+    particleMotion.onchange = () => commitUpdate({particleMotion: particleMotion.value}, false, true);
+    motionOptions.querySelector('#sfg-intensity').oninput = e => commitUpdate({particleIntensity: Number(e.target.value)}, false, true);
     bindSlider('sfg-inp-pspeed', 'sfg-val-pspeed', 'particleFallSpeed', parseFloat, v => v.toFixed(2) + 'x');
     bindSlider('sfg-inp-glitchint', 'sfg-val-glitchint', 'glitchIntensity', parseInt, v => v + '%');
     bindSlider('sfg-inp-slices', 'sfg-val-slices', 'glitchSliceCount', parseInt, v => String(v));

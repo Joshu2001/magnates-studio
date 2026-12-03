@@ -819,6 +819,18 @@
     const img2FinalBrightness = 100 * (t >= tBeat3Start ? 1 - b3EnterProg * prevDimRatio : 1);
     const img3FinalBrightness = 100 * (t >= tBeat4Start ? 1 - b4Viscous * (0.72 * sinkRatio) : 1);
 
+    const motion = d.beatMotion || 'Directional';
+    function entrance(progress, x) {
+      const amount = (1 - progress) * (d.beatTravel ?? 30);
+      if (motion === 'Rise') return [0, amount];
+      if (motion === 'Drop') return [0, -amount];
+      if (motion === 'Diagonal') return [amount, -amount];
+      if (motion === 'Orbit') return [Math.sin(progress * Math.PI * 2) * amount, Math.cos(progress * Math.PI * 2) * amount];
+      return [x, 0];
+    }
+    const [move2X, move2Y] = entrance(b2EnterProg, img2TranslateX);
+    const [move3X, move3Y] = entrance(b3EnterProg, img3TranslateX);
+    const [move4X, move4Y] = entrance(b4Viscous, 0);
     return {
       t,
       totalCycle,
@@ -835,15 +847,15 @@
       img1TranslateY: parseFloat(d.img1OffsetY) || 0,
       img1Brightness: img1FinalBrightness,
       img1Contrast,
-      flashOverlayAlpha,
+      flashOverlayAlpha: flashOverlayAlpha * (d.beatFlashOpacity ?? 1),
       afterimageAlpha,
 
       // Beat 2 (L -> R)
       img2Visible: t >= tBeat2Start,
       img2Opacity,
       img2Scale: img2ScaleDyn * (parseFloat(d.img2Scale) || 1.0) * (d.layoutStyle === 'stack' ? 0.94 : 1.0),
-      img2TranslateX: img2TranslateX + img2PushX + (parseFloat(d.img2OffsetX) || 0),
-      img2TranslateY: parseFloat(d.img2OffsetY) || 0,
+      img2TranslateX: move2X + img2PushX + (parseFloat(d.img2OffsetX) || 0),
+      img2TranslateY: move2Y + (parseFloat(d.img2OffsetY) || 0),
       img2Tilt,
       img2Blur,
       img2Brightness: img2FinalBrightness,
@@ -852,8 +864,8 @@
       img3Visible: t >= tBeat3Start,
       img3Opacity,
       img3Scale: img3ScaleDyn * img3SinkScale * (parseFloat(d.img3Scale) || 1.0) * (d.layoutStyle === 'stack' ? 0.95 : 1.0),
-      img3TranslateX: img3TranslateX + (parseFloat(d.img3OffsetX) || 0),
-      img3TranslateY: parseFloat(d.img3OffsetY) || 0,
+      img3TranslateX: move3X + (parseFloat(d.img3OffsetX) || 0),
+      img3TranslateY: move3Y + (parseFloat(d.img3OffsetY) || 0),
       img3Tilt,
       img3Blur: img3Blur + img3ExtraBlur,
       img3Brightness: img3FinalBrightness,
@@ -864,8 +876,8 @@
       b4Viscous,
       img4Opacity,
       img4Scale: img4ScaleDyn * (parseFloat(d.img4Scale) || 1.0),
-      img4TranslateX: parseFloat(d.img4OffsetX) || 0,
-      img4TranslateY: parseFloat(d.img4OffsetY) || 0,
+      img4TranslateX: move4X + (parseFloat(d.img4OffsetX) || 0),
+      img4TranslateY: move4Y + (parseFloat(d.img4OffsetY) || 0),
       img4Blur,
       img4GhostAlpha,
       img4GhostScale: img4ScaleDyn * 1.12
@@ -1749,6 +1761,17 @@
     });
 
     // 5. Range Sliders Helper
+    const motionControls = document.createElement('div');
+    motionControls.innerHTML = `<label>Beat movement <select>${['Directional','Rise','Drop','Diagonal','Orbit'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
+      <label>Movement span <input data-motion-key="beatTravel" type="range" min="0" max="75" value="${d.beatTravel ?? 30}"></label>
+      <label>Flash opacity <input data-motion-key="beatFlashOpacity" type="range" min="0" max="1" step=".01" value="${d.beatFlashOpacity ?? 1}"></label>`;
+    container.prepend(motionControls);
+    const motionSelect = motionControls.querySelector('select');
+    motionSelect.value = d.beatMotion || 'Directional';
+    motionSelect.onchange = () => update({beatMotion: motionSelect.value});
+    motionControls.querySelectorAll('input').forEach(input => {
+      input.oninput = () => update({[input.dataset.motionKey]: Number(input.value)});
+    });
     const bindSlider = (sel, valSel, key, fmt) => {
       const el = container.querySelector(sel);
       if (!el) return;

@@ -21,6 +21,10 @@
       ['scenario', 'Scenario', ['Original scenes', 'Night encounter']],
       ['rate', 'Playback speed (negative reverses)', -2, 2, .05, 1],
       ['incomingTime', 'Incoming blend duration (scene fraction)', .03, .6, .01, .22],
+      ['incomingMove', 'Incoming camera movement', ['Push in', 'Pull out', 'Hold']],
+      ['incomingPull', 'Incoming pull scale', 1, 2, .01, 1.27],
+      ['incomingPullSpeed', 'Incoming pull speed', .2, 3, .05, .85],
+      ['bubbleMotion', 'Bubble motion', ['Natural', 'Steady', 'Spiral', 'Bursts', 'Gentle drift']],
       ['incomingZoom', 'Incoming push scale', 1, 2, .01, 1.22],
       ['incomingSpeed', 'Incoming push speed', .2, 3, .05, .8],
       ['bubbles', 'Glass bubbles', 0, 1, .01, .65],
@@ -131,25 +135,38 @@
       const second = c.secondImage || (reverse ? base + 'rain-street.webp' : base + 'celebration.webp');
       const at = c.cutAt, half = Math.max(.02, (c.duration || .2) / 2);
       const rate = c.rate ?? 1;
-      const clock = clamp(.5 + (t - .5) * rate);
+      const clock = clamp(.5 + (time - duration / 2) * rate / 2);
       const d = (clock - at) / half;
       const encounter = c.scenario === 'Night encounter';
       const closing = encounter ? c.secondImage || '/tokyo_1987_cinematic.jpg' : second;
       const drawClosing = opts => {
         const opacity = ctx.globalAlpha;
         const progress = smooth(Math.max(0, clock - at) * (c.incomingSpeed ?? .8) * 3);
-        const scale = Math.max(opts.scale, 1 + progress * ((c.incomingZoom ?? 1.22) - 1));
+        const pull = 1 + (1 - smooth(Math.max(0, clock - at) * (c.incomingPullSpeed ?? .85) * 3)) * ((c.incomingPull ?? 1.27) - 1);
+        const movement = c.incomingMove === 'Pull out' ? pull : c.incomingMove === 'Hold' ? 1 : 1 + progress * ((c.incomingZoom ?? 1.22) - 1);
+        const scale = Math.max(opts.scale, movement);
         plate(ctx, closing, width, height, {scale});
         if (!encounter && !reverse && !c.secondImage) {
           ctx.save();
           ctx.translate(width / 2, height / 2);
           ctx.scale(scale, scale);
           ctx.translate(-width / 2, -height / 2);
+          // Trace the interior below the liquid line on the stock plate.
+          ctx.beginPath();
+          ctx.moveTo(width * .462, height * .61);
+          ctx.lineTo(width * .544, height * .61);
+          ctx.bezierCurveTo(width * .55, height * .695, width * .53, height * .746, width * .503, height * .759);
+          ctx.bezierCurveTo(width * .486, height * .748, width * .474, height * .726, width * .467, height * .69);
+          ctx.closePath(); ctx.clip();
           for (let i = 0; i < 24; i++) {
-            const rise = (i * .618 + time * (c.bubbleSpeed ?? .75) * .52) % 1;
-            const spread = .014 + rise * .022;
-            const x = width * (.502 + Math.sin(i * 8.3 + rise) * spread);
-            const y = height * (.786 - rise * .16);
+            const speed = (c.bubbleSpeed ?? .75) * .52;
+            const motion = c.bubbleMotion;
+            const pace = motion === 'Gentle drift' ? .55 : motion === 'Natural' ? .65 + (i % 7) * .12 : 1;
+            const offset = motion === 'Bursts' ? Math.floor(i / 5) * .2 : i * .618;
+            const rise = (offset + time * speed * pace) % 1;
+            const swirl = motion === 'Spiral' ? rise * 14 : motion === 'Steady' ? 0 : rise * 3;
+            const x = width * (.503 + Math.sin(i * 8.3 + swirl) * (.006 + rise * .028));
+            const y = height * (.752 - rise * .142);
             ctx.globalAlpha = opacity * (c.bubbles ?? .65) * Math.sin(Math.PI * rise) * .7;
             ctx.strokeStyle = '#fff3c4';
             ctx.beginPath(); ctx.arc(x, y, width * (.0008 + rise * .0006), 0, 2 * Math.PI); ctx.stroke();
