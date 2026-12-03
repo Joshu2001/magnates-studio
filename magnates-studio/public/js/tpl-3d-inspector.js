@@ -3396,18 +3396,18 @@ function collectVideoNodes(stage, tplId) {
   };
 
   // Generate an authentic snapshot from the template's real CSS/SVG scene at t=1.5s
-  window.tplGenerateAuthenticSnapshot = function (tpl, cb) {
+  window.tplGenerateAuthenticSnapshot = function (tpl, cb, forceRefresh) {
     if (!tpl || !tpl.id) return;
     const tplId = tpl.id;
     const e = entry(tplId);
     const hasCustomEdits = e && ((e.texts && Object.keys(e.texts).length > 0) || e.mode === '3d');
-    if (!hasCustomEdits && typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) {
+    if (!forceRefresh && !hasCustomEdits && typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) {
       const authSnap = window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId];
       window.tplRefreshCardThumbnails(tplId, authSnap);
       if (cb) cb(authSnap);
       return;
     }
-    if (e.snapshot) { if (cb) cb(e.snapshot); return; }
+    if (e.snapshot && !forceRefresh) { if (cb) cb(e.snapshot); return; }
 
     try {
       const hostEl = document.createElement('div');
@@ -3482,6 +3482,20 @@ function collectVideoNodes(stage, tplId) {
       setTimeout(next, 500);
     }
   };
+
+  // Refresh this card from the template's own rendered scene, so its poster stays
+  // representative when the scene implementation changes.
+  const refreshSubjectCutoutPoster = () => {
+    const tpl = Array.isArray(window.EFFECT_TEMPLATES_DATA)
+      ? window.EFFECT_TEMPLATES_DATA.find(item => item.id === 'subject-25d-parallax')
+      : null;
+    if (tpl) window.tplGenerateAuthenticSnapshot(tpl, null, true);
+  };
+  if (document.readyState === 'complete') {
+    setTimeout(refreshSubjectCutoutPoster, 1800);
+  } else {
+    window.addEventListener('load', () => setTimeout(refreshSubjectCutoutPoster, 1800), { once: true });
+  }
 
   window.tplFxPreload = function (clip) { if (clip && clip.fxScene) { dataUrlFor(clip.fxScene.prim); dataUrlFor(clip.fxScene.sec); } };
 
