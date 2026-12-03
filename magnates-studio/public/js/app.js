@@ -41222,6 +41222,14 @@ function updateTopCustomizerFrame(seqTime, now) {
     boardroom?.style.setProperty('--boardroom-offset', `${-Math.max(0, localSceneT)}s`);
   }
 
+  if (tplId === 'power-meeting') {
+    const camera = document.getElementById('tpl-modal-preview-stage')?.querySelector('.pm-camera');
+    for (const anim of camera?.getAnimations() || []) {
+      anim.pause();
+      anim.currentTime = Math.max(0, localSceneT * 1000);
+    }
+  }
+
   if (tplId === 'hp-full-6m30s-documentary') {
     window.HPDocEngine?.stepStandardPreview?.(
       document.getElementById('tpl-modal-preview-stage'),
