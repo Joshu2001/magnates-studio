@@ -31066,26 +31066,28 @@ function powerMeetingCamera(data, people, original) {
     default:
       frames = [wide, focus(head, zoom)];
   }
+  const holdsCloseup = original && (!data.meetingMove || data.meetingMove === 'push');
   const id = 'powerMeetingCamera' + (++powerMeetingAnimationId);
   const length = frames.slice(1).reduce((sum, frame) => sum + (frame[3] ?? 1), 0);
   let elapsed = 0;
   const css = frames.map(([x, y, scale, weight], index) => {
     if (index) elapsed += weight ?? 1;
-    const time = 100 * elapsed / length;
+    const time = holdsCloseup ? 12 + 55 * elapsed / length : 100 * elapsed / length;
     const limit = 50 * (scale - 1);
     const panX = Math.max(-limit, Math.min(limit, (50 - x) * scale));
     const panY = Math.max(-limit, Math.min(limit, (50 - y) * scale));
-    return `${time}% { transform:translate(${panX}%,${panY}%) scale(${scale}); }`;
+    const offsets = holdsCloseup ? (index === 0 ? '0%,12%' : '67%,100%') : `${time}%`;
+    return `${offsets} { transform:translate(${panX}%,${panY}%) scale(${scale}); }`;
   }).join('');
   const revealId = id + 'Closeup';
   const returnsWide = data.meetingMove === 'through' || data.meetingMove === 'cast';
-  const reveal = original ? `${revealId} ${duration / speed}s steps(1, end) both` : '';
+  const reveal = original ? `${revealId} ${duration / speed}s ${holdsCloseup ? 'linear' : 'steps(1, end)'} both` : '';
   const atmosphereReveal = original ? `${revealId}Fog ${duration / speed}s linear both` : '';
-  const revealFrames = returnsWide ? '62%{opacity:0}63%,82%{opacity:1}83%,100%{opacity:0}' : '81%{opacity:0}82%,100%{opacity:1}';
+  const revealFrames = returnsWide ? '62%{opacity:0}63%,82%{opacity:1}83%,100%{opacity:0}' : holdsCloseup ? '64%{opacity:0}70%,100%{opacity:1}' : '81%{opacity:0}82%,100%{opacity:1}';
   return {
     css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%{opacity:0}${revealFrames}}
-      @keyframes ${revealId}Fog{0%,${returnsWide ? '46' : '65'}%{opacity:0}
-      ${returnsWide ? '62%,82%{opacity:1}89%,100%{opacity:0}' : '81%,100%{opacity:1}'}}` : ''),
+      @keyframes ${revealId}Fog{0%,${returnsWide ? '46' : holdsCloseup ? '48' : '65'}%{opacity:0}
+      ${returnsWide ? '62%,82%{opacity:1}89%,100%{opacity:0}' : holdsCloseup ? '66%,100%{opacity:1}' : '81%,100%{opacity:1}'}}` : ''),
     animation: `${id} ${duration / speed}s ${easing} both`,
     reveal, atmosphereReveal
   };
@@ -31130,12 +31132,14 @@ function powerMeetingMarkup(data) {
   const layerHtml = renderLayers.map(renderLayer).join('');
   const chairperson = original ? renderLayer(renderLayers[0]) : '';
   const table = original ? renderLayer(renderLayers[1]) : '';
-  const ringColor = `hsl(36 46% ${42 + opacity * 39}% / ${Math.min(.95, .35 + haze)} )`;
+  const ringTexture = powerMeetingImageUrl(data.meetingFogImage, POWER_MEETING_ASSETS + 'dark-ring-fog.webp');
+  const ringStrength = Math.min(1, .74 + haze);
+  const ringBrightness = .85 + opacity * 1.6;
   return `<style>${css}</style><div class="pm-camera" data-room="${room}" style="animation:${animation};--pm-room-blur:${blur}px">
     <img class="pm-room-plate" alt="" draggable="false" src="${plate}">
     ${original ? `${table}
-      ${ring && atmosphereReveal ? `<div class="pm-ring-backdrop" data-meeting-atmosphere style="animation:${atmosphereReveal};--pm-ring-color:${ringColor};${atmosphere}">
-        <div class="pm-ring-motion">${data.meetingFogImage ? `<img src="${fogTexture}" alt="" draggable="false">` : ''}</div>
+      ${ring && atmosphereReveal ? `<div class="pm-ring-backdrop" data-meeting-atmosphere style="animation:${atmosphereReveal};--pm-ring-strength:${ringStrength};--pm-ring-brightness:${ringBrightness};${atmosphere}">
+        <div class="pm-ring-motion"><img src="${ringTexture}" alt="" draggable="false"></div>
       </div>` : ''}
       ${reveal ? `<div class="pm-chairperson-reveal" style="animation:${reveal}">${chairperson}</div>` : ''}` : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
       ${layerHtml}

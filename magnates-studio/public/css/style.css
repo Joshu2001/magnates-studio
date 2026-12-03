@@ -18923,17 +18923,17 @@ body.tool-slide-active {
   position: absolute;
   left: 52.7%;
   top: 48%;
-  width: 27%;
-  height: 48%;
+  width: 32%;
+  height: 62%;
   translate: -50% -50%;
-  background: radial-gradient(ellipse, transparent 28%, #1c181480 40%, var(--pm-ring-color) 63%, transparent 73%);
   transform: scale(var(--pm-fog-size, 1));
 }
 .tpl-power-meeting .pm-ring-motion img {
   width: 100%;
   height: 100%;
   object-fit: contain;
-  opacity: var(--pm-fog-alpha, .2);
+  opacity: var(--pm-ring-strength, .8);
+  filter: brightness(var(--pm-ring-brightness, 1));
 }
 .tpl-power-meeting .pm-ring-motion,
 .tpl-power-meeting .pm-beam img {
