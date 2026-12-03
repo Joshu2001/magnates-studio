@@ -39565,6 +39565,16 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Procedural 3D Newspaper Engine
+  if (tplId === 'newspaper-3d' && window.Newspaper3DEngine) {
+    const npData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('newspaper-3d') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.Newspaper3DEngine.mount(stage, npData);
+    return;
+  }
+
   // Three-Layer Cutout Template (Static-first, procedural editable layers)
   if (tplId === 'three-layer-cutout') {
     const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
@@ -41037,6 +41047,12 @@ function updateTopCustomizerFrame(seqTime, now) {
       const a3dData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('3d-object-templates') : {};
       window.stepAether3DObjectsAnimation(stage, localSceneT, a3dData);
     }
+  }
+
+  if (tplId === 'newspaper-3d' && window.Newspaper3DEngine) {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    const npData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('newspaper-3d') : {};
+    window.Newspaper3DEngine.step(stage, localSceneT, npData);
   }
 
   if (tplId === 'whip-pan') {

@@ -8857,6 +8857,17 @@
         return;
       }
     }
+    if (tplId === 'newspaper-3d' && window.Newspaper3DEngine) {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (stage.querySelector('.np3d-webgl-host')) {
+          window.Newspaper3DEngine.update(stage, data);
+        } else {
+          window.Newspaper3DEngine.mount(stage, data);
+        }
+        return;
+      }
+    }
     const stage = document.getElementById('tpl-modal-preview-stage');
     if (!stage) return;
     let fxc = stage.querySelector(`#fx-container-${tplId}`);
@@ -17930,18 +17941,53 @@
         { id: 'financial', label: 'WSJ Financial Dossier', badge: 'WALL ST', desc: 'Wall Street broadsheet layout with leaked offshore balances' }
       ];
 
+      const meshPreset = data.meshPreset || 'folded-stack';
+      const MESH_PRESETS = [
+        { id: 'folded-stack', label: 'Folded Stack', badge: 'IMG 2', desc: 'Curved folded newspaper atop layered pages' },
+        { id: 'torn-clipping', label: 'Torn Clipping', badge: 'IMG 3', desc: 'Jagged torn-edge 3D newsprint clipping' },
+        { id: 'broadsheet', label: '3D Broadsheet', badge: 'IMG 4/5', desc: 'Angled full broadsheet with photo cutout' }
+      ];
+      const FONT_CHOICES = [
+        { label: 'Georgia Classic', val: 'Georgia, "Times New Roman", serif' },
+        { label: 'Palatino Editorial', val: '"Palatino Linotype", "Book Antiqua", Georgia, serif' },
+        { label: 'Times Broadsheet', val: '"Times New Roman", Times, serif' },
+        { label: 'Inter Modern', val: 'Inter, system-ui, sans-serif' },
+        { label: 'Impact Tabloid', val: 'Impact, "Arial Black", sans-serif' },
+        { label: 'Courier Wire', val: '"Courier New", monospace' }
+      ];
+
       container.innerHTML = `
-        <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="display:flex;flex-direction:column;gap:12px;width:100%;">
+          <div class="rg-section-header" style="display:none;"><span class="rg-section-title">3D Newspaper Headline</span></div>
           <!-- Header Banner -->
           <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(245,158,11,0.14) 0%,rgba(168,85,247,0.12) 100%);border:1px solid rgba(245,158,11,0.3);padding:10px 12px;border-radius:8px;">
             <div style="display:flex;align-items:center;gap:8px;">
               <span style="font-size:16px;">📰</span>
               <div>
-                <div style="font-size:12px;font-weight:700;color:#fef08a;letter-spacing:0.3px;">3D Newspaper Clipping • Production Grade</div>
-                <div style="font-size:10px;color:#cbd5e1;">James Jani / Corridor Digital Depth, God Rays & Shaders</div>
+                <div style="font-size:12px;font-weight:700;color:#fef08a;letter-spacing:0.3px;">Procedural 3D Newspaper Engine</div>
+                <div style="font-size:10px;color:#cbd5e1;">Live-Editable 2K Canvas Texture on 3D Geometry</div>
               </div>
             </div>
-            <span style="font-size:9px;font-weight:800;background:rgba(245,158,11,0.25);border:1px solid rgba(245,158,11,0.5);color:#fef08a;padding:2px 6px;border-radius:4px;letter-spacing:1px;">PRO FX</span>
+            <span style="font-size:9px;font-weight:800;background:rgba(245,158,11,0.25);border:1px solid rgba(245,158,11,0.5);color:#fef08a;padding:2px 6px;border-radius:4px;letter-spacing:1px;">3D ENGINE</span>
+          </div>
+
+          <!-- 3D Paper Geometry Preset (Folded Stack / Torn Clipping / Broadsheet) -->
+          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">3D Paper Geometry</span>
+              <span style="font-size:9.5px;color:#38bdf8;font-weight:600;">Mesh Style</span>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr;gap:6px;">
+              ${MESH_PRESETS.map(m => `
+                <button type="button" class="np-mesh-btn" data-mesh="${m.id}" style="text-align:left;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;border:1px solid ${meshPreset === m.id ? 'rgba(56,189,248,0.65)' : 'rgba(255,255,255,0.08)'};background:${meshPreset === m.id ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.03)'};cursor:pointer;">
+                  <div style="display:flex;flex-direction:column;gap:2px;">
+                    <span style="font-size:11px;font-weight:700;color:${meshPreset === m.id ? '#bae6fd' : '#e2e8f0'};">${m.label}</span>
+                    <span style="font-size:9.5px;color:#94a3b8;">${m.desc}</span>
+                  </div>
+                  <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:${meshPreset === m.id ? '#38bdf8' : 'rgba(255,255,255,0.06)'};color:${meshPreset === m.id ? '#000' : '#94a3b8'};">${m.badge}</span>
+                </button>
+              `).join('')}
+            </div>
           </div>
 
           <!-- Newspaper Archetype Styles (Image 2, 3, 4, 5) -->
@@ -18230,9 +18276,45 @@
               <label style="font-size:9.5px;color:#94a3b8;">Dateline / Subtitle Rule</label>
               <input type="text" id="np-inp-dateline" value="${dateline}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
             </div>
+
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <label style="font-size:9.5px;color:#94a3b8;">Highlighted Word(s) (optional, e.g. CRASH)</label>
+              <input type="text" id="np-inp-hlword" value="${data.highlightWord || ''}" placeholder="Auto-highlight first line end" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#facc15;padding:5px 8px;font-size:11px;" />
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <label style="font-size:9.5px;color:#94a3b8;">Subhead</label>
+              <input type="text" id="np-inp-subhead" value="${data.subhead || 'Emergency Fed Meeting Called Tonight'}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
+            </div>
+
+            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <label style="font-size:9.5px;color:#94a3b8;">Editorial Font</label>
+                <select id="np-inp-font" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;">
+                  ${FONT_CHOICES.map(f => `<option value='${f.val}' ${(data.fontFamily === f.val) ? 'selected' : ''}>${f.label}</option>`).join('')}
+                </select>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:3px;">
+                <label style="font-size:9.5px;color:#94a3b8;">Paper</label>
+                <input type="color" id="np-inp-papercolor" value="${data.paperColor || '#f3ebd8'}" style="border:none;background:transparent;width:32px;height:28px;cursor:pointer;" />
+              </div>
+            </div>
+
+            <div style="display:flex;flex-direction:column;gap:3px;">
+              <label style="font-size:9.5px;color:#94a3b8;">Article Photo URL (optional)</label>
+              <input type="text" id="np-inp-photourl" value="${data.photoUrl || ''}" placeholder="https://... or /assets/..." style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
+            </div>
           </div>
         </div>
       `;
+
+      // Wire 3D mesh preset switching
+      container.querySelectorAll('.np-mesh-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window.tplSetContextualData('newspaper-3d', { meshPreset: btn.getAttribute('data-mesh') });
+          window.tplRenderContextualInspector('newspaper-3d');
+        });
+      });
 
       // Wire preset switching
       container.querySelectorAll('.np-preset-btn').forEach(btn => {
@@ -18323,6 +18405,21 @@
       });
       container.querySelector('#np-inp-dateline')?.addEventListener('input', e => {
         window.tplSetContextualData('newspaper-3d', { dateline: e.target.value });
+      });
+      container.querySelector('#np-inp-hlword')?.addEventListener('input', e => {
+        window.tplSetContextualData('newspaper-3d', { highlightWord: e.target.value });
+      });
+      container.querySelector('#np-inp-subhead')?.addEventListener('input', e => {
+        window.tplSetContextualData('newspaper-3d', { subhead: e.target.value });
+      });
+      container.querySelector('#np-inp-font')?.addEventListener('change', e => {
+        window.tplSetContextualData('newspaper-3d', { fontFamily: e.target.value });
+      });
+      container.querySelector('#np-inp-papercolor')?.addEventListener('input', e => {
+        window.tplSetContextualData('newspaper-3d', { paperColor: e.target.value });
+      });
+      container.querySelector('#np-inp-photourl')?.addEventListener('change', e => {
+        window.tplSetContextualData('newspaper-3d', { photoUrl: e.target.value.trim() });
       });
 
       window.tplWireUniversalBgControls('newspaper-3d', container);
