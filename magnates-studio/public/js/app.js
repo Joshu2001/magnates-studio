@@ -32023,14 +32023,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const pData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('parallax') : {};
       const isCustomFig = (pData.figureImg && !pData.figureImg.includes('data:image/svg') && !pData.figureImg.includes('parallax_multilayer_thumb')) || (typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg') && !topCustomizerState.primaryUrl.includes('parallax_multilayer_thumb'));
       const isCustomMtn = (pData.mountainsImg && !pData.mountainsImg.includes('data:image/svg')) || (typeof topCustomizerState !== 'undefined' && topCustomizerState.secondaryUrl && !topCustomizerState.secondaryUrl.includes('data:image/svg'));
-      const figUrl = pData.figureImg || (isCustomFig ? topCustomizerState.primaryUrl : '/hiker_cutout_clean_final.png');
+      const figUrl = pData.figureImg || (isCustomFig ? topCustomizerState.primaryUrl : '/parallax_hiker_cutout.png');
       const mtnUrl = pData.mountainsImg || (isCustomMtn ? topCustomizerState.secondaryUrl : '/hiker_background_inpainted.png');
-      const isDefaultHiker = !isCustomFig || figUrl.includes('hiker_cutout') || figUrl.includes('clean_traveler_cutout');
       const zScale = Number(pData.zoomScale || 1.15) / 1.15;
-      const figImgStyle = isDefaultHiker
-        ? 'position: absolute; top: -60.5%; left: 46%; transform: translateX(-50%); width: 705%; max-width: none; height: auto; pointer-events: none; user-select: none; display: block;'
-        : 'width: 100%; height: 100%; object-fit: contain; object-position: center bottom; pointer-events: none; display: block;';
-      const figStyle = `style="clip-path: none; background: none; overflow: visible; width: 25%; height: 74%; bottom: 0; left: 50%; transform: translateX(-50%) scale(${zScale.toFixed(3)}); transform-origin: center bottom;"`;
+      const figImgStyle = 'width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none;display:block;';
+      const figStyle = `style="display:${pData.subjectEnabled === false ? 'none' : 'block'};clip-path:none;background:none;overflow:visible;width:36%;height:86%;bottom:0;left:50%;transform:translateX(-50%) scale(${zScale.toFixed(3)});transform-origin:center bottom;"`;
       const mtnStyle = `style="clip-path: none; background: url('${mtnUrl}') center/cover no-repeat;"`;
       const txtDirInit = (typeof topCustomizerState !== 'undefined' && topCustomizerState.spoonerTxtDir) ? topCustomizerState.spoonerTxtDir : 'off';
       const txtDisplay = (txtDirInit && txtDirInit !== 'off') ? 'flex' : 'none';
@@ -32041,11 +32038,17 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           <img src="${l.src}" alt="" style="max-width:85%;max-height:85%;object-fit:contain;transform:translate(${l.x || 0}%, ${l.y || 0}%) scale(${l.scale || 1});display:block;" />
         </div>
       `).join('');
-      fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:1;"><div class="sun"></div></div><div class="layer layer-mid" style="z-index:2;"><div class="mtn-back" ${mtnStyle}></div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div><div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
+      const cloudHtml = pData.cloudEnabled ? `<img class="px-cloud-plate px-cloud-drift" src="${pData.cloudImg || '/parallax_cloud_wisps.png'}" alt="" style="--px-cloud-duration:${Math.max(12, 45 / Math.max(.04, Number(pData.cloudSpeed ?? .22)))}s;" />` : '';
+      const ridgeHtml = pData.ridgeEnabled ? `<img class="px-ridge-plate" src="${pData.ridgeImg || '/parallax_mountain_ridge_cutout.png'}" alt="" />` : '';
+      const ledgeHtml = pData.ledgeEnabled ? `<img class="px-ledge-plate" src="${pData.ledgeImg || '/parallax_foreground_ledge_cutout.png'}" alt="" />` : '';
+      const sunVars = `--px-sun-size:${Number(pData.sunSize || 64)}px;--px-sun-color:${pData.sunColor || '#ff7a59'};--px-sun-intensity:${Number(pData.sunIntensity ?? .72)};`;
+      fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:1;"><div class="sun" style="${sunVars}"></div></div><div class="layer layer-mid" style="z-index:2;"><div class="mtn-back" ${mtnStyle}></div>${cloudHtml}<div class="px-ridge-host">${ridgeHtml}</div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div>${ledgeHtml}<div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
       if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
         const pRoot = fxContainer.querySelector('.tpl-parallax');
         if (pRoot) window.tplSyncUniversalBgStageLayer(pRoot, pData);
       }
+      const waterHost = fxContainer.querySelector('.tpl-parallax .layer-mid');
+      if (waterHost && window.RegaarderParallaxWater) window.RegaarderParallaxWater.mount(waterHost, mtnUrl, { enabled: pData.waterEnabled !== false, speed: pData.waterSpeed ?? .45, strength: pData.waterStrength ?? .55, reflection: pData.reflectionStrength ?? .72, waterline: pData.waterline ?? 0 });
     } else if (tplId === 'textbehind') {
       const data = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('textbehind') : { bgText: 'DREAM', textColor: '#ffffff' };
       const subjUrl = (typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl) ? topCustomizerState.primaryUrl : '';

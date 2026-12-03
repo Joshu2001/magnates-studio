@@ -599,7 +599,21 @@
       figureImg: '',
       extraLayers: [],
       motionSpeed: 1.0,
-      zoomScale: 1.15
+      zoomScale: 1.15,
+      layerCount: 4,
+      subjectEnabled: true,
+      waterEnabled: true,
+      waterSpeed: 0.45,
+      waterStrength: 0.55,
+      reflectionStrength: 0.72,
+      waterline: 0,
+      cloudEnabled: true,
+      cloudSpeed: 0.22,
+      ridgeEnabled: false,
+      ledgeEnabled: false,
+      ridgeImg: '/parallax_mountain_ridge_cutout.png',
+      ledgeImg: '/parallax_foreground_ledge_cutout.png',
+      cloudImg: '/parallax_cloud_wisps.png'
     },
 
     // 2. Wealth Comparison Bars
@@ -12943,6 +12957,37 @@
             </label>
           </div>
 
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;">
+            <label style="font-size:10px;color:#cbd5e1;">Visible core layers
+              <select id="parallax-layer-layout" style="display:block;width:100%;margin-top:4px;background:#111827;color:#f8fafc;border:1px solid #374151;border-radius:5px;padding:5px;font-size:10px;">
+                <option value="1" ${Number(data.layerCount ?? 4) === 1 ? 'selected' : ''}>1 · Background</option>
+                <option value="2" ${Number(data.layerCount ?? 4) === 2 ? 'selected' : ''}>2 · Background + subject</option>
+                <option value="3" ${Number(data.layerCount ?? 4) === 3 ? 'selected' : ''}>3 · Add water</option>
+                <option value="4" ${Number(data.layerCount ?? 4) === 4 ? 'selected' : ''}>4 · Add clouds</option>
+              </select>
+            </label>
+            <span id="parallax-layer-count" style="font-size:10px;color:#c4b5fd;background:rgba(139,92,246,.16);padding:4px 7px;border-radius:999px;white-space:nowrap;">${Number(data.layerCount ?? 4)} layers</span>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:8px;">
+            <div style="font-size:10px;font-weight:700;color:#67e8f9;">Water reflection · animated refraction</div>
+            <label style="font-size:9.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;">Enable water motion <input id="parallax-water-on" type="checkbox" ${data.waterEnabled !== false ? 'checked' : ''}></label>
+            <label style="font-size:9.5px;color:#94a3b8;">Wave speed <input id="parallax-water-speed" type="range" min="5" max="180" value="${Math.round((data.waterSpeed ?? .45) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
+            <label style="font-size:9.5px;color:#94a3b8;">Distortion <input id="parallax-water-strength" type="range" min="0" max="160" value="${Math.round((data.waterStrength ?? .55) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
+            <label style="font-size:9.5px;color:#94a3b8;">Reflection intensity <input id="parallax-water-reflection" type="range" min="0" max="150" value="${Math.round((data.reflectionStrength ?? .72) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
+            <label style="font-size:9.5px;color:#94a3b8;">Shoreline mask path <input id="parallax-waterline" type="range" min="-15" max="15" value="${Math.round((data.waterline ?? 0) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
+          </div>
+
+          <div style="display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:8px;">
+            <div style="font-size:10px;font-weight:700;color:#bae6fd;">Replaceable 2D depth plates</div>
+            ${[
+              ['cloud', 'Cloud wisps', data.cloudEnabled, data.cloudImg || '/parallax_cloud_wisps.png'],
+              ['ridge', 'Mountain ridge', data.ridgeEnabled, data.ridgeImg || '/parallax_mountain_ridge_cutout.png'],
+              ['ledge', 'Foreground ledge', data.ledgeEnabled, data.ledgeImg || '/parallax_foreground_ledge_cutout.png']
+            ].map(([key, label, enabled, src]) => `<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;font-size:9.5px;color:#e2e8f0;"><label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" class="parallax-plate-toggle" data-plate="${key}" ${enabled ? 'checked' : ''}>${label}</label><label style="cursor:pointer;color:#67e8f9;border:1px solid rgba(34,211,238,.28);border-radius:4px;padding:3px 6px;">Replace<input type="file" class="parallax-plate-upload" data-plate="${key}" accept="image/*" style="display:none"></label><span title="${src}" style="color:#64748b;max-width:88px;overflow:hidden;text-overflow:ellipsis;">${src.split('/').pop()}</span></div>`).join('')}
+            <label style="font-size:9.5px;color:#94a3b8;">Cloud drift speed <input id="parallax-cloud-speed" type="range" min="0" max="100" value="${Math.round((data.cloudSpeed ?? .22) * 100)}" style="width:100%;accent-color:#7dd3fc;"></label>
+          </div>
+
           <!-- Foreground Subject -->
           <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
@@ -13018,6 +13063,8 @@
               <span id="parallax-lbl-sun-size">${data.sunSize || 64}px</span>
             </div>
             <input type="range" id="parallax-input-sun-size" min="30" max="140" value="${data.sunSize || 64}" style="accent-color: #fbbf24; height: 3px; cursor: pointer;" />
+            <div style="font-size:10px;color:#94a3b8;">Glow intensity</div>
+            <input type="range" id="parallax-input-sun-intensity" min="0" max="150" value="${Math.round((data.sunIntensity ?? .72) * 100)}" style="accent-color:#fbbf24;height:3px;cursor:pointer;" />
           </div>
 
           <!-- Background Sky -->
@@ -13057,6 +13104,8 @@
         if (sunSizeLbl) sunSizeLbl.textContent = `${sz}px`;
         window.tplSetContextualData('parallax', { sunSize: sz });
       };
+      const sunIntensity = container.querySelector('#parallax-input-sun-intensity');
+      if (sunIntensity) sunIntensity.oninput = () => window.tplSetContextualData('parallax', { sunIntensity: Number(sunIntensity.value) / 100 });
       const skyTop = container.querySelector('#parallax-input-sky-top');
       if (skyTop) skyTop.oninput = (e) => window.tplSetContextualData('parallax', { skyTop: e.target.value });
       const skyBot = container.querySelector('#parallax-input-sky-bot');
@@ -13069,6 +13118,47 @@
         window.tplSetContextualData('parallax', { zoomScale: sc });
       };
 
+      const readParallax = () => window.tplGetContextualData('parallax') || {};
+      const layoutSelect = container.querySelector('#parallax-layer-layout');
+      const visibleCount = () => {
+        const d = readParallax();
+        const n = Math.max(1, Math.min(4, 1 + (d.subjectEnabled !== false ? 1 : 0) + (d.waterEnabled ? 1 : 0) + (d.cloudEnabled ? 1 : 0)));
+        const badge = container.querySelector('#parallax-layer-count');
+        if (badge) badge.textContent = `${n} layers`;
+        if (layoutSelect && document.activeElement !== layoutSelect) layoutSelect.value = String(n);
+      };
+      layoutSelect?.addEventListener('change', () => {
+        const count = Number(layoutSelect.value);
+        window.tplSetContextualData('parallax', { layerCount: count, subjectEnabled: count >= 2, waterEnabled: count >= 3, cloudEnabled: count >= 4, ridgeEnabled: false, ledgeEnabled: false });
+        window.tplRenderContextualInspector('parallax');
+      });
+      const bindRange = (id, key, scale = 100) => {
+        const input = container.querySelector(`#${id}`);
+        if (input) input.oninput = () => { window.tplSetContextualData('parallax', { [key]: Number(input.value) / scale }); visibleCount(); };
+      };
+      bindRange('parallax-water-speed', 'waterSpeed');
+      bindRange('parallax-water-strength', 'waterStrength');
+      bindRange('parallax-water-reflection', 'reflectionStrength');
+      bindRange('parallax-waterline', 'waterline');
+      bindRange('parallax-cloud-speed', 'cloudSpeed');
+      container.querySelector('#parallax-water-on')?.addEventListener('change', e => { window.tplSetContextualData('parallax', { waterEnabled: e.target.checked }); visibleCount(); });
+      container.querySelectorAll('.parallax-plate-toggle').forEach(input => input.addEventListener('change', () => {
+        const key = input.dataset.plate;
+        const property = { cloud: 'cloudEnabled', ridge: 'ridgeEnabled', ledge: 'ledgeEnabled' }[key];
+        window.tplSetContextualData('parallax', { [property]: input.checked });
+        visibleCount();
+      }));
+      container.querySelectorAll('.parallax-plate-upload').forEach(input => input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const key = input.dataset.plate;
+        const property = { cloud: 'cloudImg', ridge: 'ridgeImg', ledge: 'ledgeImg' }[key];
+        const enabledProperty = { cloud: 'cloudEnabled', ridge: 'ridgeEnabled', ledge: 'ledgeEnabled' }[key];
+        window.tplSetContextualData('parallax', { [property]: URL.createObjectURL(file), [enabledProperty]: true });
+        window.tplRenderContextualInspector('parallax');
+      }));
+      visibleCount();
+
       const launchCutoutOnSelector = (selector, fallbackSrc) => {
         const stage = document.getElementById('tpl-modal-preview-stage');
         const target = stage ? stage.querySelector(selector) : null;
@@ -13077,7 +13167,7 @@
         }
       };
       container.querySelector('#parallax-cutout-fg')?.addEventListener('click', () => {
-        launchCutoutOnSelector('.tpl-parallax .figure-img', data.figureImg || '/hiker_cutout_clean_final.png');
+        launchCutoutOnSelector('.tpl-parallax .figure-img', data.figureImg || '/parallax_hiker_cutout.png');
       });
       container.querySelector('#parallax-cutout-mid')?.addEventListener('click', () => {
         launchCutoutOnSelector('.tpl-parallax .mtn-back', data.mountainsImg || '/hiker_background_inpainted.png');
