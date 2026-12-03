@@ -904,6 +904,11 @@
 
     const count = Math.max(1, Math.min(5, data.stackCount || 3));
 
+    // Keep adjacent bundles in contact. A tiny overlap prevents a camera-facing
+    // anti-aliased seam from reading as a floating gap, especially during the
+    // settle pass when the stack is viewed at a low angle.
+    const stackPitch = Math.max(1, bundleHeight - Math.min(0.35, bundleHeight * 0.04));
+
     // Natural micro-variations for documentary realism
     const microRotations = [
       { y: 0.0,      z: 0.0,       x: 0.0 },       // Base bundle
@@ -933,7 +938,7 @@
       bundleContainer.add(bandMesh);
 
       // Resting elevation
-      const restingY = bundleHeight * 0.5 + (i * bundleHeight);
+      const restingY = bundleHeight * 0.5 + (i * stackPitch);
       bundleContainer.position.set(0, restingY, 0);
 
       // Micro organic offsets
@@ -946,6 +951,7 @@
 
       bundleContainer.userData = {
         index: i,
+        bundleHeight: bundleHeight,
         restingY: restingY,
         baseY: restingY,
         baseRotY: bundleContainer.rotation.y,
@@ -1028,6 +1034,7 @@
 
       if (mode === 'macro_drift') {
         // Continuous gentle macro breathing
+        bundle.visible = true;
         bundle.position.y = restY;
         if (data.billFlutterEnabled) {
           const flutter = Math.sin(t * 8 + idx * 1.5) * 0.15;
@@ -1044,7 +1051,11 @@
           const prog = Math.min(1.0, (t - dropStart) / 0.45);
           // Easing with overshoot bounce
           const ease = 1 - Math.pow(1 - prog, 3);
-          const bounce = Math.sin(prog * Math.PI) * (1 - prog) * 12 * bounceStr;
+          // Keep the rebound proportional to the bundle thickness. The old
+          // fixed 12-unit bounce was larger than the 12-unit bundle itself,
+          // which made the stack visibly levitate between impacts.
+          const bounceAmplitude = Math.min(0.9, (bundle.userData.bundleHeight || 12) * 0.08) * bounceStr;
+          const bounce = Math.sin(prog * Math.PI) * (1 - prog) * bounceAmplitude;
           bundle.position.y = (restY + 160) - (160 * ease) - bounce;
         }
       } else {
@@ -1065,7 +1076,10 @@
             const p = elapsed / dur;
             // Physical cubic fall with damped spring settle
             const fall = Math.pow(p, 2.4);
-            const spring = Math.sin(p * Math.PI * 3.5) * Math.exp(-p * 5.0) * 14 * bounceStr;
+            // A short, bundle-relative compression keeps the impact tactile
+            // without lifting the bundle clear of the stack.
+            const impactAmplitude = Math.min(0.6, (bundle.userData.bundleHeight || 12) * 0.05) * bounceStr;
+            const spring = Math.sin(p * Math.PI * 3.5) * Math.exp(-p * 5.0) * impactAmplitude;
             bundle.position.y = (restY + 140) * (1 - fall) + restY * fall + spring;
             
             // Micro impact settling rotation
