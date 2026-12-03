@@ -32219,18 +32219,18 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const titleSizeStyle = zData.titleSize ? `font-size:${zData.titleSize}px;` : '';
       const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(zData) : '';
       fxContainer.innerHTML = `
-        <div class="tpl-zoom">
+        <div class="tpl-zoom" data-product-model="${zData.productModel || 'phone'}">
           ${bgLayerHtml}
           <div class="rays"></div>
           <div class="zoom-orbit-ring ring-1"></div>
           <div class="zoom-orbit-ring ring-2"></div>
-          <div class="product" style="background-image: url('${customProd}');">
-            <div class="product-specular-sheen"></div>
-            <div class="product-lidar-beam"></div>
-          </div>
-          <div class="zoom-hud-top">\u2b21 3D OPTICAL SCAN // 120FPS</div>
+          <div class="zoom-product-viewport" aria-label="Interactive 3D product"></div>
           <div class="zoom-hud-bottom"><span class="zoom-prod-title" style="font-family:${titleFont};color:${titleColor};${titleSizeStyle}">${prodName}</span><span class="zoom-prod-sub" style="color:${subColor};">${prodSub}</span></div>
         </div>`;
+      const zoomRoot = fxContainer.querySelector('.tpl-zoom');
+      if (typeof window.tplMountZoomProduct3D === 'function') {
+        window.tplMountZoomProduct3D(zoomRoot, { ...zData, modelUrl: zData.modelUrl || '/assets/smartphone.glb' });
+      }
     } else if (tplId === 'ceo-portrait') {
       const cData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('ceo-portrait') : {};
       const customCutout = cData.cutoutUrl || '/assets/ceo-portrait-reveal/portrait-masked.svg';

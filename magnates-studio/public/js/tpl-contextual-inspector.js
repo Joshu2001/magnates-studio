@@ -1335,6 +1335,12 @@
       glowColor: '#38bdf8',
       spinSpeed: 1.0,
       productImg: '/product_scan_3d.jpg',
+      productModel: 'phone',
+      modelUrl: '/assets/smartphone.glb',
+      lightIntensity: 1.2,
+      keyLightColor: '#ffe4bd',
+      backdropPreset: 'dark-studio',
+      customBgUrl: '',
       bgPreset: 'default',
       bgMediaUrl: '',
       bgMediaType: 'image'
@@ -1762,7 +1768,7 @@
     'stage-backdrop', 'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
     'device-screen-mockup', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
     'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
-    'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine', 'zoom',
+    'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine',
     'dark-power-sigil', 'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
     'jani-puzzle-narrative-suite', 'jani-ftx-logo-reveal', 'jani-countdown-panic-suite',
     'typewriter', 'scramble', 'hormozi', 'text-texturing-grunge', 'kinetic-decode-typewriter',
@@ -16217,6 +16223,9 @@
         <div style="display:flex;flex-direction:column;gap:12px;">
           <div style="background:rgba(17,19,30,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">
             <span style="font-size:10px;font-weight:700;color:#cbd5e1;text-transform:uppercase;letter-spacing:0.04em;">3D Product Model</span>
+            <label style="font-size:9.5px;color:#e9d5ff;cursor:pointer;">Replace 3D model (.glb/.gltf)
+              <input type="file" id="zm-inp-model" accept=".glb,.gltf,model/gltf-binary,model/gltf+json" />
+            </label>
             <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;">
               ${prodChoices.map((p) => `
                 <button type="button" class="zm-model-btn" data-model="${p.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:8px;border:1px solid ${activeModel === p.id ? '#8b5cf6' : 'rgba(255,255,255,0.1)'};background:${activeModel === p.id ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)'};color:${activeModel === p.id ? '#fff' : '#9ca3b8'};cursor:pointer;">
@@ -16225,6 +16234,15 @@
                 </button>
               `).join('')}
             </div>
+          </div>
+
+          <div style="background:rgba(17,19,30,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label style="font-size:9px;color:#cbd5e1;">Key light intensity <output id="zm-light-out">${Math.round((data.lightIntensity ?? 1.2) * 100)}%</output>
+              <input type="range" id="zm-light" min="20" max="220" value="${Math.round((data.lightIntensity ?? 1.2) * 100)}" style="width:100%;accent-color:#a78bfa">
+            </label>
+            <label style="font-size:9px;color:#cbd5e1;">Key light color
+              <input type="color" id="zm-light-color" value="${data.keyLightColor || '#ffe4bd'}" style="width:100%;height:25px;background:none;border:0">
+            </label>
           </div>
 
           <div style="background:rgba(17,19,30,0.85);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px;display:flex;flex-direction:column;gap:8px;">
@@ -16277,12 +16295,15 @@
         window.tplSetContextualData('zoom', patch);
         const host = document.querySelector('#tpl-modal-preview-stage .tpl-zoom');
         if (host && host._rgZoom3D) {
-          if (patch.productModel) host._rgZoom3D.setProductModel(patch.productModel);
+          if (patch.modelUrl) host._rgZoom3D.setModel(patch.modelUrl);
           if ('backdropPreset' in patch || 'customBgUrl' in patch) {
             const cur = window.tplGetContextualData('zoom') || {};
             host._rgZoom3D.setBackdrop(cur.backdropPreset || 'dark-studio', cur.customBgUrl || '');
           }
-          if (patch.productImg) host._rgZoom3D.setCustomTexture(patch.productImg);
+          if ('lightIntensity' in patch || 'keyLightColor' in patch) {
+            const cur = window.tplGetContextualData('zoom') || {};
+            host._rgZoom3D.setLighting(cur.lightIntensity ?? 1.2, cur.keyLightColor || '#ffe4bd');
+          }
         }
       };
 
@@ -16313,8 +16334,23 @@
 
       container.querySelector('#zm-inp-img')?.addEventListener('change', (e) => {
         const f = e.target.files && e.target.files[0];
-        if (f) syncZoomLive({ productImg: URL.createObjectURL(f) });
+        if (f && /\.(glb|gltf)$/i.test(f.name)) {
+          const modelUrl = URL.createObjectURL(f);
+          syncZoomLive({ modelUrl });
+        }
       });
+      container.querySelector('#zm-inp-model')?.addEventListener('change', (e) => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        const modelUrl = URL.createObjectURL(f);
+        syncZoomLive({ modelUrl, productModel: 'custom' });
+      });
+      container.querySelector('#zm-light')?.addEventListener('input', (e) => {
+        const value = Number(e.target.value) / 100;
+        container.querySelector('#zm-light-out').textContent = `${e.target.value}%`;
+        syncZoomLive({ lightIntensity: value });
+      });
+      container.querySelector('#zm-light-color')?.addEventListener('input', (e) => syncZoomLive({ keyLightColor: e.target.value }));
       const onBgFile = (e) => {
         const f = e.target.files && e.target.files[0];
         if (f) syncZoomLive({ customBgUrl: URL.createObjectURL(f) });
