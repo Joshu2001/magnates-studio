@@ -33,41 +33,42 @@
   const CURRENCY_PROFILES = {
     usd: {
       label: 'US Dollar', symbol: '$', defaultDenomination: '100', unit: 'DOLLARS',
-      paper: '#d9dfc8', ink: '#173b2d', accent: '#3f8055', shadow: '#9baa8a', aspect: 2.35,
+      paper: '#cad6b4', ink: '#123626', accent: '#2e7d4f', shadow: '#8ea17a', aspect: 2.35,
       issuer: 'UNITED STATES', noteLabel: 'TREASURY SPECIMEN NOTE', portraitLabel: 'LIBERTY HOUSE',
       sealLabel: 'FEDERAL SEAL', mark: 'US', serialPrefix: 'US-PROP'
     },
     eur: {
       label: 'Euro', symbol: '€', defaultDenomination: '100', unit: 'EUROS',
-      paper: '#c6d8c8', ink: '#124b43', accent: '#ba873c', shadow: '#91aa9b', aspect: 2.30,
+      paper: '#b5d6c2', ink: '#0d4a40', accent: '#c48a2c', shadow: '#7fa190', aspect: 2.30,
       issuer: 'EUROPEAN UNION', noteLabel: 'EURO SPECIMEN NOTE', portraitLabel: 'ARCHWAY SERIES',
       sealLabel: 'EURO SEAL', mark: 'EU', serialPrefix: 'EU-PROP'
     },
     gbp: {
       label: 'British Pound', symbol: '£', defaultDenomination: '50', unit: 'POUNDS',
-      paper: '#d4c9df', ink: '#3d2858', accent: '#a95172', shadow: '#a08eae', aspect: 2.05,
+      paper: '#cbb6dc', ink: '#3a2059', accent: '#b3466d', shadow: '#947ca8', aspect: 2.05,
       issuer: 'UNITED KINGDOM', noteLabel: 'STERLING SPECIMEN NOTE', portraitLabel: 'CROWN HOUSE',
       sealLabel: 'STERLING SEAL', mark: 'UK', serialPrefix: 'GB-PROP'
     },
     jpy: {
       label: 'Japanese Yen', symbol: '¥', defaultDenomination: '10000', unit: 'YEN',
-      paper: '#ddd5bd', ink: '#5d4034', accent: '#9d6b45', shadow: '#aa9b7f', aspect: 1.95,
+      paper: '#dfd1ad', ink: '#593729', accent: '#a66838', shadow: '#a69271', aspect: 1.95,
       issuer: 'JAPAN', noteLabel: 'YEN SPECIMEN NOTE', portraitLabel: 'ARCHIVE SERIES',
       sealLabel: 'JAPAN SEAL', mark: 'JP', serialPrefix: 'JP-PROP'
     },
     cny: {
       label: 'Chinese Yuan', symbol: '¥', defaultDenomination: '100', unit: 'YUAN',
-      paper: '#e2c4c4', ink: '#792d3e', accent: '#bd5263', shadow: '#b58c8f', aspect: 2.15,
+      paper: '#e6a8ae', ink: '#7a192c', accent: '#c9384d', shadow: '#b56e78', aspect: 2.15,
       issuer: 'CHINA', noteLabel: 'YUAN SPECIMEN NOTE', portraitLabel: 'RED GATE SERIES',
       sealLabel: 'YUAN SEAL', mark: 'CN', serialPrefix: 'CN-PROP'
     },
     chf: {
       label: 'Swiss Franc', symbol: 'CHF', defaultDenomination: '100', unit: 'FRANCS',
-      paper: '#d9d8c8', ink: '#374a65', accent: '#8b4d71', shadow: '#9fa5ad', aspect: 1.80,
+      paper: '#c5cde0', ink: '#243a61', accent: '#9c436b', shadow: '#8c96ad', aspect: 1.80,
       issuer: 'SWITZERLAND', noteLabel: 'FRANC SPECIMEN NOTE', portraitLabel: 'ALPINE SERIES',
       sealLabel: 'SWISS SEAL', mark: 'CH', serialPrefix: 'CH-PROP'
     }
   };
+  const MIXED_CURRENCY_ORDER = ['usd', 'eur', 'cny', 'gbp', 'jpy'];
 
   function getCurrencyProfile(data) {
     const aliases = {
@@ -959,75 +960,55 @@
     const bundleWidth = bundleLength / profile.aspect; // Z depth
     const bundleHeight = data.bundleThickness || 12.0; // Y thickness (100 bills)
 
-    // Textures
-    const billTopCanvas = generateBanknoteTexture(data);
-    const billTopTex = new THREE.CanvasTexture(billTopCanvas);
-    billTopTex.anisotropy = moneyRenderer ? moneyRenderer.capabilities.getMaxAnisotropy() : 4;
-
-    const edgeCanvas = generateEdgeTexture(data);
-    const edgeTex = new THREE.CanvasTexture(edgeCanvas);
-    edgeTex.anisotropy = 4;
-
     const roughnessTex = new THREE.CanvasTexture(generatePaperMap(data, 'roughness'));
     const bumpTex = new THREE.CanvasTexture(generatePaperMap(data, 'bump'));
     roughnessTex.anisotropy = 4;
     bumpTex.anisotropy = 4;
 
-    const bandCanvas = generateBandTexture(data);
-    const bandTex = new THREE.CanvasTexture(bandCanvas);
-
-    // Multi-Material Array for 3D Box (Right, Left, Top, Bottom, Front, Back)
-    const edgeMatSide = new THREE.MeshStandardMaterial({
-      map: edgeTex,
-      roughness: 0.72,
-      metalness: 0.04
-    });
-
-    const edgeMatFront = new THREE.MeshStandardMaterial({
-      map: edgeTex,
-      roughness: 0.72,
-      metalness: 0.04
-    });
-
-    const billTopMat = new THREE.MeshStandardMaterial({
-      map: billTopTex,
-      roughness: 0.64,
-      metalness: 0.06
-    });
-
-    const billBottomMat = new THREE.MeshStandardMaterial({
-      map: billTopTex, // Reversible greenback look
-      roughness: 0.70,
-      metalness: 0.04
-    });
-
-    const bundleMaterials = [
-      edgeMatSide,  // +X (Right side edge)
-      edgeMatSide,  // -X (Left side edge)
-      billTopMat,   // +Y (Top bill face)
-      billBottomMat,// -Y (Bottom bill face)
-      edgeMatFront, // +Z (Front edge)
-      edgeMatFront  // -Z (Back edge)
-    ];
-
-    // Belly Band Material
-    const bandMat = new THREE.MeshStandardMaterial({
-      map: bandTex,
-      roughness: 0.62,
-      roughnessMap: roughnessTex,
-      bumpMap: bumpTex,
-      bumpScale: 0.16,
-      metalness: 0.0
-    });
-
     const paperRoughness = Math.max(0.55, Math.min(0.98, Number(data.paperRoughness) || 0.82));
-    [edgeMatSide, edgeMatFront, billTopMat, billBottomMat].forEach((material) => {
-      material.roughness = paperRoughness;
-      material.roughnessMap = roughnessTex;
-      material.bumpMap = bumpTex;
-      material.bumpScale = 0.12;
-      material.metalness = 0.0;
-    });
+
+    function createBundleVisuals(bundleData) {
+      const bProfile = getCurrencyProfile(bundleData);
+      const bLen = 156;
+      const bWid = bLen / bProfile.aspect;
+
+      const billTopTex = new THREE.CanvasTexture(generateBanknoteTexture(bundleData));
+      billTopTex.anisotropy = moneyRenderer ? moneyRenderer.capabilities.getMaxAnisotropy() : 4;
+      billTopTex.encoding = THREE.sRGBEncoding;
+
+      const edgeTex = new THREE.CanvasTexture(generateEdgeTexture(bundleData));
+      edgeTex.anisotropy = 4;
+      edgeTex.encoding = THREE.sRGBEncoding;
+
+      const bandTex = new THREE.CanvasTexture(generateBandTexture(bundleData));
+      bandTex.encoding = THREE.sRGBEncoding;
+
+      const edgeMatSide = new THREE.MeshStandardMaterial({ map: edgeTex, roughness: paperRoughness, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.12, metalness: 0.0 });
+      const edgeMatFront = new THREE.MeshStandardMaterial({ map: edgeTex, roughness: paperRoughness, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.12, metalness: 0.0 });
+      const billTopMat = new THREE.MeshStandardMaterial({ map: billTopTex, roughness: paperRoughness, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.12, metalness: 0.0 });
+      const billBottomMat = new THREE.MeshStandardMaterial({ map: billTopTex, roughness: paperRoughness, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.12, metalness: 0.0 });
+      const bandMat = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.62, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.16, metalness: 0.0 });
+      const noteLayerMat = new THREE.MeshStandardMaterial({
+        color: new THREE.Color(bProfile.paper).multiplyScalar(0.86),
+        roughness: 0.94,
+        roughnessMap: roughnessTex,
+        bumpMap: bumpTex,
+        bumpScale: 0.045,
+        metalness: 0
+      });
+
+      return {
+        bProfile,
+        bLen,
+        bWid,
+        bundleMaterials: [edgeMatSide, edgeMatSide, billTopMat, billBottomMat, edgeMatFront, edgeMatFront],
+        bandMat,
+        noteLayerMat
+      };
+    }
+
+    const isMixed = data.currencyStyle === 'mixed';
+    const sharedVisuals = isMixed ? null : createBundleVisuals(data);
 
     const count = Math.max(1, Math.min(5, data.stackCount || 3));
 
@@ -1047,46 +1028,44 @@
 
     for (let i = 0; i < count; i++) {
       const bundleContainer = new THREE.Group();
+      const bv = isMixed
+        ? createBundleVisuals(Object.assign({}, data, {
+            currencyStyle: MIXED_CURRENCY_ORDER[i % MIXED_CURRENCY_ORDER.length],
+            denomination: CURRENCY_PROFILES[MIXED_CURRENCY_ORDER[i % MIXED_CURRENCY_ORDER.length]].defaultDenomination
+          }))
+        : sharedVisuals;
 
-      // Main Bundle Box Geometry
-       const billCount = 100;
-       const billThickness = bundleHeight / billCount;
-       const bundleGeo = new THREE.BoxGeometry(bundleLength, bundleHeight, bundleWidth, 4, 2, 4);
-      const bundleMesh = new THREE.Mesh(bundleGeo, bundleMaterials);
+      // Inset core slightly so individual offset bill edges are exposed around the perimeter
+      const billCount = 100;
+      const billThickness = bundleHeight / billCount;
+      const bundleGeo = new THREE.BoxGeometry(bv.bLen - 1.4, bundleHeight - 0.1, bv.bWid - 1.4, 4, 2, 4);
+      const bundleMesh = new THREE.Mesh(bundleGeo, bv.bundleMaterials);
       bundleMesh.castShadow = true;
       bundleMesh.receiveShadow = true;
       bundleContainer.add(bundleMesh);
 
-       // A real stack silhouette comes from individually offset sheets. Thin
-       // layers are rendered as paper slivers along the exposed long edges.
-       const noteLayerMat = new THREE.MeshStandardMaterial({
-         color: new THREE.Color(profile.paper).multiplyScalar(0.82),
-         roughness: 0.96,
-         roughnessMap: roughnessTex,
-         bumpMap: bumpTex,
-         bumpScale: 0.035,
-         metalness: 0
-       });
-       const noteLayers = new THREE.Group();
-       const layerStep = Math.max(1, Math.round(100 / Math.max(24, Math.min(100, Math.round(30 + (data.paperTextureDetail || 82) * 0.7)))));
-       for (let bill = 0; bill < billCount; bill += layerStep) {
-         const y = -bundleHeight / 2 + bill * billThickness;
-         const layer = new THREE.Mesh(
-           new THREE.BoxGeometry(bundleLength - 1.2, Math.max(0.035, billThickness * 0.8), bundleWidth - 1.2),
-           noteLayerMat
-         );
-         layer.position.y = y;
-         layer.castShadow = bill % (layerStep * 4) === 0;
-         layer.receiveShadow = true;
-         noteLayers.add(layer);
-       }
-       bundleContainer.add(noteLayers);
+      // Individually offset bill sheets along the exposed perimeter
+      const noteLayers = new THREE.Group();
+      const layerStep = Math.max(1, Math.round(100 / Math.max(24, Math.min(100, Math.round(30 + (data.paperTextureDetail || 82) * 0.7)))));
+      const singleBillGeo = new THREE.BoxGeometry(bv.bLen, Math.max(0.055, billThickness * 0.74), bv.bWid);
+      for (let bill = 0; bill < billCount; bill += layerStep) {
+        const y = -bundleHeight / 2 + bill * billThickness;
+        const layer = new THREE.Mesh(singleBillGeo, bv.noteLayerMat);
+        const seedA = Math.sin((i + 1) * 19.3 + bill * 3.7);
+        const seedB = Math.cos((i + 1) * 11.7 + bill * 5.3);
+        layer.position.set(seedA * 0.42, y, seedB * 0.36);
+        layer.rotation.y = seedA * 0.0035;
+        layer.castShadow = bill % (layerStep * 4) === 0;
+        layer.receiveShadow = true;
+        noteLayers.add(layer);
+      }
+      bundleContainer.add(noteLayers);
 
       // Paper Belly Band Strap Geometry (Wrapped around center-left)
       const bandWidth = 32; // Width of the strap along X
-       const bandGeo = new THREE.BoxGeometry(bandWidth, bundleHeight + 0.2, bundleWidth + 0.2);
-      const bandMesh = new THREE.Mesh(bandGeo, bandMat);
-      bandMesh.position.set(-6, 0, 0); // Positioned slightly left of Franklin's portrait
+      const bandGeo = new THREE.BoxGeometry(bandWidth, bundleHeight + 0.25, bv.bWid + 0.65);
+      const bandMesh = new THREE.Mesh(bandGeo, bv.bandMat);
+      bandMesh.position.set(-6, 0, 0);
       bandMesh.castShadow = true;
       bandMesh.receiveShadow = true;
       bundleContainer.add(bandMesh);
@@ -1379,8 +1358,10 @@
   window.tplBuildMoneyStackInspector = function(container, data, tplId) {
     if (!container) return;
     const d = Object.assign({}, DEFAULT_CONFIG, data || {});
-    const selectedCurrency = CURRENCY_PROFILES[d.currencyStyle] ? d.currencyStyle : ({ usd_100: 'usd', usd_new: 'usd', euro_500: 'eur', gbp_50: 'gbp' }[d.currencyStyle] || 'usd');
-    const inspectorProfile = CURRENCY_PROFILES[selectedCurrency];
+    const selectedCurrency = d.currencyStyle === 'mixed'
+      ? 'mixed'
+      : (CURRENCY_PROFILES[d.currencyStyle] ? d.currencyStyle : ({ usd_100: 'usd', usd_new: 'usd', euro_500: 'eur', gbp_50: 'gbp' }[d.currencyStyle] || 'usd'));
+    const inspectorProfile = CURRENCY_PROFILES[selectedCurrency] || CURRENCY_PROFILES.usd;
     const totalValue = Number(d.denomination || inspectorProfile.defaultDenomination) * 100 * Math.max(1, Number(d.stackCount) || 3);
     const totalValueLabel = Number.isFinite(totalValue) ? `${inspectorProfile.symbol}${totalValue.toLocaleString()} / 100 notes per bundle` : 'Custom denomination';
 
@@ -1412,6 +1393,7 @@
               <span style="font-size: 8.5px; color: #cbd5e1;">Currency pack</span>
               <select id="ms-sel-currency" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 11px; outline: none;">
                 ${Object.entries(CURRENCY_PROFILES).map(([key, profile]) => `<option value="${key}" ${selectedCurrency === key ? 'selected' : ''}>${profile.label}</option>`).join('')}
+                <option value="mixed" ${selectedCurrency === 'mixed' ? 'selected' : ''}>Mixed Currencies (Stack)</option>
               </select>
             </div>
 
