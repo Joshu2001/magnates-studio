@@ -124,8 +124,8 @@
       fontFamily: "'Bebas Neue', Impact, sans-serif",
       titleColor: '#ffffff',
       accentColor: '#fbbf24',
-      blackoutRatio: 0.70,
-      duration: 7.5
+      blackoutRatio: 0.56,
+      duration: 9.0
     },
     'quote-reveal': {
       type: 'quote-reveal',
@@ -8839,31 +8839,37 @@
 
     if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
       const spot = stage.querySelector('#customizer-live-spotlight');
-      if (spot) {
-        const pinS = stage.querySelector('.sp-kf-pin[data-sp-pin="start"]');
-        const pinE = stage.querySelector('.sp-kf-pin[data-sp-pin="end"]');
-        const tWrap = stage.querySelector('#tpl-modal-preview-text');
-        const tH2 = tWrap && tWrap.querySelector('h2');
-        const sizePx = Number(data.spotSize ?? 175);
+      const kfs = (typeof window.__getSpotlightKfs === 'function') ? window.__getSpotlightKfs(data) : null;
+      const existingPins = stage.querySelectorAll('.sp-kf-pin');
+      if (spot && (!kfs || existingPins.length === kfs.length)) {
+        const idx = Math.max(0, Math.min((kfs ? kfs.length - 1 : 0), Number(window.__spSelectedKfIdx ?? 0)));
+        const activeKf = kfs ? kfs[idx] : null;
+        const sizePx = Number(activeKf?.size ?? data.spotSize ?? 175);
         const featherPx = Number(data.spotFeather ?? 26);
         const dimOp = Number(data.dimOpacity ?? 0.86);
         spot.style.width = sizePx + 'px';
         spot.style.height = sizePx + 'px';
         spot.style.boxShadow = `inset 0 0 ${featherPx}px ${Math.round(featherPx * 0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp})`;
-        if (data.startX !== undefined) spot.style.left = data.startX + '%';
-        if (data.startY !== undefined) spot.style.top = data.startY + '%';
-        if (pinS) {
-          if (data.startX !== undefined) pinS.style.left = data.startX + '%';
-          if (data.startY !== undefined) pinS.style.top = data.startY + '%';
+        if (activeKf) {
+          spot.style.left = activeKf.x + '%';
+          spot.style.top = activeKf.y + '%';
         }
-        if (pinE) {
-          if (data.endX !== undefined) pinE.style.left = data.endX + '%';
-          if (data.endY !== undefined) pinE.style.top = data.endY + '%';
+        if (kfs) {
+          existingPins.forEach((pEl, pIdx) => {
+            const kf = kfs[pIdx];
+            if (!kf) return;
+            pEl.style.left = kf.x + '%';
+            pEl.style.top = kf.y + '%';
+            pEl.style.boxShadow = pIdx === idx ? '0 0 0 3px rgba(255,255,255,0.45),0 0 12px rgba(155,107,255,0.85)' : '0 0 8px rgba(0,0,0,0.6)';
+          });
         }
+        const tWrap = stage.querySelector('#tpl-modal-preview-text');
+        const tH2 = tWrap && (tWrap.querySelector('#sp-title-h2') || tWrap.querySelector('h2'));
         if (tWrap) tWrap.style.display = data.showTitle === false ? 'none' : '';
         if (tH2) {
           if (data.mainText !== undefined) tH2.textContent = data.mainText;
           if (data.fontFamily) tH2.style.fontFamily = data.fontFamily;
+          if (data.fontSize) tH2.style.fontSize = Number(data.fontSize) + 'px';
           if (data.titleColor) tH2.style.color = data.titleColor;
         }
         return;
@@ -16412,9 +16418,9 @@
     if (tplId === 'black-cut') {
       if (wrapSec) wrapSec.style.display = 'none';
       container.innerHTML = `
-        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Dramatic Black Cut &amp; Reveal</span>
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Dramatic Black Cut &amp; Reveal</span>
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Reveal Title</span>
@@ -16473,76 +16479,197 @@
     // =========================================================================
     if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
       if (wrapSec) wrapSec.style.display = 'none';
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Spotlight Journey &amp; Keyframes</span>
-            <span style="font-size: 9px; color: #94a3b8;">Drag S / E pins on stage</span>
+      const dur = Math.max(0.6, Number(data.duration || window.topCustomizerState?.duration || 2.0));
+      const getKfs = (d) => {
+        if (Array.isArray(d.keyframes) && d.keyframes.length >= 2) {
+          return d.keyframes.map((k, idx) => Object.assign({}, k)).sort((a, b) => Number(a.time) - Number(b.time));
+        }
+        const sz = Number(d.spotSize ?? 175);
+        return [
+          { id: 'S', time: 0, x: Number(d.startX ?? 38), y: Number(d.startY ?? 38), size: sz },
+          { id: 'E', time: dur, x: Number(d.endX ?? 54), y: Number(d.endY ?? 52), size: sz }
+        ];
+      };
+      window.__spUndoStack = window.__spUndoStack || [];
+      window.__spRedoStack = window.__spRedoStack || [];
+      const renderSpInspector = () => {
+        const curData = window.tplGetContextualData(tplId);
+        const kfs = getKfs(curData);
+        const selIdx = Math.max(0, Math.min(kfs.length - 1, Number(window.__spSelectedKfIdx ?? 0)));
+        window.__spSelectedKfIdx = selIdx;
+        const kf = kfs[selIdx];
+        const canUndo = window.__spUndoStack.length > 0;
+        const canRedo = window.__spRedoStack.length > 0;
+        const secEl = container.querySelector('.rg-custom-layer-inspector') || container;
+        const html = `
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Spotlight Journey &amp; Keyframes</span>
+            <div style="display:flex;gap:4px;">
+              <button type="button" id="sp-undo" ${canUndo ? '' : 'disabled'} title="Undo Keyframe" style="padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:${canUndo ? '#fff' : '#64748b'};font-size:10px;font-weight:700;cursor:${canUndo ? 'pointer' : 'default'};">Undo</button>
+              <button type="button" id="sp-redo" ${canRedo ? '' : 'disabled'} title="Redo Keyframe" style="padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:${canRedo ? '#fff' : '#64748b'};font-size:10px;font-weight:700;cursor:${canRedo ? 'pointer' : 'default'};">Redo</button>
+              <button type="button" id="sp-add-kf" style="padding:3px 8px;border-radius:5px;border:1px solid rgba(168,85,247,0.6);background:rgba(130,60,240,0.28);color:#f3effe;font-size:10px;font-weight:800;cursor:pointer;">+ Add Keyframe</button>
+            </div>
+          </div>
+          <div style="display:flex;flex-wrap:wrap;gap:5px;">
+            ${kfs.map((k, i) => {
+              const lbl = i === 0 ? 'S' : (i === kfs.length - 1 ? 'E' : `K${i + 1}`);
+              const act = i === selIdx;
+              return `<button type="button" class="sp-kf-pill" data-kf-idx="${i}" style="padding:4px 8px;border-radius:6px;border:1px solid ${act ? '#9b6bff' : 'rgba(255,255,255,0.12)'};background:${act ? 'rgba(130,60,240,0.35)' : 'rgba(0,0,0,0.35)'};color:#fff;font-size:10px;font-weight:700;cursor:pointer;">${lbl} (${Number(k.time).toFixed(1)}s)</button>`;
+            }).join('')}
+          </div>
+          <div style="background:rgba(0,0,0,0.3);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;display:flex;flex-direction:column;gap:7px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size:10px;font-weight:700;color:#e2e8f0;">Selected: ${selIdx === 0 ? 'Start (S)' : (selIdx === kfs.length - 1 ? 'End (E)' : `Keyframe K${selIdx + 1}`)}</span>
+              ${selIdx > 0 && selIdx < kfs.length - 1 ? `<button type="button" id="sp-del-kf" style="padding:2px 7px;border-radius:4px;border:1px solid rgba(248,113,113,0.4);background:rgba(239,68,68,0.15);color:#f87171;font-size:9.5px;font-weight:700;cursor:pointer;">Delete</button>` : ''}
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+              <div>
+                <span style="font-size: 9px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Time (sec): <b id="sp-t-lbl">${Number(kf.time).toFixed(1)}s</b></span>
+                <input type="range" id="sp-kf-time" min="0" max="${dur.toFixed(1)}" step="0.1" value="${Number(kf.time).toFixed(1)}" style="width:100%;accent-color:#9333ea;" />
+              </div>
+              <div>
+                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Spotlight Size: <b id="sp-sz-lbl">${Math.round(kf.size ?? curData.spotSize ?? 175)}px</b></span>
+                <input type="range" id="sp-kf-size" min="60" max="300" step="5" value="${Math.round(kf.size ?? curData.spotSize ?? 175)}" style="width:100%;accent-color:#a855f7;" />
+              </div>
+              <div>
+                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Pos X (%): ${kf.x}%</span>
+                <input type="range" id="sp-kf-x" min="5" max="95" step="1" value="${kf.x}" style="width:100%;accent-color:#9333ea;" />
+              </div>
+              <div>
+                <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Pos Y (%): ${kf.y}%</span>
+                <input type="range" id="sp-kf-y" min="5" max="95" step="1" value="${kf.y}" style="width:100%;accent-color:#38bdf8;" />
+              </div>
+            </div>
           </div>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Start X (%)</span>
-              <input type="range" id="sp-sx" min="5" max="95" step="1" value="${data.startX ?? 38}" style="width:100%;accent-color:#9333ea;" />
-            </div>
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #c084fc; text-transform: uppercase;">Start Y (%)</span>
-              <input type="range" id="sp-sy" min="5" max="95" step="1" value="${data.startY ?? 38}" style="width:100%;accent-color:#9333ea;" />
-            </div>
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">Target End X (%)</span>
-              <input type="range" id="sp-ex" min="5" max="95" step="1" value="${data.endX ?? 54}" style="width:100%;accent-color:#38bdf8;" />
-            </div>
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #38bdf8; text-transform: uppercase;">Target End Y (%)</span>
-              <input type="range" id="sp-ey" min="5" max="95" step="1" value="${data.endY ?? 52}" style="width:100%;accent-color:#38bdf8;" />
-            </div>
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Spotlight Size</span>
-              <input type="range" id="sp-size" min="70" max="280" step="5" value="${data.spotSize ?? 175}" style="width:100%;accent-color:#a855f7;" />
-            </div>
             <div>
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Edge Softness</span>
-              <input type="range" id="sp-feather" min="0" max="80" step="2" value="${data.spotFeather ?? 26}" style="width:100%;accent-color:#a855f7;" />
+              <input type="range" id="sp-feather" min="0" max="80" step="2" value="${curData.spotFeather ?? 26}" style="width:100%;accent-color:#a855f7;" />
             </div>
-          </div>
-          <div>
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Background Darkness</span>
-            <input type="range" id="sp-dim" min="0.45" max="0.98" step="0.02" value="${data.dimOpacity ?? 0.86}" style="width:100%;accent-color:#a855f7;" />
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Background Darkness</span>
+              <input type="range" id="sp-dim" min="0.45" max="0.98" step="0.02" value="${curData.dimOpacity ?? 0.86}" style="width:100%;accent-color:#a855f7;" />
+            </div>
           </div>
           <div style="display: flex; flex-direction: column; gap: 4px; border-top: 1px solid rgba(255,255,255,0.08); padding-top: 8px;">
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Focal Title</span>
-            <input type="text" id="sp-title" value="${data.mainText !== undefined ? data.mainText : 'FOCAL TARGET'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
+            <input type="text" id="sp-title" value="${curData.mainText !== undefined ? curData.mainText : 'FOCAL TARGET'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
           </div>
-          <div style="display: grid; grid-template-columns: 1.4fr auto; gap: 6px; align-items: end;">
+          <div style="display: grid; grid-template-columns: 1.2fr 0.8fr auto; gap: 6px; align-items: end;">
             <div>
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
               <select id="sp-font" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
-                ${fontOptionsHtml(data.fontFamily || 'Impact, sans-serif')}
+                ${fontOptionsHtml(curData.fontFamily || 'Impact, sans-serif')}
               </select>
             </div>
-            <input type="color" id="sp-tcol" value="${data.titleColor || '#ffffff'}" style="width:28px;height:28px;border:none;background:transparent;cursor:pointer;" />
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Size: ${curData.fontSize || 28}px</span>
+              <input type="range" id="sp-fsize" min="16" max="64" step="2" value="${curData.fontSize || 28}" style="width:100%;accent-color:#a855f7;" />
+            </div>
+            <input type="color" id="sp-tcol" value="${curData.titleColor || '#ffffff'}" style="width:28px;height:28px;border:none;background:transparent;cursor:pointer;" />
+          </div>
+          <div>
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Title Animation</span>
+            <select id="sp-tanim" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
+              <option value="none" ${(curData.titleAnim||'none')==='none'?'selected':''}>Static (Always visible)</option>
+              <option value="fade" ${curData.titleAnim==='fade'?'selected':''}>Fade In</option>
+              <option value="pop" ${curData.titleAnim==='pop'?'selected':''}>Pop Scale</option>
+              <option value="slide-up" ${curData.titleAnim==='slide-up'?'selected':''}>Slide Up</option>
+            </select>
           </div>
           <div style="display: flex; gap: 12px; font-size: 10.5px; color: #e2e8f0;">
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-show-title" ${data.showTitle !== false ? 'checked' : ''} /> Show title</label>
-            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-fade-title" ${data.titleFadeOut ? 'checked' : ''} /> Fade out title</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-show-title" ${curData.showTitle !== false ? 'checked' : ''} /> Show title</label>
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-fade-title" ${curData.titleFadeOut ? 'checked' : ''} /> Fade out title</label>
           </div>
         </div>
       `;
-      const setSp = (patch) => window.tplSetContextualData(tplId, patch);
-      container.querySelector('#sp-sx')?.addEventListener('input', e => setSp({ startX: Number(e.target.value) }));
-      container.querySelector('#sp-sy')?.addEventListener('input', e => setSp({ startY: Number(e.target.value) }));
-      container.querySelector('#sp-ex')?.addEventListener('input', e => setSp({ endX: Number(e.target.value) }));
-      container.querySelector('#sp-ey')?.addEventListener('input', e => setSp({ endY: Number(e.target.value) }));
-      container.querySelector('#sp-size')?.addEventListener('input', e => setSp({ spotSize: Number(e.target.value) }));
-      container.querySelector('#sp-feather')?.addEventListener('input', e => setSp({ spotFeather: Number(e.target.value) }));
-      container.querySelector('#sp-dim')?.addEventListener('input', e => setSp({ dimOpacity: Number(e.target.value) }));
-      container.querySelector('#sp-title')?.addEventListener('input', e => setSp({ mainText: e.target.value }));
-      container.querySelector('#sp-font')?.addEventListener('change', e => setSp({ fontFamily: e.target.value }));
-      container.querySelector('#sp-tcol')?.addEventListener('input', e => setSp({ titleColor: e.target.value }));
-      container.querySelector('#sp-show-title')?.addEventListener('change', e => setSp({ showTitle: e.target.checked }));
-      container.querySelector('#sp-fade-title')?.addEventListener('change', e => setSp({ titleFadeOut: e.target.checked }));
+        if (secEl !== container && secEl.parentElement) {
+          const tmp = document.createElement('div');
+          tmp.innerHTML = html;
+          const nextNode = tmp.firstElementChild;
+          secEl.replaceWith(nextNode);
+          bindEvents(nextNode);
+        } else {
+          container.innerHTML = html;
+          bindEvents(container);
+        }
+      };
+      const commitKfs = (nextKfs, pushHistory = true) => {
+        const curKfs = getKfs(window.tplGetContextualData(tplId));
+        if (pushHistory) {
+          window.__spUndoStack.push(JSON.parse(JSON.stringify(curKfs)));
+          window.__spRedoStack = [];
+        }
+        const sorted = nextKfs.slice().sort((a, b) => Number(a.time) - Number(b.time));
+        const patch = { keyframes: sorted, startX: sorted[0].x, startY: sorted[0].y, endX: sorted[sorted.length - 1].x, endY: sorted[sorted.length - 1].y };
+        window.tplSetContextualData(tplId, patch);
+        window.TPL_STAGE_REMOUNTERS?.[tplId]?.();
+      };
+      const bindEvents = (scope) => {
+        const setSp = (patch) => window.tplSetContextualData(tplId, patch);
+        scope.querySelectorAll('.sp-kf-pill').forEach(btn => btn.addEventListener('click', () => {
+          window.__spSelectedKfIdx = Number(btn.dataset.kfIdx);
+          renderSpInspector();
+          setSp({});
+        }));
+        scope.querySelector('#sp-undo')?.addEventListener('click', () => {
+          if (!window.__spUndoStack.length) return;
+          const curKfs = getKfs(window.tplGetContextualData(tplId));
+          window.__spRedoStack.push(JSON.parse(JSON.stringify(curKfs)));
+          const prev = window.__spUndoStack.pop();
+          commitKfs(prev, false);
+          renderSpInspector();
+        });
+        scope.querySelector('#sp-redo')?.addEventListener('click', () => {
+          if (!window.__spRedoStack.length) return;
+          const curKfs = getKfs(window.tplGetContextualData(tplId));
+          window.__spUndoStack.push(JSON.parse(JSON.stringify(curKfs)));
+          const next = window.__spRedoStack.pop();
+          commitKfs(next, false);
+          renderSpInspector();
+        });
+        scope.querySelector('#sp-add-kf')?.addEventListener('click', () => {
+          const curKfs = getKfs(window.tplGetContextualData(tplId));
+          const curT = Number(window.topCustomizerState?.currentTime || (dur * 0.5));
+          const newT = Math.max(0.1, Math.min(dur - 0.1, Number(curT.toFixed(1))));
+          const newKf = { id: 'K' + (curKfs.length + 1), time: newT, x: 50, y: 45, size: Number(curKfs[0]?.size || 175) };
+          const next = [...curKfs, newKf].sort((a, b) => Number(a.time) - Number(b.time));
+          window.__spSelectedKfIdx = next.indexOf(newKf);
+          commitKfs(next, true);
+          renderSpInspector();
+        });
+        scope.querySelector('#sp-del-kf')?.addEventListener('click', () => {
+          const curKfs = getKfs(window.tplGetContextualData(tplId));
+          const idx = Number(window.__spSelectedKfIdx ?? 0);
+          if (idx <= 0 || idx >= curKfs.length - 1) return;
+          const next = curKfs.filter((_, i) => i !== idx);
+          window.__spSelectedKfIdx = Math.max(0, idx - 1);
+          commitKfs(next, true);
+          renderSpInspector();
+        });
+        const updateSelKf = (field, val) => {
+          const curKfs = getKfs(window.tplGetContextualData(tplId));
+          const idx = Math.max(0, Math.min(curKfs.length - 1, Number(window.__spSelectedKfIdx ?? 0)));
+          const next = curKfs.map((k, i) => i === idx ? Object.assign({}, k, { [field]: val }) : k);
+          commitKfs(next, false);
+        };
+        scope.querySelector('#sp-kf-time')?.addEventListener('input', e => updateSelKf('time', Number(e.target.value)));
+        scope.querySelector('#sp-kf-size')?.addEventListener('input', e => updateSelKf('size', Number(e.target.value)));
+        scope.querySelector('#sp-kf-x')?.addEventListener('input', e => updateSelKf('x', Number(e.target.value)));
+        scope.querySelector('#sp-kf-y')?.addEventListener('input', e => updateSelKf('y', Number(e.target.value)));
+        scope.querySelector('#sp-feather')?.addEventListener('input', e => setSp({ spotFeather: Number(e.target.value) }));
+        scope.querySelector('#sp-dim')?.addEventListener('input', e => setSp({ dimOpacity: Number(e.target.value) }));
+        scope.querySelector('#sp-title')?.addEventListener('input', e => setSp({ mainText: e.target.value }));
+        scope.querySelector('#sp-font')?.addEventListener('change', e => setSp({ fontFamily: e.target.value }));
+        scope.querySelector('#sp-fsize')?.addEventListener('input', e => setSp({ fontSize: Number(e.target.value) }));
+        scope.querySelector('#sp-tcol')?.addEventListener('input', e => setSp({ titleColor: e.target.value }));
+        scope.querySelector('#sp-tanim')?.addEventListener('change', e => setSp({ titleAnim: e.target.value }));
+        scope.querySelector('#sp-show-title')?.addEventListener('change', e => setSp({ showTitle: e.target.checked }));
+        scope.querySelector('#sp-fade-title')?.addEventListener('change', e => setSp({ titleFadeOut: e.target.checked }));
+      };
+      window.__spSyncInspector = renderSpInspector;
+      renderSpInspector();
       return;
     }
 
@@ -16553,9 +16680,9 @@
       if (wrapSec) wrapSec.style.display = 'none';
       const curPreset = data.stylePreset || 'purple-glow';
       container.innerHTML = `
-        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Quote Reveal Studio</span>
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
+            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Quote Reveal Studio</span>
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Quote Style &amp; Look</span>

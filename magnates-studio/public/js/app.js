@@ -40644,26 +40644,43 @@ function renderTopTemplatePreviewStage() {
     `;
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
     const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
-    const sizePx = Number(spData.spotSize || 175);
+    const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));
+    const getKfs = (d) => {
+      if (Array.isArray(d.keyframes) && d.keyframes.length >= 2) {
+        return d.keyframes.map((k, idx) => Object.assign({}, k, { id: k.id || (idx === 0 ? 'S' : idx === d.keyframes.length - 1 ? 'E' : `K${idx + 1}`) })).sort((a, b) => Number(a.time) - Number(b.time));
+      }
+      const sz = Number(d.spotSize ?? 175);
+      return [
+        { id: 'S', time: 0, x: Number(d.startX ?? 38), y: Number(d.startY ?? 38), size: sz },
+        { id: 'E', time: dur, x: Number(d.endX ?? 54), y: Number(d.endY ?? 52), size: sz }
+      ];
+    };
+    window.__getSpotlightKfs = getKfs;
+    const kfs = getKfs(spData);
+    const activeIdx = Math.max(0, Math.min(kfs.length - 1, Number(window.__spSelectedKfIdx ?? 0)));
+    const activeKf = kfs[activeIdx] || kfs[0];
+    const sizePx = Number(activeKf.size ?? spData.spotSize ?? 175);
     const featherPx = Number(spData.spotFeather ?? 26);
     const dimOp = Number(spData.dimOpacity ?? 0.86);
-    const startX = Number(spData.startX ?? 38);
-    const startY = Number(spData.startY ?? 38);
-    const endX = Number(spData.endX ?? 54);
-    const endY = Number(spData.endY ?? 52);
     const showTitle = spData.showTitle !== false && isTextShowing;
     const titleFont = spData.fontFamily || 'Impact, sans-serif';
+    const titleSize = Number(spData.fontSize || 28);
     const titleCol = spData.titleColor || '#ffffff';
     const subTxt = spData.subText !== undefined ? spData.subText : (topCustomizerState.subText || '');
+    const pinColor = (idx, total) => idx === 0 ? 'rgba(130,60,240,0.92)' : (idx === total - 1 ? 'rgba(56,189,248,0.92)' : 'rgba(245,158,11,0.92)');
+    const pinTextCol = (idx, total) => idx === 0 ? '#fff' : '#0f172a';
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
         <img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover; pointer-events: none;" />
-        <div id="customizer-live-spotlight" style="position: absolute; left: ${startX}%; top: ${startY}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
-        <div class="sp-kf-pin" data-sp-pin="start" title="Drag Start Keyframe" style="position:absolute;left:${startX}%;top:${startY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(130,60,240,0.9);border:2px solid #fff;color:#fff;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(155,107,255,0.7);">S</div>
-        <div class="sp-kf-pin" data-sp-pin="end" title="Drag End Keyframe" style="position:absolute;left:${endX}%;top:${endY}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:rgba(56,189,248,0.9);border:2px solid #fff;color:#0f172a;font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;box-shadow:0 0 10px rgba(56,189,248,0.7);">E</div>
+        <div id="customizer-live-spotlight" style="position: absolute; left: ${activeKf.x}%; top: ${activeKf.y}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
+        ${kfs.map((kf, idx) => {
+          const lbl = idx === 0 ? 'S' : (idx === kfs.length - 1 ? 'E' : `K${idx + 1}`);
+          const ring = idx === activeIdx ? 'box-shadow:0 0 0 3px rgba(255,255,255,0.45),0 0 12px rgba(155,107,255,0.85);' : 'box-shadow:0 0 8px rgba(0,0,0,0.6);';
+          return `<div class="sp-kf-pin" data-sp-idx="${idx}" title="${lbl} (${Number(kf.time).toFixed(1)}s) — Drag to move" style="position:absolute;left:${kf.x}%;top:${kf.y}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:${pinColor(idx, kfs.length)};border:2px solid #fff;color:${pinTextCol(idx, kfs.length)};font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;${ring}">${lbl}</div>`;
+        }).join('')}
         ${showTitle ? `
         <div id="tpl-modal-preview-text" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 0; right: 0; margin: 0 auto; width: fit-content; padding: 6px 14px; text-align: center; pointer-events: auto; cursor: pointer; z-index: 9;">
-          <h2 id="sp-title-h2" style="font-family: ${titleFont}; font-size: 28px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap;">
+          <h2 id="sp-title-h2" style="font-family: ${titleFont}; font-size: ${titleSize}px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap;">
             ${spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET')}
           </h2>
           ${subTxt ? `<span style="font-family: monospace; font-size: 10px; color: #c084fc; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; display: block;">${subTxt}</span>` : ''}
@@ -40679,23 +40696,46 @@ function renderTopTemplatePreviewStage() {
         if (typeof window.selectTplStageTarget === 'function') window.selectTplStageTarget('text');
         window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', label: 'Focal Title', variant: 'text', anchorElement: titleWrap });
       });
+      titleWrap.addEventListener('dblclick', (ev) => {
+        ev.stopPropagation();
+        const h2 = titleWrap.querySelector('#sp-title-h2');
+        if (!h2) return;
+        const cur = h2.textContent || '';
+        const next = window.prompt('Edit Focal Title:', cur);
+        if (next !== null && typeof window.tplSetContextualData === 'function') {
+          window.tplSetContextualData(tplId, { mainText: next });
+        }
+      });
     }
+    window.__spUndoStack = window.__spUndoStack || [];
+    window.__spRedoStack = window.__spRedoStack || [];
     inner?.querySelectorAll('.sp-kf-pin').forEach(pin => {
       pin.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); });
       pin.addEventListener('mousedown', (ev) => { ev.stopPropagation(); });
       pin.addEventListener('pointerdown', (ev) => {
         ev.stopPropagation();
         ev.preventDefault();
-        const kind = pin.dataset.spPin;
-        let lastPx = Number(pin.style.left.replace('%','')) || 50;
-        let lastPy = Number(pin.style.top.replace('%','')) || 50;
+        const idx = Number(pin.dataset.spIdx);
+        window.__spSelectedKfIdx = idx;
+        const curKfs = getKfs(window.tplGetContextualData?.(tplId) || {});
+        const prevSnapshot = JSON.stringify(curKfs);
+        let lastPx = curKfs[idx]?.x ?? 50;
+        let lastPy = curKfs[idx]?.y ?? 50;
+        if (liveSpot) {
+          liveSpot.style.left = lastPx + '%';
+          liveSpot.style.top = lastPy + '%';
+          if (curKfs[idx]?.size) {
+            liveSpot.style.width = curKfs[idx].size + 'px';
+            liveSpot.style.height = curKfs[idx].size + 'px';
+          }
+        }
         const onMove = (me) => {
           const r = inner.getBoundingClientRect();
           lastPx = Math.max(5, Math.min(95, Math.round(((me.clientX - r.left) / r.width) * 100)));
           lastPy = Math.max(5, Math.min(95, Math.round(((me.clientY - r.top) / r.height) * 100)));
           pin.style.left = lastPx + '%';
           pin.style.top = lastPy + '%';
-          if (liveSpot && kind === 'start') {
+          if (liveSpot) {
             liveSpot.style.left = lastPx + '%';
             liveSpot.style.top = lastPy + '%';
           }
@@ -40703,9 +40743,18 @@ function renderTopTemplatePreviewStage() {
         const onUp = () => {
           window.removeEventListener('pointermove', onMove);
           window.removeEventListener('pointerup', onUp);
-          if (typeof window.tplSetContextualData === 'function') {
-            window.tplSetContextualData(tplId, kind === 'start' ? { startX: lastPx, startY: lastPy } : { endX: lastPx, endY: lastPy });
+          const nextKfs = curKfs.map((k, kIdx) => kIdx === idx ? Object.assign({}, k, { x: lastPx, y: lastPy }) : k);
+          if (JSON.stringify(nextKfs) !== prevSnapshot) {
+            window.__spUndoStack.push(JSON.parse(prevSnapshot));
+            window.__spRedoStack = [];
           }
+          const patch = { keyframes: nextKfs };
+          if (idx === 0) { patch.startX = lastPx; patch.startY = lastPy; }
+          if (idx === nextKfs.length - 1) { patch.endX = lastPx; patch.endY = lastPy; }
+          if (typeof window.tplSetContextualData === 'function') {
+            window.tplSetContextualData(tplId, patch);
+          }
+          window.__spSyncInspector?.();
         };
         window.addEventListener('pointermove', onMove);
         window.addEventListener('pointerup', onUp);
@@ -40988,10 +41037,12 @@ function updateTopCustomizerFrame(seqTime, now) {
     const root = stage && stage.querySelector('#bc-stage-root');
     if (root) {
       const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
-      const dur = Math.max(6.5, Number(bcData.duration || 7.5));
+      const dur = Math.max(7.5, Number(bcData.duration || 9.0));
       const p = Math.max(0, Math.min(1, localSceneT / dur));
-      const cutStart = 0.16;
-      const cutEnd = Math.min(0.88, cutStart + Math.max(0.68, Number(bcData.blackoutRatio || 0.70)));
+      // 0..1.2s Scene A | 1.2..2.5s "WAIT FOR IT..." | 2.5..7.5s (5s) Pure Blackout | 7.5..9.0s Reveal
+      const waitStart = 1.2 / dur;
+      const blackStart = 2.5 / dur;
+      const revealStart = Math.max(blackStart + 5.0 / dur, Math.min(0.92, blackStart + Number(bcData.blackoutRatio || 0.56)));
       const sceneA = root.querySelector('#bc-scene-a');
       const blackout = root.querySelector('#bc-blackout');
       const beatText = root.querySelector('#bc-beat-text');
@@ -40999,23 +41050,30 @@ function updateTopCustomizerFrame(seqTime, now) {
       const cutA = root.querySelector('#bc-cutout-a');
       const cutB = root.querySelector('#bc-cutout-b');
       const titleEl = root.querySelector('#bc-reveal-title');
-      if (p < cutStart) {
-        const u = p / cutStart;
+      if (p < waitStart) {
+        const u = p / waitStart;
         if (sceneA) { sceneA.style.opacity = '1'; sceneA.style.transform = `scale(${(1 + 0.04 * u).toFixed(4)})`; }
         if (cutA) cutA.style.transform = `translateX(-50%) scale(${(1 + 0.05 * u).toFixed(4)})`;
         if (blackout) blackout.style.opacity = '0';
+        if (beatText) beatText.style.opacity = '0';
         if (sceneB) sceneB.style.opacity = '0';
-      } else if (p < cutEnd) {
-        const u = (p - cutStart) / Math.max(0.01, cutEnd - cutStart);
+      } else if (p < blackStart) {
+        const u = (p - waitStart) / Math.max(0.01, blackStart - waitStart);
         if (sceneA) sceneA.style.opacity = '0';
         if (blackout) blackout.style.opacity = '1';
-        if (beatText) beatText.style.opacity = String(Math.min(1, Math.sin(u * Math.PI) * 1.4 + 0.25));
+        if (beatText) beatText.style.opacity = String(Math.sin(u * Math.PI));
+        if (sceneB) sceneB.style.opacity = '0';
+      } else if (p < revealStart) {
+        if (sceneA) sceneA.style.opacity = '0';
+        if (blackout) blackout.style.opacity = '1';
+        if (beatText) beatText.style.opacity = '0';
         if (sceneB) sceneB.style.opacity = '0';
       } else {
-        const u = (p - cutEnd) / Math.max(0.01, 1 - cutEnd);
+        const u = (p - revealStart) / Math.max(0.01, 1 - revealStart);
         const easeOut = 1 - Math.pow(1 - u, 3);
         if (sceneA) sceneA.style.opacity = '0';
         if (blackout) blackout.style.opacity = '0';
+        if (beatText) beatText.style.opacity = '0';
         if (sceneB) { sceneB.style.opacity = '1'; sceneB.style.transform = `scale(${(1.06 - 0.06 * easeOut).toFixed(4)})`; }
         if (cutB) cutB.style.transform = `translateX(-50%) scale(${(1.10 - 0.10 * easeOut).toFixed(4)})`;
         if (titleEl) titleEl.style.transform = `translateX(-50%) translateY(${((1 - easeOut) * 18).toFixed(1)}px) scale(${(0.92 + 0.08 * easeOut).toFixed(4)})`;
@@ -42006,14 +42064,25 @@ function updateTopCustomizerFrame(seqTime, now) {
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
     const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));
-    const uRaw = Math.max(0, Math.min(1, localSceneT / dur));
+    const kfs = (typeof window.__getSpotlightKfs === 'function')
+      ? window.__getSpotlightKfs(spData)
+      : [{ time: 0, x: Number(spData.startX ?? 38), y: Number(spData.startY ?? 38), size: Number(spData.spotSize ?? 175) }, { time: dur, x: Number(spData.endX ?? 54), y: Number(spData.endY ?? 52), size: Number(spData.spotSize ?? 175) }];
+    const clampedT = Math.max(0, Math.min(dur, localSceneT));
+    let a = kfs[0], b = kfs[kfs.length - 1];
+    for (let i = 0; i < kfs.length - 1; i++) {
+      if (clampedT >= Number(kfs[i].time) && clampedT <= Number(kfs[i + 1].time)) {
+        a = kfs[i]; b = kfs[i + 1]; break;
+      }
+    }
+    if (clampedT <= Number(kfs[0].time)) { a = b = kfs[0]; }
+    else if (clampedT >= Number(kfs[kfs.length - 1].time)) { a = b = kfs[kfs.length - 1]; }
+    const span = Math.max(0.001, Number(b.time) - Number(a.time));
+    const uRaw = a === b ? 0 : Math.max(0, Math.min(1, (clampedT - Number(a.time)) / span));
     const u = uRaw < 0.5 ? 4 * uRaw * uRaw * uRaw : 1 - Math.pow(-2 * uRaw + 2, 3) / 2;
-    const sx = Number(spData.startX ?? 38), sy = Number(spData.startY ?? 38);
-    const ex = Number(spData.endX ?? 54), ey = Number(spData.endY ?? 52);
-    const curX = sx + (ex - sx) * u;
-    const curY = sy + (ey - sy) * u;
-    const baseSize = Number(spData.spotSize || 175);
-    const spotPulse = baseSize + Math.sin(localSceneT * 2.5) * 14;
+    const curX = Number(a.x) + (Number(b.x) - Number(a.x)) * u;
+    const curY = Number(a.y) + (Number(b.y) - Number(a.y)) * u;
+    const baseSize = Number(a.size ?? spData.spotSize ?? 175) + (Number(b.size ?? spData.spotSize ?? 175) - Number(a.size ?? spData.spotSize ?? 175)) * u;
+    const spotPulse = baseSize + (localSceneT > 0.02 ? Math.sin(localSceneT * 2.5) * 10 : 0);
     const spot = document.getElementById('customizer-live-spotlight');
     if (spot) {
       spot.style.left = `${curX.toFixed(2)}%`;
@@ -42023,8 +42092,22 @@ function updateTopCustomizerFrame(seqTime, now) {
       spot.style.transform = 'translate(-50%, -50%)';
     }
     const titleWrap = document.getElementById('tpl-modal-preview-text');
-    if (titleWrap && spData.titleFadeOut) {
-      titleWrap.style.opacity = String(Math.max(0, 1 - uRaw * 2.2));
+    const titleH2 = titleWrap && titleWrap.querySelector('#sp-title-h2');
+    if (titleWrap) {
+      const pGlobal = Math.max(0, Math.min(1, clampedT / dur));
+      let op = 1;
+      if (spData.titleFadeOut) op = Math.max(0, 1 - pGlobal * 2.2);
+      if (spData.titleAnim === 'fade') op *= Math.min(1, pGlobal * 3.5 + 0.15);
+      else if (spData.titleAnim === 'pop') {
+        const s = pGlobal < 0.18 ? 0.6 + (pGlobal / 0.18) * 0.45 : 1.0;
+        if (titleH2) titleH2.style.transform = `scale(${s.toFixed(3)})`;
+      } else if (spData.titleAnim === 'slide-up') {
+        const ty = Math.max(0, (1 - Math.min(1, pGlobal * 3.5)) * 24);
+        if (titleH2) titleH2.style.transform = `translateY(${ty.toFixed(1)}px)`;
+      } else if (titleH2) {
+        titleH2.style.transform = '';
+      }
+      titleWrap.style.opacity = String(op);
     }
   } else if (tplId === 'anim-animated-highlighter' || tplId === 'archival-ink-highlight') {
     const hlProg = Math.min(100, Math.floor(((localSceneT * 1.2) % 1.6 / 1.6) * 100));

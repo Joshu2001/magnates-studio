@@ -5082,8 +5082,16 @@
         const target = getTargetDomElement();
         if (target) {
           if (state.objectKey === 'text') {
+            const activeTplId = window.topCustomizerState?.currentTpl?.id;
+            if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+              window.tplSetContextualData?.(activeTplId, { titleColor: hex });
+            }
             const txtEl = document.getElementById('tpl-modal-preview-text');
-            if (txtEl) txtEl.style.color = hex;
+            if (txtEl) {
+              txtEl.style.color = hex;
+              const h2 = txtEl.querySelector('#sp-title-h2, h2');
+              if (h2) h2.style.color = hex;
+            }
           } else {
             target.style.filter = `drop-shadow(0 0 18px ${hex})`;
           }
@@ -5721,6 +5729,12 @@
       });
       toolbarEl.querySelectorAll('[data-caption-anim]').forEach((button) => button.addEventListener('click', (e) => {
         e.stopPropagation();
+        const animVal = button.getAttribute('data-caption-anim') || '';
+        const activeTplId = window.topCustomizerState?.currentTpl?.id;
+        if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+          const mapAnim = { pop: 'pop', slide: 'slide-up', fade: 'fade', none: 'none' };
+          window.tplSetContextualData?.(activeTplId, { titleAnim: mapAnim[animVal] || 'fade' });
+        }
         const select = document.getElementById('jcl-select-caption-animation');
         if (select) { select.value = button.dataset.captionAnim; select.dispatchEvent(new Event('change', {bubbles:true})); }
         else document.querySelector('.rg-inspector-tab[data-tab="motion"]')?.click();
