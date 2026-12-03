@@ -16984,7 +16984,8 @@
         <input type="number" data-meeting-field="${key}" min="${min}" max="${max}" step="${step}"
           value="${Number.isFinite(Number(data[key])) ? Number(data[key]) : fallback}"></label>`;
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+          <div class="rg-section-header" style="display:none;"><span class="rg-section-title">Power Meeting Cinematic Engine</span></div>
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">💼 Power Meeting Cinematic Engine</span>
             <label style="font-size: 9px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 3px 8px; border-radius: 4px; cursor: pointer;">

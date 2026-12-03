@@ -18856,13 +18856,13 @@ body.tool-slide-active {
   filter: drop-shadow(0 9px 8px #0009);
 }
 .tpl-power-meeting .pm-light {
-  background: radial-gradient(ellipse at 51% 29%, var(--pm-light), transparent 69%);
-  mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 51% 24%, var(--pm-light), transparent 62%);
+  mix-blend-mode: soft-light;
   pointer-events: none;
 }
 .tpl-power-meeting .pm-air {
-  background: radial-gradient(ellipse at 50% 42%, var(--pm-light), transparent 67%);
-  mix-blend-mode: screen;
+  background: radial-gradient(ellipse at 50% 44%, transparent 38%, rgba(8, 6, 4, 0.48) 100%);
+  mix-blend-mode: multiply;
   pointer-events: none;
 }
 
