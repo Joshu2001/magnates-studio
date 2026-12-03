@@ -1384,7 +1384,8 @@
       metaTag: 'INTERVIEW / EXPERT ANALYSIS',
       timecode: 'TC: 01:24:03',
       accentColor: '#ef4444',
-      interviewBg: '/interview_cutin_cinematic.jpg',
+      interviewBg: '/assets/editorial-motion/interview-wide.webp',
+      closeImage: '/assets/editorial-motion/interview-close.webp',
       bgPreset: 'default',
       bgMediaUrl: '',
       bgMediaType: 'image'

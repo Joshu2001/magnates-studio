@@ -382,7 +382,7 @@
       'empire-map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'document-3d-fx-engine',
       'jani-forbes-fraud-reveal', 'jani-ftx-logo-reveal', 'jani-flash-quad-sequence', 'jani-spin-flash-glitch-reveal'
     ]);
-    const shouldShowUniv3DHud = tplId && tplId !== 'google' && tplId !== 'spatial-3d-motion-suite' && (isUniversal3DOrbitActive || isMapInteractive3D || ALWAYS_3D_CAPABLE_TPLS.has(tplId) || (window.SPATIAL_3D_CATEGORY_IDS && window.SPATIAL_3D_CATEGORY_IDS.has(tplId)));
+    const shouldShowUniv3DHud = tplId && tplId !== 'text-reveal-modifiers' && tplId !== 'google' && tplId !== 'spatial-3d-motion-suite' && (isUniversal3DOrbitActive || isMapInteractive3D || ALWAYS_3D_CAPABLE_TPLS.has(tplId) || (window.SPATIAL_3D_CATEGORY_IDS && window.SPATIAL_3D_CATEGORY_IDS.has(tplId)));
 
     let u3dHud = document.getElementById('universal-3d-motion-recorder-hud');
     if (!u3dHud) {

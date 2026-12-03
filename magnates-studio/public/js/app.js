@@ -28540,11 +28540,11 @@ id: 'map',
     category: 'Animations',
     badge: 'Vox & YouTube Classic',
     difficulty: '1-Click',
-    timeToApply: '1 sec',
+    timeToApply: '2 sec',
     previewGradient: 'linear-gradient(to top, rgba(168, 85, 247, 0.7), rgba(99, 102, 241, 0.4), rgba(15, 23, 42, 0.9))',
     description: 'The camera snaps suddenly closer to a headline, face, or chart with a crisp bounce.',
     tags: ['Punch Zoom', 'Camera Snap', 'Vox Style', 'Magnification', 'Animation'],
-    defaultImage: '/assets/cinematic-motion/document.webp',
+    defaultImage: '/assets/editorial-motion/portrait.webp',
     secondaryImage: '/assets/cinematic-motion/next.webp'
   },
   {
@@ -30217,7 +30217,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
 
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
-const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
+const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','interview-cutin','tension-text','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
 BRIDGED_HOVER_TEMPLATE_IDS.add('gold-frame-spin');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-punch-zoom');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
@@ -30921,7 +30921,7 @@ function usesBoardroomPlates(data) {
     && (!data.bgPreset || data.bgPreset === 'default') && !data.bgMediaUrl;
 }
 
-const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
+const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'flash-frame', 'impact-zoom', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
 
 
 const POWER_MEETING_ASSETS = '/power-meeting/';
@@ -31236,6 +31236,23 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     const start = performance.now();
     const loop = now => { window.CorporateLogoWall.step(fxContainer, ((now-start)/1000)%3, window.tplGetContextualData?.(tplId)); activeHoverAnimFrame=requestAnimationFrame(loop); };
     activeHoverAnimFrame=requestAnimationFrame(loop); return;
+  }
+  if (fxContainer && window.MotionTemplateEffects?.supportsEditorial(tplId)) {
+    fxContainer.style.display = 'block';
+    window.MotionTemplateEffects.mount(fxContainer, tpl);
+    const render = seconds => window.MotionTemplateEffects.step(fxContainer, tplId, seconds);
+    if (manual) return render;
+    activeHoverCardEl = cardEl;
+    const start = performance.now();
+    const duration = Number(tpl.previewDuration) || parseFloat(tpl.timeToApply) || 2;
+    const animate = now => {
+      if (!fxContainer.isConnected) return;
+      const time = hoverBridgeActive && hoverExternalT !== null ? hoverExternalT : ((now - start) / 1000) % duration;
+      render(time);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
   }
   if (fxContainer) {
     fxContainer.style.display = 'block';
@@ -32221,44 +32238,28 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }, 420);
       fxContainer._fcmTimer = cutTimer;
     } else if (tplId === 'tension-text') {
-      const words = ['HE...', 'LOST...', 'EVERYTHING.'];
+      const td = window.tplGetContextualData?.('tension-text') || {};
+      const title = td.text || 'LOST...';
+      const accent = td.textColor || '#f8fafc';
+      const firstImage = td.beforeImage || '/assets/editorial-motion/celebration.webp';
+      const interviewImage = td.interviewImage || '/assets/editorial-motion/interview-wide.webp';
       fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #040509; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img src="/interview_cutin_cinematic.jpg" alt="Documentary Interview" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: brightness(0.4) contrast(1.25);" />
-          <div style="position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgba(0,0,0,0.15) 20%, rgba(4,5,9,0.92) 100%);"></div>
-          
-          <!-- Top Kicker -->
-          <div style="position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-family: 'JetBrains Mono', monospace; font-size: 7.5px; font-weight: 700; color: #fbbf24; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 0 8px rgba(245,158,11,0.5); z-index: 4;">
-            [ 00:04:12 · KEY TESTIMONY ]
-          </div>
-          
-          <!-- Dramatic Center Text Word -->
-          <div id="tt-word-${tplId}" style="position: relative; z-index: 5; font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 26px; font-weight: 900; color: #f8fafc; letter-spacing: 4px; text-transform: uppercase; text-shadow: 0 0 20px rgba(245,158,11,0.7), 0 4px 16px rgba(0,0,0,0.9); transform: scale(1); transition: transform 0.12s ease-out, color 0.12s ease-out;">
-            HE...
-          </div>
-          
-          <!-- Bottom Tag -->
-          <div style="position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(6,9,18,0.88); border: 1px solid rgba(245,158,11,0.4); padding: 3px 12px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; font-size: 7.5px; font-weight: 700; color: #fde68a; letter-spacing: 1.2px; white-space: nowrap; z-index: 4;">
-            TENSION TEXT FLASH · SUSPENSE
-          </div>
-        </div>
-      `;
-      let wIdx = 0;
-      const wordEl = fxContainer.querySelector(`#tt-word-${tplId}`);
-      const ttTimer = setInterval(() => {
-        if (!document.body.contains(fxContainer)) {
-          clearInterval(ttTimer);
-          return;
-        }
-        wIdx = (wIdx + 1) % words.length;
-        if (wordEl) {
-          wordEl.textContent = words[wIdx];
-          wordEl.style.transform = 'scale(1.15)';
-          wordEl.style.color = wIdx === 2 ? '#fbbf24' : '#f8fafc';
-          wordEl.style.fontSize = wIdx === 2 ? '28px' : '24px';
-          setTimeout(() => { if (wordEl) wordEl.style.transform = 'scale(1)'; }, 90);
-        }
-      }, 550);
+        <div class="tension-flash-stage" style="--tension-color:${accent};--tension-font:${td.fontFamily || 'Space Grotesk'};--tension-intensity:${Number(td.intensity ?? .72)}">
+          <img class="tension-scene tension-before" src="${firstImage}" alt="" />
+          <img class="tension-scene tension-interview" src="${interviewImage}" alt="" />
+          <div class="tension-shade"></div><div class="tension-dust" aria-hidden="true"></div>
+          <div id="tt-word-${tplId}" class="tension-center-text">${title}</div>
+        </div>`;
+      let tensionState = 0;
+      const runTension = () => {
+        if (!document.body.contains(fxContainer)) { clearInterval(ttTimer); return; }
+        tensionState++;
+        const root = fxContainer.querySelector('.tension-flash-stage');
+        const wordEl = fxContainer.querySelector('.tension-center-text');
+        if (root) root.classList.toggle('tension-reveal', tensionState % 2 === 1);
+        if (wordEl) { wordEl.classList.remove('tension-hit'); void wordEl.offsetWidth; wordEl.classList.add('tension-hit'); }
+      };
+      const ttTimer = setInterval(runTension, Math.max(450, Number(td.pace || 820)));
       fxContainer._ttTimer = ttTimer;
     } else if (tplId === 'zoom-blur') {
       const zbData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('zoom-blur') : {};
@@ -32452,17 +32453,18 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       /* end portrait markup */
     } else if (tplId === 'interview-cutin') {
       const iData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('interview-cutin') : {};
-      const interviewBg = iData.interviewBg || ((typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg')) ? topCustomizerState.primaryUrl : '/interview_cutin_cinematic.jpg');
+      const interviewBg = iData.interviewBg || '/assets/editorial-motion/interview-wide.webp';
       const subjectName = iData.subjectName || 'JOHN DOE';
       const subjectTitle = iData.subjectTitle || 'FORMER CEO, COMPANY INC.';
       const metaTag = iData.metaTag || 'INTERVIEW / EXPERT ANALYSIS';
-      const timecode = iData.timecode || 'TC: 01:24:03';
       const accentColor = iData.accentColor || '#ef4444';
       const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(iData) : '';
       fxContainer.innerHTML = `
         <div class="tpl-interview-cutin">
           ${bgLayerHtml}
-          <div class="interview-bg-wrap" style="background-image: url('${interviewBg}');"></div>
+          <div class="interview-bg-wrap" style="background-image: url('${interviewBg}'); --interview-push:${Number(iData.push ?? 1.045)}; --interview-motion:${Number(iData.motion ?? .5)};"></div>
+          <div class="interview-close-wrap" style="background-image:url('${iData.closeImage || '/assets/editorial-motion/interview-close.webp'}');--interview-cut:${Number(iData.cutAt ?? .56)};"></div>
+          <div class="interview-dust" aria-hidden="true"></div>
           <div class="interview-bokeh-overlay"></div>
           <div class="interview-grid-framing"></div>
           <div class="interview-film-grain"></div>
@@ -32489,7 +32491,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
                 <div class="interview-name">${subjectName}</div>
                 <div class="interview-title">${subjectTitle}</div>
               </div>
-              <div class="interview-tc-box">${timecode}</div>
             </div>
           </div>
         </div>`;
@@ -37301,12 +37302,12 @@ function openTopTemplateCustomizer(tpl) {
   ]);
   const isSidebar3DManaged = tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine';
   // Show the [ ▶ Video ] [ ⬡ 3D ] stage switcher across ALL templates so every template can toggle between Video & 3D
-  const showStage3DSwitcher = !isSidebar3DManaged;
+  const showStage3DSwitcher = !isSidebar3DManaged && tpl.id !== 'text-reveal-modifiers';
   if (paperModeSwitcher) paperModeSwitcher.style.display = showStage3DSwitcher ? 'flex' : 'none';
 
   // For Google Search and Progress HUD, default to front-facing Reference Image 3 / 4 Video view unless user clicks 3D
   const defaultToVideoView = (tpl.id === 'google' || tpl.id === 'progress' || tpl.id === 'scam-redaction');
-  const has3DCapability = !defaultToVideoView && (tpl.id === '3d-object-templates' || tpl.id === 'regaarder-native3d-surface-builder' || RELEVANT_3D_SWITCH_IDS.has(tpl.id) || isSidebar3DManaged || (tpl.category === '3D / Spatial') || (tpl.category === '3D Spatial') || (tpl.origCategory === '3D / Spatial') || (tpl.origCategory === '3D Spatial') || (window.tpl3DUse3D && window.tpl3DUse3D(tpl.id)));
+  const has3DCapability = tpl.id !== 'text-reveal-modifiers' && !defaultToVideoView && (tpl.id === '3d-object-templates' || tpl.id === 'regaarder-native3d-surface-builder' || RELEVANT_3D_SWITCH_IDS.has(tpl.id) || isSidebar3DManaged || (tpl.category === '3D / Spatial') || (tpl.category === '3D Spatial') || (tpl.origCategory === '3D / Spatial') || (tpl.origCategory === '3D Spatial') || (window.tpl3DUse3D && window.tpl3DUse3D(tpl.id)));
   if (has3DCapability) {
     topCustomizerState.paperPreviewMode = '3d';
     topCustomizerState.is3DMode = true;
@@ -39971,7 +39972,7 @@ function renderTopTemplatePreviewStage() {
     }
   }
 
-  if (BRIDGED_HOVER_TEMPLATE_IDS.has(tplId) && tplId !== 'magnates-media-article-highlight') {
+  if ((BRIDGED_HOVER_TEMPLATE_IDS.has(tplId) || window.MotionTemplateEffects?.supportsEditorial(tplId)) && tplId !== 'magnates-media-article-highlight') {
     const btpl = topCustomizerState.currentTpl;
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     if (window.tpl3DUse3D && window.tpl3DUse3D(tplId)) {

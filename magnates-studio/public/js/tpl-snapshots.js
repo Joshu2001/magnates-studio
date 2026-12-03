@@ -2311,13 +2311,25 @@
     'typewriter-classic': 'typewriter',
     typewriter: 'typewriter',
     'newspaper-3d': 'newspaper',
-    'anim-punch-zoom': 'punch',
     'horizontal-scene-reveal': 'punch',
     'vintage-film-burn': 'film'
   };
   window.MOTION_GALLERY_THUMBNAILS = motionThumbnails;
   for (const [id, name] of Object.entries(motionThumbnails)) {
     SNAPSHOTS[id] = `/assets/cinematic-motion/thumb-${name}.webp`;
+  }
+
+  const editorialThumbnails = {
+    'anim-punch-zoom': 'portrait',
+    'interview-cutin': 'interview-wide',
+    'tension-text': 'interview-close',
+    'fast-cut-montage': 'rain-street',
+    'flash-frame': 'celebration',
+    'impact-zoom': 'water'
+  };
+  for (const [id, name] of Object.entries(editorialThumbnails)) {
+    SNAPSHOTS[id] = `/assets/editorial-motion/${name}.webp`;
+    motionThumbnails[id] = name;
   }
 
   window.tplGetSnapshot = function (id) {

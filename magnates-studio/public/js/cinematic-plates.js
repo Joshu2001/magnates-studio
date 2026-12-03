@@ -78,6 +78,39 @@
       ctx.restore();
       return;
     }
+    if (template.id === 'anim-punch-zoom' && c.subject !== 'Case file') {
+      const newspaper = c.subject === 'Newspaper';
+      const src = newspaper
+        ? c.newspaperImage || '/assets/editorial-motion/newspaper.webp'
+        : c.portraitImage || '/assets/editorial-motion/portrait.webp';
+      const elapsed = Math.max(0, t - c.timing);
+      const ease = c.motion === 'Hard cut' ? Number(t >= c.timing) : smooth(elapsed / (c.zoomTime * (c.motion === 'Smooth punch' ? 1.6 : 1)));
+      const settle = c.motion === 'Snap and settle' ? Math.sin(Math.PI * clamp((elapsed - c.zoomTime) / .26)) * c.bounce : 0;
+      const zoom = 1 + t * .09 + (c.scale - 1) * (ease + settle);
+      const reveal = c.reveal === 'Left slide' ? smooth((t - c.revealAt) / c.revealTime) : 0;
+      slide(ctx, width, height, reveal, null, template.secondaryImage, () => {
+        const x = width * c.x / 100;
+        const y = height * c.y / 100;
+        ctx.save();
+        ctx.translate(x - ease * width * c.pan / 100, y);
+        ctx.scale(zoom, zoom);
+        ctx.translate(-x, -y);
+        if (newspaper) {
+          ctx.translate(0, -ease * height * c.pageTravel / 100);
+          ctx.rotate((1 - ease) * -.025);
+          plate(ctx, src, width, height, false);
+          ctx.globalCompositeOperation = 'multiply';
+          ctx.globalAlpha = c.highlight * ease;
+          ctx.fillStyle = '#ffd150';
+          ctx.fillRect(width * .294, height * .16, width * .41, height * .085);
+        } else {
+          plate(ctx, src, width, height);
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+      return;
+    }
     if (film) {
       const delta = (t - c.cut) / c.burnWidth;
       const afterCut = delta >= 0;
@@ -141,7 +174,7 @@
         ctx.translate(x, y);
         ctx.scale(scale, scale);
         ctx.translate(-x - width * (standalone ? 0 : approach * c.pan / 100), -y);
-        plate(ctx, standalone ? base + 'document.webp' : (template.defaultImage?.includes('creator_cinematic_portrait_ref.png') ? base + 'document.webp' : template.defaultImage), width, height, false);
+        plate(ctx, standalone ? base + 'document.webp' : base + 'document.webp', width, height, false);
         ctx.restore();
       });
     }

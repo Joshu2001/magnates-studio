@@ -19071,23 +19071,58 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 }
 .motion-template-effect > i { z-index: 2; pointer-events: none; mix-blend-mode: screen; }
 .motion-template-effect[data-effect="text-reveal-modifiers"] {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 11%, #88b8b618 11% 11.2%, transparent 11.2% 12%),
-    radial-gradient(ellipse at 50% 75%, #1d383c, #080c14 68%);
+  isolation: isolate;
+  background: radial-gradient(ellipse at var(--decode-haze-x, 50%) var(--decode-haze-y, 42%), #101923, #05070b 68%);
+  overflow: hidden;
 }
 .motion-template-effect[data-effect="text-reveal-modifiers"]::before {
   content: "";
   position: absolute;
-  inset: 12% 9%;
-  border: 1px solid #9dc6bc36;
-  box-shadow: inset 0 0 70px #75dac016, 0 0 45px #75dac016;
+  inset: -25%;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--decode-haze-opacity, .3);
+  background:
+    radial-gradient(ellipse at 24% 55%, #6c9aa82b 0 5%, transparent 34%),
+    radial-gradient(ellipse at 76% 48%, #78a6b521 0 7%, transparent 38%),
+    linear-gradient(112deg, transparent 28%, #bfd8df0a 43%, transparent 58%);
+  filter: blur(24px);
+  animation: decode-atmosphere-drift 18s ease-in-out infinite alternate;
 }
-.motion-template-effect > span {
+.motion-template-effect[data-effect="text-reveal-modifiers"]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: .18;
+  background: repeating-linear-gradient(0deg, transparent 0 5px, #b5d8df0a 6px);
+  mix-blend-mode: screen;
+}
+.motion-template-effect[data-effect="text-reveal-modifiers"][data-backdrop="Digital rain"] {
+  background: radial-gradient(ellipse at var(--decode-haze-x, 50%) 42%, #0b241c, #030806 70%);
+}
+.motion-template-effect[data-effect="text-reveal-modifiers"][data-backdrop="Black studio"] {
+  background: radial-gradient(ellipse at 50% 50%, #0b0d12, #020305 72%);
+}
+.motion-template-effect[data-effect="text-reveal-modifiers"] > .motion-decode-title {
   z-index: 1;
   color: #b2f6df;
   font: 700 clamp(14px, 3vw, 38px)/1.2 monospace;
   letter-spacing: .12em;
   text-shadow: 0 0 24px #4cc4a780;
+  text-align: center;
+  max-width: 88%;
+  outline: none;
+}
+.motion-template-effect[data-effect="text-reveal-modifiers"] > .motion-decode-title[contenteditable="true"] {
+  cursor: text;
+  outline: 1px dashed #a7f3d0;
+  outline-offset: 8px;
+  user-select: text;
+}
+@keyframes decode-atmosphere-drift {
+  from { transform: translate3d(-2%, 1%, 0) scale(1); }
+  to { transform: translate3d(3%, -2%, 0) scale(1.12); }
 }
 .motion-effect-controls, .motion-effect-controls label {
   display: grid;
@@ -19098,11 +19133,6 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .motion-effect-controls :is(select, input[type="range"]) { width: 100%; grid-column: 1 / -1; }
 .motion-template-effect[data-effect="monochromatic-crushed-grading"] > i { mix-blend-mode: normal; }
 
-.motion-template-effect[data-effect="text-reveal-modifiers"] {
-  background:
-    repeating-linear-gradient(90deg, transparent 0 11%, #a4bbc416 11% 11.2%, transparent 11.2% 12%),
-    radial-gradient(ellipse at var(--decode-haze-x, 35%) 73%, #394953, #111621 67%);
-}
 .motion-template-effect > .motion-mono-clouds {
   position: absolute;
   inset: -12% -15% 45%;
@@ -19110,3 +19140,46 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   background: url('/parallax_cloud_wisps.png') center / cover no-repeat;
   mix-blend-mode: screen;
 }
+
+.motion-decode-toolbar {
+  position: absolute;
+  z-index: 8;
+  top: 29%;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 9px;
+  border: 1px solid #44556b;
+  border-radius: 8px;
+  background: #161d29;
+  box-shadow: 0 6px 20px #0008;
+}
+.motion-decode-toolbar[hidden] { display: none; }
+.motion-decode-toolbar select { color: #eef2f7; background: #202938; border: 1px solid #44556b; }
+
+/* Editorial interview / tension preview polish (live preview markup). */
+.tpl-interview-cutin .interview-bg-wrap { transform: scale(var(--interview-push, 1.045)); }
+.tpl-interview-cutin .interview-close-wrap {
+  position:absolute; inset:0; z-index:2; background-position:center 30%; background-size:cover; background-repeat:no-repeat;
+  opacity:0; transform:scale(1.16); animation: editorialGuestPunch 5s cubic-bezier(.2,.7,.25,1) infinite;
+}
+.tpl-interview-cutin .interview-dust,.tension-flash-stage .tension-dust {
+  position:absolute; inset:0; z-index:4; pointer-events:none; opacity:.34;
+  background-image:radial-gradient(circle,rgba(255,238,196,.55) 0 1px,transparent 1.5px),radial-gradient(circle,rgba(255,255,255,.35) 0 1px,transparent 1.7px);
+  background-size:117px 139px,181px 167px; background-position:0 0,52px 40px;
+  animation:editorialDustDrift 17s linear infinite;
+}
+@keyframes editorialGuestPunch { 0%,42%{opacity:0;transform:scale(1.16)} 54%,68%{opacity:1;transform:scale(1.02)} 83%,100%{opacity:0;transform:scale(1.1)} }
+@keyframes editorialDustDrift { to { background-position:0 -220px,52px -280px; } }
+.tension-flash-stage { position:absolute;inset:0;overflow:hidden;background:#080b10;color:var(--tension-color,#f8fafc); }
+.tension-flash-stage .tension-scene { position:absolute;inset:-3%;width:106%;height:106%;object-fit:cover;filter:brightness(.58) contrast(1.1) saturate(.82);transform:scale(1.035);transition:opacity .28s ease,transform 1.1s ease; }
+.tension-flash-stage .tension-before { opacity:1; }
+.tension-flash-stage .tension-interview { opacity:0; }
+.tension-flash-stage.tension-reveal .tension-before { opacity:0;transform:scale(1.07); }
+.tension-flash-stage.tension-reveal .tension-interview { opacity:1;transform:scale(1.02); }
+.tension-flash-stage .tension-shade { position:absolute;inset:0;background:radial-gradient(ellipse at center,rgba(2,4,8,.06),rgba(2,4,8,.75)); }
+.tension-flash-stage .tension-center-text { position:absolute;left:8%;right:8%;top:50%;transform:translateY(-50%);z-index:5;text-align:center;color:var(--tension-color);font:900 26px var(--tension-font,'Space Grotesk'),sans-serif;letter-spacing:.16em;text-shadow:0 3px 18px #000; }
+.tension-flash-stage .tension-center-text.tension-hit { animation:tensionTextImpact .42s cubic-bezier(.16,1,.3,1); }
+@keyframes tensionTextImpact { 0%{transform:translateY(-50%) scale(.86);filter:blur(5px);opacity:.25} 55%{transform:translateY(-50%) scale(1.08);filter:blur(0);opacity:1} 100%{transform:translateY(-50%) scale(1);filter:blur(0)} }
