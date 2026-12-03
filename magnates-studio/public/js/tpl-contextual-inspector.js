@@ -10489,6 +10489,53 @@
     num('--np-grain', d.paperGrain, .18, 0, .5);
   };
 
+  // Time-based canvas counterpart used by the timeline (no CSS wall clock).
+  const newspaperPhotoCache = new Map();
+  window.tplDrawNewspaperHeadline = function(ctx, width, height, data, seconds, duration) {
+    if (!ctx || !width || !height) return;
+    const d = Object.assign({}, DEFAULTS.newspaper, data || {});
+    const cap = (v, fallback, lo, hi) => Number.isFinite(Number(v)) ? Math.max(lo, Math.min(hi, Number(v))) : fallback;
+    const color = (v, fallback) => /^#[0-9a-f]{6}$/i.test(String(v)) ? v : fallback;
+    const t = Math.max(0, Math.min(3, Number(seconds || 0) * 3 / Math.max(.01, Number(duration) || 3)));
+    const ease = x => { x = Math.max(0, Math.min(1,x)); return x*x*(3-2*x); };
+    const enter = ease(t/.9), punch = ease((t-.9)/.5), drift = ease((t-1.8)/1.2);
+    const tilt = cap(d.cameraTilt,-5,-18,18), zoom = cap(d.cameraZoom,1.22,.9,1.45);
+    const sc = .76+.24*enter+(zoom-1)*punch+.015*drift;
+    const angle = ((-13*(1-enter)+tilt*enter*(1-punch)*.35)+.3*drift)*Math.PI/180;
+    const ink = color(d.inkColor,'#242019'), paper = color(d.paperColor,'#eee3c9');
+    ctx.save();
+    const unit = Math.min(width/960,height/540);
+    ctx.translate(width/2,height/2); ctx.scale(unit,unit);
+    const w=width/unit,h=height/unit;
+    const bg=ctx.createRadialGradient(0,-70,5,0,0,Math.max(w,h)*.65);
+    bg.addColorStop(0,'#33312b');bg.addColorStop(.55,'#171715');bg.addColorStop(1,'#090a0a');
+    ctx.fillStyle=bg;ctx.fillRect(-w/2,-h/2,w,h);
+    ctx.globalAlpha=Math.min(1,t/.23);ctx.translate(-130*(1-enter),75*(1-enter)+26*punch+3*drift);ctx.rotate(angle);ctx.scale(sc,sc);
+    const blur=cap(d.motionBlur,5,0,20)*((1-enter)+.35*Math.max(0,1-Math.abs(t-1.12)/.21));
+    ctx.filter=blur>.1?'blur('+blur+'px)':'none';
+    const pw=730,ph=470, left=-pw/2,top=-ph/2, margin=27, x=left+margin, inner=pw-margin*2;
+    function rear(dx,dy,a){ctx.save();ctx.translate(dx,dy);ctx.rotate(a);ctx.shadowColor='#0008';ctx.shadowBlur=15;ctx.fillStyle='#b7ae97';ctx.fillRect(left,top,pw,ph);ctx.shadowBlur=0;ctx.strokeStyle='#817661';ctx.strokeRect(left,top,pw,ph);ctx.restore();}
+    rear(-30,12,-.12);rear(32,9,.10);
+    ctx.shadowColor='#0009';ctx.shadowBlur=26;ctx.shadowOffsetY=12;ctx.fillStyle=paper;ctx.fillRect(left,top,pw,ph);ctx.shadowBlur=0;ctx.shadowOffsetY=0;
+    ctx.save();ctx.beginPath();ctx.rect(left,top,pw,ph);ctx.clip();
+    const grad=ctx.createLinearGradient(left,top,-left,-top);grad.addColorStop(0,'#ffffff38');grad.addColorStop(1,'#6d4b2626');ctx.fillStyle=grad;ctx.fillRect(left,top,pw,ph);
+    const grain=cap(d.paperGrain,.18,0,.5);ctx.fillStyle='rgba(60,42,24,'+(grain*.3)+')';
+    for(let i=0;i<1700;i++){const gx=((i*197+31)%727),gy=((i*137+11)%467);ctx.fillRect(left+gx,top+gy,1,1);}
+    ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.textBaseline='top';
+    function line(y,weight=1){ctx.lineWidth=weight;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+inner,y);ctx.stroke();}
+    function wrap(str,max,limit){const words=String(str||'').split(/\s+/).filter(Boolean);const out=[];let row='';for(const word of words){const next=row?row+' '+word:word;if(row&&ctx.measureText(next).width>max){out.push(row);row=word;}else row=next;}if(row)out.push(row);return out.slice(0,limit);}
+    ctx.textAlign='center';ctx.font='900 44px Georgia,serif';ctx.fillText(String(d.paperName||''),0,top+18,inner);
+    line(top+67);ctx.font='bold 11px Georgia,serif';ctx.textAlign='left';ctx.fillText(String(d.publicationDate||''),x,top+72,inner/2);ctx.textAlign='right';ctx.fillText(String(d.edition||''),x+inner,top+72,inner/2);line(top+89);line(top+92);
+    ctx.textAlign='left';let fs=49,rows=[];for(;fs>=30;fs-=2){ctx.font='900 '+fs+'px Georgia,serif';rows=wrap(d.headline,inner,99);if(rows.length<=2)break;}
+    const headlineY=top+105, lh=fs*1.04, phrase=String(d.highlightPhrase||'').toLowerCase(), hlProgress=ease((t-1.65)/.65);
+    rows.slice(0,3).forEach((row,i)=>{const yy=headlineY+i*lh;const at=Number(d.highlightEnabled)!==0&&phrase?row.toLowerCase().indexOf(phrase):-1;if(at>=0&&hlProgress>0){ctx.fillStyle=color(d.highlightColor,'#edc653');ctx.fillRect(x+ctx.measureText(row.slice(0,at)).width,yy+fs*.38,ctx.measureText(row.slice(at,at+phrase.length)).width*hlProgress,fs*.62);}ctx.fillStyle=ink;ctx.fillText(row,x,yy,inner);});
+    let subY=headlineY+rows.slice(0,3).length*lh+8;ctx.font='italic 19px Georgia,serif';ctx.fillText(String(d.subhead||''),x,subY,inner);let bodyY=subY+29;line(bodyY-6);
+    ctx.save();ctx.filter='blur('+(cap(d.articleBlur,1.4,0,8)*ease((t-.9)/.9))+'px)';
+    const gap=16,cw=(inner-gap*2)/3, heads=['MARKETS IN TURMOIL','THE FINANCIAL OUTLOOK','THE ROAD AHEAD'], bodies=[d.bodyOne,d.bodyTwo,d.bodyThree];
+    for(let i=0;i<3;i++){let xx=x+i*(cw+gap),yy=bodyY;if(i){ctx.globalAlpha=.35;ctx.beginPath();ctx.moveTo(xx-8,bodyY);ctx.lineTo(xx-8,top+ph-16);ctx.stroke();ctx.globalAlpha=1;}if(i===1){const url=String(d.photoImg||'');let img=url?newspaperPhotoCache.get(url):null;if(url&&!img){img=new Image();img.src=url;newspaperPhotoCache.set(url,img);}ctx.fillStyle='#776f5933';ctx.fillRect(xx,yy,cw,45);if(img&&img.complete&&img.naturalWidth){ctx.drawImage(img,xx,yy,cw,45);}else{ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();[8,16,11,27,20,35,29,42].forEach((v,j)=>j?ctx.lineTo(xx+j*cw/7,yy+v):ctx.moveTo(xx,yy+v));ctx.stroke();}yy+=50;}ctx.fillStyle=ink;ctx.font='bold 11px Georgia,serif';ctx.fillText(heads[i],xx,yy,cw);yy+=16;ctx.font='12px Georgia,serif';const maxRows=Math.max(0,Math.floor((top+ph-18-yy)/14));wrap(bodies[i],cw,maxRows).forEach((row,j)=>ctx.fillText(row,xx,yy+j*14,cw));}
+    ctx.restore();ctx.restore();ctx.restore();
+  };
+
   // --- 4. RENDER CONTEXTUAL INSPECTOR MODULES ---
   window.tplMountTweetInspectorHost = function(targetEl) {
     const host = targetEl || document.querySelector('#rg-universal-inspector-shell .tw-inspector-host') || document.getElementById('tpl-modal-dynamic-controls');
