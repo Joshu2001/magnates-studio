@@ -594,27 +594,26 @@
     ctx.save();
     ctx.translate(w / 2, h / 2);
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
 
-    // Top Header: $10,000
+    // Top Header: $100 x 100
     ctx.fillStyle = '#3a2712';
-    ctx.font = '900 28px "Inter", -apple-system, sans-serif';
-    ctx.letterSpacing = '2px';
-    ctx.fillText(`${profile.symbol}${denomination} x 100`, 0, -36);
+    ctx.font = '800 22px "Inter", -apple-system, sans-serif';
+    ctx.fillText(`${profile.symbol}${denomination} x 100`, 0, -44);
 
     // Main Stamp Text
-    ctx.font = '900 38px "Impact", "Arial Black", sans-serif';
-    ctx.letterSpacing = '3px';
-    ctx.fillText(stampText.toUpperCase(), 0, 8);
+    ctx.font = '900 32px "Impact", "Arial Black", sans-serif';
+    ctx.fillText(stampText.toUpperCase(), 0, -4);
 
     // Barcode & Federal Reserve Serial
-    ctx.font = 'bold 13px monospace';
+    ctx.font = 'bold 12px monospace';
     ctx.fillStyle = profile.ink;
-    ctx.fillText(`${profile.mark} SERIES // 100 NOTES`, 0, 46);
+    ctx.fillText(`${profile.mark} SERIES // 100 NOTES`, 0, 32);
 
     // Barcode lines
-    const barW = 180;
+    const barW = 160;
     const startX = -barW / 2;
-    const barY = 62;
+    const barY = 48;
     for (let x = 0; x < barW; x += 4) {
       if (Math.sin(x * 1.5) > -0.2) {
         ctx.fillRect(startX + x, barY, 2.5, 18);
@@ -989,11 +988,8 @@
       const billBottomMat = new THREE.MeshStandardMaterial({ map: billTopTex, roughness: paperRoughness, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.12, metalness: 0.0 });
       const bandMat = new THREE.MeshStandardMaterial({ map: bandTex, roughness: 0.62, roughnessMap: roughnessTex, bumpMap: bumpTex, bumpScale: 0.16, metalness: 0.0 });
       const noteLayerMat = new THREE.MeshStandardMaterial({
-        color: new THREE.Color(bProfile.paper).multiplyScalar(0.86),
-        roughness: 0.94,
-        roughnessMap: roughnessTex,
-        bumpMap: bumpTex,
-        bumpScale: 0.045,
+        color: new THREE.Color(bProfile.paper).multiplyScalar(0.84),
+        roughness: 0.92,
         metalness: 0
       });
 
@@ -1012,10 +1008,8 @@
 
     const count = Math.max(1, Math.min(5, data.stackCount || 3));
 
-    // Keep adjacent bundles in contact. A tiny overlap prevents a camera-facing
-    // anti-aliased seam from reading as a floating gap, especially during the
-    // settle pass when the stack is viewed at a low angle.
-    const stackPitch = Math.max(1, bundleHeight - Math.min(0.35, bundleHeight * 0.04));
+    // Crisp hairline contact seam between stacked bundles so every bundle reads distinctly
+    const stackPitch = bundleHeight + 0.18;
 
     // Natural micro-variations for documentary realism
     const microRotations = [
@@ -1035,26 +1029,25 @@
           }))
         : sharedVisuals;
 
-      // Inset core slightly so individual offset bill edges are exposed around the perimeter
+      // Inset core so individual offset bill edges are cleanly exposed with zero Z-fighting
       const billCount = 100;
       const billThickness = bundleHeight / billCount;
-      const bundleGeo = new THREE.BoxGeometry(bv.bLen - 1.4, bundleHeight - 0.1, bv.bWid - 1.4, 4, 2, 4);
+      const bundleGeo = new THREE.BoxGeometry(bv.bLen - 2.0, bundleHeight - 0.16, bv.bWid - 2.0, 4, 2, 4);
       const bundleMesh = new THREE.Mesh(bundleGeo, bv.bundleMaterials);
       bundleMesh.castShadow = true;
       bundleMesh.receiveShadow = true;
       bundleContainer.add(bundleMesh);
 
-      // Individually offset bill sheets along the exposed perimeter
+      // Individually offset bill sheets (coplanar-safe, no Y rotation slicing)
       const noteLayers = new THREE.Group();
-      const layerStep = Math.max(1, Math.round(100 / Math.max(24, Math.min(100, Math.round(30 + (data.paperTextureDetail || 82) * 0.7)))));
-      const singleBillGeo = new THREE.BoxGeometry(bv.bLen, Math.max(0.055, billThickness * 0.74), bv.bWid);
-      for (let bill = 0; bill < billCount; bill += layerStep) {
+      const layerStep = Math.max(2, Math.round(100 / Math.max(20, Math.min(50, Math.round(20 + (data.paperTextureDetail || 82) * 0.3)))));
+      const singleBillGeo = new THREE.BoxGeometry(bv.bLen, Math.max(0.05, billThickness * 0.6), bv.bWid);
+      for (let bill = 1; bill < billCount - 1; bill += layerStep) {
         const y = -bundleHeight / 2 + bill * billThickness;
         const layer = new THREE.Mesh(singleBillGeo, bv.noteLayerMat);
         const seedA = Math.sin((i + 1) * 19.3 + bill * 3.7);
         const seedB = Math.cos((i + 1) * 11.7 + bill * 5.3);
-        layer.position.set(seedA * 0.42, y, seedB * 0.36);
-        layer.rotation.y = seedA * 0.0035;
+        layer.position.set(seedA * 0.28, y, seedB * 0.24);
         layer.castShadow = bill % (layerStep * 4) === 0;
         layer.receiveShadow = true;
         noteLayers.add(layer);

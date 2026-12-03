@@ -3478,7 +3478,14 @@
       const max = el.max !== '' ? el.max : '100';
       const step = el.step !== '' ? el.step : '1';
       const curVal = el.value !== '' ? el.value : '50';
-      const unit = (parseFloat(max) <= 3 && parseFloat(step) < 1) ? 'x' : (label.toLowerCase().includes('duration') || label.toLowerCase().includes('delay') ? 's' : '%');
+      const lowLbl = label.toLowerCase();
+      const unit = lowLbl.includes('count')
+        ? ''
+        : lowLbl.includes('thickness')
+          ? 'mm'
+          : (parseFloat(max) <= 3 && parseFloat(step) < 1)
+            ? 'x'
+            : (lowLbl.includes('duration') || lowLbl.includes('delay') ? 's' : '%');
 
       wrap.innerHTML = `
         <div class="rg-slider-header">
