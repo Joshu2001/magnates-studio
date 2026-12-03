@@ -18979,10 +18979,17 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .jani-scene-top,
 .jani-scene-bottom { left: 0; width: 100%; height: 50%; overflow: hidden; }
 .jani-scene-top { top: 0; background: #15321b; }
-.jani-scene-bottom { top: 50%; background: #17140f; }
+.jani-scene-bottom { top: 50%; }
 .jani-scene-top > img,
 .jani-cross-earth { display: block; width: 100%; height: 100%; object-fit: cover; }
-.jani-cross-earth { filter: brightness(.92) contrast(1.08); }
+/* Extend the earth behind the moving lip so the orchard edge stays covered. */
+.jani-cross-earth {
+  position: absolute;
+  top: calc(50% + min(0px, var(--jani-cross-edge-shift, 0px) + 2%));
+  left: 0;
+  height: calc(50% - min(0px, var(--jani-cross-edge-shift, 0px) + 2%));
+  filter: brightness(.92) contrast(1.08);
+}
 .jani-cross-fossils { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
 .jani-cross-fossil {
   position: absolute;
@@ -18994,7 +19001,18 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   will-change: transform;
 }
 .jani-cross-skull { left: 67%; top: 12%; width: 18%; }
-.jani-cross-bones { left: 38%; top: 28%; width: 23%; }
+.jani-cross-bones {
+  transform: translate3d(0, var(--jani-cross-fossil-shift, 0px), 0)
+    rotate(var(--bone-angle)) scaleX(var(--bone-flip, 1));
+  filter: brightness(var(--bone-light, .68)) saturate(.62)
+    drop-shadow(0 4px 4px #000b);
+  mask-image: linear-gradient(var(--bone-mask-angle, 175deg), #000 30%, transparent 87%);
+}
+.jani-cross-bones-1 { left: 34%; top: 29%; width: 20%; --bone-angle: -20deg; }
+.jani-cross-bones-2 { left: 7%; top: 19%; width: 14%; --bone-angle: 49deg; --bone-light: .53; }
+.jani-cross-bones-3 { left: 55%; top: 58%; width: 16%; --bone-angle: 106deg; --bone-flip: -1; }
+.jani-cross-bones-4 { left: 18%; top: 68%; width: 12%; --bone-angle: -59deg; --bone-mask-angle: 95deg; }
+.jani-cross-bones-5 { left: 78%; top: 73%; width: 18%; --bone-angle: 21deg; --bone-flip: -1; --bone-light: .54; }
 .jani-cross-soil-edge {
   position: absolute;
   z-index: 5;

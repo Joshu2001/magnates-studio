@@ -139,12 +139,15 @@
             <img src="${topImg}" alt="" draggable="false" />
           </div>
 
+          <img class="jani-cross-earth" src="${bottomImg}" alt="" draggable="false" />
+
           <!-- Bottom Scene (The Underground Reality) -->
-          <div id="jani-cross-bottom-${tplId}" class="jani-scene-bottom" style="position: absolute; top: 50%; left: 0; width: 100%; height: 50%; overflow: hidden; background: #020204;">
-            <img class="jani-cross-earth" src="${bottomImg}" alt="" draggable="false" />
+          <div id="jani-cross-bottom-${tplId}" class="jani-scene-bottom" style="position: absolute; top: 50%; left: 0; width: 100%; height: 50%; overflow: hidden;">
             <div class="jani-cross-fossils">
               <img class="jani-cross-fossil jani-cross-skull" src="${skullImg}" alt="" draggable="false" />
-              <img class="jani-cross-fossil jani-cross-bones" src="${bonesImg}" alt="" draggable="false" />
+              ${[1, 2, 3, 4, 5].map(index => `
+                <img class="jani-cross-fossil jani-cross-bones jani-cross-bones-${index}" src="${bonesImg}" alt="" draggable="false" />`
+              ).join('')}
             </div>
           </div>
 
@@ -171,15 +174,16 @@
     // Keep each plate and cutout independently replaceable.
     const images = [
       [`#jani-cross-top-${tplId} img`, 'topImageUrl', DEFAULT_CONFIG.topImageUrl],
-      [`#jani-cross-bottom-${tplId} .jani-cross-earth`, 'bottomImageUrl', DEFAULT_CONFIG.bottomImageUrl],
+      ['.jani-cross-earth', 'bottomImageUrl', DEFAULT_CONFIG.bottomImageUrl],
       [`#jani-cross-bottom-${tplId} .jani-cross-skull`, 'skullImageUrl', DEFAULT_CONFIG.skullImageUrl],
       [`#jani-cross-bottom-${tplId} .jani-cross-bones`, 'bonesImageUrl', DEFAULT_CONFIG.bonesImageUrl],
       ['.jani-cross-soil-edge', 'soilEdgeImageUrl', DEFAULT_CONFIG.soilEdgeImageUrl]
     ];
     for (const [selector, key, fallback] of images) {
-      const img = container.querySelector(selector);
       const nextUrl = data?.[key] || fallback;
-      if (img && img.getAttribute('src') !== nextUrl) img.src = nextUrl;
+      for (const img of container.querySelectorAll(selector)) {
+        if (img.getAttribute('src') !== nextUrl) img.src = nextUrl;
+      }
     }
     const travel = Math.max(0, st.travelProgress || 0) * Math.max(0, container.clientHeight || 0);
     container.style.setProperty('--jani-cross-camera-travel', `${travel.toFixed(1)}px`);
