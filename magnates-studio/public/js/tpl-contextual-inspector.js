@@ -1388,10 +1388,17 @@
       fontFamily: "'Space Grotesk', sans-serif",
       textColor: '#f8fafc',
       accentColor: '#fbbf24',
-      meetingBg: '/power_meeting_cinematic_plate.jpg',
-      spotlightWarmth: 85,
-      fogDensity: 75,
-      dofIntensity: 80,
+      meetingBg: '',
+      meetingRoom: 'amber',
+      meetingMove: 'push',
+      meetingDuration: 8,
+      meetingSpeed: 1,
+      meetingScale: 1.8,
+      meetingPass: 1,
+      meetingEase: 'ease-in-out',
+      spotlightWarmth: 35,
+      fogDensity: 30,
+      dofIntensity: 15,
       showHud: false,
       bgPreset: 'default',
       bgMediaUrl: '',
@@ -10058,23 +10065,7 @@
       if (root && typeof window.tplSyncUniversalBgStageLayer === 'function') {
         window.tplSyncUniversalBgStageLayer(root, data);
       }
-      const sc = fxc.querySelector('.pm-scene-wrap');
-      if (sc && data.meetingBg) sc.style.backgroundImage = `url("${data.meetingBg}")`;
-      const spot = fxc.querySelector('.pm-spotlight-cone');
-      if (spot && data.spotlightWarmth !== undefined) {
-        spot.style.opacity = (data.spotlightWarmth / 100).toString();
-      }
-      const fog1 = fxc.querySelector('.pm-fog-1');
-      const fog2 = fxc.querySelector('.pm-fog-2');
-      if (data.fogDensity !== undefined) {
-        const fd = data.fogDensity / 100;
-        if (fog1) fog1.style.opacity = (0.7 * fd).toString();
-        if (fog2) fog2.style.opacity = (0.8 * fd).toString();
-      }
-      const dof = fxc.querySelector('.pm-dof-overlay');
-      if (dof && data.dofIntensity !== undefined) {
-        dof.style.opacity = (data.dofIntensity / 100).toString();
-      }
+      window.tplSyncPowerMeeting?.(root, data);
       const hl = fxc.querySelector('.pm-headline');
       if (hl) {
         if (data.headline !== undefined) hl.textContent = data.headline;
@@ -16991,6 +16982,13 @@
     // =========================================================================
     if (tplId === 'power-meeting') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const select = (key, label, choices) => `<label>${label}
+        <select data-meeting-field="${key}">
+          ${choices.map(([value, text]) => `<option value="${value}" ${data[key] === value ? 'selected' : ''}>${text}</option>`).join('')}
+        </select></label>`;
+      const numeric = (key, label, min, max, step, fallback) => `<label>${label}
+        <input type="number" data-meeting-field="${key}" min="${min}" max="${max}" step="${step}"
+          value="${Number.isFinite(Number(data[key])) ? Number(data[key]) : fallback}"></label>`;
       container.innerHTML = `
         <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
@@ -17001,21 +16999,37 @@
             </label>
           </div>
 
+          ${select('meetingRoom', 'Room', [['amber', 'Amber boardroom'], ['spotlight', 'Overhead spotlight'], ['overhead', 'High angle'], ['window', 'Warm window']])}
+          ${select('meetingMove', 'Camera move', [['push', 'Wide to tight'], ['still', 'Locked still'], ['sweep', 'Table sweep'], ['through', 'Through the chairperson'], ['cast', 'Through each person']])}
+          ${numeric('meetingDuration', 'Duration (seconds)', .5, 90, .1, 8)}
+          ${numeric('meetingSpeed', 'Speed', .1, 5, .1, 1)}
+          ${numeric('meetingScale', 'Zoom scale', 1.15, 5, .05, 1.8)}
+          ${numeric('meetingPass', 'Time on each pass', .2, 4, .1, 1)}
+          ${select('meetingEase', 'Easing', [['ease-in-out', 'Ease in and out'], ['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out']])}
+          <details>
+            <summary>Image layers</summary>
+            <label>Layer <select id="pm-layer"></select></label>
+            <label>X offset (%) <input id="pm-layer-x" type="number" min="-100" max="100" value="0"></label>
+            <label>Y offset (%) <input id="pm-layer-y" type="number" min="-100" max="100" value="0"></label>
+            <label>Scale <input id="pm-layer-scale" type="number" min=".1" max="4" step=".05" value="1"></label>
+            <label>Person pass timing <input id="pm-layer-timing" type="number" min=".2" max="4" step=".05" value="1"></label>
+            <label><input id="pm-layer-hidden" type="checkbox"> Hide layer</label>
+          </details>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Overhead Spotlight Warmth</span>
-              <input type="range" id="pm-rng-spot" min="20" max="150" value="${data.spotlightWarmth || 85}" style="accent-color: #fbbf24;" />
+              <input type="range" id="pm-rng-spot" min="20" max="150" value="${data.spotlightWarmth ?? 35}" style="accent-color: #fbbf24;" />
             </div>
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Atmospheric Fog Density</span>
-              <input type="range" id="pm-rng-fog" min="10" max="150" value="${data.fogDensity || 75}" style="accent-color: #fbbf24;" />
+              <input type="range" id="pm-rng-fog" min="10" max="150" value="${data.fogDensity ?? 30}" style="accent-color: #fbbf24;" />
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Depth of Field Blur (f/2.8)</span>
-              <input type="range" id="pm-rng-dof" min="0" max="150" value="${data.dofIntensity || 80}" style="accent-color: #fbbf24;" />
+              <input type="range" id="pm-rng-dof" min="0" max="150" value="${data.dofIntensity ?? 15}" style="accent-color: #fbbf24;" />
             </div>
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Accent Gold Tint</span>
@@ -17035,6 +17049,45 @@
         </div>
       `;
 
+      const room = data.meetingRoom || 'amber';
+      const layerPicker = container.querySelector('#pm-layer');
+      const layerNames = window.tplGetPowerMeetingLayers?.(room) || [];
+      layerNames.forEach((name, index) => layerPicker.add(new Option(name.replaceAll('-', ' ') + ' · ' + (index + 1), index)));
+      const layerFields = Object.fromEntries(['x', 'y', 'scale', 'timing', 'hidden'].map(key =>
+        [key, container.querySelector('#pm-layer-' + key)]));
+      const loadLayer = () => {
+        const current = window.tplGetContextualData('power-meeting');
+        const edit = current.meetingLayers?.[room]?.[layerPicker.value] || {};
+        layerFields.x.value = edit.x ?? 0;
+        layerFields.y.value = edit.y ?? 0;
+        layerFields.scale.value = edit.scale ?? 1;
+        layerFields.timing.value = edit.timing ?? 1;
+        layerFields.hidden.checked = !!edit.hidden;
+      };
+      layerPicker.addEventListener('change', loadLayer);
+      loadLayer();
+      for (const [key, input] of Object.entries(layerFields)) {
+        input.addEventListener('change', () => {
+          if (!input.validity.valid || !layerPicker.value) return;
+          const current = window.tplGetContextualData('power-meeting');
+          const rooms = current.meetingLayers || {};
+          const layers = rooms[room] || {};
+          const index = layerPicker.value;
+          const value = key === 'hidden' ? input.checked : input.valueAsNumber;
+          window.tplSetContextualData('power-meeting', {
+            meetingLayers: { ...rooms, [room]: { ...layers, [index]: { ...layers[index], [key]: value } } }
+          });
+        });
+      }
+      container.querySelectorAll('[data-meeting-field]').forEach(input => {
+        input.addEventListener('change', () => {
+          if (input.type === 'number' && !input.validity.valid) return;
+          const value = input.type === 'number' ? input.valueAsNumber : input.value;
+          const patch = { [input.dataset.meetingField]: value };
+          if (input.dataset.meetingField === 'meetingRoom') patch.meetingBg = '';
+          window.tplSetContextualData('power-meeting', patch);
+        });
+      });
       container.querySelector('#pm-rng-spot')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { spotlightWarmth: parseInt(e.target.value, 10) }));
       container.querySelector('#pm-rng-fog')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { fogDensity: parseInt(e.target.value, 10) }));
       container.querySelector('#pm-rng-dof')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { dofIntensity: parseInt(e.target.value, 10) }));

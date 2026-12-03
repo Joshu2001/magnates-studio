@@ -18833,3 +18833,53 @@ body.tool-slide-active {
 #tpl-modal-player-hud * {
   pointer-events: auto;
 }
+
+/* Power Meeting photo layers */
+.tpl-power-meeting .pm-composition,
+.tpl-power-meeting .pm-camera,
+.tpl-power-meeting .pm-room-plate,
+.tpl-power-meeting .pm-light,
+.tpl-power-meeting .pm-air {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tpl-power-meeting .pm-composition { overflow: hidden; isolation: isolate; }
+.tpl-power-meeting .pm-camera { transform-origin: center; }
+.tpl-power-meeting .pm-room-plate { object-fit: cover; }
+.tpl-power-meeting .pm-cutout {
+  position: absolute;
+  height: auto;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  filter: drop-shadow(0 9px 8px #0009);
+}
+.tpl-power-meeting .pm-light {
+  background: radial-gradient(ellipse at 51% 29%, var(--pm-light), transparent 69%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+.tpl-power-meeting .pm-air {
+  background: radial-gradient(ellipse at 50% 42%, var(--pm-light), transparent 67%);
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
+.tpl-power-meeting .pm-room-plate {
+  filter: blur(var(--pm-room-blur, 0px));
+  transform: scale(1.012);
+}
+.tpl-power-meeting [data-room="window"] .pm-cutout:not([data-meeting-layer$="table"]) {
+  filter: brightness(.77) drop-shadow(0 6px 5px #0009);
+}
+.tpl-power-meeting [data-room="spotlight"] .pm-cutout {
+  filter: brightness(.88) saturate(.63) drop-shadow(0 7px 6px #000a);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tpl-power-meeting .pm-camera { animation: none !important; }
+}
+
+.tpl-power-meeting [data-room="overhead"] .pm-cutout[data-meeting-layer="above-back"][data-meeting-index="1"] {
+  transform: translate(-50%, -50%) rotate(180deg);
+}
