@@ -493,18 +493,22 @@
     }),
     'jani-cross-section-reveal': Object.assign({}, (typeof window !== 'undefined' && window.JANI_CROSS_SECTION_CONFIG) || {
       type: 'jani-cross-section',
-      topImageUrl: '/jani_cross_top.png',
-      bottomImageUrl: '/jani_cross_bottom.png',
+      topImageUrl: '/jani-cross-section/orchard-plate.webp',
+      bottomImageUrl: '/jani-cross-section/earth-strata.webp',
+      soilEdgeImageUrl: '/jani-cross-section/soil-edge.webp',
+      skullImageUrl: '/jani-cross-section/fossil-skull.webp',
+      bonesImageUrl: '/jani-cross-section/fossil-bones.webp',
       duration: 6.0,
       holdDuration: 2.2,
-      anticipationDuration: 0.6,
-      scrollDuration: 2.2,
+      anticipationDuration: 0.35,
+      scrollDuration: 2.45,
       settleDuration: 1.0,
-      startZoom: 1.10,
+      startZoom: 1.08,
       holdEndZoom: 1.02,
-      anticipationZoom: 1.08,
+      anticipationZoom: 1.02,
       settleZoom: 1.00,
-      anticipationYOffset: -22,
+      anticipationYOffset: 0,
+      parallaxDepth: 0.24,
       dustEnabled: true,
       dustParticleCount: 45,
       dustSpeed: 1.0,
@@ -11117,35 +11121,41 @@
         container.style.display = 'flex';
         const data = window.tplGetContextualData(tplId) || {};
         container.innerHTML = `
-          <div style="font-size: 11px; font-weight: 700; color: #f59e0b; letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase;">
-            ⚡ James Jani Cross-Section Engine Controls
+          <div style="font-size: 11px; font-weight: 700; color: #d7c4a1; letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase;">
+            Dust Drift · Vertical Layered Occlusion
           </div>
           
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div>
               <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Hold Zoom (Start → End)</label>
               <div style="display: flex; gap: 4px;">
-                <input type="number" id="inp-cross-startzoom" step="0.02" value="${data.startZoom || 1.1}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+                <input type="number" id="inp-cross-startzoom" step="0.02" value="${data.startZoom || 1.08}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
                 <input type="number" id="inp-cross-endzoom" step="0.02" value="${data.holdEndZoom || 1.02}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
               </div>
             </div>
-
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Anticipation Zoom Punch</label>
-              <input type="number" id="inp-cross-anticzoom" step="0.02" value="${data.anticipationZoom || 1.08}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Transition Pause (sec)</label>
+              <input type="number" id="inp-cross-pause" min="0" max="1.5" step="0.05" value="${data.anticipationDuration ?? 0.35}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
             </div>
           </div>
 
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Anticipation Rise (px)</label>
-              <input type="number" id="inp-cross-rise" step="2" value="${data.anticipationYOffset || -22}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Downward Travel (sec)</label>
+              <input type="number" id="inp-cross-scrolldur" min="0.4" max="8" step="0.2" value="${data.scrollDuration || 2.45}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
             </div>
-
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Scroll Duration (sec)</label>
-              <input type="number" id="inp-cross-scrolldur" step="0.2" value="${data.scrollDuration || 2.2}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Foreground Parallax (%)</label>
+              <input type="range" id="inp-cross-parallax" min="0" max="30" step="1" value="${Math.round((data.parallaxDepth ?? 0.24) * 100)}" style="width: 100%;" />
             </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px;">
+            ${[['soilEdgeImageUrl', 'Soil lip'], ['skullImageUrl', 'Skull'], ['bonesImageUrl', 'Bones']].map(([key, label]) => `
+              <label style="font-size: 9px; color: #94a3b8; display: block;">
+                ${label} layer
+                <input type="file" accept="image/*" data-cross-image="${key}" style="display: block; width: 100%; margin-top: 3px; font-size: 8px;" />
+              </label>`).join('')}
           </div>
 
           <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
@@ -11174,11 +11184,26 @@
 
         bindCross('inp-cross-startzoom', 'startZoom');
         bindCross('inp-cross-endzoom', 'holdEndZoom');
-        bindCross('inp-cross-anticzoom', 'anticipationZoom');
-        bindCross('inp-cross-rise', 'anticipationYOffset');
+        bindCross('inp-cross-pause', 'anticipationDuration');
         bindCross('inp-cross-scrolldur', 'scrollDuration');
+        bindCross('inp-cross-parallax', 'parallaxDepth', value => parseInt(value, 10) / 100);
         bindCross('inp-cross-dust', 'dustEnabled', v => v);
         bindCross('inp-cross-dustcount', 'dustParticleCount', parseInt);
+        container.querySelectorAll('[data-cross-image]').forEach(input => {
+          input.addEventListener('change', () => {
+            const file = input.files?.[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              const key = input.dataset.crossImage;
+              data[key] = reader.result;
+              if (typeof window.tplUpdateJaniCrossSection === 'function') {
+                window.tplUpdateJaniCrossSection({ [key]: reader.result });
+              }
+            };
+            reader.readAsDataURL(file);
+          });
+        });
       }
       return;
     }
