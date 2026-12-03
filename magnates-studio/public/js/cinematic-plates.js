@@ -29,6 +29,81 @@
     ctx.restore();
   }
 
+  let subjectCanvas;
+  function studioPortrait(ctx, w, h, c, zoom, progress) {
+    const base = '/assets/editorial-motion/';
+    const direction = c.direction || 'Centered';
+    const sign = direction.toLowerCase().endsWith('left') ? -1 : direction === 'Centered' ? 0 : 1;
+    const foregroundTravel = sign * w * (c.travel ?? 9) / 100 * progress;
+    const backgroundTravel = direction.startsWith('Countermotion')
+      ? -sign * w * (c.parallax ?? 8) / 100 * progress : 0;
+    const glow = ctx.createRadialGradient(w * .44 + backgroundTravel, h * .38, 0,
+      w * .44 + backgroundTravel, h * .38, w * .72);
+    glow.addColorStop(0, c.studioColor || '#543383');
+    glow.addColorStop(1, '#10091a');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, w, h);
+    if (c.studioLook !== 'Procedural studio') {
+      const margin = Math.abs(backgroundTravel);
+      ctx.save();
+      ctx.globalAlpha = c.studioLook === 'Dark purple studio' ? .55 : .82;
+      ctx.translate(backgroundTravel - margin, -margin * h / w);
+      plate(ctx, c.studioImage || base + 'punch-purple-studio.webp', w + margin * 2, h + margin * 2 * h / w);
+      ctx.restore();
+    }
+    subjectCanvas ||= document.createElement('canvas');
+    if (subjectCanvas.width !== w) subjectCanvas.width = w;
+    if (subjectCanvas.height !== h) subjectCanvas.height = h;
+    const layer = subjectCanvas.getContext('2d');
+    layer.clearRect(0, 0, w, h);
+    const focusX = w * (c.x ?? 50) / 100;
+    const focusY = h * (c.y ?? 38) / 100;
+    layer.save();
+    layer.translate(focusX + foregroundTravel - progress * w * (c.pan ?? 0) / 100, focusY);
+    layer.scale(zoom, zoom);
+    layer.translate(-focusX, -focusY);
+    const size = c.portraitSize ?? 1;
+    layer.translate(w * (1 - size) / 2, h * (1 - size));
+    const front = c.cutoutImage || base + 'punch-subject-front.webp';
+    const turned = c.turnedImage || base + 'punch-subject-right.webp';
+    const pose = c.pose || 'Turned right';
+    plate(layer, pose === 'Straight on' || pose === 'Turn on impact' && progress < (c.poseAt ?? .55) ? front : turned,
+      w * size, h * size, false);
+    layer.restore();
+
+    const angle = (c.lightAngle ?? 330) * Math.PI / 180;
+    const dx = Math.cos(angle) * w * .25, dy = Math.sin(angle) * h * .43;
+    layer.save();
+    layer.globalCompositeOperation = 'source-atop';
+    layer.globalAlpha = c.spill ?? .24;
+    layer.fillStyle = c.studioColor || '#543383';
+    layer.fillRect(0, 0, w, h);
+    const lighting = layer.createLinearGradient(w / 2 + dx, h / 2 + dy, w / 2 - dx, h / 2 - dy);
+    lighting.addColorStop(0, c.lightColor || '#eee3ff');
+    lighting.addColorStop(.54, 'transparent');
+    layer.globalAlpha = c.lightIntensity ?? .24;
+    layer.fillStyle = lighting;
+    layer.fillRect(0, 0, w, h);
+    const shadow = layer.createLinearGradient(w / 2 - dx, h / 2 - dy, w / 2 + dx, h / 2 + dy);
+    shadow.addColorStop(0, c.shadeColor || '#161023');
+    shadow.addColorStop(.65, 'transparent');
+    layer.globalAlpha = c.shade ?? .22;
+    layer.fillStyle = shadow;
+    layer.fillRect(0, 0, w, h);
+    layer.restore();
+    ctx.drawImage(subjectCanvas, 0, 0);
+    ctx.save();
+    const radius = Math.max(w, h);
+    const edge = ctx.createRadialGradient(w / 2, h / 2, radius * (c.edgeRadius ?? .4) / 2,
+      w / 2, h / 2, radius * .64);
+    edge.addColorStop(0, 'transparent');
+    edge.addColorStop(1, c.edgeColor || '#080411');
+    ctx.globalAlpha = (c.edgeStrength ?? .28) * (c.studioLook === 'Dark purple studio' ? 1 : .8);
+    ctx.fillStyle = edge;
+    ctx.fillRect(0, 0, w, h);
+    ctx.restore();
+  }
+
   function draw(ctx, width, height, template, c, time, duration) {
     const t = clamp(time / duration);
     const film = template.id === 'vintage-film-burn';
@@ -82,17 +157,23 @@
       const newspaper = c.subject === 'Newspaper';
       const src = newspaper
         ? c.newspaperImage || '/assets/editorial-motion/newspaper.webp'
-        : c.portraitImage || '/assets/editorial-motion/portrait.webp';
+        : c.portraitImage || '/assets/editorial-motion/punch-portrait-hd.webp';
       const elapsed = Math.max(0, t - c.timing);
       const ease = c.motion === 'Hard cut' ? Number(t >= c.timing) : smooth(elapsed / (c.zoomTime * (c.motion === 'Smooth punch' ? 1.6 : 1)));
       const settle = c.motion === 'Snap and settle' ? Math.sin(Math.PI * clamp((elapsed - c.zoomTime) / .26)) * c.bounce : 0;
-      const zoom = 1 + t * .09 + (c.scale - 1) * (ease + settle);
+      const zoom = 1 + smooth(t / c.timing) * (c.preZoom ?? .04) * (1 - ease) + (c.scale - 1) * (ease + settle);
       const reveal = c.reveal === 'Left slide' ? smooth((t - c.revealAt) / c.revealTime) : 0;
-      slide(ctx, width, height, reveal, null, template.secondaryImage, () => {
+      slide(ctx, width, height, reveal, null, c.exitImage || template.secondaryImage || '/paper_tear_revealed_city.jpg', () => {
+        if (c.subject === 'Portrait' && !c.portraitImage) {
+          studioPortrait(ctx, width, height, c, zoom, ease);
+          return;
+        }
         const x = width * c.x / 100;
         const y = height * c.y / 100;
         ctx.save();
-        ctx.translate(x - ease * width * c.pan / 100, y);
+        const pan = ease * width * c.pan / 100;
+        const safePan = newspaper ? pan : Math.max(-(zoom - 1) * (width - x), Math.min((zoom - 1) * x, pan));
+        ctx.translate(x - safePan, y);
         ctx.scale(zoom, zoom);
         ctx.translate(-x, -y);
         if (newspaper) {
@@ -102,7 +183,10 @@
           ctx.globalCompositeOperation = 'multiply';
           ctx.globalAlpha = c.highlight * ease;
           ctx.fillStyle = '#ffd150';
-          ctx.fillRect(width * .294, height * .16, width * .41, height * .085);
+          const pageWidth = Math.min(width, height * 1800 / 2254);
+          const left = (width - pageWidth) / 2;
+          ctx.fillRect(left + pageWidth * (c.highlightX ?? 4) / 100, height * (c.highlightY ?? 12) / 100,
+            pageWidth * (c.highlightWidth ?? 92) / 100, height * (c.highlightHeight ?? 7) / 100);
         } else {
           plate(ctx, src, width, height);
         }
@@ -168,7 +252,7 @@
       const bounce = c.motion === 'Snap and settle' ? Math.sin(Math.PI * clamp((elapsed - c.zoomTime) / .26)) * c.bounce * approach : 0;
       const scale = standalone ? 1 : 1 + (c.scale - 1) * (approach + bounce);
       const reveal = c.reveal === 'Left slide' ? smooth((t - c.revealAt) / c.revealTime) : 0;
-      slide(ctx, width, height, reveal, standalone ? template.defaultImage : base + 'desk.webp', template.secondaryImage, () => {
+      slide(ctx, width, height, reveal, standalone ? template.defaultImage : base + 'desk.webp', c.exitImage || template.secondaryImage || '/paper_tear_revealed_city.jpg', () => {
         ctx.save();
         const x = width * (c.x ?? 50) / 100, y = height * (c.y ?? 50) / 100;
         ctx.translate(x, y);

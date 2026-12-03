@@ -46,6 +46,10 @@
       ['fontFamily', 'Typeface', ['Space Mono', 'IBM Plex Mono', 'Inter', 'Playfair Display', 'Arial']],
       ['textColor', 'Text color', '#b2f6df'],
       ['backdrop', 'Moving backdrop', ['Deep fog', 'Digital rain', 'Scanline haze', 'Black studio']],
+      ['depthMotion', 'Depth motion', ['Float', 'Approach', 'Recede', 'Still']],
+      ['depth', 'Text depth', 0, 1, .01, .38],
+      ['exit', 'Ending transition', ['Off', 'Zoom out and flash']],
+      ['exitImage', 'Replace ending shot', 'image', null, null, ''],
       ['haze', 'Atmosphere intensity', 0, 1, .01, .55],
       ['backdropSpeed', 'Backdrop speed', .1, 2, .05, .55]
     ],
@@ -86,21 +90,47 @@
       ['parallax', 'Parallax amount', 0, 2, .05, 1]
     ],
     [punch]: [
-      ['subject', 'Use case', ['Portrait', 'Newspaper', 'Case file']],
-      ['portraitImage', 'Replace portrait', 'image', null, null, ''],
+      ['subject', 'Use case', ['Portrait', 'Studio photograph', 'Newspaper', 'Case file']],
+      ['pose', 'Portrait pose', ['Turned right', 'Straight on', 'Turn on impact']],
+      ['poseAt', 'Pose switch during punch', .1, .9, .01, .55],
+      ['cutoutImage', 'Replace straight-on cutout', 'image', null, null, ''],
+      ['turnedImage', 'Replace turned cutout', 'image', null, null, ''],
+      ['studioImage', 'Replace studio backdrop', 'image', null, null, ''],
+      ['studioLook', 'Backdrop look', ['Purple studio', 'Dark purple studio', 'Procedural studio']],
+      ['direction', 'Punch direction', ['Centered', 'Punch left', 'Punch right', 'Countermotion right', 'Countermotion left']],
+      ['travel', 'Subject travel', 0, 25, .5, 9],
+      ['parallax', 'Backdrop travel', 0, 25, .5, 8],
+      ['portraitSize', 'Opening subject scale', .6, 1.35, .01, 1],
+      ['studioColor', 'Studio color', '#543383'],
+      ['spill', 'Studio color on subject', 0, 1, .01, .24],
+      ['lightColor', 'Key light color', '#eee3ff'],
+      ['lightIntensity', 'Key light intensity', 0, 1, .01, .24],
+      ['lightAngle', 'Key light angle', 0, 360, 1, 330],
+      ['shade', 'Subject shadow intensity', 0, 1, .01, .22],
+      ['shadeColor', 'Subject shadow color', '#161023'],
+      ['edgeColor', 'Vignette color', '#080411'],
+      ['edgeStrength', 'Vignette intensity', 0, 1, .01, .28],
+      ['edgeRadius', 'Vignette clear area', .05, .75, .01, .40],
+      ['portraitImage', 'Replace studio photograph', 'image', null, null, ''],
       ['newspaperImage', 'Replace newspaper', 'image', null, null, ''],
       ['highlight', 'Headline highlight', 0, 1, .05, .33],
+      ['highlightX', 'Highlight left', 0, 100, 1, 4],
+      ['highlightY', 'Highlight top', 0, 100, 1, 12],
+      ['highlightWidth', 'Highlight width', 1, 100, 1, 92],
+      ['highlightHeight', 'Highlight height', 1, 40, 1, 7],
       ['pageTravel', 'Newspaper travel', -30, 30, 1, 14],
+      ['preZoom', 'Opening creep', 0, .25, .01, .04],
+      ['exitImage', 'Replace ending shot', 'image', null, null, ''],
       ['reveal', 'End transition', ['Off', 'Left slide']],
       ...reveal.slice(1),
       ['zoomTime', 'Zoom duration', .02, .5, .01, .17],
       ['pan', 'Horizontal pan', -15, 15, 1, 0],
       ['motion', 'Zoom motion', ['Snap and settle', 'Hard cut', 'Smooth punch']],
-      ['scale', 'Zoom scale', 1, 3, .01, 2.2],
+      ['scale', 'Zoom scale', 1, 3, .01, 1.5],
       ['timing', 'Impact point', .05, .7, .01, .22],
       ['bounce', 'Bounce', 0, .25, .01, .08],
       ['x', 'Focus X', 0, 100, 1, 50],
-      ['y', 'Focus Y', 0, 100, 1, 35]
+      ['y', 'Focus Y', 0, 100, 1, 38]
     ]
   };
   for (const id of [decode, punch, ...editorial.flatMap(module => Object.keys(module.fields))]) {
@@ -132,6 +162,11 @@
         });
       }
     } else if (tpl.id === decode) {
+      const ending = document.createElement('img');
+      ending.className = 'motion-decode-ending';
+      ending.alt = '';
+      ending.hidden = true;
+      root.append(ending);
       const title = document.createElement('span');
       title.className = 'motion-decode-title';
       title.textContent = 'DECODE LINES';
@@ -266,7 +301,29 @@
       root.style.setProperty('--decode-haze-y', `${42 + Math.cos(seconds * speed * .43) * 22 * c.haze}%`);
       root.style.setProperty('--decode-haze-opacity', String(.12 + Number(c.haze) * .38));
       root.dataset.backdrop = c.backdrop || 'Deep fog';
+      if (!config) {
+        const data = window.tplGetContextualData?.(decode) || {};
+        const key = JSON.stringify(data);
+        if (root.decodeBg !== key) {
+          root.decodeBg = key;
+          window.tplSyncUniversalBgStageLayer?.(root, {
+            backdropStyle: 'decode_depth', fxEmbers: false, bottomFireGlow: false, ...data
+          });
+        }
+      }
+      const depthProgress = c.depthMotion === 'Approach' ? 2 * t - 1
+        : c.depthMotion === 'Recede' ? 1 - 2 * t
+          : c.depthMotion === 'Still' ? 0 : Math.sin(t * Math.PI * 2) * .45;
+      const exit = c.exit === 'Zoom out and flash' ? clamp((t - .72) / .28) : 0;
+      const ending = root.querySelector('.motion-decode-ending');
+      const next = c.exitImage || '/paper_tear_revealed_city.jpg';
+      if (exit > 0 && ending.getAttribute('src') !== next) ending.src = next;
+      ending.hidden = exit <= 0;
+      ending.style.opacity = clamp((exit - .28) * 2.5);
+      root.style.setProperty('--decode-flash', Math.max(0, 1 - Math.abs(exit - .34) * 7) * .85);
       const node = root.querySelector('.motion-decode-title');
+      node.style.transform = `translateY(${depthProgress * c.depth * 12}%) scale(${1 + depthProgress * c.depth * .35 - exit * .45})`;
+      node.style.textShadow = `0 ${2 + c.depth * 8}px ${8 + c.depth * 27}px #4cc4a780`;
       node.style.color = c.textColor || '#b2f6df';
       node.style.fontFamily = ({'Space Mono': 'monospace', 'IBM Plex Mono': '"IBM Plex Mono", monospace', Inter: 'Inter, sans-serif', 'Playfair Display': '"Playfair Display", serif', Arial: 'Arial, sans-serif'})[c.fontFamily] || 'monospace';
       node.style.opacity = c.revealStyle === 'Soft fade' ? String(Math.min(1, seconds * c.speed * .7)) : '1';
@@ -308,6 +365,11 @@
     heading.textContent = 'Effect controls';
     panel.append(heading);
     const current = settings(id);
+    const atmosphere = document.createElement('details');
+    atmosphere.className = 'motion-effect-atmosphere';
+    const atmosphereHeading = document.createElement('summary');
+    atmosphereHeading.textContent = 'Backdrop and particles';
+    atmosphere.append(atmosphereHeading);
     for (const [key, title, spec, max, increment] of fields[id]) {
       const label = document.createElement('label');
       const caption = document.createElement('span');
@@ -353,7 +415,32 @@
         if (root) step(stage, id, Number(root.dataset.time || 0));
       });
       label.append(value, input);
-      panel.append(label);
+      if (key === 'grainStyle') {
+        const tiles = document.createElement('div');
+        tiles.className = 'motion-grain-tiles';
+        const sync = () => {
+          for (const button of tiles.children) button.setAttribute('aria-pressed', String(button.textContent === input.value));
+        };
+        for (const choice of spec) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = choice;
+          button.onclick = () => {
+            input.value = choice;
+            input.dispatchEvent(new Event('input', {bubbles: true}));
+          };
+          tiles.append(button);
+        }
+        input.hidden = true;
+        input.addEventListener('input', sync);
+        label.append(tiles);
+        sync();
+      }
+      const backdropControl = id === 'interview-cutin' && key.startsWith('dust')
+        || id === 'flash-frame' && key.startsWith('grain')
+        || id === 'fast-cut-montage' && key.startsWith('target')
+        || id === punch && /^(studio|spill|light|shade|edge)/.test(key);
+      (backdropControl ? atmosphere : panel).append(label);
     }
     const reset = document.createElement('button');
     reset.type = 'button';
@@ -370,7 +457,17 @@
       const stage = document.getElementById('tpl-modal-preview-stage');
       step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
     });
+    if (atmosphere.children.length > 1) panel.append(atmosphere);
     panel.append(reset);
+    if (id === decode && window.tplBuildUniversalBgHtml) {
+      const backdrop = document.createElement('div');
+      backdrop.className = 'ubg-backdrop-host';
+      backdrop.innerHTML = window.tplBuildUniversalBgHtml({
+        backdropStyle: 'decode_depth', fxEmbers: false, ...window.tplGetContextualData?.(id)
+      }, id);
+      panel.append(backdrop);
+      window.tplWireUniversalBgControls?.(id, backdrop);
+    }
     host.append(panel);
     return true;
   }
@@ -385,6 +482,7 @@
     if (!host) {
       host = document.createElement('div');
       mount(host, config.template);
+      if (config.backdrop) host.renderBackdrop = window.tplCreateBackdropFrame?.(config.backdrop);
       renderHosts.set(config, host);
     }
     const {id} = config.template;
@@ -427,7 +525,28 @@
       ctx.textBaseline = 'middle';
       const font = ({'Space Mono': 'monospace', 'IBM Plex Mono': 'monospace', Inter: 'sans-serif', 'Playfair Display': 'serif', Arial: 'Arial'})[values.fontFamily] || 'monospace';
       ctx.font = `700 ${width * .045}px ${font}`;
-      ctx.fillText(root.querySelector('.motion-decode-title').textContent, width / 2, height / 2);
+      if ((config.backdrop?.fxZIndex ?? 0) < 3) host.renderBackdrop?.(ctx, width, height, time);
+      const title = root.querySelector('.motion-decode-title');
+      const scale = Number(title.style.transform.match(/scale\(([^)]+)\)/)?.[1] || 1);
+      ctx.font = `700 ${width * .045 * scale}px ${font}`;
+      ctx.globalAlpha = Number(title.style.opacity || 1);
+      ctx.shadowColor = '#4cc4a780';
+      ctx.shadowBlur = width * .025 * values.depth;
+      ctx.fillText(title.textContent, width / 2, height / 2);
+      ctx.shadowBlur = 0;
+      if ((config.backdrop?.fxZIndex ?? 0) >= 3) {
+        ctx.globalAlpha = 1;
+        host.renderBackdrop?.(ctx, width, height, time);
+      }
+      const ending = root.querySelector('.motion-decode-ending');
+      if (!ending.hidden && ending.naturalWidth) {
+        const fit = Math.max(width / ending.naturalWidth, height / ending.naturalHeight);
+        const w = ending.naturalWidth * fit, h = ending.naturalHeight * fit;
+        ctx.globalAlpha = Number(ending.style.opacity);
+        ctx.drawImage(ending, (width - w) / 2, (height - h) / 2, w, h);
+      }
+      ctx.globalAlpha = Number(root.style.getPropertyValue('--decode-flash'));
+      ctx.fillStyle = '#eefaff'; ctx.fillRect(0, 0, width, height);
     } else {
       const images = [...root.querySelectorAll('img')].sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex));
       for (const image of images) {
@@ -495,7 +614,8 @@
       file: {name: tpl.title, url, isImage: true}, start, duration, opacity: 1, scale: 1, zIndex: values.zIndex ?? 20,
       motionTemplateEffect: {
         template: {id, defaultImage: url, secondaryImage: options.sec || tpl.secondaryImage},
-        settings: values
+        settings: values,
+        ...(id === decode && {backdrop: Object.fromEntries(Object.entries(window.tplGetContextualData?.(id) || {}).filter(([key]) => key !== 'motionEffect'))})
       }
     };
   }

@@ -34655,7 +34655,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         `;
       }
     }
-    if (fxContainer && fxContainer.firstElementChild && window.NON_FULLSCREEN_BG_TEMPLATES && window.NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && typeof window.tplSyncUniversalBgStageLayer === 'function') {
+    if (tplId !== 'text-reveal-modifiers' && fxContainer && fxContainer.firstElementChild && window.NON_FULLSCREEN_BG_TEMPLATES && window.NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && typeof window.tplSyncUniversalBgStageLayer === 'function') {
       const ubgData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : { bgPreset: 'cyber-embers', backdropStyle: 'cyber_grid', stageOverlayFx: 'particles' };
       const stageRoot = fxContainer.firstElementChild;
       if (stageRoot && stageRoot.nodeType === 1) {

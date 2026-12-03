@@ -783,7 +783,7 @@
     "origCategory": "Documentary",
     "badge": "FEATURED",
     "difficulty": "Easy",
-    "timeToApply": "2-4s",
+    "timeToApply": "3-4s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
     "description": "Short words flash onto screen one at a time to build suspense before a reveal.",
     "tags": [
@@ -989,7 +989,7 @@
     "origCategory": "Transitions",
     "badge": "EASY",
     "difficulty": "Easy",
-    "timeToApply": "0.2-0.5s",
+    "timeToApply": "2-3s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
     "description": "A quick white or black flash bridges two cuts with sharp visual impact.",
     "tags": [
@@ -1111,7 +1111,7 @@
     "origCategory": "Motion",
     "badge": "FEATURED",
     "difficulty": "Easy",
-    "timeToApply": "0.5-1s",
+    "timeToApply": "1.5-2s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
     "description": "The camera punches inward on a key beat backed by a deep bass drop.",
     "tags": [

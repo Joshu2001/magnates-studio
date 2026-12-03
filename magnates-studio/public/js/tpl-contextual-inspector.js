@@ -1870,6 +1870,10 @@
       fxBirds,
       fxCash,
       fxSilhouette,
+      fxGrain: !!d.fxGrain,
+      grainStrength: Number(d.grainStrength ?? .3),
+      grainSize: Number(d.grainSize ?? 1),
+      grainRate: Number(d.grainRate ?? 24),
       fxDust,
       fxDustImage,
       dustImageUrl: d.dustImageUrl || '/assets/ambient-dust-motes.webp',
@@ -1882,7 +1886,7 @@
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxHaze && !fxBirds && !fxCash && !fxSilhouette && !fxDust && !fxDustImage && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !d.fxGrain && !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxHaze && !fxBirds && !fxCash && !fxSilhouette && !fxDust && !fxDustImage && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       lightningColor: d.lightningColor || '#93c5fd',
       lightningStyle: ['classic', 'arc-h', 'blue-surge', 'violet', 'plasma-arc', 'forked'].includes(d.lightningStyle) ? d.lightningStyle : 'classic',
       lightningFreq: typeof d.lightningFreq === 'number' ? d.lightningFreq : 1.0,
@@ -2198,12 +2202,13 @@
     return null;
   };
 
-  window.tplMountUniversalBgCanvas = function(bgEl, st) {
+  window.tplMountUniversalBgCanvas = function(bgEl, st, manual = false) {
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
     const isAnimCustomFire = !!(st.bgMediaUrl && st.bgMediaType !== 'video' && st.bgAnimateFire);
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !st.fxCash && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxDustImage && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (['default', 'decode_depth'].includes(st.style) && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !st.fxCash && !isAnimCustomFire && !st.fxSilhouette && !st.fxGrain && !st.fxDust && !st.fxDustImage && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
+      bgEl._ubgRunning = false;
       bgEl.innerHTML = '';
       return;
     }
@@ -3526,12 +3531,12 @@
       return sp;
     };
     const fireSparks = Array.from({ length: 150 }, () => resetSpark({}, true, st.fireReplicaStyle));
-    const draw = () => {
-      if (!bgEl.isConnected) { bgEl._ubgRunning = false; return; }
+    const draw = (time, width, height) => {
+      if (!manual && !bgEl.isConnected) { bgEl._ubgRunning = false; return; }
       const cur = bgEl._ubgState || st;
-      const w = bgEl.clientWidth || 640;
-      const h = bgEl.clientHeight || 360;
-      const dpr = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+      const w = width || bgEl.clientWidth || 640;
+      const h = height || bgEl.clientHeight || 360;
+      const dpr = manual ? 1 : Math.min(2, Math.max(1, window.devicePixelRatio || 1));
       const targetW = Math.round(w * dpr);
       const targetH = Math.round(h * dpr);
       if (cvs.width !== targetW || cvs.height !== targetH) { cvs.width = targetW; cvs.height = targetH; }
@@ -3542,6 +3547,7 @@
       c.imageSmoothingQuality = 'high';
       // Base fill matching timeline renderCanvas (and Reference dark bases for custom grids)
       if (cur.style === 'none') c.clearRect(0, 0, w, h);
+      else if (cur.style === 'decode_depth') c.clearRect(0, 0, w, h);
       else if (cur.style === 'solid_black') { c.fillStyle = '#000000'; c.fillRect(0, 0, w, h); }
       else if (cur.style === 'color') { c.fillStyle = cur.tintColor || '#1e1b4b'; c.fillRect(0, 0, w, h); }
       else if (cur.style === 'vox_cream') { c.fillStyle = '#f4eedb'; c.fillRect(0, 0, w, h); }
@@ -3658,7 +3664,7 @@
       // 4. Realistic Multi-Depth Environment Particles (Dust, Rain, Snow, Stars, Leaves)
       if (cur.fxDust || cur.fxDustImage || cur.fxRain || cur.fxSnow || cur.fxStars || cur.fxLeaves) {
         const sH = h / 1080;
-        const now = performance.now() * 0.001;
+        const now = (manual ? time : performance.now() * 0.001);
         const eDens = Math.max(0.25, Math.min(2.0, cur.envDensity ?? 1.0));
         const eSpd = Math.max(0.3, Math.min(2.5, cur.envSpeed ?? 1.0));
         const eSz = Math.max(0.5, Math.min(2.0, cur.envSize ?? 1.0));
@@ -4296,7 +4302,7 @@
           const bBright = Math.max(0.5, Math.min(2.2, cur.birdBrightness ?? 1.15));
           const bDir = cur.birdDir === -1 ? -1 : 1;
           const bForm = cur.birdFormation || 'free-soar';
-          const nowB = performance.now() * 0.001;
+          const nowB = (manual ? time : performance.now() * 0.001);
           const dtB = Math.min(0.05, bgEl._lastBirdNow ? Math.max(0.001, nowB - bgEl._lastBirdNow) : 0.016);
           bgEl._lastBirdNow = nowB;
 
@@ -4455,7 +4461,7 @@
           bgEl._cashPool = pool;
         }
 
-        const nowC = performance.now() * 0.001;
+        const nowC = (manual ? time : performance.now() * 0.001);
         const dtC = Math.min(0.05, Math.max(0.004, bgEl._cashLastT ? (nowC - bgEl._cashLastT) : 0.016));
         bgEl._cashLastT = nowC;
 
@@ -4602,7 +4608,7 @@
         c.restore();
       }
 
-      const wrappedT = ((performance.now() * 0.001) % 600.0);
+      const wrappedT = (((manual ? time : performance.now() * 0.001)) % 600.0);
       const blitWithClones = (targetCvs, srcOff, clones) => {
         const ctx2d = targetCvs.getContext('2d');
         if (!ctx2d) return;
@@ -4807,7 +4813,7 @@
           sc.save();
           sc.globalCompositeOperation = 'lighter';
           sc.lineCap = 'round';
-          const nowS = performance.now() * 0.001;
+          const nowS = (manual ? time : performance.now() * 0.001);
           const spdMul = (cur.fireSpeed || 1.1) * 0.92;
           const turbMul = cur.fireTurbulence || 1.2;
           const sH = h / 1080;
@@ -4898,7 +4904,7 @@
           const lRgb = parseHexRgb(cur.lightningColor, { r: 147, g: 197, b: 253 });
           const isHoriz = ['arc-h', 'blue-surge', 'plasma-arc'].includes(lStyle) ? 1.0 : 0.0;
           const sIdx = ({ 'classic': 0, 'arc-h': 1, 'blue-surge': 2, 'violet': 3, 'plasma-arc': 4, 'forked': 5 })[lStyle] || 0;
-          gl.uniform1f(sh.uT, ((performance.now() - (window._rgLightningEpoch || 0)) * 0.001) % 600.0);
+          gl.uniform1f(sh.uT, (manual ? time : (performance.now() - (window._rgLightningEpoch || 0)) * 0.001) % 600.0);
           gl.uniform1f(sh.uFreq, typeof cur.lightningFreq === 'number' ? cur.lightningFreq : 1.0);
           gl.uniform1f(sh.uTravel, typeof cur.lightningTravel === 'number' ? cur.lightningTravel : 1.0);
           gl.uniform1f(sh.uGlow, typeof cur.lightningGlow === 'number' ? cur.lightningGlow : 0.9);
@@ -4916,8 +4922,22 @@
         lightCvs.style.display = 'none';
       }
 
-      bgEl._ubgRaf = requestAnimationFrame(draw);
+      if (cur.fxGrain) {
+        const seconds = manual ? time : performance.now() / 1000;
+        let seed = 17 + Math.floor(seconds * cur.grainRate) % 2147483629;
+        const random = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+        const size = Math.max(.4, w / 900 * cur.grainSize);
+        c.save();
+        c.globalAlpha = cur.grainStrength * .3;
+        for (let i = 0; i < 1700; i++) {
+          c.fillStyle = i % 2 ? '#fff' : '#000';
+          c.fillRect(random() * w, random() * h, size, size);
+        }
+        c.restore();
+      }
+      if (!manual) bgEl._ubgRaf = requestAnimationFrame(draw);
     };
+    if (manual) return draw;
     bgEl._ubgRaf = requestAnimationFrame(draw);
   };
 
@@ -5052,7 +5072,7 @@
     });
   };
 
-  window.tplBuildUniversalBgHtml = function(data) {
+  window.tplBuildUniversalBgHtml = function(data, templateId) {
     const st = resolveStageBackdropState(data);
     const hasCustomMedia = !!(data && data.bgMediaUrl);
     const styles = [
@@ -5062,6 +5082,10 @@
       { id: 'color', label: 'Studio Tint', bg: st.tintColor || '#1e1b4b' },
       { id: 'vox_cream', label: 'Cream Doc', bg: 'linear-gradient(135deg,#f5efe2,#e7decb)' }
     ];
+    if (templateId === 'text-reveal-modifiers') styles.unshift({
+      id: 'decode_depth', label: 'Decode Depth',
+      bg: 'radial-gradient(ellipse at 48% 40%,#25323c,#05070b 76%)'
+    });
     const fxs = [
       { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
       { id: 'grid-floor', label: 'Floor + Nodes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'floor-dots', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
@@ -5089,6 +5113,7 @@
       { id: 'flame-line', label: 'Flame Line', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'flame-line', bg: 'url(/assets/fire-flameline.jpg?v=2) center/cover no-repeat,#050304' },
       { id: 'explosion', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
       { id: 'explosion1', label: 'Explosion 1', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion1', bg: 'url(/assets/fire-explosion1.jpg?v=1) center/cover no-repeat,#050304' },
+      { id: 'film-grain', label: 'Film Grain', active: st.fxGrain, bg: 'radial-gradient(#cbd5e1 0.5px,transparent 1px) 0 0/4px 5px,#15161a' },
       { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
       { id: 'dust-image', label: 'Image Dust', active: !hasCustomMedia && st.fxDustImage, bg: 'url(/assets/ambient-dust-motes.webp) center/cover no-repeat,#0d0f17' },
       { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'classic', bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
@@ -5171,7 +5196,12 @@
                 <span style="width:100%;height:20px;border-radius:4px;background:${f.bg};border:1px solid rgba(255,255,255,0.12);"></span>
                 <span>${f.label}</span>
               </button>`).join('')}
-          </div>
+            ${st.fxGrain ? [
+            ubgSlider('grainStrength', 'Grain strength', 0, 100, 1, st.grainStrength, '%'),
+            ubgSlider('grainSize', 'Grain size', 25, 300, 5, st.grainSize, 'x'),
+            ubgSlider('grainRate', 'Grain frames per second', 0, 48, 1, st.grainRate, '')
+          ].join('') : ''}
+        </div>
         </div>
         ${st.fxGrid ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
@@ -5652,7 +5682,7 @@
         window.tplMountTweetInspectorHost(container.closest('.tw-inspector-host') || undefined);
       } else if (container.classList && container.classList.contains('ubg-backdrop-host')) {
         const d = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
-        container.innerHTML = window.tplBuildUniversalBgHtml(d);
+        container.innerHTML = window.tplBuildUniversalBgHtml(tplId === 'text-reveal-modifiers' ? {backdropStyle: 'decode_depth', ...d} : d, tplId);
         window.tplWireUniversalBgControls(tplId, container);
       } else {
         window.tplRenderContextualInspector(tplId);
@@ -5683,7 +5713,7 @@
           gridColor: st.gridColor,
           fxEmbers: st.fxEmbers,
           fxSilhouette: st.fxSilhouette,
-          bgPreset: style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
+          bgPreset: style === 'decode_depth' ? 'default' : style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
           bgMediaUrl: '', feedUrl: '', bgMediaType: 'image'
         });
         refreshHost();
@@ -5735,7 +5765,7 @@
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
           next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxClouds = false; next.fxHaze = false; next.fxBirds = false; next.fxCash = false; next.fxSilhouette = false;
-          next.fxDust = false; next.fxDustImage = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
+          next.fxGrain = false; next.fxDust = false; next.fxDustImage = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
           const isSameSelection = st.fxGrid && st.gridStyle === selectedMode;
@@ -5756,6 +5786,8 @@
           next.fireMotionType = '';
         } else if (fx === 'clouds') {
           next.fxClouds = !st.fxClouds;
+        } else if (fx === 'film-grain') {
+          next.fxGrain = !st.fxGrain;
         } else if (fx === 'dust') {
           next.fxDust = !st.fxDust;
         } else if (fx === 'dust-image') {
@@ -6130,7 +6162,7 @@
       }
     }
 
-    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxGroundFog || st.fxClouds || st.fxHaze || st.fxBirds || st.fxCash || st.fxSilhouette || st.fxDust || st.fxDustImage || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
+    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxGroundFog || st.fxClouds || st.fxHaze || st.fxBirds || st.fxCash || st.fxSilhouette || st.fxGrain || st.fxDust || st.fxDustImage || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
     rootEl.classList.toggle('has-universal-bg', hasActiveBg);
     bgEl.className = ['tpl-universal-bg-layer', !bgUrl || st.bgAnimateFire ? styleCls : ''].filter(Boolean).join(' ');
     if (bgUrl && (isVideo || !st.bgAnimateFire)) {
@@ -6162,11 +6194,26 @@
     }
   };
 
+  window.tplCreateBackdropFrame = function(data) {
+    const layer = document.createElement('div');
+    const state = resolveStageBackdropState(data);
+    const render = window.tplMountUniversalBgCanvas(layer, state, true);
+    return (ctx, width, height, time) => {
+      render?.(time, width, height);
+      for (const canvas of layer.querySelectorAll('canvas')) {
+        if (canvas.style.display !== 'none' && canvas.width && canvas.height) {
+          ctx.drawImage(canvas, 0, 0, width, height);
+        }
+      }
+    };
+  };
+
   const STAGE_FX_CLIPBOARD_KEYS = [
     'backdropStyle', 'backdropTintColor', 'bgPreset', 'fxZIndex',
     'fxGrid', 'gridStyle', 'gridThickness', 'gridDensity', 'gridDepth', 'gridHorizon', 'gridPerspective', 'gridOpacity', 'gridColor',
     'fxEmbers', 'emberCount', 'bottomFireGlow', 'emberColor',
     'fxFire', 'fxFireReplica', 'fireReplicaStyle', 'fireMotionType', 'fireHeight', 'fireSpeed', 'fireTurbulence', 'fireAnchor', 'fireBlackKey', 'fireSparksCount', 'fireColor', 'fireSmoke', 'fireClones',
+    'fxGrain', 'grainStrength', 'grainSize', 'grainRate',
     'fxDust', 'fxDustImage', 'dustImageUrl', 'dustImageSpeed', 'dustImageDensity', 'dustImageSize', 'dustImageOpacity', 'dustImageDrift', 'fxRain', 'rainStyle', 'rainMotion', 'rainColor',
     'fxSnow', 'snowStyle', 'snowMotion', 'snowColor',
     'fxStars', 'starStyle', 'starMotion',
@@ -6249,7 +6296,9 @@
     const d = DEFAULTS[tplId];
     if (!d && !window.MotionTemplateEffects?.supports(tplId)) return {};
     const base = JSON.parse(JSON.stringify(d || {}));
-    if (NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && !base.bgPreset) {
+    if (tplId === 'text-reveal-modifiers') {
+      Object.assign(base, {backdropStyle: 'decode_depth', fxEmbers: false, bottomFireGlow: false});
+    } else if (NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && !base.bgPreset) {
       base.bgPreset = 'cyber-embers';
       base.backdropStyle = 'cyber_grid';
       base.fxGrid = false;

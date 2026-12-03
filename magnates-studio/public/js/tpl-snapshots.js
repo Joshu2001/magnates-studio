@@ -2320,8 +2320,8 @@
   }
 
   const editorialThumbnails = {
-    'anim-punch-zoom': 'portrait',
-    'interview-cutin': 'interview-wide',
+    'anim-punch-zoom': 'punch-portrait-hd',
+    'interview-cutin': 'interview-depth',
     'tension-text': 'interview-close',
     'fast-cut-montage': 'rain-street',
     'flash-frame': 'celebration',
