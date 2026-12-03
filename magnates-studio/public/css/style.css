@@ -19035,3 +19035,12 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .jani-cross-viewport.is-cross-editing .jani-cross-fossils { pointer-events: auto; }
 .jani-cross-viewport.is-cross-editing .jani-cross-soil-edge { pointer-events: auto; cursor: pointer; }
 .jani-cross-viewport.is-cross-editing [data-cross-asset] { cursor: pointer; }
+
+/* Dust Drift: universal stage effects render as an overlay above the layered plates */
+.jani-cross-viewport > .tpl-universal-bg-layer {
+  z-index: 11 !important;
+  background: none !important;
+  background-image: none !important;
+  mix-blend-mode: screen;
+}
+.jani-cross-viewport > .tpl-universal-bg-layer::after { display: none; }

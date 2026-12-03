@@ -8826,6 +8826,8 @@
         } else {
           // Apply inspector edits without seeking the running preview back to t=0.
           window.tplUpdateJaniCrossSection?.(data);
+          window.tplSyncJaniCrossDuration?.(data);
+          window.tplSyncJaniCrossFx?.(stage, data);
         }
       }
       return;
@@ -11198,6 +11200,8 @@
             <input type="range" data-cross-control="${key}" min="${min}" max="${max}" step="${step}" value="${value}" style="width:100%;accent-color:#d7a95f" />
           </label>`;
         container.innerHTML = `
+          <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true">
+          <div class="rg-section-header" style="display:none;"><span class="rg-section-title">Dust Drift</span></div>
           <div style="font-size:11px;font-weight:700;color:#d7c4a1;letter-spacing:.5px;margin-bottom:7px;text-transform:uppercase">
             Dust Drift · Layered Scene & Motion
           </div>
@@ -11225,6 +11229,18 @@
               <input type="number" id="inp-cross-pause" min="0" max="1.5" step="0.05" value="${data.anticipationDuration ?? 0.35}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
             </div>
           </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
+            <div>
+              <label style="font-size:9px;color:#94a3b8;display:block;margin-bottom:2px">Opening Hold (sec)</label>
+              <input type="number" id="inp-cross-holddur" min="0" max="10" step="0.1" value="${data.holdDuration ?? 2.2}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
+            </div>
+            <div>
+              <label style="font-size:9px;color:#94a3b8;display:block;margin-bottom:2px">Final Settle Hold (sec)</label>
+              <input type="number" id="inp-cross-settledur" min="0" max="10" step="0.1" value="${data.settleDuration ?? 1.0}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
+            </div>
+          </div>
+          <div id="cross-total-dur" style="margin-top:6px;font-size:9px;color:#d7c4a1;font-weight:700"></div>
 
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
             <div>
@@ -11260,12 +11276,25 @@
               </select>
             </label>
           </div>
+          <div style="margin-top:10px">${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}</div>
+          </div>
         `;
+
+        const crossTimingKeys = ['holdDuration', 'anticipationDuration', 'scrollDuration', 'settleDuration'];
+        const refreshCrossTotal = () => {
+          const total = window.tplSyncJaniCrossDuration ? window.tplSyncJaniCrossDuration(data) : 0;
+          const label = container.querySelector('#cross-total-dur');
+          if (label) label.textContent = `Scene length: ${Number(total).toFixed(2)}s (follows your timings; later scenes shift)`;
+          return total;
+        };
+        refreshCrossTotal();
 
         const setCross = (key, value, persist = false) => {
           data[key] = value;
           window.tplUpdateJaniCrossSection?.({ [key]: value });
-          if (persist) window.tplSetContextualData?.(tplId, { [key]: value });
+          const patch = { [key]: value };
+          if (crossTimingKeys.includes(key)) patch.duration = refreshCrossTotal();
+          if (persist) window.tplSetContextualData?.(tplId, patch);
           const output = container.querySelector(`[data-cross-value="${key}"]`);
           if (output) output.textContent = `${Number(value).toFixed(key.includes('Count') ? 0 : (key === 'dustDirection' ? 0 : 2))}${key === 'dustSpeed' || key === 'dustScale' ? '×' : key === 'dustDirection' ? '°' : ''}`;
           const preview = container.querySelector(`[data-cross-preview="${key}"]`);
@@ -11286,6 +11315,8 @@
         bindCross('inp-cross-endzoom', 'holdEndZoom');
         bindCross('inp-cross-pause', 'anticipationDuration');
         bindCross('inp-cross-scrolldur', 'scrollDuration');
+        bindCross('inp-cross-holddur', 'holdDuration');
+        bindCross('inp-cross-settledur', 'settleDuration');
         bindCross('inp-cross-parallax', 'parallaxDepth', value => parseInt(value, 10) / 100);
         bindCross('inp-cross-dust', 'dustEnabled', v => v);
         bindCross('inp-cross-dustmode', 'dustMode', value => value);
@@ -11307,6 +11338,9 @@
             reader.readAsDataURL(file);
           });
         });
+        if (typeof window.tplWireUniversalBgControls === 'function') {
+          window.tplWireUniversalBgControls(tplId, container);
+        }
       }
       return;
     }
