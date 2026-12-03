@@ -4040,7 +4040,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4069,6 +4069,9 @@ function drawSortedVisualLayers() {
       window.tplDrawNewspaperHeadline?.(ctx, canvas.width, canvas.height, item.clip.newspaperHeadlineConfig, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'corporateWall') {
       window.CorporateLogoWall?.draw(ctx, canvas.width, canvas.height, item.clip.corporateWallConfig, currentTime-item.clip.start, item.clip.duration);
+    } else if (item.type === 'windowFlythrough') {
+      window.WindowFlythrough?.draw(ctx, canvas.width, canvas.height,
+        item.clip.windowFlythrough, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'matchCutMask') {
       window.drawMatchCutMaskCanvas?.(ctx, canvas.width, canvas.height, item.clip.matchCutConfig || {}, currentTime - item.clip.start);
     } else if (item.type === 'video' || item.type === 'image' || item.type === 'chart') {
@@ -14920,6 +14923,7 @@ function getSerializableClips() {
       chartConfig: c.chartConfig ? JSON.parse(JSON.stringify(c.chartConfig)) : undefined,
       newspaperHeadline: c.newspaperHeadline,
       newspaperHeadlineConfig: c.newspaperHeadlineConfig ? JSON.parse(JSON.stringify(c.newspaperHeadlineConfig)) : undefined,
+      windowFlythrough: c.windowFlythrough ? { ...c.windowFlythrough } : undefined,
       corporateWall: c.corporateWall,
       corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
       matchCutMask: c.matchCutMask,
@@ -25273,7 +25277,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (scTpl.id !== 'boardroom-zoom' && window.tpl3DIsFx?.(scTpl.id)) {
+      if (!['boardroom-zoom', 'window-flythrough'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -26715,6 +26719,16 @@ if (document.readyState === 'loading') {
    With Live Hover Video Simulation Engine (2.5D Parallax BG Removal, Paper Shred, Gold Frame)
    ========================================================= */
 const EFFECT_TEMPLATES_DATA = [
+  {
+    id: 'window-flythrough',
+    title: 'Window Flythrough',
+    category: 'Motion & FX',
+    difficulty: 'Easy',
+    timeToApply: '4 sec',
+    description: 'Glide through rain-streaked glass from a layered boardroom to the city outside.',
+    tags: ['window', 'city', 'rain', 'parallax', 'camera'],
+    defaultImage: '/assets/window-flythrough/preview.webp'
+  },
   {
     id: 'match-cut-mask',
     title: 'Masked Editorial Match Cut',
@@ -31032,6 +31046,20 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (defaultImg) defaultImg.style.opacity = '0';
   if (centerLabel) centerLabel.style.opacity = '0';
 
+  if (fxContainer && tplId === 'window-flythrough') {
+    fxContainer.style.display = 'block';
+    const data = window.tplGetContextualData?.(tplId);
+    window.WindowFlythrough.mount(fxContainer, data);
+    const step = time => window.WindowFlythrough.step(fxContainer, time, data);
+    if (manual) return step;
+    const start = performance.now();
+    const animate = now => {
+      step(((now - start) / 1000) % 4);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
+  }
   if (fxContainer && tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
     fxContainer.style.display = 'block';
     window.CorporateLogoWall.mount(fxContainer, window.tplGetContextualData?.(tplId));
@@ -39526,6 +39554,14 @@ function renderTopTemplatePreviewStage() {
     window.tplMountMatchCutMaskStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
+  if (tplId === 'window-flythrough') {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.WindowFlythrough.mount(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
+    return;
+  }
   if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false; hoverExternalT = null;
@@ -41044,6 +41080,10 @@ function updateTopCustomizerFrame(seqTime, now) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepMatchCutMaskAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
+  if (tplId === 'window-flythrough') {
+    window.WindowFlythrough.step(document.getElementById('tpl-modal-preview-stage'),
+      localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
+  }
   if (tplId === 'corporate-logo-wall') {
     window.CorporateLogoWall?.step(document.getElementById('tpl-modal-preview-stage'), localSceneT, window.tplGetContextualData?.(tplId), Number(topCustomizerState.duration)||3);
   }
@@ -42427,6 +42467,17 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     const clip = { id: 'newspaper-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), name: 'Newspaper Headline', url, file: {name:'Newspaper Headline',url,isImage:true}, start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,layerOrder:'front',newspaperHeadline:true,newspaperHeadlineConfig:JSON.parse(JSON.stringify(config)) };
     return {imageClips:[clip],textClips:[],focusClip:clip};
   }
+  if (tpl.id === 'window-flythrough') {
+    const config = { ...window.WindowFlythrough.defaults, ...(opts.customData || window.tplGetContextualData?.(tpl.id)) };
+    const clip = {
+      id: `window-flythrough-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: tpl.title, url: tpl.defaultImage,
+      file: { name: tpl.title, url: tpl.defaultImage, isImage: true },
+      start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
+      layerOrder: 'front', windowFlythrough: config
+    };
+    return { imageClips: [clip], textClips: [], focusClip: clip };
+  }
   if (tpl.id === 'corporate-logo-wall' && window.CorporateLogoWall) {
     const config=window.CorporateLogoWall.config(opts.customData || window.tplGetContextualData?.(tpl.id));
     const clip={id:'corporate-wall-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:'Corporate Logo Wall',url:tpl.defaultImage,file:{name:'Corporate Logo Wall',url:tpl.defaultImage,isImage:true},start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,corporateWall:true,corporateWallConfig:JSON.parse(JSON.stringify(config)),layerOrder:'front'};
@@ -43229,7 +43280,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       allNewVideoClips.push(hpOpening);
     }
 
-    if (scTpl.id !== 'boardroom-zoom' && window.tpl3DIsFx?.(scTpl.id)) {
+    if (!['boardroom-zoom', 'window-flythrough'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);

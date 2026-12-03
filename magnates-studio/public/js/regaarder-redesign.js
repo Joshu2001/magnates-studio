@@ -3735,6 +3735,11 @@
       window.tplBuildAdidasPumaCosmicRegaarderPanes(panes, advDrawer, universalShellRefs);
       return;
     }
+    if (activeTplId === 'window-flythrough' && window.WindowFlythrough) {
+      window.WindowFlythrough.inspector(document.createElement('div'),
+        window.tplGetContextualData(activeTplId), panes);
+      return;
+    }
     if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
       window.CorporateLogoWall.inspectorPanes(panes,advDrawer);return;
     }

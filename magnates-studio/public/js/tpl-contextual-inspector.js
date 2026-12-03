@@ -113,6 +113,7 @@
   const DEFAULTS = {
     'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
+    'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
     'black-cut': {
       type: 'black-cut',
@@ -8500,6 +8501,10 @@
 
   // --- 3. LIVE STAGE DOM UPDATER ---
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    if (tplId === 'window-flythrough') {
+      window.WindowFlythrough.refresh(document.getElementById('tpl-modal-preview-stage'), data);
+      return;
+    }
     if (tplId === 'google') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
@@ -8518,6 +8523,17 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildIMessageInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'window-flythrough') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section', 'tpl-modal-wrap-primary', 'tpl-modal-wrap-secondary', 'tpl-modal-wrap-text']) {
+        const section = document.getElementById(id);
+        if (section) section.style.display = 'none';
+      }
+      window.WindowFlythrough.inspector(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {
