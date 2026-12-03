@@ -86,7 +86,6 @@
   const DEFAULT_CONFIG = {
     // Currency & Bundle Specs
     stackCount: 3,             // 3 bundles stacked as in reference (configurable 1 - 5)
-    denomination: '100',       // '$100 USD'
     currencyStyle: 'usd',       // usd, eur, gbp, jpy, cny, chf
     denomination: '100',        // Display denomination for the selected pack
     bandStamp: 'TEN THOUSAND', // 'TEN THOUSAND', '$10,000', '$100,000', 'FEDERAL RESERVE'
@@ -1050,15 +1049,42 @@
       const bundleContainer = new THREE.Group();
 
       // Main Bundle Box Geometry
-      const bundleGeo = new THREE.BoxGeometry(bundleLength, bundleHeight, bundleWidth, 4, 2, 4);
+       const billCount = 100;
+       const billThickness = bundleHeight / billCount;
+       const bundleGeo = new THREE.BoxGeometry(bundleLength, bundleHeight, bundleWidth, 4, 2, 4);
       const bundleMesh = new THREE.Mesh(bundleGeo, bundleMaterials);
       bundleMesh.castShadow = true;
       bundleMesh.receiveShadow = true;
       bundleContainer.add(bundleMesh);
 
+       // A real stack silhouette comes from individually offset sheets. Thin
+       // layers are rendered as paper slivers along the exposed long edges.
+       const noteLayerMat = new THREE.MeshStandardMaterial({
+         color: new THREE.Color(profile.paper).multiplyScalar(0.82),
+         roughness: 0.96,
+         roughnessMap: roughnessTex,
+         bumpMap: bumpTex,
+         bumpScale: 0.035,
+         metalness: 0
+       });
+       const noteLayers = new THREE.Group();
+       const layerStep = Math.max(1, Math.round(100 / Math.max(24, Math.min(100, Math.round(30 + (data.paperTextureDetail || 82) * 0.7)))));
+       for (let bill = 0; bill < billCount; bill += layerStep) {
+         const y = -bundleHeight / 2 + bill * billThickness;
+         const layer = new THREE.Mesh(
+           new THREE.BoxGeometry(bundleLength - 1.2, Math.max(0.035, billThickness * 0.8), bundleWidth - 1.2),
+           noteLayerMat
+         );
+         layer.position.y = y;
+         layer.castShadow = bill % (layerStep * 4) === 0;
+         layer.receiveShadow = true;
+         noteLayers.add(layer);
+       }
+       bundleContainer.add(noteLayers);
+
       // Paper Belly Band Strap Geometry (Wrapped around center-left)
       const bandWidth = 32; // Width of the strap along X
-      const bandGeo = new THREE.BoxGeometry(bandWidth, bundleHeight + 0.45, bundleWidth + 0.45);
+       const bandGeo = new THREE.BoxGeometry(bandWidth, bundleHeight + 0.2, bundleWidth + 0.2);
       const bandMesh = new THREE.Mesh(bandGeo, bandMat);
       bandMesh.position.set(-6, 0, 0); // Positioned slightly left of Franklin's portrait
       bandMesh.castShadow = true;
