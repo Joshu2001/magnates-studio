@@ -18978,16 +18978,20 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .jani-cross-rig { inset: 0 auto auto 0; width: 100%; height: 200%; transform-origin: center 25%; }
 .jani-scene-top,
 .jani-scene-bottom { left: 0; width: 100%; height: 50%; overflow: hidden; }
-.jani-scene-top { top: 0; background: #15321b; }
+/* Give the orchard enough bleed to sit behind the turf as it enters. */
+.jani-scene-top { top: 0; height: 56%; background: #15321b; }
+.jani-scene-top > img { object-position: center 65%; }
 .jani-scene-bottom { top: 50%; }
 .jani-scene-top > img,
 .jani-cross-earth { display: block; width: 100%; height: 100%; object-fit: cover; }
 /* Extend the earth behind the moving lip so the orchard edge stays covered. */
 .jani-cross-earth {
   position: absolute;
-  top: calc(50% + min(0px, var(--jani-cross-edge-shift, 0px) + 2%));
+  --earth-overlap: calc(var(--jani-cross-edge-shift, 0px) + 2%);
+  top: calc(50% + var(--earth-overlap));
   left: 0;
-  height: calc(50% - min(0px, var(--jani-cross-edge-shift, 0px) + 2%));
+  height: calc(50% - var(--earth-overlap));
+  mask-image: linear-gradient(to bottom, transparent, #000 7%);
   filter: brightness(.92) contrast(1.08);
 }
 .jani-cross-fossils { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
@@ -19022,6 +19026,7 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   width: 106%;
   height: 20%;
   object-fit: fill;
+  filter: saturate(.88) blur(.35px);
   pointer-events: none;
   transform: translate3d(0, calc(-34% + var(--jani-cross-edge-shift, 0px)), 0);
   transform-origin: center top;

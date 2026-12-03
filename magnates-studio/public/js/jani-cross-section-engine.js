@@ -135,7 +135,7 @@
         <div id="jani-cross-rig-${tplId}" class="jani-cross-rig" style="position: absolute; top: 0; left: 0; width: 100%; height: 200%; transform-origin: center 25%; will-change: transform;">
           
           <!-- Top Scene (The Illusion) -->
-          <div id="jani-cross-top-${tplId}" class="jani-scene-top" style="position: absolute; top: 0; left: 0; width: 100%; height: 50%; overflow: hidden; background: #0b0f14;">
+          <div id="jani-cross-top-${tplId}" class="jani-scene-top">
             <img src="${topImg}" alt="" draggable="false" />
           </div>
 
