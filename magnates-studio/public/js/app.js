@@ -4040,7 +4040,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4072,6 +4072,9 @@ function drawSortedVisualLayers() {
     } else if (item.type === 'windowFlythrough') {
       window.WindowFlythrough?.draw(ctx, canvas.width, canvas.height,
         item.clip.windowFlythrough, currentTime - item.clip.start, item.clip.duration);
+    } else if (item.type === 'deviceFlythrough') {
+      window.DeviceScreenMockup?.draw(ctx, canvas.width, canvas.height, item.clip.deviceFlythrough,
+        currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'matchCutMask') {
       window.drawMatchCutMaskCanvas?.(ctx, canvas.width, canvas.height, item.clip.matchCutConfig || {}, currentTime - item.clip.start);
     } else if (item.type === 'video' || item.type === 'image' || item.type === 'chart') {
@@ -14923,6 +14926,7 @@ function getSerializableClips() {
       chartConfig: c.chartConfig ? JSON.parse(JSON.stringify(c.chartConfig)) : undefined,
       newspaperHeadline: c.newspaperHeadline,
       newspaperHeadlineConfig: c.newspaperHeadlineConfig ? JSON.parse(JSON.stringify(c.newspaperHeadlineConfig)) : undefined,
+      deviceFlythrough: c.deviceFlythrough ? { ...c.deviceFlythrough } : undefined,
       windowFlythrough: c.windowFlythrough ? { ...c.windowFlythrough } : undefined,
       corporateWall: c.corporateWall,
       corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
@@ -25277,7 +25281,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (!['boardroom-zoom', 'window-flythrough'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+      if (!['boardroom-zoom', 'window-flythrough', 'device-screen-mockup'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -26767,9 +26771,9 @@ const EFFECT_TEMPLATES_DATA = [
     difficulty: '1-Click',
     timeToApply: '6 sec',
     previewGradient: 'linear-gradient(135deg, #1f2437 0%, #06070c 100%)',
-    description: 'Play your own video or image inside a retro CRT TV, vintage console TV, modern smart TV, or laptop screen with custom backgrounds.',
+    description: 'Reveal the audience, push in to a screen, or fly through it into a layered rainy city.',
     tags: ['TV', 'Retro CRT', 'Smart TV', 'Laptop', 'Video Frame', 'Screen Mockup', 'Overlay'],
-    defaultImage: '',
+    defaultImage: '/assets/device-flythrough/preview.webp',
     isTesterTemplate: true
   },
   {
@@ -39592,7 +39596,7 @@ function renderTopTemplatePreviewStage() {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
-    window.tplMountDeviceScreenMockupStage?.(stage, window.tplGetContextualData?.(tplId));
+    window.tplMountDeviceScreenMockupStage?.(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
     return;
   }
   if (tplId === 'jani-cinematic-letterbox') {
@@ -41101,7 +41105,7 @@ function updateTopCustomizerFrame(seqTime, now) {
   }
   if (tplId === 'device-screen-mockup') {
     const stage = document.getElementById('tpl-modal-preview-stage');
-    window.stepDeviceScreenMockupAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
+    window.stepDeviceScreenMockupAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
 
   if (tplId === 'regaarder-origins-slow-reveal') {
@@ -42467,6 +42471,17 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     const clip = { id: 'newspaper-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), name: 'Newspaper Headline', url, file: {name:'Newspaper Headline',url,isImage:true}, start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,layerOrder:'front',newspaperHeadline:true,newspaperHeadlineConfig:JSON.parse(JSON.stringify(config)) };
     return {imageClips:[clip],textClips:[],focusClip:clip};
   }
+  if (tpl.id === 'device-screen-mockup') {
+    const config = window.DeviceScreenMockup.config(opts.customData || window.tplGetContextualData?.(tpl.id));
+    const url = tpl.defaultImage || window.DeviceScreenMockup.poster;
+    const clip = {
+      id: `device-flythrough-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: tpl.title, url, file: { name: tpl.title, url, isImage: true },
+      start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
+      layerOrder: 'front', deviceFlythrough: config
+    };
+    return { imageClips: [clip], textClips: [], focusClip: clip };
+  }
   if (tpl.id === 'window-flythrough') {
     const config = { ...window.WindowFlythrough.defaults, ...(opts.customData || window.tplGetContextualData?.(tpl.id)) };
     const clip = {
@@ -43280,7 +43295,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       allNewVideoClips.push(hpOpening);
     }
 
-    if (!['boardroom-zoom', 'window-flythrough'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+    if (!['boardroom-zoom', 'window-flythrough', 'device-screen-mockup'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);

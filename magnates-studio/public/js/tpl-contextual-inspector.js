@@ -8576,13 +8576,7 @@
       return;
     }
     if (tplId === 'device-screen-mockup') {
-      const container = document.getElementById('tpl-modal-dynamic-controls');
-      if (!container) return;
-      container.style.display = 'flex';
-      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
-        const el = document.getElementById(id); if (el) el.style.display = 'none';
-      }
-      window.tplBuildDeviceScreenMockupInspector?.(container, window.tplGetContextualData(tplId));
+      window.DeviceScreenMockup?.refresh(document.getElementById('tpl-modal-preview-stage'), data);
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {

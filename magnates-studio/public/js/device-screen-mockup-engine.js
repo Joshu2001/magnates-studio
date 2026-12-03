@@ -1,0 +1,437 @@
+(() => {
+  'use strict';
+
+  const id = 'device-screen-mockup';
+  const base = '/assets/device-flythrough/';
+  const W = 960;
+  const H = 540;
+  const poster = base + 'preview.webp';
+  const defaults = {
+    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenGlare: 22, scanlines: 22,
+    screenUrl: '', screenType: 'image', roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
+    audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
+    audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
+    buildingsRight: base + 'buildings-right.webp', pedestrian: base + 'pedestrian.webp',
+    taxi: base + 'taxi.webp', hiddenLayers: []
+  };
+  const devices = {
+    tv: { height: 0.752907, screen: [0.082849, 0.1139, 0.659884, 0.696911] },
+    laptop: { height: 0.719101, screen: [0.08427, 0.050781, 0.831461, 0.699219] },
+    monitor: { height: 0.76087, screen: [0.023188, 0.030476, 0.953623, 0.727619] }
+  };
+  const media = new Map();
+  const stages = new WeakMap();
+  const timelineVideos = new WeakMap();
+  const videoFrames = new WeakMap();
+  const clamp = n => Math.min(1, Math.max(0, n));
+  const mix = (a, b, t) => a + (b - a) * t;
+  const ease = n => { const t = clamp(n); return t * t * (3 - 2 * t); };
+  const visible = (data, key) => !data.hiddenLayers?.includes(key);
+  const layerNames = {
+    roomUrl: 'Room', screenUrl: 'Screen media', cityUrl: 'Destination backdrop',
+    audienceLeft: 'Viewer left', audienceCenter: 'Viewer center', audienceRight: 'Viewer right',
+    buildingsLeft: 'Buildings left', buildingsRight: 'Buildings right', pedestrian: 'Pedestrian', taxi: 'Taxi'
+  };
+
+  function config(value) {
+    const data = { ...defaults, ...value };
+    if (!Object.hasOwn(devices, data.device)) data.device = 'tv';
+    return data;
+  }
+
+  let videoDatabase;
+  function openVideoDatabase() {
+    if (!videoDatabase) {
+      videoDatabase = new Promise((resolve, reject) => {
+        const request = indexedDB.open('regaarder-device-media', 1);
+        request.onupgradeneeded = () => request.result.createObjectStore('videos');
+        request.onsuccess = () => resolve(request.result);
+        request.onerror = () => reject(request.error);
+      });
+    }
+    return videoDatabase;
+  }
+
+  async function saveVideo(file) {
+    const database = await openVideoDatabase();
+    const key = 'device-video:' + crypto.randomUUID();
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction('videos', 'readwrite');
+      transaction.objectStore('videos').put(file, key);
+      transaction.oncomplete = resolve;
+      transaction.onabort = () => reject(transaction.error);
+      transaction.onerror = () => reject(transaction.error);
+    });
+    return key;
+  }
+
+  async function loadVideo(key) {
+    const database = await openVideoDatabase();
+    return new Promise((resolve, reject) => {
+      const request = database.transaction('videos').objectStore('videos').get(key);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  }
+
+  function resource(url, type = 'image', owner) {
+    let cache = media;
+    if (type === 'video' && owner) {
+      if (!timelineVideos.has(owner)) timelineVideos.set(owner, new Map());
+      cache = timelineVideos.get(owner);
+    }
+    const key = type + '|' + url;
+    if (!cache.has(key)) {
+      const item = type === 'video' ? document.createElement('video') : new Image();
+      if (type === 'video') {
+        item.muted = true;
+        item.playsInline = true;
+        item.preload = 'auto';
+      }
+      if (type === 'video' && url.startsWith('device-video:')) {
+        loadVideo(url).then(file => { if (file) item.src = URL.createObjectURL(file); }).catch(() => {});
+      } else {
+        item.src = url;
+      }
+      cache.set(key, item);
+    }
+    return cache.get(key);
+  }
+
+  function natural(item) {
+    return [item.videoWidth || item.naturalWidth || item.width || 0, item.videoHeight || item.naturalHeight || item.height || 0];
+  }
+
+  function cover(ctx, item, x, y, w, h) {
+    const [sw, sh] = natural(item);
+    if (!sw || !sh || ('readyState' in item && item.readyState < 2)) return;
+    const scale = Math.max(w / sw, h / sh);
+    const cropW = w / scale;
+    const cropH = h / scale;
+    ctx.drawImage(item, (sw - cropW) / 2, (sh - cropH) / 2, cropW, cropH, x, y, w, h);
+  }
+
+  function cutout(ctx, url, center, bottom, width, scale, horizon) {
+    const item = resource(url);
+    const [sw, sh] = natural(item);
+    if (!sw || !sh) return;
+    const x = W / 2 + (center - W / 2) * scale;
+    const y = horizon + (bottom - horizon) * scale;
+    const w = width * scale;
+    const h = w * sh / sw;
+    ctx.drawImage(item, x - w / 2, y - h, w, h);
+  }
+
+  function city(ctx, data, progress) {
+    const depth = data.depth / 100;
+    const push = 1 + progress * .14;
+    if (visible(data, 'cityUrl') && data.cityUrl) {
+      cover(ctx, resource(data.cityUrl), (W - W * push) / 2, (H - H * push) / 2, W * push, H * push);
+    }
+    const planes = [
+      ['buildingsLeft', 84, 466, 315, .66],
+      ['buildingsRight', 876, 465, 321, .62],
+      ['pedestrian', 267, 497, 73, 1.04],
+      ['taxi', 711, 516, 214, 1.13]
+    ];
+    for (const [key, center, bottom, size, weight] of planes) {
+      if (visible(data, key) && data[key]) {
+        cutout(ctx, data[key], center, bottom, size, 1 + progress * weight * depth * 2.4, 281);
+      }
+    }
+  }
+
+  function screenBox(data, zoom) {
+    const device = devices[data.device];
+    const w = 304 * zoom;
+    const h = device.height * w;
+    const centerX = device.screen[0] + device.screen[2] / 2;
+    const centerY = device.screen[1] + device.screen[3] / 2;
+    const aim = ease((zoom - 1) / 2.65);
+    const x = mix(W / 2 - w / 2, W / 2 - centerX * w, aim);
+    const y = mix(291 - h, H / 2 - centerY * h, aim);
+    return { x, y, w, h, sx: x + device.screen[0] * w, sy: y + device.screen[1] * h,
+      sw: device.screen[2] * w, sh: device.screen[3] * h, device };
+  }
+
+  function screenMedia(ctx, data, time, x, y, w, h) {
+    if (!data.screenUrl || !visible(data, 'screenUrl')) return;
+    const item = resource(data.screenUrl, data.screenType, ctx.canvas);
+    if (data.screenType !== 'video') {
+      cover(ctx, item, x, y, w, h);
+      return;
+    }
+    let frame = videoFrames.get(item);
+    if (item.readyState >= 2 && !item.seeking && item.videoWidth) {
+      if (!frame) {
+        frame = document.createElement('canvas');
+        const scale = Math.min(1, 1280 / item.videoWidth);
+        frame.width = Math.round(item.videoWidth * scale);
+        frame.height = Math.round(item.videoHeight * scale);
+        videoFrames.set(item, frame);
+      }
+      frame.getContext('2d').drawImage(item, 0, 0, frame.width, frame.height);
+    }
+    if (frame) cover(ctx, frame, x, y, w, h);
+    if (item.readyState >= 1 && Number.isFinite(item.duration) && item.duration > 0) {
+      const desired = Math.max(0, time) % item.duration;
+      if (Math.abs(item.currentTime - desired) > .085 && !item.seeking) item.currentTime = desired;
+    }
+  }
+
+  function placeCity(ctx, data, projection, time, travel, mediaAlpha = 1) {
+    const { sx, sy, sw, sh } = projection;
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(sx, sy, sw, sh);
+    ctx.clip();
+    const scale = Math.max(sw / W, sh / H);
+    ctx.translate(sx + (sw - W * scale) / 2, sy + (sh - H * scale) / 2);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#111724';
+    ctx.fillRect(0, 0, W, H);
+    city(ctx, data, travel);
+    ctx.globalAlpha *= mediaAlpha;
+    screenMedia(ctx, data, time, 0, 0, W, H);
+    ctx.restore();
+  }
+
+  function room(ctx, data, time, zoom) {
+    if (data.roomUrl && visible(data, 'roomUrl')) {
+      const scale = 1 + (zoom - 1) * .64;
+      const aim = ease((zoom - 1) / 2.65);
+      cover(ctx, resource(data.roomUrl), (W - W * scale) / 2, H / 2 - (H / 2 - 85 * aim) * scale, W * scale, H * scale);
+    }
+    const box = screenBox(data, zoom);
+    placeCity(ctx, data, box, time, 0);
+    if (data.screenGlare) {
+      const shine = ctx.createLinearGradient(box.sx, box.sy, box.sx + box.sw, box.sy + box.sh);
+      shine.addColorStop(0, `rgba(191,216,240,${data.screenGlare / 550})`);
+      shine.addColorStop(.45, 'transparent');
+      ctx.fillStyle = shine;
+      ctx.fillRect(box.sx, box.sy, box.sw, box.sh);
+    }
+    if (data.scanlines && data.device === 'tv') {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.sx, box.sy, box.sw, box.sh);
+      ctx.clip();
+      ctx.fillStyle = `rgba(6,10,17,${data.scanlines / 400})`;
+      for (let line = 0; line < box.sh; line += Math.max(2, zoom * 1.65)) {
+        ctx.fillRect(box.sx, box.sy + line, box.sw, Math.max(.65, zoom * .32));
+      }
+      const rollY = box.sy + (time * .12 % 1) * box.sh;
+      const roll = ctx.createLinearGradient(0, rollY - 9, 0, rollY + 9);
+      roll.addColorStop(0, 'transparent');
+      roll.addColorStop(.55, `rgba(153,195,218,${data.scanlines / 900})`);
+      roll.addColorStop(1, 'transparent');
+      ctx.fillStyle = roll;
+      ctx.fillRect(box.sx, rollY - 9, box.sw, 18);
+      ctx.restore();
+    }
+    const device = resource(base + data.device + '.webp');
+    if (device.naturalWidth) ctx.drawImage(device, box.x, box.y, box.w, box.h);
+    const people = [
+      ['audienceLeft', 148, 590, 285, 1.22],
+      ['audienceRight', 824, 598, 279, 1.35],
+      ['audienceCenter', 482, 639, 227, 1.75]
+    ];
+    for (const [key, center, bottom, size, weight] of people) {
+      if (!data[key] || !visible(data, key)) continue;
+      cutout(ctx, data[key], center, bottom, size, 1 + (zoom - 1) * weight * data.depth / 100, 273);
+    }
+  }
+
+  function draw(ctx, w, h, value, time, duration = 6) {
+    const data = config(value);
+    const t = clamp(time / Math.max(.1, duration));
+    const motionEnd = mix(.95, .40, clamp((data.cameraSpeed - 45) / 175));
+    const progress = ease(t / motionEnd);
+    const scale = Math.max(w / W, h / H);
+    ctx.save();
+    ctx.translate((w - W * scale) / 2, (h - H * scale) / 2);
+    ctx.scale(scale, scale);
+    ctx.fillStyle = '#100d12';
+    ctx.fillRect(0, 0, W, H);
+    if (data.move === 'through') {
+      const crossing = .64;
+      const initial = screenBox(data, 1);
+      const crossingZoom = 1.16 * Math.max(W / initial.sw, H / initial.sh);
+      const crossingBox = screenBox(data, crossingZoom);
+      if (progress < crossing) {
+        const approach = progress / crossing;
+        room(ctx, data, time, 1 + (crossingZoom - 1) * Math.pow(approach, 2.4));
+      } else {
+        const travel = (progress - crossing) / (1 - crossing);
+        const settle = ease(travel / .38);
+        const box = {
+          sx: mix(crossingBox.sx, 0, settle), sy: mix(crossingBox.sy, 0, settle),
+          sw: mix(crossingBox.sw, W, settle), sh: mix(crossingBox.sh, H, settle)
+        };
+        placeCity(ctx, data, box, time, travel, 1 - ease(travel / .4));
+      }
+    } else {
+      const amount = data.move === 'push' ? progress : 1 - progress;
+      room(ctx, data, time, 1 + amount * 2.25);
+    }
+    ctx.restore();
+  }
+
+  function step(host, time, value, duration = 6) {
+    const state = stages.get(host);
+    if (!state) return;
+    const data = config(value);
+    Object.assign(state, { time, data, duration });
+    const w = host.clientWidth || W;
+    const h = host.clientHeight || H;
+    if (state.canvas.width !== w) state.canvas.width = w;
+    if (state.canvas.height !== h) state.canvas.height = h;
+    const resources = Object.keys(layerNames).map(key =>
+      data[key] ? resource(data[key], key === 'screenUrl' ? data.screenType : 'image', state.canvas) : null);
+    resources.push(resource(base + data.device + '.webp'));
+    for (const item of resources.filter(Boolean)) {
+      if (state.bound.has(item)) continue;
+      state.bound.add(item);
+      const redraw = () => {
+        if (state.canvas.isConnected) step(host, state.time, state.data, state.duration);
+      };
+      const signal = state.events.signal;
+      item.addEventListener('load', redraw, { once: true, signal });
+      item.addEventListener('loadeddata', redraw, { once: true, signal });
+      item.addEventListener('seeked', redraw, { signal });
+    }
+    draw(state.canvas.getContext('2d'), w, h, data, time, duration);
+  }
+
+  function mount(host, value, duration = 6) {
+    if (!host) return;
+    const canvas = document.createElement('canvas');
+    canvas.setAttribute('aria-label', 'TV and Laptop Video Frame preview');
+    canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+    stages.get(host)?.events.abort();
+    host.replaceChildren(canvas);
+    stages.set(host, { canvas, bound: new WeakSet(), events: new AbortController() });
+    step(host, 0, value, duration);
+  }
+
+  function refresh(host, data) {
+    const state = stages.get(host);
+    if (state) step(host, state.time, data, state.duration);
+  }
+
+  function inspector(container, value, panes) {
+    const data = config(value);
+    const update = patch => window.tplSetContextualData(id, patch);
+    const section = (pane, title, body) =>
+      `<details open class="rg-inspector-section wf-section" data-rm-inspector="device" data-device-pane="${pane}">
+        <summary>${title}</summary><div class="wf-fields">${body}</div></details>`;
+    const select = (key, label, options) =>
+      `<label class="wf-select">${label}<select data-device-field="${key}">${options.map(([v, name]) =>
+        `<option value="${v}">${name}</option>`).join('')}</select></label>`;
+    const slider = (key, label, min, max) =>
+      `<label class="wf-slider"><span>${label}<output></output></span><input data-device-field="${key}" type="range" min="${min}" max="${max}"></label>`;
+    const layers = Object.entries(layerNames).map(([key, label]) =>
+      `<div class="wf-layer-card" data-device-layer="${key}">
+        <div class="wf-thumb"></div><strong>${label}</strong>
+        <div class="wf-layer-buttons"><button type="button" data-replace>Replace</button>
+        <button type="button" data-toggle>Remove</button><button type="button" data-reset>Reset</button></div>
+        <input type="file" accept="${key === 'screenUrl' ? 'image/*,video/*' : 'image/*'}" hidden aria-label="Replace ${label}">
+        <small role="status"></small>
+      </div>`).join('');
+    container.innerHTML =
+      section('content', 'Device and scene layers', select('device', 'Device',
+        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<div class="wf-grid">${layers}</div>`) +
+      section('motion', 'Camera move', select('move', 'Move', [
+        ['pull', 'Pull back to audience'], ['push', 'Push in to screen'], ['through', 'Fly through into destination']
+      ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165)) +
+      section('look', 'Screen', slider('screenGlare', 'Glass glare', 0, 100)) +
+      section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
+    for (const field of container.querySelectorAll('[data-device-field]')) {
+      const key = field.dataset.deviceField;
+      const output = field.parentElement.querySelector('output');
+      field.value = data[key];
+      const reflect = () => { if (output) output.textContent = field.value + '%'; };
+      reflect();
+      field.addEventListener('input', () => {
+        reflect();
+        update({ [key]: output ? Number(field.value) : field.value });
+      });
+    }
+    for (const row of container.querySelectorAll('[data-device-layer]')) {
+      const key = row.dataset.deviceLayer;
+      const input = row.querySelector('input');
+      const status = row.querySelector('small');
+      const toggle = row.querySelector('[data-toggle]');
+      const current = () => config(window.tplGetContextualData(id));
+      const reflect = () => {
+        const live = current();
+        toggle.textContent = visible(live, key) ? 'Remove' : 'Show';
+        const thumb = row.querySelector('.wf-thumb');
+        thumb.replaceChildren();
+        if (live[key] && (key !== 'screenUrl' || live.screenType !== 'video')) {
+          const img = new Image();
+          img.src = live[key];
+          img.alt = '';
+          thumb.appendChild(img);
+        }
+        if (key === 'screenUrl' && live.screenType === 'video' && live[key]) {
+          thumb.textContent = 'Video';
+        }
+        row.classList.toggle('wf-hidden-layer', !visible(live, key));
+      };
+      let revision = 0;
+      row.querySelector('[data-replace]').onclick = () => input.click();
+      toggle.onclick = () => {
+        const hidden = new Set(current().hiddenLayers);
+        if (hidden.has(key)) hidden.delete(key); else hidden.add(key);
+        update({ hiddenLayers: [...hidden] });
+        reflect();
+      };
+      row.querySelector('[data-reset]').onclick = () => {
+        revision++;
+        update({ [key]: defaults[key], hiddenLayers: current().hiddenLayers.filter(item => item !== key),
+          ...(key === 'screenUrl' ? { screenType: 'image' } : {}) });
+        reflect();
+      };
+      input.onchange = async () => {
+        const file = input.files[0];
+        input.value = '';
+        if (!file) return;
+        const operation = ++revision;
+        const video = file.type.startsWith('video/');
+        status.textContent = '';
+        try {
+          let url;
+          if (video) {
+            url = await saveVideo(file);
+          } else {
+            const bitmap = await createImageBitmap(file);
+            const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+            const plate = document.createElement('canvas');
+            plate.width = Math.max(1, Math.round(bitmap.width * scale));
+            plate.height = Math.max(1, Math.round(bitmap.height * scale));
+            plate.getContext('2d').drawImage(bitmap, 0, 0, plate.width, plate.height);
+            bitmap.close();
+            url = plate.toDataURL('image/webp', .9);
+          }
+          if (operation !== revision) return;
+          update({ [key]: url, hiddenLayers: current().hiddenLayers.filter(item => item !== key),
+            ...(key === 'screenUrl' ? { screenType: video ? 'video' : 'image' } : {}) });
+          reflect();
+        } catch {
+          if (operation === revision) status.textContent = 'This file could not be opened.';
+        }
+      };
+      reflect();
+    }
+    if (panes) {
+      for (const group of container.querySelectorAll('[data-device-pane]')) panes[group.dataset.devicePane].appendChild(group);
+    }
+  }
+
+  window.DeviceScreenMockup = { config, defaults, draw, mount, step, refresh, inspector, poster };
+  window.DEVICE_SCREEN_MOCKUP_DEFAULTS = defaults;
+  window.tplMountDeviceScreenMockupStage = mount;
+  window.stepDeviceScreenMockupAnimation = step;
+  window.tplBuildDeviceScreenMockupInspector = inspector;
+})();
