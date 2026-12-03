@@ -32596,6 +32596,10 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }
         } else if (tplId === 'newspaper-3d') {
       const npData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
+      if (window.Newspaper3DEngine) {
+        window.Newspaper3DEngine.mount(fxContainer, npData);
+        return;
+      }
       const stylePreset = npData.stylePreset || 'scandal';
       const masthead = npData.masthead || 'THE DAILY TIMES';
       const headline = npData.headline || 'MAJOR SCANDAL\nEXPOSED';
