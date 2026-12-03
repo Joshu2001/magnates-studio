@@ -4037,7 +4037,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.corporateWall ? 'corporateWall' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4062,6 +4062,8 @@ function drawSortedVisualLayers() {
   activeItems.forEach(item => {
     if (item.type === 'image' && item.clip && item.clip.fxScene && window.tplFxDrawClip) {
       window.tplFxDrawClip(item.clip);
+    } else if (item.type === 'newspaperHeadline') {
+      window.tplDrawNewspaperHeadline?.(ctx, canvas.width, canvas.height, item.clip.newspaperHeadlineConfig, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'corporateWall') {
       window.CorporateLogoWall?.draw(ctx, canvas.width, canvas.height, item.clip.corporateWallConfig, currentTime-item.clip.start, item.clip.duration);
     } else if (item.type === 'matchCutMask') {
@@ -14913,6 +14915,8 @@ function getSerializableClips() {
       drawMode: c.drawMode,
       staggerParts: c.staggerParts,
       chartConfig: c.chartConfig ? JSON.parse(JSON.stringify(c.chartConfig)) : undefined,
+      newspaperHeadline: c.newspaperHeadline,
+      newspaperHeadlineConfig: c.newspaperHeadlineConfig ? JSON.parse(JSON.stringify(c.newspaperHeadlineConfig)) : undefined,
       corporateWall: c.corporateWall,
       corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
       matchCutMask: c.matchCutMask,
@@ -27604,7 +27608,7 @@ id: 'map',
     previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
     description: 'A vintage newspaper clipping snaps into view with a bold, weathered headline.',
     tags: ['Paper / Cutout', 'Newspaper Headline', 'Motion Template'],
-    defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><rect width="400" height="225" fill="#f4ecd8"/><text x="200" y="38" fill="#8b5a3c" font-family="Georgia, serif" font-weight="900" font-size="12" letter-spacing="4" text-anchor="middle">THE DAILY TIMES</text><line x1="40" y1="48" x2="360" y2="48" stroke="#3a2418" stroke-width="2"/><g transform="translate(40, 95)"><text fill="#3a2418" font-family="Georgia, serif" font-weight="900" font-size="22" text-anchor="middle" x="160">HISTORIC DISCOVERY</text><text y="28" fill="#3a2418" font-family="Georgia, serif" font-weight="900" font-size="22" text-anchor="middle" x="160">SHOCKS THE WORLD</text><text y="58" fill="#5a3a28" font-family="Georgia, serif" font-style="italic" font-size="12" text-anchor="middle" x="160">Experts call it a major breakthrough</text></g></svg>`)}`
+    defaultImage: '/newspaper-headline-preview.svg'
   },
   {
     id: 'instagram',
@@ -31755,11 +31759,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         window.tplTriggerScrambleAnimation(fxContainer, scData);
       }
     } else if (tplId === 'newspaper') {
-      fxContainer.innerHTML = `<div class="tpl-newspaper">
-          <div class="paper-name">THE DAILY TIMES</div>
-          <div class="headline">HISTORIC DISCOVERY SHOCKS WORLD</div>
-          <div class="subhead">Experts call it a breakthrough</div>
-        </div>`; } else if (tplId === 'instagram') {
+      const nd = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('newspaper') : {};
+      fxContainer.innerHTML = `<div class="tpl-newspaper"><div class="np-stack"><div class="np-rear np-rear-a" aria-hidden="true"></div><div class="np-rear np-rear-b" aria-hidden="true"></div><article class="np-sheet"><header class="np-mast"><div class="paper-name">THE DAILY TIMES</div><div class="np-meta"><span class="np-date">SPECIAL EDITION</span><span class="np-edition">FINANCE &amp; BUSINESS</span></div></header><div class="np-focus"><div class="headline">MARKET CRASH STUNS WALL STREET</div><div class="subhead">Emergency Fed Meeting Called Tonight</div></div><div class="np-articles"><div class="np-column"><b>MARKETS IN TURMOIL</b><p class="np-body-one"></p></div><div class="np-column np-picture-column"><div class="np-picture"><svg viewBox="0 0 160 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8H160 M0 24H160 M0 40H160 M0 56H160" stroke="currentColor" opacity=".22" fill="none"/><path d="M0 12L22 20 36 13 58 31 76 24 96 43 112 34 132 52 160 58" stroke="currentColor" stroke-width="2.5" fill="none"/></svg><img class="np-photo" alt="" hidden></div><b>THE FINANCIAL OUTLOOK</b><p class="np-body-two"></p></div><div class="np-column"><b>THE ROAD AHEAD</b><p class="np-body-three"></p></div></div></article></div></div>`;
+      if (typeof window.tplApplyNewspaperHeadline === 'function') window.tplApplyNewspaperHeadline(fxContainer, nd); } else if (tplId === 'instagram') {
       fxContainer.innerHTML = `<div class="tpl-instagram">
           <div class="ig-post">
             <div class="ig-header"><div class="ig-username">@creator</div></div>
@@ -42298,6 +42300,12 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
   let textClips = [];
   let focusClip = null;
 
+  if (tpl.id === 'newspaper') {
+    const config = Object.assign({}, window.TPL_CONTEXTUAL_DEFAULTS?.newspaper || {}, opts.customData || window.tplGetContextualData?.('newspaper') || {});
+    const url = '/newspaper-headline-preview.svg';
+    const clip = { id: 'newspaper-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), name: 'Newspaper Headline', url, file: {name:'Newspaper Headline',url,isImage:true}, start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,layerOrder:'front',newspaperHeadline:true,newspaperHeadlineConfig:JSON.parse(JSON.stringify(config)) };
+    return {imageClips:[clip],textClips:[],focusClip:clip};
+  }
   if (tpl.id === 'corporate-logo-wall' && window.CorporateLogoWall) {
     const config=window.CorporateLogoWall.config(opts.customData || window.tplGetContextualData?.(tpl.id));
     const clip={id:'corporate-wall-'+Date.now()+'-'+Math.random().toString(36).slice(2,6),name:'Corporate Logo Wall',url:tpl.defaultImage,file:{name:'Corporate Logo Wall',url:tpl.defaultImage,isImage:true},start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,corporateWall:true,corporateWallConfig:JSON.parse(JSON.stringify(config)),layerOrder:'front'};
