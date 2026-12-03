@@ -30990,6 +30990,14 @@ function powerMeetingLayers(room, offset) {
     }
   }
   if (room === 'window' || overhead) seat(overhead ? 'above-back' : 'back', 50 + offset, 88, overhead ? 15 : 28);
+  // Append pens so saved edits keep pointing at their original layer indices.
+  const papers = layers.map((layer, index) => ({ ...layer, index })).filter(layer => layer.name === 'papers');
+  for (const paper of papers) {
+    layers.push({
+      name: 'pen', x: paper.x + paper.width * .04, y: paper.y,
+      width: paper.width * .63, drawOrder: paper.index + .5
+    });
+  }
   return { layers, people };
 }
 
@@ -31062,7 +31070,9 @@ function powerMeetingMarkup(data) {
   const opacity = powerMeetingNumber(data.spotlightWarmth, 35, 0, 150) / 250;
   const haze = powerMeetingNumber(data.fogDensity, 30, 0, 150) / 350;
   const blur = powerMeetingNumber(data.dofIntensity, 15, 0, 150) / 40;
-  const layerHtml = layers.map(({ name, x, y, width }, index) => {
+  const renderLayers = layers.map((layer, index) => ({ ...layer, index }))
+    .sort((first, second) => (first.drawOrder ?? first.index) - (second.drawOrder ?? second.index));
+  const layerHtml = renderLayers.map(({ name, x, y, width, index }) => {
     const edit = layerEdits[index] || {};
     if (edit.hidden) return '';
     const shiftX = powerMeetingNumber(edit.x, 0, -100, 100);
