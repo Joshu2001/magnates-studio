@@ -4040,7 +4040,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4065,6 +4065,8 @@ function drawSortedVisualLayers() {
   activeItems.forEach(item => {
     if (item.type === 'image' && item.clip && item.clip.fxScene && window.tplFxDrawClip) {
       window.tplFxDrawClip(item.clip);
+    } else if (item.type === 'motionTemplateEffect') {
+      window.MotionTemplateEffects.draw(ctx, canvas.width, canvas.height, item.clip.motionTemplateEffect, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'newspaperHeadline') {
       window.tplDrawNewspaperHeadline?.(ctx, canvas.width, canvas.height, item.clip.newspaperHeadlineConfig, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'corporateWall') {
@@ -14924,6 +14926,7 @@ function getSerializableClips() {
       drawMode: c.drawMode,
       staggerParts: c.staggerParts,
       chartConfig: c.chartConfig ? JSON.parse(JSON.stringify(c.chartConfig)) : undefined,
+      motionTemplateEffect: c.motionTemplateEffect,
       newspaperHeadline: c.newspaperHeadline,
       newspaperHeadlineConfig: c.newspaperHeadlineConfig ? JSON.parse(JSON.stringify(c.newspaperHeadlineConfig)) : undefined,
       deviceFlythrough: c.deviceFlythrough ? { ...c.deviceFlythrough } : undefined,
@@ -28133,8 +28136,8 @@ id: 'map',
     previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
     description: 'Bright exposure flashes and angled motion blur snap the viewer backward or forward in time.',
     tags: ['Flashback', 'Flashforward', 'Time Jump', 'White Flash', 'James Jani'],
-    defaultImage: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&auto=format&fit=crop&q=80'
+    defaultImage: '/assets/device-flythrough/city.webp',
+    secondaryImage: '/paper_tear_stock_archival_news.jpg'
   },
   {
     id: 'puzzle-piece-reveal',
@@ -28540,8 +28543,8 @@ id: 'map',
     previewGradient: 'linear-gradient(to top, rgba(168, 85, 247, 0.7), rgba(99, 102, 241, 0.4), rgba(15, 23, 42, 0.9))',
     description: 'The camera snaps suddenly closer to a headline, face, or chart with a crisp bounce.',
     tags: ['Punch Zoom', 'Camera Snap', 'Vox Style', 'Magnification', 'Animation'],
-    defaultImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=800&auto=format&fit=crop&q=80'
+    defaultImage: '/creator_cinematic_portrait_ref.png',
+    secondaryImage: '/creator_cinematic_portrait_ref.png'
   },
   {
     id: 'anim-loupe-callout',
@@ -30204,6 +30207,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
 const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
 BRIDGED_HOVER_TEMPLATE_IDS.add('gold-frame-spin');
+BRIDGED_HOVER_TEMPLATE_IDS.add('anim-punch-zoom');
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }
@@ -33861,25 +33865,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         fxContainer.innerHTML = window.buildPuzzleStageHtml(tplId, pzConfig);
       }
     } else if (tplId === 'nonlinear-time-flash') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #07050c; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img id="fx-flash-bg-${tplId}" src="${tpl.secondaryImage || tpl.defaultImage}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.72; filter: contrast(135%) saturate(0.55) sepia(0.25); transform: scale(1.06);" />
-          <!-- 45-deg Motion Blur Sweep Streak -->
-          <div id="fx-flash-sweep-${tplId}" style="position: absolute; inset: -40%; pointer-events: none; background: linear-gradient(135deg, transparent 36%, rgba(255,255,255,0.22) 48%, rgba(251,191,36,0.45) 50%, rgba(255,255,255,0.22) 52%, transparent 64%); transform: translate(-35%, -35%); mix-blend-mode: screen;"></div>
-          <!-- High-Contrast Exposure White Flash Overlay -->
-          <div id="fx-flash-strobe-${tplId}" style="position: absolute; inset: 0; background: #ffffff; opacity: 0; pointer-events: none; mix-blend-mode: screen;"></div>
-          <!-- Temporal Jump Card -->
-          <div id="fx-flash-card-${tplId}" style="position: relative; z-index: 10; padding: 12px 22px; border-radius: 8px; background: rgba(10, 8, 18, 0.86); border: 1px solid rgba(168, 85, 247, 0.55); box-shadow: 0 12px 32px rgba(0,0,0,0.85), 0 0 24px rgba(168,85,247,0.25); text-align: center; backdrop-filter: blur(6px);">
-            <div id="fx-flash-kicker-${tplId}" style="font-family: 'JetBrains Mono', monospace; font-size: 8px; font-weight: 800; color: #fbbf24; letter-spacing: 2px; margin-bottom: 4px;">FLASHBACK: 15 YEARS PRIOR</div>
-            <div id="fx-flash-title-${tplId}" style="font-family: 'Space Grotesk', 'Inter', sans-serif; font-size: 16px; font-weight: 900; color: #ffffff; letter-spacing: 1.2px;">THE 2008 CRASH</div>
-            <div style="font-family: 'JetBrains Mono', monospace; font-size: 7px; font-weight: 700; color: #cbd5e1; letter-spacing: 1.5px; margin-top: 4px;">WHITE FLASH // 45\u00b0 MOTION SWEEP</div>
-          </div>
-          <!-- Badge tag -->
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #f59e0b, #a855f7); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(168,85,247,0.5);">
-            \u26a1 TEMPORAL JUMP
-          </div>
-        </div>
-      `;
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'puzzle-piece-reveal') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #05060a; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 12px;">
@@ -33935,25 +33921,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       `;
     } else if (tplId === 'monochromatic-crushed-grading') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #000; overflow: hidden;">
-          <!-- Low-saturation & Crushed Blacks Base Layer -->
-          <img id="fx-mono-bg-${tplId}" src="${tpl.secondaryImage}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: grayscale(85%) contrast(165%) brightness(75%); transition: transform 0.1s ease;" />
-
-          <!-- Cyan Channel Shift / RGB Offset Overlay -->
-          <div id="fx-mono-shift-${tplId}" style="position: absolute; inset: 0; pointer-events: none; mix-blend-mode: screen; opacity: 0.6; filter: grayscale(100%) sepia(80%) hue-rotate(180deg) opacity(50%);">
-            <img src="${tpl.secondaryImage}" style="width: 100%; height: 100%; object-fit: cover;" />
-          </div>
-
-          <!-- Deep Vignette Shadow -->
-          <div style="position: absolute; inset: 0; pointer-events: none; background: radial-gradient(circle at center, transparent 25%, rgba(0,0,0,0.85) 100%);"></div>
-
-          <!-- Badge tag -->
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #0284c7, #1e293b); color: #38bdf8; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; border: 1px solid rgba(56,189,248,0.4); box-shadow: 0 4px 12px rgba(0,0,0,0.8);">
-            \ud83c\udfac DEEP MONOCHROME
-          </div>
-        </div>
-      `;
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'heavy-elliptical-vignette') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -33976,26 +33944,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       `;
     } else if (tplId === 'text-reveal-modifiers') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #030805; overflow: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px;">
-          <img src="${tpl.secondaryImage}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.15; filter: contrast(150%) grayscale(100%);" />
-
-          <!-- Terminal Matrix Glitch Decode Block -->
-          <div style="position: relative; z-index: 10; background: rgba(6, 26, 17, 0.9); border: 1.5px solid rgba(16, 185, 129, 0.5); border-radius: 8px; padding: 10px 16px; text-align: center; box-shadow: 0 0 25px rgba(16, 185, 129, 0.3);">
-            <div style="font-family: monospace; font-size: 7.5px; font-weight: 800; color: #6ee7b7; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 3px;">
-              CHARACTER_OFFSET_DECODE
-            </div>
-            <div id="fx-decode-text-${tplId}" style="font-family: monospace; font-size: 11px; font-weight: 900; color: #34d399; letter-spacing: 1px;">
-              DECODE LINES TOGETHER
-            </div>
-          </div>
-
-          <!-- Badge tag -->
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #10b981, #064e3b); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.5);">
-            \u26a1 TEXT DECODE FX
-          </div>
-        </div>
-      `;
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'glow-drop-shadows') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #05020a; overflow: hidden; display: flex; align-items: center; justify-content: center; padding: 14px;">
@@ -34101,37 +34050,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       `;
     } else if (tplId === 'subbass-drops-risers') {
-      fxContainer.innerHTML = `
-        <div id="fx-subbass-card-wrap-${tplId}" style="position: absolute; inset: 0; background: #0c0206; overflow: hidden; display: flex; align-items: center; justify-content: center; transition: transform 0.05s ease;">
-          <img id="fx-subbass-bg-${tplId}" src="${tpl.secondaryImage}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0.35; filter: contrast(150%) brightness(50%); transition: transform 0.08s ease;" />
-
-          <!-- Shockwave Concussion Pulse Ring -->
-          <div id="fx-subbass-shockwave-${tplId}" style="position: absolute; width: 120px; height: 120px; border-radius: 50%; border: 2px solid #f43f5e; box-shadow: 0 0 30px #f43f5e; pointer-events: none; opacity: 0; transform: scale(0.5); transition: all 0.2s cubic-bezier(0.1, 0.9, 0.2, 1);"></div>
-
-          <!-- Flash Overlay for Camera Cut Reset -->
-          <div id="fx-subbass-flash-${tplId}" style="position: absolute; inset: 0; background: #ffffff; opacity: 0; pointer-events: none; transition: opacity 0.1s ease;"></div>
-
-          <!-- Oscilloscope Frequency Arc -->
-          <div style="position: relative; z-index: 10; text-align: center; padding: 12px;">
-            <div id="fx-subbass-pitch-meter-${tplId}" style="font-family: monospace; font-size: 8px; font-weight: 800; color: #fb7185; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 4px;">
-              PITCH RISER: 1.2 kHz \u25b2
-            </div>
-            <div id="fx-subbass-title-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 900; color: #ffffff; letter-spacing: 2px; text-transform: uppercase; text-shadow: 0 0 15px rgba(244,63,94,0.6);">
-              ATTENTION RESET
-            </div>
-            <div style="margin-top: 6px; display: inline-flex; align-items: center; gap: 6px; background: rgba(0,0,0,0.85); border: 1px solid rgba(244,63,94,0.5); padding: 2px 10px; border-radius: 9999px;">
-              <span id="fx-subbass-hz-${tplId}" style="font-family: monospace; font-size: 8px; font-weight: 800; color: #f43f5e;">
-                28 Hz SUB-BASS IMPACT
-              </span>
-            </div>
-          </div>
-
-          <!-- Badge tag -->
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #f43f5e, #be123c); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(244,63,94,0.5);">
-            \ud83d\udd0a SUB-BASS DROP
-          </div>
-        </div>
-      `;
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'regaarder-origins-slow-reveal') {
       if (typeof window.buildOriginsSlowRevealHtml === 'function') {
         const osrData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('regaarder-origins-slow-reveal') : (window.REGAARDER_ORIGINS_CONFIG || {});
@@ -34640,15 +34559,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       `;
     } else if (tplId === 'anim-punch-zoom') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img id="fx-anim-zoom-img-${tplId}" src="${tpl.defaultImage}" style="width: 100%; height: 100%; object-fit: cover; transition: transform 0.08s ease; transform-origin: 50% 35%;" />
-          <div style="position: absolute; inset: 0; border: 2px solid rgba(168,85,247,0.5); pointer-events: none;"></div>
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: #8b5cf6; color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(139,92,246,0.6);">
-            \ud83d\udd0d PUNCH ZOOM 2.2X
-          </div>
-        </div>
-      `;
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'anim-loupe-callout') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -34656,9 +34567,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           <div id="fx-anim-loupe-glass-${tplId}" style="position: absolute; width: 95px; height: 95px; border-radius: 50%; border: 3px solid #00f0ff; box-shadow: 0 8px 25px rgba(0,0,0,0.8), inset 0 0 15px rgba(0,240,255,0.4); overflow: hidden; pointer-events: none;">
             <img id="fx-anim-loupe-inner-${tplId}" src="${tpl.defaultImage}" style="width: 240%; height: 240%; object-fit: cover; position: absolute; transform: scale(1.8);" />
           </div>
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: #06b6d4; color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(6,182,212,0.6);">
-            \ud83d\udd0e LOUPE CALLOUT
-          </div>
+
         </div>
       `;
     } else if (tplId === 'doc-highlighter-loupe-suite' || tplId === 'magnates-media-article-highlight') {
@@ -35215,32 +35124,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         window.stepJaniPuzzleAnimation(fxContainer, tplId, t, pzData);
       }
     } else if (tplId === 'nonlinear-time-flash') {
-      const cycle = t % 2.4;
-      const isFlashPeak = cycle < 0.22;
-      const flashAlpha = isFlashPeak ? (1 - cycle / 0.22) * 0.92 : 0;
-      const sweepPos = -45 + (cycle / 2.4) * 90;
-      const isForward = Math.floor(t / 2.4) % 2 === 1;
-      const bgEl = fxContainer?.querySelector(`#fx-flash-bg-${tplId}`);
-      const sweepEl = fxContainer?.querySelector(`#fx-flash-sweep-${tplId}`);
-      const strobeEl = fxContainer?.querySelector(`#fx-flash-strobe-${tplId}`);
-      const cardEl = fxContainer?.querySelector(`#fx-flash-card-${tplId}`);
-      const kickerEl = fxContainer?.querySelector(`#fx-flash-kicker-${tplId}`);
-      const titleEl = fxContainer?.querySelector(`#fx-flash-title-${tplId}`);
-      if (strobeEl) strobeEl.style.opacity = flashAlpha.toFixed(3);
-      if (sweepEl) sweepEl.style.transform = `translate(${sweepPos}%, ${sweepPos}%)`;
-      if (bgEl) {
-        const sc = 1.04 + Math.sin(t * 2.2) * 0.04;
-        bgEl.style.transform = `scale(${sc.toFixed(3)})`;
-        bgEl.style.filter = isForward
-          ? 'contrast(145%) saturate(1.1) hue-rotate(15deg)'
-          : 'contrast(135%) saturate(0.5) sepia(0.32)';
-      }
-      if (cardEl) {
-        const jx = isFlashPeak ? (Math.sin(t * 90) * 4) : 0;
-        cardEl.style.transform = `translateX(${jx.toFixed(1)}px) scale(${isFlashPeak ? 1.04 : 1})`;
-      }
-      if (kickerEl) kickerEl.textContent = isForward ? 'FLASHFORWARD: +12 MONTHS' : 'FLASHBACK: 15 YEARS PRIOR';
-      if (titleEl) titleEl.textContent = isForward ? 'THE COLLAPSE' : 'THE 2008 CRASH';
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'puzzle-piece-reveal') {
       // 4-Piece progressive lock-in simulation along story arc
       const cycle = (t * 1.5) % 3.6;
@@ -35271,17 +35155,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         flare.style.top = `${sweepY}%`;
       }
     } else if (tplId === 'monochromatic-crushed-grading') {
-      const shiftX = Math.sin(t * 3.2) * 6;
-      const zoom = 1.05 + Math.sin(t * 1.5) * 0.03;
-      const bgImg = fxContainer?.querySelector(`#fx-mono-bg-${tplId}`);
-      const shiftLayer = fxContainer?.querySelector(`#fx-mono-shift-${tplId}`);
-
-      if (bgImg) {
-        bgImg.style.transform = `scale(${zoom})`;
-      }
-      if (shiftLayer) {
-        shiftLayer.style.transform = `scale(${zoom}) translate(${shiftX}px, 0px)`;
-      }
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'heavy-elliptical-vignette') {
       const pulseSize = 68 + Math.sin(t * 2) * 7;
       const maskEl = fxContainer?.querySelector(`#fx-vignette-mask-${tplId}`);
@@ -35293,18 +35167,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         maskEl.style.background = `radial-gradient(ellipse ${pulseSize}% ${pulseSize * 0.8}% at center, transparent 15%, rgba(2, 3, 8, 0.75) 55%, rgba(0, 0, 0, 0.98) 100%)`;
       }
     } else if (tplId === 'text-reveal-modifiers') {
-      const glyphs = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789$#@%&*!';
-      const target = "DECODE LINES TOGETHER";
-      const progress = Math.floor((t * 12) % (target.length + 8));
-      const scrambled = target.split('').map((char, i) => {
-        if (char === ' ') return ' ';
-        if (i < progress) return char;
-        return glyphs[Math.floor((t * 24 + i * 5) % glyphs.length)];
-      }).join('');
-      const decodeEl = fxContainer?.querySelector(`#fx-decode-text-${tplId}`);
-      if (decodeEl) {
-        decodeEl.textContent = scrambled;
-      }
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'glow-drop-shadows') {
       const glowBlur = 24 + Math.sin(t * 3) * 12;
       const glowEl = fxContainer?.querySelector(`#fx-glow-bottom-${tplId}`);
@@ -35328,39 +35191,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         waveEl.textContent = waves[waveIndex];
       }
     } else if (tplId === 'subbass-drops-risers') {
-      const cycleTime = t % 3.0; // 3-second build and drop cycle
-      const cardWrap = fxContainer?.querySelector(`#fx-subbass-card-wrap-${tplId}`);
-      const shockwave = fxContainer?.querySelector(`#fx-subbass-shockwave-${tplId}`);
-      const flashEl = fxContainer?.querySelector(`#fx-subbass-flash-${tplId}`);
-      const pitchEl = fxContainer?.querySelector(`#fx-subbass-pitch-meter-${tplId}`);
-      const bgImg = fxContainer?.querySelector(`#fx-subbass-bg-${tplId}`);
-
-      if (cycleTime < 2.2) {
-        // Riser build-up phase (0.0s to 2.2s)
-        const progress = cycleTime / 2.2;
-        const currentHz = Math.floor(120 + progress * 1080);
-        if (pitchEl) pitchEl.textContent = `PITCH RISER: ${currentHz} Hz \u25b2`;
-        if (flashEl) flashEl.style.opacity = '0';
-        if (shockwave) {
-          shockwave.style.opacity = '0';
-          shockwave.style.transform = 'scale(0.5)';
-        }
-        if (cardWrap) cardWrap.style.transform = `translate(${Math.sin(t * 30) * progress * 2}px, ${Math.cos(t * 30) * progress * 2}px)`;
-        if (bgImg) bgImg.style.transform = `scale(${1.0 + progress * 0.1})`;
-      } else {
-        // Sub-bass impact & camera cut reset phase (2.2s to 3.0s)
-        const impactProg = (cycleTime - 2.2) / 0.8;
-        if (pitchEl) pitchEl.textContent = `28 Hz SUB IMPACT \u25bc`;
-        if (flashEl) flashEl.style.opacity = impactProg < 0.25 ? '0.85' : '0';
-        if (shockwave) {
-          shockwave.style.opacity = (1 - impactProg).toFixed(2);
-          shockwave.style.transform = `scale(${1 + impactProg * 2.5})`;
-        }
-        // Sudden camera impact recoil shake
-        const shakeMag = (1 - impactProg) * 8;
-        if (cardWrap) cardWrap.style.transform = `translate(${Math.sin(t * 50) * shakeMag}px, ${Math.cos(t * 50) * shakeMag}px) scale(1.04)`;
-      }
-        } else if (tplId === 'regaarder-origins-slow-reveal') {
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
+    } else if (tplId === 'regaarder-origins-slow-reveal') {
       if (typeof window.stepOriginsSlowRevealAnimation === 'function') {
         const osrData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('regaarder-origins-slow-reveal') : (window.REGAARDER_ORIGINS_CONFIG || {});
         window.stepOriginsSlowRevealAnimation(fxContainer, tplId, t, osrData);
@@ -35898,9 +35730,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         }
       }
     } else if (tplId === 'anim-punch-zoom') {
-      const zoomCycle = 1 + (Math.sin(t * 3.5) > 0 ? (Math.sin(t * 3.5) * 1.2) : 0);
-      const img = fxContainer?.querySelector(`#fx-anim-zoom-img-${tplId}`);
-      if (img) img.style.transform = `scale(${zoomCycle.toFixed(2)})`;
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'anim-loupe-callout') {
       const loupeX = Math.sin(t * 2) * 35;
       const loupeY = Math.cos(t * 2.2) * 20;
@@ -36451,8 +36281,7 @@ function applySelectedHomepageTemplate(templateId) {
     openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'nonlinear-time-flash') {
-    // Launch James Jani Nonlinear Flashbacks & Flashforwards Suite
-    openFlashbackSuite();
+    openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'puzzle-piece-reveal') {
     // Launch James Jani Puzzle Piece Reveal & Story Arc Masking Suite
@@ -36463,16 +36292,14 @@ function applySelectedHomepageTemplate(templateId) {
     openLightRaysSuite();
     return;
   } else if (templateId === 'monochromatic-crushed-grading') {
-    // Launch James Jani Deep Monochromatic / Low-Saturated Grading Suite
-    openMonochromeSuite();
+    openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'heavy-elliptical-vignette') {
     // Launch James Jani Dark Financial Thriller & Heavy Vignette Suite
     openHeavyVignetteSuite();
     return;
   } else if (templateId === 'text-reveal-modifiers') {
-    // Launch James Jani Text Reveal Modifiers & Character Offset Decode Suite
-    openTextRevealSuite();
+    openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'glow-drop-shadows') {
     // Launch James Jani Glow & Drop Shadows Suite
@@ -36487,8 +36314,7 @@ function applySelectedHomepageTemplate(templateId) {
     openJLCutsSuite();
     return;
   } else if (templateId === 'subbass-drops-risers') {
-    // Launch James Jani Sub-bass Drops & Risers Suite
-    openSubbassSuite();
+    openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'spooner-2-5d-photo-parallax') {
     // Launch Chris Spooner 2.5D Photo Parallax Suite
@@ -36553,22 +36379,8 @@ function applySelectedHomepageTemplate(templateId) {
     openMagnatesParticleVFXSuite();
     return;
   } else if (templateId === 'anim-punch-zoom') {
-    const zoomClip = {
-      id: `img-${Date.now()}`,
-      name: 'Document_Headline.jpg',
-      url: tpl.defaultImage,
-      start: 0,
-      duration: 6,
-      scale: 1.0,
-      zoomEffect: 'snap',
-      zoomScale: 2.2,
-      zoomStartTime: 0.4
-    };
-    if (timelineClips && timelineClips.image) {
-      timelineClips.image = [zoomClip];
-      renderAllTimelineTracks();
-      selectClip(zoomClip, 'image');
-    }
+    openTopTemplateCustomizer(tpl);
+    return;
   } else if (templateId === 'anim-loupe-callout') {
     const loupeClip = {
       id: `img-${Date.now()}`,
@@ -38690,8 +38502,8 @@ function openTopTemplateCustomizer(tpl) {
     if (labelPrim) labelPrim.textContent = '\ud83d\udd0d Target Focus Image / Document';
     if (wrapSec) wrapSec.style.display = 'none';
     topCustomizerState.hasTextBehind = false;
-    topCustomizerState.mainText = 'SMOKING GUN';
-    topCustomizerState.subText = 'DYNAMIC PUNCH ZOOM 2.2X';
+    topCustomizerState.mainText = '';
+    topCustomizerState.subText = '';
     topCustomizerState.textColor = '#c084fc';
   } else if (tpl.id === 'anim-loupe-callout') {
     if (labelPrim) labelPrim.textContent = '\ud83d\udd0e Document / Evidence Asset';
@@ -42613,6 +42425,9 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     textColor, extraTexts, extraImages, blur, layerOrder
   } = opts;
 
+  const motionClip = window.MotionTemplateEffects?.clip(tpl, sceneStart, dur, opts);
+  if (motionClip) return {imageClips: [motionClip], textClips: [], focusClip: motionClip};
+
   let imageClips = [];
   let textClips = [];
   let focusClip = null;
@@ -43580,6 +43395,9 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       }
       currentTime = 0;
     }
+
+    const effectAudio = allNewImageClips.map(window.MotionTemplateEffects.audioClip).filter(Boolean);
+    if (effectAudio.length) timelineClips.audio = (timelineClips.audio || []).concat(effectAudio);
 
     // Attach sequence audio track if user added one in customizer!
     if (window._customizerAudioTrack) {

@@ -10785,6 +10785,7 @@
   };
 
   window.tplRenderContextualInspector = function(tplId, targetEl) {
+    if (window.MotionTemplateEffects?.inspector(tplId, targetEl || document.getElementById('tpl-modal-dynamic-controls'))) return;
     if (tplId === 'tweet') {
       window.tplMountTweetInspectorHost(targetEl);
       return;

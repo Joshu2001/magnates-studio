@@ -441,42 +441,6 @@
     `)}`,
 
     // 18. Nonlinear Flashbacks / Flashforwards
-    'nonlinear-time-flash': `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <defs>
-          <linearGradient id="bg-flash" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stop-color="#07050c"/>
-            <stop offset="50%" stop-color="#1e102d"/>
-            <stop offset="100%" stop-color="#090612"/>
-          </linearGradient>
-          <linearGradient id="sweep-45" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="32%" stop-color="rgba(255,255,255,0)"/>
-            <stop offset="47%" stop-color="rgba(255,255,255,0.22)"/>
-            <stop offset="50%" stop-color="rgba(251,191,36,0.48)"/>
-            <stop offset="53%" stop-color="rgba(255,255,255,0.22)"/>
-            <stop offset="68%" stop-color="rgba(255,255,255,0)"/>
-          </linearGradient>
-          <radialGradient id="flash-burst" cx="22%" cy="22%" r="65%">
-            <stop offset="0%" stop-color="rgba(255,255,255,0.65)"/>
-            <stop offset="35%" stop-color="rgba(251,191,36,0.25)"/>
-            <stop offset="100%" stop-color="rgba(168,85,247,0)"/>
-          </radialGradient>
-        </defs>
-        <rect width="400" height="225" fill="url(#bg-flash)"/>
-        <rect width="400" height="225" fill="url(#flash-burst)"/>
-        <rect width="400" height="225" fill="url(#sweep-45)"/>
-        <!-- Center Flashback Card -->
-        <g transform="translate(80, 65)">
-          <rect width="240" height="95" rx="8" fill="rgba(10,8,18,0.88)" stroke="rgba(168,85,247,0.65)" stroke-width="1.6"/>
-          <text x="120" y="34" fill="#fbbf24" font-family="monospace" font-weight="800" font-size="9" letter-spacing="2" text-anchor="middle">FLASHBACK: 15 YEARS PRIOR</text>
-          <text x="120" y="61" fill="#ffffff" font-family="'Inter', sans-serif" font-weight="900" font-size="18" letter-spacing="1.5" text-anchor="middle">THE 2008 CRASH</text>
-          <text x="120" y="80" fill="#cbd5e1" font-family="monospace" font-weight="700" font-size="7.5" letter-spacing="1.5" text-anchor="middle">WHITE FLASH // 45\u00b0 MOTION SWEEP</text>
-        </g>
-        <!-- Badge -->
-        <rect x="292" y="12" width="96" height="18" rx="5" fill="#9333ea"/>
-        <text x="340" y="24" fill="#ffffff" font-family="'Inter', sans-serif" font-weight="800" font-size="8" text-anchor="middle">\u26a1 TEMPORAL JUMP</text>
-      </svg>
-    `)}`,
 
     // 19. The "Puzzle Piece" Reveal & Story Arc Masking
     'puzzle-piece-reveal': `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -551,26 +515,6 @@
     `)}`,
 
     // 21. Deep Monochromatic / Low-Saturated Grading
-    'monochromatic-crushed-grading': `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <defs>
-          <radialGradient id="mono-grad" cx="50%" cy="50%" r="55%">
-            <stop offset="0%" stop-color="#2a3342"/>
-            <stop offset="60%" stop-color="#111620"/>
-            <stop offset="100%" stop-color="#020407"/>
-          </radialGradient>
-        </defs>
-        <rect width="400" height="225" fill="url(#mono-grad)"/>
-        <g stroke="rgba(56,189,248,0.25)" stroke-width="1">
-          <line x1="40" y1="112" x2="360" y2="112"/>
-          <circle cx="200" cy="112" r="60" fill="none"/>
-          <circle cx="200" cy="112" r="30" fill="none"/>
-        </g>
-        <text x="200" y="105" fill="#e2e8f0" font-family="'Inter', sans-serif" font-weight="900" font-size="16" letter-spacing="3" text-anchor="middle">CRUSHED BLACKS</text>
-        <text x="200" y="125" fill="#38bdf8" font-family="monospace" font-weight="800" font-size="8" letter-spacing="2" text-anchor="middle">LOW-SATURATION // NOIR GRADE</text>
-        
-      </svg>
-    `)}`,
 
     // 22. Dark Financial Thriller & Heavy Vignette
     'heavy-elliptical-vignette': `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -595,14 +539,9 @@
     // 23. Text Reveal Modifiers & Character Offset Decode
     'text-reveal-modifiers': `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <rect width="400" height="225" fill="#030805"/>
-        <g transform="translate(90, 65)">
-          <rect width="220" height="95" rx="8" fill="rgba(6,26,17,0.92)" stroke="rgba(16,185,129,0.5)" stroke-width="1.8"/>
-          <text x="110" y="32" fill="#6ee7b7" font-family="monospace" font-weight="800" font-size="8" letter-spacing="2" text-anchor="middle">CHARACTER_OFFSET_DECODE</text>
-          <text x="110" y="58" fill="#34d399" font-family="monospace" font-weight="900" font-size="14" letter-spacing="2" text-anchor="middle">DECODE LINES TOGETHER</text>
-          <text x="110" y="78" fill="#10b981" font-family="monospace" font-size="7.5" letter-spacing="1" text-anchor="middle">&gt; [MATRIX GLYPH STREAM READY] &lt;</text>
-        </g>
-        
+        <rect width="400" height="225" fill="#0b181c"/>
+        <rect x="36" y="27" width="328" height="171" fill="none" stroke="#497271"/>
+        <text x="200" y="118" fill="#b2f6df" font-family="monospace" font-weight="700" font-size="20" text-anchor="middle">DECODE LINES</text>
       </svg>
     `)}`,
 
@@ -698,17 +637,6 @@
     `)}`,
 
     // 27. Sub-bass Drops & Risers (Attention Reset)
-    'subbass-drops-risers': `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <rect width="400" height="225" fill="#050308"/>
-        <!-- Low frequency waveform dive -->
-        <path d="M 20 112 Q 100 20, 180 112 T 260 112 Q 310 180, 340 40 T 380 200" fill="none" stroke="#a855f7" stroke-width="3"/>
-        <text x="200" y="65" fill="#c084fc" font-family="'Inter', sans-serif" font-weight="900" font-size="16" letter-spacing="2" text-anchor="middle">SUB-BASS DIVE (28Hz)</text>
-        <rect x="120" y="150" width="160" height="24" rx="12" fill="#000" stroke="#f43f5e" stroke-width="1.5"/>
-        <text x="200" y="166" fill="#fb7185" font-family="monospace" font-weight="800" font-size="8.5" letter-spacing="1" text-anchor="middle">ATTENTION RESET IMPACT</text>
-        
-      </svg>
-    `)}`,
 
     // 28. 3D Layer Projection & 50mm Camera
     'magnates-media-3d-projection': `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -1107,30 +1035,8 @@
     `)}`,
 
     // 38. Cinematic Punch Zoom (Snap Magnifier)
-    'anim-punch-zoom': `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <rect width="400" height="225" fill="#0b0814"/>
-        <circle cx="200" cy="112" r="70" fill="#1e1338" stroke="#8b5cf6" stroke-width="2.5"/>
-        <circle cx="200" cy="112" r="40" fill="#2e1d52" stroke="#a855f7" stroke-width="2"/>
-        <text x="200" y="105" fill="#fff" font-family="'Inter', sans-serif" font-weight="900" font-size="16" letter-spacing="2" text-anchor="middle">SNAP ZOOM</text>
-        <text x="200" y="125" fill="#c084fc" font-family="monospace" font-weight="800" font-size="9" text-anchor="middle">MAGNIFICATION: 2.2X</text>
-        
-      </svg>
-    `)}`,
 
     // 39. Floating Loupe Forensic Callout
-    'anim-loupe-callout': `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <rect width="400" height="225" fill="#030c14"/>
-        <!-- Loupe Magnifying Glass -->
-        <g transform="translate(150, 45)">
-          <circle cx="50" cy="50" r="48" fill="#0a2540" stroke="#00f0ff" stroke-width="3"/>
-          <text x="50" y="48" font-size="28" text-anchor="middle">\ud83d\udd0d</text>
-          <text x="50" y="72" fill="#38bdf8" font-family="monospace" font-weight="900" font-size="7.5" text-anchor="middle">FORENSIC CALLOUT</text>
-        </g>
-        
-      </svg>
-    `)}`,
 
     // 40. Whiteout Fade Focus (Document Dimmer) - Vox Documentary Style
     'anim-whiteout-fade': `data:image/svg+xml;utf8,${encodeURIComponent(`

@@ -19053,3 +19053,47 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   mix-blend-mode: screen;
 }
 .jani-cross-viewport > .tpl-universal-bg-layer::after { display: none; }
+
+.motion-template-effect {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #080b13;
+}
+.motion-template-effect > img, .motion-template-effect > i {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.motion-template-effect > i { z-index: 2; pointer-events: none; mix-blend-mode: screen; }
+.motion-template-effect[data-effect="text-reveal-modifiers"] {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11%, #88b8b618 11% 11.2%, transparent 11.2% 12%),
+    radial-gradient(ellipse at 50% 75%, #1d383c, #080c14 68%);
+}
+.motion-template-effect[data-effect="text-reveal-modifiers"]::before {
+  content: "";
+  position: absolute;
+  inset: 12% 9%;
+  border: 1px solid #9dc6bc36;
+  box-shadow: inset 0 0 70px #75dac016, 0 0 45px #75dac016;
+}
+.motion-template-effect > span {
+  z-index: 1;
+  color: #b2f6df;
+  font: 700 clamp(14px, 3vw, 38px)/1.2 monospace;
+  letter-spacing: .12em;
+  text-shadow: 0 0 24px #4cc4a780;
+}
+.motion-effect-controls, .motion-effect-controls label {
+  display: grid;
+  gap: 6px;
+}
+.motion-effect-controls { width: 100%; padding: 12px; gap: 12px; }
+.motion-effect-controls label { grid-template-columns: 1fr auto; font-size: 11px; }
+.motion-effect-controls :is(select, input[type="range"]) { width: 100%; grid-column: 1 / -1; }
+.motion-template-effect[data-effect="monochromatic-crushed-grading"] > i { mix-blend-mode: normal; }
