@@ -66,6 +66,10 @@
     // Magazine Typography & Layout
     magazineTitle: 'Forbes',
     mastheadColor: '#ffffff',
+    coverFont: 'Playfair Display',
+    textMotion: 'none',
+    printTexture: false,
+    coverLight: 100,
     kickerBadge: 'SPECIAL ISSUE',
     showKickerBox: true,
     kickerBoxBg: '#ef4444',
@@ -304,7 +308,7 @@
                   ${d.magazineTitle || 'Forbes'}
                 </div>
                 <!-- Main Forbes Masthead -->
-                <div id="jani-txt-main-masthead-${tplId}" style="position: relative; font-family: 'Playfair Display', Georgia, serif; font-size: 80px; font-weight: 900; letter-spacing: -2px; color: ${d.mastheadColor || '#ffffff'}; text-shadow: 0 4px 20px rgba(0,0,0,0.85); line-height: 0.95;">
+                <div id="jani-txt-main-masthead-${tplId}" data-forbes-text-key="magazineTitle" style="position: relative; font-family: '${d.coverFont || 'Playfair Display'}', Georgia, serif; font-size: 80px; font-weight: 900; letter-spacing: -2px; color: ${d.mastheadColor || '#ffffff'}; text-shadow: 0 4px 20px rgba(0,0,0,0.85); line-height: 0.95;">
                   ${d.magazineTitle || 'Forbes'}
                 </div>
               </div>
@@ -314,10 +318,10 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-end;">
               <!-- Left Feature Headline -->
               <div style="max-width: 58%;">
-                <div id="jani-txt-feature-tag-${tplId}" style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; font-weight: 700; color: #ffffff; letter-spacing: 1px; line-height: 1.1;">
+                <div id="jani-txt-feature-tag-${tplId}" data-forbes-text-key="featureTag" style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; font-weight: 700; color: #ffffff; letter-spacing: 1px; line-height: 1.1;">
                   ${d.featureTag}
                 </div>
-                <div id="jani-txt-feature-title-${tplId}" style="font-family: 'Playfair Display', Georgia, serif; font-size: 38px; font-weight: 900; color: #ffffff; letter-spacing: -1px; line-height: 1; margin: 2px 0 6px 0; text-shadow: 0 4px 15px rgba(0,0,0,0.9);">
+                <div id="jani-txt-feature-title-${tplId}" data-forbes-text-key="featureTitle" style="font-family: '${d.coverFont || 'Playfair Display'}', Georgia, serif; font-size: 38px; font-weight: 900; color: #ffffff; letter-spacing: -1px; line-height: 1; margin: 2px 0 6px 0; text-shadow: 0 4px 15px rgba(0,0,0,0.9);">
                   ${d.featureTitle}
                 </div>
                 <div id="jani-txt-subhead-1-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 6.8px; font-weight: 700; color: #e2e8f0; line-height: 1.35; text-shadow: 0 2px 6px #000;">
@@ -330,7 +334,7 @@
 
               <!-- Right Subject Name & Quote -->
               <div style="max-width: 38%; text-align: right;">
-                <div id="jani-txt-subject-name-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 8.5px; font-weight: 900; color: #ffffff; letter-spacing: 1px; text-transform: uppercase;">
+                <div id="jani-txt-subject-name-${tplId}" data-forbes-text-key="subjectName" style="font-family: 'Inter', sans-serif; font-size: 8.5px; font-weight: 900; color: #ffffff; letter-spacing: 1px; text-transform: uppercase;">
                   ${d.subjectName}
                 </div>
                 <div id="jani-txt-subject-quote-${tplId}" style="font-family: 'Georgia', serif; font-style: italic; font-size: 7.5px; color: #cbd5e1; line-height: 1.3; margin-top: 4px; text-shadow: 0 2px 6px #000;">
@@ -345,11 +349,8 @@
           <div style="position: absolute; inset: 0; border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; pointer-events: none; box-shadow: inset 0 0 40px rgba(0,0,0,0.5);"></div>
 
         </div>
+        <div class="jani-forbes-print-grain" style="position:absolute;inset:0;z-index:26;pointer-events:none;opacity:${d.printTexture ? '.12' : '0'};background-image:url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.82' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.32'/%3E%3C/svg%3E&quot;);mix-blend-mode:soft-light;"></div>
 
-        <!-- Watermark Badge -->
-        <div style="position: absolute; top: 10px; right: 10px; padding: 3px 8px; border-radius: 4px; background: linear-gradient(135deg, #0284c7, #0369a1); border: 1px solid #38bdf8; color: #fff; font-size: 8px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(2,132,199,0.5);">
-          ⚡ JANI 3D FORBES
-        </div>
       </div>
     `;
   }
@@ -364,6 +365,7 @@
     const rig = container.querySelector(`#jani-forbes-rig-${tplId}`) || container.querySelector('.jani-forbes-rig');
     if (rig) {
       rig.style.transform = `scale(${st.zoom.toFixed(3)}) rotateX(${st.tiltX.toFixed(2)}deg) rotateY(${st.tiltY.toFixed(2)}deg) rotateZ(${st.tiltZ.toFixed(2)}deg)`;
+      rig.style.filter = `brightness(${Math.max(60, Math.min(125, Number(data.coverLight) || 100))}%)`;
     }
 
     // 2. Subject Portrait Filter
@@ -414,7 +416,19 @@
     const textLayer = container.querySelector(`#jani-forbes-text-layer-${tplId}`);
     if (textLayer) {
       textLayer.style.filter = st.blur > 0.4 ? `blur(${st.blur.toFixed(1)}px)` : 'none';
+      const motionName = ({ rise: 'forbesTextRise', tracking: 'forbesTextTrack', focus: 'forbesTextFocus' })[data.textMotion] || 'none';
+      if (textLayer.dataset.motionName !== motionName) {
+        textLayer.dataset.motionName = motionName;
+        textLayer.style.animation = motionName === 'none' ? '' : `${motionName} 850ms cubic-bezier(.2,.7,.2,1) both`;
+      }
+      textLayer.querySelectorAll('[data-forbes-text-key]').forEach(el => {
+        el.style.fontFamily = `'${data.coverFont || 'Playfair Display'}', Georgia, serif`;
+        el.style.pointerEvents = 'auto';
+        el.style.cursor = 'text';
+      });
     }
+    const grain = container.querySelector('.jani-forbes-print-grain');
+    if (grain) grain.style.opacity = data.printTexture ? '.12' : '0';
 
     const ghostMasthead = container.querySelector(`#jani-txt-ghost-masthead-${tplId}`);
     if (ghostMasthead) {
@@ -672,7 +686,15 @@
     const d = Object.assign({}, DEFAULT_CONFIG, data || {});
 
     container.innerHTML = `
+      <style>@keyframes forbesTextRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}@keyframes forbesTextTrack{from{opacity:0;letter-spacing:.28em}to{opacity:1}}@keyframes forbesTextFocus{from{opacity:.2;filter:blur(8px)}to{opacity:1;filter:blur(0)}}</style>
       <div style="background: rgba(15,23,42,0.7); border: 1px solid rgba(56,189,248,0.4); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.7);">
+        <section style="display:grid;gap:9px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(0,0,0,.22)">
+          <strong style="font-size:11px;color:#f8fafc">Cover style</strong>
+          <label style="font-size:10px;color:#cbd5e1">Cover font<select id="forbes-cover-font" style="display:block;width:100%;margin-top:4px;padding:6px;background:#11121a;color:#fff;border:1px solid #3b2a5f;border-radius:5px"><option ${d.coverFont==='Playfair Display'?'selected':''}>Playfair Display</option><option ${d.coverFont==='Georgia'?'selected':''}>Georgia</option><option ${d.coverFont==='Inter'?'selected':''}>Inter</option><option ${d.coverFont==='Bodoni Moda'?'selected':''}>Bodoni Moda</option></select></label>
+          <label style="font-size:10px;color:#cbd5e1">Text entrance<select id="forbes-text-motion" style="display:block;width:100%;margin-top:4px;padding:6px;background:#11121a;color:#fff;border:1px solid #3b2a5f;border-radius:5px"><option value="none" ${d.textMotion==='none'?'selected':''}>Still cover</option><option value="rise" ${d.textMotion==='rise'?'selected':''}>Soft rise</option><option value="tracking" ${d.textMotion==='tracking'?'selected':''}>Tracking reveal</option><option value="focus" ${d.textMotion==='focus'?'selected':''}>Focus in</option></select></label>
+          <label style="font-size:10px;color:#cbd5e1">Cover light <input id="forbes-cover-light" type="range" min="60" max="125" value="${d.coverLight}" style="width:100%;accent-color:#823cf0"></label>
+          <label style="font-size:10px;color:#cbd5e1"><input id="forbes-print-texture" type="checkbox" ${d.printTexture?'checked':''}> Fine print grain</label>
+        </section>
         
         <!-- Header -->
         <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
@@ -1108,6 +1130,28 @@
         }
       }
     });
+
+    container.querySelector('#forbes-cover-font')?.addEventListener('change', e => update({ coverFont: e.target.value }));
+    container.querySelector('#forbes-text-motion')?.addEventListener('change', e => update({ textMotion: e.target.value }));
+    container.querySelector('#forbes-cover-light')?.addEventListener('input', e => update({ coverLight: Number(e.target.value) }));
+    container.querySelector('#forbes-print-texture')?.addEventListener('change', e => update({ printTexture: e.target.checked }));
+
+    const bindCoverTextToolbar = () => {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (!stage) return;
+        stage.querySelectorAll('[data-forbes-text-key]').forEach(el => {
+        if (el.dataset.forbesTextBound) return;
+        el.dataset.forbesTextBound = '1';
+        el.contentEditable = 'true';
+        el.setAttribute('aria-label', el.dataset.forbesTextKey === 'magazineTitle' ? 'Magazine title' : 'Cover feature title');
+        el.addEventListener('click', e => {
+          e.stopPropagation();
+          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', variant: 'text', anchorElement: el });
+        });
+        el.addEventListener('input', () => update({ [el.dataset.forbesTextKey]: el.textContent.trim() }));
+      });
+    };
+    bindCoverTextToolbar();
 
     // Typography inputs
     const textFields = [
