@@ -30958,7 +30958,7 @@ const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'w
 
 const POWER_MEETING_ASSETS = '/power-meeting/';
 const POWER_MEETING_ROOMS = {
-  original: { light: '#ffc378', offset: 0, plate: '/power_meeting_cinematic_plate.jpg' },
+  original: { light: '#ffc378', offset: 0, plate: POWER_MEETING_ASSETS + 'original-hd.webp' },
   amber: { light: '#ffc378', offset: 0 },
   spotlight: { light: '#9cd9cf', offset: -4 },
   overhead: { light: '#dbdad5', offset: 0 },
@@ -30972,8 +30972,7 @@ function powerMeetingNumber(value, fallback, min, max) {
 
 function powerMeetingLayers(room, offset) {
   if (room === 'original') {
-    const chairperson = { name: 'original-chairperson', x: 53, y: 52, width: 13 };
-    return { layers: [chairperson], people: [{ ...chairperson, index: 0 }] };
+    return { layers: [], people: [{ x: 53, y: 52, width: 13, index: 0 }] };
   }
   const overhead = room === 'overhead';
   const layers = [];
@@ -31058,12 +31057,12 @@ function powerMeetingCamera(data, people, original) {
     const panY = Math.max(-limit, Math.min(limit, (50 - y) * scale));
     return `${time}% { transform:translate(${panX}%,${panY}%) scale(${scale}); }`;
   }).join('');
-  const revealId = id + 'Chairperson';
+  const revealId = id + 'Closeup';
   const returnsWide = data.meetingMove === 'through' || data.meetingMove === 'cast';
-  const reveal = original ? `${revealId} ${duration / speed}s linear both` : '';
-  const revealFrames = returnsWide ? '72%{opacity:1}100%{opacity:0}' : '88%,100%{opacity:1}';
+  const reveal = original ? `${revealId} ${duration / speed}s steps(1, end) both` : '';
+  const revealFrames = returnsWide ? '62%{opacity:0}63%,82%{opacity:1}83%,100%{opacity:0}' : '81%{opacity:0}82%,100%{opacity:1}';
   return {
-    css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%,45%{opacity:0}${revealFrames}}` : ''),
+    css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%{opacity:0}${revealFrames}}` : ''),
     animation: `${id} ${duration / speed}s ${easing} both`,
     reveal
   };
@@ -31085,6 +31084,7 @@ function powerMeetingMarkup(data) {
       hidden: !!edit.hidden
     };
   });
+  const stockPlate = !data.meetingBg || data.meetingBg === '/power_meeting_cinematic_plate.jpg';
   const { css, animation, reveal } = powerMeetingCamera(data, cameraPeople, original);
   const opacity = powerMeetingNumber(data.spotlightWarmth, 35, 0, 150) / 250;
   const haze = powerMeetingNumber(data.fogDensity, 30, 0, 150) / 350;
@@ -31103,13 +31103,15 @@ function powerMeetingMarkup(data) {
   }).join('');
   return `<style>${css}</style><div class="pm-camera" data-room="${room}" style="animation:${animation};--pm-room-blur:${blur}px">
     <img class="pm-room-plate" alt="" draggable="false" src="${plate}">
-    ${original ? `<div class="pm-chairperson-reveal" style="animation:${reveal}">
-      ${layerHtml ? '<div class="pm-chairperson-shade"></div>' : ''}
-      ${layerHtml}
-    </div>` : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
+    ${original ? '' : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
       ${layerHtml}
       <div class="pm-air" style="--pm-light:${light};opacity:${haze}"></div>`}
-  </div>`;
+  </div>${original && stockPlate ? `
+    ${reveal ? `<img class="pm-room-plate pm-closeup" src="${POWER_MEETING_ASSETS}original-closeup-hd.webp"
+      alt="" draggable="false" style="animation:${reveal}">` : ''}
+    <div class="pm-beam" style="opacity:${Math.min(1, .35 + opacity + haze)}">
+      <img src="${POWER_MEETING_ASSETS}amber-atmosphere.webp" alt="" draggable="false">
+    </div>` : ''}`;
 }
 
 window.tplSyncPowerMeeting = function(root, data) {
@@ -31193,7 +31195,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     fxContainer.innerHTML = window.tplBuildPowerMeetingHtml();
     if (manual) {
       return seconds => {
-        const camera = fxContainer.querySelector('.pm-camera');
+        const camera = fxContainer.querySelector('.pm-composition');
         for (const animation of camera?.getAnimations({ subtree: true }) || []) {
           animation.pause();
           animation.currentTime = Math.max(0, seconds * 1000);
@@ -41223,7 +41225,7 @@ function updateTopCustomizerFrame(seqTime, now) {
   }
 
   if (tplId === 'power-meeting') {
-    const camera = document.getElementById('tpl-modal-preview-stage')?.querySelector('.pm-camera');
+    const camera = document.getElementById('tpl-modal-preview-stage')?.querySelector('.pm-composition');
     for (const anim of camera?.getAnimations({ subtree: true }) || []) {
       anim.pause();
       anim.currentTime = Math.max(0, localSceneT * 1000);

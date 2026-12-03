@@ -122,7 +122,7 @@
     ctx.drawImage(item, x - w / 2, y - h, w, h);
   }
 
-  function city(ctx, data, progress) {
+  function city(ctx, data, progress, time) {
     const depth = data.depth / 100;
     const push = 1 + progress * .14;
     if (visible(data, 'cityUrl') && data.cityUrl) {
@@ -136,22 +136,48 @@
     ];
     for (const [key, center, bottom, size, weight] of planes) {
       if (visible(data, key) && data[key]) {
-        cutout(ctx, data[key], center, bottom, size, 1 + progress * weight * depth * 2.4, 281);
+        if (data.cityUrl === defaults.cityUrl && (key === 'buildingsLeft' || key === 'buildingsRight')
+          && data[key] === defaults[key]) {
+          const side = key === 'buildingsLeft' ? 'left' : 'right';
+          const facade = resource(base + 'facade-' + side + '.webp');
+          const scale = push + progress * weight * depth * .08;
+          if (facade.naturalWidth) ctx.drawImage(facade, (W - W * scale) / 2, (H - H * scale) / 2, W * scale, H * scale);
+          continue;
+        }
+        const walk = key === 'pedestrian' ? Math.min(time, 12) * 6 : 0;
+        const drive = key === 'taxi' ? 1 - Math.min(time, 12) * .022 : 1;
+        cutout(ctx, data[key], center + walk, bottom, size,
+          (1 + progress * weight * depth * 2.4) * drive, 281);
       }
     }
   }
 
-  function screenBox(data, zoom) {
+  function mountedDevice(data) {
     const device = devices[data.device];
-    const w = 304 * zoom;
+    const w = data.device === 'laptop' ? 258 : 304;
     const h = device.height * w;
-    const centerX = device.screen[0] + device.screen[2] / 2;
-    const centerY = device.screen[1] + device.screen[3] / 2;
-    const aim = ease((zoom - 1) / 2.65);
-    const x = mix(W / 2 - w / 2, W / 2 - centerX * w, aim);
-    const y = mix(291 - h, H / 2 - centerY * h, aim);
+    const x = 486 - w / 2;
+    const y = 290 - h;
     return { x, y, w, h, sx: x + device.screen[0] * w, sy: y + device.screen[1] * h,
-      sw: device.screen[2] * w, sh: device.screen[3] * h, device };
+      sw: device.screen[2] * w, sh: device.screen[3] * h };
+  }
+
+  function screenFillZoom(mount) {
+    return 1.08 * Math.max(W / mount.sw, H / mount.sh);
+  }
+
+  function roomCamera(mount, zoom) {
+    const aim = ease((zoom - 1) / (screenFillZoom(mount) - 1));
+    const focusX = mix(W / 2, mount.sx + mount.sw / 2, aim);
+    const focusY = mix(H / 2, mount.sy + mount.sh / 2, aim);
+    return { zoom, x: W / 2 - focusX * zoom, y: H / 2 - focusY * zoom };
+  }
+
+  function projectedScreen(mount, camera) {
+    return {
+      sx: camera.x + mount.sx * camera.zoom, sy: camera.y + mount.sy * camera.zoom,
+      sw: mount.sw * camera.zoom, sh: mount.sh * camera.zoom
+    };
   }
 
   function screenMedia(ctx, data, time, x, y, w, h) {
@@ -190,40 +216,53 @@
     ctx.scale(scale, scale);
     ctx.fillStyle = '#111724';
     ctx.fillRect(0, 0, W, H);
-    city(ctx, data, travel);
+    city(ctx, data, travel, time);
     ctx.globalAlpha *= mediaAlpha;
     screenMedia(ctx, data, time, 0, 0, W, H);
     ctx.restore();
   }
 
   function room(ctx, data, time, zoom) {
+    const mount = mountedDevice(data);
+    const camera = roomCamera(mount, zoom);
+    ctx.save();
+    ctx.translate(camera.x, camera.y);
+    ctx.scale(zoom, zoom);
     if (data.roomUrl && visible(data, 'roomUrl')) {
-      const scale = 1 + (zoom - 1) * .64;
-      const aim = ease((zoom - 1) / 2.65);
-      cover(ctx, resource(data.roomUrl), (W - W * scale) / 2, H / 2 - (H / 2 - 85 * aim) * scale, W * scale, H * scale);
+      cover(ctx, resource(data.roomUrl), 0, 0, W, H);
     }
-    const box = screenBox(data, zoom);
+    const box = mount;
+    ctx.save();
+    ctx.translate(box.x + box.w / 2, box.y + box.h);
+    ctx.scale(box.w * .4, 4);
+    const shadow = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    shadow.addColorStop(0, 'rgba(12,6,3,.68)');
+    shadow.addColorStop(1, 'transparent');
+    ctx.fillStyle = shadow;
+    ctx.fillRect(-1, -1, 2, 2);
+    ctx.restore();
     placeCity(ctx, data, box, time, 0);
-    if (data.screenGlare) {
+    const screenReveal = 1 - ease((zoom - 1.3) / (screenFillZoom(mount) - 1.3));
+    if (data.screenGlare && screenReveal > 0) {
       const shine = ctx.createLinearGradient(box.sx, box.sy, box.sx + box.sw, box.sy + box.sh);
-      shine.addColorStop(0, `rgba(191,216,240,${data.screenGlare / 550})`);
+      shine.addColorStop(0, `rgba(191,216,240,${data.screenGlare * screenReveal / 550})`);
       shine.addColorStop(.45, 'transparent');
       ctx.fillStyle = shine;
       ctx.fillRect(box.sx, box.sy, box.sw, box.sh);
     }
-    if (data.scanlines && data.device === 'tv') {
+    if (data.scanlines && data.device === 'tv' && screenReveal > 0) {
       ctx.save();
       ctx.beginPath();
       ctx.rect(box.sx, box.sy, box.sw, box.sh);
       ctx.clip();
-      ctx.fillStyle = `rgba(6,10,17,${data.scanlines / 400})`;
-      for (let line = 0; line < box.sh; line += Math.max(2, zoom * 1.65)) {
-        ctx.fillRect(box.sx, box.sy + line, box.sw, Math.max(.65, zoom * .32));
+      ctx.fillStyle = `rgba(6,10,17,${data.scanlines * screenReveal / 400})`;
+      for (let line = 0; line < box.sh; line += 1.65) {
+        ctx.fillRect(box.sx, box.sy + line, box.sw, .65);
       }
       const rollY = box.sy + (time * .12 % 1) * box.sh;
       const roll = ctx.createLinearGradient(0, rollY - 9, 0, rollY + 9);
       roll.addColorStop(0, 'transparent');
-      roll.addColorStop(.55, `rgba(153,195,218,${data.scanlines / 900})`);
+      roll.addColorStop(.55, `rgba(153,195,218,${data.scanlines * screenReveal / 900})`);
       roll.addColorStop(1, 'transparent');
       ctx.fillStyle = roll;
       ctx.fillRect(box.sx, rollY - 9, box.sw, 18);
@@ -231,6 +270,7 @@
     }
     const device = resource(base + data.device + '.webp');
     if (device.naturalWidth) ctx.drawImage(device, box.x, box.y, box.w, box.h);
+    ctx.restore();
     const people = [
       ['audienceLeft', 148, 590, 285, 1.22],
       ['audienceRight', 824, 598, 279, 1.35],
@@ -247,6 +287,8 @@
     const t = clamp(time / Math.max(.1, duration));
     const motionEnd = mix(.95, .40, clamp((data.cameraSpeed - 45) / 175));
     const progress = ease(t / motionEnd);
+    const mount = mountedDevice(data);
+    const fillZoom = screenFillZoom(mount);
     const scale = Math.max(w / W, h / H);
     ctx.save();
     ctx.translate((w - W * scale) / 2, (h - H * scale) / 2);
@@ -255,9 +297,8 @@
     ctx.fillRect(0, 0, W, H);
     if (data.move === 'through') {
       const crossing = .64;
-      const initial = screenBox(data, 1);
-      const crossingZoom = 1.16 * Math.max(W / initial.sw, H / initial.sh);
-      const crossingBox = screenBox(data, crossingZoom);
+      const crossingZoom = fillZoom;
+      const crossingBox = projectedScreen(mount, roomCamera(mount, crossingZoom));
       if (progress < crossing) {
         const approach = progress / crossing;
         room(ctx, data, time, 1 + (crossingZoom - 1) * Math.pow(approach, 2.4));
@@ -271,8 +312,8 @@
         placeCity(ctx, data, box, time, travel, 1 - ease(travel / .4));
       }
     } else {
-      const amount = data.move === 'push' ? progress : 1 - progress;
-      room(ctx, data, time, 1 + amount * 2.25);
+      const amount = data.move === 'push' ? progress : 1 - ease((t - .10) / motionEnd);
+      room(ctx, data, time, Math.pow(fillZoom, amount));
     }
     ctx.restore();
   }
@@ -288,7 +329,7 @@
     if (state.canvas.height !== h) state.canvas.height = h;
     const resources = Object.keys(layerNames).map(key =>
       data[key] ? resource(data[key], key === 'screenUrl' ? data.screenType : 'image', state.canvas) : null);
-    resources.push(resource(base + data.device + '.webp'));
+    resources.push(resource(base + data.device + '.webp'), resource(base + 'facade-left.webp'), resource(base + 'facade-right.webp'));
     for (const item of resources.filter(Boolean)) {
       if (state.bound.has(item)) continue;
       state.bound.add(item);
