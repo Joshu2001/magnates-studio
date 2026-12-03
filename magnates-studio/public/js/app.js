@@ -40790,6 +40790,38 @@ function renderTopTemplatePreviewStage() {
   }
 }
 
+window.renderTopTemplatePreviewStage = renderTopTemplatePreviewStage;
+window.TPL_STAGE_REMOUNTERS = window.TPL_STAGE_REMOUNTERS || {};
+(function registerCustomStageRemounters() {
+  let __remounting = false;
+  const remountWithPlayhead = () => {
+    if (__remounting) return;
+    __remounting = true;
+    try {
+      const savedT = (typeof topCustomizerState !== 'undefined' && typeof topCustomizerState.currentTime === 'number') ? topCustomizerState.currentTime : 0;
+      renderTopTemplatePreviewStage();
+      if (typeof updateTopCustomizerFrame === 'function') {
+        updateTopCustomizerFrame(savedT, performance.now());
+      }
+    } finally {
+      __remounting = false;
+    }
+  };
+  [
+    'black-cut', 'quote-reveal', 'kinetic-decode-typewriter', 'balance',
+    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight',
+    'spooner-2-5d-photo-parallax', 'subject-25d-parallax', 'directional-push-split-wipe',
+    'paper-rip-shred', 'gold-frame-spin', 'magnates-paper-vector-cutout',
+    'text-texturing-grunge', 'vox-newspaper-cream-dossier', 'vintage-film-burn',
+    'parallax-zoom', 'cyber-glitch-pass', 'anim-punch-zoom', 'anim-loupe-callout',
+    'anim-whiteout-fade', 'anim-document-dim-focus', 'anim-dark-spotlight',
+    'spotlight-lens-sweep', 'anim-animated-highlighter', 'archival-ink-highlight',
+    'financial-graph-wipe', 'hp-full-6m30s-documentary', 'vane-parallax-pushin'
+  ].forEach((id) => {
+    window.TPL_STAGE_REMOUNTERS[id] = remountWithPlayhead;
+  });
+})();
+
 
 function updateTopCustomizerFrame(seqTime, now) {
   if (hoverBridgeActive) hoverExternalT = seqTime;

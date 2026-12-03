@@ -8829,12 +8829,50 @@
     const stage = document.getElementById('tpl-modal-preview-stage');
     if (!stage) return;
     let fxc = stage.querySelector(`#fx-container-${tplId}`);
-    if (!fxc) {
+    if (!fxc && !stage.firstElementChild) {
       stage.innerHTML = `
         <div id="customizer-stage-inner" style="position: absolute; inset: 0; overflow: hidden; background: #000;">
           <div id="fx-container-${tplId}" style="position: absolute; inset: 0; display: block;"></div>
         </div>`;
       fxc = stage.querySelector(`#fx-container-${tplId}`);
+    }
+
+    if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
+      const spot = stage.querySelector('#customizer-live-spotlight');
+      if (spot) {
+        const pinS = stage.querySelector('.sp-kf-pin[data-sp-pin="start"]');
+        const pinE = stage.querySelector('.sp-kf-pin[data-sp-pin="end"]');
+        const tWrap = stage.querySelector('#tpl-modal-preview-text');
+        const tH2 = tWrap && tWrap.querySelector('h2');
+        const sizePx = Number(data.spotSize ?? 175);
+        const featherPx = Number(data.spotFeather ?? 26);
+        const dimOp = Number(data.dimOpacity ?? 0.86);
+        spot.style.width = sizePx + 'px';
+        spot.style.height = sizePx + 'px';
+        spot.style.boxShadow = `inset 0 0 ${featherPx}px ${Math.round(featherPx * 0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp})`;
+        if (data.startX !== undefined) spot.style.left = data.startX + '%';
+        if (data.startY !== undefined) spot.style.top = data.startY + '%';
+        if (pinS) {
+          if (data.startX !== undefined) pinS.style.left = data.startX + '%';
+          if (data.startY !== undefined) pinS.style.top = data.startY + '%';
+        }
+        if (pinE) {
+          if (data.endX !== undefined) pinE.style.left = data.endX + '%';
+          if (data.endY !== undefined) pinE.style.top = data.endY + '%';
+        }
+        if (tWrap) tWrap.style.display = data.showTitle === false ? 'none' : '';
+        if (tH2) {
+          if (data.mainText !== undefined) tH2.textContent = data.mainText;
+          if (data.fontFamily) tH2.style.fontFamily = data.fontFamily;
+          if (data.titleColor) tH2.style.color = data.titleColor;
+        }
+        return;
+      }
+    }
+
+    if (window.TPL_STAGE_REMOUNTERS && typeof window.TPL_STAGE_REMOUNTERS[tplId] === 'function') {
+      window.TPL_STAGE_REMOUNTERS[tplId](stage, data);
+      return;
     }
     if (!fxc) return;
 
@@ -10369,50 +10407,10 @@
       }
     }
 
-    // Live update for Spotlight, Black Cut, and Quote Reveal
-    if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) {
-        const spot = stage.querySelector('#customizer-live-spotlight');
-        const pinS = stage.querySelector('.sp-kf-pin[data-sp-pin="start"]');
-        const pinE = stage.querySelector('.sp-kf-pin[data-sp-pin="end"]');
-        const tWrap = stage.querySelector('#tpl-modal-preview-text');
-        const tH2 = tWrap && tWrap.querySelector('h2');
-        const sizePx = Number(data.spotSize ?? 175);
-        const featherPx = Number(data.spotFeather ?? 26);
-        const dimOp = Number(data.dimOpacity ?? 0.86);
-        if (spot) {
-          spot.style.width = sizePx + 'px';
-          spot.style.height = sizePx + 'px';
-          spot.style.boxShadow = `inset 0 0 ${featherPx}px ${Math.round(featherPx * 0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp})`;
-          if (data.startX !== undefined) spot.style.left = data.startX + '%';
-          if (data.startY !== undefined) spot.style.top = data.startY + '%';
-        }
-        if (pinS) {
-          if (data.startX !== undefined) pinS.style.left = data.startX + '%';
-          if (data.startY !== undefined) pinS.style.top = data.startY + '%';
-        }
-        if (pinE) {
-          if (data.endX !== undefined) pinE.style.left = data.endX + '%';
-          if (data.endY !== undefined) pinE.style.top = data.endY + '%';
-        }
-        if (tWrap) tWrap.style.display = data.showTitle === false ? 'none' : '';
-        if (tH2) {
-          if (data.mainText !== undefined) tH2.textContent = data.mainText;
-          if (data.fontFamily) tH2.style.fontFamily = data.fontFamily;
-          if (data.titleColor) tH2.style.color = data.titleColor;
-        }
-      }
-    } else if (tplId === 'black-cut' || tplId === 'quote-reveal') {
-      if (typeof window.renderModalPreviewStage === 'function') {
-        window.renderModalPreviewStage();
-      }
-    }
-
     // Universal Background Video / Image / Preset Stage Sync across ALL templates
-    const skipAutoUbg = ['anim-dark-spotlight', 'spotlight-lens-sweep', 'black-cut'].includes(tplId);
-    const anyStageRoot = fxc.firstElementChild;
-    if (!skipAutoUbg && anyStageRoot && typeof window.tplSyncUniversalBgStageLayer === 'function') {
+    const anyStageRoot = (fxc && fxc.firstElementChild) || stage.querySelector('#qr-stage-root, #bc-stage-root, #customizer-stage-inner') || stage.firstElementChild;
+    const hasUbgData = Boolean(data && (data.bgMediaUrl || data.feedUrl || (data.bgPreset && data.bgPreset !== 'default') || (data.backdropStyle && data.backdropStyle !== 'default') || data.fxGrid || data.fxEmbers || data.fxFire || data.fxRain || data.fxSnow || data.fxStars || data.fxCash || data.fxBirds || data.fxHaze || data.fxClouds || data.fxGroundFog));
+    if (anyStageRoot && typeof window.tplSyncUniversalBgStageLayer === 'function' && (hasUbgData || anyStageRoot.querySelector('.tpl-universal-bg-layer'))) {
       window.tplSyncUniversalBgStageLayer(anyStageRoot, data);
     }
   };
