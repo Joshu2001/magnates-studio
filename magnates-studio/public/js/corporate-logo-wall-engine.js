@@ -7,7 +7,7 @@
 const ID='corporate-logo-wall';
 const names=['AETHON','ORBITAL','NORTHLINE','VANTAGE','ALDER','VERDANT','METRO','BCX','NOVA','REDWOOD','STATIQ','FORMA','FEDERAL','BOSON','ASTER','SUMMIT','GRAFF','MOTION','BABEL','AXIS','TERRA','TOGRA','ARENA','WINDWARD','FENNEC','MAINLINE','HD+','CHARA','ZETA','YALLO'];
 const colors=['#192d40','#0879a7','#334155','#141414','#213c92','#176b54','#b71c2b','#006348','#c61b30','#e52b46','#161616','#6b548c','#222222','#bd2433','#d41248','#da1727','#171717','#374553','#e66b11','#169cb6','#c51726','#ed6c0a','#222222','#193e64','#b51f29','#cc202c','#181818','#555a65','#e8780d','#00a5a8'];
-const defaults={type:ID,wallMode:'grid',rows:5,columns:6,curvature:35,glideSpeed:1,easing:'linear',loopMode:'once',glideSpan:0.72,fovZoom:1,cameraDistance:4.5,cameraY:0,cameraAngle:0,cameraTilt:0,glideDirection:'ltr',gap:0.19,thickness:0.07,wallColor:'#202124',panelColor:'#ffffff',panelTexture:'white',floorColor:'#404147',ceilingColor:'#55575b',lighting:0.8,shadowOpacity:0.3,stagger:0.045,vignette:0.18,depthOfField:0,panels:names.map((name,i)=>({name,color:colors[i],bgColor:'',transparent:false,style:'clean',opacity:100,image:'',hidden:false}))};
+const defaults={type:ID,wallMode:'curved',rows:5,columns:6,curvature:35,glideSpeed:1,easing:'smooth',loopMode:'once',glideSpan:0.72,fovZoom:1,cameraDistance:4.5,cameraY:0,cameraAngle:0,cameraTilt:0,glideDirection:'ltr',gap:0.19,thickness:0.14,wallColor:'#202124',panelColor:'#ffffff',panelTexture:'white',floorColor:'#404147',ceilingColor:'#55575b',lighting:0.8,shadowOpacity:0.3,stagger:0.045,vignette:0.18,depthOfField:0,panels:names.map((name,i)=>({name,color:colors[i],bgColor:'',transparent:false,style:'clean',opacity:100,image:'',hidden:false}))};
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const num=(v,f,a,b)=>Number.isFinite(Number(v))?clamp(Number(v),a,b):f;
 const config=d=>{const c=Object.assign({},defaults,d||{});c.rows=Math.round(num(c.rows,5,2,8));c.columns=Math.round(num(c.columns,6,3,16));c.curvature=num(c.curvature,35,0,85);c.glideSpeed=num(c.glideSpeed,1,.1,4);c.glideSpan=num(c.glideSpan,.72,.15,1.25);c.fovZoom=num(c.fovZoom,1,.6,1.8);c.cameraDistance=num(c.cameraDistance,4.5,2.8,10);c.cameraY=num(c.cameraY,0,-2.5,2.5);c.cameraAngle=num(c.cameraAngle,0,-45,45);c.cameraTilt=num(c.cameraTilt,0,-20,20);c.gap=num(c.gap,.19,.05,.65);c.thickness=num(c.thickness,.07,.01,.35);c.lighting=num(c.lighting,.8,0,1);c.shadowOpacity=num(c.shadowOpacity,.3,0,.8);c.stagger=num(c.stagger,.045,0,.15);c.vignette=num(c.vignette,.18,0,.8);c.depthOfField=num(c.depthOfField,0,0,1);c.panels=Array.isArray(c.panels)?c.panels:defaults.panels;return c};
@@ -27,7 +27,25 @@ function scene(d,t,w,h,duration=3){
  const focal=h*.94*c.fovZoom,fit=Math.max(focal*(span+pw)/(w*.87),focal*ht/(h*.88));
  let eye,target;
  if(!glide){eye=V(0,c.cameraY,fit*(.92+.08*ease(p)));target=V(0,c.cameraY*.6,0)}
- else {const rev=c.glideDirection==='rtl',u=rev?1-p:p, vertical=c.glideDirection==='up'||c.glideDirection==='down',back=c.glideDirection==='backward',forward=c.glideDirection==='forward';let x=vertical||back||forward?0:(u-.5)*span*c.glideSpan, y=(vertical?(c.glideDirection==='up'?p-.5:.5-p)*ht*.63:0)+c.cameraY;let dist=c.cameraDistance*(forward?1.45-.6*p:back?.85+.6*p:1);const panOff=Math.tan(c.cameraAngle*Math.PI/180)*dist,tiltOff=Math.tan(c.cameraTilt*Math.PI/180)*dist;eye=surface(x,y,dist);target=surface(clamp(x+(vertical||back||forward?1.8:(rev?-1:1)*(2.7-1.6*p))+panOff,-span/2-2.5,span/2+2.5),y*.75+tiltOff,0);}
+ else {
+  const direction=c.glideDirection;
+  const reverse=direction==='rtl';
+  const vertical=direction==='up'||direction==='down';
+  const forward=direction==='forward', backward=direction==='backward';
+  const lateral=!vertical&&!forward&&!backward;
+  const travel=reverse?1-p:p;
+  const x=lateral?(travel-.5)*span*c.glideSpan:0;
+  const y=c.cameraY+(vertical?(direction==='up'?p-.5:.5-p)*ht*.63:0);
+  // Move along the wall and ease closer before pulling back at the end.
+  const curvedPass=lateral&&c.wallMode==='curved';
+  const proximity=curvedPass?Math.sin(Math.PI*p):0;
+  const distance=c.cameraDistance*(forward?1.45-.6*p:backward?.85+.6*p:curvedPass?1.08-.28*proximity:1);
+  const lead=lateral?(reverse?-1:1)*(2.7-1.6*p):1.8;
+  const pan=Math.tan(c.cameraAngle*Math.PI/180)*distance;
+  const tilt=Math.tan(c.cameraTilt*Math.PI/180)*distance;
+  eye=surface(x,y,distance);
+  target=surface(clamp(x+lead+pan,-span/2-2.5,span/2+2.5),y*.75+tilt,0);
+ }
  const f=unit(sub(target,eye)),right=unit(cross(f,V(0,1,0))),up=cross(right,f);
  const project=v=>{const q=sub(v,eye),z=dot(q,f);return z>.12?{x:w/2+focal*dot(q,right)/z,y:h/2-focal*dot(q,up)/z,z}:null};
  const quads=[];
@@ -71,7 +89,8 @@ function path(ctx,p){ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);for(let j=1;j<p.l
 function triangle(ctx,img,s,d){const [a,b,c]=s,[p,q,r]=d,det=(b.x-a.x)*(c.y-a.y)-(c.x-a.x)*(b.y-a.y);if(Math.abs(det)<1e-6)return;const A=((q.x-p.x)*(c.y-a.y)-(r.x-p.x)*(b.y-a.y))/det,B=((q.y-p.y)*(c.y-a.y)-(r.y-p.y)*(b.y-a.y))/det,C=((r.x-p.x)*(b.x-a.x)-(q.x-p.x)*(c.x-a.x))/det,D=((r.y-p.y)*(b.x-a.x)-(q.y-p.y)*(c.x-a.x))/det;const cx=(p.x+q.x+r.x)/3,cy=(p.y+q.y+r.y)/3;const pad=pt=>{const dx=pt.x-cx,dy=pt.y-cy,len=Math.hypot(dx,dy)||1;return{x:pt.x+dx/len*0.8,y:pt.y+dy/len*0.8};};ctx.save();path(ctx,[pad(p),pad(q),pad(r)]);ctx.clip();ctx.transform(A,B,C,D,p.x-A*a.x-C*a.y,p.y-B*a.x-D*a.y);ctx.drawImage(img,0,0);ctx.restore()}
 function draw(ctx,w,h,data,t,duration=3,selIdx=-1,hoverIdx=-1){if(!ctx||!w||!h)return[];const s=scene(data,t,w,h,duration),c=s.c;ctx.save();ctx.fillStyle=safeColor(c.wallColor,'#202124');ctx.fillRect(0,0,w,h);
  for(const q of s.quads){ctx.save();const pOp=q.kind==='panel'&&Number.isFinite(Number(q.brand?.opacity))?clamp(Number(q.brand.opacity)/100,0,1):1;ctx.globalAlpha=(q.alpha??1)*pOp;path(ctx,q.pts);
- if(q.kind==='panel'){const tex=texture(q.brand,c),[a,b,d,e]=q.vertices;const steps=c.wallMode==='grid'?1:3;const proj=(u,v)=>s.project(mix(mix(a,b,u),mix(e,d,u),v));for(let row=0;row<steps;row++)for(let col=0;col<steps;col++){const u=col/steps,v=row/steps,U=(col+1)/steps,W=(row+1)/steps;const p=[proj(u,v),proj(U,v),proj(U,W),proj(u,W)];if(p.some(x=>!x))continue;const z=[{x:u*tex.width,y:v*tex.height},{x:U*tex.width,y:v*tex.height},{x:U*tex.width,y:W*tex.height},{x:u*tex.width,y:W*tex.height}];triangle(ctx,tex,[z[0],z[1],z[2]],[p[0],p[1],p[2]]);triangle(ctx,tex,[z[0],z[2],z[3]],[p[0],p[2],p[3]])}if(!q.brand?.transparent&&q.brand?.style!=='transparent'){path(ctx,q.pts);ctx.fillStyle='rgba(0,0,0,'+(1-q.shade)+')';ctx.fill();if(c.depthOfField>0&&c.wallMode!=='grid'){ctx.fillStyle='rgba(32,34,38,'+clamp((q.depth-6)*.018*c.depthOfField,0,.26)+')';ctx.fill()}}
+ if(q.kind==='panel'){ctx.save();ctx.clip();const tex=texture(q.brand,c),[a,b,d,e]=q.vertices;const steps=c.wallMode==='grid'?1:3;const proj=(u,v)=>s.project(mix(mix(a,b,u),mix(e,d,u),v));for(let row=0;row<steps;row++)for(let col=0;col<steps;col++){const u=col/steps,v=row/steps,U=(col+1)/steps,W=(row+1)/steps;const p=[proj(u,v),proj(U,v),proj(U,W),proj(u,W)];if(p.some(x=>!x))continue;const z=[{x:u*tex.width,y:v*tex.height},{x:U*tex.width,y:v*tex.height},{x:U*tex.width,y:W*tex.height},{x:u*tex.width,y:W*tex.height}];triangle(ctx,tex,[z[0],z[1],z[2]],[p[0],p[1],p[2]]);triangle(ctx,tex,[z[0],z[2],z[3]],[p[0],p[2],p[3]])}if(!q.brand?.transparent&&q.brand?.style!=='transparent'){path(ctx,q.pts);ctx.fillStyle='rgba(0,0,0,'+(1-q.shade)+')';ctx.fill();if(c.depthOfField>0&&c.wallMode!=='grid'){ctx.fillStyle='rgba(32,34,38,'+clamp((q.depth-6)*.018*c.depthOfField,0,.26)+')';ctx.fill()}}
+ ctx.restore();
  if(q.index===selIdx||q.index===hoverIdx){ctx.save();path(ctx,q.pts);ctx.lineWidth=q.index===selIdx?3.5:2;ctx.strokeStyle=q.index===selIdx?'#9B6BFF':'rgba(155,107,255,0.6)';ctx.shadowColor='#9B6BFF';ctx.shadowBlur=q.index===selIdx?16:8;ctx.stroke();ctx.restore();}}
  else if(q.kind==='edge'&&q.index!==undefined){const b=panel(c,q.index);if(!b.transparent&&b.style!=='transparent'){ctx.fillStyle='#a1a1a1';ctx.fill();if(q.shade){ctx.fillStyle='rgba(0,0,0,'+(1-q.shade)+')';ctx.fill()}}}
  else {ctx.fillStyle=q.kind==='shadow'?'#000000':q.kind==='edge'?'#a1a1a1':q.kind==='floor'?safeColor(c.floorColor,'#404147'):q.kind==='ceiling'?safeColor(c.ceilingColor,'#55575b'):safeColor(c.wallColor,'#202124');ctx.fill();if(q.shade){ctx.fillStyle='rgba(0,0,0,'+(1-q.shade)+')';ctx.fill()}}
