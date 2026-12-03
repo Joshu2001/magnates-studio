@@ -3319,6 +3319,9 @@ function collectVideoNodes(stage, tplId) {
   // --- Dynamic Live Thumbnail / Authentic Snapshot System
   window.tplGetSnapshot = function (tplId) {
     if (!tplId) return null;
+    if (Object.hasOwn(window.MOTION_GALLERY_THUMBNAILS || {}, tplId)) {
+      return window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId];
+    }
     const e = store[tplId];
     const hasCustomEdits = e && ((e.texts && Object.keys(e.texts).length > 0) || e.mode === '3d');
     if (hasCustomEdits && e.snapshot) return e.snapshot;

@@ -6246,8 +6246,8 @@
   window.tplGetContextualData = function(tplId) {
     if (!tplId) return {};
     const d = DEFAULTS[tplId];
-    if (!d) return {};
-    const base = JSON.parse(JSON.stringify(d));
+    if (!d && !window.MotionTemplateEffects?.supports(tplId)) return {};
+    const base = JSON.parse(JSON.stringify(d || {}));
     if (NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && !base.bgPreset) {
       base.bgPreset = 'cyber-embers';
       base.backdropStyle = 'cyber_grid';

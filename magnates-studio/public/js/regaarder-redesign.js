@@ -3116,7 +3116,7 @@
     };
 
     const applyTemplate = () => {
-      const applyBtn = document.getElementById('btn-tpl-modal-apply');
+      const applyBtn = document.getElementById('btn-apply-top-tpl-timeline') || document.getElementById('btn-tpl-modal-apply');
       if (applyBtn) applyBtn.click();
     };
 
@@ -3861,6 +3861,9 @@
     const liveDyn = document.getElementById('tpl-modal-dynamic-controls');
     if (liveDyn && (activeTplId === 'parallax' || activeTplId === 'three-layer-cutout' || activeTplId === '3d-object-templates' || activeTplId === 'whip-pan' || activeTplId === 'black-cut' || activeTplId === 'quote-reveal' || activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep' || activeTplId === 'newspaper-3d' || activeTplId === 'power-meeting' || activeTplId === 'jani-cross-section-reveal') && !liveDyn.querySelector('.rg-custom-layer-inspector') && !panes.content.querySelector('.rg-custom-layer-inspector') && typeof window.tplRenderContextualInspector === 'function') {
       window.tplRenderContextualInspector(activeTplId);
+    }
+    if (liveDyn && window.MotionTemplateEffects?.supports(activeTplId)) {
+      window.MotionTemplateEffects.inspector(activeTplId, liveDyn);
     }
     const liveTweetRoot = (activeTplId === 'tweet' && liveDyn) ? liveDyn.querySelector('.tw-inspector-root') : null;
     const liveCustomLayerRoot = liveDyn ? liveDyn.querySelector('.rg-custom-layer-inspector') : null;

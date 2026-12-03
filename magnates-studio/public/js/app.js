@@ -25284,7 +25284,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (!['boardroom-zoom', 'window-flythrough', 'device-screen-mockup'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -28058,7 +28058,8 @@ id: 'map',
     previewGradient: 'linear-gradient(to top, rgba(136, 19, 55, 0.7), rgba(120, 53, 15, 0.4), rgba(15, 23, 42, 0.9))',
     description: 'Warm analog film burns and bright projector flashes sweep across the cut between clips.',
     tags: ['Film Burn', 'Retro Cut', 'Johnny Harris'],
-    defaultImage: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&auto=format&fit=crop&q=80'
+    defaultImage: '/assets/cinematic-motion/film-landscape.webp',
+    secondaryImage: '/assets/cinematic-motion/film-next.webp'
   },
   {
     id: 'parallax-zoom',
@@ -28176,7 +28177,7 @@ id: 'map',
     previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
     description: 'Shadows deepen and colors drain away as subtle color fringes shift across the frame.',
     tags: ['Crushed Blacks', 'Low Saturation', 'Muted Tones', 'Color Offset', 'James Jani'],
-    defaultImage: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&auto=format&fit=crop&q=80',
+    defaultImage: '/assets/cinematic-motion/architecture.webp',
     secondaryImage: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=800&auto=format&fit=crop&q=80'
   },
   {
@@ -28543,8 +28544,19 @@ id: 'map',
     previewGradient: 'linear-gradient(to top, rgba(168, 85, 247, 0.7), rgba(99, 102, 241, 0.4), rgba(15, 23, 42, 0.9))',
     description: 'The camera snaps suddenly closer to a headline, face, or chart with a crisp bounce.',
     tags: ['Punch Zoom', 'Camera Snap', 'Vox Style', 'Magnification', 'Animation'],
-    defaultImage: '/creator_cinematic_portrait_ref.png',
-    secondaryImage: '/creator_cinematic_portrait_ref.png'
+    defaultImage: '/assets/cinematic-motion/document.webp',
+    secondaryImage: '/assets/cinematic-motion/next.webp'
+  },
+  {
+    id: 'horizontal-scene-reveal',
+    title: 'Horizontal Scene Reveal',
+    category: 'Transitions',
+    difficulty: '1-Click',
+    timeToApply: '2 sec',
+    description: 'Slide a foreground document aside to reveal the next shot.',
+    tags: ['Horizontal', 'Reveal', 'Document'],
+    defaultImage: '/assets/cinematic-motion/desk.webp',
+    secondaryImage: '/assets/cinematic-motion/next.webp'
   },
   {
     id: 'anim-loupe-callout',
@@ -28556,7 +28568,7 @@ id: 'map',
     previewGradient: 'linear-gradient(to top, rgba(6, 182, 212, 0.7), rgba(59, 130, 246, 0.4), rgba(15, 23, 42, 0.9))',
     description: 'A floating magnifying glass glides over a document to enlarge fine details.',
     tags: ['Loupe Callout', 'Magnifier', 'Evidence Callout', 'Forensic', 'Animation'],
-    defaultImage: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&auto=format&fit=crop&q=80',
+    defaultImage: '/assets/cinematic-motion/thumb-punch.webp',
     secondaryImage: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&auto=format&fit=crop&q=80'
   },
   {
@@ -30208,6 +30220,9 @@ const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','de
 const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
 BRIDGED_HOVER_TEMPLATE_IDS.add('gold-frame-spin');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-punch-zoom');
+BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
+BRIDGED_HOVER_TEMPLATE_IDS.add('vintage-film-burn');
+BRIDGED_HOVER_TEMPLATE_IDS.add('horizontal-scene-reveal');
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }
@@ -33659,16 +33674,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           </div>
         </div>
       `;
-    } else if (tplId === 'vintage-film-burn') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; overflow: hidden; background: #000;">
-          <img src="${tpl.defaultImage}" alt="Film Burn Cut" style="width: 100%; height: 100%; object-fit: cover; filter: sepia(0.4) contrast(1.25);" />
-          <div id="fx-burn-flash-${tplId}" style="position: absolute; inset: 0; background: linear-gradient(135deg, rgba(245,158,11,0.9), rgba(225,29,72,0.85), rgba(253,224,71,0.7)); mix-blend-mode: screen; opacity: 0; pointer-events: none;"></div>
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: rgba(225, 29, 72, 0.9); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 4; box-shadow: 0 4px 10px rgba(0,0,0,0.6);">
-            \ud83d\udd25 FILM BURN
-          </div>
-        </div>
-      `;
+    } else if (tplId === 'vintage-film-burn' || tplId === 'horizontal-scene-reveal') {
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'parallax-zoom') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; overflow: hidden; background: #000;">
@@ -34560,16 +34567,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       `;
     } else if (tplId === 'anim-punch-zoom') {
       window.MotionTemplateEffects.mount(fxContainer, tpl);
-    } else if (tplId === 'anim-loupe-callout') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img src="${tpl.defaultImage}" style="width: 100%; height: 100%; object-fit: cover; filter: brightness(0.75);" />
-          <div id="fx-anim-loupe-glass-${tplId}" style="position: absolute; width: 95px; height: 95px; border-radius: 50%; border: 3px solid #00f0ff; box-shadow: 0 8px 25px rgba(0,0,0,0.8), inset 0 0 15px rgba(0,240,255,0.4); overflow: hidden; pointer-events: none;">
-            <img id="fx-anim-loupe-inner-${tplId}" src="${tpl.defaultImage}" style="width: 240%; height: 240%; object-fit: cover; position: absolute; transform: scale(1.8);" />
-          </div>
-
-        </div>
-      `;
+    } else if (tplId === 'anim-loupe-callout' && window.MotionTemplateEffects) {
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'doc-highlighter-loupe-suite' || tplId === 'magnates-media-article-highlight') {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #ffffff; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -35034,11 +35033,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         loupeInner.style.left = `${-loupeX * 0.6}px`;
         loupeInner.style.top = `${-loupeY * 0.6}px`;
       }
-    } else if (tplId === 'vintage-film-burn') {
-      // Periodic analog film projector light flash cut
-      const burnCycle = Math.abs(Math.sin(t * 3.5));
-      const burnEl = fxContainer?.querySelector(`#fx-burn-flash-${tplId}`);
-      if (burnEl) burnEl.style.opacity = `${burnCycle > 0.3 ? (burnCycle * 0.75) : 0}`;
+    } else if (tplId === 'vintage-film-burn' || tplId === 'horizontal-scene-reveal') {
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'parallax-zoom') {
       // 3D Parallax Depth Zoom: foreground floats faster than blurred background
       const shiftX = Math.sin(t * 2.8) * 14;
@@ -35731,13 +35727,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }
     } else if (tplId === 'anim-punch-zoom') {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
-    } else if (tplId === 'anim-loupe-callout') {
-      const loupeX = Math.sin(t * 2) * 35;
-      const loupeY = Math.cos(t * 2.2) * 20;
-      const glass = fxContainer?.querySelector(`#fx-anim-loupe-glass-${tplId}`);
-      const inner = fxContainer?.querySelector(`#fx-anim-loupe-inner-${tplId}`);
-      if (glass) glass.style.transform = `translate(${loupeX.toFixed(1)}px, ${loupeY.toFixed(1)}px)`;
-      if (inner) inner.style.transform = `translate(${(-loupeX * 1.5).toFixed(1)}px, ${(-loupeY * 1.5).toFixed(1)}px) scale(1.8)`;
+    } else if (tplId === 'anim-loupe-callout' && window.MotionTemplateEffects) {
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'anim-whiteout-fade' || tplId === 'anim-document-dim-focus') {
       const isDimOnly = tplId === 'anim-document-dim-focus';
       const pushProg = ((t * 0.4) % 1);
@@ -36180,35 +36171,9 @@ function applySelectedHomepageTemplate(templateId) {
       renderAllTimelineTracks();
       selectClip(decodeTitle, 'text');
     }
-  } else if (templateId === 'vintage-film-burn') {
-    // Johnny Harris Vintage Film Burn & Projector Gate Flash Transition
-    const filmBurnClip = {
-      id: `img-film-${Date.now()}`,
-      name: 'Johnny_Harris_Film_Burn.jpg',
-      url: tpl.defaultImage,
-      start: 0,
-      duration: 5,
-      scale: 1.15,
-      transition: 'fly_through',
-      transitionDuration: 0.8
-    };
-    const retroTitle = {
-      id: `txt-${Date.now() + 1}`,
-      text: 'ARCHIVAL EVIDENCE',
-      highlight: 'EVIDENCE',
-      highlightColor: '#f59e0b',
-      anim: 'stamp',
-      fontSize: 54,
-      fontFamily: 'Oswald, sans-serif',
-      start: 0.2,
-      duration: 4.8
-    };
-    if (timelineClips && timelineClips.image && timelineClips.text) {
-      timelineClips.image = [filmBurnClip];
-      timelineClips.text = [retroTitle];
-      renderAllTimelineTracks();
-      selectClip(filmBurnClip, 'image');
-    }
+  } else if (templateId === 'vintage-film-burn' || templateId === 'horizontal-scene-reveal') {
+    openTopTemplateCustomizer(tpl);
+    return;
   } else if (templateId === 'parallax-zoom') {
     // 3D Parallax Depth Zoom: Foreground Subject + Blurred Backdrop
     const bgClip = {
@@ -36382,24 +36347,8 @@ function applySelectedHomepageTemplate(templateId) {
     openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'anim-loupe-callout') {
-    const loupeClip = {
-      id: `img-${Date.now()}`,
-      name: 'Archival_Evidence.jpg',
-      url: tpl.defaultImage,
-      start: 0,
-      duration: 6,
-      scale: 1.0,
-      zoomEffect: 'loupe',
-      zoomScale: 2.4,
-      zoomStartTime: 0.3,
-      loupeShape: 'circle',
-      loupeRadius: 130
-    };
-    if (timelineClips && timelineClips.image) {
-      timelineClips.image = [loupeClip];
-      renderAllTimelineTracks();
-      selectClip(loupeClip, 'image');
-    }
+    openTopTemplateCustomizer(tpl);
+    return;
   } else if (templateId === 'anim-whiteout-fade' || templateId === 'anim-document-dim-focus') {
     const isDimOnly = templateId === 'anim-document-dim-focus';
     const whiteoutClip = {
@@ -38480,8 +38429,8 @@ function openTopTemplateCustomizer(tpl) {
     if (labelPrim) labelPrim.textContent = '\ud83c\udfac Vintage Scene Clip';
     if (wrapSec) wrapSec.style.display = 'none';
     topCustomizerState.hasTextBehind = false;
-    topCustomizerState.mainText = 'THE GATE FLASH';
-    topCustomizerState.subText = 'ANALOG FILM TRANSITION';
+    topCustomizerState.mainText = '';
+    topCustomizerState.subText = '';
     topCustomizerState.textColor = '#f59e0b';
   } else if (tpl.id === 'parallax-zoom') {
     if (labelPrim) labelPrim.textContent = '\ud83d\udc64 Floating Foreground Plate';
@@ -40038,7 +39987,7 @@ function renderTopTemplatePreviewStage() {
       </div>`;
     hoverBridgeActive = true;
     hoverExternalT = 0;
-    const btplView = Object.assign({}, btpl, { defaultImage: prim || btpl.defaultImage, secondaryImage: sec || btpl.secondaryImage || btpl.defaultImage });
+    const btplView = Object.assign({}, btpl, { defaultImage: prim || btpl.defaultImage, secondaryImage: sec || btpl.secondaryImage || btpl.defaultImage, previewDuration: topCustomizerState.duration });
     startTemplateHoverVideo(stage, btplView);
     if (typeof window.tplUpdateStageWithContextualData === 'function' && typeof window.tplGetContextualData === 'function') {
       window.tplUpdateStageWithContextualData(tplId, window.tplGetContextualData(tplId));
@@ -43339,7 +43288,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       allNewVideoClips.push(hpOpening);
     }
 
-    if (!['boardroom-zoom', 'window-flythrough', 'device-screen-mockup'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);

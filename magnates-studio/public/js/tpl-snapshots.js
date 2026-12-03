@@ -2303,6 +2303,23 @@
   <text x="200" y="209" fill="#e2e8f0" font-family="'JetBrains Mono', monospace" font-size="7" font-weight="700" text-anchor="middle" letter-spacing="1">SHUTTER: 1/48S · VELOCITY: 2.4X · COMBO</text>
 </svg>`)}`;
 
+  const motionThumbnails = {
+    'stage-backdrop': 'stage',
+    'anim-dark-spotlight': 'spotlight',
+    'spotlight-lens-sweep': 'spotlight',
+    'mask-reveal': 'circle',
+    'typewriter-classic': 'typewriter',
+    typewriter: 'typewriter',
+    'newspaper-3d': 'newspaper',
+    'anim-punch-zoom': 'punch',
+    'horizontal-scene-reveal': 'punch',
+    'vintage-film-burn': 'film'
+  };
+  window.MOTION_GALLERY_THUMBNAILS = motionThumbnails;
+  for (const [id, name] of Object.entries(motionThumbnails)) {
+    SNAPSHOTS[id] = `/assets/cinematic-motion/thumb-${name}.webp`;
+  }
+
   window.tplGetSnapshot = function (id) {
     return SNAPSHOTS[id] || null;
   };

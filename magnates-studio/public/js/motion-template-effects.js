@@ -6,6 +6,15 @@
   const punch = 'anim-punch-zoom';
   const city = '/assets/device-flythrough/city.webp';
   const archive = '/paper_tear_stock_archival_news.jpg';
+  const film = 'vintage-film-burn';
+  const slide = 'horizontal-scene-reveal';
+  const reveal = [
+    ['reveal', 'End transition', ['Left slide', 'Off']],
+    ['revealAt', 'Slide start', 0, .9, .01, .68],
+    ['revealTime', 'Slide duration', .05, .7, .01, .28]
+  ];
+  const loupe = 'anim-loupe-callout';
+  const usesPlates = id => [punch, film, slide, loupe].includes(id);
   const fields = {
     [flash]: [
       ['direction', 'Time jump', ['Flashback', 'Flashforward']],
@@ -17,13 +26,20 @@
       ['speed', 'Playback rate', .5, 2, .05, 1]
     ],
     [mono]: [
-      ['example', 'Example image', ['Architecture', 'Night street', 'Archive']],
-      ['saturation', 'Saturation', 0, 1, .01, .15],
+      ['example', 'Preview image', ['Architecture', 'Night street', 'Archive']],
+      ['saturation', 'Color saturation', 0, 1, .01, .15],
+      ['intensity', 'Monochrome strength', 0, 1, .01, .85],
       ['contrast', 'Contrast', .5, 2, .01, 1.35],
       ['brightness', 'Brightness', .4, 1.5, .01, .88],
-      ['vignette', 'Vignette', 0, 1, .01, .45]
+      ['vignette', 'Vignette strength', 0, 1, .01, .45],
+      ['clouds', 'Moving cloud layer', ['On', 'Off']],
+      ['cloudSpeed', 'Cloud drift speed', .1, 2, .05, .45]
     ],
-    [decode]: [['speed', 'Decode speed', .5, 3, .05, 1]],
+    [decode]: [
+      ['revealStyle', 'Text reveal', ['Symbol decode', 'Left to right', 'Right to left', 'Center out']],
+      ['speed', 'Reveal speed', .5, 3, .05, 1],
+      ['haze', 'Backdrop motion', 0, 1, .01, .55]
+    ],
     [bass]: [
       ['motion', 'Impact motion', ['Recoil', 'Vertical drop', 'Shockwave']],
       ['intensity', 'Impact intensity', 0, 1, .01, .65],
@@ -34,7 +50,36 @@
       ['volume', 'Audio level', 0, 1, .01, .55],
       ['color', 'Impact color', '#ff537b']
     ],
+    [loupe]: [
+      ['loopStart', 'Loop in', 0, .9, .01, .08],
+      ['loopEnd', 'Loop out', .1, 1, .01, .92],
+      ['startX', 'Start X', 0, 100, 1, 27],
+      ['startY', 'Start Y', 0, 100, 1, 38],
+      ['endX', 'End X', 0, 100, 1, 69],
+      ['endY', 'End Y', 0, 100, 1, 55],
+      ['lensSize', 'Lens diameter', .08, .6, .01, .27],
+      ['magnification', 'Magnification', 1, 4, .05, 1.8],
+      ['drift', 'Camera drift', 0, 1, .01, .45]
+    ],
+    [slide]: [
+      ...reveal.slice(0, 1),
+      ['revealAt', 'Slide start', 0, .9, .01, .28],
+      ['revealTime', 'Slide duration', .05, .7, .01, .55]
+    ],
+    [film]: [
+      ['burnMotion', 'Burn direction', ['Left edge', 'Right edge']],
+      ['burn', 'Burn intensity', 0, 1, .01, .95],
+      ['burnColor', 'Burn color', '#ff6b27'],
+      ['cut', 'Scene cut', .15, .85, .01, .53],
+      ['burnWidth', 'Burn duration', .04, .35, .01, .22],
+      ['fog', 'Fog density', 0, 1, .01, .42],
+      ['fogSpeed', 'Fog drift speed', 0, 3, .05, .9],
+      ['parallax', 'Parallax amount', 0, 2, .05, 1]
+    ],
     [punch]: [
+      ...reveal,
+      ['zoomTime', 'Zoom duration', .02, .5, .01, .17],
+      ['pan', 'Horizontal pan', -15, 15, 1, 0],
       ['motion', 'Zoom motion', ['Snap and settle', 'Hard cut', 'Smooth punch']],
       ['scale', 'Zoom scale', 1, 3, .01, 2.2],
       ['timing', 'Impact point', .05, .7, .01, .22],
@@ -43,8 +88,7 @@
       ['y', 'Focus Y', 0, 100, 1, 35]
     ]
   };
-  function settings(id) {
-    const draft = window.tplGetContextualData?.(id)?.motionEffect || {};
+  function settings(id, draft = window.tplGetContextualData?.(id)?.motionEffect || {}) {
     return Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
       [key, draft[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)]));
   }
@@ -52,10 +96,18 @@
     const root = document.createElement('div');
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
-    root.dataset.duration = String(parseFloat(tpl.timeToApply) || 2);
+    root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;
-    if (tpl.id === decode) {
+    if (usesPlates(tpl.id)) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 540;
+      canvas.style.cssText = 'width:100%;height:100%;object-fit:cover';
+      root.motionTemplate = tpl;
+      root.append(canvas);
+    } else if (tpl.id === decode) {
       const title = document.createElement('span');
+      title.className = 'motion-decode-title';
       title.textContent = 'DECODE LINES';
       root.append(title);
     } else {
@@ -64,7 +116,13 @@
         const image = new Image();
         image.alt = '';
         image.src = src;
+        if (tpl.id === mono) image.dataset.architecture = src;
         root.append(image);
+      }
+      if (tpl.id === mono) {
+        const clouds = document.createElement('b');
+        clouds.className = 'motion-mono-clouds';
+        root.append(clouds);
       }
       root.append(document.createElement('i'));
     }
@@ -80,6 +138,11 @@
     seconds = loop ? seconds % duration : Math.min(seconds, duration);
     root.dataset.time = seconds;
     const c = config || settings(id);
+    if (usesPlates(id)) {
+      const canvas = root.querySelector('canvas');
+      if (canvas) window.CinematicPlates.draw(canvas.getContext('2d'), canvas.width, canvas.height, root.motionTemplate, c, seconds, duration);
+      return;
+    }
     const t = clamp(seconds / Number(root.dataset.duration));
     const [image, second] = root.querySelectorAll('img');
     const overlay = root.querySelector('i');
@@ -103,19 +166,31 @@
       overlay.style.opacity = pulse * c.intensity;
       overlay.dataset.position = distance;
     } else if (id === mono) {
-      const src = c.example === 'Night street' ? city : c.example === 'Archive' ? archive : image.dataset.original || image.getAttribute('src');
+      const choices = {Architecture: image.dataset.architecture, 'Night street': city, Archive: archive};
+      const src = choices[c.example] || choices.Architecture;
       image.dataset.original ||= image.getAttribute('src');
       if (src && image.getAttribute('src') !== src) image.src = src;
-      image.style.filter = `saturate(${c.saturation}) contrast(${c.contrast}) brightness(${c.brightness})`;
-      image.style.transform = `scale(${1 + t * .07})`;
+      image.style.filter = `grayscale(${c.intensity}) saturate(${c.saturation}) contrast(${c.contrast}) brightness(${c.brightness})`;
+      image.style.transform = `scale(${1.04 + t * .09})`;
       overlay.style.background = 'radial-gradient(ellipse, transparent 30%, black)';
       overlay.style.opacity = c.vignette;
+      overlay.dataset.cloudSpeed = c.cloudSpeed;
+      overlay.dataset.clouds = c.clouds === 'On' ? '1' : '0';
+      const clouds = root.querySelector('.motion-mono-clouds');
+      clouds.dataset.speed = c.cloudSpeed;
+      clouds.style.opacity = c.clouds === 'On' ? '.32' : '0';
+      clouds.style.transform = `translateX(${Math.sin(seconds * c.cloudSpeed) * 8}%)`;
     } else if (id === decode) {
       const title = 'DECODE LINES';
       const glyphs = 'X7#A2%K9';
       const count = Math.floor(seconds * 16 * c.speed);
-      root.firstElementChild.textContent = [...title].map((letter, index) =>
-        letter === ' ' || index < count ? letter : glyphs[(Math.floor(seconds * 24) + index * 3) % glyphs.length]).join('');
+      root.style.setProperty('--decode-haze-x', `${35 + Math.sin(seconds * 1.1) * 23 * c.haze}%`);
+      root.querySelector('.motion-decode-title').textContent = [...title].map((letter, index) => {
+        const order = c.revealStyle === 'Right to left' ? title.length - 1 - index
+          : c.revealStyle === 'Center out' ? 2 * Math.abs(index - (title.length - 1) / 2) : index;
+        if (order < count || letter === ' ') return letter;
+        return c.revealStyle === 'Symbol decode' ? glyphs[(Math.floor(seconds * 24) + index * 3) % glyphs.length] : '\u00a0';
+      }).join('');
     } else if (id === bass) {
       const elapsed = Math.max(0, t - c.timing);
       const hit = t >= c.timing ? (1 - clamp(elapsed / c.decay)) ** 2 * c.intensity : 0;
@@ -129,12 +204,7 @@
         : c.color;
       overlay.style.opacity = hit * .42;
       overlay.dataset.position = elapsed;
-    } else if (id === punch) {
-      const elapsed = Math.max(0, t - c.timing);
-      const approach = c.motion === 'Hard cut' ? Number(t >= c.timing) : smooth(elapsed / (c.motion === 'Smooth punch' ? .28 : .08));
-      const bounce = c.motion === 'Snap and settle' ? Math.sin(Math.PI * clamp((elapsed - .08) / .26)) * c.bounce * approach : 0;
-      image.style.transformOrigin = `${c.x}% ${c.y}%`;
-      image.style.transform = `scale(${1 + (c.scale - 1) * (approach + bounce)})`;
+
     }
   }
   function inspector(id, host) {
@@ -142,14 +212,18 @@
     host.replaceChildren();
     host.style.display = 'flex';
     const panel = document.createElement('div');
-    panel.className = 'motion-effect-controls';
+    panel.className = 'motion-effect-controls rg-inspector-section rg-custom-layer-inspector';
+    panel.dataset.rmPreserve = 'true';
+    panel.dataset.rmAlwaysOpen = 'true';
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
     const current = settings(id);
     for (const [key, title, spec, max, increment] of fields[id]) {
       const label = document.createElement('label');
-      label.textContent = title;
+      const caption = document.createElement('span');
+      caption.textContent = title;
+      label.append(caption);
       const select = Array.isArray(spec);
       const input = document.createElement(select ? 'select' : 'input');
       if (select) {
@@ -157,12 +231,17 @@
       } else if (typeof spec === 'number') {
         Object.assign(input, {type: 'range', min: spec, max, step: increment});
       } else input.type = 'color';
+      input.id = `motion-effect-${key}`;
+      input.setAttribute('aria-label', title);
+      label.htmlFor = input.id;
       input.value = current[key];
       const value = document.createElement('output');
-      if (input.type === 'range') value.textContent = input.value;
+      const format = () => ['saturation', 'intensity', 'vignette'].includes(key)
+        ? `${Math.round(Number(input.value) * 100)}%` : input.value;
+      if (input.type === 'range') value.textContent = format();
       input.addEventListener('input', () => {
         current[key] = input.type === 'range' ? Number(input.value) : input.value;
-        if (input.type === 'range') value.textContent = input.value;
+        if (input.type === 'range') value.textContent = format();
         window.tplSetContextualData(id, {motionEffect: {...current}});
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
@@ -176,6 +255,11 @@
   }
   const renderHosts = new WeakMap();
   function draw(ctx, width, height, config, time, duration) {
+    const values = settings(config.template.id, config.settings || {});
+    if (usesPlates(config.template.id)) {
+      window.CinematicPlates.draw(ctx, width, height, config.template, values, time, duration);
+      return;
+    }
     let host = renderHosts.get(config);
     if (!host) {
       host = document.createElement('div');
@@ -185,12 +269,12 @@
     const {id} = config.template;
     const root = host.firstElementChild;
     root.dataset.duration = duration;
-    step(host, id, time, false, config.settings);
+    step(host, id, time, false, values);
     ctx.save();
     ctx.fillStyle = '#080b13';
     ctx.fillRect(0, 0, width, height);
     if (id === decode) {
-      const glow = ctx.createRadialGradient(width / 2, height * .7, 0, width / 2, height * .7, width * .55);
+      const glow = ctx.createRadialGradient(width * (.35 + Math.sin(time * 1.1) * .23 * values.haze), height * .7, 0, width / 2, height * .7, width * .55);
       glow.addColorStop(0, '#1d383c');
       glow.addColorStop(1, '#080c14');
       ctx.fillStyle = glow;
@@ -201,7 +285,7 @@
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.font = `700 ${width * .045}px monospace`;
-      ctx.fillText(root.firstElementChild.textContent, width / 2, height / 2);
+      ctx.fillText(root.querySelector('.motion-decode-title').textContent, width / 2, height / 2);
     } else {
       const images = [...root.querySelectorAll('img')].sort((a, b) => Number(a.style.zIndex) - Number(b.style.zIndex));
       for (const image of images) {
@@ -221,8 +305,18 @@
         ctx.drawImage(image, (width - w) / 2 - width * x / 100, (height - h) / 2 - height * y / 100, w, h);
         ctx.restore();
       }
+      const clouds = root.querySelector('.motion-mono-clouds');
+      if (clouds && clouds.style.opacity !== '0') {
+        ctx.save();
+        ctx.globalAlpha = Number(clouds.style.opacity || .32);
+        ctx.globalCompositeOperation = 'screen';
+        const shift = Math.sin(time * Number(clouds.dataset.speed || .45)) * width * .08;
+        ctx.translate(-width * .15 + shift, -height * .12);
+        window.CinematicPlates.plate(ctx, '/parallax_cloud_wisps.png', width * 1.3, height * .67);
+        ctx.restore();
+      }
       const overlay = root.querySelector('i');
-      const {color, motion} = config.settings;
+      const {color, motion} = values;
       const position = Number(overlay.dataset.position || 0);
       ctx.globalAlpha = Number(overlay.style.opacity || 0);
       ctx.globalCompositeOperation = id === mono ? 'source-over' : 'screen';
@@ -300,5 +394,5 @@
     const name = 'Sub-bass riser and drop.wav';
     return {id: clip.id + '-audio', name, url, file: {name, url, isAudio: true}, start: clip.start, duration: clip.duration, volume: 1};
   }
-  window.MotionTemplateEffects = {mount, step, inspector, draw, clip, audioClip};
+  window.MotionTemplateEffects = {supports: id => Object.hasOwn(fields, id), mount, step, inspector, draw, clip, audioClip};
 })();

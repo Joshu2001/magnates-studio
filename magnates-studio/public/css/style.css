@@ -19097,3 +19097,16 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .motion-effect-controls label { grid-template-columns: 1fr auto; font-size: 11px; }
 .motion-effect-controls :is(select, input[type="range"]) { width: 100%; grid-column: 1 / -1; }
 .motion-template-effect[data-effect="monochromatic-crushed-grading"] > i { mix-blend-mode: normal; }
+
+.motion-template-effect[data-effect="text-reveal-modifiers"] {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 11%, #a4bbc416 11% 11.2%, transparent 11.2% 12%),
+    radial-gradient(ellipse at var(--decode-haze-x, 35%) 73%, #394953, #111621 67%);
+}
+.motion-template-effect > .motion-mono-clouds {
+  position: absolute;
+  inset: -12% -15% 45%;
+  pointer-events: none;
+  background: url('/parallax_cloud_wisps.png') center / cover no-repeat;
+  mix-blend-mode: screen;
+}
