@@ -27552,19 +27552,6 @@ id: 'map',
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><rect width="400" height="225" fill="#0a0a0f"/><text x="24" y="130" fill="#fff" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="22">Tech Giant Announces Layoffs</text><g transform="translate(24, 150)"><rect width="80" height="32" fill="#e63946"/><text x="40" y="20" fill="#fff" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="11" text-anchor="middle">\ud83d\udd34 LIVE</text><rect x="80" y="0" width="272" height="32" fill="#fff"/><text x="92" y="20" fill="#0a0a0f" font-family="'Inter', sans-serif" font-weight="700" font-size="11">Markets down 3% \u2022 CEO resigns</text></g></svg>`)}`
   },
   {
-    id: 'quote',
-    title: 'Quote Card',
-    category: 'Text & Titles',
-    origCategory: 'Text & Titles',
-    badge: 'MOTIVATION',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
-    description: 'A clean quote card animates onto screen line by line, followed by the speaker’s name.',
-    tags: ['Text & Titles', 'Cinematic Quote Card', 'Motion Template'],
-    defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="bg-qt" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#f5e6d3"/><stop offset="100%" stop-color="#e8d5b7"/></linearGradient></defs><rect width="400" height="225" fill="url(#bg-qt)"/><text x="40" y="90" fill="rgba(139,90,60,0.15)" font-family="Georgia, serif" font-size="100" font-weight="900">\u201c</text><g transform="translate(60, 95)"><text fill="#3a2418" font-family="Georgia, serif" font-style="italic" font-size="18">The obstacle is the way.</text><text y="38" fill="#8b5a3c" font-family="'Inter', sans-serif" font-weight="700" font-size="11" letter-spacing="2">\u2014 MARCUS AURELIUS</text></g></svg>`)}`
-  },
-  {
     id: 'polaroid',
     title: 'Polaroid Stack',
     category: 'Paper / Cutout',
@@ -28137,32 +28124,6 @@ id: 'map',
     secondaryImage: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80'
   },
   {
-    id: 'jani-ftx-logo-reveal',
-    title: 'FTX 3D Kinetic Logo',
-    category: '3D Spatial',
-    badge: 'James Jani Signature',
-    difficulty: '1-Click',
-    timeToApply: '7 sec',
-    previewGradient: 'linear-gradient(to top, rgba(3, 7, 16, 0.95), rgba(0, 240, 255, 0.25), rgba(7, 9, 14, 0.4))',
-    description: '3D geometric blocks break apart with a bright lens flare and a rippling shockwave.',
-    tags: ['Logo Reveal', 'FTX', '3D Blocks', 'Shockwave Boom', 'James Jani', 'Kinetic'],
-    defaultImage: 'data:image/svg+xml;utf8,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20400%20225%22%20width%3D%22400%22%20height%3D%22225%22%3E%3Crect%20width%3D%22400%22%20height%3D%22225%22%20fill%3D%22%23030710%22%2F%3E%3Crect%20x%3D%22100%22%20y%3D%2270%22%20width%3D%2260%22%20height%3D%2218%22%20rx%3D%222%22%20fill%3D%22%2300f0ff%22%20filter%3D%22drop-shadow(0%200%208px%20%2300f0ff)%22%2F%3E%3Crect%20x%3D%22120%22%20y%3D%2294%22%20width%3D%2240%22%20height%3D%2218%22%20rx%3D%222%22%20fill%3D%22%2300f0ff%22%20filter%3D%22drop-shadow(0%200%208px%20%2300f0ff)%22%2F%3E%3Crect%20x%3D%22100%22%20y%3D%2294%22%20width%3D%2216%22%20height%3D%2218%22%20rx%3D%222%22%20fill%3D%22%2300f0ff%22%20filter%3D%22drop-shadow(0%200%208px%20%2300f0ff)%22%2F%3E%3Crect%20x%3D%22115%22%20y%3D%22118%22%20width%3D%2216%22%20height%3D%2218%22%20rx%3D%222%22%20fill%3D%22%23ffffff%22%20filter%3D%22drop-shadow(0%200%2010px%20%23ffffff)%22%2F%3E%3Ctext%20x%3D%22180%22%20y%3D%22112%22%20fill%3D%22%23ffffff%22%20font-family%3D%22sans-serif%22%20font-size%3D%2236%22%20font-weight%3D%22900%22%3EFTX%3C%2Ftext%3E%3Ctext%20x%3D%22100%22%20y%3D%22158%22%20fill%3D%22%2300f0ff%22%20font-family%3D%22monospace%22%20font-size%3D%2211%22%20font-weight%3D%22700%22%20letter-spacing%3D%223%22%3ETHE%20GREAT%20FRAUD%3C%2Ftext%3E%3C%2Fsvg%3E',
-    secondaryImage: ''
-  },
-  {
-    id: 'jani-countdown-panic-suite',
-    title: '"The Countdown Effect"',
-    category: '3D Spatial',
-    badge: 'James Jani Signature',
-    difficulty: '1-Click',
-    timeToApply: '5 sec',
-    previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'A ticking countdown clock and falling stock numbers build tension before a sudden reveal.',
-    tags: ['Countdown Effect', 'James Jani', 'Panic Ticker', 'Audio Riser', 'Climax Impact'],
-    defaultImage: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=800&auto=format&fit=crop&q=80'
-  },
-  {
     id: 'nonlinear-time-flash',
     title: 'Nonlinear Flashbacks / Flashforwards',
     category: 'Transitions',
@@ -28393,19 +28354,6 @@ id: 'map',
     tags: ['Shadowization', 'Fill Silhouette', 'Gradient Colorize', 'Noir Tension', 'Magnates Media'],
     defaultImage: 'https://images.unsplash.com/photo-1507679799987-c73779587ccf?w=800&auto=format&fit=crop&q=80',
     secondaryImage: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80'
-  },
-  {
-    id: 'magnates-media-blend-modes',
-    title: 'Screen',
-    category: 'Color & Vibe',
-    badge: 'Magnates Media Signature',
-    difficulty: '1-Click',
-    timeToApply: '2 sec',
-    previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'Floating particles, film noise, and inverted vintage text drift and blend over your footage.',
-    tags: ['Blend Modes', 'Screen Blend', 'Difference Mode', 'Overlay Texture', 'Magnates Media'],
-    defaultImage: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1492691527719-9d1e07e534b4?w=800&auto=format&fit=crop&q=80'
   },
   {
     id: 'magnates-media-printer-glitch-card',
