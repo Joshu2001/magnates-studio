@@ -28,17 +28,75 @@
 
   const TEMPLATE_ID = 'money-stack';
 
+  // Fictional specimen currency packs keep the template safe to ship while
+  // still giving each currency its own proportions, palette and artwork.
+  const CURRENCY_PROFILES = {
+    usd: {
+      label: 'US Dollar', symbol: '$', defaultDenomination: '100', unit: 'DOLLARS',
+      paper: '#d9dfc8', ink: '#173b2d', accent: '#3f8055', shadow: '#9baa8a', aspect: 2.35,
+      issuer: 'UNITED STATES', noteLabel: 'TREASURY SPECIMEN NOTE', portraitLabel: 'LIBERTY HOUSE',
+      sealLabel: 'FEDERAL SEAL', mark: 'US', serialPrefix: 'US-PROP'
+    },
+    eur: {
+      label: 'Euro', symbol: '€', defaultDenomination: '100', unit: 'EUROS',
+      paper: '#c6d8c8', ink: '#124b43', accent: '#ba873c', shadow: '#91aa9b', aspect: 2.30,
+      issuer: 'EUROPEAN UNION', noteLabel: 'EURO SPECIMEN NOTE', portraitLabel: 'ARCHWAY SERIES',
+      sealLabel: 'EURO SEAL', mark: 'EU', serialPrefix: 'EU-PROP'
+    },
+    gbp: {
+      label: 'British Pound', symbol: '£', defaultDenomination: '50', unit: 'POUNDS',
+      paper: '#d4c9df', ink: '#3d2858', accent: '#a95172', shadow: '#a08eae', aspect: 2.05,
+      issuer: 'UNITED KINGDOM', noteLabel: 'STERLING SPECIMEN NOTE', portraitLabel: 'CROWN HOUSE',
+      sealLabel: 'STERLING SEAL', mark: 'UK', serialPrefix: 'GB-PROP'
+    },
+    jpy: {
+      label: 'Japanese Yen', symbol: '¥', defaultDenomination: '10000', unit: 'YEN',
+      paper: '#ddd5bd', ink: '#5d4034', accent: '#9d6b45', shadow: '#aa9b7f', aspect: 1.95,
+      issuer: 'JAPAN', noteLabel: 'YEN SPECIMEN NOTE', portraitLabel: 'ARCHIVE SERIES',
+      sealLabel: 'JAPAN SEAL', mark: 'JP', serialPrefix: 'JP-PROP'
+    },
+    cny: {
+      label: 'Chinese Yuan', symbol: '¥', defaultDenomination: '100', unit: 'YUAN',
+      paper: '#e2c4c4', ink: '#792d3e', accent: '#bd5263', shadow: '#b58c8f', aspect: 2.15,
+      issuer: 'CHINA', noteLabel: 'YUAN SPECIMEN NOTE', portraitLabel: 'RED GATE SERIES',
+      sealLabel: 'YUAN SEAL', mark: 'CN', serialPrefix: 'CN-PROP'
+    },
+    chf: {
+      label: 'Swiss Franc', symbol: 'CHF', defaultDenomination: '100', unit: 'FRANCS',
+      paper: '#d9d8c8', ink: '#374a65', accent: '#8b4d71', shadow: '#9fa5ad', aspect: 1.80,
+      issuer: 'SWITZERLAND', noteLabel: 'FRANC SPECIMEN NOTE', portraitLabel: 'ALPINE SERIES',
+      sealLabel: 'SWISS SEAL', mark: 'CH', serialPrefix: 'CH-PROP'
+    }
+  };
+
+  function getCurrencyProfile(data) {
+    const aliases = {
+      usd_100: 'usd', usd_new: 'usd', euro_500: 'eur', gbp_50: 'gbp'
+    };
+    const key = aliases[data.currencyStyle] || data.currencyStyle || 'usd';
+    return CURRENCY_PROFILES[key] || CURRENCY_PROFILES.usd;
+  }
+
+  function clamp01(value, fallback) {
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? Math.max(0, Math.min(1, parsed)) : fallback;
+  }
+
   // Default Configuration matching documentary reference
   const DEFAULT_CONFIG = {
     // Currency & Bundle Specs
     stackCount: 3,             // 3 bundles stacked as in reference (configurable 1 - 5)
     denomination: '100',       // '$100 USD'
-    currencyStyle: 'usd_100',  // 'usd_100', 'usd_new', 'euro_500', 'gbp_50'
+    currencyStyle: 'usd',       // usd, eur, gbp, jpy, cny, chf
+    denomination: '100',        // Display denomination for the selected pack
     bandStamp: 'TEN THOUSAND', // 'TEN THOUSAND', '$10,000', '$100,000', 'FEDERAL RESERVE'
     bandColor: '#cfb284',      // Tan kraft paper band
     agedPaperTone: '#eae5d4',  // Vintage linen-cotton banknote tone
     bundleThickness: 12.0,     // mm thickness (~100 crisp bills)
-    billLayerDetail: 95,       // % detail for paper edge striations
+    billLayerDetail: 82,       // Backwards-compatible edge-detail value
+    paperTextureDetail: 82,    // % detail for paper grain and edge striations
+    paperWear: 18,              // % natural variation and scuffing
+    paperRoughness: 0.82,       // Matte paper response under cinematic lights
 
     // Animation & Physics
     animMode: 'drop_settle',   // 'drop_settle' (default), 'rapid_stack', 'macro_drift'
@@ -99,11 +157,16 @@
   const textureCache = new Map();
 
   /**
-   * Generates photorealistic high-res US $100 Banknote Top Face Canvas Texture
-   * Accurate to Series 1996/2000s (Benjamin Franklin, Guilloche lace, serial numbers, seals)
+   * Generates a high-res fictional specimen banknote face. The packs are
+   * intentionally original artwork rather than scans of legal tender.
    */
   function generateBanknoteTexture(data) {
-    const key = `bill_${data.currencyStyle || 'usd_100'}_${data.agedPaperTone || '#eae5d4'}`;
+    const profile = getCurrencyProfile(data);
+    const denomination = String(data.denomination || profile.defaultDenomination);
+    const paperTone = data.agedPaperTone && data.agedPaperTone !== '#eae5d4' ? data.agedPaperTone : profile.paper;
+    const detail = Math.round(clamp01((data.paperTextureDetail ?? data.billLayerDetail ?? 82) / 100, 0.82) * 100);
+    const wear = Math.round(clamp01((data.paperWear ?? 18) / 100, 0.18) * 100);
+    const key = `bill_${profile.label}_${denomination}_${paperTone}_${detail}_${wear}`;
     if (textureCache.has(key)) return textureCache.get(key);
 
     const cv = document.createElement('canvas');
@@ -114,7 +177,7 @@
     const h = cv.height;
 
     // 1. Aged Banknote Fiber Base (Cotton/Linen Parchment)
-    ctx.fillStyle = data.agedPaperTone || '#eae5d4';
+    ctx.fillStyle = paperTone;
     ctx.fillRect(0, 0, w, h);
 
     // Subtle paper grain & tonal gradient
@@ -129,7 +192,7 @@
     const imgData = ctx.getImageData(0, 0, w, h);
     const pix = imgData.data;
     for (let i = 0; i < pix.length; i += 4) {
-      const n = (Math.random() - 0.5) * 14;
+      const n = (Math.random() - 0.5) * (8 + wear * 0.22);
       pix[i] = Math.min(255, Math.max(0, pix[i] + n));
       pix[i+1] = Math.min(255, Math.max(0, pix[i+1] + n));
       pix[i+2] = Math.min(255, Math.max(0, pix[i+2] + n));
@@ -138,7 +201,7 @@
 
     // 2. Ornate Engraved Guilloche Border Frame
     const pad = 16;
-    ctx.strokeStyle = '#273b2d'; // Deep treasury green-black ink
+    ctx.strokeStyle = profile.ink;
     ctx.lineWidth = 3;
     ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
 
@@ -151,7 +214,7 @@
     function drawCornerLace(cx, cy, rx, ry) {
       ctx.save();
       ctx.translate(cx, cy);
-      ctx.strokeStyle = '#324a3a';
+      ctx.strokeStyle = profile.accent;
       ctx.lineWidth = 0.8;
       for (let r = 6; r < cornerSize; r += 4) {
         ctx.beginPath();
@@ -166,7 +229,7 @@
     drawCornerLace(w - pad - 8, h - pad - 8, true, true);
 
     // Fine fine geometric lathe waves along top and bottom
-    ctx.strokeStyle = 'rgba(40, 62, 48, 0.45)';
+    ctx.strokeStyle = `${profile.accent}99`;
     ctx.lineWidth = 0.6;
     for (let y = pad + 12; y <= pad + 24; y += 3) {
       ctx.beginPath();
@@ -185,7 +248,7 @@
       ctx.stroke();
     }
 
-    // 3. Central Oval Portrait Frame (Benjamin Franklin)
+    // 3. Central engraved specimen emblem
     const ovalX = w * 0.46;
     const ovalY = h * 0.50;
     const ovalR1 = 150;
@@ -198,14 +261,14 @@
     ctx.clip();
 
     const portraitGrad = ctx.createRadialGradient(ovalX, ovalY - 20, 30, ovalX, ovalY, ovalR2);
-    portraitGrad.addColorStop(0, '#dad6c5');
-    portraitGrad.addColorStop(0.7, '#c8c3b0');
-    portraitGrad.addColorStop(1, '#9e9985');
+    portraitGrad.addColorStop(0, profile.paper);
+    portraitGrad.addColorStop(0.7, profile.shadow);
+    portraitGrad.addColorStop(1, profile.ink);
     ctx.fillStyle = portraitGrad;
     ctx.fillRect(ovalX - ovalR1, ovalY - ovalR2, ovalR1 * 2, ovalR2 * 2);
 
     // Engraved cross-hatching texture in portrait vignette
-    ctx.strokeStyle = 'rgba(38, 52, 42, 0.35)';
+    ctx.strokeStyle = `${profile.ink}66`;
     ctx.lineWidth = 0.75;
     for (let lx = ovalX - ovalR1; lx < ovalX + ovalR1; lx += 4) {
       ctx.beginPath();
@@ -216,13 +279,13 @@
 
     // Stylized silhouette & engraving of Benjamin Franklin
     // Shoulders
-    ctx.fillStyle = '#2c362f';
+    ctx.fillStyle = profile.ink;
     ctx.beginPath();
     ctx.ellipse(ovalX + 8, ovalY + 130, 115, 85, 0, Math.PI, Math.PI * 2);
     ctx.fill();
 
     // Coat cravat / collar
-    ctx.fillStyle = '#eae5d4';
+    ctx.fillStyle = profile.paper;
     ctx.beginPath();
     ctx.moveTo(ovalX + 8, ovalY + 65);
     ctx.lineTo(ovalX - 12, ovalY + 115);
@@ -231,13 +294,13 @@
     ctx.fill();
 
     // Head / Face
-    ctx.fillStyle = '#cfc9b6';
+    ctx.fillStyle = profile.shadow;
     ctx.beginPath();
     ctx.ellipse(ovalX + 6, ovalY - 12, 58, 72, 0.05, 0, Math.PI * 2);
     ctx.fill();
 
     // Hair flowing back
-    ctx.fillStyle = '#5c635b';
+    ctx.fillStyle = profile.accent;
     ctx.beginPath();
     ctx.ellipse(ovalX - 34, ovalY - 8, 38, 62, -0.2, 0, Math.PI * 2);
     ctx.fill();
@@ -246,7 +309,7 @@
     ctx.fill();
 
     // Facial features & deep shadow engraving
-    ctx.strokeStyle = '#232b25';
+    ctx.strokeStyle = profile.ink;
     ctx.lineWidth = 1.5;
     // Eyebrows & eyes
     ctx.beginPath();
@@ -267,7 +330,7 @@
     ctx.quadraticCurveTo(ovalX + 10, ovalY + 24, ovalX + 24, ovalY + 21);
     ctx.stroke();
     // Glasses / Franklin cheekbone contour
-    ctx.strokeStyle = 'rgba(35, 43, 37, 0.45)';
+    ctx.strokeStyle = `${profile.ink}73`;
     ctx.lineWidth = 1.0;
     ctx.strokeRect(ovalX - 18, ovalY - 32, 22, 16);
     ctx.strokeRect(ovalX + 16, ovalY - 32, 22, 16);
@@ -275,85 +338,85 @@
     ctx.restore();
 
     // Oval engraved border ring
-    ctx.strokeStyle = '#1e2d23';
+    ctx.strokeStyle = profile.ink;
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.ellipse(ovalX, ovalY, ovalR1, ovalR2, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    ctx.strokeStyle = '#3d5244';
+    ctx.strokeStyle = profile.accent;
     ctx.lineWidth = 1.5;
     ctx.beginPath();
     ctx.ellipse(ovalX, ovalY, ovalR1 + 5, ovalR2 + 5, 0, 0, Math.PI * 2);
     ctx.stroke();
 
     // "FRANKLIN" nameplate banner below portrait
-    ctx.fillStyle = '#223328';
+    ctx.fillStyle = profile.ink;
     ctx.fillRect(ovalX - 48, ovalY + ovalR2 - 18, 96, 14);
-    ctx.fillStyle = '#f4f0e2';
+    ctx.fillStyle = profile.paper;
     ctx.font = 'bold 10px "Times New Roman", Georgia, serif';
     ctx.textAlign = 'center';
-    ctx.fillText('FRANKLIN', ovalX, ovalY + ovalR2 - 7);
+    ctx.fillText(profile.portraitLabel, ovalX, ovalY + ovalR2 - 7);
 
     // 4. Federal Bank Titles & Typographic Elements
     ctx.textAlign = 'center';
-    ctx.fillStyle = '#1c2920';
+    ctx.fillStyle = profile.ink;
     ctx.font = 'bold 12px "Times New Roman", Georgia, serif';
     ctx.letterSpacing = '1.8px';
-    ctx.fillText('FEDERAL RESERVE NOTE', w * 0.46, pad + 38);
+    ctx.fillText(profile.noteLabel, w * 0.46, pad + 38);
 
     ctx.font = '900 24px "Times New Roman", Georgia, serif';
-    ctx.fillText('THE UNITED STATES OF AMERICA', w * 0.46, pad + 68);
+    ctx.fillText(profile.issuer, w * 0.46, pad + 68);
 
     ctx.font = 'bold 10px monospace';
-    ctx.fillStyle = '#2d3e33';
-    ctx.fillText('THIS NOTE IS LEGAL TENDER FOR ALL DEBTS, PUBLIC AND PRIVATE', w * 0.46, h - pad - 32);
+    ctx.fillStyle = profile.accent;
+    ctx.fillText('FICTIONAL PROP CURRENCY // NOT LEGAL TENDER', w * 0.46, h - pad - 32);
 
     ctx.font = '900 19px "Times New Roman", Georgia, serif';
-    ctx.fillStyle = '#1c2920';
-    ctx.fillText('ONE HUNDRED DOLLARS', w * 0.46, h - pad - 12);
+    ctx.fillStyle = profile.ink;
+    ctx.fillText(`${profile.symbol}${denomination} ${profile.unit}`, w * 0.46, h - pad - 12);
 
     // 5. Huge Numeric "100" Indicators
     // Top Left
     ctx.textAlign = 'left';
     ctx.font = '900 46px "Times New Roman", Georgia, serif';
-    ctx.fillStyle = '#18241b';
-    ctx.fillText('100', pad + 32, pad + 64);
+    ctx.fillStyle = profile.ink;
+    ctx.fillText(`${profile.symbol}${denomination}`, pad + 32, pad + 64);
 
     // Bottom Right (Color shifting green/gold OVI style)
     ctx.textAlign = 'right';
     const oviGrad = ctx.createLinearGradient(w - pad - 120, h - pad - 30, w - pad - 20, h - pad - 10);
-    oviGrad.addColorStop(0, '#105e32');
-    oviGrad.addColorStop(0.6, '#1d7340');
-    oviGrad.addColorStop(1, '#8da857');
+    oviGrad.addColorStop(0, profile.ink);
+    oviGrad.addColorStop(0.6, profile.accent);
+    oviGrad.addColorStop(1, profile.shadow);
     ctx.fillStyle = oviGrad;
     ctx.font = '900 58px "Times New Roman", Georgia, serif';
-    ctx.fillText('100', w - pad - 36, h - pad - 32);
+    ctx.fillText(`${profile.symbol}${denomination}`, w - pad - 36, h - pad - 32);
 
     // Top Right Numeric 100
-    ctx.fillStyle = '#18241b';
+    ctx.fillStyle = profile.ink;
     ctx.font = '900 38px "Times New Roman", Georgia, serif';
-    ctx.fillText('100', w - pad - 42, pad + 60);
+    ctx.fillText(`${profile.symbol}${denomination}`, w - pad - 42, pad + 60);
 
     // Bottom Left Numeric 100
     ctx.textAlign = 'left';
     ctx.font = '900 38px "Times New Roman", Georgia, serif';
-    ctx.fillText('100', pad + 32, h - pad - 34);
+    ctx.fillText(`${profile.symbol}${denomination}`, pad + 32, h - pad - 34);
 
     // 6. Serial Numbers in Authentic Federal Reserve Green Ink
-    ctx.fillStyle = '#0f6e3c';
+    ctx.fillStyle = profile.accent;
     ctx.font = 'bold 20px "Courier New", Courier, monospace';
     ctx.letterSpacing = '1px';
     // Top-left serial
-    ctx.fillText('KB 90049531 B', pad + 78, pad + 116);
+    ctx.fillText(`${profile.serialPrefix} 90049531`, pad + 78, pad + 116);
     // Bottom-right serial
-    ctx.fillText('KB 90049531 B', w * 0.64, h - pad - 68);
+    ctx.fillText(`${profile.serialPrefix} 90049531`, w * 0.64, h - pad - 68);
 
     // District Seal & Federal Reserve Indicator "B2"
     // Left Federal Reserve Black Seal
     const sealX = w * 0.22;
     const sealY = h * 0.50;
-    ctx.strokeStyle = '#18241b';
+    ctx.strokeStyle = profile.ink;
     ctx.lineWidth = 2.0;
     ctx.beginPath();
     ctx.arc(sealX, sealY, 44, 0, Math.PI * 2);
@@ -364,22 +427,22 @@
 
     ctx.textAlign = 'center';
     ctx.font = '900 34px "Times New Roman", serif';
-    ctx.fillStyle = '#18241b';
-    ctx.fillText('B', sealX, sealY + 12);
+    ctx.fillStyle = profile.ink;
+    ctx.fillText(profile.mark, sealX, sealY + 12);
 
     ctx.font = 'bold 8px monospace';
-    ctx.fillText('UNITED STATES', sealX, sealY - 18);
-    ctx.fillText('NEW YORK', sealX, sealY + 28);
+    ctx.fillText(profile.issuer, sealX, sealY - 18);
+    ctx.fillText(profile.sealLabel, sealX, sealY + 28);
 
     // Large "B2" District Marker
     ctx.font = '900 32px "Times New Roman", serif';
-    ctx.fillText('B2', pad + 95, pad + 158);
+    ctx.fillText(profile.mark, pad + 95, pad + 158);
 
     // Right Green Treasury Seal
     const tSealX = w * 0.73;
     const tSealY = h * 0.44;
-    ctx.strokeStyle = '#0f6e3c';
-    ctx.fillStyle = '#0f6e3c';
+    ctx.strokeStyle = profile.accent;
+    ctx.fillStyle = profile.accent;
     ctx.lineWidth = 1.8;
     ctx.beginPath();
     ctx.arc(tSealX, tSealY, 36, 0, Math.PI * 2);
@@ -393,8 +456,8 @@
     }
 
     ctx.font = 'bold 9px monospace';
-    ctx.fillText('TREASURY', tSealX, tSealY - 6);
-    ctx.fillText('1789', tSealX, tSealY + 12);
+    ctx.fillText(profile.sealLabel, tSealX, tSealY - 6);
+    ctx.fillText('SPECIMEN', tSealX, tSealY + 12);
 
     // Subtle Aging & Crease Line Pass (mix-blend-mode look)
     ctx.strokeStyle = 'rgba(70, 60, 40, 0.12)';
@@ -413,7 +476,10 @@
    * Hundreds of thin horizontal striations showing genuine bill-stack thickness
    */
   function generateEdgeTexture(data) {
-    const key = `edge_${data.billLayerDetail || 95}`;
+    const profile = getCurrencyProfile(data);
+    const detail = Math.round(clamp01((data.paperTextureDetail ?? data.billLayerDetail ?? 82) / 100, 0.82) * 100);
+    const wear = Math.round(clamp01((data.paperWear ?? 18) / 100, 0.18) * 100);
+    const key = `edge_${profile.label}_${detail}_${wear}`;
     if (textureCache.has(key)) return textureCache.get(key);
 
     const cv = document.createElement('canvas');
@@ -424,7 +490,7 @@
     const h = cv.height;
 
     // Base tone of compressed aged currency paper edges
-    ctx.fillStyle = '#eae5d4';
+    ctx.fillStyle = profile.paper;
     ctx.fillRect(0, 0, w, h);
 
     // Gradient shading across height (darker at bottom crease, brighter where spotlight hits)
@@ -437,14 +503,16 @@
     ctx.fillRect(0, 0, w, h);
 
     // Individual bill paper leaf striations (approx 100 - 150 leaves)
-    const leafCount = 140;
+    const leafCount = Math.max(32, Math.round(35 + detail * 1.35));
     for (let i = 0; i < leafCount; i++) {
       const y = (i / leafCount) * h;
       const isShadowLine = (i % 2 === 0);
-      const alpha = isShadowLine ? (0.25 + Math.random() * 0.35) : (0.15 + Math.random() * 0.25);
+      const alpha = isShadowLine
+        ? (0.18 + Math.random() * (0.22 + wear * 0.004))
+        : (0.10 + Math.random() * (0.18 + wear * 0.002));
       
       ctx.strokeStyle = isShadowLine 
-        ? `rgba(75, 68, 55, ${alpha})`
+        ? `${profile.ink}${Math.round(alpha * 255).toString(16).padStart(2, '0')}`
         : `rgba(255, 255, 255, ${alpha})`;
       ctx.lineWidth = isShadowLine ? 1.0 : 0.8;
 
@@ -452,31 +520,31 @@
       ctx.moveTo(0, y);
       // Slight organic wave across the width (bills aren't laser-milled metal)
       for (let x = 0; x < w; x += 32) {
-        const jitter = (Math.random() - 0.5) * 0.8;
+        const jitter = (Math.random() - 0.5) * (0.35 + wear * 0.018);
         ctx.lineTo(x, y + jitter);
       }
       ctx.stroke();
     }
 
     // Occasional micro-creases & slightly uneven sheet corners
-    ctx.fillStyle = 'rgba(65, 58, 45, 0.18)';
-    for (let i = 0; i < 28; i++) {
+    ctx.fillStyle = `${profile.ink}33`;
+    for (let i = 0; i < Math.round(8 + wear * 0.45); i++) {
       const rx = Math.random() * w;
       const ry = Math.random() * h;
       ctx.fillRect(rx, ry, 1 + Math.random() * 3, 2 + Math.random() * 6);
     }
 
     // Subtle green ink bleed along the far left and right edges (from border guilloche)
-    const greenBleed = ctx.createLinearGradient(0, 0, 80, 0);
-    greenBleed.addColorStop(0, 'rgba(35, 75, 45, 0.32)');
-    greenBleed.addColorStop(1, 'rgba(35, 75, 45, 0.0)');
-    ctx.fillStyle = greenBleed;
+    const inkBleed = ctx.createLinearGradient(0, 0, 80, 0);
+    inkBleed.addColorStop(0, `${profile.accent}52`);
+    inkBleed.addColorStop(1, `${profile.accent}00`);
+    ctx.fillStyle = inkBleed;
     ctx.fillRect(0, 0, 80, h);
 
-    const greenBleedR = ctx.createLinearGradient(w - 80, 0, w, 0);
-    greenBleedR.addColorStop(0, 'rgba(35, 75, 45, 0.0)');
-    greenBleedR.addColorStop(1, 'rgba(35, 75, 45, 0.32)');
-    ctx.fillStyle = greenBleedR;
+    const inkBleedR = ctx.createLinearGradient(w - 80, 0, w, 0);
+    inkBleedR.addColorStop(0, `${profile.accent}00`);
+    inkBleedR.addColorStop(1, `${profile.accent}52`);
+    ctx.fillStyle = inkBleedR;
     ctx.fillRect(w - 80, 0, 80, h);
 
     textureCache.set(key, cv);
@@ -489,7 +557,9 @@
    */
   function generateBandTexture(data) {
     const stampText = data.bandStamp || 'TEN THOUSAND';
-    const key = `band_${stampText}_${data.bandColor || '#cfb284'}`;
+    const profile = getCurrencyProfile(data);
+    const denomination = String(data.denomination || profile.defaultDenomination);
+    const key = `band_${profile.label}_${stampText}_${denomination}_${data.bandColor || '#cfb284'}`;
     if (textureCache.has(key)) return textureCache.get(key);
 
     const cv = document.createElement('canvas');
@@ -529,7 +599,7 @@
     ctx.fillStyle = '#3a2712';
     ctx.font = '900 28px "Inter", -apple-system, sans-serif';
     ctx.letterSpacing = '2px';
-    ctx.fillText('$10,000', 0, -36);
+    ctx.fillText(`${profile.symbol}${denomination} x 100`, 0, -36);
 
     // Main Stamp Text
     ctx.font = '900 38px "Impact", "Arial Black", sans-serif';
@@ -538,8 +608,8 @@
 
     // Barcode & Federal Reserve Serial
     ctx.font = 'bold 13px monospace';
-    ctx.fillStyle = '#523a1e';
-    ctx.fillText('FED. RES. SERIES // 100 x $100', 0, 46);
+    ctx.fillStyle = profile.ink;
+    ctx.fillText(`${profile.mark} SERIES // 100 NOTES`, 0, 46);
 
     // Barcode lines
     const barW = 180;
@@ -552,6 +622,44 @@
     }
 
     ctx.restore();
+
+    textureCache.set(key, cv);
+    return cv;
+  }
+
+  /**
+   * Procedural grayscale maps keep the prop currency matte and tactile even
+   * when no external image assets are available.
+   */
+  function generatePaperMap(data, type) {
+    const profile = getCurrencyProfile(data);
+    const detail = Math.round(clamp01((data.paperTextureDetail ?? data.billLayerDetail ?? 82) / 100, 0.82) * 100);
+    const wear = Math.round(clamp01((data.paperWear ?? 18) / 100, 0.18) * 100);
+    const key = `paper_${type}_${profile.label}_${detail}_${wear}`;
+    if (textureCache.has(key)) return textureCache.get(key);
+
+    const cv = document.createElement('canvas');
+    cv.width = 512;
+    cv.height = 256;
+    const ctx = cv.getContext('2d');
+    const base = type === 'roughness' ? 188 : 128;
+    ctx.fillStyle = `rgb(${base},${base},${base})`;
+    ctx.fillRect(0, 0, cv.width, cv.height);
+
+    const grainCount = Math.round(700 + detail * 10 + wear * 4);
+    for (let i = 0; i < grainCount; i++) {
+      const x = Math.random() * cv.width;
+      const y = Math.random() * cv.height;
+      const length = 1 + Math.random() * (type === 'roughness' ? 6 : 3);
+      const delta = (Math.random() - 0.5) * (type === 'roughness' ? 36 : 68);
+      const value = Math.max(0, Math.min(255, base + delta));
+      ctx.strokeStyle = `rgba(${value},${value},${value},${0.12 + Math.random() * 0.35})`;
+      ctx.lineWidth = type === 'roughness' ? 0.8 : 0.55;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.lineTo(x + length, y + (Math.random() - 0.5) * 1.5);
+      ctx.stroke();
+    }
 
     textureCache.set(key, cv);
     return cv;
@@ -844,9 +952,12 @@
     moneyGroup = new THREE.Group();
     bundleMeshes = [];
 
-    // Banknote Dimensions (Ratio ~ 15.6 cm x 6.6 cm x 1.2 cm)
+    const profile = getCurrencyProfile(data);
+
+    // Each pack keeps its own aspect ratio instead of stretching every note
+    // into the old US-dollar proportion.
     const bundleLength = 156; // X length
-    const bundleWidth = 66.5; // Z depth
+    const bundleWidth = bundleLength / profile.aspect; // Z depth
     const bundleHeight = data.bundleThickness || 12.0; // Y thickness (100 bills)
 
     // Textures
@@ -857,6 +968,11 @@
     const edgeCanvas = generateEdgeTexture(data);
     const edgeTex = new THREE.CanvasTexture(edgeCanvas);
     edgeTex.anisotropy = 4;
+
+    const roughnessTex = new THREE.CanvasTexture(generatePaperMap(data, 'roughness'));
+    const bumpTex = new THREE.CanvasTexture(generatePaperMap(data, 'bump'));
+    roughnessTex.anisotropy = 4;
+    bumpTex.anisotropy = 4;
 
     const bandCanvas = generateBandTexture(data);
     const bandTex = new THREE.CanvasTexture(bandCanvas);
@@ -898,8 +1014,20 @@
     // Belly Band Material
     const bandMat = new THREE.MeshStandardMaterial({
       map: bandTex,
-      roughness: 0.42,
-      metalness: 0.08
+      roughness: 0.62,
+      roughnessMap: roughnessTex,
+      bumpMap: bumpTex,
+      bumpScale: 0.16,
+      metalness: 0.0
+    });
+
+    const paperRoughness = Math.max(0.55, Math.min(0.98, Number(data.paperRoughness) || 0.82));
+    [edgeMatSide, edgeMatFront, billTopMat, billBottomMat].forEach((material) => {
+      material.roughness = paperRoughness;
+      material.roughnessMap = roughnessTex;
+      material.bumpMap = bumpTex;
+      material.bumpScale = 0.12;
+      material.metalness = 0.0;
     });
 
     const count = Math.max(1, Math.min(5, data.stackCount || 3));
@@ -1159,15 +1287,6 @@
         <!-- 3D WebGL Three.js Viewport (Overlaid seamlessly) -->
         <div id="money-stack-3d-viewport" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 2;"></div>
         
-        <!-- Macro Lens Telemetry & Depth-of-Field HUD Pill -->
-        <div style="position: absolute; bottom: 12px; left: 14px; pointer-events: none; z-index: 40; display: flex; align-items: center; gap: 8px;">
-          <span style="font-family: monospace; font-size: 9px; font-weight: 700; color: #10b981; background: rgba(5,8,14,0.85); border: 1px solid rgba(16,185,129,0.3); padding: 3px 8px; border-radius: 4px; text-transform: uppercase;">
-            3D CURRENCY RIG &bull; 35&deg; MACRO &bull; f/2.8 DoF &bull; 3x $10K BUNDLES
-          </span>
-          <span style="font-family: monospace; font-size: 9px; color: #94a3b8; background: rgba(5,8,14,0.7); border: 1px solid rgba(255,255,255,0.08); padding: 3px 6px; border-radius: 4px;">
-            DRAG TO ORBIT
-          </span>
-        </div>
       </div>
     `;
 
@@ -1234,6 +1353,10 @@
   window.tplBuildMoneyStackInspector = function(container, data, tplId) {
     if (!container) return;
     const d = Object.assign({}, DEFAULT_CONFIG, data || {});
+    const selectedCurrency = CURRENCY_PROFILES[d.currencyStyle] ? d.currencyStyle : ({ usd_100: 'usd', usd_new: 'usd', euro_500: 'eur', gbp_50: 'gbp' }[d.currencyStyle] || 'usd');
+    const inspectorProfile = CURRENCY_PROFILES[selectedCurrency];
+    const totalValue = Number(d.denomination || inspectorProfile.defaultDenomination) * 100 * Math.max(1, Number(d.stackCount) || 3);
+    const totalValueLabel = Number.isFinite(totalValue) ? `${inspectorProfile.symbol}${totalValue.toLocaleString()} / 100 notes per bundle` : 'Custom denomination';
 
     container.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 14px; padding: 4px 0;">
@@ -1241,37 +1364,71 @@
         <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.08);">
           <div style="display: flex; align-items: center; gap: 6px;">
             <span style="font-size: 14px;">💵</span>
-            <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.8px;">Photorealistic 3D Currency Stack</span>
+            <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase; letter-spacing: 0.8px;">Custom 3D Currency Stack</span>
           </div>
-          <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.35); padding: 2px 6px; border-radius: 4px;">PBR THREE.JS ENGINE</span>
+          <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.35); padding: 2px 6px; border-radius: 4px;">PBR MATERIALS</span>
+        </div>
+
+        <!-- Editor-only metadata moved out of the preview stage -->
+        <div style="display: flex; flex-direction: column; gap: 5px; padding: 8px 9px; border-radius: 8px; background: rgba(16,185,129,0.07); border: 1px solid rgba(16,185,129,0.18);">
+          <span style="font-size: 8.5px; color: #6ee7b7; font-weight: 800; text-transform: uppercase; letter-spacing: 0.7px;">Preview controls</span>
+          <span style="font-size: 9px; color: #cbd5e1;">35° macro &bull; f/2.8 depth of field &bull; ${d.stackCount || 3} bundles</span>
+          <span style="font-size: 9px; color: #94a3b8;">Drag the stage to orbit while editing. These notes stay out of playback and export.</span>
         </div>
 
         <!-- Section 1: Currency Bundle Setup -->
         <div style="display: flex; flex-direction: column; gap: 8px;">
-          <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Bundle Specs & Denomination</span>
+          <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Currency & Texture Library</span>
           
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <!-- Stack Count -->
+            <!-- Currency Pack -->
             <div style="display: flex; flex-direction: column; gap: 4px;">
-              <span style="font-size: 8.5px; color: #cbd5e1;">Bundle Count</span>
-              <select id="ms-sel-stacks" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 11px; outline: none;">
-                <option value="1" ${d.stackCount === 1 ? 'selected' : ''}>1 Bundle ($10K)</option>
-                <option value="2" ${d.stackCount === 2 ? 'selected' : ''}>2 Bundles ($20K)</option>
-                <option value="3" ${d.stackCount === 3 ? 'selected' : ''}>3 Bundles ($30K - Reference)</option>
-                <option value="5" ${d.stackCount === 5 ? 'selected' : ''}>5 Bundles ($50K Fortress)</option>
+              <span style="font-size: 8.5px; color: #cbd5e1;">Currency pack</span>
+              <select id="ms-sel-currency" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 11px; outline: none;">
+                ${Object.entries(CURRENCY_PROFILES).map(([key, profile]) => `<option value="${key}" ${selectedCurrency === key ? 'selected' : ''}>${profile.label}</option>`).join('')}
               </select>
             </div>
 
-            <!-- Currency Style -->
+            <!-- Denomination -->
             <div style="display: flex; flex-direction: column; gap: 4px;">
               <span style="font-size: 8.5px; color: #cbd5e1;">Denomination</span>
-              <select id="ms-sel-currency" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 11px; outline: none;">
-                <option value="usd_100" selected>$100 USD (Franklin 1996)</option>
-                <option value="usd_new">$100 USD (Blue Ribbon 2013)</option>
-                <option value="euro_500">&euro;500 Euro Note</option>
-                <option value="gbp_50">&pound;50 Bank of England</option>
-              </select>
+              <input type="text" id="ms-inp-denomination" value="${d.denomination || inspectorProfile.defaultDenomination}" inputmode="numeric" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1); color: #fff; padding: 5px 8px; border-radius: 6px; font-size: 11px; outline: none;" placeholder="100" />
             </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 8.5px; color: #cbd5e1;">Bundle count <b id="ms-val-stacks" style="color: #6ee7b7;">${d.stackCount || 3}</b></span>
+              <input type="range" id="ms-slider-stacks" min="1" max="5" step="1" value="${d.stackCount || 3}" style="width: 100%; accent-color: #10b981;" />
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 8.5px; color: #cbd5e1;">Bundle thickness <b id="ms-val-thickness" style="color: #6ee7b7;">${Math.round(d.bundleThickness || 12)}%</b></span>
+              <input type="range" id="ms-slider-thickness" min="5" max="19" step="1" value="${Math.round(d.bundleThickness || 12)}" style="width: 100%; accent-color: #10b981;" />
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 8.5px; color: #cbd5e1;">Paper detail <b id="ms-val-detail" style="color: #6ee7b7;">${Math.round(d.paperTextureDetail ?? d.billLayerDetail ?? 82)}%</b></span>
+              <input type="range" id="ms-slider-detail" min="0" max="100" step="1" value="${Math.round(d.paperTextureDetail ?? d.billLayerDetail ?? 82)}" style="width: 100%; accent-color: #10b981;" />
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 8.5px; color: #cbd5e1;">Paper wear <b id="ms-val-wear" style="color: #6ee7b7;">${Math.round(d.paperWear || 18)}%</b></span>
+              <input type="range" id="ms-slider-wear" min="0" max="100" step="1" value="${Math.round(d.paperWear || 18)}" style="width: 100%; accent-color: #10b981;" />
+            </div>
+          </div>
+
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div style="display: flex; flex-direction: column; gap: 4px;">
+              <span style="font-size: 8.5px; color: #cbd5e1;">Paper roughness <b id="ms-val-roughness" style="color: #6ee7b7;">${Math.round((d.paperRoughness || 0.82) * 100)}%</b></span>
+              <input type="range" id="ms-slider-roughness" min="55" max="98" step="1" value="${Math.round((d.paperRoughness || 0.82) * 100)}" style="width: 100%; accent-color: #10b981;" />
+            </div>
+            <label style="display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 8.5px; color: #cbd5e1;">Strap color <input type="color" id="ms-color-band" value="${d.bandColor || '#cfb284'}" style="width: 36px; height: 24px; padding: 0; border: 0; background: transparent; cursor: pointer;" /></label>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 7px 8px; border-radius: 6px; background: rgba(0,0,0,0.24); border: 1px solid rgba(255,255,255,0.06);">
+            <span style="font-size: 8.5px; color: #94a3b8;">Total bundle value</span>
+            <span id="ms-total-value" style="font-size: 10px; color: #fbbf24; font-weight: 800;">${totalValueLabel}</span>
           </div>
 
           <!-- Kraft Band Stamp Text -->
@@ -1360,12 +1517,66 @@
       }
     }
 
-    container.querySelector('#ms-sel-stacks')?.addEventListener('change', (e) => {
-      updateData({ stackCount: parseInt(e.target.value, 10) });
+    container.querySelector('#ms-sel-currency')?.addEventListener('change', (e) => {
+      const profile = CURRENCY_PROFILES[e.target.value] || CURRENCY_PROFILES.usd;
+      const denominationInput = container.querySelector('#ms-inp-denomination');
+      if (denominationInput) denominationInput.value = profile.defaultDenomination;
+      updateData({ currencyStyle: e.target.value, denomination: profile.defaultDenomination });
     });
 
-    container.querySelector('#ms-sel-currency')?.addEventListener('change', (e) => {
-      updateData({ currencyStyle: e.target.value });
+    container.querySelector('#ms-inp-denomination')?.addEventListener('change', (e) => {
+      updateData({ denomination: e.target.value.trim() || inspectorProfile.defaultDenomination });
+    });
+
+    function updateTotalValue() {
+      const profile = CURRENCY_PROFILES[container.querySelector('#ms-sel-currency')?.value] || inspectorProfile;
+      const denomination = Number(container.querySelector('#ms-inp-denomination')?.value || profile.defaultDenomination);
+      const count = Number(container.querySelector('#ms-slider-stacks')?.value || d.stackCount || 3);
+      const label = Number.isFinite(denomination)
+        ? `${profile.symbol}${(denomination * 100 * count).toLocaleString()} / 100 notes per bundle`
+        : 'Custom denomination';
+      const total = container.querySelector('#ms-total-value');
+      if (total) total.textContent = label;
+    }
+
+    container.querySelector('#ms-slider-stacks')?.addEventListener('input', (e) => {
+      const value = parseInt(e.target.value, 10);
+      const label = container.querySelector('#ms-val-stacks');
+      if (label) label.textContent = value;
+      updateTotalValue();
+      updateData({ stackCount: value });
+    });
+
+    container.querySelector('#ms-slider-thickness')?.addEventListener('input', (e) => {
+      const value = parseInt(e.target.value, 10);
+      const label = container.querySelector('#ms-val-thickness');
+      if (label) label.textContent = `${value}%`;
+      updateData({ bundleThickness: value });
+    });
+
+    container.querySelector('#ms-slider-detail')?.addEventListener('input', (e) => {
+      const value = parseInt(e.target.value, 10);
+      const label = container.querySelector('#ms-val-detail');
+      if (label) label.textContent = `${value}%`;
+      updateData({ paperTextureDetail: value, billLayerDetail: value });
+    });
+
+    container.querySelector('#ms-slider-wear')?.addEventListener('input', (e) => {
+      const value = parseInt(e.target.value, 10);
+      const label = container.querySelector('#ms-val-wear');
+      if (label) label.textContent = `${value}%`;
+      updateData({ paperWear: value });
+    });
+
+    container.querySelector('#ms-slider-roughness')?.addEventListener('input', (e) => {
+      const value = parseInt(e.target.value, 10);
+      const label = container.querySelector('#ms-val-roughness');
+      if (label) label.textContent = `${value}%`;
+      updateData({ paperRoughness: value / 100 });
+    });
+
+    container.querySelector('#ms-color-band')?.addEventListener('input', (e) => {
+      updateData({ bandColor: e.target.value });
     });
 
     container.querySelector('#ms-inp-stamp')?.addEventListener('input', (e) => {
