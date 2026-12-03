@@ -18887,12 +18887,13 @@ body.tool-slide-active {
 .tpl-power-meeting [data-room="original"] .pm-room-plate {
   filter: none;
 }
-.tpl-power-meeting .pm-closeup {
+.tpl-power-meeting .pm-chairperson-reveal {
+  position: absolute;
+  inset: 0;
   opacity: 0;
-  filter: none;
-  transform: none;
   pointer-events: none;
 }
+.tpl-power-meeting .pm-chairperson-reveal .pm-cutout { filter: none; }
 .tpl-power-meeting .pm-beam {
   position: absolute;
   inset: 0;

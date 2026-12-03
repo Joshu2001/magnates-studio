@@ -17001,7 +17001,7 @@
           ${numeric('meetingScale', 'Zoom scale', 1.15, 5, .05, 1.8)}
           ${numeric('meetingPass', 'Time on each pass', .2, 4, .1, 1)}
           ${select('meetingEase', 'Easing', [['ease-in-out', 'Ease in and out'], ['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out']])}
-          <details ${(data.meetingRoom || 'original') === 'original' ? 'hidden' : ''}>
+          <details>
             <summary>Image layers</summary>
             <label>Layer <select id="pm-layer"></select></label>
             <label>X offset (%) <input id="pm-layer-x" type="number" min="-100" max="100" value="0"></label>

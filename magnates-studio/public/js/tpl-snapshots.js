@@ -117,7 +117,7 @@
       </svg>
     `)}`,
     'text-texturing-grunge': `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="gt-snap" cx="50%" cy="48%" r="72%"><stop offset="0%" stop-color="#e5d5b5"/><stop offset="68%" stop-color="#c4aa7e"/><stop offset="100%" stop-color="#4a3822"/></radialGradient></defs><rect width="400" height="225" fill="url(#gt-snap)"/><text x="200" y="108" fill="#5c3d1e" font-family="Georgia, serif" font-weight="900" font-size="22" letter-spacing="3" text-anchor="middle">“POWER &amp; GREED”</text><text x="200" y="132" fill="#7c5630" font-family="Georgia, serif" font-weight="700" font-size="10" letter-spacing="2" text-anchor="middle">CHAPTER IV: THE MANIPULATION</text></svg>`)}`,
-    'power-meeting': '/power-meeting/original-hd-thumb.webp',
+    'power-meeting': '/power-meeting/beige-boardroom-thumb.webp',
     'creator-cinematic-backdrop-suite': `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
         <defs>

@@ -30958,7 +30958,7 @@ const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'w
 
 const POWER_MEETING_ASSETS = '/power-meeting/';
 const POWER_MEETING_ROOMS = {
-  original: { light: '#ffc378', offset: 0, plate: POWER_MEETING_ASSETS + 'original-hd.webp' },
+  original: { light: '#ffc378', offset: 0, plate: POWER_MEETING_ASSETS + 'beige-boardroom-hd.webp' },
   amber: { light: '#ffc378', offset: 0 },
   spotlight: { light: '#9cd9cf', offset: -4 },
   overhead: { light: '#dbdad5', offset: 0 },
@@ -30972,7 +30972,8 @@ function powerMeetingNumber(value, fallback, min, max) {
 
 function powerMeetingLayers(room, offset) {
   if (room === 'original') {
-    return { layers: [], people: [{ x: 53, y: 52, width: 13, index: 0 }] };
+    const chairperson = { name: 'original-chairperson', x: 52.7, y: 51.3, width: 13.5 };
+    return { layers: [chairperson], people: [{ ...chairperson, index: 0 }] };
   }
   const overhead = room === 'overhead';
   const layers = [];
@@ -31103,12 +31104,12 @@ function powerMeetingMarkup(data) {
   }).join('');
   return `<style>${css}</style><div class="pm-camera" data-room="${room}" style="animation:${animation};--pm-room-blur:${blur}px">
     <img class="pm-room-plate" alt="" draggable="false" src="${plate}">
-    ${original ? '' : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
+    ${original ? (stockPlate && reveal && layerHtml ? `<div class="pm-chairperson-reveal" style="animation:${reveal}">
+      ${layerHtml}
+    </div>` : '') : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
       ${layerHtml}
       <div class="pm-air" style="--pm-light:${light};opacity:${haze}"></div>`}
   </div>${original && stockPlate ? `
-    ${reveal ? `<img class="pm-room-plate pm-closeup" src="${POWER_MEETING_ASSETS}original-closeup-hd.webp"
-      alt="" draggable="false" style="animation:${reveal}">` : ''}
     <div class="pm-beam" style="opacity:${Math.min(1, .35 + opacity + haze)}">
       <img src="${POWER_MEETING_ASSETS}amber-atmosphere.webp" alt="" draggable="false">
     </div>` : ''}`;
