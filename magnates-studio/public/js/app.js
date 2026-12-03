@@ -31081,9 +31081,13 @@ function powerMeetingCamera(data, people, original) {
   }).join('');
   const revealId = id + 'Closeup';
   const returnsWide = data.meetingMove === 'through' || data.meetingMove === 'cast';
-  const reveal = original ? `${revealId} ${duration / speed}s ${holdsCloseup ? 'linear' : 'steps(1, end)'} both` : '';
+  // Keep the chairperson reveal anchored to the configured scene duration.
+  // The camera may be slowed independently; tying this fade to camera speed can
+  // push it past the end of a short preview, leaving the subject invisible.
+  const revealDuration = holdsCloseup ? duration : duration / speed;
+  const reveal = original ? `${revealId} ${revealDuration}s ${holdsCloseup ? 'ease-in-out' : 'steps(1, end)'} both` : '';
   const atmosphereReveal = original ? `${revealId}Fog ${duration / speed}s linear both` : '';
-  const revealFrames = returnsWide ? '62%{opacity:0}63%,82%{opacity:1}83%,100%{opacity:0}' : holdsCloseup ? '64%{opacity:0}70%,100%{opacity:1}' : '81%{opacity:0}82%,100%{opacity:1}';
+  const revealFrames = returnsWide ? '62%{opacity:0}63%,82%{opacity:1}83%,100%{opacity:0}' : holdsCloseup ? '55%{opacity:0}63%,100%{opacity:1}' : '81%{opacity:0}82%,100%{opacity:1}';
   return {
     css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%{opacity:0}${revealFrames}}
       @keyframes ${revealId}Fog{0%,${returnsWide ? '46' : holdsCloseup ? '48' : '65'}%{opacity:0}
