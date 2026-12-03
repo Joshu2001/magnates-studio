@@ -60,14 +60,62 @@
     vignetteIntensity: 0.45
   };
 
+  function phaseTotal(config) {
+    const n = (value, fallback) => {
+      const parsed = Number(value);
+      return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
+    };
+    return n(config.holdDuration, 2.2) + n(config.anticipationDuration, 0.35) +
+      Math.max(0.2, n(config.scrollDuration, 2.45)) + n(config.settleDuration, 1.0);
+  }
+
   function crossSectionConfig(data) {
     const config = Object.assign({}, DEFAULT_CONFIG, data || {});
     // Migrate the old blurred plates in saved template state while preserving
     // custom image URLs that a user intentionally selected.
     if (config.topImageUrl === '/jani_cross_top.png') config.topImageUrl = DEFAULT_CONFIG.topImageUrl;
     if (config.bottomImageUrl === '/jani_cross_bottom.png') config.bottomImageUrl = DEFAULT_CONFIG.bottomImageUrl;
+    // The scene length always follows its phases, so lengthening the downward
+    // travel extends the scene instead of cutting off the settle / bones.
+    config.duration = phaseTotal(config);
     return config;
   }
+
+  // Keep the studio scene length in step with the phase timings so slowing a
+  // phase pushes later scenes back instead of truncating this one.
+  window.tplSyncJaniCrossDuration = function(data) {
+    const total = Number(phaseTotal(crossSectionConfig(data)).toFixed(2));
+    let changed = false;
+    try {
+      const tcs = window.topCustomizerState;
+      if (tcs && tcs.currentTpl && tcs.currentTpl.id === TEMPLATE_ID) {
+        if (Math.abs((Number(tcs.duration) || 0) - total) > 0.001) changed = true;
+        tcs.duration = total;
+      }
+      if (typeof projectScenes !== 'undefined' && Array.isArray(projectScenes)) {
+        const sc = projectScenes[typeof activeStoryboardSceneIndex !== 'undefined' ? activeStoryboardSceneIndex : 0];
+        if (sc && sc.tplId === TEMPLATE_ID) {
+          if (Math.abs((Number(sc.duration) || 0) - total) > 0.001) changed = true;
+          sc.duration = total;
+        }
+      }
+      if (changed && typeof window.populateModalScenesStoryboard === 'function') window.populateModalScenesStoryboard();
+    } catch (error) { /* storyboard not ready yet */ }
+    return total;
+  };
+
+  // Stage Overlay Effects (embers, rain, snow, dust, fog...) share the same
+  // universal layer used by Tweet / Stage Backdrop so the options match.
+  function syncUniversalFx(container, data) {
+    const viewport = container && container.querySelector('.jani-cross-viewport');
+    if (!viewport || typeof window.tplSyncUniversalBgStageLayer !== 'function' || !data) return;
+    const hasFx = Object.keys(data).some(key => /^fx[A-Z]/.test(key) && data[key] === true) ||
+      (data.bgPreset && data.bgPreset !== 'default') || data.bgMediaUrl;
+    if (hasFx || viewport.querySelector('.tpl-universal-bg-layer')) {
+      window.tplSyncUniversalBgStageLayer(viewport, data);
+    }
+  }
+  window.tplSyncJaniCrossFx = syncUniversalFx;
 
   let activeEngineInstance = null;
 
@@ -81,8 +129,8 @@
 
   function computeCrossSectionState(data, t) {
     const d = crossSectionConfig(data);
-    const totalDur = d.duration || 6.0;
-    const progressTime = t % (totalDur + 0.6); // loop pacing
+    const totalDur = d.duration;
+    const progressTime = Math.min(Math.max(0, t), totalDur);
 
     const tHold = d.holdDuration;
     const tAntic = tHold + d.anticipationDuration;
@@ -96,7 +144,7 @@
 
     if (progressTime <= tHold) {
       phase = 'hold';
-      const p1 = Math.min(1, Math.max(0, progressTime / tHold));
+      const p1 = Math.min(1, Math.max(0, progressTime / Math.max(0.001, tHold)));
       const easedP1 = easeOutCubic(p1);
       currentScale = d.startZoom - (d.startZoom - d.holdEndZoom) * easedP1;
       currentYPercent = 0;
@@ -411,6 +459,8 @@
       activeEngineInstance = null;
     }
     activeEngineInstance = new JaniCrossSectionEngine(stageElement, customData);
+    syncUniversalFx(stageElement, customData);
+    window.tplSyncJaniCrossDuration(customData);
     return activeEngineInstance;
   };
 
