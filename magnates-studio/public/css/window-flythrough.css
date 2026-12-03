@@ -1,0 +1,55 @@
+.wf-section { color: #edf0fc; }
+.wf-section > summary {
+  cursor: pointer;
+  padding: 10px 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+.wf-fields { display: grid; gap: 12px; padding-block: 3px 10px; }
+.wf-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.wf-layer-card, .wf-preset {
+  min-width: 0;
+  color: #e9e9f3;
+  background: #171722;
+  border: 1px solid #303043;
+  border-radius: 8px;
+  overflow: hidden;
+  text-align: left;
+  font: inherit;
+}
+.wf-layer-card { padding: 6px; }
+.wf-layer-card strong { display: block; font-size: 11px; margin-block: 5px; }
+.wf-thumb, .wf-preset img { height: 45px; width: 100%; display: block; border-radius: 4px; background: #0c0d16; }
+.wf-thumb img, .wf-preset img { width: 100%; height: 45px; object-fit: cover; }
+.wf-glass-thumb:empty { background: linear-gradient(140deg, #18243b 20%, #65748d 56%, #1b2941 67%); }
+.wf-hidden-layer .wf-thumb { opacity: .34; }
+.wf-preset { padding: 4px; cursor: pointer; }
+.wf-preset span { display: block; padding: 3px; font-size: 10px; }
+.wf-preset[aria-pressed="true"] { border-color: #a075ff; }
+.wf-layer-buttons { display: flex; flex-wrap: wrap; gap: 3px; }
+.wf-layer-buttons button, .wf-layer-actions button {
+  color: #eee9fc;
+  background: #272038;
+  border: 1px solid #493863;
+  border-radius: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 10px;
+  padding: 4px 5px;
+}
+.wf-layer-buttons button:hover, .wf-layer-actions button:hover { background: #3e2e59; }
+.wf-slider, .wf-select { display: grid; gap: 5px; font-size: 11px; color: #ddd9ee; }
+.wf-slider > span { display: flex; justify-content: space-between; gap: 8px; }
+.wf-slider output { color: #c7abff; font-variant-numeric: tabular-nums; }
+.wf-slider input { width: 100%; accent-color: #a074ff; }
+.wf-select select, .wf-select input { color: #eee9fc; border: 1px solid #3b3451; background: #171722; border-radius: 5px; padding: 4px; }
+.wf-layer-tools { top: 10px; left: 10px; }
+.wf-layer-tools:not(.is-open) .rg-radial-core { top: 0; left: 0; }
+.wf-layer-tools:not(.is-open) .rg-radial-node { visibility: hidden; }
+.wf-layer-actions {
+  position: absolute; top: 178px; left: 10px; min-width: 132px;
+  display: grid; gap: 5px; padding: 8px; pointer-events: auto;
+  color: #f3e8ff; background: #171722; border: 1px solid #493863; border-radius: 8px;
+}
+.wf-layer-actions[hidden] { display: none; }
+.wf-layer-actions strong { font-size: 11px; padding: 2px; }

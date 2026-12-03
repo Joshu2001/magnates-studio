@@ -12,8 +12,23 @@
     roomUrl: boardroom + 'room.webp',
     tableUrl: boardroom + 'table.webp',
     chairsUrl: boardroom + 'chairs.webp',
-    direction: 'out', rain: 55, reflections: 45, cloudSpeed: 45, motionBlur: 70
+    glassUrl: '', hiddenLayers: [], direction: 'out', travelTime: 68, acceleration: 170,
+    cityZoom: 100, aimX: 0, aimY: 0, rain: 55, rainSpeed: 100, rainLength: 100,
+    reflections: 45, cloudStyle: 'original', cloudMotion: 'drift', cloudColor: '#dce6f2',
+    cloudSpeed: 45, cloudScale: 100, cloudOpacity: 88, cloudTurbulence: 100, cloudHeight: 0,
+    motionBlur: 70
   };
+  const layers = [
+    ['roomUrl', 'Room', 'Room'], ['tableUrl', 'Table', 'Table'], ['chairsUrl', 'Chairs', 'Seats'],
+    ['glassUrl', 'Glass', 'Glass'], ['skylineUrl', 'Skyline', 'City'], ['cloudsUrl', 'Clouds', 'Sky']
+  ];
+  const cloudStyles = [
+    ['storm-bank', 'Storm Bank'], ['cumulus', 'Cumulus'], ['overcast', 'Dark Overcast'],
+    ['anvil', 'Storm Puff'], ['cumulus-horizon', 'Cumulus Horizon']
+  ];
+  const cloudAsset = key => '/assets/cloud-' + key + '.png?v=1';
+  const visible = (data, key) => !data.hiddenLayers?.includes(key);
+
   const panes = [
     [[280,164],[338,164],[338,335],[280,369]],
     [[345,164],[430,164],[430,333],[345,334]],
@@ -33,6 +48,7 @@
 
   const images = new Map();
   const stages = new WeakMap();
+  const inspectorUpdates = new WeakMap();
   const clamp = value => Math.min(1, Math.max(0, value));
   const smooth = value => {
     const t = clamp(value);
@@ -76,9 +92,15 @@
 
   function glass(ctx, data, time, travel) {
     const strength = 1 - smooth((travel - .75) / .15);
-    if (!strength) return;
+    if (!strength || !visible(data, 'glassUrl')) return;
     ctx.save();
     ctx.clip(windowMask);
+    if (data.glassUrl) {
+      ctx.globalAlpha *= strength;
+      cover(ctx, data.glassUrl, 0, 0, width, height);
+      ctx.restore();
+      return;
+    }
 
     const reflection = strength * clamp(data.reflections / 100);
     const sheen = ctx.createLinearGradient(395, 130, 565, 340);
@@ -95,52 +117,88 @@
     ctx.lineWidth = .62;
     for (let i = 0; i < count; i++) {
       const drop = drops[i];
-      const y = 68 + ((drop.phase + time * drop.speed) % 1) * 321;
+      const y = 68 + ((drop.phase + time * drop.speed * data.rainSpeed / 100) % 1) * 321;
       const x = drop.x + Math.sin(time * .7 + i) * .48;
-      const trail = ctx.createLinearGradient(x, y - drop.length, x, y);
+      const length = drop.length * data.rainLength / 100;
+      const trail = ctx.createLinearGradient(x, y - length, x, y);
       trail.addColorStop(0, 'transparent');
       trail.addColorStop(.83, `rgba(202,223,245,${strength * .46})`);
       trail.addColorStop(1, `rgba(251,240,211,${strength * .71})`);
       ctx.strokeStyle = trail;
       ctx.beginPath();
-      ctx.moveTo(x - .7, y - drop.length);
-      ctx.quadraticCurveTo(x - .4, y - drop.length * .26, x, y);
+      ctx.moveTo(x - .7, y - length);
+      ctx.quadraticCurveTo(x - .4, y - length * .26, x, y);
       ctx.stroke();
     }
     ctx.restore();
   }
 
-  function camera(progress) {
-    // Accelerate up to the pane and ease into the exterior hold.
-    const travel = progress < .75
-      ? Math.pow(progress / .75, 1.7)
-      : 1 + .23 * (1 - Math.pow(1 - (progress - .75) / .25, 3));
-    const aim = smooth(progress / .6);
-    return { travel, x: 480 - 2 * aim, y: 268 - 41 * aim };
+  function camera(progress, data) {
+    const crossing = data.travelTime / 100;
+    const travel = progress < crossing
+      ? Math.pow(progress / crossing, data.acceleration / 100)
+      : 1 + .23 * (1 - Math.pow(1 - clamp((progress - crossing) / .14), 3));
+    const aim = smooth(progress / (crossing * .8));
+    return { travel, x: 480 + (data.aimX - 2) * aim, y: 268 + (data.aimY - 41) * aim };
   }
 
-  function interior(ctx, data, time, frame, blur) {
+  function interior(ctx, data, time, frame) {
     const { travel, x, y } = frame;
-    if (travel < .985) {
+    if (travel < .955 && (visible(data, 'roomUrl') || visible(data, 'glassUrl'))) {
       ctx.save();
       project(ctx, 1, travel, x, y);
-      if (blur > .2) ctx.filter = `blur(${blur}px)`;
       glass(ctx, data, time, travel);
-      cover(ctx, data.roomUrl, 0, 0, width, height);
+      if (visible(data, 'roomUrl')) cover(ctx, data.roomUrl, 0, 0, width, height);
       ctx.restore();
     }
-    for (const [url, depth] of [[data.tableUrl, .77], [data.chairsUrl, .69]]) {
-      if (travel >= depth - .024) continue;
+    for (const [key, depth] of [['tableUrl', .77], ['chairsUrl', .69]]) {
+      if (!visible(data, key) || travel >= depth - .024) continue;
       ctx.save();
       project(ctx, depth, travel, x, y);
-      if (blur > .2) ctx.filter = `blur(${blur * .72}px)`;
-      cover(ctx, url, 0, 0, width, height);
+      cover(ctx, data[key], 0, 0, width, height);
       ctx.restore();
     }
   }
 
-  function drawScene(ctx, data, time, progress, edgeBlur) {
-    const frame = camera(progress);
+  const cloudTintCanvas = document.createElement('canvas');
+  cloudTintCanvas.width = 480;
+  cloudTintCanvas.height = 268;
+  const cloudTintContext = cloudTintCanvas.getContext('2d');
+
+  function cloudFrame(data, time) {
+    if (!visible(data, 'cloudsUrl') || !data.cloudOpacity) return null;
+    if (data.cloudStyle !== 'original') {
+      const frame = window.tplRenderBackdropCloudFrame?.({
+        ...data, cloudSpeed: data.cloudSpeed / 100, cloudScale: data.cloudScale / 100,
+        cloudOpacity: data.cloudOpacity / 100, cloudTurbulence: data.cloudTurbulence / 100
+      }, time, 480, 268);
+      if (frame) return frame;
+    }
+    const ctx = cloudTintContext;
+    const speed = ({ drift: 1, billow: .85, turbulent: 1.45, timelapse: 2.8 })[data.cloudMotion] || 1;
+    const drift = time * data.cloudSpeed / 100 * speed;
+    const scale = data.cloudScale / 100;
+    const turbulence = data.cloudTurbulence / 100;
+    ctx.clearRect(0, 0, 480, 268);
+    ctx.save();
+    ctx.translate(240 + Math.sin(drift * .5) * 37,
+      134 + Math.sin(drift * 1.1) * turbulence * 7);
+    ctx.scale(scale, scale);
+    ctx.globalAlpha = data.cloudOpacity / 100;
+    const source = data.cloudStyle === 'original' ? data.cloudsUrl : cloudAsset(data.cloudStyle);
+    cover(ctx, source, -330, -162, 660, 324);
+    ctx.restore();
+    ctx.save();
+    ctx.globalCompositeOperation = 'source-atop';
+    ctx.globalAlpha = .6;
+    ctx.fillStyle = data.cloudColor;
+    ctx.fillRect(0, 0, 480, 268);
+    ctx.restore();
+    return cloudTintCanvas;
+  }
+
+  function drawScene(ctx, data, time, progress, clouds) {
+    const frame = camera(progress, data);
     const sky = ctx.createLinearGradient(0, 0, 0, height);
     sky.addColorStop(0, '#111b32');
     sky.addColorStop(.48, '#41516f');
@@ -149,43 +207,38 @@
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, width, height);
 
-    const clouds = Math.sin(time * clamp(data.cloudSpeed / 100) * .42) * 94;
-    cover(ctx, data.cloudsUrl, -165 + clouds, -86, 1290, 646);
-    const cityScale = 1.30 + frame.travel * .15;
+    if (clouds) ctx.drawImage(clouds, 0, data.cloudHeight, width, height);
+    const cityScale = 1.30 + frame.travel * .15 * data.cityZoom / 100;
     const cityAnchor = .98 - .32 * smooth(frame.travel);
-    cover(ctx, data.skylineUrl, (width - width * cityScale) / 2,
-      (height - height * cityScale) * cityAnchor,
-      width * cityScale, height * cityScale);
-    interior(ctx, data, time, frame, edgeBlur);
+    if (visible(data, 'skylineUrl')) {
+      cover(ctx, data.skylineUrl, (width - width * cityScale) / 2,
+        (height - height * cityScale) * cityAnchor,
+        width * cityScale, height * cityScale);
+    }
+    interior(ctx, data, time, frame);
   }
 
   const exposureCanvas = document.createElement('canvas');
+  exposureCanvas.width = width;
+  exposureCanvas.height = height;
+  const exposureContext = exposureCanvas.getContext('2d');
 
-  function draw(ctx, outputWidth, outputHeight, data, time, duration = 4) {
-    const length = Math.max(.1, duration);
-    const fraction = clamp(time / length);
-    const reverse = data.direction === 'in';
-    const progress = reverse ? 1 - fraction : fraction;
-    const crossing = Math.exp(-Math.pow((progress - .685) / .075, 2));
+  function draw(ctx, outputWidth, outputHeight, config, time, duration = 4) {
+    const data = { ...defaults, ...config };
+    const fraction = clamp(time / Math.max(.1, duration));
+    const progress = data.direction === 'in' ? 1 - fraction : fraction;
+    const crossing = Math.exp(-Math.pow((progress - (data.travelTime / 100 - .07)) / .07, 2));
     const shutter = crossing * clamp(data.motionBlur / 100);
     const canvasScale = Math.max(outputWidth / width, outputHeight / height);
+    const clouds = cloudFrame(data, time);
     ctx.save();
     ctx.translate((outputWidth - width * canvasScale) / 2, (outputHeight - height * canvasScale) / 2);
     ctx.scale(canvasScale, canvasScale);
-    drawScene(ctx, data, time, progress, shutter * 2 * canvasScale);
-    if (shutter > .12) {
-      // Integrate adjacent camera poses so frame edges blur along their travel.
-      exposureCanvas.width = width;
-      exposureCanvas.height = height;
-      const exposure = exposureCanvas.getContext('2d');
-      const interval = .028 * shutter;
-      for (const [offset, weight] of [[-1, .26], [1, .21]]) {
-        const sample = clamp(progress + offset * interval);
-        const sampleTime = Math.max(0, time + (reverse ? -1 : 1) * offset * interval * length);
-        drawScene(exposure, data, sampleTime, sample, 2 * shutter);
-        ctx.globalAlpha = weight;
-        ctx.drawImage(exposureCanvas, 0, 0);
-      }
+    drawScene(ctx, data, time, progress, clouds);
+    if (shutter > .18) {
+      drawScene(exposureContext, data, time, clamp(progress - .027 * shutter), clouds);
+      ctx.globalAlpha *= shutter * .46;
+      ctx.drawImage(exposureCanvas, 0, 0);
     }
     ctx.restore();
   }
@@ -200,8 +253,10 @@
     const h = Math.max(1, Math.round(host.clientHeight || height));
     if (state.canvas.width !== w) state.canvas.width = w;
     if (state.canvas.height !== h) state.canvas.height = h;
-    for (const key of ['skylineUrl', 'cloudsUrl', 'roomUrl', 'tableUrl', 'chairsUrl']) {
-      const media = image(state.data[key]);
+    const urls = layers.map(([key]) => state.data[key]).filter(Boolean);
+    if (state.data.cloudStyle !== 'original') urls.push(cloudAsset(state.data.cloudStyle));
+    for (const url of urls) {
+      const media = image(url);
       if (!media.complete && !state.pending.has(media)) {
         state.pending.add(media);
         media.addEventListener('load', () => {
@@ -217,6 +272,7 @@
     canvas.setAttribute('aria-label', 'Window Flythrough preview');
     canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
     host.replaceChildren(canvas);
+    if (host.id === 'tpl-modal-preview-stage') mountLayerTools(host);
     const state = { canvas, pending: new WeakSet() };
     stages.set(host, state);
     step(host, 0, data, duration);
@@ -224,78 +280,253 @@
 
   function refresh(host, data) {
     const state = stages.get(host);
-    if (state) step(host, state.time, data, state.duration);
+    if (state) {
+      step(host, state.time, data, state.duration);
+      host.querySelector('.wf-layer-tools')?.dispatchEvent(new Event('window-layer-change'));
+    }
+    for (const container of document.querySelectorAll('[data-wf-inspector]')) inspectorUpdates.get(container)?.();
+  }
+
+  const currentConfig = () => ({ ...defaults, ...window.tplGetContextualData(id) });
+  const update = patch => window.tplSetContextualData(id, patch);
+
+  function toggleLayer(key) {
+    const hidden = new Set(currentConfig().hiddenLayers);
+    if (hidden.has(key)) hidden.delete(key);
+    else hidden.add(key);
+    update({ hiddenLayers: [...hidden] });
+  }
+
+  function resetLayer(key) {
+    const data = currentConfig();
+    update({ [key]: defaults[key], hiddenLayers: data.hiddenLayers.filter(layer => layer !== key),
+      ...(key === 'cloudsUrl' ? { cloudStyle: defaults.cloudStyle } : {}) });
+  }
+
+  function bindUpload(input, status, layerKey, onUploaded) {
+    let revision = 0;
+    input.addEventListener('change', async () => {
+      const file = input.files[0];
+      if (!file) return;
+      const key = layerKey();
+      const operation = ++revision;
+      status.textContent = '';
+      input.value = '';
+      try {
+        const bitmap = await createImageBitmap(file);
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        const plate = document.createElement('canvas');
+        plate.width = Math.max(1, Math.round(bitmap.width * scale));
+        plate.height = Math.max(1, Math.round(bitmap.height * scale));
+        plate.getContext('2d').drawImage(bitmap, 0, 0, plate.width, plate.height);
+        bitmap.close();
+        if (revision !== operation) return;
+        const data = currentConfig();
+        update({ [key]: plate.toDataURL('image/webp', .86),
+          hiddenLayers: data.hiddenLayers.filter(layer => layer !== key),
+          ...(key === 'cloudsUrl' ? { cloudStyle: 'original' } : {}) });
+        onUploaded?.();
+      } catch {
+        if (revision === operation) status.textContent = 'This image could not be opened.';
+      }
+    });
+  }
+
+  function mountLayerTools(host) {
+    const hub = document.createElement('div');
+    hub.className = 'rg-radial-hub wf-layer-tools';
+    hub.innerHTML = `
+      <button type="button" class="rg-radial-core" aria-expanded="false" aria-label="Scene layers" title="Scene layers">
+        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5"/></svg>
+      </button>
+      ${layers.map(([key, label, short], index) => {
+        const angle = (index * 60 - 90) * Math.PI / 180;
+        return `<button type="button" class="rg-radial-node" data-wf-layer="${key}" tabindex="-1"
+          aria-label="${label}" title="${label}" style="left:${73 + 59 * Math.cos(angle)}px;top:${73 + 59 * Math.sin(angle)}px">${short}</button>`;
+      }).join('')}
+      <div class="wf-layer-actions" hidden>
+        <strong></strong>
+        <button type="button" data-wf-action="replace">Replace</button>
+        <button type="button" data-wf-action="clouds" hidden>Cloud presets</button>
+        <button type="button" data-wf-action="remove">Remove</button>
+        <button type="button" data-wf-action="restore">Restore default</button>
+        <input type="file" accept="image/*" hidden><small role="status"></small>
+      </div>`;
+    host.appendChild(hub);
+    const core = hub.querySelector('.rg-radial-core');
+    const panel = hub.querySelector('.wf-layer-actions');
+    const input = panel.querySelector('input');
+    const nodes = Array.from(hub.querySelectorAll('[data-wf-layer]'));
+    let key = 'roomUrl';
+
+    function syncActions() {
+      panel.querySelector('[data-wf-action="clouds"]').hidden = key !== 'cloudsUrl';
+      panel.querySelector('strong').textContent = layers.find(layer => layer[0] === key)[1];
+      panel.querySelector('[data-wf-action="remove"]').textContent =
+        visible(currentConfig(), key) ? 'Remove' : 'Show';
+    }
+
+    function setOpen(open) {
+      hub.classList.toggle('is-open', open);
+      core.setAttribute('aria-expanded', String(open));
+      for (const node of nodes) node.tabIndex = open ? 0 : -1;
+      if (!open) panel.hidden = true;
+    }
+
+    core.addEventListener('click', () => setOpen(!hub.classList.contains('is-open')));
+    hub.addEventListener('keydown', event => {
+      if (event.key === 'Escape') {
+        event.stopPropagation();
+        setOpen(false);
+        core.focus();
+      }
+    });
+    for (const node of nodes) {
+      node.addEventListener('click', () => {
+        key = node.dataset.wfLayer;
+        for (const other of nodes) other.classList.toggle('is-active', other === node);
+        panel.hidden = false;
+        syncActions();
+      });
+    }
+    panel.querySelector('[data-wf-action="replace"]').addEventListener('click', () => input.click());
+    panel.querySelector('[data-wf-action="remove"]').addEventListener('click', () => { toggleLayer(key); syncActions(); });
+    panel.querySelector('[data-wf-action="restore"]').addEventListener('click', () => { resetLayer(key); syncActions(); });
+    panel.querySelector('[data-wf-action="clouds"]').addEventListener('click', () => {
+      const section = document.querySelector('.rg-tab-pane [data-wf-cloud]')?.closest('details');
+      const pane = section?.closest('.rg-tab-pane');
+      pane?.closest('.rg-inspector-shell')?.querySelector('[data-tab="content"]')?.click();
+      if (section) {
+        section.open = true;
+        section.scrollIntoView({ block: 'nearest' });
+      }
+      setOpen(false);
+    });
+    hub.addEventListener('window-layer-change', syncActions);
+    bindUpload(input, panel.querySelector('small'), () => key, syncActions);
+    hub.addEventListener('pointerdown', event => event.stopPropagation());
   }
 
   function inspector(container, data, panes) {
-    const update = patch => window.tplSetContextualData(id, patch);
-    container.innerHTML = `
-      <div style="display:grid;gap:10px">
-        <label data-window-pane="motion">Direction <select data-window-field="direction">
-          <option value="out">Room to city</option><option value="in">City to room</option>
-        </select></label>
-        <label data-window-pane="effects">Rain on glass <input data-window-field="rain" type="range" min="0" max="100"></label>
-        <label data-window-pane="look">Glass reflections <input data-window-field="reflections" type="range" min="0" max="100"></label>
-        <label data-window-pane="motion">Cloud movement <input data-window-field="cloudSpeed" type="range" min="0" max="100"></label>
-        <label data-window-pane="effects">Motion blur <input data-window-field="motionBlur" type="range" min="0" max="100"></label>
-        <details open data-window-pane="content"><summary>Exterior media</summary>
-          <p>Use a skyline with transparent sky to show clouds behind the buildings.</p>
-          <div data-window-media="skylineUrl"></div><div data-window-media="cloudsUrl"></div>
-        </details>
-        <details data-window-pane="content"><summary>Interior cutouts</summary>
-          <p>Use transparent cutouts with the same framing as the original plates.</p>
-          <div data-window-media="roomUrl"></div><div data-window-media="tableUrl"></div><div data-window-media="chairsUrl"></div>
-        </details>
-      </div>`;
+    const slider = (key, label, min, max, unit = '%') => `
+      <label class="wf-slider"><span>${label}<output data-wf-value="${key}" data-unit="${unit}"></output></span>
+      <input data-window-field="${key}" type="range" min="${min}" max="${max}"></label>`;
+    const select = (key, label, options) => `
+      <label class="wf-select">${label}<select data-window-field="${key}">
+      ${options.map(([value, title]) => `<option value="${value}">${title}</option>`).join('')}
+      </select></label>`;
+    const section = (pane, title, fields, open = false) => `
+      <details class="rg-inspector-section wf-section" data-window-pane="${pane}" data-rm-inspector="window" ${open ? 'open' : ''}>
+        <summary>${title}</summary><div class="wf-fields">${fields}</div>
+      </details>`;
+    container.innerHTML =
+      section('content', 'Scene layers', `<div class="wf-grid">${layers.map(([key, label]) => `
+        <div class="wf-layer-card" data-window-media="${key}">
+          <div class="wf-thumb" aria-hidden="true"></div><strong>${label}</strong>
+          <div class="wf-layer-buttons">
+            <button type="button" data-wf-replace aria-label="Replace ${label}">Replace</button>
+            <button type="button" data-wf-remove aria-label="Remove ${label}">Remove</button>
+            <button type="button" data-wf-reset aria-label="Restore ${label}">Reset</button>
+          </div><input type="file" accept="image/*" hidden><small role="status"></small>
+        </div>`).join('')}</div>`, true) +
+      section('content', 'Animated cloud presets', `<div class="wf-grid">${cloudStyles.map(([key, label]) => `
+        <button class="wf-preset" type="button" data-wf-cloud="${key}">
+          <img src="/assets/cloud-${key}.png?v=1" alt=""><span>${label}</span>
+        </button>`).join('')}</div>`, true) +
+      section('motion', 'Camera', select('direction', 'Direction', [['out', 'Room to city'], ['in', 'City to room']]) +
+        slider('travelTime', 'Time to window', 32, 76) + slider('acceleration', 'Approach acceleration', 100, 250) +
+        slider('cityZoom', 'Exterior zoom', 0, 240) + slider('aimX', 'Window aim horizontal', -10, 10, ' px') +
+        slider('aimY', 'Window aim vertical', -20, 20, ' px'), true) +
+      section('motion', 'Cloud motion', select('cloudMotion', 'Animation', [
+        ['drift', 'Slow Drift'], ['billow', 'Storm Billow'], ['turbulent', 'Turbulent Roll'], ['timelapse', 'Time-Lapse']
+      ]) + slider('cloudSpeed', 'Drift speed', 0, 300) + slider('cloudTurbulence', 'Turbulence', 0, 220), true) +
+      section('look', 'Cloud appearance', '<label class="wf-select">Cloud color <input data-window-field="cloudColor" type="color"></label>' +
+        slider('cloudScale', 'Cloud scale', 45, 200) + slider('cloudOpacity', 'Cloud opacity', 0, 100) +
+        slider('cloudHeight', 'Vertical offset', -150, 150, ' px'), true) +
+      section('look', 'Glass', slider('reflections', 'Reflection strength', 0, 100), true) +
+      section('effects', 'Rain and motion blur', slider('rain', 'Rain density', 0, 100) +
+        slider('rainSpeed', 'Droplet speed', 10, 250) + slider('rainLength', 'Streak length', 20, 200) +
+        slider('motionBlur', 'Crossing motion blur', 0, 100), true);
+
     for (const field of container.querySelectorAll('[data-window-field]')) {
       const key = field.dataset.windowField;
+      const output = container.querySelector(`[data-wf-value="${key}"]`);
+      const reflectValue = () => { if (output) output.textContent = field.value + output.dataset.unit; };
       field.value = data[key];
-      field.addEventListener('input', () => update({ [key]: field.type === 'range' ? Number(field.value) : field.value }));
+      reflectValue();
+      field.addEventListener('input', () => {
+        reflectValue();
+        update({ [key]: field.type === 'range' ? Number(field.value) : field.value });
+      });
     }
-    for (const [key, name] of Object.entries({
-      skylineUrl: 'Skyline', cloudsUrl: 'Clouds', roomUrl: 'Room and window frame',
-      tableUrl: 'Table', chairsUrl: 'Chairs'
-    })) {
+    const presets = Array.from(container.querySelectorAll('[data-wf-cloud]'));
+    const refreshCards = () => {
+      const next = currentConfig();
+      for (const preset of presets) {
+        preset.setAttribute('aria-pressed', String(preset.dataset.wfCloud === next.cloudStyle && visible(next, 'cloudsUrl')));
+      }
+    };
+    const layerUpdates = [];
+    for (const [key, label] of layers) {
       const row = container.querySelector(`[data-window-media="${key}"]`);
-      row.style.cssText = 'display:grid;gap:4px;margin-block:8px';
-      row.innerHTML = `<label>${name} <input type="file" accept="image/*"></label><button type="button">Restore ${name.toLowerCase()}</button><small role="status"></small>`;
       const input = row.querySelector('input');
-      const status = row.querySelector('small');
-      let revision = 0;
-      input.addEventListener('change', async () => {
-        const file = input.files[0];
-        if (!file) return;
-        const operation = ++revision;
-        status.textContent = '';
-        try {
-          const bitmap = await createImageBitmap(file);
-          const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
-          const plate = document.createElement('canvas');
-          plate.width = Math.max(1, Math.round(bitmap.width * scale));
-          plate.height = Math.max(1, Math.round(bitmap.height * scale));
-          plate.getContext('2d').drawImage(bitmap, 0, 0, plate.width, plate.height);
-          bitmap.close();
-          if (revision === operation) update({ [key]: plate.toDataURL('image/webp', .86) });
-        } catch {
-          if (revision === operation) status.textContent = 'This image could not be opened.';
+      const remove = row.querySelector('[data-wf-remove]');
+      const reflectLayer = () => {
+        const next = currentConfig();
+        const on = visible(next, key);
+        remove.textContent = on ? 'Remove' : 'Show';
+        remove.setAttribute('aria-label', (on ? 'Remove ' : 'Show ') + label);
+        row.classList.toggle('wf-hidden-layer', !on);
+        const thumb = row.querySelector('.wf-thumb');
+        const media = key === 'cloudsUrl' && next.cloudStyle !== 'original'
+          ? cloudAsset(next.cloudStyle) : next[key];
+        if (thumb.dataset.media === media) return;
+        thumb.dataset.media = media;
+        thumb.replaceChildren();
+        if (media) {
+          const img = new Image();
+          img.alt = '';
+          img.src = media;
+          thumb.appendChild(img);
+        } else {
+          thumb.classList.add('wf-glass-thumb');
         }
-      });
-      row.querySelector('button').addEventListener('click', () => {
-        revision++;
-        input.value = '';
-        status.textContent = '';
-        update({ [key]: defaults[key] });
-      });
-    }
-    if (panes) {
-      for (const key of ['content', 'motion', 'look', 'effects']) {
-        const group = document.createElement('div');
-        group.style.cssText = 'display:grid;gap:12px;padding:12px';
-        group.append(...container.querySelectorAll(`[data-window-pane="${key}"]`));
-        panes[key].appendChild(group);
+      };
+      reflectLayer();
+      layerUpdates.push(reflectLayer);
+      row.querySelector('[data-wf-replace]').addEventListener('click', () => input.click());
+      remove.addEventListener('click', () => { toggleLayer(key); reflectLayer(); refreshCards(); });
+      row.querySelector('[data-wf-reset]').addEventListener('click', () => { resetLayer(key); reflectLayer(); refreshCards(); });
+      bindUpload(input, row.querySelector('small'), () => key, () => { reflectLayer(); refreshCards(); });
+      if (key === 'cloudsUrl') {
+        for (const preset of presets) {
+          preset.addEventListener('click', () => {
+            const next = currentConfig();
+            update({ cloudStyle: preset.dataset.wfCloud, hiddenLayers: next.hiddenLayers.filter(layer => layer !== key) });
+            reflectLayer();
+            refreshCards();
+          });
+        }
       }
     }
+    refreshCards();
+    const observerRoot = panes?.content || container;
+    observerRoot.dataset.wfInspector = '';
+    inspectorUpdates.set(observerRoot, () => {
+      for (const reflectLayer of layerUpdates) reflectLayer();
+      refreshCards();
+    });
+    if (panes) {
+      const groups = Array.from(container.querySelectorAll('[data-window-pane]'));
+      for (const group of groups) panes[group.dataset.windowPane].appendChild(group);
+
+    }
   }
+
+  window.addEventListener('regaarder-backdrop-cloud-ready', () => {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    if (stages.has(stage)) refresh(stage, currentConfig());
+  });
 
   window.WindowFlythrough = { id, defaults, draw, mount, step, refresh, inspector };
 })();

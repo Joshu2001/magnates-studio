@@ -1966,6 +1966,187 @@
     return { r: parseInt(hex.slice(1, 3), 16), g: parseInt(hex.slice(3, 5), 16), b: parseInt(hex.slice(5, 7), 16) };
   }
 
+  const getSharedCloudGl = () => {
+    let sh = window._rgSharedCloudGl;
+    if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
+    const off = document.createElement('canvas');
+    off.width = 640; off.height = 360;
+    const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
+    if (!gl) return null;
+    const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
+    const fs = `
+      #ifdef GL_FRAGMENT_PRECISION_HIGH
+        precision highp float;
+      #else
+        precision mediump float;
+      #endif
+      varying vec2 v;
+      uniform sampler2D uTex;
+      uniform float uT, uSpd, uScale, uOpacity, uTurb, uFlash, uMode;
+      uniform vec3 uTint;
+      float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+      float noise(vec2 p){
+        vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
+        return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
+      }
+      float fbm(vec2 p){
+        float s=0.0,a=0.5;
+        for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.02+vec2(11.3,23.7);a*=0.5;}
+        return s;
+      }
+      vec4 sampleCloudLayer(vec2 uv, float drift, float scale, float yOff, float turbAmp, float seed){
+        float t = uT * uSpd;
+        float bob = sin(t * 0.85 + seed) * 0.016 * turbAmp;
+        vec2 p = vec2((uv.x - 0.5) / max(0.35, scale) + 0.5 - drift, (uv.y - yOff - bob - 0.5) / max(0.35, scale) + 0.5);
+        // Organic internal billowing advection
+        float nX = fbm(vec2(p.x * 3.2 + seed, p.y * 2.8 - t * 0.42)) * 2.0 - 1.0;
+        float nY = fbm(vec2(p.x * 3.6 - seed, p.y * 3.2 + t * 0.34)) * 2.0 - 1.0;
+        p += vec2(nX, nY * 0.72) * 0.085 * turbAmp;
+        // Wrap horizontally for continuous drifting
+        if(uMode < 0.5 || uMode > 2.5){
+          // Isolated/bank modes: wrap smoothly with margin
+          p.x = fract(p.x * 0.85 + 0.08) / 0.85 - 0.05;
+        } else {
+          p.x = fract(p.x);
+        }
+        if(p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return vec4(0.0);
+        vec4 tex = texture2D(uTex, clamp(p, 0.0, 1.0));
+        // Dynamic billowing density modulation so cloud edges breathe and morph organically
+        float billow = fbm(vec2(p.x * 4.5 + t * 0.48 + seed, p.y * 4.0 - t * 0.28));
+        tex.a *= smoothstep(0.02, 0.25, tex.a + (billow - 0.44) * 0.34 * turbAmp);
+        return tex;
+      }
+      void main(){
+        float t = uT * uSpd;
+        float turb = clamp(uTurb, 0.2, 2.5);
+        // 3 parallax depth layers for rich volumetric motion
+        vec4 farC  = sampleCloudLayer(v, t * 0.065, uScale * 1.25, -0.06, turb * 0.75, 1.3);
+        vec4 midC  = sampleCloudLayer(v, t * 0.125, uScale * 1.00,  0.00, turb * 1.05, 4.7);
+        vec4 nearC = sampleCloudLayer(v, t * 0.210, uScale * 0.86,  0.05, turb * 1.30, 8.9);
+
+        farC.a  *= 0.45;
+        nearC.a *= 0.52;
+
+        // Front-to-back premultiplied-style compositing
+        vec3 col = farC.rgb * farC.a;
+        float a = farC.a;
+        col = midC.rgb * midC.a + col * (1.0 - midC.a);
+        a = midC.a + a * (1.0 - midC.a);
+        col = nearC.rgb * nearC.a + col * (1.0 - nearC.a);
+        a = nearC.a + a * (1.0 - nearC.a);
+
+        if(a > 0.001) col /= a;
+        // Apply subtle mood tinting
+        col = mix(col, col * uTint * 1.25, 0.35);
+        // Lightning internal cloud illumination
+        if(uFlash > 0.005){
+          float coreGlow = smoothstep(0.15, 0.95, a);
+          col += vec3(0.65, 0.82, 1.0) * uFlash * (0.45 + 0.55 * coreGlow);
+        }
+        gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(a * uOpacity, 0.0, 1.0));
+      }`;
+    const comp = (t, s) => {
+      const shd = gl.createShader(t);
+      gl.shaderSource(shd, s);
+      gl.compileShader(shd);
+      if (!gl.getShaderParameter(shd, gl.COMPILE_STATUS)) console.warn('[CloudGL]', gl.getShaderInfoLog(shd));
+      return shd;
+    };
+    const prog = gl.createProgram();
+    gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
+    gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
+    const buf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
+    const loc = gl.getAttribLocation(prog, 'p');
+    gl.enableVertexAttribArray(loc);
+    gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+    const loadCloudTex = (url) => {
+      const tex = gl.createTexture();
+      tex._ready = false;
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
+      const img = new Image();
+      img.onload = () => {
+        if (gl.isContextLost()) return;
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        tex._ready = true;
+        window.dispatchEvent(new Event('regaarder-backdrop-cloud-ready'));
+      };
+      img.src = url;
+      return tex;
+    };
+    sh = {
+      off, gl, prog,
+      texMap: {},
+      getCloudTex(styleId) {
+        const fileMap = {
+          'storm-bank': '/assets/cloud-storm-bank.png?v=1',
+          'cumulus': '/assets/cloud-cumulus.png?v=1',
+          'overcast': '/assets/cloud-overcast.png?v=1',
+          'anvil': '/assets/cloud-anvil.png?v=1',
+          'cumulus-horizon': '/assets/cloud-cumulus-horizon.png?v=1'
+        };
+        const key = fileMap[styleId] ? styleId : 'storm-bank';
+        if (!sh.texMap[key]) sh.texMap[key] = loadCloudTex(fileMap[key]);
+        return sh.texMap[key];
+      },
+      uTex: gl.getUniformLocation(prog, 'uTex'),
+      uT: gl.getUniformLocation(prog, 'uT'),
+      uSpd: gl.getUniformLocation(prog, 'uSpd'),
+      uScale: gl.getUniformLocation(prog, 'uScale'),
+      uOpacity: gl.getUniformLocation(prog, 'uOpacity'),
+      uTurb: gl.getUniformLocation(prog, 'uTurb'),
+      uFlash: gl.getUniformLocation(prog, 'uFlash'),
+      uMode: gl.getUniformLocation(prog, 'uMode'),
+      uTint: gl.getUniformLocation(prog, 'uTint')
+    };
+    window._rgSharedCloudGl = sh;
+    return sh;
+  };
+
+  window.tplRenderBackdropCloudFrame = function(cur, wrappedT, w, h) {
+    const cStyle = cur.cloudStyle || 'storm-bank';
+    const cMode = ({ 'storm-bank': 0, 'cumulus': 1, 'overcast': 2, 'anvil': 3, 'cumulus-horizon': 4 })[cStyle] ?? 0;
+    const sh = getSharedCloudGl();
+    if (sh) {
+      const cTex = sh.getCloudTex(cStyle);
+      if (cTex && cTex._ready) {
+        const { off, gl } = sh;
+        if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
+        gl.viewport(0, 0, w, h);
+        gl.clearColor(0, 0, 0, 0);
+        gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.useProgram(sh.prog);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, cTex);
+        gl.uniform1i(sh.uTex, 0);
+        const cRgb = parseHexRgb(cur.cloudColor, { r: 220, g: 230, b: 242 });
+        const cMot = cur.cloudMotion || 'drift';
+        const cSpdMul = cMot === 'timelapse' ? 2.8 : (cMot === 'turbulent' ? 1.45 : (cMot === 'billow' ? 0.85 : 1.0));
+        const cTurbMul = cMot === 'turbulent' ? 2.2 : (cMot === 'billow' ? 1.7 : (cMot === 'timelapse' ? 1.35 : 1.0));
+        gl.uniform1f(sh.uT, wrappedT);
+        gl.uniform1f(sh.uSpd, (cur.cloudSpeed ?? 1.0) * cSpdMul);
+        gl.uniform1f(sh.uScale, cur.cloudScale ?? 1.0);
+        gl.uniform1f(sh.uOpacity, cur.cloudOpacity ?? 0.88);
+        gl.uniform1f(sh.uTurb, (cur.cloudTurbulence ?? 1.0) * cTurbMul);
+        gl.uniform1f(sh.uFlash, 0.0);
+        gl.uniform1f(sh.uMode, cMode);
+        gl.uniform3f(sh.uTint, cRgb.r / 255, cRgb.g / 255, cRgb.b / 255);
+        gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
+        return off;
+      }
+    }
+    return null;
+  };
+
   window.tplMountUniversalBgCanvas = function(bgEl, st) {
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
@@ -1987,150 +2168,6 @@
       cloudCvs.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;';
       bgEl.appendChild(cloudCvs);
     }
-    const getSharedCloudGl = () => {
-      let sh = window._rgSharedCloudGl;
-      if (sh && sh.gl && !sh.gl.isContextLost()) return sh;
-      const off = document.createElement('canvas');
-      off.width = 640; off.height = 360;
-      const gl = off.getContext('webgl', { alpha: true, premultipliedAlpha: false });
-      if (!gl) return null;
-      const vs = 'attribute vec2 p;varying vec2 v;void main(){v=vec2(p.x*0.5+0.5, 1.0-(p.y*0.5+0.5));gl_Position=vec4(p,0.0,1.0);}';
-      const fs = `
-        #ifdef GL_FRAGMENT_PRECISION_HIGH
-          precision highp float;
-        #else
-          precision mediump float;
-        #endif
-        varying vec2 v;
-        uniform sampler2D uTex;
-        uniform float uT, uSpd, uScale, uOpacity, uTurb, uFlash, uMode;
-        uniform vec3 uTint;
-        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-        float noise(vec2 p){
-          vec2 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);
-          return mix(mix(hash(i),hash(i+vec2(1.0,0.0)),f.x),mix(hash(i+vec2(0.0,1.0)),hash(i+vec2(1.0,1.0)),f.x),f.y);
-        }
-        float fbm(vec2 p){
-          float s=0.0,a=0.5;
-          for(int i=0;i<4;i++){s+=a*noise(p);p=p*2.02+vec2(11.3,23.7);a*=0.5;}
-          return s;
-        }
-        vec4 sampleCloudLayer(vec2 uv, float drift, float scale, float yOff, float turbAmp, float seed){
-          float t = uT * uSpd;
-          float bob = sin(t * 0.85 + seed) * 0.016 * turbAmp;
-          vec2 p = vec2((uv.x - 0.5) / max(0.35, scale) + 0.5 - drift, (uv.y - yOff - bob - 0.5) / max(0.35, scale) + 0.5);
-          // Organic internal billowing advection
-          float nX = fbm(vec2(p.x * 3.2 + seed, p.y * 2.8 - t * 0.42)) * 2.0 - 1.0;
-          float nY = fbm(vec2(p.x * 3.6 - seed, p.y * 3.2 + t * 0.34)) * 2.0 - 1.0;
-          p += vec2(nX, nY * 0.72) * 0.085 * turbAmp;
-          // Wrap horizontally for continuous drifting
-          if(uMode < 0.5 || uMode > 2.5){
-            // Isolated/bank modes: wrap smoothly with margin
-            p.x = fract(p.x * 0.85 + 0.08) / 0.85 - 0.05;
-          } else {
-            p.x = fract(p.x);
-          }
-          if(p.x < 0.0 || p.x > 1.0 || p.y < 0.0 || p.y > 1.0) return vec4(0.0);
-          vec4 tex = texture2D(uTex, clamp(p, 0.0, 1.0));
-          // Dynamic billowing density modulation so cloud edges breathe and morph organically
-          float billow = fbm(vec2(p.x * 4.5 + t * 0.48 + seed, p.y * 4.0 - t * 0.28));
-          tex.a *= smoothstep(0.02, 0.25, tex.a + (billow - 0.44) * 0.34 * turbAmp);
-          return tex;
-        }
-        void main(){
-          float t = uT * uSpd;
-          float turb = clamp(uTurb, 0.2, 2.5);
-          // 3 parallax depth layers for rich volumetric motion
-          vec4 farC  = sampleCloudLayer(v, t * 0.065, uScale * 1.25, -0.06, turb * 0.75, 1.3);
-          vec4 midC  = sampleCloudLayer(v, t * 0.125, uScale * 1.00,  0.00, turb * 1.05, 4.7);
-          vec4 nearC = sampleCloudLayer(v, t * 0.210, uScale * 0.86,  0.05, turb * 1.30, 8.9);
-
-          farC.a  *= 0.45;
-          nearC.a *= 0.52;
-
-          // Front-to-back premultiplied-style compositing
-          vec3 col = farC.rgb * farC.a;
-          float a = farC.a;
-          col = midC.rgb * midC.a + col * (1.0 - midC.a);
-          a = midC.a + a * (1.0 - midC.a);
-          col = nearC.rgb * nearC.a + col * (1.0 - nearC.a);
-          a = nearC.a + a * (1.0 - nearC.a);
-
-          if(a > 0.001) col /= a;
-          // Apply subtle mood tinting
-          col = mix(col, col * uTint * 1.25, 0.35);
-          // Lightning internal cloud illumination
-          if(uFlash > 0.005){
-            float coreGlow = smoothstep(0.15, 0.95, a);
-            col += vec3(0.65, 0.82, 1.0) * uFlash * (0.45 + 0.55 * coreGlow);
-          }
-          gl_FragColor = vec4(clamp(col, 0.0, 1.0), clamp(a * uOpacity, 0.0, 1.0));
-        }`;
-      const comp = (t, s) => {
-        const shd = gl.createShader(t);
-        gl.shaderSource(shd, s);
-        gl.compileShader(shd);
-        if (!gl.getShaderParameter(shd, gl.COMPILE_STATUS)) console.warn('[CloudGL]', gl.getShaderInfoLog(shd));
-        return shd;
-      };
-      const prog = gl.createProgram();
-      gl.attachShader(prog, comp(gl.VERTEX_SHADER, vs));
-      gl.attachShader(prog, comp(gl.FRAGMENT_SHADER, fs));
-      gl.linkProgram(prog);
-      if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return null;
-      const buf = gl.createBuffer();
-      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-      gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1,-1,1,-1,-1,1,1,1]), gl.STATIC_DRAW);
-      const loc = gl.getAttribLocation(prog, 'p');
-      gl.enableVertexAttribArray(loc);
-      gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
-      const loadCloudTex = (url) => {
-        const tex = gl.createTexture();
-        tex._ready = false;
-        gl.bindTexture(gl.TEXTURE_2D, tex);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([0,0,0,0]));
-        const img = new Image();
-        img.onload = () => {
-          if (gl.isContextLost()) return;
-          gl.bindTexture(gl.TEXTURE_2D, tex);
-          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
-          tex._ready = true;
-        };
-        img.src = url;
-        return tex;
-      };
-      sh = {
-        off, gl, prog,
-        texMap: {},
-        getCloudTex(styleId) {
-          const fileMap = {
-            'storm-bank': '/assets/cloud-storm-bank.png?v=1',
-            'cumulus': '/assets/cloud-cumulus.png?v=1',
-            'overcast': '/assets/cloud-overcast.png?v=1',
-            'anvil': '/assets/cloud-anvil.png?v=1',
-            'cumulus-horizon': '/assets/cloud-cumulus-horizon.png?v=1'
-          };
-          const key = fileMap[styleId] ? styleId : 'storm-bank';
-          if (!sh.texMap[key]) sh.texMap[key] = loadCloudTex(fileMap[key]);
-          return sh.texMap[key];
-        },
-        uTex: gl.getUniformLocation(prog, 'uTex'),
-        uT: gl.getUniformLocation(prog, 'uT'),
-        uSpd: gl.getUniformLocation(prog, 'uSpd'),
-        uScale: gl.getUniformLocation(prog, 'uScale'),
-        uOpacity: gl.getUniformLocation(prog, 'uOpacity'),
-        uTurb: gl.getUniformLocation(prog, 'uTurb'),
-        uFlash: gl.getUniformLocation(prog, 'uFlash'),
-        uMode: gl.getUniformLocation(prog, 'uMode'),
-        uTint: gl.getUniformLocation(prog, 'uTint')
-      };
-      window._rgSharedCloudGl = sh;
-      return sh;
-    };
     let repCvs = bgEl.querySelector('canvas.ubg-fire-rep-canvas');
     if (!repCvs) {
       repCvs = document.createElement('canvas');
@@ -4503,41 +4540,15 @@
         }
       };
 
-      // 4.8 Animated Multi-Depth Cloud Shader Overlay (shared offscreen WebGL -> 2D blit)
+      // 4.8 Animated Multi-Depth Cloud Shader Overlay
       if (cur.fxClouds && cloudCvs) {
         cloudCvs.style.display = 'block';
         if (cloudCvs.width !== w || cloudCvs.height !== h) { cloudCvs.width = w; cloudCvs.height = h; }
-        const cStyle = cur.cloudStyle || 'storm-bank';
-        const cMode = ({ 'storm-bank': 0, 'cumulus': 1, 'overcast': 2, 'anvil': 3, 'cumulus-horizon': 4 })[cStyle] ?? 0;
-        const sh = getSharedCloudGl();
-        if (sh) {
-          const cTex = sh.getCloudTex(cStyle);
-          if (cTex && cTex._ready) {
-            const { off, gl } = sh;
-            if (off.width !== w || off.height !== h) { off.width = w; off.height = h; }
-            gl.viewport(0, 0, w, h);
-            gl.clearColor(0, 0, 0, 0);
-            gl.clear(gl.COLOR_BUFFER_BIT);
-            gl.useProgram(sh.prog);
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, cTex);
-            gl.uniform1i(sh.uTex, 0);
-            const cRgb = parseHexRgb(cur.cloudColor, { r: 220, g: 230, b: 242 });
-            const cMot = cur.cloudMotion || 'drift';
-            const cSpdMul = cMot === 'timelapse' ? 2.8 : (cMot === 'turbulent' ? 1.45 : (cMot === 'billow' ? 0.85 : 1.0));
-            const cTurbMul = cMot === 'turbulent' ? 2.2 : (cMot === 'billow' ? 1.7 : (cMot === 'timelapse' ? 1.35 : 1.0));
-            gl.uniform1f(sh.uT, wrappedT);
-            gl.uniform1f(sh.uSpd, (cur.cloudSpeed ?? 1.0) * cSpdMul);
-            gl.uniform1f(sh.uScale, cur.cloudScale ?? 1.0);
-            gl.uniform1f(sh.uOpacity, cur.cloudOpacity ?? 0.88);
-            gl.uniform1f(sh.uTurb, (cur.cloudTurbulence ?? 1.0) * cTurbMul);
-            gl.uniform1f(sh.uFlash, 0.0);
-            gl.uniform1f(sh.uMode, cMode);
-            gl.uniform3f(sh.uTint, cRgb.r / 255, cRgb.g / 255, cRgb.b / 255);
-            gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
-            const cc2d = cloudCvs.getContext('2d');
-            if (cc2d) { cc2d.clearRect(0, 0, w, h); cc2d.drawImage(off, 0, 0, w, h); }
-          }
+        const frame = window.tplRenderBackdropCloudFrame(cur, wrappedT, w, h);
+        const cloudContext = cloudCvs.getContext('2d');
+        if (cloudContext) {
+          cloudContext.clearRect(0, 0, w, h);
+          if (frame) cloudContext.drawImage(frame, 0, 0, w, h);
         }
       } else if (cloudCvs) {
         cloudCvs.style.display = 'none';
