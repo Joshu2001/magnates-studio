@@ -39599,7 +39599,7 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
-  // Dramatic Black Cut (Scene A -> Beat to Black -> Cutout + Title Reveal)
+  // Dramatic Black Cut (Scene A -> Wait For It -> Pure Black -> Cutout + Title Reveal)
   if (tplId === 'black-cut') {
     const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
@@ -39607,7 +39607,8 @@ function renderTopTemplatePreviewStage() {
     hoverExternalT = null;
     const bgA = bcData.bgA || '/boardroom_scene_hd_thumb.jpg';
     const bgB = bcData.bgB || '/assets/whip-pan-skyline.jpg';
-    const cutoutUrl = bcData.cutoutUrl || '/portrait_cutout_clean.png';
+    const cutoutA = bcData.cutoutUrlA || bcData.cutoutUrl || '/portrait_cutout_clean.png';
+    const cutoutB = bcData.cutoutUrlB || bcData.cutoutUrl || '/portrait_cutout_clean.png';
     const beatText = bcData.beatText !== undefined ? bcData.beatText : 'WAIT FOR IT...';
     const revealTitle = bcData.revealTitle !== undefined ? bcData.revealTitle : 'THE REVEAL';
     const fontFamily = bcData.fontFamily || "'Bebas Neue', Impact, sans-serif";
@@ -39617,14 +39618,14 @@ function renderTopTemplatePreviewStage() {
       <div id="bc-stage-root" style="position:relative;width:100%;height:100%;overflow:hidden;background:#000;">
         <div id="bc-scene-a" style="position:absolute;inset:0;background:url('${bgA}') center/cover no-repeat;transition:none;">
           <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 45%, rgba(0,0,0,0.18), rgba(0,0,0,0.78));"></div>
-          <img id="bc-cutout-a" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:86%;width:auto;transform:translateX(-50%);object-fit:contain;filter:brightness(0.84) contrast(1.04);-webkit-mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);" />
+          <img id="bc-cutout-a" src="${cutoutA}" alt="" style="position:absolute;left:50%;bottom:0;height:86%;width:auto;transform:translateX(-50%);object-fit:contain;filter:brightness(0.84) contrast(1.04);-webkit-mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);" />
         </div>
         <div id="bc-blackout" style="position:absolute;inset:0;background:#000000;display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;">
           <div id="bc-beat-text" style="font-family:${fontFamily};font-size:clamp(22px,3.2vw,42px);letter-spacing:0.18em;color:${accentColor};text-transform:uppercase;text-shadow:0 0 24px ${accentColor}66;"></div>
         </div>
         <div id="bc-scene-b" style="position:absolute;inset:0;background:url('${bgB}') center/cover no-repeat;opacity:0;pointer-events:none;">
           <div style="position:absolute;inset:0;background:radial-gradient(circle at 50% 42%, ${accentColor}2e, rgba(2,6,18,0.8));"></div>
-          <img id="bc-cutout-b" src="${cutoutUrl}" alt="" style="position:absolute;left:50%;bottom:0;height:90%;width:auto;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,0.75));-webkit-mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);" />
+          <img id="bc-cutout-b" src="${cutoutB}" alt="" style="position:absolute;left:50%;bottom:0;height:90%;width:auto;transform:translateX(-50%);object-fit:contain;filter:drop-shadow(0 12px 30px rgba(0,0,0,0.75));-webkit-mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);mask-image:linear-gradient(to top, transparent 0%, #000 12%, #000 100%);" />
           <div id="bc-reveal-title" style="position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-family:${fontFamily};font-size:clamp(30px,5.2vw,68px);font-weight:900;letter-spacing:0.08em;color:${titleColor};text-shadow:0 4px 28px rgba(0,0,0,0.9), 0 0 26px ${accentColor}55;text-align:center;white-space:nowrap;"></div>
         </div>
       </div>
@@ -40669,9 +40670,18 @@ function renderTopTemplatePreviewStage() {
     const subTxt = spData.subText !== undefined ? spData.subText : (topCustomizerState.subText || '');
     const pinColor = (idx, total) => idx === 0 ? 'rgba(130,60,240,0.92)' : (idx === total - 1 ? 'rgba(56,189,248,0.92)' : 'rgba(245,158,11,0.92)');
     const pinTextCol = (idx, total) => idx === 0 ? '#fff' : '#0f172a';
+    const hasUbg = Boolean(spData.bgMediaUrl || (spData.bgPreset && spData.bgPreset !== 'default') || (spData.backdropStyle && spData.backdropStyle !== 'default') || spData.fxFire || spData.fxEmbers || spData.fxGrid || spData.fxRain || spData.fxSnow || spData.fxStars || spData.fxCash || spData.fxBirds);
+    const bgMode = spData.bgMode || (hasUbg ? 'backdrop-only' : 'photo');
+    const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(spData) : '';
+    const imgHtml = bgMode === 'backdrop-only'
+      ? ''
+      : (bgMode === 'cutout-over-bg'
+          ? `<img src="${spData.cutoutUrl || '/portrait_cutout_clean.png'}" alt="Spotlight Subject" style="position:relative;z-index:1;height:90%;width:auto;object-fit:contain;pointer-events:none;" />`
+          : `<img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover; pointer-events: none;" />`);
     stage.innerHTML = `
-      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
-        <img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover; pointer-events: none;" />
+      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair; display: flex; align-items: flex-end; justify-content: center;">
+        ${bgLayerHtml}
+        ${imgHtml}
         <div id="customizer-live-spotlight" style="position: absolute; left: ${activeKf.x}%; top: ${activeKf.y}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
         ${kfs.map((kf, idx) => {
           const lbl = idx === 0 ? 'S' : (idx === kfs.length - 1 ? 'E' : `K${idx + 1}`);
@@ -40751,6 +40761,9 @@ function renderTopTemplatePreviewStage() {
           const patch = { keyframes: nextKfs };
           if (idx === 0) { patch.startX = lastPx; patch.startY = lastPy; }
           if (idx === nextKfs.length - 1) { patch.endX = lastPx; patch.endY = lastPy; }
+          if (typeof topCustomizerState !== 'undefined' && nextKfs[idx]) {
+            topCustomizerState.currentTime = Number(nextKfs[idx].time) || 0;
+          }
           if (typeof window.tplSetContextualData === 'function') {
             window.tplSetContextualData(tplId, patch);
           }
@@ -41037,12 +41050,15 @@ function updateTopCustomizerFrame(seqTime, now) {
     const root = stage && stage.querySelector('#bc-stage-root');
     if (root) {
       const bcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('black-cut') : {};
-      const dur = Math.max(7.5, Number(bcData.duration || 9.0));
-      const p = Math.max(0, Math.min(1, localSceneT / dur));
-      // 0..1.2s Scene A | 1.2..2.5s "WAIT FOR IT..." | 2.5..7.5s (5s) Pure Blackout | 7.5..9.0s Reveal
-      const waitStart = 1.2 / dur;
-      const blackStart = 2.5 / dur;
-      const revealStart = Math.max(blackStart + 5.0 / dur, Math.min(0.92, blackStart + Number(bcData.blackoutRatio || 0.56)));
+      const sceneADur = Math.max(0.3, Number(bcData.sceneADur ?? 1.7));
+      const waitDur = Math.max(0, Number(bcData.waitDur ?? 1.3));
+      const blackDur = Math.max(0.5, Number(bcData.blackDur ?? 4.5));
+      const revealDur = Math.max(0.5, Number(bcData.revealDur ?? 1.5));
+      const dur = sceneADur + waitDur + blackDur + revealDur;
+      const tCur = Math.max(0, Math.min(dur, localSceneT));
+      const waitStart = sceneADur;
+      const blackStart = sceneADur + waitDur;
+      const revealStart = sceneADur + waitDur + blackDur;
       const sceneA = root.querySelector('#bc-scene-a');
       const blackout = root.querySelector('#bc-blackout');
       const beatText = root.querySelector('#bc-beat-text');
@@ -41050,26 +41066,26 @@ function updateTopCustomizerFrame(seqTime, now) {
       const cutA = root.querySelector('#bc-cutout-a');
       const cutB = root.querySelector('#bc-cutout-b');
       const titleEl = root.querySelector('#bc-reveal-title');
-      if (p < waitStart) {
-        const u = p / waitStart;
+      if (tCur < waitStart) {
+        const u = tCur / Math.max(0.01, sceneADur);
         if (sceneA) { sceneA.style.opacity = '1'; sceneA.style.transform = `scale(${(1 + 0.04 * u).toFixed(4)})`; }
         if (cutA) cutA.style.transform = `translateX(-50%) scale(${(1 + 0.05 * u).toFixed(4)})`;
         if (blackout) blackout.style.opacity = '0';
         if (beatText) beatText.style.opacity = '0';
         if (sceneB) sceneB.style.opacity = '0';
-      } else if (p < blackStart) {
-        const u = (p - waitStart) / Math.max(0.01, blackStart - waitStart);
+      } else if (waitDur > 0 && tCur < blackStart) {
+        const u = (tCur - waitStart) / Math.max(0.01, waitDur);
         if (sceneA) sceneA.style.opacity = '0';
         if (blackout) blackout.style.opacity = '1';
         if (beatText) beatText.style.opacity = String(Math.sin(u * Math.PI));
         if (sceneB) sceneB.style.opacity = '0';
-      } else if (p < revealStart) {
+      } else if (tCur < revealStart) {
         if (sceneA) sceneA.style.opacity = '0';
         if (blackout) blackout.style.opacity = '1';
         if (beatText) beatText.style.opacity = '0';
         if (sceneB) sceneB.style.opacity = '0';
       } else {
-        const u = (p - revealStart) / Math.max(0.01, 1 - revealStart);
+        const u = (tCur - revealStart) / Math.max(0.01, revealDur);
         const easeOut = 1 - Math.pow(1 - u, 3);
         if (sceneA) sceneA.style.opacity = '0';
         if (blackout) blackout.style.opacity = '0';
@@ -42097,15 +42113,17 @@ function updateTopCustomizerFrame(seqTime, now) {
       const pGlobal = Math.max(0, Math.min(1, clampedT / dur));
       let op = 1;
       if (spData.titleFadeOut) op = Math.max(0, 1 - pGlobal * 2.2);
-      if (spData.titleAnim === 'fade') op *= Math.min(1, pGlobal * 3.5 + 0.15);
-      else if (spData.titleAnim === 'pop') {
-        const s = pGlobal < 0.18 ? 0.6 + (pGlobal / 0.18) * 0.45 : 1.0;
-        if (titleH2) titleH2.style.transform = `scale(${s.toFixed(3)})`;
-      } else if (spData.titleAnim === 'slide-up') {
-        const ty = Math.max(0, (1 - Math.min(1, pGlobal * 3.5)) * 24);
-        if (titleH2) titleH2.style.transform = `translateY(${ty.toFixed(1)}px)`;
-      } else if (titleH2) {
-        titleH2.style.transform = '';
+      if (spData.titleAnim === 'fade') op *= Math.min(1, pGlobal * 3.0 + 0.15);
+      if (titleH2) {
+        if (spData.titleAnim === 'pop') {
+          const s = pGlobal < 0.25 ? 0.55 + (pGlobal / 0.25) * 0.52 : 1.0;
+          titleH2.style.transform = `scale(${s.toFixed(3)})`;
+        } else if (spData.titleAnim === 'slide-up') {
+          const ty = Math.max(0, (1 - Math.min(1, pGlobal * 3.0)) * 28);
+          titleH2.style.transform = `translateY(${ty.toFixed(1)}px)`;
+        } else {
+          titleH2.style.transform = '';
+        }
       }
       titleWrap.style.opacity = String(op);
     }

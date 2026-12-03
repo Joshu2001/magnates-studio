@@ -119,12 +119,17 @@
       bgA: '/boardroom_scene_hd_thumb.jpg',
       bgB: '/assets/whip-pan-skyline.jpg',
       cutoutUrl: '/portrait_cutout_clean.png',
+      cutoutUrlA: '/portrait_cutout_clean.png',
+      cutoutUrlB: '/portrait_cutout_clean.png',
       beatText: 'WAIT FOR IT...',
       revealTitle: 'THE REVEAL',
       fontFamily: "'Bebas Neue', Impact, sans-serif",
       titleColor: '#ffffff',
       accentColor: '#fbbf24',
-      blackoutRatio: 0.56,
+      sceneADur: 1.7,
+      waitDur: 1.3,
+      blackDur: 4.5,
+      revealDur: 1.5,
       duration: 9.0
     },
     'quote-reveal': {
@@ -8841,7 +8846,9 @@
       const spot = stage.querySelector('#customizer-live-spotlight');
       const kfs = (typeof window.__getSpotlightKfs === 'function') ? window.__getSpotlightKfs(data) : null;
       const existingPins = stage.querySelectorAll('.sp-kf-pin');
-      if (spot && (!kfs || existingPins.length === kfs.length)) {
+      const hasUbg = Boolean(data && (data.bgMediaUrl || (data.bgPreset && data.bgPreset !== 'default') || (data.backdropStyle && data.backdropStyle !== 'default') || data.fxFire || data.fxEmbers || data.fxGrid || data.fxRain || data.fxSnow || data.fxStars || data.fxCash || data.fxBirds));
+      const ubgMounted = Boolean(stage.querySelector('.tpl-universal-bg-layer'));
+      if (spot && (!kfs || existingPins.length === kfs.length) && (!hasUbg || ubgMounted) && !data._forceRemount) {
         const idx = Math.max(0, Math.min((kfs ? kfs.length - 1 : 0), Number(window.__spSelectedKfIdx ?? 0)));
         const activeKf = kfs ? kfs[idx] : null;
         const sizePx = Number(activeKf?.size ?? data.spotSize ?? 175);
@@ -16417,17 +16424,58 @@
     // =========================================================================
     if (tplId === 'black-cut') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const sA = Number(data.sceneADur ?? 1.7);
+      const wD = Number(data.waitDur ?? 1.3);
+      const bD = Number(data.blackDur ?? 4.5);
+      const rD = Number(data.revealDur ?? 1.5);
       container.innerHTML = `
         <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Dramatic Black Cut &amp; Reveal</span>
+            <span id="bc-tot-dur" style="font-size: 10px; font-weight: 700; color: #94a3b8;">Total: ${(sA + wD + bD + rD).toFixed(1)}s</span>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">1. Scene A: <b id="bc-sa-lbl">${sA.toFixed(1)}s</b></span>
+              <input type="range" id="bc-dur-a" min="0.5" max="4.0" step="0.1" value="${sA}" style="width:100%;accent-color:#fbbf24;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">2. Wait For It: <b id="bc-wd-lbl">${wD.toFixed(1)}s</b></span>
+              <input type="range" id="bc-dur-wait" min="0.0" max="3.0" step="0.1" value="${wD}" style="width:100%;accent-color:#fbbf24;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">3. Pure Black: <b id="bc-bd-lbl">${bD.toFixed(1)}s</b></span>
+              <input type="range" id="bc-dur-black" min="0.5" max="7.0" step="0.1" value="${bD}" style="width:100%;accent-color:#fbbf24;" />
+            </div>
+            <div>
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">4. Reveal: <b id="bc-rd-lbl">${rD.toFixed(1)}s</b></span>
+              <input type="range" id="bc-dur-rev" min="0.5" max="4.0" step="0.1" value="${rD}" style="width:100%;accent-color:#fbbf24;" />
+            </div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
+              Replace Scene A Bg
+              <input type="file" id="bc-up-bga" accept="image/*" style="display:none;" />
+            </label>
+            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
+              Replace Scene A Cutout
+              <input type="file" id="bc-up-cuta" accept="image/*" style="display:none;" />
+            </label>
+            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
+              Replace Reveal Bg
+              <input type="file" id="bc-up-bgb" accept="image/*" style="display:none;" />
+            </label>
+            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
+              Replace Reveal Cutout
+              <input type="file" id="bc-up-cutb" accept="image/*" style="display:none;" />
+            </label>
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
             <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Reveal Title</span>
             <input type="text" id="bc-inp-title" value="${data.revealTitle !== undefined ? data.revealTitle : 'THE REVEAL'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
           </div>
           <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Beat Text (Optional)</span>
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Wait For It Text</span>
             <input type="text" id="bc-inp-beat" placeholder="Leave blank for pure black silence" value="${data.beatText !== undefined ? data.beatText : 'WAIT FOR IT...'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
           </div>
           <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
@@ -16446,31 +16494,34 @@
               <input type="color" id="bc-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
             </div>
           </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
-              Replace Subject Cutout
-              <input type="file" id="bc-up-cutout" accept="image/*" style="display:none;" />
-            </label>
-            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
-              Replace Reveal Backdrop
-              <input type="file" id="bc-up-bgb" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Blackout Hold Ratio (5s+ at 7.5s)</span>
-            <input type="range" id="bc-inp-ratio" min="0.4" max="0.75" step="0.02" value="${data.blackoutRatio ?? 0.67}" style="width:100%;accent-color:#fbbf24;" />
-          </div>
         </div>
       `;
+      const updateDurs = () => {
+        const na = Number(container.querySelector('#bc-dur-a')?.value ?? 1.7);
+        const nw = Number(container.querySelector('#bc-dur-wait')?.value ?? 1.3);
+        const nb = Number(container.querySelector('#bc-dur-black')?.value ?? 4.5);
+        const nr = Number(container.querySelector('#bc-dur-rev')?.value ?? 1.5);
+        const tot = Number((na + nw + nb + nr).toFixed(1));
+        const setTxt = (id, t) => { const el = container.querySelector(id); if (el) el.textContent = t; };
+        setTxt('#bc-sa-lbl', na.toFixed(1) + 's');
+        setTxt('#bc-wd-lbl', nw.toFixed(1) + 's');
+        setTxt('#bc-bd-lbl', nb.toFixed(1) + 's');
+        setTxt('#bc-rd-lbl', nr.toFixed(1) + 's');
+        setTxt('#bc-tot-dur', 'Total: ' + tot.toFixed(1) + 's');
+        if (window.topCustomizerState) window.topCustomizerState.duration = tot;
+        window.tplSetContextualData('black-cut', { sceneADur: na, waitDur: nw, blackDur: nb, revealDur: nr, duration: tot });
+      };
+      ['#bc-dur-a', '#bc-dur-wait', '#bc-dur-black', '#bc-dur-rev'].forEach(sel => container.querySelector(sel)?.addEventListener('input', updateDurs));
       container.querySelector('#bc-inp-title')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { revealTitle: e.target.value }));
       container.querySelector('#bc-inp-beat')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { beatText: e.target.value }));
       container.querySelector('#bc-inp-font')?.addEventListener('change', e => window.tplSetContextualData('black-cut', { fontFamily: e.target.value }));
       container.querySelector('#bc-inp-tcol')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { titleColor: e.target.value }));
       container.querySelector('#bc-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { accentColor: e.target.value }));
-      container.querySelector('#bc-inp-ratio')?.addEventListener('input', e => window.tplSetContextualData('black-cut', { blackoutRatio: Number(e.target.value) }));
       const bindImg = (id, key) => container.querySelector(id)?.addEventListener('change', e => { const f = e.target.files?.[0]; if (!f) return; const r = new FileReader(); r.onload = () => { if (typeof r.result === 'string') window.tplSetContextualData('black-cut', { [key]: r.result }); }; r.readAsDataURL(f); });
-      bindImg('#bc-up-cutout', 'cutoutUrl');
+      bindImg('#bc-up-bga', 'bgA');
+      bindImg('#bc-up-cuta', 'cutoutUrlA');
       bindImg('#bc-up-bgb', 'bgB');
+      bindImg('#bc-up-cutb', 'cutoutUrlB');
       return;
     }
 
@@ -16582,6 +16633,16 @@
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-show-title" ${curData.showTitle !== false ? 'checked' : ''} /> Show title</label>
             <label style="display:flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="sp-fade-title" ${curData.titleFadeOut ? 'checked' : ''} /> Fade out title</label>
           </div>
+          <div>
+            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Stage Background Mode</span>
+            <select id="sp-bgmode" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
+              <option value="" ${!curData.bgMode?'selected':''}>Auto (Photo, or Backdrop when picked)</option>
+              <option value="photo" ${curData.bgMode==='photo'?'selected':''}>Subject Photo</option>
+              <option value="backdrop-only" ${curData.bgMode==='backdrop-only'?'selected':''}>Universal Backdrop (Fire / Effects)</option>
+              <option value="cutout-over-bg" ${curData.bgMode==='cutout-over-bg'?'selected':''}>Cutout + Universal Backdrop</option>
+            </select>
+          </div>
+          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(curData) : ''}
         </div>
       `;
         if (secEl !== container && secEl.parentElement) {
@@ -16667,6 +16728,8 @@
         scope.querySelector('#sp-tanim')?.addEventListener('change', e => setSp({ titleAnim: e.target.value }));
         scope.querySelector('#sp-show-title')?.addEventListener('change', e => setSp({ showTitle: e.target.checked }));
         scope.querySelector('#sp-fade-title')?.addEventListener('change', e => setSp({ titleFadeOut: e.target.checked }));
+        scope.querySelector('#sp-bgmode')?.addEventListener('change', e => { setSp({ bgMode: e.target.value, _forceRemount: Date.now() }); window.TPL_STAGE_REMOUNTERS?.[tplId]?.(); });
+        if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls(tplId, scope);
       };
       window.__spSyncInspector = renderSpInspector;
       renderSpInspector();
