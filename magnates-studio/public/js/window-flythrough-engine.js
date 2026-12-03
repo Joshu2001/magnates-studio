@@ -58,11 +58,18 @@
     const n = Math.sin(seed * 127.1 + 19.2) * 43758.5453;
     return n - Math.floor(n);
   };
-  const drops = Array.from({ length: 360 }, (_, index) => ({
+  const drops = Array.from({ length: 320 }, (_, index) => ({
     x: 274 + noise(index * 4) * 672,
     phase: noise(index * 4 + 1),
-    speed: .055 + noise(index * 4 + 2) * .26,
-    length: 1 + noise(index * 4 + 3) ** 3 * 11
+    speed: .045 + noise(index * 4 + 2) * .24,
+    length: 8 + noise(index * 4 + 3) ** 2.4 * 28,
+    radius: .65 + noise(index * 4 + 4) * 1.25
+  }));
+  const staticBeads = Array.from({ length: 240 }, (_, index) => ({
+    x: 274 + noise(index * 5 + 11) * 672,
+    y: 72 + noise(index * 5 + 12) * 314,
+    r: .45 + noise(index * 5 + 13) ** 2 * 1.65,
+    glint: .35 + noise(index * 5 + 14) * .55
   }));
 
   function image(url) {
@@ -95,40 +102,92 @@
     if (!strength || !visible(data, 'glassUrl')) return;
     ctx.save();
     ctx.clip(windowMask);
+
+    const rain = clamp(data.rain / 100);
+    const reflection = strength * clamp(data.reflections / 100);
+
+    // Subtle glass tint & storm condensation mist on panes
+    const mistAlpha = strength * (0.04 + rain * 0.09);
+    const mist = ctx.createLinearGradient(270, 70, 270, 385);
+    mist.addColorStop(0, `rgba(175, 206, 232, ${mistAlpha * 1.15})`);
+    mist.addColorStop(.55, `rgba(148, 184, 214, ${mistAlpha * 0.55})`);
+    mist.addColorStop(1, `rgba(190, 214, 236, ${mistAlpha * 0.95})`);
+    ctx.fillStyle = mist;
+    ctx.fillRect(270, 70, 670, 320);
+
+    // Custom uploaded glass texture (scrolls gently if rain is active, without disabling droplets)
     if (data.glassUrl) {
-      ctx.globalAlpha *= strength;
-      cover(ctx, data.glassUrl, 0, 0, width, height);
+      ctx.save();
+      ctx.globalAlpha *= strength * 0.72;
+      const scrollY = rain > 0 ? ((time * 18 * (data.rainSpeed / 100)) % 96) : 0;
+      cover(ctx, data.glassUrl, 0, scrollY - 48, width, height + 96);
       ctx.restore();
-      return;
     }
 
-    const reflection = strength * clamp(data.reflections / 100);
-    const sheen = ctx.createLinearGradient(395, 130, 565, 340);
+    // Window pane specular reflections
+    const sheen = ctx.createLinearGradient(360, 110, 620, 360);
     sheen.addColorStop(0, 'transparent');
-    sheen.addColorStop(.41, 'transparent');
-    sheen.addColorStop(.52, `rgba(216,189,152,${reflection * .23})`);
-    sheen.addColorStop(.69, `rgba(113,165,206,${reflection * .12})`);
+    sheen.addColorStop(.36, 'transparent');
+    sheen.addColorStop(.47, `rgba(216,189,152,${reflection * .24})`);
+    sheen.addColorStop(.54, `rgba(255,244,224,${reflection * .14})`);
+    sheen.addColorStop(.66, `rgba(113,165,206,${reflection * .14})`);
     sheen.addColorStop(1, 'transparent');
     ctx.fillStyle = sheen;
     ctx.fillRect(270, 70, 670, 320);
 
-    const rain = clamp(data.rain / 100);
-    const count = Math.round(drops.length * rain);
-    ctx.lineWidth = .62;
-    for (let i = 0; i < count; i++) {
-      const drop = drops[i];
-      const y = 68 + ((drop.phase + time * drop.speed * data.rainSpeed / 100) % 1) * 321;
-      const x = drop.x + Math.sin(time * .7 + i) * .48;
-      const length = drop.length * data.rainLength / 100;
-      const trail = ctx.createLinearGradient(x, y - length, x, y);
-      trail.addColorStop(0, 'transparent');
-      trail.addColorStop(.83, `rgba(202,223,245,${strength * .46})`);
-      trail.addColorStop(1, `rgba(251,240,211,${strength * .71})`);
-      ctx.strokeStyle = trail;
-      ctx.beginPath();
-      ctx.moveTo(x - .7, y - length);
-      ctx.quadraticCurveTo(x - .4, y - length * .26, x, y);
-      ctx.stroke();
+    if (rain > 0.01) {
+      // 1. Clinging 3D-shaded micro water beads
+      const beadCount = Math.round(staticBeads.length * rain);
+      for (let i = 0; i < beadCount; i++) {
+        const b = staticBeads[i];
+        const shimmer = 0.75 + 0.25 * Math.sin(time * 2.1 + i * 0.9);
+        ctx.fillStyle = `rgba(12, 20, 32, ${strength * 0.28})`;
+        ctx.beginPath();
+        ctx.arc(b.x + 0.35, b.y + 0.45, b.r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(226, 240, 255, ${strength * b.glint * shimmer * 0.65})`;
+        ctx.beginPath();
+        ctx.arc(b.x - b.r * 0.22, b.y - b.r * 0.22, b.r * 0.52, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 2. Meandering rain rivulets with leading droplet head & specular glint
+      const count = Math.round(drops.length * rain);
+      const speedMul = data.rainSpeed / 100;
+      const lenMul = data.rainLength / 100;
+      for (let i = 0; i < count; i++) {
+        const drop = drops[i];
+        const y = 68 + ((drop.phase + time * drop.speed * speedMul) % 1) * 321;
+        const wiggle = Math.sin(y * 0.08 + i * 1.7) * 1.35;
+        const x = drop.x + wiggle;
+        const midX = drop.x + Math.sin((y - drop.length * 0.5) * 0.08 + i * 1.7) * 1.15;
+        const topX = drop.x + Math.sin((y - drop.length) * 0.08 + i * 1.7) * 0.9;
+        const length = drop.length * lenMul;
+
+        const trail = ctx.createLinearGradient(x, y - length, x, y);
+        trail.addColorStop(0, 'transparent');
+        trail.addColorStop(.7, `rgba(182, 214, 242, ${strength * .24})`);
+        trail.addColorStop(1, `rgba(232, 244, 255, ${strength * .52})`);
+        ctx.strokeStyle = trail;
+        ctx.lineWidth = Math.max(0.55, drop.radius * 0.72);
+        ctx.beginPath();
+        ctx.moveTo(topX, y - length);
+        ctx.quadraticCurveTo(midX, y - length * .45, x, y);
+        ctx.stroke();
+
+        // Droplet head shadow + specular highlight
+        const r = drop.radius;
+        ctx.fillStyle = `rgba(12, 20, 32, ${strength * .34})`;
+        ctx.beginPath();
+        ctx.arc(x + 0.3, y + 0.4, r, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(248, 242, 224, ${strength * .78})`;
+        ctx.beginPath();
+        ctx.arc(x - r * 0.2, y - r * 0.2, r * 0.55, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
     ctx.restore();
   }
