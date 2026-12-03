@@ -1156,7 +1156,27 @@
       type: 'newspaper',
       paperName: 'THE DAILY TIMES',
       headline: 'MARKET CRASH STUNS WALL STREET',
-      subhead: 'Emergency Fed Meeting Called Tonight'
+      subhead: 'Emergency Fed Meeting Called Tonight',
+      publicationDate: 'SPECIAL EDITION',
+      edition: 'FINANCE & BUSINESS',
+      bodyOne: 'Markets fell sharply as investors reassessed the outlook for growth. Trading desks reported heightened volatility as attention turned to the next policy announcement.',
+      bodyTwo: 'Analysts are watching liquidity, lending conditions and the response of major institutions.',
+      bodyThree: 'The coming sessions may offer clearer signals as investors weigh the impact of the downturn. Policymakers are expected to address the uncertainty.',
+      photoImg: '',
+      paperColor: '#eee3c9',
+      inkColor: '#242019',
+      highlightPhrase: 'MARKET CRASH',
+      highlightColor: '#edc653',
+      highlightEnabled: 1,
+      cameraTilt: -5,
+      cameraZoom: 1.22,
+      motionBlur: 5,
+      articleBlur: 1.4,
+      paperGrain: 0.18,
+      bgPreset: 'default',
+      backdropStyle: 'default',
+      fxEmbers: false,
+      bottomFireGlow: false
     },
 
     // 34. Instagram Post
@@ -6116,6 +6136,12 @@
     const stored = (localStore[tplId] && Object.keys(localStore[tplId]).length > 0) ? localStore[tplId] : {};
     const live = (typeof topCustomizerState !== 'undefined' && topCustomizerState.customData && topCustomizerState.customData[tplId]) ? topCustomizerState.customData[tplId] : {};
     const result = Object.assign({}, base, stored, live);
+    if (tplId === 'newspaper' && !result.newspaperLayoutVersion) {
+      if (result.bgPreset === 'cyber-embers' && result.backdropStyle === 'cyber_grid') {
+        Object.assign(result, { bgPreset: 'default', backdropStyle: 'default', fxEmbers: false, bottomFireGlow: false });
+      }
+      result.newspaperLayoutVersion = 2;
+    }
     if (tplId === 'ceo-portrait' && !result.cinematicLayoutVersion) {
       if (['/ceo_portrait_cutout.jpg','/ceo_portrait_alpha_cutout.png'].includes(result.cutoutUrl)) result.cutoutUrl = base.cutoutUrl;
       if (!result.bgMediaUrl && (!result.bgPreset || result.bgPreset === 'default')) result.bgMediaUrl = base.bgMediaUrl;
@@ -9805,9 +9831,7 @@
         window.tplUpdateTransformBox();
       }
     } else if (tplId === 'newspaper') {
-      const n = fxc.querySelector('.paper-name'); if (n) n.textContent = data.paperName;
-      const h = fxc.querySelector('.headline'); if (h) h.textContent = data.headline;
-      const sub = fxc.querySelector('.subhead'); if (sub) sub.textContent = data.subhead;
+      window.tplApplyNewspaperHeadline(fxc, data);
     } else if (tplId === 'hormozi') {
       const root = fxc.querySelector('.tpl-hormozi');
       const cap = fxc.querySelector('.caption-wrap, .caption');
@@ -10419,6 +10443,50 @@
     if (anyStageRoot && typeof window.tplSyncUniversalBgStageLayer === 'function' && (hasUbgData || anyStageRoot.querySelector('.tpl-universal-bg-layer'))) {
       window.tplSyncUniversalBgStageLayer(anyStageRoot, data);
     }
+  };
+
+  // Newspaper content is kept in real DOM text nodes, not a flattened picture.
+  window.tplApplyNewspaperHeadline = function(container, data) {
+    const root = container && container.querySelector('.tpl-newspaper');
+    if (!root) return;
+    const d = Object.assign({}, DEFAULTS.newspaper, data || {});
+    const put = (sel, value) => { const el = root.querySelector(sel); if (el && el.textContent !== String(value ?? '')) el.textContent = String(value ?? ''); };
+    put('.paper-name', d.paperName); put('.subhead', d.subhead);
+    put('.np-date', d.publicationDate); put('.np-edition', d.edition);
+    put('.np-body-one', d.bodyOne); put('.np-body-two', d.bodyTwo); put('.np-body-three', d.bodyThree);
+    const h = root.querySelector('.headline');
+    if (h) {
+      const value = String(d.headline ?? '');
+      const phrase = String(d.highlightPhrase ?? '');
+      const at = Number(d.highlightEnabled) !== 0 && phrase ? value.toLowerCase().indexOf(phrase.toLowerCase()) : -1;
+      const signature = JSON.stringify([value, phrase, at]);
+      if (h.dataset.npSignature !== signature || h.textContent !== value) {
+        h.replaceChildren();
+        if (at < 0) h.textContent = value;
+        else {
+          const mark = document.createElement('mark');
+          mark.textContent = value.slice(at, at + phrase.length);
+          h.append(document.createTextNode(value.slice(0, at)), mark, document.createTextNode(value.slice(at + phrase.length)));
+        }
+        h.dataset.npSignature = signature;
+      }
+    }
+    const photo = root.querySelector('.np-photo');
+    if (photo) {
+      const url = String(d.photoImg || '');
+      photo.hidden = !url;
+      if (url && photo.getAttribute('src') !== url) photo.setAttribute('src', url);
+      if (!url) photo.removeAttribute('src');
+      const chart = root.querySelector('.np-picture svg'); if (chart) chart.style.display = url ? 'none' : '';
+    }
+    const color = (key, val, fallback) => root.style.setProperty(key, /^#[0-9a-f]{6}$/i.test(String(val)) ? val : fallback);
+    const num = (key, val, fallback, min, max, unit = '') => {
+      const n = Number(val); root.style.setProperty(key, Math.min(max, Math.max(min, Number.isFinite(n) ? n : fallback)) + unit);
+    };
+    color('--np-paper', d.paperColor, '#eee3c9'); color('--np-ink', d.inkColor, '#242019'); color('--np-highlight', d.highlightColor, '#edc653');
+    num('--np-tilt', d.cameraTilt, -5, -18, 18, 'deg'); num('--np-zoom', d.cameraZoom, 1.22, 0.9, 1.45);
+    num('--np-motion-blur', d.motionBlur, 5, 0, 20, 'px'); num('--np-article-blur', d.articleBlur, 1.4, 0, 8, 'px');
+    num('--np-grain', d.paperGrain, .18, 0, .5);
   };
 
   // --- 4. RENDER CONTEXTUAL INSPECTOR MODULES ---
@@ -19248,7 +19316,7 @@
     // GENERAL HANDLER: FOR ALL OTHER EXTRACTED TEMPLATES
     // Provides tailored, highly relevant controls specific to each template's fields
     // =========================================================================
-    const keys = Object.keys(data).filter(k => !['type', 'bgPreset', 'bgMediaUrl', 'bgMediaType'].includes(k));
+    const keys = Object.keys(data).filter(k => !['type', 'bgPreset', 'bgMediaUrl', 'bgMediaType', 'newspaperLayoutVersion'].includes(k));
     const typeLabel = tplId.replace(/[-_]/g, ' ').toUpperCase();
 
     let fieldsHtml = '';
