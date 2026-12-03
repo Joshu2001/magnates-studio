@@ -498,6 +498,7 @@
       soilEdgeImageUrl: '/jani-cross-section/soil-edge.webp',
       skullImageUrl: '/jani-cross-section/fossil-skull.webp',
       bonesImageUrl: '/jani-cross-section/fossil-bones.webp',
+      dustImageUrl: '/assets/ambient-dust-motes.webp',
       duration: 6.0,
       holdDuration: 2.2,
       anticipationDuration: 0.35,
@@ -512,6 +513,14 @@
       dustEnabled: true,
       dustParticleCount: 45,
       dustSpeed: 1.0,
+      dustMode: 'procedural',
+      dustImageCount: 14,
+      dustSpeedVariation: 0.78,
+      dustDrift: 0.7,
+      dustDirection: 0,
+      dustScale: 1.0,
+      dustOpacity: 0.42,
+      dustPath: 'float',
       seamShadowIntensity: 0.65,
       vignetteIntensity: 0.45
     }),
@@ -1828,7 +1837,7 @@
     const fxSilhouette = typeof d.fxSilhouette === 'boolean'
       ? d.fxSilhouette
       : (d.stageOverlayFx === 'silhouette');
-    const fxDust = !!d.fxDust, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxBirds = !!d.fxBirds, fxCash = !!d.fxCash, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning, fxGroundFog = !!d.fxGroundFog, fxClouds = !!d.fxClouds, fxHaze = !!d.fxHaze;
+    const fxDust = !!d.fxDust, fxDustImage = !!d.fxDustImage, fxRain = !!d.fxRain, fxSnow = !!d.fxSnow, fxStars = !!d.fxStars, fxLeaves = !!d.fxLeaves, fxBirds = !!d.fxBirds, fxCash = !!d.fxCash, fxFire = !!d.fxFire, fxFireReplica = !!d.fxFireReplica, fxWaterDrops = !!d.fxWaterDrops, fxLightning = !!d.fxLightning, fxGroundFog = !!d.fxGroundFog, fxClouds = !!d.fxClouds, fxHaze = !!d.fxHaze;
     return {
       style,
       fxGrid,
@@ -1844,11 +1853,18 @@
       fxCash,
       fxSilhouette,
       fxDust,
+      fxDustImage,
+      dustImageUrl: d.dustImageUrl || '/assets/ambient-dust-motes.webp',
+      dustImageSpeed: typeof d.dustImageSpeed === 'number' ? d.dustImageSpeed : 0.7,
+      dustImageDensity: typeof d.dustImageDensity === 'number' ? d.dustImageDensity : 0.45,
+      dustImageSize: typeof d.dustImageSize === 'number' ? d.dustImageSize : 0.42,
+      dustImageOpacity: typeof d.dustImageOpacity === 'number' ? d.dustImageOpacity : 0.28,
+      dustImageDrift: typeof d.dustImageDrift === 'number' ? d.dustImageDrift : 0.6,
       fxRain,
       fxSnow,
       fxStars,
       fxLeaves,
-      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxHaze && !fxBirds && !fxCash && !fxSilhouette && !fxDust && !fxRain && !fxSnow && !fxStars && !fxLeaves,
+      fxClean: !fxGrid && !fxEmbers && !fxFire && !fxFireReplica && !fxWaterDrops && !fxLightning && !fxGroundFog && !fxClouds && !fxHaze && !fxBirds && !fxCash && !fxSilhouette && !fxDust && !fxDustImage && !fxRain && !fxSnow && !fxStars && !fxLeaves,
       lightningColor: d.lightningColor || '#93c5fd',
       lightningStyle: ['classic', 'arc-h', 'blue-surge', 'violet', 'plasma-arc', 'forked'].includes(d.lightningStyle) ? d.lightningStyle : 'classic',
       lightningFreq: typeof d.lightningFreq === 'number' ? d.lightningFreq : 1.0,
@@ -2168,7 +2184,7 @@
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
     const isAnimCustomFire = !!(st.bgMediaUrl && st.bgMediaType !== 'video' && st.bgAnimateFire);
-    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !st.fxCash && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (st.style === 'default' && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !st.fxCash && !isAnimCustomFire && !st.fxSilhouette && !st.fxDust && !st.fxDustImage && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl.innerHTML = '';
       return;
@@ -3622,7 +3638,7 @@
       }
 
       // 4. Realistic Multi-Depth Environment Particles (Dust, Rain, Snow, Stars, Leaves)
-      if (cur.fxDust || cur.fxRain || cur.fxSnow || cur.fxStars || cur.fxLeaves) {
+      if (cur.fxDust || cur.fxDustImage || cur.fxRain || cur.fxSnow || cur.fxStars || cur.fxLeaves) {
         const sH = h / 1080;
         const now = performance.now() * 0.001;
         const eDens = Math.max(0.25, Math.min(2.0, cur.envDensity ?? 1.0));
@@ -3827,6 +3843,41 @@
             p.y -= p.vy * (envMot === 'rise' ? 1.15 : 0.35) * eSpd;
           }
           c.restore();
+        }
+
+        // Optional image-based dust amplification. Every cluster gets its own
+        // time-derived path so the texture never travels as one uniform sheet.
+        if (cur.fxDustImage) {
+          const cache = window._rgDustMotesImageCache || (window._rgDustMotesImageCache = {});
+          const dustUrl = cur.dustImageUrl || '/assets/ambient-dust-motes.webp';
+          let dustImg = cache[dustUrl];
+          if (!dustImg) {
+            dustImg = new Image();
+            dustImg.src = dustUrl;
+            cache[dustUrl] = dustImg;
+          }
+          if (dustImg.complete && dustImg.naturalWidth) {
+            const count = Math.max(2, Math.min(36, Math.round(10 * eDens * (cur.dustImageDensity ?? 0.45))));
+            const imageSpeed = Math.max(0, cur.dustImageSpeed ?? 0.7);
+            const imageSize = Math.max(0.08, cur.dustImageSize ?? 0.42);
+            c.save();
+            c.globalCompositeOperation = 'screen';
+            for (let i = 0; i < count; i++) {
+              const p = envPts[(i * 7 + 3) % envPts.length];
+              const phase = i * 1.618 + p.rot;
+              const px = (((p.x + Math.sin(now * (0.12 + p.vy * 90) * imageSpeed + phase) * (cur.dustImageDrift ?? 0.6) * 0.07) % 1) + 1) % 1 * w;
+              const py = (((p.y + Math.cos(now * (0.09 + p.vy * 65) * imageSpeed + phase * 0.73) * (cur.dustImageDrift ?? 0.6) * 0.06) % 1) + 1) % 1 * h;
+              const width = w * imageSize * (0.11 + p.s * 0.045);
+              const height = width * dustImg.naturalHeight / dustImg.naturalWidth;
+              c.globalAlpha = Math.max(0, Math.min(1, (cur.dustImageOpacity ?? 0.28) * (0.45 + p.a * 0.55)));
+              c.save();
+              c.translate(px, py);
+              c.rotate(Math.sin(now * imageSpeed * 0.08 + phase) * 0.08);
+              c.drawImage(dustImg, -width / 2, -height / 2, width, height);
+              c.restore();
+            }
+            c.restore();
+          }
         }
 
         // Snow: individual falling particles (classic procedural OR extracted PNG flake/bokeh/blizzard sprites)
@@ -5021,6 +5072,7 @@
       { id: 'explosion', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
       { id: 'explosion1', label: 'Explosion 1', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion1', bg: 'url(/assets/fire-explosion1.jpg?v=1) center/cover no-repeat,#050304' },
       { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
+      { id: 'dust-image', label: 'Image Dust', active: !hasCustomMedia && st.fxDustImage, bg: 'url(/assets/ambient-dust-motes.webp) center/cover no-repeat,#0d0f17' },
       { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'classic', bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
       { id: 'rain-downpour', label: 'Downpour', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'downpour', bg: 'repeating-linear-gradient(90deg,#090d16 0 4px,rgba(226,232,240,0.45) 5px 6px)' },
       { id: 'rain-storm', label: 'Storm Clouds', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'storm-clouds', bg: 'linear-gradient(180deg,rgba(226,232,240,0.65) 0%,rgba(51,65,85,0.6) 35%,#090d16 55%),repeating-linear-gradient(-10deg,transparent 0 6px,rgba(186,230,253,0.4) 7px 8px)' },
@@ -5423,12 +5475,20 @@
             ${ubgSlider('starTwinkle', 'Twinkle Intensity', 0, 150, 5, st.starTwinkle, '%', '#818cf8')}
           </div>
         ` : ''}
-        ${st.fxDust ? `
+        ${st.fxDust || st.fxDustImage ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
             <span style="font-size:9.5px;font-weight:700;color:#fbbf24;">Atmosphere Particles</span>
+            <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#fde68a"><input class="ubg-dust-image-toggle" type="checkbox" ${st.fxDustImage ? 'checked' : ''} style="accent-color:#f59e0b"> Add isolated image motes (amplification)</label>
             ${ubgSlider('envDensity', 'Particle Density', 25, 200, 1, st.envDensity, '%', '#f59e0b')}
             ${ubgSlider('envSpeed', 'Motion Speed', 30, 250, 5, st.envSpeed, 'x', '#f59e0b')}
             ${ubgSlider('envSize', 'Particle Size', 50, 200, 5, st.envSize, 'x', '#f59e0b')}
+            ${st.fxDustImage ? `
+              ${ubgSlider('dustImageDensity', 'Image Cluster Count', 10, 200, 5, st.dustImageDensity, '%', '#f59e0b')}
+              ${ubgSlider('dustImageSpeed', 'Image Mote Speed', 0, 250, 5, st.dustImageSpeed, 'x', '#f59e0b')}
+              ${ubgSlider('dustImageSize', 'Image Mote Zoom', 8, 120, 2, st.dustImageSize, 'x', '#f59e0b')}
+              ${ubgSlider('dustImageOpacity', 'Image Mote Opacity', 0, 100, 2, st.dustImageOpacity, '%', '#f59e0b')}
+              ${ubgSlider('dustImageDrift', 'Image Mote Drift', 0, 200, 2, st.dustImageDrift, '%', '#f59e0b')}
+            ` : ''}
             <span style="font-size:9.5px;font-weight:700;color:#fde68a;">Particle Motion</span>
             <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:5px;">
               ${[['float','Lazy Float'],['swirl','Swirl Eddy'],['rise','Upward Rise'],['pulse','Shimmer Pulse']].map(([id,lbl])=>`<button type="button" class="ubg-env-motion-btn" data-env-motion="${id}" style="padding:4px 6px;border-radius:6px;border:1px solid ${(st.envMotion||'float')===id?'#f59e0b':'rgba(255,255,255,0.1)'};background:${(st.envMotion||'float')===id?'rgba(245,158,11,0.22)':'rgba(15,23,42,0.65)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">${lbl}</button>`).join('')}
@@ -5657,7 +5717,7 @@
         let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
           next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxClouds = false; next.fxHaze = false; next.fxBirds = false; next.fxCash = false; next.fxSilhouette = false;
-          next.fxDust = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
+          next.fxDust = false; next.fxDustImage = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
         } else if (['grid','grid-floor','grid-room','grid-box','grid-terrain','grid-flat','grid-curved','grid-split','grid-offset','grid-framed','grid-synth','grid-iso','grid-tunnel','grid-warped','grid-green','grid-canyon','grid-winding'].includes(fx)) {
           const selectedMode = ({grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon'})[fx];
           const isSameSelection = st.fxGrid && st.gridStyle === selectedMode;
@@ -5680,6 +5740,9 @@
           next.fxClouds = !st.fxClouds;
         } else if (fx === 'dust') {
           next.fxDust = !st.fxDust;
+        } else if (fx === 'dust-image') {
+          next.fxDustImage = !st.fxDustImage;
+          next.dustImageUrl = '/assets/ambient-dust-motes.webp';
         } else if (fx === 'rain') {
           const isSame = st.fxRain && st.rainStyle === 'classic';
           next.fxRain = !isSame; next.rainStyle = 'classic'; next.rainClouds = false; next.rainAngle = -12; next.rainGlow = 0.2;
@@ -5813,6 +5876,10 @@
     });
     container.querySelectorAll('.ubg-env-motion-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { envMotion: b.dataset.envMotion }); refreshHost(); };
+    });
+    container.querySelector('.ubg-dust-image-toggle')?.addEventListener('change', e => {
+      window.tplSetContextualData(tplId, { fxDustImage: e.target.checked, dustImageUrl: '/assets/ambient-dust-motes.webp' });
+      refreshHost();
     });
     container.querySelectorAll('.ubg-star-style-btn').forEach(b => {
       b.onclick = () => { window.tplSetContextualData(tplId, { starStyle: b.dataset.starStyle }); refreshHost(); };
@@ -6045,7 +6112,7 @@
       }
     }
 
-    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxGroundFog || st.fxClouds || st.fxHaze || st.fxBirds || st.fxCash || st.fxSilhouette || st.fxDust || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
+    const hasActiveBg = Boolean(bgUrl || styleCls || st.fxGrid || st.fxEmbers || st.fxFire || st.fxFireReplica || st.fxWaterDrops || st.fxLightning || st.fxGroundFog || st.fxClouds || st.fxHaze || st.fxBirds || st.fxCash || st.fxSilhouette || st.fxDust || st.fxDustImage || st.fxRain || st.fxSnow || st.fxStars || st.fxLeaves);
     rootEl.classList.toggle('has-universal-bg', hasActiveBg);
     bgEl.className = ['tpl-universal-bg-layer', !bgUrl || st.bgAnimateFire ? styleCls : ''].filter(Boolean).join(' ');
     if (bgUrl && (isVideo || !st.bgAnimateFire)) {
@@ -6082,7 +6149,7 @@
     'fxGrid', 'gridStyle', 'gridThickness', 'gridDensity', 'gridDepth', 'gridHorizon', 'gridPerspective', 'gridOpacity', 'gridColor',
     'fxEmbers', 'emberCount', 'bottomFireGlow', 'emberColor',
     'fxFire', 'fxFireReplica', 'fireReplicaStyle', 'fireMotionType', 'fireHeight', 'fireSpeed', 'fireTurbulence', 'fireAnchor', 'fireBlackKey', 'fireSparksCount', 'fireColor', 'fireSmoke', 'fireClones',
-    'fxDust', 'fxRain', 'rainStyle', 'rainMotion', 'rainColor',
+    'fxDust', 'fxDustImage', 'dustImageUrl', 'dustImageSpeed', 'dustImageDensity', 'dustImageSize', 'dustImageOpacity', 'dustImageDrift', 'fxRain', 'rainStyle', 'rainMotion', 'rainColor',
     'fxSnow', 'snowStyle', 'snowMotion', 'snowColor',
     'fxStars', 'starStyle', 'starMotion',
     'fxLeaves', 'leafStyle', 'leafMotion',
@@ -8756,9 +8823,9 @@
           if (typeof window.tplMountJaniCrossSectionStage === 'function') {
             window.tplMountJaniCrossSectionStage(stage, data);
           }
-        }
-        if (typeof window.stepJaniCrossSectionAnimation === 'function') {
-          window.stepJaniCrossSectionAnimation(stage, tplId, 0, data);
+        } else {
+          // Apply inspector edits without seeking the running preview back to t=0.
+          window.tplUpdateJaniCrossSection?.(data);
         }
       }
       return;
@@ -11120,65 +11187,98 @@
       if (container) {
         container.style.display = 'flex';
         const data = window.tplGetContextualData(tplId) || {};
+        const crossAssets = [
+          ['topImageUrl', 'Orchard plate'], ['bottomImageUrl', 'Underground plate'],
+          ['soilEdgeImageUrl', 'Soil lip'], ['skullImageUrl', 'Skull'],
+          ['bonesImageUrl', 'Bones'], ['dustImageUrl', 'Dust motes']
+        ];
+        const crossRange = (key, label, min, max, step, value, suffix = '') => `
+          <label style="font-size:9px;color:#cbd5e1;display:block;margin:3px 0 0;">
+            <span style="display:flex;justify-content:space-between;gap:6px"><span>${label}</span><span data-cross-value="${key}">${Number(value).toFixed(step < 1 ? 2 : 0)}${suffix}</span></span>
+            <input type="range" data-cross-control="${key}" min="${min}" max="${max}" step="${step}" value="${value}" style="width:100%;accent-color:#d7a95f" />
+          </label>`;
         container.innerHTML = `
-          <div style="font-size: 11px; font-weight: 700; color: #d7c4a1; letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase;">
-            Dust Drift · Vertical Layered Occlusion
+          <div style="font-size:11px;font-weight:700;color:#d7c4a1;letter-spacing:.5px;margin-bottom:7px;text-transform:uppercase">
+            Dust Drift · Layered Scene & Motion
           </div>
-          
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
+          <div style="font-size:9px;color:#94a3b8;margin:-3px 0 7px">Select a scene object while Edit mode is enabled, or replace it here.</div>
+          <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">
+            ${crossAssets.map(([key,label]) => `
+              <div style="display:flex;align-items:center;gap:6px;min-width:0;padding:5px;border:1px solid rgba(255,255,255,.09);border-radius:6px;background:#0b0d14">
+                <img src="${data[key] || ''}" data-cross-preview="${key}" alt="" style="width:52px;height:34px;object-fit:cover;background:repeating-conic-gradient(#1e2230 0 25%,#10121a 0 50%) 50%/10px 10px;border-radius:3px" />
+                <div style="min-width:0;flex:1"><div style="font-size:9px;color:#cbd5e1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${label}</div>
+                  <label style="display:inline-block;margin-top:3px;padding:3px 6px;border-radius:4px;background:#34224f;color:#eee5ff;font-size:8px;cursor:pointer">Replace<input type="file" accept="image/*" data-cross-image="${key}" style="display:none" /></label>
+                </div>
+              </div>`).join('')}
+          </div>
+
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px">
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Hold Zoom (Start → End)</label>
-              <div style="display: flex; gap: 4px;">
-                <input type="number" id="inp-cross-startzoom" step="0.02" value="${data.startZoom || 1.08}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
-                <input type="number" id="inp-cross-endzoom" step="0.02" value="${data.holdEndZoom || 1.02}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+              <label style="font-size:9px;color:#94a3b8;display:block;margin-bottom:2px">Hold Zoom (Start → End)</label>
+              <div style="display:flex;gap:4px">
+                <input type="number" id="inp-cross-startzoom" step="0.02" value="${data.startZoom || 1.08}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
+                <input type="number" id="inp-cross-endzoom" step="0.02" value="${data.holdEndZoom || 1.02}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
               </div>
             </div>
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Transition Pause (sec)</label>
-              <input type="number" id="inp-cross-pause" min="0" max="1.5" step="0.05" value="${data.anticipationDuration ?? 0.35}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+              <label style="font-size:9px;color:#94a3b8;display:block;margin-bottom:2px">Transition Pause (sec)</label>
+              <input type="number" id="inp-cross-pause" min="0" max="1.5" step="0.05" value="${data.anticipationDuration ?? 0.35}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px;">
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px">
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Downward Travel (sec)</label>
-              <input type="number" id="inp-cross-scrolldur" min="0.4" max="8" step="0.2" value="${data.scrollDuration || 2.45}" style="width: 100%; background: #0b0d14; border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 4px 6px; color: #fff; font-size: 10px;" />
+              <label style="font-size:9px;color:#94a3b8;display:block;margin-bottom:2px">Downward Travel (sec)</label>
+              <input type="number" id="inp-cross-scrolldur" min="0.4" max="8" step="0.2" value="${data.scrollDuration || 2.45}" style="width:100%;background:#0b0d14;border:1px solid rgba(255,255,255,.1);border-radius:4px;padding:4px 6px;color:#fff;font-size:10px" />
             </div>
             <div>
-              <label style="font-size: 9px; color: #94a3b8; display: block; margin-bottom: 2px;">Foreground Parallax (%)</label>
-              <input type="range" id="inp-cross-parallax" min="0" max="30" step="1" value="${Math.round((data.parallaxDepth ?? 0.24) * 100)}" style="width: 100%;" />
+              <label style="font-size:9px;color:#94a3b8;display:block;margin-bottom:2px">Foreground Parallax (%)</label>
+              <input type="range" id="inp-cross-parallax" min="0" max="30" step="1" value="${Math.round((data.parallaxDepth ?? 0.24) * 100)}" style="width:100%" />
             </div>
           </div>
 
-          <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px;">
-            ${[['soilEdgeImageUrl', 'Soil lip'], ['skullImageUrl', 'Skull'], ['bonesImageUrl', 'Bones']].map(([key, label]) => `
-              <label style="font-size: 9px; color: #94a3b8; display: block;">
-                ${label} layer
-                <input type="file" accept="image/*" data-cross-image="${key}" style="display: block; width: 100%; margin-top: 3px; font-size: 8px;" />
-              </label>`).join('')}
-          </div>
-
-          <div style="display: flex; gap: 10px; align-items: center; margin-top: 8px;">
-            <label style="font-size: 10px; color: #cbd5e1; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="inp-cross-dust" ${data.dustEnabled !== false ? 'checked' : ''} /> Floating Dust VFX
+          <div style="margin-top:10px;padding:7px;border:1px solid rgba(255,255,255,.1);border-radius:7px;background:rgba(18,20,29,.7)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <label style="font-size:10px;color:#e5d8bd;display:flex;align-items:center;gap:4px;cursor:pointer"><input type="checkbox" id="inp-cross-dust" ${data.dustEnabled !== false ? 'checked' : ''} /> Dust overlay</label>
+              <select id="inp-cross-dustmode" style="background:#0b0d14;color:#e5d8bd;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:3px;font-size:9px">
+                <option value="procedural" ${(data.dustMode || 'procedural') === 'procedural' ? 'selected' : ''}>Procedural (default)</option>
+                <option value="image" ${data.dustMode === 'image' ? 'selected' : ''}>Image motes</option>
+                <option value="both" ${data.dustMode === 'both' ? 'selected' : ''}>Both layers</option>
+              </select>
+            </div>
+            ${crossRange('dustParticleCount','Procedural motes',10,100,1,data.dustParticleCount ?? 45)}
+            ${crossRange('dustImageCount','Image clusters',2,36,1,data.dustImageCount ?? 14)}
+            ${crossRange('dustSpeed','Speed',0,3,0.05,data.dustSpeed ?? 1,'×')}
+            ${crossRange('dustSpeedVariation','Speed variation',0,1,0.01,data.dustSpeedVariation ?? 0.78)}
+            ${crossRange('dustDrift','Drift strength',0,2,0.05,data.dustDrift ?? 0.7)}
+            ${crossRange('dustDirection','Travel direction',-180,180,1,data.dustDirection ?? 0,'°')}
+            ${crossRange('dustScale','Particle zoom',0.4,2.5,0.05,data.dustScale ?? 1,'×')}
+            ${crossRange('dustOpacity','Image opacity',0,1,0.01,data.dustOpacity ?? 0.42)}
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:9px;color:#cbd5e1;margin-top:5px">Motion path
+              <select id="inp-cross-dustpath" style="background:#0b0d14;color:#e5d8bd;border:1px solid rgba(255,255,255,.12);border-radius:4px;padding:3px;font-size:9px">
+                ${[['float','Natural float'],['fall','Fall'],['rise','Rise'],['swirl','Swirl']].map(([v,l]) => `<option value="${v}" ${(data.dustPath || 'float') === v ? 'selected' : ''}>${l}</option>`).join('')}
+              </select>
             </label>
-            <div style="flex: 1; display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 9px; color: #94a3b8;">Count:</span>
-              <input type="range" id="inp-cross-dustcount" min="10" max="100" value="${data.dustParticleCount || 45}" style="flex: 1;" />
-            </div>
           </div>
         `;
 
+        const setCross = (key, value, persist = false) => {
+          data[key] = value;
+          window.tplUpdateJaniCrossSection?.({ [key]: value });
+          if (persist) window.tplSetContextualData?.(tplId, { [key]: value });
+          const output = container.querySelector(`[data-cross-value="${key}"]`);
+          if (output) output.textContent = `${Number(value).toFixed(key.includes('Count') ? 0 : (key === 'dustDirection' ? 0 : 2))}${key === 'dustSpeed' || key === 'dustScale' ? '×' : key === 'dustDirection' ? '°' : ''}`;
+          const preview = container.querySelector(`[data-cross-preview="${key}"]`);
+          if (preview && typeof value === 'string') preview.src = value;
+        };
         const bindCross = (id, key, parser = parseFloat) => {
           const el = document.getElementById(id);
           if (el) {
             el.addEventListener('input', (e) => {
               const val = el.type === 'checkbox' ? el.checked : parser(e.target.value);
-              data[key] = val;
-              if (typeof window.tplUpdateJaniCrossSection === 'function') {
-                window.tplUpdateJaniCrossSection({ [key]: val });
-              }
+              setCross(key, val, false);
             });
+            el.addEventListener('change', () => setCross(key, el.type === 'checkbox' ? el.checked : parser(el.value), true));
           }
         };
 
@@ -11188,7 +11288,13 @@
         bindCross('inp-cross-scrolldur', 'scrollDuration');
         bindCross('inp-cross-parallax', 'parallaxDepth', value => parseInt(value, 10) / 100);
         bindCross('inp-cross-dust', 'dustEnabled', v => v);
-        bindCross('inp-cross-dustcount', 'dustParticleCount', parseInt);
+        bindCross('inp-cross-dustmode', 'dustMode', value => value);
+        bindCross('inp-cross-dustpath', 'dustPath', value => value);
+        container.querySelectorAll('[data-cross-control]').forEach(el => {
+          const key = el.dataset.crossControl;
+          el.addEventListener('input', () => setCross(key, parseFloat(el.value), false));
+          el.addEventListener('change', () => setCross(key, parseFloat(el.value), true));
+        });
         container.querySelectorAll('[data-cross-image]').forEach(input => {
           input.addEventListener('change', () => {
             const file = input.files?.[0];
@@ -11196,10 +11302,7 @@
             const reader = new FileReader();
             reader.onload = () => {
               const key = input.dataset.crossImage;
-              data[key] = reader.result;
-              if (typeof window.tplUpdateJaniCrossSection === 'function') {
-                window.tplUpdateJaniCrossSection({ [key]: reader.result });
-              }
+              setCross(key, reader.result, true);
             };
             reader.readAsDataURL(file);
           });

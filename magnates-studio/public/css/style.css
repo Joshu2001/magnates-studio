@@ -19032,3 +19032,6 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   transform-origin: center top;
   will-change: transform;
 }
+.jani-cross-viewport.is-cross-editing .jani-cross-fossils { pointer-events: auto; }
+.jani-cross-viewport.is-cross-editing .jani-cross-soil-edge { pointer-events: auto; cursor: pointer; }
+.jani-cross-viewport.is-cross-editing [data-cross-asset] { cursor: pointer; }

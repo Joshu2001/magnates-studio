@@ -20,6 +20,7 @@
     soilEdgeImageUrl: '/jani-cross-section/soil-edge.webp',
     skullImageUrl: '/jani-cross-section/fossil-skull.webp',
     bonesImageUrl: '/jani-cross-section/fossil-bones.webp',
+    dustImageUrl: '/assets/ambient-dust-motes.webp',
     topCaption: 'THE ILLUSION',
     bottomCaption: 'THE REALITY',
     showCaptions: false,
@@ -43,6 +44,14 @@
     dustEnabled: true,
     dustParticleCount: 45,
     dustSpeed: 1.0,
+    dustMode: 'procedural', // procedural | image | both; procedural remains the default
+    dustImageCount: 14,
+    dustSpeedVariation: 0.78,
+    dustDrift: 0.7,
+    dustDirection: 0,
+    dustScale: 1.0,
+    dustOpacity: 0.42,
+    dustPath: 'float', // float | fall | rise | swirl
     dustColor: 'rgba(255, 235, 190, 0.85)',
     
     // Atmosphere & Cross-Section Seam
@@ -135,24 +144,24 @@
         <div id="jani-cross-rig-${tplId}" class="jani-cross-rig" style="position: absolute; top: 0; left: 0; width: 100%; height: 200%; transform-origin: center 25%; will-change: transform;">
           
           <!-- Top Scene (The Illusion) -->
-          <div id="jani-cross-top-${tplId}" class="jani-scene-top">
+          <div id="jani-cross-top-${tplId}" class="jani-scene-top" data-cross-asset="topImageUrl" title="Select orchard plate">
             <img src="${topImg}" alt="" draggable="false" />
           </div>
 
-          <img class="jani-cross-earth" src="${bottomImg}" alt="" draggable="false" />
+          <img class="jani-cross-earth" src="${bottomImg}" data-cross-asset="bottomImageUrl" alt="" draggable="false" title="Select underground plate" />
 
           <!-- Bottom Scene (The Underground Reality) -->
           <div id="jani-cross-bottom-${tplId}" class="jani-scene-bottom" style="position: absolute; top: 50%; left: 0; width: 100%; height: 50%; overflow: hidden;">
             <div class="jani-cross-fossils">
-              <img class="jani-cross-fossil jani-cross-skull" src="${skullImg}" alt="" draggable="false" />
+              <img class="jani-cross-fossil jani-cross-skull" src="${skullImg}" data-cross-asset="skullImageUrl" alt="" draggable="false" title="Select fossil skull" />
               ${[1, 2, 3, 4, 5].map(index => `
-                <img class="jani-cross-fossil jani-cross-bones jani-cross-bones-${index}" src="${bonesImg}" alt="" draggable="false" />`
+                <img class="jani-cross-fossil jani-cross-bones jani-cross-bones-${index}" src="${bonesImg}" data-cross-asset="bonesImageUrl" alt="" draggable="false" title="Select fossil bones" />`
               ).join('')}
             </div>
           </div>
 
           <!-- Foreground cutaway lip is separate and occludes the fossils as it advances. -->
-          <img class="jani-cross-soil-edge" src="${soilEdgeImg}" alt="" draggable="false" />
+          <img class="jani-cross-soil-edge" src="${soilEdgeImg}" data-cross-asset="soilEdgeImageUrl" alt="" draggable="false" title="Select soil lip" />
         </div>
 
         <!-- Dust Particle Overlay Layer -->
@@ -203,6 +212,10 @@
       if (this.dustCanvas) {
         this.dustCtx = this.dustCanvas.getContext('2d');
       }
+      this.dustSprite = new Image();
+      this.dustSpriteUrl = this.config.dustImageUrl || DEFAULT_CONFIG.dustImageUrl;
+      this.dustSprite.src = this.dustSpriteUrl;
+      this.dustSprite.onload = () => this.stepAt(this.manualTime, this.config);
 
       this.initParticles();
       this.resizeCanvas();
@@ -221,78 +234,171 @@
 
     initParticles() {
       this.particles = [];
-      const count = this.config.dustParticleCount;
+      const count = Math.max(1, Math.min(120, Number.parseInt(this.config.dustParticleCount, 10) || 45));
+      // Seed every mote so scrubbing, rerendering, and recreating the template
+      // produce the same motion instead of a different random field each frame.
+      let seed = 84721;
+      const random = () => {
+        seed = (seed * 16807) % 2147483647;
+        return (seed - 1) / 2147483646;
+      };
       for (let i = 0; i < count; i++) {
+        const r1 = random();
+        const r2 = random();
         this.particles.push({
-          x: Math.random(),
-          y: Math.random(),
-          size: Math.random() * 2.2 + 0.8,
-          speedX: (Math.random() - 0.45) * 0.04 * this.config.dustSpeed,
-          speedY: (Math.random() - 0.5) * 0.05 * this.config.dustSpeed,
-          opacity: Math.random() * 0.65 + 0.25,
-          pulse: Math.random() * Math.PI * 2,
-          pulseSpeed: Math.random() * 0.04 + 0.01
+          x: random(), y: random(), size: 0.65 + random() * 1.7,
+          phase: random() * Math.PI * 2,
+          phaseY: random() * Math.PI * 2,
+          speed: 0.28 + r1 * 1.65,
+          drift: 0.25 + r2 * 1.4,
+          opacity: 0.22 + random() * 0.58,
+          pulse: 0.18 + random() * 0.35,
+          frequency: 0.28 + random() * 0.75,
+          directionJitter: (random() - 0.5) * 0.9,
+          seed: random()
         });
       }
     }
 
-    renderParticles(ctx, w, h) {
-      if (!this.config.dustEnabled || !ctx) return;
+    renderParticles(ctx, w, h, time = 0) {
+      if (!ctx) return;
       ctx.clearRect(0, 0, w, h);
+      if (!this.config.dustEnabled) return;
+      const d = this.config;
+      const mode = d.dustMode || 'procedural';
+      const speed = Math.max(0, Number(d.dustSpeed) || 0);
+      const direction = (Number(d.dustDirection) || 0) * Math.PI / 180;
+      const drift = Math.max(0, Number(d.dustDrift) ?? 0.7);
+      const variation = Math.max(0, Math.min(1, Number(d.dustSpeedVariation) ?? 0.78));
+      const elapsed = Math.max(0, Number(time) || 0);
+      const motionTime = elapsed * speed;
+      const dpr = window.devicePixelRatio || 1;
+      const wrap = value => ((value % 1) + 1) % 1;
 
-      for (let i = 0; i < this.particles.length; i++) {
-        const p = this.particles[i];
-        p.x += p.speedX * 0.016;
-        p.y += p.speedY * 0.016;
-        p.pulse += p.pulseSpeed;
+      if (mode === 'procedural' || mode === 'both') {
+        for (const p of this.particles) {
+          const pSpeed = speed * p.speed * (1 + (p.seed * 2 - 1) * variation);
+          const angle = direction + p.directionJitter;
+          const path = d.dustPath || 'float';
+          let dx = Math.cos(angle) * drift * p.drift * motionTime * 0.018;
+          let dy = Math.sin(angle) * drift * p.drift * motionTime * 0.018;
+          if (path === 'fall') dy += elapsed * pSpeed * 0.022;
+          else if (path === 'rise') dy -= elapsed * pSpeed * 0.018;
+          else if (path === 'swirl') {
+            dx += Math.sin(motionTime * p.frequency + p.phase) * 0.035;
+            dy += Math.cos(motionTime * p.frequency + p.phaseY) * 0.035;
+          } else {
+            dx += Math.sin(motionTime * p.frequency + p.phase) * 0.025;
+            dy += Math.cos(motionTime * p.frequency * 0.73 + p.phaseY) * 0.022;
+          }
+          const px = wrap(p.x + dx) * w;
+          const py = wrap(p.y + dy) * h;
+          const currentOpacity = Math.max(0.04, p.opacity + Math.sin(motionTime * p.frequency + p.phase) * p.pulse);
+          const rad = p.size * (Number(d.dustScale) || 1) * dpr;
+          const gradient = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.4);
+          gradient.addColorStop(0, `rgba(255, 240, 205, ${currentOpacity})`);
+          gradient.addColorStop(0.5, `rgba(255, 215, 160, ${currentOpacity * 0.45})`);
+          gradient.addColorStop(1, 'rgba(255, 215, 160, 0)');
+          ctx.fillStyle = gradient;
+          ctx.beginPath();
+          ctx.arc(px, py, rad * 2.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
 
-        if (p.x < -0.05) p.x = 1.05;
-        if (p.x > 1.05) p.x = -0.05;
-        if (p.y < -0.05) p.y = 1.05;
-        if (p.y > 1.05) p.y = -0.05;
-
-        const currentOpacity = Math.max(0.1, p.opacity + Math.sin(p.pulse) * 0.2);
-        const px = p.x * w;
-        const py = p.y * h;
-
-        ctx.beginPath();
-        const rad = p.size * (window.devicePixelRatio || 1);
-        const gradient = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.5);
-        gradient.addColorStop(0, `rgba(255, 240, 205, ${currentOpacity})`);
-        gradient.addColorStop(0.5, `rgba(255, 215, 160, ${currentOpacity * 0.5})`);
-        gradient.addColorStop(1, 'rgba(255, 215, 160, 0)');
-        
-        ctx.fillStyle = gradient;
-        ctx.arc(px, py, rad * 2.5, 0, Math.PI * 2);
-        ctx.fill();
+      if ((mode === 'image' || mode === 'both') && this.dustSprite?.complete && this.dustSprite.naturalWidth) {
+        const count = Math.max(1, Math.min(48, Number(d.dustImageCount) || 14));
+        const imageSpeed = speed;
+        const imageScale = Math.max(0.08, Number(d.dustScale) || 1);
+        const imageOpacity = Math.max(0, Math.min(1, Number(d.dustOpacity) ?? 0.42));
+        for (let i = 0; i < count; i++) {
+          const p = this.particles[i % this.particles.length];
+          const spread = (i + 1) / (count + 1);
+          const individualSpeed = imageSpeed * (0.2 + p.speed * 0.8) * (1 + (p.seed * 2 - 1) * variation);
+          const phase = p.phase + i * 1.71;
+          const width = w * imageScale * (0.12 + p.size * 0.045);
+          const height = width * this.dustSprite.naturalHeight / this.dustSprite.naturalWidth;
+          let x = wrap(p.x + Math.sin(phase + elapsed * individualSpeed * p.frequency) * 0.08 + Math.cos(direction) * elapsed * drift * individualSpeed * 0.009) * w;
+          let y = wrap(p.y + Math.cos(phase + elapsed * individualSpeed * p.frequency * 0.8) * 0.08 + Math.sin(direction) * elapsed * drift * individualSpeed * 0.009) * h;
+          if (d.dustPath === 'fall') y = wrap(y / h + elapsed * individualSpeed * 0.012) * h;
+          if (d.dustPath === 'rise') y = wrap(y / h - elapsed * individualSpeed * 0.01) * h;
+          ctx.save();
+          ctx.globalAlpha = imageOpacity * (0.25 + p.opacity * 0.7);
+          ctx.translate(x, y);
+          ctx.rotate(Math.sin(phase + elapsed * 0.12) * 0.12);
+          ctx.drawImage(this.dustSprite, -width / 2, -height / 2, width, height);
+          ctx.restore();
+        }
       }
     }
 
     stepAt(time, data = this.config) {
       this.manualTime = Math.max(0, Number(time) || 0);
       this.config = crossSectionConfig(Object.assign({}, this.config, data || {}));
+      const viewport = this.container.querySelector('.jani-cross-viewport');
+      const editMode = !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d');
+      viewport?.classList.toggle('is-cross-editing', editMode);
       const st = computeCrossSectionState(this.config, this.manualTime);
       applyCrossSectionStateToDOM(this.container, TEMPLATE_ID, st, this.config);
       if (this.dustCanvas && this.dustCtx) {
-        this.renderParticles(this.dustCtx, this.dustCanvas.width, this.dustCanvas.height);
+        this.renderParticles(this.dustCtx, this.dustCanvas.width, this.dustCanvas.height, this.manualTime);
       }
     }
 
     bindControls() {
       this.resizeHandler = () => this.resizeCanvas();
       window.addEventListener('resize', this.resizeHandler);
+      this.stageAssetClick = event => {
+        const assetNode = event.target.closest?.('[data-cross-asset]');
+        const editing = !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d');
+        if (!editing || !assetNode || !this.container.contains(assetNode)) return;
+        const key = assetNode.dataset.crossAsset;
+        if (!key) return;
+        event.preventDefault();
+        event.stopPropagation();
+        const picker = document.createElement('input');
+        picker.type = 'file';
+        picker.accept = 'image/*';
+        picker.onchange = () => {
+          const file = picker.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            if (typeof reader.result !== 'string') return;
+            const patch = { [key]: reader.result };
+            this.updateConfig(patch);
+            window.tplSetContextualData?.(TEMPLATE_ID, patch);
+          };
+          reader.readAsDataURL(file);
+        };
+        picker.click();
+      };
+      this.container.addEventListener('click', this.stageAssetClick);
+      this.container.addEventListener('pointerover', event => {
+        if (!window.topCustomizerState?.is3DMode) return;
+        const asset = event.target.closest?.('[data-cross-asset]');
+        if (asset) asset.style.cursor = 'pointer';
+      });
     }
 
     updateConfig(newOptions) {
+      const previousParticleCount = this.config.dustParticleCount;
       this.config = crossSectionConfig(Object.assign({}, this.config, newOptions));
-      if (newOptions.dustParticleCount !== undefined) {
+      if (newOptions.dustParticleCount !== undefined && Number(newOptions.dustParticleCount) !== Number(previousParticleCount)) {
         this.initParticles();
+      }
+      if (newOptions.dustImageUrl && newOptions.dustImageUrl !== this.dustSpriteUrl) {
+        this.dustSprite = new Image();
+        this.dustSprite.onload = () => this.stepAt(this.manualTime, this.config);
+        this.dustSpriteUrl = newOptions.dustImageUrl;
+        this.dustSprite.src = this.dustSpriteUrl;
       }
       this.stepAt(this.manualTime, this.config);
     }
 
     destroy() {
       if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler);
+      if (this.stageAssetClick) this.container.removeEventListener('click', this.stageAssetClick);
       this.container.innerHTML = '';
     }
   }
