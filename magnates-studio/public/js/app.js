@@ -31969,13 +31969,17 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }
     } else if (tplId === 'parallax') {
       const pData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('parallax') : {};
-      const isCustomFig = (pData.figureImg && !pData.figureImg.includes('data:image/svg') && !pData.figureImg.includes('parallax_multilayer_thumb')) || (typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg') && !topCustomizerState.primaryUrl.includes('parallax_multilayer_thumb'));
-      const isCustomMtn = (pData.mountainsImg && !pData.mountainsImg.includes('data:image/svg')) || (typeof topCustomizerState !== 'undefined' && topCustomizerState.secondaryUrl && !topCustomizerState.secondaryUrl.includes('data:image/svg'));
-      const figUrl = pData.figureImg || (isCustomFig ? topCustomizerState.primaryUrl : '/parallax_hiker_cutout.png');
-      const mtnUrl = pData.mountainsImg || (isCustomMtn ? topCustomizerState.secondaryUrl : '/hiker_background_inpainted.png');
+      const isUsableAsset = value => typeof value === 'string' && value.length > 0 && !value.startsWith('blob:') && !value.includes('parallax_multilayer_thumb') && !value.includes('data:image/svg');
+      const figCandidate = pData.figureImg || topCustomizerState.primaryUrl;
+      const mtnCandidate = pData.mountainsImg || topCustomizerState.secondaryUrl;
+      const isCustomFig = isUsableAsset(figCandidate);
+      const isCustomMtn = isUsableAsset(mtnCandidate);
+      const figUrl = isCustomFig ? figCandidate : '/parallax_hiker_cutout.png';
+      const mtnUrl = isCustomMtn ? mtnCandidate : '/hiker_background_inpainted.png';
+      const layerCount = Math.max(1, Math.min(4, Number(pData.layerCount) || 4));
       const zScale = Number(pData.zoomScale || 1.15) / 1.15;
       const figImgStyle = 'width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none;display:block;';
-      const figStyle = `style="display:${pData.subjectEnabled === false ? 'none' : 'block'};clip-path:none;background:none;overflow:visible;width:36%;height:86%;bottom:0;left:50%;transform:translateX(-50%) scale(${zScale.toFixed(3)});transform-origin:center bottom;"`;
+      const figStyle = `data-parallax-layer="subject" style="display:${layerCount >= 2 ? 'block' : 'none'};clip-path:none;background:none;overflow:visible;width:36%;height:86%;bottom:0;left:50%;transform:translateX(-50%) scale(${zScale.toFixed(3)});transform-origin:center bottom;"`;
       const mtnStyle = `style="clip-path: none; background: url('${mtnUrl}') center/cover no-repeat;"`;
       const txtDirInit = (typeof topCustomizerState !== 'undefined' && topCustomizerState.spoonerTxtDir) ? topCustomizerState.spoonerTxtDir : 'off';
       const txtDisplay = (txtDirInit && txtDirInit !== 'off') ? 'flex' : 'none';
@@ -31986,14 +31990,22 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           <img src="${l.src}" alt="" style="max-width:85%;max-height:85%;object-fit:contain;transform:translate(${l.x || 0}%, ${l.y || 0}%) scale(${l.scale || 1});display:block;" />
         </div>
       `).join('');
-      const cloudHtml = pData.cloudEnabled ? `<img class="px-cloud-plate px-cloud-drift" src="${pData.cloudImg || '/parallax_cloud_wisps.png'}" alt="" style="--px-cloud-duration:${Math.max(12, 45 / Math.max(.04, Number(pData.cloudSpeed ?? .22)))}s;" />` : '';
-      const ridgeHtml = pData.ridgeEnabled ? `<img class="px-ridge-plate" src="${pData.ridgeImg || '/parallax_mountain_ridge_cutout.png'}" alt="" />` : '';
-      const ledgeHtml = pData.ledgeEnabled ? `<img class="px-ledge-plate" src="${pData.ledgeImg || '/parallax_foreground_ledge_cutout.png'}" alt="" />` : '';
+      const cloudSpeed = Math.max(0, Math.min(1, Number(pData.cloudSpeed ?? .22)));
+      const cloudDuration = Math.max(15, Math.min(120, 15 / Math.max(.125, cloudSpeed)));
+      const cloudUrl = isUsableAsset(pData.cloudImg) ? pData.cloudImg : '/parallax_cloud_wisps.png';
+      const cloudHtml = pData.cloudEnabled !== false ? `<div data-parallax-layer="clouds" class="px-cloud-plate px-cloud-drift" role="img" aria-label="Animated cloud wisps" style="--px-cloud-duration:${cloudDuration}s;--px-cloud-color:${pData.cloudColor || '#dff7ff'};--px-cloud-image:url(&quot;${cloudUrl}&quot;);opacity:${Math.max(0, Math.min(1, Number(pData.cloudOpacity ?? .42)))};"></div>` : '';
+      const ridgeHtml = layerCount >= 3 ? `<img data-parallax-layer="mountain" class="px-ridge-plate" src="${isUsableAsset(pData.ridgeImg) ? pData.ridgeImg : '/parallax_mountain_ridge_cutout.png'}" alt="" />` : '';
+      const ledgeHtml = layerCount >= 4 ? `<img data-parallax-layer="ledge" class="px-ledge-plate" src="${isUsableAsset(pData.ledgeImg) ? pData.ledgeImg : '/parallax_foreground_ledge_cutout.png'}" alt="" />` : '';
       const sunVars = `--px-sun-size:${Number(pData.sunSize || 64)}px;--px-sun-color:${pData.sunColor || '#ff7a59'};--px-sun-intensity:${Number(pData.sunIntensity ?? .72)};`;
-      fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:1;"><div class="sun" style="${sunVars}"></div></div><div class="layer layer-mid" style="z-index:2;"><div class="mtn-back" ${mtnStyle}></div>${cloudHtml}<div class="px-ridge-host">${ridgeHtml}</div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div>${ledgeHtml}<div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
+      fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:3;"><div class="sun" style="${sunVars}"></div></div><div class="layer layer-mid" style="z-index:2;"><div data-parallax-layer="background" class="mtn-back" ${mtnStyle}></div>${cloudHtml}<div class="px-ridge-host">${ridgeHtml}</div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div>${ledgeHtml}<div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
       if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
         const pRoot = fxContainer.querySelector('.tpl-parallax');
-        if (pRoot) window.tplSyncUniversalBgStageLayer(pRoot, pData);
+        if (pRoot) {
+          if (typeof window.tplParallaxStructuralSignature === 'function') pRoot.dataset.parallaxStructuralSignature = window.tplParallaxStructuralSignature(pData);
+          const selected = window.topCustomizerState?.parallaxSelectedLayer;
+          if (selected) pRoot.querySelector(`[data-parallax-layer="${selected}"]`)?.classList.add('px-is-selected');
+          window.tplSyncUniversalBgStageLayer(pRoot, pData);
+        }
       }
       const waterHost = fxContainer.querySelector('.tpl-parallax .layer-mid');
       if (waterHost && window.RegaarderParallaxWater) window.RegaarderParallaxWater.mount(waterHost, mtnUrl, { enabled: pData.waterEnabled !== false, speed: pData.waterSpeed ?? .45, strength: pData.waterStrength ?? .55, reflection: pData.reflectionStrength ?? .72, waterline: pData.waterline ?? 0 });
@@ -42654,6 +42666,31 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
       });
     }
     focusClip = imageClips.find(clip => clip.id === `${clipId}-room`) || imageClips[0];
+    return { imageClips, textClips, focusClip };
+  }
+
+  if (tpl.id === 'parallax') {
+    const data = opts.customData || window.tplGetContextualData?.(tpl.id) || {};
+    const count = Math.max(1, Math.min(4, Number(data.layerCount) || 4));
+    const configSnapshot = JSON.parse(JSON.stringify(data));
+    ['figureImg', 'mountainsImg', 'ridgeImg', 'ledgeImg', 'extraLayers'].forEach(key => { delete configSnapshot[key]; });
+    const addPlate = (key, name, url, zIndex, layerOrder, extra = {}) => {
+      if (!url) return null;
+      const clip = {
+        id: `parallax-${key}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        name, url, file: { name, url, isImage: true }, start: sceneStart, duration: dur,
+        scale: key === 'background' ? 1.12 : 1, opacity: 1, isBackgroundScene: key === 'background',
+        parallaxRig: key === 'background' ? 'bg' : 'fg', parallaxLayer: key,
+        parallaxDepth: depthVal, ...(key === 'background' ? { parallaxConfig: configSnapshot } : {}), zIndex, layerOrder, ...extra
+      };
+      imageClips.push(clip);
+      return clip;
+    };
+    const background = addPlate('background', 'Background plate', data.mountainsImg || '/hiker_background_inpainted.png', 10, 'back');
+    if (count >= 3) addPlate('mountain', 'Mountain ridge', data.ridgeImg || '/parallax_mountain_ridge_cutout.png', 20, 'middle');
+    const subject = count >= 2 ? addPlate('subject', 'Foreground subject', data.figureImg || '/parallax_hiker_cutout.png', 30, 'front') : null;
+    if (count >= 4) addPlate('ledge', 'Foreground ledge', data.ledgeImg || '/parallax_foreground_ledge_cutout.png', 40, 'front');
+    focusClip = subject || background;
     return { imageClips, textClips, focusClip };
   }
 

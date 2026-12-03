@@ -6,7 +6,8 @@
 (function() {
   'use strict';
 
-  const STORE_KEY = 'magnates_tpl_contextual_store_v1';
+  // Contextual inspector changes are drafts. Only the explicit Save as Template action persists them.
+  const STORE_KEY = 'magnates_tpl_contextual_store_v2';
   let localStore = {};
   try {
     localStore = JSON.parse(localStorage.getItem(STORE_KEY) || '{}') || {};
@@ -609,6 +610,8 @@
       waterline: 0,
       cloudEnabled: true,
       cloudSpeed: 0.22,
+      cloudColor: '#dff7ff',
+      cloudOpacity: 0.42,
       ridgeEnabled: false,
       ledgeEnabled: false,
       ridgeImg: '/parallax_mountain_ridge_cutout.png',
@@ -6298,9 +6301,6 @@
       const st = document.getElementById('tpl-modal-thumb-secondary');
       if (st) st.src = patch.mountainsImg;
     }
-    localStore[tplId] = updated;
-    persistStore();
-
     // Live update stage
     window.tplUpdateStageWithContextualData(tplId, updated);
   };
@@ -8609,6 +8609,16 @@
   };
 
   // --- 3. LIVE STAGE DOM UPDATER ---
+  window.tplParallaxStructuralSignature = function(data = {}) {
+    const key = value => typeof value === 'string' ? `${value.slice(0, 96)}:${value.length}` : '';
+    return JSON.stringify({
+      count: Math.max(1, Math.min(4, Number(data.layerCount) || 4)),
+      figure: key(data.figureImg), background: key(data.mountainsImg), ridge: key(data.ridgeImg), ledge: key(data.ledgeImg),
+      clouds: data.cloudEnabled !== false, cloudImage: key(data.cloudImg), water: data.waterEnabled !== false,
+      extras: (Array.isArray(data.extraLayers) ? data.extraLayers : []).map(layer => [layer.id, key(layer.src), layer.visible, layer.zIndex, layer.scale, layer.x, layer.y])
+    });
+  };
+
   window.tplUpdateStageWithContextualData = function(tplId, data) {
     if (tplId === 'window-flythrough') {
       window.WindowFlythrough.refresh(document.getElementById('tpl-modal-preview-stage'), data);
@@ -9098,47 +9108,36 @@
         }
       }
     } else if (tplId === 'parallax') {
+      const root = fxc.querySelector('.tpl-parallax');
+      const signature = window.tplParallaxStructuralSignature(data);
+      if (root && root.dataset.parallaxStructuralSignature !== signature) {
+        if (typeof window.renderTopTemplatePreviewStage === 'function') window.renderTopTemplatePreviewStage();
+        if (typeof window.initUniversalStageTransformEngine === 'function') setTimeout(window.initUniversalStageTransformEngine, 40);
+        return;
+      }
       const sun = fxc.querySelector('.sun');
       if (sun) {
-        if (data.sunColor) sun.style.background = `radial-gradient(circle at center, #fff 0%, ${data.sunColor} 40%, rgba(255,122,89,0) 70%)`;
-        if (data.sunSize) { sun.style.width = `${data.sunSize}px`; sun.style.height = `${data.sunSize}px`; }
+        sun.style.setProperty('--px-sun-color', data.sunColor || '#ff7a59');
+        sun.style.setProperty('--px-sun-size', `${data.sunSize || 64}px`);
+        sun.style.setProperty('--px-sun-intensity', String(data.sunIntensity ?? .72));
       }
       const p = fxc.querySelector('.tpl-parallax');
       if (p) p.style.background = `linear-gradient(180deg, ${data.skyTop || '#0d1b2a'} 0%, #1b263b 50%, ${data.skyBottom || '#415a77'} 100%)`;
-      
-      const rawFig = data.figureImg || (typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl);
-      const isCustomFig = rawFig && !rawFig.includes('data:image/svg') && !rawFig.includes('parallax_multilayer_thumb');
       const fig = fxc.querySelector('.figure');
       if (fig) {
-        const useFig = isCustomFig ? rawFig : '/hiker_cutout_clean_final.png';
-        const isDefaultHiker = !isCustomFig || useFig.includes('hiker_cutout') || useFig.includes('clean_traveler_cutout');
         const zScale = Number(data.zoomScale || 1.15) / 1.15;
-        fig.style.clipPath = 'none';
-        fig.style.background = 'none';
-        fig.style.overflow = 'visible';
-        fig.style.width = '25%';
-        fig.style.height = '74%';
-        fig.style.bottom = '0';
-        fig.style.left = '50%';
-        fig.style.transformOrigin = 'center bottom';
+        fig.style.display = Number(data.layerCount || 4) >= 2 ? 'block' : 'none';
         fig.style.transform = `translateX(-50%) scale(${zScale.toFixed(3)})`;
-        const imgStyle = isDefaultHiker
-          ? 'position: absolute; top: -60.5%; left: 46%; transform: translateX(-50%); width: 705%; max-width: none; height: auto; pointer-events: none; user-select: none; display: block;'
-          : 'width: 100%; height: 100%; object-fit: contain; object-position: center bottom; pointer-events: none; display: block;';
-        fig.innerHTML = `<img class="figure-img" src="${useFig}" alt="" style="${imgStyle}" />`;
       }
-      const rawMtn = data.mountainsImg || (typeof topCustomizerState !== 'undefined' && topCustomizerState.secondaryUrl);
-      const isCustomMtn = rawMtn && !rawMtn.includes('data:image/svg');
-      const mb = fxc.querySelector('.mtn-back');
-      if (mb) {
-        const useMtn = isCustomMtn ? rawMtn : '/hiker_background_inpainted.png';
-        mb.style.clipPath = 'none';
-        mb.style.background = `url("${useMtn}") center/cover no-repeat`;
+      const cloud = fxc.querySelector('.px-cloud-plate');
+      if (cloud) {
+        const cloudSpeed = Math.max(0, Math.min(1, Number(data.cloudSpeed ?? .22)));
+        cloud.style.setProperty('--px-cloud-duration', `${Math.max(15, Math.min(120, 15 / Math.max(.125, cloudSpeed)))}s`);
+        cloud.style.setProperty('--px-cloud-color', data.cloudColor || '#dff7ff');
+        cloud.style.opacity = String(Math.max(0, Math.min(1, Number(data.cloudOpacity ?? .42))));
       }
-      const mf = fxc.querySelector('.mtn-front');
-      if (mf && !data.keepFront) {
-        mf.style.opacity = isCustomMtn ? '0.5' : '1';
-      }
+      const waterHost = fxc.querySelector('.layer-mid');
+      if (waterHost && window.RegaarderParallaxWater) window.RegaarderParallaxWater.update(waterHost, { speed: data.waterSpeed ?? .45, strength: data.waterStrength ?? .55, reflection: data.reflectionStrength ?? .72, waterline: data.waterline ?? 0 });
     } else if (tplId === 'pie') {
       const pTitle = fxc.querySelector('.p-title');
       if (pTitle && data.title) pTitle.textContent = data.title;
@@ -12947,26 +12946,37 @@
       if (wrapText) wrapText.style.display = 'none';
       container.style.display = 'flex';
       const extraLayers = Array.isArray(data.extraLayers) ? data.extraLayers : [];
+      const layerCount = Math.max(1, Math.min(4, Number(data.layerCount) || 4));
+      const layerSlots = [
+        { key: 'ledge', label: 'Foreground ledge', src: data.ledgeImg || '/parallax_foreground_ledge_cutout.png', number: 4, role: 'Foreground' },
+        { key: 'subject', label: 'Hiker / subject', src: data.figureImg || '/parallax_hiker_cutout.png', number: 2, role: 'Subject' },
+        { key: 'mountain', label: 'Mountain ridge', src: data.ridgeImg || '/parallax_mountain_ridge_cutout.png', number: 3, role: 'Midground' },
+        { key: 'background', label: 'Background plate', src: data.mountainsImg || '/hiker_background_inpainted.png', number: 1, role: 'Background' }
+      ].filter(layer => layer.number === 1 || layer.number <= layerCount);
+      const requestedLayer = window.topCustomizerState?.parallaxSelectedLayer;
+      const selectedSceneLayer = layerSlots.some(layer => layer.key === requestedLayer) ? requestedLayer : (layerCount >= 2 ? 'subject' : 'background');
+      window.topCustomizerState.parallaxSelectedLayer = selectedSceneLayer;
       container.innerHTML = `
         <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
             <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
-            <label for="parallax-add-custom-layer" style="font-size: 10px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 3px 8px; border-radius: 5px; background: rgba(168,85,247,0.18); border: 1px solid rgba(168,85,247,0.38);">
-              + Add Layer
-              <input type="file" id="parallax-add-custom-layer" accept="image/*" style="display: none;" />
-            </label>
+            <button type="button" id="parallax-add-layer" ${layerCount >= 4 ? 'disabled' : ''} style="font-size:10px;font-weight:700;color:${layerCount >= 4 ? '#64748b' : '#c084fc'};cursor:${layerCount >= 4 ? 'not-allowed' : 'pointer'};padding:3px 8px;border-radius:5px;background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.38);">${layerCount >= 4 ? '4 layers max' : '+ Add Layer'}</button>
           </div>
 
           <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;">
-            <label style="font-size:10px;color:#cbd5e1;">Visible core layers
+            <label style="font-size:10px;color:#cbd5e1;">Image layer count
               <select id="parallax-layer-layout" style="display:block;width:100%;margin-top:4px;background:#111827;color:#f8fafc;border:1px solid #374151;border-radius:5px;padding:5px;font-size:10px;">
                 <option value="1" ${Number(data.layerCount ?? 4) === 1 ? 'selected' : ''}>1 · Background</option>
-                <option value="2" ${Number(data.layerCount ?? 4) === 2 ? 'selected' : ''}>2 · Background + subject</option>
-                <option value="3" ${Number(data.layerCount ?? 4) === 3 ? 'selected' : ''}>3 · Add water</option>
-                <option value="4" ${Number(data.layerCount ?? 4) === 4 ? 'selected' : ''}>4 · Add clouds</option>
+                <option value="2" ${Number(data.layerCount ?? 4) === 2 ? 'selected' : ''}>2 · Add foreground subject</option>
+                <option value="3" ${Number(data.layerCount ?? 4) === 3 ? 'selected' : ''}>3 · Add mountain ridge</option>
+                <option value="4" ${Number(data.layerCount ?? 4) === 4 ? 'selected' : ''}>4 · Add foreground ledge</option>
               </select>
             </label>
-            <span id="parallax-layer-count" style="font-size:10px;color:#c4b5fd;background:rgba(139,92,246,.16);padding:4px 7px;border-radius:999px;white-space:nowrap;">${Number(data.layerCount ?? 4)} layers</span>
+            <span id="parallax-layer-count" style="font-size:10px;color:#c4b5fd;background:rgba(139,92,246,.16);padding:4px 7px;border-radius:999px;white-space:nowrap;">${layerCount} layers</span>
+          </div>
+
+          <div id="parallax-layer-list" role="list" aria-label="Selectable image layers" style="display:flex;flex-direction:column;gap:5px;">
+            ${layerSlots.map(layer => `<div role="listitem" style="display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;background:${selectedSceneLayer === layer.key ? 'rgba(56,189,248,.14)' : 'rgba(0,0,0,.25)'};border:1px solid ${selectedSceneLayer === layer.key ? 'rgba(56,189,248,.7)' : 'rgba(255,255,255,.1)'};border-radius:7px;padding:5px;"><button type="button" class="parallax-select-layer" data-layer-key="${layer.key}" aria-pressed="${selectedSceneLayer === layer.key}" style="display:flex;align-items:center;gap:7px;text-align:left;border:0;background:transparent;color:#f8fafc;cursor:pointer;min-width:0;"><span style="position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:30px;flex:none;border:1px solid rgba(148,163,184,.45);border-radius:4px;overflow:hidden;background-color:#111827;background-image:linear-gradient(45deg,#263244 25%,transparent 25%),linear-gradient(-45deg,#263244 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#263244 75%),linear-gradient(-45deg,transparent 75%,#263244 75%);background-size:8px 8px;background-position:0 0,0 4px,4px -4px,-4px 0;"><img src="${layer.src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"><small style="position:absolute;right:2px;bottom:1px;padding:0 2px;border-radius:2px;background:rgba(3,7,18,.78);color:#e2e8f0;font-size:7px;">L${layer.number}</small></span><span style="display:flex;flex-direction:column;min-width:0;"><b style="font-size:10px;">${layer.label}</b><small style="font-size:8px;color:#94a3b8;">${layer.role} · tap to select</small></span></button><label style="font-size:9px;color:#67e8f9;border:1px solid rgba(34,211,238,.3);border-radius:4px;padding:3px 6px;cursor:pointer;">Replace<input type="file" class="parallax-slot-upload" data-layer-key="${layer.key}" accept="image/*" style="display:none;"></label></div>`).join('')}
           </div>
 
           <div style="display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:8px;">
@@ -12979,52 +12989,17 @@
           </div>
 
           <div style="display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:8px;">
-            <div style="font-size:10px;font-weight:700;color:#bae6fd;">Replaceable 2D depth plates</div>
-            ${[
-              ['cloud', 'Cloud wisps', data.cloudEnabled, data.cloudImg || '/parallax_cloud_wisps.png'],
-              ['ridge', 'Mountain ridge', data.ridgeEnabled, data.ridgeImg || '/parallax_mountain_ridge_cutout.png'],
-              ['ledge', 'Foreground ledge', data.ledgeEnabled, data.ledgeImg || '/parallax_foreground_ledge_cutout.png']
-            ].map(([key, label, enabled, src]) => `<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px;align-items:center;font-size:9.5px;color:#e2e8f0;"><label style="display:flex;gap:5px;align-items:center;"><input type="checkbox" class="parallax-plate-toggle" data-plate="${key}" ${enabled ? 'checked' : ''}>${label}</label><label style="cursor:pointer;color:#67e8f9;border:1px solid rgba(34,211,238,.28);border-radius:4px;padding:3px 6px;">Replace<input type="file" class="parallax-plate-upload" data-plate="${key}" accept="image/*" style="display:none"></label><span title="${src}" style="color:#64748b;max-width:88px;overflow:hidden;text-overflow:ellipsis;">${src.split('/').pop()}</span></div>`).join('')}
-            <label style="font-size:9.5px;color:#94a3b8;">Cloud drift speed <input id="parallax-cloud-speed" type="range" min="0" max="100" value="${Math.round((data.cloudSpeed ?? .22) * 100)}" style="width:100%;accent-color:#7dd3fc;"></label>
+            <div style="font-size:10px;font-weight:700;color:#bae6fd;">Atmosphere overlays · independent from image layers</div>
+            <label style="display:flex;gap:6px;align-items:center;font-size:9.5px;color:#e2e8f0;"><input type="checkbox" class="parallax-plate-toggle" data-plate="cloud" ${data.cloudEnabled !== false ? 'checked' : ''}>Animated cloud wisps</label>
+            <label style="cursor:pointer;color:#67e8f9;border:1px solid rgba(34,211,238,.28);border-radius:4px;padding:3px 6px;width:max-content;font-size:9px;">Replace cloud overlay<input type="file" class="parallax-plate-upload" data-plate="cloud" accept="image/*" style="display:none"></label>
+            <label style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#cbd5e1;">Cloud tint <input id="parallax-cloud-color" type="color" value="${data.cloudColor || '#dff7ff'}" style="width:28px;height:20px;border:0;background:transparent;"></label>
+            <label style="font-size:9.5px;color:#94a3b8;">Cloud opacity <input id="parallax-cloud-opacity" type="range" min="0" max="100" value="${Math.round((data.cloudOpacity ?? .42) * 100)}" style="width:100%;accent-color:#7dd3fc;"></label>
+            <label style="font-size:9.5px;color:#94a3b8;">Cloud drift speed <input id="parallax-cloud-speed" type="range" min="0" max="100" value="${Math.round((data.cloudSpeed ?? .22) * 100)}" style="width:100%;accent-color:#7dd3fc;"><small style="display:block;color:#64748b;">0 pauses; higher values move faster</small></label>
           </div>
 
-          <!-- Foreground Subject -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 5px; border-radius: 4px;">Foreground</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Foreground Subject</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <button type="button" id="parallax-cutout-fg" style="font-size: 9.5px; font-weight: 600; color: #e9d5ff; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(130,60,240,0.2); border: 1px solid rgba(155,107,255,0.35);">Cutout</button>
-                <label for="parallax-upload-fg" style="font-size: 9.5px; font-weight: 600; color: #38bdf8; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.1); border: 1px solid rgba(56,189,248,0.25);">
-                  Replace
-                  <input type="file" id="parallax-upload-fg" accept="image/*,video/*" style="display: none;" />
-                </label>
-              </div>
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #94a3b8; margin-top: 4px;">
-              <span>Zoom Scale</span>
-              <span id="parallax-lbl-zoom">${(data.zoomScale || 1.15).toFixed(2)}x</span>
-            </div>
-            <input type="range" id="parallax-input-zoom" min="100" max="180" value="${Math.round((data.zoomScale || 1.15) * 100)}" style="accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-          </div>
-
-          <!-- Midground Mountains -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-              <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(168,85,247,0.2); color: #c084fc; padding: 2px 5px; border-radius: 4px;">Midground</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Mountains / Terrain</span>
-              </div>
-              <div style="display:flex;align-items:center;gap:4px;">
-                <button type="button" id="parallax-cutout-mid" style="font-size: 9.5px; font-weight: 600; color: #e9d5ff; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(130,60,240,0.2); border: 1px solid rgba(155,107,255,0.35);">Cutout</button>
-                <label for="parallax-upload-mid" style="font-size: 9.5px; font-weight: 600; color: #c084fc; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(168,85,247,0.1); border: 1px solid rgba(168,85,247,0.25);">
-                  Replace
-                  <input type="file" id="parallax-upload-mid" accept="image/*,video/*" style="display: none;" />
-                </label>
-              </div>
-            </div>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;font-size:9.5px;color:#94a3b8;">
+            <span>Selected image layer</span><b id="parallax-selected-layer-name" style="color:#7dd3fc;">${layerSlots.find(layer => layer.key === selectedSceneLayer)?.label || 'Background plate'}</b>
+            <span>Use Replace on its row above</span>
           </div>
 
           ${extraLayers.map((el, idx) => `
@@ -13121,17 +13096,49 @@
       const readParallax = () => window.tplGetContextualData('parallax') || {};
       const layoutSelect = container.querySelector('#parallax-layer-layout');
       const visibleCount = () => {
-        const d = readParallax();
-        const n = Math.max(1, Math.min(4, 1 + (d.subjectEnabled !== false ? 1 : 0) + (d.waterEnabled ? 1 : 0) + (d.cloudEnabled ? 1 : 0)));
+        const n = Math.max(1, Math.min(4, Number(readParallax().layerCount) || 4));
         const badge = container.querySelector('#parallax-layer-count');
         if (badge) badge.textContent = `${n} layers`;
         if (layoutSelect && document.activeElement !== layoutSelect) layoutSelect.value = String(n);
       };
       layoutSelect?.addEventListener('change', () => {
         const count = Number(layoutSelect.value);
-        window.tplSetContextualData('parallax', { layerCount: count, subjectEnabled: count >= 2, waterEnabled: count >= 3, cloudEnabled: count >= 4, ridgeEnabled: false, ledgeEnabled: false });
+        window.tplSetContextualData('parallax', { layerCount: count });
+        window.topCustomizerState.parallaxSelectedLayer = ({ 1: 'background', 2: 'subject', 3: 'mountain', 4: 'ledge' })[count];
         window.tplRenderContextualInspector('parallax');
       });
+      container.querySelector('#parallax-add-layer')?.addEventListener('click', () => {
+        const count = Math.max(1, Math.min(4, Number(readParallax().layerCount) || 4));
+        if (count >= 4) return;
+        const next = count + 1;
+        window.topCustomizerState.parallaxSelectedLayer = ({ 2: 'subject', 3: 'mountain', 4: 'ledge' })[next];
+        window.tplSetContextualData('parallax', { layerCount: next });
+        window.tplRenderContextualInspector('parallax');
+      });
+      const selectLayer = key => {
+        window.topCustomizerState.parallaxSelectedLayer = key;
+        container.querySelectorAll('.parallax-select-layer').forEach(button => {
+          const active = button.dataset.layerKey === key;
+          button.setAttribute('aria-pressed', String(active));
+          const row = button.closest('[role="listitem"]');
+          if (row) { row.style.borderColor = active ? 'rgba(56,189,248,.7)' : 'rgba(255,255,255,.1)'; row.style.background = active ? 'rgba(56,189,248,.14)' : 'rgba(0,0,0,.25)'; }
+        });
+        container.querySelector('#parallax-selected-layer-name')?.replaceChildren(document.createTextNode(({ background: 'Background plate', subject: 'Hiker / subject', mountain: 'Mountain ridge', ledge: 'Foreground ledge' })[key] || key));
+        document.querySelectorAll('.tpl-parallax [data-parallax-layer]').forEach(el => el.classList.toggle('px-is-selected', el.dataset.parallaxLayer === key));
+      };
+      container.querySelectorAll('.parallax-select-layer').forEach(button => button.addEventListener('click', () => selectLayer(button.dataset.layerKey)));
+      const parallaxStage = document.querySelector('#tpl-modal-preview-stage .tpl-parallax');
+      if (parallaxStage && parallaxStage.dataset.layerSelectBound !== '1') {
+        parallaxStage.dataset.layerSelectBound = '1';
+        parallaxStage.addEventListener('pointerdown', event => {
+          const layer = event.target.closest('[data-parallax-layer]');
+          if (!layer) return;
+          const key = layer.dataset.parallaxLayer;
+          if (!container.querySelector(`.parallax-select-layer[data-layer-key="${key}"]`)) return;
+          selectLayer(key);
+          window.tplRenderContextualInspector('parallax');
+        });
+      }
       const bindRange = (id, key, scale = 100) => {
         const input = container.querySelector(`#${id}`);
         if (input) input.oninput = () => { window.tplSetContextualData('parallax', { [key]: Number(input.value) / scale }); visibleCount(); };
@@ -13141,23 +13148,27 @@
       bindRange('parallax-water-reflection', 'reflectionStrength');
       bindRange('parallax-waterline', 'waterline');
       bindRange('parallax-cloud-speed', 'cloudSpeed');
+      container.querySelector('#parallax-cloud-color')?.addEventListener('input', e => window.tplSetContextualData('parallax', { cloudColor: e.target.value }));
+      bindRange('parallax-cloud-opacity', 'cloudOpacity');
       container.querySelector('#parallax-water-on')?.addEventListener('change', e => { window.tplSetContextualData('parallax', { waterEnabled: e.target.checked }); visibleCount(); });
-      container.querySelectorAll('.parallax-plate-toggle').forEach(input => input.addEventListener('change', () => {
-        const key = input.dataset.plate;
-        const property = { cloud: 'cloudEnabled', ridge: 'ridgeEnabled', ledge: 'ledgeEnabled' }[key];
-        window.tplSetContextualData('parallax', { [property]: input.checked });
-        visibleCount();
-      }));
+      container.querySelectorAll('.parallax-plate-toggle').forEach(input => input.addEventListener('change', () => window.tplSetContextualData('parallax', { cloudEnabled: input.checked })));
       container.querySelectorAll('.parallax-plate-upload').forEach(input => input.addEventListener('change', () => {
         const file = input.files?.[0];
         if (!file) return;
-        const key = input.dataset.plate;
-        const property = { cloud: 'cloudImg', ridge: 'ridgeImg', ledge: 'ledgeImg' }[key];
-        const enabledProperty = { cloud: 'cloudEnabled', ridge: 'ridgeEnabled', ledge: 'ledgeEnabled' }[key];
-        window.tplSetContextualData('parallax', { [property]: URL.createObjectURL(file), [enabledProperty]: true });
-        window.tplRenderContextualInspector('parallax');
+        const reader = new FileReader();
+        reader.onload = () => { window.tplSetContextualData('parallax', { cloudImg: reader.result, cloudEnabled: true }); };
+        reader.readAsDataURL(file);
+      }));
+      container.querySelectorAll('.parallax-slot-upload').forEach(input => input.addEventListener('change', () => {
+        const file = input.files?.[0];
+        if (!file) return;
+        const property = { background: 'mountainsImg', subject: 'figureImg', mountain: 'ridgeImg', ledge: 'ledgeImg' }[input.dataset.layerKey];
+        const reader = new FileReader();
+        reader.onload = () => { window.tplSetContextualData('parallax', { [property]: reader.result }); };
+        reader.readAsDataURL(file);
       }));
       visibleCount();
+      selectLayer(selectedSceneLayer);
 
       const launchCutoutOnSelector = (selector, fallbackSrc) => {
         const stage = document.getElementById('tpl-modal-preview-stage');
@@ -13190,29 +13201,6 @@
           window.tplSetContextualData('parallax', { mountainsImg: url });
         }
       };
-      const upCustom = container.querySelector('#parallax-add-custom-layer');
-      if (upCustom) upCustom.onchange = (e) => {
-        const f = e.target.files[0];
-        if (f) {
-          const url = URL.createObjectURL(f);
-          const cur = window.tplGetContextualData('parallax') || {};
-          const arr = Array.isArray(cur.extraLayers) ? cur.extraLayers.slice() : [];
-          arr.push({
-            id: 'px-layer-' + Date.now(),
-            name: f.name ? f.name.replace(/\.[^.]+$/, '') : ('Layer ' + (arr.length + 1)),
-            src: url,
-            zIndex: 3,
-            scale: 1,
-            x: 0,
-            y: 0,
-            visible: true
-          });
-          window.tplSetContextualData('parallax', { extraLayers: arr });
-          window.tplRenderContextualInspector('parallax');
-          if (typeof showTextTimingAlert === 'function') showTextTimingAlert('Added custom parallax layer!', 'success');
-        }
-      };
-
       const updateExtra = (idx, patch, rebuild) => {
         const cur = window.tplGetContextualData('parallax') || {};
         const arr = Array.isArray(cur.extraLayers) ? cur.extraLayers.slice() : [];

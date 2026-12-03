@@ -29,7 +29,8 @@
       const previous = root.__parallaxWaterFrame; if (previous) cancelAnimationFrame(previous);
       root.querySelector('.px-water-canvas')?.remove();
       if (options.enabled === false || !imageUrl) return;
-      const canvas = document.createElement('canvas'); canvas.className = 'px-water-canvas';
+      const canvas = document.createElement('canvas'); canvas.className = 'px-water-canvas'; canvas.dataset.parallaxLayer = 'water';
+      canvas.__pxWaterOptions = { ...options };
       canvas.setAttribute('aria-hidden', 'true'); root.appendChild(canvas);
       const gl = canvas.getContext('webgl', { alpha: true, antialias: false, premultipliedAlpha: false });
       if (!gl) { canvas.classList.add('px-water-fallback'); return; }
@@ -40,7 +41,7 @@
         gl.useProgram(program); const pos = gl.getAttribLocation(program, 'a_position'); gl.enableVertexAttribArray(pos); gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0);
         const img = new Image(); img.crossOrigin = 'anonymous'; img.onload = () => {
           if (!canvas.isConnected) return;
-          texture(gl, img, 0); texture(gl, makeMask(512, 288, Number(options.waterline ?? 0)), 1);
+          texture(gl, img, 0); const maskTexture = texture(gl, makeMask(512, 288, Number(options.waterline ?? 0)), 1);
           gl.uniform1i(gl.getUniformLocation(program, 'u_scene'), 0); gl.uniform1i(gl.getUniformLocation(program, 'u_mask'), 1);
           const t0 = performance.now();
           const draw = now => {
@@ -49,14 +50,27 @@
             const w = Math.max(1, Math.round(box.width*dpr)), h = Math.max(1, Math.round(box.height*dpr));
             if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; gl.viewport(0,0,w,h); }
             gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
-            gl.uniform1f(gl.getUniformLocation(program,'u_time'), (now-t0)/1000); gl.uniform1f(gl.getUniformLocation(program,'u_speed'), Math.max(.05, Number(options.speed ?? .45)));
-            gl.uniform1f(gl.getUniformLocation(program,'u_strength'), Math.max(0, Number(options.strength ?? .55))); gl.uniform1f(gl.getUniformLocation(program,'u_reflection'), Math.max(0, Number(options.reflection ?? .72)));
+            const live = canvas.__pxWaterOptions || {};
+            gl.uniform1f(gl.getUniformLocation(program,'u_time'), (now-t0)/1000); gl.uniform1f(gl.getUniformLocation(program,'u_speed'), Math.max(.05, Number(live.speed ?? .45)));
+            gl.uniform1f(gl.getUniformLocation(program,'u_strength'), Math.max(0, Number(live.strength ?? .55))); gl.uniform1f(gl.getUniformLocation(program,'u_reflection'), Math.max(0, Number(live.reflection ?? .72)));
             gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4); root.__parallaxWaterFrame = requestAnimationFrame(draw);
+          };
+          canvas.__pxWaterSetMask = value => {
+            gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, maskTexture); gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+            gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, makeMask(512, 288, Number(value || 0)));
           };
           root.__parallaxWaterFrame = requestAnimationFrame(draw);
         };
         img.onerror = () => canvas.remove(); img.src = imageUrl;
       } catch (_) { canvas.classList.add('px-water-fallback'); }
+    },
+    update(root, options = {}) {
+      const canvas = root?.querySelector('.px-water-canvas');
+      if (!canvas) return;
+      const previous = Number(canvas.__pxWaterOptions?.waterline ?? 0);
+      canvas.__pxWaterOptions = { ...(canvas.__pxWaterOptions || {}), ...options };
+      const next = Number(canvas.__pxWaterOptions.waterline ?? 0);
+      if (previous !== next) canvas.__pxWaterSetMask?.(next);
     }
   };
 })();
