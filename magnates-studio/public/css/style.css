@@ -18966,3 +18966,46 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   .tpl-power-meeting .pm-ring-motion,
   .tpl-power-meeting .pm-beam img { animation: none; }
 }
+
+/* Dust Drift: separate, high-resolution layers for a continuous downward cutaway. */
+.jani-cross-viewport,
+.jani-cross-rig,
+.jani-scene-top,
+.jani-scene-bottom {
+  position: absolute;
+}
+.jani-cross-viewport { inset: 0; overflow: hidden; background: #07100b; }
+.jani-cross-rig { inset: 0 auto auto 0; width: 100%; height: 200%; transform-origin: center 25%; }
+.jani-scene-top,
+.jani-scene-bottom { left: 0; width: 100%; height: 50%; overflow: hidden; }
+.jani-scene-top { top: 0; background: #15321b; }
+.jani-scene-bottom { top: 50%; background: #17140f; }
+.jani-scene-top > img,
+.jani-cross-earth { display: block; width: 100%; height: 100%; object-fit: cover; }
+.jani-cross-earth { filter: brightness(.92) contrast(1.08); }
+.jani-cross-fossils { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.jani-cross-fossil {
+  position: absolute;
+  display: block;
+  height: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 7px 9px rgba(0, 0, 0, .52));
+  transform: translate3d(0, var(--jani-cross-fossil-shift, 0px), 0);
+  will-change: transform;
+}
+.jani-cross-skull { left: 67%; top: 12%; width: 18%; }
+.jani-cross-bones { left: 38%; top: 28%; width: 23%; }
+.jani-cross-soil-edge {
+  position: absolute;
+  z-index: 5;
+  top: 50%;
+  left: -3%;
+  display: block;
+  width: 106%;
+  height: 20%;
+  object-fit: fill;
+  pointer-events: none;
+  transform: translate3d(0, calc(-34% + var(--jani-cross-edge-shift, 0px)), 0);
+  transform-origin: center top;
+  will-change: transform;
+}

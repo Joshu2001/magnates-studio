@@ -26957,10 +26957,10 @@ const EFFECT_TEMPLATES_DATA = [
     difficulty: 'Cinematic',
     timeToApply: '6 sec',
     previewGradient: 'linear-gradient(135deg, rgba(16, 24, 20, 0.95), rgba(4, 6, 8, 0.95))',
-    description: 'Floating dust drifts past as the camera slowly pulls back, then pushes smoothly into the next scene.',
-    tags: ['James Jani', 'Cross Section', 'Dust Particles', 'Scroll Transition', 'Anticipation Zoom', 'Dual Layer'],
-    defaultImage: '/jani_cross_thumb.png',
-    secondaryImage: '/jani_cross_bottom.png'
+    description: 'A warm orchard scene passes beneath a layered soil edge to reveal fossils below in one smooth downward move.',
+    tags: ['James Jani', 'Cross Section', 'Dust Particles', 'Vertical Layered Occlusion', 'Parallax'],
+    defaultImage: '/jani-cross-section/orchard-plate.webp',
+    secondaryImage: '/jani-cross-section/earth-strata.webp'
   },
   {
     id: 'jani-forbes-fraud-reveal',
@@ -37385,9 +37385,9 @@ function openTopTemplateCustomizer(tpl) {
         if (stage) window.tplMountJaniFlashQuadStage(stage, fqData);
       }
     } else if (tpl.id === 'jani-cross-section-reveal') {
-      topCustomizerState.primaryUrl = '/jani_cross_top.png';
-      topCustomizerState.secondaryUrl = '/jani_cross_bottom.png';
-      topCustomizerState.originalPhotoUrl = '/jani_cross_thumb.png';
+      topCustomizerState.primaryUrl = '/jani-cross-section/orchard-plate.webp';
+      topCustomizerState.secondaryUrl = '/jani-cross-section/earth-strata.webp';
+      topCustomizerState.originalPhotoUrl = '/jani-cross-section/orchard-plate.webp';
       if (typeof window.tplMountJaniCrossSectionStage === 'function') {
         const stage = document.getElementById('tpl-modal-preview-stage');
         const cData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};

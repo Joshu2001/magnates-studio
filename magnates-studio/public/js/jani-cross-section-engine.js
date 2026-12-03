@@ -1,12 +1,12 @@
 /**
- * James Jani Dual-Layer Cross-Section Scroll Engine
+ * James Jani Vertical Layered Occlusion Engine
  * 
  * Signature cinematic storytelling transition:
  * 1. Ambient Floating Dust: Procedural glowing dust particles drifting over the scene.
  * 2. Slow Zoom-Out (The Hold): Camera gently scales down from zoomed-in state, creating suspense.
- * 3. Anticipation Surge: Right before scrolling down, camera subtly pushes in/scales up and recoils upward.
- * 4. Downward Pan / Cross-Section Reveal: Seamless camera pan down across the horizontal seam,
- *    sliding the idyllic top picture away and revealing the dark underworld picture below.
+ * 3. Transition Hold: a short still pause before the move, without a reverse bump.
+ * 4. Downward Pan / Cross-Section Reveal: the camera travels down while the foreground soil lip
+ *    moves slightly faster and passes in front of independently layered fossils.
  * 5. Smooth Deceleration: Soft settle onto the bottom image.
  */
 (function() {
@@ -15,8 +15,11 @@
   const TEMPLATE_ID = 'jani-cross-section-reveal';
 
   const DEFAULT_CONFIG = {
-    topImageUrl: '/jani_cross_top.png',
-    bottomImageUrl: '/jani_cross_bottom.png',
+    topImageUrl: '/jani-cross-section/orchard-plate.webp',
+    bottomImageUrl: '/jani-cross-section/earth-strata.webp',
+    soilEdgeImageUrl: '/jani-cross-section/soil-edge.webp',
+    skullImageUrl: '/jani-cross-section/fossil-skull.webp',
+    bonesImageUrl: '/jani-cross-section/fossil-bones.webp',
     topCaption: 'THE ILLUSION',
     bottomCaption: 'THE REALITY',
     showCaptions: false,
@@ -24,16 +27,17 @@
     // Timing (Seconds)
     duration: 6.0,
     holdDuration: 2.2,         // Phase 1: Dust floating + slow zoom out
-    anticipationDuration: 0.6, // Phase 2: Micro-zoom in & rise
-    scrollDuration: 2.2,       // Phase 3: Seamless scroll down
+    anticipationDuration: 0.35, // Brief transition pause; no reverse motion
+    scrollDuration: 2.45,       // Phase 3: Seamless scroll down
     settleDuration: 1.0,       // Phase 4: Settle hold on bottom
     
     // Zoom & Motion Calibration
-    startZoom: 1.10,           // Initial zoom
-    holdEndZoom: 1.02,         // Zoom after slow pull-out
-    anticipationZoom: 1.08,    // Punch zoom-in during anticipation
+    startZoom: 1.08,           // Initial close framing
+    holdEndZoom: 1.02,         // Settle before the downward move
+    anticipationZoom: 1.02,    // Kept for old saved projects; no punch is applied
     settleZoom: 1.00,          // Final zoom on bottom image
-    anticipationYOffset: -22,  // Upward tension (pixels)
+    anticipationYOffset: 0,    // Kept for old saved projects; no upward bump is applied
+    parallaxDepth: 0.24,       // Foreground soil edge advances ahead of the deeper layers
     
     // Dust Particles
     dustEnabled: true,
@@ -47,6 +51,15 @@
     vignetteIntensity: 0.45
   };
 
+  function crossSectionConfig(data) {
+    const config = Object.assign({}, DEFAULT_CONFIG, data || {});
+    // Migrate the old blurred plates in saved template state while preserving
+    // custom image URLs that a user intentionally selected.
+    if (config.topImageUrl === '/jani_cross_top.png') config.topImageUrl = DEFAULT_CONFIG.topImageUrl;
+    if (config.bottomImageUrl === '/jani_cross_bottom.png') config.bottomImageUrl = DEFAULT_CONFIG.bottomImageUrl;
+    return config;
+  }
+
   let activeEngineInstance = null;
 
   function easeOutCubic(t) {
@@ -58,7 +71,7 @@
   }
 
   function computeCrossSectionState(data, t) {
-    const d = Object.assign({}, DEFAULT_CONFIG, data || {});
+    const d = crossSectionConfig(data);
     const totalDur = d.duration || 6.0;
     const progressTime = t % (totalDur + 0.6); // loop pacing
 
@@ -69,6 +82,7 @@
     let currentScale = 1.0;
     let currentYPercent = 0; // 0 = viewing top scene, -50 = viewing bottom scene
     let extraYOffsetPx = 0;
+    let travelProgress = 0;
     let phase = 'hold';
 
     if (progressTime <= tHold) {
@@ -80,37 +94,41 @@
       extraYOffsetPx = 0;
     } else if (progressTime <= tAntic) {
       phase = 'anticipation';
-      const p2 = Math.min(1, Math.max(0, (progressTime - tHold) / d.anticipationDuration));
-      const easedP2 = easeInOutCubic(p2);
-      currentScale = d.holdEndZoom + (d.anticipationZoom - d.holdEndZoom) * easedP2;
-      extraYOffsetPx = d.anticipationYOffset * Math.sin(easedP2 * Math.PI);
+      // Preserve a short tension hold without a reverse lift or zoom punch.
+      currentScale = d.holdEndZoom;
       currentYPercent = 0;
     } else if (progressTime <= tScroll) {
       phase = 'scroll';
       const p3 = Math.min(1, Math.max(0, (progressTime - tAntic) / d.scrollDuration));
       const easedP3 = easeInOutCubic(p3);
-      currentScale = d.anticipationZoom - (d.anticipationZoom - d.settleZoom) * easedP3;
+      currentScale = d.holdEndZoom - (d.holdEndZoom - d.settleZoom) * easedP3;
       currentYPercent = -50 * easedP3;
       extraYOffsetPx = 0;
+      travelProgress = easedP3;
     } else {
       phase = 'settle';
       currentScale = d.settleZoom;
       currentYPercent = -50;
       extraYOffsetPx = 0;
+      travelProgress = 1;
     }
 
     return {
       scale: currentScale,
       yPercent: currentYPercent,
       extraYOffsetPx: extraYOffsetPx,
-      phase: phase
+      phase: phase,
+      travelProgress: travelProgress
     };
   }
 
   function buildCrossSectionHtml(tplId, data) {
-    const d = Object.assign({}, DEFAULT_CONFIG, data || {});
-    const topImg = d.topImageUrl || '/jani_cross_top.png';
-    const bottomImg = d.bottomImageUrl || '/jani_cross_bottom.png';
+    const d = crossSectionConfig(data);
+    const topImg = d.topImageUrl || DEFAULT_CONFIG.topImageUrl;
+    const bottomImg = d.bottomImageUrl || DEFAULT_CONFIG.bottomImageUrl;
+    const soilEdgeImg = d.soilEdgeImageUrl || DEFAULT_CONFIG.soilEdgeImageUrl;
+    const skullImg = d.skullImageUrl || DEFAULT_CONFIG.skullImageUrl;
+    const bonesImg = d.bonesImageUrl || DEFAULT_CONFIG.bonesImageUrl;
 
     return `
       <div id="jani-cross-viewport-${tplId}" class="jani-cross-viewport" style="position: absolute; inset: 0; background: #050608; overflow: hidden; display: flex; align-items: center; justify-content: center; user-select: none;">
@@ -118,16 +136,20 @@
           
           <!-- Top Scene (The Illusion) -->
           <div id="jani-cross-top-${tplId}" class="jani-scene-top" style="position: absolute; top: 0; left: 0; width: 100%; height: 50%; overflow: hidden; background: #0b0f14;">
-            <img src="${topImg}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
+            <img src="${topImg}" alt="" draggable="false" />
           </div>
 
           <!-- Bottom Scene (The Underground Reality) -->
           <div id="jani-cross-bottom-${tplId}" class="jani-scene-bottom" style="position: absolute; top: 50%; left: 0; width: 100%; height: 50%; overflow: hidden; background: #020204;">
-            <img src="${bottomImg}" style="width: 100%; height: 100%; object-fit: cover; display: block; filter: brightness(0.92) contrast(1.08);" />
+            <img class="jani-cross-earth" src="${bottomImg}" alt="" draggable="false" />
+            <div class="jani-cross-fossils">
+              <img class="jani-cross-fossil jani-cross-skull" src="${skullImg}" alt="" draggable="false" />
+              <img class="jani-cross-fossil jani-cross-bones" src="${bonesImg}" alt="" draggable="false" />
+            </div>
           </div>
 
-          <!-- Cross-Section Dirt / Trench Shadow Seam -->
-          <div style="position: absolute; top: 50%; left: 0; width: 100%; height: 48px; transform: translateY(-50%); background: linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,${d.seamShadowIntensity}) 50%, rgba(0,0,0,0) 100%); pointer-events: none; z-index: 4;"></div>
+          <!-- Foreground cutaway lip is separate and occludes the fossils as it advances. -->
+          <img class="jani-cross-soil-edge" src="${soilEdgeImg}" alt="" draggable="false" />
         </div>
 
         <!-- Dust Particle Overlay Layer -->
@@ -146,25 +168,31 @@
       rig.style.transform = `translate3d(0, calc(${st.yPercent.toFixed(2)}% + ${st.extraYOffsetPx.toFixed(1)}px), 0) scale(${st.scale.toFixed(4)})`;
     }
 
-    // Update images if swapped
-    const topImg = container.querySelector(`#jani-cross-top-${tplId} img`);
-    if (topImg && data && data.topImageUrl && topImg.getAttribute('src') !== data.topImageUrl) {
-      topImg.src = data.topImageUrl;
+    // Keep each plate and cutout independently replaceable.
+    const images = [
+      [`#jani-cross-top-${tplId} img`, 'topImageUrl', DEFAULT_CONFIG.topImageUrl],
+      [`#jani-cross-bottom-${tplId} .jani-cross-earth`, 'bottomImageUrl', DEFAULT_CONFIG.bottomImageUrl],
+      [`#jani-cross-bottom-${tplId} .jani-cross-skull`, 'skullImageUrl', DEFAULT_CONFIG.skullImageUrl],
+      [`#jani-cross-bottom-${tplId} .jani-cross-bones`, 'bonesImageUrl', DEFAULT_CONFIG.bonesImageUrl],
+      ['.jani-cross-soil-edge', 'soilEdgeImageUrl', DEFAULT_CONFIG.soilEdgeImageUrl]
+    ];
+    for (const [selector, key, fallback] of images) {
+      const img = container.querySelector(selector);
+      const nextUrl = data?.[key] || fallback;
+      if (img && img.getAttribute('src') !== nextUrl) img.src = nextUrl;
     }
-    const bottomImg = container.querySelector(`#jani-cross-bottom-${tplId} img`);
-    if (bottomImg && data && data.bottomImageUrl && bottomImg.getAttribute('src') !== data.bottomImageUrl) {
-      bottomImg.src = data.bottomImageUrl;
-    }
+    const travel = Math.max(0, st.travelProgress || 0) * Math.max(0, container.clientHeight || 0);
+    container.style.setProperty('--jani-cross-camera-travel', `${travel.toFixed(1)}px`);
+    const depth = Math.max(0, Math.min(.3, Number(data?.parallaxDepth ?? DEFAULT_CONFIG.parallaxDepth) || 0));
+    container.style.setProperty('--jani-cross-edge-shift', `${(-travel * depth).toFixed(1)}px`);
+    container.style.setProperty('--jani-cross-fossil-shift', `${(-travel * depth * .38).toFixed(1)}px`);
   }
 
   class JaniCrossSectionEngine {
     constructor(container, options = {}) {
       this.container = container;
-      this.config = Object.assign({}, DEFAULT_CONFIG, options);
-      this.animFrameId = null;
-      this.startTime = null;
+      this.config = crossSectionConfig(options);
       this.particles = [];
-      this.isPlaying = true;
       
       this.container.innerHTML = buildCrossSectionHtml(TEMPLATE_ID, this.config);
       this.dustCanvas = this.container.querySelector(`#jani-cross-dust-${TEMPLATE_ID}`);
@@ -175,7 +203,8 @@
       this.initParticles();
       this.resizeCanvas();
       this.bindControls();
-      this.startLoop();
+      this.manualTime = 0;
+      this.stepAt(0, this.config);
     }
 
     resizeCanvas() {
@@ -235,22 +264,14 @@
       }
     }
 
-    startLoop() {
-      const step = (timestamp) => {
-        if (!this.startTime) this.startTime = timestamp;
-        const elapsed = (timestamp - this.startTime) / 1000;
-        const st = computeCrossSectionState(this.config, elapsed);
-        applyCrossSectionStateToDOM(this.container, TEMPLATE_ID, st, this.config);
-
-        if (this.dustCanvas && this.dustCtx) {
-          this.renderParticles(this.dustCtx, this.dustCanvas.width, this.dustCanvas.height);
-        }
-
-        if (this.isPlaying) {
-          this.animFrameId = requestAnimationFrame(step);
-        }
-      };
-      this.animFrameId = requestAnimationFrame(step);
+    stepAt(time, data = this.config) {
+      this.manualTime = Math.max(0, Number(time) || 0);
+      this.config = crossSectionConfig(Object.assign({}, this.config, data || {}));
+      const st = computeCrossSectionState(this.config, this.manualTime);
+      applyCrossSectionStateToDOM(this.container, TEMPLATE_ID, st, this.config);
+      if (this.dustCanvas && this.dustCtx) {
+        this.renderParticles(this.dustCtx, this.dustCanvas.width, this.dustCanvas.height);
+      }
     }
 
     bindControls() {
@@ -259,16 +280,14 @@
     }
 
     updateConfig(newOptions) {
-      Object.assign(this.config, newOptions);
+      this.config = crossSectionConfig(Object.assign({}, this.config, newOptions));
       if (newOptions.dustParticleCount !== undefined) {
         this.initParticles();
       }
-      applyCrossSectionStateToDOM(this.container, TEMPLATE_ID, computeCrossSectionState(this.config, 0), this.config);
+      this.stepAt(this.manualTime, this.config);
     }
 
     destroy() {
-      this.isPlaying = false;
-      if (this.animFrameId) cancelAnimationFrame(this.animFrameId);
       if (this.resizeHandler) window.removeEventListener('resize', this.resizeHandler);
       this.container.innerHTML = '';
     }
@@ -301,9 +320,13 @@
   window.buildCrossSectionHtml = buildCrossSectionHtml;
   window.stepJaniCrossSectionAnimation = function(container, tplId, manualT, data) {
     if (!container) return;
-    const d = Object.assign({}, DEFAULT_CONFIG, data || {});
-    const st = computeCrossSectionState(d, manualT);
-    applyCrossSectionStateToDOM(container, tplId, st, d);
+    const d = crossSectionConfig(data);
+    if (activeEngineInstance?.container === container) {
+      activeEngineInstance.stepAt(manualT, d);
+    } else {
+      const st = computeCrossSectionState(d, manualT);
+      applyCrossSectionStateToDOM(container, tplId, st, d);
+    }
   };
 
   window.JANI_CROSS_SECTION_CONFIG = DEFAULT_CONFIG;
