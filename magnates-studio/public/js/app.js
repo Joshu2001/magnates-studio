@@ -41224,7 +41224,7 @@ function updateTopCustomizerFrame(seqTime, now) {
 
   if (tplId === 'power-meeting') {
     const camera = document.getElementById('tpl-modal-preview-stage')?.querySelector('.pm-camera');
-    for (const anim of camera?.getAnimations() || []) {
+    for (const anim of camera?.getAnimations({ subtree: true }) || []) {
       anim.pause();
       anim.currentTime = Math.max(0, localSceneT * 1000);
     }
