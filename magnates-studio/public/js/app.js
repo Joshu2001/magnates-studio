@@ -30958,6 +30958,7 @@ const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'w
 
 const POWER_MEETING_ASSETS = '/power-meeting/';
 const POWER_MEETING_ROOMS = {
+  original: { light: '#ffc378', offset: 0, plate: '/power_meeting_cinematic_plate.jpg' },
   amber: { light: '#ffc378', offset: 0 },
   spotlight: { light: '#9cd9cf', offset: -4 },
   overhead: { light: '#dbdad5', offset: 0 },
@@ -30970,6 +30971,10 @@ function powerMeetingNumber(value, fallback, min, max) {
 }
 
 function powerMeetingLayers(room, offset) {
+  if (room === 'original') {
+    const chairperson = { name: 'original-chairperson', x: 53, y: 52, width: 13 };
+    return { layers: [chairperson], people: [{ ...chairperson, index: 0 }] };
+  }
   const overhead = room === 'overhead';
   const layers = [];
   const people = [];
@@ -31011,9 +31016,10 @@ window.tplGetPowerMeetingLayers = function(room) {
 };
 
 let powerMeetingAnimationId = 0;
-function powerMeetingCamera(data, people) {
-  const zoom = powerMeetingNumber(data.meetingScale, 1.8, 1.15, 5);
-  const duration = powerMeetingNumber(data.meetingDuration, 8, .5, 90);
+function powerMeetingCamera(data, people, original) {
+  const scale = powerMeetingNumber(data.meetingScale, 1.8, 1.15, 5);
+  const zoom = original ? scale * 2.25 : scale;
+  const duration = powerMeetingNumber(data.meetingDuration, original ? 2 : 8, .5, 90);
   const speed = powerMeetingNumber(data.meetingSpeed, 1, .1, 5);
   const pass = powerMeetingNumber(data.meetingPass, 1, .2, 4);
   const easing = ['linear', 'ease-in', 'ease-out', 'ease-in-out'].includes(data.meetingEase)
@@ -31024,7 +31030,7 @@ function powerMeetingCamera(data, people) {
   const cross = person => [person.x, person.y + 3, Math.max(zoom * 2.1, 145 / person.width)];
   let frames;
   switch (data.meetingMove) {
-    case 'still': return { css: '', animation: '' };
+    case 'still': return { css: '', animation: '', reveal: '' };
     case 'sweep':
       frames = [wide, [40, 58, 1.25], [62, 53, 1.45], focus(head, zoom)];
       break;
@@ -31052,12 +31058,21 @@ function powerMeetingCamera(data, people) {
     const panY = Math.max(-limit, Math.min(limit, (50 - y) * scale));
     return `${time}% { transform:translate(${panX}%,${panY}%) scale(${scale}); }`;
   }).join('');
-  return { css: `@keyframes ${id}{${css}}`, animation: `${id} ${duration / speed}s ${easing} both` };
+  const revealId = id + 'Chairperson';
+  const returnsWide = data.meetingMove === 'through' || data.meetingMove === 'cast';
+  const reveal = original ? `${revealId} ${duration / speed}s linear both` : '';
+  const revealFrames = returnsWide ? '72%{opacity:1}100%{opacity:0}' : '88%,100%{opacity:1}';
+  return {
+    css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%,45%{opacity:0}${revealFrames}}` : ''),
+    animation: `${id} ${duration / speed}s ${easing} both`,
+    reveal
+  };
 }
 
 function powerMeetingMarkup(data) {
-  const room = Object.hasOwn(POWER_MEETING_ROOMS, data.meetingRoom) ? data.meetingRoom : 'amber';
-  const { light, offset } = POWER_MEETING_ROOMS[room];
+  const room = Object.hasOwn(POWER_MEETING_ROOMS, data.meetingRoom) ? data.meetingRoom : 'original';
+  const original = room === 'original';
+  const { light, offset, plate = POWER_MEETING_ASSETS + room + '.webp' } = POWER_MEETING_ROOMS[room];
   const { layers, people } = powerMeetingLayers(room, offset);
   const layerEdits = data.meetingLayers?.[room] || {};
   const cameraPeople = people.map(person => {
@@ -31070,7 +31085,7 @@ function powerMeetingMarkup(data) {
       hidden: !!edit.hidden
     };
   });
-  const { css, animation } = powerMeetingCamera(data, cameraPeople);
+  const { css, animation, reveal } = powerMeetingCamera(data, cameraPeople, original);
   const opacity = powerMeetingNumber(data.spotlightWarmth, 35, 0, 150) / 250;
   const haze = powerMeetingNumber(data.fogDensity, 30, 0, 150) / 350;
   const blur = powerMeetingNumber(data.dofIntensity, 15, 0, 150) / 40;
@@ -31087,10 +31102,13 @@ function powerMeetingMarkup(data) {
       alt="" draggable="false" style="left:${x + shiftX}%;top:${y + shiftY}%;width:${width * scale}%${height}">`;
   }).join('');
   return `<style>${css}</style><div class="pm-camera" data-room="${room}" style="animation:${animation};--pm-room-blur:${blur}px">
-    <img class="pm-room-plate" alt="" draggable="false" src="${POWER_MEETING_ASSETS}${room}.webp">
-    <div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
-    ${layerHtml}
-    <div class="pm-air" style="--pm-light:${light};opacity:${haze}"></div>
+    <img class="pm-room-plate" alt="" draggable="false" src="${plate}">
+    ${original ? `<div class="pm-chairperson-reveal" style="animation:${reveal}">
+      ${layerHtml ? '<div class="pm-chairperson-shade"></div>' : ''}
+      ${layerHtml}
+    </div>` : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
+      ${layerHtml}
+      <div class="pm-air" style="--pm-light:${light};opacity:${haze}"></div>`}
   </div>`;
 }
 
@@ -31176,7 +31194,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (manual) {
       return seconds => {
         const camera = fxContainer.querySelector('.pm-camera');
-        for (const animation of camera?.getAnimations() || []) {
+        for (const animation of camera?.getAnimations({ subtree: true }) || []) {
           animation.pause();
           animation.currentTime = Math.max(0, seconds * 1000);
         }

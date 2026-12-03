@@ -18883,3 +18883,23 @@ body.tool-slide-active {
 .tpl-power-meeting [data-room="overhead"] .pm-cutout[data-meeting-layer="above-back"][data-meeting-index="1"] {
   transform: translate(-50%, -50%) rotate(180deg);
 }
+
+.tpl-power-meeting [data-room="original"] .pm-room-plate {
+  filter: none;
+}
+.tpl-power-meeting .pm-chairperson-reveal {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.tpl-power-meeting .pm-chairperson-shade {
+  position: absolute;
+  left: 53%;
+  top: 52%;
+  width: 24%;
+  height: 36%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(ellipse, #120e0c 22%, #120e0ce8 42%, transparent 73%);
+}
+.tpl-power-meeting .pm-chairperson-reveal .pm-cutout { filter: none; }

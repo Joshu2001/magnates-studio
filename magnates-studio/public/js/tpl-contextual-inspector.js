@@ -1389,9 +1389,9 @@
       textColor: '#f8fafc',
       accentColor: '#fbbf24',
       meetingBg: '',
-      meetingRoom: 'amber',
+      meetingRoom: 'original',
       meetingMove: 'push',
-      meetingDuration: 8,
+      meetingDuration: 2,
       meetingSpeed: 1,
       meetingScale: 1.8,
       meetingPass: 1,
@@ -16993,9 +16993,9 @@
             </label>
           </div>
 
-          ${select('meetingRoom', 'Room', [['amber', 'Amber boardroom'], ['spotlight', 'Overhead spotlight'], ['overhead', 'High angle'], ['window', 'Warm window']])}
+          ${select('meetingRoom', 'Room', [['original', 'Original boardroom'], ['amber', 'Amber boardroom (layered)'], ['spotlight', 'Overhead spotlight'], ['overhead', 'High angle'], ['window', 'Warm window']])}
           ${select('meetingMove', 'Camera move', [['push', 'Wide to tight'], ['still', 'Locked still'], ['sweep', 'Table sweep'], ['through', 'Through the chairperson'], ['cast', 'Through each person']])}
-          ${numeric('meetingDuration', 'Duration (seconds)', .5, 90, .1, 8)}
+          ${numeric('meetingDuration', 'Duration (seconds)', .5, 90, .1, 2)}
           ${numeric('meetingSpeed', 'Speed', .1, 5, .1, 1)}
           ${numeric('meetingScale', 'Zoom scale', 1.15, 5, .05, 1.8)}
           ${numeric('meetingPass', 'Time on each pass', .2, 4, .1, 1)}
@@ -17043,7 +17043,7 @@
         </div>
       `;
 
-      const room = data.meetingRoom || 'amber';
+      const room = data.meetingRoom || 'original';
       const layerPicker = container.querySelector('#pm-layer');
       const layerNames = window.tplGetPowerMeetingLayers?.(room) || [];
       layerNames.forEach((name, index) => layerPicker.add(new Option(name.replaceAll('-', ' ') + ' · ' + (index + 1), index)));
