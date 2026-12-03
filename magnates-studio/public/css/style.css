@@ -14290,46 +14290,95 @@ body.tool-slide-active {
 
 /* === BOARDROOM ZOOM (.tpl-boardroom-zoom) === */
 .tpl-boardroom-zoom {
-  position: absolute; inset: 0; overflow: hidden; background: #05070d;
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  container-type: inline-size;
+  isolation: isolate;
+  background: #080b11;
 }
-.tpl-boardroom-zoom .boardroom-scene-wrap {
-  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 1;
-  background-position: center; background-size: cover; background-repeat: no-repeat;
-  transform-origin: 50% 46%;
-  animation: boardroomOpticalZoom 4.2s cubic-bezier(0.35, 0, 0.25, 1) infinite alternate;
+.tpl-boardroom-zoom [hidden] { display: none; }
+.boardroom-depth, .boardroom-plate, .boardroom-scene-wrap, .boardroom-vignette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
 }
-.tpl-boardroom-zoom .boardroom-vignette {
-  position: absolute; inset: 0; z-index: 2; pointer-events: none;
-  background: radial-gradient(ellipse at 50% 48%, transparent 38%, rgba(4,6,14,0.82) 100%),
-              linear-gradient(180deg, rgba(4,6,14,0.45) 0%, transparent 25%, transparent 65%, rgba(4,6,14,0.88) 100%);
+.boardroom-plate, .boardroom-scene-wrap {
+  object-fit: cover;
+  transform-origin: 50% 49%;
+  animation: boardroomPush 2s cubic-bezier(.25,.52,.36,1) both;
 }
-.tpl-boardroom-zoom .boardroom-reticle {
-  position: absolute; inset: 14px; z-index: 3; pointer-events: none;
-  border: 1px solid rgba(255,255,255,0.12); border-radius: 6px;
+.boardroom-depth, .boardroom-scene-wrap { z-index: 1; }
+.boardroom-glass { opacity: var(--glass-opacity, 1); }
+.boardroom-scene-wrap { --push: 1.09; }
+.boardroom-ceiling-lights, .boardroom-table-lights {
+  mix-blend-mode: screen;
+  opacity: calc(var(--light-intensity, 1) * .72);
+  animation: boardroomPush 2s cubic-bezier(.25,.52,.36,1) both,
+             boardroomLights 2s ease-in-out both;
 }
-.tpl-boardroom-zoom .boardroom-hud-card {
-  position: absolute; bottom: 12px; left: 14px; right: 14px; z-index: 5;
-  display: flex; align-items: center; justify-content: space-between;
-  padding: 6px 12px; border-radius: 6px;
-  background: rgba(8, 12, 22, 0.82); border: 1px solid rgba(251,191,36,0.32);
-  backdrop-filter: blur(8px);
+.boardroom-static-lights :is(.boardroom-ceiling-lights, .boardroom-table-lights) {
+  animation-name: boardroomPush;
 }
-.tpl-boardroom-zoom .boardroom-headline {
-  font-size: 10.5px; font-weight: 800; color: #f8fafc; letter-spacing: 0.08em; text-transform: uppercase;
+@keyframes boardroomLights {
+  0% { opacity: calc(var(--light-intensity, 1) * .24); }
+  36% { opacity: calc(var(--light-intensity, 1) * .94); }
+  60% { opacity: calc(var(--light-intensity, 1) * .67); }
+  100% { opacity: calc(var(--light-intensity, 1) * .72); }
 }
-.tpl-boardroom-zoom .boardroom-sub {
-  font-family: 'JetBrains Mono', monospace; font-size: 8px; font-weight: 700; color: #fbbf24; letter-spacing: 0.06em;
+.boardroom-blended { mix-blend-mode: lighten; opacity: .88; }
+.boardroom-vignette {
+  z-index: 2;
+  background:
+    radial-gradient(ellipse at 56% 43%, transparent 46%, rgba(5,8,15,.54) 100%),
+    linear-gradient(72deg, rgba(5,7,12,.8), transparent 62%);
 }
-#tpl-modal-preview-stage .tpl-boardroom-zoom .boardroom-hud-card {
-  bottom: 26px; left: 30px; right: 30px; padding: 14px 24px; border-radius: 10px;
-  cursor: grab; pointer-events: auto; user-select: none;
+.boardroom-title {
+  position: absolute;
+  z-index: 3;
+  left: 8%;
+  bottom: 23%;
+  max-width: 84%;
+  display: grid;
+  gap: .8cqw;
+  cursor: grab;
+  text-shadow: 0 2px 18px #080a0e;
 }
-#tpl-modal-preview-stage .tpl-boardroom-zoom .boardroom-headline { font-size: 22px; }
-#tpl-modal-preview-stage .tpl-boardroom-zoom .boardroom-sub { font-size: 13px; }
-@keyframes boardroomOpticalZoom {
-  0% { transform: scale(1.0); }
-  100% { transform: scale(1.24); }
+.boardroom-headline {
+  font-size: 5.1cqw;
+  font-weight: 400;
+  letter-spacing: -.022em;
+  line-height: 1.05;
+  overflow-wrap: anywhere;
+  animation: boardroomTitleIn .58s .34s ease-out both;
+}
+.boardroom-sub {
+  font-size: 1.3cqw;
+  font-weight: 600;
+  letter-spacing: .19em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  overflow-wrap: anywhere;
+  animation: boardroomTitleIn .5s .57s ease-out both;
+}
+.boardroom-time-controlled :is(.boardroom-plate, .boardroom-scene-wrap, .boardroom-headline, .boardroom-sub) {
+  animation-play-state: paused;
+  animation-delay: var(--boardroom-offset);
+}
+.boardroom-time-controlled .boardroom-headline { animation-delay: calc(.34s + var(--boardroom-offset)); }
+.boardroom-time-controlled .boardroom-sub { animation-delay: calc(.57s + var(--boardroom-offset)); }
+@keyframes boardroomPush {
+  from { transform: scale(1); }
+  to { transform: translateX(var(--drift, 0)) scale(var(--push)); }
+}
+@keyframes boardroomTitleIn {
+  from { opacity: 0; transform: translateY(.24em); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boardroom-plate, .boardroom-scene-wrap, .boardroom-headline, .boardroom-sub { animation: none; }
 }
 
 /* === SECURITY CAMERA OVERLAY (.tpl-security-camera) === */

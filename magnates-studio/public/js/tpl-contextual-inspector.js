@@ -1394,11 +1394,15 @@
     // 40C. Boardroom Zoom
     'boardroom-zoom': {
       type: 'boardroom-zoom',
-      headline: 'EMERGENCY BOARDROOM SUMMIT',
-      subline: '42ND FLOOR \u00b7 MANHATTAN HQ // $14.8B MERGER VOTE',
-      fontFamily: "'Space Grotesk', sans-serif",
-      textColor: '#f8fafc',
-      accentColor: '#fbbf24',
+      headline: 'Emergency Boardroom',
+      subline: '42nd Floor · Manhattan',
+      fontFamily: 'Georgia, serif',
+      sublineFontFamily: 'Inter, sans-serif',
+      textColor: '#f4eee4',
+      accentColor: '#d3b892',
+      glassOpacity: 100,
+      lightIntensity: 100,
+      animateLights: true,
       sceneUrl: '/boardroom_scene_hd.jpg',
       bgPreset: 'default',
       bgMediaUrl: '',
@@ -6150,6 +6154,14 @@
       }
       result.newspaperLayoutVersion = 2;
     }
+    if (tplId === 'boardroom-zoom' && !result.cinematicLayoutVersion) {
+      if (result.headline === 'EMERGENCY BOARDROOM SUMMIT') result.headline = base.headline;
+      if (result.subline === '42ND FLOOR · MANHATTAN HQ // $14.8B MERGER VOTE') result.subline = base.subline;
+      if (result.fontFamily === "'Space Grotesk', sans-serif") result.fontFamily = base.fontFamily;
+      if (result.textColor === '#f8fafc') result.textColor = base.textColor;
+      if (result.accentColor === '#fbbf24') result.accentColor = base.accentColor;
+      result.cinematicLayoutVersion = 1;
+    }
     if (tplId === 'ceo-portrait' && !result.cinematicLayoutVersion) {
       if (['/ceo_portrait_cutout.jpg','/ceo_portrait_alpha_cutout.png'].includes(result.cutoutUrl)) result.cutoutUrl = base.cutoutUrl;
       if (!result.bgMediaUrl && (!result.bgPreset || result.bgPreset === 'default')) result.bgMediaUrl = base.bgMediaUrl;
@@ -10042,23 +10054,7 @@
         if (data.accentColor) sb.style.color = data.accentColor;
       }
     } else if (tplId === 'boardroom-zoom') {
-      const root = fxc.querySelector('.tpl-boardroom-zoom');
-      if (root && typeof window.tplSyncUniversalBgStageLayer === 'function') {
-        window.tplSyncUniversalBgStageLayer(root, data);
-      }
-      const sc = fxc.querySelector('.boardroom-scene-wrap');
-      if (sc && data.sceneUrl) sc.style.backgroundImage = `url("${data.sceneUrl}")`;
-      const hl = fxc.querySelector('.boardroom-headline');
-      if (hl) {
-        if (data.headline !== undefined) hl.textContent = data.headline;
-        if (data.fontFamily) hl.style.fontFamily = data.fontFamily;
-        if (data.textColor) hl.style.color = data.textColor;
-      }
-      const sb = fxc.querySelector('.boardroom-sub');
-      if (sb) {
-        if (data.subline !== undefined) sb.textContent = data.subline;
-        if (data.accentColor) sb.style.color = data.accentColor;
-      }
+      fxc.querySelector('.tpl-boardroom-zoom')?.syncBoardroom?.(data);
     } else if (tplId === 'zoom-blur') {
       const bg = fxc.querySelector('#zb-bg-layer') || fxc.querySelector('.zb-bg-scene');
       if (bg && data.sceneUrl) bg.style.backgroundImage = `url("${data.sceneUrl}")`;
@@ -16995,46 +16991,110 @@
     // =========================================================================
     if (tplId === 'boardroom-zoom') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const layers = {
+        sky: 'Sky',
+        clouds: 'Clouds',
+        skyline: 'Skyline',
+        glass: 'Glass reflections',
+        room: 'Room and window frames',
+        'ceiling-lights': 'Ceiling lights',
+        table: 'Table and tabletop reflections',
+        'table-lights': 'Tabletop light glow',
+        chairs: 'Chairs'
+      };
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">\ud83c\udfe2 Corporate Boardroom Zoom &amp; Lower-Third</span>
-            <label style="font-size: 9px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
-              + Swap Boardroom Photo
-              <input type="file" id="br-up-scene" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Summit Headline</span>
-            <input type="text" id="br-inp-hl" value="${data.headline || 'EMERGENCY BOARDROOM SUMMIT'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr auto auto; gap: 6px; align-items: end;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Location / Deal Subline</span>
-              <input type="text" id="br-inp-sub" value="${data.subline || '42ND FLOOR \u00b7 MANHATTAN HQ // $14.8B MERGER VOTE'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10px; font-weight: 700;" />
+        <div style="display:grid;gap:10px">
+          <label>Title <input type="text" id="br-title"></label>
+          <label>Title font <select id="br-title-font"></select></label>
+          <label>Title color <input type="color" id="br-title-color"></label>
+          <label>Location <input type="text" id="br-location"></label>
+          <label>Location font <select id="br-location-font"></select></label>
+          <label>Location color <input type="color" id="br-location-color"></label>
+          <details>
+            <summary>Depth layers</summary>
+            <div style="display:grid;gap:8px;padding-block:8px">
+              ${Object.entries(layers).map(([key, label]) => `
+                <div style="display:grid;gap:3px">
+                  <label><input type="checkbox" id="br-show-${key}"> ${label}</label>
+                  <input type="file" id="br-replace-${key}" aria-label="Replace ${label}" accept="image/*">
+                  <button type="button" id="br-reset-${key}">Restore ${label}</button>
+                </div>
+              `).join('')}
+              <label>Reflection strength <input type="range" id="br-glass-opacity" min="0" max="100"></label>
             </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Text</span>
-              <input type="color" id="br-inp-tcol" value="${data.textColor || '#f8fafc'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Accent</span>
-              <input type="color" id="br-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-          </div>
+          </details>
+          <details>
+            <summary>Lighting</summary>
+            <label><input type="checkbox" id="br-animate-lights"> Animate lights</label>
+            <label>Light intensity <input type="range" id="br-light-intensity" min="0" max="100"></label>
+          </details>
+          <details>
+            <summary>Single-photo background</summary>
+            <label>Replace whole scene <input type="file" id="br-flat-scene" accept="image/*"></label>
+            <button type="button" id="br-restore-scene">Use layered boardroom</button>
+            ${window.tplBuildUniversalBgHtml(data)}
+          </details>
+        </div>`;
 
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
-      container.querySelector('#br-inp-hl')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { headline: e.target.value }));
-      container.querySelector('#br-inp-sub')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { subline: e.target.value }));
-      container.querySelector('#br-inp-tcol')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { textColor: e.target.value }));
-      container.querySelector('#br-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('boardroom-zoom', { accentColor: e.target.value }));
-      container.querySelector('#br-up-scene')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('boardroom-zoom', { sceneUrl: URL.createObjectURL(f) });
+      const update = patch => window.tplSetContextualData('boardroom-zoom', patch);
+      const bind = (id, key, numeric = false) => {
+        const field = container.querySelector(id);
+        field.value = data[key];
+        field.addEventListener('input', () => update({ [key]: numeric ? Number(field.value) : field.value }));
+      };
+      const fonts = [
+        ['Georgia', 'Georgia, serif'],
+        ['Palatino', '"Palatino Linotype", Palatino, serif'],
+        ['Baskerville', 'Baskerville, "Times New Roman", serif'],
+        ['Inter', 'Inter, sans-serif'],
+        ['Space Grotesk', "'Space Grotesk', sans-serif"],
+        ['Arial Narrow', '"Arial Narrow", Arial, sans-serif'],
+        ['Courier', '"Courier New", monospace']
+      ];
+      for (const [id, key] of [['#br-title-font', 'fontFamily'], ['#br-location-font', 'sublineFontFamily']]) {
+        const select = container.querySelector(id);
+        for (const [name, value] of fonts) select.add(new Option(name, value));
+        if (data[key] && !fonts.some(([, value]) => value === data[key])) {
+          select.add(new Option(data[key], data[key]));
+        }
+        bind(id, key);
+      }
+      bind('#br-title', 'headline');
+      bind('#br-title-color', 'textColor');
+      bind('#br-location', 'subline');
+      bind('#br-location-color', 'accentColor');
+      bind('#br-glass-opacity', 'glassOpacity', true);
+      bind('#br-light-intensity', 'lightIntensity', true);
+      const animateLights = container.querySelector('#br-animate-lights');
+      animateLights.checked = data.animateLights !== false;
+      animateLights.addEventListener('change', () => update({ animateLights: animateLights.checked }));
+
+      const bindImage = (id, key) => {
+        const input = container.querySelector(id);
+        input.addEventListener('change', () => {
+          const file = input.files?.[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => update({ [key]: reader.result });
+          reader.readAsDataURL(file);
+        });
+      };
+      for (const key of Object.keys(layers)) {
+        const visibility = `boardroom-${key}-visible`;
+        const url = `boardroom-${key}-url`;
+        const checkbox = container.querySelector(`#br-show-${key}`);
+        checkbox.checked = data[visibility] !== false;
+        checkbox.addEventListener('change', () => update({ [visibility]: checkbox.checked }));
+        bindImage(`#br-replace-${key}`, url);
+        container.querySelector(`#br-reset-${key}`).addEventListener('click', () => {
+          container.querySelector(`#br-replace-${key}`).value = '';
+          update({ [url]: '' });
+        });
+      }
+      bindImage('#br-flat-scene', 'sceneUrl');
+      container.querySelector('#br-restore-scene').addEventListener('click', () => {
+        container.querySelector('#br-flat-scene').value = '';
+        update({ sceneUrl: '/boardroom_scene_hd.jpg', bgPreset: 'default', bgMediaUrl: '' });
       });
       window.tplWireUniversalBgControls('boardroom-zoom', container);
       return;

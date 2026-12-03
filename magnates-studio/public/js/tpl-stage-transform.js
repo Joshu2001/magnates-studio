@@ -458,7 +458,7 @@
     }
     toolbar.style.display = (window.RegaarderContextualToolbar && typeof window.RegaarderContextualToolbar.showForObject === 'function') ? 'none' : 'flex';
     const fgCandidate = stage.querySelector('.tpl-subscribe .sub-wrap, .tpl-receipt .r-paper, .tpl-receipt .r-wrap, .r-paper, .sub-wrap, .quote-card, .scramble-terminal, .tpl-zoom .product, [id^="zb-cutout-wrap-"], [id^="fx-iris-container-"], .tpl-polaroid .polaroid-1, .subject, .figure, .doc, .tweet-card, .google-frame, .imessage-phone, .notif-stack, .ig-post, .cert, .p-card, .tpl-redcircle .red-circle, .tpl-countdown .big-num, .tpl-bearbull .bb-icon, .tpl-creditscore .cs-gauge, .globe-viewport, #customizer-live-fg-wrap, #customizer-live-fg, .ceo-cutout-wrap, .boardroom-scene-wrap, .home-tpl-fx-container > div');
-    const textCandidate = stage.querySelector('.scramble-main-text, .zoom-hud-bottom, .ceo-info-card, .boardroom-hud-card, .cctv-hud-header, .bigtext, .doc-header, .w-title, .quote-text, .headline, .caption-wrap, #tpl-modal-preview-text');
+    const textCandidate = stage.querySelector('.scramble-main-text, .zoom-hud-bottom, .ceo-info-card, .boardroom-title, .cctv-hud-header, .bigtext, .doc-header, .w-title, .quote-text, .headline, .caption-wrap, #tpl-modal-preview-text');
     const bgCandidate = stage.querySelector('.tpl-universal-bg-layer, .tpl-parallax .mtn-back, .tpl-textbehind, .tpl-docheight, #customizer-live-bg, .layer-mid, .mtn-back, .tpl-parallax');
 
     // Direct independent pointer dragging for Polaroid #1 and Polaroid #2 on stage

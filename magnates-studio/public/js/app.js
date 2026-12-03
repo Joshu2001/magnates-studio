@@ -1422,8 +1422,11 @@ function drawTextLayer(specificTextClip) {
   const isCaptionObject = !!activeText.captionObject;
   const fontSize = isCaptionObject ? Math.round((activeText.fontSize || 28) * (canvas.height / 720)) : (activeText.fontSize || 64);
   const fontFamily = activeText.fontFamily || "'Inter', 'Oswald', sans-serif";
-  ctx.font = `${isCaptionObject ? (activeText.fontWeight || 700) : 800} ${fontSize}px ${fontFamily}`;
-  if (isCaptionObject && 'letterSpacing' in ctx) ctx.letterSpacing = `${(Number(activeText.letterSpacing) || 0) * (canvas.height / 720)}px`;
+  ctx.font = `${activeText.fontWeight || (isCaptionObject ? 700 : 800)} ${fontSize}px ${fontFamily}`;
+  if ((isCaptionObject || activeText.letterSpacing) && 'letterSpacing' in ctx) {
+    const letterSpacing = Number(activeText.letterSpacing) || 0;
+    ctx.letterSpacing = `${isCaptionObject ? letterSpacing * (canvas.height / 720) : letterSpacing}px`;
+  }
   ctx.textAlign = isCaptionObject ? 'center' : 'left';
   ctx.textBaseline = 'middle';
 
@@ -25270,7 +25273,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (window.tpl3DIsFx && window.tpl3DIsFx(scTpl.id)) {
+      if (scTpl.id !== 'boardroom-zoom' && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -30910,6 +30913,28 @@ window.tplTriggerScrambleAnimation = function (rootEl, data) {
   }, intervalMs);
 };
 
+const BOARDROOM_PHOTO = '/boardroom_scene_hd.jpg';
+const BOARDROOM_PLATES = [
+  { key: 'sky', name: 'Sky', scale: 1.015 },
+  { key: 'clouds', name: 'Clouds', scale: 1.021, drift: .009 },
+  { key: 'skyline', name: 'Skyline', scale: 1.036 },
+  { key: 'glass', name: 'Glass reflections', scale: 1.055, drift: -.0065 },
+  { key: 'room', name: 'Room and window frames', scale: 1.09 },
+  { key: 'ceiling-lights', name: 'Ceiling lights', scale: 1.09, light: true },
+  { key: 'table', name: 'Table', scale: 1.108 },
+  { key: 'table-lights', name: 'Tabletop light glow', scale: 1.108, light: true },
+  { key: 'chairs', name: 'Chairs', scale: 1.114 }
+];
+
+function boardroomPlateUrl(data, key) {
+  return data[`boardroom-${key}-url`] || `/assets/boardroom/${key}.webp`;
+}
+
+function usesBoardroomPlates(data) {
+  return (!data.sceneUrl || data.sceneUrl === BOARDROOM_PHOTO)
+    && (!data.bgPreset || data.bgPreset === 'default') && !data.bgMediaUrl;
+}
+
 const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
 
 
@@ -32260,24 +32285,55 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const pmData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('power-meeting') : {};
       fxContainer.innerHTML = window.tplBuildPowerMeetingHtml(pmData, false);
     } else if (tplId === 'boardroom-zoom') {
-      const bData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('boardroom-zoom') : {};
-      const sceneImg = bData.sceneUrl || ((typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg')) ? topCustomizerState.primaryUrl : '/boardroom_scene_hd.jpg');
-      const headline = bData.headline || 'EMERGENCY BOARDROOM SUMMIT';
-      const subline = bData.subline || '42ND FLOOR \u00b7 MANHATTAN HQ // $14.8B MERGER VOTE';
-      const accentColor = bData.accentColor || '#fbbf24';
-      const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(bData) : '';
-      const isCustomBg = (bData.bgPreset && bData.bgPreset !== 'default') || !!bData.bgMediaUrl;
+      const data = window.tplGetContextualData?.('boardroom-zoom') || {};
       fxContainer.innerHTML = `
         <div class="tpl-boardroom-zoom">
-          ${bgLayerHtml}
-          <div class="boardroom-scene-wrap" style="background-image:url('${sceneImg}');${isCustomBg ? 'mix-blend-mode:lighten;opacity:0.88;' : ''}"></div>
+          ${window.tplRenderUniversalBgLayer?.(data) || ''}
+          <div class="boardroom-depth">
+            ${BOARDROOM_PLATES.map(({ key, scale, drift = 0 }) => `
+              <img alt="" draggable="false" class="boardroom-plate boardroom-${key}"
+                data-boardroom-layer="${key}" style="--push:${scale};--drift:${drift * 100}%">`).join('')}
+          </div>
+          <img class="boardroom-scene-wrap" alt="" draggable="false" hidden>
           <div class="boardroom-vignette"></div>
-          <div class="boardroom-reticle"></div>
-          <div class="boardroom-hud-card" style="border-color:${accentColor}55;">
-            <span class="boardroom-headline" style="${bData.fontFamily ? `font-family:${bData.fontFamily};` : ''}${bData.textColor ? `color:${bData.textColor};` : ''}">${headline}</span>
-            <span class="boardroom-sub" style="color:${accentColor};">${subline}</span>
+          <div class="boardroom-title">
+            <span class="boardroom-headline"></span>
+            <span class="boardroom-sub"></span>
           </div>
         </div>`;
+      const boardroom = fxContainer.querySelector('.tpl-boardroom-zoom');
+      const depth = boardroom.querySelector('.boardroom-depth');
+      const flat = boardroom.querySelector('.boardroom-scene-wrap');
+      const headline = boardroom.querySelector('.boardroom-headline');
+      const subline = boardroom.querySelector('.boardroom-sub');
+      boardroom.syncBoardroom = next => {
+        window.tplSyncUniversalBgStageLayer?.(boardroom, next);
+        const photo = next.sceneUrl || BOARDROOM_PHOTO;
+        const customBackground = (next.bgPreset && next.bgPreset !== 'default') || next.bgMediaUrl;
+        const layered = usesBoardroomPlates(next);
+        depth.hidden = !layered;
+        flat.hidden = layered;
+        flat.classList.toggle('boardroom-blended', !!customBackground);
+        if (!layered && flat.getAttribute('src') !== photo) flat.src = photo;
+        for (const { key } of BOARDROOM_PLATES) {
+          const img = depth.querySelector(`[data-boardroom-layer="${key}"]`);
+          const src = boardroomPlateUrl(next, key);
+          if (layered && img.getAttribute('src') !== src) img.src = src;
+          img.hidden = next[`boardroom-${key}-visible`] === false;
+        }
+        const reflection = Number(next.glassOpacity ?? 100);
+        depth.style.setProperty('--glass-opacity', Math.max(0, Math.min(100, reflection)) / 100);
+        const light = Number(next.lightIntensity ?? 100);
+        depth.style.setProperty('--light-intensity', Math.max(0, Math.min(100, light)) / 100);
+        depth.classList.toggle('boardroom-static-lights', next.animateLights === false);
+        headline.textContent = next.headline ?? 'Emergency Boardroom';
+        headline.style.fontFamily = next.fontFamily || 'Georgia, serif';
+        headline.style.color = next.textColor || '#f4eee4';
+        subline.textContent = next.subline ?? '42nd Floor · Manhattan';
+        subline.style.fontFamily = next.sublineFontFamily || 'Inter, sans-serif';
+        subline.style.color = next.accentColor || '#d3b892';
+      };
+      boardroom.syncBoardroom(data);
     } else if (tplId === 'security-camera') {
       const scData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('security-camera') : {};
       const feedUrl = scData.bgMediaUrl || scData.feedUrl || ((typeof topCustomizerState !== 'undefined' && topCustomizerState.primaryUrl && !topCustomizerState.primaryUrl.includes('data:image/svg')) ? topCustomizerState.primaryUrl : '/cctv_surveillance_scene.jpg');
@@ -40970,6 +41026,12 @@ function updateTopCustomizerFrame(seqTime, now) {
   const tplId = topCustomizerState.currentTpl?.id;
   const depthFactor = (topCustomizerState.depth || 65) / 100;
 
+  if (tplId === 'boardroom-zoom') {
+    const boardroom = document.querySelector('#tpl-modal-preview-stage .tpl-boardroom-zoom');
+    boardroom?.classList.add('boardroom-time-controlled');
+    boardroom?.style.setProperty('--boardroom-offset', `${-Math.max(0, localSceneT)}s`);
+  }
+
   if (tplId === 'hp-full-6m30s-documentary') {
     window.HPDocEngine?.stepStandardPreview?.(
       document.getElementById('tpl-modal-preview-stage'),
@@ -42307,6 +42369,58 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
   let textClips = [];
   let focusClip = null;
 
+  if (tpl.id === 'boardroom-zoom') {
+    const data = opts.customData || window.tplGetContextualData?.(tpl.id) || {};
+    const isLayered = usesBoardroomPlates(data);
+    const clipId = `boardroom-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const motionEnd = Math.min(dur, 2);
+    const lightLevel = Math.max(0, Math.min(100, Number(data.lightIntensity ?? 100))) / 100;
+    const glassLevel = Math.max(0, Math.min(100, Number(data.glassOpacity ?? 100))) / 100;
+    const plates = isLayered
+      ? BOARDROOM_PLATES.filter(({ key }) => data[`boardroom-${key}-visible`] !== false)
+      : [{ key: 'photo', name: 'Boardroom photo', scale: 1.09 }];
+    imageClips = [...plates, { key: 'vignette', name: 'Boardroom vignette', scale: 1 }]
+      .map(({ key, name, scale, drift, light }, index) => {
+        const url = key === 'photo' ? (data.sceneUrl || BOARDROOM_PHOTO) : boardroomPlateUrl(data, key);
+        const opacity = light ? lightLevel * .72 : key === 'glass' ? glassLevel : 1;
+        const keyframes = {};
+        if (scale !== 1) {
+          keyframes.scale = [{ time: 0, value: 1 }, { time: motionEnd, value: scale }];
+        }
+        if (drift) {
+          keyframes.x = [{ time: 0, value: 0 }, { time: motionEnd, value: canvas.width * drift }];
+        }
+        if (light && data.animateLights !== false) {
+          keyframes.opacity = [[0, .24], [.36, .94], [.6, .67], [1, .72]]
+            .map(([time, value]) => ({ time: motionEnd * time, value: lightLevel * value }));
+        }
+        return {
+          id: `${clipId}-${key}`, name, url, file: { name, url, isImage: true },
+          start: sceneStart, duration: dur, scale: 1, opacity, isBackgroundScene: true,
+          blendMode: light ? 'screen' : 'source-over', keyframes, zIndex: 10 + index
+        };
+      });
+    const title = data.headline ?? 'Emergency Boardroom';
+    const location = data.subline ?? '42nd Floor · Manhattan';
+    for (const line of [
+      { key: 'title', text: title, delay: .34, y: .676, size: .051, weight: 400, font: data.fontFamily || 'Georgia, serif', color: data.textColor || '#f4eee4' },
+      { key: 'location', text: location.toUpperCase(), delay: .57, y: .752, size: .013, weight: 600, tracking: .19, font: data.sublineFontFamily || 'Inter, sans-serif', color: data.accentColor || '#d3b892' }
+    ]) {
+      if (!line.text || line.delay >= dur) continue;
+      const fontSize = Math.round(canvas.width * line.size);
+      textClips.push({
+        id: `${clipId}-${line.key}`, text: line.text, anim: 'fade',
+        start: sceneStart + line.delay, duration: dur - line.delay,
+        x: canvas.width * .08, y: canvas.height * line.y, fontSize,
+        fontFamily: line.font, fontWeight: line.weight, textColor: line.color,
+        letterSpacing: fontSize * (line.tracking || 0),
+        zIndex: 30 + textClips.length, layerOrder: 'front'
+      });
+    }
+    focusClip = imageClips.find(clip => clip.id === `${clipId}-room`) || imageClips[0];
+    return { imageClips, textClips, focusClip };
+  }
+
   if (tpl.id === 'newspaper') {
     const config = Object.assign({}, window.TPL_CONTEXTUAL_DEFAULTS?.newspaper || {}, opts.customData || window.tplGetContextualData?.('newspaper') || {});
     const url = '/newspaper-headline-preview.svg';
@@ -43115,7 +43229,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       allNewVideoClips.push(hpOpening);
     }
 
-    if (window.tpl3DIsFx && window.tpl3DIsFx(scTpl.id)) {
+    if (scTpl.id !== 'boardroom-zoom' && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);
