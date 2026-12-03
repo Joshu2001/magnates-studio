@@ -14184,6 +14184,12 @@ body.tool-slide-active {
   background: radial-gradient(ellipse 65% 20% at 50% 62%, rgba(226, 232, 240, 0.10) 0%, rgba(148, 163, 184, 0.04) 45%, transparent 70%);
   animation: pmFogDrift3 11s ease-in-out infinite alternate;
 }
+.tpl-power-meeting .pm-beam img {
+  position: absolute;
+  inset: -8%;
+  width: 116%;
+  height: 116%;
+}
 @keyframes pmFogDrift1 {
   0% { transform: translate(-4%, -2%) scale(0.97); opacity: 0.65; }
   100% { transform: translate(4%, 2%) scale(1.04); opacity: 1.05; }
@@ -18905,12 +18911,58 @@ body.tool-slide-active {
   width: 100%;
   height: 100%;
   transform-origin: 53% 0;
-  animation: pmBeamDrift 4s ease-in-out infinite alternate;
 }
-@keyframes pmBeamDrift {
-  from { transform: scaleX(.95); opacity: .78; }
-  to { transform: scaleX(1.08); opacity: 1; }
+.tpl-power-meeting .pm-ring-backdrop {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: #15110eee;
+  pointer-events: none;
+}
+.tpl-power-meeting .pm-ring-motion {
+  position: absolute;
+  left: 52.7%;
+  top: 48%;
+  width: 27%;
+  height: 48%;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse, transparent 28%, #1c181480 40%, var(--pm-ring-color) 63%, transparent 73%);
+  transform: scale(var(--pm-fog-size, 1));
+}
+.tpl-power-meeting .pm-ring-motion img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  opacity: var(--pm-fog-alpha, .2);
+}
+.tpl-power-meeting .pm-ring-motion,
+.tpl-power-meeting .pm-beam img {
+  animation: var(--pm-fog-motion, pmFogDrift) var(--pm-fog-duration, 4s) ease-in-out infinite;
+}
+@keyframes pmFogDrift {
+  0%, 100% { transform: scale(var(--pm-fog-size)); }
+  50% { transform: translate(var(--pm-fog-x), var(--pm-fog-y)) scale(var(--pm-fog-size)); }
+}
+@keyframes pmFogRise {
+  0% { transform: translate(0, var(--pm-fog-y)) scale(var(--pm-fog-size)); opacity: .7; }
+  50% { opacity: 1; }
+  100% { transform: translate(var(--pm-fog-x), calc(-1 * var(--pm-fog-y))) scale(var(--pm-fog-size)); opacity: .7; }
+}
+@keyframes pmFogOrbit {
+  0%, 100% { transform: translate(var(--pm-fog-x), 0) scale(var(--pm-fog-size)); }
+  25% { transform: translate(0, var(--pm-fog-y)) scale(var(--pm-fog-size)); }
+  50% { transform: translate(calc(-1 * var(--pm-fog-x)), 0) scale(var(--pm-fog-size)); }
+  75% { transform: translate(0, calc(-1 * var(--pm-fog-y))) scale(var(--pm-fog-size)); }
+}
+@keyframes pmFogPulse {
+  0%, 100% { transform: scale(calc(.91 * var(--pm-fog-size))); opacity: .68; }
+  50% { transform: scale(calc(1.08 * var(--pm-fog-size))); opacity: 1; }
+}
+body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-preview-stage .tpl-power-meeting .pm-cutout {
+  pointer-events: auto;
+  cursor: pointer;
 }
 @media (prefers-reduced-motion: reduce) {
+  .tpl-power-meeting .pm-ring-motion,
   .tpl-power-meeting .pm-beam img { animation: none; }
 }

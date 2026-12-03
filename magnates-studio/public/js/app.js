@@ -30973,7 +30973,7 @@ function powerMeetingNumber(value, fallback, min, max) {
 function powerMeetingLayers(room, offset) {
   if (room === 'original') {
     const chairperson = { name: 'original-chairperson', x: 52.7, y: 51.3, width: 13.5 };
-    return { layers: [chairperson], people: [{ ...chairperson, index: 0 }] };
+    return { layers: [chairperson, { name: 'table', x: 50, y: 76, width: 83 }], people: [{ ...chairperson, index: 0 }] };
   }
   const overhead = room === 'overhead';
   const layers = [];
@@ -31015,6 +31015,25 @@ window.tplGetPowerMeetingLayers = function(room) {
   return powerMeetingLayers(room, look.offset).layers.map(layer => layer.name);
 };
 
+const POWER_MEETING_FOG_MOTIONS = {
+  drift: 'pmFogDrift', rise: 'pmFogRise', orbit: 'pmFogOrbit', pulse: 'pmFogPulse', still: 'none'
+};
+
+function powerMeetingImageUrl(value, fallback) {
+  return typeof value === 'string' && /^data:image\/(?:png|jpeg|webp|gif|avif);base64,[a-z0-9+/=]+$/i.test(value)
+    ? value : fallback;
+}
+
+function powerMeetingAtmosphere(data) {
+  const motion = POWER_MEETING_FOG_MOTIONS[data.meetingFogMotion] || POWER_MEETING_FOG_MOTIONS.drift;
+  const speed = powerMeetingNumber(data.meetingFogSpeed, 1, .1, 5);
+  const x = powerMeetingNumber(data.meetingFogPathX, 3, -30, 30);
+  const y = powerMeetingNumber(data.meetingFogPathY, 4, -30, 30);
+  const size = powerMeetingNumber(data.meetingFogSize, 1, .55, 1.8);
+  const opacity = powerMeetingNumber(data.fogDensity, 30, 0, 150) / 150;
+  return `--pm-fog-motion:${motion};--pm-fog-duration:${4 / speed}s;--pm-fog-x:${x}%;--pm-fog-y:${y}%;--pm-fog-size:${size};--pm-fog-alpha:${opacity}`;
+}
+
 let powerMeetingAnimationId = 0;
 function powerMeetingCamera(data, people, original) {
   const scale = powerMeetingNumber(data.meetingScale, 1.8, 1.15, 5);
@@ -31030,7 +31049,7 @@ function powerMeetingCamera(data, people, original) {
   const cross = person => [person.x, person.y + 3, Math.max(zoom * 2.1, 145 / person.width)];
   let frames;
   switch (data.meetingMove) {
-    case 'still': return { css: '', animation: '', reveal: '' };
+    case 'still': return { css: '', animation: '', reveal: '', atmosphereReveal: '' };
     case 'sweep':
       frames = [wide, [40, 58, 1.25], [62, 53, 1.45], focus(head, zoom)];
       break;
@@ -31061,11 +31080,14 @@ function powerMeetingCamera(data, people, original) {
   const revealId = id + 'Closeup';
   const returnsWide = data.meetingMove === 'through' || data.meetingMove === 'cast';
   const reveal = original ? `${revealId} ${duration / speed}s steps(1, end) both` : '';
+  const atmosphereReveal = original ? `${revealId}Fog ${duration / speed}s linear both` : '';
   const revealFrames = returnsWide ? '62%{opacity:0}63%,82%{opacity:1}83%,100%{opacity:0}' : '81%{opacity:0}82%,100%{opacity:1}';
   return {
-    css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%{opacity:0}${revealFrames}}` : ''),
+    css: `@keyframes ${id}{${css}}` + (reveal ? `@keyframes ${revealId}{0%{opacity:0}${revealFrames}}
+      @keyframes ${revealId}Fog{0%,${returnsWide ? '46' : '65'}%{opacity:0}
+      ${returnsWide ? '62%,82%{opacity:1}89%,100%{opacity:0}' : '81%,100%{opacity:1}'}}` : ''),
     animation: `${id} ${duration / speed}s ${easing} both`,
-    reveal
+    reveal, atmosphereReveal
   };
 }
 
@@ -31085,34 +31107,43 @@ function powerMeetingMarkup(data) {
       hidden: !!edit.hidden
     };
   });
-  const stockPlate = !data.meetingBg || data.meetingBg === '/power_meeting_cinematic_plate.jpg';
-  const { css, animation, reveal } = powerMeetingCamera(data, cameraPeople, original);
+  const { css, animation, reveal, atmosphereReveal } = powerMeetingCamera(data, cameraPeople, original);
+  const ring = data.meetingAtmosphere !== 'smoke';
+  const atmosphere = powerMeetingAtmosphere(data);
+  const fogTexture = powerMeetingImageUrl(data.meetingFogImage, POWER_MEETING_ASSETS + 'amber-atmosphere.webp');
   const opacity = powerMeetingNumber(data.spotlightWarmth, 35, 0, 150) / 250;
   const haze = powerMeetingNumber(data.fogDensity, 30, 0, 150) / 350;
   const blur = powerMeetingNumber(data.dofIntensity, 15, 0, 150) / 40;
   const renderLayers = layers.map((layer, index) => ({ ...layer, index }))
     .sort((first, second) => (first.drawOrder ?? first.index) - (second.drawOrder ?? second.index));
-  const layerHtml = renderLayers.map(({ name, x, y, width, index }) => {
+  const renderLayer = ({ name, x, y, width, index }) => {
     const edit = layerEdits[index] || {};
-    if (edit.hidden) return '';
+    const source = powerMeetingImageUrl(edit.image, original && name === 'table' ? '' : POWER_MEETING_ASSETS + name + '.webp');
+    if (edit.hidden || !source) return '';
     const shiftX = powerMeetingNumber(edit.x, 0, -100, 100);
     const shiftY = powerMeetingNumber(edit.y, 0, -100, 100);
     const scale = powerMeetingNumber(edit.scale, 1, .1, 4);
     const height = name.endsWith('table') ? ';height:' + (room === 'overhead' ? 65 : 59) * scale + '%' : '';
-    return `<img class="pm-cutout" data-meeting-layer="${name}" data-meeting-index="${index}" src="${POWER_MEETING_ASSETS}${name}.webp"
+    return `<img class="pm-cutout" data-meeting-layer="${name}" data-meeting-index="${index}" src="${source}"
       alt="" draggable="false" style="left:${x + shiftX}%;top:${y + shiftY}%;width:${width * scale}%${height}">`;
-  }).join('');
+  };
+  const layerHtml = renderLayers.map(renderLayer).join('');
+  const chairperson = original ? renderLayer(renderLayers[0]) : '';
+  const table = original ? renderLayer(renderLayers[1]) : '';
+  const ringColor = `hsl(36 46% ${42 + opacity * 39}% / ${Math.min(.95, .35 + haze)} )`;
   return `<style>${css}</style><div class="pm-camera" data-room="${room}" style="animation:${animation};--pm-room-blur:${blur}px">
     <img class="pm-room-plate" alt="" draggable="false" src="${plate}">
-    ${original ? (stockPlate && reveal && layerHtml ? `<div class="pm-chairperson-reveal" style="animation:${reveal}">
-      ${layerHtml}
-    </div>` : '') : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
+    ${original ? `${table}
+      ${ring && atmosphereReveal ? `<div class="pm-ring-backdrop" data-meeting-atmosphere style="animation:${atmosphereReveal};--pm-ring-color:${ringColor};${atmosphere}">
+        <div class="pm-ring-motion">${data.meetingFogImage ? `<img src="${fogTexture}" alt="" draggable="false">` : ''}</div>
+      </div>` : ''}
+      ${reveal ? `<div class="pm-chairperson-reveal" style="animation:${reveal}">${chairperson}</div>` : ''}` : `<div class="pm-light" style="--pm-light:${light};opacity:${opacity}"></div>
       ${layerHtml}
       <div class="pm-air" style="--pm-light:${light};opacity:${haze}"></div>`}
-  </div>${original && stockPlate ? `
-    <div class="pm-beam" style="opacity:${Math.min(1, .35 + opacity + haze)}">
-      <img src="${POWER_MEETING_ASSETS}amber-atmosphere.webp" alt="" draggable="false">
-    </div>` : ''}`;
+  </div>
+    <div class="pm-beam" data-meeting-atmosphere style="${atmosphere};opacity:${Math.min(1, .35 + opacity + haze)}">
+      <img src="${fogTexture}" alt="" draggable="false">
+    </div>`;
 }
 
 window.tplSyncPowerMeeting = function(root, data) {
@@ -31121,7 +31152,9 @@ window.tplSyncPowerMeeting = function(root, data) {
   const key = JSON.stringify([
     data.meetingRoom, data.meetingMove, data.meetingScale, data.meetingDuration,
     data.meetingSpeed, data.meetingPass, data.meetingEase, data.meetingBg, data.meetingLayers,
-    data.spotlightWarmth, data.fogDensity, data.dofIntensity
+    data.spotlightWarmth, data.fogDensity, data.dofIntensity,
+    data.meetingAtmosphere, data.meetingFogMotion, data.meetingFogSpeed,
+    data.meetingFogPathX, data.meetingFogPathY, data.meetingFogSize, data.meetingFogImage
   ]);
   if (composition.dataset.settings !== key) {
     composition.dataset.settings = key;
@@ -37748,6 +37781,44 @@ function openTopTemplateCustomizer(tpl) {
         setTimeout(() => showTextTimingAlert(''), 2000);
       });
     }
+  }
+
+  const meetingStage = document.getElementById('tpl-modal-preview-stage');
+  if (meetingStage && !meetingStage.dataset.powerMeetingEditBound) {
+    meetingStage.dataset.powerMeetingEditBound = 'true';
+    meetingStage.addEventListener('click', event => {
+      if (!topCustomizerState.is3DMode || topCustomizerState.currentTpl?.id !== 'power-meeting') return;
+      const target = event.target.closest('.tpl-power-meeting');
+      if (!target) return;
+      document.querySelector('.rg-inspector-tab[data-tab="content"]')?.click();
+      const inspector = document.querySelector('.rg-custom-layer-inspector[data-power-meeting]');
+      if (!inspector) return;
+      const layer = event.target.closest('[data-meeting-index]');
+      if (layer) {
+        const picker = inspector.querySelector('#pm-layer');
+        picker.value = layer.dataset.meetingIndex;
+        picker.dispatchEvent(new Event('change'));
+        picker.closest('details').open = true;
+        picker.focus();
+      } else if (event.target.closest('[data-meeting-atmosphere]') ||
+        event.clientY < target.getBoundingClientRect().top + target.clientHeight * .35) {
+        const fog = inspector.querySelector('[data-meeting-field="meetingFogMotion"]');
+        fog.closest('details').open = true;
+        fog.focus();
+      } else {
+        const rect = target.getBoundingClientRect();
+        const room = window.tplGetContextualData?.('power-meeting')?.meetingRoom || 'original';
+        const x = (event.clientX - rect.left) / rect.width;
+        const y = (event.clientY - rect.top) / rect.height;
+        if (room === 'original' && y > .59 && x > .27 && x < .73) {
+          const picker = inspector.querySelector('#pm-layer');
+          picker.value = '1';
+          picker.dispatchEvent(new Event('change'));
+          picker.closest('details').open = true;
+          picker.focus();
+        } else inspector.querySelector('#pm-up-scene')?.closest('label')?.scrollIntoView({ block: 'nearest' });
+      }
+    });
   }
 
   if (typeof initDocFullscreenToggle === 'function') initDocFullscreenToggle();

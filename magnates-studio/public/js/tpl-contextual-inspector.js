@@ -16976,15 +16976,15 @@
     // =========================================================================
     if (tplId === 'power-meeting') {
       if (wrapSec) wrapSec.style.display = 'none';
-      const select = (key, label, choices) => `<label>${label}
+      const select = (key, label, choices, fallback) => `<label>${label}
         <select data-meeting-field="${key}">
-          ${choices.map(([value, text]) => `<option value="${value}" ${data[key] === value ? 'selected' : ''}>${text}</option>`).join('')}
+          ${choices.map(([value, text]) => `<option value="${value}" ${(data[key] ?? fallback) === value ? 'selected' : ''}>${text}</option>`).join('')}
         </select></label>`;
       const numeric = (key, label, min, max, step, fallback) => `<label>${label}
         <input type="number" data-meeting-field="${key}" min="${min}" max="${max}" step="${step}"
           value="${Number.isFinite(Number(data[key])) ? Number(data[key]) : fallback}"></label>`;
       container.innerHTML = `
-        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-power-meeting data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div class="rg-section-header" style="display:none;"><span class="rg-section-title">Power Meeting Cinematic Engine</span></div>
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">💼 Power Meeting Cinematic Engine</span>
@@ -17004,11 +17004,24 @@
           <details>
             <summary>Image layers</summary>
             <label>Layer <select id="pm-layer"></select></label>
+            <label>Replace selected image <input type="file" id="pm-layer-image" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+            <button type="button" id="pm-layer-reset">Reset selected image</button>
             <label>X offset (%) <input id="pm-layer-x" type="number" min="-100" max="100" value="0"></label>
             <label>Y offset (%) <input id="pm-layer-y" type="number" min="-100" max="100" value="0"></label>
             <label>Scale <input id="pm-layer-scale" type="number" min=".1" max="4" step=".05" value="1"></label>
             <label>Person pass timing <input id="pm-layer-timing" type="number" min=".2" max="4" step=".05" value="1"></label>
             <label><input id="pm-layer-hidden" type="checkbox"> Hide layer</label>
+          </details>
+          <details>
+            <summary>Light and fog animation</summary>
+            ${select('meetingAtmosphere', 'Close-up look', [['ring', 'Dark ring'], ['smoke', 'Bright smoke']], 'ring')}
+            ${select('meetingFogMotion', 'Atmosphere motion', [['drift', 'Side Drift'], ['rise', 'Fog Rise'], ['orbit', 'Halo Orbit'], ['pulse', 'Light Pulse'], ['still', 'Locked Atmosphere']], 'drift')}
+            ${numeric('meetingFogSpeed', 'Motion speed (×)', .1, 5, .1, 1)}
+            ${numeric('meetingFogPathX', 'Horizontal path (%)', -30, 30, 1, 3)}
+            ${numeric('meetingFogPathY', 'Vertical path (%)', -30, 30, 1, 4)}
+            ${numeric('meetingFogSize', 'Atmosphere scale (×)', .55, 1.8, .05, 1)}
+            <label>Replace atmosphere image <input type="file" id="pm-fog-image" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
+            <button type="button" id="pm-fog-reset">Reset atmosphere image</button>
           </details>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <div style="display: flex; flex-direction: column; gap: 3px;">
@@ -17061,19 +17074,39 @@
       };
       layerPicker.addEventListener('change', loadLayer);
       loadLayer();
+      const updateLayer = (index, patch) => {
+        const current = window.tplGetContextualData('power-meeting');
+        const rooms = current.meetingLayers || {};
+        const layers = rooms[room] || {};
+        window.tplSetContextualData('power-meeting', {
+          meetingLayers: { ...rooms, [room]: { ...layers, [index]: { ...layers[index], ...patch } } }
+        });
+      };
       for (const [key, input] of Object.entries(layerFields)) {
         input.addEventListener('change', () => {
           if (!input.validity.valid || !layerPicker.value) return;
-          const current = window.tplGetContextualData('power-meeting');
-          const rooms = current.meetingLayers || {};
-          const layers = rooms[room] || {};
-          const index = layerPicker.value;
-          const value = key === 'hidden' ? input.checked : input.valueAsNumber;
-          window.tplSetContextualData('power-meeting', {
-            meetingLayers: { ...rooms, [room]: { ...layers, [index]: { ...layers[index], [key]: value } } }
-          });
+          updateLayer(layerPicker.value, { [key]: key === 'hidden' ? input.checked : input.valueAsNumber });
         });
       }
+      const readImage = (event, apply) => {
+        const file = event.target.files?.[0];
+        if (!file || !/^image\/(png|jpeg|webp|gif|avif)$/.test(file.type)) return;
+        const reader = new FileReader();
+        reader.onload = () => { if (typeof reader.result === 'string') apply(reader.result); };
+        reader.readAsDataURL(file);
+        event.target.value = '';
+      };
+      const updateScene = patch => window.tplSetContextualData('power-meeting', patch);
+      container.querySelector('#pm-layer-image').addEventListener('change', event => {
+        const index = layerPicker.value;
+        if (index) readImage(event, image => updateLayer(index, { image, hidden: false }));
+      });
+      container.querySelector('#pm-layer-reset').addEventListener('click', () => {
+        if (layerPicker.value) updateLayer(layerPicker.value, { image: '' });
+      });
+      container.querySelector('#pm-fog-image').addEventListener('change', event =>
+        readImage(event, meetingFogImage => updateScene({ meetingFogImage })));
+      container.querySelector('#pm-fog-reset').addEventListener('click', () => updateScene({ meetingFogImage: '' }));
       container.querySelectorAll('[data-meeting-field]').forEach(input => {
         input.addEventListener('change', () => {
           if (input.type === 'number' && !input.validity.valid) return;
@@ -17089,10 +17122,8 @@
       container.querySelector('#pm-inp-hl')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { headline: e.target.value }));
       container.querySelector('#pm-inp-sub')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { subline: e.target.value }));
       container.querySelector('#pm-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('power-meeting', { accentColor: e.target.value }));
-      container.querySelector('#pm-up-scene')?.addEventListener('change', e => {
-        const f = e.target.files && e.target.files[0];
-        if (f) window.tplSetContextualData('power-meeting', { meetingBg: URL.createObjectURL(f) });
-      });
+      container.querySelector('#pm-up-scene').addEventListener('change', event =>
+        readImage(event, meetingBg => updateScene({ meetingBg })));
       window.tplWireUniversalBgControls('power-meeting', container);
       return;
     }
