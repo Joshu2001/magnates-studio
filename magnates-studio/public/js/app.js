@@ -28545,19 +28545,6 @@ id: 'map',
     secondaryImage: '/silhouette_sitting_phone.png'
   },
   {
-    id: 'magnates-media-article-highlight',
-    title: 'Article',
-    category: 'Paper / Cutout',
-    badge: 'Magnates Media Signature',
-    difficulty: '1-Click',
-    timeToApply: '2 sec',
-    previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'The camera pans smoothly across newspaper clippings while highlighting key sentences.',
-    tags: ['Article Pan', 'Text Highlight', 'Newspaper Zoom', 'Marker Bleed', 'Magnates Media'],
-    defaultImage: 'https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1585829365295-ab7cd400c167?w=800&auto=format&fit=crop&q=80'
-  },
-  {
     id: 'magnates-media-particle-vfx',
     hidden: true,
     title: 'Particle',

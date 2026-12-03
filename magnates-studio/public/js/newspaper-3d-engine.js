@@ -479,7 +479,13 @@
     const camera = new THREE.PerspectiveCamera(fov, w / h, 0.1, 100);
     camera.position.set(0, -0.35, 4.35);
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    let renderer;
+    try {
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+    } catch (err) {
+      host.innerHTML = `<div style="color:#f87171;display:flex;align-items:center;justify-content:center;height:100%;font-size:12px;">WebGL unavailable: ${err.message}</div>`;
+      return;
+    }
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.setSize(w, h);
     renderer.outputEncoding = THREE.sRGBEncoding;
@@ -567,6 +573,8 @@
       meshPreset,
       warmSpot,
       rimLight,
+      lastW: w,
+      lastH: h,
       lastData: Object.assign({}, data),
       lastHlProg: -1
     };
@@ -618,10 +626,12 @@
     const dur = Math.max(1, Number(duration || 5.0));
     const time = Math.max(0, Number(t || 0));
 
-    // Resize if container changed
+    // Resize only if CSS container dimensions actually changed (avoid HiDPI thrashing)
     const cw = state.host.clientWidth;
     const ch = state.host.clientHeight;
-    if (cw > 0 && ch > 0 && (state.renderer.domElement.width !== cw || state.renderer.domElement.height !== ch)) {
+    if (cw > 0 && ch > 0 && (cw !== state.lastW || ch !== state.lastH)) {
+      state.lastW = cw;
+      state.lastH = ch;
       state.camera.aspect = cw / ch;
       state.camera.updateProjectionMatrix();
       state.renderer.setSize(cw, ch, false);
