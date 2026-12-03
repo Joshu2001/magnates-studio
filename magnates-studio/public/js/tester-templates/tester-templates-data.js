@@ -1111,7 +1111,7 @@
     "origCategory": "Motion",
     "badge": "FEATURED",
     "difficulty": "Easy",
-    "timeToApply": "1.5-2s",
+    "timeToApply": "5s",
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
     "description": "The camera punches inward on a key beat backed by a deep bass drop.",
     "tags": [

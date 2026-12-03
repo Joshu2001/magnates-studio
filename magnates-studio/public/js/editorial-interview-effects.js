@@ -42,7 +42,13 @@
       ['preset', 'Tension preset', ['Celebration to testimony', 'Classic study']],
       ['darkness', 'Testimony darkness', 0, 1, .01, .64],
       ['darkRadius', 'Spotlight radius', .15, .8, .01, .42],
-      ['hits', 'Flash words (separate with |)', 'string', null, null, 'HE HAD | EVERYTHING'],
+      ['wordStart', 'Word sequence start', 0, .6, .01, .08],
+      ['heHold', 'First word hold', .1, 2, .05, .95],
+      ['lostHold', 'Second word hold', .1, 2, .05, .48],
+      ['lastHold', 'Final word hold', .1, 2, .05, .75],
+      ['wordSpeed', 'Word sequence speed', .4, 2.5, .05, 1],
+      ['lastColor', 'Final word highlight', '#ffd541'],
+      ['hits', 'Flash words (separate with |)', 'string', null, null, 'HE | LOST | EVERYTHING'],
       ['beforeImage', 'Before scene', 'image', null, null, base + 'celebration.webp'],
       ['interviewImage', 'Interview scene', 'image', null, null, ''],
       ['cue', 'Top cue', 'string', null, null, 'KEY TESTIMONY'],
@@ -83,10 +89,21 @@
     ctx.fillStyle=c.subtitleColor||'#aeb8c8';ctx.font=`600 ${h*.023}px Arial,sans-serif`;ctx.fillText(String(c.subjectTitle||'FORMER CEO, COMPANY INC.').slice(0,56),x+bw*.055,y+bh*.78);
     ctx.fillStyle='#e5eaf2';ctx.font=`700 ${h*.018}px Arial,sans-serif`;ctx.fillText(String(c.metaTag||'INTERVIEW / EXPERT ANALYSIS').toUpperCase().slice(0,64),x,y-h*.018);ctx.restore();
   }
-  function flashWord(config, phase, classic) {
-    const words = String(config.hits ?? 'HE HAD | EVERYTHING').split('|').map(word => word.trim()).filter(Boolean);
-    const index = Math.floor(Math.max(0, phase - (classic ? 1 : 0)) * 2.6);
-    return (words[index] || config.text || 'LOST...').toUpperCase();
+  function flashWord(config, time, duration) {
+    const raw = config.hits === 'HE HAD | EVERYTHING' ? 'HE | LOST | EVERYTHING' : config.hits;
+    const words = String(raw || 'HE | LOST | EVERYTHING').split('|').map(word => word.trim()).filter(Boolean);
+    const elapsed = (time - duration * config.wordStart) * config.wordSpeed;
+    if (elapsed < 0) return {text: '', opacity: 0};
+    let remaining = elapsed;
+    for (let i = 0; i < words.length; i++) {
+      const last = i === words.length - 1;
+      const hold = last ? config.lastHold : i === 0 ? config.heHold : config.lostHold;
+      if (remaining <= hold) {
+        return {text: words[i].toUpperCase(), last, opacity: smooth(remaining / (last ? .025 : i === 0 ? .42 : .09))};
+      }
+      remaining -= hold;
+    }
+    return {text: '', opacity: 0};
   }
   function draw(ctx,w,h,tpl,c={},time=0,duration=2){
     const id=tpl?.id;if(!fields[id])return false;const t=clamp(time/Math.max(.01,duration));
@@ -159,8 +176,8 @@
       spotlight.addColorStop(1, `rgba(0,0,0,${blend * (c.darkness ?? .64)})`);
       ctx.fillStyle = spotlight; ctx.fillRect(0, 0, w, h);
       const impact=phase>.8&&phase<1.18?Math.sin((phase-.8)/.38*Math.PI)*Number(c.intensity??.68):0;if(impact){ctx.fillStyle=`rgba(255,240,218,${impact*.15})`;ctx.fillRect(0,0,w,h)}
-      const reveal=smooth((phase-.14)/.22),motion=c.motion||'Soft focus',text=flashWord(c, phase, classic),font=String(c.fontFamily||'Space Grotesk');
-      ctx.save();ctx.globalAlpha=motion==='Flicker cut'&&impact>.4?.52:reveal;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${h*.084*(1+impact*.1)}px "${font}",Arial,sans-serif`;ctx.fillStyle=c.textColor||'#f8fafc';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=h*.025;ctx.shadowOffsetY=h*.008;
+      const reveal=smooth((phase-.14)/.22),motion=c.motion||'Soft focus',word=flashWord(c, time, duration),text=word.text,font=String(c.fontFamily||'Space Grotesk');
+      ctx.save();ctx.globalAlpha=motion==='Flicker cut'&&impact>.4?.52 * word.opacity:word.opacity;ctx.textAlign='center';ctx.textBaseline='middle';ctx.font=`900 ${h*.084*(1+impact*.1)}px "${font}",Arial,sans-serif`;ctx.fillStyle=word.last ? c.lastColor : c.textColor||'#f8fafc';ctx.shadowColor='rgba(0,0,0,.85)';ctx.shadowBlur=h*.025;ctx.shadowOffsetY=h*.008;
       if(motion==='Tracking reveal')ctx.letterSpacing=`${(1-reveal)*w*.045}px`;ctx.fillText(text,w*.5,h*.51+(motion==='Quick punch'?(1-reveal)*h*.03:0),w*.84);ctx.restore();
       ctx.save();ctx.globalAlpha=.75;ctx.textAlign='center';ctx.textBaseline='top';ctx.font=`700 ${h*.018}px "JetBrains Mono",monospace`;ctx.fillStyle=c.accentColor||'#fbbf24';ctx.letterSpacing=`${w*.002}px`;ctx.fillText(String(c.cue||'KEY TESTIMONY').toUpperCase(),w*.5,h*Number(c.cuePosition??8)/100,w*.7);ctx.restore();
     }

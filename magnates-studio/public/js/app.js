@@ -37232,6 +37232,7 @@ function openTopTemplateCustomizer(tpl) {
   } else {
     topCustomizerState.duration = parseFloat(tpl.timeToApply) || 6;
   }
+  topCustomizerState.duration = window.MotionTemplateEffects?.sceneDuration(tpl.id, topCustomizerState.duration) ?? topCustomizerState.duration;
   if (!window.__rgPreservingStoryboardScenes) {
     projectScenes = [
       {

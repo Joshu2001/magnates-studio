@@ -122,7 +122,16 @@
       ['preZoom', 'Opening creep', 0, .25, .01, .04],
       ['exitImage', 'Replace ending shot', 'image', null, null, ''],
       ['reveal', 'End transition', ['Off', 'Left slide']],
-      ...reveal.slice(1),
+      ...reveal.slice(1, 2),
+      ['revealTime', 'Slide duration (seconds)', .1, 4, .05, .55],
+      ['seam', 'Slide seam effect', ['Fog', 'Light', 'Fire', 'Off']],
+      ['seamStrength', 'Seam opacity', 0, 1, .01, .75],
+      ['seamWidth', 'Seam width', .03, .45, .01, .2],
+      ['seamTint', 'Seam tint', '#e7edff'],
+      ['tilt', 'Punch tilt (degrees)', -25, 25, 1, 0],
+      ['sizeAfter', 'Size after punch', .65, 2, .01, 1.2],
+      ['settleTime', 'Settle duration (seconds)', .1, 1.5, .05, .45],
+      ['edgeStyle', 'Vignette style', ['Dark', 'Light', 'Off']],
       ['zoomTime', 'Zoom duration', .02, .5, .01, .17],
       ['pan', 'Horizontal pan', -15, 15, 1, 0],
       ['motion', 'Zoom motion', ['Snap and settle', 'Hard cut', 'Smooth punch']],
@@ -139,6 +148,20 @@
   function settings(id, draft = window.tplGetContextualData?.(id)?.motionEffect || {}) {
     return Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
       [key, draft[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)]));
+  }
+  function sceneDuration(id, base = 2) {
+    if (id !== punch) return base;
+    const c = settings(id);
+    return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
+  }
+  function syncDuration(id, root) {
+    if (id !== punch || !root) return;
+    const duration = sceneDuration(id);
+    root.dataset.duration = duration;
+    if (window.topCustomizerState) window.topCustomizerState.duration = duration;
+    if (typeof projectScenes !== 'undefined' && projectScenes[activeStoryboardSceneIndex]?.tplId === id) {
+      projectScenes[activeStoryboardSceneIndex].duration = duration;
+    }
   }
   function mount(host, tpl) {
     const root = document.createElement('div');
@@ -412,7 +435,7 @@
         window.tplSetContextualData(id, {motionEffect: {...(window.tplGetContextualData(id)?.motionEffect || {}), [key]: current[key]}});
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
-        if (root) step(stage, id, Number(root.dataset.time || 0));
+        if (root) { syncDuration(id, root); step(stage, id, Number(root.dataset.time || 0)); }
       });
       label.append(value, input);
       if (key === 'grainStyle') {
@@ -657,5 +680,5 @@
     const name = 'Sub-bass riser and drop.wav';
     return {id: clip.id + '-audio', name, url, file: {name, url, isAudio: true}, start: clip.start, duration: clip.duration, volume: 1};
   }
-  window.MotionTemplateEffects = {supportsEditorial, supports: id => Object.hasOwn(fields, id), mount, step, inspector, draw, clip, audioClip};
+  window.MotionTemplateEffects = {sceneDuration, supportsEditorial, supports: id => Object.hasOwn(fields, id), mount, step, inspector, draw, clip, audioClip};
 })();

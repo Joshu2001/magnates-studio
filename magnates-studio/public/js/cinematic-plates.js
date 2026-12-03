@@ -92,20 +92,39 @@
     layer.fillRect(0, 0, w, h);
     layer.restore();
     ctx.drawImage(subjectCanvas, 0, 0);
+  }
+
+  function vignette(ctx, w, h, c) {
+    if (c.edgeStyle === 'Off') return;
     ctx.save();
     const radius = Math.max(w, h);
     const edge = ctx.createRadialGradient(w / 2, h / 2, radius * (c.edgeRadius ?? .4) / 2,
       w / 2, h / 2, radius * .64);
     edge.addColorStop(0, 'transparent');
-    edge.addColorStop(1, c.edgeColor || '#080411');
+    edge.addColorStop(1, c.edgeStyle === 'Light' ? '#fff3db' : c.edgeColor || '#080411');
     ctx.globalAlpha = (c.edgeStrength ?? .28) * (c.studioLook === 'Dark purple studio' ? 1 : .8);
     ctx.fillStyle = edge;
     ctx.fillRect(0, 0, w, h);
     ctx.restore();
   }
-
+  function paintSeam(ctx, w, h, progress, c) {
+    if (progress <= 0 || progress >= 1 || c.seam === 'Off') return;
+    const x = w * (1 - progress);
+    const width = w * c.seamWidth;
+    const tint = c.seam === 'Fire' ? '#ff922d' : c.seamTint;
+    const fade = ctx.createLinearGradient(x - width, 0, x + width, 0);
+    fade.addColorStop(0, 'transparent');
+    fade.addColorStop(.5, tint);
+    fade.addColorStop(1, 'transparent');
+    ctx.save();
+    ctx.globalAlpha = c.seamStrength * Math.sin(Math.PI * progress);
+    ctx.fillStyle = fade;
+    ctx.fillRect(x - width, 0, width * 2, h);
+    ctx.restore();
+  }
   function draw(ctx, width, height, template, c, time, duration) {
-    const t = clamp(time / duration);
+    const punch = template.id === 'anim-punch-zoom';
+    const t = clamp(time / (punch ? 2 : duration));
     const film = template.id === 'vintage-film-burn';
     ctx.save();
     ctx.beginPath();
@@ -162,10 +181,16 @@
       const ease = c.motion === 'Hard cut' ? Number(t >= c.timing) : smooth(elapsed / (c.zoomTime * (c.motion === 'Smooth punch' ? 1.6 : 1)));
       const settle = c.motion === 'Snap and settle' ? Math.sin(Math.PI * clamp((elapsed - c.zoomTime) / .26)) * c.bounce : 0;
       const zoom = 1 + smooth(t / c.timing) * (c.preZoom ?? .04) * (1 - ease) + (c.scale - 1) * (ease + settle);
-      const reveal = c.reveal === 'Left slide' ? smooth((t - c.revealAt) / c.revealTime) : 0;
+      const settleProgress = smooth((time - 2 * (c.timing + c.zoomTime)) / (c.settleTime ?? .45));
+      const size = zoom + ((c.sizeAfter ?? 1.2) - zoom) * settleProgress;
+      const tilt = (c.tilt ?? 0) * ease * Math.PI / 180;
+      const reveal = c.reveal === 'Left slide' ? smooth(punch ? (time - 2 * c.revealAt) / c.revealTime : (t - c.revealAt) / c.revealTime) : 0;
       slide(ctx, width, height, reveal, null, c.exitImage || template.secondaryImage || '/paper_tear_revealed_city.jpg', () => {
         if (c.subject === 'Portrait' && !c.portraitImage) {
-          studioPortrait(ctx, width, height, c, zoom, ease);
+          ctx.translate(width / 2, height / 2);
+          ctx.rotate(tilt);
+          ctx.translate(-width / 2, -height / 2);
+          studioPortrait(ctx, width, height, c, size, ease);
           return;
         }
         const x = width * c.x / 100;
@@ -174,7 +199,8 @@
         const pan = ease * width * c.pan / 100;
         const safePan = newspaper ? pan : Math.max(-(zoom - 1) * (width - x), Math.min((zoom - 1) * x, pan));
         ctx.translate(x - safePan, y);
-        ctx.scale(zoom, zoom);
+        ctx.rotate(tilt);
+        ctx.scale(size, size);
         ctx.translate(-x, -y);
         if (newspaper) {
           ctx.translate(0, -ease * height * c.pageTravel / 100);
@@ -192,6 +218,8 @@
         }
         ctx.restore();
       });
+      paintSeam(ctx, width, height, reveal, c);
+      vignette(ctx, width, height, c);
       ctx.restore();
       return;
     }
@@ -250,17 +278,21 @@
       const elapsed = Math.max(0, t - c.timing);
       const approach = c.motion === 'Hard cut' ? Number(t >= c.timing) : smooth(elapsed / (c.motion === 'Smooth punch' ? c.zoomTime * 1.6 : c.zoomTime));
       const bounce = c.motion === 'Snap and settle' ? Math.sin(Math.PI * clamp((elapsed - c.zoomTime) / .26)) * c.bounce * approach : 0;
-      const scale = standalone ? 1 : 1 + (c.scale - 1) * (approach + bounce);
-      const reveal = c.reveal === 'Left slide' ? smooth((t - c.revealAt) / c.revealTime) : 0;
+      const impactScale = 1 + (c.scale - 1) * (approach + bounce);
+      const recovery = smooth((time - 2 * (c.timing + c.zoomTime)) / (c.settleTime ?? .45));
+      const scale = standalone ? 1 : impactScale + ((c.sizeAfter ?? 1.2) - impactScale) * recovery;
+      const reveal = c.reveal === 'Left slide' ? smooth(punch ? (time - 2 * c.revealAt) / c.revealTime : (t - c.revealAt) / c.revealTime) : 0;
       slide(ctx, width, height, reveal, standalone ? template.defaultImage : base + 'desk.webp', c.exitImage || template.secondaryImage || '/paper_tear_revealed_city.jpg', () => {
         ctx.save();
         const x = width * (c.x ?? 50) / 100, y = height * (c.y ?? 50) / 100;
         ctx.translate(x, y);
+        if (punch) ctx.rotate((c.tilt ?? 0) * approach * Math.PI / 180);
         ctx.scale(scale, scale);
         ctx.translate(-x - width * (standalone ? 0 : approach * c.pan / 100), -y);
-        plate(ctx, standalone ? base + 'document.webp' : base + 'document.webp', width, height, false);
+        plate(ctx, base + 'document.webp', width, height, false);
         ctx.restore();
       });
+      if (punch) { paintSeam(ctx, width, height, reveal, c); vignette(ctx, width, height, c); }
     }
     ctx.restore();
   }

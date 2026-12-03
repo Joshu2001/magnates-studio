@@ -20,7 +20,11 @@
     'flash-frame': [
       ['scenario', 'Scenario', ['Original scenes', 'Night encounter']],
       ['rate', 'Playback speed (negative reverses)', -2, 2, .05, 1],
-      ['foreground', 'Replace encounter cutout', 'image', null, null, ''],
+      ['incomingTime', 'Incoming blend duration (scene fraction)', .03, .6, .01, .22],
+      ['incomingZoom', 'Incoming push scale', 1, 2, .01, 1.22],
+      ['incomingSpeed', 'Incoming push speed', .2, 3, .05, .8],
+      ['bubbles', 'Glass bubbles', 0, 1, .01, .65],
+      ['bubbleSpeed', 'Bubble rise speed', 0, 3, .05, .75],
       ['firstImage', 'Replace opening shot', 'image', null, null, ''],
       ['secondImage', 'Replace closing shot', 'image', null, null, ''],
       ['cutAt', 'Flash position', .1, .9, .01, .5],
@@ -34,14 +38,20 @@
       ['grain', 'Film grain intensity', 0, 1, .01, .28]
     ],
     'impact-zoom': [
-      ['scene', 'Impact scene', ['Water', 'Person over water']],
-      ['person', 'Replace foreground cutout', 'image', null, null, ''],
+      ['scene', 'Impact scene', ['Water', 'City building', 'City at night']],
+      ['sceneExit', 'Fly-through light', ['Diverging light', 'Fog wipe', 'Window glow', 'Off']],
+      ['sceneExitAt', 'Fly-through start', .45, .9, .01, .62],
+      ['sceneExitScale', 'Fly-through zoom', 1, 3, .01, 1.55],
+      ['sceneExitImage', 'Replace destination image', 'image', null, null, ''],
+      ['surfaceA', 'Near wave strength', 0, 1, .01, .36],
+      ['surfaceB', 'Mid wave strength', 0, 1, .01, .22],
+      ['surfaceC', 'Far wave strength', 0, 1, .01, .14],
       ['depth', 'Water depth motion', 0, 1, .01, .28],
       ['flow', 'Water flow speed', 0, 2, .05, .45],
       ['decay', 'Ripple decay', .2, 5, .1, 2.1],
       ['image', 'Replace impact image', 'image', null, null, ''],
       ['intensity', 'Impact intensity', 0, 1, .01, .72],
-      ['scale', 'Zoom scale', 1, 2.6, .02, 1.42],
+      ['scale', 'Zoom scale', 1, 4, .02, 2.1],
       ['impactAt', 'Impact point', .1, .8, .01, .42],
       ['motion', 'Impact motion', ['Ripple', 'Ripple and settle', 'Double ripple']],
       ['rippleSpeed', 'Ripple speed', .05, 2.5, .05, .3],
@@ -127,16 +137,33 @@
       const closing = encounter ? c.secondImage || '/tokyo_1987_cinematic.jpg' : second;
       const drawClosing = opts => {
         const opacity = ctx.globalAlpha;
-        plate(ctx, closing, width, height, opts);
-        if (encounter) plate(ctx, c.foreground || '/ceo_portrait_alpha_cutout.png', width, height, {scale: opts.scale, x: width * .12});
+        const progress = smooth(Math.max(0, clock - at) * (c.incomingSpeed ?? .8) * 3);
+        const scale = Math.max(opts.scale, 1 + progress * ((c.incomingZoom ?? 1.22) - 1));
+        plate(ctx, closing, width, height, {scale});
+        if (!encounter && !reverse && !c.secondImage) {
+          ctx.save();
+          ctx.translate(width / 2, height / 2);
+          ctx.scale(scale, scale);
+          ctx.translate(-width / 2, -height / 2);
+          for (let i = 0; i < 24; i++) {
+            const rise = (i * .618 + time * (c.bubbleSpeed ?? .75) * .52) % 1;
+            const spread = .014 + rise * .022;
+            const x = width * (.502 + Math.sin(i * 8.3 + rise) * spread);
+            const y = height * (.786 - rise * .16);
+            ctx.globalAlpha = opacity * (c.bubbles ?? .65) * Math.sin(Math.PI * rise) * .7;
+            ctx.strokeStyle = '#fff3c4';
+            ctx.beginPath(); ctx.arc(x, y, width * (.0008 + rise * .0006), 0, 2 * Math.PI); ctx.stroke();
+          }
+          ctx.restore();
+        }
         ctx.globalAlpha = opacity;
       };
       if (c.motion === 'Cross dissolve') {
         plate(ctx, first, width, height, {scale: 1.035});
-        ctx.globalAlpha = smooth(.5 + d * .5); drawClosing({scale: 1.035});
+        ctx.globalAlpha = smooth(.5 + (clock - at) / (c.incomingTime ?? .22)); drawClosing({scale: 1.035});
       } else if (c.motion === 'Soft wipe') {
         plate(ctx, first, width, height, {scale: 1.035});
-        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, width * smooth(.5 + d * .5), height); ctx.clip();
+        ctx.save(); ctx.beginPath(); ctx.rect(0, 0, width * smooth(.5 + (clock - at) / (c.incomingTime ?? .22)), height); ctx.clip();
         drawClosing({scale: 1.035}); ctx.restore();
       } else {
         const bump = Math.max(0, 1 - Math.abs(d)) * .24;
@@ -151,25 +178,50 @@
       ctx.fillStyle = color; ctx.fillRect(0, 0, width, height);
       if (c.grainStyle !== 'Off' && c.grain > 0) grain(ctx, width, height, time, c.grain, c.grainStyle === 'Coarse grain' ? .23 : .09);
     } else if (id === 'impact-zoom') {
-      const source = c.image || base + 'water.webp';
+      const source = c.image || (c.scene === 'City building' ? '/paper_tear_stock_city_wide.jpg' : c.scene === 'City at night' ? '/tokyo_1987_cinematic.jpg' : base + 'water.webp');
       const elapsed = Math.max(0, t - c.impactAt);
       const hit = t >= c.impactAt ? Math.exp(-elapsed * 8) * c.intensity : 0;
       const zoomIn = smooth(clamp(t / c.impactAt));
       const settle = c.motion === 'Ripple and settle' ? Math.sin(elapsed * 12 * c.rippleSpeed) * hit * .035 : 0;
-      const scale = 1.04 + zoomIn * (c.scale - 1) + settle;
+      const exitStart = c.sceneExitAt ?? .62;
+      const exitProgress = c.sceneExit === 'Off' ? 0 : clamp((t - exitStart) / Math.max(.01, .92 - exitStart));
+      const scale = 1.04 + zoomIn * (c.scale - 1) + settle + smooth(exitProgress) * ((c.sceneExitScale ?? 1.55) - 1);
       const focusX = width * c.focusX / 100, focusY = height * c.focusY / 100;
       const phase = elapsed * c.rippleSpeed;
       const rings = t < c.impactAt || c.intensity === 0 ? []
         : (c.motion === 'Double ripple' ? [phase, phase - .24] : [phase]).filter(ring => ring >= 0);
-      if (rings.length || c.depth > 0) {
+      if (c.scene !== 'City building' && c.scene !== 'City at night' && (rings.length || c.depth > 0 || c.surfaceA > 0 || c.surfaceB > 0 || c.surfaceC > 0)) {
         distort(ctx, source, width, height, focusX, focusY, scale, rings, c, elapsed, time);
       } else {
         plate(ctx, source, width, height, {scale});
       }
-      if (c.scene === 'Person over water') {
-        plate(ctx, c.person || '/ceo_portrait_alpha_cutout.png', width, height, {
-          scale: 1 + zoomIn * (c.scale - 1) * .6, y: height * .08 + settle * height
-        });
+      if (c.sceneExit !== 'Off') {
+        const progress = exitProgress;
+        if (progress > 0) {
+          const destination = c.sceneExitImage || '/paper_tear_revealed_city.jpg';
+          const incomingScale = 1 + (1 - smooth(progress)) * ((c.sceneExitScale ?? 1.55) - 1);
+          ctx.save();
+          ctx.globalAlpha = smooth((progress - .35) / .45);
+          plate(ctx, destination, width, height, {scale: incomingScale});
+          ctx.globalAlpha = Math.sin(Math.PI * progress) ** 2;
+          const radius = Math.max(width, height) * (.12 + progress * .95);
+          const glow = ctx.createRadialGradient(focusX, focusY, 0, focusX, focusY, radius);
+          glow.addColorStop(0, c.sceneExit === 'Window glow' ? '#fff5d5' : '#ffffff');
+          glow.addColorStop(.48, c.sceneExit === 'Fog wipe' ? '#dae9f6bb' : '#dbeaff55');
+          glow.addColorStop(1, 'transparent');
+          ctx.fillStyle = glow; ctx.fillRect(0, 0, width, height);
+          if (c.sceneExit === 'Diverging light') {
+            ctx.fillStyle = '#e8f5ff44';
+            for (let i = 0; i < 32; i++) {
+              const angle = i * 2.39996;
+              ctx.beginPath(); ctx.moveTo(focusX, focusY);
+              ctx.lineTo(focusX + radius * Math.cos(angle), focusY + radius * Math.sin(angle));
+              ctx.lineTo(focusX + radius * Math.cos(angle + .017), focusY + radius * Math.sin(angle + .017));
+              ctx.fill();
+            }
+          }
+          ctx.restore();
+        }
       }
       vignette(ctx, width, height, .28);
     }
@@ -195,8 +247,13 @@
           const wave = (distance - ring * unit * .82) / band;
           if (Math.abs(wave) < 2.8) offset += Math.sin(wave * 2.8) * Math.exp(-(wave ** 2)) * strength;
         }
-        const flow = (c.depth ?? .28) * unit * .004 * (y / h) *
-          Math.sin(y / h * 38 - time * (c.flow ?? .45) * (2 + y / h * 4));
+        const waveTime = time * (c.flow ?? .45);
+        const nearWave = (c.surfaceA ?? .22) * Math.sin(x / w * 30 + waveTime * 3 + y / h);
+        const midWave = (c.surfaceB ?? .16) * Math.sin(x / w * 19 - waveTime * 1.8 + y / h * 2);
+        const farWave = (c.surfaceC ?? .09) * Math.sin(x / w * 11 + waveTime * .8 + y / h * 3);
+        const flow = unit * .004 * (y / h) * (nearWave + midWave + farWave) +
+          (c.depth ?? .28) * unit * .004 * (y / h) *
+          Math.sin(y / h * 38 - waveTime * (2 + y / h * 4));
         if (Math.abs(offset) + Math.abs(flow) < .12 || distance < 1) continue;
         const sx = (x - left + flow + offset * dx / distance) / fit;
         const sy = (y - top + offset * dy / distance) / fit;
