@@ -847,8 +847,26 @@
     });
   }
 
+  const CLASSIC_STUDIO = 'classic_video_studio';
+  let classicStudioTexture;
+  let classicStudioFrame = -1;
+  function disposeClassicStudio() {
+    classicStudioTexture?.dispose();
+    classicStudioTexture = null;
+    classicStudioFrame = -1;
+  }
+
+  function updateClassicStudio(t, d) {
+    if (!classicStudioTexture || classicStudioFrame === Math.floor(t * 24)) return;
+    classicStudioFrame = Math.floor(t * 24);
+    const canvas = classicStudioTexture.image;
+    drawDocumentEnvironment(canvas.getContext('2d'), canvas.width, canvas.height, d, t);
+    classicStudioTexture.needsUpdate = true;
+  }
+
   let envToken = 0;
   function buildEnvironment(d) {
+    disposeClassicStudio();
     if (envGroup) { tsScene.remove(envGroup); disposeObject(envGroup); }
     envGroup = new THREE.Group(); dustPoints = null; raysMesh = null; floorMesh = null;
     tsScene.add(envGroup);
@@ -856,6 +874,16 @@
     tsScene.background = d.paperDisplay==='scene' ? new THREE.Color('#05070b') : null;
     tsRenderer.domElement.style.background = d.paperDisplay==='black' ? '#000' : '';
     if (d.paperDisplay!=='scene') return;
+    if (d.environment === CLASSIC_STUDIO) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 960;
+      canvas.height = 540;
+      classicStudioTexture = new THREE.CanvasTexture(canvas);
+      setSRGB(classicStudioTexture);
+      tsScene.background = classicStudioTexture;
+      updateClassicStudio(isManualScrub ? manualT : animClock, d);
+      return;
+    }
     const r = rng32(2024);
 
     if (d.bokeh !== false) {
@@ -1019,6 +1047,7 @@
     if (tsAnimFrame) { cancelAnimationFrame(tsAnimFrame); tsAnimFrame = null; }
     if (videoAnimFrame) { cancelAnimationFrame(videoAnimFrame); videoAnimFrame = null; }
     if (tsResizeObs) { tsResizeObs.disconnect(); tsResizeObs = null; }
+    disposeClassicStudio();
     if (tsControls) { tsControls.dispose(); tsControls = null; }
     if (tsRenderer) {
       if (tsRenderer.domElement && tsRenderer.domElement.parentElement) tsRenderer.domElement.parentElement.removeChild(tsRenderer.domElement);
@@ -1055,6 +1084,8 @@
     if (typeof THREE.OrbitControls !== 'undefined') {
       tsControls = new THREE.OrbitControls(tsCamera, tsRenderer.domElement);
       tsControls.enabled=false;
+      tsControls.enablePan = false;
+      tsControls.enableZoom = false;
       tsControls.enableDamping = true; tsControls.dampingFactor = 0.08;
       tsControls.minDistance = 60; tsControls.maxDistance = 900;
       tsControls.target.set(18, 12, 5);
@@ -1088,7 +1119,9 @@
       const dt = Math.min(0.1, (now - lastTimestamp) / 1000); lastTimestamp = now;
       const dd = liveData || d;
       if (!isManualScrub) animClock = (animClock + dt) % dd.duration;
-      updateAnimationStep(isManualScrub ? manualT : animClock, dd);
+      const time = isManualScrub ? manualT : animClock;
+      updateAnimationStep(time, dd);
+      updateClassicStudio(time, dd);
       if (dustPoints) {
         const a = dustPoints.geometry.attributes.position;
         for (let i = 0; i < a.count; i++) {
@@ -1155,7 +1188,7 @@
     const existing = stage.querySelector('#term-sheet-3d-viewport');
     if (existing && tsRenderer && existing.contains(tsRenderer.domElement)) {
       existing.dataset.interactive=String(interactive);
-      if (tsControls) tsControls.enabled=false;
+      stage.editorialFramingSync?.();
       syncLive(d);
       return;
     }
@@ -1169,6 +1202,9 @@
       const canvas=tsRenderer.domElement;
       window.bindEditorialPreviewFraming?.(canvas, {
         title:'Document', read:()=>liveData,
+        onOrbitMode:enabled=>{
+          if (tsControls) tsControls.enabled = enabled && vp.dataset.interactive === 'true';
+        },
         change:patch=>{userOrbited=false;window.tplSetContextualData?.(TEMPLATE_ID,patch);syncLive({...liveData,...patch});}
       });
       let start;
@@ -1234,11 +1270,8 @@
     return backdropAsset;
   }
 
-  function renderDirect2D(ctx, raw, t, cw, ch) {
-    if (!ctx) return;
-    const d = normalizeConfig(raw);
-    if (d.paperDisplay==='scene') {
-    if (d.environment && d.environment !== 'void_studio') {
+  function drawDocumentEnvironment(ctx, cw, ch, d, t) {
+    if (d.environment && d.environment !== 'void_studio' && d.environment !== CLASSIC_STUDIO) {
       ctx.drawImage(surfaceCanvas(d.environment), 0, 0, cw, ch);
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, cw, ch);
     } else drawVoidBackdrop(ctx, cw, ch, d);
@@ -1276,7 +1309,12 @@
       }
       ctx.restore();
     }
-    }
+  }
+
+  function renderDirect2D(ctx, raw, t, cw, ch) {
+    if (!ctx) return;
+    const d = normalizeConfig(raw);
+    if (d.paperDisplay === 'scene') drawDocumentEnvironment(ctx, cw, ch, d, t);
     const cv = renderFrame(d, Math.max(0, Math.min(d.duration, t)));
     ctx.save();
     const pose = paperPose(d,t);
@@ -1477,7 +1515,7 @@
       sel('ts-backdrop-preset','Backdrop image',[['Studio','Studio'],...Object.keys(backgrounds).map(name=>[name,name])],d.backdropPreset) +
       '<img id="ts-backdrop-preview" alt="" style="width:100%;max-height:90px;object-fit:cover;"' +
       (backgrounds[d.backdropPreset]?' src="'+backgrounds[d.backdropPreset]+'"':' hidden')+'>' +
-      sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
+      sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], [CLASSIC_STUDIO, 'Classic Video Studio'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
       chk('ts-bokeh', 'Parallax bokeh lights', d.bokeh !== false) + chk('ts-dust', 'Floating dust motes', d.dust !== false) + chk('ts-godrays', 'Volumetric god rays', d.godRays !== false) +
       sel('ts-float-sheet','Floating documents',[['off','None'],['curl','Corner curl'],['bow','Bowed sheet'],['scroll','Parchment scroll'],['pin','Paperclip'],['wave','Wave'],['letter','Stationery'],['holes','Binder holes'],['folds','Fabric folds']],d.floatingPaper) +
       range('ts-float-opacity','Floating document opacity',0,1,.01,d.floatingOpacity,'') +
@@ -1639,7 +1677,15 @@
       if (backgrounds[value]) preview.src=backgrounds[value];
       else preview.removeAttribute('src');
     });
-    bindSel('#ts-env', 'environment'); bindChk('#ts-bokeh', 'bokeh'); bindChk('#ts-dust', 'dust'); bindChk('#ts-godrays', 'godRays');
+    $('#ts-env')?.addEventListener('change', event => {
+      const environment = event.target.value;
+      if (environment === CLASSIC_STUDIO) {
+        updateData({environment, paperDisplay:'scene'}, true);
+      } else {
+        updateData({environment});
+      }
+    });
+    bindChk('#ts-bokeh', 'bokeh'); bindChk('#ts-dust', 'dust'); bindChk('#ts-godrays', 'godRays');
     bindRange('#ts-rays', 'godRayIntensity', ''); bindRange('#ts-light', 'lightIntensity', ''); bindColor('#ts-warmth', 'lightWarmth'); bindRange('#ts-vig', 'vignette', '');
     bindSel('#ts-foreground-paper','foregroundPaper');
     bindRange('#ts-hl-start','highlightStart',''); bindRange('#ts-hl-span','highlightSpan','');

@@ -178,10 +178,10 @@
       projectScenes[activeStoryboardSceneIndex].duration = duration;
     }
   }
-  function bindPreviewFraming(surface, {title,read,change}) {
+  function bindPreviewFraming(surface, {title,read,change,onOrbitMode}) {
     const stage = surface.closest('#tpl-modal-preview-stage');
     if (!stage) return;
-    let drag, originPointer, mode='move', origin=[read().viewOriginX ?? .5,read().viewOriginY ?? .5];
+    let drag, originPointer, mode=onOrbitMode?'orbit':'move', origin=[read().viewOriginX ?? .5,read().viewOriginY ?? .5];
     const clampView = (value,min,max) => Math.max(min,Math.min(max,value));
     const active = () => stage.contains(surface) && window.topCustomizerState?.is3DMode;
     const host = surface.parentElement;
@@ -207,14 +207,16 @@
     marker.setAttribute('aria-hidden','true');
     text.append(slider); panel.append(text,originButton);
     host.append(launcher,panel,marker);
+    const defaultTool = onOrbitMode ? 'orbit' : 'move';
     const sync = () => {
+      onOrbitMode?.(active() && mode === 'orbit');
       panel.hidden=!mode.startsWith('zoom');
       marker.hidden=panel.hidden;
       slider.value=read().viewZoom || 1;
       marker.style.left=origin[0]*100+'%'; marker.style.top=origin[1]*100+'%';
       originButton.setAttribute('aria-pressed',String(mode==='zoom-origin'));
       originButton.textContent=mode==='zoom-origin'?'Tap the preview':'Set zoom origin';
-      surface.style.cursor=!active()?'':mode==='move'?'grab':mode==='zoom-origin'?'crosshair':'';
+      surface.style.cursor=!active()?'':['move','orbit'].includes(mode)?'grab':mode==='zoom-origin'?'crosshair':'';
     };
     const zoom = value => {
       const {viewZoom=1,viewX=0,viewY=0}=read();
@@ -230,14 +232,17 @@
     const open = point => window.RegaarderContextualToolbar?.showForObject({
       contextType:'template', objectKey:title, label:title, variant:'object3d', anchorElement:surface,
       anchorRect:point?{left:point.x,top:point.y,right:point.x,bottom:point.y,width:0,height:0}:null,
+      previewOrbit:!!onOrbitMode,
       previewTool:()=>mode==='zoom-origin'?'zoom-tool':mode,
       previewCommands:command=>{
         if (command==='reset-view') {
-          mode='move'; origin=[.5,.5];change({viewZoom:1,viewX:0,viewY:0,viewOriginX:.5,viewOriginY:.5});
+          mode=defaultTool; origin=[.5,.5];change({viewZoom:1,viewX:0,viewY:0,viewOriginX:.5,viewOriginY:.5});
+        } else if (command==='orbit' && onOrbitMode) {
+          mode='orbit';
         } else if (command==='move') {
           mode='move';
         } else if (command==='zoom-tool') {
-          mode=mode==='zoom-tool'?'move':'zoom-tool';
+          mode=mode==='zoom-tool'?defaultTool:'zoom-tool';
         } else if (command==='undo') {
           window.undo?.();
         } else if (command==='redo') {
@@ -302,6 +307,10 @@
         event.stopImmediatePropagation();
         return;
       }
+      if (mode==='orbit') {
+        drag={id:event.pointerId,x:event.clientX,y:event.clientY,orbit:true};
+        return;
+      }
       if (mode!=='move') { event.stopPropagation(); open(); return; }
       const {viewX=0,viewY=0} = read();
       drag={id:event.pointerId,x:event.clientX,y:event.clientY,viewX,viewY,moved:false};
@@ -321,8 +330,10 @@
         originPointer=null; event.stopImmediatePropagation(); return;
       }
       if (drag?.id!==event.pointerId) return;
-      const wasMoved=drag.moved; drag=null;
-      if (!wasMoved) open({x:event.clientX,y:event.clientY}); else event.stopImmediatePropagation();
+      const wasMoved=drag.orbit ? Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>5 : drag.moved;
+      const wasOrbit=drag.orbit;
+      drag=null;
+      if (!wasMoved) open({x:event.clientX,y:event.clientY}); else if (!wasOrbit) event.stopImmediatePropagation();
     },true);
     surface.addEventListener('pointercancel',()=>{drag=null;});
     surface.addEventListener('wheel',event=>{
@@ -332,7 +343,7 @@
       zoom((read().viewZoom||1)*Math.exp(-event.deltaY*.001));
     },{passive:false,capture:true});
     stage.editorialFramingDismiss=()=>{
-      if (surface.isConnected && mode) {mode='move';drag=null;sync();}
+      if (surface.isConnected && mode) {mode=defaultTool;drag=null;sync();}
     };
     stage.editorialFramingSync=sync;
     const modeButton=document.getElementById('btn-toggle-3d-interactive-mode');

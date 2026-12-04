@@ -5536,10 +5536,10 @@
         'reset-view': {id:'reset-view',label:'Reset framing',icon:'<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8"/><path d="M3 3v5h5"/></svg>'},
         undo: {id:'undo',label:'Undo (Ctrl+Z)',icon:'<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg>'},
         redo: {id:'redo',label:'Redo (Ctrl+Y)',icon:'<svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0-7 7v3"/></svg>'},
-        hand: {id:'move',label:'Hand · Drag to move',icon:'<svg viewBox="0 0 24 24"><path d="M8 12V5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.7-2.9L3 15a2 2 0 0 1 3-2.6L8 14"/></svg>'}
+        hand: {id:state.previewOrbit?'orbit':'move',label:state.previewOrbit?'Hand · Orbit camera':'Hand · Drag to move',icon:'<svg viewBox="0 0 24 24"><path d="M8 12V5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.7-2.9L3 15a2 2 0 0 1 3-2.6L8 14"/></svg>'}
       };
 
-      const primaryButtonsHtml = (state.previewCommands ? ['hand','zoom-tool','reset-view','undo','redo','duplicate'] : schema.primaryTools).map((toolKey) => {
+      const primaryButtonsHtml = (state.previewCommands ? [...(state.previewOrbit ? ['hand','move'] : ['hand']), 'zoom-tool','reset-view','undo','redo','duplicate'] : schema.primaryTools).map((toolKey) => {
         const def = toolButtonMap[toolKey];
         if (!def) return '';
         const isActive = state.previewCommands ? state.previewTool?.() === def.id : state.activeTool === def.id;
@@ -6015,6 +6015,7 @@
       state.anchorRect = (opts && opts.anchorRect) || null;
       state.previewCommands = opts?.previewCommands || null;
       state.previewTool = opts?.previewTool || null;
+      state.previewOrbit = !!opts?.previewOrbit;
       state.confirmMode = null;
 
       // Rewrite any selection box hover badge so engineering Z=3 // ... strings never appear
