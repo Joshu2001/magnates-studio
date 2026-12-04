@@ -429,6 +429,15 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
+    if (['receipt','typewriter','imessage'].includes(id)) {
+      const replay = document.createElement('button');
+      replay.type = 'button';
+      replay.className = 'tpl-hud-btn';
+      replay.style.width = 'auto';
+      replay.textContent = '▶ Replay animation';
+      replay.onclick = () => window.replayCustomizerMotion?.();
+      panel.append(replay);
+    }
     const current = settings(id);
     const atmosphere = document.createElement('details');
     atmosphere.className = 'motion-effect-atmosphere';
@@ -478,6 +487,9 @@
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
         if (root) { syncDuration(id, root); step(stage, id, Number(root.dataset.time || 0)); }
+        if ((id==='receipt' && ['style','motion'].includes(key)) ||
+            (id==='typewriter' && ['paperStyle','paperMotion'].includes(key)) ||
+            (id==='imessage' && key==='motion')) window.replayCustomizerMotion?.();
         if (key==='scenario' && id==='subject-25d-parallax') {
           const updated = settings(id);
           for (const titleKey of ['title','subtitle','stamp']) {

@@ -130,7 +130,7 @@
     // camera & paper
     cameraPitch: 29, cameraYaw: -13, cameraRoll: 4, cameraDistance: 1, autoPan: true,
     paperCurl: 0.6, foldCreases: true, paperStock: 'auto', vignette: 0.45,
-    paperMotion: 'hover', foregroundPaper:'curl', highlightStart:.12, highlightSpan:.32, floatingPaper: 'curl', floatingOpacity: .3, floatingBlur: 4,
+    paperMotion: 'auto', paperMotionSpeed:1, paperMotionStrength:1, paperMotionDelay:0, paperMotionDuration:.65, foregroundPaper:'curl', highlightStart:.12, highlightSpan:.32, floatingPaper: 'curl', floatingOpacity: .3, floatingBlur: 4,
     dustOpacity: .38, dustSize: 3, dustSpeed: 1, dustColor: '#ffe9c0',
     // environment
     environment: 'void_studio', bokeh: true, dust: true, godRays: true, godRayIntensity: 0.5,
@@ -756,7 +756,7 @@
 
   const paperPhotos = {
     curl: 'paper-corner.webp', bow: 'paper-bow.webp', scroll: 'paper-scroll.webp',
-    pin: 'paper-clip.webp', wave: 'paper-wave.webp', letter: 'paper-stationery.webp'
+    pin: 'paper-clip.webp', wave: 'paper-wave.webp', letter: 'paper-stationery.webp', holes:'paper-holes.webp', folds:'paper-folds.webp'
   };
   const paperAssets = new Map();
   function loadPaper(style) {
@@ -872,17 +872,34 @@
     }
   }
 
-  function makePaperGeometry(curl) {
-    const g = new THREE.PlaneGeometry(PAPER_W, PAPER_H, 28, 36);
-    const pos = g.attributes.position;
-    for (let i = 0; i < pos.count; i++) {
-      const nx = pos.getX(i) / PAPER_W + 0.5, ny = pos.getY(i) / PAPER_H + 0.5;
-      const dist = nx + (1 - ny);
-      const over = Math.max(0, dist - 1.4) / 0.6;
-      pos.setZ(i, curl * over * over * 20 + curl * 1.8 * Math.sin(nx * Math.PI));
+  const stockMotion = {curl:'uncurl',bow:'bow',scroll:'unroll',pin:'hinge',wave:'ripple',letter:'descend',holes:'hinge',folds:'ripple'};
+  function paperPose(d, t) {
+    const mode = d.paperMotion==='auto' ? stockMotion[d.foregroundPaper] || 'uncurl' : d.paperMotion;
+    const clock = Math.max(0,t-d.paperMotionDelay*d.duration)*d.paperMotionSpeed;
+    const progress = clamp01(clock / Math.max(.1,d.paperMotionDuration*d.duration));
+    return {mode, clock, remaining:1-progress*progress*(3-2*progress), strength:d.paperMotionStrength};
+  }
+
+  function deformPaper(geometry, d, pose) {
+    const pos = geometry.attributes.position, uv = geometry.attributes.uv;
+    for (let i=0; i<pos.count; i++) {
+      const u=uv.getX(i), v=uv.getY(i);
+      const corner = Math.max(0,u+(1-v)-1.37)/.63;
+      let y=(v-.5)*PAPER_H;
+      let z=d.paperCurl*corner*corner*14;
+      if (pose.mode==='uncurl') z=corner*corner*(4+58*pose.remaining*pose.strength)*d.paperCurl;
+      if (pose.mode==='unroll') {
+        const bend=(1-v)*pose.remaining*1.95*pose.strength;
+        y+=PAPER_H*.24*(bend-Math.sin(bend));
+        z+=(1-Math.cos(bend))*39;
+      }
+      if (pose.mode==='bow') z+=Math.sin(Math.PI*u)*Math.sin(Math.PI*v)*(8+9*Math.sin(pose.clock*2))*pose.strength;
+      if (pose.mode==='ripple') z+=Math.sin(v*8+u*2-pose.clock*5)*Math.sin(Math.PI*u)*12*pose.strength;
+      if (pose.mode==='hinge') z+=(1-v)**2*Math.sin(pose.clock*3+u*1.6)*12*pose.strength;
+      pos.setY(i,y); pos.setZ(i,z);
     }
-    g.computeVertexNormals();
-    return g;
+    pos.needsUpdate = true;
+    geometry.computeVertexNormals();
   }
 
   function applyGroupRotation(d) {
@@ -898,8 +915,9 @@
     const cv = renderFrame(d, d.duration * 0.0);
     paperTex = new THREE.CanvasTexture(cv);
     paperTex.anisotropy = 8; setSRGB(paperTex);
-    const geo = makePaperGeometry(d.paperCurl);
-    paperFront = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.85, metalness: 0.0, alphaTest:.22, side: d.foregroundPaper==='off'?THREE.FrontSide:THREE.DoubleSide }));
+    const geo = new THREE.PlaneGeometry(PAPER_W,PAPER_H,44,54);
+    deformPaper(geo,d,paperPose(d,0));
+    paperFront = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.85, metalness: 0.0, transparent:true, alphaTest:.09, side: d.foregroundPaper==='off'?THREE.FrontSide:THREE.DoubleSide }));
     paperFront.rotation.x = -Math.PI / 2; paperFront.castShadow = true; paperFront.receiveShadow = true;
     paperBack = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.9, side: THREE.BackSide }));
     paperBack.rotation.x = -Math.PI / 2; paperBack.castShadow = true;
@@ -1032,9 +1050,11 @@
       paperTex.needsUpdate = true;
     }
     if (tsGroup) {
-      const [x,y,r] = sheetMotion(d.paperMotion,ct);
+      const pose=paperPose(d,ct);
+      deformPaper(paperFront.geometry,d,pose);
+      const [x,y,r] = sheetMotion(['hover','tumble','descend'].includes(pose.mode)?pose.mode:'still',pose.clock);
       applyGroupRotation(d);
-      tsGroup.rotation.y += r*.24;
+      tsGroup.rotation.y += r*.24*pose.strength;
       tsGroup.rotation.z += r*.12;
       tsGroup.position.set(16+x*16,8+y*14,-5);
     }
@@ -1142,14 +1162,26 @@
     }
     const cv = renderFrame(d, Math.max(0, Math.min(d.duration, t)));
     ctx.save();
-    const [dx,dy,rotation] = sheetMotion(d.paperMotion,t);
+    const pose = paperPose(d,t);
+    const [dx,dy,rotation] = sheetMotion(['hover','tumble','descend'].includes(pose.mode)?pose.mode:'still',pose.clock);
     ctx.translate(cw*(.5+dx*.07),ch*(.5+dy*.09));
     ctx.rotate(rotation*.25);
     ctx.rotate(d.cameraRoll * 0.6 * Math.PI / 180);
     ctx.transform(1, -0.05, Math.max(-0.35, Math.min(0.35, -d.cameraYaw / 70)), 0.9, 0, 0);
     ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 36; ctx.shadowOffsetX = 14; ctx.shadowOffsetY = 26;
     const dh = ch * 0.92 * (d.cameraDistance ? 1 / Math.max(0.6, d.cameraDistance) : 1), dw = dh * 8.5 / 11;
-    ctx.drawImage(cv, -dw / 2, -dh / 2, dw, dh);
+    if (['uncurl','unroll','bow','hinge','ripple'].includes(pose.mode)) {
+      const strips=90;
+      for(let i=0;i<strips;i++) {
+        const v=i/strips;
+        const wave = pose.mode==='ripple' ? Math.sin(v*8-pose.clock*5)*v :
+          pose.mode==='hinge' ? Math.sin(pose.clock*3)*v*v :
+          pose.mode==='bow' ? Math.sin(Math.PI*v)*Math.sin(pose.clock*2) :
+          v**3*pose.remaining;
+        const shift = wave*dw*.17*pose.strength;
+        ctx.drawImage(cv,0,v*cv.height,cv.width,cv.height/strips,-dw/2+shift,-dh/2+v*dh,dw-Math.abs(shift)*.35,dh/strips+.4);
+      }
+    } else ctx.drawImage(cv, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
     const v = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.3, cw / 2, ch / 2, cw * 0.7);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + d.vignette + ')');
@@ -1313,8 +1345,7 @@
     const environment = sec('\ud83c\udf0c Environment & Depth', '#93c5fd',
       sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
       chk('ts-bokeh', 'Parallax bokeh lights', d.bokeh !== false) + chk('ts-dust', 'Floating dust motes', d.dust !== false) + chk('ts-godrays', 'Volumetric god rays', d.godRays !== false) +
-      sel('ts-paper-motion','Document motion',[['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
-      sel('ts-float-sheet','Floating documents',[['off','None'],['curl','Corner curl'],['bow','Bowed sheet'],['scroll','Parchment scroll'],['pin','Paperclip'],['wave','Wave'],['letter','Stationery']],d.floatingPaper) +
+      sel('ts-float-sheet','Floating documents',[['off','None'],['curl','Corner curl'],['bow','Bowed sheet'],['scroll','Parchment scroll'],['pin','Paperclip'],['wave','Wave'],['letter','Stationery'],['holes','Binder holes'],['folds','Fabric folds']],d.floatingPaper) +
       range('ts-float-opacity','Floating document opacity',0,1,.01,d.floatingOpacity,'') +
       range('ts-float-blur','Floating document softness',0,12,.5,d.floatingBlur,'') +
       range('ts-dust-opacity','Particle opacity',0,1,.01,d.dustOpacity,'') +
@@ -1328,9 +1359,17 @@
       (d.backdropImage ? range('ts-bd-op', 'BACKDROP OPACITY', 0.1, 1, 0.05, d.backdropOpacity, '') : ''));
 
     // ---- document
-    const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo']];
+    const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper']];
     const doc = sec('\ud83d\udcf0 Document & Text', '#facc15',
-      sel('ts-foreground-paper','Document paper',doctypeStyles,d.foregroundPaper) +
+      sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
+      '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;"' +
+      (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '"' : ' hidden') + '>' +
+      sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
+      range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
+      range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
+      range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +
+      range('ts-paper-duration','Flattening duration',.1,1,.01,d.paperMotionDuration,'') +
+      '<button type="button" id="ts-replay" style="' + BTN + '">Replay animation</button>' +
       range('ts-hl-start','Highlight start',0,.9,.01,d.highlightStart,'') +
       range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,'') +
       sel('ts-doctype', 'Document type (loads that type\'s sample text)', Object.keys(PRESETS).map(function (k) { return [k, PRESETS[k].label]; }), d.docType) +
@@ -1393,18 +1432,19 @@
     const stamps = sec('\ud83d\udd34 Rubber Stamps', '#ef4444', stamp(1) + stamp(2), false);
 
     container.innerHTML =
-      '<div style="display:flex;flex-direction:column;gap:10px;padding:4px 0;">' +
+      '<div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display:flex;flex-direction:column;gap:10px;padding:4px 0;">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">' +
       '<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:10.5px;font-weight:800;color:#facc15;text-transform:uppercase;letter-spacing:0.6px;">\ud83d\udcdc Doc-Drama Engine</span>' +
       '<div style="display:flex;gap:2px;background:rgba(18,19,28,0.9);padding:2px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);">' +
       '<button type="button" id="btn-ts-mode-video" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (!is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (!is3D ? '#fff' : '#94a3b8') + ';">\u25b6 Video</button>' +
       '<button type="button" id="btn-ts-mode-3d" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (is3D ? '#fff' : '#94a3b8') + ';">\u2b21 3D</button></div></div>' +
       '<span style="font-size:9px;color:' + (is3D ? '#2effc6' : '#facc15') + ';font-weight:800;border:1px solid currentColor;padding:2px 6px;border-radius:4px;">' + (is3D ? '\u2b21 3D ACTIVE' : 'DOC-DRAMA') + '</span></div>' +
-      camera + environment + doc + terms + hl + sig + stamps +
+      doc + camera + environment + (window.tplBuildUniversalBgHtml?.(d) || '') + terms + hl + sig + stamps +
       '<button type="button" id="btn-ts-reset" style="' + BTN + 'padding:6px 12px;font-size:10px;">Reset everything to defaults</button></div>';
 
     // ---- wiring
     const $ = function (s) { return container.querySelector(s); };
+    window.tplWireUniversalBgControls?.(tplId,container);
     function updateData(patch, rerender) {
       if (typeof window.tplSetContextualData !== 'function') return;
       const cur = normalizeConfig(window.tplGetContextualData(tplId));
@@ -1454,7 +1494,11 @@
     bindRange('#ts-rays', 'godRayIntensity', ''); bindRange('#ts-light', 'lightIntensity', ''); bindColor('#ts-warmth', 'lightWarmth'); bindRange('#ts-vig', 'vignette', '');
     bindSel('#ts-foreground-paper','foregroundPaper');
     bindRange('#ts-hl-start','highlightStart',''); bindRange('#ts-hl-span','highlightSpan','');
-    bindSel('#ts-paper-motion','paperMotion'); bindSel('#ts-float-sheet','floatingPaper');
+    bindSel('#ts-paper-motion','paperMotion');
+    bindRange('#ts-paper-speed','paperMotionSpeed',''); bindRange('#ts-paper-strength','paperMotionStrength','');
+    bindRange('#ts-paper-delay','paperMotionDelay',''); bindRange('#ts-paper-duration','paperMotionDuration','');
+    $('#ts-replay')?.addEventListener('click',()=>window.replayCustomizerMotion?.());
+    bindSel('#ts-float-sheet','floatingPaper');
     bindRange('#ts-float-opacity','floatingOpacity',''); bindRange('#ts-float-blur','floatingBlur','');
     bindRange('#ts-dust-opacity','dustOpacity',''); bindRange('#ts-dust-size','dustSize','');
     bindRange('#ts-dust-speed','dustSpeed',''); bindColor('#ts-dust-color','dustColor');

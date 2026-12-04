@@ -45654,6 +45654,14 @@ function bindTopTemplateCustomizerEvents() {
     if (aud) aud.currentTime = 0;
   };
 
+  window.replayCustomizerMotion = () => {
+    startTopCustomizerLoop();
+    topCustomizerState.pausedElapsedMs = 0;
+    topCustomizerState.currentTime = 0;
+    setCustomizerPlaying(true);
+    replayCustomizer();
+  };
+
   // Play/pause toggle (Bottom bar & HUD)
   document.getElementById('btn-tpl-modal-play-toggle')?.addEventListener('click', () => {
     setCustomizerPlaying(!topCustomizerState.isPlaying);
