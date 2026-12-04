@@ -5417,10 +5417,13 @@
         crop: { id: 'crop', label: 'Crop', icon: LUCIDE_ICONS.crop },
         duplicate: { id: 'duplicate', label: 'Duplicate (⌘D)', icon: LUCIDE_ICONS.duplicate },
         align: { id: 'align', label: 'Align Center', icon: LUCIDE_ICONS.alignCenter },
-        arrange: { id: 'arrange', label: 'Arrange Depth', icon: LUCIDE_ICONS.arrangeLayers }
+        arrange: { id: 'arrange', label: 'Arrange Depth', icon: LUCIDE_ICONS.arrangeLayers },
+        'zoom-in': {id:'zoom-in',label:'Zoom in',icon:'+'},
+        'zoom-out': {id:'zoom-out',label:'Zoom out',icon:'−'},
+        'reset-view': {id:'reset-view',label:'Reset framing',icon:'↺'}
       };
 
-      const primaryButtonsHtml = schema.primaryTools.map((toolKey) => {
+      const primaryButtonsHtml = (state.previewCommands ? ['move','zoom-out','zoom-in','reset-view'] : schema.primaryTools).map((toolKey) => {
         const def = toolButtonMap[toolKey];
         if (!def) return '';
         const isActive = state.activeTool === def.id;
@@ -5722,7 +5725,7 @@
         btn.addEventListener('click', (e) => {
           e.stopPropagation();
           const cmd = btn.getAttribute('data-ctx-cmd');
-          if (cmd) executeCommand(cmd);
+          if (cmd && !state.previewCommands?.(cmd)) executeCommand(cmd);
         });
       });
 
@@ -5858,6 +5861,7 @@
       state.objectName = meta.name || humanizeLayerName((opts && opts.label) || key);
       state.variant = (opts && opts.variant) || meta.variant || 'media';
       state.anchorElement = (opts && opts.anchorElement) || null;
+      state.previewCommands = opts?.previewCommands || null;
       state.confirmMode = null;
 
       // Rewrite any selection box hover badge so engineering Z=3 // ... strings never appear

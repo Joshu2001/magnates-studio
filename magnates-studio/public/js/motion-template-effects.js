@@ -176,6 +176,49 @@
       projectScenes[activeStoryboardSceneIndex].duration = duration;
     }
   }
+  function bindPreviewFraming(surface, {title,read,change}) {
+    let drag;
+    const clampView = (value,min,max) => Math.max(min,Math.min(max,value));
+    const active = () => surface.closest('#tpl-modal-preview-stage') && window.topCustomizerState?.is3DMode;
+    const open = () => window.RegaarderContextualToolbar?.showForObject({
+      contextType:'template', objectKey:title, label:title, variant:'object3d', anchorElement:surface,
+      previewCommands:command=>{
+        const {viewZoom=1} = read();
+        if (command==='zoom-in') change({viewZoom:clampView(viewZoom*1.15,.4,3)});
+        if (command==='zoom-out') change({viewZoom:clampView(viewZoom/1.15,.4,3)});
+        if (command==='reset-view') change({viewZoom:1,viewX:0,viewY:0});
+        return ['zoom-in','zoom-out','reset-view','move'].includes(command);
+      }
+    });
+    surface.addEventListener('pointerdown',event=>{
+      if (!active() || event.button!==0) return;
+      const {viewX=0,viewY=0} = read();
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY,viewX,viewY,moved:false};
+      surface.setPointerCapture(event.pointerId);
+    },true);
+    surface.addEventListener('pointermove',event=>{
+      if (!drag || drag.id!==event.pointerId || !event.buttons) return;
+      const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
+      if (!drag.moved && Math.hypot(dx,dy)<5) return;
+      drag.moved=true;
+      const rect=surface.getBoundingClientRect();
+      change({viewX:clampView(drag.viewX+dx/rect.width,-.8,.8),viewY:clampView(drag.viewY+dy/rect.height,-.8,.8)});
+      event.stopImmediatePropagation();
+    },true);
+    surface.addEventListener('pointerup',event=>{
+      if (!drag || drag.id!==event.pointerId) return;
+      drag=null; open();
+    });
+    surface.addEventListener('pointercancel',()=>{drag=null;});
+    surface.addEventListener('wheel',event=>{
+      if (!active()) return;
+      event.preventDefault(); event.stopImmediatePropagation();
+      const {viewZoom=1}=read();
+      change({viewZoom:clampView(viewZoom*Math.exp(-event.deltaY*.001),.4,3)});
+    },{passive:false,capture:true});
+  }
+  window.bindEditorialPreviewFraming = bindPreviewFraming;
+
   function mount(host, tpl) {
     const root = document.createElement('div');
     root.className = 'motion-template-effect';
@@ -189,6 +232,17 @@
       canvas.style.cssText = 'width:100%;height:100%;object-fit:cover';
       root.motionTemplate = tpl;
       root.append(canvas);
+      if (['receipt','typewriter','imessage'].includes(tpl.id)) {
+        bindPreviewFraming(canvas, {
+          title:tpl.title,
+          read:()=>settings(tpl.id),
+          change:patch=>{
+            const draft = window.tplGetContextualData(tpl.id)?.motionEffect || {};
+            window.tplSetContextualData(tpl.id,{motionEffect:{...draft,...patch}});
+            step(host,tpl.id,Number(root.dataset.time || 0));
+          }
+        });
+      }
       if (['split', 'split-reveal'].includes(tpl.id)) {
         let drag = null;
         canvas.addEventListener('pointerdown', event => {
@@ -429,15 +483,6 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
-    if (['receipt','typewriter','imessage'].includes(id)) {
-      const replay = document.createElement('button');
-      replay.type = 'button';
-      replay.className = 'tpl-hud-btn';
-      replay.style.width = 'auto';
-      replay.textContent = '▶ Replay animation';
-      replay.onclick = () => window.replayCustomizerMotion?.();
-      panel.append(replay);
-    }
     const current = settings(id);
     const atmosphere = document.createElement('details');
     atmosphere.className = 'motion-effect-atmosphere';
@@ -499,6 +544,20 @@
         }
       });
       label.append(value, input);
+      if (select && (['receipt','typewriter','imessage'].includes(id)) && ['style','paperStyle','sceneBackdrop'].includes(key)) {
+        const thumbnail = document.createElement('img');
+        thumbnail.alt = '';
+        thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';
+        const refresh = () => {
+          const url = window.EditorialStage?.previewImage(id,key,input.value);
+          thumbnail.hidden = !url;
+          if (url) thumbnail.src=url;
+          else thumbnail.removeAttribute('src');
+        };
+        input.addEventListener('input',refresh);
+        refresh();
+        label.append(thumbnail);
+      }
       if (imageInput) {
         const reset = document.createElement('button');
         reset.type = 'button';

@@ -3,6 +3,30 @@
   const photo = (key, label) => [key, label, 'image', null, null, ''];
   const range = (key, label, min, max, value, step = .01) => [key, label, min, max, step, value];
   const opacity = (key, label, value = 1) => range(key, label, 0, 1, value);
+  const paperStock = {
+    'Photographic stationery':'paper-stationery.webp','Photographic white sheet':'paper-corner.webp',
+    'Bowed paper':'paper-bow.webp','Parchment scroll':'paper-scroll.webp','Clipped document photo':'paper-clip.webp',
+    'Flying paper photo':'paper-wave.webp','Punched binder paper':'paper-holes.webp','Fabric fold paper':'paper-folds.webp'
+  };
+  const receiptPhotos = {...paperStock,'Rolled thermal photo':'receipt-rolled.webp','Curled invoice photo':'receipt-invoice.webp'};
+  const backdropPhotos = {
+    'Archive desk':'/assets/cinematic-motion/desk.webp',
+    'Research room':'/assets/letterbox/documentary-research-room.webp',
+    'Library':base+'testimony-library.webp',
+    'Night street':base+'rain-street.webp'
+  };
+  const backdropFields = [
+    ['sceneBackdrop','Scene backdrop',['Studio','Archive desk','Research room','Library','Night street','Transparent']],
+    photo('sceneImage','Custom backdrop'),range('backdropBlur','Backdrop blur',0,18,3),
+    ['lightColor','Back light color','#596683'],range('lightOpacity','Back light intensity',0,1,.5),
+    range('viewZoom','Preview zoom',.4,3,1),range('viewX','Preview horizontal position',-.8,.8,0),
+    range('viewY','Preview vertical position',-.8,.8,0)
+  ];
+  function previewImage(id,key,choice) {
+    if (key==='sceneBackdrop') return backdropPhotos[choice];
+    const file = (id==='receipt' && key==='style') ? receiptPhotos[choice] : key==='paperStyle' ? paperStock[choice] : '';
+    return file ? base+file : '';
+  }
   const fields = {
     split: [
       ['handle','Divider chevrons',['Off','On']], ['dragTarget','On-stage drag edits',['Start','End']],
@@ -15,15 +39,15 @@
       ['shadeColor','Vignette color','#03050a'],['lineColor','Divider color','#bce8ff'],range('line','Divider width',0,8,2,1)
     ],
     receipt: [
-      ['style','Paper style',['Receipt','Document','Invoice','Rolled thermal photo','Curled invoice photo','Clipped document photo','Flying paper photo']], photo('paperImage','Receipt or document screenshot'),
+      ['style','Paper style',['Rolled thermal photo','Curled invoice photo',...Object.keys(paperStock),'Receipt','Document','Invoice']], photo('paperImage','Receipt or document screenshot'),
       ['textMotion','Text entrance',['Line by line','Type on','Fade in','Static']], range('printSpeed','Print speed',.25,4,1), range('textSize','Text size',.035,.09,.055), ['font','Paper font',['Courier New','Arial','Georgia']],
       ['heading','Paper heading','GROCERY MART'], ['body','Lines separated by |','Organic milk  $6.99 | Avocados  $4.50 | Sourdough  $7.25 | TOTAL  $18.74'],
       ['paperColor','Paper color','#f5e9d2'], ['ink','Ink color','#241e1b'],
-      ['motion','Paper motion',['Flutter','Float','Curl','Wind gust','Still']], range('wind','Wind direction',-1,1,.35), range('travel','Motion distance',0,1,.5),
+      ['motion','Paper motion',['Match paper style','Flutter','Float','Curl','Wind gust','Still']], range('wind','Wind direction',-1,1,.35), range('travel','Motion distance',0,1,.5),
       range('speed','Motion speed',0,4,1),range('bend','Paper bend',0,1,.58),range('grain','Paper grain',0,1,.42),range('size','Paper size',.4,1.35,.88)
     ],
     imessage: [
-      ['layout','Layout',['Floating phone','Flat thread']], range('phoneZoom','Phone zoom',.7,1.55,1), range('phoneYaw','Phone Y rotation',-40,40,18,1), ['motion','Phone motion',['Straighten and descend','Full spin','Slanted hold','Zoom punch','Still'], range('turns','Spin turns',-3,3,1,1)],
+      ['layout','Layout',['Floating phone','Flat thread']], range('phoneZoom','Phone zoom',.7,1.55,1), range('phoneYaw','Phone Y rotation',-40,40,18,1),range('punchStrength','Screen punch zoom',0,1,.45),range('punchAt','Screen punch timing',0,1,.58), ['motion','Phone motion',['Straighten and descend','Full spin','Slanted hold','Zoom punch','Still'], range('turns','Spin turns',-3,3,1,1)],
       ['environment','Outside the phone',['Dark fog','Transparent']], range('slant','Phone slant',-30,30,-15,1),
       ['name','Contact name','Insider Source'], ['initial','Avatar letter','I'],photo('avatar','Avatar photo'), ['avatarMode','Contact avatar',['Portrait','Initials']],
       ['messages','Messages separated by |','hey, are you up? | look at institutional inflow right now | already positioned before the announcement | send me the filing PDF'],
@@ -33,12 +57,12 @@
       ['pill','Bubble style',['Rounded','Compact','Square']],range('speed','Message speed',.25,4,1),range('size','Text size',.025,.06,.033)
     ],
     typewriter: [
-      photo('paperImage','Document image'), ['paperStyle','Sheet style',['Photographic stationery','Photographic white sheet','Warm stock','White stock','Aged letter','Document image']], range('keyMotion','Key movement',0,1,.75),
-      ['text','Text','The letter arrived at midnight…'],['look','Typewriter view',['Front view','Close angle','Black fog','Transparent']],
+      photo('paperImage','Document image'), ['paperStyle','Sheet style',[...Object.keys(paperStock),'Warm stock','White stock','Aged letter','Document image']], range('keyMotion','Key movement',0,1,.75),
+      ['text','Text','The letter arrived at midnight…'],['look','Typewriter view',['Front view','Close angle','Typing card','Black fog','Transparent']],
       ['direction','Typing direction',['Left to right','Right to left','Word by word']], ['cursor','Cursor',['On','Off']],
       ['font','Font',['Courier New','Georgia','IBM Plex Mono','Arial']], range('size','Type size',.023,.09,.045),
       range('speed','Typing speed',.25,4,1),range('bend','Paper curl',0,1,.45),range('grain','Paper grain',0,1,.45),
-      ['paperColor','Paper color','#efe3c6'],['ink','Ink color','#29231e'], ['paperMotion','Paper exit',['Feed and zoom','Wind lift','Carriage feed','Hold']],
+      ['paperColor','Paper color','#efe3c6'], ['progressColor','Progress bar color','#e0ad68'], ['cardProgress','Progress bar',['Show','Hide']],['ink','Ink color','#29231e'], ['paperMotion','Paper exit',['Match paper style','Feed and zoom','Wind lift','Carriage feed','Corner uncurl','Soft ripple','Hold']],
       range('feedAt','Paper feed start',.35,.9,.7)
     ],
     hormozi: [
@@ -96,12 +120,9 @@
     ]
   };
   fields['split-reveal'] = fields.split.map(field => [...field]);
+  for (const id of ['receipt','typewriter','imessage']) fields[id].push(...backdropFields);
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => { const x = clamp(value); return x*x*(3-2*x); };
-  const receiptPhotos = {
-    'Rolled thermal photo':'receipt-rolled.webp', 'Curled invoice photo':'receipt-invoice.webp',
-    'Clipped document photo':'paper-clip.webp', 'Flying paper photo':'paper-wave.webp'
-  };
   const cache = new Map();
   function loadImage(url) {
     if (!url) return;
@@ -201,6 +222,26 @@
     }
     ctx.restore();
   }
+  function frameForeground(ctx,w,h,c) {
+    ctx.translate(w*(.5+c.viewX),h*(.5+c.viewY));
+    ctx.scale(c.viewZoom,c.viewZoom);
+    ctx.translate(-w*.5,-h*.5);
+  }
+  function drawBackdrop(ctx,w,h,c,defaultImage) {
+    const url=c.sceneImage || backdropPhotos[c.sceneBackdrop] || defaultImage;
+    if (url) {
+      ctx.save(); ctx.filter=`blur(${c.backdropBlur}px)`;
+      image(ctx,url,w,h,{scale:1.06}); ctx.restore();
+      ctx.fillStyle='rgba(4,5,9,.38)'; ctx.fillRect(0,0,w,h);
+    }
+    if (c.sceneBackdrop!=='Transparent') glow(ctx,w*.50,h*.49,w*.63,c.lightColor,c.lightOpacity);
+  }
+  function stockMotion(style) {
+    if (/scroll|rolled|curled/i.test(style)) return 'Curl';
+    if (/fold|flying|bowed/i.test(style)) return 'Wind gust';
+    if (/binder|clipped/i.test(style)) return 'Flutter';
+    return 'Float';
+  }
   function drawDocumentScene(ctx,w,h,tpl,c,seconds,time,stage) {
     if ((tpl.id === 'split' || tpl.id === 'split-reveal')) {
       const src = c.right || '/cinematic_split_scene.jpg';
@@ -236,7 +277,9 @@
       vignette.addColorStop(0,'transparent'); vignette.addColorStop(1,c.shadeColor);
       ctx.globalAlpha=c.shade; ctx.fillStyle=vignette; ctx.fillRect(0,0,w,h);
     } else if (tpl.id === 'receipt') {
-      glow(ctx,w/2,h/2,w*.62,'#524638',.75);
+      drawBackdrop(ctx,w,h,c);
+      frameForeground(ctx,w,h,c);
+      if (c.motion==='Match paper style') c={...c,motion:stockMotion(c.style)};
       const photo = receiptPhotos[c.style];
       for (const file of Object.values(receiptPhotos)) loadImage(base+file);
       const receiptImage = c.paperImage || (photo && base+photo);
@@ -299,12 +342,15 @@
         ink.globalAlpha=1;
       });
     } else if (tpl.id === 'imessage') {
+      drawBackdrop(ctx,w,h,c);
+      frameForeground(ctx,w,h,c);
       const fullWidth=w, fullHeight=h;
       if (c.layout==='Floating phone') {
         if (c.environment==='Dark fog') glow(ctx,w*.5,h*.65,w*.62,'#364454',.75);
         const p=smooth(time*2.5);
         const tilt=c.motion==='Still'?0:c.motion==='Slanted hold'?c.slant:c.slant*(1-p);
-        const scale=c.phoneZoom*(c.motion==='Zoom punch'?1+.24*Math.sin(p*Math.PI/2):1);
+        const punch=Math.exp(-((time-c.punchAt)**2)/.012);
+        const scale=c.phoneZoom*(c.motion==='Zoom punch'?1+c.punchStrength*punch:1);
         w=h*.43; h*=.86;
         ctx.translate(fullWidth/2,fullHeight*(.5-(c.motion==='Straighten and descend'?(1-p)*.055:0)));
         ctx.rotate(tilt*Math.PI/180);
@@ -382,6 +428,29 @@
       });
     } else if (tpl.id === 'typewriter') {
       const machine=c.look==='Front view'||c.look==='Close angle';
+      const card=c.look==='Typing card';
+      drawBackdrop(ctx,w,h,c,card && c.sceneBackdrop==='Studio' ? backdropPhotos['Archive desk'] : '');
+      frameForeground(ctx,w,h,c);
+      if (card) {
+        const pw=w*.66, ph=h*.57;
+        ctx.translate((w-pw)/2,(h-ph)/2);
+        ctx.fillStyle=c.paperColor; ctx.fillRect(0,0,pw,ph);
+        const cardStock = c.paperStyle==='Document image' ? c.paperImage : paperStock[c.paperStyle] && base+paperStock[c.paperStyle];
+        if (cardStock) image(ctx,cardStock,pw,ph,{scale:1.02});
+        paintTyping(ctx,pw,ph,c,time,seconds,true,true);
+        if (c.cardProgress==='Show') {
+          ctx.fillStyle='rgba(26,22,20,.20)'; ctx.fillRect(pw*.09,ph*.86,pw*.82,4);
+          ctx.fillStyle=c.progressColor; ctx.fillRect(pw*.09,ph*.86,pw*.82*clamp(time*c.speed*1.8),4);
+        }
+        return;
+      }
+      if (c.paperMotion==='Match paper style') {
+        const defaultMotion={
+          'Photographic white sheet':'Corner uncurl','Bowed paper':'Soft ripple','Fabric fold paper':'Soft ripple',
+          'Flying paper photo':'Wind lift','Parchment scroll':'Feed and zoom','Punched binder paper':'Carriage feed'
+        };
+        c={...c,paperMotion:defaultMotion[c.paperStyle] || 'Carriage feed'};
+      }
       if (machine) {
         loadImage(base+'paper-stationery.webp');
         loadImage(base+'paper-corner.webp');
@@ -395,13 +464,10 @@
         ctx.translate((w-pw)/2,h*(.07-.04*feed)-(c.paperMotion==='Wind lift'?lift*h*.24:c.paperMotion==='Carriage feed'?lift*h*.08:0));
         if (c.paperMotion==='Wind lift') ctx.rotate(lift*.22);
         const paperColor=c.paperStyle==='White stock'?'#f8f8f2':c.paperStyle==='Aged letter'?'#d9c29a':c.paperColor;
-        const stockImage = ({
-          'Photographic stationery':base+'paper-stationery.webp',
-          'Photographic white sheet':base+'paper-corner.webp',
-          'Document image':c.paperImage
-        })[c.paperStyle];
-        const motion = c.paperMotion==='Wind lift'?'Flutter':c.paperMotion==='Hold'?'Still':'Curl';
-        paper(ctx,pw,ph,{...c,paperColor,stockImage,motion},seconds,ink=>{
+        const stockImage = c.paperStyle==='Document image' ? c.paperImage : paperStock[c.paperStyle] && base+paperStock[c.paperStyle];
+        const motion = c.paperMotion==='Soft ripple'?'Wind gust':c.paperMotion==='Wind lift'?'Flutter':c.paperMotion==='Hold'?'Still':'Curl';
+        const bend=c.paperMotion==='Corner uncurl'?c.bend*(1-.9*smooth(time*1.7)):c.bend;
+        paper(ctx,pw,ph,{...c,paperColor,stockImage,motion,bend},seconds,ink=>{
           paintTyping(ink,pw,ph,c,time,seconds,true);
         });
         ctx.restore();
@@ -457,7 +523,7 @@
       if(c.subject==='Worried subject' && time<.24) drawSubject();
     }
   }
-  function paintTyping(ctx,w,h,c,time,seconds,onPaper) {
+  function paintTyping(ctx,w,h,c,time,seconds,onPaper,wrap=false) {
     const progress=clamp(time*c.speed*1.8);
     const glyphs=Array.from(c.text), words=c.text.split(/\s+/);
     const count=Math.ceil(progress*glyphs.length);
@@ -466,12 +532,24 @@
     const text=typed+(c.cursor==='On' && Math.floor(seconds*3)%2===0?'▌':'');
     ctx.textBaseline='middle'; ctx.textAlign=reverse?'right':'left'; ctx.font=`700 ${h*c.size*(onPaper?1.12:1)}px "${c.font}", monospace`;
     ctx.fillStyle=onPaper?c.ink:'#f4f1e7';
-    ctx.fillText(text,w*(reverse?.91:.09),h*(onPaper?.25:.48),w*.82);
+    const x=w*(reverse?.91:.09);
+    if (wrap) {
+      ctx.font=`600 ${h*c.size*1.4}px "${c.font}", monospace`;
+      const lines=[];
+      let row='';
+      for (const word of text.split(/\s+/)) {
+        const next = row ? row+' '+word : word;
+        if (row && ctx.measureText(next).width>w*.80) { lines.push(row); row=word; }
+        else row=next;
+      }
+      lines.push(row);
+      lines.slice(0,5).forEach((line,i)=>ctx.fillText(line,x,h*(.31+i*c.size*1.8),w*.82));
+    } else ctx.fillText(text,x,h*(onPaper?.25:.48),w*.82);
   }
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    if (c.look !== 'Transparent') { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
+    if (c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
@@ -600,5 +678,5 @@
     }
     ctx.restore();
   }
-  window.EditorialStage = {fields, draw};
+  window.EditorialStage = {fields, draw, previewImage};
 })();

@@ -128,7 +128,7 @@
     is3DMode: true,
     docType: 'term_sheet',
     // camera & paper
-    cameraPitch: 29, cameraYaw: -13, cameraRoll: 4, cameraDistance: 1, autoPan: true,
+    viewZoom:1, viewX:0, viewY:0, documentFont:'Original', documentInk:'', backdropPreset:'Studio', cameraPitch: 29, cameraYaw: -13, cameraRoll: 4, cameraDistance: 1, autoPan: true,
     paperCurl: 0.6, foldCreases: true, paperStock: 'auto', vignette: 0.45,
     paperMotion: 'auto', paperMotionSpeed:1, paperMotionStrength:1, paperMotionDelay:0, paperMotionDuration:.65, foregroundPaper:'curl', highlightStart:.12, highlightSpan:.32, floatingPaper: 'curl', floatingOpacity: .3, floatingBlur: 4,
     dustOpacity: .38, dustSize: 3, dustSpeed: 1, dustColor: '#ffe9c0',
@@ -136,7 +136,7 @@
     environment: 'void_studio', bokeh: true, dust: true, godRays: true, godRayIntensity: 0.5,
     backdropImage: '', backdropOpacity: 0.6, lightWarmth: '#fff3db', lightIntensity: 1.5,
     // signature layer
-    sigShow: true, sigMode: 'preset', sigPreset: 'quill', sigStrokes: [], sigImage: '', sigTyped: 'Alexander Vance',
+    sigShow: true, sigDirection:'lr', sigTiming:'recorded', sigAnimation:'reveal', sigMode: 'preset', sigPreset: 'quill', sigStrokes: [], sigImage: '', sigTyped: 'Alexander Vance',
     sigX: 0.12, sigY: 0.80, sigScale: 1, sigRotation: -2, sigColor: '#1e3a8a', sigStart: 45, sigSpan: 23, sigLine: true,
     signeeName: 'Alexander Vance', signeeTitle: 'CEO & Managing Partner',
     // stamps
@@ -275,7 +275,7 @@
 
   function baseKey(d) {
     return JSON.stringify([
-      d.docType, d.masthead, d.confidentialBadge, d.title, d.subtitle, d.preamble, d.termsHeading,
+      d.docType, d.documentFont, d.documentInk, d.masthead, d.confidentialBadge, d.title, d.subtitle, d.preamble, d.termsHeading,
       d.dealTerms.map(function (t) { return [t.label, t.value]; }), d.bodyText, d.columns, d.photoBlock,
       d.paperStock, d.foregroundPaper, loadPaper(d.foregroundPaper)?.naturalWidth, d.foldCreases, d.sigX, d.sigY, d.sigScale, d.sigLine, d.signeeName, d.signeeTitle, d.signatureLabel
     ]);
@@ -334,7 +334,7 @@
     if (baseCache.key === key && baseCache.val) return baseCache.val;
     const P = PRESETS[d.docType] || PRESETS.term_sheet;
     const stock = (d.paperStock && d.paperStock !== 'auto') ? d.paperStock : P.stock;
-    const ink = P.ink, soft = P.soft;
+    const ink = d.documentInk || P.ink, soft = P.soft;
     const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
     const ctx = cv.getContext('2d');
     const news = P.layout === 'news';
@@ -348,48 +348,49 @@
     const limit = Math.min(H - 120, d.sigY * H - sigBoxH - 40);
     let y = news ? 92 : 108;
     const single = function (top) { return [{ x: mx, w: cw, top: top, bottom: 1e9 }]; };
-    function L(text, o) {
+    function L(text, o, key) {
       const res = layoutText(ctx, text, o);
-      res.words.forEach(function (w) { words.push(w); });
+      res.words.forEach(function (w) { w.key=key; words.push(w); });
       return res;
     }
     function rule(yy, lw, dash, col) {
       ctx.save(); ctx.strokeStyle = col || hexRgba(ink, 0.45); ctx.lineWidth = lw; if (dash) ctx.setLineDash(dash);
       ctx.beginPath(); ctx.moveTo(mx, yy); ctx.lineTo(W - mx, yy); ctx.stroke(); ctx.restore();
     }
-    const mono = '"Courier New",Courier,monospace';
-    const serif = 'Georgia,"Times New Roman",serif';
+    const families={Serif:'Georgia,serif',Sans:'Arial,sans-serif',Mono:'"Courier New",monospace'};
+    const mono = families[d.documentFont] || '"Courier New",Courier,monospace';
+    const serif = families[d.documentFont] || 'Georgia,"Times New Roman",serif';
     let r;
 
     if (!news) {
       // ---------------- contract / memo layout
       if (d.confidentialBadge) {
-        r = L(d.confidentialBadge, { regions: single(y), font: '700 17px ' + mono, size: 17, lineH: 24, align: 'center', color: '#64748b' });
+        r = L(d.confidentialBadge, { regions: single(y), font: '700 17px ' + mono, size: 17, lineH: 24, align: 'center', color: '#64748b' }, 'confidentialBadge');
         y = r.nextTop + 6; rule(y, 1, null, 'rgba(30,41,59,0.2)'); y += 38;
       }
       if (d.masthead) {
-        r = L(d.masthead, { regions: single(y), font: '900 34px ' + mono, size: 34, lineH: 42, align: 'center', color: ink });
+        r = L(d.masthead, { regions: single(y), font: '900 34px ' + mono, size: 34, lineH: 42, align: 'center', color: ink }, 'masthead');
         y = r.nextTop + 10;
       }
-      r = L(d.title, { regions: single(y), font: '900 40px ' + mono, size: 40, lineH: 50, align: 'center', color: ink });
+      r = L(d.title, { regions: single(y), font: '900 40px ' + mono, size: 40, lineH: 50, align: 'center', color: ink }, 'title');
       y = r.nextTop + 6;
       if (d.subtitle) {
-        r = L(d.subtitle, { regions: single(y), font: '600 20px ' + mono, size: 20, lineH: 28, align: 'center', color: soft });
+        r = L(d.subtitle, { regions: single(y), font: '600 20px ' + mono, size: 20, lineH: 28, align: 'center', color: soft }, 'subtitle');
         y = r.nextTop + 10;
       }
       rule(y, 1.5, [8, 5]); y += 36;
       if (d.preamble) {
-        r = L(d.preamble, { regions: single(y), font: '500 21px ' + mono, size: 21, lineH: 31, align: 'left', color: soft });
+        r = L(d.preamble, { regions: single(y), font: '500 21px ' + mono, size: 21, lineH: 31, align: 'left', color: soft }, 'preamble');
         y = r.nextTop + 16;
       }
       if (d.dealTerms.length) {
         if (d.termsHeading) {
-          r = L(d.termsHeading, { regions: single(y), font: '800 22px ' + mono, size: 22, lineH: 30, align: 'left', color: ink });
+          r = L(d.termsHeading, { regions: single(y), font: '800 22px ' + mono, size: 22, lineH: 30, align: 'left', color: ink }, 'termsHeading');
           y = r.nextTop + 14;
         }
         d.dealTerms.forEach(function (t, i) {
           const nl = String(t.label || '').trim().split(/\s+/).filter(Boolean).length;
-          r = L((t.label || '') + ' ' + (t.value || ''), { regions: single(y), font: '800 31px ' + mono, size: 31, lineH: 40, align: 'left', color: ink });
+          r = L((t.label || '') + ' ' + (t.value || ''), { regions: single(y), font: '800 31px ' + mono, size: 31, lineH: 40, align: 'left', color: ink }, 'term:'+i);
           r.words.forEach(function (w, wi) { if (wi < nl) w.color = soft; });
           termWords[i] = r.words.slice(nl);
           y = r.nextTop + 14;
@@ -397,7 +398,7 @@
         y += 14;
       }
       if (d.bodyText) {
-        L(d.bodyText, { regions: [{ x: mx, w: cw, top: y, bottom: limit }], font: '500 21px ' + mono, size: 21, lineH: 31, paraGap: 16, align: 'left', color: soft });
+        L(d.bodyText, { regions: [{ x: mx, w: cw, top: y, bottom: limit }], font: '500 21px ' + mono, size: 21, lineH: 31, paraGap: 16, align: 'left', color: soft }, 'bodyText');
       }
     } else {
       // ---------------- newspaper layout
@@ -420,26 +421,26 @@
       }
       if (d.subtitle) {
         const sx = mx + (bannerW ? bannerW + 22 : 0);
-        r = L(d.subtitle, { regions: [{ x: sx, w: W - mx - sx, top: y + 2, bottom: 1e9 }], font: '700 17px ' + mono, size: 17, lineH: 24, align: bannerW ? 'right' : 'center', color: soft });
+        r = L(d.subtitle, { regions: [{ x: sx, w: W - mx - sx, top: y + 2, bottom: 1e9 }], font: '700 17px ' + mono, size: 17, lineH: 24, align: bannerW ? 'right' : 'center', color: soft }, 'subtitle');
         rowBottom = Math.max(rowBottom, r.nextTop);
       }
       y = rowBottom + 12; rule(y, 1.5, null, hexRgba(ink, 0.6)); y += 34;
-      r = L(d.title, { regions: single(y), font: '900 86px ' + serif, size: 86, lineH: 92, align: 'center', color: ink });
+      r = L(d.title, { regions: single(y), font: '900 86px ' + serif, size: 86, lineH: 92, align: 'center', color: ink }, 'title');
       y = r.nextTop + 8;
       if (d.preamble) {
-        r = L(d.preamble, { regions: single(y), font: 'italic 600 30px ' + serif, size: 30, lineH: 40, align: 'center', color: soft });
+        r = L(d.preamble, { regions: single(y), font: 'italic 600 30px ' + serif, size: 30, lineH: 40, align: 'center', color: soft }, 'preamble');
         y = r.nextTop + 10;
       }
       if (d.dealTerms.length) {
         y += 8;
         const startY = y;
         if (d.termsHeading) {
-          r = L(d.termsHeading, { regions: [{ x: mx + 28, w: cw - 56, top: y + 14, bottom: 1e9 }], font: '800 20px ' + mono, size: 20, lineH: 28, align: 'left', color: ink });
+          r = L(d.termsHeading, { regions: [{ x: mx + 28, w: cw - 56, top: y + 14, bottom: 1e9 }], font: '800 20px ' + mono, size: 20, lineH: 28, align: 'left', color: ink }, 'termsHeading');
           y = r.nextTop + 4;
         } else { y += 14; }
         d.dealTerms.forEach(function (t, i) {
           const nl = String(t.label || '').trim().split(/\s+/).filter(Boolean).length;
-          r = L((t.label || '') + ' ' + (t.value || ''), { regions: [{ x: mx + 28, w: cw - 56, top: y, bottom: 1e9 }], font: '700 28px ' + serif, size: 28, lineH: 36, align: 'left', color: ink });
+          r = L((t.label || '') + ' ' + (t.value || ''), { regions: [{ x: mx + 28, w: cw - 56, top: y, bottom: 1e9 }], font: '700 28px ' + serif, size: 28, lineH: 36, align: 'left', color: ink }, 'term:'+i);
           r.words.forEach(function (w, wi) { if (wi < nl) w.color = soft; });
           termWords[i] = r.words.slice(nl);
           y = r.nextTop + 6;
@@ -459,7 +460,7 @@
           ctx.fillText('Photo: obtained by this newspaper', regions[0].x, y + ph + 22);
           regions[0].top = y + ph + 44;
         }
-        const bodyRes = L(d.bodyText, { regions: regions, font: '500 23px ' + serif, size: 23, lineH: 32, indent: n > 1 ? 24 : 28, paraGap: 12, align: 'left', color: ink });
+        const bodyRes = L(d.bodyText, { regions: regions, font: '500 23px ' + serif, size: 23, lineH: 32, indent: n > 1 ? 24 : 28, paraGap: 12, align: 'left', color: ink }, 'bodyText');
         let maxY = y;
         bodyRes.words.forEach(function (w) { if (w.y > maxY) maxY = w.y; });
         ctx.strokeStyle = hexRgba(ink, 0.35); ctx.lineWidth = 1.2;
@@ -528,6 +529,35 @@
   })();
 
   const sigImageCache = {};
+  const signatureFrames = new Map();
+  function decodeSignatureFrames(src) {
+    if (!window.ImageDecoder || !/^data:image\/(gif|webp|apng);/.test(src) || signatureFrames.has(src)) return;
+    const frames=[];
+    signatureFrames.set(src,frames);
+    (async()=>{
+      const response=await fetch(src);
+      const type=response.headers.get('Content-Type').split(';')[0];
+      if (!await ImageDecoder.isTypeSupported(type)) return;
+      const decoder=new ImageDecoder({data:await response.arrayBuffer(),type});
+      try {
+        await decoder.tracks.ready;
+        const count=Math.min(100,decoder.tracks.selectedTrack?.frameCount || 0);
+        let elapsed=0;
+        for(let index=0;index<count;index++) {
+          const {image}=await decoder.decode({frameIndex:index});
+          const frame=document.createElement('canvas');
+          const scale=Math.min(1,640/Math.max(image.displayWidth,image.displayHeight));
+          frame.width=Math.max(1,Math.round(image.displayWidth*scale));
+          frame.height=Math.max(1,Math.round(image.displayHeight*scale));
+          frame.getContext('2d').drawImage(image,0,0,frame.width,frame.height);
+          elapsed+=Math.max(.02,(image.duration||100000)/1000000);
+          image.close();
+          frames.push({frame,elapsed});
+        }
+        lastFrameSig='';
+      } finally { decoder.close(); }
+    })().catch(()=>{});
+  }
   function getSigImage(src) {
     if (!src) return null;
     if (!sigImageCache[src]) {
@@ -541,12 +571,16 @@
     let total = 0;
     strokes.forEach(function (s) { total += s.length; });
     if (!total) return;
-    let target = prog * total;
+    let target = strokes[0]?.[0]?.t !== undefined ? total : prog * total;
+    const first = strokes[0]?.[0]?.t;
+    const last = strokes.at(-1)?.at(-1)?.t;
+    const recorded = Number.isFinite(first) && last>first;
     ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
     let tip = null, tipW = 3;
     for (let si = 0; si < strokes.length && target > 0; si++) {
       const s = strokes[si];
       for (let i = 1; i < s.length && target > 0; i++, target--) {
+        if (recorded && s[i].t > first+(last-first)*prog) break;
         const a = s[i - 1], b = s[i];
         ctx.lineWidth = (b.w || 2.6) * k;
         ctx.beginPath(); ctx.moveTo(a.x * bw, -bh * 0.8 + a.y * bh); ctx.lineTo(b.x * bw, -bh * 0.8 + b.y * bh); ctx.stroke();
@@ -555,6 +589,14 @@
       target--;
     }
     if (prog < 1 && tip) { ctx.beginPath(); ctx.arc(tip.x * bw, -bh * 0.8 + tip.y * bh, tipW * 0.85, 0, Math.PI * 2); ctx.fill(); }
+  }
+
+  function signatureClip(ctx,x,y,w,h,progress,direction) {
+    const horizontal=direction==='lr'||direction==='rl';
+    const width=w*(horizontal?progress:1),height=h*(horizontal?1:progress);
+    ctx.beginPath();
+    ctx.rect(x+(direction==='rl'?w-width:0),y+(direction==='bt'?h-height:0),width,height);
+    ctx.clip();
   }
 
   function drawSignature(ctx, d, ct, dur) {
@@ -572,15 +614,20 @@
       const fs = Math.round(bh * 0.85);
       ctx.font = fs + 'px "Segoe Script","Brush Script MT","Lucida Handwriting",cursive';
       ctx.fillStyle = d.sigColor; ctx.textAlign = 'left';
-      ctx.save(); ctx.beginPath(); ctx.rect(-10, -bh * 1.1, (bw + 20) * prog, bh * 1.6); ctx.clip();
+      ctx.save(); signatureClip(ctx,-10,-bh*1.1,bw+20,bh*1.6,prog,d.sigDirection);
       ctx.fillText(d.sigTyped || d.signeeName || '', 4, -bh * 0.05);
       ctx.restore();
     } else if (mode === 'upload' && d.sigImage) {
-      const im = getSigImage(d.sigImage);
+      decodeSignatureFrames(d.sigImage);
+      const frames=signatureFrames.get(d.sigImage);
+      const last=frames?.at(-1);
+      const decoded=last && (frames.find(f=>f.elapsed>=prog*last.elapsed)||last).frame;
+      const im = decoded || getSigImage(d.sigImage);
       if (im) {
-        const sc = Math.min(bw / im.naturalWidth, bh * 1.2 / im.naturalHeight);
-        const iw = im.naturalWidth * sc, ih = im.naturalHeight * sc;
-        ctx.save(); ctx.beginPath(); ctx.rect(-10, -bh * 1.3, (iw + 20) * prog, bh * 2); ctx.clip();
+        const sw=im.naturalWidth || im.width, sh=im.naturalHeight || im.height;
+        const sc = Math.min(bw/sw,bh*1.2/sh);
+        const iw = sw*sc, ih=sh*sc;
+        ctx.save(); signatureClip(ctx,0,-ih*.85,iw,ih,d.sigAnimation==='source'?1:prog,d.sigDirection);
         ctx.drawImage(im, 0, -ih * 0.85, iw, ih);
         ctx.restore();
       }
@@ -588,7 +635,10 @@
       let strokes;
       if (mode === 'draw' && d.sigStrokes && d.sigStrokes.length) strokes = d.sigStrokes;
       else strokes = SIG_PRESETS[d.sigPreset] || SIG_PRESETS.quill;
-      drawStrokes(ctx, strokes, prog, bw, bh, d.sigColor, k);
+      if (d.sigDirection!=='lr' || d.sigTiming==='uniform') {
+        signatureClip(ctx,-6,-bh*.9,bw+12,bh*1.14,prog,d.sigDirection);
+        drawStrokes(ctx,strokes,1,bw,bh,d.sigColor,k);
+      } else drawStrokes(ctx, strokes, prog, bw, bh, d.sigColor, k);
     }
     ctx.restore();
   }
@@ -779,8 +829,15 @@
     if (mode === 'descend') return [Math.sin(t),1-2*clamp01(t*.34),Math.sin(t*1.2)*.35];
     return [Math.sin(t*.8)*.5,Math.cos(t*1.2)*.65,Math.sin(t)*.4];
   }
+  const backgrounds = {
+    'Archive desk':'/assets/cinematic-motion/desk.webp',
+    'Research room':'/assets/letterbox/documentary-research-room.webp',
+    'Library':'/assets/editorial-motion/testimony-library.webp',
+    'Night street':'/assets/editorial-motion/rain-street.webp',
+    'Mountain dusk':'/assets/cinematic-motion/film-landscape.webp'
+  };
   function envSig(d) {
-    return [d.environment, d.bokeh, d.dust, d.godRays, d.godRayIntensity, d.backdropImage, d.backdropOpacity, d.dustOpacity, d.dustSize, d.dustColor, d.floatingPaper, d.floatingOpacity, d.floatingBlur].join('|');
+    return [d.environment, d.bokeh, d.dust, d.godRays, d.godRayIntensity, d.backdropImage, d.backdropPreset, d.backdropOpacity, d.dustOpacity, d.dustSize, d.dustColor, d.floatingPaper, d.floatingOpacity, d.floatingBlur].join('|');
   }
 
   function disposeObject(o) {
@@ -820,7 +877,8 @@
       envGroup.add(floorMesh);
     }
 
-    if (d.backdropImage) {
+    const backdrop = d.backdropImage || backgrounds[d.backdropPreset];
+    if (backdrop) {
       const img = new Image();
       img.onload = function () {
         if (token !== envToken || !envGroup) return;
@@ -830,7 +888,7 @@
         m.position.set(0, 70, -640);
         envGroup.add(m);
       };
-      img.src = d.backdropImage;
+      img.src = backdrop;
     }
 
     const paper = loadPaper(d.floatingPaper);
@@ -992,6 +1050,7 @@
 
     if (typeof THREE.OrbitControls !== 'undefined') {
       tsControls = new THREE.OrbitControls(tsCamera, tsRenderer.domElement);
+      tsControls.enabled=container.dataset.interactive==='true';
       tsControls.enableDamping = true; tsControls.dampingFactor = 0.08;
       tsControls.minDistance = 60; tsControls.maxDistance = 900;
       tsControls.target.set(18, 12, 5);
@@ -1056,7 +1115,7 @@
       applyGroupRotation(d);
       tsGroup.rotation.y += r*.24*pose.strength;
       tsGroup.rotation.z += r*.12;
-      tsGroup.position.set(16+x*16,8+y*14,-5);
+      tsGroup.position.set(16+x*16+d.viewX*220,8+y*14,-5+d.viewY*170);
     }
     envGroup?.children.forEach(sheet => {
       const i = sheet.userData.floatingSheet;
@@ -1066,7 +1125,7 @@
       sheet.material.rotation = r*.62+i*.34;
     });
     if (tsCamera && !userOrbited) {
-      const p = d.autoPan ? ct / dur : 0, f = d.cameraDistance || 1;
+      const p = d.autoPan ? ct / dur : 0, f = (d.cameraDistance || 1)/d.viewZoom;
       tsCamera.position.set(14, (155 - 17 * p) * f, (235 - 27 * p) * f);
       tsCamera.lookAt(18, 12 - p * 8, 5 - p * 6);
     }
@@ -1077,22 +1136,65 @@
     return '<div id="ts-vignette" style="position:absolute;inset:0;z-index:5;pointer-events:none;background:radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 42%, rgba(0,0,0,' + d.vignette + ') 100%);"></div>';
   }
 
-  window.tplMountDealTermSheet3DStage = function (stage, data) {
+  function mountPaperScene(stage,data,interactive) {
     if (!stage) return;
-    const d = normalizeConfig(Object.assign({}, (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(TEMPLATE_ID) : null), data || {}));
-    if (typeof window.applyModeLayout === 'function') window.applyModeLayout(true);
-    stage.innerHTML =
-      '<div id="customizer-stage-inner" style="position:absolute;inset:0;background:#05070b;overflow:hidden;cursor:grab;user-select:none;">' +
-      '<div id="term-sheet-3d-viewport" style="position:absolute;inset:0;width:100%;height:100%;z-index:2;"></div>' +
-      vignetteHtml(d) + '</div>';
+    const d = normalizeConfig(Object.assign({},window.tplGetContextualData?.(TEMPLATE_ID),data));
+    window.applyModeLayout?.(interactive);
+    const existing = stage.querySelector('#term-sheet-3d-viewport');
+    if (existing && tsRenderer && existing.contains(tsRenderer.domElement)) {
+      existing.dataset.interactive=String(interactive);
+      if (tsControls) tsControls.enabled=interactive;
+      syncLive(d);
+      return;
+    }
+    stage.innerHTML = '<div id="customizer-stage-inner" style="position:absolute;inset:0;background:#05070b;overflow:hidden">' +
+      '<div id="term-sheet-3d-viewport" style="position:absolute;inset:0;z-index:2"></div>' + vignetteHtml(d) + '</div>';
     const vp = stage.querySelector('#term-sheet-3d-viewport');
-    vp.addEventListener('dblclick', () => editTitleOnStage(vp.parentElement));
-    loadThree().then(() => {
-      if (vp.isConnected) window.initDealTermSheet3DScene(vp, d);
-    }).catch(() => {
-      if (vp.isConnected) window.tplMountDealTermSheetVideoStage(stage, d);
+    vp.dataset.interactive=String(interactive);
+    loadThree().then(()=>{
+      if (!vp.isConnected) return;
+      window.initDealTermSheet3DScene(vp,d);
+      const canvas=tsRenderer.domElement;
+      window.bindEditorialPreviewFraming?.(canvas, {
+        title:'Document', read:()=>liveData,
+        change:patch=>{userOrbited=false;window.tplSetContextualData?.(TEMPLATE_ID,patch);syncLive({...liveData,...patch});}
+      });
+      let start;
+      canvas.addEventListener('pointerdown',e=>{start=[e.clientX,e.clientY];},true);
+      canvas.addEventListener('pointerup',e=>{
+        if (vp.dataset.interactive!=='true' || !start || Math.hypot(e.clientX-start[0],e.clientY-start[1])>5) return;
+        const rect=canvas.getBoundingClientRect();
+        tsScene.updateMatrixWorld(true);
+        const ray=new THREE.Raycaster();
+        ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2),tsCamera);
+        const hit=ray.intersectObject(paperFront)[0];
+        if (!hit?.uv) {
+          revealDocumentControl('ts-backdrop-preset');
+          return;
+        }
+        const x=hit.uv.x*W,y=(1-hit.uv.y)*H;
+        const word=buildBase(liveData).words.find(w=>w.key&&x>=w.x-5&&x<=w.x+w.w+5&&y>=w.y-w.size&&y<=w.y+7);
+        if (word) editTitleOnStage(vp.parentElement,word.key,e);
+        else if (y>H*(liveData.sigY-.10) && y<H*(liveData.sigY+.03)) revealDocumentControl('ts-sig-dir');
+        else revealDocumentControl('ts-foreground-paper');
+      });
+    }).catch(()=>{
+      if (vp.isConnected) mountFlatPaperFallback(stage,d);
     });
-  };
+  }
+  window.tplMountDealTermSheet3DStage=(stage,data)=>mountPaperScene(stage,data,true);
+  window.tplMountDealTermSheetVideoStage=(stage,data)=>mountPaperScene(stage,data,false);
+
+  function revealDocumentControl(id) {
+    const content=document.querySelector('.rg-inspector-tab[data-tab="content"]');
+    if (content?.getAttribute('aria-selected')==='false') content.click();
+    const control=document.getElementById(id);
+    if (!control) return;
+    for (let parent=control.parentElement;parent;parent=parent.parentElement) {
+      if (parent.tagName==='DETAILS') parent.open=true;
+    }
+    control.focus();
+  }
 
   function drawVoidBackdrop(ctx, cw, ch, d) {
     const g = ctx.createRadialGradient(cw * 0.5, ch * 0.45, 20, cw * 0.5, ch * 0.5, cw * 0.75);
@@ -1127,7 +1229,8 @@
       ctx.drawImage(surfaceCanvas(d.environment), 0, 0, cw, ch);
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, cw, ch);
     } else drawVoidBackdrop(ctx, cw, ch, d);
-    const background = d.backdropImage ? loadBackdrop(d.backdropImage) : null;
+    const bgUrl=d.backdropImage || backgrounds[d.backdropPreset];
+    const background = bgUrl ? loadBackdrop(bgUrl) : null;
     if (background?.naturalWidth) {
       const fit = Math.max(cw/background.width,ch/background.height);
       ctx.save(); ctx.globalAlpha = d.backdropOpacity;
@@ -1164,7 +1267,8 @@
     ctx.save();
     const pose = paperPose(d,t);
     const [dx,dy,rotation] = sheetMotion(['hover','tumble','descend'].includes(pose.mode)?pose.mode:'still',pose.clock);
-    ctx.translate(cw*(.5+dx*.07),ch*(.5+dy*.09));
+    ctx.translate(cw*(.5+dx*.07+d.viewX),ch*(.5+dy*.09+d.viewY));
+    ctx.scale(d.viewZoom,d.viewZoom);
     ctx.rotate(rotation*.25);
     ctx.rotate(d.cameraRoll * 0.6 * Math.PI / 180);
     ctx.transform(1, -0.05, Math.max(-0.35, Math.min(0.35, -d.cameraYaw / 70)), 0.9, 0, 0);
@@ -1188,27 +1292,31 @@
     ctx.fillStyle = v; ctx.fillRect(0, 0, cw, ch);
   }
 
-  function editTitleOnStage(stage) {
+  function editTitleOnStage(stage,key='title',event) {
     if (!stage || stage.querySelector('.ts-inline-title')) return;
-    const input = document.createElement('input');
-    input.type = 'text';
+    const termIndex=key.startsWith('term:')?Number(key.split(':')[1]):-1;
+    const input = document.createElement(key==='bodyText'?'textarea':'input');
     input.className = 'ts-inline-title';
-    input.value = (liveData || normalizeConfig()).title;
-    input.setAttribute('aria-label','Document headline');
+    const data=liveData || normalizeConfig();
+    input.value = termIndex>=0 ? data.dealTerms[termIndex]?.value || '' : data[key] || '';
+    input.setAttribute('aria-label',termIndex>=0?'Deal term value':'Document text');
     input.style.cssText = 'position:absolute;z-index:45;left:25%;top:30%;width:50%;box-sizing:border-box;padding:8px;background:#171722;color:#fff;border:1px solid #a78bfa;border-radius:6px';
+    if (event) {
+      const rect=stage.getBoundingClientRect();
+      input.style.left=Math.max(5,Math.min(45,(event.clientX-rect.left)/rect.width*100-20))+'%';
+      input.style.top=Math.max(5,Math.min(75,(event.clientY-rect.top)/rect.height*100))+'%';
+    }
     const finish = save => {
       if (!input.isConnected) return;
       const value = input.value;
       input.remove();
       if (!save) return;
-      const field = document.getElementById('ts-title');
-      if (field) {
-        field.value = value;
-        field.dispatchEvent(new Event('input',{bubbles:true}));
-      } else {
-        window.tplSetContextualData?.(TEMPLATE_ID,{title:value});
-        syncLive({...liveData,title:value});
-      }
+      const patch = termIndex>=0
+        ? {dealTerms:liveData.dealTerms.map((term,index)=>index===termIndex?{...term,value}:term)}
+        : {[key]:value};
+      window.tplSetContextualData?.(TEMPLATE_ID,patch);
+      syncLive({...liveData,...patch});
+      window.tplRenderContextualInspector?.(TEMPLATE_ID);
     };
     input.addEventListener('blur',()=>finish(true));
     input.addEventListener('keydown',event=>{
@@ -1221,7 +1329,7 @@
     input.focus(); input.select();
   }
 
-  window.tplMountDealTermSheetVideoStage = function (stage, data) {
+  function mountFlatPaperFallback(stage, data) {
     if (!stage) return;
     const d0 = normalizeConfig(Object.assign({}, (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(TEMPLATE_ID) : null), data || {}));
     cleanupScene();
@@ -1343,6 +1451,9 @@
 
     // ---- environment
     const environment = sec('\ud83c\udf0c Environment & Depth', '#93c5fd',
+      sel('ts-backdrop-preset','Backdrop image',[['Studio','Studio'],...Object.keys(backgrounds).map(name=>[name,name])],d.backdropPreset) +
+      '<img id="ts-backdrop-preview" alt="" style="width:100%;max-height:90px;object-fit:cover;"' +
+      (backgrounds[d.backdropPreset]?' src="'+backgrounds[d.backdropPreset]+'"':' hidden')+'>' +
       sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
       chk('ts-bokeh', 'Parallax bokeh lights', d.bokeh !== false) + chk('ts-dust', 'Floating dust motes', d.dust !== false) + chk('ts-godrays', 'Volumetric god rays', d.godRays !== false) +
       sel('ts-float-sheet','Floating documents',[['off','None'],['curl','Corner curl'],['bow','Bowed sheet'],['scroll','Parchment scroll'],['pin','Paperclip'],['wave','Wave'],['letter','Stationery'],['holes','Binder holes'],['folds','Fabric folds']],d.floatingPaper) +
@@ -1369,10 +1480,11 @@
       range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
       range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +
       range('ts-paper-duration','Flattening duration',.1,1,.01,d.paperMotionDuration,'') +
-      '<button type="button" id="ts-replay" style="' + BTN + '">Replay animation</button>' +
       range('ts-hl-start','Highlight start',0,.9,.01,d.highlightStart,'') +
       range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,'') +
       sel('ts-doctype', 'Document type (loads that type\'s sample text)', Object.keys(PRESETS).map(function (k) { return [k, PRESETS[k].label]; }), d.docType) +
+      sel('ts-document-font','Text font',[['Original','Original'],['Serif','Serif'],['Sans','Sans serif'],['Mono','Monospace']],d.documentFont) +
+      color('ts-document-ink','Text ink color',d.documentInk || P.ink) +
       field('ts-masthead', 'Masthead / classification line', d.masthead) + field('ts-badge', 'Banner tag', d.confidentialBadge) +
       field('ts-title', 'Headline / title', d.title) + field('ts-subtitle', 'Subtitle / dateline / parties', d.subtitle) +
       area('ts-preamble', 'Deck / preamble', d.preamble, 2) + area('ts-body', 'BODY TEXT (blank line = new paragraph)', d.bodyText, 9) +
@@ -1411,9 +1523,12 @@
       (d.sigMode === 'preset' ? sel('ts-sigpreset', 'Cursive style', [['quill', 'Executive Quill'], ['loop', 'Modern CEO Loop'], ['flourish', 'Rapid Flourish'], ['initials', 'Initials + Strike']], d.sigPreset) : '') +
       (d.sigMode === 'draw' ? '<canvas id="ts-sig-pad" width="600" height="200" style="width:100%;height:90px;background:#f5f0e1;border-radius:6px;touch-action:none;cursor:crosshair;"></canvas>' +
         '<div style="display:flex;gap:6px;"><button type="button" id="ts-sig-clear" style="' + BTN + 'flex:1;">Clear pad</button><span style="font-size:8.5px;color:#94a3b8;align-self:center;">Sign above with mouse / pen</span></div>' : '') +
-      (d.sigMode === 'upload' ? '<label style="' + BTN + 'text-align:center;">\ud83d\udcc1 Upload signature PNG/JPG<input type="file" id="ts-sig-file" accept="image/*" style="display:none;"/></label>' +
-        chk('ts-sig-ko', 'Remove white background on upload', true) + (d.sigImage ? '<span style="font-size:8.5px;color:#4ade80;">Signature image loaded</span>' : '<span style="font-size:8.5px;color:#94a3b8;">No image yet - uploaded art is revealed left-to-right like ink.</span>') : '') +
+      (d.sigMode === 'upload' ? '<label style="' + BTN + 'text-align:center;">\ud83d\udcc1 Upload signature PNG, GIF or WebP<input type="file" id="ts-sig-file" accept="image/*" style="display:none;"/></label>' +
+        chk('ts-sig-ko', 'Remove white background on upload', true) + (d.sigImage ? '<span style="font-size:8.5px;color:#4ade80;">Signature image loaded</span>' : '<span style="font-size:8.5px;color:#94a3b8;">No image yet - choose the direction of the ink reveal.</span>') : '') +
       (d.sigMode === 'typed' ? field('ts-sigtyped', 'Typed signature text', d.sigTyped) : '') +
+      sel('ts-sig-dir','Reveal direction',[['lr','Left to right'],['rl','Right to left'],['tb','Top to bottom'],['bt','Bottom to top']],d.sigDirection) +
+      sel('ts-sig-timing','Stroke timing',[['recorded','Recorded hand motion'],['uniform','Uniform reveal']],d.sigTiming) +
+      sel('ts-sig-animation','Uploaded animation',[['reveal','Directional reveal'],['source','Play uploaded frames']],d.sigAnimation) +
       chk('ts-sigshow', 'Show signature layer', d.sigShow !== false) + chk('ts-sigline', 'Show signature rule', d.sigLine !== false) +
       color('ts-sigcol', 'Ink colour', d.sigColor) +
       range('ts-sigx', 'POSITION X', 0, 0.8, 0.01, d.sigX, '') + range('ts-sigy', 'POSITION Y', 0.3, 0.97, 0.01, d.sigY, '') +
@@ -1490,6 +1605,15 @@
     const camReset = $('#ts-cam-reset'); if (camReset) camReset.addEventListener('click', function () { userOrbited = false; if (tsControls) tsControls.reset(); });
 
     // environment
+    bindSel('#ts-document-font','documentFont'); bindColor('#ts-document-ink','documentInk');
+    $('#ts-backdrop-preset')?.addEventListener('change',event=>{
+      const value=event.target.value;
+      updateData({backdropPreset:value,backdropImage:''});
+      const preview=$('#ts-backdrop-preview');
+      preview.hidden=!backgrounds[value];
+      if (backgrounds[value]) preview.src=backgrounds[value];
+      else preview.removeAttribute('src');
+    });
     bindSel('#ts-env', 'environment'); bindChk('#ts-bokeh', 'bokeh'); bindChk('#ts-dust', 'dust'); bindChk('#ts-godrays', 'godRays');
     bindRange('#ts-rays', 'godRayIntensity', ''); bindRange('#ts-light', 'lightIntensity', ''); bindColor('#ts-warmth', 'lightWarmth'); bindRange('#ts-vig', 'vignette', '');
     bindSel('#ts-foreground-paper','foregroundPaper');
@@ -1497,7 +1621,6 @@
     bindSel('#ts-paper-motion','paperMotion');
     bindRange('#ts-paper-speed','paperMotionSpeed',''); bindRange('#ts-paper-strength','paperMotionStrength','');
     bindRange('#ts-paper-delay','paperMotionDelay',''); bindRange('#ts-paper-duration','paperMotionDuration','');
-    $('#ts-replay')?.addEventListener('click',()=>window.replayCustomizerMotion?.());
     bindSel('#ts-float-sheet','floatingPaper');
     bindRange('#ts-float-opacity','floatingOpacity',''); bindRange('#ts-float-blur','floatingBlur','');
     bindRange('#ts-dust-opacity','dustOpacity',''); bindRange('#ts-dust-size','dustSize','');
@@ -1556,15 +1679,23 @@
     bindRange('#ts-sigx', 'sigX', ''); bindRange('#ts-sigy', 'sigY', ''); bindRange('#ts-sigscale', 'sigScale', 'x'); bindRange('#ts-sigrot', 'sigRotation', '\u00b0');
     bindRange('#ts-sigstart', 'sigStart', '%'); bindRange('#ts-sigspan', 'sigSpan', '%');
     bindText('#ts-signee', 'signeeName'); bindText('#ts-signee-title', 'signeeTitle'); bindText('#ts-siglabel', 'signatureLabel');
+    bindSel('#ts-sig-dir','sigDirection'); bindSel('#ts-sig-timing','sigTiming'); bindSel('#ts-sig-animation','sigAnimation');
     const sf = $('#ts-sig-file');
     if (sf) sf.addEventListener('change', function () {
       if (!sf.files[0]) return;
-      downscaleImage(sf.files[0], 700, 'image/png', 1, $('#ts-sig-ko') ? $('#ts-sig-ko').checked : true, function (url) { updateData({ sigImage: url, sigMode: 'upload' }, true); });
+      if (/^image\/(gif|webp|apng)$/.test(sf.files[0].type)) {
+        const reader=new FileReader();
+        reader.onload=()=>updateData({sigImage:reader.result,sigMode:'upload',sigAnimation:'source'},true);
+        reader.readAsDataURL(sf.files[0]);
+        return;
+      }
+      downscaleImage(sf.files[0], 700, 'image/png', 1, $('#ts-sig-ko') ? $('#ts-sig-ko').checked : true, function (url) { updateData({ sigImage: url, sigMode: 'upload', sigAnimation:'reveal' }, true); });
     });
     const pad = $('#ts-sig-pad');
     if (pad) {
       const pctx = pad.getContext('2d');
       let strokes = deepClone(d.sigStrokes || []), cur = null, last = null;
+      let clockOrigin=performance.now()-(strokes.at(-1)?.at(-1)?.t || 0);
       const paintPad = function () {
         pctx.clearRect(0, 0, pad.width, pad.height);
         pctx.strokeStyle = d.sigColor; pctx.lineCap = 'round'; pctx.lineJoin = 'round';
@@ -1577,14 +1708,14 @@
       };
       const pt = function (e) {
         const r = pad.getBoundingClientRect();
-        return { x: clamp01((e.clientX - r.left) / r.width), y: clamp01((e.clientY - r.top) / r.height), t: performance.now() };
+        return { x: clamp01((e.clientX - r.left) / r.width), y: clamp01((e.clientY - r.top) / r.height), t: performance.now()-clockOrigin };
       };
-      pad.addEventListener('pointerdown', function (e) { pad.setPointerCapture(e.pointerId); last = pt(e); cur = [{ x: last.x, y: last.y, w: 3 }]; paintPad(); });
+      pad.addEventListener('pointerdown', function (e) { pad.setPointerCapture(e.pointerId); last = pt(e); cur = [{ x: last.x, y: last.y, w: 3, t:last.t }]; paintPad(); });
       pad.addEventListener('pointermove', function (e) {
         if (!cur) return;
         const p = pt(e), dist = Math.hypot((p.x - last.x) * pad.width, (p.y - last.y) * pad.height), dtm = Math.max(1, p.t - last.t);
         const w = Math.max(1.4, Math.min(4.4, 4.6 - (dist / dtm) * 1.4));
-        cur.push({ x: p.x, y: p.y, w: w }); last = p; paintPad();
+        cur.push({ x: p.x, y: p.y, w: w, t:p.t }); last = p; paintPad();
       });
       const end = function () {
         if (!cur) return;
@@ -1593,7 +1724,7 @@
         updateData({ sigStrokes: strokes, sigMode: 'draw' });
       };
       pad.addEventListener('pointerup', end); pad.addEventListener('pointercancel', end);
-      $('#ts-sig-clear').addEventListener('click', function () { strokes = []; cur = null; paintPad(); updateData({ sigStrokes: [] }); });
+      $('#ts-sig-clear').addEventListener('click', function () { strokes = []; cur = null; clockOrigin=performance.now(); paintPad(); updateData({ sigStrokes: [] }); });
       paintPad();
     }
 
