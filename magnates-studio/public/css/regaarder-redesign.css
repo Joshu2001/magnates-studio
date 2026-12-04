@@ -4430,3 +4430,5 @@ body.rg-cutout-editor-active #stage-tf-box {
   position:absolute; z-index:11; pointer-events:none; width:12px; height:12px;
   box-sizing:border-box; border:2px solid #bd9aff; border-radius:50%; transform:translate(-50%,-50%);
 }
+
+.editorial-framing-launcher[hidden], .editorial-zoom-panel[hidden] { display: none !important; }

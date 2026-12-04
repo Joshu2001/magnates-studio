@@ -231,7 +231,7 @@
   }
   const paperOnly = c => c.paperOverlay || ['Black preview','Paper only'].includes(c.sceneBackdrop);
   function drawBackdrop(ctx,w,h,c,defaultImage) {
-    if (paperOnly(c)) return;
+    if (paperOnly(c) || c.foregroundPass) return;
     const url=c.sceneImage || backdropPhotos[c.sceneBackdrop] || defaultImage;
     if (url) {
       ctx.save(); ctx.filter=`blur(${c.backdropBlur}px)`;
@@ -282,6 +282,7 @@
       ctx.globalAlpha=c.shade; ctx.fillStyle=vignette; ctx.fillRect(0,0,w,h);
     } else if (tpl.id === 'receipt') {
       drawBackdrop(ctx,w,h,c);
+      if (c.backdropPass) return;
       frameForeground(ctx,w,h,c);
       if (c.motion==='Match paper style') c={...c,motion:stockMotion(c.style)};
       const photo = receiptPhotos[c.style];
@@ -434,6 +435,10 @@
       const machine=!paperOnly(c) && (c.look==='Front view'||c.look==='Close angle');
       const card=paperOnly(c) || c.look==='Typing card';
       drawBackdrop(ctx,w,h,c,card && c.sceneBackdrop==='Studio' ? backdropPhotos['Archive desk'] : '');
+      if (c.backdropPass) {
+        if (machine) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
+        return;
+      }
       frameForeground(ctx,w,h,c);
       if (card) {
         const pw=w*.66, ph=h*.57;
@@ -459,7 +464,7 @@
         loadImage(base+'paper-stationery.webp');
         loadImage(base+'paper-corner.webp');
       }
-      if (c.look !== 'Transparent' && !(tpl.id==='imessage' && c.layout==='Floating phone' && c.environment==='Transparent')) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
+      if (!c.foregroundPass && c.look !== 'Transparent' && !(tpl.id==='imessage' && c.layout==='Floating phone' && c.environment==='Transparent')) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
       const lift=c.paperMotion==='Hold'?0:smooth((time-c.feedAt)/(1-c.feedAt));
       const feed=c.paperMotion==='Feed and zoom'?lift:0;
       if (machine) {
@@ -553,7 +558,7 @@
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    if (!paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
+    if (!c.foregroundPass && !paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };

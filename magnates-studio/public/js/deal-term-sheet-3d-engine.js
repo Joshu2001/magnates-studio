@@ -751,7 +751,7 @@
 
   // ------------------------------------------------------------------ three.js scene
   let tsScene = null, tsCamera = null, tsRenderer = null, tsAnimFrame = null, tsControls = null, tsGroup = null, tsResizeObs = null;
-  let paperFront = null, paperBack = null, envGroup = null, dustPoints = null, raysMesh = null, floorMesh = null;
+  let paperFront = null, paperBack = null, envGroup = null, dustPoints = null, floorMesh = null;
   let spotLight = null, ambientLight = null, rimLight = null, paperTex = null;
   let liveData = null, liveSig = '', userOrbited = false, lastFrameSig = '';
   let isManualScrub = false, manualT = 0, animClock = 0, lastTimestamp = 0;
@@ -848,9 +848,11 @@
   }
 
   const CLASSIC_STUDIO = 'classic_video_studio';
-  let classicStudioTexture;
+  let classicStudioTexture, sceneBackdropTexture;
   let classicStudioFrame = -1;
   function disposeClassicStudio() {
+    sceneBackdropTexture?.dispose();
+    sceneBackdropTexture = null;
     classicStudioTexture?.dispose();
     classicStudioTexture = null;
     classicStudioFrame = -1;
@@ -868,7 +870,7 @@
   function buildEnvironment(d) {
     disposeClassicStudio();
     if (envGroup) { tsScene.remove(envGroup); disposeObject(envGroup); }
-    envGroup = new THREE.Group(); dustPoints = null; raysMesh = null; floorMesh = null;
+    envGroup = new THREE.Group(); dustPoints = null; floorMesh = null;
     tsScene.add(envGroup);
     const token = ++envToken;
     tsScene.background = d.paperDisplay==='scene' ? new THREE.Color('#05070b') : null;
@@ -913,11 +915,17 @@
       const img = new Image();
       img.onload = function () {
         if (token !== envToken || !envGroup) return;
-        const tex = new THREE.Texture(img); tex.needsUpdate = true; setSRGB(tex);
-        const asp = img.width / img.height, hgt = Math.max(1800, 3200 / asp);
-        const m = new THREE.Mesh(new THREE.PlaneGeometry(hgt * asp, hgt), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: d.backdropOpacity, fog: false, depthWrite: false }));
-        m.position.set(0, 70, -640);
-        envGroup.add(m);
+        const canvas = document.createElement('canvas');
+        canvas.width = 1280; canvas.height = 720;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#05070b';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        const scale = Math.max(canvas.width / img.width, canvas.height / img.height);
+        ctx.globalAlpha = d.backdropOpacity;
+        ctx.drawImage(img, (canvas.width-img.width*scale)/2, (canvas.height-img.height*scale)/2, img.width*scale, img.height*scale);
+        sceneBackdropTexture = new THREE.CanvasTexture(canvas);
+        setSRGB(sceneBackdropTexture);
+        tsScene.background = sceneBackdropTexture;
       };
       img.src = backdrop;
     }
@@ -953,12 +961,7 @@
       envGroup.add(dustPoints);
     }
 
-    if (d.godRays !== false) {
-      const geo = new THREE.ConeGeometry(150, 460, 40, 1, true);
-      raysMesh = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: 0xffe2b0, transparent: true, opacity: 0.07 * (d.godRayIntensity !== undefined ? d.godRayIntensity * 2 : 1), side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }));
-      raysMesh.position.set(30, 150, 20); raysMesh.rotation.z = 0.12; raysMesh.rotation.x = 0.1;
-      envGroup.add(raysMesh);
-    }
+
   }
 
   const stockMotion = {curl:'uncurl',bow:'bow',scroll:'unroll',pin:'hinge',wave:'ripple',letter:'descend',holes:'hinge',folds:'ripple'};
@@ -1023,7 +1026,12 @@
   }
   function applyVignette(d) {
     const v = document.getElementById('ts-vignette');
-    if (v) v.hidden=d.paperDisplay!=='scene';
+    if (v) {
+      v.hidden = d.paperDisplay !== 'scene';
+      const rays = d.godRays !== false && d.environment !== CLASSIC_STUDIO
+        ? `, radial-gradient(ellipse at 30% 0%, rgba(255,226,176,${d.godRayIntensity * .18}), transparent 65%)` : '';
+      v.style.background = `radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,${d.vignette}) 100%)${rays}`;
+    }
     if (v) v.style.background = 'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 42%, rgba(0,0,0,' + d.vignette + ') 100%)';
   }
 
@@ -1053,7 +1061,7 @@
       if (tsRenderer.domElement && tsRenderer.domElement.parentElement) tsRenderer.domElement.parentElement.removeChild(tsRenderer.domElement);
       tsRenderer.dispose(); tsRenderer = null;
     }
-    tsScene = null; tsCamera = null; tsGroup = null; paperFront = null; paperBack = null; envGroup = null; dustPoints = null; raysMesh = null; floorMesh = null; paperTex = null;
+    tsScene = null; tsCamera = null; tsGroup = null; paperFront = null; paperBack = null; envGroup = null; dustPoints = null; floorMesh = null; paperTex = null;
     spotLight = null; ambientLight = null; rimLight = null; lastFrameSig = '';
   }
   window.cleanupDealTermSheet3DScene = cleanupScene;
@@ -1515,7 +1523,7 @@
       sel('ts-backdrop-preset','Backdrop image',[['Studio','Studio'],...Object.keys(backgrounds).map(name=>[name,name])],d.backdropPreset) +
       '<img id="ts-backdrop-preview" alt="" style="width:100%;max-height:90px;object-fit:cover;"' +
       (backgrounds[d.backdropPreset]?' src="'+backgrounds[d.backdropPreset]+'"':' hidden')+'>' +
-      sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], [CLASSIC_STUDIO, 'Classic Video Studio'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
+      sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], [CLASSIC_STUDIO, 'Classic Video Studio · Colored Bokeh'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
       chk('ts-bokeh', 'Parallax bokeh lights', d.bokeh !== false) + chk('ts-dust', 'Floating dust motes', d.dust !== false) + chk('ts-godrays', 'Volumetric god rays', d.godRays !== false) +
       sel('ts-float-sheet','Floating documents',[['off','None'],['curl','Corner curl'],['bow','Bowed sheet'],['scroll','Parchment scroll'],['pin','Paperclip'],['wave','Wave'],['letter','Stationery'],['holes','Binder holes'],['folds','Fabric folds']],d.floatingPaper) +
       range('ts-float-opacity','Floating document opacity',0,1,.01,d.floatingOpacity,'') +

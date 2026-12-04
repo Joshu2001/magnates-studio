@@ -183,7 +183,8 @@
     if (!stage) return;
     let drag, originPointer, mode=onOrbitMode?'orbit':'move', origin=[read().viewOriginX ?? .5,read().viewOriginY ?? .5];
     const clampView = (value,min,max) => Math.max(min,Math.min(max,value));
-    const active = () => stage.contains(surface) && window.topCustomizerState?.is3DMode;
+    const active = () => stage.contains(surface) && window.topCustomizerState?.is3DMode
+      && !surface.closest('[data-interactive="false"]');
     const host = surface.parentElement;
     if (host && getComputedStyle(host).position === 'static') host.style.position='relative';
     const launcher = document.createElement('button');
@@ -210,7 +211,8 @@
     const defaultTool = onOrbitMode ? 'orbit' : 'move';
     const sync = () => {
       onOrbitMode?.(active() && mode === 'orbit');
-      panel.hidden=!mode.startsWith('zoom');
+      launcher.hidden = !active();
+      panel.hidden = !active() || !mode.startsWith('zoom');
       marker.hidden=panel.hidden;
       slider.value=read().viewZoom || 1;
       marker.style.left=origin[0]*100+'%'; marker.style.top=origin[1]*100+'%';
@@ -236,6 +238,7 @@
       previewTool:()=>mode==='zoom-origin'?'zoom-tool':mode,
       previewCommands:command=>{
         if (command==='reset-view') {
+          surface.paperMesh?.reset();
           mode=defaultTool; origin=[.5,.5];change({viewZoom:1,viewX:0,viewY:0,viewOriginX:.5,viewOriginY:.5});
         } else if (command==='orbit' && onOrbitMode) {
           mode='orbit';
@@ -293,9 +296,6 @@
     });
     launcher.onclick=event=>{
       event.stopPropagation();
-      if (!active()) {
-        document.getElementById('btn-toggle-3d-interactive-mode')?.click();
-      }
       if (active()) open();
     };
     surface.addEventListener('pointerdown',event=>{
@@ -346,11 +346,6 @@
       if (surface.isConnected && mode) {mode=defaultTool;drag=null;sync();}
     };
     stage.editorialFramingSync=sync;
-    const modeButton=document.getElementById('btn-toggle-3d-interactive-mode');
-    if(modeButton && !modeButton.dataset.editorialFramingSyncBound){
-      modeButton.dataset.editorialFramingSyncBound='true';
-      modeButton.addEventListener('click',()=>requestAnimationFrame(()=>stage.editorialFramingSync?.()));
-    }
     const modal=stage.closest('#modal-top-template-customizer');
     if (modal && !modal.dataset.editorialFramingKeys) {
       modal.dataset.editorialFramingKeys='true';
@@ -361,6 +356,130 @@
     sync();
   }
   window.bindEditorialPreviewFraming = bindPreviewFraming;
+
+  // Other 3D engines keep their own gestures and use the same toolbar entry point.
+  const previewStage = document.getElementById('tpl-modal-preview-stage');
+  if (previewStage) {
+    const fallback = document.createElement('button');
+    fallback.type = 'button';
+    fallback.className = 'rg-ctx-tool-btn editorial-framing-launcher';
+    fallback.textContent = '◎';
+    fallback.title = 'Framing tools';
+    fallback.setAttribute('aria-label', fallback.title);
+    fallback.hidden = true;
+    const findSurface = () => Array.from(previewStage.children).find(node =>
+      node !== fallback && node.getBoundingClientRect().width > 0 && getComputedStyle(node).visibility !== 'hidden'
+      && !node.matches('button, [aria-hidden="true"]'));
+    const refresh = () => {
+      previewStage.editorialFramingSync?.();
+      const hasLauncher = Array.from(previewStage.querySelectorAll('.editorial-framing-launcher'))
+        .some(button => button !== fallback && !button.hidden);
+      const edit3D = !!window.topCustomizerState?.is3DMode;
+      if (edit3D && !hasLauncher && findSurface()) {
+        if (fallback.parentElement !== previewStage) previewStage.append(fallback);
+        fallback.hidden = false;
+      } else fallback.hidden = true;
+    };
+    fallback.addEventListener('click', event => {
+      event.stopPropagation();
+      const surface = findSurface();
+      if (!surface) return;
+      const rect = fallback.getBoundingClientRect();
+      const label = window.topCustomizerState?.currentTpl?.title || 'Layer';
+      window.RegaarderContextualToolbar?.showForObject({
+        contextType:'template', objectKey:label, label, variant:'object3d',
+        anchorElement:surface, anchorRect:rect
+      });
+    });
+    new MutationObserver(refresh).observe(previewStage, {childList:true, subtree:true});
+    document.addEventListener('click', () => requestAnimationFrame(refresh), true);
+  }
+
+  async function mountPaperMesh(surface, tpl, orbitEnabled) {
+    const [THREE, {OrbitControls}] = await Promise.all([
+      import('/vendor/three.module.js'), import('/vendor/OrbitControls.js')
+    ]);
+    if (!surface.isConnected) return;
+    const {width, height} = surface;
+    const ink = document.createElement('canvas');
+    ink.width = width;
+    ink.height = height;
+    const inkContext = ink.getContext('2d');
+    const backdrop = surface.getContext('2d');
+    const webgl = new THREE.WebGLRenderer({alpha:true, antialias:true});
+    webgl.setSize(width, height, false);
+    webgl.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
+    surface.after(webgl.domElement);
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(35, width / height, .1, 100);
+    camera.position.z = 1 / Math.tan(THREE.MathUtils.degToRad(35 / 2));
+    const controls = new OrbitControls(camera, surface);
+    controls.enablePan = false;
+    controls.enableZoom = false;
+    controls.enableDamping = true;
+    controls.saveState();
+    const texture = new THREE.CanvasTexture(ink);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    const geometry = new THREE.PlaneGeometry(2 * width / height, 2, 28, 36);
+    const positions = geometry.attributes.position;
+    const uv = geometry.attributes.uv;
+    const material = new THREE.MeshBasicMaterial({map:texture, transparent:true, side:THREE.DoubleSide});
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.frustumCulled = false;
+    scene.add(mesh);
+    let startedAt = null, lastFrame = -1;
+    const active = () => !!window.topCustomizerState?.is3DMode;
+
+    function frame(now) {
+      if (!surface.isConnected) {
+        controls.dispose();
+        geometry.dispose();
+        material.dispose();
+        texture.dispose();
+        webgl.dispose();
+        webgl.forceContextLoss();
+        return;
+      }
+      requestAnimationFrame(frame);
+      const editing = active();
+      controls.enabled = editing && orbitEnabled();
+      webgl.domElement.hidden = !editing;
+      if (!editing) {
+        if (startedAt !== null) {
+          controls.reset();
+          step(surface.parentElement.parentElement, tpl.id, Number(surface.parentElement.dataset.time || 0));
+        }
+        startedAt = null;
+        lastFrame = -1;
+        return;
+      }
+      startedAt ??= now;
+      const duration = Number(surface.parentElement.dataset.duration) || 3;
+      const tick = Math.floor((now - startedAt) * .03);
+      if (tick !== lastFrame) {
+        lastFrame = tick;
+        const time = (tick / 30) % duration;
+        const c = settings(tpl.id);
+        backdrop.clearRect(0, 0, width, height);
+        inkContext.clearRect(0, 0, width, height);
+        renderer(tpl.id).draw(backdrop, width, height, tpl, {...c, backdropPass:true}, time, duration);
+        renderer(tpl.id).draw(inkContext, width, height, tpl, {...c, foregroundPass:true}, time, duration);
+        texture.needsUpdate = true;
+        const held = tpl.id === 'typewriter' ? c.paperMotion === 'Hold' : c.motion === 'Still';
+        const bend = held ? 0 : Math.min(1, c.bend || 0) * .18;
+        for (let i = 0; i < positions.count; i++) {
+          const v = uv.getY(i);
+          positions.setZ(i, bend * Math.sin(v * Math.PI) * Math.sin(time * 2 + v * 4));
+        }
+        positions.needsUpdate = true;
+      }
+      controls.update();
+      webgl.render(scene, camera);
+    }
+    surface.paperMesh = {active, reset: () => controls.reset()};
+    requestAnimationFrame(frame);
+  }
 
   function mount(host, tpl) {
     const root = document.createElement('div');
@@ -375,17 +494,24 @@
       canvas.style.cssText = 'width:100%;height:100%;object-fit:cover';
       root.motionTemplate = tpl;
       root.append(canvas);
-      if (usesPlates(tpl.id)) {
-        requestAnimationFrame(()=>bindPreviewFraming(canvas, {
+      requestAnimationFrame(()=>{
+        if (!canvas.closest('#tpl-modal-preview-stage')) return;
+        const paper = ['receipt','typewriter'].includes(tpl.id);
+        let orbit = false;
+        bindPreviewFraming(canvas, {
           title:tpl.title,
+          onOrbitMode:paper ? enabled=>{orbit=enabled;} : undefined,
           read:()=>settings(tpl.id),
           change:patch=>{
             const draft = window.tplGetContextualData(tpl.id)?.motionEffect || {};
             window.tplSetContextualData(tpl.id,{motionEffect:{...draft,...patch}});
             step(host,tpl.id,Number(root.dataset.time || 0));
           }
-        }));
-      }
+        });
+        if (paper) mountPaperMesh(canvas, tpl, ()=>orbit).catch(error=>{
+          console.warn('Paper WebGL preview unavailable', error);
+        });
+      });
       if (['split', 'split-reveal'].includes(tpl.id)) {
         let drag = null;
         canvas.addEventListener('pointerdown', event => {
@@ -510,7 +636,7 @@
     const c = config || settings(id);
     if (usesPlates(id)) {
       const canvas = root.querySelector('canvas');
-      if (canvas) {
+      if (canvas && !canvas.paperMesh?.active()) {
         const ctx=canvas.getContext('2d');
         ctx.clearRect(0,0,canvas.width,canvas.height);
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
