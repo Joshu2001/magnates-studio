@@ -1201,6 +1201,17 @@
     const help = document.createElement('small');
     help.textContent = 'Use an image with a visible window and a separate light source. Mark the glass to confine rain and window light, and mark a lamp to place its glow.';
     atmosphere.append(help);
+    const tools = document.createElement('details');
+    const toolIcon = document.createElement('summary');
+    toolIcon.textContent = '◎';
+    toolIcon.title = 'Edit effect regions';
+    toolIcon.setAttribute('aria-label', toolIcon.title);
+    toolIcon.style.cssText = 'cursor:pointer;width:2rem;height:2rem;border-radius:50%;display:grid;place-items:center;background:#39235b';
+    const shape = document.createElement('select');
+    shape.setAttribute('aria-label', 'Window selection tool');
+    shape.append(new Option('Rectangle', 'rectangle'), new Option('Freehand lasso', 'lasso'));
+    tools.append(toolIcon, shape);
+    atmosphere.append(tools);
     for (const [key, label] of [['window','Mark window'],['lamp','Mark lamp'],['rim','Mark subject rim']]) {
       const button = document.createElement('button');
       button.type = 'button'; button.textContent = label;
@@ -1208,11 +1219,17 @@
         const media = (activeStageEl || stage)?.querySelector('#jcl-media-wrapper');
         if (!media) return;
         const overlay = document.createElement('div');
-        media.querySelector('.jcl-marker-tool')?.remove();
+        document.querySelector('.jcl-marker-tool')?.remove();
         overlay.className = 'jcl-marker-tool';
-        overlay.style.cssText = 'position:absolute;inset:0;z-index:50;cursor:crosshair;touch-action:none;pointer-events:auto;';
+        const bounds = media.getBoundingClientRect();
+        overlay.style.cssText = `position:fixed;left:${bounds.left}px;top:${bounds.top}px;width:${bounds.width}px;height:${bounds.height}px;z-index:2147483647;cursor:crosshair;touch-action:none;pointer-events:auto;`;
+        const guide = document.createElement('canvas');
+        guide.width = Math.ceil(bounds.width); guide.height = Math.ceil(bounds.height);
+        guide.style.cssText = 'width:100%;height:100%;pointer-events:none';
+        overlay.append(guide);
+        const lasso = key === 'window' && shape.value === 'lasso';
         overlay.tabIndex = 0;
-        media.append(overlay); overlay.focus();
+        (media.closest('dialog[open]') || document.body).append(overlay); overlay.focus();
         const point = event => {
           const rect=overlay.getBoundingClientRect();
           return [Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)), Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))];
@@ -1220,28 +1237,48 @@
         let points = [];
         overlay.onkeydown = e => { if (e.key==='Escape') overlay.remove(); };
         overlay.onpointerdown = e => {
-          e.stopPropagation(); points=[point(e)]; overlay.setPointerCapture(e.pointerId);
+          e.preventDefault(); e.stopPropagation(); points=[point(e)]; overlay.setPointerCapture(e.pointerId);
           help.textContent = key==='window'?'Drag across the glass area.':key==='rim'?'Trace along the subject edge.':'Click the light source.';
         };
-        overlay.onpointermove = e => { if (key==='rim' && points.length && e.buttons) points.push(point(e)); };
+        overlay.onpointercancel = () => overlay.remove();
+        overlay.onpointermove = e => {
+          if (!points.length || !e.buttons) return;
+          const end = point(e);
+          if (key === 'rim' || lasso) points.push(end);
+          const ctx = guide.getContext('2d');
+          const {width, height} = guide;
+          ctx.clearRect(0, 0, width, height);
+          ctx.strokeStyle = '#a78bfa'; ctx.lineWidth = 2;
+          ctx.beginPath();
+          if (key === 'window' && !lasso) {
+            ctx.rect(points[0][0]*width, points[0][1]*height, (end[0]-points[0][0])*width, (end[1]-points[0][1])*height);
+          } else {
+            points.forEach(([x,y], i) => i ? ctx.lineTo(x*width,y*height) : ctx.moveTo(x*width,y*height));
+            if (lasso) ctx.closePath();
+          }
+          ctx.stroke();
+        };
         overlay.onpointerup = e => {
           e.stopPropagation();
           if (!points.length) return;
-          const end=point(e);
-          const start=points[0];
+          let end=point(e);
+          if (lasso) points.push(end);
+          const start = lasso ? [Math.min(...points.map(p=>p[0])), Math.min(...points.map(p=>p[1]))] : points[0];
+          if (lasso) end=[Math.max(...points.map(p=>p[0])),Math.max(...points.map(p=>p[1]))];
           if (key==='window' && (Math.abs(end[0]-start[0])<.02 || Math.abs(end[1]-start[1])<.02)) { points=[]; return; }
           const value=key==='window' ? [Math.min(start[0],end[0]),Math.min(start[1],end[1]),Math.abs(end[0]-start[0]),Math.abs(end[1]-start[1])]
             : key==='rim' ? [...points,end] : end;
           const url=activeConfig.mediaUrl || DEFAULT_IMAGE;
           const regions={...(activeConfig.regions||{})};
           regions[url]={...(regions[url]||{}),[key]:value};
+          if (key === 'window') regions[url].windowPath = lasso ? points : null;
           activeConfig.regions=regions;
           overlay.remove();
           help.textContent=label.replace('Mark','Marked')+'. Effects follow this area for the selected image.';
           persistConfig(); window.updateJaniCinematicLetterboxFrame(window.topCustomizerState?.currentTime ?? 0);
         };
       };
-      atmosphere.append(button);
+      tools.append(button);
     }
     for (const [key, label, value, type, max] of [
       ['sceneEdge', 'Vignette opacity', .28], ['sceneEdgeColor', 'Vignette color', '#060a10', 'color'],
@@ -1400,7 +1437,12 @@
     }
     if (panes.length) {
       ctx.beginPath();
-      for (const [x,y,width,height] of panes) ctx.rect(x*w,y*h,width*w,height*h);
+      if (regions.windowPath?.length > 2) {
+        regions.windowPath.forEach(([x,y], i) => i ? ctx.lineTo(x*w,y*h) : ctx.moveTo(x*w,y*h));
+        ctx.closePath();
+      } else {
+        for (const [x,y,width,height] of panes) ctx.rect(x*w,y*h,width*w,height*h);
+      }
       ctx.clip();
       ctx.globalAlpha = cfg.windowShade ?? .24;
       ctx.fillStyle = cfg.windowShadowColor || '#030914'; ctx.fillRect(0, 0, w, h);

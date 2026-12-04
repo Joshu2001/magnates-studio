@@ -204,6 +204,7 @@
       dustIntensity: 1.0
     }),
 
+    'jani-cinematic-letterbox': {},
     'deal-term-sheet': Object.assign({}, (typeof window !== 'undefined' && window.DEAL_TERM_SHEET_CONFIG) || {
       type: 'deal-term-sheet',
       is3DMode: true,
@@ -8855,17 +8856,10 @@
     }
     if (tplId === 'deal-term-sheet' || tplId === 'newspaper-3d') {
       const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) {
-        const vp = stage.querySelector('#term-sheet-3d-viewport');
-        if (!vp) {
-          if (typeof window.tplMountDealTermSheet3DStage === 'function') {
-            window.tplMountDealTermSheet3DStage(stage, data);
-          }
-        } else {
-          if (typeof window.initDealTermSheet3DScene === 'function') {
-            window.initDealTermSheet3DScene(vp, data);
-          }
-        }
+      if (stage?.querySelector('#term-sheet-3d-viewport, #term-sheet-video-canvas')) {
+        window.tplRefreshDealTermSheet?.(data);
+      } else if (stage) {
+        window.tplMountDealTermSheet3DStage?.(stage, data);
       }
       return;
     }

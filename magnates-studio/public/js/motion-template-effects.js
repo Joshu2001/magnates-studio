@@ -149,8 +149,10 @@
     fields[id].push(['zIndex', 'Timeline layer order', 0, 100, 1, 20]);
   }
   function settings(id, draft = window.tplGetContextualData?.(id)?.motionEffect || {}) {
+    const alternate = id==='subject-25d-parallax' && draft.scenario==='Testimony reveal'
+      ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'} : {};
     return Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
-      [key, draft[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)]));
+      [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)]));
   }
   function sceneDuration(id, base = 2) {
     if (id === 'tension-text') {
@@ -476,8 +478,31 @@
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
         if (root) { syncDuration(id, root); step(stage, id, Number(root.dataset.time || 0)); }
+        if (key==='scenario' && id==='subject-25d-parallax') {
+          const updated = settings(id);
+          for (const titleKey of ['title','subtitle','stamp']) {
+            const field = panel.querySelector('#motion-effect-'+titleKey);
+            if (field) field.value = updated[titleKey];
+          }
+        }
       });
       label.append(value, input);
+      if (imageInput) {
+        const reset = document.createElement('button');
+        reset.type = 'button';
+        reset.textContent = 'Use preset image';
+        reset.hidden = !current[key];
+        input.addEventListener('change', () => { reset.hidden = !input.files?.length; });
+        reset.addEventListener('click', () => {
+          const draft = {...(window.tplGetContextualData(id)?.motionEffect || {})};
+          delete draft[key];
+          window.tplSetContextualData(id, {motionEffect: draft});
+          input.value = ''; reset.hidden = true;
+          const stage = document.getElementById('tpl-modal-preview-stage');
+          step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
+        });
+        label.append(reset);
+      }
       if (key === 'grainStyle') {
         const tiles = document.createElement('div');
         tiles.className = 'motion-grain-tiles';

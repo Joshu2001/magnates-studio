@@ -398,7 +398,14 @@
         pointer-events: none;
         ${layer.dropShadow ? 'filter: drop-shadow(0 12px 24px rgba(0,0,0,0.65));' : ''}
       `;
-      node.appendChild(img);
+      if (layer.role !== 'background' && layer.silhouette) {
+        const fill = document.createElement('div');
+        fill.style.cssText = 'position:absolute;inset:0;pointer-events:none;mask-size:contain;mask-position:center;mask-repeat:no-repeat';
+        fill.style.maskImage = `url(${JSON.stringify(layer.src)})`;
+        fill.style.backgroundColor = /^#[0-9a-f]{6}$/i.test(layer.silhouetteColor || '') ? layer.silhouetteColor : '#101521';
+        fill.setAttribute('role','img'); fill.setAttribute('aria-label',img.alt);
+        node.appendChild(fill);
+      } else node.appendChild(img);
 
       if (isSelected && !layer.locked) {
         const corners = ['nw', 'ne', 'sw', 'se'];
@@ -534,6 +541,11 @@
 
                 ${layer.minimized ? '' : `
                   <div style="margin-top:9px; padding-top:9px; border-top:1px solid rgba(255,255,255,0.08); display:flex; flex-direction:column; gap:8px;">
+                    ${layer.role !== 'background' ? `
+                      <label><input type="checkbox" class="tlc-silhouette" ${layer.silhouette?'checked':''}> Silhouette</label>
+                      <label>Silhouette color <input type="color" class="tlc-silhouette-color" value="${/^#[0-9a-f]{6}$/i.test(layer.silhouetteColor || '')?layer.silhouetteColor:'#101521'}"></label>
+                    ` : ''}
+
                     <div style="display:flex; align-items:center; gap:6px;">
                       <img src="${layer.src}" alt="" style="width:48px; height:32px; object-fit:cover; border-radius:6px; border:1px solid rgba(255,255,255,0.15); background:#0b0e18;" />
                       <button type="button" class="tlc-btn-cutout" data-layer-id="${layer.id}" style="padding:5px 8px; border-radius:6px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#bae6fd; font-size:10.5px; font-weight:600; cursor:pointer;">Cutout</button>
@@ -706,6 +718,8 @@
     container.querySelectorAll('.tlc-layer-card').forEach((card) => {
       const layerId = card.dataset.layerId;
       const idx = Number(card.dataset.layerIndex);
+      card.querySelector('.tlc-silhouette')?.addEventListener('change',e=>updateLayerField(layerId,{silhouette:e.target.checked}));
+      card.querySelector('.tlc-silhouette-color')?.addEventListener('input',e=>updateLayerField(layerId,{silhouetteColor:e.target.value}));
 
       card.addEventListener('click', (e) => {
         if (e.target.closest('button, input, label')) return;
