@@ -288,9 +288,8 @@
       const photo = receiptPhotos[c.style];
       for (const file of Object.values(receiptPhotos)) loadImage(base+file);
       const receiptImage = c.paperImage || (photo && base+photo);
-      if (receiptImage) {
-        const asset = loadImage(receiptImage);
-        if (!asset?.naturalWidth) return;
+      const asset = loadImage(receiptImage);
+      if (asset?.naturalWidth) {
         const clock = seconds*c.speed;
         const strength = c.motion==='Still'?0:c.travel;
         const frequency = c.motion==='Wind gust'?4.2:c.motion==='Flutter'?3.1:1.8;
@@ -319,7 +318,6 @@
       ctx.translate((w-pw)/2,(h-ph)/2+move*h*.035);
       ctx.rotate(move*.045);
       paper(ctx,pw,ph,c,seconds,ink=>{
-        if (c.paperImage) { image(ink,c.paperImage,pw,ph,{contain:true}); return; }
         ink.font=`700 ${pw*.077}px monospace`; ink.fillStyle=c.ink; ink.textAlign='center';
         ink.fillText(c.heading,pw/2,ph*.14,pw*.88);
         if (c.style==='Invoice') {
@@ -432,8 +430,9 @@
         ctx.restore();
       });
     } else if (tpl.id === 'typewriter') {
-      const machine=!paperOnly(c) && (c.look==='Front view'||c.look==='Close angle');
-      const card=paperOnly(c) || c.look==='Typing card';
+      const overlay = c.paperOverlay || c.sceneBackdrop === 'Paper only';
+      const machine = !overlay && (c.look === 'Front view' || c.look === 'Close angle');
+      const card = overlay || c.look === 'Typing card';
       drawBackdrop(ctx,w,h,c,card && c.sceneBackdrop==='Studio' ? backdropPhotos['Archive desk'] : '');
       if (c.backdropPass) {
         if (machine) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
@@ -481,7 +480,25 @@
         });
         ctx.restore();
         ctx.save(); ctx.globalAlpha=1-feed; ctx.translate(0,h*.265+feed*h*.42);
-        image(ctx,base+(c.look==='Front view'?'typewriter-front.webp':'typewriter-angle.webp'),w,h,{contain:true,scale:.73});
+        const front = base+'typewriter-front.webp';
+        const angle = base+'typewriter-angle.webp';
+        const preferred = c.look === 'Front view' ? front : angle;
+        const alternative = preferred === front ? angle : front;
+        const fallback = loadImage(preferred)?.naturalWidth ? preferred : alternative;
+        if (loadImage(fallback)?.naturalWidth) {
+          image(ctx,fallback,w,h,{contain:true,scale:.73});
+        } else {
+          ctx.fillStyle = '#1c2027';
+          ctx.beginPath();
+          ctx.roundRect(w*.29,h*.33,w*.42,h*.32,h*.035);
+          ctx.fill();
+          ctx.fillStyle = '#9b907c';
+          for (let row=0; row<3; row++) {
+            for (let key=0; key<10; key++) {
+              ctx.fillRect(w*(.33+key*.034),h*(.43+row*.053),w*.022,h*.027);
+            }
+          }
+        }
         const typed = clamp(time*c.speed*1.8)*Array.from(c.text).length;
         const down = Math.sin((typed%1)*Math.PI)**8 * c.keyMotion;
         if (down > .01) {

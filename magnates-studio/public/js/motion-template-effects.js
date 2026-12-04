@@ -423,7 +423,7 @@
     const backdrop = surface.getContext('2d');
     const webgl = new THREE.WebGLRenderer({alpha:true, antialias:true});
     webgl.setSize(width, height, false);
-    webgl.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
+    webgl.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1';
     webgl.domElement.hidden = true;
     surface.after(webgl.domElement);
 
@@ -445,7 +445,19 @@
     mesh.frustumCulled = false;
     scene.add(mesh);
     let startedAt = null, lastFrame = -1;
-    const active = () => !!window.topCustomizerState?.is3DMode;
+    const active = () => !!window.topCustomizerState?.is3DMode && !webgl.getContext().isContextLost();
+    const drawFlat = () => {
+      const root = surface.parentElement;
+      if (!root) return;
+      backdrop.clearRect(0, 0, width, height);
+      renderer(tpl.id).draw(backdrop, width, height, tpl, settings(tpl.id),
+        Number(root.dataset.time || 0), Number(root.dataset.duration) || 3);
+    };
+    webgl.domElement.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      webgl.domElement.hidden = true;
+      drawFlat();
+    });
 
     function frame(now) {
       if (!surface.isConnected) {
@@ -464,7 +476,7 @@
       if (!editing) {
         if (startedAt !== null) {
           controls.reset();
-          step(surface.parentElement.parentElement, tpl.id, Number(surface.parentElement.dataset.time || 0));
+          drawFlat();
         }
         startedAt = null;
         lastFrame = -1;
@@ -477,9 +489,7 @@
         lastFrame = tick;
         const time = (tick / 30) % duration;
         const c = settings(tpl.id);
-        backdrop.clearRect(0, 0, width, height);
         inkContext.clearRect(0, 0, width, height);
-        renderer(tpl.id).draw(backdrop, width, height, tpl, {...c, backdropPass:true}, time, duration);
         renderer(tpl.id).draw(inkContext, width, height, tpl, {...c, foregroundPass:true}, time, duration);
         texture.needsUpdate = true;
         const held = tpl.id === 'typewriter' ? c.paperMotion === 'Hold' : c.motion === 'Still';
@@ -489,9 +499,14 @@
           positions.setZ(i, bend * Math.sin(v * Math.PI) * Math.sin(time * 2 + v * 4));
         }
         positions.needsUpdate = true;
+        controls.update();
+        webgl.render(scene, camera);
+        backdrop.clearRect(0, 0, width, height);
+        renderer(tpl.id).draw(backdrop, width, height, tpl, {...c, backdropPass:true}, time, duration);
+      } else {
+        controls.update();
+        webgl.render(scene, camera);
       }
-      controls.update();
-      webgl.render(scene, camera);
     }
     surface.paperMesh = {active, reset: () => controls.reset()};
     requestAnimationFrame(frame);
