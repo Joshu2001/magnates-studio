@@ -37346,7 +37346,7 @@ function openTopTemplateCustomizer(tpl) {
     'map', 'paper-rip-shred',
     'spooner-2-5d-photo-parallax', 'subject-25d-parallax', 'parallax-zoom',
     'directional-push-split-wipe', 'gold-frame-spin', 'dark-power-sigil',
-    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'empire-map', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress'
+    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'empire-map', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter'
   ]);
   const isSidebar3DManaged = tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine';
   // Show the [ ▶ Video ] [ ⬡ 3D ] stage switcher across ALL templates so every template can toggle between Video & 3D

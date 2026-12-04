@@ -411,41 +411,54 @@
   }
 
   async function mountPaperMesh(surface, tpl, orbitEnabled) {
-    const [THREE, {OrbitControls}] = await Promise.all([
-      import('/vendor/three.module.js'), import('/vendor/OrbitControls.js')
-    ]);
-    if (!surface.isConnected) return;
-    const {width, height} = surface;
+    const THREE = window.THREE;
+    if (!THREE || !surface.isConnected) return;
+    const { width, height } = surface;
     const ink = document.createElement('canvas');
     ink.width = width;
     ink.height = height;
     const inkContext = ink.getContext('2d');
     const backdrop = surface.getContext('2d');
-    const webgl = new THREE.WebGLRenderer({alpha:true, antialias:true});
+
+    let webgl;
+    try {
+      webgl = new THREE.WebGLRenderer({ alpha: true, antialias: true, preserveDrawingBuffer: true });
+    } catch (err) {
+      console.warn('Paper WebGL preview unavailable', err);
+      return;
+    }
     webgl.setSize(width, height, false);
-    webgl.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:1';
+    webgl.outputEncoding = THREE.sRGBEncoding;
+    webgl.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;z-index:2';
     webgl.domElement.hidden = true;
     surface.after(webgl.domElement);
 
     const scene = new THREE.Scene();
-    const camera = new THREE.PerspectiveCamera(35, width / height, .1, 100);
-    camera.position.z = 1 / Math.tan(THREE.MathUtils.degToRad(35 / 2));
-    const controls = new OrbitControls(camera, surface);
-    controls.enablePan = false;
-    controls.enableZoom = false;
-    controls.enableDamping = true;
-    controls.saveState();
+    const camera = new THREE.PerspectiveCamera(35, width / height, 0.1, 100);
+    camera.position.set(0, -0.15, 1 / Math.tan(THREE.MathUtils.degToRad(35 / 2)));
+
+    let controls = null;
+    if (typeof THREE.OrbitControls === 'function') {
+      controls = new THREE.OrbitControls(camera, surface);
+      controls.enablePan = false;
+      controls.enableZoom = false;
+      controls.enableDamping = true;
+      controls.saveState();
+    }
+
     const texture = new THREE.CanvasTexture(ink);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    const geometry = new THREE.PlaneGeometry(2 * width / height, 2, 28, 36);
+    texture.encoding = THREE.sRGBEncoding;
+    const geometry = new THREE.PlaneGeometry(2 * width / height, 2, 32, 40);
     const positions = geometry.attributes.position;
     const uv = geometry.attributes.uv;
-    const material = new THREE.MeshBasicMaterial({map:texture, transparent:true, side:THREE.DoubleSide});
+    const material = new THREE.MeshBasicMaterial({ map: texture, transparent: true, side: THREE.DoubleSide });
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     scene.add(mesh);
-    let startedAt = null, lastFrame = -1;
-    const active = () => !!window.topCustomizerState?.is3DMode && !webgl.getContext().isContextLost();
+
+    let startedAt = null;
+    let lastFrame = -1;
+    const active = () => !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d') && !webgl.getContext().isContextLost();
     const drawFlat = () => {
       const root = surface.parentElement;
       if (!root) return;
@@ -461,21 +474,20 @@
 
     function frame(now) {
       if (!surface.isConnected) {
-        controls.dispose();
+        controls?.dispose();
         geometry.dispose();
         material.dispose();
         texture.dispose();
         webgl.dispose();
-        webgl.forceContextLoss();
         return;
       }
       requestAnimationFrame(frame);
       const editing = active();
-      controls.enabled = editing && orbitEnabled();
+      if (controls) controls.enabled = editing && orbitEnabled();
       webgl.domElement.hidden = !editing;
       if (!editing) {
         if (startedAt !== null) {
-          controls.reset();
+          controls?.reset();
           drawFlat();
         }
         startedAt = null;
@@ -483,32 +495,41 @@
         return;
       }
       startedAt ??= now;
-      const duration = Number(surface.parentElement.dataset.duration) || 3;
-      const tick = Math.floor((now - startedAt) * .03);
+      const duration = Number(surface.parentElement?.dataset.duration) || 3;
+      const tick = Math.floor((now - startedAt) * 0.03);
       if (tick !== lastFrame) {
         lastFrame = tick;
         const time = (tick / 30) % duration;
         const c = settings(tpl.id);
         inkContext.clearRect(0, 0, width, height);
-        renderer(tpl.id).draw(inkContext, width, height, tpl, {...c, foregroundPass:true}, time, duration);
+        renderer(tpl.id).draw(inkContext, width, height, tpl, { ...c, foregroundPass: true }, time, duration);
         texture.needsUpdate = true;
+
         const held = tpl.id === 'typewriter' ? c.paperMotion === 'Hold' : c.motion === 'Still';
-        const bend = held ? 0 : Math.min(1, c.bend || 0) * .18;
+        const bend = held ? 0 : Math.max(0.18, Math.min(1, c.bend || 0.45)) * 0.22;
         for (let i = 0; i < positions.count; i++) {
+          const u = uv.getX(i);
           const v = uv.getY(i);
-          positions.setZ(i, bend * Math.sin(v * Math.PI) * Math.sin(time * 2 + v * 4));
+          const wave = Math.sin(v * Math.PI) * Math.sin(time * 2.1 + v * 4 + u * 1.4);
+          positions.setZ(i, bend * wave);
         }
         positions.needsUpdate = true;
-        controls.update();
+
+        // Subtle 3D tilt & float so the paper reads unmistakably in 3D space
+        mesh.rotation.x = held ? -0.14 : -0.16 + Math.sin(time * 1.2) * 0.06;
+        mesh.rotation.y = held ? 0.10 : Math.sin(time * 0.9) * 0.14;
+        mesh.position.z = held ? 0 : Math.sin(time * 1.1) * 0.08;
+
+        controls?.update();
         webgl.render(scene, camera);
         backdrop.clearRect(0, 0, width, height);
-        renderer(tpl.id).draw(backdrop, width, height, tpl, {...c, backdropPass:true}, time, duration);
+        renderer(tpl.id).draw(backdrop, width, height, tpl, { ...c, backdropPass: true }, time, duration);
       } else {
-        controls.update();
+        controls?.update();
         webgl.render(scene, camera);
       }
     }
-    surface.paperMesh = {active, reset: () => controls.reset()};
+    surface.paperMesh = { active, reset: () => controls?.reset() };
     requestAnimationFrame(frame);
   }
 

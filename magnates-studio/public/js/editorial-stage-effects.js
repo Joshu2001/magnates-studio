@@ -291,13 +291,16 @@
       const asset = loadImage(receiptImage);
       if (asset?.naturalWidth) {
         const clock = seconds*c.speed;
-        const strength = c.motion==='Still'?0:c.travel;
-        const frequency = c.motion==='Wind gust'?4.2:c.motion==='Flutter'?3.1:1.8;
+        const strength = c.motion==='Still'?0:Math.max(0.35, c.travel);
+        const frequency = c.motion==='Wind gust'?4.2:c.motion==='Flutter'?3.1:1.9;
         const sway = Math.sin(clock*frequency)*strength;
-        const fit = Math.min(w*.82/asset.width,h*.94/asset.height)*c.size;
+        const bob = Math.cos(clock*1.4)*strength;
+        const enter = smooth(time * 2.2);
+        const zoom = (0.94 + enter * 0.08 + time * 0.06) * c.size;
+        const fit = Math.min(w*.82/asset.width,h*.94/asset.height)*zoom;
         const pw = asset.width*fit, ph = asset.height*fit;
-        ctx.translate(w*.5+h*.18*c.wind*sway,h*(.5+.10*sway));
-        ctx.rotate(sway*(c.motion==='Wind gust'?.32:.19));
+        ctx.translate(w*.5+h*.18*c.wind*sway,h*(.5+.05*bob+(1-enter)*.06));
+        ctx.rotate(sway*(c.motion==='Wind gust'?.32:.14) + (1-enter)*-.05);
         ctx.translate(-pw/2,-ph/2);
         paper(ctx,pw,ph,{...c,stockImage:receiptImage},seconds,ink=>{
           if (c.paperImage || !photo.startsWith('paper-')) return;
@@ -464,9 +467,16 @@
         loadImage(base+'paper-corner.webp');
       }
       if (!c.foregroundPass && c.look !== 'Transparent' && !(tpl.id==='imessage' && c.layout==='Floating phone' && c.environment==='Transparent')) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
-      const lift=c.paperMotion==='Hold'?0:smooth((time-c.feedAt)/(1-c.feedAt));
+      const lift=c.paperMotion==='Hold'?0:smooth((time-Math.min(c.feedAt,.45))/(1-Math.min(c.feedAt,.45)));
       const feed=c.paperMotion==='Feed and zoom'?lift:0;
       if (machine) {
+        const camPush = c.paperMotion==='Hold' ? 1 : (1.02 + time * 0.11);
+        const camDriftX = c.paperMotion==='Hold' ? 0 : Math.sin(seconds * 1.4) * w * 0.012;
+        const camDriftY = c.paperMotion==='Hold' ? 0 : Math.cos(seconds * 1.1) * h * 0.010;
+        ctx.save();
+        ctx.translate(w/2 + camDriftX, h/2 + camDriftY);
+        ctx.scale(camPush, camPush);
+        ctx.translate(-w/2, -h/2);
         const pw=w*(.36+.43*feed),ph=h*(.54+.38*feed);
         ctx.save();
         ctx.translate((w-pw)/2,h*(.07-.04*feed)-(c.paperMotion==='Wind lift'?lift*h*.24:c.paperMotion==='Carriage feed'?lift*h*.08:0));
@@ -506,6 +516,7 @@
           ctx.globalAlpha *= down*.8;
           ctx.fillStyle='#160e0b'; ctx.beginPath(); ctx.ellipse(x,h*.803+down*3,w*.012,h*.007,0,0,7); ctx.fill();
         }
+        ctx.restore();
         ctx.restore();
       } else paintTyping(ctx,w,h,c,time,seconds,false);
     } else {
