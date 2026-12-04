@@ -39542,7 +39542,7 @@ function renderTopTemplatePreviewStage() {
     window.tplMountGoogleSearchPillStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
-  if (tplId === 'imessage') {
+  if (tplId === 'imessage' && !window.MotionTemplateEffects?.supportsEditorial(tplId)) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;

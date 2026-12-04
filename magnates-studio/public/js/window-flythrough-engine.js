@@ -12,11 +12,11 @@
     roomUrl: boardroom + 'room.webp',
     tableUrl: boardroom + 'table.webp',
     chairsUrl: boardroom + 'chairs.webp',
-    glassUrl: '', hiddenLayers: [], direction: 'out', travelTime: 68, acceleration: 170,
-    cityZoom: 100, aimX: 0, aimY: 0, rain: 55, rainSpeed: 100, rainLength: 100,
-    reflections: 45, glassTint: 34, wetTexture: 65, cloudStyle: 'original', cloudMotion: 'drift', cloudColor: '#dce6f2',
+    glassUrl: '', hiddenLayers: [], direction: 'out', travelTime: 68, acceleration: 125,
+    cityZoom: 100, aimX: 0, aimY: 0, rain: 0, rainSpeed: 100, rainLength: 100,
+    reflections: 7, glassTint: 18, wetTexture: 0, cloudStyle: 'original', cloudMotion: 'drift', cloudColor: '#dce6f2',
     cloudSpeed: 45, cloudScale: 100, cloudOpacity: 88, cloudTurbulence: 100, cloudHeight: 0,
-    motionBlur: 70
+    motionBlur: 10
   };
   const layers = [
     ['roomUrl', 'Room', 'Room'], ['tableUrl', 'Table', 'Table'], ['chairsUrl', 'Chairs', 'Seats'],
@@ -101,13 +101,9 @@
     if (data.glassUrl) cover(ctx, data.glassUrl, 0, 0, width, height);
 
     const tint = clamp(data.glassTint / 100);
-    const reflection = clamp(data.reflections / 100);
+    const reflection = clamp(data.reflections / 100) * (.35 + .65*(1-smooth(travel)));
     ctx.fillStyle = `rgba(38,63,87,${tint * .28})`;
     ctx.fillRect(270, 70, 670, 320);
-    ctx.strokeStyle = `rgba(166,197,214,${.17 * tint + .13 * reflection})`;
-    ctx.lineWidth = 2;
-    ctx.stroke(windowMask);
-
     const sheen = ctx.createLinearGradient(320, 110, 610, 366);
     sheen.addColorStop(0, 'transparent');
     sheen.addColorStop(.27, `rgba(145,177,202,${reflection * .2})`);
@@ -273,7 +269,7 @@
     ctx.scale(canvasScale, canvasScale);
     drawScene(ctx, data, time, progress, clouds);
     if (shutter > .18) {
-      drawScene(exposureContext, data, time, clamp(progress - .027 * shutter), clouds);
+      drawScene(exposureContext, {...data, rain: 0, reflections: 0}, time, clamp(progress - .012 * shutter), clouds);
       ctx.globalAlpha *= shutter * .46;
       ctx.drawImage(exposureCanvas, 0, 0);
     }

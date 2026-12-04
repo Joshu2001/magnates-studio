@@ -2333,6 +2333,7 @@
     motionThumbnails[id] = name;
   }
 
+  SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/editorial-motion/split-overlay.webp';
   window.tplGetSnapshot = function (id) {
     return SNAPSHOTS[id] || null;
   };

@@ -3335,6 +3335,8 @@
   }
 
   function extractControlLabel(el, rootContainer) {
+    const accessible = el.getAttribute('aria-label');
+    if (accessible) return cleanInspectorLabelText(accessible);
     if (el.id) {
       const explicitLbl = rootContainer.querySelector(`label[for="${el.id}"]`);
       if (explicitLbl) {
@@ -3778,6 +3780,7 @@
     };
 
     const dynEl = document.getElementById('tpl-modal-dynamic-controls');
+    const exposedControls = dynEl?.querySelector('[data-rm-preserve="true"].motion-effect-controls.rg-inspector-section:not(.rg-custom-layer-inspector)');
     const hasCustomLayerInspector = !!(dynEl && dynEl.querySelector('.rg-custom-layer-inspector'));
     const candidateRoots = [
       hasCustomLayerInspector ? null : dynEl,
@@ -3806,7 +3809,7 @@
     candidateRoots.forEach((root) => {
       const controls = root.querySelectorAll('input, select, textarea');
       controls.forEach((ctrl) => {
-        if (seenElements.has(ctrl)) return;
+        if (seenElements.has(ctrl) || exposedControls?.contains(ctrl)) return;
         seenElements.add(ctrl);
 
         const tag = ctrl.tagName.toLowerCase();
@@ -3866,6 +3869,10 @@
       window.MotionTemplateEffects.inspector(activeTplId, liveDyn);
     }
     const liveTweetRoot = (activeTplId === 'tweet' && liveDyn) ? liveDyn.querySelector('.tw-inspector-root') : null;
+    if (exposedControls) {
+      distributedNodesLog.push({node: exposedControls, parent: exposedControls.parentNode, nextSibling: exposedControls.nextSibling});
+      panes.content.prepend(exposedControls);
+    }
     const liveCustomLayerRoot = liveDyn ? liveDyn.querySelector('.rg-custom-layer-inspector') : null;
     const liveUbgSec = liveDyn ? liveDyn.querySelector('.ubg-backdrop-section') : null;
 

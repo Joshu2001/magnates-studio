@@ -1177,18 +1177,25 @@
     }
 
     const atmosphere = document.createElement('section');
-    atmosphere.className = 'motion-effect-controls';
+    atmosphere.className = 'motion-effect-controls rg-inspector-section';
+    atmosphere.dataset.rmPreserve = 'true';
+    atmosphere.dataset.rmAlwaysOpen = 'true';
     const heading = document.createElement('strong');
     heading.textContent = 'Lighting, rain, particles and caption glow';
     atmosphere.append(heading);
     for (const [key, label, value, type, max] of [
       ['sceneEdge', 'Vignette opacity', .28], ['sceneEdgeColor', 'Vignette color', '#060a10', 'color'],
       ['windowShade', 'Window shadow opacity', .24], ['windowShadowColor','Window shadow color','#030914','color'],
-      ['beamSpread','Window light spread',.25,'range',.8], ['beamTravel','Window light travel',.12,'range',.35], ['beamLight', 'Moving light intensity', .35],
-      ['beamColor', 'Window light color', '#91e4ff', 'color'], ['beamRate', 'Beam speed', .7, 'range', 3],
+      ['beamSpread','Window light spread',.25,'range',.8], ['beamTravel','Window light travel',.12,'range',.35], ['beamLight', 'Left window light intensity', .35],
+      ['beamColor', 'Left window light color', '#91e4ff', 'color'],
+      ['rightLight', 'Right lamp glow intensity', .45], ['rightColor', 'Right lamp glow color', '#ffbf72', 'color'],
+      ['rightSpread', 'Right lamp glow spread', .19, 'range', .5], ['rightPulse', 'Right lamp pulse speed', .8, 'range', 5],
+      ['rimLight', 'Subject rim light intensity', .35], ['rimColor', 'Subject rim light color', '#86d9ef', 'color'],
+      ['rimWidth', 'Subject rim light width', 2, 'range', 12], ['beamRate', 'Left window light speed', .7, 'range', 3],
       ['windowRain', 'Rain intensity', .35], ['rainRate', 'Rain speed', .65, 'range', 3],
       ['windowMotes', 'Particle opacity', .22], ['particleRate', 'Particle shimmer speed', 2, 'range', 8],
-      ['particleColor', 'Rain and particle color', '#c4eaff', 'color'],
+      ['rainColor','Rain color','#b6dae8','color'],
+      ['particleColor', 'Particle color', '#c4eaff', 'color'],
       ['mediaOpacity', 'Scene image opacity', 1], ['captionOpacity', 'Caption opacity', 1],
       ['captionGlow', 'Caption glow radius', 0, 'range', 38],
       ['captionGlowColor', 'Caption glow color', '#8be4ff', 'color'],
@@ -1197,6 +1204,9 @@
       const row = document.createElement('label');
       const input = document.createElement('input');
       row.style.display = 'block';
+      input.id = 'jcl-look-' + key;
+      row.htmlFor = input.id;
+      input.setAttribute('aria-label', label);
       input.type = type || 'range';
       if (input.type === 'range') { input.min = 0; input.max = max ?? 1; input.step = .01; }
       input.value = activeConfig[key] ?? value;
@@ -1305,6 +1315,24 @@
     ctx.fillStyle = shade; ctx.fillRect(0, 0, w, h);
     // The stock room has three panes and a foreground figure obscuring the center pane.
     if (cfg.mediaUrl === DEFAULT_IMAGE) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      ctx.globalAlpha = (cfg.rightLight ?? .45) * (.8+.2*Math.sin(time*(cfg.rightPulse ?? .8)));
+      const lamp = ctx.createRadialGradient(w*.755,h*.29,0,w*.755,h*.29,w*Math.max(.01,cfg.rightSpread ?? .19));
+      lamp.addColorStop(0,cfg.rightColor || '#ffbf72'); lamp.addColorStop(1,'transparent');
+      ctx.fillStyle = lamp; ctx.fillRect(w*.55,h*.2,w*.42,h*.46);
+      ctx.restore();
+      ctx.save();
+      ctx.globalAlpha = cfg.rimLight ?? .35;
+      ctx.strokeStyle = cfg.rimColor || '#86d9ef';
+      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = w*.007;
+      ctx.lineWidth = (cfg.rimWidth ?? 2)*w/960; ctx.lineCap='round';
+      ctx.beginPath();
+      ctx.moveTo(w*.375,h*.425);
+      ctx.bezierCurveTo(w*.388,h*.379,w*.42,h*.36,w*.426,h*.326);
+      ctx.bezierCurveTo(w*.401,h*.25,w*.434,h*.202,w*.477,h*.211);
+      ctx.stroke();
+      ctx.restore();
       ctx.beginPath();
       for (const [x, y, width, height] of [[.28,.04,.08,.29],[.37,.04,.09,.16],[.50,.04,.22,.29],[.73,.04,.08,.18]]) {
         ctx.rect(x*w, y*h, width*w, height*h);
@@ -1322,8 +1350,9 @@
         const px = ((i * .618) % 1) * w;
         const py = ((i * .193 + time * (cfg.rainRate ?? .65) * (.15 + i%5*.06)) % 1) * h;
         ctx.globalAlpha = (cfg.windowRain ?? .35) * (.25 + i%4*.12);
-        ctx.fillStyle = cfg.particleColor || '#c4eaff'; ctx.fillRect(px, py, w*.001, h*(.012+i%4*.004));
+        ctx.fillStyle = cfg.rainColor || '#b6dae8'; ctx.fillRect(px, py, w*.001, h*(.012+i%4*.004));
         ctx.globalAlpha = (cfg.windowMotes ?? .22) * (.5 + .5*Math.sin(time*(cfg.particleRate ?? 2)+i));
+        ctx.fillStyle = cfg.particleColor || '#c4eaff';
         ctx.fillRect(px, py+h*.028, w*.002, w*.002);
       }
     }

@@ -691,16 +691,19 @@
 
     for (let i = 0; i < count; i++) {
       const p = particlePool[i];
-      const fallDist = t * 0.22 * fallSpeed * p.speedMult;
-      const direction = d.particleMotion === 'Rise' ? -1 : d.particleMotion === 'Drift' ? .18 : 1;
+      const depth = (d.particleDepth ?? .7) * ((i%7)/6-.5);
+      const fallDist = t * 0.22 * fallSpeed * p.speedMult * (1+depth);
+      const side = d.particleMotion === 'Left' ? -.20 : d.particleMotion === 'Right' ? .20 : 0;
+      const direction = d.particleMotion === 'Rise' ? -1 : d.particleMotion === 'Drift' || side ? .18 : 1;
       const pyNorm = ((p.y0 + fallDist * direction) % 1.08 + 1.08) % 1.08 - .04;
       const swayOffset = Math.sin(t * p.swayFreq + p.swayPhase) * 0.035 * windSway;
-      const pxNorm = ((p.x0 + swayOffset + t * (d.particleMotion === 'Drift' ? .2 : .02) * windSway) % 1.08 + 1.08) % 1.08 - 0.04;
+      const pxNorm = ((p.x0 + swayOffset + t*side*fallSpeed*(1+depth) + t * (d.particleMotion === 'Drift' ? .2 : .02) * windSway) % 1.08 + 1.08) % 1.08 - 0.04;
 
       const px = pxNorm * w;
       const py = pyNorm * h;
-      const rad = baseSize * p.sizeMult * (w / 640);
-      const alpha = clamp((p.alphaBase + (flashBoost || 0) * 0.45) * layerOp * (d.particleIntensity ?? 1) * (d.particleMotion === 'Twinkle' ? .3 + .7 * (Math.sin(t * 4 + i) ** 2) : 1), 0, 1.0);
+      const rad = baseSize * p.sizeMult * (w / 640) * (1+depth)
+        * (1+(d.particleBlur ?? .45)*.6);
+      const alpha = clamp((p.alphaBase + (flashBoost || 0) * 0.45) * layerOp * (d.particleIntensity ?? 1) * (d.particleLuminosity ?? 1) * (d.particleMotion === 'Twinkle' ? .3 + .7 * (Math.sin(t * 4 + i) ** 2) : 1), 0, 1.0);
 
       const grad = ctx.createRadialGradient(px, py, 0, px, py, rad * 2.8);
       grad.addColorStop(0, `rgba(255, 255, 255, ${alpha.toFixed(2)})`);
@@ -1933,9 +1936,11 @@
     bindSlider('sfg-inp-tilt3d', 'sfg-val-tilt3d', 'spin3DTilt', parseInt, v => v + '°');
     bindSlider('sfg-inp-pcount', 'sfg-val-pcount', 'particleCount', parseInt, v => String(v));
     const motionOptions = document.createElement('div');
-    motionOptions.innerHTML = `<label>Particle motion <select id="sfg-motion">${['Fall','Rise','Drift','Twinkle'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
+    motionOptions.innerHTML = `<label>Particle motion <select id="sfg-motion">${['Fall','Rise','Drift','Twinkle','Left','Right'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
       <label>Particle intensity <input id="sfg-intensity" type="range" min="0" max="1" step=".01" value="${d.particleIntensity ?? 1}"></label>`;
-    motionOptions.className = 'motion-effect-controls';
+    motionOptions.className = 'motion-effect-controls rg-inspector-section';
+    motionOptions.dataset.rmPreserve = 'true';
+    motionOptions.dataset.rmAlwaysOpen = 'true';
     motionOptions.prepend(Object.assign(document.createElement('strong'), {textContent: 'Particles, spin arc and image opacity'}));
     container.prepend(motionOptions);
     const particleMotion = motionOptions.querySelector('#sfg-motion');
@@ -1944,11 +1949,12 @@
     motionOptions.querySelector('#sfg-intensity').oninput = e => commitUpdate({particleIntensity: Number(e.target.value)}, false, true);
     for (const [key, label, value, max] of [
       ['particleFallSpeed','Particle speed',1.25,4], ['particleWindSway','Particle drift',.45,2.5],
-      ['particleSize','Particle size',2.4,6]
+      ['particleSize','Particle size',2.4,6], ['particleDepth','Depth variation',.7,1],
+      ['particleBlur','Softness',.45,1], ['particleLuminosity','Luminosity',1,2]
     ]) {
       const row = document.createElement('label');
       const input = document.createElement('input');
-      input.type = 'range'; input.min = '.1'; input.max = max; input.step = '.05'; input.value = d[key] ?? value;
+      input.type = 'range'; input.min = key === 'particleFallSpeed' || key === 'particleSize' ? '.1' : '0'; input.max = max; input.step = '.05'; input.value = d[key] ?? value;
       input.oninput = () => commitUpdate({[key]: Number(input.value)}, false, true);
       row.append(label, input); motionOptions.append(row);
     }

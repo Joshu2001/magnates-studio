@@ -4,16 +4,54 @@
   const range = (key, label, min, max, value, step = .01) => [key, label, min, max, step, value];
   const opacity = (key, label, value = 1) => range(key, label, 0, 1, value);
   const fields = {
+    split: [
+      photo('left', 'First image'), photo('right', 'Second image'),
+      ['direction','Divider direction',['Left to right','Right to left','Top to bottom','Bottom to top','Diagonal']],
+      range('angle','Diagonal angle',-85,85,35,1), range('start','Start position',0,1,.13),range('end','End position',0,1,.87),
+      range('delay','Sweep delay',0,.9,.08),range('speed','Sweep speed',.15,4,1),
+      range('leftContrast','First image contrast',.3,2,1.15),range('rightContrast','Second image contrast',.3,2,1.04),
+      opacity('gray','First image monochrome',1), opacity('shade','Vignette strength',.25),
+      ['shadeColor','Vignette color','#03050a'],['lineColor','Divider color','#bce8ff'],range('line','Divider width',0,8,2,1)
+    ],
+    receipt: [
+      photo('paperImage','Receipt or document screenshot'), ['style','Paper style',['Receipt','Document','Invoice']],
+      ['heading','Paper heading','GROCERY MART'], ['body','Lines separated by |','Organic milk  $6.99 | Avocados  $4.50 | Sourdough  $7.25 | TOTAL  $18.74'],
+      ['paperColor','Paper color','#f5e9d2'], ['ink','Ink color','#241e1b'],
+      ['motion','Paper motion',['Flutter','Float','Curl','Still']],
+      range('speed','Motion speed',0,4,1),range('bend','Paper bend',0,1,.58),range('grain','Paper grain',0,1,.42),range('size','Paper size',.4,1.35,.88)
+    ],
+    imessage: [
+      ['name','Contact name','Insider Source'], ['initial','Avatar letter','I'],photo('avatar','Avatar photo'),
+      ['messages','Messages separated by |','hey, are you up? | look at institutional inflow right now | already positioned before the announcement | send me the filing PDF'],
+      ['bgColor','Background color','#f3f3f6'],['avatarColor','Avatar color','#5365ef'],
+      ['incoming','Incoming bubble color','#e4e4e9'],['outgoing','Outgoing bubble color','#067cff'],
+      ['textColor','Incoming text color','#17202d'],['replyColor','Outgoing text color','#ffffff'],
+      ['pill','Bubble style',['Rounded','Compact','Square']],range('speed','Message speed',.25,4,1),range('size','Text size',.025,.06,.033)
+    ],
+    typewriter: [
+      ['text','Text','The letter arrived at midnight…'],['look','Typewriter view',['Front view','Close angle','Black fog','Transparent']],
+      ['direction','Typing direction',['Left to right','Right to left','Word by word']], ['cursor','Cursor',['On','Off']],
+      ['font','Font',['Courier New','Georgia','IBM Plex Mono','Arial']], range('size','Type size',.023,.09,.045),
+      range('speed','Typing speed',.25,4,1),range('bend','Paper curl',0,1,.45),range('grain','Paper grain',0,1,.45),
+      ['paperColor','Paper color','#efe3c6'],['ink','Ink color','#29231e'], ['paperMotion','Paper exit',['Feed and zoom','Hold']],
+      range('feedAt','Paper feed start',.35,.9,.7)
+    ],
+    hormozi: [
+      photo('image','Replace speaker image'),['text','Caption text','NEVER TRADE YOUR TIME FOR MONEY'],
+      ['look','Backdrop',['Speaker image','Black fog','Transparent']],
+      ['color','Caption color','#ffffff'],['accent','Active word color','#ffe047'],['highlight','Highlight style',['Text','Block','Underline','Off']],
+      range('size','Caption size',.03,.1,.066),range('speed','Highlight speed',.25,3,1),range('y','Caption height',.15,.92,.76)
+    ],
     'subject-25d-parallax': [
       photo('subjectImage', 'Subject cutout'), photo('backdropImage', 'Backdrop image'), photo('nextImage', 'Next scene image'),
       ['title', 'First background title', 'MAGNATES'], ['subtitle', 'Second background title', 'EXPOSED'],
-      ['stamp', 'Chest stamp', 'THE SUBJECT'], ['stampColor', 'Stamp color', '#ff443e'],
+      ['stamp', 'Chest stamp', 'THE SUBJECT'], range('stampSize','Chest stamp size',.05,.18,.125), ['stampColor', 'Stamp color', '#ff443e'],
       ['titleMotion', 'Title entrance', ['Slide down', 'Fade in', 'Word by word']],
       range('overlap', 'Title overlap', 0, .5, .16), range('stampAt', 'Stamp timing', .15, .75, .39),
       opacity('subjectOpacity', 'Subject opacity'), range('glow', 'Cutout glow radius', 0, 50, 0, 1),
       ['glowColor', 'Cutout glow color', '#7addff'], range('shimmer', 'Cutout shimmer speed', 0, 8, 0),
       range('titleGlow', 'Title glow radius', 0, 35, 0, 1), ['titleGlowColor', 'Title glow color', '#82c9ff'], opacity('backdropOpacity', 'Backdrop opacity'),
-      opacity('fog', 'Fog around subject', .37), range('fogDepth', 'Fog depth', 0, 1, .48),
+      opacity('fog', 'Fog around subject', .72), range('fogDepth', 'Fog depth', 0, 1, .48),
       range('fogSpeed', 'Fog speed', 0, 4, .65), ['fogColor', 'Fog color', '#7191a6'],
       range('exitAt', 'Reverse exit timing', .55, .9, .74)
     ],
@@ -49,6 +87,7 @@
       opacity('flareOpacity', 'Flare opacity', .48), opacity('imageOpacity', 'Image opacity')
     ]
   };
+  fields['split-reveal'] = fields.split.map(field => [...field]);
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => { const x = clamp(value); return x*x*(3-2*x); };
   const cache = new Map();
@@ -75,14 +114,140 @@
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(text, x, y, width);
   }
+  let sheet;
+  function paper(ctx, w, h, c, seconds, paint) {
+    sheet ||= document.createElement('canvas');
+    sheet.width = Math.ceil(w); sheet.height = Math.ceil(h);
+    const ink = sheet.getContext('2d');
+    ink.fillStyle = c.paperColor; ink.fillRect(0,0,w,h);
+    ink.fillStyle = '#322619'; ink.globalAlpha = c.grain * .25;
+    for (let i=0;i<850;i++) ink.fillRect((i*.6180339%1)*w,(i*.83929%1)*h,1.25,1);
+    ink.globalAlpha = 1;
+    paint(ink);
+    const clock = seconds * (c.speed ?? 1);
+    const curve = c.bend * (c.motion === 'Still' ? 0 : .65+.35*Math.sin(clock*2));
+    for (let i=0;i<48;i++) {
+      const y = i*h/48, u = i/47;
+      const dx = w*curve*(c.motion === 'Curl' ? u*u*.19 : Math.sin(u*4+clock)*.085);
+      const sy = c.motion === 'Curl' ? h*curve*u*u*.11 : 0;
+      ctx.drawImage(sheet,0,y,sheet.width,h/48,dx,y-sy,w,h/48+1);
+    }
+  }
+  function drawDocumentScene(ctx,w,h,tpl,c,seconds,time,stage) {
+    if ((tpl.id === 'split' || tpl.id === 'split-reveal')) {
+      const src = c.right || '/cinematic_split_scene.jpg';
+      stage(src);
+      ctx.save(); ctx.filter = `contrast(${c.rightContrast})`; stage(src); ctx.restore();
+      const angle = ({'Left to right':0,'Right to left':180,'Top to bottom':90,'Bottom to top':-90,Diagonal:c.angle})[c.direction] * Math.PI/180;
+      const nx=Math.cos(angle), ny=Math.sin(angle), r=Math.hypot(w,h);
+      const span=Math.abs(nx)*w+Math.abs(ny)*h;
+      const p=c.start+(c.end-c.start)*smooth((time-c.delay)*c.speed*1.5);
+      const x=w/2+(p-.5)*span*nx, y=h/2+(p-.5)*span*ny;
+      ctx.save(); ctx.beginPath();
+      ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r);
+      ctx.lineTo(x+ny*r-nx*r*2,y-nx*r-ny*r*2); ctx.lineTo(x-ny*r-nx*r*2,y+nx*r-ny*r*2);
+      ctx.closePath(); ctx.clip();
+      ctx.filter=`contrast(${c.leftContrast}) grayscale(${c.gray})`; stage(c.left || src);
+      ctx.restore();
+      if (c.line>0) {
+        ctx.strokeStyle=c.lineColor; ctx.lineWidth=c.line;
+        ctx.beginPath(); ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r); ctx.stroke();
+      }
+      const vignette=ctx.createRadialGradient(w/2,h/2,h*.14,w/2,h/2,w*.64);
+      vignette.addColorStop(0,'transparent'); vignette.addColorStop(1,c.shadeColor);
+      ctx.globalAlpha=c.shade; ctx.fillStyle=vignette; ctx.fillRect(0,0,w,h);
+    } else if (tpl.id === 'receipt') {
+      glow(ctx,w/2,h/2,w*.62,'#524638',.75);
+      const pw=h*(c.style==='Receipt'?.51:.78)*c.size, ph=h*.91*c.size;
+      const move=c.motion==='Still'?0:Math.sin(seconds*c.speed*1.7);
+      ctx.translate((w-pw)/2,(h-ph)/2+move*h*.035);
+      ctx.rotate(move*.045);
+      paper(ctx,pw,ph,c,seconds,ink=>{
+        if (c.paperImage) { image(ink,c.paperImage,pw,ph,{contain:true}); return; }
+        ink.font=`700 ${pw*.077}px monospace`; ink.fillStyle=c.ink; ink.textAlign='center';
+        ink.fillText(c.heading,pw/2,ph*.14,pw*.88);
+        ink.textAlign='left'; ink.font=`${pw*.053}px monospace`;
+        const lines=c.body.split('|').map(s=>s.trim());
+        lines.slice(0,Math.ceil(smooth(time*1.8)*lines.length)).forEach((line,i)=>ink.fillText(line,pw*.08,ph*(.29+i*.092),pw*.84));
+      });
+    } else if (tpl.id === 'imessage') {
+      ctx.fillStyle=c.bgColor; ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=c.avatarColor; ctx.beginPath(); ctx.arc(w*.075,h*.11,h*.045,0,7); ctx.fill();
+      if (c.avatar) {
+        const r=h*.045; ctx.save(); ctx.clip(); ctx.translate(w*.075-r,h*.11-r); image(ctx,c.avatar,r*2,r*2); ctx.restore();
+      } else title(ctx,c.initial.slice(0,3),w*.075,h*.11,h*.039,'#fff',h*.075);
+      ctx.font=`600 ${h*.039}px sans-serif`; ctx.fillStyle=c.textColor; ctx.fillText(c.name,w*.12,h*.123);
+      const messages=c.messages.split('|').slice(0,6);
+      messages.forEach((message,i)=>{
+        const enter=smooth((time*c.speed-i*.14-.1)*9);
+        if (!enter) return;
+        ctx.save(); ctx.globalAlpha=enter;
+        const out=i%2, size=c.size*h;
+        ctx.font=`${size}px sans-serif`;
+        const bw=Math.min(w*.8,ctx.measureText(message.trim()).width+w*.055);
+        const x=out?w*.95-bw:w*.05,y=h*(.25+i*.114+.035*(1-enter));
+        ctx.fillStyle=out?c.outgoing:c.incoming; ctx.beginPath();
+        ctx.roundRect(x,y,bw,h*.095,c.pill==='Square'?3:c.pill==='Compact'?h*.018:h*.043);
+        ctx.fill(); ctx.fillStyle=out?c.replyColor:c.textColor;
+        ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(message.trim(),x+w*.024,y+h*.048,bw-w*.048);
+        ctx.restore();
+      });
+    } else if (tpl.id === 'typewriter') {
+      const machine=c.look==='Front view'||c.look==='Close angle';
+      if (c.look !== 'Transparent') glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
+      const feed=c.paperMotion==='Feed and zoom'?smooth((time-c.feedAt)/(1-c.feedAt)):0;
+      if (machine) {
+        const pw=w*(.36+.43*feed),ph=h*(.54+.38*feed);
+        ctx.save(); ctx.translate((w-pw)/2,h*(.07-.04*feed));
+        paper(ctx,pw,ph,{...c,motion:'Curl'},seconds,ink=>paintTyping(ink,pw,ph,c,time,seconds,true));
+        ctx.restore();
+        ctx.save(); ctx.globalAlpha=1-feed; ctx.translate(0,h*.265+feed*h*.42);
+        image(ctx,base+(c.look==='Front view'?'typewriter-front.webp':'typewriter-angle.webp'),w,h,{contain:true,scale:.73});
+        ctx.restore();
+      } else paintTyping(ctx,w,h,c,time,seconds,false);
+    } else {
+      if(c.look==='Speaker image') stage(c.image || base+'interview-depth-close.webp',.83);
+      if(c.look==='Black fog') glow(ctx,w*.52,h*.45,w*.62,'#333d50',.7);
+      const words=c.text.trim().split(/\s+/);
+      ctx.font=`900 ${h*c.size}px Impact, sans-serif`;
+      const widths=words.map(word=>ctx.measureText(word+' ').width);
+      const fit=Math.min(1,w*.92/(widths.reduce((a,b)=>a+b,0)||1));
+      ctx.translate(w/2,h*c.y); ctx.scale(fit,fit);
+      let x=-widths.reduce((a,b)=>a+b,0)/2;
+      const selected=Math.min(words.length-1,Math.floor(time*c.speed*words.length));
+      ctx.textAlign='left'; ctx.textBaseline='middle';
+      words.forEach((word,i)=>{
+        const active=i===selected && c.highlight!=='Off';
+        if(active && c.highlight!=='Text') {
+          ctx.fillStyle=c.accent;
+          ctx.fillRect(x-3,c.highlight==='Block'?-h*c.size*.57:h*c.size*.56,widths[i]-2,c.highlight==='Block'?h*c.size*1.14:4);
+        }
+        ctx.fillStyle=active && c.highlight==='Text'?c.accent:active && c.highlight==='Block'?'#15151b':c.color;
+        ctx.fillText(word,x,0); x+=widths[i];
+      });
+    }
+  }
+  function paintTyping(ctx,w,h,c,time,seconds,onPaper) {
+    const progress=clamp(time*c.speed*1.8);
+    const glyphs=Array.from(c.text), words=c.text.split(/\s+/);
+    const count=Math.ceil(progress*glyphs.length);
+    const reverse=c.direction==='Right to left';
+    const typed=c.direction==='Word by word'?words.slice(0,Math.ceil(progress*words.length)).join(' '):reverse?glyphs.slice(glyphs.length-count).join(''):glyphs.slice(0,count).join('');
+    const text=typed+(c.cursor==='On' && Math.floor(seconds*3)%2===0?'▌':'');
+    ctx.textBaseline='middle'; ctx.textAlign=reverse?'right':'left'; ctx.font=`700 ${h*c.size*(onPaper?1.12:1)}px "${c.font}", monospace`;
+    ctx.fillStyle=onPaper?c.ink:'#f4f1e7';
+    ctx.fillText(text,w*(reverse?.91:.09),h*(onPaper?.25:.48),w*.82);
+  }
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h);
+    if (c.look !== 'Transparent') { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
-    if (tpl.id === 'subject-25d-parallax') {
+    if (['split','split-reveal','receipt','imessage','typewriter','hormozi'].includes(tpl.id)) {
+      drawDocumentScene(ctx,w,h,tpl,c,seconds,time,stage);
+    } else if (tpl.id === 'subject-25d-parallax') {
       const exit = smooth((time-c.exitAt)/Math.max(.02, .9-c.exitAt));
       const wipe = smooth((time-.88)/.12);
       ctx.save();
@@ -103,10 +268,15 @@
       ctx.shadowBlur = c.glow * (c.shimmer ? .62 + .38*Math.sin(seconds*c.shimmer)**2 : 1);
       image(ctx,c.subjectImage || '/portrait_cutout_clean.png',w,h,{contain:true,scale:.74+.15*smooth(time/.5)-exit*.1});
       ctx.restore();
-      glow(ctx,w-fogX,h*.76,w*.4,c.fogColor,c.fog*(1-c.fogDepth));
+      for (let i=0;i<5;i++) {
+        glow(ctx,w*(.16+i*.17+.08*Math.sin(seconds*c.fogSpeed+i*1.3)),h*(.89+.05*Math.sin(seconds*.7+i)),w*.33,c.fogColor,c.fog*(.34-c.fogDepth*.12));
+      }
+      const ground = ctx.createLinearGradient(0,h*.75,0,h);
+      ground.addColorStop(0,'transparent'); ground.addColorStop(1,c.fogColor);
+      ctx.save(); ctx.globalAlpha=c.fog*.83; ctx.fillStyle=ground; ctx.fillRect(0,h*.75,w,h*.25); ctx.restore();
       const stamp = smooth((time-c.stampAt)/.16);
       ctx.save(); ctx.globalAlpha = stamp*(1-exit);
-      title(ctx,c.stamp,w/2,h*(.72-(1-stamp+exit)*.15),h*.075*(1+(1-stamp+exit)*.85),c.stampColor,w*.68);
+      title(ctx,c.stamp,w/2,h*(.72-(1-stamp+exit)*.15),h*c.stampSize*(1+(1-stamp+exit)*.85),c.stampColor,w*.68);
       ctx.restore(); ctx.restore();
       if (wipe > 0) {
         stage(c.nextImage || '/paper_tear_revealed_city.jpg',wipe,1+.26*(1-wipe));
