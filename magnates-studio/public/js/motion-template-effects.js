@@ -217,7 +217,8 @@
       slider.value=read().viewZoom || 1;
       marker.style.left=origin[0]*100+'%'; marker.style.top=origin[1]*100+'%';
       originButton.setAttribute('aria-pressed',String(mode==='zoom-origin'));
-      originButton.textContent=mode==='zoom-origin'?'Tap the preview':'Set zoom origin';
+      const originLabel = mode === 'zoom-origin' ? 'Tap the preview' : 'Set zoom origin';
+      if (originButton.textContent !== originLabel) originButton.textContent = originLabel;
       surface.style.cursor=!active()?'':['move','orbit'].includes(mode)?'grab':mode==='zoom-origin'?'crosshair':'';
     };
     const zoom = value => {
@@ -392,8 +393,21 @@
         anchorElement:surface, anchorRect:rect
       });
     });
-    new MutationObserver(refresh).observe(previewStage, {childList:true, subtree:true});
-    document.addEventListener('click', () => requestAnimationFrame(refresh), true);
+    let refreshPending = false;
+    const scheduleRefresh = () => {
+      if (refreshPending) return;
+      refreshPending = true;
+      requestAnimationFrame(() => {
+        refreshPending = false;
+        refresh();
+      });
+    };
+    new MutationObserver(records => {
+      const hasNewSurface = records.some(record => [...record.addedNodes, ...record.removedNodes]
+        .some(node => node.nodeType === Node.ELEMENT_NODE && node !== fallback));
+      if (hasNewSurface) scheduleRefresh();
+    }).observe(previewStage, {childList:true, subtree:true});
+    document.addEventListener('click', scheduleRefresh, true);
   }
 
   async function mountPaperMesh(surface, tpl, orbitEnabled) {
@@ -762,6 +776,11 @@
       panel.append(copy);
     }
     const current = settings(id);
+    const paperUpload = document.createElement('details');
+    const paperUploadHeading = document.createElement('summary');
+    paperUploadHeading.textContent = 'Upload a paper image (optional)';
+    paperUpload.append(paperUploadHeading);
+    paperUpload.open = !!current.paperImage;
     const atmosphere = document.createElement('details');
     atmosphere.className = 'motion-effect-atmosphere';
     const atmosphereHeading = document.createElement('summary');
@@ -877,7 +896,8 @@
         || id === 'flash-frame' && key.startsWith('grain')
         || id === 'fast-cut-montage' && key.startsWith('target')
         || id === punch && /^(studio|spill|light|shade|edge)/.test(key);
-      (backdropControl ? atmosphere : panel).append(label);
+      const optionalPaperImage = key === 'paperImage' && ['receipt','typewriter'].includes(id);
+      (optionalPaperImage ? paperUpload : backdropControl ? atmosphere : panel).append(label);
     }
     const reset = document.createElement('button');
     reset.type = 'button';
@@ -894,6 +914,7 @@
       const stage = document.getElementById('tpl-modal-preview-stage');
       step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
     });
+    if (paperUpload.children.length > 1) panel.append(paperUpload);
     if (atmosphere.children.length > 1) panel.append(atmosphere);
     panel.append(reset);
     if (id === decode && window.tplBuildUniversalBgHtml) {
