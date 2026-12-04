@@ -1032,7 +1032,6 @@
         ? `, radial-gradient(ellipse at 30% 0%, rgba(255,226,176,${d.godRayIntensity * .18}), transparent 65%)` : '';
       v.style.background = `radial-gradient(ellipse at center, transparent 42%, rgba(0,0,0,${d.vignette}) 100%)${rays}`;
     }
-    if (v) v.style.background = 'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 42%, rgba(0,0,0,' + d.vignette + ') 100%)';
   }
 
   /** Diff-based live update: used by inspector edits and by the customizer step callback. */

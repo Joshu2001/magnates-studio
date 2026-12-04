@@ -374,7 +374,8 @@
       previewStage.editorialFramingSync?.();
       const hasLauncher = Array.from(previewStage.querySelectorAll('.editorial-framing-launcher'))
         .some(button => button !== fallback && !button.hidden);
-      const edit3D = !!window.topCustomizerState?.is3DMode;
+      const edit3D = !!window.topCustomizerState?.is3DMode
+        && !previewStage.querySelector('[data-interactive="false"]');
       if (edit3D && !hasLauncher && findSurface()) {
         if (fallback.parentElement !== previewStage) previewStage.append(fallback);
         fallback.hidden = false;
@@ -409,6 +410,7 @@
     const webgl = new THREE.WebGLRenderer({alpha:true, antialias:true});
     webgl.setSize(width, height, false);
     webgl.domElement.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none';
+    webgl.domElement.hidden = true;
     surface.after(webgl.domElement);
 
     const scene = new THREE.Scene();
