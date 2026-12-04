@@ -128,7 +128,7 @@
     is3DMode: true,
     docType: 'term_sheet',
     // camera & paper
-    viewZoom:1, viewX:0, viewY:0, documentFont:'Original', documentInk:'', backdropPreset:'Studio', cameraPitch: 29, cameraYaw: -13, cameraRoll: 4, cameraDistance: 1, autoPan: true,
+    viewZoom:1, viewX:0, viewY:0, documentFont:'Original', documentInk:'', backdropPreset:'Studio', paperDisplay:'scene', cameraPitch: 29, cameraYaw: -13, cameraRoll: 4, cameraDistance: 1, autoPan: true,
     paperCurl: 0.6, foldCreases: true, paperStock: 'auto', vignette: 0.45,
     paperMotion: 'auto', paperMotionSpeed:1, paperMotionStrength:1, paperMotionDelay:0, paperMotionDuration:.65, foregroundPaper:'curl', highlightStart:.12, highlightSpan:.32, floatingPaper: 'curl', floatingOpacity: .3, floatingBlur: 4,
     dustOpacity: .38, dustSize: 3, dustSpeed: 1, dustColor: '#ffe9c0',
@@ -837,7 +837,7 @@
     'Mountain dusk':'/assets/cinematic-motion/film-landscape.webp'
   };
   function envSig(d) {
-    return [d.environment, d.bokeh, d.dust, d.godRays, d.godRayIntensity, d.backdropImage, d.backdropPreset, d.backdropOpacity, d.dustOpacity, d.dustSize, d.dustColor, d.floatingPaper, d.floatingOpacity, d.floatingBlur].join('|');
+    return [d.paperDisplay,d.environment, d.bokeh, d.dust, d.godRays, d.godRayIntensity, d.backdropImage, d.backdropPreset, d.backdropOpacity, d.dustOpacity, d.dustSize, d.dustColor, d.floatingPaper, d.floatingOpacity, d.floatingBlur].join('|');
   }
 
   function disposeObject(o) {
@@ -853,6 +853,9 @@
     envGroup = new THREE.Group(); dustPoints = null; raysMesh = null; floorMesh = null;
     tsScene.add(envGroup);
     const token = ++envToken;
+    tsScene.background = d.paperDisplay==='scene' ? new THREE.Color('#05070b') : null;
+    tsRenderer.domElement.style.background = d.paperDisplay==='black' ? '#000' : '';
+    if (d.paperDisplay!=='scene') return;
     const r = rng32(2024);
 
     if (d.bokeh !== false) {
@@ -992,6 +995,7 @@
   }
   function applyVignette(d) {
     const v = document.getElementById('ts-vignette');
+    if (v) v.hidden=d.paperDisplay!=='scene';
     if (v) v.style.background = 'radial-gradient(ellipse at 50% 48%, rgba(0,0,0,0) 42%, rgba(0,0,0,' + d.vignette + ') 100%)';
   }
 
@@ -1039,7 +1043,7 @@
     tsScene.fog = new THREE.FogExp2(0x05070b, 0.0009);
 
     tsCamera = new THREE.PerspectiveCamera(31, w / h, 5, 4000);
-    tsRenderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    tsRenderer = new THREE.WebGLRenderer({ antialias:true,alpha:true,powerPreference:'high-performance' });
     tsRenderer.setSize(w, h);
     tsRenderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     tsRenderer.shadowMap.enabled = true; tsRenderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -1050,7 +1054,7 @@
 
     if (typeof THREE.OrbitControls !== 'undefined') {
       tsControls = new THREE.OrbitControls(tsCamera, tsRenderer.domElement);
-      tsControls.enabled=container.dataset.interactive==='true';
+      tsControls.enabled=false;
       tsControls.enableDamping = true; tsControls.dampingFactor = 0.08;
       tsControls.minDistance = 60; tsControls.maxDistance = 900;
       tsControls.target.set(18, 12, 5);
@@ -1115,7 +1119,7 @@
       applyGroupRotation(d);
       tsGroup.rotation.y += r*.24*pose.strength;
       tsGroup.rotation.z += r*.12;
-      tsGroup.position.set(16+x*16+d.viewX*220,8+y*14,-5+d.viewY*170);
+      tsGroup.position.set(16+x*16,8+y*14,-5);
     }
     envGroup?.children.forEach(sheet => {
       const i = sheet.userData.floatingSheet;
@@ -1125,9 +1129,17 @@
       sheet.material.rotation = r*.62+i*.34;
     });
     if (tsCamera && !userOrbited) {
-      const p = d.autoPan ? ct / dur : 0, f = (d.cameraDistance || 1)/d.viewZoom;
+      const p = d.autoPan ? ct / dur : 0, f = d.cameraDistance || 1;
       tsCamera.position.set(14, (155 - 17 * p) * f, (235 - 27 * p) * f);
       tsCamera.lookAt(18, 12 - p * 8, 5 - p * 6);
+      const surface=tsRenderer.domElement;
+      const w=surface.width,h=surface.height;
+      if (w && h && (tsCamera.zoom!==d.viewZoom ||
+          tsCamera.view?.offsetX!==-d.viewX*w || tsCamera.view?.offsetY!==-d.viewY*h ||
+          tsCamera.view?.fullWidth!==w || tsCamera.view?.fullHeight!==h)) {
+        tsCamera.zoom=d.viewZoom;
+        tsCamera.setViewOffset(w,h,-d.viewX*w,-d.viewY*h,w,h);
+      }
     }
   }
 
@@ -1143,7 +1155,7 @@
     const existing = stage.querySelector('#term-sheet-3d-viewport');
     if (existing && tsRenderer && existing.contains(tsRenderer.domElement)) {
       existing.dataset.interactive=String(interactive);
-      if (tsControls) tsControls.enabled=interactive;
+      if (tsControls) tsControls.enabled=false;
       syncLive(d);
       return;
     }
@@ -1225,6 +1237,7 @@
   function renderDirect2D(ctx, raw, t, cw, ch) {
     if (!ctx) return;
     const d = normalizeConfig(raw);
+    if (d.paperDisplay==='scene') {
     if (d.environment && d.environment !== 'void_studio') {
       ctx.drawImage(surfaceCanvas(d.environment), 0, 0, cw, ch);
       ctx.fillStyle = 'rgba(0,0,0,0.35)'; ctx.fillRect(0, 0, cw, ch);
@@ -1263,6 +1276,7 @@
       }
       ctx.restore();
     }
+    }
     const cv = renderFrame(d, Math.max(0, Math.min(d.duration, t)));
     ctx.save();
     const pose = paperPose(d,t);
@@ -1272,7 +1286,7 @@
     ctx.rotate(rotation*.25);
     ctx.rotate(d.cameraRoll * 0.6 * Math.PI / 180);
     ctx.transform(1, -0.05, Math.max(-0.35, Math.min(0.35, -d.cameraYaw / 70)), 0.9, 0, 0);
-    ctx.shadowColor = 'rgba(0,0,0,0.75)'; ctx.shadowBlur = 36; ctx.shadowOffsetX = 14; ctx.shadowOffsetY = 26;
+    ctx.shadowColor = d.paperDisplay==='scene'?'rgba(0,0,0,.75)':'transparent'; ctx.shadowBlur = 36; ctx.shadowOffsetX = 14; ctx.shadowOffsetY = 26;
     const dh = ch * 0.92 * (d.cameraDistance ? 1 / Math.max(0.6, d.cameraDistance) : 1), dw = dh * 8.5 / 11;
     if (['uncurl','unroll','bow','hinge','ripple'].includes(pose.mode)) {
       const strips=90;
@@ -1287,10 +1301,13 @@
       }
     } else ctx.drawImage(cv, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
+    if (d.paperDisplay!=='scene') return;
     const v = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.3, cw / 2, ch / 2, cw * 0.7);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + d.vignette + ')');
     ctx.fillStyle = v; ctx.fillRect(0, 0, cw, ch);
   }
+
+  window.renderPaperDocumentOverlay = (ctx,data,time,w,h) => renderDirect2D(ctx,{...data,paperDisplay:'overlay'},time,w,h);
 
   function editTitleOnStage(stage,key='title',event) {
     if (!stage || stage.querySelector('.ts-inline-title')) return;
@@ -1341,12 +1358,18 @@
     const cv = stage.querySelector('#term-sheet-video-canvas');
     if (!cv) return;
     cv.addEventListener('dblclick', () => editTitleOnStage(cv.parentElement));
+    window.bindEditorialPreviewFraming?.(cv,{
+      title:'Document',read:()=>liveData,
+      change:patch=>{window.tplSetContextualData?.(TEMPLATE_ID,patch);syncLive({...liveData,...patch});}
+    });
     const ctx = cv.getContext('2d');
     videoClock = 0; videoLast = performance.now();
     function vLoop(now) {
       videoAnimFrame = requestAnimationFrame(vLoop);
       const dt = Math.min(0.1, (now - videoLast) / 1000); videoLast = now;
       const dd = liveData || d0;
+      cv.style.background=dd.paperDisplay==='black'?'#000':'';
+      ctx.clearRect(0,0,cv.width,cv.height);
       videoClock = isManualScrub ? manualT : (videoClock + dt) % dd.duration;
       renderDirect2D(ctx, dd, videoClock, cv.width, cv.height);
     }
@@ -1472,6 +1495,8 @@
     // ---- document
     const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper']];
     const doc = sec('\ud83d\udcf0 Document & Text', '#facc15',
+      sel('ts-paper-display','Paper display',[['scene','Full scene'],['black','Black preview'],['overlay','Paper only']],d.paperDisplay) +
+      '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
       '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;"' +
       (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '"' : ' hidden') + '>' +

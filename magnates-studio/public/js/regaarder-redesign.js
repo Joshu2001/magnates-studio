@@ -5412,21 +5412,20 @@
 
       const toolButtonMap = {
         select: { id: 'select', label: 'Select (V)', icon: LUCIDE_ICONS.cursorSelect },
-        move: { id: 'move', label: 'Move', icon: LUCIDE_ICONS.move },
+        move: { id: 'move', label: state.previewCommands ? 'Drag' : 'Move', icon: LUCIDE_ICONS.move },
         rotate: { id: 'rotate', label: 'Rotate 15°', icon: LUCIDE_ICONS.rotate },
         crop: { id: 'crop', label: 'Crop', icon: LUCIDE_ICONS.crop },
         duplicate: { id: 'duplicate', label: 'Duplicate (⌘D)', icon: LUCIDE_ICONS.duplicate },
         align: { id: 'align', label: 'Align Center', icon: LUCIDE_ICONS.alignCenter },
         arrange: { id: 'arrange', label: 'Arrange Depth', icon: LUCIDE_ICONS.arrangeLayers },
-        'zoom-in': {id:'zoom-in',label:'Zoom in',icon:'+'},
-        'zoom-out': {id:'zoom-out',label:'Zoom out',icon:'−'},
+        'zoom-tool': {id:'zoom-tool',label:'Zoom',icon:'⌕'},
         'reset-view': {id:'reset-view',label:'Reset framing',icon:'↺'}
       };
 
-      const primaryButtonsHtml = (state.previewCommands ? ['move','zoom-out','zoom-in','reset-view'] : schema.primaryTools).map((toolKey) => {
+      const primaryButtonsHtml = (state.previewCommands ? ['move','zoom-tool','reset-view'] : schema.primaryTools).map((toolKey) => {
         const def = toolButtonMap[toolKey];
         if (!def) return '';
-        const isActive = state.activeTool === def.id;
+        const isActive = state.previewCommands ? state.previewTool?.() === def.id : state.activeTool === def.id;
         return `
           <button type="button" class="rg-ctx-tool-btn ${isActive ? 'is-active' : ''}" data-ctx-cmd="${def.id}" title="${def.label}" aria-label="${def.label}">
             ${def.icon}
@@ -5862,6 +5861,7 @@
       state.variant = (opts && opts.variant) || meta.variant || 'media';
       state.anchorElement = (opts && opts.anchorElement) || null;
       state.previewCommands = opts?.previewCommands || null;
+      state.previewTool = opts?.previewTool || null;
       state.confirmMode = null;
 
       // Rewrite any selection box hover badge so engineering Z=3 // ... strings never appear

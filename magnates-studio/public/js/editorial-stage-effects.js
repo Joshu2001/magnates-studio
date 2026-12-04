@@ -16,7 +16,7 @@
     'Night street':base+'rain-street.webp'
   };
   const backdropFields = [
-    ['sceneBackdrop','Scene backdrop',['Studio','Archive desk','Research room','Library','Night street','Transparent']],
+    ['sceneBackdrop','Scene backdrop',['Studio','Black preview','Paper only','Archive desk','Research room','Library','Night street','Transparent']],
     photo('sceneImage','Custom backdrop'),range('backdropBlur','Backdrop blur',0,18,3),
     ['lightColor','Back light color','#596683'],range('lightOpacity','Back light intensity',0,1,.5),
     range('viewZoom','Preview zoom',.4,3,1),range('viewX','Preview horizontal position',-.8,.8,0),
@@ -120,7 +120,9 @@
     ]
   };
   fields['split-reveal'] = fields.split.map(field => [...field]);
-  for (const id of ['receipt','typewriter','imessage']) fields[id].push(...backdropFields);
+  for (const id of ['receipt','typewriter']) fields[id].push(...backdropFields);
+  fields.imessage.push(...backdropFields.map(([key,label,choices,...rest])=>
+    key==='sceneBackdrop' ? [key,label,choices.filter(choice=>!['Black preview','Paper only'].includes(choice))] : [key,label,choices,...rest]));
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => { const x = clamp(value); return x*x*(3-2*x); };
   const cache = new Map();
@@ -227,7 +229,9 @@
     ctx.scale(c.viewZoom,c.viewZoom);
     ctx.translate(-w*.5,-h*.5);
   }
+  const paperOnly = c => c.paperOverlay || ['Black preview','Paper only'].includes(c.sceneBackdrop);
   function drawBackdrop(ctx,w,h,c,defaultImage) {
+    if (paperOnly(c)) return;
     const url=c.sceneImage || backdropPhotos[c.sceneBackdrop] || defaultImage;
     if (url) {
       ctx.save(); ctx.filter=`blur(${c.backdropBlur}px)`;
@@ -427,8 +431,8 @@
         ctx.restore();
       });
     } else if (tpl.id === 'typewriter') {
-      const machine=c.look==='Front view'||c.look==='Close angle';
-      const card=c.look==='Typing card';
+      const machine=!paperOnly(c) && (c.look==='Front view'||c.look==='Close angle');
+      const card=paperOnly(c) || c.look==='Typing card';
       drawBackdrop(ctx,w,h,c,card && c.sceneBackdrop==='Studio' ? backdropPhotos['Archive desk'] : '');
       frameForeground(ctx,w,h,c);
       if (card) {
@@ -549,7 +553,7 @@
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    if (c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
+    if (!paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };

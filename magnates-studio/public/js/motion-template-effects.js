@@ -177,45 +177,118 @@
     }
   }
   function bindPreviewFraming(surface, {title,read,change}) {
-    let drag;
+    const stage = surface.closest('#tpl-modal-preview-stage');
+    if (!stage) return;
+    let drag, originPointer, mode='', origin=[.5,.5];
     const clampView = (value,min,max) => Math.max(min,Math.min(max,value));
-    const active = () => surface.closest('#tpl-modal-preview-stage') && window.topCustomizerState?.is3DMode;
+    const active = () => stage.contains(surface) && window.topCustomizerState?.is3DMode;
+    const host = surface.parentElement;
+    const launcher = document.createElement('button');
+    launcher.type='button';
+    launcher.className='rg-ctx-tool-btn editorial-framing-launcher';
+    launcher.textContent='◎';
+    launcher.title='Framing tools';
+    launcher.setAttribute('aria-label',launcher.title);
+    const panel=document.createElement('div');
+    panel.className='editorial-zoom-panel';
+    panel.hidden=true;
+    const text=document.createElement('label');
+    text.textContent='Zoom';
+    const slider=document.createElement('input');
+    Object.assign(slider,{type:'range',min:.4,max:3,step:.01});
+    slider.setAttribute('aria-label','Zoom amount');
+    const originButton=document.createElement('button');
+    originButton.type='button'; originButton.textContent='Set zoom origin';
+    const marker=document.createElement('span');
+    marker.className='editorial-zoom-origin'; marker.hidden=true;
+    marker.setAttribute('aria-hidden','true');
+    text.append(slider); panel.append(text,originButton);
+    host.append(launcher,panel,marker);
+    const sync = () => {
+      panel.hidden=!mode.startsWith('zoom');
+      marker.hidden=panel.hidden;
+      slider.value=read().viewZoom || 1;
+      marker.style.left=origin[0]*100+'%'; marker.style.top=origin[1]*100+'%';
+      originButton.setAttribute('aria-pressed',String(mode==='zoom-origin'));
+      originButton.textContent=mode==='zoom-origin'?'Tap the preview':'Set zoom origin';
+      surface.style.cursor=mode==='move'?'grab':mode==='zoom-origin'?'crosshair':'';
+    };
+    const zoom = value => {
+      const {viewZoom=1,viewX=0,viewY=0}=read();
+      const next=clampView(value,.4,3), ratio=next/viewZoom;
+      change({viewZoom:next,
+        viewX:clampView((viewX+.5-origin[0])*ratio+origin[0]-.5,-.8,.8),
+        viewY:clampView((viewY+.5-origin[1])*ratio+origin[1]-.5,-.8,.8)});
+      sync();
+    };
+    slider.oninput=()=>zoom(Number(slider.value));
+    originButton.onclick=()=>{mode=mode==='zoom-origin'?'zoom-tool':'zoom-origin';sync();};
     const open = () => window.RegaarderContextualToolbar?.showForObject({
       contextType:'template', objectKey:title, label:title, variant:'object3d', anchorElement:surface,
+      previewTool:()=>mode==='zoom-origin'?'zoom-tool':mode,
       previewCommands:command=>{
-        const {viewZoom=1} = read();
-        if (command==='zoom-in') change({viewZoom:clampView(viewZoom*1.15,.4,3)});
-        if (command==='zoom-out') change({viewZoom:clampView(viewZoom/1.15,.4,3)});
-        if (command==='reset-view') change({viewZoom:1,viewX:0,viewY:0});
-        return ['zoom-in','zoom-out','reset-view','move'].includes(command);
+        if (command==='reset-view') {
+          mode=''; origin=[.5,.5];change({viewZoom:1,viewX:0,viewY:0});
+        } else if (['move','zoom-tool'].includes(command)) {
+          mode=mode===command?'':command;
+        } else return true;
+        sync(); open();
+        return true;
       }
     });
+    launcher.onclick=event=>{
+      event.stopPropagation();
+      if (!active()) {
+        document.getElementById('btn-toggle-3d-interactive-mode')?.click();
+      }
+      if (active()) open();
+    };
     surface.addEventListener('pointerdown',event=>{
       if (!active() || event.button!==0) return;
+      if (mode==='zoom-origin') {
+        const rect=surface.getBoundingClientRect();
+        origin=[clampView((event.clientX-rect.left)/rect.width,0,1),clampView((event.clientY-rect.top)/rect.height,0,1)];
+        mode='zoom-tool'; originPointer=event.pointerId; sync();
+        event.stopImmediatePropagation();
+        return;
+      }
+      if (mode!=='move') { event.stopPropagation(); open(); return; }
       const {viewX=0,viewY=0} = read();
-      drag={id:event.pointerId,x:event.clientX,y:event.clientY,viewX,viewY,moved:false};
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY,viewX,viewY};
       surface.setPointerCapture(event.pointerId);
+      event.stopImmediatePropagation();
     },true);
     surface.addEventListener('pointermove',event=>{
-      if (!drag || drag.id!==event.pointerId || !event.buttons) return;
-      const dx=event.clientX-drag.x,dy=event.clientY-drag.y;
-      if (!drag.moved && Math.hypot(dx,dy)<5) return;
-      drag.moved=true;
+      if (!active() || mode!=='move' || drag?.id!==event.pointerId || !event.buttons) return;
       const rect=surface.getBoundingClientRect();
-      change({viewX:clampView(drag.viewX+dx/rect.width,-.8,.8),viewY:clampView(drag.viewY+dy/rect.height,-.8,.8)});
+      change({viewX:clampView(drag.viewX+(event.clientX-drag.x)/rect.width,-.8,.8),
+        viewY:clampView(drag.viewY+(event.clientY-drag.y)/rect.height,-.8,.8)});
       event.stopImmediatePropagation();
     },true);
     surface.addEventListener('pointerup',event=>{
-      if (!drag || drag.id!==event.pointerId) return;
-      drag=null; open();
-    });
+      if (originPointer===event.pointerId) {
+        originPointer=null; event.stopImmediatePropagation(); return;
+      }
+      if (drag?.id!==event.pointerId) return;
+      drag=null;event.stopImmediatePropagation();
+    },true);
     surface.addEventListener('pointercancel',()=>{drag=null;});
     surface.addEventListener('wheel',event=>{
       if (!active()) return;
+      if (!mode.startsWith('zoom')) {event.stopPropagation();return;}
       event.preventDefault(); event.stopImmediatePropagation();
-      const {viewZoom=1}=read();
-      change({viewZoom:clampView(viewZoom*Math.exp(-event.deltaY*.001),.4,3)});
+      zoom((read().viewZoom||1)*Math.exp(-event.deltaY*.001));
     },{passive:false,capture:true});
+    stage.editorialFramingDismiss=()=>{
+      if (surface.isConnected && mode) {mode='';drag=null;sync();}
+    };
+    const modal=stage.closest('#modal-top-template-customizer');
+    if (modal && !modal.dataset.editorialFramingKeys) {
+      modal.dataset.editorialFramingKeys='true';
+      modal.addEventListener('keydown',event=>{
+        if (event.key==='Escape') stage.editorialFramingDismiss?.();
+      });
+    }
   }
   window.bindEditorialPreviewFraming = bindPreviewFraming;
 
@@ -233,7 +306,7 @@
       root.motionTemplate = tpl;
       root.append(canvas);
       if (['receipt','typewriter','imessage'].includes(tpl.id)) {
-        bindPreviewFraming(canvas, {
+        requestAnimationFrame(()=>bindPreviewFraming(canvas, {
           title:tpl.title,
           read:()=>settings(tpl.id),
           change:patch=>{
@@ -241,7 +314,7 @@
             window.tplSetContextualData(tpl.id,{motionEffect:{...draft,...patch}});
             step(host,tpl.id,Number(root.dataset.time || 0));
           }
-        });
+        }));
       }
       if (['split', 'split-reveal'].includes(tpl.id)) {
         let drag = null;
@@ -370,6 +443,7 @@
       if (canvas) {
         const ctx=canvas.getContext('2d');
         ctx.clearRect(0,0,canvas.width,canvas.height);
+        canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,c,seconds,duration);
       }
       return;
@@ -483,6 +557,12 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
+    if (['receipt','typewriter'].includes(id)) {
+      const copy=document.createElement('button');
+      copy.type='button'; copy.textContent='Copy paper overlay';
+      copy.onclick=()=>window.copyPaperOverlay?.();
+      panel.append(copy);
+    }
     const current = settings(id);
     const atmosphere = document.createElement('details');
     atmosphere.className = 'motion-effect-atmosphere';
@@ -632,6 +712,10 @@
   }
   const renderHosts = new WeakMap();
   function draw(ctx, width, height, config, time, duration) {
+    if (config.paperDocument) {
+      window.renderPaperDocumentOverlay?.(ctx,config.paperDocument,time,width,height);
+      return;
+    }
     const values = settings(config.template.id, config.settings || {});
     if (usesPlates(config.template.id)) {
       renderer(config.template.id).draw(ctx, width, height, config.template, values, time, duration);

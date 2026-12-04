@@ -4362,3 +4362,18 @@ body.rg-cutout-editor-active #stage-tf-box {
   65% { transform: translate3d(18%,0,0) skewX(6deg); filter: blur(14px); opacity: 0.45; }
   100% { transform: translate3d(0,0,0) skewX(0deg); filter: blur(0px); opacity: 1; }
 }
+
+.editorial-framing-launcher {
+  position:absolute; left:14px; top:52px; z-index:12;
+  width:32px; height:32px; border-radius:50%; background:var(--rg-toolbar-bg,#171722);
+}
+.editorial-zoom-panel {
+  position:absolute; top:52px; left:54px; z-index:12;
+  padding:10px; border-radius:10px; background:var(--rg-toolbar-bg,#171722);
+  border:1px solid var(--rg-toolbar-divider,#3b2a5f); color:#f3edff;
+}
+.editorial-zoom-panel label { display:flex; align-items:center; gap:8px; }
+.editorial-zoom-origin {
+  position:absolute; z-index:11; pointer-events:none; width:12px; height:12px;
+  box-sizing:border-box; border:2px solid #bd9aff; border-radius:50%; transform:translate(-50%,-50%);
+}

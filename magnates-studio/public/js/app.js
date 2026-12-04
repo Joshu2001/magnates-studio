@@ -28945,6 +28945,48 @@ function isOverlayTemplate(t) {
   return /(overlay|rain|camera|screenshot|cctv|surveillance|film[- ]?burn|vignette|glitch|letterbox|dust|flare|light[- ]?rays|grain|strobe)/.test(hay);
 }
 
+window.copyPaperOverlay = function () {
+  const tpl=topCustomizerState.currentTpl;
+  if (!tpl || !['receipt','typewriter','deal-term-sheet'].includes(tpl.id)) return;
+  const duration=topCustomizerState.duration || 3;
+  const title=tpl.title+' · Paper overlay';
+  const config=tpl.id==='deal-term-sheet'
+    ? {paperDocument:{...window.tplGetContextualData(tpl.id),paperDisplay:'overlay'},template:{id:tpl.id}}
+    : window.MotionTemplateEffects.clip(tpl,0,duration,{}).motionTemplateEffect;
+  if (config.settings) config.settings={...config.settings,paperOverlay:true,sceneBackdrop:'Paper only'};
+
+
+  // Provide the current frame as a transparent PNG to other applications.
+  const png=document.createElement('canvas');
+  png.width=1280; png.height=720;
+  window.MotionTemplateEffects.draw(png.getContext('2d'),png.width,png.height,config,topCustomizerState.currentTime || 0,duration);
+  window.__rgCopiedOverlayTemplate={id:tpl.id,title,
+    paperOverlay:{config:structuredClone(config),duration,thumbnail:png.toDataURL()}};
+  if (navigator.clipboard?.write && window.ClipboardItem) {
+    const image=new Promise((resolve,reject)=>png.toBlob(blob=>blob?resolve(blob):reject(new Error('PNG unavailable'))));
+    navigator.clipboard.write([new ClipboardItem({'image/png':image})]).catch(()=>{});
+  }
+  showTextTimingAlert('Paper overlay copied. Paste into the Studio timeline.','success');
+};
+
+function pasteCopiedOverlay(tpl) {
+  if (!tpl.paperOverlay) {
+    applySelectedHomepageTemplate(tpl.id);
+    return;
+  }
+  const {config,duration,thumbnail}=tpl.paperOverlay;
+  const clip={
+    id:'paper-overlay-'+crypto.randomUUID(),name:tpl.title,start:Math.max(0,currentTime || 0),duration,opacity:1,
+    zIndex:25,layerOrder:'front',url:thumbnail,file:{name:tpl.title,url:thumbnail,isImage:true},motionTemplateEffect:structuredClone(config)
+  };
+  closeTopTemplateCustomizer();
+  switchStudioView('editor');
+  timelineClips.image.push(clip);
+  renderAllTimelineTracks();
+  selectClip(clip,'image');
+  recordState('Paste paper overlay');
+}
+
 function copyOverlayTemplate(tpl) {
   if (!tpl) return;
   window.__rgCopiedOverlayTemplate = tpl;
@@ -29891,7 +29933,7 @@ if (!window.__rgContextMenuWired) {
         pasteBtn.addEventListener('click', (ev) => {
           ev.stopPropagation();
           if (typeof applySelectedHomepageTemplate === 'function') {
-            applySelectedHomepageTemplate(copied.id);
+            pasteCopiedOverlay(copied);
           }
           hideMenu();
         });
@@ -29922,7 +29964,7 @@ if (!window.__rgOverlayPasteWired) {
       const tpl = window.__rgCopiedOverlayTemplate;
       if (typeof applySelectedHomepageTemplate === 'function') {
         e.preventDefault();
-        applySelectedHomepageTemplate(tpl.id);
+        pasteCopiedOverlay(tpl);
         if (typeof showTextTimingAlert === 'function') {
           showTextTimingAlert(`Pasted overlay: ${formatConciseTemplateTitle(tpl.title).short}`, 'success');
         }
