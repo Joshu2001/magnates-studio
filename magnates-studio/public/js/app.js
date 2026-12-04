@@ -26955,8 +26955,8 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(135deg, rgba(15, 23, 42, 0.96), rgba(4, 6, 11, 0.98))',
     description: 'A camera flash and beam introduce photos sliding in from both sides before a moody center portrait fades up.',
     tags: ['Camera Flash', 'Flashlight', 'Directional Slide', 'Sluggish Center', 'Mood Psychology', 'Shutter SFX', 'James Jani'],
-    defaultImage: '/assets/aistudio/image_463745bd.png',
-    secondaryImage: '/assets/aistudio/image_174cfa38.png'
+    defaultImage: '/assets/editorial-motion/quad-engineer-1.webp',
+    secondaryImage: '/assets/editorial-motion/quad-engineer-4.webp'
   },
   {
     id: 'jani-cross-section-reveal',
@@ -37107,9 +37107,9 @@ function openTopTemplateCustomizer(tpl) {
         if (stage) window.tplMountJaniSpinFlashGlitchStage(stage, sfgData);
       }
     } else if (tpl.id === 'jani-flash-quad-sequence') {
-      topCustomizerState.primaryUrl = '/assets/aistudio/image_463745bd.png';
-      topCustomizerState.secondaryUrl = '/assets/aistudio/image_174cfa38.png';
-      topCustomizerState.originalPhotoUrl = '/assets/aistudio/image_463745bd.png';
+      topCustomizerState.primaryUrl = '/assets/editorial-motion/quad-engineer-1.webp';
+      topCustomizerState.secondaryUrl = '/assets/editorial-motion/quad-engineer-4.webp';
+      topCustomizerState.originalPhotoUrl = '/assets/editorial-motion/quad-engineer-1.webp';
       if (typeof window.tplMountJaniFlashQuadStage === 'function') {
         const stage = document.getElementById('tpl-modal-preview-stage');
         const fqData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
@@ -39922,7 +39922,7 @@ function renderTopTemplatePreviewStage() {
   }
 
   // 3D Tactical Environmental Projection Engine (Vox / James Jani / Johnny Harris / Magnates Media Standard)
-  if (tplId === 'kinetic-decode-typewriter') {
+  if (tplId === 'kinetic-decode-typewriter' && !window.MotionTemplateEffects?.supportsEditorial(tplId)) {
     if (typeof window.tplMountTacticalDecode3DStage === 'function') {
       if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
       hoverBridgeActive = false;
@@ -39981,7 +39981,7 @@ function renderTopTemplatePreviewStage() {
   if ((BRIDGED_HOVER_TEMPLATE_IDS.has(tplId) || window.MotionTemplateEffects?.supportsEditorial(tplId)) && tplId !== 'magnates-media-article-highlight') {
     const btpl = topCustomizerState.currentTpl;
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
-    if (window.tpl3DUse3D && window.tpl3DUse3D(tplId)) {
+    if (!window.EditorialStage?.fields[tplId] && window.tpl3DUse3D && window.tpl3DUse3D(tplId)) {
       hoverBridgeActive = false;
       hoverExternalT = null;
       window.tpl3DMountStage(stage, tplId);

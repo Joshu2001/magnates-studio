@@ -1935,11 +1935,41 @@
     const motionOptions = document.createElement('div');
     motionOptions.innerHTML = `<label>Particle motion <select id="sfg-motion">${['Fall','Rise','Drift','Twinkle'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
       <label>Particle intensity <input id="sfg-intensity" type="range" min="0" max="1" step=".01" value="${d.particleIntensity ?? 1}"></label>`;
-    container.querySelector('#sfg-inp-pspeed')?.after(motionOptions);
+    motionOptions.className = 'motion-effect-controls';
+    motionOptions.prepend(Object.assign(document.createElement('strong'), {textContent: 'Particles, spin arc and image opacity'}));
+    container.prepend(motionOptions);
     const particleMotion = motionOptions.querySelector('#sfg-motion');
     particleMotion.value = d.particleMotion || 'Fall';
     particleMotion.onchange = () => commitUpdate({particleMotion: particleMotion.value}, false, true);
     motionOptions.querySelector('#sfg-intensity').oninput = e => commitUpdate({particleIntensity: Number(e.target.value)}, false, true);
+    for (const [key, label, value, max] of [
+      ['particleFallSpeed','Particle speed',1.25,4], ['particleWindSway','Particle drift',.45,2.5],
+      ['particleSize','Particle size',2.4,6]
+    ]) {
+      const row = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = '.1'; input.max = max; input.step = '.05'; input.value = d[key] ?? value;
+      input.oninput = () => commitUpdate({[key]: Number(input.value)}, false, true);
+      row.append(label, input); motionOptions.append(row);
+    }
+    const color = document.createElement('input');
+    color.type = 'color'; color.value = d.particleColor || '#fde68a';
+    color.oninput = () => commitUpdate({particleColor: color.value}, false, true);
+    const colorRow = document.createElement('label'); colorRow.append('Particle color', color); motionOptions.append(colorRow);
+    for (const [key, label] of [['sub1', 'Opening image opacity'], ['sub2', 'Closing image opacity']]) {
+      const row = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = 0; input.max = 100; input.value = getLayerMeta(d,key).opacity ?? 100;
+      input.oninput = () => commitUpdate({layers: ensureLayerList(d).map(layer => layer.id === key ? {...layer, opacity: Number(input.value)} : layer)}, false, true);
+      row.append(label, input); motionOptions.append(row);
+    }
+    for (const [key, label, fallback] of [['spinStartAngle','Arc start angle',-18], ['spinEndAngle','Arc end angle',22]]) {
+      const row = document.createElement('label');
+      const input = document.createElement('input');
+      input.type = 'range'; input.min = -180; input.max = 180; input.value = d[key] ?? fallback;
+      input.oninput = () => commitUpdate({[key]: Number(input.value)}, false, true);
+      row.append(label, input); motionOptions.append(row);
+    }
     bindSlider('sfg-inp-pspeed', 'sfg-val-pspeed', 'particleFallSpeed', parseFloat, v => v.toFixed(2) + 'x');
     bindSlider('sfg-inp-glitchint', 'sfg-val-glitchint', 'glitchIntensity', parseInt, v => v + '%');
     bindSlider('sfg-inp-slices', 'sfg-val-slices', 'glitchSliceCount', parseInt, v => String(v));

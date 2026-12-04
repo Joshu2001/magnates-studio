@@ -30,7 +30,7 @@
   }
 
   let subjectCanvas;
-  function studioPortrait(ctx, w, h, c, zoom, progress) {
+  function studioPortrait(ctx, w, h, c, zoom, progress, time) {
     const base = '/assets/editorial-motion/';
     const direction = c.direction || 'Centered';
     const sign = direction.toLowerCase().endsWith('left') ? -1 : direction === 'Centered' ? 0 : 1;
@@ -91,7 +91,12 @@
     layer.fillStyle = shadow;
     layer.fillRect(0, 0, w, h);
     layer.restore();
+    ctx.save();
+    ctx.shadowColor = c.outlineColor || '#ac85ff';
+    const shimmer = c.outlineShimmer ? .55 + .45*Math.sin(time*c.outlineShimmer)**2 : 1;
+    ctx.shadowBlur = (c.outlineGlow ?? 0) * shimmer;
     ctx.drawImage(subjectCanvas, 0, 0);
+    ctx.restore();
   }
 
   function vignette(ctx, w, h, c) {
@@ -190,7 +195,7 @@
           ctx.translate(width / 2, height / 2);
           ctx.rotate(tilt);
           ctx.translate(-width / 2, -height / 2);
-          studioPortrait(ctx, width, height, c, size, ease);
+          studioPortrait(ctx, width, height, c, size, ease, time);
           return;
         }
         const x = width * c.x / 100;

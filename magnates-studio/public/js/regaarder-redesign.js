@@ -2563,7 +2563,7 @@
         shortTitle: '4-Beat Flash',
         shortSub: 'Directional Slide',
         cat: 'Cinematic',
-        thumb: '/assets/aistudio/image_463745bd.png',
+        thumb: '/assets/editorial-motion/quad-engineer-1.webp',
         priority: 3
       },
       'magnates-media-globe-wavy-nothing': {

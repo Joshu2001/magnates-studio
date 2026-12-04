@@ -201,7 +201,7 @@
     ],
     "previewType": "flash-quad",
     "isTesterTemplate": true,
-    "defaultImage": "/assets/aistudio/image_463745bd.png"
+    "defaultImage": "/assets/editorial-motion/quad-engineer-1.webp"
   },
   {
     "id": "jani-forbes-fraud-reveal",

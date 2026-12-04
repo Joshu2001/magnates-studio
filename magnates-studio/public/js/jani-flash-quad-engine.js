@@ -17,6 +17,15 @@
 
   const TEMPLATE_ID = 'jani-flash-quad-sequence';
 
+  const legacyPhotos = ['463745bd', 'c2fee6b7', '560b8340', '174cfa38'];
+  function replaceLegacyPhotos(config) {
+    legacyPhotos.forEach((asset, index) => {
+      const key = `image${index + 1}Url`;
+      if (config[key] === `/assets/aistudio/image_${asset}.png`) config[key] = DEFAULT_CONFIG[key];
+    });
+    return config;
+  }
+
   // Psychological Mood Presets ("What We Want People to Feel")
   const MOOD_PRESETS = {
     genius: {
@@ -279,10 +288,10 @@
   const DEFAULT_CONFIG = Object.assign(
     {
       // 4 Placeholder Image Slots (from user's uploaded reference images)
-      image1Url: '/assets/aistudio/image_463745bd.png',
-      image2Url: '/assets/aistudio/image_c2fee6b7.png',
-      image3Url: '/assets/aistudio/image_560b8340.png',
-      image4Url: '/assets/aistudio/image_174cfa38.png',
+      image1Url: '/assets/editorial-motion/quad-engineer-1.webp',
+      image2Url: '/assets/editorial-motion/quad-engineer-2.webp',
+      image3Url: '/assets/editorial-motion/quad-engineer-3.webp',
+      image4Url: '/assets/editorial-motion/quad-engineer-4.webp',
 
       // Per-Slot Framing & Captions
       img1Scale: 1.0, img1OffsetX: 0, img1OffsetY: 0, img1Caption: 'EXHIBIT 01 // THE PUBLIC PERSONA',
@@ -657,7 +666,7 @@
   // DETERMINISTIC FRAME STATE CALCULATOR (60 FPS TIMELINE & PREVIEW)
   // =========================================================================
   function computeFlashQuadState(rawConfig, rawTime, allowAudioTrigger = false) {
-    const d = Object.assign({}, DEFAULT_CONFIG, rawConfig || {});
+    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, rawConfig || {}));
     const speedMult = clamp(parseFloat(d.speedMultiplier) || 1.0, 0.35, 2.5);
 
     const b1Dur = Math.max(0.4, (parseFloat(d.beat1Duration) || 1.45) / speedMult);
@@ -888,7 +897,7 @@
   // DOM BUILDER & REACTIVE UPDATER (FOR MODAL CUSTOMIZER & HOVER PREVIEW)
   // =========================================================================
   function buildFlashQuadHtml(tplId, rawData) {
-    const d = Object.assign({}, DEFAULT_CONFIG, rawData || {});
+    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, rawData || {}));
     const st = computeFlashQuadState(d, 0, false);
 
     const borderPx = Math.max(0, parseFloat(d.photoBorderWidth) || 0);
@@ -958,7 +967,7 @@
 
   function applyFlashQuadStateToDOM(container, tplId, st, rawData) {
     if (!container) return;
-    const d = Object.assign({}, DEFAULT_CONFIG, rawData || {});
+    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, rawData || {}));
 
     const borderPx = Math.max(0, parseFloat(d.photoBorderWidth) || 0);
     const borderClr = d.photoBorderColor || '#f8fafc';
@@ -1218,13 +1227,13 @@
   // =========================================================================
   window.tplMountJaniFlashQuadStage = function (container, data) {
     if (!container) return;
-    const d = Object.assign({}, DEFAULT_CONFIG, data || {});
+    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, data || {}));
     container.innerHTML = buildFlashQuadHtml(TEMPLATE_ID, d);
   };
 
   window.stepJaniFlashQuadAnimation = function (container, tplId, manualT, data) {
     if (!container) return;
-    const d = Object.assign({}, DEFAULT_CONFIG, data || {});
+    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, data || {}));
     if (!container.querySelector(`#jani-flash-quad-viewport-${tplId}`)) {
       container.innerHTML = buildFlashQuadHtml(tplId, d);
     }
@@ -1238,7 +1247,7 @@
   // =========================================================================
   window.tplBuildJaniFlashQuadInspector = function (container, data, tplId) {
     if (!container) return;
-    const d = Object.assign({}, DEFAULT_CONFIG, data || {});
+    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, data || {}));
     const activeMood = MOOD_PRESETS[d.moodPreset] || MOOD_PRESETS.genius;
 
     const moodCardsHtml = Object.values(MOOD_PRESETS).map((m) => {

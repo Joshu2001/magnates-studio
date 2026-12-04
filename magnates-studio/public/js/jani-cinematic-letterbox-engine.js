@@ -1176,14 +1176,23 @@
       };
     }
 
-    const atmosphere = document.createElement('details');
-    atmosphere.innerHTML = '<summary>Window lighting, rain and vignette</summary>';
+    const atmosphere = document.createElement('section');
+    atmosphere.className = 'motion-effect-controls';
+    const heading = document.createElement('strong');
+    heading.textContent = 'Lighting, rain, particles and caption glow';
+    atmosphere.append(heading);
     for (const [key, label, value, type, max] of [
-      ['sceneEdge', 'Vignette intensity', .28], ['sceneEdgeColor', 'Vignette tint', '#060a10', 'color'],
-      ['windowShade', 'Darkness beyond glass', .24], ['beamLight', 'Moving light intensity', .35],
+      ['sceneEdge', 'Vignette opacity', .28], ['sceneEdgeColor', 'Vignette color', '#060a10', 'color'],
+      ['windowShade', 'Window shadow opacity', .24], ['windowShadowColor','Window shadow color','#030914','color'],
+      ['beamSpread','Window light spread',.25,'range',.8], ['beamTravel','Window light travel',.12,'range',.35], ['beamLight', 'Moving light intensity', .35],
       ['beamColor', 'Window light color', '#91e4ff', 'color'], ['beamRate', 'Beam speed', .7, 'range', 3],
       ['windowRain', 'Rain intensity', .35], ['rainRate', 'Rain speed', .65, 'range', 3],
-      ['windowMotes', 'Light particles', .22]
+      ['windowMotes', 'Particle opacity', .22], ['particleRate', 'Particle shimmer speed', 2, 'range', 8],
+      ['particleColor', 'Rain and particle color', '#c4eaff', 'color'],
+      ['mediaOpacity', 'Scene image opacity', 1], ['captionOpacity', 'Caption opacity', 1],
+      ['captionGlow', 'Caption glow radius', 0, 'range', 38],
+      ['captionGlowColor', 'Caption glow color', '#8be4ff', 'color'],
+      ['captionShimmer', 'Caption shimmer speed', 0, 'range', 8]
     ]) {
       const row = document.createElement('label');
       const input = document.createElement('input');
@@ -1198,7 +1207,7 @@
       };
       row.append(label, input); atmosphere.append(row);
     }
-    container.append(atmosphere);
+    container.prepend(atmosphere);
     const selectCaptionAnimation = container.querySelector('#jcl-select-caption-animation');
     const selectCaptionCase = container.querySelector('#jcl-select-caption-case');
     const inputCaptionStart = container.querySelector('#jcl-input-caption-start');
@@ -1302,9 +1311,9 @@
       }
       ctx.clip();
       ctx.globalAlpha = cfg.windowShade ?? .24;
-      ctx.fillStyle = '#030914'; ctx.fillRect(0, 0, w, h);
-      const x = w * (.55 + Math.sin(time * (cfg.beamRate ?? .7)) * .12);
-      const light = ctx.createRadialGradient(x, h*.1, 0, x, h*.1, w*.25);
+      ctx.fillStyle = cfg.windowShadowColor || '#030914'; ctx.fillRect(0, 0, w, h);
+      const x = w * (.55 + Math.sin(time * (cfg.beamRate ?? .7)) * (cfg.beamTravel ?? .12));
+      const light = ctx.createRadialGradient(x, h*.1, 0, x, h*.1, w*Math.max(.025,cfg.beamSpread ?? .25));
       light.addColorStop(0, cfg.beamColor || '#91e4ff'); light.addColorStop(1, 'transparent');
       ctx.globalAlpha = cfg.beamLight ?? .35;
       ctx.globalCompositeOperation = 'screen';
@@ -1313,8 +1322,8 @@
         const px = ((i * .618) % 1) * w;
         const py = ((i * .193 + time * (cfg.rainRate ?? .65) * (.15 + i%5*.06)) % 1) * h;
         ctx.globalAlpha = (cfg.windowRain ?? .35) * (.25 + i%4*.12);
-        ctx.fillStyle = '#c4eaff'; ctx.fillRect(px, py, w*.001, h*(.012+i%4*.004));
-        ctx.globalAlpha = (cfg.windowMotes ?? .22) * (.5 + .5*Math.sin(time*2+i));
+        ctx.fillStyle = cfg.particleColor || '#c4eaff'; ctx.fillRect(px, py, w*.001, h*(.012+i%4*.004));
+        ctx.globalAlpha = (cfg.windowMotes ?? .22) * (.5 + .5*Math.sin(time*(cfg.particleRate ?? 2)+i));
         ctx.fillRect(px, py+h*.028, w*.002, w*.002);
       }
     }
@@ -1352,7 +1361,11 @@
       ctx.clearRect(0, 0, fx.width, fx.height);
       paintWindowEffects(ctx, fx.width, fx.height, cfg, t);
     }
+    if (mediaWrap) mediaWrap.style.opacity = String(cfg.mediaOpacity ?? 1);
     if (!captionEl) return;
+    const glowRadius = (cfg.captionGlow ?? 0) * (cfg.captionShimmer > 0 ? .65 + .35 * Math.sin(t*cfg.captionShimmer) ** 2 : 1);
+    captionEl.style.textShadow = glowRadius > 0 ? `0 0 ${glowRadius}px ${cfg.captionGlowColor || '#8be4ff'}` : '';
+    captionEl.style.setProperty('filter', `opacity(${cfg.captionOpacity ?? 1})`);
     if (document.activeElement === captionEl) {
       captionEl.style.animation = 'none';
       captionEl.style.clipPath = 'none';
@@ -1368,12 +1381,12 @@
     const baseY = Number(cfg.captionOffsetY) || 0;
 
     captionEl.style.animation = 'none';
-    captionEl.style.filter = 'none';
+    captionEl.style.filter = `opacity(${cfg.captionOpacity ?? 1})`;
     if (anim === 'reverse-reveal' || anim === 'focus-pull') {
       captionEl.style.opacity = String(t < start ? 0 : progress);
       captionEl.style.transform = `translate(-50%, calc(-50% + ${baseY}px))`;
       captionEl.style.clipPath = anim === 'reverse-reveal' ? `inset(0 0 0 ${100*(1-progress)}%)` : 'none';
-      if (anim === 'focus-pull') captionEl.style.filter = `blur(${8*(1-progress)}px)`;
+      if (anim === 'focus-pull') captionEl.style.filter = `opacity(${cfg.captionOpacity ?? 1}) blur(${8*(1-progress)}px)`;
       return;
     }
 

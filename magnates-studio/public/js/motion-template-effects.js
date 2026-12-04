@@ -14,7 +14,7 @@
     ['revealTime', 'Slide duration', .05, .7, .01, .28]
   ];
   const loupe = 'anim-loupe-callout';
-  const editorial = [window.EditorialFlash, window.EditorialInterview].filter(Boolean);
+  const editorial = [window.EditorialFlash, window.EditorialInterview, window.EditorialStage].filter(Boolean);
   const renderer = id => editorial.find(module => Object.hasOwn(module.fields, id)) || window.CinematicPlates;
   const supportsEditorial = id => editorial.some(module => Object.hasOwn(module.fields, id));
   const usesPlates = id => [punch, film, slide, loupe].includes(id) || supportsEditorial(id);
@@ -102,6 +102,9 @@
       ['parallax', 'Backdrop travel', 0, 25, .5, 8],
       ['portraitSize', 'Opening subject scale', .6, 1.35, .01, 1],
       ['studioColor', 'Studio color', '#543383'],
+      ['outlineGlow', 'Cutout glow radius', 0, 50, 1, 0],
+      ['outlineColor', 'Cutout glow color', '#ac85ff'],
+      ['outlineShimmer', 'Cutout shimmer speed', 0, 8, .1, 0],
       ['spill', 'Studio color on subject', 0, 1, .01, .24],
       ['lightColor', 'Key light color', '#eee3ff'],
       ['lightIntensity', 'Key light intensity', 0, 1, .01, .24],
