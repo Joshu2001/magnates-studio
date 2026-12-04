@@ -5,6 +5,7 @@
   const opacity = (key, label, value = 1) => range(key, label, 0, 1, value);
   const fields = {
     split: [
+      ['handle','Divider chevrons',['Off','On']], ['dragTarget','On-stage drag edits',['Start','End']],
       photo('left', 'First image'), photo('right', 'Second image'),
       ['direction','Divider direction',['Left to right','Right to left','Top to bottom','Bottom to top','Diagonal']],
       range('angle','Diagonal angle',-85,85,35,1), range('start','Start position',0,1,.13),range('end','End position',0,1,.87),
@@ -14,13 +15,16 @@
       ['shadeColor','Vignette color','#03050a'],['lineColor','Divider color','#bce8ff'],range('line','Divider width',0,8,2,1)
     ],
     receipt: [
-      photo('paperImage','Receipt or document screenshot'), ['style','Paper style',['Receipt','Document','Invoice']],
+      photo('paperImage','Receipt or document screenshot'), ['style','Paper style',['Receipt','Document','Invoice','Rolled thermal photo','Curled invoice photo']],
+      ['textMotion','Text entrance',['Line by line','Type on','Fade in','Static']], range('printSpeed','Print speed',.25,4,1), range('textSize','Text size',.035,.09,.055), ['font','Paper font',['Courier New','Arial','Georgia']],
       ['heading','Paper heading','GROCERY MART'], ['body','Lines separated by |','Organic milk  $6.99 | Avocados  $4.50 | Sourdough  $7.25 | TOTAL  $18.74'],
       ['paperColor','Paper color','#f5e9d2'], ['ink','Ink color','#241e1b'],
       ['motion','Paper motion',['Flutter','Float','Curl','Still']],
       range('speed','Motion speed',0,4,1),range('bend','Paper bend',0,1,.58),range('grain','Paper grain',0,1,.42),range('size','Paper size',.4,1.35,.88)
     ],
     imessage: [
+      ['layout','Layout',['Floating phone','Flat thread']], ['motion','Phone motion',['Straighten and descend','Slanted hold','Zoom punch','Still']],
+      ['environment','Outside the phone',['Dark fog','Transparent']], range('slant','Phone slant',-30,30,-15,1),
       ['name','Contact name','Insider Source'], ['initial','Avatar letter','I'],photo('avatar','Avatar photo'),
       ['messages','Messages separated by |','hey, are you up? | look at institutional inflow right now | already positioned before the announcement | send me the filing PDF'],
       ['bgColor','Background color','#f3f3f6'],['avatarColor','Avatar color','#5365ef'],
@@ -29,6 +33,7 @@
       ['pill','Bubble style',['Rounded','Compact','Square']],range('speed','Message speed',.25,4,1),range('size','Text size',.025,.06,.033)
     ],
     typewriter: [
+      photo('paperImage','Document image'), ['paperStyle','Sheet style',['Warm stock','White stock','Aged letter','Document image']], range('keyMotion','Key movement',0,1,.75),
       ['text','Text','The letter arrived at midnight…'],['look','Typewriter view',['Front view','Close angle','Black fog','Transparent']],
       ['direction','Typing direction',['Left to right','Right to left','Word by word']], ['cursor','Cursor',['On','Off']],
       ['font','Font',['Courier New','Georgia','IBM Plex Mono','Arial']], range('size','Type size',.023,.09,.045),
@@ -38,11 +43,13 @@
     ],
     hormozi: [
       photo('image','Replace speaker image'),['text','Caption text','NEVER TRADE YOUR TIME FOR MONEY'],
-      ['look','Backdrop',['Speaker image','Black fog','Transparent']],
+      ['look','Backdrop',['Nature image','Speaker image','Black fog','Transparent']],
+      ['subject','Foreground effect',['Worried subject','Money burst','None']],photo('cutout','Replace foreground cutout'),
       ['color','Caption color','#ffffff'],['accent','Active word color','#ffe047'],['highlight','Highlight style',['Text','Block','Underline','Off']],
       range('size','Caption size',.03,.1,.066),range('speed','Highlight speed',.25,3,1),range('y','Caption height',.15,.92,.76)
     ],
     'subject-25d-parallax': [
+      ['scenario','Scene preset',['Rainy street','Testimony reveal']],
       photo('subjectImage', 'Subject cutout'), photo('backdropImage', 'Backdrop image'), photo('nextImage', 'Next scene image'),
       ['title', 'First background title', 'MAGNATES'], ['subtitle', 'Second background title', 'EXPOSED'],
       ['stamp', 'Chest stamp', 'THE SUBJECT'], range('stampSize','Chest stamp size',.05,.18,.125), ['stampColor', 'Stamp color', '#ff443e'],
@@ -126,12 +133,22 @@
     paint(ink);
     const clock = seconds * (c.speed ?? 1);
     const curve = c.bend * (c.motion === 'Still' ? 0 : .65+.35*Math.sin(clock*2));
-    for (let i=0;i<48;i++) {
-      const y = i*h/48, u = i/47;
-      const dx = w*curve*(c.motion === 'Curl' ? u*u*.19 : Math.sin(u*4+clock)*.085);
-      const sy = c.motion === 'Curl' ? h*curve*u*u*.11 : 0;
-      ctx.drawImage(sheet,0,y,sheet.width,h/48,dx,y-sy,w,h/48+1);
+    const warp = u => ({
+      x:w*curve*(c.motion==='Curl'?u*u*.19:Math.sin(u*4+clock)*.085),
+      y:h*u-(c.motion==='Curl'?h*curve*u*u*.11:0)
+    });
+    const steps=120;
+    ctx.save(); ctx.beginPath();
+    for (let i=0;i<=steps;i++) {const p=warp(i/steps); ctx.lineTo(p.x,p.y);}
+    for (let i=steps;i>=0;i--) {const p=warp(i/steps); ctx.lineTo(p.x+w,p.y);}
+    ctx.closePath(); ctx.clip();
+    for (let i=0;i<steps;i++) {
+      const start=warp(i/steps),end=warp((i+1)/steps);
+      ctx.drawImage(sheet,0,i*sheet.height/steps,sheet.width,sheet.height/steps,start.x,start.y,w,end.y-start.y+.8);
+      ctx.fillStyle='rgba(62,49,28,'+(curve*(.06+.06*Math.cos(i/steps*5+clock)))+')';
+      ctx.fillRect(start.x,start.y,w,end.y-start.y+.3);
     }
+    ctx.restore();
   }
   function drawDocumentScene(ctx,w,h,tpl,c,seconds,time,stage) {
     if ((tpl.id === 'split' || tpl.id === 'split-reveal')) {
@@ -153,11 +170,29 @@
         ctx.strokeStyle=c.lineColor; ctx.lineWidth=c.line;
         ctx.beginPath(); ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r); ctx.stroke();
       }
+      if (c.handle === 'On') {
+        const r = h*.027;
+        ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI); ctx.fillStyle='#17283e'; ctx.fill();
+        ctx.strokeStyle=c.lineColor; ctx.lineWidth=1.4; ctx.stroke();
+        ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
+        for (const sign of [-1,1]) {
+          ctx.beginPath(); ctx.moveTo(sign*r*.23,-r*.29); ctx.lineTo(sign*r*.51,0);
+          ctx.lineTo(sign*r*.23,r*.29); ctx.stroke();
+        }
+        ctx.restore();
+      }
       const vignette=ctx.createRadialGradient(w/2,h/2,h*.14,w/2,h/2,w*.64);
       vignette.addColorStop(0,'transparent'); vignette.addColorStop(1,c.shadeColor);
       ctx.globalAlpha=c.shade; ctx.fillStyle=vignette; ctx.fillRect(0,0,w,h);
     } else if (tpl.id === 'receipt') {
       glow(ctx,w/2,h/2,w*.62,'#524638',.75);
+      const photo = c.style==='Rolled thermal photo' ? 'receipt-rolled.webp' : c.style==='Curled invoice photo' ? 'receipt-invoice.webp' : '';
+      if (photo && !c.paperImage) {
+        const sway = c.motion==='Still' ? 0 : Math.sin(seconds*c.speed*1.5);
+        ctx.translate(w/2,h*(.50+.038*sway)); ctx.rotate(sway*.075); ctx.translate(-w/2,-h/2);
+        image(ctx,base+photo,w,h,{contain:true,scale:c.size});
+        return;
+      }
       const pw=h*(c.style==='Receipt'?.51:.78)*c.size, ph=h*.91*c.size;
       const move=c.motion==='Still'?0:Math.sin(seconds*c.speed*1.7);
       ctx.translate((w-pw)/2,(h-ph)/2+move*h*.035);
@@ -166,17 +201,39 @@
         if (c.paperImage) { image(ink,c.paperImage,pw,ph,{contain:true}); return; }
         ink.font=`700 ${pw*.077}px monospace`; ink.fillStyle=c.ink; ink.textAlign='center';
         ink.fillText(c.heading,pw/2,ph*.14,pw*.88);
-        ink.textAlign='left'; ink.font=`${pw*.053}px monospace`;
+        ink.textAlign='left'; ink.font=(pw*c.textSize)+'px '+c.font+', monospace';
         const lines=c.body.split('|').map(s=>s.trim());
-        lines.slice(0,Math.ceil(smooth(time*1.8)*lines.length)).forEach((line,i)=>ink.fillText(line,pw*.08,ph*(.29+i*.092),pw*.84));
+        const phase = clamp(time*c.printSpeed*1.65);
+        lines.forEach((line,i)=>{
+          const p=c.textMotion==='Static'?1:clamp(phase*lines.length-i);
+          if (p<=0) return;
+          ink.globalAlpha=c.textMotion==='Fade in'?p:1;
+          const text=c.textMotion==='Type on'?Array.from(line).slice(0,Math.ceil(p*line.length)).join(''):line;
+          const y=ph*(.29+i*.092);
+          if (i===lines.length-1 && c.style!=='Document') ink.fillRect(pw*.08,y-ph*.06,pw*.84,1);
+          ink.fillText(text,pw*.08,y,pw*.84);
+        });
+        ink.globalAlpha=1;
       });
     } else if (tpl.id === 'imessage') {
+      const fullWidth=w, fullHeight=h;
+      if (c.layout==='Floating phone') {
+        if (c.environment==='Dark fog') glow(ctx,w*.5,h*.65,w*.62,'#364454',.75);
+        const p=smooth(time*2.5);
+        const tilt=c.motion==='Still'?0:c.motion==='Slanted hold'?c.slant:c.slant*(1-p);
+        const scale=c.motion==='Zoom punch'?1+.14*Math.sin(p*Math.PI/2):1;
+        w=h*.49; h*=.82;
+        ctx.translate(fullWidth/2,fullHeight*(.5-(c.motion==='Straighten and descend'?(1-p)*.055:0)));
+        ctx.rotate(tilt*Math.PI/180); ctx.scale(scale,scale); ctx.translate(-w/2,-h/2);
+        ctx.fillStyle='#202633'; ctx.beginPath(); ctx.roundRect(-9,-9,w+18,h+18,25); ctx.fill();
+        ctx.beginPath(); ctx.roundRect(0,0,w,h,18); ctx.clip();
+      }
       ctx.fillStyle=c.bgColor; ctx.fillRect(0,0,w,h);
       ctx.fillStyle=c.avatarColor; ctx.beginPath(); ctx.arc(w*.075,h*.11,h*.045,0,7); ctx.fill();
       if (c.avatar) {
         const r=h*.045; ctx.save(); ctx.clip(); ctx.translate(w*.075-r,h*.11-r); image(ctx,c.avatar,r*2,r*2); ctx.restore();
       } else title(ctx,c.initial.slice(0,3),w*.075,h*.11,h*.039,'#fff',h*.075);
-      ctx.font=`600 ${h*.039}px sans-serif`; ctx.fillStyle=c.textColor; ctx.fillText(c.name,w*.12,h*.123);
+      ctx.font=`600 ${h*.039}px sans-serif`; ctx.fillStyle=c.textColor; ctx.textAlign='left'; ctx.textBaseline='middle'; ctx.fillText(c.name,w*.075+h*.058,h*.11,w*.74);
       const messages=c.messages.split('|').slice(0,6);
       messages.forEach((message,i)=>{
         const enter=smooth((time*c.speed-i*.14-.1)*9);
@@ -194,25 +251,50 @@
       });
     } else if (tpl.id === 'typewriter') {
       const machine=c.look==='Front view'||c.look==='Close angle';
-      if (c.look !== 'Transparent') glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
+      if (c.look !== 'Transparent' && !(tpl.id==='imessage' && c.layout==='Floating phone' && c.environment==='Transparent')) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
       const feed=c.paperMotion==='Feed and zoom'?smooth((time-c.feedAt)/(1-c.feedAt)):0;
       if (machine) {
         const pw=w*(.36+.43*feed),ph=h*(.54+.38*feed);
         ctx.save(); ctx.translate((w-pw)/2,h*(.07-.04*feed));
-        paper(ctx,pw,ph,{...c,motion:'Curl'},seconds,ink=>paintTyping(ink,pw,ph,c,time,seconds,true));
+        const paperColor=c.paperStyle==='White stock'?'#f8f8f2':c.paperStyle==='Aged letter'?'#d9c29a':c.paperColor;
+        paper(ctx,pw,ph,{...c,paperColor,motion:'Curl'},seconds,ink=>{
+          if(c.paperStyle==='Document image' && c.paperImage) image(ink,c.paperImage,pw,ph,{contain:true});
+          paintTyping(ink,pw,ph,c,time,seconds,true);
+        });
         ctx.restore();
         ctx.save(); ctx.globalAlpha=1-feed; ctx.translate(0,h*.265+feed*h*.42);
         image(ctx,base+(c.look==='Front view'?'typewriter-front.webp':'typewriter-angle.webp'),w,h,{contain:true,scale:.73});
+        const typed = clamp(time*c.speed*1.8)*Array.from(c.text).length;
+        const down = Math.sin((typed%1)*Math.PI)**8 * c.keyMotion;
+        if (down > .01) {
+          const x=w*(.42+Math.ceil(typed)%9*.018);
+          ctx.globalAlpha *= down*.8;
+          ctx.fillStyle='#160e0b'; ctx.beginPath(); ctx.ellipse(x,h*.62+down*3,w*.009,h*.008,0,0,7); ctx.fill();
+        }
         ctx.restore();
       } else paintTyping(ctx,w,h,c,time,seconds,false);
     } else {
+      if(c.look==='Nature image') stage('/assets/cinematic-motion/film-landscape.webp',.88,1+.12*smooth(time));
       if(c.look==='Speaker image') stage(c.image || base+'interview-depth-close.webp',.83);
       if(c.look==='Black fog') glow(ctx,w*.52,h*.45,w*.62,'#333d50',.7);
+      const drawSubject = () => {
+        ctx.save(); ctx.translate(0,h*.1); image(ctx,c.cutout || base+'worried-cutout.webp',w,h,{contain:true,scale:.55+.54*smooth(time*1.8)}); ctx.restore();
+      };
+      if(c.subject==='Worried subject' && time>=.24) drawSubject();
+      if(c.subject==='Money burst') {
+        for(let i=0;i<13;i++) {
+          ctx.save(); ctx.translate(w*.5+(i*.61%1-.5)*w*time,h*(.46+(i*.83%1-.5)*time));
+          ctx.rotate(time*(i-6)); ctx.fillStyle='#70a47a'; ctx.fillRect(-w*.028,-h*.013,w*.056,h*.026); ctx.restore();
+        }
+      }
       const words=c.text.trim().split(/\s+/);
       ctx.font=`900 ${h*c.size}px Impact, sans-serif`;
       const widths=words.map(word=>ctx.measureText(word+' ').width);
       const fit=Math.min(1,w*.92/(widths.reduce((a,b)=>a+b,0)||1));
-      ctx.translate(w/2,h*c.y); ctx.scale(fit,fit);
+      const reveal=smooth(time*4.2);
+      ctx.save();
+      ctx.globalAlpha=.15+.85*reveal;
+      ctx.translate(w/2,h*(c.y+.15*(1-reveal))); ctx.scale(fit*(.62+.38*reveal),fit*(.62+.38*reveal));
       let x=-widths.reduce((a,b)=>a+b,0)/2;
       const selected=Math.min(words.length-1,Math.floor(time*c.speed*words.length));
       ctx.textAlign='left'; ctx.textBaseline='middle';
@@ -225,6 +307,8 @@
         ctx.fillStyle=active && c.highlight==='Text'?c.accent:active && c.highlight==='Block'?'#15151b':c.color;
         ctx.fillText(word,x,0); x+=widths[i];
       });
+      ctx.restore();
+      if(c.subject==='Worried subject' && time<.24) drawSubject();
     }
   }
   function paintTyping(ctx,w,h,c,time,seconds,onPaper) {
@@ -252,7 +336,7 @@
       const wipe = smooth((time-.88)/.12);
       ctx.save();
       ctx.translate(w/2,h/2); ctx.scale(1+wipe*.48,1+wipe*.48); ctx.translate(-w/2,-h/2);
-      stage(c.backdropImage || tpl.secondaryImage || base+'rain-street.webp', c.backdropOpacity, 1.08+time*.1);
+      stage(c.backdropImage || (c.scenario==='Testimony reveal'?base+'interview-depth.webp':tpl.secondaryImage) || base+'rain-street.webp', c.backdropOpacity, 1.08+time*.1);
       const line = (text, y, p, color) => {
         ctx.save(); ctx.globalAlpha = p * (1-exit);
         ctx.shadowBlur = c.titleGlow; ctx.shadowColor = c.titleGlowColor;
@@ -266,7 +350,7 @@
       ctx.save(); ctx.globalAlpha = c.subjectOpacity * (1-exit);
       ctx.shadowColor = c.glowColor;
       ctx.shadowBlur = c.glow * (c.shimmer ? .62 + .38*Math.sin(seconds*c.shimmer)**2 : 1);
-      image(ctx,c.subjectImage || '/portrait_cutout_clean.png',w,h,{contain:true,scale:.74+.15*smooth(time/.5)-exit*.1});
+      image(ctx,c.subjectImage || (c.scenario==='Testimony reveal'?base+'worried-cutout.webp':'/portrait_cutout_clean.png'),w,h,{contain:true,scale:.74+.15*smooth(time/.5)-exit*.1});
       ctx.restore();
       for (let i=0;i<5;i++) {
         glow(ctx,w*(.16+i*.17+.08*Math.sin(seconds*c.fogSpeed+i*1.3)),h*(.89+.05*Math.sin(seconds*.7+i)),w*.33,c.fogColor,c.fog*(.34-c.fogDepth*.12));

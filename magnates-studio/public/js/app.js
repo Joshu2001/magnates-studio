@@ -39995,7 +39995,12 @@ function renderTopTemplatePreviewStage() {
     hoverBridgeActive = true;
     hoverExternalT = 0;
     const btplView = Object.assign({}, btpl, { defaultImage: prim || btpl.defaultImage, secondaryImage: sec || btpl.secondaryImage || btpl.defaultImage, previewDuration: topCustomizerState.duration });
-    startTemplateHoverVideo(stage, btplView);
+    if (window.EditorialStage?.fields[tplId]) {
+      const host = stage.querySelector('#fx-container-' + tplId);
+      host.style.display = 'block';
+      window.MotionTemplateEffects.mount(host, btplView);
+      window.MotionTemplateEffects.step(host, tplId, topCustomizerState.currentTime || 0);
+    } else startTemplateHoverVideo(stage, btplView);
     if (typeof window.tplUpdateStageWithContextualData === 'function' && typeof window.tplGetContextualData === 'function') {
       window.tplUpdateStageWithContextualData(tplId, window.tplGetContextualData(tplId));
     }
@@ -41007,6 +41012,10 @@ function updateTopCustomizerFrame(seqTime, now) {
     }
   }
 
+  const editorialId = topCustomizerState.currentTpl?.id;
+  if (window.EditorialStage?.fields[editorialId]) {
+    window.MotionTemplateEffects.step(document.getElementById('tpl-modal-preview-stage'), editorialId, localSceneT);
+  }
   const timerBadge = document.getElementById('tpl-modal-timer-badge');
   if (timerBadge) {
     timerBadge.textContent = `${seqTime.toFixed(1)}s / ${totalSeqDur.toFixed(1)}s \u00b7 Scene ${activeStoryboardSceneIndex + 1}`;

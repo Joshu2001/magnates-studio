@@ -1183,6 +1183,66 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Lighting, rain, particles and caption glow';
     atmosphere.append(heading);
+    const preset = document.createElement('select');
+    preset.setAttribute('aria-label', 'Lighting example');
+    preset.add(new Option('Choose a lighting example', ''));
+    for (const [name, url] of [['Research room',DEFAULT_IMAGE], ['Night newsroom','/assets/letterbox/night-newsroom.webp'], ['Harbor radio room','/assets/letterbox/harbor-radio.webp']]) preset.add(new Option(name,url));
+    preset.value = activeConfig.mediaUrl || '';
+    preset.onchange = () => {
+      if (!preset.value) return;
+      activeConfig.mediaUrl = preset.value; activeConfig.mediaType = 'image';
+      if (window.topCustomizerState) {
+        window.topCustomizerState.primaryUrl = preset.value;
+        window.topCustomizerState.primaryIsVideo = false;
+      }
+      persistConfig(); window.tplMountJaniCinematicLetterboxStage(stage, activeConfig);
+    };
+    atmosphere.append(preset);
+    const help = document.createElement('small');
+    help.textContent = 'Use an image with a visible window and a separate light source. Mark the glass to confine rain and window light, and mark a lamp to place its glow.';
+    atmosphere.append(help);
+    for (const [key, label] of [['window','Mark window'],['lamp','Mark lamp'],['rim','Mark subject rim']]) {
+      const button = document.createElement('button');
+      button.type = 'button'; button.textContent = label;
+      button.onclick = () => {
+        const media = (activeStageEl || stage)?.querySelector('#jcl-media-wrapper');
+        if (!media) return;
+        const overlay = document.createElement('div');
+        media.querySelector('.jcl-marker-tool')?.remove();
+        overlay.className = 'jcl-marker-tool';
+        overlay.style.cssText = 'position:absolute;inset:0;z-index:50;cursor:crosshair;touch-action:none;pointer-events:auto;';
+        overlay.tabIndex = 0;
+        media.append(overlay); overlay.focus();
+        const point = event => {
+          const rect=overlay.getBoundingClientRect();
+          return [Math.max(0,Math.min(1,(event.clientX-rect.left)/rect.width)), Math.max(0,Math.min(1,(event.clientY-rect.top)/rect.height))];
+        };
+        let points = [];
+        overlay.onkeydown = e => { if (e.key==='Escape') overlay.remove(); };
+        overlay.onpointerdown = e => {
+          e.stopPropagation(); points=[point(e)]; overlay.setPointerCapture(e.pointerId);
+          help.textContent = key==='window'?'Drag across the glass area.':key==='rim'?'Trace along the subject edge.':'Click the light source.';
+        };
+        overlay.onpointermove = e => { if (key==='rim' && points.length && e.buttons) points.push(point(e)); };
+        overlay.onpointerup = e => {
+          e.stopPropagation();
+          if (!points.length) return;
+          const end=point(e);
+          const start=points[0];
+          if (key==='window' && (Math.abs(end[0]-start[0])<.02 || Math.abs(end[1]-start[1])<.02)) { points=[]; return; }
+          const value=key==='window' ? [Math.min(start[0],end[0]),Math.min(start[1],end[1]),Math.abs(end[0]-start[0]),Math.abs(end[1]-start[1])]
+            : key==='rim' ? [...points,end] : end;
+          const url=activeConfig.mediaUrl || DEFAULT_IMAGE;
+          const regions={...(activeConfig.regions||{})};
+          regions[url]={...(regions[url]||{}),[key]:value};
+          activeConfig.regions=regions;
+          overlay.remove();
+          help.textContent=label.replace('Mark','Marked')+'. Effects follow this area for the selected image.';
+          persistConfig(); window.updateJaniCinematicLetterboxFrame(window.topCustomizerState?.currentTime ?? 0);
+        };
+      };
+      atmosphere.append(button);
+    }
     for (const [key, label, value, type, max] of [
       ['sceneEdge', 'Vignette opacity', .28], ['sceneEdgeColor', 'Vignette color', '#060a10', 'color'],
       ['windowShade', 'Window shadow opacity', .24], ['windowShadowColor','Window shadow color','#030914','color'],
@@ -1190,7 +1250,7 @@
       ['beamColor', 'Left window light color', '#91e4ff', 'color'],
       ['rightLight', 'Right lamp glow intensity', .45], ['rightColor', 'Right lamp glow color', '#ffbf72', 'color'],
       ['rightSpread', 'Right lamp glow spread', .19, 'range', .5], ['rightPulse', 'Right lamp pulse speed', .8, 'range', 5],
-      ['rimLight', 'Subject rim light intensity', .35], ['rimColor', 'Subject rim light color', '#86d9ef', 'color'],
+      ['rimLight', 'Subject rim light intensity', 0], ['rimColor', 'Subject rim light color', '#86d9ef', 'color'],
       ['rimWidth', 'Subject rim light width', 2, 'range', 12], ['beamRate', 'Left window light speed', .7, 'range', 3],
       ['windowRain', 'Rain intensity', .35], ['rainRate', 'Rain speed', .65, 'range', 3],
       ['windowMotes', 'Particle opacity', .22], ['particleRate', 'Particle shimmer speed', 2, 'range', 8],
@@ -1313,35 +1373,40 @@
     shade.addColorStop(1, cfg.sceneEdgeColor || '#060a10');
     ctx.globalAlpha = cfg.sceneEdge ?? .28;
     ctx.fillStyle = shade; ctx.fillRect(0, 0, w, h);
-    // The stock room has three panes and a foreground figure obscuring the center pane.
-    if (cfg.mediaUrl === DEFAULT_IMAGE) {
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
+    const stock = cfg.mediaUrl === DEFAULT_IMAGE;
+    const regions = cfg.regions?.[cfg.mediaUrl] || {};
+    const examples = {
+      '/assets/letterbox/night-newsroom.webp': {panes:[[.008,.035,.057,.67],[.106,.04,.078,.57],[.198,.04,.095,.51],[.318,.04,.056,.48]],lamp:[.816,.328]},
+      '/assets/letterbox/harbor-radio.webp': {panes:[[.01,.04,.095,.61],[.132,.06,.215,.46]],lamp:[.926,.382]}
+    };
+    const example=examples[cfg.mediaUrl];
+    const panes = regions.window ? [regions.window] : stock ? [[.28,.04,.08,.29],[.37,.04,.09,.16],[.50,.04,.22,.29],[.73,.04,.08,.18]] : example?.panes || [];
+    const lampPoint = regions.lamp || (stock ? [.755,.29] : example?.lamp);
+    if (lampPoint) {
+      ctx.save(); ctx.globalCompositeOperation = 'screen';
       ctx.globalAlpha = (cfg.rightLight ?? .45) * (.8+.2*Math.sin(time*(cfg.rightPulse ?? .8)));
-      const lamp = ctx.createRadialGradient(w*.755,h*.29,0,w*.755,h*.29,w*Math.max(.01,cfg.rightSpread ?? .19));
+      const [x,y]=[lampPoint[0]*w,lampPoint[1]*h], radius=w*Math.max(.01,cfg.rightSpread ?? .19);
+      const lamp = ctx.createRadialGradient(x,y,0,x,y,radius);
       lamp.addColorStop(0,cfg.rightColor || '#ffbf72'); lamp.addColorStop(1,'transparent');
-      ctx.fillStyle = lamp; ctx.fillRect(w*.55,h*.2,w*.42,h*.46);
+      ctx.fillStyle = lamp; ctx.fillRect(x-radius,y-radius,radius*2,radius*2);
       ctx.restore();
-      ctx.save();
-      ctx.globalAlpha = cfg.rimLight ?? .35;
-      ctx.strokeStyle = cfg.rimColor || '#86d9ef';
-      ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = w*.007;
-      ctx.lineWidth = (cfg.rimWidth ?? 2)*w/960; ctx.lineCap='round';
+    }
+    if (regions.rim?.length > 1 && cfg.rimLight > 0) {
+      ctx.save(); ctx.globalAlpha=cfg.rimLight; ctx.strokeStyle=cfg.rimColor || '#86d9ef';
+      ctx.shadowColor=ctx.strokeStyle; ctx.shadowBlur=w*.007; ctx.lineWidth=(cfg.rimWidth ?? 2)*w/960; ctx.lineCap='round';
+      ctx.beginPath(); ctx.moveTo(regions.rim[0][0]*w,regions.rim[0][1]*h);
+      for (const [x,y] of regions.rim.slice(1)) ctx.lineTo(x*w,y*h);
+      ctx.stroke(); ctx.restore();
+    }
+    if (panes.length) {
       ctx.beginPath();
-      ctx.moveTo(w*.375,h*.425);
-      ctx.bezierCurveTo(w*.388,h*.379,w*.42,h*.36,w*.426,h*.326);
-      ctx.bezierCurveTo(w*.401,h*.25,w*.434,h*.202,w*.477,h*.211);
-      ctx.stroke();
-      ctx.restore();
-      ctx.beginPath();
-      for (const [x, y, width, height] of [[.28,.04,.08,.29],[.37,.04,.09,.16],[.50,.04,.22,.29],[.73,.04,.08,.18]]) {
-        ctx.rect(x*w, y*h, width*w, height*h);
-      }
+      for (const [x,y,width,height] of panes) ctx.rect(x*w,y*h,width*w,height*h);
       ctx.clip();
       ctx.globalAlpha = cfg.windowShade ?? .24;
       ctx.fillStyle = cfg.windowShadowColor || '#030914'; ctx.fillRect(0, 0, w, h);
-      const x = w * (.55 + Math.sin(time * (cfg.beamRate ?? .7)) * (cfg.beamTravel ?? .12));
-      const light = ctx.createRadialGradient(x, h*.1, 0, x, h*.1, w*Math.max(.025,cfg.beamSpread ?? .25));
+      const x = w * ((regions.window ? regions.window[0]+regions.window[2]/2 : example ? .20 : .55) + Math.sin(time * (cfg.beamRate ?? .7)) * (cfg.beamTravel ?? .12));
+      const lightY = h*(regions.window ? regions.window[1]+regions.window[3]*.47 : .1);
+      const light = ctx.createRadialGradient(x, lightY, 0, x, lightY, w*Math.max(.025,cfg.beamSpread ?? .25));
       light.addColorStop(0, cfg.beamColor || '#91e4ff'); light.addColorStop(1, 'transparent');
       ctx.globalAlpha = cfg.beamLight ?? .35;
       ctx.globalCompositeOperation = 'screen';

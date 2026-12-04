@@ -187,6 +187,31 @@
       canvas.style.cssText = 'width:100%;height:100%;object-fit:cover';
       root.motionTemplate = tpl;
       root.append(canvas);
+      if (['split', 'split-reveal'].includes(tpl.id)) {
+        let drag = null;
+        canvas.addEventListener('pointerdown', event => {
+          if (!root.closest('#tpl-modal-preview-stage') || !window.topCustomizerState?.is3DMode) return;
+          drag = event.pointerId; canvas.setPointerCapture(drag);
+          if (window.topCustomizerState) window.topCustomizerState.isPlaying = false;
+          event.preventDefault();
+        });
+        const move = event => {
+          if (drag !== event.pointerId) return;
+          const c = settings(tpl.id);
+          const rect = canvas.getBoundingClientRect();
+          const a = ({'Left to right':0,'Right to left':180,'Top to bottom':90,'Bottom to top':-90,Diagonal:c.angle})[c.direction]*Math.PI/180;
+          const x=Math.cos(a), y=Math.sin(a);
+          const p=clamp(.5+((event.clientX-rect.left-rect.width/2)*x+(event.clientY-rect.top-rect.height/2)*y)/(Math.abs(x)*rect.width+Math.abs(y)*rect.height));
+          const key=c.dragTarget==='End'?'end':'start';
+          window.tplSetContextualData(tpl.id,{motionEffect:{...(window.tplGetContextualData(tpl.id)?.motionEffect || {}),[key]:p}});
+          const input=document.getElementById('motion-effect-'+key);
+          if(input) {input.value=p; if(input.previousElementSibling?.tagName==='OUTPUT') input.previousElementSibling.textContent=p.toFixed(2);}
+          step(host,tpl.id,key==='start'?0:Number(root.dataset.duration),false,{...c,start:p,end:p});
+        };
+        canvas.addEventListener('pointermove',move);
+        canvas.addEventListener('pointerup',event=>{move(event);drag=null;});
+        canvas.addEventListener('pointercancel',()=>{drag=null;});
+      }
       if (window.EditorialInterview?.supports(tpl.id)) {
         canvas.addEventListener('click', () => {
           if (!root.closest('#tpl-modal-preview-stage') || !window.topCustomizerState?.is3DMode) return;
@@ -286,7 +311,11 @@
     const c = config || settings(id);
     if (usesPlates(id)) {
       const canvas = root.querySelector('canvas');
-      if (canvas) renderer(id).draw(canvas.getContext('2d'), canvas.width, canvas.height, root.motionTemplate, c, seconds, duration);
+      if (canvas) {
+        const ctx=canvas.getContext('2d');
+        ctx.clearRect(0,0,canvas.width,canvas.height);
+        renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,c,seconds,duration);
+      }
       return;
     }
     const t = clamp(seconds / Number(root.dataset.duration));

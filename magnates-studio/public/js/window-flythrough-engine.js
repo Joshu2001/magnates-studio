@@ -170,7 +170,7 @@
     const crossing = data.travelTime / 100;
     const travel = progress < crossing
       ? Math.pow(progress / crossing, data.acceleration / 100)
-      : 1 + .23 * (1 - Math.pow(1 - clamp((progress - crossing) / .14), 3));
+      : 1 + .23 * (1 - Math.exp(-(progress-crossing) * data.acceleration / (100*crossing*.23)));
     const aim = smooth(progress / (crossing * .8));
     return { travel, x: 480 + (data.aimX - 2) * aim, y: 268 + (data.aimY - 41) * aim };
   }
