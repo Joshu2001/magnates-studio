@@ -53,7 +53,7 @@
       ['messages','Messages separated by |','hey, are you up? | look at institutional inflow right now | already positioned before the announcement | send me the filing PDF'],
       ['bgColor','Background color','#f3f3f6'],['avatarColor','Avatar color','#5365ef'],
       ['incoming','Incoming bubble color','#e4e4e9'],['outgoing','Outgoing bubble color','#067cff'],
-      ['textColor','Incoming text color','#17202d'],['replyColor','Outgoing text color','#ffffff'],
+      ['font','Message font',['Arial','Helvetica','Courier New','Georgia']],['textColor','Incoming text color','#17202d'],['replyColor','Outgoing text color','#ffffff'],
       ['pill','Bubble style',['Rounded','Compact','Square']],range('speed','Message speed',.25,4,1),range('size','Text size',.025,.06,.033)
     ],
     typewriter: [
@@ -401,7 +401,7 @@
         ctx.save(); ctx.clip(); ctx.translate(ax-radius,ay-radius);
         image(ctx,avatar,radius*2,radius*2); ctx.restore();
       } else title(ctx,c.initial.slice(0,3),ax,ay,h*.039,'#fff',radius*2);
-      ctx.font=`600 ${h*.033}px sans-serif`; ctx.fillStyle=c.textColor;
+      ctx.font=`600 ${h*.033}px "${c.font||'Arial'}"`; ctx.fillStyle=c.textColor;
       ctx.textAlign=phone?'center':'left'; ctx.textBaseline='middle';
       ctx.fillText(c.name,phone ? ax : ax+radius+h*.013,phone ? h*.225 : ay,w*.74);
       const messages=c.messages.split('|').slice(0,6);
@@ -410,7 +410,7 @@
         if (!enter) return;
         ctx.save(); ctx.globalAlpha=enter;
         const out=i%2, size=c.size*h*(phone?.83:1);
-        ctx.font=`${size}px sans-serif`;
+        ctx.font=`${size}px "${c.font||'Arial'}"`;
         const words = message.trim().split(/\s+/);
         const rows = [];
         let line = '';

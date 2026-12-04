@@ -4803,6 +4803,7 @@
       hidden: false,
       copiedStyle: null,
       anchorElement: null,
+      anchorRect: null,
       openPopoverId: null
     };
 
@@ -4931,6 +4932,88 @@
       ];
     };
 
+    const getStyleScopeRows = () => {
+      const tplId = window.topCustomizerState?.currentTpl?.id;
+      let data={};
+      if(state.contextType==='blueprint') data=getBpParams()||{};
+      else {
+        if (!tplId || typeof window.tplGetContextualData !== 'function') return [];
+        data=window.tplGetContextualData(tplId)||{};
+      }
+      const paths=Object.keys(data).filter(key=>key!=='motionEffect').map(key=>state.contextType==='blueprint'?`bp.${key}`:`root.${key}`);
+      Object.keys(data.motionEffect||{}).forEach(key=>paths.push(`motionEffect.${key}`));
+      const definitions = [
+        {id:'text',label:'Text & typography',test:/title|subtitle|text|font|caption|stamp|ink|size|weight|line|heading|body/i},
+        {id:'particles',label:'Particles & atmosphere',test:/particle|dust|ember|rain|fog|cloud|snow|spark|star|fire|light|ray|grain/i},
+        {id:'background',label:'Background & environment',test:/backdrop|background|scene|environment|canvas|room|setting|outside/i},
+        {id:'look',label:'Surface look & finish',test:/quickstyle|glow|opacity|blend|texture|blur|brightness|contrast|saturation|matte|shade|color|tint|border|radius|shadow/i},
+        {id:'motion',label:'Motion & camera',test:/motion|speed|duration|direction|rotation|camera|zoom|pan|tilt|angle|scale|position|^x$|^y$|view|curl|fold|float|feed/i},
+        {id:'foreground',label:'Foreground & document',test:/foreground|paper|document|subject|cutout|receipt|signature|sheet|stock|image/i},
+        {id:'other',label:'Other editable properties',test:/.*/}
+      ];
+      const assigned = new Set();
+      return definitions.map(def => {
+        const keys = paths.filter(path => {
+          const key = path.split('.').pop();
+          if (assigned.has(path) || !def.test.test(key)) return false;
+          assigned.add(path); return true;
+        });
+        return {...def,keys};
+      }).filter(scope => scope.keys.length);
+    };
+
+    const copySelectedStyle = () => {
+      const tplId = window.topCustomizerState?.currentTpl?.id;
+      if(state.contextType!=='blueprint' && (!tplId || typeof window.tplGetContextualData !== 'function')) return false;
+      const source=state.contextType==='blueprint'?(getBpParams()||{}):(window.tplGetContextualData(tplId)||{});
+      const enabled = new Set([...toolbarEl.querySelectorAll('[data-ctx-style-scope]:checked')].map(input=>input.dataset.ctxStyleScope));
+      const groups = {};
+      getStyleScopeRows().filter(scope=>enabled.has(scope.id)).forEach(scope=>{
+        groups[scope.id] = {};
+        scope.keys.forEach(path=>{
+          const [,key] = path.split('.');
+          const value=path.startsWith('motionEffect.') ? source.motionEffect?.[key] : source[key];
+          if (value !== undefined) groups[scope.id][path]=structuredClone(value);
+        });
+      });
+      state.copiedStyle = {tplId,contextType:state.contextType,groups};
+      const panel=toolbarEl.querySelector('[data-ctx-style-scope-panel]');
+      if (panel) panel.hidden=true;
+      window.showTextTimingAlert?.('Selected layer styles copied.','success');
+      return true;
+    };
+
+    const pasteSelectedStyle = () => {
+      if (!state.copiedStyle?.groups) return false;
+      if(state.copiedStyle.contextType==='blueprint' && state.contextType==='blueprint'){
+        const target=getBpParams();let applied=0;
+        Object.values(state.copiedStyle.groups).forEach(entries=>Object.entries(entries).forEach(([path,value])=>{
+          if(!path.startsWith('bp.'))return;
+          const key=path.slice(3);target[key]=structuredClone(value);applied++;
+        }));
+        if(applied){triggerBlueprintRender();return true;}
+        return false;
+      }
+      const tplId=window.topCustomizerState?.currentTpl?.id;
+      if (!tplId || typeof window.tplGetContextualData!=='function' || typeof window.tplSetContextualData!=='function') return false;
+      const target=window.tplGetContextualData(tplId) || {};
+      const rootPatch={}, motionPatch={}; let applied=0;
+      Object.values(state.copiedStyle.groups).forEach(entries=>Object.entries(entries).forEach(([path,value])=>{
+        const [,key]=path.split('.');
+        if(path.startsWith('motionEffect.') && key in (target.motionEffect||{})){motionPatch[key]=structuredClone(value);applied++;}
+        else if(path.startsWith('root.') && key in target){rootPatch[key]=structuredClone(value);applied++;}
+      }));
+      if (!applied) return false;
+      const patch={...rootPatch};
+      if(Object.keys(motionPatch).length) patch.motionEffect={...(target.motionEffect||{}),...motionPatch};
+      window.tplSetContextualData(tplId,patch);
+      if (tplId==='deal-term-sheet') window.tplRefreshDealTermSheet?.({...target,...patch});
+      const stage=document.getElementById('tpl-modal-preview-stage');
+      if(window.MotionTemplateEffects?.supports?.(tplId)) window.MotionTemplateEffects.step(stage,tplId,window.topCustomizerState?.currentTime||0);
+      else window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
+      return true;
+    };
+
     const closeAllPopovers = () => {
       state.openPopoverId = null;
       toolbarEl.querySelectorAll('.rg-ctx-popover.is-open').forEach((p) => p.classList.remove('is-open'));
@@ -5013,11 +5096,12 @@
       const tbWidth = tbRect.width || 520;
       const tbHeight = tbRect.height || 44;
       const margin = 14;
+      const positionRect=state.anchorRect || targetRect;
 
       // Default: center horizontally above the selected object's bounding box
-      const objectCenterX = targetRect.left + (targetRect.width / 2);
+      const objectCenterX = positionRect.left + (positionRect.width / 2);
       let left = objectCenterX - (tbWidth / 2);
-      let top = targetRect.top - tbHeight - margin;
+      let top = positionRect.top - tbHeight - margin;
       let isFlippedBelow = false;
 
       // Collision awareness against top navigation / scene toolbar
@@ -5025,7 +5109,7 @@
       const maxBottom = Math.min(window.innerHeight - 64, stageRect.bottom - 54);
 
       if (top < minTop) {
-        const belowTop = targetRect.bottom + margin;
+        const belowTop = positionRect.bottom + margin;
         if (belowTop + tbHeight <= maxBottom) {
           top = belowTop;
           isFlippedBelow = true;
@@ -5277,10 +5361,30 @@
         if (state.contextType === 'blueprint' && typeof window.addMagnatesBPCustomShape === 'function') {
           window.addMagnatesBPCustomShape('rounded');
         } else if (domEl && domEl.parentElement) {
-          const clone = domEl.cloneNode(true);
-          clone.removeAttribute('id');
-          clone.style.transform = `${domEl.style.transform || ''} translate(18px, 18px)`;
-          domEl.parentElement.appendChild(clone);
+          const canvas=domEl.matches?.('canvas')?domEl:domEl.querySelector?.('canvas');
+          if(canvas){
+            let url=''; try{url=canvas.toDataURL('image/png');}catch(_){}
+            if(url.length>1000){
+              const clone=document.createElement('img'); clone.src=url; clone.alt=state.objectName+' copy';
+              clone.dataset.rgStageDuplicate='true';
+              const host=canvas.parentElement || domEl.parentElement;
+              if(getComputedStyle(host).position==='static') host.style.position='relative';
+              clone.style.cssText=`position:absolute;z-index:2147483000;left:${host.clientWidth*.52}px;top:${host.clientHeight*.18}px;width:46%;height:64%;object-fit:contain;cursor:grab;filter:drop-shadow(0 10px 18px rgba(0,0,0,.38));touch-action:none`;
+              host.appendChild(clone);
+              let drag=null;
+              clone.addEventListener('pointerdown',e=>{if(e.button!==0)return;drag={x:e.clientX,y:e.clientY,left:parseFloat(clone.style.left)||0,top:parseFloat(clone.style.top)||0};clone.setPointerCapture(e.pointerId);e.preventDefault();e.stopPropagation();});
+              clone.addEventListener('pointermove',e=>{if(!drag||!e.buttons)return;clone.style.transform='none';clone.style.left=`${drag.left+e.clientX-drag.x}px`;clone.style.top=`${drag.top+e.clientY-drag.y}px`;});
+              clone.addEventListener('pointerup',()=>{drag=null;});
+              clone.addEventListener('click',e=>{e.stopPropagation();showForObject({contextType:'template',objectKey:'image',label:state.objectName+' Copy',variant:'media',anchorElement:clone});});
+            }
+          } else {
+            const clone = domEl.cloneNode(true);
+            clone.removeAttribute('id');
+            clone.style.transform = `${domEl.style.transform || ''} translate(18px, 18px)`;
+            clone.dataset.rgStageDuplicate='true';
+            domEl.parentElement.appendChild(clone);
+            clone.addEventListener('click',e=>{e.stopPropagation();showForObject({contextType:'template',objectKey:state.objectKey,label:state.objectName+' Copy',variant:state.variant,anchorElement:clone});});
+          }
         }
         return;
       }
@@ -5357,12 +5461,8 @@
           closeAllPopovers();
           return;
         }
-        state.copiedStyle = {
-          colorHex: state.colorHex,
-          opacity: state.opacity,
-          quickStyle: getBpParams().printerCardQuickStyle || 'clean'
-        };
-        closeAllPopovers();
+        const panel=toolbarEl.querySelector('[data-ctx-style-scope-panel]');
+        if (panel) panel.hidden=false;
         return;
       }
 
@@ -5372,7 +5472,11 @@
           closeAllPopovers();
           return;
         }
-        if (state.copiedStyle) {
+        if (pasteSelectedStyle()) {
+          closeAllPopovers();
+          return;
+        }
+        if (state.copiedStyle && !state.copiedStyle.groups) {
           applyColorToSelectedObject(state.copiedStyle.colorHex);
           applyOpacityToSelectedObject(state.copiedStyle.opacity);
         }
@@ -5409,6 +5513,16 @@
       const meta = HUMAN_OBJECT_CATALOG[state.objectKey] || HUMAN_OBJECT_CATALOG.card;
       const availableObjects = getAvailableSceneObjects();
       const activeQuickStyle = (getBpParams && getBpParams().printerCardQuickStyle) || 'clean';
+      const activeTplId=window.topCustomizerState?.currentTpl?.id || '';
+      const isTextObject=state.variant==='text' || /text|title|caption|document|paper/i.test(state.objectName) || ['deal-term-sheet','receipt','typewriter','imessage'].includes(activeTplId);
+      const fontOptions=activeTplId==='deal-term-sheet' ? ['Original','Serif','Sans','Mono']
+        : activeTplId==='receipt' ? ['Courier New','Arial','Georgia']
+          : activeTplId==='typewriter' ? ['Courier New','Georgia','IBM Plex Mono','Arial']
+            : activeTplId==='imessage' ? ['Arial','Helvetica','Courier New','Georgia']
+            : ['Inter','Arial','Georgia','IBM Plex Mono'];
+      const currentFont=activeTplId==='deal-term-sheet' ? (window.tplGetContextualData?.(activeTplId)?.documentFont || 'Original')
+        : ['receipt','typewriter','imessage'].includes(activeTplId) ? (window.tplGetContextualData?.(activeTplId)?.motionEffect?.font || fontOptions[0])
+          : (getTargetDomElement()?.style?.fontFamily || fontOptions[0]);
 
       const toolButtonMap = {
         select: { id: 'select', label: 'Select (V)', icon: LUCIDE_ICONS.cursorSelect },
@@ -5418,11 +5532,14 @@
         duplicate: { id: 'duplicate', label: 'Duplicate (⌘D)', icon: LUCIDE_ICONS.duplicate },
         align: { id: 'align', label: 'Align Center', icon: LUCIDE_ICONS.alignCenter },
         arrange: { id: 'arrange', label: 'Arrange Depth', icon: LUCIDE_ICONS.arrangeLayers },
-        'zoom-tool': {id:'zoom-tool',label:'Zoom',icon:'⌕'},
-        'reset-view': {id:'reset-view',label:'Reset framing',icon:'↺'}
+        'zoom-tool': {id:'zoom-tool',label:'Zoom',icon:'<svg viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5M10.8 7.5v6.6M7.5 10.8h6.6"/></svg>'},
+        'reset-view': {id:'reset-view',label:'Reset framing',icon:'<svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 2.7-6.4L3 8"/><path d="M3 3v5h5"/></svg>'},
+        undo: {id:'undo',label:'Undo (Ctrl+Z)',icon:'<svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h9a7 7 0 0 1 7 7v3"/></svg>'},
+        redo: {id:'redo',label:'Redo (Ctrl+Y)',icon:'<svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9h-9a7 7 0 0 0-7 7v3"/></svg>'},
+        hand: {id:'move',label:'Hand · Drag to move',icon:'<svg viewBox="0 0 24 24"><path d="M8 12V5a2 2 0 0 1 4 0v6-3a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v5a7 7 0 0 1-7 7h-1a7 7 0 0 1-5.7-2.9L3 15a2 2 0 0 1 3-2.6L8 14"/></svg>'}
       };
 
-      const primaryButtonsHtml = (state.previewCommands ? ['move','zoom-tool','reset-view'] : schema.primaryTools).map((toolKey) => {
+      const primaryButtonsHtml = (state.previewCommands ? ['hand','zoom-tool','reset-view','undo','redo','duplicate'] : schema.primaryTools).map((toolKey) => {
         const def = toolButtonMap[toolKey];
         if (!def) return '';
         const isActive = state.previewCommands ? state.previewTool?.() === def.id : state.activeTool === def.id;
@@ -5478,6 +5595,7 @@
                 ${activeQuickStyle === st.id ? `<span class="rg-ctx-menu-kbd">✓</span>` : ''}
               </button>
             `).join('')}
+            ${isTextObject ? `<div class="rg-ctx-menu-sep"></div><label class="rg-ctx-font-control"><span>Text font</span><select data-ctx-font-family aria-label="Text font">${fontOptions.map(font=>`<option value="${font}" ${font===currentFont?'selected':''}>${font}</option>`).join('')}</select></label>` : ''}
             <div class="rg-ctx-menu-sep"></div>
             <div class="rg-ctx-mini-slider-wrap">
               <div class="rg-ctx-mini-slider-head">
@@ -5625,13 +5743,18 @@
                 </span>
               </div>
               <div class="rg-ctx-menu-sep"></div>
-              <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="copy-style">
+              <button type="button" class="rg-ctx-menu-item" data-ctx-style-open>
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.duplicate}
                   <span>Copy Style</span>
                 </span>
                 <span class="rg-ctx-menu-kbd">⌥⌘C</span>
               </button>
+              <div class="rg-ctx-style-scope-panel" data-ctx-style-scope-panel hidden>
+                <div class="rg-ctx-style-scope-title">Choose what to copy</div>
+                ${getStyleScopeRows().map(scope => `<label class="rg-ctx-style-scope-row" title="${scope.keys.join(', ')}"><input type="checkbox" data-ctx-style-scope="${scope.id}" checked><span><b>${scope.label}</b><small>${scope.keys.slice(0,4).map(path=>path.split('.').pop().replace(/([a-z0-9])([A-Z])/g,'$1 $2')).join(' · ')}${scope.keys.length>4?' …':''}</small></span></label>`).join('') || '<div class="rg-ctx-style-scope-empty">No editable style layers found for this object.</div>'}
+                <button type="button" class="rg-ctx-style-copy-confirm" data-ctx-copy-style-confirm ${getStyleScopeRows().length?'':'disabled'}>Copy selected styles</button>
+              </div>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="paste-style">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.wand}
@@ -5726,6 +5849,35 @@
           const cmd = btn.getAttribute('data-ctx-cmd');
           if (cmd && !state.previewCommands?.(cmd)) executeCommand(cmd);
         });
+      });
+      toolbarEl.querySelector('[data-ctx-style-open]')?.addEventListener('click',e=>{
+        e.stopPropagation();
+        const panel=toolbarEl.querySelector('[data-ctx-style-scope-panel]');
+        if(panel) panel.hidden=!panel.hidden;
+      });
+      toolbarEl.querySelectorAll('[data-ctx-style-scope]').forEach(input=>input.addEventListener('click',e=>e.stopPropagation()));
+      toolbarEl.querySelector('[data-ctx-copy-style-confirm]')?.addEventListener('click',e=>{
+        e.stopPropagation();
+        if(copySelectedStyle()) closeAllPopovers();
+      });
+      toolbarEl.querySelector('[data-ctx-font-family]')?.addEventListener('change',e=>{
+        e.stopPropagation();
+        const tplId=window.topCustomizerState?.currentTpl?.id || '';
+        const font=e.target.value;
+        if(tplId==='deal-term-sheet'){
+          const data=window.tplGetContextualData?.(tplId)||{};
+          window.tplSetContextualData?.(tplId,{documentFont:font});
+          window.tplRefreshDealTermSheet?.({...data,documentFont:font});
+        }else if(['receipt','typewriter','imessage'].includes(tplId)){
+          const data=window.tplGetContextualData?.(tplId)||{};
+          const motionEffect={...(data.motionEffect||{}),font};
+          window.tplSetContextualData?.(tplId,{motionEffect});
+          window.MotionTemplateEffects?.step(document.getElementById('tpl-modal-preview-stage'),tplId,window.topCustomizerState?.currentTime||0);
+        }else{
+          const target=getTargetDomElement();
+          if(target) target.style.fontFamily=font;
+        }
+        closeAllPopovers();
       });
 
       const zInput = toolbarEl.querySelector('[data-ctx-z-input]');
@@ -5860,6 +6012,7 @@
       state.objectName = meta.name || humanizeLayerName((opts && opts.label) || key);
       state.variant = (opts && opts.variant) || meta.variant || 'media';
       state.anchorElement = (opts && opts.anchorElement) || null;
+      state.anchorRect = (opts && opts.anchorRect) || null;
       state.previewCommands = opts?.previewCommands || null;
       state.previewTool = opts?.previewTool || null;
       state.confirmMode = null;
@@ -5880,6 +6033,7 @@
       state.confirmMode = null;
       state.dragOffsetX = 0;
       state.dragOffsetY = 0;
+      state.anchorRect = null;
       closeAllPopovers();
       document.body.classList.remove('rg-ctx-toolbar-active');
       toolbarEl.classList.remove('is-visible');

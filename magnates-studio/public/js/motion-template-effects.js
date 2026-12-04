@@ -151,8 +151,10 @@
   function settings(id, draft = window.tplGetContextualData?.(id)?.motionEffect || {}) {
     const alternate = id==='subject-25d-parallax' && draft.scenario==='Testimony reveal'
       ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'} : {};
-    return Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
-      [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)]));
+    return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
+      [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)])),
+    { viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
+      viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
     if (id === 'tension-text') {
@@ -179,10 +181,11 @@
   function bindPreviewFraming(surface, {title,read,change}) {
     const stage = surface.closest('#tpl-modal-preview-stage');
     if (!stage) return;
-    let drag, originPointer, mode='', origin=[.5,.5];
+    let drag, originPointer, mode='move', origin=[read().viewOriginX ?? .5,read().viewOriginY ?? .5];
     const clampView = (value,min,max) => Math.max(min,Math.min(max,value));
     const active = () => stage.contains(surface) && window.topCustomizerState?.is3DMode;
     const host = surface.parentElement;
+    if (host && getComputedStyle(host).position === 'static') host.style.position='relative';
     const launcher = document.createElement('button');
     launcher.type='button';
     launcher.className='rg-ctx-tool-btn editorial-framing-launcher';
@@ -211,26 +214,73 @@
       marker.style.left=origin[0]*100+'%'; marker.style.top=origin[1]*100+'%';
       originButton.setAttribute('aria-pressed',String(mode==='zoom-origin'));
       originButton.textContent=mode==='zoom-origin'?'Tap the preview':'Set zoom origin';
-      surface.style.cursor=mode==='move'?'grab':mode==='zoom-origin'?'crosshair':'';
+      surface.style.cursor=!active()?'':mode==='move'?'grab':mode==='zoom-origin'?'crosshair':'';
     };
     const zoom = value => {
       const {viewZoom=1,viewX=0,viewY=0}=read();
       const next=clampView(value,.4,3), ratio=next/viewZoom;
       change({viewZoom:next,
+        viewOriginX:origin[0],viewOriginY:origin[1],
         viewX:clampView((viewX+.5-origin[0])*ratio+origin[0]-.5,-.8,.8),
         viewY:clampView((viewY+.5-origin[1])*ratio+origin[1]-.5,-.8,.8)});
       sync();
     };
     slider.oninput=()=>zoom(Number(slider.value));
     originButton.onclick=()=>{mode=mode==='zoom-origin'?'zoom-tool':'zoom-origin';sync();};
-    const open = () => window.RegaarderContextualToolbar?.showForObject({
+    const open = point => window.RegaarderContextualToolbar?.showForObject({
       contextType:'template', objectKey:title, label:title, variant:'object3d', anchorElement:surface,
+      anchorRect:point?{left:point.x,top:point.y,right:point.x,bottom:point.y,width:0,height:0}:null,
       previewTool:()=>mode==='zoom-origin'?'zoom-tool':mode,
       previewCommands:command=>{
         if (command==='reset-view') {
-          mode=''; origin=[.5,.5];change({viewZoom:1,viewX:0,viewY:0});
-        } else if (['move','zoom-tool'].includes(command)) {
-          mode=mode===command?'':command;
+          mode='move'; origin=[.5,.5];change({viewZoom:1,viewX:0,viewY:0,viewOriginX:.5,viewOriginY:.5});
+        } else if (command==='move') {
+          mode='move';
+        } else if (command==='zoom-tool') {
+          mode=mode==='zoom-tool'?'move':'zoom-tool';
+        } else if (command==='undo') {
+          window.undo?.();
+        } else if (command==='redo') {
+          window.redo?.();
+        } else if (command==='duplicate') {
+          const rect=surface.getBoundingClientRect();
+          const id=window.topCustomizerState?.currentTpl?.id;
+          const duration=window.topCustomizerState?.duration || 3;
+          const isPaper=['deal-term-sheet','receipt','typewriter'].includes(id);
+          let source='', duplicateConfig=null;
+          if (!isPaper) { try { source=surface.toDataURL('image/png'); } catch (_) {} }
+          if (id==='deal-term-sheet') duplicateConfig={paperDocument:{...(window.tplGetContextualData?.(id)||{}),paperDisplay:'overlay'},template:{id}};
+          else if (isPaper && window.MotionTemplateEffects?.clip) {
+            const tpl=window.topCustomizerState?.currentTpl;
+            duplicateConfig=tpl && window.MotionTemplateEffects.clip(tpl,0,duration,{} )?.motionTemplateEffect;
+            if(duplicateConfig){
+              duplicateConfig.settings={...duplicateConfig.settings,sceneBackdrop:'Paper only'};
+              if(id==='typewriter') duplicateConfig.settings.look='Typing card';
+            }
+          }
+          if ((source && source.length>1000) || duplicateConfig) {
+            const clone=duplicateConfig?document.createElement('canvas'):document.createElement('img');
+            if (duplicateConfig) {
+              clone.width=id==='deal-term-sheet'?1280:960; clone.height=id==='deal-term-sheet'?720:540;
+              const drawCopy=()=>{
+                if(!clone.isConnected)return;
+                const ctx=clone.getContext('2d');ctx.clearRect(0,0,clone.width,clone.height);
+                if(id==='deal-term-sheet') window.renderPaperDocumentOverlay?.(ctx,duplicateConfig.paperDocument,window.topCustomizerState?.currentTime||0,clone.width,clone.height);
+                else window.MotionTemplateEffects.draw(ctx,clone.width,clone.height,duplicateConfig,window.topCustomizerState?.currentTime||0,duration);
+                requestAnimationFrame(drawCopy);
+              };
+              requestAnimationFrame(drawCopy);
+            } else clone.src=source;
+            clone.alt=(title||'Object')+' copy'; clone.dataset.rgStageDuplicate='true'; clone.setAttribute('aria-label',(title||'Object')+' copy');
+            clone.style.cssText=`position:absolute;z-index:18;left:${Math.max(0,host.clientWidth*.52)}px;top:${Math.max(0,host.clientHeight*.18)}px;width:46%;height:64%;object-fit:contain;cursor:grab;filter:drop-shadow(0 10px 18px rgba(0,0,0,.35));touch-action:none`;
+            host.append(clone);
+            let move=null;
+            clone.addEventListener('pointerdown',event=>{if(event.button!==0)return;move={x:event.clientX,y:event.clientY,left:parseFloat(clone.style.left)||0,top:parseFloat(clone.style.top)||0};clone.setPointerCapture(event.pointerId);clone.style.cursor='grabbing';event.preventDefault();event.stopPropagation();});
+            clone.addEventListener('pointermove',event=>{if(!move||!event.buttons)return;clone.style.left=`${move.left+event.clientX-move.x}px`;clone.style.top=`${move.top+event.clientY-move.y}px`;});
+            clone.addEventListener('pointerup',()=>{move=null;clone.style.cursor='grab';});
+            clone.addEventListener('click',event=>{event.stopPropagation();window.RegaarderContextualToolbar?.showForObject({contextType:'template',objectKey:'image',label:(title||'Object')+' Copy',variant:'media',anchorElement:clone});});
+          }
+          return true;
         } else return true;
         sync(); open();
         return true;
@@ -254,15 +304,16 @@
       }
       if (mode!=='move') { event.stopPropagation(); open(); return; }
       const {viewX=0,viewY=0} = read();
-      drag={id:event.pointerId,x:event.clientX,y:event.clientY,viewX,viewY};
+      drag={id:event.pointerId,x:event.clientX,y:event.clientY,viewX,viewY,moved:false};
       surface.setPointerCapture(event.pointerId);
-      event.stopImmediatePropagation();
     },true);
     surface.addEventListener('pointermove',event=>{
       if (!active() || mode!=='move' || drag?.id!==event.pointerId || !event.buttons) return;
       const rect=surface.getBoundingClientRect();
+      if (Math.hypot(event.clientX-drag.x,event.clientY-drag.y)>3) drag.moved=true;
       change({viewX:clampView(drag.viewX+(event.clientX-drag.x)/rect.width,-.8,.8),
         viewY:clampView(drag.viewY+(event.clientY-drag.y)/rect.height,-.8,.8)});
+      event.preventDefault();
       event.stopImmediatePropagation();
     },true);
     surface.addEventListener('pointerup',event=>{
@@ -270,7 +321,8 @@
         originPointer=null; event.stopImmediatePropagation(); return;
       }
       if (drag?.id!==event.pointerId) return;
-      drag=null;event.stopImmediatePropagation();
+      const wasMoved=drag.moved; drag=null;
+      if (!wasMoved) open({x:event.clientX,y:event.clientY}); else event.stopImmediatePropagation();
     },true);
     surface.addEventListener('pointercancel',()=>{drag=null;});
     surface.addEventListener('wheel',event=>{
@@ -280,8 +332,14 @@
       zoom((read().viewZoom||1)*Math.exp(-event.deltaY*.001));
     },{passive:false,capture:true});
     stage.editorialFramingDismiss=()=>{
-      if (surface.isConnected && mode) {mode='';drag=null;sync();}
+      if (surface.isConnected && mode) {mode='move';drag=null;sync();}
     };
+    stage.editorialFramingSync=sync;
+    const modeButton=document.getElementById('btn-toggle-3d-interactive-mode');
+    if(modeButton && !modeButton.dataset.editorialFramingSyncBound){
+      modeButton.dataset.editorialFramingSyncBound='true';
+      modeButton.addEventListener('click',()=>requestAnimationFrame(()=>stage.editorialFramingSync?.()));
+    }
     const modal=stage.closest('#modal-top-template-customizer');
     if (modal && !modal.dataset.editorialFramingKeys) {
       modal.dataset.editorialFramingKeys='true';
@@ -289,6 +347,7 @@
         if (event.key==='Escape') stage.editorialFramingDismiss?.();
       });
     }
+    sync();
   }
   window.bindEditorialPreviewFraming = bindPreviewFraming;
 
@@ -305,7 +364,7 @@
       canvas.style.cssText = 'width:100%;height:100%;object-fit:cover';
       root.motionTemplate = tpl;
       root.append(canvas);
-      if (['receipt','typewriter','imessage'].includes(tpl.id)) {
+      if (usesPlates(tpl.id)) {
         requestAnimationFrame(()=>bindPreviewFraming(canvas, {
           title:tpl.title,
           read:()=>settings(tpl.id),
@@ -718,7 +777,15 @@
     }
     const values = settings(config.template.id, config.settings || {});
     if (usesPlates(config.template.id)) {
+      const ownsFraming=['receipt','typewriter','imessage'].includes(config.template.id);
+      if (!ownsFraming) {
+        ctx.save();
+        ctx.translate(width/2+(values.viewX||0)*width,height/2+(values.viewY||0)*height);
+        ctx.scale(values.viewZoom||1,values.viewZoom||1);
+        ctx.translate(-width/2,-height/2);
+      }
       renderer(config.template.id).draw(ctx, width, height, config.template, values, time, duration);
+      if (!ownsFraming) ctx.restore();
       return;
     }
     let host = renderHosts.get(config);
@@ -733,6 +800,9 @@
     root.dataset.duration = duration;
     step(host, id, time, false, values);
     ctx.save();
+    ctx.translate(width/2+(values.viewX||0)*width,height/2+(values.viewY||0)*height);
+    ctx.scale(values.viewZoom||1,values.viewZoom||1);
+    ctx.translate(-width/2,-height/2);
     ctx.fillStyle = '#080b13';
     ctx.fillRect(0, 0, width, height);
     if (id === decode) {

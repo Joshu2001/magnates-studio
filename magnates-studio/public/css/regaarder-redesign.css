@@ -3309,6 +3309,59 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-variant-numeric: tabular-nums;
 }
 
+.rg-ctx-style-scope-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 4px 2px 6px;
+  padding: 8px;
+  border: 1px solid rgba(155, 107, 255, 0.28);
+  border-radius: 9px;
+  background: rgba(10, 8, 17, 0.62);
+  max-height: 228px;
+  overflow: auto;
+}
+.rg-ctx-style-scope-panel[hidden] { display: none !important; }
+.rg-ctx-style-scope-title {
+  padding: 1px 2px 4px;
+  color: var(--rg-toolbar-icon-secondary);
+  font-size: 10px;
+  font-weight: 750;
+  letter-spacing: .04em;
+  text-transform: uppercase;
+}
+.rg-ctx-style-scope-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 5px 4px;
+  color: var(--rg-toolbar-icon-primary);
+  border-radius: 6px;
+  cursor: pointer;
+}
+.rg-ctx-style-scope-row:hover { background: rgba(155, 107, 255, .11); }
+.rg-ctx-style-scope-row input { margin: 2px 0 0; accent-color: var(--rg-toolbar-active); }
+.rg-ctx-style-scope-row span { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.rg-ctx-style-scope-row b { font-size:10.5px; font-weight:650; }
+.rg-ctx-style-scope-row small { color:var(--rg-toolbar-icon-secondary); font-size:9px; line-height:1.25; overflow-wrap:anywhere; }
+.rg-ctx-style-scope-empty { padding:6px 3px; color:var(--rg-toolbar-icon-secondary); font-size:10px; }
+.rg-ctx-style-copy-confirm {
+  min-height:29px;
+  margin-top:4px;
+  border:1px solid rgba(155,107,255,.55);
+  border-radius:7px;
+  background:linear-gradient(180deg,#7940d6,#5b2bb0);
+  color:#fff;
+  font-family:inherit;
+  font-size:10.5px;
+  font-weight:600;
+  cursor:pointer;
+}
+.rg-ctx-style-copy-confirm:disabled { opacity:.45; cursor:default; }
+.rg-ctx-font-control { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 8px; color:var(--rg-toolbar-icon-primary); font-size:10.5px; }
+.rg-ctx-font-control select { max-width:125px; padding:4px 6px; border:1px solid var(--rg-toolbar-border); border-radius:6px; background:#120e1d; color:#f3effe; font:inherit; }
+.editorial-stage-copy { user-select:none; }
+
 .rg-ctx-menu-sep {
   height: 1px;
   background: rgba(155, 107, 255, 0.18);
