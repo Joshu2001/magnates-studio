@@ -27318,28 +27318,6 @@ const EFFECT_TEMPLATES_DATA = [
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><rect width="400" height="225" fill="#f4ecd8"/><line x1="45" y1="0" x2="45" y2="225" stroke="rgba(220,80,80,0.4)" stroke-width="1.5"/><g transform="translate(65, 95)"><text fill="#2a1a10" font-family="'Courier New', monospace" font-weight="700" font-size="16">The letter arrived at midnight...</text><text y="30" fill="rgba(42,26,16,0.6)" font-family="'Courier New', monospace" font-size="11">\u2014 November 14, 1987</text></g></svg>`)}`
   },
   {
-    id: 'typewriter-ivory-feed',
-    title: 'Typewriter · Ivory Upward Feed',
-    category: 'Text & Titles',
-    origCategory: 'Text & Titles',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    description: 'An ivory typewriter feeds the paper upward through a steady front-facing roller.',
-    tags: ['Text & Titles', 'Typewriter', 'Paper'],
-    defaultImage: '/assets/editorial-motion/typewriter-ivory-preview.webp'
-  },
-  {
-    id: 'typewriter-bronze-roll',
-    title: 'Typewriter · Bronze Roller Curl',
-    category: 'Text & Titles',
-    origCategory: 'Text & Titles',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    description: 'An angled bronze typewriter draws the sheet through a curved roller.',
-    tags: ['Text & Titles', 'Typewriter', 'Paper'],
-    defaultImage: '/assets/editorial-motion/typewriter-bronze-preview.webp'
-  },
-  {
     id: 'notif',
     hidden: true,
     title: 'Phone Notification Stack',
