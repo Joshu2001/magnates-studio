@@ -960,7 +960,7 @@
         }
       });
       label.append(value, input);
-      if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look'))) {
+      if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look'))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';
@@ -1216,7 +1216,7 @@
     const effectId = config?.template.id;
     if (['whoosh-slide','static-transition','teleport-glitch'].includes(effectId) && config.settings.sound !== 'Off') {
       const whoosh = effectId === 'whoosh-slide';
-      const cue = whoosh ? config.settings.hold : effectId==='teleport-glitch' ? .12 : config.settings.cutAt;
+      const cue = whoosh ? config.settings.hold : effectId==='teleport-glitch' ? .12/(Number(config.settings.speed)||1) : config.settings.cutAt;
       const offset = Math.min(Math.max(0,clip.duration-.03),cue*clip.duration);
       const url = whoosh ? '/sfx_whoosh_swipe.wav' : '/assets/documentary-previews/channel-change.wav';
       const name = whoosh ? 'Whoosh slide' : effectId==='teleport-glitch' ? 'Teleport glitch click' : 'Channel change click';

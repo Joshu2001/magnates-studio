@@ -34,7 +34,20 @@
     range('viewZoom','Preview zoom',.4,3,1),range('viewX','Preview horizontal position',-.8,.8,0),
     range('viewY','Preview vertical position',-.8,.8,0)
   ];
+  const paperCuts = {
+    'Torn opening': ['burst', 4],
+    'Crumpled sheet': ['crumple', 2],
+    'Horizontal tear': ['strip', 2],
+    'Layered strips': ['strips', 3],
+    'Rolling peel': ['peel', 2],
+    'Black paper rip': ['black-rip', 2],
+    'Diagonal rip': ['diagonal', 2],
+    'Rough torn gap': ['rough-gap', 2],
+    'Deckled opening': ['deckle', 2]
+  };
+  const paperPath = (name, part) => `/assets/paper-cutout-transitions/${name}-${part}.webp`;
   function previewImage(id,key,choice) {
+    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) return paperPath(paperCuts[choice][0],0);
     if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
     if (id==='static-transition' && key==='backdrop') return staticBackdrops[choice];
@@ -93,6 +106,15 @@
       ['endText','Text at zero',''],['accent','Accent override','#ff655c'],
       ['customAccent','Accent source',['Style preset','Custom color']],range('digitSize','Digit size',.12,.38,.25),
       range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
+    ],
+    'paper-cutout-transitions': [
+      ['style','Paper cutout',Object.keys(paperCuts)],
+      photo('outgoing','Outgoing shot'),photo('incoming','Incoming shot'),
+      ['direction','Direction',['As designed','Opposite','Quarter turn']],
+      ['tone','Paper tone',['Original','Warm cream','Cool gray']],
+      range('cutAt','Reveal point',.28,.72,.48),
+      range('width','Paper motion duration',.24,1,.74),
+      range('shadow','Edge shadow',0,1,.55)
     ],
     'teleport-glitch': [
       photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
@@ -867,12 +889,87 @@
     }
   }
 
+  function drawPaperCut(ctx,w,h,c,time) {
+    const [style,count]=paperCuts[c.style] || paperCuts['Torn opening'];
+    const span=Math.min(c.width/2,c.cutAt,1-c.cutAt);
+    const enter=smooth((time-c.cutAt+span)/span);
+    const leave=smooth((time-c.cutAt)/span);
+    const spread=1-enter+leave;
+    if (!c.foregroundPass) {
+      const footage=time<c.cutAt
+        ? c.outgoing || documentaryAssets+'photo-night.webp'
+        : c.incoming || documentaryAssets+'photo-city.webp';
+      image(ctx,footage,w,h);
+    }
+    if (spread>=1) return;
+    const turn=c.direction==='Quarter turn';
+    const opposite=c.direction==='Opposite'?-1:1;
+    const dw=turn?h:w, dh=turn?w:h;
+    const burst=[[0,-1],[1,0],[0,1],[-1,0]];
+    for (let part=0;part<count;part++) {
+      const asset=loadImage(paperPath(style,part));
+      if (!asset?.naturalWidth) continue;
+      let [dx,dy]=style==='burst'?burst[part]:[0,part===0?-1:1];
+      if (style==='strips') [dx,dy]=[part%2===0?-1:1,0];
+      if (style==='diagonal') dx=dy*.36;
+      const clearance=style==='strips'?1.05:.88;
+      ctx.save();
+      ctx.translate(w/2,h/2);
+      if (turn) ctx.rotate(Math.PI/2);
+      if (opposite<0) ctx.rotate(Math.PI);
+      ctx.translate(dx*dw*spread*clearance,dy*dh*spread*clearance);
+      if (style==='peel' && part===1) {
+        ctx.scale(1,1-spread*.62);
+      }
+      if (style==='crumple') {
+        ctx.rotate(dy*spread*.28);
+        ctx.scale(1-spread*.24,1-spread*.19);
+      }
+      ctx.shadowColor=`rgba(0,0,0,${c.shadow*.68})`;
+      ctx.shadowBlur=h*.024*c.shadow;
+      ctx.shadowOffsetY=h*.012*c.shadow;
+      if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
+      if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
+      ctx.drawImage(asset,-dw/2,-dh/2,dw,dh);
+      ctx.restore();
+    }
+  }
+
+  const subjectBounds = new WeakMap();
+  function teleportSubject(ctx,url,w,h,scale,tint) {
+    const asset=loadImage(url);
+    if (!asset?.naturalWidth) return;
+    if (!subjectBounds.has(asset)) {
+      const sample=document.createElement('canvas');
+      sample.width=128; sample.height=128;
+      const scan=sample.getContext('2d',{willReadFrequently:true});
+      scan.drawImage(asset,0,0,128,128);
+      let bounds=[0,0,128,128];
+      try {
+        const pixels=scan.getImageData(0,0,128,128).data;
+        let left=128,top=128,right=-1,bottom=-1;
+        for (let y=0;y<128;y++) for (let x=0;x<128;x++) {
+          if (pixels[(y*128+x)*4+3]<32) continue;
+          left=Math.min(left,x); top=Math.min(top,y);
+          right=Math.max(right,x); bottom=Math.max(bottom,y);
+        }
+        if (right>=left) bounds=[left,top,right-left+1,bottom-top+1];
+      } catch (_) { /* Cross-origin images use their original bounds. */ }
+      subjectBounds.set(asset,bounds);
+    }
+    const [x,y,width,height]=subjectBounds.get(asset);
+    const sw=width*asset.naturalWidth/128, sh=height*asset.naturalHeight/128;
+    const fit=Math.min(w/sw,h/sh)*scale*.86;
+    if (tint) ctx.filter=tint;
+    ctx.drawImage(asset,x*asset.naturalWidth/128,y*asset.naturalHeight/128,sw,sh,-sw*fit/2,-sh*fit/2,sw*fit,sh*fit);
+  }
+
   function drawTeleportGlitch(ctx,w,h,c,time,seconds) {
     const incoming=c.incoming || '/assets/documentary-previews/photo-city.webp';
     const outgoing=c.outgoing || '/assets/documentary-previews/photo-night.webp';
-    const arrival=smooth(clamp(time/.48));
-    const held=smooth(clamp((time-.18)/Math.max(.08,c.hold*.52)));
-    image(ctx,time<.48?outgoing:incoming,w,h,{scale:1.04});
+    const phase=time*(Number(c.speed)||1);
+    const arrival=smooth(phase/.36);
+    if (!c.foregroundPass) image(ctx,phase<.12?outgoing:incoming,w,h,{scale:1.04});
     const subject=c.subject || '/portrait_cutout_clean.png';
     const direction=c.direction;
     const travel=1-arrival;
@@ -880,22 +977,21 @@
     const dy=direction==='From above'?-travel*h*.38:direction==='From below'?travel*h*.38:0;
     const punch=1+Math.sin(arrival*Math.PI)*.13;
     const x=w*c.x+dx, y=h*c.y+dy;
-    const band=Math.max(0,1-Math.abs(time-.12)/.16)*c.glitch;
+    const band=Math.max(0,1-Math.abs(phase-.12)/.16)*c.glitch;
     const gap=c.split*w*band;
-    for (const [shift,tint,blend] of [[-gap,'#ff315d','screen'],[gap,'#31e7ff','screen']]) {
+    for (const [shift,tint] of [[-gap,'sepia(1) saturate(5) hue-rotate(304deg)'],[gap,'sepia(1) saturate(5) hue-rotate(135deg)']]) {
       if (gap<.5) continue;
-      ctx.save();ctx.globalAlpha=band*.72;ctx.globalCompositeOperation=blend;
-      ctx.translate(shift,0);cutout(ctx,subject,w,h,{scale:c.scale,y:0});
-      ctx.globalCompositeOperation='source-atop';ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);ctx.restore();
+      ctx.save();ctx.globalAlpha=band*.72;ctx.globalCompositeOperation='screen';
+      ctx.translate(x+shift,y);teleportSubject(ctx,subject,w,h,c.scale,tint);ctx.restore();
     }
     ctx.save();ctx.globalAlpha=arrival;ctx.translate(x,y);ctx.scale(punch,punch);
-    cutout(ctx,subject,w,h,{scale:c.scale,y:0});ctx.restore();
+    teleportSubject(ctx,subject,w,h,c.scale);ctx.restore();
     if (c.headline) {
-      ctx.save();ctx.globalAlpha=arrival;ctx.fillStyle=c.textColor;ctx.font=`800 ${h*.065}px "${c.font}", sans-serif`;
+      ctx.save();ctx.globalAlpha=smooth((phase-.12)/(.1+c.hold*.18));ctx.fillStyle=c.textColor;ctx.font=`800 ${h*.065}px "${c.font}", sans-serif`;
       ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.headline,w*.5,h*.84,w*.86);ctx.restore();
     }
     if (c.flashStyle!=='Off') {
-      const flash=Math.max(0,1-Math.abs(time-.12)/.12)*c.glitch*.68;
+      const flash=Math.max(0,1-Math.abs(phase-.12)/.12)*c.glitch*.68;
       ctx.save();ctx.globalAlpha=flash;ctx.fillStyle=c.flashStyle==='Accent'?c.accent:'#fff';ctx.fillRect(0,0,w,h);ctx.restore();
     }
     const staticAmt=c.grain*Math.max(0,1-arrival)*.16;
@@ -904,7 +1000,6 @@
       for(let i=0;i<90;i++) { const n=Math.sin((i+tick*139)*437.12)*43853.7;const x=(n-Math.floor(n))*w;
         ctx.fillStyle=`rgba(255,255,255,${staticAmt})`;ctx.fillRect(x,(i*71+tick*19)%h,w*.025,h*.003); }
     }
-    ctx.globalAlpha=1-held*.0;
   }
 
   function drawPolaroids(ctx, w, h, c, time) {
@@ -1010,6 +1105,8 @@
       drawKinetic(ctx,w,h,c,time);
     } else if (tpl.id === 'static-transition') {
       drawStatic(ctx,w,h,c,time,seconds);
+    } else if (tpl.id === 'paper-cutout-transitions') {
+      drawPaperCut(ctx,w,h,c,time);
     } else if (tpl.id === 'teleport-glitch') {
       drawTeleportGlitch(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'polaroid-scatter') {
