@@ -74,7 +74,39 @@
     'Archive desk': '/assets/cinematic-motion/desk.webp',
     'Plain cream': ''
   };
+  function inkPreviewSvg(body) {
+    return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 86">${body}</svg>`);
+  }
   function previewImage(id,key,choice,style) {
+    if (id==='ink-recede') {
+      if (key==='inkPreset') {
+        const [c0,c1]=inkPalettes[choice] || ['#0b0a0c','#4a3228'];
+        return inkPreviewSvg(`<rect width="180" height="86" rx="8" fill="#182032"/><path d="M0,0 H112 Q92,42 128,86 H0 Z" fill="${c0}"/><path d="M108,0 Q88,42 124,86" fill="none" stroke="${c1}" stroke-width="6" opacity=".9"/>`);
+      }
+      if (key==='inkOverlay') {
+        if (choice==='None') return inkPreviewSvg('<rect width="180" height="86" rx="8" fill="#10131d"/><text x="90" y="48" fill="#64748b" font-family="sans-serif" font-size="11" text-anchor="middle">No overlay</text>');
+        if (choice==='Clouds') return inkPreviewSvg('<rect width="180" height="86" rx="8" fill="#111827"/><ellipse cx="64" cy="38" rx="34" ry="18" fill="#e2e8f0" opacity=".55"/><ellipse cx="112" cy="46" rx="38" ry="20" fill="#cbd5e1" opacity=".45"/>');
+        if (choice==='Raining clouds') return inkPreviewSvg('<rect width="180" height="86" rx="8" fill="#0f172a"/><ellipse cx="68" cy="24" rx="36" ry="16" fill="#475569" opacity=".8"/><ellipse cx="114" cy="26" rx="34" ry="15" fill="#334155" opacity=".8"/><g stroke="#93c5fd" stroke-width="2" stroke-linecap="round"><line x1="48" y1="42" x2="42" y2="66"/><line x1="76" y1="46" x2="70" y2="70"/><line x1="104" y1="42" x2="98" y2="66"/><line x1="130" y1="46" x2="124" y2="70"/></g>');
+        return inkPreviewSvg('<rect width="180" height="86" rx="8" fill="#111827"/><ellipse cx="70" cy="54" rx="64" ry="22" fill="#cbd5e1" opacity=".32"/><ellipse cx="118" cy="62" rx="58" ry="18" fill="#e2e8f0" opacity=".28"/>');
+      }
+      if (key==='inkDirection') {
+        const arrows={Bottom:'M90,18 V66 M78,54 L90,66 L102,54',Top:'M90,68 V20 M78,32 L90,20 L102,32',Left:'M135,43 H45 M57,31 L45,43 L57,55',Right:'M45,43 H135 M123,31 L135,43 L123,55'};
+        return inkPreviewSvg(`<rect width="180" height="86" rx="8" fill="#182032"/><path d="${arrows[choice]||arrows.Bottom}" fill="none" stroke="#a78bfa" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>`);
+      }
+      if (key==='inkRetreat') {
+        const shapes={
+          'Broken pools':'<rect width="180" height="86" rx="8" fill="#334155"/><circle cx="44" cy="28" r="22" fill="#0b0a0c"/><circle cx="132" cy="54" r="26" fill="#0b0a0c"/><circle cx="92" cy="20" r="14" fill="#0b0a0c"/>',
+          'Center pull':'<rect width="180" height="86" rx="8" fill="#0b0a0c"/><circle cx="90" cy="43" r="24" fill="#38bdf8" opacity=".85"/>',
+          'Drain to one side':'<rect width="180" height="86" rx="8" fill="#334155"/><path d="M0,48 Q50,36 96,46 T180,42 V86 H0 Z" fill="#0b0a0c"/>',
+          'Middle to left':'<rect width="180" height="86" rx="8" fill="#334155"/><path d="M0,0 H72 Q58,43 74,86 H0 Z" fill="#0b0a0c"/><path d="M84,43 H54 M64,34 L54,43 L64,52" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>',
+          'Middle to right':'<rect width="180" height="86" rx="8" fill="#334155"/><path d="M108,0 H180 V86 H106 Q122,43 108,0 Z" fill="#0b0a0c"/><path d="M96,43 H126 M116,34 L126,43 L116,52" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>',
+          'Both sides recede':'<rect width="180" height="86" rx="8" fill="#334155"/><path d="M0,0 H42 Q32,43 44,86 H0 Z M138,0 H180 V86 H136 Q148,43 138,0 Z" fill="#0b0a0c"/><path d="M74,43 H50 M106,43 H130" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>',
+          'Edges inward':'<rect width="180" height="86" rx="8" fill="#334155"/><path d="M58,0 H122 Q132,43 120,86 H60 Q48,43 58,0 Z" fill="#0b0a0c"/>',
+          'Top & bottom split':'<rect width="180" height="86" rx="8" fill="#334155"/><path d="M0,0 H180 V22 Q90,28 0,22 Z M0,64 Q90,58 180,64 V86 H0 Z" fill="#0b0a0c"/>'
+        };
+        return inkPreviewSvg(shapes[choice] || shapes['Broken pools']);
+      }
+    }
     if (id==='classified-stamp') {
       if (key==='paperStyle') return classifiedPapers[choice];
       if (key==='backdrop') return classifiedDesks[choice];
