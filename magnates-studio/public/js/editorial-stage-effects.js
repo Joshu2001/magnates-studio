@@ -43,12 +43,21 @@
     'Black paper rip': ['black-rip', 2],
     'Diagonal rip': ['diagonal', 2],
     'Rough torn gap': ['rough-gap', 2],
-    'Deckled opening': ['deckle', 2]
+    'Deckled opening': ['deckle', 2],
+    'Circular burst hole': ['hole-burst', 1],
+    'Center puncture': ['puncture-tear', 1],
+    'Torn heart cutout': ['heart-tear', 1]
+  };
+  const paperOverlayCutouts = {
+    'hole-burst': { file: 'hole-burst-0.jpg', shape: 'circle' },
+    'puncture-tear': { file: 'puncture-tear-0.png', shape: 'puncture' },
+    'heart-tear': { file: 'heart-tear-0.jpg', shape: 'heart' }
   };
   const paperMotions = {
     burst:'Split and scatter', crumple:'Crumple and lift', strip:'Horizontal tear',
     strips:'Staggered strips', peel:'Rolling peel', 'black-rip':'Jagged sweep',
-    diagonal:'Diagonal tear', 'rough-gap':'Spreading reveal', deckle:'Lift and peel'
+    diagonal:'Diagonal tear', 'rough-gap':'Spreading reveal', deckle:'Lift and peel',
+    'hole-burst':'Spreading reveal', 'puncture-tear':'Spreading reveal', 'heart-tear':'Spreading reveal'
   };
   function paperTiming(c) {
     const span=c.width/Math.max(.35,Number(c.paperSpeed)||1);
@@ -62,7 +71,10 @@
       const selected=choice==='Match paper style'?paperMotions[paperCuts[style]?.[0] || 'burst']:choice;
       return `/assets/paper-cutout-transitions/motion-${selected.toLowerCase().replaceAll(' ','-')}.webp`;
     }
-    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) return paperPath(paperCuts[choice][0],0);
+    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) {
+      const slug = paperCuts[choice][0];
+      return paperOverlayCutouts[slug] ? `/assets/paper-cutout-transitions/${paperOverlayCutouts[slug].file}` : paperPath(slug,0);
+    }
     if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
     if (id==='static-transition' && key==='backdrop') return staticBackdrops[choice];
@@ -127,7 +139,7 @@
       photo('outgoing','Outgoing image on paper'),photo('incoming','Image revealed underneath'),
       ['direction','Direction',['As designed','Opposite','Quarter turn']],
       ['tone','Paper tone',['Original','Warm cream','Cool gray']],
-      ['paperMotion','Paper motion',['Match paper style',...new Set([...Object.values(paperMotions),'Procedural curl','Procedural spread'])]],
+      ['paperMotion','Paper motion',['Match paper style',...new Set([...Object.values(paperMotions),'Procedural curl','Procedural spread','Rolling scroll'])]],
       range('paperSpeed','Motion speed',.35,2.5,1,.05),
       ['peelFrom','Peel starts at',['Top','Bottom','Left','Right']],
       range('paperCurl','Curl size',.02,.23,.105),
@@ -1047,6 +1059,151 @@
     ctx.restore();
   }
 
+  function drawRollingScroll(ctx,w,h,c,outgoing,progress) {
+    const angles={Left:0,Right:Math.PI,Top:Math.PI/2,Bottom:-Math.PI/2};
+    const angle=angles[c.peelFrom] ?? 0;
+    const sideways=Math.abs(Math.sin(angle))>.5;
+    const width=sideways?h:w, height=sideways?w:h;
+    const p=smooth(progress);
+    const padX=width*.08, slotTop=height*.18, slotBot=height*.82;
+    const rollW=Math.max(width*.04, height*c.paperCurl*.62*Math.sin(Math.PI*Math.min(.92,Math.max(.08,p)))**.45);
+    const rollX=padX+(width-padX*2)*p;
+    const tornY=(x,baseY,seed)=>baseY+paperBite(x*.045+seed)*height*.018*Math.max(.2,c.paperRoughness);
+
+    ctx.save();
+    ctx.translate(w/2,h/2);
+    ctx.rotate(angle);
+    ctx.translate(-width/2,-height/2);
+
+    // Clip outgoing outside the opened torn window (to the left of rollX).
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,width,height);
+    ctx.moveTo(padX,tornY(padX,slotTop,1.1));
+    for (let i=0;i<=48;i++) {
+      const x=padX+(rollX-padX)*i/48;
+      ctx.lineTo(x,tornY(x,slotTop,1.1));
+    }
+    for (let i=48;i>=0;i--) {
+      const x=padX+(rollX-padX)*i/48;
+      ctx.lineTo(x,tornY(x,slotBot,3.7));
+    }
+    ctx.closePath();
+    ctx.clip('evenodd');
+    ctx.translate(width/2,height/2);
+    ctx.rotate(-angle);
+    ctx.translate(-w/2,-h/2);
+    image(ctx,outgoing,w,h);
+    ctx.restore();
+
+    // Torn white paper border around the opened window.
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(padX,tornY(padX,slotTop,1.1));
+    for (let i=0;i<=48;i++) {
+      const x=padX+(rollX-padX)*i/48;
+      ctx.lineTo(x,tornY(x,slotTop,1.1));
+    }
+    ctx.moveTo(padX,tornY(padX,slotBot,3.7));
+    for (let i=0;i<=48;i++) {
+      const x=padX+(rollX-padX)*i/48;
+      ctx.lineTo(x,tornY(x,slotBot,3.7));
+    }
+    ctx.shadowColor=`rgba(16,10,6,${c.shadow*.6})`;
+    ctx.shadowBlur=height*.016*c.shadow;
+    ctx.strokeStyle=c.tone==='Warm cream'?'#e5d3b3':c.tone==='Cool gray'?'#d2d5dc':'#f4f1ea';
+    ctx.lineWidth=height*.014;
+    ctx.lineJoin='round';
+    ctx.stroke();
+    ctx.restore();
+
+    // Cylindrical rolled paper scroll at rollX.
+    if (p>0 && p<1) {
+      const rTop=slotTop-height*.015, rH=slotBot-slotTop+height*.03;
+      ctx.save();
+      ctx.shadowColor=`rgba(14,8,4,${c.shadow*.75})`;
+      ctx.shadowBlur=rollW*.55*c.shadow;
+      ctx.shadowOffsetX=rollW*.22*c.shadow;
+      const bodyGrad=ctx.createLinearGradient(rollX-rollW*.5,0,rollX+rollW*.5,0);
+      bodyGrad.addColorStop(0,c.tone==='Warm cream'?'#b59e7d':'#a7a49d');
+      bodyGrad.addColorStop(.28,c.tone==='Cool gray'?'#e4e6eb':'#fcfaf5');
+      bodyGrad.addColorStop(.68,c.tone==='Warm cream'?'#e6d6bc':'#e7e2d8');
+      bodyGrad.addColorStop(1,'#837a6f');
+      ctx.fillStyle=bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(rollX-rollW*.5,rTop,rollW,rH,rollW*.22);
+      ctx.fill();
+      // Spiral end caps (top & bottom of the rolled cylinder).
+      ctx.shadowColor='transparent';
+      ctx.strokeStyle='rgba(90,82,72,0.55)';
+      ctx.lineWidth=Math.max(1,rollW*.05);
+      for (const cy of [rTop+rollW*.2, rTop+rH-rollW*.2]) {
+        for (let k=1;k<=3;k++) {
+          ctx.beginPath();
+          ctx.ellipse(rollX,cy,rollW*(.42-k*.09),rollW*(.16-k*.03),0,0,Math.PI*2);
+          ctx.stroke();
+        }
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
+  function drawOverlayCutout(ctx,w,h,c,outgoing,progress,spec) {
+    const cx=w*c.growthX, cy=h*c.growthY;
+    const reach=Math.hypot(Math.max(cx,w-cx),Math.max(cy,h-cy));
+    const r=reach*smooth(progress)*(1+c.paperRoughness*.14);
+    const trace=()=>{
+      for (let i=0;i<=180;i++) {
+        const t=i*Math.PI/90;
+        let px, py;
+        if (spec.shape==='heart') {
+          const hx=16*Math.sin(t)**3;
+          const hy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
+          const scale=r/13*(1+paperBite(t)*c.paperRoughness*.08);
+          px=cx+hx*scale; py=cy+hy*scale;
+        } else {
+          const asym=spec.shape==='puncture'?(1+.24*Math.sin(t*2+.6)+.16*Math.cos(t*3-.4)):1;
+          const edge=r*asym*(1+paperBite(t)*c.paperRoughness*.14);
+          px=cx+Math.cos(t)*edge; py=cy+Math.sin(t)*edge;
+        }
+        if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+      }
+      ctx.closePath();
+    };
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0,0,w,h);
+    trace();
+    ctx.clip('evenodd');
+    image(ctx,outgoing,w,h);
+    ctx.restore();
+
+    const asset=loadImage(`/assets/paper-cutout-transitions/${spec.file}`);
+    if (asset?.naturalWidth) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(0,0,w,h);
+      trace();
+      ctx.clip('evenodd');
+      ctx.globalAlpha=Math.min(.9,smooth(progress*2.2)*(1-smooth((progress-.78)/.22)*.55));
+      if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
+      if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
+      const box=Math.max(w,h)*(0.45+smooth(progress)*1.35);
+      ctx.drawImage(asset,cx-box/2,cy-box/2,box,box);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.beginPath();
+    trace();
+    ctx.shadowColor=`rgba(20,12,8,${c.shadow*.65})`;
+    ctx.shadowBlur=h*.018*c.shadow;
+    ctx.strokeStyle=c.tone==='Warm cream'?'#e5d3b3':'#ece8de';
+    ctx.lineWidth=h*.007*Math.min(1,progress*10);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   function drawPaperCut(ctx,w,h,c,time) {
     const [style,count]=paperCuts[c.style] || paperCuts['Torn opening'];
     const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
@@ -1063,6 +1220,14 @@
     const motion=c.paperMotion==='Match paper style'
       ? paperMotions[style]
       : c.paperMotion;
+    if (motion==='Rolling scroll') {
+      drawRollingScroll(ctx,w,h,c,outgoing,progress);
+      return;
+    }
+    if (paperOverlayCutouts[style] && !['Rolling scroll','Rolling peel','Lift and peel','Procedural curl'].includes(motion)) {
+      drawOverlayCutout(ctx,w,h,c,outgoing,progress,paperOverlayCutouts[style]);
+      return;
+    }
     if ((motion==='Spreading reveal' || motion==='Procedural spread')) {
       drawSpreadingPaper(ctx,w,h,c,outgoing,progress,motion==='Procedural spread');
       return;
