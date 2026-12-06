@@ -1,6 +1,23 @@
 (() => {
   const base = '/assets/editorial-motion/';
   const photo = (key, label) => [key, label, 'image', null, null, ''];
+  const impactCutouts = ['impactSubject', 'impactSubjectTwo', 'impactSubjectThree'];
+  const impactEntrances = ['Scale and drift', 'Slide', 'Fade', 'Zoom out', 'Pop',
+    'Spin', 'Swing', 'Bounce', 'Flip', 'Wipe', 'Glitch', 'Orbit'];
+  function impactCutoutFields(key,index) {
+    const label = index === 0 ? 'Main cutout' : 'Cutout '+(index+1);
+    return [
+      photo(key,label+' image'),
+      [key+'Motion',label+' animation',impactEntrances],
+      [key+'Direction',label+' direction',['Top to bottom','Bottom to top','Left to right','Right to left']],
+      range(key+'Start',label+' start',0,.95,index*.12),
+      range(key+'Duration',label+' duration',.05,1,.65),
+      range(key+'Strength',label+' motion strength',0,1,.65),
+      range(key+'X',label+' horizontal position',0,1,[.64,.23,.82][index]),
+      range(key+'Y',label+' vertical position',0,1,[.63,.70,.73][index]),
+      range(index===0?'impactScale':key+'Scale',label+' scale',.15,1.5,index===0?.95:.46)
+    ];
+  }
   const range = (key, label, min, max, value, step = .01) => [key, label, min, max, step, value];
   const opacity = (key, label, value = 1) => range(key, label, 0, 1, value);
   const paperStock = {
@@ -181,7 +198,8 @@
       range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
     ],
     'color-impact': [
-      photo('impactSubject','Transparent subject cutout'),photo('impactBackground','Scene image'),
+      photo('impactBackground','Scene image'),
+      ...impactCutouts.flatMap(impactCutoutFields),
       ['impactTitle','Impact text','EXPOSED'],
       ['impactMode','Tint coverage',['Full subject','Behind head and neck']],
       ['impactMotion','Tint animation',['Sweep','Fade in','Fade out','Fade in and out','Scale']],
@@ -200,8 +218,7 @@
       range('titleLane','Title cross-axis position',0,1,.50),
       range('titleSize','Title size',.025,.22,.115),
       range('neckLine','Neck mask height',.28,.86,.69),
-      range('impactAmount','Tint strength',0,1,.49),
-      range('impactScale','Subject scale',.45,1.25,.95)
+      range('impactAmount','Tint strength',0,1,.49)
     ],
     'screen-blur': [
       ['recording','Screen image or video','media',null,null,''],
@@ -1384,8 +1401,64 @@
     ctx.restore();
   }
 
+  function drawImpactCutout(ctx,w,h,c,time,key,index) {
+    const url=c[key] || (index===0 ? upgradedAssets+'impact-portrait.webp' : '');
+    if (!url || time<c[key+'Start']) return;
+
+    const progress=clamp((time-c[key+'Start'])/c[key+'Duration']);
+    const remaining=1-smooth(progress);
+    const amount=c[key+'Strength'];
+    const motion=c[key+'Motion'];
+    const {vertical,reverse}=impactAxis(c[key+'Direction']);
+    const direction=reverse ? -1 : 1;
+    const travel=-direction*remaining*amount;
+    const x=w*c[key+'X'], y=h*c[key+'Y'];
+    const baseScale=index===0 ? c.impactScale : c[key+'Scale'];
+    let offset=0, cross=0, scale=1, rotation=0, flip=1;
+    let alpha=smooth(progress*6);
+    switch(motion) {
+      case 'Scale and drift': offset=travel*.4; scale=1-remaining*amount*.85; break;
+      case 'Slide': offset=travel; break;
+      case 'Fade': alpha=Math.pow(smooth(progress),.35+2*amount); break;
+      case 'Zoom out': scale=1+remaining*amount; break;
+      case 'Pop': scale=1-remaining*amount+Math.sin(progress*Math.PI)*amount*.65; break;
+      case 'Spin': rotation=travel*Math.PI*2; scale=1-remaining*amount*.45; break;
+      case 'Swing': rotation=travel*Math.PI*.55; offset=travel*.35; break;
+      case 'Bounce': offset=-direction*amount*(1-progress)*Math.abs(Math.cos(progress*Math.PI*3)); break;
+      case 'Flip': flip=Math.cos(travel*Math.PI*.5); break;
+      case 'Glitch': offset=travel*Math.sin(Math.floor(progress*28)*5)*.16; break;
+      case 'Orbit':
+        offset=travel*Math.cos(progress*Math.PI*2)*.65;
+        cross=travel*Math.sin(progress*Math.PI*2)*.65;
+        break;
+    }
+    ctx.save();
+    ctx.globalAlpha=alpha;
+    ctx.translate(x+w*(vertical?cross:offset),y+h*(vertical?offset:cross));
+    ctx.rotate(rotation);
+    ctx.scale(vertical?1:flip,vertical?flip:1);
+    if (motion==='Wipe') {
+      const asset=loadImage(url);
+      if (!asset?.naturalWidth) {
+        ctx.restore();
+        return;
+      }
+      const fit=Math.min(w/asset.naturalWidth,h/asset.naturalHeight)*baseScale;
+      const width=asset.naturalWidth*fit, height=asset.naturalHeight*fit;
+      const visible=1-remaining*amount;
+      const length=vertical?height:width;
+      const edge=reverse ? length/2-length*visible : -length/2;
+      ctx.beginPath();
+      if (vertical) ctx.rect(-width/2,edge,width,length*visible);
+      else ctx.rect(edge,-height/2,length*visible,height);
+      ctx.clip();
+    }
+    ctx.translate(-w/2,-h/2);
+    image(ctx,url,w,h,{contain:true,scale:baseScale*scale});
+    ctx.restore();
+  }
+
   function drawColorImpact(ctx,w,h,c,time) {
-    const subject=c.impactSubject || upgradedAssets+'impact-portrait.webp';
     if (!c.foregroundPass) image(ctx,c.impactBackground || documentaryAssets+'photo-night.webp',w,h,{scale:1.04});
     impactLayer ||= document.createElement('canvas');
     if (impactLayer.width!==w || impactLayer.height!==h) {
@@ -1393,10 +1466,7 @@
     }
     const layer=impactLayer.getContext('2d');
     layer.clearRect(0,0,w,h);
-    layer.save();
-    layer.translate(w*.14,h*.13);
-    image(layer,subject,w,h,{contain:true,scale:c.impactScale});
-    layer.restore();
+    impactCutouts.forEach((key,index)=>drawImpactCutout(layer,w,h,c,time,key,index));
     const progress=impactProgress(time,c.impactStart,c.impactEnd,c.impactSpeed);
     const phase=smooth(progress);
     const {vertical,reverse}=impactAxis(c.impactDirection);
