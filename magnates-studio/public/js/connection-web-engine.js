@@ -1,0 +1,805 @@
+/**
+ * ============================================================================
+ * REGAARDER STUDIO — INTERACTIVE CONNECTION WEB ENGINE
+ * ============================================================================
+ * Editable node, shape, logo & line-drawing canvas with per-element
+ * customizable animations, glow reveals, and timeline sequencing.
+ * ============================================================================
+ */
+(function () {
+  'use strict';
+
+  const LOGO_PRESETS = {
+    none: { label: 'None (Icon)', color: '#8b5cf6', glyph: '●' },
+    person: { label: 'Person', color: '#38bdf8', glyph: 'USER' },
+    company: { label: 'Company', color: '#a855f7', glyph: 'CORP' },
+    bank: { label: 'Bank / Fund', color: '#10b981', glyph: 'BANK' },
+    shell: { label: 'Shell Co.', color: '#f59e0b', glyph: 'SHELL' },
+    media: { label: 'Media', color: '#ec4899', glyph: 'MEDIA' }
+  };
+
+  const ANIM_OPTIONS = [
+    { id: 'glow-appear', label: 'Glow Appear' },
+    { id: 'draw-trace', label: 'Draw / Trace' },
+    { id: 'pop-in', label: 'Pop In' },
+    { id: 'pulse-glow', label: 'Pulse Glow' },
+    { id: 'fade-in', label: 'Fade In' },
+    { id: 'none', label: 'Always Visible' }
+  ];
+
+  const PALETTE = ['#8b5cf6', '#38bdf8', '#f59e0b', '#10b981', '#ec4899', '#ef4444', '#f8fafc'];
+
+  function cloneElements(list) {
+    return JSON.parse(JSON.stringify(list || []));
+  }
+
+  function createDefaultElements() {
+    return [
+      {
+        id: 'n1', kind: 'person', x: 0.24, y: 0.34, r: 0.065,
+        label: 'Founder', logoPreset: 'person', logoUrl: '',
+        color: '#38bdf8', strokeWidth: 2.5, anim: 'glow-appear',
+        startAt: 0.0, duration: 0.65, glow: 0.85
+      },
+      {
+        id: 'l1', kind: 'arrow', x1: 0.30, y1: 0.34, x2: 0.69, y2: 0.30,
+        color: '#8b5cf6', strokeWidth: 2.6, anim: 'draw-trace',
+        startAt: 0.45, duration: 0.75, glow: 0.85
+      },
+      {
+        id: 'n2', kind: 'company', x: 0.75, y: 0.30, r: 0.07,
+        label: 'Apex Holdings', logoPreset: 'company', logoUrl: '',
+        color: '#a855f7', strokeWidth: 2.5, anim: 'glow-appear',
+        startAt: 1.05, duration: 0.65, glow: 0.9
+      },
+      {
+        id: 'l2', kind: 'line', x1: 0.72, y1: 0.36, x2: 0.54, y2: 0.66,
+        color: '#f59e0b', strokeWidth: 2.4, anim: 'draw-trace',
+        startAt: 1.55, duration: 0.7, glow: 0.8
+      },
+      {
+        id: 'n3', kind: 'company', x: 0.50, y: 0.72, r: 0.068,
+        label: 'Offshore Bank', logoPreset: 'bank', logoUrl: '',
+        color: '#10b981', strokeWidth: 2.5, anim: 'pulse-glow',
+        startAt: 2.1, duration: 0.7, glow: 0.9
+      },
+      {
+        id: 'l3', kind: 'line', x1: 0.44, y1: 0.68, x2: 0.27, y2: 0.40,
+        color: '#38bdf8', strokeWidth: 2.0, dashed: true, anim: 'draw-trace',
+        startAt: 2.6, duration: 0.65, glow: 0.7
+      }
+    ];
+  }
+
+  const DEFAULTS = {
+    type: 'connection-web',
+    bgStyle: 'dark-grid',
+    globalGlow: 0.85,
+    tool: 'select',
+    activeColor: '#8b5cf6',
+    strokeWidth: 2.5,
+    selectedId: 'n1',
+    elements: createDefaultElements()
+  };
+
+  window.CONNECTION_WEB_DEFAULTS = DEFAULTS;
+
+  const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
+  const easeOut = t => 1 - Math.pow(1 - clamp(t), 3);
+  const easeBack = t => {
+    const c1 = 1.70158, c3 = c1 + 1;
+    const x = clamp(t);
+    return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+  };
+
+  const imgCache = new Map();
+  function getImg(url) {
+    if (!url) return null;
+    if (imgCache.has(url)) return imgCache.get(url);
+    const im = new Image();
+    im.crossOrigin = 'anonymous';
+    im.src = url;
+    imgCache.set(url, im);
+    return im;
+  }
+
+  function normalizeData(raw) {
+    const d = Object.assign({}, DEFAULTS, raw || {});
+    if (!Array.isArray(d.elements)) d.elements = createDefaultElements();
+    return d;
+  }
+
+  function drawGridBackground(ctx, w, h, bgStyle) {
+    if (bgStyle === 'transparent') {
+      ctx.clearRect(0, 0, w, h);
+      return;
+    }
+    const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.05, w * 0.5, h * 0.5, w * 0.78);
+    if (bgStyle === 'deep-navy') {
+      bg.addColorStop(0, '#121b33');
+      bg.addColorStop(1, '#050812');
+    } else if (bgStyle === 'charcoal') {
+      bg.addColorStop(0, '#1a1a22');
+      bg.addColorStop(1, '#09090d');
+    } else {
+      bg.addColorStop(0, '#111526');
+      bg.addColorStop(1, '#06070d');
+    }
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, w, h);
+
+    if (bgStyle === 'dark-grid' || bgStyle === 'deep-navy') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+      ctx.lineWidth = 1;
+      const step = Math.max(24, Math.round(w / 24));
+      for (let x = step; x < w; x += step) {
+        ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+      }
+      for (let y = step; y < h; y += step) {
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke();
+      }
+      ctx.restore();
+    }
+  }
+
+  function drawPresetGlyph(ctx, preset, cx, cy, rad, color) {
+    ctx.save();
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = Math.max(1.5, rad * 0.1);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    if (preset === 'person') {
+      ctx.beginPath();
+      ctx.arc(cx, cy - rad * 0.22, rad * 0.28, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy + rad * 0.52, rad * 0.48, Math.PI * 1.15, Math.PI * 1.85);
+      ctx.stroke();
+    } else if (preset === 'bank') {
+      ctx.beginPath();
+      ctx.moveTo(cx - rad * 0.48, cy - rad * 0.14);
+      ctx.lineTo(cx, cy - rad * 0.5);
+      ctx.lineTo(cx + rad * 0.48, cy - rad * 0.14);
+      ctx.closePath();
+      ctx.stroke();
+      for (const dx of [-0.28, 0, 0.28]) {
+        ctx.beginPath();
+        ctx.moveTo(cx + rad * dx, cy - rad * 0.1);
+        ctx.lineTo(cx + rad * dx, cy + rad * 0.34);
+        ctx.stroke();
+      }
+      ctx.beginPath();
+      ctx.moveTo(cx - rad * 0.5, cy + rad * 0.38);
+      ctx.lineTo(cx + rad * 0.5, cy + rad * 0.38);
+      ctx.stroke();
+    } else if (preset === 'shell') {
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - rad * 0.46);
+      ctx.lineTo(cx + rad * 0.44, cy - rad * 0.2);
+      ctx.lineTo(cx + rad * 0.44, cy + rad * 0.26);
+      ctx.lineTo(cx, cy + rad * 0.5);
+      ctx.lineTo(cx - rad * 0.44, cy + rad * 0.26);
+      ctx.lineTo(cx - rad * 0.44, cy - rad * 0.2);
+      ctx.closePath();
+      ctx.stroke();
+    } else if (preset === 'media') {
+      ctx.beginPath();
+      ctx.moveTo(cx - rad * 0.24, cy - rad * 0.34);
+      ctx.lineTo(cx + rad * 0.38, cy);
+      ctx.lineTo(cx - rad * 0.24, cy + rad * 0.34);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      // Company building
+      ctx.strokeRect(cx - rad * 0.36, cy - rad * 0.42, rad * 0.72, rad * 0.84);
+      for (let ry = -0.22; ry <= 0.18; ry += 0.2) {
+        ctx.fillRect(cx - rad * 0.2, cy + rad * ry, rad * 0.14, rad * 0.1);
+        ctx.fillRect(cx + rad * 0.06, cy + rad * ry, rad * 0.14, rad * 0.1);
+      }
+    }
+    ctx.restore();
+  }
+
+  function renderElement(ctx, el, w, h, t, globalGlow, interactive, isSelected) {
+    const startAt = Number(el.startAt) || 0;
+    const dur = Math.max(0.1, Number(el.duration) || 0.6);
+    const anim = el.anim || 'glow-appear';
+    let rawP = anim === 'none' ? 1 : (t - startAt) / dur;
+    const isFuture = rawP < 0;
+
+    if (isFuture && !interactive) return;
+
+    const p = anim === 'none' ? 1 : clamp(rawP);
+    const eased = easeOut(p);
+    const glowAmt = (el.glow ?? 0.8) * globalGlow;
+    const color = el.color || '#8b5cf6';
+    const sw = (el.strokeWidth || 2.5) * (w / 640);
+
+    ctx.save();
+    if (isFuture && interactive) {
+      ctx.globalAlpha = isSelected ? 0.55 : 0.2;
+    } else {
+      let alpha = 1;
+      let scale = 1;
+      if (anim === 'fade-in') alpha = eased;
+      else if (anim === 'glow-appear') {
+        alpha = eased;
+        scale = 0.72 + 0.28 * eased;
+      } else if (anim === 'pop-in') {
+        alpha = clamp(p * 2.5);
+        scale = 0.25 + 0.75 * easeBack(p);
+      } else if (anim === 'pulse-glow') {
+        alpha = eased;
+        const pulse = p >= 1 ? 1 + 0.04 * Math.sin((t - startAt) * 5) : 1;
+        scale = (0.8 + 0.2 * eased) * pulse;
+      }
+      ctx.globalAlpha = alpha;
+      if (scale !== 1 && (el.x !== undefined && el.y !== undefined)) {
+        const cx = el.x * w, cy = el.y * h;
+        ctx.translate(cx, cy);
+        ctx.scale(scale, scale);
+        ctx.translate(-cx, -cy);
+      }
+    }
+
+    const activeGlow = (anim === 'glow-appear' && p > 0 && p < 1)
+      ? glowAmt * (1 + Math.sin(p * Math.PI) * 1.1)
+      : (anim === 'pulse-glow' && p >= 1)
+        ? glowAmt * (0.85 + 0.45 * Math.sin((t - startAt) * 5))
+        : glowAmt;
+
+    ctx.shadowColor = color;
+    ctx.shadowBlur = activeGlow * 18 * (w / 640);
+    ctx.strokeStyle = color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = sw;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+
+    const traceFrac = (anim === 'draw-trace' && !isFuture) ? eased : 1;
+
+    if (el.kind === 'line' || el.kind === 'arrow') {
+      const x1 = el.x1 * w, y1 = el.y1 * h;
+      const x2 = el.x2 * w, y2 = el.y2 * h;
+      const cx2 = x1 + (x2 - x1) * traceFrac;
+      const cy2 = y1 + (y2 - y1) * traceFrac;
+      if (el.dashed) ctx.setLineDash([6 * (w / 640), 5 * (w / 640)]);
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(cx2, cy2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      if (traceFrac > 0.05 && traceFrac < 1 && anim === 'draw-trace') {
+        ctx.save();
+        ctx.fillStyle = '#ffffff';
+        ctx.shadowBlur = 16;
+        ctx.beginPath();
+        ctx.arc(cx2, cy2, sw * 1.35, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+
+      if (el.kind === 'arrow' && traceFrac > 0.15) {
+        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const head = Math.max(8, sw * 3.8);
+        ctx.beginPath();
+        ctx.moveTo(cx2, cy2);
+        ctx.lineTo(cx2 - head * Math.cos(ang - 0.42), cy2 - head * Math.sin(ang - 0.42));
+        ctx.moveTo(cx2, cy2);
+        ctx.lineTo(cx2 - head * Math.cos(ang + 0.42), cy2 - head * Math.sin(ang + 0.42));
+        ctx.stroke();
+      }
+    } else if (el.kind === 'freehand' && Array.isArray(el.points) && el.points.length > 1) {
+      const limit = Math.max(2, Math.ceil(el.points.length * traceFrac));
+      ctx.beginPath();
+      ctx.moveTo(el.points[0][0] * w, el.points[0][1] * h);
+      for (let i = 1; i < limit; i++) {
+        ctx.lineTo(el.points[i][0] * w, el.points[i][1] * h);
+      }
+      ctx.stroke();
+    } else if (el.kind === 'rect') {
+      const rx = (el.x - (el.w || 0.14) / 2) * w;
+      const ry = (el.y - (el.h || 0.12) / 2) * h;
+      const rw = (el.w || 0.14) * w;
+      const rh = (el.h || 0.12) * h;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+      ctx.beginPath();
+      ctx.roundRect(rx, ry, rw, rh, 8 * (w / 640));
+      ctx.fill();
+      ctx.stroke();
+      if (el.label) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `600 ${Math.max(10, Math.round(h * 0.03))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(el.label, el.x * w, el.y * h);
+      }
+    } else if (el.kind === 'circle') {
+      const cx = el.x * w, cy = el.y * h, rad = (el.r || 0.065) * Math.min(w, h);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * traceFrac);
+      if (traceFrac >= 0.99) ctx.fill();
+      ctx.stroke();
+      if (el.label) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = `600 ${Math.max(10, Math.round(h * 0.028))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(el.label, cx, cy + rad + 6);
+      }
+    } else if (el.kind === 'text') {
+      ctx.shadowBlur = activeGlow * 10;
+      ctx.fillStyle = color;
+      ctx.font = `700 ${Math.max(12, Math.round(h * 0.042))}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(el.label || 'Label', el.x * w, el.y * h);
+    } else {
+      // person or company logo node
+      const cx = el.x * w, cy = el.y * h, rad = (el.r || 0.068) * Math.min(w, h);
+      ctx.fillStyle = 'rgba(13, 18, 34, 0.9)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      const customImg = el.logoUrl ? getImg(el.logoUrl) : null;
+      if (customImg && customImg.complete && customImg.naturalWidth > 0) {
+        ctx.save();
+        ctx.shadowBlur = 0;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad * 0.86, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(customImg, cx - rad * 0.86, cy - rad * 0.86, rad * 1.72, rad * 1.72);
+        ctx.restore();
+      } else {
+        drawPresetGlyph(ctx, el.logoPreset || (el.kind === 'person' ? 'person' : 'company'), cx, cy, rad * 0.72, color);
+      }
+
+      if (el.label) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = '#f1f5f9';
+        ctx.font = `600 ${Math.max(10, Math.round(h * 0.03))}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        ctx.fillText(el.label, cx, cy + rad + 7);
+      }
+    }
+
+    if (interactive && isSelected) {
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1.5;
+      ctx.setLineDash([4, 4]);
+      if (el.kind === 'line' || el.kind === 'arrow') {
+        ctx.beginPath();
+        ctx.arc(el.x1 * w, el.y1 * h, 5, 0, Math.PI * 2);
+        ctx.arc(el.x2 * w, el.y2 * h, 5, 0, Math.PI * 2);
+        ctx.stroke();
+      } else if (el.x !== undefined && el.y !== undefined) {
+        const pad = ((el.r || 0.07) * Math.min(w, h)) + 8;
+        ctx.strokeRect(el.x * w - pad, el.y * h - pad, pad * 2, pad * 2);
+      }
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  function renderScene(canvas, data, timeSec, interactive) {
+    if (!canvas) return;
+    const d = normalizeData(data);
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width || 960;
+    const h = canvas.height || 540;
+    drawGridBackground(ctx, w, h, d.bgStyle);
+    const t = Number.isFinite(timeSec) ? timeSec : 3.2;
+    for (const el of d.elements) {
+      renderElement(ctx, el, w, h, t, d.globalGlow ?? 0.85, interactive, el.id === d.selectedId);
+    }
+  }
+
+  function hitTestElement(el, nx, ny, w, h) {
+    if (el.kind === 'line' || el.kind === 'arrow') {
+      const dx = el.x2 - el.x1, dy = el.y2 - el.y1;
+      const len2 = dx * dx + dy * dy || 1e-6;
+      const proj = clamp(((nx - el.x1) * dx + (ny - el.y1) * dy) / len2);
+      const px = el.x1 + proj * dx, py = el.y1 + proj * dy;
+      return Math.hypot((nx - px) * w, (ny - py) * h) < 16;
+    }
+    if (el.kind === 'freehand' && Array.isArray(el.points)) {
+      return el.points.some(([px, py]) => Math.hypot((nx - px) * w, (ny - py) * h) < 16);
+    }
+    const rad = Math.max(24, (el.r || 0.075) * Math.min(w, h) + 8);
+    return Math.hypot((nx - el.x) * w, (ny - el.y) * h) <= rad;
+  }
+
+  function commitPatch(tplId, patch) {
+    window.tplSetContextualData?.(tplId, patch);
+  }
+
+  function nextStartAt(elements) {
+    if (!elements.length) return 0;
+    const last = elements[elements.length - 1];
+    return Math.round(((Number(last.startAt) || 0) + 0.45) * 20) / 20;
+  }
+
+  function mount(container, rawData) {
+    if (!container) return;
+    const data = normalizeData(rawData);
+    const isInteractive = container.id === 'tpl-modal-preview-stage';
+
+    container.innerHTML = `
+      <div data-cw-root style="position:relative;width:100%;height:100%;overflow:hidden;user-select:none;background:#06070d;">
+        <canvas data-cw-canvas width="960" height="540" style="width:100%;height:100%;display:block;cursor:${isInteractive ? 'crosshair' : 'default'};"></canvas>
+        ${isInteractive ? `
+        <div data-cw-dock style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;background:rgba(12,15,26,0.88);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.22);box-shadow:0 8px 28px rgba(0,0,0,0.45);z-index:10;flex-wrap:wrap;max-width:94%;">
+          ${[
+            ['select', 'Select'],
+            ['circle', 'Circle'],
+            ['rect', 'Box'],
+            ['line', 'Line'],
+            ['arrow', 'Arrow'],
+            ['freehand', 'Draw'],
+            ['person', '+ Person'],
+            ['company', '+ Logo'],
+            ['text', '+ Text']
+          ].map(([id, lbl]) => `
+            <button type="button" data-cw-tool="${id}" style="padding:4px 8px;border-radius:7px;font-size:11px;font-weight:600;border:1px solid ${data.tool === id ? '#8b5cf6' : 'rgba(255,255,255,0.12)'};background:${data.tool === id ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)'};color:#f1f5f9;cursor:pointer;">${lbl}</button>
+          `).join('')}
+          <span style="width:1px;height:18px;background:rgba(255,255,255,0.15);margin:0 2px;"></span>
+          ${PALETTE.map(col => `
+            <button type="button" data-cw-color="${col}" title="${col}" style="width:15px;height:15px;border-radius:50%;background:${col};border:2px solid ${data.activeColor === col ? '#fff' : 'transparent'};cursor:pointer;padding:0;"></button>
+          `).join('')}
+          <span style="width:1px;height:18px;background:rgba(255,255,255,0.15);margin:0 2px;"></span>
+          <button type="button" data-cw-action="undo" style="padding:4px 7px;border-radius:7px;font-size:11px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#cbd5e1;cursor:pointer;">Undo</button>
+          <button type="button" data-cw-action="clear" style="padding:4px 7px;border-radius:7px;font-size:11px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.14);color:#fca5a5;cursor:pointer;">Blank</button>
+        </div>` : ''}
+      </div>
+    `;
+
+    const canvas = container.querySelector('[data-cw-canvas]');
+    renderScene(canvas, data, isInteractive ? (window.topCustomizerState?.currentTime ?? 3.2) : 3.2, isInteractive);
+
+    if (!isInteractive) return;
+
+    let live = data;
+    const syncLive = () => {
+      live = normalizeData(window.tplGetContextualData?.('connection-web') || live);
+    };
+
+    const refreshDock = () => {
+      container.querySelectorAll('[data-cw-tool]').forEach(btn => {
+        const active = btn.dataset.cwTool === live.tool;
+        btn.style.borderColor = active ? '#8b5cf6' : 'rgba(255,255,255,0.12)';
+        btn.style.background = active ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)';
+      });
+      container.querySelectorAll('[data-cw-color]').forEach(btn => {
+        btn.style.borderColor = btn.dataset.cwColor === live.activeColor ? '#fff' : 'transparent';
+      });
+    };
+
+    container.querySelectorAll('[data-cw-tool]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        syncLive();
+        const tool = btn.dataset.cwTool;
+        if (tool === 'person' || tool === 'company' || tool === 'text') {
+          const els = cloneElements(live.elements);
+          const id = 'el_' + Date.now().toString(36);
+          const offset = (els.length % 5) * 0.06;
+          const item = tool === 'text'
+            ? { id, kind: 'text', x: 0.42 + offset, y: 0.42 + offset, label: 'Connection', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt: nextStartAt(els), duration: 0.6, glow: 0.85 }
+            : { id, kind: tool, x: 0.42 + offset, y: 0.42 + offset, r: 0.068, label: tool === 'person' ? 'Person' : 'Company', logoPreset: tool === 'person' ? 'person' : 'company', logoUrl: '', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt: nextStartAt(els), duration: 0.65, glow: 0.85 };
+          els.push(item);
+          live = { ...live, tool: 'select', selectedId: id, elements: els };
+          commitPatch('connection-web', { tool: 'select', selectedId: id, elements: els });
+          window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+        } else {
+          live = { ...live, tool };
+          commitPatch('connection-web', { tool });
+        }
+        refreshDock();
+        renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+      });
+    });
+
+    container.querySelectorAll('[data-cw-color]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        syncLive();
+        const activeColor = btn.dataset.cwColor;
+        const els = cloneElements(live.elements);
+        const sel = els.find(e => e.id === live.selectedId);
+        if (sel) sel.color = activeColor;
+        live = { ...live, activeColor, elements: els };
+        commitPatch('connection-web', { activeColor, elements: els });
+        refreshDock();
+        renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+      });
+    });
+
+    container.querySelector('[data-cw-action="undo"]')?.addEventListener('click', () => {
+      syncLive();
+      if (!live.elements.length) return;
+      const els = cloneElements(live.elements);
+      els.pop();
+      const selectedId = els.length ? els[els.length - 1].id : '';
+      live = { ...live, elements: els, selectedId };
+      commitPatch('connection-web', { elements: els, selectedId });
+      window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+      renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+    });
+
+    container.querySelector('[data-cw-action="clear"]')?.addEventListener('click', () => {
+      syncLive();
+      live = { ...live, elements: [], selectedId: '' };
+      commitPatch('connection-web', { elements: [], selectedId: '' });
+      window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+      renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+    });
+
+    let dragState = null;
+    const toNorm = evt => {
+      const rect = canvas.getBoundingClientRect();
+      return {
+        x: clamp((evt.clientX - rect.left) / Math.max(1, rect.width)),
+        y: clamp((evt.clientY - rect.top) / Math.max(1, rect.height))
+      };
+    };
+
+    canvas.addEventListener('pointerdown', evt => {
+      syncLive();
+      const pt = toNorm(evt);
+      canvas.setPointerCapture?.(evt.pointerId);
+      if (live.tool === 'select') {
+        const hit = [...live.elements].reverse().find(el => hitTestElement(el, pt.x, pt.y, canvas.width, canvas.height));
+        if (hit) {
+          live = { ...live, selectedId: hit.id };
+          commitPatch('connection-web', { selectedId: hit.id });
+          window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+          dragState = { mode: 'move', id: hit.id, startPt: pt, orig: cloneElements([hit])[0] };
+        }
+        renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+        return;
+      }
+
+      const els = cloneElements(live.elements);
+      const id = 'el_' + Date.now().toString(36);
+      const startAt = nextStartAt(els);
+      let newEl;
+      if (live.tool === 'line' || live.tool === 'arrow') {
+        newEl = { id, kind: live.tool, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'draw-trace', startAt, duration: 0.7, glow: 0.85 };
+      } else if (live.tool === 'freehand') {
+        newEl = { id, kind: 'freehand', points: [[pt.x, pt.y]], color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'draw-trace', startAt, duration: 0.75, glow: 0.8 };
+      } else if (live.tool === 'rect') {
+        newEl = { id, kind: 'rect', x: pt.x, y: pt.y, w: 0.14, h: 0.12, label: 'Entity', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt, duration: 0.65, glow: 0.85 };
+      } else {
+        newEl = { id, kind: 'circle', x: pt.x, y: pt.y, r: 0.05, label: '', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt, duration: 0.65, glow: 0.85 };
+      }
+      els.push(newEl);
+      live = { ...live, elements: els, selectedId: id };
+      dragState = { mode: 'draw', id, startPt: pt };
+      renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+    });
+
+    canvas.addEventListener('pointermove', evt => {
+      if (!dragState) return;
+      const pt = toNorm(evt);
+      const els = cloneElements(live.elements);
+      const el = els.find(item => item.id === dragState.id);
+      if (!el) return;
+
+      if (dragState.mode === 'move') {
+        const dx = pt.x - dragState.startPt.x;
+        const dy = pt.y - dragState.startPt.y;
+        const o = dragState.orig;
+        if (el.kind === 'line' || el.kind === 'arrow') {
+          el.x1 = clamp(o.x1 + dx); el.y1 = clamp(o.y1 + dy);
+          el.x2 = clamp(o.x2 + dx); el.y2 = clamp(o.y2 + dy);
+        } else if (el.kind === 'freehand') {
+          el.points = o.points.map(([px, py]) => [clamp(px + dx), clamp(py + dy)]);
+        } else {
+          el.x = clamp(o.x + dx); el.y = clamp(o.y + dy);
+        }
+      } else {
+        if (el.kind === 'line' || el.kind === 'arrow') {
+          el.x2 = pt.x; el.y2 = pt.y;
+        } else if (el.kind === 'freehand') {
+          el.points.push([pt.x, pt.y]);
+        } else if (el.kind === 'rect') {
+          el.w = Math.max(0.06, Math.abs(pt.x - dragState.startPt.x) * 2);
+          el.h = Math.max(0.05, Math.abs(pt.y - dragState.startPt.y) * 2);
+        } else {
+          el.r = Math.max(0.03, Math.hypot(pt.x - dragState.startPt.x, pt.y - dragState.startPt.y));
+        }
+      }
+      live = { ...live, elements: els };
+      renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+    });
+
+    canvas.addEventListener('pointerup', () => {
+      if (!dragState) return;
+      dragState = null;
+      commitPatch('connection-web', { elements: live.elements, selectedId: live.selectedId });
+      window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+    });
+  }
+
+  function step(container, timeSec, rawData) {
+    if (!container) return;
+    const canvas = container.querySelector('[data-cw-canvas]');
+    if (!canvas) {
+      mount(container, rawData);
+      return;
+    }
+    const isInteractive = container.id === 'tpl-modal-preview-stage';
+    renderScene(canvas, rawData, timeSec, isInteractive);
+  }
+
+  function buildInspector(container, rawData) {
+    if (!container) return;
+    const d = normalizeData(rawData);
+    const sel = d.elements.find(e => e.id === d.selectedId) || d.elements[0] || null;
+
+    container.innerHTML = `
+      <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
+        <div style="display:flex;gap:6px;">
+          <button type="button" data-cw-preset="default" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(139,92,246,0.45);background:rgba(139,92,246,0.18);color:#e9d5ff;font-size:11px;font-weight:600;cursor:pointer;">Default Web</button>
+          <button type="button" data-cw-preset="blank" style="flex:1;padding:7px 8px;border-radius:8px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#e2e8f0;font-size:11px;font-weight:600;cursor:pointer;">Blank Canvas</button>
+        </div>
+
+        <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+          Backdrop
+          <select data-cw-global="bgStyle" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
+            <option value="dark-grid" ${d.bgStyle === 'dark-grid' ? 'selected' : ''}>Dark Grid</option>
+            <option value="deep-navy" ${d.bgStyle === 'deep-navy' ? 'selected' : ''}>Deep Navy</option>
+            <option value="charcoal" ${d.bgStyle === 'charcoal' ? 'selected' : ''}>Charcoal</option>
+            <option value="transparent" ${d.bgStyle === 'transparent' ? 'selected' : ''}>Transparent</option>
+          </select>
+        </label>
+
+        <div style="display:flex;flex-direction:column;gap:4px;">
+          <div style="font-size:11px;color:#94a3b8;font-weight:600;">Elements (${d.elements.length})</div>
+          <div style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;">
+            ${d.elements.length ? d.elements.map((el, idx) => `
+              <div data-cw-select="${el.id}" style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:7px;font-size:11px;cursor:pointer;border:1px solid ${sel && sel.id === el.id ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${sel && sel.id === el.id ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)'};color:#f1f5f9;">
+                <span>${idx + 1}. ${el.label || el.kind} · ${(Number(el.startAt) || 0).toFixed(1)}s</span>
+                <button type="button" data-cw-del="${el.id}" style="border:none;background:none;color:#f87171;cursor:pointer;font-size:12px;">✕</button>
+              </div>
+            `).join('') : '<div style="font-size:11px;color:#64748b;padding:6px;">Blank canvas — use the bottom bar to draw shapes or add logos.</div>'}
+          </div>
+        </div>
+
+        ${sel ? `
+        <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:flex;flex-direction:column;gap:9px;">
+          <div style="font-size:11px;font-weight:700;color:#e2e8f0;">Selected: ${sel.label || sel.kind}</div>
+          ${['person', 'company', 'rect', 'circle', 'text'].includes(sel.kind) ? `
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            Label
+            <input type="text" data-cw-el="label" value="${(sel.label || '').replace(/"/g, '&quot;')}" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);" />
+          </label>` : ''}
+          ${['person', 'company'].includes(sel.kind) ? `
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            Logo / Icon
+            <select data-cw-el="logoPreset" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
+              ${Object.entries(LOGO_PRESETS).map(([k, v]) => `<option value="${k}" ${sel.logoPreset === k ? 'selected' : ''}>${v.label}</option>`).join('')}
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            Custom Logo Image
+            <input type="file" accept="image/*" data-cw-logo-file style="font-size:11px;color:#94a3b8;" />
+          </label>` : ''}
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            Animation
+            <select data-cw-el="anim" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
+              ${ANIM_OPTIONS.map(o => `<option value="${o.id}" ${sel.anim === o.id ? 'selected' : ''}>${o.label}</option>`).join('')}
+            </select>
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            <span>Appear at: <b>${(Number(sel.startAt) || 0).toFixed(2)}s</b></span>
+            <input type="range" min="0" max="5" step="0.05" data-cw-el="startAt" value="${Number(sel.startAt) || 0}" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            <span>Transition duration: <b>${(Number(sel.duration) || 0.6).toFixed(2)}s</b></span>
+            <input type="range" min="0.15" max="2.5" step="0.05" data-cw-el="duration" value="${Number(sel.duration) || 0.6}" />
+          </label>
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
+            <span>Glow intensity: <b>${Math.round((sel.glow ?? 0.8) * 100)}%</b></span>
+            <input type="range" min="0" max="1" step="0.05" data-cw-el="glow" value="${sel.glow ?? 0.8}" />
+          </label>
+        </div>` : ''}
+      </div>
+    `;
+
+    const refresh = (next) => {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      step(stage, window.topCustomizerState?.currentTime ?? 3.2, next);
+    };
+
+    container.querySelector('[data-cw-preset="default"]')?.addEventListener('click', () => {
+      const els = createDefaultElements();
+      const next = { ...d, elements: els, selectedId: els[0].id };
+      commitPatch('connection-web', { elements: els, selectedId: els[0].id });
+      buildInspector(container, next);
+      refresh(next);
+    });
+
+    container.querySelector('[data-cw-preset="blank"]')?.addEventListener('click', () => {
+      const next = { ...d, elements: [], selectedId: '' };
+      commitPatch('connection-web', { elements: [], selectedId: '' });
+      buildInspector(container, next);
+      refresh(next);
+    });
+
+    container.querySelector('[data-cw-global="bgStyle"]')?.addEventListener('change', e => {
+      const next = { ...d, bgStyle: e.target.value };
+      commitPatch('connection-web', { bgStyle: e.target.value });
+      refresh(next);
+    });
+
+    container.querySelectorAll('[data-cw-select]').forEach(row => {
+      row.addEventListener('click', e => {
+        if (e.target?.dataset?.cwDel) return;
+        const next = { ...d, selectedId: row.dataset.cwSelect };
+        commitPatch('connection-web', { selectedId: row.dataset.cwSelect });
+        buildInspector(container, next);
+        refresh(next);
+      });
+    });
+
+    container.querySelectorAll('[data-cw-del]').forEach(btn => {
+      btn.addEventListener('click', e => {
+        e.stopPropagation();
+        const els = cloneElements(d.elements).filter(item => item.id !== btn.dataset.cwDel);
+        const selectedId = els.length ? els[0].id : '';
+        const next = { ...d, elements: els, selectedId };
+        commitPatch('connection-web', { elements: els, selectedId });
+        buildInspector(container, next);
+        refresh(next);
+      });
+    });
+
+    container.querySelectorAll('[data-cw-el]').forEach(input => {
+      const ev = input.tagName === 'SELECT' ? 'change' : 'input';
+      input.addEventListener(ev, () => {
+        const els = cloneElements(d.elements);
+        const item = els.find(x => x.id === sel.id);
+        if (!item) return;
+        const key = input.dataset.cwEl;
+        item[key] = ['startAt', 'duration', 'glow'].includes(key) ? parseFloat(input.value) : input.value;
+        const next = { ...d, elements: els };
+        commitPatch('connection-web', { elements: els });
+        if (input.type === 'range') {
+          const b = input.parentElement?.querySelector('b');
+          if (b) b.textContent = key === 'glow' ? `${Math.round(item[key] * 100)}%` : `${item[key].toFixed(2)}s`;
+        }
+        refresh(next);
+      });
+    });
+
+    container.querySelector('[data-cw-logo-file]')?.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file || !sel) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const els = cloneElements(d.elements);
+        const item = els.find(x => x.id === sel.id);
+        if (!item) return;
+        item.logoUrl = String(reader.result || '');
+        const next = { ...d, elements: els };
+        commitPatch('connection-web', { elements: els });
+        refresh(next);
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  window.ConnectionWebEngine = { mount, step, buildInspector, createDefaultElements, DEFAULTS };
+  window.tplMountConnectionWebStage = mount;
+  window.stepConnectionWebAnimation = step;
+  window.tplBuildConnectionWebInspector = buildInspector;
+})();

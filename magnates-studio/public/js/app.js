@@ -30307,6 +30307,10 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
     window.tplMountDeviceScreenMockupStage(fxContainer, ctxData);
     window.stepDeviceScreenMockupAnimation(fxContainer, 2.2, ctxData);
     mounted = true;
+  } else if (tplId === 'connection-web' && typeof window.tplMountConnectionWebStage === 'function' && typeof window.stepConnectionWebAnimation === 'function') {
+    window.tplMountConnectionWebStage(fxContainer, ctxData);
+    window.stepConnectionWebAnimation(fxContainer, 3.2, ctxData);
+    mounted = true;
   } else if (tplId === 'imessage' && typeof window.tplMountIMessageStage === 'function' && typeof window.stepIMessageAnimation === 'function') {
     window.tplMountIMessageStage(fxContainer, ctxData);
     window.stepIMessageAnimation(fxContainer, 2.6, ctxData);
@@ -31028,7 +31032,7 @@ function usesBoardroomPlates(data) {
     && (!data.bgPreset || data.bgPreset === 'default') && !data.bgMediaUrl;
 }
 
-const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'flash-frame', 'impact-zoom', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
+const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'connection-web', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'flash-frame', 'impact-zoom', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
 
 
 const POWER_MEETING_ASSETS = '/power-meeting/';
@@ -31372,6 +31376,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'device-screen-mockup' && typeof window.tplMountDeviceScreenMockupStage === 'function') {
       window.tplMountDeviceScreenMockupStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'DEVICE MOCKUP';
+    } else if (tplId === 'connection-web' && typeof window.tplMountConnectionWebStage === 'function') {
+      window.tplMountConnectionWebStage(fxContainer, window.tplGetContextualData?.(tplId));
+      if (badgeEl) badgeEl.textContent = 'CONNECTION WEB';
     } else if (!UPGRADED_PRO_TESTER_IDS.has(tplId) && (tpl.isTesterTemplate || tpl.previewType) && typeof window.renderTesterTemplatePreview === 'function') {
       window.renderTesterTemplatePreview(fxContainer, tpl.previewType);
       return;
@@ -34817,6 +34824,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     }
     if (tplId === 'device-screen-mockup') {
       window.stepDeviceScreenMockupAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
+    }
+    if (tplId === 'connection-web') {
+      window.stepConnectionWebAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
 
     if (tplId === 'pyramid-scheme') {
@@ -39666,6 +39676,13 @@ function renderTopTemplatePreviewStage() {
     window.tplMountDeviceScreenMockupStage?.(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
     return;
   }
+  if (tplId === 'connection-web') {
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.tplMountConnectionWebStage?.(stage, window.tplGetContextualData?.(tplId));
+    return;
+  }
   if (tplId === 'jani-cinematic-letterbox') {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
@@ -41178,6 +41195,10 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   if (tplId === 'device-screen-mockup') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepDeviceScreenMockupAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
+  }
+  if (tplId === 'connection-web') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.stepConnectionWebAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
 
   if (tplId === 'regaarder-origins-slow-reveal') {

@@ -796,6 +796,11 @@
       type: 'device-screen-mockup'
     }, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}),
 
+    // 13c. Interactive Connection Web
+    'connection-web': Object.assign({
+      type: 'connection-web'
+    }, (typeof window !== 'undefined' && window.CONNECTION_WEB_DEFAULTS) || {}),
+
     // 14. Subscribe Button CTA
     'subscribe': {
       type: 'subscribe',
@@ -1789,7 +1794,7 @@
 
   const NON_FULLSCREEN_BG_TEMPLATES = new Set([
     'stage-backdrop', 'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
-    'device-screen-mockup', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
+    'device-screen-mockup', 'connection-web', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
     'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
     'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine',
     'dark-power-sigil', 'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
@@ -8725,6 +8730,10 @@
       window.DeviceScreenMockup?.refresh(document.getElementById('tpl-modal-preview-stage'), data);
       return;
     }
+    if (tplId === 'connection-web') {
+      window.stepConnectionWebAnimation?.(document.getElementById('tpl-modal-preview-stage'), window.topCustomizerState?.currentTime ?? 3.2, data);
+      return;
+    }
     if (tplId === 'jani-cinematic-letterbox') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage && !stage.querySelector('#jcl-root') && !window.__jclUpdatingStage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
@@ -10880,6 +10889,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildDeviceScreenMockupInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'connection-web') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildConnectionWebInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {
