@@ -163,6 +163,7 @@
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
+    if (id === 'mask-reveal') return Number(settings(id).irisDuration);
     if (id === 'paper-cutout-transitions') return base * window.EditorialStage.paperTiming(settings(id)).scale;
     if (id === 'tension-text') {
       const c = settings(id);
@@ -177,7 +178,7 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions'].includes(id)) return;
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal'].includes(id)) return;
     const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;

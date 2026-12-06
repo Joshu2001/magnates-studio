@@ -476,11 +476,19 @@
       range('handoffSubjectY','Foreground vertical position',0,1,.60)
     ],
     'mask-reveal': [
-      photo('irisStreet','Street background'),photo('irisLandscape','Image inside circle'),
-      range('irisRadius','Open radius',.06,.75,.35),
-      range('irisSpeed','Opening speed',.3,3,1),
-      range('irisCenterX','Circle center X',0,1,.5),
-      range('irisCenterY','Circle center Y',0,1,.5)
+      photo('irisStreet','Opening image'),photo('irisLandscape','Revealed image'),
+      ['irisShape','Mask shape',['Circle','Star','Diamond','Rounded square','Hexagon','Oval']],
+      ['irisEasing','Opening motion',['Smooth','Linear','Ease in','Ease out']],
+      range('irisDuration','Clip duration (seconds)',2,12,4,.1),
+      range('irisStart','Opening starts (%)',0,70,8,1),
+      range('irisEnd','Opening finishes (%)',15,100,88,1),
+      range('irisInitial','Initial opening (%)',0,35,0,1),
+      range('irisCenterX','Mask center X',0,1,.5),
+      range('irisCenterY','Mask center Y',0,1,.5),
+      range('irisRotation','Shape rotation (degrees)',-180,180,0,1),
+      range('irisStarPoints','Star points',3,12,5,1),
+      range('irisEdge','Edge width',0,12,0,1),
+      ['irisEdgeColor','Edge color','#ffffff']
     ],
     'screen-blur': [
       ['recording','Screen image or video','media',null,null,''],
@@ -2126,17 +2134,60 @@
 
   function drawCircleReveal(ctx,w,h,c,time) {
     const assets='/assets/cinematic-motion/';
+    const incoming=c.irisLandscape || assets+'film-landscape.webp';
+    const start=c.irisStart/100;
+    const end=Math.max(start+.01,c.irisEnd/100);
+    let progress=clamp((time-start)/(end-start));
+    if(c.irisEasing==='Smooth') progress=smooth(progress);
+    if(c.irisEasing==='Ease in') progress=progress**2;
+    if(c.irisEasing==='Ease out') progress=1-(1-progress)**2;
+    if(progress>=1) {
+      image(ctx,incoming,w,h);
+      return;
+    }
     image(ctx,c.irisStreet || assets+'next.webp',w,h);
-    const radius=h*c.irisRadius*smooth(time*c.irisSpeed/.45);
-    if(radius<=0) return;
-    const x=w*c.irisCenterX, y=h*c.irisCenterY;
+    const x=w*c.irisCenterX,y=h*c.irisCenterY;
+    const cover=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
+    const opening=c.irisInitial/100+(1-c.irisInitial/100)*progress;
+    if(opening<=0) return;
+    const shape=c.irisShape;
+    const rotation=c.irisRotation*Math.PI/180;
+    const path=new Path2D();
+    if(shape==='Circle' || shape==='Oval') {
+      const ratio=shape==='Oval'?.63:1;
+      const radius=cover*opening/ratio;
+      path.ellipse(x,y,radius,radius*ratio,rotation,0,2*Math.PI);
+    } else if(shape==='Rounded square') {
+      const radius=cover*opening*1.12;
+      const square=new Path2D();
+      square.roundRect(-radius,-radius,radius*2,radius*2,radius*.28);
+      path.addPath(square,new DOMMatrix().translate(x,y).rotate(c.irisRotation));
+    } else {
+      const star=shape==='Star';
+      const count=star?c.irisStarPoints*2:shape==='Hexagon'?6:4;
+      const inner=star?.49:1;
+      // Use the shortest distance from center to an edge so corners fully clear.
+      const angle=2*Math.PI/count;
+      const edgeDistance=inner*Math.sin(angle)/Math.hypot(1-inner*Math.cos(angle),inner*Math.sin(angle));
+      const radius=cover*opening/edgeDistance;
+      for(let i=0;i<count;i++) {
+        const theta=rotation-Math.PI/2+i*angle;
+        const length=radius*(star && i%2?inner:1);
+        path[i?'lineTo':'moveTo'](x+Math.cos(theta)*length,y+Math.sin(theta)*length);
+      }
+      path.closePath();
+    }
     ctx.save();
-    ctx.beginPath();
-    ctx.arc(x,y,radius,0,2*Math.PI);
-    ctx.clip();
-    ctx.translate(x-radius,y-radius);
-    image(ctx,c.irisLandscape || assets+'film-landscape.webp',radius*2,radius*2);
+    ctx.clip(path);
+    image(ctx,incoming,w,h);
     ctx.restore();
+    if(c.irisEdge>0) {
+      ctx.save();
+      ctx.strokeStyle=c.irisEdgeColor;
+      ctx.lineWidth=c.irisEdge*h/540;
+      ctx.stroke(path);
+      ctx.restore();
+    }
   }
 
   function drawScreenRecording(ctx,w,h,c,seconds) {

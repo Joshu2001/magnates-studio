@@ -2336,6 +2336,7 @@
   SNAPSHOTS.receipt = '/assets/editorial-motion/receipt-rolled.webp';
   SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/editorial-motion/split-overlay.webp';
   Object.assign(SNAPSHOTS,{
+    'film-grain':'/assets/template-posters/film-grain-footage.webp',
     'mask-reveal':'/assets/template-posters/circle-street-mountains.webp',
     'power-meeting':'/power-meeting/original-hd-thumb.webp',
     'polaroid-scatter':'/assets/template-posters/polaroid-scatter.webp',
