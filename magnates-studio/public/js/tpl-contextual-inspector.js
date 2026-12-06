@@ -331,6 +331,7 @@
     }),
     'money-stack': Object.assign({}, (typeof window !== 'undefined' && window.MONEY_STACK_CONFIG) || {
       type: 'money-stack',
+      renderStyle: 'Photographic dollar stack',
       stackCount: 3,
       denomination: '100',
        currencyStyle: 'usd',
@@ -6337,6 +6338,15 @@
     }
     // Live update stage
     window.tplUpdateStageWithContextualData(tplId, updated);
+    // Canvas based editorial effects have no DOM nodes for tplUpdateStage to
+    // mutate. Redraw their current editor frame immediately after a control
+    // change (notably a countdown accent color pick).
+    if (window.MotionTemplateEffects?.supportsEditorial(tplId)) {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage?.querySelector('.motion-template-effect')) {
+        window.MotionTemplateEffects.step(stage,tplId,Number(window.topCustomizerState?.currentTime || 0));
+      }
+    }
   };
 
   // --- 2B. INVESTIGATIVE GLOBE & TACTICAL MAP BUILDER (Johnny Harris / Vox Style) ---
@@ -10202,6 +10212,12 @@
         root.style.setProperty('--cctv-hud-opacity',String(level(data.hudOpacity,100)));
         root.style.setProperty('--cctv-grain-opacity',String(level(data.grain,55)*.22));
         root.style.setProperty('--cctv-scan-opacity',String(level(data.scanlineStrength,70)));
+        root.style.setProperty('--cctv-hud-color',data.hudColor || '#f8fafc');
+        root.style.setProperty('--cctv-rec-color',data.recColor || '#ef4444');
+        root.style.setProperty('--cctv-feed-tint',data.feedTint || '#36e6a0');
+        root.style.setProperty('--cctv-feed-tint-opacity',String(level(data.feedTintOpacity,0)*.62));
+        root.style.setProperty('--cctv-vignette-opacity',String(level(data.vignetteOpacity,78)));
+        root.style.setProperty('--cctv-hud-scale',String(.55+level(data.hudScale,100)*.45));
         const scan = root.querySelector('.cctv-scanlines');
         if (scan) scan.hidden = data.showScanlines === false;
         const feedUrl = data.bgMediaUrl || data.feedUrl || '/cctv_surveillance_scene.jpg';
@@ -17711,12 +17727,18 @@
             </div>
           </div>
 
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1;">HUD color<input type="color" data-cctv-color="hudColor" value="${data.hudColor || '#f8fafc'}" aria-label="HUD color"></label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1;">REC light<input type="color" data-cctv-color="recColor" value="${data.recColor || '#ef4444'}" aria-label="REC light color"></label>
+            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1;">Feed tint<input type="color" data-cctv-color="feedTint" value="${data.feedTint || '#36e6a0'}" aria-label="Feed tint color"></label>
+          </div>
+
           <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;cursor:pointer;">
             <input type="checkbox" id="cctv-inp-scan" ${data.showScanlines !== false ? 'checked' : ''} style="accent-color:#10b981;" />
             Enable CRT Scanlines &amp; Viewfinder Grid
           </label>
 
-          ${[['hudOpacity','HUD opacity',100],['grain','Grain strength',55],['scanlineStrength','Scanline strength',70]].map(([key,label,initial]) =>
+          ${[['hudOpacity','HUD opacity',100],['grain','Grain strength',55],['scanlineStrength','Scanline strength',70],['feedTintOpacity','Feed tint intensity',0],['vignetteOpacity','Vignette strength',78],['hudScale','HUD size',100]].map(([key,label,initial]) =>
             `<label>${label}<input aria-label="${label}" type="range" min="0" max="100" data-cctv-range="${key}" value="${Number(data[key] ?? initial)}"></label>`).join('')}
           ${window.tplBuildUniversalBgHtml(data)}
         </div>
@@ -17733,6 +17755,11 @@
         input.addEventListener('input', () => {
           window.tplSetContextualData('security-camera',{[input.dataset.cctvRange]:Number(input.value)});
           window.tplUpdateStageWithContextualData('security-camera',window.tplGetContextualData('security-camera'));
+        });
+      });
+      container.querySelectorAll('[data-cctv-color]').forEach(input => {
+        input.addEventListener('input', () => {
+          window.tplSetContextualData('security-camera',{[input.dataset.cctvColor]:input.value});
         });
       });
       container.querySelector('#cctv-inp-cam')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { camId: e.target.value }));

@@ -37,12 +37,20 @@
   function previewImage(id,key,choice) {
     if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
+    if (id==='static-transition' && key==='backdrop') return staticBackdrops[choice];
     const file = (id==='receipt' && key==='style') ? receiptPhotos[choice] : key==='paperStyle' ? paperStock[choice] : '';
     return file ? base+file : '';
   }
   const documentaryAssets = '/assets/documentary-previews/';
   const scatterPhotos = ['city','night','street'].map(name => documentaryAssets+'photo-'+name+'.webp');
   const countdownLooks = ['Crimson ring','Film leader','Digital LED','Minimal clock'];
+  const staticBackdrops = {
+    'Rainy city':'/assets/documentary-previews/photo-night.webp',
+    'Archive desk':'/assets/cinematic-motion/desk.webp',
+    'Research library':'/assets/letterbox/documentary-research-room.webp',
+    'Vault corridor':'/cctv_surveillance_scene.jpg',
+    'City at dusk':'/assets/documentary-previews/photo-city.webp'
+  };
   const fields = {
     'whoosh-slide': [
       photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
@@ -61,11 +69,14 @@
     ],
     'static-transition': [
       ['look','Signal style',['CRT snow','VHS tracking','Film dirt','Signal dropout']],
+      ['backdrop','Default scene pair',Object.keys(staticBackdrops)],
       photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),photo('texture','Custom texture'),
       ['textureMode','Texture blend',['Light on black','Dark on white','Transparent']],
-      range('cutAt','Channel change',.15,.85,.5),range('width','Interference duration',.08,1,.65),
+      range('speed','Static speed',.25,3,1,.05),range('cutAt','Channel change',.15,.85,.5),range('width','Interference duration',.08,1,.65),
       range('noise','Noise intensity',0,1,.65),range('tracking','Tracking displacement',0,1,.38),
       range('scanlines','Scanline strength',0,1,.32),range('textureOpacity','Texture opacity',0,1,.52),
+      ['handoff','Next shot transition',['Light leak','White flash','Hard cut']],
+      ['handoffColor','Light leak color','#ffbd72'],range('handoffStrength','Handoff intensity',0,1,.65),
       ['sound','Channel change sound',['On','Off']]
     ],
     'polaroid-scatter': [
@@ -82,6 +93,16 @@
       ['endText','Text at zero',''],['accent','Accent override','#ff655c'],
       ['customAccent','Accent source',['Style preset','Custom color']],range('digitSize','Digit size',.12,.38,.25),
       range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
+    ],
+    'teleport-glitch': [
+      photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
+      ['headline','Optional title',''],['font','Title font',['Inter','Georgia','Courier New']],['textColor','Title color','#ffffff'],
+      ['direction','Teleport direction',['Center pop','From left','From right','From above','From below']],
+      range('speed','Teleport speed',.4,3,1,.05),range('scale','Subject scale',.35,1.5,.9),
+      range('x','Subject position X',.1,.9,.5),range('y','Subject position Y',.1,.9,.52),
+      range('glitch','Glitch intensity',0,1,.65),range('split','RGB separation',0,.08,.025),
+      ['flashStyle','Impact flash',['White','Accent','Off']],['accent','Flash color','#56e8ff'],
+      range('hold','Settle hold',0,1,.45),range('grain','Digital noise',0,1,.35),['sound','Impact sound',['On','Off']]
     ],
     split: [
       ['handle','Divider chevrons',['Off','On']], ['dragTarget','On-stage drag edits',['Start','End']],
@@ -792,16 +813,18 @@
   }
 
   function drawStatic(ctx,w,h,c,time,seconds) {
-    const signed=(time-c.cutAt)*2/c.width;
+    const effectTime=clamp(time*c.speed);
+    const signed=(effectTime-c.cutAt)*2/c.width;
     const pulse=1-smooth(Math.abs(signed));
-    const tick=Math.floor(seconds*30);
+    const tick=Math.floor(seconds*c.speed*30);
     const noise=(n)=>{const x=Math.sin((n+tick*139)*437.12)*43853.7;return x-Math.floor(x);};
-    const source=time<c.cutAt?(c.outgoing || documentaryAssets+'photo-night.webp'):(c.incoming || documentaryAssets+'photo-city.webp');
+    const selectedBackdrop=staticBackdrops[c.backdrop] || staticBackdrops['Rainy city'];
+    const source=effectTime<c.cutAt?(c.outgoing || selectedBackdrop):(c.incoming || selectedBackdrop);
     ctx.save();
     ctx.translate((noise(1)-.5)*w*.06*pulse*c.tracking,0);
     image(ctx,source,w,h,{scale:1.06});
     ctx.restore();
-    if (pulse===0) return;
+    if (pulse>0) {
     if (c.look==='Signal dropout') {
       ctx.fillStyle=`rgba(2,4,9,${pulse*.8})`;ctx.fillRect(0,0,w,h);
     }
@@ -829,6 +852,59 @@
     ctx.fillStyle='#030609';
     for (let y=0;y<h;y+=Math.max(3,h/150)) ctx.fillRect(0,y,w,1);
     ctx.globalAlpha=1;
+    }
+    // A finishing handoff gives editors a clear, intentional bridge into the
+    // incoming shot: a warm light leak, a white exposure flash, or a clean cut.
+    const handoffTime=c.cutAt+c.width*.58;
+    const handoffPulse=Math.max(0,1-Math.abs(effectTime-handoffTime)/Math.max(.018,c.width*.30))*c.handoffStrength;
+    if (handoffPulse>0 && c.handoff==='White flash') {
+      ctx.save();ctx.globalAlpha=handoffPulse;ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.restore();
+    } else if (handoffPulse>0 && c.handoff==='Light leak') {
+      ctx.save();ctx.globalCompositeOperation='screen';ctx.globalAlpha=handoffPulse;
+      const leak=ctx.createRadialGradient(w*.08,h*.5,0,w*.08,h*.5,w*.95);
+      leak.addColorStop(0,c.handoffColor);leak.addColorStop(.26,c.handoffColor+'a6');leak.addColorStop(1,'transparent');
+      ctx.fillStyle=leak;ctx.fillRect(0,0,w,h);ctx.restore();
+    }
+  }
+
+  function drawTeleportGlitch(ctx,w,h,c,time,seconds) {
+    const incoming=c.incoming || '/assets/documentary-previews/photo-city.webp';
+    const outgoing=c.outgoing || '/assets/documentary-previews/photo-night.webp';
+    const arrival=smooth(clamp(time/.48));
+    const held=smooth(clamp((time-.18)/Math.max(.08,c.hold*.52)));
+    image(ctx,time<.48?outgoing:incoming,w,h,{scale:1.04});
+    const subject=c.subject || '/portrait_cutout_clean.png';
+    const direction=c.direction;
+    const travel=1-arrival;
+    const dx=direction==='From left'?-travel*w*.48:direction==='From right'?travel*w*.48:0;
+    const dy=direction==='From above'?-travel*h*.38:direction==='From below'?travel*h*.38:0;
+    const punch=1+Math.sin(arrival*Math.PI)*.13;
+    const x=w*c.x+dx, y=h*c.y+dy;
+    const band=Math.max(0,1-Math.abs(time-.12)/.16)*c.glitch;
+    const gap=c.split*w*band;
+    for (const [shift,tint,blend] of [[-gap,'#ff315d','screen'],[gap,'#31e7ff','screen']]) {
+      if (gap<.5) continue;
+      ctx.save();ctx.globalAlpha=band*.72;ctx.globalCompositeOperation=blend;
+      ctx.translate(shift,0);cutout(ctx,subject,w,h,{scale:c.scale,y:0});
+      ctx.globalCompositeOperation='source-atop';ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);ctx.restore();
+    }
+    ctx.save();ctx.globalAlpha=arrival;ctx.translate(x,y);ctx.scale(punch,punch);
+    cutout(ctx,subject,w,h,{scale:c.scale,y:0});ctx.restore();
+    if (c.headline) {
+      ctx.save();ctx.globalAlpha=arrival;ctx.fillStyle=c.textColor;ctx.font=`800 ${h*.065}px "${c.font}", sans-serif`;
+      ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.headline,w*.5,h*.84,w*.86);ctx.restore();
+    }
+    if (c.flashStyle!=='Off') {
+      const flash=Math.max(0,1-Math.abs(time-.12)/.12)*c.glitch*.68;
+      ctx.save();ctx.globalAlpha=flash;ctx.fillStyle=c.flashStyle==='Accent'?c.accent:'#fff';ctx.fillRect(0,0,w,h);ctx.restore();
+    }
+    const staticAmt=c.grain*Math.max(0,1-arrival)*.16;
+    if (staticAmt>0) {
+      const tick=Math.floor(seconds*42);
+      for(let i=0;i<90;i++) { const n=Math.sin((i+tick*139)*437.12)*43853.7;const x=(n-Math.floor(n))*w;
+        ctx.fillStyle=`rgba(255,255,255,${staticAmt})`;ctx.fillRect(x,(i*71+tick*19)%h,w*.025,h*.003); }
+    }
+    ctx.globalAlpha=1-held*.0;
   }
 
   function drawPolaroids(ctx, w, h, c, time) {
@@ -934,6 +1010,8 @@
       drawKinetic(ctx,w,h,c,time);
     } else if (tpl.id === 'static-transition') {
       drawStatic(ctx,w,h,c,time,seconds);
+    } else if (tpl.id === 'teleport-glitch') {
+      drawTeleportGlitch(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'polaroid-scatter') {
       drawPolaroids(ctx,w,h,c,time);
     } else if (tpl.id === 'countdown-timer') {

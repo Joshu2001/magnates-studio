@@ -86,6 +86,7 @@
   // Default Configuration matching documentary reference
   const DEFAULT_CONFIG = {
     // Currency & Bundle Specs
+    renderStyle: 'Photographic dollar stack', // photographic uploaded cutout or generated PBR banknotes
     stackCount: 3,             // 3 bundles stacked as in reference (configurable 1 - 5)
     currencyStyle: 'usd',       // usd, eur, gbp, jpy, cny, chf
     denomination: '100',        // Display denomination for the selected pack
@@ -138,6 +139,8 @@
   let moneyControls = null;
   let moneyGroup = null;
   let bundleMeshes = [];
+  let photoStackSprite = null;
+  let photoStackTexture = null;
   let tableMesh = null;
   let shadowMesh = null;
   let dustParticles = null;
@@ -1088,6 +1091,22 @@
       bundleMeshes.push(bundleContainer);
     }
 
+    // Use the supplied transparent dollar-stack image as the default hero
+    // asset. The generated PBR bundles remain available as a selectable look.
+    if (!photoStackTexture) {
+      photoStackTexture = new THREE.TextureLoader().load('/assets/pele126/cash-stack.png', texture => {
+        texture.encoding = THREE.sRGBEncoding;
+        texture.needsUpdate = true;
+      });
+      photoStackTexture.encoding = THREE.sRGBEncoding;
+    }
+    const photoMaterial = new THREE.SpriteMaterial({map:photoStackTexture,transparent:true,alphaTest:.025,depthWrite:false,opacity:1});
+    photoStackSprite = new THREE.Sprite(photoMaterial);
+    photoStackSprite.scale.set(160,80,1);
+    photoStackSprite.position.set(0,40,0);
+    photoStackSprite.renderOrder = 4;
+    moneyGroup.add(photoStackSprite);
+
     // Orient stack slightly to catch the 35° camera perspective
     moneyGroup.position.set(-10, 0, 0);
     moneyGroup.rotation.y = 0.38; // ~22° angle facing camera
@@ -1153,6 +1172,21 @@
   function updatePhysicsStep(t, data) {
     const mode = data.animMode || 'drop_settle';
     const bounceStr = data.bounceStrength || 1.25;
+    const photographic = data.renderStyle !== 'Generated PBR bundles';
+    if (photoStackSprite) {
+      bundleMeshes.forEach(bundle => { bundle.visible = !photographic; });
+      photoStackSprite.visible = photographic;
+      if (photographic) {
+        const fallStart = mode === 'rapid_stack' ? .08 : 0;
+        const progress = mode === 'macro_drift' ? 1 : Math.max(0,Math.min(1,(t-fallStart)/.62));
+        const ease = 1-Math.pow(1-progress,3);
+        photoStackSprite.position.y = mode === 'macro_drift'
+          ? 40 + (data.billFlutterEnabled ? Math.sin(t*5)*.28 : 0)
+          : 112 - 72*ease + Math.sin(progress*Math.PI)*Math.pow(1-progress,2)*Math.min(.8,bounceStr*.5);
+        photoStackSprite.visible = mode === 'macro_drift' || progress > 0;
+        photoStackSprite.material.opacity = mode === 'macro_drift' ? 1 : Math.min(1,progress*4);
+      }
+    }
 
     // 1. Stack Stacking Physics Sequence
     bundleMeshes.forEach((bundle, idx) => {
@@ -1216,6 +1250,7 @@
           }
         }
       }
+      if (photographic) bundle.visible = false;
     });
 
     // 2. Volumetric Dust Motes Particle Motion
@@ -1380,6 +1415,13 @@
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">Currency & Texture Library</span>
           
+          <label style="display:flex;flex-direction:column;gap:4px;font-size:8.5px;color:#cbd5e1;">Stack appearance
+            <select id="ms-sel-render-style" style="background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);color:#fff;padding:5px 8px;border-radius:6px;font-size:11px;">
+              <option value="Photographic dollar stack" ${d.renderStyle !== 'Generated PBR bundles' ? 'selected' : ''}>Photographic dollar stack</option>
+              <option value="Generated PBR bundles" ${d.renderStyle === 'Generated PBR bundles' ? 'selected' : ''}>Generated PBR bundles</option>
+            </select>
+          </label>
+
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <!-- Currency Pack -->
             <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -1524,6 +1566,7 @@
       if (denominationInput) denominationInput.value = profile.defaultDenomination;
       updateData({ currencyStyle: e.target.value, denomination: profile.defaultDenomination });
     });
+    container.querySelector('#ms-sel-render-style')?.addEventListener('change',e=>updateData({renderStyle:e.target.value}));
 
     container.querySelector('#ms-inp-denomination')?.addEventListener('change', (e) => {
       updateData({ denomination: e.target.value.trim() || inspectorProfile.defaultDenomination });

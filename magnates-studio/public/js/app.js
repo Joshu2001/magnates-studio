@@ -32648,6 +32648,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
             ? `<video class="cctv-feed-layer" src="${feedUrl}" autoplay loop muted playsinline style="object-fit:cover;"></video>`
             : `<div class="cctv-feed-layer" style="background-image:url('${feedUrl}');"></div>`
           ) : ''}
+          <div class="cctv-feed-tint"></div>
           <div class="cctv-scanlines" ${showScanlines ? '' : 'hidden'}></div>
           <div class="cctv-noise" aria-hidden="true"></div>
           <div class="cctv-vignette"></div>
@@ -39581,7 +39582,16 @@ function renderTopTemplatePreviewStage() {
   if (tplId === 'security-camera') {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
-    stage.innerHTML = '<div id="fx-container-security-camera" class="cctv-preview-surface"></div>';
+    // The poster-card hover path normally creates its own preview surface.
+    // The editor stage does not have that markup, so mount the feed and HUD
+    // here before syncing contextual data; otherwise only the feed is visible.
+    stage.innerHTML = `<div id="fx-container-security-camera" class="cctv-preview-surface"><div class="tpl-security-camera cctv-mode-${(window.tplGetContextualData?.(tplId)?.colorMode || 'night')}">
+      <div class="cctv-feed-layer"></div><div class="cctv-feed-tint"></div>
+      <div class="cctv-scanlines"></div><div class="cctv-noise" aria-hidden="true"></div><div class="cctv-vignette"></div>
+      <div class="cctv-frame-brackets"><div class="cctv-corner tl"></div><div class="cctv-corner tr"></div><div class="cctv-corner bl"></div><div class="cctv-corner br"></div></div>
+      <div class="cctv-crosshair"></div><div class="cctv-hud-header"><span class="cctv-rec-pill"><span class="cctv-rec-dot"></span><span class="cctv-rec-label">REC</span></span><span class="cctv-cam-id"></span></div>
+      <div class="cctv-hud-footer"><span class="cctv-status-text"></span><span class="cctv-timecode"></span></div>
+    </div></div>`;
     hoverBridgeActive = true;
     hoverExternalT = topCustomizerState.currentTime || 0;
     startTemplateHoverVideo(stage,topCustomizerState.currentTpl);

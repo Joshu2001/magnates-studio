@@ -1368,7 +1368,7 @@
     ],
     "previewType": "moneyStack",
     "isTesterTemplate": true,
-    "defaultImage": "/assets/documentary-previews/money-stack.webp"
+    "defaultImage": "/assets/pele126/cash-stack.png"
   },
   {
     "id": "empire-map",

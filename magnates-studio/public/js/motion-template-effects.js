@@ -871,11 +871,13 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
-    if (id === 'whoosh-slide' || id === 'kinetic-type') {
+    if (id === 'whoosh-slide' || id === 'kinetic-type' || id === 'static-transition' || id === 'teleport-glitch') {
       const usage=document.createElement('p');
       usage.textContent=id==='whoosh-slide'
         ? 'Use between chapters, locations, or speaker introductions. Upload a transparent subject and choose the two scenes.'
-        : 'Use for chapter titles or a key line. Each word enters in order with its own movement.';
+        : id==='kinetic-type' ? 'Use for chapter titles or a key line. Each word enters in order with its own movement.'
+          : id==='static-transition' ? 'Use TV static to break between shots; the handoff can reveal the next shot with a light leak or a white flash.'
+            : 'Use for a sharp subject reveal, title pop, or scene change. Upload a transparent cutout and tune its direction, scale, glitch, and impact flash.';
       panel.append(usage);
     }
 
@@ -934,8 +936,17 @@
           return;
         }
         current[key] = input.type === 'range' ? Number(input.value) : input.value;
+        const patch = {[key]: current[key]};
+        // Picking a color is an explicit override: switch the source mode too,
+        // otherwise the preset accent masks the new value until another click.
+        if (id === 'countdown-timer' && key === 'accent') {
+          current.customAccent = 'Custom color';
+          patch.customAccent = 'Custom color';
+          const source = panel.querySelector('#motion-effect-customAccent');
+          if (source) source.value = 'Custom color';
+        }
         if (input.type === 'range') value.textContent = format();
-        window.tplSetContextualData(id, {motionEffect: {...(window.tplGetContextualData(id)?.motionEffect || {}), [key]: current[key]}});
+        window.tplSetContextualData(id, {motionEffect: {...(window.tplGetContextualData(id)?.motionEffect || {}), ...patch}});
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
         if (root) { syncDuration(id, root); step(stage, id, Number(root.dataset.time || 0)); }
@@ -949,7 +960,7 @@
         }
       });
       label.append(value, input);
-      if (select && ((isPaperTemplate(id) || id === 'imessage')) && (['style','paperStyle','sceneBackdrop'].includes(key) || (isTypewriter(id) && key==='look'))) {
+      if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look'))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';
@@ -1203,12 +1214,12 @@
   function audioClip(clip) {
     const config = clip.motionTemplateEffect;
     const effectId = config?.template.id;
-    if (['whoosh-slide','static-transition'].includes(effectId) && config.settings.sound !== 'Off') {
+    if (['whoosh-slide','static-transition','teleport-glitch'].includes(effectId) && config.settings.sound !== 'Off') {
       const whoosh = effectId === 'whoosh-slide';
-      const cue = whoosh ? config.settings.hold : config.settings.cutAt;
+      const cue = whoosh ? config.settings.hold : effectId==='teleport-glitch' ? .12 : config.settings.cutAt;
       const offset = Math.min(Math.max(0,clip.duration-.03),cue*clip.duration);
       const url = whoosh ? '/sfx_whoosh_swipe.wav' : '/assets/documentary-previews/channel-change.wav';
-      const name = whoosh ? 'Whoosh slide' : 'Channel change click';
+      const name = whoosh ? 'Whoosh slide' : effectId==='teleport-glitch' ? 'Teleport glitch click' : 'Channel change click';
       return {id:clip.id+'-audio',name,url,file:{name,url,isAudio:true},
         start:clip.start+offset,duration:Math.min(whoosh?.42:.15,clip.duration-offset),volume:.75};
     }
