@@ -330,7 +330,7 @@
   }
   const documentaryAssets = '/assets/documentary-previews/';
   const scatterPhotos = ['city','night','street'].map(name => documentaryAssets+'photo-'+name+'.webp');
-  const countdownLooks = ['Crimson ring','Film leader','Digital LED','Minimal clock'];
+  const countdownLooks = ['Film leader','Crimson ring','Digital LED','Minimal clock'];
   const staticBackdrops = {
     'Rainy city':'/assets/documentary-previews/photo-night.webp',
     'Archive desk':'/assets/cinematic-motion/desk.webp',
@@ -419,7 +419,13 @@
       range('documentHighlightDuration','Highlight duration',.05,.9,.27),
       range('documentRevealStart','Paper and blur start',0,.95,.52),
       range('documentRevealDuration','Paper and blur duration',.05,.9,.31),
-      range('documentBlur','Blur radius',0,30,9,1),['documentBlurColor','Blur tint','#ffffff'],
+      range('documentBlur','Blur radius',0,80,9,.5),
+      ['documentBlurTiming','Blur timing',['With paper','Independent']],
+      ['documentBlurCurve','Blur ramp',['Smooth','Linear','Fast start','Hold then blur']],
+      range('documentBlurStart','Independent blur start',0,1,.52),
+      range('documentBlurDuration','Independent blur duration',.01,1,.31),
+      range('documentClearAt','Return to sharp at',0,1,1),
+      range('documentClearDuration','Return to sharp duration',.01,1,.18),['documentBlurColor','Blur tint','#ffffff'],
       range('documentBlurOpacity','Blur opacity',0,1,.85),
       range('documentTintOpacity','Blur tint opacity',0,1,.16),
       range('documentGrain','Grain visibility',0,1,.65),
@@ -469,16 +475,39 @@
       range('handoffSubjectX','Foreground horizontal position',0,1,.50),
       range('handoffSubjectY','Foreground vertical position',0,1,.60)
     ],
+    'mask-reveal': [
+      photo('irisRoom','Boardroom background'),photo('irisSubject','Portrait cutout'),
+      ['irisColor','Reticle color','#10b981'],
+      range('irisRadius','Open radius',.06,.42,.18),
+      range('irisSpeed','Opening speed',.3,3,1),
+      range('irisOutside','Outside visibility',0,1,.27),
+      ['irisHud','Camera marks',['On','Off']]
+    ],
     'screen-blur': [
       ['recording','Screen image or video','media',null,null,''],
       ['recordingFrame','Window frame',['On','Off']],
       ['recordingHud','Recording indicator',['On','Off']],
       ['focusLens','Focus lens',['On','Off']],
+      ['screenMotion','Window motion',['3D drift','Push in','Pull back','Slide across','Static']],
+      range('screenMotionAmount','Window motion strength',0,1,.42),
+      range('screenMotionSpeed','Window motion speed',.1,3,.85),
+      ['focusShape','Focus shape',['Rounded rectangle','Rectangle','Circle','Oval','Diamond']],
+      ['focusMotion','Focus motion',['Static','Horizontal scan','Vertical scan','Orbit','Pulse']],
+      range('focusTravel','Focus movement distance',0,.4,.16),
+      range('focusSpeed','Focus motion speed',.1,4,1),
+      range('focusAspect','Focus height / width',.25,1.5,.55),
+      range('focusCorner','Focus corner radius',0,.1,.012),
+      range('focusBlur','Focus area blur',0,30,0,.25),
+      ['focusOutline','Focus outline color','#75d8ff'],
+      range('focusOutlineWidth','Focus outline width',0,.02,.0025,.0005),
+      ['screenBlurMotion','Blur animation',['Constant','Blur in','Blur out','Pulse']],
+      range('screenBlurSpeed','Blur animation speed',.1,4,1),
+      range('screenBlurOpacity','Background blur opacity',0,1,1),
       range('focusX','Focus position X',.15,.85,.62),
       range('focusY','Focus position Y',.16,.84,.52),
       range('focusSize','Focus size',.13,.5,.3),
       range('focusZoom','Focus magnification',1,2.5,1.32,.05),
-      range('screenBlur','Background blur',0,20,6,1)
+      range('screenBlur','Background blur radius',0,60,6,.25)
     ],
     'map-pin-drop': [
       ['mapLook','Map look',['Terrain green','Blueprint blue','Political graphite','Atlas grid']],
@@ -1878,15 +1907,22 @@
     page.fillStyle=c.documentInk;
     drawDocumentLines(page,c.documentAuthors,left,h*.58,w*.69,h*.077,3);
     ctx.drawImage(documentSurface,0,0);
-    if(reveal>0 && c.documentBlur>0 && c.documentBlurOpacity>0) {
+    const blurStart=c.documentBlurTiming==='With paper'?c.documentRevealStart:c.documentBlurStart;
+    const blurDuration=c.documentBlurTiming==='With paper'?c.documentRevealDuration:c.documentBlurDuration;
+    let blurProgress=clamp((time-blurStart)/blurDuration);
+    if(c.documentBlurCurve==='Smooth') blurProgress=smooth(blurProgress);
+    if(c.documentBlurCurve==='Fast start') blurProgress=1-(1-blurProgress)**3;
+    if(c.documentBlurCurve==='Hold then blur') blurProgress=smooth((blurProgress-.6)/.4);
+    if(c.documentClearAt<1) blurProgress*=1-smooth((time-c.documentClearAt)/c.documentClearDuration);
+    if(blurProgress>0 && c.documentBlur>0 && c.documentBlurOpacity>0) {
       ctx.save();
-      ctx.globalAlpha=reveal*c.documentBlurOpacity;
-      ctx.filter='blur('+c.documentBlur*reveal*h/540+'px)';
+      ctx.globalAlpha=blurProgress*c.documentBlurOpacity;
+      ctx.filter='blur('+c.documentBlur*blurProgress*h/540+'px)';
       ctx.drawImage(documentSurface,0,0);
       ctx.restore();
     }
     ctx.save();
-    ctx.globalAlpha=reveal*c.documentTintOpacity;
+    ctx.globalAlpha=blurProgress*c.documentTintOpacity;
     ctx.fillStyle=c.documentBlurColor;
     ctx.fillRect(0,0,w,h);
     ctx.restore();
@@ -2089,14 +2125,75 @@
     return video.readyState>=2?video:null;
   }
 
+  function drawBoardroomIris(ctx,w,h,c,time) {
+    const room=c.irisRoom || '/boardroom_scene_hd.jpg';
+    const subject=c.irisSubject || '/ceo_portrait_alpha_cutout.png';
+    const centerX=w/2, centerY=h/2;
+    const radius=h*c.irisRadius*(.10+.90*smooth(time*c.irisSpeed/.37));
+    ctx.fillStyle='#05070e';
+    ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.globalAlpha=c.irisOutside;
+    ctx.filter='brightness(.55)';
+    image(ctx,room,w,h);
+    ctx.restore();
+    if(c.irisHud==='On') {
+      ctx.strokeStyle='#ffffff19';
+      ctx.beginPath();ctx.moveTo(0,centerY);ctx.lineTo(w,centerY);
+      ctx.moveTo(centerX,0);ctx.lineTo(centerX,h);ctx.stroke();
+    }
+    ctx.save();
+    ctx.beginPath();ctx.arc(centerX,centerY,radius,0,2*Math.PI);ctx.clip();
+    ctx.translate(centerX-radius,centerY-radius);
+    image(ctx,room,radius*2,radius*2,{scale:1.18});
+    image(ctx,subject,radius*2,radius*2,{contain:true});
+    ctx.restore();
+    ctx.save();
+    ctx.strokeStyle=c.irisColor;
+    ctx.shadowColor=c.irisColor;
+    ctx.shadowBlur=h*.032;
+    ctx.lineWidth=Math.max(1,h*.003);
+    ctx.beginPath();ctx.arc(centerX,centerY,radius,0,2*Math.PI);ctx.stroke();
+    if(c.irisHud==='On') {
+      ctx.shadowBlur=0;
+      ctx.globalAlpha=.42;
+      ctx.setLineDash([h*.008,h*.006]);
+      ctx.beginPath();ctx.arc(centerX,centerY,radius+h*.027,0,2*Math.PI);ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.strokeStyle='#b9d7d0';
+      ctx.beginPath();ctx.arc(centerX,centerY,radius+h*.05,0,2*Math.PI);ctx.stroke();
+      ctx.globalAlpha=1;
+      ctx.font='600 '+h*.017+'px monospace';
+      ctx.textAlign='center';
+      ctx.fillStyle=c.irisColor;
+      ctx.fillText('◎ CIRCLE MASK REVEAL // 85MM',centerX,h*.048);
+      ctx.fillStyle='#d4e3e7';
+      ctx.fillText('F/1.4 · ISO 800 · AF-LOCK [0.85M]',centerX,h*.963);
+    }
+    ctx.restore();
+  }
+
   function drawScreenRecording(ctx,w,h,c,seconds) {
     const url=c.recording || upgradedAssets+'sample-screen.jpg';
     const media=screenSource(url,seconds);
     const framed=c.recordingFrame==='On';
     const sw=framed?w*.86:w, sh=framed?h*.8:h;
     const x=(w-sw)/2,y=(h-sh)/2+(framed?h*.025:0);
-    const fx=x+sw*c.focusX, fy=y+sh*c.focusY;
-    const fw=sw*c.focusSize, fh=fw*.55;
+    const phase=seconds*c.focusSpeed*2.1;
+    const dx=['Horizontal scan','Orbit'].includes(c.focusMotion)?Math.sin(phase)*c.focusTravel:0;
+    const dy=['Vertical scan','Orbit'].includes(c.focusMotion)?Math.cos(phase)*c.focusTravel:0;
+    const fx=x+sw*clamp(c.focusX+dx), fy=y+sh*clamp(c.focusY+dy);
+    const pulse=c.focusMotion==='Pulse'?1+Math.sin(phase)*c.focusTravel:1;
+    const fw=sw*c.focusSize*pulse, fh=fw*c.focusAspect;
+    const focusPath=()=>{
+      ctx.beginPath();
+      if(c.focusShape==='Circle') ctx.arc(fx,fy,fw/2,0,2*Math.PI);
+      else if(c.focusShape==='Oval') ctx.ellipse(fx,fy,fw/2,fh/2,0,0,2*Math.PI);
+      else if(c.focusShape==='Diamond') {
+        ctx.moveTo(fx,fy-fh/2);ctx.lineTo(fx+fw/2,fy);
+        ctx.lineTo(fx,fy+fh/2);ctx.lineTo(fx-fw/2,fy);ctx.closePath();
+      } else ctx.roundRect(fx-fw/2,fy-fh/2,fw,fh,c.focusShape==='Rectangle'?0:h*c.focusCorner);
+    };
     const paint=()=>{
       const mw=media?.videoWidth || media?.naturalWidth, mh=media?.videoHeight || media?.naturalHeight;
       if(!mw || !mh) return;
@@ -2105,6 +2202,19 @@
     };
     ctx.save();
     ctx.fillStyle='#0e1621';ctx.fillRect(0,0,w,h);
+    const motion=smooth(seconds*c.screenMotionSpeed);
+    const amount=c.screenMotionAmount;
+    ctx.translate(w/2,h/2);
+    if(c.screenMotion==='3D drift') {
+      const tilt=Math.cos(seconds*c.screenMotionSpeed*1.6)*amount;
+      ctx.transform(1-Math.abs(tilt)*.22,tilt*.13,tilt*.19,1,tilt*w*.055,0);
+    } else if(c.screenMotion==='Slide across') {
+      ctx.translate(w*(motion-.5)*amount*.24,0);
+    } else if(c.screenMotion==='Push in' || c.screenMotion==='Pull back') {
+      const scale=1+(c.screenMotion==='Push in'?motion:1-motion)*amount*.21;
+      ctx.scale(scale,scale);
+    }
+    ctx.translate(-w/2,-h/2);
     if(framed) {
       ctx.fillStyle='#202b39';ctx.beginPath();ctx.roundRect(x-2,y-h*.052,sw+4,sh+h*.052+2,h*.012);ctx.fill();
       ['#f27273','#f3c36a','#68ca9c'].forEach((color,i)=>{
@@ -2113,13 +2223,26 @@
     }
     ctx.save();
     ctx.beginPath();ctx.rect(x,y,sw,sh);ctx.clip();
-    ctx.filter=`blur(${c.screenBlur*h/540}px)`;paint();ctx.filter='none';
+    const blurTime=seconds*c.screenBlurSpeed;
+    let blurRamp=1;
+    if(c.screenBlurMotion==='Blur in') blurRamp=smooth(blurTime);
+    if(c.screenBlurMotion==='Blur out') blurRamp=1-smooth(blurTime);
+    if(c.screenBlurMotion==='Pulse') blurRamp=.5+.5*Math.cos(blurTime*3);
+    if(c.screenBlurOpacity<1) paint();
+    ctx.save();
+    ctx.globalAlpha=c.screenBlurOpacity;
+    ctx.filter='blur('+c.screenBlur*blurRamp*h/540+'px)';
+    paint();
+    ctx.restore();
     if(c.focusLens==='On') {
       ctx.save();
-      ctx.beginPath();ctx.roundRect(fx-fw/2,fy-fh/2,fw,fh,h*.012);ctx.clip();
+      focusPath();ctx.clip();
+      ctx.filter='blur('+c.focusBlur*h/540+'px)';
       ctx.translate(fx,fy);ctx.scale(c.focusZoom,c.focusZoom);ctx.translate(-fx,-fy);paint();ctx.restore();
-      ctx.strokeStyle='#75d8ff';ctx.lineWidth=h*.0025;
-      ctx.beginPath();ctx.roundRect(fx-fw/2,fy-fh/2,fw,fh,h*.012);ctx.stroke();
+      if(c.focusOutlineWidth>0) {
+        ctx.strokeStyle=c.focusOutline;ctx.lineWidth=h*c.focusOutlineWidth;
+        focusPath();ctx.stroke();
+      }
     }
     ctx.restore();
     if(c.recordingHud==='On') {
@@ -2927,6 +3050,8 @@
       drawSpeakerQuote(ctx,w,h,c,time);
     } else if (tpl.id === 'background-handoff') {
       drawBackgroundHandoff(ctx,w,h,c,time);
+    } else if (tpl.id === 'mask-reveal') {
+      drawBoardroomIris(ctx,w,h,c,time);
     } else if (tpl.id === 'screen-blur') {
       drawScreenRecording(ctx,w,h,c,seconds);
     } else if (tpl.id === 'map-pin-drop') {

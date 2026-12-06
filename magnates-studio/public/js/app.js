@@ -31253,7 +31253,7 @@ window.tplSyncPowerMeeting = function(root, data) {
 
 window.tplBuildPowerMeetingHtml = function(pmData, isCustomizer) {
   const data = pmData || window.tplGetContextualData?.('power-meeting') || {};
-  const background = window.tplBuildUniversalBgHtml?.(data) || '';
+  const background = window.tplRenderUniversalBgLayer?.(data) || '';
   const escapeText = value => String(value ?? '').replace(/[&<>"']/g, character =>
     ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[character]);
   const showHud = isCustomizer || !!data.showHud;
@@ -31359,7 +31359,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     const animate = now => {
       if (!fxContainer.isConnected) return;
       const time = hoverBridgeActive && hoverExternalT !== null ? hoverExternalT : ((now - start) / 1000) % duration;
-      render(time);
+      // Begin gallery playback after the first snapshot has entered the frame.
+      render(tplId === 'polaroid-scatter' && !hoverBridgeActive ? Math.max(time,.24) : time);
       activeHoverAnimFrame = requestAnimationFrame(animate);
     };
     activeHoverAnimFrame = requestAnimationFrame(animate);
