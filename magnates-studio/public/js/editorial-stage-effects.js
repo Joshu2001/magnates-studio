@@ -18,6 +18,185 @@
       range(index===0?'impactScale':key+'Scale',label+' scale',.15,1.5,index===0?.70:.46)
     ];
   }
+  const mapCountries = [
+    "Ukraine",
+    "None",
+    "Afghanistan",
+    "Albania",
+    "Algeria",
+    "Angola",
+    "Argentina",
+    "Armenia",
+    "Australia",
+    "Austria",
+    "Azerbaijan",
+    "Bangladesh",
+    "Belarus",
+    "Belgium",
+    "Belize",
+    "Benin",
+    "Bhutan",
+    "Bolivia",
+    "Bosnia and Herzegovina",
+    "Botswana",
+    "Brazil",
+    "Brunei",
+    "Bulgaria",
+    "Burkina Faso",
+    "Burundi",
+    "Cambodia",
+    "Cameroon",
+    "Canada",
+    "Central African Republic",
+    "Chad",
+    "Chile",
+    "China",
+    "Colombia",
+    "Costa Rica",
+    "Croatia",
+    "Cuba",
+    "Cyprus",
+    "Czechia",
+    "Democratic Republic of the Congo",
+    "Denmark",
+    "Djibouti",
+    "Dominican Republic",
+    "East Timor",
+    "Ecuador",
+    "Egypt",
+    "El Salvador",
+    "Equatorial Guinea",
+    "Eritrea",
+    "Estonia",
+    "Ethiopia",
+    "Falkland Islands",
+    "Fiji",
+    "Finland",
+    "France",
+    "French Southern and Antarctic Lands",
+    "Gabon",
+    "Gambia",
+    "Georgia",
+    "Germany",
+    "Ghana",
+    "Greece",
+    "Greenland",
+    "Guatemala",
+    "Guinea",
+    "Guinea-Bissau",
+    "Guyana",
+    "Haiti",
+    "Honduras",
+    "Hungary",
+    "Iceland",
+    "India",
+    "Indonesia",
+    "Iran",
+    "Iraq",
+    "Ireland",
+    "Israel",
+    "Italy",
+    "Ivory Coast",
+    "Jamaica",
+    "Japan",
+    "Jordan",
+    "Kazakhstan",
+    "Kenya",
+    "Kosovo",
+    "Kuwait",
+    "Kyrgyzstan",
+    "Laos",
+    "Latvia",
+    "Lebanon",
+    "Lesotho",
+    "Liberia",
+    "Libya",
+    "Lithuania",
+    "Luxembourg",
+    "Madagascar",
+    "Malawi",
+    "Malaysia",
+    "Mali",
+    "Mauritania",
+    "Mexico",
+    "Moldova",
+    "Mongolia",
+    "Montenegro",
+    "Morocco",
+    "Mozambique",
+    "Myanmar",
+    "Namibia",
+    "Nepal",
+    "Netherlands",
+    "New Caledonia",
+    "New Zealand",
+    "Nicaragua",
+    "Niger",
+    "Nigeria",
+    "North Korea",
+    "North Macedonia",
+    "Northern Cyprus",
+    "Norway",
+    "Oman",
+    "Pakistan",
+    "Palestine",
+    "Panama",
+    "Papua New Guinea",
+    "Paraguay",
+    "Peru",
+    "Philippines",
+    "Poland",
+    "Portugal",
+    "Puerto Rico",
+    "Qatar",
+    "Republic of Serbia",
+    "Republic of the Congo",
+    "Romania",
+    "Russia",
+    "Rwanda",
+    "Saudi Arabia",
+    "Senegal",
+    "Sierra Leone",
+    "Slovakia",
+    "Slovenia",
+    "Solomon Islands",
+    "Somalia",
+    "Somaliland",
+    "South Africa",
+    "South Korea",
+    "South Sudan",
+    "Spain",
+    "Sri Lanka",
+    "Sudan",
+    "Suriname",
+    "Sweden",
+    "Switzerland",
+    "Syria",
+    "Taiwan",
+    "Tajikistan",
+    "Thailand",
+    "The Bahamas",
+    "Togo",
+    "Trinidad and Tobago",
+    "Tunisia",
+    "Turkey",
+    "Turkmenistan",
+    "Uganda",
+    "United Arab Emirates",
+    "United Kingdom",
+    "United Republic of Tanzania",
+    "United States of America",
+    "Uruguay",
+    "Uzbekistan",
+    "Vanuatu",
+    "Venezuela",
+    "Vietnam",
+    "Western Sahara",
+    "Yemen",
+    "Zambia",
+    "Zimbabwe",
+    "eSwatini"
+];
   const range = (key, label, min, max, value, step = .01) => [key, label, min, max, step, value];
   const opacity = (key, label, value = 1) => range(key, label, 0, 1, value);
   const paperStock = {
@@ -220,13 +399,32 @@
       range('neckLine','Neck mask height',.28,.86,.69),
       range('impactAmount','Tint strength',0,1,.49)
     ],
+    'speaker-quote-card': [
+      photo('quoteBackdrop','Background image'),photo('quotePortrait','Speaker portrait'),
+      ['speakerName','Speaker name','Alex Morgan'],['speakerRole','Speaker title','Documentary producer'],
+      ['speakerQuote','Quote','The details that seem small at first often tell the whole story.'],
+      ['speakerTyping','Text reveal',['Typewriter','Word by word','Fade']],
+      ['quoteColor','Text color','#f5f5f5'],
+      range('quoteStart','Quote start',0,.95,.18),range('quoteDuration','Quote duration',.05,1,.64),
+      range('quoteFont','Quote size',.024,.075,.042),
+      range('quoteBackdropOpacity','Background image visibility',0,1,.36),
+      range('quoteVignette','Vignette opacity',0,1,.88),range('quoteReach','Vignette reach',.05,.95,.70)
+    ],
     'background-handoff': [
       photo('firstBackground','Opening background'),photo('nextBackground','Revealed background'),
       photo('handoffSubject','Foreground cutout'),
       ['revealStyle','Background transition',['Wipe','Ink spread','Crossfade','Slide','Iris']],
       ['revealDirection','Reveal direction',['Top to bottom','Bottom to top','Left to right','Right to left']],
       range('revealStart','Reveal start',0,.9,.32),range('revealLength','Reveal duration',.05,.9,.42),
-      range('handoffZoom','Camera zoom',0,.35,.08),range('handoffGlitch','Glitch strength',0,1,.16),
+      range('handoffZoom','Zoom amount',0,.35,.08),
+      ['handoffZoomTarget','Zoom layer',['Background','Cutout','Both']],
+      ['handoffZoomDirection','Zoom direction',['In','Out']],
+      range('handoffZoomStart','Zoom start',0,.95,0),range('handoffZoomLength','Zoom duration',.05,1,1),
+      ['handoffDust','Dust overlay',['On','Off']],photo('handoffDustTexture','Custom dust texture'),
+      ['handoffDustMotion','Dust motion',['Float','Fall','Rise','Flicker']],
+      range('handoffDustSpeed','Dust speed',0,3,.65),range('handoffDustAmount','Dust visibility',0,1,.22),
+      range('handoffDustStart','Dust appears at',0,.95,0),
+      range('handoffVignette','Vignette opacity',0,1,.32),range('handoffVignetteReach','Vignette reach',.05,.95,.38),
       range('handoffSubjectOpacity','Foreground opacity',0,1,1),
       range('handoffSubjectScale','Foreground scale',.15,1.5,.74),
       range('handoffSubjectX','Foreground horizontal position',0,1,.50),
@@ -245,7 +443,14 @@
     ],
     'map-pin-drop': [
       ['mapLook','Map look',['Terrain green','Blueprint blue','Political graphite','Atlas grid']],
-      ['mapCountry','Highlight country (name or ISO code)','Ukraine'],
+      ['mapCountry','Highlight country',mapCountries],
+      ['mapSceneMotion','Map scene motion',['None','Glide to another map','Backdrop zoom out','Opposing parallax']],
+      ['mapNextLook','Second map look',['Blueprint blue','Terrain green','Political graphite','Atlas grid']],
+      ['mapNextCountry','Second map highlight',mapCountries],
+      ['mapGlideDirection','Motion direction',['Right to left','Left to right','Top to bottom','Bottom to top']],
+      range('mapMotionStart','Motion start',0,.95,.56),
+      range('mapMotionLength','Motion duration',.05,1,.38),
+      range('mapMotionAmount','Parallax strength',0,1,.32),
       ['countryFill','Country fill','#e98c48'],['countryBorder','Country outline','#ffd299'],
       ['mapBorders','Country borders',['On','Off']],['mapLabels','Place labels',['On','Off']],
       ['mapWater','Ocean motion',['On','Off']],['mapClouds','Drifting clouds',['Off','On']],
@@ -1539,10 +1744,11 @@
     const reveal=smooth((time-c.revealStart)/c.revealLength);
     const {vertical,reverse}=impactAxis(c.revealDirection);
     const sign=reverse ? -1 : 1;
-    const glitchTick=Math.floor(time*48);
-    const glitch=glitchTick%11<2 ? Math.sin(glitchTick*7)*c.handoffGlitch : 0;
-    const zoom=1+c.handoffZoom*time;
-    image(ctx,first,w,h,{scale:zoom});
+    const zoomProgress=smooth((time-c.handoffZoomStart)/c.handoffZoomLength);
+    const zoom=1+c.handoffZoom*(c.handoffZoomDirection==='Out'?1-zoomProgress:zoomProgress);
+    const backdropZoom=c.handoffZoomTarget==='Cutout'?1:zoom;
+    const subjectZoom=c.handoffZoomTarget==='Background'?1:zoom;
+    image(ctx,first,w,h,{scale:backdropZoom});
     if (reveal>0) {
       ctx.save();
       if (reveal<1) {
@@ -1571,13 +1777,111 @@
           ctx.clip();
         }
       }
-      image(ctx,next,w,h,{scale:zoom});
+      image(ctx,next,w,h,{scale:backdropZoom});
       ctx.restore();
     }
     ctx.save();
     ctx.globalAlpha=c.handoffSubjectOpacity;
-    ctx.translate(w*(c.handoffSubjectX-.5+glitch*.055),h*(c.handoffSubjectY-.5));
-    image(ctx,subject,w,h,{contain:true,scale:c.handoffSubjectScale*zoom});
+    ctx.translate(w*(c.handoffSubjectX-.5),h*(c.handoffSubjectY-.5));
+    image(ctx,subject,w,h,{contain:true,scale:c.handoffSubjectScale*subjectZoom});
+    ctx.restore();
+    if (c.handoffDust==='On') drawHandoffDust(ctx,w,h,c,time);
+    editorialVignette(ctx,w,h,c.handoffVignette,c.handoffVignetteReach);
+  }
+
+  function drawSpeakerQuote(ctx,w,h,c,time) {
+    ctx.fillStyle='#303033';
+    ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.globalAlpha=c.quoteBackdropOpacity;
+    image(ctx,c.quoteBackdrop || documentaryAssets+'photo-night.webp',w,h,{scale:1.03+time*.04});
+    ctx.restore();
+    editorialVignette(ctx,w,h,c.quoteVignette,c.quoteReach);
+    const x=w*.12, y=h*.31, radius=h*.115;
+    const portrait=loadImage(c.quotePortrait || base+'portrait.webp');
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(x+radius,y,radius,0,Math.PI*2);
+    ctx.fillStyle='#656063';
+    ctx.fill();
+    ctx.clip();
+    if(portrait?.naturalWidth) {
+      ctx.translate(x,y-radius);
+      image(ctx,c.quotePortrait || base+'portrait.webp',radius*2,radius*2);
+    }
+    ctx.restore();
+    ctx.strokeStyle=c.quoteColor;
+    ctx.lineWidth=h*.005;
+    ctx.beginPath();
+    ctx.arc(x+radius,y,radius,0,Math.PI*2);
+    ctx.stroke();
+    const textX=x+radius*2+w*.055;
+    ctx.fillStyle=c.quoteColor;
+    ctx.font='600 '+h*.073+'px Arial';
+    ctx.fillText(c.speakerName,textX,y-h*.01,w*.6);
+    ctx.font=h*.047+'px Arial';
+    ctx.fillText(c.speakerRole,textX,y+h*.055,w*.6);
+    const phase=clamp((time-c.quoteStart)/c.quoteDuration);
+    const quote='“'+c.speakerQuote+'”';
+    const words=quote.split(/\s+/);
+    const chars=Array.from(quote);
+    const count=c.speakerTyping==='Fade'?chars.length:c.speakerTyping==='Word by word'
+      ? Array.from(words.slice(0,Math.floor(words.length*phase)).join(' ')).length
+      : Math.floor(chars.length*phase);
+    ctx.save();
+    if(c.speakerTyping==='Fade') ctx.globalAlpha=smooth(phase);
+    ctx.font=h*c.quoteFont+'px Arial';
+    // Wrap the full quote first so the typewriter never moves previously drawn words.
+    let row='', used=0, baseline=h*.55;
+    for(const word of [...words,'']) {
+      const candidate=row?row+' '+word:word;
+      if(row && (!word || ctx.measureText(candidate).width>w*.76)) {
+        ctx.fillText(Array.from(row).slice(0,Math.max(0,count-used)).join(''),x,baseline,w*.76);
+        used+=Array.from(row).length+1;
+        baseline+=h*c.quoteFont*1.34;
+        row=word;
+      } else row=candidate;
+    }
+    ctx.restore();
+  }
+
+  function editorialVignette(ctx,w,h,opacity,reach) {
+    const edge=Math.hypot(w,h)/2;
+    const gradient=ctx.createRadialGradient(w/2,h/2,edge*(1-reach),w/2,h/2,edge);
+    gradient.addColorStop(0,'transparent');
+    gradient.addColorStop(1,'rgba(0,0,0,'+opacity+')');
+    ctx.fillStyle=gradient;
+    ctx.fillRect(0,0,w,h);
+  }
+
+  function drawHandoffDust(ctx,w,h,c,time) {
+    const age=Math.max(0,time-c.handoffDustStart);
+    const drift=age*c.handoffDustSpeed;
+    const motion=c.handoffDustMotion;
+    const wrap=value=>value-Math.floor(value);
+    ctx.save();
+    const texture=c.handoffDustTexture && loadImage(c.handoffDustTexture);
+    if(texture?.naturalWidth) {
+      const direction=motion==='Fall'?1:motion==='Rise'?-1:0;
+      const flicker=motion==='Flicker'?.7+.3*Math.sin(drift*22):1;
+      ctx.globalAlpha=c.handoffDustAmount*smooth(age*12)*flicker;
+      ctx.globalCompositeOperation='multiply';
+      ctx.translate(motion==='Float'?Math.sin(drift*3)*w*.025:0,Math.sin(drift*2)*h*.035*direction);
+      image(ctx,c.handoffDustTexture,w,h,{scale:1.12});
+      ctx.restore();
+      return;
+    }
+    for(let index=1;index<=120;index++) {
+      const x=wrap(index*.61803399+(motion==='Float'?Math.sin(index+drift*3)*.035:0));
+      const direction=motion==='Fall'?1:motion==='Flicker'?0:-1;
+      const y=wrap(index*.75487766+direction*drift*(.12+index%7*.012));
+      const flicker=.62+.38*Math.sin(index*3+drift*(motion==='Flicker'?22:4));
+      ctx.globalAlpha=c.handoffDustAmount*smooth(age*12)*flicker;
+      ctx.fillStyle=index%3?'#fff4db':'#30261d';
+      ctx.beginPath();
+      ctx.ellipse(x*w,y*h,h*(.0007+index%5*.00054),h*.0012,index,0,Math.PI*2);
+      ctx.fill();
+    }
     ctx.restore();
   }
 
@@ -1741,17 +2045,40 @@
   }
 
   function drawMapDrop(ctx,w,h,c,time,seconds) {
+    const motion=smooth((time-c.mapMotionStart)/c.mapMotionLength);
+    const {vertical,reverse}=impactAxis(c.mapGlideDirection);
+    const sign=reverse?-1:1;
+    const dx=vertical?0:sign*w;
+    const dy=vertical?sign*h:0;
+    if (c.mapSceneMotion==='Glide to another map' && motion>0) {
+      ctx.save();
+      ctx.translate(dx*motion,dy*motion);
+      drawMapScene(ctx,w,h,c,time,seconds);
+      ctx.translate(-dx,-dy);
+      drawMapScene(ctx,w,h,{...c,mapLook:c.mapNextLook,mapCountry:c.mapNextCountry,
+        mapRouteStyle:'Off'},time,seconds,0,0,0,true);
+      ctx.restore();
+      return;
+    }
+    const parallax=c.mapSceneMotion==='Opposing parallax'?motion*c.mapMotionAmount:0;
+    const oceanZoom=c.mapSceneMotion==='Backdrop zoom out'?(1-motion)*c.mapMotionAmount:0;
+    drawMapScene(ctx,w,h,c,time,seconds,dx*parallax*.32,dy*parallax*.32,oceanZoom);
+  }
+
+  function drawMapScene(ctx,w,h,c,time,seconds,shiftX=0,shiftY=0,oceanZoom=0,hideRoute=false) {
     loadCountryPaths();
     const [ocean,land,border]=mapPalettes[c.mapLook] || mapPalettes['Terrain green'];
     const zw=w*c.mapZoom, zh=h*c.mapZoom;
-    const ox=w/2-zw*c.mapCenterX, oy=h/2-zh*c.mapCenterY;
+    const ox=w/2-zw*c.mapCenterX+shiftX, oy=h/2-zh*c.mapCenterY+shiftY;
     const project=([lat,lon])=>[ox+(lon+180)/360*zw,oy+(78-lat)/138*zh];
     ctx.save();
+    ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
     ctx.fillStyle=ocean;ctx.fillRect(0,0,w,h);
-    if(c.mapWater==='On') {
+    if(c.mapWater==='On' || oceanZoom>0 || c.mapSceneMotion==='Backdrop zoom out' || c.mapSceneMotion==='Opposing parallax') {
       ctx.save();ctx.globalAlpha=.2;
-      ctx.translate(Math.sin(seconds*.42)*w*.045,Math.cos(seconds*.29)*h*.03);
-      image(ctx,base+'water.webp',w,h,{scale:1.13});ctx.restore();
+      const waterTime=c.mapWater==='On'?seconds:0;
+      ctx.translate(Math.sin(waterTime*.42)*w*.045-shiftX,Math.cos(waterTime*.29)*h*.03-shiftY);
+      image(ctx,base+'water.webp',w,h,{scale:1.13+oceanZoom+2*Math.max(Math.abs(shiftX/w),Math.abs(shiftY/h))});ctx.restore();
     }
     if(c.mapLook==='Atlas grid') {
       ctx.strokeStyle='rgba(200,219,233,.17)';ctx.lineWidth=1;ctx.beginPath();
@@ -1783,6 +2110,10 @@
         cloud.addColorStop(0,'rgba(218,235,246,.19)');cloud.addColorStop(1,'transparent');
         ctx.fillStyle=cloud;ctx.fillRect(cx-w*.12,cy-w*.12,w*.24,w*.24);
       }
+    }
+    if(hideRoute) {
+      ctx.restore();
+      return;
     }
     const waypoints=mapWaypoints(c.mapStops);
     const stops=waypoints.map(project);
@@ -2383,6 +2714,8 @@
       drawStatic(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'color-impact') {
       drawColorImpact(ctx,w,h,c,time);
+    } else if (tpl.id === 'speaker-quote-card') {
+      drawSpeakerQuote(ctx,w,h,c,time);
     } else if (tpl.id === 'background-handoff') {
       drawBackgroundHandoff(ctx,w,h,c,time);
     } else if (tpl.id === 'screen-blur') {
