@@ -42299,7 +42299,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
 }
 
-function renderCustomizerFrameAtTime(targetTime) {
+function renderCustomizerFrameAtTime(targetTime, {seek = false} = {}) {
   const hasMultipleScenes = Array.isArray(projectScenes) && projectScenes.length > 1;
   const totalSeqDur = hasMultipleScenes
     ? projectScenes.reduce((acc, sc) => acc + (sc.duration || 6), 0)
@@ -42315,7 +42315,7 @@ function renderCustomizerFrameAtTime(targetTime) {
     aud.currentTime = clampedTime % aud.duration;
   }
 
-  updateTopCustomizerFrame(clampedTime, performance.now(), {seek:true});
+  updateTopCustomizerFrame(clampedTime, performance.now(), {seek});
 }
 
 function startTopCustomizerLoop() {
@@ -45759,13 +45759,13 @@ function bindTopTemplateCustomizerEvents() {
       isScrubbing = true;
       scrubberWrap.classList.add('dragging');
       const { targetTime } = getScrubPctAndTarget(e.clientX);
-      renderCustomizerFrameAtTime(targetTime);
+      renderCustomizerFrameAtTime(targetTime, {seek:true});
       updateTooltipPos(e.clientX);
 
       const onWindowMouseMove = (moveEvt) => {
         if (!isScrubbing) return;
         const { targetTime: moveTarget } = getScrubPctAndTarget(moveEvt.clientX);
-        renderCustomizerFrameAtTime(moveTarget);
+        renderCustomizerFrameAtTime(moveTarget, {seek:true});
         updateTooltipPos(moveEvt.clientX);
       };
 
@@ -45774,7 +45774,7 @@ function bindTopTemplateCustomizerEvents() {
           isScrubbing = false;
           scrubberWrap.classList.remove('dragging');
           const { targetTime: finalTarget } = getScrubPctAndTarget(upEvt.clientX);
-          renderCustomizerFrameAtTime(finalTarget);
+          renderCustomizerFrameAtTime(finalTarget, {seek:true});
         }
         window.removeEventListener('mousemove', onWindowMouseMove);
         window.removeEventListener('mouseup', onWindowMouseUp);

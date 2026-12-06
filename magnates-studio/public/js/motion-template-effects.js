@@ -413,9 +413,12 @@
   function startPaperPreview(root, host, id) {
     let previousFrame, lastDraw = -1, time = 0;
     const preview = root.paperPreview = {
-      time:0, timelineTime:null, manual:false,
+      time:0, timelineTime:null, manual:false, lastAdvance:-Infinity,
       setTimelineTime(seconds, seek) {
-        if (seek || window.topCustomizerState?.isPlaying) this.manual = true;
+        if (seek) this.manual = true;
+        if (window.topCustomizerState?.isPlaying && seconds !== this.timelineTime) {
+          this.lastAdvance = performance.now();
+        }
         this.timelineTime = seconds;
       }
     };
@@ -429,7 +432,10 @@
       const editing = document.activeElement?.matches(
         '.motion-effect-controls :is(input, textarea, select), #tpl-modal-preview-stage [contenteditable="true"]'
       );
-      if (state?.isPlaying || preview.manual) {
+      // Like the Deal Term Sheet, keep a local animation clock when there
+      // is no advancing transport. A playback flag alone supplies no frames.
+      const transportAdvancing = state?.isPlaying && now - preview.lastAdvance < 180;
+      if (transportAdvancing || (preview.manual && !state?.isPlaying)) {
         time = Math.max(0, Math.min(duration, preview.timelineTime ?? 0));
       } else if (!editing) {
         time = (time + elapsed) % duration;
@@ -495,7 +501,7 @@
     mesh.frustumCulled = false;
     scene.add(mesh);
     let wasEditing = false, lastFrame = -Infinity;
-    const active = () => !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d') && !webgl.getContext().isContextLost();
+    const active = () => !!(window.topCustomizerState?.paperPreviewMode === '3d' || (window.topCustomizerState?.paperPreviewMode !== 'video' && window.topCustomizerState?.is3DMode)) && !webgl.getContext().isContextLost();
     const drawFlat = () => {
       const root = surface.parentElement;
       if (!root) return;
