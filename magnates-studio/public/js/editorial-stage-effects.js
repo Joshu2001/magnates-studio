@@ -169,13 +169,21 @@
     ],
     'ink-recede': [
       photo('incoming','Image revealed underneath'),
+      ['inkPreset','Ink palette',['Custom','Sumi Black','Sepia Wash','Crimson Ink','Midnight Indigo','Toxic Emerald','Royal Violet']],
       ['inkColor','Ink color','#0b0a0c'],
-      ['inkRetreat','Retreat pattern',['Broken pools','Center pull','Drain to one side']],
+      ['inkEdgeColor','Wet edge color','#4a3228'],
+      ['inkRetreat','Retreat pattern',['Broken pools','Center pull','Drain to one side','Middle to left','Middle to right','Both sides recede','Edges inward','Top & bottom split']],
       ['inkDirection','Drain toward',['Bottom','Top','Left','Right']],
+      ['inkPlayback','Playback',['Recede out','Bleed in']],
+      ['inkEase','Motion curve',['Smooth','Snap out','Slow drift','Linear']],
       range('inkStart','Start hold',0,.35,.1),
-      range('inkSpeed','Retreat speed',.4,2.5,1,.05),
+      range('inkSpeed','Retreat speed',.25,3,1,.05),
+      range('inkOpacity','Ink opacity',.2,1,1,.02),
       range('inkBreakup','Edge breakup',0,1,.68),
-      range('inkWetEdge','Wet edge strength',0,1,.55)
+      range('inkGrain','Pigment grain',0,1,.35),
+      range('inkWetEdge','Wet edge strength',0,1,.55),
+      ['inkOverlay','Overlay effect',['None','Clouds','Raining clouds','Fog']],
+      range('inkOverlayAmount','Overlay intensity',0,1,.65)
     ],
     'paper-cutout-transitions': [
       ['style','Paper cutout',Object.keys(paperCuts)],
@@ -1384,21 +1392,94 @@
     return top*(1-sy)+bottom*sy;
   }
 
+  const inkPalettes = {
+    'Sumi Black': ['#0b0a0c', '#3c2e26'],
+    'Sepia Wash': ['#2c1c12', '#7c5338'],
+    'Crimson Ink': ['#26060b', '#8f1d2c'],
+    'Midnight Indigo': ['#090f24', '#2c4682'],
+    'Toxic Emerald': ['#071e16', '#1e6e50'],
+    'Royal Violet': ['#190b28', '#68309e']
+  };
+
+  function drawInkAtmosphere(ctx, w, h, c, time) {
+    const mode = c.inkOverlay;
+    const amt = clamp(c.inkOverlayAmount ?? .65);
+    if (!mode || mode === 'None' || amt <= .01) return;
+    ctx.save();
+    if (mode === 'Clouds' || mode === 'Raining clouds') {
+      const dark = mode === 'Raining clouds';
+      const count = 7;
+      for (let i = 0; i < count; i++) {
+        const cx = ((i * .22 + time * (.08 + (i % 3) * .025)) % 1.35 - .18) * w;
+        const cy = (dark ? .08 + (i % 3) * .06 : .14 + (i % 4) * .16) * h;
+        const rx = w * (.18 + (i % 3) * .06);
+        const ry = h * (.09 + (i % 2) * .04);
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+        grad.addColorStop(0, dark ? `rgba(38,44,58,${.52 * amt})` : `rgba(235,240,248,${.42 * amt})`);
+        grad.addColorStop(.55, dark ? `rgba(28,33,44,${.28 * amt})` : `rgba(210,220,235,${.2 * amt})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (dark) {
+        ctx.strokeStyle = `rgba(186,210,240,${.42 * amt})`;
+        ctx.lineWidth = Math.max(1, w * .0014);
+        ctx.lineCap = 'round';
+        for (let i = 0; i < 65; i++) {
+          const rx = ((i * .173 + time * .12) % 1) * w;
+          const ry = ((i * .291 + time * (1.35 + (i % 4) * .18)) % 1.15 - .08) * h;
+          const len = h * (.035 + (i % 3) * .014);
+          ctx.beginPath();
+          ctx.moveTo(rx, ry);
+          ctx.lineTo(rx - len * .18, ry + len);
+          ctx.stroke();
+        }
+      }
+    } else if (mode === 'Fog') {
+      for (let i = 0; i < 6; i++) {
+        const cx = ((i * .26 + time * (.05 + (i % 2) * .02)) % 1.4 - .2) * w;
+        const cy = h * (.42 + (i % 3) * .18);
+        const rx = w * .38;
+        const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, rx);
+        grad.addColorStop(0, `rgba(218,226,238,${.32 * amt})`);
+        grad.addColorStop(.6, `rgba(190,202,218,${.14 * amt})`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, rx, h * .22, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+    ctx.restore();
+  }
+
   function drawInkRecede(ctx,w,h,c,time) {
     if (!c.foregroundPass) image(ctx,c.incoming || documentaryAssets+'photo-city.webp',w,h);
-    const progress=clamp((time-c.inkStart)/Math.min(1-c.inkStart,.62/c.inkSpeed));
-    if (progress>=1) return;
-    const color=/^#[0-9a-f]{6}$/i.test(c.inkColor)?c.inkColor:'#0b0a0c';
+    const playhead=c.inkPlayback==='Bleed in'?1-time:time;
+    const rawProgress=clamp((playhead-c.inkStart)/Math.min(1-c.inkStart,.62/Math.max(.2,c.inkSpeed)));
+    if (rawProgress>=1) {
+      drawInkAtmosphere(ctx,w,h,c,time);
+      return;
+    }
+    const palette=inkPalettes[c.inkPreset];
+    const color=palette?palette[0]:(/^#[0-9a-f]{6}$/i.test(c.inkColor)?c.inkColor:'#0b0a0c');
+    const edgeHex=palette?palette[1]:(/^#[0-9a-f]{6}$/i.test(c.inkEdgeColor)?c.inkEdgeColor:'#4a3228');
+    const inkAlpha=clamp(c.inkOpacity ?? 1, .1, 1);
     ctx.save();
-    if (progress===0) {
+    if (rawProgress===0) {
+      ctx.globalAlpha*=inkAlpha;
       ctx.fillStyle=color;
       ctx.fillRect(0,0,w,h);
       ctx.restore();
+      drawInkAtmosphere(ctx,w,h,c,time);
       return;
     }
     inkSlab ||= document.createElement('canvas');
     const cols=360, rows=Math.max(64,Math.min(360,Math.round(cols*h/w)));
-    const key=[rows,c.inkRetreat,c.inkDirection,c.inkBreakup].join(':');
+    const grainAmt=clamp(c.inkGrain ?? .35);
+    const key=[rows,c.inkRetreat,c.inkDirection,c.inkBreakup,grainAmt].join(':');
     if (inkField?.key!==key) {
       inkSlab.width=cols;
       inkSlab.height=rows;
@@ -1408,9 +1489,14 @@
       for(let j=0;j<rows;j++) for(let i=0;i<cols;i++) {
         const x=i/(cols-1), y=j/(rows-1);
         const broad=inkNoise(x*6,y*5), grain=inkNoise(x*58,y*49);
-        const breakup=(broad-.5)*.74+(inkNoise(x*19,y*17)-.5)*.3+(grain-.5)*.12;
+        const breakup=(broad-.5)*.74+(inkNoise(x*19,y*17)-.5)*.3+(grain-.5)*(.08+.24*grainAmt);
         let drain;
         if(c.inkRetreat==='Center pull') drain=1-Math.hypot((x-.5)*1.6,y-.5);
+        else if(c.inkRetreat==='Middle to left') drain=x>.5?(x-.5)*.35:(.5-x)*2;
+        else if(c.inkRetreat==='Middle to right') drain=x<.5?(.5-x)*.35:(x-.5)*2;
+        else if(c.inkRetreat==='Both sides recede') drain=Math.abs(x-.5)*2;
+        else if(c.inkRetreat==='Edges inward') drain=1-Math.abs(x-.5)*2;
+        else if(c.inkRetreat==='Top & bottom split') drain=Math.abs(y-.5)*2;
         else if(c.inkRetreat==='Drain to one side') {
           drain=c.inkDirection==='Top'?1-y:c.inkDirection==='Left'?1-x:c.inkDirection==='Right'?x:y;
         } else drain=broad*.65+inkNoise(x*3+11,y*3)*.35;
@@ -1421,19 +1507,22 @@
       inkField={key,values,min,max,layer,frame:layer.createImageData(cols,rows)};
     }
     const {values,min,max,layer,frame}=inkField;
-    const threshold=min+(max-min)*smooth(progress);
+    const eased=c.inkEase==='Linear'?rawProgress:c.inkEase==='Snap out'?1-(1-rawProgress)**3:c.inkEase==='Slow drift'?rawProgress**1.8:smooth(rawProgress);
+    const threshold=min+(max-min)*eased;
     const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    const ergb=[1,3,5].map(i=>parseInt(edgeHex.slice(i,i+2),16));
     for(let i=0;i<values.length;i++) {
       const edge=values[i]-threshold;
-      const wet=Math.max(0,1-Math.abs(edge-.022)/.034)*c.inkWetEdge;
-      frame.data[i*4]=rgb[0]+wet*44;
-      frame.data[i*4+1]=rgb[1]+wet*34;
-      frame.data[i*4+2]=rgb[2]+wet*29;
-      frame.data[i*4+3]=Math.round(255*clamp((edge+.011)/.023));
+      const wet=Math.max(0,1-Math.abs(edge-.022)/.036)*c.inkWetEdge;
+      frame.data[i*4]=Math.round(rgb[0]*(1-wet)+ergb[0]*wet);
+      frame.data[i*4+1]=Math.round(rgb[1]*(1-wet)+ergb[1]*wet);
+      frame.data[i*4+2]=Math.round(rgb[2]*(1-wet)+ergb[2]*wet);
+      frame.data[i*4+3]=Math.round(255*inkAlpha*clamp((edge+.011)/.023));
     }
     layer.putImageData(frame,0,0);
     ctx.drawImage(inkSlab,0,0,w,h);
     ctx.restore();
+    drawInkAtmosphere(ctx,w,h,c,time);
   }
 
   function drawPaperCut(ctx,w,h,c,time) {
