@@ -921,6 +921,31 @@
     }
   }
 
+  // The print, fibers and shadow share a silhouette but occupy separate layers.
+  function drawPaperContact(ctx, surface, x, y, w, h, amount) {
+    ctx.save();
+    ctx.shadowColor=`rgba(17,11,8,${amount*.62})`;
+    ctx.shadowBlur=Math.min(w,h)*.012*amount;
+    ctx.shadowOffsetY=Math.min(w,h)*.004*amount;
+    ctx.drawImage(surface,x,y,w,h);
+    ctx.restore();
+  }
+
+  function shadePrintEdge(ctx, mask, w, h) {
+    // An inset shadow is formed by moving the opaque exterior inward, then
+    // retaining the shading only where the printed face already exists.
+    const rim=document.createElement('canvas');
+    rim.width=Math.round(w); rim.height=Math.round(h);
+    const shade=rim.getContext('2d');
+    shade.fillStyle='rgba(31,20,13,.29)';
+    shade.fillRect(0,0,w,h);
+    shade.globalCompositeOperation='destination-out';
+    shade.filter=`blur(${Math.max(.8,h*.0035)}px)`;
+    shade.drawImage(mask,0,0,w,h);
+    ctx.globalCompositeOperation='source-atop';
+    ctx.drawImage(rim,0,0,w,h);
+  }
+
   // Cache the assembled pieces so playback only moves the cutouts.
   const paperCompositeCache = new Map();
   function paperPiece(style,part,outgoing,w,h,angle,tone,paperPieces) {
@@ -941,6 +966,7 @@
     layer.translate(-frameW/2,-frameH/2);
     image(layer,outgoing,frameW,frameH);
     layer.resetTransform();
+    shadePrintEdge(layer,mask,w,h);
     layer.globalCompositeOperation='destination-over';
     if (tone==='Warm cream') layer.filter='sepia(.38)';
     if (tone==='Cool gray') layer.filter='brightness(.85)';
@@ -1247,7 +1273,32 @@
     image(layer,outgoing,w,h);
     layer.globalCompositeOperation='source-over';
 
-    ctx.drawImage(holeSlab,0,0,w,h);
+    if (!peeling && motion==='Spreading reveal') {
+      const contour=holeContour(mask);
+      ctx.save();
+      ctx.lineCap='round';
+      ctx.lineJoin='round';
+      ctx.shadowColor=`rgba(21,12,8,${c.shadow*.68})`;
+      ctx.shadowBlur=h*.009*c.shadow;
+      ctx.shadowOffsetY=h*.004*c.shadow;
+      ctx.strokeStyle=c.tone==='Warm cream'?'#e7d5bb':'#eae7df';
+      for(let i=0;i<contour.length;i+=3) {
+        const fiber=Math.max(0,paperBite(i*.39)+.22);
+        if(fiber<.08) continue;
+        ctx.lineWidth=h*(.0015+fiber*.008);
+        ctx.beginPath();
+        for(let j=0;j<=3;j++) {
+          const point=contour[(i+j)%contour.length];
+          const px=cx+point.x*mw, py=cy+point.y*mh;
+          if(j===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+      drawPaperContact(ctx,holeSlab,0,0,w,h,c.shadow*.5);
+      return;
+    }
+    drawPaperContact(ctx,holeSlab,0,0,w,h,c.shadow*.5);
     if (peeling || style==='puncture-tear') {
       drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style);
       return;
@@ -1300,25 +1351,29 @@
     });
     [...edge].reverse().forEach(([x,y],i)=>ctx.lineTo((x-.5)*cross,(y-.5)*depth+sign*curl*Math.sin(Math.PI*i/(edge.length-1))));
     ctx.closePath();
+    ctx.shadowColor=`rgba(24,14,8,${c.shadow*.55})`;
+    ctx.shadowBlur=Math.min(depth*.017,curl*.35)*c.shadow;
+    ctx.shadowOffsetY=depth*.005*c.shadow;
     ctx.fillStyle='#baa68c';
     ctx.fill();
     ctx.clip();
     ctx.shadowColor='transparent';
     const texture=loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
     if(texture?.naturalWidth) ctx.drawImage(texture,-cross/2,-depth*.65,cross,depth*1.3);
-    for(let i=1;i<edge.length;i++) {
-      const [u0,v0]=edge[i-1], [u1,v1]=edge[i];
-      const x0=(u0-.5)*cross, x1=(u1-.5)*cross;
-      const y0=(v0-.5)*depth, y1=(v1-.5)*depth;
-      const lift=sign*curl*Math.sin(Math.PI*i/(edge.length-1));
-      const y=(y0+y1)/2;
-      if (Math.abs(lift)<.01) continue;
-      const shade=ctx.createLinearGradient(0,y,0,y+lift);
-      shade.addColorStop(0,'rgba(57,36,20,.65)');
-      shade.addColorStop(.46,'rgba(255,245,220,.30)');
-      shade.addColorStop(1,'rgba(67,43,25,.24)');
+    // One light field for the whole fold. Using a gradient for each narrow
+    // strip made the underside read as a row of disconnected bands.
+    const first=edge[0], last=edge.at(-1);
+    const slope=(last[1]-first[1])*depth/Math.max(1,(last[0]-first[0])*cross);
+    const mid=edge[Math.floor(edge.length/2)];
+    const x=(mid[0]-.5)*cross, y=(mid[1]-.5)*depth;
+    const normalY=sign*curl/(1+slope*slope);
+    if (Math.abs(normalY)>.01) {
+      const shade=ctx.createLinearGradient(x,y,x-slope*normalY,y+normalY);
+      shade.addColorStop(0,'rgba(42,27,17,.53)');
+      shade.addColorStop(.46,'rgba(255,245,220,.24)');
+      shade.addColorStop(1,'rgba(67,43,25,.27)');
       ctx.fillStyle=shade;
-      ctx.fillRect(x0,Math.min(y0,y1,y0+lift,y1+lift),x1-x0+.4,Math.abs(lift)+Math.abs(y1-y0)+2);
+      ctx.fillRect(-cross/2,-depth, cross,depth*2);
     }
     ctx.restore();
   }
@@ -1330,6 +1385,13 @@
     const {start,end}=paperTiming(c);
     const progress=clamp((time-start)/Math.max(.01,end-start));
     if (progress===0) {
+      // Load both scenes and the silhouettes before the tear starts moving.
+      loadImage(incoming);
+      for(let part=0;part<count;part++) {
+        const path=paperPath(style,part);
+        loadImage(path);
+        loadImage(path.replace('.webp','-face.webp'));
+      }
       image(ctx,outgoing,w,h);
       return;
     }
@@ -1356,7 +1418,7 @@
       drawCurlingPaper(ctx,w,h,c,outgoing,progress,false,true,style);
       return;
     }
-    const curling=['Rolling peel','Lift and peel','Spreading reveal'].includes(motion);
+    const curling=['Rolling peel','Lift and peel'].includes(motion);
     const turn=c.direction==='Quarter turn';
     const angle=turn?Math.PI/2:c.direction==='Opposite'?Math.PI:0;
     const dw=turn?h:w, dh=turn?w:h;
@@ -1393,10 +1455,7 @@
       } else if (motion==='Split and scatter') {
         ctx.rotate(side*spread*.19);
       }
-      ctx.shadowColor=`rgba(14,9,6,${c.shadow*.85*Math.min(1,progress*9)})`;
-      ctx.shadowBlur=h*.025*c.shadow;
-      ctx.shadowOffsetY=h*.019*c.shadow;
-      ctx.drawImage(piece,-dw/2,-dh/2,dw,dh);
+      drawPaperContact(ctx,piece,-dw/2,-dh/2,dw,dh,c.shadow*Math.min(1,progress*9));
       if (curling) drawPieceCurl(ctx,piece,dw,dh,dx,dy,c,progress);
       ctx.restore();
     });
