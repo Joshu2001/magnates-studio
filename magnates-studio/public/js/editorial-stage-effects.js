@@ -53,13 +53,14 @@
     burst:'Split and scatter', crumple:'Crumple and lift', strip:'Horizontal tear',
     strips:'Staggered strips', peel:'Rolling peel', 'black-rip':'Jagged sweep',
     diagonal:'Diagonal tear', 'rough-gap':'Spreading reveal', deckle:'Lift and peel',
-    'hole-burst':'Spreading reveal', 'puncture-tear':'Spreading reveal', 'heart-tear':'Spreading reveal'
+    'hole-burst':'Rolling peel', 'puncture-tear':'Lift and peel', 'heart-tear':'Lift and peel'
   };
   function paperTiming(c) {
     const span=c.width/Math.max(.35,Number(c.paperSpeed)||1);
-    const scale=Math.max(1,c.cutAt+span/2);
-    const start=Math.max(0,c.cutAt-span/2)/scale;
-    return {start,end:(c.cutAt+span/2)/scale,scale};
+    const start=Math.max(0,c.cutAt-span/2);
+    const end=start+span;
+    const scale=Math.max(1,end);
+    return {start:start/scale,end:end/scale,scale};
   }
   const paperPath = (name, part) => `/assets/paper-cutout-transitions/${name}-${part}.webp`;
   function previewImage(id,key,choice,style) {
@@ -148,6 +149,7 @@
       ['tone','Paper tone',['Original','Warm cream','Cool gray']],
       ['paperMotion','Paper motion',['Match paper style',...new Set([...Object.values(paperMotions),'Procedural curl','Procedural spread','Rolling scroll'])]],
       range('paperSpeed','Motion speed',.35,2.5,1,.05),
+      ['paperPlayback','Playback direction',['Forward','Reverse']],
       ['peelFrom','Peel starts at',['Top','Bottom','Left','Right']],
       range('paperCurl','Curl size',.02,.23,.105),
       range('paperLift','Corner lift',0,1,.65),
@@ -1010,10 +1012,10 @@
     return contour;
   }
 
-  function drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style) {
+  function drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style,outgoing,w,h) {
     const contour=holeContour(mask);
     const texture=loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
-    const count=style==='puncture-tear'?5:8;
+    const count=style==='heart-tear'?6:style==='puncture-tear'?5:8;
     const order={Right:0,Bottom:1,Left:2,Top:3}[c.peelFrom] ?? 3;
     const curl=Math.min(mw,mh)*c.paperCurl;
     for(let flap=0;flap<count;flap++) {
@@ -1029,26 +1031,37 @@
       const [x,y]=points[Math.floor(points.length/2)];
       const delay=motion==='Rolling scroll'?flap*.055:motion==='Rolling peel'?flap*.026:flap*.043;
       const turn=smooth((progress-delay)/.32);
-      const depth=curl*(.34+.66*turn)*(.73+.27*Math.sin(flap*2.31+1));
+      if (!turn) continue;
+      const foldAngle=turn*(Math.PI*.84+c.paperLift*.4);
+      const length=curl*(.73+.27*Math.sin(flap*2.31+1))*smooth(turn*4);
+      const projected=-Math.cos(foldAngle)*length;
+      const elevation=Math.sin(foldAngle)*length;
+      const depth=Math.abs(projected);
       if (depth<.5) continue;
-      const tipX=x+dx*depth, tipY=y+dy*depth;
+      const tipX=x+dx*projected, tipY=y+dy*projected;
+      const underside=projected>0;
       const [sx,sy]=points[0], [ex,ey]=points.at(-1);
       ctx.save();
       ctx.beginPath();
       ctx.moveTo(sx,sy);
       points.slice(1).forEach(([px,py])=>ctx.lineTo(px,py));
-      ctx.bezierCurveTo(ex+dx*depth*.58,ey+dy*depth*.58,tipX-dy*depth*.36,tipY+dx*depth*.36,tipX,tipY);
+      ctx.bezierCurveTo(ex+dx*projected*.58,ey+dy*projected*.58,tipX-dy*depth*.36,tipY+dx*depth*.36,tipX,tipY);
       ctx.quadraticCurveTo(tipX+dy*depth*.31,tipY-dx*depth*.31,sx,sy);
       ctx.closePath();
       ctx.shadowColor=`rgba(22,16,9,${c.shadow*.76})`;
-      ctx.shadowBlur=depth*.17;
-      ctx.shadowOffsetX=dx*depth*.2;
-      ctx.shadowOffsetY=dy*depth*.2+depth*.11;
+      ctx.shadowBlur=1+elevation*.2;
+      ctx.shadowOffsetX=elevation*.16;
+      ctx.shadowOffsetY=elevation*.32;
       ctx.fillStyle=c.tone==='Cool gray'?'#d9dadd':'#e2d0b6';
       ctx.fill();
       ctx.clip();
       ctx.shadowColor='transparent';
-      if(texture?.naturalWidth) ctx.drawImage(texture,x-depth*2,y-depth*2,depth*4,depth*4);
+      if (underside) {
+        if(texture?.naturalWidth) ctx.drawImage(texture,x-length*2,y-length*2,length*4,length*4);
+      } else {
+        // Carry the printed face until the flap turns far enough to expose its back.
+        image(ctx,outgoing,w,h);
+      }
       const shade=ctx.createLinearGradient(x,y,tipX,tipY);
       shade.addColorStop(0,'rgba(49,33,21,.68)');
       shade.addColorStop(.32,'rgba(90,67,43,.28)');
@@ -1121,7 +1134,7 @@
     }
     drawPaperContact(ctx,holeSlab,0,0,w,h,c.shadow*.5);
     if (peeling || style==='puncture-tear') {
-      drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style);
+      drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style,outgoing,w,h);
       return;
     }
 
@@ -1270,7 +1283,8 @@
     const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
     const incoming=c.incoming || documentaryAssets+'photo-city.webp';
     const {start,end}=paperTiming(c);
-    const progress=clamp((time-start)/Math.max(.01,end-start));
+    const playhead=c.paperPlayback==='Reverse'?1-time:time;
+    const progress=clamp((playhead-start)/Math.max(.01,end-start));
     if (progress===0) {
       // Load both scenes and the silhouettes before the tear starts moving.
       loadImage(incoming);
@@ -1283,7 +1297,10 @@
       return;
     }
     if (!c.foregroundPass) image(ctx,incoming,w,h);
-    if (progress===1) return;
+    if (progress===1) {
+      loadImage(outgoing);
+      return;
+    }
 
     const motion=c.paperMotion==='Match paper style'
       ? paperMotions[style]
