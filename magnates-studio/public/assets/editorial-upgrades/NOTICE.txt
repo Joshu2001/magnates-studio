@@ -1,0 +1,7 @@
+countries.json contains Natural Earth 1:110m Admin 0 Countries geometry, rounded
+to three decimal places, with country names and codes. Natural Earth is public
+domain: https://www.naturalearthdata.com/about/terms-of-use/
+Source: https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_110m_admin_0_countries.geojson
+map-relief.webp is derived from Natural Earth 1:50m Natural Earth II shaded
+relief with water, cropped to 78°N–60°S and resized for this projection.
+Source: https://naturalearth.s3.amazonaws.com/50m_raster/NE2_50M_SR_W.zip

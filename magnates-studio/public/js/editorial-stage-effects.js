@@ -180,6 +180,44 @@
       ['customAccent','Accent source',['Style preset','Custom color']],range('digitSize','Digit size',.12,.38,.25),
       range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
     ],
+    'color-impact': [
+      photo('impactSubject','Transparent subject cutout'),photo('impactBackground','Scene image'),
+      ['impactTitle','Impact text','EXPOSED'],
+      ['impactMode','Layering',['Behind head and neck','Horizontal color sweep']],
+      ['impactDirection','Sweep direction',['Left to right','Right to left']],
+      ['impactColor','Shift color','#eb4779'],
+      range('impactSpeed','Sweep speed',.55,2.5,1,.05),
+      range('neckLine','Neck mask height',.28,.86,.69),
+      range('impactAmount','Tint strength',0,1,.49),
+      range('impactScale','Subject scale',.45,1.25,.95)
+    ],
+    'screen-blur': [
+      ['recording','Screen image or video','media',null,null,''],
+      ['recordingFrame','Window frame',['On','Off']],
+      ['recordingHud','Recording indicator',['On','Off']],
+      ['focusLens','Focus lens',['On','Off']],
+      range('focusX','Focus position X',.15,.85,.62),
+      range('focusY','Focus position Y',.16,.84,.52),
+      range('focusSize','Focus size',.13,.5,.3),
+      range('focusZoom','Focus magnification',1,2.5,1.32,.05),
+      range('screenBlur','Background blur',0,20,6,1)
+    ],
+    'map-pin-drop': [
+      ['mapLook','Map look',['Terrain green','Blueprint blue','Political graphite','Atlas grid']],
+      ['mapCountry','Highlight country (name or ISO code)','Ukraine'],
+      ['countryFill','Country fill','#e98c48'],['countryBorder','Country outline','#ffd299'],
+      ['mapBorders','Country borders',['On','Off']],['mapLabels','Place labels',['On','Off']],
+      ['mapWater','Ocean motion',['On','Off']],['mapClouds','Drifting clouds',['Off','On']],
+      ['pinLook','3D pin style',['Glass ball','Map marker','Brass tack']],['pinTint','Pin color','#eb412d'],
+      ['pinAction','Pin motion',['Drop and travel','Drop at destination','Stay at destination']],
+      range('mapPinSize','Pin size',.05,.23,.14),
+      range('mapTravelSpeed','Travel speed',.55,2.5,1,.05),
+      ['mapStops','Route waypoints (lat, lon; …)','40.713, -74.006; 51.507, -0.128; 50.450, 30.523'],
+      ['mapDestination','Destination label','Kyiv, Ukraine'],
+      ['mapRouteStyle','Route line',['Dashed','Solid','Dotted','Off']],['mapRouteColor','Route color','#ffc075'],
+      range('mapRouteCurve','Route arch',0,.2,.07),
+      range('mapZoom','Map zoom',1,3,1,.05),range('mapCenterX','Map center X',0,1,.5),range('mapCenterY','Map center Y',0,1,.45)
+    ],
     'classified-stamp': [
       ['paperStyle','Document paper',Object.keys(classifiedPapers)],
       ['backdrop','Desk background',Object.keys(classifiedDesks)],
@@ -1289,6 +1327,330 @@
     ctx.restore();
   }
 
+  const upgradedAssets='/assets/editorial-upgrades/';
+  let impactLayer, impactTint;
+  function drawColorImpact(ctx,w,h,c,time) {
+    const subject=c.impactSubject || upgradedAssets+'impact-portrait.webp';
+    if (!c.foregroundPass) image(ctx,c.impactBackground || documentaryAssets+'photo-night.webp',w,h,{scale:1.04});
+    impactLayer ||= document.createElement('canvas');
+    if (impactLayer.width!==w || impactLayer.height!==h) {
+      impactLayer.width=w; impactLayer.height=h;
+    }
+    const layer=impactLayer.getContext('2d');
+    layer.clearRect(0,0,w,h);
+    layer.save();
+    layer.translate(w*.14,h*.13);
+    image(layer,subject,w,h,{contain:true,scale:c.impactScale});
+    layer.restore();
+    const phase=smooth((time-.1)*c.impactSpeed/.46);
+    const rtl=c.impactDirection==='Right to left';
+    const edge=(rtl?1-phase:phase)*w;
+    const held=c.impactMode==='Behind head and neck';
+    ctx.save();
+    if (c.impactTitle && phase>0) {
+      ctx.globalAlpha=phase;
+      ctx.fillStyle=c.impactColor;
+      ctx.font=`900 ${h*.115}px Arial,sans-serif`;
+      ctx.fillText(c.impactTitle,w*.07,h*.54,w*.75);
+    }
+    ctx.restore();
+    if (phase>0) {
+      impactTint ||= document.createElement('canvas');
+      if(impactTint.width!==w || impactTint.height!==h) {
+        impactTint.width=w; impactTint.height=h;
+      }
+      const tint=impactTint.getContext('2d');
+      tint.clearRect(0,0,w,h);
+      tint.save();
+      const color=tint.createLinearGradient(edge-w*.05,0,edge+w*.05,0);
+      color.addColorStop(rtl?1:0,c.impactColor);
+      color.addColorStop(rtl?0:1,'transparent');
+      tint.fillStyle=color;
+      tint.fillRect(0,0,w,h);
+      if (held) {
+        tint.globalCompositeOperation='destination-in';
+        const neck=tint.createLinearGradient(0,h*(c.neckLine-.055),0,h*(c.neckLine+.055));
+        neck.addColorStop(0,'transparent');neck.addColorStop(1,'#000');
+        tint.fillStyle=neck;tint.fillRect(0,0,w,h);
+      }
+      tint.restore();
+      layer.save();
+      layer.globalCompositeOperation='source-atop';
+      layer.globalAlpha=c.impactAmount;
+      layer.drawImage(impactTint,0,0);
+      layer.restore();
+    }
+    ctx.drawImage(impactLayer,0,0);
+  }
+
+  const screenVideos=new Map();
+  function screenSource(url,seconds) {
+    if (!/\.(mp4|mov|webm|mkv|m4v)(?:[?#]|$)/i.test(url)) return loadImage(url);
+    if (!screenVideos.has(url)) {
+      if (screenVideos.size>=4) {
+        const oldest=screenVideos.keys().next().value;
+        screenVideos.get(oldest).removeAttribute('src');
+        screenVideos.get(oldest).load();
+        screenVideos.delete(oldest);
+      }
+      const video=document.createElement('video');
+      video.muted=true; video.playsInline=true; video.preload='auto';
+      video.addEventListener('seeked',()=>{
+        const stage=document.getElementById('tpl-modal-preview-stage');
+        const root=stage?.querySelector('[data-effect="screen-blur"]');
+        if(root && !window.topCustomizerState?.isPlaying)
+          window.MotionTemplateEffects?.step(stage,'screen-blur',Number(root.dataset.time || 0));
+      });
+      video.addEventListener('loadeddata',()=>redrawEditorial('screen-blur'),{once:true});
+      video.src=url;
+      screenVideos.set(url,video);
+    }
+    const video=screenVideos.get(url);
+    if(Number.isFinite(video.duration) && !video.seeking) {
+      const seek=Math.min(Math.max(0,video.duration-.033),Math.max(0,seconds));
+      if(Math.abs(video.currentTime-seek)>.065) video.currentTime=seek;
+    }
+    return video.readyState>=2?video:null;
+  }
+
+  function drawScreenRecording(ctx,w,h,c,seconds) {
+    const url=c.recording || upgradedAssets+'sample-screen.jpg';
+    const media=screenSource(url,seconds);
+    const framed=c.recordingFrame==='On';
+    const sw=framed?w*.86:w, sh=framed?h*.8:h;
+    const x=(w-sw)/2,y=(h-sh)/2+(framed?h*.025:0);
+    const fx=x+sw*c.focusX, fy=y+sh*c.focusY;
+    const fw=sw*c.focusSize, fh=fw*.55;
+    const paint=()=>{
+      const mw=media?.videoWidth || media?.naturalWidth, mh=media?.videoHeight || media?.naturalHeight;
+      if(!mw || !mh) return;
+      const scale=Math.max(sw/mw,sh/mh);
+      ctx.drawImage(media,x+(sw-mw*scale)/2,y+(sh-mh*scale)/2,mw*scale,mh*scale);
+    };
+    ctx.save();
+    ctx.fillStyle='#0e1621';ctx.fillRect(0,0,w,h);
+    if(framed) {
+      ctx.fillStyle='#202b39';ctx.beginPath();ctx.roundRect(x-2,y-h*.052,sw+4,sh+h*.052+2,h*.012);ctx.fill();
+      ['#f27273','#f3c36a','#68ca9c'].forEach((color,i)=>{
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x+h*(.026+i*.022),y-h*.025,h*.005,0,Math.PI*2);ctx.fill();
+      });
+    }
+    ctx.save();
+    ctx.beginPath();ctx.rect(x,y,sw,sh);ctx.clip();
+    ctx.filter=`blur(${c.screenBlur*h/540}px)`;paint();ctx.filter='none';
+    if(c.focusLens==='On') {
+      ctx.save();
+      ctx.beginPath();ctx.roundRect(fx-fw/2,fy-fh/2,fw,fh,h*.012);ctx.clip();
+      ctx.translate(fx,fy);ctx.scale(c.focusZoom,c.focusZoom);ctx.translate(-fx,-fy);paint();ctx.restore();
+      ctx.strokeStyle='#75d8ff';ctx.lineWidth=h*.0025;
+      ctx.beginPath();ctx.roundRect(fx-fw/2,fy-fh/2,fw,fh,h*.012);ctx.stroke();
+    }
+    ctx.restore();
+    if(c.recordingHud==='On') {
+      const mins=Math.floor(seconds/60), secs=Math.floor(seconds)%60;
+      ctx.fillStyle='rgba(8,13,20,.86)';ctx.fillRect(x+h*.017,y+h*.017,h*.173,h*.042);
+      ctx.fillStyle=Math.floor(seconds*2)%2?'#a7484c':'#ff5f61';
+      ctx.beginPath();ctx.arc(x+h*.034,y+h*.038,h*.006,0,Math.PI*2);ctx.fill();
+      ctx.fillStyle='#f1f5f9';ctx.font=`700 ${h*.018}px monospace`;
+      ctx.fillText(`REC ${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`,x+h*.049,y+h*.044);
+    }
+    ctx.restore();
+  }
+
+  const mapPalettes={
+    'Terrain green':['#123044','#557359','#8ea78c'],
+    'Blueprint blue':['#142c48','#507b96','#b2d0de'],
+    'Political graphite':['#18222c','#555d64','#a5bac3'],
+    'Atlas grid':['#232e42','#65758e','#b7c2d0']
+  };
+  let countryPaths, landMask, mapLoading, pinScene, pinLoading;
+  function redrawEditorial(id) {
+    const stage=document.getElementById('tpl-modal-preview-stage');
+    const root=stage?.querySelector(`[data-effect="${id}"]`);
+    if(root) window.MotionTemplateEffects?.step(stage,id,Number(root.dataset.time || 0));
+  }
+
+  function loadCountryPaths() {
+    if (mapLoading) return;
+    mapLoading=fetch(upgradedAssets+'countries.json').then(response=>{
+      if(!response.ok) throw new Error('Map geometry unavailable');
+      return response.json();
+    }).then(countries=>{
+      landMask=new Path2D();
+      countryPaths=countries.map(([name,code,polygons])=>{
+        const path=new Path2D();
+        for(const polygon of polygons) for(const ring of polygon) {
+          ring.forEach(([lon,lat],i)=>path[i?'lineTo':'moveTo']((lon+180)/360,(78-lat)/138));
+          path.closePath();
+        }
+        landMask.addPath(path);
+        return {name,code,path};
+      });
+      redrawEditorial('map-pin-drop');
+    }).catch(()=>{countryPaths=[];});
+  }
+
+  function loadMapPin() {
+    if(pinLoading) return;
+    pinLoading=import('/vendor/three.module.js').then(T=>{
+      const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+      renderer.setSize(176,176);
+      const scene=new T.Scene();
+      const camera=new T.PerspectiveCamera(29,1,.1,30);
+      camera.position.set(2.15,1.35,5.7);camera.lookAt(0,.1,0);
+      scene.add(new T.HemisphereLight(0xffffff,0x475061,2.1));
+      const light=new T.DirectionalLight(0xffffff,3.3);light.position.set(-2,4,4);scene.add(light);
+      const material=new T.MeshStandardMaterial({color:0xeb412d,roughness:.22,metalness:.17});
+      const shaftMaterial=new T.MeshStandardMaterial({color:0xadb9ca,roughness:.24,metalness:.82});
+      const ball=new T.Mesh(new T.SphereGeometry(.43,30,24),material);ball.position.y=.43;
+      const shaft=new T.Mesh(new T.ConeGeometry(.065,.95,20),shaftMaterial);shaft.rotation.z=Math.PI;shaft.position.y=-.28;
+      const tack=new T.Mesh(new T.CylinderGeometry(.38,.32,.21,32),material);tack.position.y=.48;
+      const marker=new T.Mesh(new T.TorusGeometry(.31,.126,18,36),material);marker.position.y=.33;
+      const point=new T.Mesh(new T.ConeGeometry(.22,.76,30),material);point.rotation.z=Math.PI;point.position.y=-.19;
+      scene.add(ball,shaft,tack,marker,point);
+      pinScene={renderer,scene,camera,material,ball,shaft,tack,marker,point,anchor:new T.Vector3()};
+      redrawEditorial('map-pin-drop');
+    }).catch(()=>{pinScene=null;});
+  }
+
+  function renderMapPin(ctx,x,y,size,c) {
+    loadMapPin();
+    if(pinScene) {
+      const {renderer,scene,camera,material,ball,shaft,tack,marker,point}=pinScene;
+      const markerStyle=c.pinLook==='Map marker';
+      material.color.set(c.pinLook==='Brass tack' && c.pinTint==='#eb412d'?'#ce963f':c.pinTint);
+      ball.visible=c.pinLook==='Glass ball';
+      tack.visible=c.pinLook==='Brass tack';
+      shaft.visible=!markerStyle;
+      marker.visible=point.visible=markerStyle;
+      const key=c.pinLook+':'+c.pinTint;
+      if(pinScene.renderedKey!==key) {
+        renderer.render(scene,camera);
+        pinScene.anchor.set(0,markerStyle?-.57:-.755,0).project(camera);
+        pinScene.renderedKey=key;
+      }
+      ctx.drawImage(renderer.domElement,x-size*(pinScene.anchor.x+1)/2,y-size*(1-pinScene.anchor.y)/2,size,size);
+      return;
+    }
+    ctx.fillStyle=c.pinTint;ctx.beginPath();ctx.arc(x,y-size*.35,size*.16,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='#cad2dc';ctx.lineWidth=Math.max(1,size*.026);ctx.beginPath();ctx.moveTo(x,y-size*.21);ctx.lineTo(x,y);ctx.stroke();
+  }
+
+  function mapWaypoints(value) {
+    const points=String(value).split(';').slice(0,16).map(pair=>pair.trim().split(/[,\s]+/).map(Number))
+      .filter(([lat,lon])=>Number.isFinite(lat)&&Number.isFinite(lon)&&lat>=-90&&lat<=90&&lon>=-180&&lon<=180);
+    return points.length?points:[[50.45,30.523]];
+  }
+
+  function drawMapDrop(ctx,w,h,c,time,seconds) {
+    loadCountryPaths();
+    const [ocean,land,border]=mapPalettes[c.mapLook] || mapPalettes['Terrain green'];
+    const zw=w*c.mapZoom, zh=h*c.mapZoom;
+    const ox=w/2-zw*c.mapCenterX, oy=h/2-zh*c.mapCenterY;
+    const project=([lat,lon])=>[ox+(lon+180)/360*zw,oy+(78-lat)/138*zh];
+    ctx.save();
+    ctx.fillStyle=ocean;ctx.fillRect(0,0,w,h);
+    if(c.mapWater==='On') {
+      ctx.save();ctx.globalAlpha=.2;
+      ctx.translate(Math.sin(seconds*.42)*w*.045,Math.cos(seconds*.29)*h*.03);
+      image(ctx,base+'water.webp',w,h,{scale:1.13});ctx.restore();
+    }
+    if(c.mapLook==='Atlas grid') {
+      ctx.strokeStyle='rgba(200,219,233,.17)';ctx.lineWidth=1;ctx.beginPath();
+      for(let lon=-180;lon<=180;lon+=30){const [x]=project([0,lon]);ctx.moveTo(x,0);ctx.lineTo(x,h);}
+      for(let lat=-60;lat<=75;lat+=15){const [,y]=project([lat,0]);ctx.moveTo(0,y);ctx.lineTo(w,y);}
+      ctx.stroke();
+    }
+    const selected=String(c.mapCountry).trim().toLowerCase();
+    const active=countryPaths?.filter(({name,code})=>[name,code].some(value=>String(value).toLowerCase()===selected)) || [];
+    ctx.save();
+    ctx.translate(ox,oy);ctx.scale(zw,zh);
+    ctx.fillStyle=land;ctx.strokeStyle=border;ctx.lineWidth=.00065;
+    for(const {path} of countryPaths || []) {
+      ctx.fill(path,'evenodd');
+    }
+    const relief=c.mapLook==='Terrain green' && loadImage(upgradedAssets+'map-relief.webp');
+    if(relief?.naturalWidth && landMask) {
+      ctx.save();ctx.clip(landMask,'evenodd');ctx.globalAlpha=.9;ctx.drawImage(relief,0,0,1,1);ctx.restore();
+    }
+    if(c.mapBorders==='On') for(const {path} of countryPaths || []) ctx.stroke(path);
+    ctx.globalAlpha=smooth((time-.14)*3);
+    ctx.fillStyle=c.countryFill;ctx.strokeStyle=c.countryBorder;ctx.lineWidth=.00165;
+    for(const {path} of active){ctx.fill(path,'evenodd');ctx.stroke(path);}
+    ctx.restore();
+    if(c.mapClouds==='On') {
+      for(let i=0;i<5;i++) {
+        const cx=((i*.29+seconds*.024)%1.36-.18)*w, cy=h*(.13+(i*17%41)/65);
+        const cloud=ctx.createRadialGradient(cx,cy,0,cx,cy,w*.12);
+        cloud.addColorStop(0,'rgba(218,235,246,.19)');cloud.addColorStop(1,'transparent');
+        ctx.fillStyle=cloud;ctx.fillRect(cx-w*.12,cy-w*.12,w*.24,w*.24);
+      }
+    }
+    const waypoints=mapWaypoints(c.mapStops);
+    const stops=waypoints.map(project);
+    if(c.mapLabels==='On') {
+      const cities=[['New York',40.713,-74.006],['London',51.507,-.128],['Cairo',30.044,31.236],
+        ['São Paulo',-23.55,-46.63],['Tokyo',35.676,139.65],['Sydney',-33.87,151.21]];
+      ctx.font=`600 ${Math.max(9,h*.018)}px Arial,sans-serif`;
+      ctx.fillStyle='#e1eaf2';
+      for(const [name,lat,lon] of cities) {
+        const [x,y]=project([lat,lon]);
+        if(x<0 || x>w || y<0 || y>h) continue;
+        ctx.beginPath();ctx.arc(x,y,h*.003,0,Math.PI*2);ctx.fill();
+        ctx.fillText(name,x+5,y-5);
+      }
+    }
+    const segments=[];
+    let previousX=stops[0][0];
+    for(let i=1;i<stops.length;i++) {
+      const x0=previousX, y0=stops[i-1][1], y1=stops[i][1];
+      let x1=stops[i][0];
+      x1+=Math.round((x0-x1)/zw)*zw;
+      previousX=x1;
+      const cx=(x0+x1)/2,cy=(y0+y1)/2-h*c.mapRouteCurve;
+      for(let j=0;j<=20;j++) {
+        const t=j/20,u=1-t;segments.push([u*u*x0+2*u*t*cx+t*t*x1,u*u*y0+2*u*t*cy+t*t*y1]);
+      }
+    }
+    const travel=smooth((time-.18)*c.mapTravelSpeed/.44);
+    const visible=Math.max(1,Math.ceil(segments.length*travel));
+    if(c.mapRouteStyle!=='Off'&&segments.length) {
+      ctx.save();ctx.strokeStyle=c.mapRouteColor;ctx.lineWidth=Math.max(2,w*.0025);ctx.lineCap='round';
+      if(c.mapRouteStyle==='Dashed')ctx.setLineDash([w*.009,w*.006]);
+      if(c.mapRouteStyle==='Dotted')ctx.setLineDash([1,w*.008]);
+      // Draw wrapped copies so Pacific crossings take the short route and
+      // leave one side of the map before reappearing on the opposite side.
+      for(const offset of [-zw,0,zw]) {
+        ctx.beginPath();
+        for(let i=0;i<visible;i++) {
+          const [x,y]=segments[i];
+          if(i)ctx.lineTo(x+offset,y);else ctx.moveTo(x+offset,y);
+        }
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    const traveling=c.pinAction==='Drop and travel';
+    const [routeX,py]=traveling&&segments.length?segments[visible-1]:stops.at(-1);
+    const px=ox+((routeX-ox)%zw+zw)%zw;
+    const drop=c.pinAction==='Stay at destination'?0:(1-smooth(time*c.mapTravelSpeed/.22))*h*.29;
+    ctx.fillStyle=`rgba(8,15,19,${.40*(1-drop/(h*.31))})`;
+    ctx.beginPath();ctx.ellipse(px,py,h*c.mapPinSize*.16,h*c.mapPinSize*.045,0,0,Math.PI*2);ctx.fill();
+    renderMapPin(ctx,px,py-drop,h*c.mapPinSize,c);
+    if(c.mapLabels==='On') {
+      ctx.font=`700 ${Math.max(10,h*.024)}px Arial,sans-serif`;ctx.textBaseline='middle';
+      const label=(c.mapDestination || active[0]?.name || '').slice(0,48);
+      const [lx,ly]=stops.at(-1);
+      if(label) {
+        const measured=ctx.measureText(label).width;
+        const left=Math.max(4,Math.min(w-measured-16,lx+9));
+        ctx.fillStyle='rgba(9,16,22,.87)';ctx.fillRect(left,ly-12,measured+12,24);
+        ctx.fillStyle='#fff';ctx.fillText(label,left+6,ly,w-22);
+      }
+    }
+    ctx.restore();
+  }
+
   const stampCache=new Map();
   function classifiedImpression(label,color,distressed) {
     const key=JSON.stringify([label,color,distressed]);
@@ -1821,6 +2183,12 @@
       drawKinetic(ctx,w,h,c,time);
     } else if (tpl.id === 'static-transition') {
       drawStatic(ctx,w,h,c,time,seconds);
+    } else if (tpl.id === 'color-impact') {
+      drawColorImpact(ctx,w,h,c,time);
+    } else if (tpl.id === 'screen-blur') {
+      drawScreenRecording(ctx,w,h,c,seconds);
+    } else if (tpl.id === 'map-pin-drop') {
+      drawMapDrop(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'classified-stamp') {
       drawClassified(ctx,w,h,c,time);
     } else if (tpl.id === 'ink-recede') {

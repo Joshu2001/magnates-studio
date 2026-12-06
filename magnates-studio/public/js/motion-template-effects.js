@@ -151,6 +151,10 @@
     fields[id].push(['zIndex', 'Timeline layer order', 0, 100, 1, 20]);
   }
   function settings(id, draft = window.tplGetContextualData?.(id)?.motionEffect || {}) {
+    if (id==='screen-blur' && draft.recording===undefined) {
+      const previous=window.tplGetContextualData?.(id)?.screenMediaUrl;
+      if(previous && !previous.startsWith('blob:')) draft={...draft,recording:previous};
+    }
     const alternate = id==='subject-25d-parallax' && draft.scenario==='Testimony reveal'
       ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'} : {};
     return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
@@ -906,7 +910,8 @@
       caption.textContent = title;
       label.append(caption);
       const select = Array.isArray(spec);
-      const imageInput = spec === 'image';
+      const mediaInput = spec === 'media';
+      const imageInput = spec === 'image' || mediaInput;
       const textInput = !imageInput && !select && typeof spec === 'string' && !/^#[0-9a-f]{6}$/i.test(spec);
       const input = document.createElement(select ? 'select' : 'input');
       if (select) {
@@ -914,7 +919,7 @@
       } else if (typeof spec === 'number') {
         Object.assign(input, {type: 'range', min: spec, max, step: increment});
       } else input.type = imageInput ? 'file' : textInput ? 'text' : 'color';
-      if (imageInput) input.accept = 'image/*';
+      if (imageInput) input.accept = mediaInput ? 'image/*,video/*' : 'image/*';
       input.id = `motion-effect-${key}`;
       input.setAttribute('aria-label', title);
       label.htmlFor = input.id;
@@ -927,6 +932,29 @@
         if (input.type === 'file') {
           const file = input.files?.[0];
           if (!file) return;
+          if (mediaInput) {
+            const form=new FormData();
+            const extension=file.name.match(/\.[a-z0-9]+$/i)?.[0] || '';
+            form.append('files',file,`recording-${crypto.randomUUID()}${extension}`);
+            const previous=input.parentElement.querySelector('[role="status"]');
+            previous?.remove();
+            const status=document.createElement('span');
+            status.setAttribute('role','status');
+            status.textContent='Uploading media…';
+            input.after(status);
+            fetch('/api/upload',{method:'POST',body:form})
+              .then(response=>response.json())
+              .then(result=>{
+                const url=result.files?.[0]?.url;
+                if (!result.success || !url) throw new Error('Upload failed');
+                window.tplSetContextualData(id,{motionEffect:{...(window.tplGetContextualData(id)?.motionEffect || {}),[key]:url}});
+                status.textContent='Media ready';
+                const stage=document.getElementById('tpl-modal-preview-stage');
+                const root=stage?.querySelector('.motion-template-effect');
+                if(root?.dataset.effect===id) step(stage,id,Number(root.dataset.time || 0));
+              }).catch(()=>{status.textContent='Could not upload media';});
+            return;
+          }
           const reader = new FileReader();
           reader.onload = () => {
             const settings = {...(window.tplGetContextualData(id)?.motionEffect || {}), [key]: reader.result};
