@@ -183,10 +183,22 @@
     'color-impact': [
       photo('impactSubject','Transparent subject cutout'),photo('impactBackground','Scene image'),
       ['impactTitle','Impact text','EXPOSED'],
-      ['impactMode','Layering',['Behind head and neck','Horizontal color sweep']],
-      ['impactDirection','Sweep direction',['Left to right','Right to left']],
+      ['impactMode','Tint coverage',['Full subject','Behind head and neck']],
+      ['impactMotion','Tint animation',['Sweep','Fade in','Fade out','Fade in and out','Scale']],
+      ['impactDirection','Tint direction',['Left to right','Right to left','Top to bottom','Bottom to top']],
       ['impactColor','Shift color','#eb4779'],
-      range('impactSpeed','Sweep speed',.55,2.5,1,.05),
+      range('impactSpeed','Tint speed',.55,2.5,1,.05),
+      range('impactStart','Tint start',0,1,0),
+      range('impactEnd','Tint end',0,1,1),
+      ['titleMotion','Title animation',['Sweep','Slide','Glitch','Fade and slide','Scale and slide']],
+      ['titleDirection','Title direction',['Left to right','Right to left','Top to bottom','Bottom to top']],
+      range('titleSpeed','Title speed',.55,2.5,1,.05),
+      range('titleStart','Title start time',0,1,0),
+      range('titleEnd','Title end time',0,1,1),
+      range('titleFrom','Title start position',0,1,.24),
+      range('titleTo','Title end position',0,1,.84),
+      range('titleLane','Title cross-axis position',0,1,.50),
+      range('titleSize','Title size',.025,.22,.115),
       range('neckLine','Neck mask height',.28,.86,.69),
       range('impactAmount','Tint strength',0,1,.49),
       range('impactScale','Subject scale',.45,1.25,.95)
@@ -1329,6 +1341,49 @@
 
   const upgradedAssets='/assets/editorial-upgrades/';
   let impactLayer, impactTint;
+  function impactProgress(time,start,end,speed) {
+    return clamp((time-start)*speed/Math.max(.01,end-start),0,1);
+  }
+
+  function impactAxis(direction) {
+    return {
+      vertical: direction==='Top to bottom' || direction==='Bottom to top',
+      reverse: direction==='Right to left' || direction==='Bottom to top'
+    };
+  }
+
+  function drawImpactTitle(ctx,w,h,c,time) {
+    if (!c.impactTitle) return;
+    const progress=impactProgress(time,c.titleStart,c.titleEnd,c.titleSpeed);
+    const {vertical,reverse}=impactAxis(c.titleDirection);
+    const moving=c.titleMotion==='Sweep' ? progress : smooth(progress);
+    const position=c.titleFrom+(c.titleTo-c.titleFrom)*moving;
+    const along=reverse ? 1-position : position;
+    ctx.save();
+    ctx.translate(w*(vertical?c.titleLane:along),h*(vertical?along:c.titleLane));
+    ctx.fillStyle=c.impactColor;
+    ctx.font='900 '+(h*c.titleSize)+'px Arial,sans-serif';
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    const width=Math.min(ctx.measureText(c.impactTitle).width,w*.55);
+    if (c.titleMotion==='Fade and slide') ctx.globalAlpha=smooth(progress*3);
+    if (c.titleMotion==='Scale and slide') ctx.scale(.35+.65*moving,.35+.65*moving);
+    if (c.titleMotion==='Glitch' && progress>0 && progress<1) {
+      const tick=Math.floor(progress*27);
+      for(let band=0;band<3;band++) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(-w,-h*c.titleSize+band*h*c.titleSize*2/3,w*2,h*c.titleSize*2/3);
+        ctx.clip();
+        ctx.fillText(c.impactTitle,Math.sin(tick*2.3+band*4)*w*.023,0,width);
+        ctx.restore();
+      }
+    } else {
+      ctx.fillText(c.impactTitle,0,0,width);
+    }
+    ctx.restore();
+  }
+
   function drawColorImpact(ctx,w,h,c,time) {
     const subject=c.impactSubject || upgradedAssets+'impact-portrait.webp';
     if (!c.foregroundPass) image(ctx,c.impactBackground || documentaryAssets+'photo-night.webp',w,h,{scale:1.04});
@@ -1342,19 +1397,17 @@
     layer.translate(w*.14,h*.13);
     image(layer,subject,w,h,{contain:true,scale:c.impactScale});
     layer.restore();
-    const phase=smooth((time-.1)*c.impactSpeed/.46);
-    const rtl=c.impactDirection==='Right to left';
-    const edge=(rtl?1-phase:phase)*w;
+    const progress=impactProgress(time,c.impactStart,c.impactEnd,c.impactSpeed);
+    const phase=smooth(progress);
+    const {vertical,reverse}=impactAxis(c.impactDirection);
     const held=c.impactMode==='Behind head and neck';
-    ctx.save();
-    if (c.impactTitle && phase>0) {
-      ctx.globalAlpha=phase;
-      ctx.fillStyle=c.impactColor;
-      ctx.font=`900 ${h*.115}px Arial,sans-serif`;
-      ctx.fillText(c.impactTitle,w*.07,h*.54,w*.75);
-    }
-    ctx.restore();
-    if (phase>0) {
+    drawImpactTitle(ctx,w,h,c,time);
+
+    let alpha=1;
+    if (c.impactMotion==='Fade in') alpha=phase;
+    if (c.impactMotion==='Fade out') alpha=1-phase;
+    if (c.impactMotion==='Fade in and out') alpha=smooth(Math.min(progress,1-progress)*2);
+    if (alpha>0 && (progress>0 || c.impactMotion==='Fade out')) {
       impactTint ||= document.createElement('canvas');
       if(impactTint.width!==w || impactTint.height!==h) {
         impactTint.width=w; impactTint.height=h;
@@ -1362,11 +1415,25 @@
       const tint=impactTint.getContext('2d');
       tint.clearRect(0,0,w,h);
       tint.save();
-      const color=tint.createLinearGradient(edge-w*.05,0,edge+w*.05,0);
-      color.addColorStop(rtl?1:0,c.impactColor);
-      color.addColorStop(rtl?0:1,'transparent');
-      tint.fillStyle=color;
-      tint.fillRect(0,0,w,h);
+      tint.fillStyle=c.impactColor;
+      if (c.impactMotion==='Sweep' && progress<1) {
+        const length=vertical?h:w;
+        const feather=length*.06;
+        const edge=(reverse?1-phase:phase)*(length+2*feather)-feather;
+        const color=vertical
+          ? tint.createLinearGradient(0,edge-feather,0,edge+feather)
+          : tint.createLinearGradient(edge-feather,0,edge+feather,0);
+        color.addColorStop(reverse?1:0,c.impactColor);
+        color.addColorStop(reverse?0:1,'transparent');
+        tint.fillStyle=color;
+      }
+      if (c.impactMotion==='Scale') {
+        const span=(vertical?h:w)*phase;
+        if(vertical) tint.fillRect(0,reverse?h-span:0,w,span);
+        else tint.fillRect(reverse?w-span:0,0,span,h);
+      } else {
+        tint.fillRect(0,0,w,h);
+      }
       if (held) {
         tint.globalCompositeOperation='destination-in';
         const neck=tint.createLinearGradient(0,h*(c.neckLine-.055),0,h*(c.neckLine+.055));
@@ -1376,7 +1443,7 @@
       tint.restore();
       layer.save();
       layer.globalCompositeOperation='source-atop';
-      layer.globalAlpha=c.impactAmount;
+      layer.globalAlpha=c.impactAmount*alpha;
       layer.drawImage(impactTint,0,0);
       layer.restore();
     }
