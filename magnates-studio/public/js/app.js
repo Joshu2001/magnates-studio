@@ -27318,6 +27318,28 @@ const EFFECT_TEMPLATES_DATA = [
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><rect width="400" height="225" fill="#f4ecd8"/><line x1="45" y1="0" x2="45" y2="225" stroke="rgba(220,80,80,0.4)" stroke-width="1.5"/><g transform="translate(65, 95)"><text fill="#2a1a10" font-family="'Courier New', monospace" font-weight="700" font-size="16">The letter arrived at midnight...</text><text y="30" fill="rgba(42,26,16,0.6)" font-family="'Courier New', monospace" font-size="11">\u2014 November 14, 1987</text></g></svg>`)}`
   },
   {
+    id: 'typewriter-ivory-feed',
+    title: 'Typewriter · Ivory Upward Feed',
+    category: 'Text & Titles',
+    origCategory: 'Text & Titles',
+    difficulty: '1-Click',
+    timeToApply: '3 sec',
+    description: 'An ivory typewriter feeds the paper upward through a steady front-facing roller.',
+    tags: ['Text & Titles', 'Typewriter', 'Paper'],
+    defaultImage: '/assets/editorial-motion/typewriter-ivory-preview.webp'
+  },
+  {
+    id: 'typewriter-bronze-roll',
+    title: 'Typewriter · Bronze Roller Curl',
+    category: 'Text & Titles',
+    origCategory: 'Text & Titles',
+    difficulty: '1-Click',
+    timeToApply: '3 sec',
+    description: 'An angled bronze typewriter draws the sheet through a curved roller.',
+    tags: ['Text & Titles', 'Typewriter', 'Paper'],
+    defaultImage: '/assets/editorial-motion/typewriter-bronze-preview.webp'
+  },
+  {
     id: 'notif',
     hidden: true,
     title: 'Phone Notification Stack',
@@ -28947,7 +28969,7 @@ function isOverlayTemplate(t) {
 
 window.copyPaperOverlay = function () {
   const tpl=topCustomizerState.currentTpl;
-  if (!tpl || !['receipt','typewriter','deal-term-sheet'].includes(tpl.id)) return;
+  if (!tpl || !['receipt','deal-term-sheet'].includes(tpl.id) && !window.EditorialStage?.isTypewriter(tpl.id)) return;
   const duration=topCustomizerState.duration || 3;
   const title=tpl.title+' · Paper overlay';
   const config=tpl.id==='deal-term-sheet'
@@ -37346,7 +37368,7 @@ function openTopTemplateCustomizer(tpl) {
     'map', 'paper-rip-shred',
     'spooner-2-5d-photo-parallax', 'subject-25d-parallax', 'parallax-zoom',
     'directional-push-split-wipe', 'gold-frame-spin', 'dark-power-sigil',
-    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'empire-map', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter'
+    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'empire-map', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter', 'typewriter-ivory-feed', 'typewriter-bronze-roll'
   ]);
   const isSidebar3DManaged = tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine';
   // Show the [ ▶ Video ] [ ⬡ 3D ] stage switcher across ALL templates so every template can toggle between Video & 3D

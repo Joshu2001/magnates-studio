@@ -9,6 +9,18 @@
     'Flying paper photo':'paper-wave.webp','Punched binder paper':'paper-holes.webp','Fabric fold paper':'paper-folds.webp'
   };
   const receiptPhotos = {...paperStock,'Rolled thermal photo':'receipt-rolled.webp','Curled invoice photo':'receipt-invoice.webp'};
+  // Machine cutouts are independent of the paper stock and scene backdrop.
+  const typewriterPoses = {
+    'Front view': {asset:'typewriter-front.webp', paperWidth:.36, paperHeight:.54, paperTop:.07, roller:.43, curl:.5},
+    'Close angle': {asset:'typewriter-angle.webp', paperWidth:.35, paperHeight:.54, paperTop:.09, roller:.46, curl:.65, skew:.09},
+    'Ivory front · upward feed': {asset:'typewriter-front-ivory.webp', paperWidth:.36, paperHeight:.52, paperTop:.11, roller:.43, curl:.45, feed:'up'},
+    'Bronze close-up · roller curl': {asset:'typewriter-angle-bronze.webp', paperWidth:.35, paperHeight:.54, paperTop:.09, roller:.46, curl:1, skew:.09, feed:'roll'}
+  };
+  const typewriterVariants = {
+    'typewriter-ivory-feed':'Ivory front · upward feed',
+    'typewriter-bronze-roll':'Bronze close-up · roller curl'
+  };
+  const isTypewriter = id => id === 'typewriter' || Object.hasOwn(typewriterVariants, id);
   const backdropPhotos = {
     'Archive desk':'/assets/cinematic-motion/desk.webp',
     'Research room':'/assets/letterbox/documentary-research-room.webp',
@@ -23,6 +35,7 @@
     range('viewY','Preview vertical position',-.8,.8,0)
   ];
   function previewImage(id,key,choice) {
+    if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
     const file = (id==='receipt' && key==='style') ? receiptPhotos[choice] : key==='paperStyle' ? paperStock[choice] : '';
     return file ? base+file : '';
@@ -58,7 +71,7 @@
     ],
     typewriter: [
       photo('paperImage','Document image'), ['paperStyle','Sheet style',[...Object.keys(paperStock),'Warm stock','White stock','Aged letter','Document image']], range('keyMotion','Key movement',0,1,.75),
-      ['text','Text','The letter arrived at midnight…'],['look','Typewriter view',['Front view','Close angle','Typing card','Black fog','Transparent']],
+      ['text','Text','The letter arrived at midnight…'],['look','Typewriter view',[...Object.keys(typewriterPoses),'Typing card','Black fog','Transparent']],
       ['direction','Typing direction',['Left to right','Right to left','Word by word']], ['cursor','Cursor',['On','Off']],
       ['font','Font',['Courier New','Georgia','IBM Plex Mono','Arial']], range('size','Type size',.023,.09,.045),
       range('speed','Typing speed',.25,4,1),range('bend','Paper curl',0,1,.45),range('grain','Paper grain',0,1,.45),
@@ -121,6 +134,13 @@
   };
   fields['split-reveal'] = fields.split.map(field => [...field]);
   for (const id of ['receipt','typewriter']) fields[id].push(...backdropFields);
+  for (const [id, pose] of Object.entries(typewriterVariants)) {
+    fields[id] = fields.typewriter.map(([key,label,spec,...rest]) =>
+      key === 'look' ? [key,label,[pose,...spec.filter(value => value !== pose)],...rest] :
+      key === 'sceneBackdrop' && id === 'typewriter-bronze-roll'
+        ? [key,label,['Archive desk',...spec.filter(value => value !== 'Archive desk')],...rest]
+        : [key,label,spec,...rest]);
+  }
   fields.imessage.push(...backdropFields.map(([key,label,choices,...rest])=>
     key==='sceneBackdrop' ? [key,label,choices.filter(choice=>!['Black preview','Paper only'].includes(choice))] : [key,label,choices,...rest]));
   const clamp = value => Math.max(0, Math.min(1, value));
@@ -205,18 +225,30 @@
     const clock = seconds * (c.speed ?? 1);
     const curve = c.bend * (c.motion === 'Still' ? 0 : .55+.45*Math.sin(clock*(c.motion==='Wind gust'?4.8:2)));
     const drift = c.motion==='Wind gust' ? (c.wind ?? .35)*w*curve*.25 : 0;
-    const warp = u => ({
-      x:drift*u*u+w*curve*(c.motion==='Curl'?u*u*.19:Math.sin(u*4+clock)*.085),
-      y:h*u-(c.motion==='Curl'?h*curve*u*u*.11:0)
-    });
+    const warp = u => {
+      const y = h*u-(c.motion==='Curl'?h*curve*u*u*.11:0);
+      const roller = c.roller;
+      const depth = roller ? clamp((y - roller.y + roller.band) / roller.band) : 0;
+      const squeeze = roller ? roller.curl * depth * depth : 0;
+      return {
+        x:drift*u*u+w*curve*(c.motion==='Curl'?u*u*.19:Math.sin(u*4+clock)*.085) + w*squeeze*.015,
+        y:y-(roller ? roller.band*squeeze*.28 : 0),
+        width:w*(1-squeeze*.03),
+        shade:squeeze*.25
+      };
+    };
     const steps=64;
     ctx.save(); ctx.beginPath();
     for (let i=0;i<=steps;i++) {const p=warp(i/steps); ctx.lineTo(p.x,p.y);}
-    for (let i=steps;i>=0;i--) {const p=warp(i/steps); ctx.lineTo(p.x+w,p.y);}
+    for (let i=steps;i>=0;i--) {const p=warp(i/steps); ctx.lineTo(p.x+p.width,p.y);}
     ctx.closePath(); ctx.clip();
     for (let i=0;i<steps;i++) {
       const start=warp(i/steps),end=warp((i+1)/steps);
-      ctx.drawImage(sheet,0,i*sheet.height/steps,sheet.width,sheet.height/steps,start.x,start.y,w,end.y-start.y+.8);
+      ctx.drawImage(sheet,0,i*sheet.height/steps,sheet.width,sheet.height/steps,start.x,start.y,start.width,end.y-start.y+.8);
+      if (start.shade > 0) {
+        ctx.fillStyle = `rgba(46,33,24,${start.shade})`;
+        ctx.fillRect(start.x,start.y,start.width,end.y-start.y+.3);
+      }
       if (!stock?.naturalWidth) {
         ctx.fillStyle='rgba(62,49,28,'+(curve*(.06+.06*Math.cos(i/steps*5+clock)))+')';
         ctx.fillRect(start.x,start.y,w,end.y-start.y+.3);
@@ -434,7 +466,8 @@
       });
     } else if (tpl.id === 'typewriter') {
       const overlay = c.paperOverlay || c.sceneBackdrop === 'Paper only';
-      const machine = !overlay && (c.look === 'Front view' || c.look === 'Close angle');
+      const pose = typewriterPoses[c.look];
+      const machine = !overlay && !!pose;
       const card = overlay || c.look === 'Typing card';
       drawBackdrop(ctx,w,h,c,card && c.sceneBackdrop==='Studio' ? backdropPhotos['Archive desk'] : '');
       if (c.backdropPass) {
@@ -472,17 +505,25 @@
       const lift=c.paperMotion==='Hold'?0:smooth((time-Math.min(c.feedAt,.45))/(1-Math.min(c.feedAt,.45)));
       const feed=c.paperMotion==='Feed and zoom'?lift:0;
       if (machine) {
-        const pw=w*(.36+.43*feed),ph=h*(.54+.38*feed);
+        const pw=w*(pose.paperWidth+.43*feed),ph=h*(pose.paperHeight+.38*feed);
         ctx.save();
         const carriage = c.paperMotion === 'Carriage feed' ? typewriterCarriage(ctx, pw, ph, c, time) : null;
-        ctx.translate((w-pw)/2+(carriage?.x ?? 0),
-          h*(.07-.04*feed)+(carriage?.y ?? 0)-(c.paperMotion==='Wind lift'?lift*h*.24:0));
+        const advance = carriage && pose.feed ? smooth(time * .95) * h * (pose.feed === 'roll' ? .12 : .075) : 0;
+        const paperTop = h*(pose.paperTop-.04*feed)+(carriage?.y ?? 0)-advance
+          -(c.paperMotion==='Wind lift'?lift*h*.24:0);
+        ctx.translate((w-pw)/2+(carriage?.x ?? 0), paperTop);
+        if (pose.skew) {
+          ctx.translate(pw/2,0);
+          ctx.transform(1, pose.skew, -.10, 1, 0, 0);
+          ctx.translate(-pw/2,0);
+        }
         if (c.paperMotion==='Wind lift') ctx.rotate(lift*.22);
         const paperColor=c.paperStyle==='White stock'?'#f8f8f2':c.paperStyle==='Aged letter'?'#d9c29a':c.paperColor;
         const stockImage = c.paperStyle==='Document image' ? c.paperImage : paperStock[c.paperStyle] && base+paperStock[c.paperStyle];
         const motion = c.paperMotion==='Soft ripple'?'Wind gust':c.paperMotion==='Wind lift'?'Flutter':(carriage || c.paperMotion==='Hold')?'Still':'Curl';
         const bend=c.paperMotion==='Corner uncurl'?c.bend*(1-.9*smooth(time*1.7)):c.bend;
-        paper(ctx,pw,ph,{...c,paperColor,stockImage,motion,bend},seconds,ink=>{
+        const roller = {y:h*pose.roller-paperTop, band:h*.105, curl:pose.curl};
+        paper(ctx,pw,ph,{...c,paperColor,stockImage,motion,bend,roller},seconds,ink=>{
           if (carriage) carriage.paint(ink, seconds);
           else paintTyping(ink,pw,ph,c,time,seconds,true);
         });
@@ -490,8 +531,8 @@
         ctx.save(); ctx.translate(0,h*.265);
         const front = base+'typewriter-front.webp';
         const angle = base+'typewriter-angle.webp';
-        const preferred = c.look === 'Front view' ? front : angle;
-        const alternative = preferred === front ? angle : front;
+        const preferred = base+pose.asset;
+        const alternative = pose.skew ? angle : front;
         const fallback = loadImage(preferred)?.naturalWidth ? preferred : alternative;
         if (loadImage(fallback)?.naturalWidth) {
           image(ctx,fallback,w,h,{contain:true,scale:.73});
@@ -647,6 +688,7 @@
     } else ctx.fillText(text,x,h*(onPaper?.25:.48),w*.82);
   }
   function draw(ctx, w, h, tpl, c, seconds, duration) {
+    if (isTypewriter(tpl.id) && tpl.id !== 'typewriter') tpl = {...tpl, id:'typewriter'};
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
     if (!c.foregroundPass && !paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
@@ -778,5 +820,5 @@
     }
     ctx.restore();
   }
-  window.EditorialStage = {fields, draw, previewImage};
+  window.EditorialStage = {fields, draw, previewImage, isTypewriter};
 })();

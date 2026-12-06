@@ -17,6 +17,8 @@
   const editorial = [window.EditorialFlash, window.EditorialInterview, window.EditorialStage].filter(Boolean);
   const renderer = id => editorial.find(module => Object.hasOwn(module.fields, id)) || window.CinematicPlates;
   const supportsEditorial = id => editorial.some(module => Object.hasOwn(module.fields, id));
+  const isTypewriter = id => !!window.EditorialStage?.isTypewriter(id);
+  const isPaperTemplate = id => id === 'receipt' || isTypewriter(id);
   const usesPlates = id => [punch, film, slide, loupe].includes(id) || supportsEditorial(id);
   const fields = {
     ...Object.assign({}, ...editorial.map(module => module.fields)),
@@ -255,7 +257,7 @@
           const rect=surface.getBoundingClientRect();
           const id=window.topCustomizerState?.currentTpl?.id;
           const duration=window.topCustomizerState?.duration || 3;
-          const isPaper=['deal-term-sheet','receipt','typewriter'].includes(id);
+          const isPaper=(id === 'deal-term-sheet' || isPaperTemplate(id));
           let source='', duplicateConfig=null;
           if (!isPaper) { try { source=surface.toDataURL('image/png'); } catch (_) {} }
           if (id==='deal-term-sheet') duplicateConfig={paperDocument:{...(window.tplGetContextualData?.(id)||{}),paperDisplay:'overlay'},template:{id}};
@@ -264,7 +266,7 @@
             duplicateConfig=tpl && window.MotionTemplateEffects.clip(tpl,0,duration,{} )?.motionTemplateEffect;
             if(duplicateConfig){
               duplicateConfig.settings={...duplicateConfig.settings,sceneBackdrop:'Paper only'};
-              if(id==='typewriter') duplicateConfig.settings.look='Typing card';
+              if(isTypewriter(id)) duplicateConfig.settings.look='Typing card';
             }
           }
           if ((source && source.length>1000) || duplicateConfig) {
@@ -561,7 +563,7 @@
         renderer(tpl.id).draw(inkContext, width, height, tpl, { ...c, foregroundPass: true }, time, duration);
         texture.needsUpdate = true;
 
-        const held = tpl.id === 'typewriter' || c.motion === 'Still';
+        const held = isTypewriter(tpl.id) || c.motion === 'Still';
         const bend = held ? 0 : Math.max(0.18, Math.min(1, c.bend || 0.45)) * 0.22;
         for (let i = 0; i < positions.count; i++) {
           const u = uv.getX(i);
@@ -572,8 +574,8 @@
         positions.needsUpdate = true;
 
         // Subtle 3D tilt & float so the paper reads unmistakably in 3D space
-        mesh.rotation.x = tpl.id === 'typewriter' ? 0 : held ? -0.14 : -0.16 + Math.sin(time * 1.2) * 0.06;
-        mesh.rotation.y = tpl.id === 'typewriter' ? 0 : held ? 0.10 : Math.sin(time * 0.9) * 0.14;
+        mesh.rotation.x = isTypewriter(tpl.id) ? 0 : held ? -0.14 : -0.16 + Math.sin(time * 1.2) * 0.06;
+        mesh.rotation.y = isTypewriter(tpl.id) ? 0 : held ? 0.10 : Math.sin(time * 0.9) * 0.14;
         mesh.position.z = held ? 0 : Math.sin(time * 1.1) * 0.08;
 
         controls?.update();
@@ -604,7 +606,7 @@
       root.append(canvas);
       requestAnimationFrame(()=>{
         if (!canvas.closest('#tpl-modal-preview-stage')) return;
-        const paper = ['receipt','typewriter'].includes(tpl.id);
+        const paper = isPaperTemplate(tpl.id);
         let orbit = false;
         bindPreviewFraming(canvas, {
           title:tpl.title,
@@ -860,7 +862,7 @@
     host.style.display = 'flex';
     const panel = document.createElement('div');
     panel.className = 'motion-effect-controls rg-inspector-section rg-custom-layer-inspector';
-    if (['receipt','typewriter'].includes(id)) {
+    if (isPaperTemplate(id)) {
       panel.dataset.paperEffectControls = id;
       panel.inert = isPaperVideoMode();
     }
@@ -869,7 +871,7 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
-    if (['receipt','typewriter'].includes(id)) {
+    if (isPaperTemplate(id)) {
       const copy=document.createElement('button');
       copy.type='button'; copy.textContent='Copy paper overlay';
       copy.onclick=()=>window.copyPaperOverlay?.();
@@ -939,7 +941,7 @@
         }
       });
       label.append(value, input);
-      if (select && (['receipt','typewriter','imessage'].includes(id)) && ['style','paperStyle','sceneBackdrop'].includes(key)) {
+      if (select && ((isPaperTemplate(id) || id === 'imessage')) && (['style','paperStyle','sceneBackdrop'].includes(key) || (isTypewriter(id) && key==='look'))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';
@@ -994,7 +996,7 @@
         || id === 'flash-frame' && key.startsWith('grain')
         || id === 'fast-cut-montage' && key.startsWith('target')
         || id === punch && /^(studio|spill|light|shade|edge)/.test(key);
-      const optionalPaperImage = key === 'paperImage' && ['receipt','typewriter'].includes(id);
+      const optionalPaperImage = key === 'paperImage' && isPaperTemplate(id);
       (optionalPaperImage ? paperUpload : backdropControl ? atmosphere : panel).append(label);
     }
     const reset = document.createElement('button');
@@ -1035,7 +1037,7 @@
     }
     const values = settings(config.template.id, config.settings || {});
     if (usesPlates(config.template.id)) {
-      const ownsFraming=['receipt','typewriter','imessage'].includes(config.template.id);
+      const ownsFraming=(isPaperTemplate(config.template.id) || config.template.id === 'imessage');
       if (!ownsFraming) {
         ctx.save();
         ctx.translate(width/2+(values.viewX||0)*width,height/2+(values.viewY||0)*height);
