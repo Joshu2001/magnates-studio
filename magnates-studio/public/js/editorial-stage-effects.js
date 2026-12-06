@@ -476,12 +476,11 @@
       range('handoffSubjectY','Foreground vertical position',0,1,.60)
     ],
     'mask-reveal': [
-      photo('irisRoom','Boardroom background'),photo('irisSubject','Portrait cutout'),
-      ['irisColor','Reticle color','#10b981'],
-      range('irisRadius','Open radius',.06,.42,.18),
+      photo('irisStreet','Street background'),photo('irisLandscape','Image inside circle'),
+      range('irisRadius','Open radius',.06,.75,.35),
       range('irisSpeed','Opening speed',.3,3,1),
-      range('irisOutside','Outside visibility',0,1,.27),
-      ['irisHud','Camera marks',['On','Off']]
+      range('irisCenterX','Circle center X',0,1,.5),
+      range('irisCenterY','Circle center Y',0,1,.5)
     ],
     'screen-blur': [
       ['recording','Screen image or video','media',null,null,''],
@@ -2125,51 +2124,18 @@
     return video.readyState>=2?video:null;
   }
 
-  function drawBoardroomIris(ctx,w,h,c,time) {
-    const room=c.irisRoom || '/boardroom_scene_hd.jpg';
-    const subject=c.irisSubject || '/ceo_portrait_alpha_cutout.png';
-    const centerX=w/2, centerY=h/2;
-    const radius=h*c.irisRadius*(.10+.90*smooth(time*c.irisSpeed/.37));
-    ctx.fillStyle='#05070e';
-    ctx.fillRect(0,0,w,h);
+  function drawCircleReveal(ctx,w,h,c,time) {
+    const assets='/assets/cinematic-motion/';
+    image(ctx,c.irisStreet || assets+'next.webp',w,h);
+    const radius=h*c.irisRadius*smooth(time*c.irisSpeed/.45);
+    if(radius<=0) return;
+    const x=w*c.irisCenterX, y=h*c.irisCenterY;
     ctx.save();
-    ctx.globalAlpha=c.irisOutside;
-    ctx.filter='brightness(.55)';
-    image(ctx,room,w,h);
-    ctx.restore();
-    if(c.irisHud==='On') {
-      ctx.strokeStyle='#ffffff19';
-      ctx.beginPath();ctx.moveTo(0,centerY);ctx.lineTo(w,centerY);
-      ctx.moveTo(centerX,0);ctx.lineTo(centerX,h);ctx.stroke();
-    }
-    ctx.save();
-    ctx.beginPath();ctx.arc(centerX,centerY,radius,0,2*Math.PI);ctx.clip();
-    ctx.translate(centerX-radius,centerY-radius);
-    image(ctx,room,radius*2,radius*2,{scale:1.18});
-    image(ctx,subject,radius*2,radius*2,{contain:true});
-    ctx.restore();
-    ctx.save();
-    ctx.strokeStyle=c.irisColor;
-    ctx.shadowColor=c.irisColor;
-    ctx.shadowBlur=h*.032;
-    ctx.lineWidth=Math.max(1,h*.003);
-    ctx.beginPath();ctx.arc(centerX,centerY,radius,0,2*Math.PI);ctx.stroke();
-    if(c.irisHud==='On') {
-      ctx.shadowBlur=0;
-      ctx.globalAlpha=.42;
-      ctx.setLineDash([h*.008,h*.006]);
-      ctx.beginPath();ctx.arc(centerX,centerY,radius+h*.027,0,2*Math.PI);ctx.stroke();
-      ctx.setLineDash([]);
-      ctx.strokeStyle='#b9d7d0';
-      ctx.beginPath();ctx.arc(centerX,centerY,radius+h*.05,0,2*Math.PI);ctx.stroke();
-      ctx.globalAlpha=1;
-      ctx.font='600 '+h*.017+'px monospace';
-      ctx.textAlign='center';
-      ctx.fillStyle=c.irisColor;
-      ctx.fillText('◎ CIRCLE MASK REVEAL // 85MM',centerX,h*.048);
-      ctx.fillStyle='#d4e3e7';
-      ctx.fillText('F/1.4 · ISO 800 · AF-LOCK [0.85M]',centerX,h*.963);
-    }
+    ctx.beginPath();
+    ctx.arc(x,y,radius,0,2*Math.PI);
+    ctx.clip();
+    ctx.translate(x-radius,y-radius);
+    image(ctx,c.irisLandscape || assets+'film-landscape.webp',radius*2,radius*2);
     ctx.restore();
   }
 
@@ -3051,7 +3017,7 @@
     } else if (tpl.id === 'background-handoff') {
       drawBackgroundHandoff(ctx,w,h,c,time);
     } else if (tpl.id === 'mask-reveal') {
-      drawBoardroomIris(ctx,w,h,c,time);
+      drawCircleReveal(ctx,w,h,c,time);
     } else if (tpl.id === 'screen-blur') {
       drawScreenRecording(ctx,w,h,c,seconds);
     } else if (tpl.id === 'map-pin-drop') {

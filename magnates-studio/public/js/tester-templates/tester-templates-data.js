@@ -381,7 +381,7 @@
     ],
     "previewType": "mask",
     "isTesterTemplate": true,
-    "defaultImage": "/assets/template-posters/circle-boardroom.webp"
+    "defaultImage": "/assets/template-posters/circle-street-mountains.webp"
   },
   {
     "id": "particle-text",
@@ -546,7 +546,7 @@
     ],
     "previewType": "screenBlur",
     "isTesterTemplate": true,
-    "defaultImage": "/assets/editorial-upgrades/screen-blur-preview.webp"
+    "defaultImage": "/assets/template-posters/screen-recording-motion.webp"
   },
   {
     "id": "timeline-anim",

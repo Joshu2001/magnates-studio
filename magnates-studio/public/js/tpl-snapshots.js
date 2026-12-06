@@ -2335,6 +2335,13 @@
 
   SNAPSHOTS.receipt = '/assets/editorial-motion/receipt-rolled.webp';
   SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/editorial-motion/split-overlay.webp';
+  Object.assign(SNAPSHOTS,{
+    'mask-reveal':'/assets/template-posters/circle-street-mountains.webp',
+    'power-meeting':'/power-meeting/original-hd-thumb.webp',
+    'polaroid-scatter':'/assets/template-posters/polaroid-scatter.webp',
+    'countdown-timer':'/assets/template-posters/film-leader.webp',
+    'screen-blur':'/assets/template-posters/screen-recording-motion.webp'
+  });
   window.tplGetSnapshot = function (id) {
     return SNAPSHOTS[id] || null;
   };
