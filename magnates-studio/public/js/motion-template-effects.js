@@ -561,7 +561,7 @@
         renderer(tpl.id).draw(inkContext, width, height, tpl, { ...c, foregroundPass: true }, time, duration);
         texture.needsUpdate = true;
 
-        const held = tpl.id === 'typewriter' ? c.paperMotion === 'Hold' : c.motion === 'Still';
+        const held = tpl.id === 'typewriter' || c.motion === 'Still';
         const bend = held ? 0 : Math.max(0.18, Math.min(1, c.bend || 0.45)) * 0.22;
         for (let i = 0; i < positions.count; i++) {
           const u = uv.getX(i);
@@ -572,8 +572,8 @@
         positions.needsUpdate = true;
 
         // Subtle 3D tilt & float so the paper reads unmistakably in 3D space
-        mesh.rotation.x = held ? -0.14 : -0.16 + Math.sin(time * 1.2) * 0.06;
-        mesh.rotation.y = held ? 0.10 : Math.sin(time * 0.9) * 0.14;
+        mesh.rotation.x = tpl.id === 'typewriter' ? 0 : held ? -0.14 : -0.16 + Math.sin(time * 1.2) * 0.06;
+        mesh.rotation.y = tpl.id === 'typewriter' ? 0 : held ? 0.10 : Math.sin(time * 0.9) * 0.14;
         mesh.position.z = held ? 0 : Math.sin(time * 1.1) * 0.08;
 
         controls?.update();

@@ -62,7 +62,7 @@
       ['direction','Typing direction',['Left to right','Right to left','Word by word']], ['cursor','Cursor',['On','Off']],
       ['font','Font',['Courier New','Georgia','IBM Plex Mono','Arial']], range('size','Type size',.023,.09,.045),
       range('speed','Typing speed',.25,4,1),range('bend','Paper curl',0,1,.45),range('grain','Paper grain',0,1,.45),
-      ['paperColor','Paper color','#efe3c6'], ['progressColor','Progress bar color','#e0ad68'], ['cardProgress','Progress bar',['Show','Hide']],['ink','Ink color','#29231e'], ['paperMotion','Paper exit',['Match paper style','Feed and zoom','Wind lift','Carriage feed','Corner uncurl','Soft ripple','Hold']],
+      ['paperColor','Paper color','#efe3c6'], ['progressColor','Progress bar color','#e0ad68'], ['cardProgress','Progress bar',['Show','Hide']],['ink','Ink color','#29231e'], ['paperMotion','Paper motion',['Carriage feed','Match paper style','Feed and zoom','Wind lift','Corner uncurl','Soft ripple','Hold']],
       range('feedAt','Paper feed start',.35,.9,.7)
     ],
     hormozi: [
@@ -470,26 +470,22 @@
       const lift=c.paperMotion==='Hold'?0:smooth((time-Math.min(c.feedAt,.45))/(1-Math.min(c.feedAt,.45)));
       const feed=c.paperMotion==='Feed and zoom'?lift:0;
       if (machine) {
-        const camPush = c.paperMotion==='Hold' ? 1 : (1.02 + time * 0.11);
-        const camDriftX = c.paperMotion==='Hold' ? 0 : Math.sin(seconds * 1.4) * w * 0.012;
-        const camDriftY = c.paperMotion==='Hold' ? 0 : Math.cos(seconds * 1.1) * h * 0.010;
-        ctx.save();
-        ctx.translate(w/2 + camDriftX, h/2 + camDriftY);
-        ctx.scale(camPush, camPush);
-        ctx.translate(-w/2, -h/2);
         const pw=w*(.36+.43*feed),ph=h*(.54+.38*feed);
         ctx.save();
-        ctx.translate((w-pw)/2,h*(.07-.04*feed)-(c.paperMotion==='Wind lift'?lift*h*.24:c.paperMotion==='Carriage feed'?lift*h*.08:0));
+        const carriage = c.paperMotion === 'Carriage feed' ? typewriterCarriage(ctx, pw, ph, c, time) : null;
+        ctx.translate((w-pw)/2+(carriage?.x ?? 0),
+          h*(.07-.04*feed)+(carriage?.y ?? 0)-(c.paperMotion==='Wind lift'?lift*h*.24:0));
         if (c.paperMotion==='Wind lift') ctx.rotate(lift*.22);
         const paperColor=c.paperStyle==='White stock'?'#f8f8f2':c.paperStyle==='Aged letter'?'#d9c29a':c.paperColor;
         const stockImage = c.paperStyle==='Document image' ? c.paperImage : paperStock[c.paperStyle] && base+paperStock[c.paperStyle];
-        const motion = c.paperMotion==='Soft ripple'?'Wind gust':c.paperMotion==='Wind lift'?'Flutter':c.paperMotion==='Hold'?'Still':'Curl';
+        const motion = c.paperMotion==='Soft ripple'?'Wind gust':c.paperMotion==='Wind lift'?'Flutter':(carriage || c.paperMotion==='Hold')?'Still':'Curl';
         const bend=c.paperMotion==='Corner uncurl'?c.bend*(1-.9*smooth(time*1.7)):c.bend;
         paper(ctx,pw,ph,{...c,paperColor,stockImage,motion,bend},seconds,ink=>{
-          paintTyping(ink,pw,ph,c,time,seconds,true);
+          if (carriage) carriage.paint(ink, seconds);
+          else paintTyping(ink,pw,ph,c,time,seconds,true);
         });
         ctx.restore();
-        ctx.save(); ctx.globalAlpha=1-feed; ctx.translate(0,h*.265+feed*h*.42);
+        ctx.save(); ctx.translate(0,h*.265);
         const front = base+'typewriter-front.webp';
         const angle = base+'typewriter-angle.webp';
         const preferred = c.look === 'Front view' ? front : angle;
@@ -516,7 +512,6 @@
           ctx.globalAlpha *= down*.8;
           ctx.fillStyle='#160e0b'; ctx.beginPath(); ctx.ellipse(x,h*.803+down*3,w*.012,h*.007,0,0,7); ctx.fill();
         }
-        ctx.restore();
         ctx.restore();
       } else paintTyping(ctx,w,h,c,time,seconds,false);
     } else {
@@ -560,6 +555,53 @@
       if(c.subject==='Worried subject' && time<.24) drawSubject();
     }
   }
+  function typewriterCarriage(ctx, w, h, c, time) {
+    const size = h * c.size * 1.12;
+    const font = `700 ${size}px "${c.font}", monospace`;
+    ctx.save();
+    ctx.font = font;
+    const pitch = ctx.measureText('M').width || size * .6;
+    ctx.restore();
+    const columns = Math.max(1, Math.floor(w * .8 / pitch));
+    const rows = c.text.split(/\r?\n/).flatMap(line => {
+      const chars = Array.from(line);
+      const wrapped = [];
+      while (chars.length > columns) {
+        const space = chars.slice(0, columns + 1).lastIndexOf(' ');
+        wrapped.push(chars.splice(0, space > 0 ? space + 1 : columns).join('').trimEnd());
+      }
+      wrapped.push(chars.join(''));
+      return wrapped;
+    });
+    const reverse = c.direction === 'Right to left';
+    const units = rows.map(row => c.direction === 'Word by word' ? row.match(/\S+\s*/g) || [] : Array.from(row));
+    // Count the carriage return as its own beat between lines.
+    const total = units.reduce((sum, line) => sum + line.length, rows.length - 1);
+    let remaining = Math.ceil(clamp(time * c.speed * 1.8) * total);
+    let rowIndex = 0;
+    while (rowIndex < units.length - 1 && remaining > units[rowIndex].length) {
+      remaining -= units[rowIndex].length + 1;
+      rowIndex++;
+    }
+    const row = units[rowIndex];
+    const shown = remaining <= 0 ? '' : (reverse ? row.slice(-remaining) : row.slice(0, remaining)).join('');
+    const lineHeight = size * 1.6;
+    return {
+      x: (reverse ? 1 : -1) * Array.from(shown).length * pitch,
+      y: -rowIndex * lineHeight,
+      paint(ink, seconds) {
+        ink.font = font;
+        ink.fillStyle = c.ink;
+        ink.textBaseline = 'middle';
+        ink.textAlign = reverse ? 'right' : 'left';
+        const x = w * (reverse ? .91 : .09);
+        rows.slice(0, rowIndex).forEach((line, index) => ink.fillText(line, x, h * .25 + index * lineHeight));
+        const cursor = c.cursor === 'On' && Math.floor(seconds * 3) % 2 === 0 ? '▌' : '';
+        ink.fillText(reverse ? cursor + shown : shown + cursor, x, h * .25 + rowIndex * lineHeight);
+      }
+    };
+  }
+
   function paintTyping(ctx,w,h,c,time,seconds,onPaper,wrap=false) {
     const progress=clamp(time*c.speed*1.8);
     const glyphs=Array.from(c.text), words=c.text.split(/\s+/);
