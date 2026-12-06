@@ -979,198 +979,6 @@
     return Math.sin(angle*7+.8)*.45 + Math.sin(angle*19)*.27 + Math.cos(angle*43+.4)*.2;
   }
 
-  function drawSpreadingPaper(ctx,w,h,c,outgoing,progress,procedural) {
-    const x=w*c.growthX, y=h*c.growthY;
-    const reach=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
-    const radius=reach*smooth(progress)*(1+c.paperRoughness*.16);
-    const trace=()=>{
-      for (let i=0;i<=192;i++) {
-        const angle=i*Math.PI/96;
-        const edge=radius*(1+paperBite(angle)*c.paperRoughness*.15);
-        const px=x+Math.cos(angle)*edge, py=y+Math.sin(angle)*edge;
-        if (i===0) ctx.moveTo(px,py);
-        else ctx.lineTo(px,py);
-      }
-      ctx.closePath();
-    };
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0,0,w,h);
-    trace();
-    ctx.clip('evenodd');
-    image(ctx,outgoing,w,h);
-    ctx.restore();
-    ctx.save();
-    ctx.beginPath();
-    trace();
-    ctx.shadowColor=`rgba(20,12,8,${c.shadow*.65})`;
-    ctx.shadowBlur=h*.018*c.shadow;
-    ctx.shadowOffsetY=h*.007*c.shadow;
-    const stock=!procedural && loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
-    ctx.strokeStyle=(stock?.naturalWidth && ctx.createPattern(stock,'repeat'))
-      || (c.tone==='Warm cream'?'#e5d3b3':'#ece8de');
-    ctx.lineWidth=h*.006*Math.min(1,progress*12);
-    ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawCurlingPaper(ctx,w,h,c,outgoing,progress,rolling,procedural,style) {
-    const angles={Top:0,Bottom:Math.PI,Left:-Math.PI/2,Right:Math.PI/2};
-    const angle=angles[c.peelFrom] ?? 0;
-    const sideways=Math.abs(Math.sin(angle))>.5;
-    const width=sideways?h:w, height=sideways?w:h;
-    const curl=height*c.paperCurl*Math.sin(Math.PI*progress)**.55;
-    const lift=rolling?0:c.paperLift;
-    const front=height*smooth(progress)+curl*.8;
-    const foldAt=x=>{
-      const skew=(x/width-.5)*lift*height*.55*Math.sin(Math.PI*progress);
-      const grain=(Math.sin(x*.09)+Math.sin(x*.24)*.35)*c.paperRoughness*curl*.045;
-      const corner=rolling?0:Math.sin(x/width*Math.PI*.8)*lift*curl;
-      return front+skew+grain+corner;
-    };
-    const edgePath=(offset,reverse=false)=>{
-      for(let i=0;i<=64;i++) {
-        const x=width*(reverse?64-i:i)/64;
-        ctx.lineTo(x,foldAt(x)+offset);
-      }
-    };
-    ctx.save();
-    ctx.translate(w/2,h/2);
-    ctx.rotate(angle);
-    ctx.translate(-width/2,-height/2);
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(0,foldAt(0));
-    edgePath(0);
-    ctx.lineTo(width,height*2);
-    ctx.lineTo(0,height*2);
-    ctx.closePath();
-    ctx.clip();
-    ctx.translate(width/2,height/2);
-    ctx.rotate(-angle);
-    ctx.translate(-w/2,-h/2);
-    image(ctx,outgoing,w,h);
-    ctx.restore();
-
-    // The darker underside sits above the outgoing image and casts onto the reveal.
-    ctx.beginPath();
-    ctx.moveTo(0,foldAt(0));
-    edgePath(0);
-    edgePath(-curl,true);
-    ctx.closePath();
-    const shade=ctx.createLinearGradient(0,front-curl,0,front+curl*.28);
-    shade.addColorStop(0,c.tone==='Warm cream'?'#b7a080':'#a3a29c');
-    shade.addColorStop(.32,c.tone==='Cool gray'?'#c8cacf':'#fbf4e8');
-    shade.addColorStop(.72,'#d9d2c6');
-    shade.addColorStop(1,'#72695f');
-    ctx.shadowColor=`rgba(17,10,6,${c.shadow*.8})`;
-    ctx.shadowBlur=curl*.42*c.shadow;
-    ctx.shadowOffsetY=-curl*.21*c.shadow;
-    ctx.fillStyle=shade;
-    ctx.fill();
-    const stock=!procedural && loadImage(style==='crumple'?base+'paper-folds.webp':
-      '/assets/paper-cutout-transitions/peel-stock.webp');
-    if (stock?.naturalWidth) {
-      ctx.clip();
-      ctx.shadowColor='transparent';
-      ctx.globalCompositeOperation='multiply';
-      ctx.globalAlpha=.78;
-      const top=Math.min(foldAt(0),foldAt(width))-curl*1.9;
-      ctx.drawImage(stock,0,top,width,curl*4);
-    }
-    ctx.restore();
-  }
-
-  function drawRollingScroll(ctx,w,h,c,outgoing,progress) {
-    const angles={Left:0,Right:Math.PI,Top:Math.PI/2,Bottom:-Math.PI/2};
-    const angle=angles[c.peelFrom] ?? 0;
-    const sideways=Math.abs(Math.sin(angle))>.5;
-    const width=sideways?h:w, height=sideways?w:h;
-    const p=smooth(progress);
-    const padX=width*.08, slotTop=height*.18, slotBot=height*.82;
-    const rollW=Math.max(width*.04, height*c.paperCurl*.62*Math.sin(Math.PI*Math.min(.92,Math.max(.08,p)))**.45);
-    const rollX=padX+(width-padX*2)*p;
-    const tornY=(x,baseY,seed)=>baseY+paperBite(x*.045+seed)*height*.018*Math.max(.2,c.paperRoughness);
-
-    ctx.save();
-    ctx.translate(w/2,h/2);
-    ctx.rotate(angle);
-    ctx.translate(-width/2,-height/2);
-
-    // Clip outgoing outside the opened torn window (to the left of rollX).
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0,0,width,height);
-    ctx.moveTo(padX,tornY(padX,slotTop,1.1));
-    for (let i=0;i<=48;i++) {
-      const x=padX+(rollX-padX)*i/48;
-      ctx.lineTo(x,tornY(x,slotTop,1.1));
-    }
-    for (let i=48;i>=0;i--) {
-      const x=padX+(rollX-padX)*i/48;
-      ctx.lineTo(x,tornY(x,slotBot,3.7));
-    }
-    ctx.closePath();
-    ctx.clip('evenodd');
-    ctx.translate(width/2,height/2);
-    ctx.rotate(-angle);
-    ctx.translate(-w/2,-h/2);
-    image(ctx,outgoing,w,h);
-    ctx.restore();
-
-    // Torn white paper border around the opened window.
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(padX,tornY(padX,slotTop,1.1));
-    for (let i=0;i<=48;i++) {
-      const x=padX+(rollX-padX)*i/48;
-      ctx.lineTo(x,tornY(x,slotTop,1.1));
-    }
-    ctx.moveTo(padX,tornY(padX,slotBot,3.7));
-    for (let i=0;i<=48;i++) {
-      const x=padX+(rollX-padX)*i/48;
-      ctx.lineTo(x,tornY(x,slotBot,3.7));
-    }
-    ctx.shadowColor=`rgba(16,10,6,${c.shadow*.6})`;
-    ctx.shadowBlur=height*.016*c.shadow;
-    ctx.strokeStyle=c.tone==='Warm cream'?'#e5d3b3':c.tone==='Cool gray'?'#d2d5dc':'#f4f1ea';
-    ctx.lineWidth=height*.014;
-    ctx.lineJoin='round';
-    ctx.stroke();
-    ctx.restore();
-
-    // Cylindrical rolled paper scroll at rollX.
-    if (p>0 && p<1) {
-      const rTop=slotTop-height*.015, rH=slotBot-slotTop+height*.03;
-      ctx.save();
-      ctx.shadowColor=`rgba(14,8,4,${c.shadow*.75})`;
-      ctx.shadowBlur=rollW*.55*c.shadow;
-      ctx.shadowOffsetX=rollW*.22*c.shadow;
-      const bodyGrad=ctx.createLinearGradient(rollX-rollW*.5,0,rollX+rollW*.5,0);
-      bodyGrad.addColorStop(0,c.tone==='Warm cream'?'#b59e7d':'#a7a49d');
-      bodyGrad.addColorStop(.28,c.tone==='Cool gray'?'#e4e6eb':'#fcfaf5');
-      bodyGrad.addColorStop(.68,c.tone==='Warm cream'?'#e6d6bc':'#e7e2d8');
-      bodyGrad.addColorStop(1,'#837a6f');
-      ctx.fillStyle=bodyGrad;
-      ctx.beginPath();
-      ctx.roundRect(rollX-rollW*.5,rTop,rollW,rH,rollW*.22);
-      ctx.fill();
-      // Spiral end caps (top & bottom of the rolled cylinder).
-      ctx.shadowColor='transparent';
-      ctx.strokeStyle='rgba(90,82,72,0.55)';
-      ctx.lineWidth=Math.max(1,rollW*.05);
-      for (const cy of [rTop+rollW*.2, rTop+rH-rollW*.2]) {
-        for (let k=1;k<=3;k++) {
-          ctx.beginPath();
-          ctx.ellipse(rollX,cy,rollW*(.42-k*.09),rollW*(.16-k*.03),0,0,Math.PI*2);
-          ctx.stroke();
-        }
-      }
-      ctx.restore();
-    }
-    ctx.restore();
-  }
-
   const holeContours = new WeakMap();
   function holeContour(mask) {
     if (holeContours.has(mask)) return holeContours.get(mask);
@@ -1209,7 +1017,7 @@
       const center=Math.floor((from+end)/2)%120;
       const {dx,dy}=contour[center];
       const [x,y]=points[Math.floor(points.length/2)];
-      const delay=motion==='Rolling peel'?flap*.026:flap*.043;
+      const delay=motion==='Rolling scroll'?flap*.055:motion==='Rolling peel'?flap*.026:flap*.043;
       const turn=smooth((progress-delay)/.32);
       const depth=curl*(.34+.66*turn)*(.73+.27*Math.sin(flap*2.31+1));
       if (depth<.5) continue;
@@ -1251,11 +1059,14 @@
       image(ctx,outgoing,w,h);
       return;
     }
-    const peeling=motion==='Lift and peel' || motion==='Rolling peel';
-    const p=smooth(progress);
-    const s=.025+p*3.12;
+    const rolling=['Rolling peel','Rolling scroll'].includes(motion);
+    const peeling=rolling || ['Lift and peel','Procedural curl'].includes(motion);
+    const spreading=['Spreading reveal','Procedural spread'].includes(motion);
+    const exponent=motion==='Crumple and lift'?1.9:rolling?1.22:peeling?1.48:1.65;
+    const size=.025+smooth(progress)**exponent*3.65;
     const cx=w*c.growthX, cy=h*c.growthY;
-    const mw=w*s, mh=h*s;
+    const fit=Math.min(w/mask.naturalWidth,h/mask.naturalHeight);
+    const mw=mask.naturalWidth*fit*size, mh=mask.naturalHeight*fit*size;
     const mx=cx-mw/2, my=cy-mh/2;
 
     holeSlab ||= document.createElement('canvas');
@@ -1273,7 +1084,7 @@
     image(layer,outgoing,w,h);
     layer.globalCompositeOperation='source-over';
 
-    if (!peeling && motion==='Spreading reveal') {
+    if (spreading) {
       const contour=holeContour(mask);
       ctx.save();
       ctx.lineCap='round';
@@ -1316,7 +1127,7 @@
   }
 
   const curlEdges=new WeakMap();
-  function drawPieceCurl(ctx,piece,w,h,dx,dy,c,progress) {
+  function drawPieceCurl(ctx,piece,w,h,dx,dy,c,progress,motion) {
     const horizontal=Math.abs(dx)>Math.abs(dy);
     const sign=Math.sign(horizontal?dx:dy);
     const cross=horizontal?h:w, depth=horizontal?w:h;
@@ -1342,6 +1153,7 @@
     const edge=cache.get(key);
     if(edge.length<2) return;
     const curl=c.paperCurl*depth*Math.sin(Math.PI*progress)**.65;
+    const profile=motion==='Rolling scroll'?.35:motion==='Rolling peel'?.6:1;
     ctx.save();
     if(horizontal) ctx.transform(0,1,1,0,0,0);
     ctx.beginPath();
@@ -1349,7 +1161,7 @@
       const px=(x-.5)*cross, py=(y-.5)*depth;
       if(i) ctx.lineTo(px,py); else ctx.moveTo(px,py);
     });
-    [...edge].reverse().forEach(([x,y],i)=>ctx.lineTo((x-.5)*cross,(y-.5)*depth+sign*curl*Math.sin(Math.PI*i/(edge.length-1))));
+    [...edge].reverse().forEach(([x,y],i)=>ctx.lineTo((x-.5)*cross,(y-.5)*depth+sign*curl*Math.sin(Math.PI*i/(edge.length-1))**profile));
     ctx.closePath();
     ctx.shadowColor=`rgba(24,14,8,${c.shadow*.55})`;
     ctx.shadowBlur=Math.min(depth*.017,curl*.35)*c.shadow;
@@ -1358,7 +1170,7 @@
     ctx.fill();
     ctx.clip();
     ctx.shadowColor='transparent';
-    const texture=loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
+    const texture=motion!=='Procedural curl' && loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
     if(texture?.naturalWidth) ctx.drawImage(texture,-cross/2,-depth*.65,cross,depth*1.3);
     // One light field for the whole fold. Using a gradient for each narrow
     // strip made the underside read as a row of disconnected bands.
@@ -1402,23 +1214,13 @@
       ? paperMotions[style]
       : c.paperMotion;
     if (paperHoleCutouts.has(style)) {
+      ctx.save();
+      ctx.globalAlpha*=1-smooth((progress-.89)/.11);
       drawHoleCutout(ctx,w,h,c,outgoing,progress,style,motion);
+      ctx.restore();
       return;
     }
-    if (motion==='Rolling scroll') {
-      drawRollingScroll(ctx,w,h,c,outgoing,progress);
-      return;
-      return;
-    }
-    if (motion==='Procedural spread') {
-      drawSpreadingPaper(ctx,w,h,c,outgoing,progress,true);
-      return;
-    }
-    if (motion==='Procedural curl') {
-      drawCurlingPaper(ctx,w,h,c,outgoing,progress,false,true,style);
-      return;
-    }
-    const curling=['Rolling peel','Lift and peel'].includes(motion);
+    const curling=['Rolling peel','Lift and peel','Rolling scroll','Procedural curl'].includes(motion);
     const turn=c.direction==='Quarter turn';
     const angle=turn?Math.PI/2:c.direction==='Opposite'?Math.PI:0;
     const dw=turn?h:w, dh=turn?w:h;
@@ -1435,9 +1237,12 @@
     }
 
     const burst=[[0,-1],[1,0],[0,1],[-1,0]];
+    const peelOrder={Top:0,Right:1,Bottom:2,Left:3}[c.peelFrom] ?? 0;
     pieces.forEach((piece,part)=>{
       const side=part%2===0?-1:1;
-      const delay=motion==='Staggered strips'?part*.13:motion==='Spreading reveal'?part*.09:motion==='Jagged sweep'&&part===0?.18:0;
+      const peelRank=(part-peelOrder%count+count)%count;
+      const delay=motion==='Staggered strips'?part*.13:curling?peelRank*(motion==='Rolling scroll'?.12:.06):
+        ['Spreading reveal','Procedural spread'].includes(motion)?part*.09:motion==='Jagged sweep'&&part===0?.18:0;
       const spread=smooth((progress-delay)/(1-delay)) ** 1.45;
       let [dx,dy]=count===4?burst[part]:[0,side];
       if (motion==='Staggered strips') [dx,dy]=[side,0];
@@ -1448,6 +1253,11 @@
       ctx.translate(w/2,h/2);
       ctx.rotate(angle);
       ctx.translate(dx*dw*spread*clearance,dy*dh*spread*clearance);
+      if (motion==='Rolling scroll') {
+        const compression=1-.34*Math.sin(Math.PI*spread);
+        if (Math.abs(dx)>Math.abs(dy)) ctx.scale(compression,1);
+        else ctx.scale(1,compression);
+      }
       if (motion==='Crumple and lift') {
         ctx.rotate(side*spread*.48);
         ctx.scale(1-spread*.52,1-spread*.65);
@@ -1456,7 +1266,7 @@
         ctx.rotate(side*spread*.19);
       }
       drawPaperContact(ctx,piece,-dw/2,-dh/2,dw,dh,c.shadow*Math.min(1,progress*9));
-      if (curling) drawPieceCurl(ctx,piece,dw,dh,dx,dy,c,progress);
+      if (curling) drawPieceCurl(ctx,piece,dw,dh,dx,dy,c,spread,motion);
       ctx.restore();
     });
   }
