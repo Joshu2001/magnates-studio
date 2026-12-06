@@ -18,6 +18,9 @@
       range(index===0?'impactScale':key+'Scale',label+' scale',.15,1.5,index===0?.70:.46)
     ];
   }
+  const documentAssets='/assets/document-highlight/';
+  const documentMotions=['Slide up','Slide down','Slide left','Slide right','Fade','Scale'];
+  const routeMotions=['Glide','Direct','Horizontal swing','High arc'];
   const mapCountries = [
     "Ukraine",
     "None",
@@ -274,6 +277,8 @@
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 86">${body}</svg>`);
   }
   function previewImage(id,key,choice,style) {
+    if(id==='archival-highlight' && key==='documentMotion') return documentAssets+'reveal-'+documentMotions.indexOf(choice)+'.webp';
+    if(id==='map-pin-drop' && key.startsWith('mapLeg')) return documentAssets+'route-'+routeMotions.indexOf(choice)+'.webp';
     if (id==='ink-recede') {
       if (key==='inkPreset') {
         const [c0,c1]=inkPalettes[choice] || ['#0b0a0c','#4a3228'];
@@ -399,12 +404,36 @@
       range('neckLine','Neck mask height',.28,.86,.69),
       range('impactAmount','Tint strength',0,1,.49)
     ],
+    'archival-highlight': [
+      ['documentTitle','Headline','Attention Is All You Need'],
+      ['documentMeta','Source line','arXiv:1706.03762  ·  Google Brain / Google Research'],
+      ['documentAuthors','Authors','Ashish Vaswani · Noam Shazeer · Niki Parmar · Jakob Uszkoreit · Llion Jones · Aidan N. Gomez · Łukasz Kaiser · Illia Polosukhin'],
+      ['documentBody','Paper abstract','The Transformer architecture relies on attention to model relationships across a sequence. This paper introduces the approach and evaluates it on machine translation tasks.'],
+      ['documentTypeface','Typeface',['Times New Roman','Georgia','Arial']],
+      ['documentInk','Text color','#161411'],['documentAccent','Source color','#283e77'],
+      ['documentHighlight','Highlight color','#ffe516'],
+      ['documentHighlightDirection','Highlight direction',['Left to right','Right to left']],
+      photo('documentPaper','Replacement paper image'),photo('documentTexture','Replacement grain texture'),
+      ['documentMotion','Paper reveal',documentMotions],
+      range('documentHighlightStart','Highlight start',0,.9,.16),
+      range('documentHighlightDuration','Highlight duration',.05,.9,.27),
+      range('documentRevealStart','Paper and blur start',0,.95,.52),
+      range('documentRevealDuration','Paper and blur duration',.05,.9,.31),
+      range('documentBlur','Blur radius',0,30,9,1),['documentBlurColor','Blur tint','#ffffff'],
+      range('documentBlurOpacity','Blur opacity',0,1,.85),
+      range('documentTintOpacity','Blur tint opacity',0,1,.16),
+      range('documentGrain','Grain visibility',0,1,.65),
+      range('documentGrainSpeed','Film movement speed',0,3,1),
+      ['documentVignetteColor','Vignette color','#544b3f'],
+      range('documentVignette','Vignette opacity',0,1,.42),
+      range('documentVignetteReach','Vignette reach',.05,.95,.66)
+    ],
     'speaker-quote-card': [
       photo('quoteBackdrop','Background image'),photo('quotePortrait','Speaker portrait'),
       ['speakerName','Speaker name','Alex Morgan'],['speakerRole','Speaker title','Documentary producer'],
       ['speakerQuote','Quote','The details that seem small at first often tell the whole story.'],
       ['speakerTyping','Text reveal',['Typewriter','Word by word','Fade']],
-      ['quoteColor','Text color','#f5f5f5'],
+      ['quoteColor','Text color','#f5f5f5'],['quoteVignetteColor','Vignette color','#000000'],
       ['quoteFontFamily','Typeface',['Montserrat','Inter','Arial','Georgia']],
       ['quoteBackdropStyle','Backdrop',['Charcoal gradient','Custom color','Image']],
       ['quoteBackdropColor','Backdrop color','#343434'],
@@ -433,6 +462,7 @@
       ['handoffDustMotion','Dust motion',['Float','Fall','Rise','Flicker']],
       range('handoffDustSpeed','Dust speed',0,3,.65),range('handoffDustAmount','Dust visibility',0,1,.22),
       range('handoffDustStart','Dust appears at',0,.95,0),
+      ['handoffVignetteColor','Vignette color','#000000'],
       range('handoffVignette','Vignette opacity',0,1,.32),range('handoffVignetteReach','Vignette reach',.05,.95,.38),
       range('handoffSubjectOpacity','Foreground opacity',0,1,1),
       range('handoffSubjectScale','Foreground scale',.15,1.5,.74),
@@ -452,7 +482,14 @@
     ],
     'map-pin-drop': [
       ['mapLook','Map look',['Terrain green','Blueprint blue','Political graphite','Atlas grid']],
-      ['mapCountry','Highlight country',mapCountries],
+      ['mapCountry','Destination country',mapCountries],
+      ['mapOrigin','Origin country',['Default location',...mapCountries.filter(name=>name!=='None')]],
+      ['mapOriginHighlight','Highlight origin',['Off','On']],
+      ['mapOriginFill','Origin highlight color','#54d8c9'],
+      ['mapRouteMode','Route setup',['Country stops','Manual coordinates']],
+      ['mapStopCount','Number of intermediate stops',['0','1','2','3','4']],
+      ...[1,2,3,4].map(index=>['mapVia'+index,'Intermediate country '+index,['None',...mapCountries.filter(name=>name!=='None')]]),
+      ...[1,2,3,4,5].map(index=>['mapLeg'+index,'Leg '+index+' transition',routeMotions]),
       ['mapSceneMotion','Map scene motion',['None','Glide to another map','Backdrop zoom out','Opposing parallax']],
       ['mapNextLook','Second map look',['Blueprint blue','Terrain green','Political graphite','Atlas grid']],
       ['mapNextCountry','Second map highlight',mapCountries],
@@ -1796,7 +1833,108 @@
     image(ctx,subject,w,h,{contain:true,scale:c.handoffSubjectScale*subjectZoom});
     ctx.restore();
     if (c.handoffDust==='On') drawHandoffDust(ctx,w,h,c,time);
-    editorialVignette(ctx,w,h,c.handoffVignette,c.handoffVignetteReach);
+    editorialVignette(ctx,w,h,c.handoffVignette,c.handoffVignetteReach,c.handoffVignetteColor);
+  }
+
+  let documentSurface;
+  function drawDocumentLines(ctx,text,x,y,width,lineHeight,maxLines) {
+    let line='', rows=0;
+    for(const word of String(text).trim().split(/\s+/)) {
+      const next=line?line+' '+word:word;
+      if(line && ctx.measureText(next).width>width) {
+        ctx.fillText(line,x,y+rows*lineHeight,width);
+        if(++rows>=maxLines) return;
+        line=word;
+      } else line=next;
+    }
+    if(line) ctx.fillText(line,x,y+rows*lineHeight,width);
+  }
+
+  function drawArchivalHighlight(ctx,w,h,c,time) {
+    documentSurface ||= document.createElement('canvas');
+    if(documentSurface.width!==w || documentSurface.height!==h) {
+      documentSurface.width=w;
+      documentSurface.height=h;
+    }
+    const page=documentSurface.getContext('2d');
+    const highlight=smooth((time-c.documentHighlightStart)/c.documentHighlightDuration);
+    const reveal=smooth((time-c.documentRevealStart)/c.documentRevealDuration);
+    const family=c.documentTypeface+', serif';
+    const left=w*.15, baseline=h*.405;
+    page.fillStyle='#fcfbf7';
+    page.fillRect(0,0,w,h);
+    page.font='bold '+h*.078+'px '+family;
+    const width=Math.min(w*.73,page.measureText(c.documentTitle).width);
+    const markerWidth=(width+w*.014)*highlight;
+    page.fillStyle=c.documentHighlight;
+    const markerLeft=left-w*.007+(c.documentHighlightDirection==='Right to left'?width+w*.014-markerWidth:0);
+    page.fillRect(markerLeft,baseline-h*.063,markerWidth,h*.078);
+    page.fillStyle=c.documentInk;
+    page.fillText(c.documentTitle,left,baseline,w*.73);
+    page.font=h*.026+'px Arial';
+    page.fillStyle=c.documentAccent;
+    page.fillText(c.documentMeta,left,h*.48,w*.73);
+    page.font=h*.037+'px '+family;
+    page.fillStyle=c.documentInk;
+    drawDocumentLines(page,c.documentAuthors,left,h*.58,w*.69,h*.077,3);
+    ctx.drawImage(documentSurface,0,0);
+    if(reveal>0 && c.documentBlur>0 && c.documentBlurOpacity>0) {
+      ctx.save();
+      ctx.globalAlpha=reveal*c.documentBlurOpacity;
+      ctx.filter='blur('+c.documentBlur*reveal*h/540+'px)';
+      ctx.drawImage(documentSurface,0,0);
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalAlpha=reveal*c.documentTintOpacity;
+    ctx.fillStyle=c.documentBlurColor;
+    ctx.fillRect(0,0,w,h);
+    ctx.restore();
+    if(reveal>0) {
+      const pw=Math.min(w*.48,h*.63), ph=h*.91;
+      const remaining=1-reveal;
+      const dx=c.documentMotion==='Slide left'?w*remaining:c.documentMotion==='Slide right'?-w*remaining:0;
+      const dy=c.documentMotion==='Slide up'?h*remaining:c.documentMotion==='Slide down'?-h*remaining:0;
+      ctx.save();
+      ctx.translate(w/2+dx,h/2+dy);
+      if(c.documentMotion==='Fade') ctx.globalAlpha=reveal;
+      if(c.documentMotion==='Scale') ctx.scale(.5+.5*reveal,.5+.5*reveal);
+      ctx.translate(-pw/2,-ph/2);
+      const stock=loadImage(c.documentPaper || documentAssets+'archival-page.webp');
+      ctx.save();
+      ctx.shadowColor='#0006';
+      ctx.shadowBlur=h*.033;
+      ctx.shadowOffsetY=h*.009;
+      if(stock?.naturalWidth) ctx.drawImage(stock,0,0,pw,ph);
+      else {ctx.fillStyle='#eeece6';ctx.fillRect(0,0,pw,ph);}
+      ctx.restore();
+      if(!c.documentPaper) {
+        ctx.textAlign='center';
+        ctx.fillStyle=c.documentAccent;
+        ctx.font=pw*.029+'px Arial';
+        ctx.fillText(c.documentMeta,pw/2,ph*.09,pw*.84);
+        ctx.fillStyle=c.documentInk;
+        ctx.fillRect(pw*.06,ph*.118,pw*.88,ph*.005);
+        ctx.font='bold '+pw*.057+'px '+family;
+        ctx.fillText(c.documentTitle,pw/2,ph*.18,pw*.87);
+        ctx.fillRect(pw*.06,ph*.205,pw*.88,ph*.002);
+        ctx.font=pw*.032+'px '+family;
+        drawDocumentLines(ctx,c.documentAuthors,pw/2,ph*.29,pw*.78,ph*.031,5);
+        ctx.font='bold '+pw*.038+'px '+family;
+        ctx.fillText('Abstract',pw/2,ph*.56);
+        ctx.textAlign='left';
+        ctx.font=pw*.032+'px '+family;
+        drawDocumentLines(ctx,c.documentBody,pw*.12,ph*.60,pw*.76,ph*.024,12);
+      }
+      ctx.restore();
+    }
+    ctx.save();
+    const tick=Math.floor(time*75*c.documentGrainSpeed);
+    ctx.globalAlpha=c.documentGrain;
+    ctx.translate(Math.sin(tick*13)*w*.028,Math.cos(tick*7)*h*.028);
+    image(ctx,c.documentTexture || documentAssets+'film-dust.webp',w,h,{scale:1.08});
+    ctx.restore();
+    editorialVignette(ctx,w,h,c.documentVignette,c.documentVignetteReach,c.documentVignetteColor);
   }
 
   function drawSpeakerQuote(ctx,w,h,c,time) {
@@ -1806,7 +1944,7 @@
     ctx.globalAlpha=c.quoteBackdropOpacity;
     if(c.quoteBackdropStyle==='Image' || c.quoteBackdrop) image(ctx,c.quoteBackdrop || documentaryAssets+'photo-night.webp',w,h,{scale:1.03+time*.04});
     ctx.restore();
-    editorialVignette(ctx,w,h,c.quoteVignette,c.quoteReach);
+    editorialVignette(ctx,w,h,c.quoteVignette,c.quoteReach,c.quoteVignetteColor);
     const x=w*.12, y=h*.31, radius=h*.115;
     const portrait=loadImage(c.quotePortrait || base+'portrait.webp');
     ctx.save();
@@ -1878,13 +2016,16 @@
     ctx.restore();
   }
 
-  function editorialVignette(ctx,w,h,opacity,reach) {
+  function editorialVignette(ctx,w,h,opacity,reach,color="#000000") {
+    ctx.save();
+    ctx.globalAlpha*=opacity;
     const edge=Math.hypot(w,h)/2;
     const gradient=ctx.createRadialGradient(w/2,h/2,edge*(1-reach),w/2,h/2,edge);
     gradient.addColorStop(0,'transparent');
-    gradient.addColorStop(1,'rgba(0,0,0,'+opacity+')');
+    gradient.addColorStop(1,color);
     ctx.fillStyle=gradient;
     ctx.fillRect(0,0,w,h);
+    ctx.restore();
   }
 
   function drawHandoffDust(ctx,w,h,c,time) {
@@ -2123,6 +2264,7 @@
     }
     const selected=String(c.mapCountry).trim().toLowerCase();
     const active=countryPaths?.filter(({name,code})=>[name,code].some(value=>String(value).toLowerCase()===selected)) || [];
+    const origin=countryPaths?.find(country=>country.name===c.mapOrigin);
     ctx.save();
     ctx.translate(ox,oy);ctx.scale(zw,zh);
     ctx.fillStyle=land;ctx.strokeStyle=border;ctx.lineWidth=.00065;
@@ -2137,6 +2279,11 @@
     ctx.globalAlpha=smooth((time-.14)*3);
     ctx.fillStyle=c.countryFill;ctx.strokeStyle=c.countryBorder;ctx.lineWidth=.00165;
     for(const {path} of active){ctx.fill(path,'evenodd');ctx.stroke(path);}
+    if(!hideRoute && origin && c.mapOriginHighlight==='On') {
+      ctx.fillStyle=c.mapOriginFill;
+      ctx.fill(origin.path,'evenodd');
+      ctx.stroke(origin.path);
+    }
     ctx.restore();
     if(c.mapClouds==='On') {
       for(let i=0;i<5;i++) {
@@ -2156,6 +2303,14 @@
     if (automatic && active[0].name!=='Ukraine') {
       if (defaultRoute) waypoints.splice(1);
       waypoints[waypoints.length===1?1:waypoints.length-1]=automatic;
+    }
+    if(c.mapRouteMode==='Country stops' && c.mapDestinationMode!=='Manual waypoints') {
+      const destination=active[0]?.name==='Ukraine'? [50.45,30.523] : automatic;
+      const via=Array.from({length:Number(c.mapStopCount)},(_,index)=>
+        countryPaths?.find(country=>country.name===c['mapVia'+(index+1)])?.center).filter(Boolean);
+      const start=origin?.center || waypoints[0];
+      const end=destination || waypoints.at(-1);
+      waypoints.splice(0,waypoints.length,start,...via,end);
     }
     const stops=waypoints.map(project);
     if(c.mapLabels==='On') {
@@ -2177,9 +2332,14 @@
       let x1=stops[i][0];
       x1+=Math.round((x0-x1)/zw)*zw;
       previousX=x1;
-      const cx=(x0+x1)/2,cy=(y0+y1)/2-h*c.mapRouteCurve;
-      for(let j=0;j<=20;j++) {
-        const t=j/20,u=1-t;segments.push([u*u*x0+2*u*t*cx+t*t*x1,u*u*y0+2*u*t*cy+t*t*y1]);
+      const style=c['mapLeg'+i] || 'Glide';
+      for(let j=0;j<=48;j++) {
+        const t=j/48;
+        const arch=4*t*(1-t);
+        const bend=style==='Direct'?0:style==='High arc'?-.19:
+          style==='Horizontal swing'?.14*Math.sin(t*Math.PI*2):-c.mapRouteCurve/2;
+        const along=style==='Horizontal swing'?smooth(t):t;
+        segments.push([x0+(x1-x0)*along,y0+(y1-y0)*t+h*arch*bend]);
       }
     }
     const travel=smooth((time-.18)*c.mapTravelSpeed/.44);
@@ -2201,7 +2361,13 @@
       ctx.restore();
     }
     const traveling=c.pinAction==='Drop and travel';
-    const [routeX,py]=traveling&&segments.length?segments[visible-1]:stops.at(-1);
+    const pinIndex=travel*(segments.length-1);
+    const before=segments[Math.floor(pinIndex)];
+    const after=segments[Math.ceil(pinIndex)];
+    const mix=pinIndex-Math.floor(pinIndex);
+    const [routeX,py]=traveling&&before&&after
+      ? before.map((position,index)=>position+(after[index]-position)*mix)
+      : stops.at(-1);
     const px=ox+((routeX-ox)%zw+zw)%zw;
     const drop=c.pinAction==='Stay at destination'?0:(1-smooth(time*c.mapTravelSpeed/.22))*h*.29;
     ctx.fillStyle=`rgba(8,15,19,${.40*(1-drop/(h*.31))})`;
@@ -2755,6 +2921,8 @@
       drawStatic(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'color-impact') {
       drawColorImpact(ctx,w,h,c,time);
+    } else if (tpl.id === 'archival-highlight') {
+      drawArchivalHighlight(ctx,w,h,c,time);
     } else if (tpl.id === 'speaker-quote-card') {
       drawSpeakerQuote(ctx,w,h,c,time);
     } else if (tpl.id === 'background-handoff') {
