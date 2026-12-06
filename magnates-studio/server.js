@@ -3,7 +3,7 @@ const path = require('path');
 const fs = require('fs');
 const zlib = require('zlib');
 const multer = require('multer');
-const { exec } = require('child_process');
+const { exec, execFile } = require('child_process');
 
 const app = express();
 const DEFAULT_PORT = parseInt(process.env.PORT, 10) || 3000;
@@ -343,7 +343,7 @@ app.delete('/api/templates/:id', (req, res) => {
 
 // Server-side Universal Video Transcoder & Export Processor
 
-app.post('/api/export/transcode', upload.single('video'), (req, res) => {
+app.post('/api/export/transcode', upload.single('video'), async (req, res) => {
   if (!req.file) {
     return res.status(400).json({ error: 'No video file received.' });
   }
@@ -355,7 +355,8 @@ app.post('/api/export/transcode', upload.single('video'), (req, res) => {
     fps = 30,
     bitrate = '15M',
     format = 'mp4',
-    projectName = 'Magnates_Project'
+    projectName = 'Magnates_Project',
+    timelineDuration
   } = req.body;
 
   const inputPath = req.file.path;
@@ -367,11 +368,50 @@ app.post('/api/export/transcode', upload.single('video'), (req, res) => {
     ? bitrate 
     : `${bitrate}M`;
 
+  // Limit the encoded file to the timeline's whole-frame duration. Capture
+  // startup and encoder shutdown can add or remove frames from the raw stream.
+  const requestedDuration = Number(timelineDuration);
+  const outputFps = Number(fps);
+  const frameCount = Number.isFinite(requestedDuration) && requestedDuration > 0 && requestedDuration <= 86400
+    && Number.isFinite(outputFps) && outputFps > 0 && outputFps <= 240
+    ? Math.ceil(requestedDuration * outputFps)
+    : 0;
+  let captureScale = 1;
+  if (frameCount > 1) {
+    const timestamps = await new Promise(resolve => {
+      execFile('ffprobe', ['-v', 'error', '-select_streams', 'v:0', '-show_entries',
+        'packet=pts_time', '-of', 'csv=p=0', inputPath], { maxBuffer: 32 * 1024 * 1024 },
+      (error, stdout) => resolve(error ? [] : stdout.trim().split("\n").map(line => Number.parseFloat(line)).filter(Number.isFinite)));
+    });
+    if (timestamps.length > 1) {
+      const first = timestamps.reduce((min, time) => Math.min(min, time), Infinity);
+      const last = timestamps.reduce((max, time) => Math.max(max, time), -Infinity);
+      if (last > first) {
+        // Leave one output frame for the fully revealed image. The fps filter
+        // can otherwise round the capture's final timestamp past the trim.
+        captureScale = Math.max(1, frameCount - 2) / outputFps / (last - first);
+      }
+    }
+  }
+  // Keep audio aligned with the same timestamp correction, within atempo's
+  // supported range per filter.
+  const audioTempo = [];
+  let tempo = 1 / captureScale;
+  while (tempo > 2) { audioTempo.push('atempo=2'); tempo /= 2; }
+  while (tempo < .5) { audioTempo.push('atempo=.5'); tempo *= 2; }
+  if (captureScale !== 1) audioTempo.push(`atempo=${tempo.toFixed(9)}`);
+  const audioFilter = audioTempo.length ? ` -af "${audioTempo.join(',')}"` : '';
+  const baseFilter = `scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black`;
+  const videoFilter = frameCount
+    ? `${baseFilter},setpts=(PTS-STARTPTS)*${captureScale.toFixed(12)},tpad=stop_mode=clone:stop_duration=0.1,fps=${outputFps}:round=near,tpad=stop_mode=clone:stop=${frameCount},trim=end_frame=${frameCount}`
+    : baseFilter;
+  const timelineLimit = frameCount ? ` -t ${(frameCount / outputFps).toFixed(9)}` : '';
+
   let ffmpegCmd = '';
   if (format === 'mp4') {
-    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black" -c:v libx264 -preset fast -b:v ${bitrateStr} -maxrate ${bitrateStr} -bufsize 20M -r ${fps} -pix_fmt yuv420p -c:a aac -b:a 192k "${outputPath}"`;
+    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libx264 -preset fast -b:v ${bitrateStr} -maxrate ${bitrateStr} -bufsize 20M -r ${fps} -pix_fmt yuv420p -c:a aac -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
   } else {
-    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "scale=${width}:${height}:force_original_aspect_ratio=decrease,pad=${width}:${height}:(ow-iw)/2:(oh-ih)/2:color=black" -c:v libvpx-vp9 -b:v ${bitrateStr} -r ${fps} -c:a libopus -b:a 192k "${outputPath}"`;
+    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libvpx-vp9 -b:v ${bitrateStr} -r ${fps} -c:a libopus -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
   }
 
   console.log(`[Export] Executing FFmpeg: ${ffmpegCmd}`);

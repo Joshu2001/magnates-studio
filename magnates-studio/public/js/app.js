@@ -15507,11 +15507,14 @@ async function startStudioExport() {
           if (bgmPlayer) bgmPlayer.pause();
 
           exportRecorder.onstop = () => resolve();
-          canvasStream.getVideoTracks()[0]?.requestFrame?.();
-          setTimeout(() => {
-            if (exportRecorder?.state === 'recording') exportRecorder.stop();
-            else resolve();
-          }, 1000 / exportStudioConfig.fps);
+          // Let the final render reach captureStream before stopping.
+          requestAnimationFrame(() => {
+            canvasStream.getVideoTracks()[0]?.requestFrame?.();
+            setTimeout(() => {
+              if (exportRecorder?.state === 'recording') exportRecorder.stop();
+              else resolve();
+            }, 250);
+          });
         }
       }, 40);
     });
@@ -15533,6 +15536,7 @@ async function startStudioExport() {
       formData.append('width', targetW);
       formData.append('height', targetH);
       formData.append('fps', exportStudioConfig.fps);
+      formData.append('timelineDuration', String(totalExportDuration));
       formData.append('bitrate', `${exportStudioConfig.bitrate}M`);
       formData.append('format', exportStudioConfig.format);
       formData.append('projectName', projectName);
