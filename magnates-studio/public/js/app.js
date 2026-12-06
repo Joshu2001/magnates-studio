@@ -40995,7 +40995,7 @@ window.TPL_STAGE_REMOUNTERS = window.TPL_STAGE_REMOUNTERS || {};
 })();
 
 
-function updateTopCustomizerFrame(seqTime, now) {
+function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   if (hoverBridgeActive) hoverExternalT = seqTime;
   if (window.tpl3DOnFrame) window.tpl3DOnFrame(seqTime);
   const hasMultipleScenes = Array.isArray(projectScenes) && projectScenes.length > 1;
@@ -41056,7 +41056,7 @@ function updateTopCustomizerFrame(seqTime, now) {
 
   const editorialId = topCustomizerState.currentTpl?.id;
   if (window.EditorialStage?.fields[editorialId]) {
-    window.MotionTemplateEffects.stepEditorTimeline(document.getElementById('tpl-modal-preview-stage'), editorialId, localSceneT);
+    window.MotionTemplateEffects.stepEditorTimeline(document.getElementById('tpl-modal-preview-stage'), editorialId, localSceneT, seek);
   }
   const timerBadge = document.getElementById('tpl-modal-timer-badge');
   if (timerBadge) {
@@ -42315,7 +42315,7 @@ function renderCustomizerFrameAtTime(targetTime) {
     aud.currentTime = clampedTime % aud.duration;
   }
 
-  updateTopCustomizerFrame(clampedTime, performance.now());
+  updateTopCustomizerFrame(clampedTime, performance.now(), {seek:true});
 }
 
 function startTopCustomizerLoop() {

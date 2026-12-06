@@ -414,8 +414,8 @@
     let previousFrame, lastDraw = -1, time = 0;
     const preview = root.paperPreview = {
       time:0, timelineTime:null, manual:false,
-      setTimelineTime(seconds) {
-        if ((this.timelineTime ?? 0) !== seconds) this.manual = true;
+      setTimelineTime(seconds, seek) {
+        if (seek || window.topCustomizerState?.isPlaying) this.manual = true;
         this.timelineTime = seconds;
       }
     };
@@ -443,9 +443,9 @@
     requestAnimationFrame(frame);
   }
 
-  function stepEditorTimeline(host, id, seconds) {
+  function stepEditorTimeline(host, id, seconds, seek = false) {
     const root = host?.querySelector('.motion-template-effect');
-    if (root?.paperPreview) root.paperPreview.setTimelineTime(seconds);
+    if (root?.paperPreview) root.paperPreview.setTimelineTime(seconds, seek);
     else step(host, id, seconds);
   }
 
