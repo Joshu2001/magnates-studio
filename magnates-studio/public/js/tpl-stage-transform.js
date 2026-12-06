@@ -165,7 +165,7 @@
     }
 
     // Universal 3D Stage Orbit for any general template when [ ⬡ 3D ] is active
-    if (isUniversal3DOrbitActive && !['zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight'].includes(tplId)) {
+    if (isUniversal3DOrbitActive && !['zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight'].includes(tplId)) {
       const tplRoot = stage.querySelector('.home-tpl-fx-container > div') || stageInner.firstElementChild;
       if (tplRoot && tplRoot.dataset.univ3dBound !== '1') {
         tplRoot.dataset.univ3dBound = '1';
@@ -379,7 +379,7 @@
     const ALWAYS_3D_CAPABLE_TPLS = new Set([
       'progress', 'checklist', 'scam-redaction', 'deal-term-sheet', 'pyramid-scheme',
       'money-stack', 'wire-transfer', 'conspiracy-board', 'map',
-      'empire-map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'document-3d-fx-engine',
+      'empire-timeline', 'headline-fly', 'newspaper-3d', 'document-3d-fx-engine',
       'jani-forbes-fraud-reveal', 'jani-ftx-logo-reveal', 'jani-flash-quad-sequence', 'jani-spin-flash-glitch-reveal'
     ]);
     const shouldShowUniv3DHud = tplId && tplId !== 'text-reveal-modifiers' && tplId !== 'google' && tplId !== 'spatial-3d-motion-suite' && (isUniversal3DOrbitActive || isMapInteractive3D || ALWAYS_3D_CAPABLE_TPLS.has(tplId) || (window.SPATIAL_3D_CATEGORY_IDS && window.SPATIAL_3D_CATEGORY_IDS.has(tplId)));
@@ -450,7 +450,7 @@
     }
 
     const hasDedicatedCustomizerBox = !!stage.querySelector('#customizer-transform-box, #doc-direct-transform-box');
-    const isBypassStageTransform = hasDedicatedCustomizerBox || isMapInteractive3D || tplId === 'spooner-2-5d-photo-parallax' || tplId === 'progress' || tplId === 'conspiracy-board' || tplId === 'wire-transfer' || tplId === 'money-stack' || tplId === 'map-pin-drop' || tplId === 'map' || tplId === 'empire-map' || tplId === 'empire-timeline' || tplId === 'headline-fly' || tplId === 'newspaper-3d' || tplId === 'screen-blur' || tplId === 'docheight' || tplId === 'google' || tplId === 'checklist' || isUniversal3DOrbitActive;
+    const isBypassStageTransform = hasDedicatedCustomizerBox || isMapInteractive3D || tplId === 'spooner-2-5d-photo-parallax' || tplId === 'progress' || tplId === 'conspiracy-board' || tplId === 'wire-transfer' || tplId === 'money-stack' || tplId === 'map-pin-drop' || tplId === 'map' || tplId === 'empire-timeline' || tplId === 'headline-fly' || tplId === 'newspaper-3d' || tplId === 'screen-blur' || tplId === 'docheight' || tplId === 'google' || tplId === 'checklist' || isUniversal3DOrbitActive;
     if (isBypassStageTransform) {
       box.style.display = 'none';
       toolbar.style.display = 'none';

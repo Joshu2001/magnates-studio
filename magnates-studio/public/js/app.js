@@ -28648,19 +28648,6 @@ id: 'map',
     secondaryImage: '/sec_audit_confidential_document.svg'
   },
   {
-    id: 'anim-document-dim-focus',
-    title: 'Document Ambient Dim Focus',
-    category: 'Animations',
-    badge: 'Documentary Signature',
-    difficulty: '1-Click',
-    timeToApply: '3 sec',
-    previewGradient: 'linear-gradient(to top, rgba(241, 236, 224, 0.95), rgba(213, 205, 185, 0.7), rgba(15, 23, 42, 0.9))',
-    description: 'The rest of the page dims softly in place while the target passage stays bright.',
-    tags: ['Document Dim', 'Whiteout Focus', 'Flat Isolation', 'No Zoom', 'Investigative', 'Animation'],
-    defaultImage: '/sec_audit_confidential_document.svg',
-    secondaryImage: '/sec_audit_confidential_document.svg'
-  },
-  {
     id: 'anim-dark-spotlight',
     title: 'Dark Spotlight Focus',
     category: 'Animations',
@@ -31995,14 +31982,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>`; } else if (tplId === 'glitch') {
       fxContainer.innerHTML = `<div class="tpl-glitch">
           <div class="glitch-text" data-text="THE TRUTH">THE TRUTH</div>
-        </div>`; } else if (tplId === 'empire-map') {
-      const mData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('empire-map') : {};
-      if (typeof window.tplBuildEmpireMapHtml === 'function') {
-        fxContainer.innerHTML = window.tplBuildEmpireMapHtml(mData);
-      } else {
-        fxContainer.innerHTML = `<div class="tpl-empire-map"></div>`;
-      }
-    } else if (tplId === 'map') {
+        </div>`; } else if (tplId === 'map') {
       const mData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('map') : {};
       const isCardHover = !cardEl || cardEl.id !== 'tpl-modal-preview-stage';
       if (typeof window.tplBuildInvestigativeGlobeHtml === 'function') {
@@ -34706,41 +34686,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     `;
   } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
     window.tplMountDocumentArticleFxStage(fxContainer, window.tplGetContextualData?.(tplId));
-  } else if (tplId === 'anim-document-dim-focus') {
-    const isDimOnly = tplId === 'anim-document-dim-focus';
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #f4f4f2; overflow: hidden; display: flex; align-items: center; justify-content: center; perspective: ${isDimOnly ? 'none' : '1200px'};">
-          <div id="fx-anim-doc-tilt-${tplId}" style="position: absolute; inset: 0; width: 100%; height: 100%; transform: ${isDimOnly ? 'none' : 'perspective(1000px) rotateX(4deg) scale(1.02)'}; transform-origin: 50% 50%; transition: transform 0.1s linear;">
-            <img src="${tpl.defaultImage || '/sec_audit_confidential_document.svg'}" style="width: 100%; height: 100%; object-fit: contain; filter: contrast(1.08) brightness(0.99);" />
-            <!-- Organic White Paper Matte Overlay Fading Ambient Document Text to 10% Opacity (#F4F4F2 Canvas) -->
-            <div id="fx-anim-white-overlay-${tplId}" style="position: absolute; inset: 0; pointer-events: none; z-index: 2;
-              background: linear-gradient(to bottom, rgba(244,244,242,0.88) 0%, rgba(244,244,242,0.88) 36.5%, transparent 37%, transparent 61%, rgba(244,244,242,0.88) 61.5%, rgba(244,244,242,0.88) 100%),
-                          linear-gradient(to right, rgba(244,244,242,0.88) 0%, rgba(244,244,242,0.88) 19%, transparent 19.5%, transparent 80.5%, rgba(244,244,242,0.88) 81%, rgba(244,244,242,0.88) 100%);">
-            </div>
-            ${!isDimOnly ? `
-            <!-- High-Contrast Focal Window: Matched 1:1 Clean Alignment Pop -->
-            <div id="fx-anim-focal-window-${tplId}" style="position: absolute; top: 37%; left: 19.5%; width: 61%; height: 24%; overflow: hidden; pointer-events: none; z-index: 4; transform: scale(1.04); transform-origin: center center; box-shadow: 0 10px 24px rgba(15, 23, 42, 0.2), 0 2px 6px rgba(15, 23, 42, 0.1); border-radius: 2px;">
-              <img src="${tpl.defaultImage || '/sec_audit_confidential_document.svg'}" style="position: absolute; top: -154%; left: -32%; width: 164%; height: 416%; object-fit: contain; filter: contrast(1.12) brightness(1.01);" />
-            </div>
-            ` : ''}
-          </div>
-          ${!isDimOnly ? `
-          <!-- Dynamic Leader Line & Subtle Metadata Callout Tag [EXHIBIT C // PARAGRAPH 4] -->
-          <svg style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;" viewBox="0 0 400 225">
-            <line x1="285" y1="83" x2="310" y2="40" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round"/>
-            <line x1="310" y1="40" x2="330" y2="40" stroke="#0f172a" stroke-width="1.2" stroke-linecap="round"/>
-            <circle cx="285" cy="83" r="2" fill="#0f172a"/>
-          </svg>
-          <div style="position: absolute; top: 31px; right: 28px; padding: 2px 7px; border-radius: 2px; background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 8px; font-weight: 700; letter-spacing: 0.08em; z-index: 20; box-shadow: 0 2px 5px rgba(0,0,0,0.25);">
-            [EXHIBIT C // PARAGRAPH 4]
-          </div>
-          ` : `
-          <div style="position: absolute; top: 10px; right: 12px; padding: 2px 7px; border-radius: 2px; background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 8px; font-weight: 700; letter-spacing: 0.08em; z-index: 20;">
-            FLAT DIM FOCUS
-          </div>
-          `}
-        </div>
-      `;
     } else if (tplId === 'anim-dark-spotlight') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
@@ -35856,20 +35801,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'anim-loupe-callout' && window.MotionTemplateEffects) {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
-    } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
-    window.tplMountDocumentArticleFxStage(fxContainer, window.tplGetContextualData?.(tplId));
-  } else if (tplId === 'anim-document-dim-focus') {
-    const isDimOnly = tplId === 'anim-document-dim-focus';
-      const pushProg = ((t * 0.4) % 1);
-      const tiltEl = fxContainer?.querySelector(`#fx-anim-doc-tilt-${tplId}`);
-      if (tiltEl && !isDimOnly) {
-        const tiltX = (4 - pushProg * 2).toFixed(2);
-        const curScale = (1.02 + pushProg * 0.06).toFixed(3);
-        tiltEl.style.transform = `perspective(1000px) rotateX(${tiltX}deg) scale(${curScale})`;
-      }
-      const fadeOp = 0.88 + Math.sin(t * 2.5) * 0.06;
-      const overlay = fxContainer?.querySelector(`#fx-anim-white-overlay-${tplId}`);
-      if (overlay) overlay.style.opacity = fadeOp.toFixed(2);
+    } else if (tplId === 'anim-whiteout-fade' && typeof window.stepDocumentArticleFxAnimation === 'function') {
+      window.stepDocumentArticleFxAnimation(fxContainer, t, window.tplGetContextualData?.(tplId));
     } else if (tplId === 'anim-dark-spotlight') {
       const spotPulse = 120 + Math.sin(t * 2.5) * 25;
       const spot = fxContainer?.querySelector(`#fx-anim-spotlight-${tplId}`);
@@ -36479,8 +36412,10 @@ function applySelectedHomepageTemplate(templateId) {
   } else if (templateId === 'anim-loupe-callout') {
     openTopTemplateCustomizer(tpl);
     return;
-  } else if (templateId === 'anim-whiteout-fade' || templateId === 'anim-document-dim-focus') {
-    const isDimOnly = templateId === 'anim-document-dim-focus';
+  } else if (templateId === 'anim-whiteout-fade') {
+    openTopTemplateCustomizer(tpl);
+    return;
+  } else if (templateId === '__removed_dim') {
     const whiteoutClip = {
       id: `img-${Date.now()}`,
       name: isDimOnly ? 'Flat_Document_Dim_Focus.svg' : 'Confidential_Audit_Document.svg',
@@ -37419,7 +37354,7 @@ function openTopTemplateCustomizer(tpl) {
     'map', 'paper-rip-shred',
     'spooner-2-5d-photo-parallax', 'subject-25d-parallax', 'parallax-zoom',
     'directional-push-split-wipe', 'gold-frame-spin', 'dark-power-sigil',
-    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'empire-map', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter', 'typewriter-ivory-feed', 'typewriter-bronze-roll'
+    'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter', 'typewriter-ivory-feed', 'typewriter-bronze-roll'
   ]);
   const isSidebar3DManaged = tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine';
   // Show the [ ▶ Video ] [ ⬡ 3D ] stage switcher across ALL templates so every template can toggle between Video & 3D
@@ -37434,9 +37369,6 @@ function openTopTemplateCustomizer(tpl) {
     topCustomizerState.is3DMode = true;
     if (tpl.id === 'map' && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: true });
-    }
-    if (tpl.id === 'empire-map' && typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData('empire-map', { is3DMode: true });
     }
     if (tpl.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('empire-timeline', { is3DMode: true });
@@ -37462,8 +37394,6 @@ function openTopTemplateCustomizer(tpl) {
     let is3D = topCustomizerState.paperPreviewMode === '3d' || !!topCustomizerState.is3DMode;
     if (tpl.id === 'map' && typeof window.tplGetContextualData === 'function') {
       is3D = !!window.tplGetContextualData('map').is3DMode;
-    } else if (tpl.id === 'empire-map' && typeof window.tplGetContextualData === 'function') {
-      is3D = !!window.tplGetContextualData('empire-map').is3DMode;
     } else if (tpl.id === 'empire-timeline' && typeof window.tplGetContextualData === 'function') {
       is3D = !!window.tplGetContextualData('empire-timeline').is3DMode;
     } else if (tpl.id === 'google' && typeof window.tplGetContextualData === 'function') {
@@ -37533,9 +37463,9 @@ function openTopTemplateCustomizer(tpl) {
       if (typeof window.applyModeLayout === 'function') window.applyModeLayout(false);
     }
     const btn3dVid = document.getElementById('btn-3d-mode-video');
-    if (btn3dVid && tpl.id !== 'map' && tpl.id !== 'empire-timeline' && tpl.id !== 'empire-map') btn3dVid.click();
+    if (btn3dVid && tpl.id !== 'map' && tpl.id !== 'empire-timeline') btn3dVid.click();
     syncPaperModeButtons();
-    if (tpl.id !== 'map' && tpl.id !== 'empire-timeline' && tpl.id !== 'empire-map') renderTopTemplatePreviewStage();
+    if (tpl.id !== 'map' && tpl.id !== 'empire-timeline') renderTopTemplatePreviewStage();
   };
   if (paperMode3D) paperMode3D.onclick = () => {
     if(tpl.id==='regaarder-native3d'||tpl.id?.startsWith('regaarder-')){
@@ -37552,9 +37482,6 @@ function openTopTemplateCustomizer(tpl) {
     if (tpl.id === 'map' && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: true });
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('map');
-    }
-    if (tpl.id === 'empire-map' && typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData('empire-map', { is3DMode: true });
     }
     if (tpl.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('empire-timeline', { is3DMode: true });
@@ -37595,7 +37522,7 @@ function openTopTemplateCustomizer(tpl) {
       if (lbl) lbl.textContent = 'Edit mode';
     }
     syncPaperModeButtons();
-    if (tpl.id !== 'map' && tpl.id !== 'empire-timeline' && tpl.id !== 'empire-map') renderTopTemplatePreviewStage();
+    if (tpl.id !== 'map' && tpl.id !== 'empire-timeline') renderTopTemplatePreviewStage();
   };
   syncPaperModeButtons();
 
@@ -38583,18 +38510,18 @@ function openTopTemplateCustomizer(tpl) {
     topCustomizerState.mainText = 'FORENSIC CALLOUT';
     topCustomizerState.subText = 'MAGNIFIED EVIDENCE LOUPE';
     topCustomizerState.textColor = '#00f0ff';
-  } else if (tpl.id === 'anim-whiteout-fade' || tpl.id === 'anim-document-dim-focus') {
+  } else if (tpl.id === 'anim-whiteout-fade') {
     if (labelPrim) labelPrim.textContent = '\ud83d\udcc4 Document / Court Exhibit Scan';
     if (wrapSec) wrapSec.style.display = 'none';
     topCustomizerState.hasTextBehind = false;
-    topCustomizerState.mainText = tpl.id === 'anim-document-dim-focus' ? 'FINDINGS OF FACT' : 'CRITICAL EVIDENCE';
-    topCustomizerState.subText = tpl.id === 'anim-document-dim-focus' ? 'PARAGRAPH 12 // UNDISCLOSED OUTFLOWS' : '[EXHIBIT C // PARAGRAPH 4]';
+    topCustomizerState.mainText = 'CRITICAL EVIDENCE';
+    topCustomizerState.subText = '[EXHIBIT C // PARAGRAPH 4]';
     topCustomizerState.textColor = '#0f172a';
     topCustomizerState.docWhiteout = true;
     topCustomizerState.docDarkout = false;
-    topCustomizerState.enable3DCameraTilt = (tpl.id === 'anim-whiteout-fade');
-    topCustomizerState.docPopScale = (tpl.id === 'anim-document-dim-focus') ? 1.0 : 1.08;
-    topCustomizerState.docDimOnly = (tpl.id === 'anim-document-dim-focus');
+    topCustomizerState.enable3DCameraTilt = true;
+    topCustomizerState.docPopScale = 1.08;
+    topCustomizerState.docDimOnly = false;
   } else if (tpl.id === 'anim-dark-spotlight') {
     if (labelPrim) labelPrim.textContent = '\ud83d\udd26 Subject Image / Scene';
     if (wrapSec) wrapSec.style.display = 'none';
@@ -40792,57 +40719,6 @@ function renderTopTemplatePreviewStage() {
   } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
     window.tplMountDocumentArticleFxStage(stage, window.tplGetContextualData?.(tplId));
     return;
-  } else if (tplId === 'anim-document-dim-focus') {
-    const isDimOnly = tplId === 'anim-document-dim-focus';
-    const focalRect = { top: '37%', left: '19.5%', width: '61%', height: '24%' };
-    stage.innerHTML = `
-      <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #f4f4f2; overflow: hidden; display: flex; align-items: center; justify-content: center; cursor: crosshair; perspective: ${isDimOnly ? 'none' : '1200px'};">
-        <!-- Document Container (with optional subtle 3D tilt) -->
-        <div id="customizer-live-whiteout-tilt-container" style="position: absolute; inset: 0; width: 100%; height: 100%; transform: ${isDimOnly ? 'none' : 'perspective(1000px) rotateX(4deg) scale(1.02)'}; transform-origin: 50% 50%; transition: transform 0.08s linear;">
-          <!-- Crisp Base Document -->
-          <img src="${prim}" alt="Investigative Document" style="width: 100%; height: 100%; object-fit: contain; filter: contrast(1.08) brightness(0.99);" />
-          
-          <!-- Organic Paper Matte Overlay: Ambient non-focused regions softly fade into white/warm paper -->
-          <div id="customizer-live-white-overlay" style="position: absolute; inset: 0; pointer-events: none; z-index: 2;
-            background: linear-gradient(to bottom, rgba(244,244,242,0.88) 0%, rgba(244,244,242,0.88) 36.5%, transparent 37%, transparent 61%, rgba(244,244,242,0.88) 61.5%, rgba(244,244,242,0.88) 100%),
-                        linear-gradient(to right, rgba(244,244,242,0.88) 0%, rgba(244,244,242,0.88) 19%, transparent 19.5%, transparent 80.5%, rgba(244,244,242,0.88) 81%, rgba(244,244,242,0.88) 100%);">
-          </div>
-          
-          ${!isDimOnly ? `
-          <!-- High-Contrast Focal Window: Clean 1:1 Matched Document Alignment Pop with Drop Shadow -->
-          <div style="position: absolute; top: ${focalRect.top}; left: ${focalRect.left}; width: ${focalRect.width}; height: ${focalRect.height}; overflow: hidden; pointer-events: none; z-index: 4; transform: scale(1.04); transform-origin: center center; box-shadow: 0 14px 32px rgba(15, 23, 42, 0.22), 0 3px 8px rgba(15, 23, 42, 0.12); border-radius: 2px;">
-            <img src="${prim}" alt="Isolated Focal Text" style="position: absolute; top: -154%; left: -32%; width: 164%; height: 416%; object-fit: contain; filter: contrast(1.12) brightness(1.01);" />
-          </div>
-          ` : ''}
-        </div>
-
-        ${!isDimOnly ? `
-        <!-- Dynamic Leader Line & Forensic Callout Metadata Tag Connected to Document -->
-        <svg style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 10;" viewBox="0 0 1000 562">
-          <path id="customizer-live-leader-line" d="M 720 210 L 775 110 L 830 110" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="720" cy="210" r="3.5" fill="#0f172a"/>
-        </svg>
-
-        <div style="position: absolute; top: 72px; right: 55px; padding: 5px 12px; border-radius: 2px; background: #0f172a; color: #f8fafc; font-family: monospace; font-size: 11.5px; font-weight: 700; letter-spacing: 0.1em; z-index: 20; box-shadow: 0 4px 12px rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.15);">
-          ${topCustomizerState.subText || '[EXHIBIT C // PARAGRAPH 4]'}
-        </div>
-        ` : `
-        <!-- Ambient Dim Callout Header Tag -->
-        <div style="position: absolute; top: 22px; right: 28px; padding: 4px 10px; border-radius: 2px; background: rgba(15, 23, 42, 0.9); color: #f8fafc; font-family: monospace; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; z-index: 20; backdrop-filter: blur(4px);">
-          ${topCustomizerState.subText || 'PARAGRAPH 12 // UNDISCLOSED OUTFLOWS'}
-        </div>
-        `}
-
-        ${isTextShowing ? `
-        <div style="position: absolute; bottom: 22px; left: 32px; pointer-events: none; z-index: 25; text-align: left;">
-          <div style="display: inline-block; padding: 4px 10px; background: rgba(15, 23, 42, 0.9); border-radius: 2px; backdrop-filter: blur(4px);">
-            <h2 style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 14px; font-weight: 800; color: #f8fafc; letter-spacing: 1.5px; text-transform: uppercase; margin: 0;">
-              ${topCustomizerState.mainText || 'FINDINGS OF FACT'}
-            </h2>
-          </div>
-        </div>` : ''}
-      </div>
-    `;
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
     const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));
@@ -41076,7 +40952,7 @@ window.TPL_STAGE_REMOUNTERS = window.TPL_STAGE_REMOUNTERS || {};
     'paper-rip-shred', 'gold-frame-spin', 'magnates-paper-vector-cutout',
     'text-texturing-grunge', 'vox-newspaper-cream-dossier', 'vintage-film-burn',
     'parallax-zoom', 'cyber-glitch-pass', 'anim-punch-zoom', 'anim-loupe-callout',
-    'anim-whiteout-fade', 'anim-document-dim-focus', 'anim-dark-spotlight',
+    'anim-whiteout-fade', 'anim-dark-spotlight',
     'spotlight-lens-sweep', 'anim-animated-highlighter', 'archival-ink-highlight',
     'financial-graph-wipe', 'hp-full-6m30s-documentary', 'vane-parallax-pushin'
   ].forEach((id) => {
@@ -43129,8 +43005,8 @@ transition: 'fly_through',
         duration: dur
       });
     }
-  } else if (tpl.id === 'anim-whiteout-fade' || tpl.id === 'anim-document-dim-focus') {
-    const isDimOnly = tpl.id === 'anim-document-dim-focus';
+  } else if (tpl.id === 'anim-whiteout-fade') {
+    const isDimOnly = false;
     const docUrl = prim || tpl.defaultImage || '/sec_audit_confidential_document.svg';
     const whiteoutClip = {
       id: `img-doc-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
