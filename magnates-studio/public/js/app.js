@@ -4122,8 +4122,9 @@ function render(now) {
   lastFrameTime = now;
 
   if (isPlaying) {
-    const speed = parseFloat(document.getElementById('playback-speed')?.value || '1');
+    const speed = isExporting ? 1 : parseFloat(document.getElementById('playback-speed')?.value || '1');
     currentTime += delta * speed;
+    if (isExporting) currentTime = Math.min(currentTime, exportPlaybackEnd);
     if (currentTime > duration) {
       currentTime = 0;
       isPlaying = false;
@@ -15147,6 +15148,7 @@ setInterval(() => saveProjectState(false), 3000);
 // ==================== APPLE-GRADE EXPORT STUDIO ENGINE & MODAL ====================
 let isExporting = false;
 let exportRecorder = null;
+let exportPlaybackEnd = 0;
 let exportChunks = [];
 let exportCancelRequested = false;
 
@@ -15159,7 +15161,7 @@ const exportStudioConfig = {
 };
 
 function getTimelineMaxEndTime() {
-  let maxTime = 5;
+  let maxTime = 0;
   Object.keys(timelineClips).forEach(k => {
     (timelineClips[k] || []).forEach(c => {
       maxTime = Math.max(maxTime, c.start + c.duration);
@@ -15208,7 +15210,7 @@ function updateExportTelemetry() {
   const dimEl = document.getElementById('summary-dim');
   if (dimEl) dimEl.textContent = `${width} \u00d7 ${height}`;
 
-  const totalDur = Math.min(duration || 30, Math.max(3, getTimelineMaxEndTime()));
+  const totalDur = Math.min(duration || 30, getTimelineMaxEndTime() || 3);
   const durEl = document.getElementById('summary-dur');
   if (durEl) durEl.textContent = formatTime(totalDur);
 
@@ -15388,7 +15390,8 @@ async function startStudioExport() {
   canvas.width = targetW;
   canvas.height = targetH;
 
-  const totalExportDuration = Math.min(duration || 30, Math.max(3, getTimelineMaxEndTime()));
+  const totalExportDuration = Math.min(duration || 30, getTimelineMaxEndTime() || 3);
+  exportPlaybackEnd = totalExportDuration;
   const startTimeMs = performance.now();
 
   try {
@@ -15455,12 +15458,18 @@ async function startStudioExport() {
     };
 
     // 3. Playback timeline capture
-    exportRecorder.start(250);
     seekToTime(0);
+    await new Promise(resolve => requestAnimationFrame(resolve));
+    await new Promise((resolve, reject) => {
+      exportRecorder.onstart = resolve;
+      exportRecorder.onerror = event => reject(event.error || new Error('Video capture could not start.'));
+      exportRecorder.start(250);
+    });
+    canvasStream.getVideoTracks()[0]?.requestFrame?.();
+    lastFrameTime = performance.now();
     isPlaying = true;
     if (audioPlayer.src) audioPlayer.play().catch(() => {});
     if (bgmPlayer.src) bgmPlayer.play().catch(() => {});
-    render(performance.now());
 
     await new Promise((resolve, reject) => {
       const checkInterval = setInterval(() => {
@@ -15498,13 +15507,13 @@ async function startStudioExport() {
           if (bgmPlayer) bgmPlayer.pause();
 
           exportRecorder.onstop = () => resolve();
-          if (exportRecorder && exportRecorder.state === 'recording') {
-            exportRecorder.stop();
-          } else {
-            resolve();
-          }
+          canvasStream.getVideoTracks()[0]?.requestFrame?.();
+          setTimeout(() => {
+            if (exportRecorder?.state === 'recording') exportRecorder.stop();
+            else resolve();
+          }, 1000 / exportStudioConfig.fps);
         }
-      }, 150);
+      }, 40);
     });
 
     // 4. Server-Side Universal FFmpeg Transcode or Direct Browser Fallback
