@@ -476,7 +476,7 @@
       range('handoffSubjectY','Foreground vertical position',0,1,.60)
     ],
     'newspaper-3d': [
-      ['clippingsLayout','Composition',['Torn clippings','Folded newspaper']],
+      ['clippingsLayout','Composition',['Torn clippings','Folded newspaper','Evidence spread','Front-page feature']],
       photo('clippingBackdrop','Scene background'),photo('clippingOne','First clipping image'),
       photo('clippingTwo','Second clipping image'),photo('clippingThree','Third clipping image'),
       photo('foldedEdition','Folded newspaper image'),
@@ -739,7 +739,7 @@
       cache.set(url, asset);
       asset.addEventListener('load', () => {
         const tpl = window.topCustomizerState?.currentTpl;
-        if (!tpl || !fields[tpl.id] || window.topCustomizerState.isPlaying) return;
+        if (!tpl || !fields[tpl.id] || (window.topCustomizerState.isPlaying && tpl.id!=='newspaper-3d')) return;
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
         if (root) window.MotionTemplateEffects?.step(stage, tpl.id, Number(root.dataset.time || 0));
@@ -2181,15 +2181,24 @@
     ctx.fillStyle=shade;
     ctx.fillRect(0,0,w,h);
     if(c.clippingBackdrop) image(ctx,c.clippingBackdrop,w,h);
-    const folded=c.clippingsLayout==='Folded newspaper';
-    const sources=folded?[c.foldedEdition || clippingAssets+'folded-edition.webp']:
-      [c.clippingOne,c.clippingThree,c.clippingTwo].map((url,index)=>url || clippingAssets+'clipping-'+[1,3,2][index]+'.webp');
-    const placements=folded?[[.50,.50,-.06,.76]]:[[.28,.56,-.24,.46],[.74,.59,.21,.43],[.52,.43,-.08,.48]];
+    const clippingUrls=[c.clippingOne,c.clippingTwo,c.clippingThree];
+    const foldedUrl=clippingAssets+'folded-edition.webp';
+    const edition=loadImage(c.foldedEdition)?.naturalWidth?loadImage(c.foldedEdition):loadImage(foldedUrl);
+    const layouts={
+      'Torn clippings': [[0,.28,.56,-.24,.46],[2,.74,.59,.21,.43],[1,.52,.43,-.08,.48]],
+      'Folded newspaper': [[3,.50,.50,-.06,.76]],
+      'Evidence spread': [[0,.23,.46,-.10,.32],[1,.51,.55,.07,.33],[2,.78,.43,.13,.32]],
+      'Front-page feature': [[0,.25,.63,-.23,.36],[2,.76,.58,.18,.34],[3,.53,.46,-.06,.68]]
+    };
+    const requested=layouts[c.clippingsLayout] || layouts['Torn clippings'];
+    const placements=edition?.naturalWidth ? requested :
+      c.clippingsLayout==='Folded newspaper'?layouts['Torn clippings']:requested;
     const clock=seconds*c.clippingSpeed, amount=c.clippingStrength, spread=c.clippingSpread;
-    sources.forEach((url,index)=>{
-      const paper=loadImage(url);
+    placements.forEach(([slot,x,y,angle,size],index)=>{
+      const folded=slot===3;
+      const custom=folded?null:loadImage(clippingUrls[slot]);
+      const paper=folded?edition:custom?.naturalWidth?custom:loadImage(clippingAssets+'clipping-'+(slot+1)+'.webp');
       if(!paper?.naturalWidth) return;
-      const [x,y,angle,size]=placements[index];
       const phase=clock*2.15+index*1.7;
       const motion=c.clippingMotion;
       const arrival=smooth((time*c.clippingSpeed-index*.10)/.57);
