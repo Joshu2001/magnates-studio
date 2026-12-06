@@ -505,10 +505,10 @@
             }
           }
         }
-        const typed = clamp(time*c.speed*1.8)*Array.from(c.text).length;
-        const down = Math.sin((typed%1)*Math.PI)**8 * c.keyMotion;
+        const down = carriage ? carriage.strike : Math.sin((clamp(time*c.speed*1.8)*Array.from(c.text).length%1)*Math.PI)**8 * c.keyMotion;
         if (down > .01) {
-          const x=w*(.31+Math.ceil(typed)%9*.042);
+          const keyIndex = carriage ? carriage.keyIndex : Math.ceil(clamp(time*c.speed*1.8)*Array.from(c.text).length);
+          const x=w*(.31+keyIndex%9*.042);
           ctx.globalAlpha *= down*.8;
           ctx.fillStyle='#160e0b'; ctx.beginPath(); ctx.ellipse(x,h*.803+down*3,w*.012,h*.007,0,0,7); ctx.fill();
         }
@@ -589,14 +589,23 @@
     const shown = count ? (reverse ? row.slice(-count) : row.slice(0, count)).join('') : '';
     const returnProgress = smooth((beat - row.length) / returnBeats);
     const maxColumns = rows.reduce((max, line) => Math.max(max, Array.from(line).length), 1);
-    // Keep the sheet seated in the photographed roller throughout the stroke.
-    const stepWidth = Math.min(pitch, w * .10 / maxColumns);
+    // Keep the sheet seated on the photographed roller while giving clear sideways carriage travel.
+    const stepWidth = Math.min(pitch, w * .28 / maxColumns);
+    const lineSpan = Array.from(row.join('')).length * stepWidth;
+    const nextRow = units[Math.min(rowIndex + 1, units.length - 1)];
+    const nextSpan = Array.from(nextRow.join('')).length * stepWidth;
     const travel = Array.from(shown).length * stepWidth;
+    const startOffset = lineSpan * .5;
+    const endOffset = (rowIndex < units.length - 1 ? nextSpan : lineSpan) * .5;
+    const dir = reverse ? -1 : 1;
+    const strike = beat < row.length ? Math.sin((beat % 1) * Math.PI) ** 8 * c.keyMotion : 0;
     const lineHeight = size * 1.6;
     const typingBaseline = h * .64;
     return {
-      x: (reverse ? 1 : -1) * travel * (1 - returnProgress),
-      y: -(rowIndex + returnProgress) * lineHeight,
+      x: dir * ((startOffset - travel) * (1 - returnProgress) + endOffset * returnProgress),
+      y: -(rowIndex + returnProgress) * lineHeight - strike * h * .004,
+      strike,
+      keyIndex: count,
       paint(ink, seconds) {
         ink.font = font;
         ink.fillStyle = c.ink;
