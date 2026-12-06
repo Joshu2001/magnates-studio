@@ -871,6 +871,14 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
+    if (id === 'whoosh-slide' || id === 'kinetic-type') {
+      const usage=document.createElement('p');
+      usage.textContent=id==='whoosh-slide'
+        ? 'Use between chapters, locations, or speaker introductions. Upload a transparent subject and choose the two scenes.'
+        : 'Use for chapter titles or a key line. Each word enters in order with its own movement.';
+      panel.append(usage);
+    }
+
     if (isPaperTemplate(id)) {
       const copy=document.createElement('button');
       copy.type='button'; copy.textContent='Copy paper overlay';
@@ -1194,6 +1202,16 @@
   }
   function audioClip(clip) {
     const config = clip.motionTemplateEffect;
+    const effectId = config?.template.id;
+    if (['whoosh-slide','static-transition'].includes(effectId) && config.settings.sound !== 'Off') {
+      const whoosh = effectId === 'whoosh-slide';
+      const cue = whoosh ? config.settings.hold : config.settings.cutAt;
+      const offset = Math.min(Math.max(0,clip.duration-.03),cue*clip.duration);
+      const url = whoosh ? '/sfx_whoosh_swipe.wav' : '/assets/documentary-previews/channel-change.wav';
+      const name = whoosh ? 'Whoosh slide' : 'Channel change click';
+      return {id:clip.id+'-audio',name,url,file:{name,url,isAudio:true},
+        start:clip.start+offset,duration:Math.min(whoosh?.42:.15,clip.duration-offset),volume:.75};
+    }
     if (config?.template.id !== bass || !config.settings.volume) return null;
     const {timing, bassHz, volume, decay} = config.settings;
     const rate = 16000;

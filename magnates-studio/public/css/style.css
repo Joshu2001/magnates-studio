@@ -14438,7 +14438,7 @@ body.tool-slide-active {
   mix-blend-mode:screen; opacity:.12;
   animation:cctvNoise 500ms steps(6) infinite;
 }
-@keyframes cctvNoise { to { background-position:137px 91px; opacity:.05; } }
+@keyframes cctvNoise { to { background-position:137px 91px; } }
 @media (prefers-reduced-motion: reduce) {
   .tpl-security-camera .cctv-noise { animation:none; }
 }
@@ -19216,3 +19216,9 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .motion-effect-atmosphere { border: 1px solid #333548; border-radius: 8px; padding: 9px; }
 .motion-effect-atmosphere summary { cursor: pointer; }
 .motion-effect-atmosphere label { margin-top: 9px; }
+
+/* Keep the security feed and its HUD in the same isolated preview surface. */
+.cctv-preview-surface { position:absolute; inset:0; z-index:20; isolation:isolate; }
+.tpl-security-camera :is(.cctv-hud-header,.cctv-hud-footer,.cctv-frame-brackets) { opacity:var(--cctv-hud-opacity,1); }
+.tpl-security-camera .cctv-scanlines { opacity:var(--cctv-scan-opacity,.7); }
+.tpl-security-camera .cctv-noise { opacity:var(--cctv-grain-opacity,.12); }

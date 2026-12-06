@@ -44,14 +44,44 @@
   const scatterPhotos = ['city','night','street'].map(name => documentaryAssets+'photo-'+name+'.webp');
   const countdownLooks = ['Crimson ring','Film leader','Digital LED','Minimal clock'];
   const fields = {
+    'whoosh-slide': [
+      photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
+      ['direction','Direction',['Left','Right','Up','Down']], ['accent','Sweep color','#f66b3d'],
+      range('subjectScale','Subject size',.4,1.4,1),range('trail','Motion trail',0,1,.45),
+      range('hold','Opening hold',0,.45,.12),range('travel','Travel duration',.2,.85,.58),
+      ['sound','Whoosh sound',['On','Off']]
+    ],
+    'kinetic-type': [
+      ['headline','Words','THE STORY MOVES FORWARD'],['direction','Word movement',['Forward','From left','From right','From below']],
+      ['font','Typeface',['Inter','Georgia','Courier New']],['ink','Text color','#fff7e9'],
+      ['accent','Last word color','#ff885e'],['background','Background color','#121421'],photo('plate','Background image'),
+      range('size','Type size',.04,.2,.12),range('stagger','Word stagger',.03,.25,.11),
+      range('distance','Travel distance',.05,1,.45),range('spacing','Word spacing',.5,2,1),
+      ['wordOffsets','Word vertical offsets in px, separated by commas','']
+    ],
+    'static-transition': [
+      ['look','Signal style',['CRT snow','VHS tracking','Film dirt','Signal dropout']],
+      photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),photo('texture','Custom texture'),
+      ['textureMode','Texture blend',['Light on black','Dark on white','Transparent']],
+      range('cutAt','Channel change',.15,.85,.5),range('width','Interference duration',.08,1,.65),
+      range('noise','Noise intensity',0,1,.65),range('tracking','Tracking displacement',0,1,.38),
+      range('scanlines','Scanline strength',0,1,.32),range('textureOpacity','Texture opacity',0,1,.52),
+      ['sound','Channel change sound',['On','Off']]
+    ],
     'polaroid-scatter': [
       photo('firstPhoto','First snapshot'), photo('secondPhoto','Second snapshot'), photo('thirdPhoto','Third snapshot'),
+      ['firstTitle','First caption','Exhibit 01 · Skyline'],['secondTitle','Second caption','Exhibit 02 · Nightfall'],
+      ['thirdTitle','Third caption','Exhibit 03 · After dark'],
+      ['crop','Photo fit',['Fill frame','Fit entire photo']],['paper','Print color','#efe7d9'],['ink','Caption color','#30251e'],
+      range('size','Print size',.55,1.3,1),range('rotation','Rotation',0,1.8,1),range('shadow','Shadow',0,1,.65),
       photo('deskPhoto','Desk backdrop'), range('scatter','Scatter distance',.1,1,.7),
       range('cadence','Time between snapshots',.1,.85,.42)
     ],
     'countdown-timer': [
       ['look','Countdown style',countdownLooks],range('start','Starting number',2,30,5,1),
-      ['endText','Text at zero',''],photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
+      ['endText','Text at zero',''],['accent','Accent override','#ff655c'],
+      ['customAccent','Accent source',['Style preset','Custom color']],range('digitSize','Digit size',.12,.38,.25),
+      range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
     ],
     split: [
       ['handle','Divider chevrons',['Off','On']], ['dragTarget','On-stage drag edits',['Start','End']],
@@ -699,6 +729,108 @@
       lines.slice(0,5).forEach((line,i)=>ctx.fillText(line,x,h*(.31+i*c.size*1.8),w*.82));
     } else ctx.fillText(text,x,h*(onPaper?.25:.48),w*.82);
   }
+  function drawWhoosh(ctx,w,h,c,time) {
+    const t=clamp((time-c.hold)/c.travel);
+    const p=t*t*(3-2*t);
+    const vector={Left:[-1,0],Right:[1,0],Up:[0,-1],Down:[0,1]}[c.direction];
+    const dx=w*vector[0],dy=h*vector[1];
+    const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
+    const incoming=c.incoming || documentaryAssets+'photo-city.webp';
+    for (const [src,position] of [[outgoing,p],[incoming,p-1]]) {
+      ctx.save();
+      ctx.translate(dx*position,dy*position);
+      image(ctx,src,w,h,{scale:1.003});
+      ctx.restore();
+    }
+    const energy=Math.sin(t*Math.PI);
+    ctx.fillStyle=c.accent;
+    ctx.globalAlpha=energy*.62;
+    if (dx) ctx.fillRect((dx<0?1-p:p)*w-w*.016,0,w*.032,h);
+    else ctx.fillRect(0,(dy<0?1-p:p)*h-h*.016,w,h*.032);
+    ctx.globalAlpha=1;
+    const src=c.subject || base+'worried-cutout.webp';
+    const travel=(p-1)*.85;
+    for (let i=4;i>=0;i--) {
+      if (i && !c.trail) continue;
+      ctx.save();
+      ctx.globalAlpha=i ? energy*c.trail*(5-i)*.063 : smooth(t/.38);
+      ctx.translate(dx*(travel-i*.035),dy*(travel-i*.035));
+      image(ctx,src,w,h,{contain:true,scale:c.subjectScale*.92});
+      ctx.restore();
+    }
+  }
+
+  function drawKinetic(ctx,w,h,c,time) {
+    ctx.fillStyle=c.background;ctx.fillRect(0,0,w,h);
+    if (c.plate) {
+      image(ctx,c.plate,w,h);
+      ctx.fillStyle='rgba(0,0,0,.53)';ctx.fillRect(0,0,w,h);
+    }
+    const words=c.headline.trim().split(/\s+/).filter(Boolean);
+    const fontSize=h*c.size;
+    ctx.font=`800 ${fontSize}px "${c.font}", sans-serif`;
+    const widths=words.map(word=>ctx.measureText(word).width);
+    const gap=fontSize*.25*c.spacing;
+    const span=widths.reduce((sum,value)=>sum+value,0)+gap*Math.max(0,words.length-1);
+    const fit=Math.min(1,w*.85/Math.max(1,span));
+    ctx.translate((w-span*fit)/2,h*.5);ctx.scale(fit,fit);
+    ctx.textBaseline='middle';
+    let x=0;
+    const offsets=c.wordOffsets.split(',').map(value=>Math.max(-h*.35,Math.min(h*.35,Number(value)||0)));
+    const stagger=Math.min(c.stagger,.68/Math.max(1,words.length-1));
+    words.forEach((word,i)=>{
+      const p=smooth((time-i*stagger)/.28);
+      const shift=(1-p)*fontSize*c.distance;
+      const dx=c.direction==='From left'?-shift:c.direction==='From right'?shift:0;
+      ctx.save();
+      ctx.globalAlpha=p;ctx.fillStyle=i===words.length-1?c.accent:c.ink;
+      ctx.translate(x+widths[i]/2+dx,(offsets[i] || 0)+(c.direction==='From below'?shift:0));
+      if (c.direction==='Forward') ctx.scale(.4+.6*p,.4+.6*p);
+      ctx.textAlign='center';ctx.fillText(word,0,0);ctx.restore();
+      x+=widths[i]+gap;
+    });
+  }
+
+  function drawStatic(ctx,w,h,c,time,seconds) {
+    const signed=(time-c.cutAt)*2/c.width;
+    const pulse=1-smooth(Math.abs(signed));
+    const tick=Math.floor(seconds*30);
+    const noise=(n)=>{const x=Math.sin((n+tick*139)*437.12)*43853.7;return x-Math.floor(x);};
+    const source=time<c.cutAt?(c.outgoing || documentaryAssets+'photo-night.webp'):(c.incoming || documentaryAssets+'photo-city.webp');
+    ctx.save();
+    ctx.translate((noise(1)-.5)*w*.06*pulse*c.tracking,0);
+    image(ctx,source,w,h,{scale:1.06});
+    ctx.restore();
+    if (pulse===0) return;
+    if (c.look==='Signal dropout') {
+      ctx.fillStyle=`rgba(2,4,9,${pulse*.8})`;ctx.fillRect(0,0,w,h);
+    }
+    if (c.look==='VHS tracking') {
+      for(let row=0;row<14;row++){
+        const y=(noise(row)*h);
+        ctx.save();ctx.beginPath();ctx.rect(0,y,w,h*.016);ctx.clip();
+        ctx.translate((noise(row+38)-.5)*w*c.tracking*pulse*.25,0);
+        image(ctx,source,w,h,{scale:1.15});ctx.restore();
+      }
+    }
+    ctx.save();
+    ctx.globalCompositeOperation=!c.texture
+      ? (c.look==='Film dirt'?'source-over':'screen')
+      : (c.textureMode==='Dark on white'?'multiply':c.textureMode==='Transparent'?'source-over':'screen');
+    ctx.globalAlpha=pulse*c.textureOpacity;
+    image(ctx,c.texture || documentaryAssets+(c.look==='Film dirt'?'film-dirt.webp':'tracking-noise.webp'),w,h,{scale:1.08});
+    ctx.restore();
+    ctx.globalAlpha=c.noise*pulse;
+    for (let i=0;i<390;i++){
+      ctx.fillStyle=i%2?'rgba(240,248,255,.38)':'rgba(0,0,0,.65)';
+      ctx.fillRect(noise(i*3+6)*w,noise(i*3+7)*h,w*(.001+noise(i*3+8)*.035),Math.max(1,h*.003));
+    }
+    ctx.globalAlpha=c.scanlines*pulse;
+    ctx.fillStyle='#030609';
+    for (let y=0;y<h;y+=Math.max(3,h/150)) ctx.fillRect(0,y,w,1);
+    ctx.globalAlpha=1;
+  }
+
   function drawPolaroids(ctx, w, h, c, time) {
     ctx.fillStyle = '#211918';
     ctx.fillRect(0,0,w,h);
@@ -706,24 +838,33 @@
     ctx.fillStyle = 'rgba(20,15,15,.66)';
     ctx.fillRect(0,0,w,h);
     const photos = [c.firstPhoto,c.secondPhoto,c.thirdPhoto];
+    const captions=[c.firstTitle,c.secondTitle,c.thirdTitle];
     const landings = [[.27,.5,-.28],[.51,.45,.13],[.73,.55,.27]];
-    const width = Math.min(w*.27,h*.49);
+    const width = Math.min(w*.27,h*.49)*c.size;
     landings.forEach(([x,y,angle], index) => {
       const arrival = clamp((time-index*c.cadence*.37)/.48);
       const settle = 1-Math.pow(1-arrival,3)*Math.cos(arrival*Math.PI*1.5);
       const direction = index===1 ? 1 : -1;
       ctx.save();
       ctx.translate(w*x + (1-settle)*direction*w*c.scatter*.44,h*y - (1-settle)*h*.88);
-      ctx.rotate(angle+(1-settle)*direction*.9);
+      ctx.rotate(angle*c.rotation+(1-settle)*direction*.9);
       ctx.scale(.82+.18*settle,.82+.18*settle);
-      ctx.shadowColor='rgba(0,0,0,.65)';
+      ctx.shadowColor=`rgba(0,0,0,${c.shadow})`;
       ctx.shadowBlur=width*.055;
       ctx.shadowOffsetY=width*.055;
-      ctx.fillStyle='#efe7d9';
-      ctx.fillRect(-width/2,-width*.58,width,width*1.16);
+      ctx.fillStyle=c.paper;
+      ctx.beginPath();ctx.roundRect(-width/2,-width*.58,width,width*1.16,width*.022);ctx.fill();
       ctx.shadowColor='transparent';
+      ctx.save();
       ctx.translate(-width*.44,-width*.52);
-      image(ctx,photos[index] || scatterPhotos[index],width*.88,width*.88);
+      const aperture=width*.88;
+      ctx.beginPath();ctx.rect(0,0,aperture,aperture);ctx.clip();
+      ctx.fillStyle='#26211f';ctx.fillRect(0,0,aperture,aperture);
+      image(ctx,photos[index] || scatterPhotos[index],aperture,aperture,{contain:c.crop==='Fit entire photo'});
+      ctx.restore();
+      ctx.fillStyle=c.ink;ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.font=`600 ${width*.055}px "Courier New", monospace`;
+      ctx.fillText(captions[index],0,width*.47,width*.87);
       ctx.restore();
     });
   }
@@ -736,7 +877,8 @@
       'Digital LED':['#050e12','#67f5c6'],
       'Minimal clock':['#0b111c','#e1eaf9']
     };
-    const [back, accent] = colors[look] || colors['Crimson ring'];
+    const [back, presetAccent] = colors[look] || colors['Crimson ring'];
+    const accent=c.customAccent==='Custom color'?c.accent:presetAccent;
     ctx.fillStyle=back;
     ctx.fillRect(0,0,w,h);
     if (c.plate) {
@@ -745,13 +887,13 @@
       image(ctx,c.plate,w,h);
       ctx.restore();
     }
-    const progress = clamp(time / .93);
+    const progress = clamp(time / (1-c.zeroHold));
     const number = Math.max(0,Math.ceil(c.start*(1-progress)));
     const label = number === 0 && c.endText ? c.endText : String(number).padStart(look==='Film leader'?1:2,'0');
     const radius=h*.315;
     ctx.translate(w/2,h/2);
     ctx.strokeStyle=accent;
-    ctx.lineWidth=Math.max(1,h*.005);
+    ctx.lineWidth=Math.max(1,h*c.ringWidth);
     if (look==='Crimson ring' || look==='Film leader') {
       if (look==='Film leader') {
         ctx.globalAlpha=.28;
@@ -773,7 +915,7 @@
     }
     ctx.textAlign='center';
     ctx.textBaseline='middle';
-    ctx.font=`700 ${h*.25}px ${look==='Film leader'?'Georgia':'monospace'}`;
+    ctx.font=`700 ${h*c.digitSize}px ${look==='Film leader'?'Georgia':'monospace'}`;
     ctx.fillStyle=look==='Crimson ring'?'#fff1ec':accent;
     ctx.fillText(label,0,h*.012,w*.84);
   }
@@ -786,7 +928,13 @@
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
-    if (tpl.id === 'polaroid-scatter') {
+    if (tpl.id === 'whoosh-slide') {
+      drawWhoosh(ctx,w,h,c,time);
+    } else if (tpl.id === 'kinetic-type') {
+      drawKinetic(ctx,w,h,c,time);
+    } else if (tpl.id === 'static-transition') {
+      drawStatic(ctx,w,h,c,time,seconds);
+    } else if (tpl.id === 'polaroid-scatter') {
       drawPolaroids(ctx,w,h,c,time);
     } else if (tpl.id === 'countdown-timer') {
       drawCountdown(ctx,w,h,c,time);

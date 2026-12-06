@@ -10198,6 +10198,10 @@
         }
         const mode = data.colorMode || 'night';
         root.className = `tpl-security-camera cctv-mode-${mode}`;
+        const level = (value,fallback) => Math.max(0,Math.min(100,Number(value ?? fallback)))/100;
+        root.style.setProperty('--cctv-hud-opacity',String(level(data.hudOpacity,100)));
+        root.style.setProperty('--cctv-grain-opacity',String(level(data.grain,55)*.22));
+        root.style.setProperty('--cctv-scan-opacity',String(level(data.scanlineStrength,70)));
         const scan = root.querySelector('.cctv-scanlines');
         if (scan) scan.hidden = data.showScanlines === false;
         const feedUrl = data.bgMediaUrl || data.feedUrl || '/cctv_surveillance_scene.jpg';
@@ -17667,7 +17671,7 @@
         ['City overlook','/assets/documentary-previews/photo-night.webp','CAM 11 // CITY OVERLOOK']
       ];
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(16,185,129,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector" data-rm-preserve="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(16,185,129,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase;">\ud83d\udcf9 CCTV Surveillance HUD &amp; Footage Feed</span>
             <span style="font-size: 9px; color: #ef4444; font-weight: 800; background: rgba(239,68,68,0.18); padding: 2px 6px; border-radius: 4px;">\u25cf LIVE OVERLAY</span>
@@ -17712,6 +17716,8 @@
             Enable CRT Scanlines &amp; Viewfinder Grid
           </label>
 
+          ${[['hudOpacity','HUD opacity',100],['grain','Grain strength',55],['scanlineStrength','Scanline strength',70]].map(([key,label,initial]) =>
+            `<label>${label}<input aria-label="${label}" type="range" min="0" max="100" data-cctv-range="${key}" value="${Number(data[key] ?? initial)}"></label>`).join('')}
           ${window.tplBuildUniversalBgHtml(data)}
         </div>
       `;
@@ -17721,6 +17727,12 @@
           window.tplSetContextualData('security-camera', {feedUrl,camId,bgPreset:'default',bgMediaUrl:'',bgMediaType:'image'});
           window.tplUpdateStageWithContextualData?.('security-camera', window.tplGetContextualData('security-camera'));
           window.tplRenderContextualInspector('security-camera');
+        });
+      });
+      container.querySelectorAll('[data-cctv-range]').forEach(input => {
+        input.addEventListener('input', () => {
+          window.tplSetContextualData('security-camera',{[input.dataset.cctvRange]:Number(input.value)});
+          window.tplUpdateStageWithContextualData('security-camera',window.tplGetContextualData('security-camera'));
         });
       });
       container.querySelector('#cctv-inp-cam')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { camId: e.target.value }));

@@ -1500,7 +1500,11 @@ function drawTextLayer(specificTextClip) {
   let animOffsetY = 0;
   let animScale = 1.0;
 
-  if (animStyle === 'slide_up') {
+  if (animStyle === 'whoosh_slide') {
+    const t = Math.max(0, Math.min(1, elapsed / .42));
+    currentX += (1-t)**3 * canvas.width*.8;
+    globalAlpha = Math.min(1,t*5);
+  } else if (animStyle === 'slide_up') {
     // Smooth bottom-to-top ease-out curve
     const t = Math.min(1, elapsed / 0.45);
     const ease = 1 - Math.pow(1 - t, 3);
@@ -1788,7 +1792,17 @@ function drawTextLayer(specificTextClip) {
       ctx.globalAlpha = (ctx.globalAlpha || 1.0) * wordAlpha;
     }
 
-    ctx.fillText(word, currentX, currentY + wordOffsetY);
+    if (animStyle === 'kinetic_forward') {
+      const stagger = Math.min(.105, Math.max(0, (activeText.duration || 1)-.3)/Math.max(1,words.length-1));
+      const t = Math.max(0, Math.min(1, (elapsed-idx*stagger)/.3));
+      const p = 1-(1-t)**3;
+      const center = currentX + ctx.measureText(word).width/2;
+      ctx.globalAlpha *= p;
+      ctx.translate(center,currentY+wordOffsetY);
+      ctx.scale(.36+.64*p,.36+.64*p);
+      ctx.textAlign='center';
+      ctx.fillText(word,0,0);
+    } else ctx.fillText(word, currentX, currentY + wordOffsetY);
     ctx.restore();
 
     const metrics = ctx.measureText(word + ' ');
@@ -2838,6 +2852,10 @@ function drawMediaLayer(specificClip) {
   }
 
   ctx.save();
+  if (targetClip?.entranceMotion === 'whoosh_slide') {
+    const t = Math.max(0, Math.min(1, (currentTime-targetClip.start)/.42));
+    ctx.translate((1-t)**3*w,0);
+  }
   if (targetClip) {
     ctx.globalCompositeOperation = getCanvasBlendMode(targetClip.blendMode || 'source-over');
     ctx.filter = buildClipColorFilter(targetClip);
@@ -14934,6 +14952,7 @@ function getSerializableClips() {
       staggerParts: c.staggerParts,
       chartConfig: c.chartConfig ? JSON.parse(JSON.stringify(c.chartConfig)) : undefined,
       motionTemplateEffect: c.motionTemplateEffect,
+      entranceMotion: c.entranceMotion,
       newspaperHeadline: c.newspaperHeadline,
       newspaperHeadlineConfig: c.newspaperHeadlineConfig ? JSON.parse(JSON.stringify(c.newspaperHeadlineConfig)) : undefined,
       deviceFlythrough: c.deviceFlythrough ? { ...c.deviceFlythrough } : undefined,
@@ -25850,6 +25869,13 @@ function initRegaarderStudioControls() {
    Intensity Slider & Remove Animation Support
    ========================================================= */
 const CANVA_ANIMATIONS = [
+  {id:'whoosh_slide',name:'Whoosh Slide',category:'motion',type:'entrance',
+    desc:'Sweep a clip or title into frame. Use it for location changes and chapter beats.',
+    iconClass:'anim-icon-zoom',previewSvg:'<span aria-hidden="true">➜</span>'},
+  {id:'kinetic_forward',name:'Kinetic Forward',category:'motion',type:'entrance',
+    desc:'Bring each word forward in order on a selected text clip.',
+    iconClass:'anim-icon-zoom',previewSvg:'<span aria-hidden="true">Aa</span>'},
+
   {
     id: 'snap-zoom',
     name: 'Punch Zoom',
@@ -25955,7 +25981,9 @@ function renderAnimatePanel() {
   const clip = sel?.clip;
   let currentActiveId = null;
   if (clip) {
-    if (clip.zoomEffect === 'snap') currentActiveId = 'snap-zoom';
+    if (clip.entranceMotion === 'whoosh_slide' || clip.anim === 'whoosh_slide') currentActiveId = 'whoosh_slide';
+    else if (clip.anim === 'kinetic_forward') currentActiveId = 'kinetic_forward';
+    else if (clip.zoomEffect === 'snap') currentActiveId = 'snap-zoom';
     else if (clip.zoomEffect === 'loupe') currentActiveId = 'loupe';
     else if (clip.docFocus && clip.docStyle === 'white') currentActiveId = 'doc-focus-white';
     else if (clip.docFocus && clip.docStyle === 'dark') currentActiveId = 'doc-focus-dark';
@@ -26045,6 +26073,8 @@ function renderAnimatePanel() {
     btnRemove.addEventListener('click', () => {
       const curClip = selectedClip?.clip;
       if (!curClip) return;
+      if (['whoosh_slide','kinetic_forward'].includes(curClip.anim)) delete curClip.anim;
+      delete curClip.entranceMotion;
       delete curClip.zoomEffect;
       delete curClip.zoomScale;
       delete curClip.zoomOriginX;
@@ -26146,12 +26176,25 @@ function renderAnimatePanel() {
         return;
       }
 
+      if (animId === 'kinetic_forward') {
+        targetClipsList = targetClipsList.filter(clip => (timelineClips.text || []).includes(clip));
+        if (!targetClipsList.length) {
+          showTextTimingAlert('Select a text clip to move its words forward.', 'info');
+          return;
+        }
+      }
+
       targetClipsList.forEach(targetClip => {
         delete targetClip._previewZoom;
         delete targetClip._previewLoupe;
         delete targetClip._previewDocFocus;
 
-      if (animId === 'snap-zoom') {
+      if (animId === 'kinetic_forward') {
+        targetClip.anim = animId;
+      } else if (animId === 'whoosh_slide') {
+        if ((timelineClips.text || []).includes(targetClip)) targetClip.anim = animId;
+        else targetClip.entranceMotion = animId;
+      } else if (animId === 'snap-zoom') {
         targetClip.zoomEffect = 'snap';
         if (!targetClip.zoomScale) targetClip.zoomScale = 2.2;
         if (!targetClip.zoomOriginX) targetClip.zoomOriginX = 0.5;
@@ -30226,6 +30269,8 @@ function renderHomepageTemplates() {
 }
 
 function mountHomepageStaticHeroPreview(cardEl, tpl) {
+  if (tpl?.id === 'money-stack') return;
+
   if (!cardEl || !tpl) return;
   const tplId = tpl.id;
   const fxContainer = cardEl.querySelector(`#fx-container-${tplId}`);
@@ -39532,6 +39577,16 @@ function renderTopTemplatePreviewStage() {
   const tplId = topCustomizerState.currentTpl.id;
   if (tplId !== 'import-video-analyzer') {
     document.getElementById('vfa-inspector-panel')?.remove();
+  }
+  if (tplId === 'security-camera') {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    stage.innerHTML = '<div id="fx-container-security-camera" class="cctv-preview-surface"></div>';
+    hoverBridgeActive = true;
+    hoverExternalT = topCustomizerState.currentTime || 0;
+    startTemplateHoverVideo(stage,topCustomizerState.currentTpl);
+    window.tplUpdateStageWithContextualData?.(tplId, window.tplGetContextualData?.(tplId));
+    return;
   }
   if (tplId === 'import-video-analyzer' && window.RegaarderVideoAnalyzer) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
