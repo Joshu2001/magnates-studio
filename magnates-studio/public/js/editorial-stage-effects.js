@@ -566,31 +566,48 @@
     });
     const reverse = c.direction === 'Right to left';
     const units = rows.map(row => c.direction === 'Word by word' ? row.match(/\S+\s*/g) || [] : Array.from(row));
-    // Each line ends with a return, including the final line so the sheet rolls up.
-    const returnBeats = 3;
-    const total = Math.max(1, units.reduce((sum, line) => sum + line.length + returnBeats, 0));
-    let beat = clamp(time * c.speed * 1.45) * total;
+    const returnBeats = 6;
+    const endHoldBeats = 3;
+    const finalReturnBeats = 8;
+    const lineTail = (i) => (i < units.length - 1 ? returnBeats : endHoldBeats + finalReturnBeats);
+    const total = Math.max(1, units.reduce((sum, line, i) => sum + line.length + lineTail(i), 0));
+    let beat = clamp(time * c.speed * 1.15) * total;
     let rowIndex = 0;
     while (rowIndex < units.length - 1 && beat >= units[rowIndex].length + returnBeats) {
       beat -= units[rowIndex].length + returnBeats;
       rowIndex++;
     }
     const row = units[rowIndex];
+    const isLast = rowIndex === units.length - 1;
     const count = Math.min(row.length, Math.floor(beat));
     const shown = count ? (reverse ? row.slice(-count) : row.slice(0, count)).join('') : '';
-    const returnProgress = smooth((beat - row.length) / returnBeats);
     const maxColumns = rows.reduce((max, line) => Math.max(max, Array.from(line).length), 1);
-    // Keep the sheet centered on the photographed roller while stepping sideways per keystroke.
-    const stepWidth = Math.min(pitch, w * .08 / maxColumns);
-    const lineSpan = Array.from(row.join('')).length * stepWidth;
-    const nextSpan = rowIndex < units.length - 1 ? Array.from(units[rowIndex + 1].join('')).length * stepWidth : 0;
+    // Keep the sheet seated on the photographed roller with a fixed left-margin stop.
+    const maxTravel = w * .12;
+    const stepWidth = Math.min(pitch, maxTravel / maxColumns);
+    const marginOffset = Math.min(maxTravel * .5, maxColumns * stepWidth * .5);
     const travel = Array.from(shown).length * stepWidth;
+    const startX = marginOffset - travel;
+    let feedProgress = 0;
+    let glideProgress = 0;
+    let targetX = marginOffset;
+    if (!isLast) {
+      const rp = clamp((beat - row.length) / returnBeats);
+      feedProgress = smooth(rp / .6);
+      glideProgress = smooth(rp);
+    } else {
+      const rp = clamp((beat - row.length - endHoldBeats) / finalReturnBeats);
+      feedProgress = smooth(rp);
+      glideProgress = smooth(rp);
+      targetX = 0;
+    }
     const strike = beat < row.length ? Math.sin((beat % 1) * Math.PI) ** 8 * c.keyMotion : 0;
     const lineHeight = size * 1.6;
     const typingBaseline = h * .64;
+    const dir = reverse ? -1 : 1;
     return {
-      x: (reverse ? -1 : 1) * ((lineSpan * .5 - travel) * (1 - returnProgress) + nextSpan * .5 * returnProgress),
-      y: -(rowIndex + returnProgress) * lineHeight - strike * h * .003,
+      x: dir * (startX * (1 - glideProgress) + targetX * glideProgress),
+      y: -(rowIndex + feedProgress) * lineHeight - strike * h * .003,
       strike,
       keyIndex: count,
       paint(ink, seconds) {
