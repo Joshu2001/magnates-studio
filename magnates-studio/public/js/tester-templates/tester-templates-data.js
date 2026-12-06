@@ -632,6 +632,18 @@
     "defaultImage": "/assets/template-posters/film-grain-footage.webp"
   },
   {
+    "id": "grunge-text",
+    "title": "Grunge Text",
+    "category": "Text & Titles",
+    "origCategory": "Text & Titles",
+    "timeToApply": "4s",
+    "previewDuration": 4,
+    "description": "Antique bronze, distressed print, and handwritten lettering with textured or moving fills.",
+    "tags": ["bronze", "grunge", "handwriting", "text mask"],
+    "isTesterTemplate": true,
+    "defaultImage": "/assets/grunge-text/look-0.webp"
+  },
+  {
     "id": "archival-highlight",
     "title": "Archival Highlight",
     "category": "Documentary",

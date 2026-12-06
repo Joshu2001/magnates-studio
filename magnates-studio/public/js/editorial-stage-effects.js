@@ -276,7 +276,31 @@
   function inkPreviewSvg(body) {
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 86">${body}</svg>`);
   }
+  const grungeAssets='/assets/grunge-text/';
+  const grungeLooks={
+    'Antique bronze': {font:'Cinzel',color:'#b4703e',background:'black-paper',fill:'bronze',wear:'flecks',relief:true},
+    'Old ink': {font:'Oswald',color:'#24201a',background:'folded-paper',wear:'flecks'},
+    'Rubber stamp': {font:'Georgia',color:'#241e1a',background:'plaster',wear:'stamp'},
+    'Handwritten archive': {font:'Caveat',color:'#442819',background:'manuscript',wear:'flecks'},
+    'Chalk noise': {font:'Impact',color:'#ede8db',background:'black-paper',wear:'stamp'},
+    'Split stencil': {font:'Impact',color:'#272419',background:'folded-paper',wear:'stencil'},
+    'Scratch print': {font:'Oswald',color:'#2c2219',background:'plaster',wear:'scratches'},
+    'Washed concrete': {font:'Montserrat',color:'#1b2730',background:'concrete',wear:'stamp'},
+    'Oxidized copper': {font:'Cinzel',color:'#62b9a5',background:'concrete',fill:'copper',wear:'flecks',relief:true},
+    'Letterpress': {font:'Georgia',color:'#57271e',background:'parchment',wear:'flecks',relief:true},
+    'Carbon transfer': {font:'Courier New',color:'#e1ddd4',background:'charcoal',wear:'scratches'},
+    'Ink bleed': {font:'Caveat',color:'#211c1a',background:'washed-paper',wear:'stamp',bleed:true}
+  };
+  const grungeBackdrops={
+    'Folded paper':'folded-paper','Grey concrete':'concrete','Aged manuscript':'manuscript',
+    'Distressed plaster':'plaster','Black paper':'black-paper','Brushed bronze':'bronze',
+    'Oxidized copper':'copper','Warm parchment':'parchment','Charcoal': 'charcoal',
+    'Washed paper':'washed-paper'
+  };
+
   function previewImage(id,key,choice,style) {
+    if(id==='grunge-text' && key==='grungeLook') return grungeAssets+'look-'+Object.keys(grungeLooks).indexOf(choice)+'.webp';
+    if(id==='grunge-text' && key==='grungeBackdrop' && grungeBackdrops[choice]) return grungeAssets+grungeBackdrops[choice]+'.webp';
     if(id==='archival-highlight' && key==='documentMotion') return documentAssets+'reveal-'+documentMotions.indexOf(choice)+'.webp';
     if(id==='map-pin-drop' && key.startsWith('mapLeg')) return documentAssets+'route-'+routeMotions.indexOf(choice)+'.webp';
     if (id==='ink-recede') {
@@ -474,6 +498,28 @@
       range('handoffSubjectScale','Foreground scale',.15,1.5,.74),
       range('handoffSubjectX','Foreground horizontal position',0,1,.50),
       range('handoffSubjectY','Foreground vertical position',0,1,.60)
+    ],
+    'grunge-text': [
+      ['grungeTitle','Text','BRONZE'],
+      ['grungeLook','Text style',Object.keys(grungeLooks)],
+      ['grungeTypeface','Typeface',['Match style','Caveat','Cinzel','Oswald','Impact','Georgia','Montserrat','Courier New']],
+      ['grungeBackdrop','Background',['Match style',...Object.keys(grungeBackdrops),'Solid color','Custom image','Transparent']],
+      photo('grungeBackgroundImage','Custom background image'),
+      ['grungeBackgroundColor','Background color','#161313'],
+      ['grungeFill','Letter fill',['Match style','Solid color','Image or video','Moving light']],
+      ['grungeMedia','Image or video inside text','media',null,null,''],
+      ['grungeTextColor','Custom text color','#bd8149'],
+      ['grungeMotion','Text entrance',['Fade','Scale','Wipe','Press','Static']],
+      range('grungeEntrance','Entrance duration',.15,2,.65),
+      range('grungeSize','Text size',.10,.58,.29),
+      range('grungeAngle','Text angle',-45,45,0,1),
+      range('grungeX','Text center X',0,1,.5),range('grungeY','Text center Y',0,1,.5),
+      range('grungeWear','Distress',0,1,.58),range('grungeRelief','Relief depth',0,1,.55),
+      range('grungeMediaZoom','Fill zoom',1,3,1),
+      range('grungeMediaX','Fill horizontal offset',-.5,.5,0),
+      range('grungeMediaY','Fill vertical offset',-.5,.5,0),
+      range('grungeMediaSpeed','Fill motion speed',0,3,1),
+      range('grungeVignette','Background vignette',0,1,.32)
     ],
     'newspaper-3d': [
       ['clippingsLayout','Composition',['Torn clippings','Folded newspaper','Evidence spread','Front-page feature']],
@@ -2117,9 +2163,10 @@
   }
 
   const screenVideos=new Map();
-  function screenSource(url,seconds) {
+  function screenSource(url,seconds,id='screen-blur') {
     if (!/\.(mp4|mov|webm|mkv|m4v)(?:[?#]|$)/i.test(url)) return loadImage(url);
-    if (!screenVideos.has(url)) {
+    const key=id+'|'+url;
+    if (!screenVideos.has(key)) {
       if (screenVideos.size>=4) {
         const oldest=screenVideos.keys().next().value;
         screenVideos.get(oldest).removeAttribute('src');
@@ -2130,20 +2177,108 @@
       video.muted=true; video.playsInline=true; video.preload='auto';
       video.addEventListener('seeked',()=>{
         const stage=document.getElementById('tpl-modal-preview-stage');
-        const root=stage?.querySelector('[data-effect="screen-blur"]');
+        const root=stage?.querySelector('[data-effect="'+id+'"]');
         if(root && !window.topCustomizerState?.isPlaying)
-          window.MotionTemplateEffects?.step(stage,'screen-blur',Number(root.dataset.time || 0));
+          window.MotionTemplateEffects?.step(stage,id,Number(root.dataset.time || 0));
       });
-      video.addEventListener('loadeddata',()=>redrawEditorial('screen-blur'),{once:true});
+      video.addEventListener('loadeddata',()=>redrawEditorial(id),{once:true});
       video.src=url;
-      screenVideos.set(url,video);
+      screenVideos.set(key,video);
     }
-    const video=screenVideos.get(url);
+    const video=screenVideos.get(key);
     if(Number.isFinite(video.duration) && !video.seeking) {
       const seek=Math.min(Math.max(0,video.duration-.033),Math.max(0,seconds));
       if(Math.abs(video.currentTime-seek)>.065) video.currentTime=seek;
     }
     return video.readyState>=2?video:null;
+  }
+
+  let grungeSurface;
+  const grungeFontLoads=new Set();
+  function drawGrungeText(ctx,w,h,c,seconds) {
+    const look=grungeLooks[c.grungeLook] || grungeLooks['Antique bronze'];
+    const background=c.grungeBackdrop==='Match style'?look.background:grungeBackdrops[c.grungeBackdrop];
+    if(c.grungeBackdrop!=='Transparent' && !c.foregroundPass) {
+      ctx.fillStyle=c.grungeBackgroundColor;
+      ctx.fillRect(0,0,w,h);
+      if(c.grungeBackdrop==='Custom image') image(ctx,c.grungeBackgroundImage,w,h);
+      else if(background) image(ctx,grungeAssets+background+'.webp',w,h);
+      editorialVignette(ctx,w,h,c.grungeVignette,.72);
+    }
+    grungeSurface ||= document.createElement('canvas');
+    if(grungeSurface.width!==w || grungeSurface.height!==h) {
+      grungeSurface.width=w;
+      grungeSurface.height=h;
+    }
+    const layer=grungeSurface.getContext('2d');
+    layer.clearRect(0,0,w,h);
+    const motion=c.grungeMotion;
+    const progress=motion==='Static'?1:smooth(seconds/c.grungeEntrance);
+    const family=c.grungeTypeface==='Match style'?look.font:c.grungeTypeface;
+    const lines=String(c.grungeTitle || '').split(/\r?\n/).slice(0,4);
+    const size=Math.min(h*c.grungeSize,h*.82/lines.length);
+    const textColor=c.grungeFill==='Solid color'?c.grungeTextColor:look.color;
+    layer.save();
+    layer.translate(w*c.grungeX,h*c.grungeY);
+    layer.rotate(c.grungeAngle*Math.PI/180);
+    const scale=motion==='Scale'?.62+.38*progress:motion==='Press'?1.22-.22*progress:1;
+    layer.scale(scale,scale);
+    layer.textAlign='center';
+    layer.textBaseline='middle';
+    const localFaces={Oswald:'Grunge Oswald',Cinzel:'Grunge Cinzel',Impact:'Grunge Anton'};
+    const font=localFaces[family] || family;
+    const generic=['Georgia','Cinzel'].includes(family)?'serif':'sans-serif';
+    layer.font=(family==='Impact'?'400':'700')+' '+size+'px "'+font+'", '+generic;
+    if(document.fonts && !grungeFontLoads.has(font)) {
+      grungeFontLoads.add(font);
+      document.fonts.load(layer.font).then(()=>redrawEditorial('grunge-text')).catch(()=>{});
+    }
+    layer.fillStyle=textColor;
+    if(look.bleed) {
+      layer.shadowColor=textColor;
+      layer.shadowBlur=h*.006;
+    }
+    lines.forEach((line,i)=>layer.fillText(line,0,(i-(lines.length-1)/2)*size*1.1,w*.9));
+    layer.restore();
+    layer.save();
+    layer.globalCompositeOperation='source-atop';
+    const useMedia=c.grungeFill==='Image or video' && c.grungeMedia;
+    const material=c.grungeFill==='Match style' && look.fill;
+    const fill=useMedia?screenSource(c.grungeMedia,seconds*c.grungeMediaSpeed,'grunge-text'):
+      material?loadImage(grungeAssets+material+'.webp'):null;
+    if(fill) {
+      const fw=fill.videoWidth || fill.naturalWidth, fh=fill.videoHeight || fill.naturalHeight;
+      if(fw && fh) {
+        const zoom=Math.max(w/fw,h/fh)*c.grungeMediaZoom;
+        layer.drawImage(fill,(w-fw*zoom)/2+w*c.grungeMediaX,(h-fh*zoom)/2+h*c.grungeMediaY,fw*zoom,fh*zoom);
+      }
+    }
+    if(material || c.grungeFill==='Moving light') {
+      const sweep=(seconds*c.grungeMediaSpeed*.23)%1.5-.25;
+      const light=layer.createLinearGradient(w*(sweep-.25),0,w*(sweep+.25),h);
+      light.addColorStop(0,'transparent');
+      light.addColorStop(.44,'rgba(255,241,202,.46)');
+      light.addColorStop(.65,'rgba(32,12,5,.30)');
+      light.addColorStop(1,'transparent');
+      layer.fillStyle=light;
+      layer.fillRect(0,0,w,h);
+    }
+    layer.globalCompositeOperation='destination-out';
+    layer.globalAlpha=look.wear==='stencil'?clamp(c.grungeWear*1.85):c.grungeWear;
+    image(layer,grungeAssets+'wear-'+look.wear+'.webp',w,h);
+    layer.restore();
+    ctx.save();
+    ctx.globalAlpha=progress;
+    if(motion==='Wipe') {
+      ctx.beginPath();ctx.rect(0,0,w*progress,h);ctx.clip();
+    }
+    if(look.relief && c.grungeRelief>0) {
+      ctx.shadowColor='rgba(0,0,0,'+c.grungeRelief+')';
+      ctx.shadowBlur=h*.018*c.grungeRelief;
+      ctx.shadowOffsetY=h*.022*c.grungeRelief;
+    }
+    ctx.drawImage(grungeSurface,0,0);
+    ctx.restore();
   }
 
   const clippingAssets='/assets/newspaper-clippings/';
@@ -3136,11 +3271,13 @@
     if (isTypewriter(tpl.id) && tpl.id !== 'typewriter') tpl = {...tpl, id:'typewriter'};
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    if (!c.foregroundPass && !paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
+    if (tpl.id!=='grunge-text' && !c.foregroundPass && !paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
-    if (tpl.id === 'whoosh-slide') {
+    if (tpl.id === 'grunge-text') {
+      drawGrungeText(ctx,w,h,c,seconds);
+    } else if (tpl.id === 'whoosh-slide') {
       drawWhoosh(ctx,w,h,c,time);
     } else if (tpl.id === 'kinetic-type') {
       drawKinetic(ctx,w,h,c,time);

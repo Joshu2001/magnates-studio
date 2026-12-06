@@ -967,7 +967,14 @@
               .then(result=>{
                 const url=result.files?.[0]?.url;
                 if (!result.success || !url) throw new Error('Upload failed');
-                window.tplSetContextualData(id,{motionEffect:{...(window.tplGetContextualData(id)?.motionEffect || {}),[key]:url}});
+                const draft={...(window.tplGetContextualData(id)?.motionEffect || {}),[key]:url};
+                if(id==='grunge-text' && key==='grungeMedia') {
+                  draft.grungeFill='Image or video';
+                  current.grungeFill=draft.grungeFill;
+                  const fillSelect=panel.querySelector('#motion-effect-grungeFill');
+                  if(fillSelect) fillSelect.value=draft.grungeFill;
+                }
+                window.tplSetContextualData(id,{motionEffect:draft});
                 status.textContent='Media ready';
                 const stage=document.getElementById('tpl-modal-preview-stage');
                 const root=stage?.querySelector('.motion-template-effect');
@@ -1032,7 +1039,7 @@
         }
         label.append(preview);
         requestAnimationFrame(animate);
-      } else if (select && ((id==='map-pin-drop' && key.startsWith('mapLeg')) || (id==='archival-highlight' && key==='documentMotion') || ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'classified-stamp' || id === 'paper-cutout-transitions' || id === 'ink-recede')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion') || (id==='ink-recede' && ['inkRetreat','inkPreset','inkOverlay','inkDirection'].includes(key))))) {
+      } else if (select && ((id==='grunge-text' && ['grungeLook','grungeBackdrop'].includes(key)) || (id==='map-pin-drop' && key.startsWith('mapLeg')) || (id==='archival-highlight' && key==='documentMotion') || ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'classified-stamp' || id === 'paper-cutout-transitions' || id === 'ink-recede')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion') || (id==='ink-recede' && ['inkRetreat','inkPreset','inkOverlay','inkDirection'].includes(key))))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';

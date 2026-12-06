@@ -19245,3 +19245,16 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   font-size: clamp(12px, 6cqw, 24px);
   overflow-wrap: anywhere;
 }
+
+@font-face {
+  font-family: Caveat;
+  src: url('/assets/grunge-text/caveat.ttf') format('truetype');
+  font-weight: 400 700;
+  font-display: swap;
+}
+
+@font-face {font-family:'Grunge Oswald';src:url('/assets/grunge-text/oswald.ttf') format('truetype');font-weight:200 700;font-display:swap;}
+
+@font-face {font-family:'Grunge Cinzel';src:url('/assets/grunge-text/cinzel.ttf') format('truetype');font-weight:400 900;font-display:swap;}
+
+@font-face {font-family:'Grunge Anton';src:url('/assets/grunge-text/anton.ttf') format('truetype');font-weight:400;font-display:swap;}
