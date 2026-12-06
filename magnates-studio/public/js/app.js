@@ -39754,7 +39754,7 @@ function renderTopTemplatePreviewStage() {
   }
 
   // Procedural 3D Newspaper Engine
-  if (tplId === 'newspaper-3d' && window.Newspaper3DEngine) {
+  if (tplId === 'newspaper-3d' && window.Newspaper3DEngine && !window.MotionTemplateEffects?.supportsEditorial(tplId)) {
     const npData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('newspaper-3d') : {};
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
@@ -41256,7 +41256,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     }
   }
 
-  if (tplId === 'newspaper-3d' && window.Newspaper3DEngine) {
+  if (tplId === 'newspaper-3d' && window.Newspaper3DEngine && !window.MotionTemplateEffects?.supportsEditorial(tplId)) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     const npData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('newspaper-3d') : {};
     window.Newspaper3DEngine.step(stage, localSceneT, npData);

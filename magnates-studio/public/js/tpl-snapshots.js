@@ -2336,6 +2336,7 @@
   SNAPSHOTS.receipt = '/assets/editorial-motion/receipt-rolled.webp';
   SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/editorial-motion/split-overlay.webp';
   Object.assign(SNAPSHOTS,{
+    'newspaper-3d':'/assets/newspaper-clippings/preview.webp',
     'kinetic-decode-typewriter':'/assets/template-posters/kinetic-decode-typewriter.webp',
     'heavy-elliptical-vignette':'/assets/template-posters/heavy-elliptical-vignette.webp',
     'text-reveal-modifiers':'/assets/template-posters/text-reveal-modifiers.webp',

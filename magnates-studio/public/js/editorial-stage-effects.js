@@ -475,6 +475,20 @@
       range('handoffSubjectX','Foreground horizontal position',0,1,.50),
       range('handoffSubjectY','Foreground vertical position',0,1,.60)
     ],
+    'newspaper-3d': [
+      ['clippingsLayout','Composition',['Torn clippings','Folded newspaper']],
+      photo('clippingBackdrop','Scene background'),photo('clippingOne','First clipping image'),
+      photo('clippingTwo','Second clipping image'),photo('clippingThree','Third clipping image'),
+      photo('foldedEdition','Folded newspaper image'),
+      ['clippingMotion','Clipping motion',['Camera glide','Scatter and settle','Flutter','Turntable','Stack fan','Still']],
+      range('clippingSpeed','Motion speed',.1,3,1,.05),
+      range('clippingStrength','Motion strength',0,1,.65),
+      range('clippingBend','Paper bend',0,1,.55),
+      range('clippingSpread','Clipping spread',.3,1.6,1),
+      range('clippingScale','Paper size',.5,1.4,1),
+      range('clippingYaw','Camera yaw',-.65,.65,-.15),
+      range('clippingPitch','Camera pitch',-.5,.5,.12)
+    ],
     'mask-reveal': [
       photo('irisStreet','Opening image'),photo('irisLandscape','Revealed image'),
       ['irisShape','Mask shape',['Circle','Star','Diamond','Rounded square','Hexagon','Oval']],
@@ -2132,6 +2146,70 @@
     return video.readyState>=2?video:null;
   }
 
+  const clippingAssets='/assets/newspaper-clippings/';
+  function projectNewsprint(ctx,img,width,height,yaw,pitch,bend) {
+    const sy=Math.sin(yaw), cy=Math.cos(yaw), sp=Math.sin(pitch), cp=Math.cos(pitch);
+    const focal=width*2.9;
+    const project=(u,v)=>{
+      const x=(u-.5)*width, y=(v-.5)*height;
+      const z=width*bend*(.18*Math.sin(Math.PI*u)+.085*Math.abs(2*u-1));
+      const turnX=x*cy+z*sy, turnZ=z*cy-x*sy;
+      const perspective=focal/(focal-(y*sp+turnZ*cp));
+      return [turnX*perspective,(y*cp-turnZ*sp)*perspective];
+    };
+    const strips=32;
+    for(let i=0;i<strips;i++) {
+      const u=i/strips, next=(i+1)/strips;
+      const a=project(u,0), b=project(next,0), d=project(u,1);
+      const dx=b[0]-a[0], dy=b[1]-a[1];
+      ctx.save();
+      ctx.transform(dx,dy,d[0]-a[0],d[1]-a[1],a[0],a[1]);
+      // Adjacent strips overlap slightly to cover antialiasing at the crease.
+      const stripWidth=img.naturalWidth/strips;
+      const left=i?stripWidth*.17:0;
+      const right=i+1<strips?stripWidth*.17:0;
+      ctx.drawImage(img,u*img.naturalWidth-left,0,stripWidth+left+right,img.naturalHeight,
+        -left/stripWidth,0,1+(left+right)/stripWidth,1);
+      ctx.restore();
+    }
+  }
+
+  function drawNewspaperClippings(ctx,w,h,c,time,seconds) {
+    const shade=ctx.createRadialGradient(w*.49,h*.44,h*.12,w*.49,h*.44,w*.64);
+    shade.addColorStop(0,'#262521');
+    shade.addColorStop(1,'#0c0e14');
+    ctx.fillStyle=shade;
+    ctx.fillRect(0,0,w,h);
+    if(c.clippingBackdrop) image(ctx,c.clippingBackdrop,w,h);
+    const folded=c.clippingsLayout==='Folded newspaper';
+    const sources=folded?[c.foldedEdition || clippingAssets+'folded-edition.webp']:
+      [c.clippingOne,c.clippingThree,c.clippingTwo].map((url,index)=>url || clippingAssets+'clipping-'+[1,3,2][index]+'.webp');
+    const placements=folded?[[.50,.50,-.06,.76]]:[[.28,.56,-.24,.46],[.74,.59,.21,.43],[.52,.43,-.08,.48]];
+    const clock=seconds*c.clippingSpeed, amount=c.clippingStrength, spread=c.clippingSpread;
+    sources.forEach((url,index)=>{
+      const paper=loadImage(url);
+      if(!paper?.naturalWidth) return;
+      const [x,y,angle,size]=placements[index];
+      const phase=clock*2.15+index*1.7;
+      const motion=c.clippingMotion;
+      const arrival=smooth((time*c.clippingSpeed-index*.10)/.57);
+      const scatter=motion==='Scatter and settle'?1-arrival:0;
+      const fan=motion==='Stack fan'?arrival:1;
+      const drift=motion==='Camera glide'?Math.sin(clock*.9)*amount:0;
+      const flutter=motion==='Flutter'?Math.sin(phase)*amount:0;
+      const spin=motion==='Turntable'?Math.sin(clock*1.8)*amount:0;
+      const width=Math.min(w*size,h*(folded?1.16:.79))*c.clippingScale;
+      const height=width*paper.naturalHeight/paper.naturalWidth;
+      ctx.save();
+      ctx.translate(w*(.5+(x-.5)*spread*fan+drift*.045+(index-1)*scatter*amount*.28),
+        h*(y+flutter*.06-scatter*amount*.40));
+      ctx.rotate(angle*fan+flutter*.18+scatter*(index-1)*amount*.55);
+      projectNewsprint(ctx,paper,width,height,c.clippingYaw+spin*.92+drift*.28+flutter*.28,
+        c.clippingPitch+flutter*.28,c.clippingBend);
+      ctx.restore();
+    });
+  }
+
   function drawCircleReveal(ctx,w,h,c,time) {
     const assets='/assets/cinematic-motion/';
     const incoming=c.irisLandscape || assets+'film-landscape.webp';
@@ -3067,6 +3145,8 @@
       drawSpeakerQuote(ctx,w,h,c,time);
     } else if (tpl.id === 'background-handoff') {
       drawBackgroundHandoff(ctx,w,h,c,time);
+    } else if (tpl.id === 'newspaper-3d') {
+      drawNewspaperClippings(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'mask-reveal') {
       drawCircleReveal(ctx,w,h,c,time);
     } else if (tpl.id === 'screen-blur') {

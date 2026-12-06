@@ -690,12 +690,21 @@
   }
 
   function renderFrame(d, t) {
-    const base = buildBase(d);
     if (!frameCv) { frameCv = document.createElement('canvas'); frameCv.width = W; frameCv.height = H; frameCtx = frameCv.getContext('2d'); }
     const ctx = frameCtx;
     const dur = d.duration, ct = Math.max(0, Math.min(dur, t));
     ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
     ctx.clearRect(0,0,W,H);
+    if (d.foregroundPaper==='newspaper') {
+      const edition=loadPaper('newspaper');
+      if(edition?.naturalWidth) {
+        const scale=Math.min(W/edition.naturalWidth,H/edition.naturalHeight);
+        const width=edition.naturalWidth*scale,height=edition.naturalHeight*scale;
+        ctx.drawImage(edition,(W-width)/2,(H-height)/2,width,height);
+      }
+      return frameCv;
+    }
+    const base=buildBase(d);
     ctx.drawImage(base.canvas, 0, 0);
 
     const jobs = [];
@@ -806,7 +815,7 @@
 
   const paperPhotos = {
     curl: 'paper-corner.webp', bow: 'paper-bow.webp', scroll: 'paper-scroll.webp',
-    pin: 'paper-clip.webp', wave: 'paper-wave.webp', letter: 'paper-stationery.webp', holes:'paper-holes.webp', folds:'paper-folds.webp'
+    pin: 'paper-clip.webp', wave: 'paper-wave.webp', letter: 'paper-stationery.webp', holes:'paper-holes.webp', folds:'paper-folds.webp', newspaper:'../newspaper-clippings/folded-edition.webp'
   };
   const paperAssets = new Map();
   function loadPaper(style) {
@@ -964,7 +973,7 @@
 
   }
 
-  const stockMotion = {curl:'uncurl',bow:'bow',scroll:'unroll',pin:'hinge',wave:'ripple',letter:'descend',holes:'hinge',folds:'ripple'};
+  const stockMotion = {curl:'uncurl',bow:'bow',scroll:'unroll',pin:'hinge',wave:'ripple',letter:'descend',holes:'hinge',folds:'ripple',newspaper:'bow'};
   function paperPose(d, t) {
     const mode = d.paperMotion==='auto' ? stockMotion[d.foregroundPaper] || 'uncurl' : d.paperMotion;
     const clock = Math.max(0,t-d.paperMotionDelay*d.duration)*d.paperMotionSpeed;
@@ -1538,7 +1547,7 @@
       (d.backdropImage ? range('ts-bd-op', 'BACKDROP OPACITY', 0.1, 1, 0.05, d.backdropOpacity, '') : ''));
 
     // ---- document
-    const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper']];
+    const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper'],['newspaper','Folded newspaper (printed photo)']];
     const doc = sec('\ud83d\udcf0 Document & Text', '#facc15',
       sel('ts-paper-display','Paper display',[['scene','Full scene'],['black','Black preview'],['overlay','Paper only']],d.paperDisplay) +
       '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +

@@ -8888,7 +8888,7 @@
       }
       return;
     }
-    if (tplId === 'deal-term-sheet' || tplId === 'newspaper-3d') {
+    if (tplId === 'deal-term-sheet' || (tplId === 'newspaper-3d' && !window.MotionTemplateEffects?.supportsEditorial(tplId))) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage?.querySelector('#term-sheet-3d-viewport, #term-sheet-video-canvas')) {
         window.tplRefreshDealTermSheet?.(data);
@@ -9081,7 +9081,7 @@
         return;
       }
     }
-    if (tplId === 'newspaper-3d' && window.Newspaper3DEngine) {
+    if (tplId === 'newspaper-3d' && window.Newspaper3DEngine && !window.MotionTemplateEffects?.supportsEditorial(tplId)) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
         if (stage.querySelector('.np3d-webgl-host')) {
@@ -11228,7 +11228,7 @@
       }
       return;
     }
-    if (tplId === 'deal-term-sheet' || tplId === 'newspaper-3d') {
+    if (tplId === 'deal-term-sheet' || (tplId === 'newspaper-3d' && !window.MotionTemplateEffects?.supportsEditorial(tplId))) {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       const stdLayers = document.getElementById('tpl-modal-standard-layers-section') || document.getElementById('tpl-modal-std-layers');
       const wrapAi = document.getElementById('tpl-modal-wrap-ai-engine') || document.getElementById('tpl-modal-ai-engine');
