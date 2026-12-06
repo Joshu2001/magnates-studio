@@ -19236,3 +19236,12 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .tpl-security-camera :is(.cctv-hud-header,.cctv-hud-footer,.cctv-frame-brackets) { opacity:var(--cctv-hud-opacity,1); }
 .tpl-security-camera .cctv-scanlines { opacity:var(--cctv-scan-opacity,.7); }
 .tpl-security-camera .cctv-noise { opacity:var(--cctv-grain-opacity,.12); }
+
+/* Size preview titles against the gallery card instead of the desktop viewport. */
+.home-tpl-card .motion-template-effect[data-effect="text-reveal-modifiers"] {
+  container-type: inline-size;
+}
+.home-tpl-card .motion-template-effect[data-effect="text-reveal-modifiers"] > .motion-decode-title {
+  font-size: clamp(12px, 6cqw, 24px);
+  overflow-wrap: anywhere;
+}

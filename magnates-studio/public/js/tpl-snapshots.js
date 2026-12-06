@@ -2336,9 +2336,15 @@
   SNAPSHOTS.receipt = '/assets/editorial-motion/receipt-rolled.webp';
   SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/editorial-motion/split-overlay.webp';
   Object.assign(SNAPSHOTS,{
+    'kinetic-decode-typewriter':'/assets/template-posters/kinetic-decode-typewriter.webp',
+    'heavy-elliptical-vignette':'/assets/template-posters/heavy-elliptical-vignette.webp',
+    'text-reveal-modifiers':'/assets/template-posters/text-reveal-modifiers.webp',
+    'title-cinematic':'/assets/template-posters/title-cinematic.webp',
+    'connection-web':'/assets/template-posters/connection-web.webp',
+    'text-scramble':'/assets/template-posters/text-scramble.webp',
+    'power-meeting':'/assets/template-posters/power-meeting.webp',
     'film-grain':'/assets/template-posters/film-grain-footage.webp',
     'mask-reveal':'/assets/template-posters/circle-street-mountains.webp',
-    'power-meeting':'/power-meeting/original-hd-thumb.webp',
     'polaroid-scatter':'/assets/template-posters/polaroid-scatter.webp',
     'countdown-timer':'/assets/template-posters/film-leader.webp',
     'screen-blur':'/assets/template-posters/screen-recording-motion.webp'

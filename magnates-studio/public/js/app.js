@@ -31300,6 +31300,7 @@ window.addEventListener('resize', () => {
 
 function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (!tpl) return;
+  if (manual === true) manual = {t:0};
   const tplId = tpl.id;
   const fxContainer = cardEl.querySelector(`#fx-container-${tplId}`);
   const defaultImg = cardEl.querySelector(`#default-img-${tplId}`);
@@ -31313,7 +31314,21 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
 
   if (fxContainer && tplId === 'power-meeting') {
     fxContainer.style.display = 'block';
-    fxContainer.innerHTML = window.tplBuildPowerMeetingHtml();
+    const inEditor=cardEl.id==='tpl-modal-preview-stage';
+    fxContainer.innerHTML = window.tplBuildPowerMeetingHtml(inEditor?undefined:{});
+    if(!inEditor && defaultImg) {
+      const room=fxContainer.querySelector('.pm-room-plate');
+      const ready=room?.decode();
+      if(ready) {
+        defaultImg.style.opacity='1';
+        fxContainer.style.visibility='hidden';
+        ready.then(()=>{
+          if(!fxContainer.contains(room) || !room.naturalWidth) return;
+          defaultImg.style.opacity='0';
+          fxContainer.style.visibility='';
+        }).catch(()=>{});
+      }
+    }
     if (manual) {
       return seconds => {
         const camera = fxContainer.querySelector('.pm-composition');
@@ -31348,7 +31363,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     const loop = now => { window.CorporateLogoWall.step(fxContainer, ((now-start)/1000)%3, window.tplGetContextualData?.(tplId)); activeHoverAnimFrame=requestAnimationFrame(loop); };
     activeHoverAnimFrame=requestAnimationFrame(loop); return;
   }
-  if (fxContainer && window.MotionTemplateEffects?.supportsEditorial(tplId)) {
+  if (fxContainer && (window.MotionTemplateEffects?.supportsEditorial(tplId) || (tplId==='text-reveal-modifiers' && window.MotionTemplateEffects?.supports(tplId)))) {
     fxContainer.style.display = 'block';
     window.MotionTemplateEffects.mount(fxContainer, tpl);
     const render = seconds => window.MotionTemplateEffects.step(fxContainer, tplId, seconds);
@@ -32084,7 +32099,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       if (typeof window.tplTriggerProgressAnimation === 'function') {
         window.tplTriggerProgressAnimation(fxContainer, prgData);
       }
-    } else if (tplId === 'scramble') {
+    } else if (tplId === 'scramble' || tplId === 'text-scramble') {
       const scData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('scramble') : {};
       fxContainer.innerHTML = window.tplBuildScrambleHtml ? window.tplBuildScrambleHtml(scData) : `<div class="tpl-scramble"><div class="scramble-text">ACCESS GRANTED</div></div>`;
       if (typeof window.tplTriggerScrambleAnimation === 'function') {
@@ -34039,7 +34054,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'heavy-elliptical-vignette') {
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img id="fx-vignette-bg-${tplId}" src="${tpl.secondaryImage}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(135%) brightness(85%); transition: transform 0.1s ease;" />
+          <img id="fx-vignette-bg-${tplId}" src="${cardEl.id==='tpl-modal-preview-stage' && tpl.secondaryImage || '/assets/documentary-previews/photo-city.webp'}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(135%) brightness(85%); transition: transform 0.1s ease;" />
 
           <!-- Heavy Elliptical Mask Vignette Feather Overlay -->
           <div id="fx-vignette-mask-${tplId}" style="position: absolute; inset: 0; pointer-events: none; transition: background 0.2s ease; background: radial-gradient(ellipse 70% 55% at center, transparent 20%, rgba(2, 3, 8, 0.75) 60%, rgba(0, 0, 0, 0.98) 100%);"></div>
@@ -35988,6 +36003,7 @@ function stopTemplateHoverVideo(cardEl, tpl) {
       window.unmountTesterTemplatePreview(fxContainer);
     }
     fxContainer.style.display = 'none';
+    fxContainer.style.visibility = '';
     fxContainer.innerHTML = '';
   }
   if (defaultImg) {

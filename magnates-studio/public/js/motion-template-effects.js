@@ -607,7 +607,11 @@
     if (usesPlates(tpl.id)) {
       const canvas = document.createElement('canvas');
       canvas.width = 960;
-      canvas.height = 540;
+      const galleryCard=host.closest('.home-tpl-card');
+      const bounds=galleryCard && host.getBoundingClientRect();
+      canvas.height = bounds?.width && bounds.height
+        ? Math.max(240,Math.round(960*bounds.height/bounds.width))
+        : 540;
       canvas.style.cssText = 'width:100%;height:100%;object-fit:cover';
       root.motionTemplate = tpl;
       root.append(canvas);
@@ -827,7 +831,7 @@
       root.style.setProperty('--decode-haze-opacity', String(.12 + Number(c.haze) * .38));
       root.dataset.backdrop = c.backdrop || 'Deep fog';
       if (!config) {
-        const data = window.tplGetContextualData?.(decode) || {};
+        const data = root.closest('#tpl-modal-preview-stage') ? window.tplGetContextualData?.(decode) || {} : {};
         const key = JSON.stringify(data);
         if (root.decodeBg !== key) {
           root.decodeBg = key;
