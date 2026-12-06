@@ -299,23 +299,6 @@
       duration: 5.0
     }),
 
-    'envelope-open': Object.assign({}, (typeof window !== 'undefined' && window.ENVELOPE_3D_CONFIG) || {
-      type: 'envelope-open',
-      envelopeStyle: 'manila_classified',
-      stampText: 'CLASSIFIED: FBI INVESTIGATION',
-      caseNumber: 'CASE FILE: #2026-X-8842',
-      letterHeadline: 'CONFIDENTIAL MEMORANDUM',
-      letterSubhead: 'SUBJECT: PROJECT IRIS - SPECIAL ACCESS REQUIRED',
-      paperTone: '#d9ab6a',
-      letterPaperTone: '#f7f4ea',
-      stampColor: '#b91c1c',
-      stringTieEnabled: true,
-      surfaceType: 'mahogany',
-      cameraPreset: 'macro_cinematic',
-      slideDistance: 78,
-      flapOpenAngle: 168
-    }),
-
     // Photorealistic 3D Paper Currency Stack ($100 US Dollars with Kraft Bands)
     'wire-transfer': Object.assign({}, (typeof window !== 'undefined' && window.WIRE_TRANSFER_CONFIG) || {
       type: 'wire-transfer',
@@ -8765,22 +8748,6 @@
       }
       return;
     }
-    if (tplId === 'envelope-open') {
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) {
-        const vp = stage.querySelector('#envelope-3d-viewport');
-        if (!vp) {
-          if (typeof window.tplMountEnvelope3DStage === 'function') {
-            window.tplMountEnvelope3DStage(stage, data);
-          }
-        } else {
-          if (typeof window.initEnvelope3DScene === 'function') {
-            window.initEnvelope3DScene(vp, data);
-          }
-        }
-      }
-      return;
-    }
     if (tplId === 'wire-transfer') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -10232,8 +10199,7 @@
         const mode = data.colorMode || 'night';
         root.className = `tpl-security-camera cctv-mode-${mode}`;
         const scan = root.querySelector('.cctv-scanlines');
-        if (data.showScanlines === false && scan) scan.style.display = 'none';
-        else if (scan) scan.style.display = '';
+        if (scan) scan.hidden = data.showScanlines === false;
         const feedUrl = data.bgMediaUrl || data.feedUrl || '/cctv_surveillance_scene.jpg';
         const isVideo = data.bgMediaType === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(feedUrl);
         let feedEl = root.querySelector('.cctv-feed-layer');
@@ -11130,23 +11096,6 @@
         const data = window.tplGetContextualData(tplId);
         if (typeof window.tplBuildRedStringInspector === 'function') {
           window.tplBuildRedStringInspector(container, data, tplId);
-        }
-      }
-      return;
-    }
-    if (tplId === 'envelope-open') {
-      const container = document.getElementById('tpl-modal-dynamic-controls');
-      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
-      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
-      const wrapText = document.getElementById('tpl-modal-wrap-text');
-      if (container) {
-        container.style.display = 'flex';
-        if (wrapPrim) wrapPrim.style.display = 'none';
-        if (wrapSec) wrapSec.style.display = 'none';
-        if (wrapText) wrapText.style.display = 'none';
-        const data = window.tplGetContextualData(tplId);
-        if (typeof window.tplBuildEnvelopeInspector === 'function') {
-          window.tplBuildEnvelopeInspector(container, data, tplId);
         }
       }
       return;
@@ -17710,11 +17659,24 @@
     if (tplId === 'security-camera') {
       if (wrapSec) wrapSec.style.display = 'none';
       const curMode = data.colorMode || 'night';
+      const feeds = [
+        ['Vault corridor','/cctv_surveillance_scene.jpg','CAM 04 // NORTH VAULT CORRIDOR'],
+        ['Service hallway','/assets/barry-sacramento-interior-flythrough/assets/corridor-clean.webp','CAM 02 // SERVICE HALLWAY'],
+        ['Night street','/assets/editorial-motion/rain-street.webp','CAM 07 // STREET ENTRANCE'],
+        ['Harbor','/assets/letterbox/harbor-radio.webp','CAM 09 // HARBOR'],
+        ['City overlook','/assets/documentary-previews/photo-night.webp','CAM 11 // CITY OVERLOOK']
+      ];
       container.innerHTML = `
         <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(16,185,129,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
             <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase;">\ud83d\udcf9 CCTV Surveillance HUD &amp; Footage Feed</span>
             <span style="font-size: 9px; color: #ef4444; font-weight: 800; background: rgba(239,68,68,0.18); padding: 2px 6px; border-radius: 4px;">\u25cf LIVE OVERLAY</span>
+          </div>
+
+          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
+            ${feeds.map(([label,url], index) => `<button type="button" data-cctv-feed="${index}" aria-pressed="${(!data.bgMediaUrl && data.bgPreset !== 'transparent' && data.feedUrl === url) ? 'true' : 'false'}" style="display:grid;gap:4px;border:1px solid rgba(255,255,255,.2);border-radius:6px;background:#0b1613;color:#e2e8f0;font-size:10px;padding:4px;">
+              <img src="${url}" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;">${label}
+            </button>`).join('')}
           </div>
 
           <div style="display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 6px;">
@@ -17753,6 +17715,14 @@
           ${window.tplBuildUniversalBgHtml(data)}
         </div>
       `;
+      container.querySelectorAll('[data-cctv-feed]').forEach(button => {
+        button.addEventListener('click', () => {
+          const [,feedUrl,camId] = feeds[Number(button.dataset.cctvFeed)];
+          window.tplSetContextualData('security-camera', {feedUrl,camId,bgPreset:'default',bgMediaUrl:'',bgMediaType:'image'});
+          window.tplUpdateStageWithContextualData?.('security-camera', window.tplGetContextualData('security-camera'));
+          window.tplRenderContextualInspector('security-camera');
+        });
+      });
       container.querySelector('#cctv-inp-cam')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { camId: e.target.value }));
       container.querySelector('#cctv-inp-date')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { datePrefix: e.target.value }));
       container.querySelector('#cctv-inp-status')?.addEventListener('input', e => window.tplSetContextualData('security-camera', { statusText: e.target.value }));

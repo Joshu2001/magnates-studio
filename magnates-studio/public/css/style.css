@@ -14432,6 +14432,16 @@ body.tool-slide-active {
     transparent 3px
   );
 }
+.tpl-security-camera .cctv-noise {
+  position:absolute; inset:0; z-index:3; pointer-events:none;
+  background-image:url('../assets/documentary-previews/cctv-noise.webp');
+  mix-blend-mode:screen; opacity:.12;
+  animation:cctvNoise 500ms steps(6) infinite;
+}
+@keyframes cctvNoise { to { background-position:137px 91px; opacity:.05; } }
+@media (prefers-reduced-motion: reduce) {
+  .tpl-security-camera .cctv-noise { animation:none; }
+}
 .tpl-security-camera .cctv-vignette {
   position: absolute; inset: 0; z-index: 4; pointer-events: none;
   background: radial-gradient(ellipse at center, transparent 48%, rgba(0, 0, 0, 0.78) 100%);

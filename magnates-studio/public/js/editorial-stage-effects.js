@@ -40,7 +40,19 @@
     const file = (id==='receipt' && key==='style') ? receiptPhotos[choice] : key==='paperStyle' ? paperStock[choice] : '';
     return file ? base+file : '';
   }
+  const documentaryAssets = '/assets/documentary-previews/';
+  const scatterPhotos = ['city','night','street'].map(name => documentaryAssets+'photo-'+name+'.webp');
+  const countdownLooks = ['Crimson ring','Film leader','Digital LED','Minimal clock'];
   const fields = {
+    'polaroid-scatter': [
+      photo('firstPhoto','First snapshot'), photo('secondPhoto','Second snapshot'), photo('thirdPhoto','Third snapshot'),
+      photo('deskPhoto','Desk backdrop'), range('scatter','Scatter distance',.1,1,.7),
+      range('cadence','Time between snapshots',.1,.85,.42)
+    ],
+    'countdown-timer': [
+      ['look','Countdown style',countdownLooks],range('start','Starting number',2,30,5,1),
+      ['endText','Text at zero',''],photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
+    ],
     split: [
       ['handle','Divider chevrons',['Off','On']], ['dragTarget','On-stage drag edits',['Start','End']],
       photo('left', 'First image'), photo('right', 'Second image'),
@@ -687,6 +699,85 @@
       lines.slice(0,5).forEach((line,i)=>ctx.fillText(line,x,h*(.31+i*c.size*1.8),w*.82));
     } else ctx.fillText(text,x,h*(onPaper?.25:.48),w*.82);
   }
+  function drawPolaroids(ctx, w, h, c, time) {
+    ctx.fillStyle = '#211918';
+    ctx.fillRect(0,0,w,h);
+    image(ctx,c.deskPhoto || '/assets/cinematic-motion/desk.webp',w,h);
+    ctx.fillStyle = 'rgba(20,15,15,.66)';
+    ctx.fillRect(0,0,w,h);
+    const photos = [c.firstPhoto,c.secondPhoto,c.thirdPhoto];
+    const landings = [[.27,.5,-.28],[.51,.45,.13],[.73,.55,.27]];
+    const width = Math.min(w*.27,h*.49);
+    landings.forEach(([x,y,angle], index) => {
+      const arrival = clamp((time-index*c.cadence*.37)/.48);
+      const settle = 1-Math.pow(1-arrival,3)*Math.cos(arrival*Math.PI*1.5);
+      const direction = index===1 ? 1 : -1;
+      ctx.save();
+      ctx.translate(w*x + (1-settle)*direction*w*c.scatter*.44,h*y - (1-settle)*h*.88);
+      ctx.rotate(angle+(1-settle)*direction*.9);
+      ctx.scale(.82+.18*settle,.82+.18*settle);
+      ctx.shadowColor='rgba(0,0,0,.65)';
+      ctx.shadowBlur=width*.055;
+      ctx.shadowOffsetY=width*.055;
+      ctx.fillStyle='#efe7d9';
+      ctx.fillRect(-width/2,-width*.58,width,width*1.16);
+      ctx.shadowColor='transparent';
+      ctx.translate(-width*.44,-width*.52);
+      image(ctx,photos[index] || scatterPhotos[index],width*.88,width*.88);
+      ctx.restore();
+    });
+  }
+
+  function drawCountdown(ctx, w, h, c, time) {
+    const look = c.look;
+    const colors = {
+      'Crimson ring':['#200914','#ff655c'],
+      'Film leader':['#38342b','#ffefd1'],
+      'Digital LED':['#050e12','#67f5c6'],
+      'Minimal clock':['#0b111c','#e1eaf9']
+    };
+    const [back, accent] = colors[look] || colors['Crimson ring'];
+    ctx.fillStyle=back;
+    ctx.fillRect(0,0,w,h);
+    if (c.plate) {
+      ctx.save();
+      ctx.globalAlpha=c.plateOpacity;
+      image(ctx,c.plate,w,h);
+      ctx.restore();
+    }
+    const progress = clamp(time / .93);
+    const number = Math.max(0,Math.ceil(c.start*(1-progress)));
+    const label = number === 0 && c.endText ? c.endText : String(number).padStart(look==='Film leader'?1:2,'0');
+    const radius=h*.315;
+    ctx.translate(w/2,h/2);
+    ctx.strokeStyle=accent;
+    ctx.lineWidth=Math.max(1,h*.005);
+    if (look==='Crimson ring' || look==='Film leader') {
+      if (look==='Film leader') {
+        ctx.globalAlpha=.28;
+        ctx.beginPath(); ctx.moveTo(-w/2,0); ctx.lineTo(w/2,0); ctx.moveTo(0,-h/2); ctx.lineTo(0,h/2); ctx.stroke();
+        ctx.beginPath(); ctx.arc(0,0,radius*.86,0,Math.PI*2); ctx.stroke();
+        ctx.globalAlpha=1;
+      }
+      ctx.globalAlpha=.34;
+      ctx.beginPath();ctx.arc(0,0,radius,0,Math.PI*2);ctx.stroke();
+      ctx.globalAlpha=1;
+      const sweep=look==='Film leader' ? (progress*c.start)%1 : 1-progress;
+      ctx.beginPath();ctx.arc(0,0,radius,-Math.PI/2,(-.5+2*sweep)*Math.PI);ctx.stroke();
+    } else if (look==='Minimal clock') {
+      ctx.fillStyle=accent;
+      ctx.fillRect(-radius,h*.25,radius*2*(1-progress),Math.max(1,h*.004));
+    } else {
+      ctx.shadowColor=accent;
+      ctx.shadowBlur=h*.036;
+    }
+    ctx.textAlign='center';
+    ctx.textBaseline='middle';
+    ctx.font=`700 ${h*.25}px ${look==='Film leader'?'Georgia':'monospace'}`;
+    ctx.fillStyle=look==='Crimson ring'?'#fff1ec':accent;
+    ctx.fillText(label,0,h*.012,w*.84);
+  }
+
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     if (isTypewriter(tpl.id) && tpl.id !== 'typewriter') tpl = {...tpl, id:'typewriter'};
     const time = clamp(seconds / Math.max(.01, duration));
@@ -695,7 +786,11 @@
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
-    if (['split','split-reveal','receipt','imessage','typewriter','hormozi'].includes(tpl.id)) {
+    if (tpl.id === 'polaroid-scatter') {
+      drawPolaroids(ctx,w,h,c,time);
+    } else if (tpl.id === 'countdown-timer') {
+      drawCountdown(ctx,w,h,c,time);
+    } else if (['split','split-reveal','receipt','imessage','typewriter','hormozi'].includes(tpl.id)) {
       drawDocumentScene(ctx,w,h,tpl,c,seconds,time,stage);
     } else if (tpl.id === 'subject-25d-parallax') {
       const exit = smooth((time-c.exitAt)/Math.max(.02, .9-c.exitAt));

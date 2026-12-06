@@ -30266,7 +30266,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
 
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
-const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','interview-cutin','tension-text','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
+const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['security-camera', 'three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','dark-power-sigil','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','interview-cutin','tension-text','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
 BRIDGED_HOVER_TEMPLATE_IDS.add('gold-frame-spin');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-punch-zoom');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
@@ -30970,7 +30970,7 @@ function usesBoardroomPlates(data) {
     && (!data.bgPreset || data.bgPreset === 'default') && !data.bgMediaUrl;
 }
 
-const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'envelope-open', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'flash-frame', 'impact-zoom', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
+const UPGRADED_PRO_TESTER_IDS = new Set(['conspiracy-board', 'wire-transfer', 'money-stack', 'deal-term-sheet', 'pyramid-scheme', 'scam-redaction', 'ceo-portrait', 'boardroom-zoom', 'security-camera', 'film-grain', 'headline-fly', 'newspaper-3d', 'screen-blur', 'map', 'map-pin-drop', 'interview-cutin', 'power-meeting', 'fast-cut-montage', 'flash-frame', 'impact-zoom', 'split-reveal', 'mask-reveal', 'tension-text', 'zoom-blur']);
 
 
 const POWER_MEETING_ASSETS = '/power-meeting/';
@@ -31697,15 +31697,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const cbData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('conspiracy-board') : {};
       const previewHtml = (typeof window.tplBuildRedStringBoardPreviewHtml === 'function') ? window.tplBuildRedStringBoardPreviewHtml(cbData) : '';
       fxContainer.innerHTML = previewHtml;
-    } else if (tplId === 'envelope-open') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #06080d; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img src="/classified_envelope_macro_ref.png" alt="Evidence Envelope" style="width: 100%; height: 100%; object-fit: cover; transform: scale(1.04); filter: contrast(115%) brightness(90%);" />
-          <div style="position: absolute; inset: 0; background: radial-gradient(circle at 45% 45%, transparent 25%, rgba(6,8,13,0.85) 90%); pointer-events: none;"></div>
-          <div style="position: absolute; bottom: 8px; left: 10px; font-family: monospace; font-size: 8px; font-weight: 800; color: #ef4444; background: rgba(10,12,18,0.9); border: 1px solid rgba(239,68,68,0.4); padding: 2px 6px; border-radius: 4px; text-transform: uppercase;">
-            3D EVIDENCE ENVELOPE &bull; CLASSIFIED
-          </div>
-        </div>`;
     } else if (tplId === 'scam-redaction') {
       if (typeof window.tplBuildFraudDossierHtml === 'function') {
         const fdData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('scam-redaction') : {};
@@ -32612,7 +32603,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
             ? `<video class="cctv-feed-layer" src="${feedUrl}" autoplay loop muted playsinline style="object-fit:cover;"></video>`
             : `<div class="cctv-feed-layer" style="background-image:url('${feedUrl}');"></div>`
           ) : ''}
-          ${showScanlines ? `<div class="cctv-scanlines"></div>` : ''}
+          <div class="cctv-scanlines" ${showScanlines ? '' : 'hidden'}></div>
+          <div class="cctv-noise" aria-hidden="true"></div>
           <div class="cctv-vignette"></div>
           <div class="cctv-frame-brackets">
             <div class="cctv-corner tl"></div><div class="cctv-corner tr"></div>
@@ -37046,15 +37038,6 @@ function openTopTemplateCustomizer(tpl) {
       topCustomizerState.primaryUrl = '/portrait_cutout_clean.png';
       topCustomizerState.secondaryUrl = '';
       topCustomizerState.originalPhotoUrl = '/portrait_cutout_clean.png';
-    } else if (tpl.id === 'envelope-open') {
-      topCustomizerState.primaryUrl = '/classified_envelope_macro_ref.png';
-      topCustomizerState.secondaryUrl = '';
-      topCustomizerState.originalPhotoUrl = '/classified_envelope_macro_ref.png';
-      if (typeof window.tplMountEnvelope3DStage === 'function') {
-        const stage = document.getElementById('tpl-modal-preview-stage');
-        const eData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
-        if (stage) window.tplMountEnvelope3DStage(stage, eData);
-      }
     } else if (tpl.id === 'jani-countdown-panic-suite') {
       topCustomizerState.primaryUrl = '/countdown_warroom_clean_bg.png';
       topCustomizerState.secondaryUrl = '';
@@ -39853,18 +39836,6 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
-  // 3D Photorealistic Evidence Envelope Engine (Vox / James Jani / Magnates Media Style)
-  if (tplId === 'envelope-open') {
-    const eData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('envelope-open') : {};
-    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
-    hoverBridgeActive = false;
-    hoverExternalT = null;
-    if (typeof window.tplMountEnvelope3DStage === 'function') {
-      window.tplMountEnvelope3DStage(stage, eData);
-    }
-    return;
-  }
-
   // 3D Photorealistic Money Stack Engine (Vox / James Jani / Magnates Media Style)
   if (tplId === 'money-stack') {
     const mData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('money-stack') : {};
@@ -40023,7 +39994,7 @@ function renderTopTemplatePreviewStage() {
   if ((BRIDGED_HOVER_TEMPLATE_IDS.has(tplId) || window.MotionTemplateEffects?.supportsEditorial(tplId)) && tplId !== 'magnates-media-article-highlight') {
     const btpl = topCustomizerState.currentTpl;
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
-    if (!window.EditorialStage?.fields[tplId] && window.tpl3DUse3D && window.tpl3DUse3D(tplId)) {
+    if (tplId !== 'security-camera' && !window.EditorialStage?.fields[tplId] && window.tpl3DUse3D && window.tpl3DUse3D(tplId)) {
       hoverBridgeActive = false;
       hoverExternalT = null;
       window.tpl3DMountStage(stage, tplId);
@@ -41322,13 +41293,6 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     }
   }
 
-  if (tplId === 'envelope-open') {
-    if (typeof window.stepEnvelopeAnimation === 'function') {
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      const eData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('envelope-open') : {};
-      window.stepEnvelopeAnimation(stage, 'envelope-open', localSceneT, eData);
-    }
-  }
 
   if (tplId === 'jani-countdown-panic-suite') {
     if (typeof window.stepCountdownAnimation === 'function') {
