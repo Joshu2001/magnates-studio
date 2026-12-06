@@ -131,6 +131,16 @@
       ['customAccent','Accent source',['Style preset','Custom color']],range('digitSize','Digit size',.12,.38,.25),
       range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
     ],
+    'ink-recede': [
+      photo('incoming','Image revealed underneath'),
+      ['inkColor','Ink color','#0b0a0c'],
+      ['inkRetreat','Retreat pattern',['Broken pools','Center pull','Drain to one side']],
+      ['inkDirection','Drain toward',['Bottom','Top','Left','Right']],
+      range('inkStart','Start hold',0,.35,.1),
+      range('inkSpeed','Retreat speed',.4,2.5,1,.05),
+      range('inkBreakup','Edge breakup',0,1,.68),
+      range('inkWetEdge','Wet edge strength',0,1,.55)
+    ],
     'paper-cutout-transitions': [
       ['style','Paper cutout',Object.keys(paperCuts)],
       photo('outgoing','Outgoing image on paper'),photo('incoming','Image revealed underneath'),
@@ -1190,6 +1200,71 @@
     ctx.restore();
   }
 
+  let inkSlab, inkField;
+  function inkNoise(x,y) {
+    const ix=Math.floor(x), iy=Math.floor(y);
+    const sx=smooth(x-ix), sy=smooth(y-iy);
+    const hash=(a,b)=>{
+      const n=Math.sin(a*127.1+b*311.7)*43758.5453;
+      return n-Math.floor(n);
+    };
+    const top=hash(ix,iy)*(1-sx)+hash(ix+1,iy)*sx;
+    const bottom=hash(ix,iy+1)*(1-sx)+hash(ix+1,iy+1)*sx;
+    return top*(1-sy)+bottom*sy;
+  }
+
+  function drawInkRecede(ctx,w,h,c,time) {
+    if (!c.foregroundPass) image(ctx,c.incoming || documentaryAssets+'photo-city.webp',w,h);
+    const progress=clamp((time-c.inkStart)/Math.min(1-c.inkStart,.62/c.inkSpeed));
+    if (progress>=1) return;
+    const color=/^#[0-9a-f]{6}$/i.test(c.inkColor)?c.inkColor:'#0b0a0c';
+    ctx.save();
+    if (progress===0) {
+      ctx.fillStyle=color;
+      ctx.fillRect(0,0,w,h);
+      ctx.restore();
+      return;
+    }
+    inkSlab ||= document.createElement('canvas');
+    const cols=360, rows=Math.max(64,Math.min(360,Math.round(cols*h/w)));
+    const key=[rows,c.inkRetreat,c.inkDirection,c.inkBreakup].join(':');
+    if (inkField?.key!==key) {
+      inkSlab.width=cols;
+      inkSlab.height=rows;
+      const layer=inkSlab.getContext('2d');
+      const values=new Float32Array(cols*rows);
+      let min=Infinity, max=-Infinity;
+      for(let j=0;j<rows;j++) for(let i=0;i<cols;i++) {
+        const x=i/(cols-1), y=j/(rows-1);
+        const broad=inkNoise(x*6,y*5), grain=inkNoise(x*58,y*49);
+        const breakup=(broad-.5)*.74+(inkNoise(x*19,y*17)-.5)*.3+(grain-.5)*.12;
+        let drain;
+        if(c.inkRetreat==='Center pull') drain=1-Math.hypot((x-.5)*1.6,y-.5);
+        else if(c.inkRetreat==='Drain to one side') {
+          drain=c.inkDirection==='Top'?1-y:c.inkDirection==='Left'?1-x:c.inkDirection==='Right'?x:y;
+        } else drain=broad*.65+inkNoise(x*3+11,y*3)*.35;
+        const value=drain+breakup*c.inkBreakup;
+        values[j*cols+i]=value;
+        min=Math.min(min,value); max=Math.max(max,value);
+      }
+      inkField={key,values,min,max,layer,frame:layer.createImageData(cols,rows)};
+    }
+    const {values,min,max,layer,frame}=inkField;
+    const threshold=min+(max-min)*smooth(progress);
+    const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16));
+    for(let i=0;i<values.length;i++) {
+      const edge=values[i]-threshold;
+      const wet=Math.max(0,1-Math.abs(edge-.022)/.034)*c.inkWetEdge;
+      frame.data[i*4]=rgb[0]+wet*44;
+      frame.data[i*4+1]=rgb[1]+wet*34;
+      frame.data[i*4+2]=rgb[2]+wet*29;
+      frame.data[i*4+3]=Math.round(255*clamp((edge+.011)/.023));
+    }
+    layer.putImageData(frame,0,0);
+    ctx.drawImage(inkSlab,0,0,w,h);
+    ctx.restore();
+  }
+
   function drawPaperCut(ctx,w,h,c,time) {
     const [style,count]=paperCuts[c.style] || paperCuts['Torn opening'];
     const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
@@ -1441,6 +1516,8 @@
       drawKinetic(ctx,w,h,c,time);
     } else if (tpl.id === 'static-transition') {
       drawStatic(ctx,w,h,c,time,seconds);
+    } else if (tpl.id === 'ink-recede') {
+      drawInkRecede(ctx,w,h,c,time);
     } else if (tpl.id === 'paper-cutout-transitions') {
       drawPaperCut(ctx,w,h,c,time);
     } else if (tpl.id === 'teleport-glitch') {
