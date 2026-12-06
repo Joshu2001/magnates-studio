@@ -984,7 +984,7 @@
         }
         label.append(preview);
         requestAnimationFrame(animate);
-      } else if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion'))) {
+      } else if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'classified-stamp' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion'))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';

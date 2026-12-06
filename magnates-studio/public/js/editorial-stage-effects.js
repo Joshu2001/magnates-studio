@@ -63,7 +63,22 @@
     return {start:start/scale,end:end/scale,scale};
   }
   const paperPath = (name, part) => `/assets/paper-cutout-transitions/${name}-${part}.webp`;
+  const classifiedPapers = {
+    'Worn case file': '/assets/classified-stamp/worn-case-file.webp',
+    'Folded intelligence memo': '/assets/classified-stamp/folded-intelligence-memo.webp',
+    'Paperclip report': '/assets/classified-stamp/paperclip-report.webp',
+    'Curled office sheet': '/assets/classified-stamp/curled-office-sheet.webp'
+  };
+  const classifiedDesks = {
+    'Dark wood': '/assets/classified-stamp/archive-walnut.webp',
+    'Archive desk': '/assets/cinematic-motion/desk.webp',
+    'Plain cream': ''
+  };
   function previewImage(id,key,choice,style) {
+    if (id==='classified-stamp') {
+      if (key==='paperStyle') return classifiedPapers[choice];
+      if (key==='backdrop') return classifiedDesks[choice];
+    }
     if (id==='paper-cutout-transitions' && key==='paperMotion') {
       const selected=choice==='Match paper style'?paperMotions[paperCuts[style]?.[0] || 'burst']:choice;
       return `/assets/paper-cutout-transitions/motion-${selected.toLowerCase().replaceAll(' ','-')}.webp`;
@@ -131,6 +146,26 @@
       ['endText','Text at zero',''],['accent','Accent override','#ff655c'],
       ['customAccent','Accent source',['Style preset','Custom color']],range('digitSize','Digit size',.12,.38,.25),
       range('zeroHold','Hold at zero',0,.3,.07),range('ringWidth','Line thickness',.002,.02,.005),photo('plate','Background image'),opacity('plateOpacity','Background visibility',.35)
+    ],
+    'classified-stamp': [
+      ['paperStyle','Document paper',Object.keys(classifiedPapers)],
+      ['backdrop','Desk background',Object.keys(classifiedDesks)],
+      photo('deskImage','Custom desk image'),photo('filePhoto','Evidence photo'),
+      ['fileHeading','Document title','INTELLIGENCE BRIEF'],
+      ['fileReference','File reference','CASE FILE 04 / ARCHIVE COPY'],
+      ['redactions','Document redactions',['On','Off']],
+      ['stampText','Stamp label',['CLASSIFIED','TOP SECRET','REDACTED','CONFIDENTIAL','Custom']],
+      ['customStamp','Custom stamp text',''],
+      ['stampStyle','Stamp impression',['Distressed ink','Clean classic']],
+      ['stampColor','Ink color','#b52323'],
+      ['stampMotion','Stamp motion',['Horizontal glide','Vertical glide','Diagonal glide','Stamp press']],
+      ['stampDirection','Entry direction',['Forward','Opposite']],
+      range('stampSpeed','Motion speed',.55,2.5,1,.05),
+      range('stampAngle','Stamp angle',-35,35,-12,1),
+      range('stampSize','Stamp size',.32,.92,.75),
+      range('stampX','Stamp position X',.25,.75,.5),
+      range('stampY','Stamp position Y',.25,.8,.61),
+      range('stampOpacity','Ink opacity',.25,1,.9)
     ],
     'ink-recede': [
       photo('incoming','Image revealed underneath'),
@@ -1213,6 +1248,129 @@
     ctx.restore();
   }
 
+  const stampCache=new Map();
+  function classifiedImpression(label,color,distressed) {
+    const key=JSON.stringify([label,color,distressed]);
+    if (stampCache.has(key)) return stampCache.get(key);
+    if (stampCache.size>=12) stampCache.delete(stampCache.keys().next().value);
+    const stamp=document.createElement('canvas');
+    stamp.width=720; stamp.height=184;
+    const ink=stamp.getContext('2d');
+    ink.strokeStyle=ink.fillStyle=color;
+    ink.lineWidth=12;
+    ink.beginPath();
+    ink.roundRect(12,12,696,160,13);
+    ink.stroke();
+    ink.font='900 117px Impact, "Arial Black", sans-serif';
+    ink.textAlign='center';
+    ink.textBaseline='middle';
+    ink.fillText(label,360,99,650);
+    if (distressed) {
+      ink.globalCompositeOperation='destination-out';
+      for(let i=0;i<5200;i++) {
+        const x=(i*73.621)%720, y=(i*37.319)%184;
+        ink.globalAlpha=.25+(i%7)*.10;
+        ink.fillRect(x,y,.9+(i%5)*.61,.55+(i%3)*.45);
+      }
+    }
+    stampCache.set(key,stamp);
+    return stamp;
+  }
+
+  function drawClassified(ctx,w,h,c,time) {
+    const desk=c.deskImage || classifiedDesks[c.backdrop];
+    ctx.fillStyle=desk?'#241b15':'#eee4c8';
+    ctx.fillRect(0,0,w,h);
+    if (desk) image(ctx,desk,w,h);
+    const paperAsset=loadImage(classifiedPapers[c.paperStyle] || classifiedPapers['Worn case file']);
+    const ratio=paperAsset?.naturalWidth?paperAsset.naturalWidth/paperAsset.naturalHeight:.73;
+    const ph=Math.min(h*.94,w*.88/ratio), pw=ph*ratio;
+    const edge=pw*.115;
+    ctx.save();
+    ctx.translate(w*.5,h*.5);
+    ctx.rotate(-.035);
+    ctx.translate(-pw/2,-ph/2);
+    ctx.shadowColor='rgba(0,0,0,.59)';
+    ctx.shadowBlur=ph*.035;
+    ctx.shadowOffsetY=ph*.019;
+    if (paperAsset?.naturalWidth) ctx.drawImage(paperAsset,0,0,pw,ph);
+    else {
+      ctx.fillStyle='#e7d6ae';
+      ctx.fillRect(0,0,pw,ph);
+    }
+    ctx.shadowColor='transparent';
+    ctx.beginPath();
+    ctx.rect(edge*.53,ph*.045,pw-edge*1.06,ph*.91);
+    ctx.clip();
+
+    ctx.fillStyle='#362d23';
+    ctx.font=`700 ${ph*.035}px "Courier New", monospace`;
+    ctx.fillText(c.fileHeading,edge,ph*.131,pw-edge*2);
+    ctx.font=`${ph*.021}px "Courier New", monospace`;
+    ctx.fillText(c.fileReference,edge,ph*.171,pw-edge*2);
+    ctx.fillRect(edge,ph*.191,pw-edge*2,Math.max(1,ph*.0025));
+
+    const portrait=loadImage(c.filePhoto || '/portrait_cutout_clean.png');
+    const photoW=pw*.275, photoH=ph*.205, photoY=ph*.219;
+    ctx.fillStyle='#b8ae99';
+    ctx.fillRect(edge,photoY,photoW,photoH);
+    if (portrait?.naturalWidth) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(edge,photoY,photoW,photoH);
+      ctx.clip();
+      ctx.translate(edge,photoY);
+      ctx.filter='grayscale(1) sepia(.18) contrast(.9)';
+      ctx.drawImage(portrait,0,0,portrait.naturalWidth,portrait.naturalHeight*.73,0,0,photoW,photoH);
+      ctx.restore();
+    }
+    const facts=['SUBJECT DOSSIER','SOURCE: FIELD NOTES','STATUS: UNDER REVIEW','DISTRIBUTION: LIMITED'];
+    ctx.font=`${ph*.018}px "Courier New", monospace`;
+    facts.forEach((line,i)=>ctx.fillText(line,edge+photoW+pw*.058,ph*(.25+i*.039),pw*.44));
+    const notes=[
+      'DATE OF REVIEW: 19 OCTOBER',
+      'The field office received the attached',
+      'memorandum and corroborating records.',
+      'Names and locations are withheld.',
+      'Retain this copy in the case archive.',
+      'No further distribution authorized.',
+      'RECORD ENDS / ARCHIVE SECTION 04'
+    ];
+    notes.forEach((line,i)=>{
+      const y=ph*(.486+i*.054);
+      ctx.globalAlpha=.83;
+      ctx.fillStyle='#362d23';
+      ctx.fillText(line,edge,y,pw-edge*2);
+      if (c.redactions==='On' && [1,3,4].includes(i)) {
+        ctx.globalAlpha=.94;
+        ctx.fillStyle='#242322';
+        const length=Math.min(ctx.measureText(line).width,pw-edge*2);
+        ctx.fillRect(edge-ph*.003,y-ph*.019,length*(i===4?.64:1),ph*.022);
+      }
+    });
+    ctx.globalAlpha=1;
+
+    const press=c.stampMotion==='Stamp press';
+    const progress=clamp((time-.07)*c.stampSpeed/(press?.16:.46));
+    if (progress>0) {
+      const settle=1-(1-progress)**3;
+      const remaining=1-settle;
+      const direction=c.stampDirection==='Opposite'?-1:1;
+      const dx=['Horizontal glide','Diagonal glide'].includes(c.stampMotion)?-pw*1.04*direction*remaining:0;
+      const dy=['Vertical glide','Diagonal glide'].includes(c.stampMotion)?-ph*.61*direction*remaining:0;
+      const scale=press?1+remaining*.55-Math.sin(progress*Math.PI)*.10:1;
+      const sw=pw*c.stampSize, sh=sw*184/720;
+      const label=(c.stampText==='Custom'?c.customStamp:c.stampText).trim().slice(0,32).toUpperCase() || 'CLASSIFIED';
+      ctx.translate(pw*c.stampX+dx,ph*c.stampY+dy);
+      ctx.rotate(c.stampAngle*Math.PI/180);
+      ctx.scale(scale,scale);
+      ctx.globalCompositeOperation='multiply';
+      ctx.globalAlpha=c.stampOpacity*smooth(progress*5);
+      ctx.drawImage(classifiedImpression(label,c.stampColor,c.stampStyle==='Distressed ink'),-sw/2,-sh/2,sw,sh);
+    }
+    ctx.restore();
+  }
+
   let inkSlab, inkField;
   function inkNoise(x,y) {
     const ix=Math.floor(x), iy=Math.floor(y);
@@ -1533,6 +1691,8 @@
       drawKinetic(ctx,w,h,c,time);
     } else if (tpl.id === 'static-transition') {
       drawStatic(ctx,w,h,c,time,seconds);
+    } else if (tpl.id === 'classified-stamp') {
+      drawClassified(ctx,w,h,c,time);
     } else if (tpl.id === 'ink-recede') {
       drawInkRecede(ctx,w,h,c,time);
     } else if (tpl.id === 'paper-cutout-transitions') {
