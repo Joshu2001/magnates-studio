@@ -14491,12 +14491,12 @@ body.tool-slide-active {
 #tpl-modal-preview-stage .tpl-security-camera .cctv-frame-brackets { inset: 22px; }
 #tpl-modal-preview-stage .tpl-security-camera .cctv-corner { width: 28px; height: 28px; }
 #tpl-modal-preview-stage .tpl-security-camera .cctv-hud-header {
-  top: 28px; left: 32px; right: 32px; font-size: 15px; cursor: grab; pointer-events: auto;
+  top: 28px; left: 32px; right: 32px; font-size: calc(15px * var(--cctv-hud-scale, 1)); cursor: grab; pointer-events: auto;
 }
 #tpl-modal-preview-stage .tpl-security-camera .cctv-rec-pill { padding: 4px 12px; gap: 8px; }
 #tpl-modal-preview-stage .tpl-security-camera .cctv-rec-dot { width: 10px; height: 10px; }
 #tpl-modal-preview-stage .tpl-security-camera .cctv-hud-footer {
-  bottom: 28px; left: 32px; right: 32px; font-size: 15px; cursor: grab; pointer-events: auto;
+  bottom: 28px; left: 32px; right: 32px; font-size: calc(15px * var(--cctv-hud-scale, 1)); cursor: grab; pointer-events: auto;
 }
 @keyframes cctvRecBlink { 0%, 100% { opacity: 1; } 50% { opacity: 0.15; } }
 @keyframes cctvSlowPan { 0% { transform: scale(1.04) translateX(-1.5%); } 100% { transform: scale(1.1) translateX(1.5%); } }
@@ -19221,6 +19221,18 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 
 /* Keep the security feed and its HUD in the same isolated preview surface. */
 .cctv-preview-surface { position:absolute; inset:0; z-index:20; isolation:isolate; }
+/* The generic backdrop layout makes its children relative. The HUD and feed
+   need their original absolute positions within the surveillance frame. */
+.tpl-security-camera.has-universal-bg > :not(.tpl-universal-bg-layer):not([style*="position"]) {
+  position: absolute;
+}
+.tpl-security-camera.has-universal-bg > .cctv-feed-layer { z-index: 1; }
+.tpl-security-camera.has-universal-bg > .cctv-feed-tint { z-index: 2; }
+.tpl-security-camera.has-universal-bg > :is(.cctv-scanlines, .cctv-noise) { z-index: 3; }
+.tpl-security-camera.has-universal-bg > .cctv-vignette { z-index: 4; }
+.tpl-security-camera.has-universal-bg > :is(.cctv-frame-brackets, .cctv-crosshair) { z-index: 5; }
+.tpl-security-camera.has-universal-bg > :is(.cctv-hud-header, .cctv-hud-footer) { z-index: 6; }
+
 .tpl-security-camera :is(.cctv-hud-header,.cctv-hud-footer,.cctv-frame-brackets) { opacity:var(--cctv-hud-opacity,1); }
 .tpl-security-camera .cctv-scanlines { opacity:var(--cctv-scan-opacity,.7); }
 .tpl-security-camera .cctv-noise { opacity:var(--cctv-grain-opacity,.12); }

@@ -33,7 +33,7 @@
   const CURRENCY_PROFILES = {
     usd: {
       label: 'US Dollar', symbol: '$', defaultDenomination: '100', unit: 'DOLLARS',
-      paper: '#cad6b4', ink: '#123626', accent: '#2e7d4f', shadow: '#8ea17a', aspect: 2.35,
+      paper: '#e5ecd9', ink: '#123626', accent: '#327e9d', shadow: '#8ea17a', aspect: 2.35,
       issuer: 'UNITED STATES', noteLabel: 'TREASURY SPECIMEN NOTE', portraitLabel: 'LIBERTY HOUSE',
       sealLabel: 'FEDERAL SEAL', mark: 'US', serialPrefix: 'US-PROP'
     },
@@ -86,7 +86,9 @@
   // Default Configuration matching documentary reference
   const DEFAULT_CONFIG = {
     // Currency & Bundle Specs
-    renderStyle: 'Photographic dollar stack', // photographic uploaded cutout or generated PBR banknotes
+    renderStyle: 'Generated PBR bundles',
+    stackBackdrop: 'Studio charcoal',
+    billsPerBundle: 100,
     stackCount: 3,             // 3 bundles stacked as in reference (configurable 1 - 5)
     currencyStyle: 'usd',       // usd, eur, gbp, jpy, cny, chf
     denomination: '100',        // Display denomination for the selected pack
@@ -190,6 +192,15 @@
     paperGrad.addColorStop(1, 'rgba(210, 200, 180, 0.22)');
     ctx.fillStyle = paperGrad;
     ctx.fillRect(0, 0, w, h);
+
+    if (profile === CURRENCY_PROFILES.usd && denomination === '100') {
+      const ribbon = ctx.createLinearGradient(w * .59, 0, w * .66, 0);
+      ribbon.addColorStop(0, '#8dcbdf');
+      ribbon.addColorStop(.5, '#328bb7');
+      ribbon.addColorStop(1, '#86c8df');
+      ctx.fillStyle = ribbon;
+      ctx.fillRect(w * .59, h * .05, w * .052, h * .9);
+    }
 
     // Micro paper fibers noise
     const imgData = ctx.getImageData(0, 0, w, h);
@@ -752,7 +763,12 @@
 
     // 1. Scene & Camera Setup
     moneyScene = new THREE.Scene();
-    moneyScene.background = new THREE.Color(0x05080c);
+    const transparent = data.stackBackdrop === 'Transparent overlay';
+    moneyScene.background = transparent ? null : new THREE.Color(data.stackBackdrop === 'Vault steel' ? 0x05080c : 0x202622);
+    const stageInner = container.closest('#customizer-stage-inner');
+    if (stageInner) stageInner.style.background = transparent ? 'transparent' : '#202622';
+    const plate = stageInner?.querySelector('#money-stack-plate-bg');
+    if (plate) plate.hidden = transparent;
     moneyScene.fog = new THREE.FogExp2(0x05080c, 0.0022);
 
     moneyCamera = new THREE.PerspectiveCamera(data.fov || 34, width / height, 1, 2500);
@@ -797,7 +813,7 @@
     ambientLight = new THREE.AmbientLight(0x283244, 0.85);
     moneyScene.add(ambientLight);
 
-    spotLight = new THREE.SpotLight(new THREE.Color(data.spotlightColor || '#fff8eb'), data.spotlightIntensity || 1.85);
+    spotLight = new THREE.SpotLight(new THREE.Color(data.spotlightColor || '#fff8eb'), data.spotlightIntensity ?? 1.85);
     spotLight.position.set(-60, 240, 140);
     spotLight.angle = Math.PI / 4.2;
     spotLight.penumbra = 0.65;
@@ -849,12 +865,12 @@
       lastTimestamp = now;
 
       if (!isManualScrub) {
-        animClock += dt * (data.dropSpeed || 1.15);
+        animClock += dt;
       }
       const t = isManualScrub ? manualT : (animClock % (data.duration || 5.0));
 
       // Update stack physics, micro-settle and dust particles
-      updatePhysicsStep(t, data);
+      updatePhysicsStep(t * (data.dropSpeed || 1.15), data);
 
       if (moneyControls) moneyControls.update();
       if (moneyRenderer && moneyScene && moneyCamera) {
@@ -906,15 +922,17 @@
 
     const tableGeo = new THREE.PlaneGeometry(800, 800);
     const tableMat = new THREE.MeshStandardMaterial({
-      map: steelTex,
-      roughness: 0.38,
-      metalness: 0.82
+      map: data.stackBackdrop === 'Vault steel' ? steelTex : null,
+      color: data.stackBackdrop === 'Vault steel' ? 0xffffff : 0x404842,
+      roughness: data.stackBackdrop === 'Vault steel' ? 0.38 : 0.9,
+      metalness: data.stackBackdrop === 'Vault steel' ? 0.82 : 0
     });
 
     tableMesh = new THREE.Mesh(tableGeo, tableMat);
     tableMesh.rotation.x = -Math.PI / 2;
     tableMesh.position.y = 0;
     tableMesh.receiveShadow = true;
+    tableMesh.visible = data.stackBackdrop !== 'Transparent overlay';
     moneyScene.add(tableMesh);
 
     // Ground Contact Drop Shadow Plane
@@ -940,6 +958,7 @@
     shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
     shadowMesh.rotation.x = -Math.PI / 2;
     shadowMesh.position.set(0, 0.2, 0);
+    shadowMesh.visible = data.stackBackdrop !== 'Transparent overlay';
     moneyScene.add(shadowMesh);
   }
 
@@ -960,7 +979,8 @@
     // into the old US-dollar proportion.
     const bundleLength = 156; // X length
     const bundleWidth = bundleLength / profile.aspect; // Z depth
-    const bundleHeight = data.bundleThickness || 12.0; // Y thickness (100 bills)
+    const billCount = Math.max(20, Math.min(200, Math.round(Number(data.billsPerBundle) || 100)));
+    const bundleHeight = (data.bundleThickness || 12) * billCount / 100;
 
     const roughnessTex = new THREE.CanvasTexture(generatePaperMap(data, 'roughness'));
     const bumpTex = new THREE.CanvasTexture(generatePaperMap(data, 'bump'));
@@ -1033,7 +1053,6 @@
         : sharedVisuals;
 
       // Inset core so individual offset bill edges are cleanly exposed with zero Z-fighting
-      const billCount = 100;
       const billThickness = bundleHeight / billCount;
       const bundleGeo = new THREE.BoxGeometry(bv.bLen - 2.0, bundleHeight - 0.16, bv.bWid - 2.0, 4, 2, 4);
       const bundleMesh = new THREE.Mesh(bundleGeo, bv.bundleMaterials);
@@ -1051,6 +1070,7 @@
         const seedA = Math.sin((i + 1) * 19.3 + bill * 3.7);
         const seedB = Math.cos((i + 1) * 11.7 + bill * 5.3);
         layer.position.set(seedA * 0.28, y, seedB * 0.24);
+        layer.userData.restY = y;
         layer.castShadow = bill % (layerStep * 4) === 0;
         layer.receiveShadow = true;
         noteLayers.add(layer);
@@ -1084,7 +1104,10 @@
         restingY: restingY,
         baseY: restingY,
         baseRotY: bundleContainer.rotation.y,
-        baseRotZ: bundleContainer.rotation.z
+        baseRotZ: bundleContainer.rotation.z,
+        noteLayers,
+        bundleMesh,
+        bandMesh
       };
 
       moneyGroup.add(bundleContainer);
@@ -1163,6 +1186,7 @@
     });
 
     dustParticles = new THREE.Points(geo, pMat);
+    dustParticles.visible = data.stackBackdrop === 'Vault steel';
     moneyScene.add(dustParticles);
   }
 
@@ -1172,7 +1196,7 @@
   function updatePhysicsStep(t, data) {
     const mode = data.animMode || 'drop_settle';
     const bounceStr = data.bounceStrength || 1.25;
-    const photographic = data.renderStyle !== 'Generated PBR bundles';
+    const photographic = data.renderStyle === 'Vintage photo';
     if (photoStackSprite) {
       bundleMeshes.forEach(bundle => { bundle.visible = !photographic; });
       photoStackSprite.visible = photographic;
@@ -1192,7 +1216,21 @@
     bundleMeshes.forEach((bundle, idx) => {
       const restY = bundle.userData.restingY;
 
-      if (mode === 'macro_drift') {
+      if (mode === 'bill_rain') {
+        const elapsed = t - idx * 0.21;
+        const {noteLayers, bundleMesh, bandMesh} = bundle.userData;
+        bundle.visible = elapsed >= 0;
+        bundle.position.y = restY;
+        const settled = elapsed >= 0.53;
+        bundleMesh.visible = settled;
+        bandMesh.visible = settled;
+        noteLayers.children.forEach((note, index) => {
+          const delay = 0.29 * index / Math.max(1, noteLayers.children.length - 1);
+          const progress = Math.max(0, Math.min(1, (elapsed - delay) / 0.24));
+          note.visible = elapsed >= delay;
+          note.position.y = note.userData.restY + 90 * (1 - progress ** 2);
+        });
+      } else if (mode === 'macro_drift') {
         // Continuous gentle macro breathing
         bundle.visible = true;
         bundle.position.y = restY;
@@ -1200,55 +1238,18 @@
           const flutter = Math.sin(t * 8 + idx * 1.5) * 0.15;
           bundle.position.y = restY + flutter;
         }
-      } else if (mode === 'rapid_stack') {
-        // Stacking upward sequentially
-        const dropStart = idx * 0.35;
-        if (t < dropStart) {
-          bundle.position.y = restY + 160;
-          bundle.visible = false;
-        } else {
-          bundle.visible = true;
-          const prog = Math.min(1.0, (t - dropStart) / 0.45);
-          // Easing with overshoot bounce
-          const ease = 1 - Math.pow(1 - prog, 3);
-          // Keep the rebound proportional to the bundle thickness. The old
-          // fixed 12-unit bounce was larger than the 12-unit bundle itself,
-          // which made the stack visibly levitate between impacts.
-          const bounceAmplitude = Math.min(0.9, (bundle.userData.bundleHeight || 12) * 0.08) * bounceStr;
-          const bounce = Math.sin(prog * Math.PI) * (1 - prog) * bounceAmplitude;
-          bundle.position.y = (restY + 160) - (160 * ease) - bounce;
-        }
       } else {
-        // 'drop_settle' (Default - high-stakes documentary settling)
-        // Bundle 0 sits on table
-        // Bundle 1 drops at t = 0.25s
-        // Bundle 2 drops at t = 0.75s
-        const dropTime = idx * 0.42;
-        const dur = 0.52;
-
-        if (t < dropTime) {
-          bundle.position.y = restY + 140;
-          bundle.visible = false;
-        } else {
-          bundle.visible = true;
-          const elapsed = t - dropTime;
-          if (elapsed < dur) {
-            const p = elapsed / dur;
-            // Physical cubic fall with damped spring settle
-            const fall = Math.pow(p, 2.4);
-            // A short, bundle-relative compression keeps the impact tactile
-            // without lifting the bundle clear of the stack.
-            const impactAmplitude = Math.min(0.6, (bundle.userData.bundleHeight || 12) * 0.05) * bounceStr;
-            const spring = Math.sin(p * Math.PI * 3.5) * Math.exp(-p * 5.0) * impactAmplitude;
-            bundle.position.y = (restY + 140) * (1 - fall) + restY * fall + spring;
-            
-            // Micro impact settling rotation
-            bundle.rotation.z = bundle.userData.baseRotZ + Math.sin(p * Math.PI * 4) * Math.exp(-p * 4.0) * 0.02;
-          } else {
-            bundle.position.y = restY;
-            bundle.rotation.z = bundle.userData.baseRotZ;
-          }
-        }
+        const stagger = mode === 'together' ? 0 : mode === 'rapid_stack' ? 0.15 : 0.28;
+        const elapsed = t - idx * stagger;
+        const fallDuration = 0.42;
+        const progress = Math.max(0, Math.min(1, elapsed / fallDuration));
+        const rebound = Math.max(0, elapsed - fallDuration) / 0.24;
+        const bounce = rebound < 1
+          ? Math.sin(Math.PI * rebound) * (1 - rebound) * bounceStr * 2
+          : 0;
+        bundle.visible = elapsed >= 0;
+        bundle.position.y = restY + 105 * (1 - progress ** 2) + bounce;
+        bundle.rotation.z = bundle.userData.baseRotZ;
       }
       if (photographic) bundle.visible = false;
     });
@@ -1390,8 +1391,9 @@
       ? 'mixed'
       : (CURRENCY_PROFILES[d.currencyStyle] ? d.currencyStyle : ({ usd_100: 'usd', usd_new: 'usd', euro_500: 'eur', gbp_50: 'gbp' }[d.currencyStyle] || 'usd'));
     const inspectorProfile = CURRENCY_PROFILES[selectedCurrency] || CURRENCY_PROFILES.usd;
-    const totalValue = Number(d.denomination || inspectorProfile.defaultDenomination) * 100 * Math.max(1, Number(d.stackCount) || 3);
-    const totalValueLabel = Number.isFinite(totalValue) ? `${inspectorProfile.symbol}${totalValue.toLocaleString()} / 100 notes per bundle` : 'Custom denomination';
+    const notesPerBundle = Number(d.billsPerBundle) || 100;
+    const totalValue = Number(d.denomination || inspectorProfile.defaultDenomination) * notesPerBundle * Math.max(1, Number(d.stackCount) || 3);
+    const totalValueLabel = Number.isFinite(totalValue) ? `${inspectorProfile.symbol}${totalValue.toLocaleString()} / ${notesPerBundle} notes per bundle` : 'Custom denomination';
 
     container.innerHTML = `
       <div style="display: flex; flex-direction: column; gap: 14px; padding: 4px 0;">
@@ -1417,11 +1419,20 @@
           
           <label style="display:flex;flex-direction:column;gap:4px;font-size:8.5px;color:#cbd5e1;">Stack appearance
             <select id="ms-sel-render-style" style="background:rgba(0,0,0,.4);border:1px solid rgba(255,255,255,.1);color:#fff;padding:5px 8px;border-radius:6px;font-size:11px;">
-              <option value="Photographic dollar stack" ${d.renderStyle !== 'Generated PBR bundles' ? 'selected' : ''}>Photographic dollar stack</option>
-              <option value="Generated PBR bundles" ${d.renderStyle === 'Generated PBR bundles' ? 'selected' : ''}>Generated PBR bundles</option>
+              <option value="Generated PBR bundles"${d.renderStyle !== 'Vintage photo' ? ' selected' : ''}>Modern currency bundles</option>
+              <option value="Vintage photo"${d.renderStyle === 'Vintage photo' ? ' selected' : ''}>Vintage photo (fixed USD image)</option>
             </select>
           </label>
 
+          <label>Background
+            <select id="ms-backdrop">${['Studio charcoal','Vault steel','Transparent overlay'].map(value => `<option${(d.stackBackdrop || 'Studio charcoal') === value ? ' selected' : ''}>${value}</option>`).join('')}</select>
+          </label>
+          <label>Bills per bundle <input id="ms-bill-count" type="number" min="20" max="200" value="${Number(d.billsPerBundle ?? 100)}"></label>
+          <label>Drop motion
+            <select id="ms-drop-mode">${[['drop_settle','One after another'],['rapid_stack','Quick stagger'],['together','All together'],['bill_rain','Bills form bundles'],['macro_drift','Camera drift']].map(([value,label]) => `<option value="${value}"${d.animMode === value ? ' selected' : ''}>${label}</option>`).join('')}</select>
+          </label>
+          <label>Drop speed <input id="ms-drop-speed" type="range" min=".5" max="2.5" step=".05" value="${Number(d.dropSpeed ?? 1.15)}"></label>
+          <label>Key light <input id="ms-key-light" type="range" min="0" max="4" step=".05" value="${Number(d.spotlightIntensity ?? 1.85)}"></label>
           <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
             <!-- Currency Pack -->
             <div style="display: flex; flex-direction: column; gap: 4px;">
@@ -1556,15 +1567,32 @@
         const cur = window.tplGetContextualData(tplId) || {};
         const next = Object.assign({}, cur, patch);
         window.tplSetContextualData(tplId, next);
-        window.tplUpdateStageWithContextualData(tplId, next);
       }
+    }
+
+    for (const [id, key, numeric] of [
+      ['ms-backdrop', 'stackBackdrop', false],
+      ['ms-bill-count', 'billsPerBundle', true],
+      ['ms-drop-mode', 'animMode', false],
+      ['ms-drop-speed', 'dropSpeed', true],
+      ['ms-key-light', 'spotlightIntensity', true]
+    ]) {
+      container.querySelector('#' + id)?.addEventListener('change', event => {
+        if (key === 'billsPerBundle') {
+          event.target.value = Math.max(20, Math.min(200, Math.round(Number(event.target.value) || 100)));
+          updateTotalValue();
+        }
+        updateData({[key]: numeric ? Number(event.target.value) : event.target.value});
+      });
     }
 
     container.querySelector('#ms-sel-currency')?.addEventListener('change', (e) => {
       const profile = CURRENCY_PROFILES[e.target.value] || CURRENCY_PROFILES.usd;
       const denominationInput = container.querySelector('#ms-inp-denomination');
       if (denominationInput) denominationInput.value = profile.defaultDenomination;
-      updateData({ currencyStyle: e.target.value, denomination: profile.defaultDenomination });
+      const appearance = container.querySelector('#ms-sel-render-style');
+      if (appearance) appearance.value = 'Generated PBR bundles';
+      updateData({ currencyStyle: e.target.value, denomination: profile.defaultDenomination, renderStyle: 'Generated PBR bundles' });
     });
     container.querySelector('#ms-sel-render-style')?.addEventListener('change',e=>updateData({renderStyle:e.target.value}));
 
@@ -1576,8 +1604,9 @@
       const profile = CURRENCY_PROFILES[container.querySelector('#ms-sel-currency')?.value] || inspectorProfile;
       const denomination = Number(container.querySelector('#ms-inp-denomination')?.value || profile.defaultDenomination);
       const count = Number(container.querySelector('#ms-slider-stacks')?.value || d.stackCount || 3);
+      const notes = Number(container.querySelector('#ms-bill-count')?.value) || 100;
       const label = Number.isFinite(denomination)
-        ? `${profile.symbol}${(denomination * 100 * count).toLocaleString()} / 100 notes per bundle`
+        ? `${profile.symbol}${(denomination * notes * count).toLocaleString()} / ${notes} notes per bundle`
         : 'Custom denomination';
       const total = container.querySelector('#ms-total-value');
       if (total) total.textContent = label;

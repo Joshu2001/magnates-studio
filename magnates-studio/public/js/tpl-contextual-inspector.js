@@ -331,7 +331,7 @@
     }),
     'money-stack': Object.assign({}, (typeof window !== 'undefined' && window.MONEY_STACK_CONFIG) || {
       type: 'money-stack',
-      renderStyle: 'Photographic dollar stack',
+      renderStyle: 'Generated PBR bundles',
       stackCount: 3,
       denomination: '100',
        currencyStyle: 'usd',

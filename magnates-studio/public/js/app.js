@@ -35930,7 +35930,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       if (fgEl) fgEl.style.transform = `translate(${shiftX}px, 0)`;
     }
 
-    if ((manual || hoverBridgeActive) && fxContainer && tplId !== 'spatial-3d-motion-suite' && tplId !== 'document-3d-fx-engine') {
+    if ((manual || hoverBridgeActive) && fxContainer && tplId !== 'spatial-3d-motion-suite' && tplId !== 'document-3d-fx-engine' && tplId !== 'security-camera') {
       fxContainer.style.transform = (_fx.pitch || _fx.yaw || _fx.roll || (_fx.zoom !== 1))
         ? `perspective(900px) rotateX(${_fx.pitch}deg) rotateY(${_fx.yaw}deg) rotateZ(${_fx.roll}deg) scale(${_fx.zoom})`
         : '';
