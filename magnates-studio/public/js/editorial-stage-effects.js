@@ -67,7 +67,11 @@
       const selected=choice==='Match paper style'?paperMotions[paperCuts[style]?.[0] || 'burst']:choice;
       return `/assets/paper-cutout-transitions/motion-${selected.toLowerCase().replaceAll(' ','-')}.webp`;
     }
-    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) return paperPath(paperCuts[choice][0],0);
+    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) {
+      return choice==='Torn heart cutout'
+        ? '/assets/paper-cutout-transitions/heart-preview.webp'
+        : paperPath(paperCuts[choice][0],0);
+    }
     if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
     if (id==='static-transition' && key==='backdrop') return staticBackdrops[choice];
@@ -918,9 +922,8 @@
   }
 
   // Cache the assembled pieces so playback only moves the cutouts.
-  let paperCompositeKey;
-  const paperPieces = new Map();
-  function paperPiece(style,part,outgoing,w,h,angle,tone) {
+  const paperCompositeCache = new Map();
+  function paperPiece(style,part,outgoing,w,h,angle,tone,paperPieces) {
     const path=paperPath(style,part);
     const edge=loadImage(path);
     const mask=loadImage(path.replace('.webp','-face.webp'));
@@ -1143,7 +1146,7 @@
   }
 
   let holeSlab;
-  function drawHoleCutout(ctx,w,h,c,outgoing,progress,style) {
+  function drawHoleCutout(ctx,w,h,c,outgoing,progress,style,motion) {
     const path=paperPath(style,0);
     const edge=loadImage(path);
     const mask=loadImage(path.replace('.webp','-face.webp'));
@@ -1151,8 +1154,9 @@
       image(ctx,outgoing,w,h);
       return;
     }
+    const peeling=motion==='Lift and peel' || motion==='Rolling peel';
     const p=smooth(progress);
-    const s=.18+p*2.95;
+    const s=.025+p*3.12;
     const cx=w*c.growthX, cy=h*c.growthY;
     const mw=w*s, mh=h*s;
     const mx=cx-mw/2, my=cy-mh/2;
@@ -1180,7 +1184,55 @@
     ctx.shadowOffsetY=h*.012*c.shadow;
     if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
     if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
-    ctx.drawImage(edge,mx,my,mw,mh);
+    const lift=peeling?Math.sin(progress*Math.PI)*c.paperCurl:0;
+    ctx.translate(cx,cy);
+    ctx.scale(1+lift,1+lift*.48);
+    ctx.drawImage(edge,-mw/2,-mh/2,mw,mh);
+    ctx.restore();
+  }
+
+  const curlEdges=new WeakMap();
+  function drawPieceCurl(ctx,piece,w,h,dx,dy,c,progress) {
+    const horizontal=Math.abs(dx)>Math.abs(dy);
+    const sign=Math.sign(horizontal?dx:dy);
+    const cross=horizontal?h:w, depth=horizontal?w:h;
+    if (!curlEdges.has(piece)) curlEdges.set(piece,new Map());
+    const cache=curlEdges.get(piece), key=`${horizontal}:${sign}`;
+    if (!cache.has(key)) {
+      const pixels=piece.getContext('2d').getImageData(0,0,piece.width,piece.height).data;
+      const edge=[];
+      for(let i=1;i<64;i++) {
+        const across=i/64;
+        for(let j=1;j<128;j++) {
+          const along=sign<0?1-j/128:j/128;
+          const x=Math.floor((horizontal?along:across)*piece.width);
+          const y=Math.floor((horizontal?across:along)*piece.height);
+          if(pixels[(y*piece.width+x)*4+3]>150) {
+            if(along>.018&&along<.982) edge.push([across,along]);
+            break;
+          }
+        }
+      }
+      cache.set(key,edge);
+    }
+    const edge=cache.get(key);
+    if(edge.length<2) return;
+    const curl=c.paperCurl*depth*Math.sin(Math.PI*progress)**.65;
+    ctx.save();
+    if(horizontal) ctx.transform(0,1,1,0,0,0);
+    ctx.beginPath();
+    edge.forEach(([x,y],i)=>{
+      const px=(x-.5)*cross, py=(y-.5)*depth;
+      if(i) ctx.lineTo(px,py); else ctx.moveTo(px,py);
+    });
+    [...edge].reverse().forEach(([x,y],i)=>ctx.lineTo((x-.5)*cross,(y-.5)*depth+sign*curl*Math.sin(Math.PI*i/(edge.length-1))));
+    ctx.closePath();
+    ctx.fillStyle='#baa68c';
+    ctx.fill();
+    ctx.clip();
+    ctx.shadowColor='transparent';
+    const texture=loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
+    if(texture?.naturalWidth) ctx.drawImage(texture,-cross/2,-depth*.65,cross,depth*1.3);
     ctx.restore();
   }
 
@@ -1200,32 +1252,34 @@
     const motion=c.paperMotion==='Match paper style'
       ? paperMotions[style]
       : c.paperMotion;
+    if (paperHoleCutouts.has(style)) {
+      drawHoleCutout(ctx,w,h,c,outgoing,progress,style,motion);
+      return;
+    }
     if (motion==='Rolling scroll') {
       drawRollingScroll(ctx,w,h,c,outgoing,progress);
       return;
-    }
-    if (paperHoleCutouts.has(style) && !['Rolling scroll','Rolling peel','Lift and peel','Procedural curl'].includes(motion)) {
-      drawHoleCutout(ctx,w,h,c,outgoing,progress,style);
       return;
     }
-    if ((motion==='Spreading reveal' || motion==='Procedural spread')) {
-      drawSpreadingPaper(ctx,w,h,c,outgoing,progress,motion==='Procedural spread');
+    if (motion==='Procedural spread') {
+      drawSpreadingPaper(ctx,w,h,c,outgoing,progress,true);
       return;
     }
-    if (motion==='Rolling peel' || motion==='Lift and peel' || motion==='Procedural curl') {
-      drawCurlingPaper(ctx,w,h,c,outgoing,progress,motion==='Rolling peel',motion==='Procedural curl',style);
+    if (motion==='Procedural curl') {
+      drawCurlingPaper(ctx,w,h,c,outgoing,progress,false,true,style);
       return;
     }
-
+    const curling=['Rolling peel','Lift and peel','Spreading reveal'].includes(motion);
     const turn=c.direction==='Quarter turn';
     const angle=turn?Math.PI/2:c.direction==='Opposite'?Math.PI:0;
     const dw=turn?h:w, dh=turn?w:h;
     const key=JSON.stringify([style,outgoing,dw,dh,angle,c.tone]);
-    if (key!==paperCompositeKey) {
-      paperCompositeKey=key;
-      paperPieces.clear();
+    if (!paperCompositeCache.has(key)) {
+      if (paperCompositeCache.size>=4) paperCompositeCache.delete(paperCompositeCache.keys().next().value);
+      paperCompositeCache.set(key,new Map());
     }
-    const pieces=Array.from({length:count},(_,part)=>paperPiece(style,part,outgoing,dw,dh,angle,c.tone));
+    const cache=paperCompositeCache.get(key);
+    const pieces=Array.from({length:count},(_,part)=>paperPiece(style,part,outgoing,dw,dh,angle,c.tone,cache));
     if (pieces.some(piece=>!piece)) {
       image(ctx,outgoing,w,h);
       return;
@@ -1234,9 +1288,9 @@
     const burst=[[0,-1],[1,0],[0,1],[-1,0]];
     pieces.forEach((piece,part)=>{
       const side=part%2===0?-1:1;
-      const delay=motion==='Staggered strips'?part*.13:motion==='Jagged sweep'&&part===0?.18:0;
+      const delay=motion==='Staggered strips'?part*.13:motion==='Spreading reveal'?part*.09:motion==='Jagged sweep'&&part===0?.18:0;
       const spread=smooth((progress-delay)/(1-delay)) ** 1.45;
-      let [dx,dy]=motion==='Split and scatter'&&count===4?burst[part]:[0,side];
+      let [dx,dy]=count===4?burst[part]:[0,side];
       if (motion==='Staggered strips') [dx,dy]=[side,0];
       if (motion==='Jagged sweep') [dx,dy]=[side*.74,side*.62];
       if (motion==='Diagonal tear') dx=dy*.65;
@@ -1256,6 +1310,7 @@
       ctx.shadowBlur=h*.025*c.shadow;
       ctx.shadowOffsetY=h*.019*c.shadow;
       ctx.drawImage(piece,-dw/2,-dh/2,dw,dh);
+      if (curling) drawPieceCurl(ctx,piece,dw,dh,dx,dy,c,progress);
       ctx.restore();
     });
   }

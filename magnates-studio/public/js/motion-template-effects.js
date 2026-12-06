@@ -962,7 +962,29 @@
         }
       });
       label.append(value, input);
-      if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion'))) {
+      if (id==='paper-cutout-transitions' && key==='paperMotion') {
+        const preview=document.createElement('canvas');
+        preview.width=256;
+        preview.height=144;
+        preview.style.cssText='display:block;width:100%;height:105px;object-fit:contain';
+        preview.setAttribute('aria-label','Animated preview of the selected cutout and motion');
+        const ctx=preview.getContext('2d');
+        let lastFrame=-Infinity;
+        function animate(now) {
+          if (!preview.isConnected) return;
+          if (now-lastFrame>=66 && preview.getClientRects().length) {
+            lastFrame=now;
+            const c=settings(id);
+            const duration=sceneDuration(id,1);
+            const time=Math.min(duration,(now/1000)%(duration+.45));
+            ctx.clearRect(0,0,preview.width,preview.height);
+            renderer(id).draw(ctx,preview.width,preview.height,{id},c,time,duration);
+          }
+          requestAnimationFrame(animate);
+        }
+        label.append(preview);
+        requestAnimationFrame(animate);
+      } else if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion'))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';
