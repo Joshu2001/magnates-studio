@@ -45,8 +45,23 @@
     'Rough torn gap': ['rough-gap', 2],
     'Deckled opening': ['deckle', 2]
   };
+  const paperMotions = {
+    burst:'Split and scatter', crumple:'Crumple and lift', strip:'Horizontal tear',
+    strips:'Staggered strips', peel:'Rolling peel', 'black-rip':'Jagged sweep',
+    diagonal:'Diagonal tear', 'rough-gap':'Spreading reveal', deckle:'Lift and peel'
+  };
+  function paperTiming(c) {
+    const span=c.width/Math.max(.35,Number(c.paperSpeed)||1);
+    const scale=Math.max(1,c.cutAt+span/2);
+    const start=Math.max(0,c.cutAt-span/2)/scale;
+    return {start,end:(c.cutAt+span/2)/scale,scale};
+  }
   const paperPath = (name, part) => `/assets/paper-cutout-transitions/${name}-${part}.webp`;
-  function previewImage(id,key,choice) {
+  function previewImage(id,key,choice,style) {
+    if (id==='paper-cutout-transitions' && key==='paperMotion') {
+      const selected=choice==='Match paper style'?paperMotions[paperCuts[style]?.[0] || 'burst']:choice;
+      return `/assets/paper-cutout-transitions/motion-${selected.toLowerCase().replaceAll(' ','-')}.webp`;
+    }
     if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) return paperPath(paperCuts[choice][0],0);
     if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
@@ -112,7 +127,7 @@
       photo('outgoing','Outgoing image on paper'),photo('incoming','Image revealed underneath'),
       ['direction','Direction',['As designed','Opposite','Quarter turn']],
       ['tone','Paper tone',['Original','Warm cream','Cool gray']],
-      ['paperMotion','Paper motion',['Match paper style','Split and scatter','Lift and peel','Rolling peel','Spreading reveal']],
+      ['paperMotion','Paper motion',['Match paper style',...new Set([...Object.values(paperMotions),'Procedural curl','Procedural spread'])]],
       range('paperSpeed','Motion speed',.35,2.5,1,.05),
       ['peelFrom','Peel starts at',['Top','Bottom','Left','Right']],
       range('paperCurl','Curl size',.02,.23,.105),
@@ -930,7 +945,7 @@
     return Math.sin(angle*7+.8)*.45 + Math.sin(angle*19)*.27 + Math.cos(angle*43+.4)*.2;
   }
 
-  function drawSpreadingPaper(ctx,w,h,c,outgoing,progress) {
+  function drawSpreadingPaper(ctx,w,h,c,outgoing,progress,procedural) {
     const x=w*c.growthX, y=h*c.growthY;
     const reach=Math.hypot(Math.max(x,w-x),Math.max(y,h-y));
     const radius=reach*smooth(progress)*(1+c.paperRoughness*.16);
@@ -957,13 +972,15 @@
     ctx.shadowColor=`rgba(20,12,8,${c.shadow*.65})`;
     ctx.shadowBlur=h*.018*c.shadow;
     ctx.shadowOffsetY=h*.007*c.shadow;
-    ctx.strokeStyle=c.tone==='Warm cream'?'#e5d3b3':'#ece8de';
+    const stock=!procedural && loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
+    ctx.strokeStyle=(stock?.naturalWidth && ctx.createPattern(stock,'repeat'))
+      || (c.tone==='Warm cream'?'#e5d3b3':'#ece8de');
     ctx.lineWidth=h*.006*Math.min(1,progress*12);
     ctx.stroke();
     ctx.restore();
   }
 
-  function drawCurlingPaper(ctx,w,h,c,outgoing,progress,rolling) {
+  function drawCurlingPaper(ctx,w,h,c,outgoing,progress,rolling,procedural,style) {
     const angles={Top:0,Bottom:Math.PI,Left:-Math.PI/2,Right:Math.PI/2};
     const angle=angles[c.peelFrom] ?? 0;
     const sideways=Math.abs(Math.sin(angle))>.5;
@@ -974,7 +991,8 @@
     const foldAt=x=>{
       const skew=(x/width-.5)*lift*height*.55*Math.sin(Math.PI*progress);
       const grain=(Math.sin(x*.09)+Math.sin(x*.24)*.35)*c.paperRoughness*curl*.045;
-      return front+skew+grain;
+      const corner=rolling?0:Math.sin(x/width*Math.PI*.8)*lift*curl;
+      return front+skew+grain+corner;
     };
     const edgePath=(offset,reverse=false)=>{
       for(let i=0;i<=64;i++) {
@@ -1016,6 +1034,16 @@
     ctx.shadowOffsetY=-curl*.21*c.shadow;
     ctx.fillStyle=shade;
     ctx.fill();
+    const stock=!procedural && loadImage(style==='crumple'?base+'paper-folds.webp':
+      '/assets/paper-cutout-transitions/peel-stock.webp');
+    if (stock?.naturalWidth) {
+      ctx.clip();
+      ctx.shadowColor='transparent';
+      ctx.globalCompositeOperation='multiply';
+      ctx.globalAlpha=.78;
+      const top=Math.min(foldAt(0),foldAt(width))-curl*1.9;
+      ctx.drawImage(stock,0,top,width,curl*4);
+    }
     ctx.restore();
   }
 
@@ -1023,9 +1051,7 @@
     const [style,count]=paperCuts[c.style] || paperCuts['Torn opening'];
     const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
     const incoming=c.incoming || documentaryAssets+'photo-city.webp';
-    const span=c.width/(Number(c.paperSpeed)||1);
-    const start=Math.max(0,c.cutAt-span/2);
-    const end=Math.min(1,c.cutAt+span/2);
+    const {start,end}=paperTiming(c);
     const progress=clamp((time-start)/Math.max(.01,end-start));
     if (progress===0) {
       image(ctx,outgoing,w,h);
@@ -1035,14 +1061,14 @@
     if (progress===1) return;
 
     const motion=c.paperMotion==='Match paper style'
-      ? (style==='peel'?'Rolling peel':style==='rough-gap'?'Spreading reveal':'Split and scatter')
+      ? paperMotions[style]
       : c.paperMotion;
-    if (motion==='Spreading reveal') {
-      drawSpreadingPaper(ctx,w,h,c,outgoing,progress);
+    if ((motion==='Spreading reveal' || motion==='Procedural spread')) {
+      drawSpreadingPaper(ctx,w,h,c,outgoing,progress,motion==='Procedural spread');
       return;
     }
-    if (motion==='Rolling peel' || motion==='Lift and peel') {
-      drawCurlingPaper(ctx,w,h,c,outgoing,progress,motion==='Rolling peel');
+    if (motion==='Rolling peel' || motion==='Lift and peel' || motion==='Procedural curl') {
+      drawCurlingPaper(ctx,w,h,c,outgoing,progress,motion==='Rolling peel',motion==='Procedural curl',style);
       return;
     }
 
@@ -1059,21 +1085,27 @@
       image(ctx,outgoing,w,h);
       return;
     }
-    const spread=smooth(progress) ** 1.65;
+
     const burst=[[0,-1],[1,0],[0,1],[-1,0]];
     pieces.forEach((piece,part)=>{
-      let [dx,dy]=style==='burst'?burst[part]:[0,part===0?-1:1];
-      if (style==='strips') [dx,dy]=[part%2===0?-1:1,0];
-      if (style==='diagonal') dx=dy*.36;
-      const clearance=style==='strips'?1.09:.94;
+      const side=part%2===0?-1:1;
+      const delay=motion==='Staggered strips'?part*.13:motion==='Jagged sweep'&&part===0?.18:0;
+      const spread=smooth((progress-delay)/(1-delay)) ** 1.45;
+      let [dx,dy]=motion==='Split and scatter'&&count===4?burst[part]:[0,side];
+      if (motion==='Staggered strips') [dx,dy]=[side,0];
+      if (motion==='Jagged sweep') [dx,dy]=[side*.74,side*.62];
+      if (motion==='Diagonal tear') dx=dy*.65;
+      const clearance=motion==='Staggered strips'?1.09:.98;
       ctx.save();
       ctx.translate(w/2,h/2);
       ctx.rotate(angle);
       ctx.translate(dx*dw*spread*clearance,dy*dh*spread*clearance);
-      if (style==='peel' && part===1) ctx.scale(1,1-spread*.58);
-      if (style==='crumple') {
-        ctx.rotate(dy*spread*.24);
-        ctx.scale(1-spread*.22,1-spread*.16);
+      if (motion==='Crumple and lift') {
+        ctx.rotate(side*spread*.48);
+        ctx.scale(1-spread*.52,1-spread*.65);
+        ctx.translate(side*dw*spread*.19,0);
+      } else if (motion==='Split and scatter') {
+        ctx.rotate(side*spread*.19);
       }
       ctx.shadowColor=`rgba(14,9,6,${c.shadow*.85*Math.min(1,progress*9)})`;
       ctx.shadowBlur=h*.025*c.shadow;
@@ -1386,5 +1418,5 @@
     }
     ctx.restore();
   }
-  window.EditorialStage = {fields, draw, previewImage, isTypewriter};
+  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming};
 })();

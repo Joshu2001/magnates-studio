@@ -159,6 +159,7 @@
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
+    if (id === 'paper-cutout-transitions') return base * window.EditorialStage.paperTiming(settings(id)).scale;
     if (id === 'tension-text') {
       const c = settings(id);
       return Math.max(base, ((c.heHold + c.lostHold + c.lastHold) / c.wordSpeed + .12) / (1 - c.wordStart));
@@ -172,8 +173,8 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame'].includes(id)) return;
-    const duration = sceneDuration(id, id === 'tension-text' ? 3 : 2);
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions'].includes(id)) return;
+    const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
     if (typeof projectScenes !== 'undefined' && projectScenes[activeStoryboardSceneIndex]?.tplId === id) {
@@ -596,6 +597,7 @@
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
     root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
+    if (tpl.id==='paper-cutout-transitions') root.dataset.duration=sceneDuration(tpl.id,Number(root.dataset.duration));
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;
     if (usesPlates(tpl.id)) {
       const canvas = document.createElement('canvas');
@@ -960,17 +962,18 @@
         }
       });
       label.append(value, input);
-      if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look'))) {
+      if (select && ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'paper-cutout-transitions')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion'))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';
         const refresh = () => {
-          const url = window.EditorialStage?.previewImage(id,key,input.value);
+          const url = window.EditorialStage?.previewImage(id,key,input.value,current.style);
           thumbnail.hidden = !url;
           if (url) thumbnail.src=url;
           else thumbnail.removeAttribute('src');
         };
         input.addEventListener('input',refresh);
+        if (key==='paperMotion') panel.querySelector('#motion-effect-style')?.addEventListener('input',refresh);
         refresh();
         label.append(thumbnail);
       }
