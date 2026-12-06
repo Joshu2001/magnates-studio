@@ -465,6 +465,8 @@
       if (machine) {
         loadImage(base+'paper-stationery.webp');
         loadImage(base+'paper-corner.webp');
+        loadImage(base+'typewriter-front.webp');
+        loadImage(base+'typewriter-angle.webp');
       }
       if (!c.foregroundPass && c.look !== 'Transparent' && !(tpl.id==='imessage' && c.layout==='Floating phone' && c.environment==='Transparent')) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
       const lift=c.paperMotion==='Hold'?0:smooth((time-Math.min(c.feedAt,.45))/(1-Math.min(c.feedAt,.45)));
@@ -493,22 +495,11 @@
         const fallback = loadImage(preferred)?.naturalWidth ? preferred : alternative;
         if (loadImage(fallback)?.naturalWidth) {
           image(ctx,fallback,w,h,{contain:true,scale:.73});
-        } else {
-          ctx.fillStyle = '#1c2027';
-          ctx.beginPath();
-          ctx.roundRect(w*.29,h*.33,w*.42,h*.32,h*.035);
-          ctx.fill();
-          ctx.fillStyle = '#9b907c';
-          for (let row=0; row<3; row++) {
-            for (let key=0; key<10; key++) {
-              ctx.fillRect(w*(.33+key*.034),h*(.43+row*.053),w*.022,h*.027);
-            }
-          }
         }
-        const typed = clamp(time*c.speed*1.8)*Array.from(c.text).length;
-        const down = Math.sin((typed%1)*Math.PI)**8 * c.keyMotion;
-        if (down > .01) {
-          const x=w*(.31+Math.ceil(typed)%9*.042);
+        const down = carriage ? carriage.strike : Math.sin((clamp(time*c.speed*1.25)*Array.from(c.text).length%1)*Math.PI)**8 * c.keyMotion;
+        if (down > .01 && loadImage(fallback)?.naturalWidth) {
+          const keyIndex = carriage ? carriage.keyIndex : Math.ceil(clamp(time*c.speed*1.25)*Array.from(c.text).length);
+          const x=w*(.31+keyIndex%9*.042);
           ctx.globalAlpha *= down*.8;
           ctx.fillStyle='#160e0b'; ctx.beginPath(); ctx.ellipse(x,h*.803+down*3,w*.012,h*.007,0,0,7); ctx.fill();
         }
@@ -575,10 +566,11 @@
     });
     const reverse = c.direction === 'Right to left';
     const units = rows.map(row => c.direction === 'Word by word' ? row.match(/\S+\s*/g) || [] : Array.from(row));
-    // Each line ends with a return, including the final line of a short sample.
+    // Each line ends with a return, except a single-line sample stays seated after finishing.
     const returnBeats = 3;
-    const total = units.reduce((sum, line) => sum + line.length + returnBeats, 0);
-    let beat = clamp(time * c.speed * 1.8) * total;
+    const lineReturn = (i) => (i < units.length - 1 ? returnBeats : 0);
+    const total = Math.max(1, units.reduce((sum, line, i) => sum + line.length + lineReturn(i), 0));
+    let beat = clamp(time * c.speed * 1.25) * total;
     let rowIndex = 0;
     while (rowIndex < units.length - 1 && beat >= units[rowIndex].length + returnBeats) {
       beat -= units[rowIndex].length + returnBeats;
@@ -587,16 +579,19 @@
     const row = units[rowIndex];
     const count = Math.min(row.length, Math.floor(beat));
     const shown = count ? (reverse ? row.slice(-count) : row.slice(0, count)).join('') : '';
-    const returnProgress = smooth((beat - row.length) / returnBeats);
+    const returnProgress = rowIndex < units.length - 1 ? smooth((beat - row.length) / returnBeats) : 0;
     const maxColumns = rows.reduce((max, line) => Math.max(max, Array.from(line).length), 1);
-    // Keep the sheet seated in the photographed roller throughout the stroke.
-    const stepWidth = Math.min(pitch, w * .10 / maxColumns);
+    // Keep the sheet seated on the photographed roller while stepping sideways per keystroke.
+    const stepWidth = Math.min(pitch, w * .14 / maxColumns);
     const travel = Array.from(shown).length * stepWidth;
+    const strike = beat < row.length ? Math.sin((beat % 1) * Math.PI) ** 8 * c.keyMotion : 0;
     const lineHeight = size * 1.6;
     const typingBaseline = h * .64;
     return {
       x: (reverse ? 1 : -1) * travel * (1 - returnProgress),
-      y: -(rowIndex + returnProgress) * lineHeight,
+      y: -(rowIndex + returnProgress) * lineHeight - strike * h * .003,
+      strike,
+      keyIndex: count,
       paint(ink, seconds) {
         ink.font = font;
         ink.fillStyle = c.ink;
