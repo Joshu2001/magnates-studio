@@ -410,8 +410,14 @@
     document.addEventListener('click', scheduleRefresh, true);
   }
 
+  function isPaperVideoMode() {
+    const state = window.topCustomizerState;
+    return state?.paperPreviewMode === 'video' ||
+      (state?.paperPreviewMode !== '3d' && !state?.is3DMode);
+  }
+
   function startPaperPreview(root, host, id) {
-    let previousFrame, lastDraw = -1, time = 0;
+    let previousFrame, lastDraw = -1, time = 0, wasVideo;
     const preview = root.paperPreview = {
       time:0, timelineTime:null, manual:false, lastAdvance:-Infinity,
       setTimelineTime(seconds, seek) {
@@ -426,6 +432,13 @@
       if (!root.isConnected) return;
       requestAnimationFrame(frame);
       const state = window.topCustomizerState;
+      const video = isPaperVideoMode();
+      if (video !== wasVideo) {
+        document.querySelectorAll(`[data-paper-effect-controls="${id}"]`).forEach(panel => {
+          panel.inert = video;
+        });
+        wasVideo = video;
+      }
       const duration = Number(root.dataset.duration) || 3;
       const elapsed = previousFrame === undefined ? 0 : Math.min(.1, (now - previousFrame) / 1000);
       previousFrame = now;
@@ -435,7 +448,9 @@
       // Like the Deal Term Sheet, keep a local animation clock when there
       // is no advancing transport. A playback flag alone supplies no frames.
       const transportAdvancing = state?.isPlaying && now - preview.lastAdvance < 180;
-      if (transportAdvancing || (preview.manual && !state?.isPlaying)) {
+      if (video) {
+        time = (time + elapsed) % duration;
+      } else if (transportAdvancing || (preview.manual && !state?.isPlaying)) {
         time = Math.max(0, Math.min(duration, preview.timelineTime ?? 0));
       } else if (!editing) {
         time = (time + elapsed) % duration;
@@ -500,8 +515,8 @@
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     scene.add(mesh);
-    let wasEditing = false, lastFrame = -Infinity;
-    const active = () => !!(window.topCustomizerState?.paperPreviewMode === '3d' || (window.topCustomizerState?.paperPreviewMode !== 'video' && window.topCustomizerState?.is3DMode)) && !webgl.getContext().isContextLost();
+    let wasVideo, lastFrame = -Infinity;
+    const active = () => !webgl.getContext().isContextLost();
     const drawFlat = () => {
       const root = surface.parentElement;
       if (!root) return;
@@ -525,19 +540,18 @@
         return;
       }
       requestAnimationFrame(frame);
-      const editing = active();
-      if (controls) controls.enabled = editing && orbitEnabled();
-      webgl.domElement.hidden = !editing;
-      if (!editing) {
-        if (wasEditing) {
-          controls?.reset();
-          drawFlat();
-        }
-        wasEditing = false;
+      const usable = active();
+      const video = isPaperVideoMode();
+      if (controls) {
+        controls.enabled = usable && !video && orbitEnabled();
+        if (video && wasVideo === false) controls.reset();
+      }
+      wasVideo = video;
+      webgl.domElement.hidden = !usable;
+      if (!usable) {
         lastFrame = -Infinity;
         return;
       }
-      wasEditing = true;
       const duration = Number(surface.parentElement.dataset.duration) || 3;
       if (now - lastFrame >= 1000 / 30) {
         lastFrame = now;
@@ -728,6 +742,7 @@
     const root = host?.querySelector('.motion-template-effect');
     if (!root) return;
     const duration = Number(root.dataset.duration);
+    if (root.paperPreview && isPaperVideoMode()) seconds = root.paperPreview.time;
     seconds = loop ? seconds % duration : Math.min(seconds, duration);
     root.dataset.time = seconds;
     const c = config || settings(id);
@@ -845,6 +860,10 @@
     host.style.display = 'flex';
     const panel = document.createElement('div');
     panel.className = 'motion-effect-controls rg-inspector-section rg-custom-layer-inspector';
+    if (['receipt','typewriter'].includes(id)) {
+      panel.dataset.paperEffectControls = id;
+      panel.inert = isPaperVideoMode();
+    }
     panel.dataset.rmPreserve = 'true';
     panel.dataset.rmAlwaysOpen = 'true';
     const heading = document.createElement('strong');
