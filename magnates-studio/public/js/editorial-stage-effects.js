@@ -109,7 +109,7 @@
     ],
     'paper-cutout-transitions': [
       ['style','Paper cutout',Object.keys(paperCuts)],
-      photo('outgoing','Outgoing shot'),photo('incoming','Incoming shot'),
+      photo('outgoing','Outgoing image on paper'),photo('incoming','Image revealed underneath'),
       ['direction','Direction',['As designed','Opposite','Quarter turn']],
       ['tone','Paper tone',['Original','Warm cream','Cool gray']],
       range('cutAt','Reveal point',.28,.72,.48),
@@ -889,50 +889,84 @@
     }
   }
 
+  // Cache the assembled pieces so playback only moves the cutouts.
+  let paperCompositeKey;
+  const paperPieces = new Map();
+  function paperPiece(style,part,outgoing,w,h,angle,tone) {
+    const path=paperPath(style,part);
+    const edge=loadImage(path);
+    const mask=loadImage(path.replace('.webp','-face.webp'));
+    if (![edge,mask,loadImage(outgoing)].every(asset=>asset?.naturalWidth)) return;
+    if (paperPieces.has(part)) return paperPieces.get(part);
+    const slab=document.createElement('canvas');
+    slab.width=Math.round(w); slab.height=Math.round(h);
+    const layer=slab.getContext('2d');
+    layer.drawImage(mask,0,0,w,h);
+    layer.globalCompositeOperation='source-in';
+    layer.translate(w/2,h/2);
+    layer.rotate(-angle);
+    const quarterTurn=Math.abs(Math.sin(angle))>.5;
+    const frameW=quarterTurn?h:w, frameH=quarterTurn?w:h;
+    layer.translate(-frameW/2,-frameH/2);
+    image(layer,outgoing,frameW,frameH);
+    layer.resetTransform();
+    layer.globalCompositeOperation='destination-over';
+    if (tone==='Warm cream') layer.filter='sepia(.38)';
+    if (tone==='Cool gray') layer.filter='brightness(.85)';
+    layer.drawImage(edge,0,0,w,h);
+    paperPieces.set(part,slab);
+    return slab;
+  }
+
   function drawPaperCut(ctx,w,h,c,time) {
     const [style,count]=paperCuts[c.style] || paperCuts['Torn opening'];
-    const span=Math.min(c.width/2,c.cutAt,1-c.cutAt);
-    const enter=smooth((time-c.cutAt+span)/span);
-    const leave=smooth((time-c.cutAt)/span);
-    const spread=1-enter+leave;
-    if (!c.foregroundPass) {
-      const footage=time<c.cutAt
-        ? c.outgoing || documentaryAssets+'photo-night.webp'
-        : c.incoming || documentaryAssets+'photo-city.webp';
-      image(ctx,footage,w,h);
+    const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
+    const incoming=c.incoming || documentaryAssets+'photo-city.webp';
+    const start=Math.max(0,c.cutAt-c.width/2);
+    const end=Math.min(1,c.cutAt+c.width/2);
+    const progress=clamp((time-start)/Math.max(.01,end-start));
+    if (progress===0) {
+      image(ctx,outgoing,w,h);
+      return;
     }
-    if (spread>=1) return;
+    if (!c.foregroundPass) image(ctx,incoming,w,h);
+    if (progress===1) return;
+
     const turn=c.direction==='Quarter turn';
-    const opposite=c.direction==='Opposite'?-1:1;
+    const angle=turn?Math.PI/2:c.direction==='Opposite'?Math.PI:0;
     const dw=turn?h:w, dh=turn?w:h;
+    const key=JSON.stringify([style,outgoing,dw,dh,angle,c.tone]);
+    if (key!==paperCompositeKey) {
+      paperCompositeKey=key;
+      paperPieces.clear();
+    }
+    const pieces=Array.from({length:count},(_,part)=>paperPiece(style,part,outgoing,dw,dh,angle,c.tone));
+    if (pieces.some(piece=>!piece)) {
+      image(ctx,outgoing,w,h);
+      return;
+    }
+    const spread=smooth(progress) ** 1.65;
     const burst=[[0,-1],[1,0],[0,1],[-1,0]];
-    for (let part=0;part<count;part++) {
-      const asset=loadImage(paperPath(style,part));
-      if (!asset?.naturalWidth) continue;
+    pieces.forEach((piece,part)=>{
       let [dx,dy]=style==='burst'?burst[part]:[0,part===0?-1:1];
       if (style==='strips') [dx,dy]=[part%2===0?-1:1,0];
       if (style==='diagonal') dx=dy*.36;
-      const clearance=style==='strips'?1.05:.88;
+      const clearance=style==='strips'?1.09:.94;
       ctx.save();
       ctx.translate(w/2,h/2);
-      if (turn) ctx.rotate(Math.PI/2);
-      if (opposite<0) ctx.rotate(Math.PI);
+      ctx.rotate(angle);
       ctx.translate(dx*dw*spread*clearance,dy*dh*spread*clearance);
-      if (style==='peel' && part===1) {
-        ctx.scale(1,1-spread*.62);
-      }
+      if (style==='peel' && part===1) ctx.scale(1,1-spread*.58);
       if (style==='crumple') {
-        ctx.rotate(dy*spread*.28);
-        ctx.scale(1-spread*.24,1-spread*.19);
+        ctx.rotate(dy*spread*.24);
+        ctx.scale(1-spread*.22,1-spread*.16);
       }
-      ctx.shadowColor=`rgba(0,0,0,${c.shadow*.68})`;
-      ctx.shadowBlur=h*.024*c.shadow;
-      ctx.shadowOffsetY=h*.012*c.shadow;
-      if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
-      if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
-      ctx.drawImage(asset,-dw/2,-dh/2,dw,dh);
+      ctx.shadowColor=`rgba(14,9,6,${c.shadow*.85*Math.min(1,progress*9)})`;
+      ctx.shadowBlur=h*.025*c.shadow;
+      ctx.shadowOffsetY=h*.019*c.shadow;
+      ctx.drawImage(piece,-dw/2,-dh/2,dw,dh);
       ctx.restore();
-    }
+    });
   }
 
   const subjectBounds = new WeakMap();
