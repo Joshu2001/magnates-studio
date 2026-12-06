@@ -575,29 +575,37 @@
     });
     const reverse = c.direction === 'Right to left';
     const units = rows.map(row => c.direction === 'Word by word' ? row.match(/\S+\s*/g) || [] : Array.from(row));
-    // Count the carriage return as its own beat between lines.
-    const total = units.reduce((sum, line) => sum + line.length, rows.length - 1);
-    let remaining = Math.ceil(clamp(time * c.speed * 1.8) * total);
+    // Each line ends with a return, including the final line of a short sample.
+    const returnBeats = 3;
+    const total = units.reduce((sum, line) => sum + line.length + returnBeats, 0);
+    let beat = clamp(time * c.speed * 1.8) * total;
     let rowIndex = 0;
-    while (rowIndex < units.length - 1 && remaining > units[rowIndex].length) {
-      remaining -= units[rowIndex].length + 1;
+    while (rowIndex < units.length - 1 && beat >= units[rowIndex].length + returnBeats) {
+      beat -= units[rowIndex].length + returnBeats;
       rowIndex++;
     }
     const row = units[rowIndex];
-    const shown = remaining <= 0 ? '' : (reverse ? row.slice(-remaining) : row.slice(0, remaining)).join('');
+    const count = Math.min(row.length, Math.floor(beat));
+    const shown = count ? (reverse ? row.slice(-count) : row.slice(0, count)).join('') : '';
+    const returnProgress = smooth((beat - row.length) / returnBeats);
+    const maxColumns = rows.reduce((max, line) => Math.max(max, Array.from(line).length), 1);
+    // Keep the sheet seated in the photographed roller throughout the stroke.
+    const stepWidth = Math.min(pitch, w * .10 / maxColumns);
+    const travel = Array.from(shown).length * stepWidth;
     const lineHeight = size * 1.6;
+    const typingBaseline = h * .64;
     return {
-      x: (reverse ? 1 : -1) * Array.from(shown).length * pitch,
-      y: -rowIndex * lineHeight,
+      x: (reverse ? 1 : -1) * travel * (1 - returnProgress),
+      y: -(rowIndex + returnProgress) * lineHeight,
       paint(ink, seconds) {
         ink.font = font;
         ink.fillStyle = c.ink;
         ink.textBaseline = 'middle';
         ink.textAlign = reverse ? 'right' : 'left';
         const x = w * (reverse ? .91 : .09);
-        rows.slice(0, rowIndex).forEach((line, index) => ink.fillText(line, x, h * .25 + index * lineHeight));
+        rows.slice(0, rowIndex).forEach((line, index) => ink.fillText(line, x, typingBaseline + index * lineHeight));
         const cursor = c.cursor === 'On' && Math.floor(seconds * 3) % 2 === 0 ? '▌' : '';
-        ink.fillText(reverse ? cursor + shown : shown + cursor, x, h * .25 + rowIndex * lineHeight);
+        ink.fillText(reverse ? cursor + shown : shown + cursor, x, typingBaseline + rowIndex * lineHeight);
       }
     };
   }
