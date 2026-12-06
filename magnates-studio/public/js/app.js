@@ -34704,8 +34704,10 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       </div>
     `;
-  } else if (tplId === 'anim-whiteout-fade' || tplId === 'anim-document-dim-focus') {
-      const isDimOnly = tplId === 'anim-document-dim-focus';
+  } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
+    window.tplMountDocumentArticleFxStage(fxContainer, window.tplGetContextualData?.(tplId));
+  } else if (tplId === 'anim-document-dim-focus') {
+    const isDimOnly = tplId === 'anim-document-dim-focus';
       fxContainer.innerHTML = `
         <div style="position: absolute; inset: 0; background: #f4f4f2; overflow: hidden; display: flex; align-items: center; justify-content: center; perspective: ${isDimOnly ? 'none' : '1200px'};">
           <div id="fx-anim-doc-tilt-${tplId}" style="position: absolute; inset: 0; width: 100%; height: 100%; transform: ${isDimOnly ? 'none' : 'perspective(1000px) rotateX(4deg) scale(1.02)'}; transform-origin: 50% 50%; transition: transform 0.1s linear;">
@@ -35854,8 +35856,10 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'anim-loupe-callout' && window.MotionTemplateEffects) {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
-    } else if (tplId === 'anim-whiteout-fade' || tplId === 'anim-document-dim-focus') {
-      const isDimOnly = tplId === 'anim-document-dim-focus';
+    } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
+    window.tplMountDocumentArticleFxStage(fxContainer, window.tplGetContextualData?.(tplId));
+  } else if (tplId === 'anim-document-dim-focus') {
+    const isDimOnly = tplId === 'anim-document-dim-focus';
       const pushProg = ((t * 0.4) % 1);
       const tiltEl = fxContainer?.querySelector(`#fx-anim-doc-tilt-${tplId}`);
       if (tiltEl && !isDimOnly) {
@@ -40785,7 +40789,10 @@ function renderTopTemplatePreviewStage() {
         </div>` : ''}
       </div>
     `;
-  } else if (tplId === 'anim-whiteout-fade' || tplId === 'anim-document-dim-focus') {
+  } else if (tplId === 'anim-whiteout-fade' && typeof window.tplMountDocumentArticleFxStage === 'function') {
+    window.tplMountDocumentArticleFxStage(stage, window.tplGetContextualData?.(tplId));
+    return;
+  } else if (tplId === 'anim-document-dim-focus') {
     const isDimOnly = tplId === 'anim-document-dim-focus';
     const focalRect = { top: '37%', left: '19.5%', width: '61%', height: '24%' };
     stage.innerHTML = `
@@ -42292,17 +42299,8 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     if (glass) glass.style.transform = `translate(${loupeX.toFixed(1)}px, ${loupeY.toFixed(1)}px)`;
     if (inner) inner.style.transform = `translate(${(-loupeX * 1.5).toFixed(1)}px, ${(-loupeY * 1.5).toFixed(1)}px) scale(1.8)`;
   } else if (tplId === 'anim-whiteout-fade') {
-    const dur = topCustomizerState.duration || 3;
-    const progress = Math.min(1.0, (localSceneT % dur) / dur);
-    const tiltContainer = document.getElementById('customizer-live-whiteout-tilt-container');
-    if (tiltContainer) {
-      const tiltX = (5.0 - progress * 2.5).toFixed(2);
-      const pushScale = (1.02 + progress * 0.07).toFixed(3);
-      tiltContainer.style.transform = `perspective(1000px) rotateX(${tiltX}deg) scale(${pushScale})`;
-    }
-    const fadeOp = 0.88 + Math.sin(localSceneT * 2.5) * 0.05;
-    const overlay = document.getElementById('customizer-live-white-overlay');
-    if (overlay) overlay.style.opacity = fadeOp.toFixed(2);
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.stepDocumentArticleFxAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   } else if (tplId === 'anim-dark-spotlight' || tplId === 'spotlight-lens-sweep') {
     const spData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const dur = Math.max(0.6, Number(spData.duration || topCustomizerState.duration || 2.0));

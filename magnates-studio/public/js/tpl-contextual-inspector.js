@@ -801,6 +801,11 @@
       type: 'connection-web'
     }, (typeof window !== 'undefined' && window.CONNECTION_WEB_DEFAULTS) || {}),
 
+    // 13d. Unified Document & Article FX (Whiteout Fade, Spotlight, Loupe, Highlighter, Blur, Scroll)
+    'anim-whiteout-fade': Object.assign({
+      type: 'anim-whiteout-fade'
+    }, (typeof window !== 'undefined' && window.DOCUMENT_ARTICLE_FX_DEFAULTS) || {}),
+
     // 14. Subscribe Button CTA
     'subscribe': {
       type: 'subscribe',
@@ -8782,6 +8787,10 @@
       window.stepConnectionWebAnimation?.(document.getElementById('tpl-modal-preview-stage'), window.topCustomizerState?.currentTime ?? 3.2, data);
       return;
     }
+    if (tplId === 'anim-whiteout-fade') {
+      window.stepDocumentArticleFxAnimation?.(document.getElementById('tpl-modal-preview-stage'), window.topCustomizerState?.currentTime ?? 1.4, data);
+      return;
+    }
     if (tplId === 'jani-cinematic-letterbox') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage && !stage.querySelector('#jcl-root') && !window.__jclUpdatingStage && typeof window.tplMountJaniCinematicLetterboxStage === 'function') {
@@ -10947,6 +10956,16 @@
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
       window.tplBuildConnectionWebInspector?.(container, window.tplGetContextualData(tplId));
+      return;
+    }
+    if (tplId === 'anim-whiteout-fade') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
+        const el = document.getElementById(id); if (el) el.style.display = 'none';
+      }
+      window.tplBuildDocumentArticleFxInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'jani-cinematic-letterbox') {
