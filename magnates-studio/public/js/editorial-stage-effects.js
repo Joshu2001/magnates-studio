@@ -405,6 +405,15 @@
       ['speakerQuote','Quote','The details that seem small at first often tell the whole story.'],
       ['speakerTyping','Text reveal',['Typewriter','Word by word','Fade']],
       ['quoteColor','Text color','#f5f5f5'],
+      ['quoteFontFamily','Typeface',['Montserrat','Inter','Arial','Georgia']],
+      ['quoteBackdropStyle','Backdrop',['Charcoal gradient','Custom color','Image']],
+      ['quoteBackdropColor','Backdrop color','#343434'],
+      ['quoteShape','Portrait shape',['Circle','Rounded square','Square','Diamond']],
+      ['quoteRingStyle','Portrait ring',['Glow','Steady','Shimmer','Pulse','Off']],
+      ['quoteRingColor','Ring color','#ffffff'],
+      range('quoteRingBrightness','Ring brightness',0,1,.9),
+      range('quoteRingGlow','Ring glow',0,1,.65),
+      range('quoteRingSpeed','Ring animation speed',0,3,1),
       range('quoteStart','Quote start',0,.95,.18),range('quoteDuration','Quote duration',.05,1,.64),
       range('quoteFont','Quote size',.024,.075,.042),
       range('quoteBackdropOpacity','Background image visibility',0,1,.36),
@@ -459,7 +468,8 @@
       range('mapPinSize','Pin size',.05,.23,.14),
       range('mapTravelSpeed','Travel speed',.55,2.5,1,.05),
       ['mapStops','Route waypoints (lat, lon; …)','40.713, -74.006; 51.507, -0.128; 50.450, 30.523'],
-      ['mapDestination','Destination label','Kyiv, Ukraine'],
+      ['mapDestinationMode','Pin destination',['Selected country','Manual waypoints']],
+      ['mapDestination','Manual destination label','Kyiv, Ukraine'],
       ['mapRouteStyle','Route line',['Dashed','Solid','Dotted','Off']],['mapRouteColor','Route color','#ffc075'],
       range('mapRouteCurve','Route arch',0,.2,.07),
       range('mapZoom','Map zoom',1,3,1,.05),range('mapCenterX','Map center X',0,1,.5),range('mapCenterY','Map center Y',0,1,.45)
@@ -1790,18 +1800,25 @@
   }
 
   function drawSpeakerQuote(ctx,w,h,c,time) {
-    ctx.fillStyle='#303033';
+    ctx.fillStyle=c.quoteBackdropColor;
     ctx.fillRect(0,0,w,h);
     ctx.save();
     ctx.globalAlpha=c.quoteBackdropOpacity;
-    image(ctx,c.quoteBackdrop || documentaryAssets+'photo-night.webp',w,h,{scale:1.03+time*.04});
+    if(c.quoteBackdropStyle==='Image' || c.quoteBackdrop) image(ctx,c.quoteBackdrop || documentaryAssets+'photo-night.webp',w,h,{scale:1.03+time*.04});
     ctx.restore();
     editorialVignette(ctx,w,h,c.quoteVignette,c.quoteReach);
     const x=w*.12, y=h*.31, radius=h*.115;
     const portrait=loadImage(c.quotePortrait || base+'portrait.webp');
     ctx.save();
     ctx.beginPath();
-    ctx.arc(x+radius,y,radius,0,Math.PI*2);
+    const outline=()=>{
+      ctx.beginPath();
+      if(c.quoteShape==='Circle') ctx.arc(x+radius,y,radius,0,Math.PI*2);
+      else if(c.quoteShape==='Diamond') {
+        ctx.moveTo(x+radius,y-radius);ctx.lineTo(x+2*radius,y);ctx.lineTo(x+radius,y+radius);ctx.lineTo(x,y);ctx.closePath();
+      } else ctx.roundRect(x,y-radius,radius*2,radius*2,c.quoteShape==='Square'?0:radius*.34);
+    };
+    outline();
     ctx.fillStyle='#656063';
     ctx.fill();
     ctx.clip();
@@ -1810,16 +1827,32 @@
       image(ctx,c.quotePortrait || base+'portrait.webp',radius*2,radius*2);
     }
     ctx.restore();
-    ctx.strokeStyle=c.quoteColor;
-    ctx.lineWidth=h*.005;
-    ctx.beginPath();
-    ctx.arc(x+radius,y,radius,0,Math.PI*2);
-    ctx.stroke();
+    if(c.quoteRingStyle!=='Off') {
+      ctx.save();
+      const pulse=.65+.35*Math.sin(time*c.quoteRingSpeed*Math.PI*4);
+      ctx.globalAlpha=c.quoteRingBrightness*(c.quoteRingStyle==='Pulse'?pulse:1);
+      ctx.strokeStyle=c.quoteRingColor;
+      ctx.lineWidth=h*.005;
+      ctx.shadowColor=c.quoteRingColor;
+      ctx.shadowBlur=c.quoteRingStyle==='Steady'?0:h*.025*c.quoteRingGlow;
+      if(c.quoteRingStyle==='Shimmer') {
+        const gradient=ctx.createConicGradient(time*c.quoteRingSpeed*6,x+radius,y);
+        gradient.addColorStop(0,'transparent');
+        gradient.addColorStop(.36,c.quoteRingColor);
+        gradient.addColorStop(.56,'transparent');
+        gradient.addColorStop(1,'transparent');
+        ctx.strokeStyle=gradient;
+      }
+      outline();
+      ctx.stroke();
+      ctx.restore();
+    }
+    const family=c.quoteFontFamily+', sans-serif';
     const textX=x+radius*2+w*.055;
     ctx.fillStyle=c.quoteColor;
-    ctx.font='600 '+h*.073+'px Arial';
+    ctx.font='500 '+h*.073+'px '+family;
     ctx.fillText(c.speakerName,textX,y-h*.01,w*.6);
-    ctx.font=h*.047+'px Arial';
+    ctx.font='400 '+h*.047+'px '+family;
     ctx.fillText(c.speakerRole,textX,y+h*.055,w*.6);
     const phase=clamp((time-c.quoteStart)/c.quoteDuration);
     const quote='“'+c.speakerQuote+'”';
@@ -1830,7 +1863,7 @@
       : Math.floor(chars.length*phase);
     ctx.save();
     if(c.speakerTyping==='Fade') ctx.globalAlpha=smooth(phase);
-    ctx.font=h*c.quoteFont+'px Arial';
+    ctx.font='300 '+h*c.quoteFont+'px '+family;
     // Wrap the full quote first so the typewriter never moves previously drawn words.
     let row='', used=0, baseline=h*.55;
     for(const word of [...words,'']) {
@@ -1986,7 +2019,9 @@
           path.closePath();
         }
         landMask.addPath(path);
-        return {name,code,path};
+        const ring=polygons.map(polygon=>polygon[0]).sort((a,b)=>b.length-a.length)[0];
+        const center=ring?.reduce(([lat,lon],[x,y])=>[lat+y/ring.length,lon+x/ring.length],[0,0]);
+        return {name,code,path,center};
       });
       redrawEditorial('map-pin-drop');
     }).catch(()=>{countryPaths=[];});
@@ -2116,6 +2151,12 @@
       return;
     }
     const waypoints=mapWaypoints(c.mapStops);
+    const automatic=c.mapDestinationMode==='Selected country' && active[0]?.center;
+    const defaultRoute=c.mapStops==='40.713, -74.006; 51.507, -0.128; 50.450, 30.523';
+    if (automatic && active[0].name!=='Ukraine') {
+      if (defaultRoute) waypoints.splice(1);
+      waypoints[waypoints.length===1?1:waypoints.length-1]=automatic;
+    }
     const stops=waypoints.map(project);
     if(c.mapLabels==='On') {
       const cities=[['New York',40.713,-74.006],['London',51.507,-.128],['Cairo',30.044,31.236],
@@ -2168,7 +2209,7 @@
     renderMapPin(ctx,px,py-drop,h*c.mapPinSize,c);
     if(c.mapLabels==='On') {
       ctx.font=`700 ${Math.max(10,h*.024)}px Arial,sans-serif`;ctx.textBaseline='middle';
-      const label=(c.mapDestination || active[0]?.name || '').slice(0,48);
+      const label=(automatic ? (active[0].name==='Ukraine' && defaultRoute ? 'Kyiv, Ukraine' : active[0].name) : c.mapDestination || '').slice(0,48);
       const [lx,ly]=stops.at(-1);
       if(label) {
         const measured=ctx.measureText(label).width;

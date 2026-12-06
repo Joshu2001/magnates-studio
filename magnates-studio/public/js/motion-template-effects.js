@@ -631,6 +631,21 @@
           });
         }
       });
+      if (tpl.id==='speaker-quote-card') canvas.addEventListener('click',event=>{
+        if (!canvas.closest('#tpl-modal-preview-stage')) return;
+        const bounds=canvas.getBoundingClientRect();
+        const x=(event.clientX-bounds.left)/bounds.width;
+        const y=(event.clientY-bounds.top)/bounds.height;
+        const key=y>=.49?'speakerQuote':x<.28?'quotePortrait':y<.32?'speakerName':'speakerRole';
+        const field=document.getElementById('motion-effect-'+key);
+        if(!field) return;
+        if(field.type==='file') field.click();
+        else {
+          field.scrollIntoView({block:'nearest'});
+          field.focus();
+          field.select();
+        }
+      });
       if (['split', 'split-reveal'].includes(tpl.id)) {
         let drag = null;
         canvas.addEventListener('pointerdown', event => {

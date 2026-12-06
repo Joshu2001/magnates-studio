@@ -5062,9 +5062,43 @@
     });
   };
 
+  const backdropMotions=['Static','Left to right','Right to left','Top to bottom','Bottom to top','Zoom in','Zoom out','Orbit'];
+  window.tplBackdropMotionOptions = backdropMotions;
+  window.tplBackdropPose = function(data,time) {
+    const mode=data?.stageBackdropMotion || 'Static';
+    const amount=Number(data?.stageBackdropAmount ?? .16);
+    const phase=.5-.5*Math.cos(time*Number(data?.stageBackdropSpeed ?? 1)*Math.PI/4);
+    const offset=(phase-.5)*2*amount;
+    switch(mode) {
+      case 'Left to right': return [offset,0,1+2*amount];
+      case 'Right to left': return [-offset,0,1+2*amount];
+      case 'Top to bottom': return [0,offset,1+2*amount];
+      case 'Bottom to top': return [0,-offset,1+2*amount];
+      case 'Zoom in': return [0,0,1+phase*amount];
+      case 'Zoom out': return [0,0,1+(1-phase)*amount];
+      case 'Orbit': return [offset,Math.sin(time*Number(data?.stageBackdropSpeed ?? 1)*Math.PI/4)*amount,1+2*amount];
+      default: return [0,0,1];
+    }
+  };
+  function attachBackdropMotion(layer,data) {
+    const signature=JSON.stringify([data?.stageBackdropMotion,data?.stageBackdropAmount,data?.stageBackdropSpeed]);
+    if(layer._stageBackdropMotionSignature===signature) return;
+    layer._stageBackdropMotionSignature=signature;
+    layer._stageBackdropAnimation?.cancel();
+    if(!data?.stageBackdropMotion || data.stageBackdropMotion==='Static') return;
+    const frames=Array.from({length:49},(_,index)=>{
+      const [x,y,scale]=window.tplBackdropPose({...data,stageBackdropSpeed:1},index/6);
+      return {transform:'translate('+x*100+'%,'+y*100+'%) scale('+scale+')'};
+    });
+    layer._stageBackdropAnimation=layer.animate(frames,{duration:8000/Math.max(.1,Number(data.stageBackdropSpeed ?? 1)),iterations:Infinity});
+  }
+
   window.tplBuildUniversalBgHtml = function(data, templateId) {
     const st = resolveStageBackdropState(data);
     const hasCustomMedia = !!(data && data.bgMediaUrl);
+    const motionControls=`<label>Backdrop motion <select class="ubg-stage-motion">${backdropMotions.map(name=>`<option ${name===(data?.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}</select></label>
+      <label>Travel / zoom <input class="ubg-stage-amount" type="range" min="0" max=".4" step=".01" value="${Number(data?.stageBackdropAmount ?? .16)}"></label>
+      <label>Motion speed <input class="ubg-stage-speed" type="range" min=".1" max="3" step=".1" value="${Number(data?.stageBackdropSpeed ?? 1)}"></label>`;
     const styles = [
       { id: 'cyber_grid', label: 'Cyber Set', bg: 'linear-gradient(180deg,#090d1a 0%,#141a33 60%,#1e1b4b 100%)' },
       { id: 'solid_black', label: 'Solid Black', bg: '#050508' },
@@ -5651,6 +5685,7 @@
             </div>
           </div>
         ` : ''}
+        ${motionControls}
         <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
           <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
           <div style="display:flex;align-items:center;gap:4px;">
@@ -5678,6 +5713,10 @@
         window.tplRenderContextualInspector(tplId);
       }
     };
+    for(const [selector,key] of [['.ubg-stage-motion','stageBackdropMotion'],['.ubg-stage-amount','stageBackdropAmount'],['.ubg-stage-speed','stageBackdropSpeed']]) {
+      const field=container.querySelector(selector);
+      if(field) field.onchange=()=>window.tplSetContextualData(tplId,{[key]:field.type==='range'?Number(field.value):field.value});
+    }
     container.querySelectorAll('.ubg-style-btn').forEach(btn => {
       btn.onclick = () => {
         const style = btn.dataset.bgStyle || 'cyber_grid';
@@ -6179,6 +6218,7 @@
         window.tplMountUniversalBgCanvas(bgEl, st);
       }
     }
+    attachBackdropMotion(bgEl,data);
     if (data && data.fxZIndex !== undefined) {
       bgEl.style.zIndex = String(data.fxZIndex);
     }
@@ -6190,16 +6230,22 @@
     const render = window.tplMountUniversalBgCanvas(layer, state, true);
     return (ctx, width, height, time) => {
       render?.(time, width, height);
+      const [x,y,scale]=window.tplBackdropPose(data,time);
+      ctx.save();
+      ctx.translate(width*(.5+x),height*(.5+y));
+      ctx.scale(scale,scale);
+      ctx.translate(-width/2,-height/2);
       for (const canvas of layer.querySelectorAll('canvas')) {
         if (canvas.style.display !== 'none' && canvas.width && canvas.height) {
           ctx.drawImage(canvas, 0, 0, width, height);
         }
       }
+      ctx.restore();
     };
   };
 
   const STAGE_FX_CLIPBOARD_KEYS = [
-    'backdropStyle', 'backdropTintColor', 'bgPreset', 'fxZIndex',
+    'stageBackdropMotion', 'stageBackdropAmount', 'stageBackdropSpeed', 'backdropStyle', 'backdropTintColor', 'bgPreset', 'fxZIndex',
     'fxGrid', 'gridStyle', 'gridThickness', 'gridDensity', 'gridDepth', 'gridHorizon', 'gridPerspective', 'gridOpacity', 'gridColor',
     'fxEmbers', 'emberCount', 'bottomFireGlow', 'emberColor',
     'fxFire', 'fxFireReplica', 'fireReplicaStyle', 'fireMotionType', 'fireHeight', 'fireSpeed', 'fireTurbulence', 'fireAnchor', 'fireBlackKey', 'fireSparksCount', 'fireColor', 'fireSmoke', 'fireClones',

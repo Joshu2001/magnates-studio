@@ -397,8 +397,14 @@
     const ctx = canvas.getContext('2d');
     const w = canvas.width || 960;
     const h = canvas.height || 540;
-    drawGridBackground(ctx, w, h, d.bgStyle);
     const t = Number.isFinite(timeSec) ? timeSec : 3.2;
+    const [x,y,scale]=window.tplBackdropPose?.(d,t) || [0,0,1];
+    ctx.save();
+    ctx.translate(w*(.5+x),h*(.5+y));
+    ctx.scale(scale,scale);
+    ctx.translate(-w/2,-h/2);
+    drawGridBackground(ctx,w,h,d.bgStyle);
+    ctx.restore();
     for (const el of d.elements) {
       renderElement(ctx, el, w, h, t, d.globalGlow ?? 0.85, interactive, el.id === d.selectedId);
     }
@@ -438,7 +444,8 @@
       <div data-cw-root style="position:relative;width:100%;height:100%;overflow:hidden;user-select:none;background:#06070d;">
         <canvas data-cw-canvas width="960" height="540" style="width:100%;height:100%;display:block;cursor:${isInteractive ? 'crosshair' : 'default'};"></canvas>
         ${isInteractive ? `
-        <div data-cw-dock style="position:absolute;left:50%;bottom:12px;transform:translateX(-50%);display:flex;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;background:rgba(12,15,26,0.88);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.22);box-shadow:0 8px 28px rgba(0,0,0,0.45);z-index:10;flex-wrap:wrap;max-width:94%;">
+        <button type="button" data-cw-toggle aria-label="Connection tools" aria-expanded="false" style="position:absolute;left:16px;top:16px;width:36px;height:36px;border-radius:50%;border:1px solid #70618e;background:#221937;color:#fff;font-size:22px;cursor:pointer;z-index:11;">+</button>
+        <div data-cw-dock hidden style="position:absolute;left:16px;top:60px;align-content:start;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;background:rgba(12,15,26,0.88);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.22);box-shadow:0 8px 28px rgba(0,0,0,0.45);z-index:10;flex-wrap:wrap;max-width:94%;">
           ${[
             ['select', 'Select'],
             ['circle', 'Circle'],
@@ -468,6 +475,16 @@
 
     if (!isInteractive) return;
 
+    const toolsButton=container.querySelector('[data-cw-toggle]');
+    const dock=container.querySelector('[data-cw-dock]');
+    dock.style.bottom='auto';
+    dock.style.display='none';
+    toolsButton.onclick=()=>{
+      const open=dock.hidden;
+      dock.hidden=!open;
+      dock.style.display=open?'flex':'none';
+      toolsButton.setAttribute('aria-expanded',String(open));
+    };
     let live = data;
     const syncLive = () => {
       live = normalizeData(window.tplGetContextualData?.('connection-web') || live);
@@ -662,6 +679,13 @@
           </select>
         </label>
 
+        <label>Backdrop motion <select data-cw-global="stageBackdropMotion">
+          ${(window.tplBackdropMotionOptions || ['Static']).map(name=>`<option ${name===(d.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}
+        </select></label>
+        <label>Travel / zoom <input data-cw-global="stageBackdropAmount" type="range" min="0" max=".4" step=".01" value="${Number(d.stageBackdropAmount ?? .16)}"></label>
+        <label>Motion speed <input data-cw-global="stageBackdropSpeed" type="range" min=".1" max="3" step=".1" value="${Number(d.stageBackdropSpeed ?? 1)}"></label>
+        <label>Element glow <input data-cw-global="globalGlow" type="range" min="0" max="2" step=".05" value="${Number(d.globalGlow)}"></label>
+
         <div style="display:flex;flex-direction:column;gap:4px;">
           <div style="font-size:11px;color:#94a3b8;font-weight:600;">Elements (${d.elements.length})</div>
           <div style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;">
@@ -670,7 +694,7 @@
                 <span>${idx + 1}. ${el.label || el.kind} · ${(Number(el.startAt) || 0).toFixed(1)}s</span>
                 <button type="button" data-cw-del="${el.id}" style="border:none;background:none;color:#f87171;cursor:pointer;font-size:12px;">✕</button>
               </div>
-            `).join('') : '<div style="font-size:11px;color:#64748b;padding:6px;">Blank canvas — use the bottom bar to draw shapes or add logos.</div>'}
+            `).join('') : '<div style="font-size:11px;color:#64748b;padding:6px;">Blank canvas — use the + button to draw shapes or add logos.</div>'}
           </div>
         </div>
 
@@ -735,10 +759,14 @@
       refresh(next);
     });
 
-    container.querySelector('[data-cw-global="bgStyle"]')?.addEventListener('change', e => {
-      const next = { ...d, bgStyle: e.target.value };
-      commitPatch('connection-web', { bgStyle: e.target.value });
-      refresh(next);
+    container.querySelectorAll('[data-cw-global]').forEach(field=>{
+      field.addEventListener('change',()=>{
+        const key=field.dataset.cwGlobal;
+        const value=field.type==='range'?Number(field.value):field.value;
+        d[key]=value;
+        commitPatch('connection-web',{[key]:value});
+        refresh(d);
+      });
     });
 
     container.querySelectorAll('[data-cw-select]').forEach(row => {
