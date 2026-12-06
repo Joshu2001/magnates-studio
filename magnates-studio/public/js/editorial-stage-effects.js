@@ -1145,6 +1145,77 @@
     ctx.restore();
   }
 
+  const holeContours = new WeakMap();
+  function holeContour(mask) {
+    if (holeContours.has(mask)) return holeContours.get(mask);
+    const canvas=document.createElement('canvas');
+    canvas.width=canvas.height=192;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(mask,0,0,192,192);
+    const pixels=ctx.getImageData(0,0,192,192).data;
+    const contour=Array.from({length:120},(_,i)=>{
+      const angle=2*Math.PI*i/120;
+      const dx=Math.cos(angle), dy=Math.sin(angle);
+      for(let r=1;r<95;r++) {
+        const x=Math.round(96+r*dx), y=Math.round(96+r*dy);
+        if(pixels[(y*192+x)*4+3]>144) return {x:x/192-.5,y:y/192-.5,dx,dy};
+      }
+      return {x:dx*.45,y:dy*.45,dx,dy};
+    });
+    holeContours.set(mask,contour);
+    return contour;
+  }
+
+  function drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style) {
+    const contour=holeContour(mask);
+    const texture=loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
+    const count=style==='puncture-tear'?5:8;
+    const order={Right:0,Bottom:1,Left:2,Top:3}[c.peelFrom] ?? 3;
+    const curl=Math.min(mw,mh)*c.paperCurl;
+    for(let flap=0;flap<count;flap++) {
+      const from=Math.round(flap*120/count)+30*order;
+      const end=Math.round((flap+1)*120/count)+30*order;
+      const points=[];
+      for(let i=from;i<=end;i++) {
+        const point=contour[i%120];
+        points.push([cx+point.x*mw,cy+point.y*mh]);
+      }
+      const center=Math.floor((from+end)/2)%120;
+      const {dx,dy}=contour[center];
+      const [x,y]=points[Math.floor(points.length/2)];
+      const delay=motion==='Rolling peel'?flap*.026:flap*.043;
+      const turn=smooth((progress-delay)/.32);
+      const depth=curl*(.34+.66*turn)*(.73+.27*Math.sin(flap*2.31+1));
+      if (depth<.5) continue;
+      const tipX=x+dx*depth, tipY=y+dy*depth;
+      const [sx,sy]=points[0], [ex,ey]=points.at(-1);
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(sx,sy);
+      points.slice(1).forEach(([px,py])=>ctx.lineTo(px,py));
+      ctx.bezierCurveTo(ex+dx*depth*.58,ey+dy*depth*.58,tipX-dy*depth*.36,tipY+dx*depth*.36,tipX,tipY);
+      ctx.quadraticCurveTo(tipX+dy*depth*.31,tipY-dx*depth*.31,sx,sy);
+      ctx.closePath();
+      ctx.shadowColor=`rgba(22,16,9,${c.shadow*.76})`;
+      ctx.shadowBlur=depth*.17;
+      ctx.shadowOffsetX=dx*depth*.2;
+      ctx.shadowOffsetY=dy*depth*.2+depth*.11;
+      ctx.fillStyle=c.tone==='Cool gray'?'#d9dadd':'#e2d0b6';
+      ctx.fill();
+      ctx.clip();
+      ctx.shadowColor='transparent';
+      if(texture?.naturalWidth) ctx.drawImage(texture,x-depth*2,y-depth*2,depth*4,depth*4);
+      const shade=ctx.createLinearGradient(x,y,tipX,tipY);
+      shade.addColorStop(0,'rgba(49,33,21,.68)');
+      shade.addColorStop(.32,'rgba(90,67,43,.28)');
+      shade.addColorStop(.69,'rgba(255,250,236,.22)');
+      shade.addColorStop(1,'rgba(74,54,35,.24)');
+      ctx.fillStyle=shade;
+      ctx.fillRect(x-mw,y-mh,mw*2,mh*2);
+      ctx.restore();
+    }
+  }
+
   let holeSlab;
   function drawHoleCutout(ctx,w,h,c,outgoing,progress,style,motion) {
     const path=paperPath(style,0);
@@ -1177,6 +1248,10 @@
     layer.globalCompositeOperation='source-over';
 
     ctx.drawImage(holeSlab,0,0,w,h);
+    if (peeling || style==='puncture-tear') {
+      drawHoleFlaps(ctx,mask,cx,cy,mw,mh,c,progress,motion,style);
+      return;
+    }
 
     ctx.save();
     ctx.shadowColor=`rgba(14,9,6,${c.shadow*.8*Math.min(1,progress*8)})`;
@@ -1184,9 +1259,7 @@
     ctx.shadowOffsetY=h*.012*c.shadow;
     if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
     if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
-    const lift=peeling?Math.sin(progress*Math.PI)*c.paperCurl:0;
     ctx.translate(cx,cy);
-    ctx.scale(1+lift,1+lift*.48);
     ctx.drawImage(edge,-mw/2,-mh/2,mw,mh);
     ctx.restore();
   }
@@ -1233,6 +1306,20 @@
     ctx.shadowColor='transparent';
     const texture=loadImage('/assets/paper-cutout-transitions/peel-stock.webp');
     if(texture?.naturalWidth) ctx.drawImage(texture,-cross/2,-depth*.65,cross,depth*1.3);
+    for(let i=1;i<edge.length;i++) {
+      const [u0,v0]=edge[i-1], [u1,v1]=edge[i];
+      const x0=(u0-.5)*cross, x1=(u1-.5)*cross;
+      const y0=(v0-.5)*depth, y1=(v1-.5)*depth;
+      const lift=sign*curl*Math.sin(Math.PI*i/(edge.length-1));
+      const y=(y0+y1)/2;
+      if (Math.abs(lift)<.01) continue;
+      const shade=ctx.createLinearGradient(0,y,0,y+lift);
+      shade.addColorStop(0,'rgba(57,36,20,.65)');
+      shade.addColorStop(.46,'rgba(255,245,220,.30)');
+      shade.addColorStop(1,'rgba(67,43,25,.24)');
+      ctx.fillStyle=shade;
+      ctx.fillRect(x0,Math.min(y0,y1,y0+lift,y1+lift),x1-x0+.4,Math.abs(lift)+Math.abs(y1-y0)+2);
+    }
     ctx.restore();
   }
 
