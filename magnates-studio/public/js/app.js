@@ -41056,7 +41056,7 @@ function updateTopCustomizerFrame(seqTime, now) {
 
   const editorialId = topCustomizerState.currentTpl?.id;
   if (window.EditorialStage?.fields[editorialId]) {
-    window.MotionTemplateEffects.step(document.getElementById('tpl-modal-preview-stage'), editorialId, localSceneT);
+    window.MotionTemplateEffects.stepEditorTimeline(document.getElementById('tpl-modal-preview-stage'), editorialId, localSceneT);
   }
   const timerBadge = document.getElementById('tpl-modal-timer-badge');
   if (timerBadge) {

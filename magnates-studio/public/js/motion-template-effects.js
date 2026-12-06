@@ -410,6 +410,45 @@
     document.addEventListener('click', scheduleRefresh, true);
   }
 
+  function startPaperPreview(root, host, id) {
+    let previousFrame, lastDraw = -1, time = 0;
+    const preview = root.paperPreview = {
+      time:0, timelineTime:null, manual:false,
+      setTimelineTime(seconds) {
+        if ((this.timelineTime ?? 0) !== seconds) this.manual = true;
+        this.timelineTime = seconds;
+      }
+    };
+    function frame(now) {
+      if (!root.isConnected) return;
+      requestAnimationFrame(frame);
+      const state = window.topCustomizerState;
+      const duration = Number(root.dataset.duration) || 3;
+      const elapsed = previousFrame === undefined ? 0 : Math.min(.1, (now - previousFrame) / 1000);
+      previousFrame = now;
+      const editing = document.activeElement?.matches(
+        '.motion-effect-controls :is(input, textarea, select), #tpl-modal-preview-stage [contenteditable="true"]'
+      );
+      if (state?.isPlaying || preview.manual) {
+        time = Math.max(0, Math.min(duration, preview.timelineTime ?? 0));
+      } else if (!editing) {
+        time = (time + elapsed) % duration;
+      }
+      preview.time = time;
+      if (!root.querySelector('canvas')?.paperMesh?.active() && now - lastDraw >= 1000 / 30) {
+        lastDraw = now;
+        step(host, id, time);
+      }
+    }
+    requestAnimationFrame(frame);
+  }
+
+  function stepEditorTimeline(host, id, seconds) {
+    const root = host?.querySelector('.motion-template-effect');
+    if (root?.paperPreview) root.paperPreview.setTimelineTime(seconds);
+    else step(host, id, seconds);
+  }
+
   async function mountPaperMesh(surface, tpl, orbitEnabled) {
     const THREE = window.THREE;
     if (!THREE || !surface.isConnected) return;
@@ -455,9 +494,7 @@
     const mesh = new THREE.Mesh(geometry, material);
     mesh.frustumCulled = false;
     scene.add(mesh);
-
-    let startedAt = null;
-    let lastFrame = -1;
+    let wasEditing = false, lastFrame = -Infinity;
     const active = () => !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d') && !webgl.getContext().isContextLost();
     const drawFlat = () => {
       const root = surface.parentElement;
@@ -486,20 +523,19 @@
       if (controls) controls.enabled = editing && orbitEnabled();
       webgl.domElement.hidden = !editing;
       if (!editing) {
-        if (startedAt !== null) {
+        if (wasEditing) {
           controls?.reset();
           drawFlat();
         }
-        startedAt = null;
-        lastFrame = -1;
+        wasEditing = false;
+        lastFrame = -Infinity;
         return;
       }
-      startedAt ??= now;
-      const duration = Number(surface.parentElement?.dataset.duration) || 3;
-      const tick = Math.floor((now - startedAt) * 0.03);
-      if (tick !== lastFrame) {
-        lastFrame = tick;
-        const time = (tick / 30) % duration;
+      wasEditing = true;
+      const duration = Number(surface.parentElement.dataset.duration) || 3;
+      if (now - lastFrame >= 1000 / 30) {
+        lastFrame = now;
+        const time = surface.parentElement.paperPreview?.time ?? 0;
         const c = settings(tpl.id);
         inkContext.clearRect(0, 0, width, height);
         renderer(tpl.id).draw(inkContext, width, height, tpl, { ...c, foregroundPass: true }, time, duration);
@@ -560,9 +596,12 @@
             step(host,tpl.id,Number(root.dataset.time || 0));
           }
         });
-        if (paper) mountPaperMesh(canvas, tpl, ()=>orbit).catch(error=>{
-          console.warn('Paper WebGL preview unavailable', error);
-        });
+        if (paper) {
+          startPaperPreview(root, host, tpl.id);
+          mountPaperMesh(canvas, tpl, ()=>orbit).catch(error=>{
+            console.warn('Paper WebGL preview unavailable', error);
+          });
+        }
       });
       if (['split', 'split-reveal'].includes(tpl.id)) {
         let drag = null;
@@ -865,9 +904,7 @@
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
         if (root) { syncDuration(id, root); step(stage, id, Number(root.dataset.time || 0)); }
-        if ((id==='receipt' && ['style','motion'].includes(key)) ||
-            (id==='typewriter' && ['paperStyle','paperMotion'].includes(key)) ||
-            (id==='imessage' && key==='motion')) window.replayCustomizerMotion?.();
+        if (id==='imessage' && key==='motion') window.replayCustomizerMotion?.();
         if (key==='scenario' && id==='subject-25d-parallax') {
           const updated = settings(id);
           for (const titleKey of ['title','subtitle','stamp']) {
@@ -1166,5 +1203,5 @@
     const name = 'Sub-bass riser and drop.wav';
     return {id: clip.id + '-audio', name, url, file: {name, url, isAudio: true}, start: clip.start, duration: clip.duration, volume: 1};
   }
-  window.MotionTemplateEffects = {sceneDuration, supportsEditorial, supports: id => Object.hasOwn(fields, id), mount, step, inspector, draw, clip, audioClip};
+  window.MotionTemplateEffects = {sceneDuration, supportsEditorial, supports: id => Object.hasOwn(fields, id), mount, step, stepEditorTimeline, inspector, draw, clip, audioClip};
 })();
