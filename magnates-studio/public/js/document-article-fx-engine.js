@@ -17,6 +17,16 @@
 (function () {
   'use strict';
 
+  const FX_ACTIONS = [
+    { id: 'punch-zoom', label: 'Add Punch Zoom', badge: 'Vox Zoom', key: 'enablePunchZoom' },
+    { id: 'loupe', label: 'Add Loupe Callout', badge: 'Lens', key: 'enableLoupe' },
+    { id: 'dark-spotlight', label: 'Add Dark Spotlight', badge: 'Spotlight', style: 'dark-spotlight' },
+    { id: 'whiteout', label: 'Add Whiteout Fade', badge: 'Whiteout', style: 'whiteout' },
+    { id: 'highlighter', label: 'Add Animated Highlighter', badge: 'Sweep', key: 'enableHighlighter' },
+    { id: 'motion-blur', label: 'Motion Blur Crowds', badge: 'Motion Blur', key: 'enableMotionBlur' },
+    { id: 'camera-scroll', label: 'Document Camera Scroll (Down)', badge: 'Flow', key: 'enableScroll' }
+  ];
+
   const FX_STYLES = [
     { id: 'whiteout', label: 'Whiteout Fade' },
     { id: 'dark-spotlight', label: 'Dark Spotlight' },
@@ -38,6 +48,7 @@
     boxRadius: 6,
     fadeLevel: 0.86,
     focusZoom: 1.08,
+    enablePunchZoom: false,
     // Stackable FX toggles
     enableHighlighter: false,
     highlightColor: '#facc15',
@@ -96,8 +107,17 @@
         </div>
 
         ${isInteractive ? `
+        <button type="button" data-dafx-menu-btn style="position:absolute;top:10px;left:10px;z-index:25;padding:5px 10px;border-radius:8px;background:rgba(15,18,29,0.88);backdrop-filter:blur(8px);border:1px solid rgba(148,163,184,0.28);color:#f1f5f9;font-size:11px;font-weight:600;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,0.35);">FX Actions ▾</button>
         <div data-dafx-handle-box style="position:absolute;left:${bx}%;top:${by}%;width:${bw}%;height:${bh}%;border:1.5px dashed rgba(139,92,246,0.9);border-radius:${d.boxRadius}px;box-shadow:0 0 0 1px rgba(255,255,255,0.45);cursor:move;z-index:20;">
           <div data-dafx-resize style="position:absolute;right:-6px;bottom:-6px;width:12px;height:12px;border-radius:3px;background:#8b5cf6;border:2px solid #fff;cursor:nwse-resize;box-shadow:0 2px 6px rgba(0,0,0,0.4);"></div>
+        </div>
+        <div data-dafx-menu style="display:none;position:absolute;top:42px;left:12px;width:270px;background:rgba(16,18,26,0.96);backdrop-filter:blur(12px);border:1px solid rgba(148,163,184,0.24);border-radius:10px;box-shadow:0 16px 40px rgba(0,0,0,0.65);padding:8px;z-index:40;color:#f1f5f9;font-family:Inter,sans-serif;">
+          <div style="font-size:10px;font-weight:700;color:#94a3b8;letter-spacing:0.06em;padding:2px 4px 6px;display:flex;justify-content:space-between;">
+            <span>DOCUMENT FX ACTIONS</span>
+            <span>RIGHT-CLICK</span>
+          </div>
+          <input type="text" data-dafx-menu-search placeholder="Search actions (e.g. zoom, whiteout)..." style="width:100%;box-sizing:border-box;padding:6px 8px;border-radius:7px;background:#0b0d14;color:#f8fafc;border:1px solid rgba(59,130,246,0.65);font-size:11px;margin-bottom:6px;outline:none;" />
+          <div data-dafx-menu-list style="display:flex;flex-direction:column;gap:2px;max-height:210px;overflow-y:auto;"></div>
         </div>` : ''}
       </div>
     `;
@@ -134,7 +154,8 @@
     const loupeImg = root.querySelector('[data-dafx-loupe-img]');
 
     // Camera zoom + scroll
-    const zoom = 1 + ((Number(d.focusZoom) || 1.08) - 1) * p;
+    const targetZoom = d.enablePunchZoom ? Math.max(1.35, Number(d.focusZoom) || 1.35) : (Number(d.focusZoom) || 1.08);
+    const zoom = 1 + (targetZoom - 1) * p;
     const scrollY = isScroll
       ? ((d.scrollDirection === 'Up' ? 1 : -1) * (Number(d.scrollDistance) || 0.18) * 100 * p)
       : 0;
@@ -284,6 +305,69 @@
     });
 
     handleBox.addEventListener('pointerup', () => { drag = null; });
+
+    // Studio-style searchable Right-Click / FX Actions dropdown menu
+    const menu = root.querySelector('[data-dafx-menu]');
+    const menuBtn = root.querySelector('[data-dafx-menu-btn]');
+    const menuSearch = root.querySelector('[data-dafx-menu-search]');
+    const menuList = root.querySelector('[data-dafx-menu-list]');
+    if (menu && menuList && menuSearch) {
+      const renderMenuItems = (query = '') => {
+        const cur = getLive();
+        const q = query.trim().toLowerCase();
+        const items = FX_ACTIONS.filter(a => !q || a.label.toLowerCase().includes(q) || a.badge.toLowerCase().includes(q));
+        menuList.innerHTML = items.map(a => {
+          const isActive = a.style ? cur.fxStyle === a.style : !!cur[a.key];
+          return `
+            <button type="button" data-dafx-act="${a.id}" style="display:flex;align-items:center;justify-content:space-between;width:100%;padding:6px 8px;border-radius:6px;border:none;background:${isActive ? 'rgba(139,92,246,0.22)' : 'transparent'};color:#e2e8f0;font-size:11.5px;cursor:pointer;text-align:left;">
+              <span>${a.label}</span>
+              <span style="font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px;background:${isActive ? '#8b5cf6' : 'rgba(56,189,248,0.14)'};color:${isActive ? '#fff' : '#38bdf8'};">${isActive ? '1 Active' : a.badge}</span>
+            </button>
+          `;
+        }).join('');
+        menuList.querySelectorAll('[data-dafx-act]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const act = FX_ACTIONS.find(x => x.id === btn.dataset.dafxAct);
+            if (!act) return;
+            const latest = getLive();
+            const patch = act.style
+              ? { fxStyle: act.style }
+              : { [act.key]: !latest[act.key] };
+            const next = Object.assign({}, latest, patch);
+            commitPatch(patch);
+            applyFrame(container, window.topCustomizerState?.currentTime ?? 1.4, next);
+            window.tplBuildDocumentArticleFxInspector?.(document.getElementById('tpl-modal-dynamic-controls'), next);
+            renderMenuItems(menuSearch.value);
+          });
+        });
+      };
+
+      const openMenu = (x, y) => {
+        renderMenuItems(menuSearch.value);
+        menu.style.display = 'block';
+        if (x !== undefined && y !== undefined) {
+          const rect = root.getBoundingClientRect();
+          menu.style.left = `${Math.max(8, Math.min(rect.width - 280, x - rect.left))}px`;
+          menu.style.top = `${Math.max(8, Math.min(rect.height - 260, y - rect.top))}px`;
+        }
+        menuSearch.focus();
+      };
+
+      menuBtn?.addEventListener('click', e => {
+        e.stopPropagation();
+        if (menu.style.display === 'block') menu.style.display = 'none';
+        else openMenu();
+      });
+      root.addEventListener('contextmenu', e => {
+        e.preventDefault();
+        openMenu(e.clientX, e.clientY);
+      });
+      menuSearch.addEventListener('input', () => renderMenuItems(menuSearch.value));
+      menu.addEventListener('pointerdown', e => e.stopPropagation());
+      document.addEventListener('pointerdown', e => {
+        if (!menu.contains(e.target) && e.target !== menuBtn) menu.style.display = 'none';
+      });
+    }
   }
 
   function step(container, timeSec, rawData) {
