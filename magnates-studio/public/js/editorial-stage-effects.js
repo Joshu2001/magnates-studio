@@ -566,11 +566,10 @@
     });
     const reverse = c.direction === 'Right to left';
     const units = rows.map(row => c.direction === 'Word by word' ? row.match(/\S+\s*/g) || [] : Array.from(row));
-    // Each line ends with a return, except a single-line sample stays seated after finishing.
+    // Each line ends with a return, including the final line so the sheet rolls up.
     const returnBeats = 3;
-    const lineReturn = (i) => (i < units.length - 1 ? returnBeats : 0);
-    const total = Math.max(1, units.reduce((sum, line, i) => sum + line.length + lineReturn(i), 0));
-    let beat = clamp(time * c.speed * 1.25) * total;
+    const total = Math.max(1, units.reduce((sum, line) => sum + line.length + returnBeats, 0));
+    let beat = clamp(time * c.speed * 1.45) * total;
     let rowIndex = 0;
     while (rowIndex < units.length - 1 && beat >= units[rowIndex].length + returnBeats) {
       beat -= units[rowIndex].length + returnBeats;
@@ -579,16 +578,18 @@
     const row = units[rowIndex];
     const count = Math.min(row.length, Math.floor(beat));
     const shown = count ? (reverse ? row.slice(-count) : row.slice(0, count)).join('') : '';
-    const returnProgress = rowIndex < units.length - 1 ? smooth((beat - row.length) / returnBeats) : 0;
+    const returnProgress = smooth((beat - row.length) / returnBeats);
     const maxColumns = rows.reduce((max, line) => Math.max(max, Array.from(line).length), 1);
-    // Keep the sheet seated on the photographed roller while stepping sideways per keystroke.
-    const stepWidth = Math.min(pitch, w * .14 / maxColumns);
+    // Keep the sheet centered on the photographed roller while stepping sideways per keystroke.
+    const stepWidth = Math.min(pitch, w * .08 / maxColumns);
+    const lineSpan = Array.from(row.join('')).length * stepWidth;
+    const nextSpan = rowIndex < units.length - 1 ? Array.from(units[rowIndex + 1].join('')).length * stepWidth : 0;
     const travel = Array.from(shown).length * stepWidth;
     const strike = beat < row.length ? Math.sin((beat % 1) * Math.PI) ** 8 * c.keyMotion : 0;
     const lineHeight = size * 1.6;
     const typingBaseline = h * .64;
     return {
-      x: (reverse ? 1 : -1) * travel * (1 - returnProgress),
+      x: (reverse ? -1 : 1) * ((lineSpan * .5 - travel) * (1 - returnProgress) + nextSpan * .5 * returnProgress),
       y: -(rowIndex + returnProgress) * lineHeight - strike * h * .003,
       strike,
       keyIndex: count,
