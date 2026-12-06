@@ -15,7 +15,7 @@
       range(key+'Strength',label+' motion strength',0,1,.65),
       range(key+'X',label+' horizontal position',0,1,[.64,.23,.82][index]),
       range(key+'Y',label+' vertical position',0,1,[.63,.70,.73][index]),
-      range(index===0?'impactScale':key+'Scale',label+' scale',.15,1.5,index===0?.95:.46)
+      range(index===0?'impactScale':key+'Scale',label+' scale',.15,1.5,index===0?.70:.46)
     ];
   }
   const range = (key, label, min, max, value, step = .01) => [key, label, min, max, step, value];
@@ -219,6 +219,18 @@
       range('titleSize','Title size',.025,.22,.115),
       range('neckLine','Neck mask height',.28,.86,.69),
       range('impactAmount','Tint strength',0,1,.49)
+    ],
+    'background-handoff': [
+      photo('firstBackground','Opening background'),photo('nextBackground','Revealed background'),
+      photo('handoffSubject','Foreground cutout'),
+      ['revealStyle','Background transition',['Wipe','Ink spread','Crossfade','Slide','Iris']],
+      ['revealDirection','Reveal direction',['Top to bottom','Bottom to top','Left to right','Right to left']],
+      range('revealStart','Reveal start',0,.9,.32),range('revealLength','Reveal duration',.05,.9,.42),
+      range('handoffZoom','Camera zoom',0,.35,.08),range('handoffGlitch','Glitch strength',0,1,.16),
+      range('handoffSubjectOpacity','Foreground opacity',0,1,1),
+      range('handoffSubjectScale','Foreground scale',.15,1.5,.74),
+      range('handoffSubjectX','Foreground horizontal position',0,1,.50),
+      range('handoffSubjectY','Foreground vertical position',0,1,.60)
     ],
     'screen-blur': [
       ['recording','Screen image or video','media',null,null,''],
@@ -1402,7 +1414,7 @@
   }
 
   function drawImpactCutout(ctx,w,h,c,time,key,index) {
-    const url=c[key] || (index===0 ? upgradedAssets+'impact-portrait.webp' : '');
+    const url=c[key] || (index===0 ? upgradedAssets+'impact-full-body.webp' : '');
     if (!url || time<c[key+'Start']) return;
 
     const progress=clamp((time-c[key+'Start'])/c[key+'Duration']);
@@ -1518,6 +1530,55 @@
       layer.restore();
     }
     ctx.drawImage(impactLayer,0,0);
+  }
+
+  function drawBackgroundHandoff(ctx,w,h,c,time) {
+    const first=c.firstBackground || documentaryAssets+'photo-street.webp';
+    const next=c.nextBackground || documentaryAssets+'photo-city.webp';
+    const subject=c.handoffSubject || upgradedAssets+'impact-full-body.webp';
+    const reveal=smooth((time-c.revealStart)/c.revealLength);
+    const {vertical,reverse}=impactAxis(c.revealDirection);
+    const sign=reverse ? -1 : 1;
+    const glitchTick=Math.floor(time*48);
+    const glitch=glitchTick%11<2 ? Math.sin(glitchTick*7)*c.handoffGlitch : 0;
+    const zoom=1+c.handoffZoom*time;
+    image(ctx,first,w,h,{scale:zoom});
+    if (reveal>0) {
+      ctx.save();
+      if (reveal<1) {
+        if (c.revealStyle==='Crossfade') {
+          ctx.globalAlpha=reveal;
+        } else if (c.revealStyle==='Slide') {
+          ctx.translate(vertical?0:-sign*w*(1-reveal),vertical?-sign*h*(1-reveal):0);
+        } else {
+          ctx.beginPath();
+          if (c.revealStyle==='Iris') {
+            ctx.arc(w/2,h/2,Math.hypot(w,h)*reveal/2,0,Math.PI*2);
+          } else {
+            // Sample a fixed noise field along the advancing edge so the ink stays coherent.
+            const ink=c.revealStyle==='Ink spread';
+            const start=reverse?1:0;
+            const point=(along,cross)=>vertical?[cross*w,along*h]:[along*w,cross*h];
+            ctx.moveTo(...point(start,0));
+            for(let column=0;column<=80;column++) {
+              const cross=column/80;
+              const fringe=ink ? (inkNoise(cross*11,0)*.25+inkNoise(cross*31,1)*.11-.18)*Math.sin(reveal*Math.PI) : 0;
+              ctx.lineTo(...point(start+sign*clamp(reveal+fringe),cross));
+            }
+            ctx.lineTo(...point(start,1));
+            ctx.closePath();
+          }
+          ctx.clip();
+        }
+      }
+      image(ctx,next,w,h,{scale:zoom});
+      ctx.restore();
+    }
+    ctx.save();
+    ctx.globalAlpha=c.handoffSubjectOpacity;
+    ctx.translate(w*(c.handoffSubjectX-.5+glitch*.055),h*(c.handoffSubjectY-.5));
+    image(ctx,subject,w,h,{contain:true,scale:c.handoffSubjectScale*zoom});
+    ctx.restore();
   }
 
   const screenVideos=new Map();
@@ -2322,6 +2383,8 @@
       drawStatic(ctx,w,h,c,time,seconds);
     } else if (tpl.id === 'color-impact') {
       drawColorImpact(ctx,w,h,c,time);
+    } else if (tpl.id === 'background-handoff') {
+      drawBackgroundHandoff(ctx,w,h,c,time);
     } else if (tpl.id === 'screen-blur') {
       drawScreenRecording(ctx,w,h,c,seconds);
     } else if (tpl.id === 'map-pin-drop') {

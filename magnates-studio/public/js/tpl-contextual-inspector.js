@@ -8669,6 +8669,8 @@
   };
 
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    // Editorial settings redraw through MotionTemplateEffects after this update.
+    if (tplId === 'map-pin-drop' && window.MotionTemplateEffects?.supportsEditorial(tplId)) return;
     if (tplId === 'window-flythrough') {
       window.WindowFlythrough.refresh(document.getElementById('tpl-modal-preview-stage'), data);
       return;
