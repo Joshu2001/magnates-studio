@@ -48,11 +48,7 @@
     'Center puncture': ['puncture-tear', 1],
     'Torn heart cutout': ['heart-tear', 1]
   };
-  const paperOverlayCutouts = {
-    'hole-burst': { file: 'hole-burst-0.jpg', shape: 'circle' },
-    'puncture-tear': { file: 'puncture-tear-0.png', shape: 'puncture' },
-    'heart-tear': { file: 'heart-tear-0.jpg', shape: 'heart' }
-  };
+  const paperHoleCutouts = new Set(['hole-burst', 'puncture-tear', 'heart-tear']);
   const paperMotions = {
     burst:'Split and scatter', crumple:'Crumple and lift', strip:'Horizontal tear',
     strips:'Staggered strips', peel:'Rolling peel', 'black-rip':'Jagged sweep',
@@ -71,10 +67,7 @@
       const selected=choice==='Match paper style'?paperMotions[paperCuts[style]?.[0] || 'burst']:choice;
       return `/assets/paper-cutout-transitions/motion-${selected.toLowerCase().replaceAll(' ','-')}.webp`;
     }
-    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) {
-      const slug = paperCuts[choice][0];
-      return paperOverlayCutouts[slug] ? `/assets/paper-cutout-transitions/${paperOverlayCutouts[slug].file}` : paperPath(slug,0);
-    }
+    if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) return paperPath(paperCuts[choice][0],0);
     if (isTypewriter(id) && key==='look' && typewriterPoses[choice]) return base+typewriterPoses[choice].asset;
     if (key==='sceneBackdrop') return backdropPhotos[choice];
     if (id==='static-transition' && key==='backdrop') return staticBackdrops[choice];
@@ -1149,58 +1142,45 @@
     ctx.restore();
   }
 
-  function drawOverlayCutout(ctx,w,h,c,outgoing,progress,spec) {
-    const cx=w*c.growthX, cy=h*c.growthY;
-    const reach=Math.hypot(Math.max(cx,w-cx),Math.max(cy,h-cy));
-    const r=reach*smooth(progress)*(1+c.paperRoughness*.14);
-    const trace=()=>{
-      for (let i=0;i<=180;i++) {
-        const t=i*Math.PI/90;
-        let px, py;
-        if (spec.shape==='heart') {
-          const hx=16*Math.sin(t)**3;
-          const hy=-(13*Math.cos(t)-5*Math.cos(2*t)-2*Math.cos(3*t)-Math.cos(4*t));
-          const scale=r/13*(1+paperBite(t)*c.paperRoughness*.08);
-          px=cx+hx*scale; py=cy+hy*scale;
-        } else {
-          const asym=spec.shape==='puncture'?(1+.24*Math.sin(t*2+.6)+.16*Math.cos(t*3-.4)):1;
-          const edge=r*asym*(1+paperBite(t)*c.paperRoughness*.14);
-          px=cx+Math.cos(t)*edge; py=cy+Math.sin(t)*edge;
-        }
-        if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
-      }
-      ctx.closePath();
-    };
-    ctx.save();
-    ctx.beginPath();
-    ctx.rect(0,0,w,h);
-    trace();
-    ctx.clip('evenodd');
-    image(ctx,outgoing,w,h);
-    ctx.restore();
-
-    const asset=loadImage(`/assets/paper-cutout-transitions/${spec.file}`);
-    if (asset?.naturalWidth) {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(0,0,w,h);
-      trace();
-      ctx.clip('evenodd');
-      ctx.globalAlpha=Math.min(.9,smooth(progress*2.2)*(1-smooth((progress-.78)/.22)*.55));
-      if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
-      if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
-      const box=Math.max(w,h)*(0.45+smooth(progress)*1.35);
-      ctx.drawImage(asset,cx-box/2,cy-box/2,box,box);
-      ctx.restore();
+  let holeSlab;
+  function drawHoleCutout(ctx,w,h,c,outgoing,progress,style) {
+    const path=paperPath(style,0);
+    const edge=loadImage(path);
+    const mask=loadImage(path.replace('.webp','-face.webp'));
+    if (![edge,mask,loadImage(outgoing)].every(asset=>asset?.naturalWidth)) {
+      image(ctx,outgoing,w,h);
+      return;
     }
+    const p=smooth(progress);
+    const s=.18+p*2.95;
+    const cx=w*c.growthX, cy=h*c.growthY;
+    const mw=w*s, mh=h*s;
+    const mx=cx-mw/2, my=cy-mh/2;
+
+    holeSlab ||= document.createElement('canvas');
+    holeSlab.width=Math.round(w); holeSlab.height=Math.round(h);
+    const layer=holeSlab.getContext('2d');
+    layer.clearRect(0,0,w,h);
+    layer.fillStyle='#fff';
+    layer.fillRect(0,0,w,h);
+    // Punch out only the scaled hole area using the real face mask.
+    layer.globalCompositeOperation='destination-out';
+    layer.fillRect(mx,my,mw,mh);
+    layer.globalCompositeOperation='source-over';
+    layer.drawImage(mask,mx,my,mw,mh);
+    layer.globalCompositeOperation='source-in';
+    image(layer,outgoing,w,h);
+    layer.globalCompositeOperation='source-over';
+
+    ctx.drawImage(holeSlab,0,0,w,h);
+
     ctx.save();
-    ctx.beginPath();
-    trace();
-    ctx.shadowColor=`rgba(20,12,8,${c.shadow*.65})`;
-    ctx.shadowBlur=h*.018*c.shadow;
-    ctx.strokeStyle=c.tone==='Warm cream'?'#e5d3b3':'#ece8de';
-    ctx.lineWidth=h*.007*Math.min(1,progress*10);
-    ctx.stroke();
+    ctx.shadowColor=`rgba(14,9,6,${c.shadow*.8*Math.min(1,progress*8)})`;
+    ctx.shadowBlur=h*.024*c.shadow;
+    ctx.shadowOffsetY=h*.012*c.shadow;
+    if (c.tone==='Warm cream') ctx.filter='sepia(.38)';
+    if (c.tone==='Cool gray') ctx.filter='brightness(.85)';
+    ctx.drawImage(edge,mx,my,mw,mh);
     ctx.restore();
   }
 
@@ -1224,8 +1204,8 @@
       drawRollingScroll(ctx,w,h,c,outgoing,progress);
       return;
     }
-    if (paperOverlayCutouts[style] && !['Rolling scroll','Rolling peel','Lift and peel','Procedural curl'].includes(motion)) {
-      drawOverlayCutout(ctx,w,h,c,outgoing,progress,paperOverlayCutouts[style]);
+    if (paperHoleCutouts.has(style) && !['Rolling scroll','Rolling peel','Lift and peel','Procedural curl'].includes(motion)) {
+      drawHoleCutout(ctx,w,h,c,outgoing,progress,style);
       return;
     }
     if ((motion==='Spreading reveal' || motion==='Procedural spread')) {
