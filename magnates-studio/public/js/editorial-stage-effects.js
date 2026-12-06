@@ -113,6 +113,7 @@
     }
     if (id==='paper-cutout-transitions' && key==='paperMotion') {
       const selected=choice==='Match paper style'?paperMotions[paperCuts[style]?.[0] || 'burst']:choice;
+      if (selected==='Paper recede') return inkPreviewSvg('<rect width="180" height="86" rx="8" fill="#1e293b"/><path d="M0,0 H180 V30 Q120,44 74,34 T0,42 Z" fill="#f4efe6"/><path d="M0,42 Q40,32 74,34 Q120,44 180,30 V0 H0 Z" fill="#334155" opacity=".75"/><path d="M90,38 V62 M80,52 L90,62 L100,52" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>');
       return `/assets/paper-cutout-transitions/motion-${selected.toLowerCase().replaceAll(' ','-')}.webp`;
     }
     if (id==='paper-cutout-transitions' && key==='style' && paperCuts[choice]) {
@@ -222,7 +223,7 @@
       photo('outgoing','Outgoing image on paper'),photo('incoming','Image revealed underneath'),
       ['direction','Direction',['As designed','Opposite','Quarter turn']],
       ['tone','Paper tone',['Original','Warm cream','Cool gray']],
-      ['paperMotion','Paper motion',['Match paper style',...new Set([...Object.values(paperMotions),'Procedural curl','Procedural spread','Rolling scroll'])]],
+      ['paperMotion','Paper motion',['Match paper style',...new Set([...Object.values(paperMotions),'Procedural curl','Procedural spread','Rolling scroll','Paper recede'])]],
       range('paperSpeed','Motion speed',.35,2.5,1,.05),
       ['paperPlayback','Playback direction',['Forward','Reverse']],
       ['peelFrom','Peel starts at',['Top','Bottom','Left','Right']],
@@ -1557,6 +1558,78 @@
     drawInkAtmosphere(ctx,w,h,c,time);
   }
 
+  let paperRecedeSlab, paperRecedeField;
+  function drawPaperRecede(ctx,w,h,c,outgoing,progress) {
+    const outImg=loadImage(outgoing);
+    if (!outImg?.naturalWidth) return;
+    const p=smooth(progress);
+    const cols=280, rows=Math.max(64,Math.min(280,Math.round(cols*h/w)));
+    const rough=clamp(c.paperRoughness ?? .65);
+    const key=[rows,c.peelFrom,c.growthX,c.growthY,rough].join(':');
+    if (paperRecedeField?.key!==key) {
+      paperRecedeSlab ||= document.createElement('canvas');
+      paperRecedeSlab.width=cols; paperRecedeSlab.height=rows;
+      const layer=paperRecedeSlab.getContext('2d');
+      const values=new Float32Array(cols*rows);
+      let min=Infinity, max=-Infinity;
+      for (let j=0;j<rows;j++) for (let i=0;i<cols;i++) {
+        const x=i/(cols-1), y=j/(rows-1);
+        const n=(inkNoise(x*7,y*6)-.5)*.65+(inkNoise(x*21,y*19)-.5)*.28+(inkNoise(x*52,y*47)-.5)*.12;
+        let baseDrain;
+        if (c.peelFrom==='Bottom') baseDrain=1-y;
+        else if (c.peelFrom==='Left') baseDrain=x;
+        else if (c.peelFrom==='Right') baseDrain=1-x;
+        else baseDrain=Math.hypot((x-(c.growthX??.5))*1.25, y-(c.growthY??.5))*.55 + y*.45;
+        const val=baseDrain+n*(.18+rough*.55);
+        values[j*cols+i]=val;
+        if (val<min) min=val;
+        if (val>max) max=val;
+      }
+      paperRecedeField={key,values,min,max,layer,frame:layer.createImageData(cols,rows)};
+    }
+    const {values,min,max,layer,frame}=paperRecedeField;
+    const threshold=min+(max-min)*p;
+    const edgeRgb=c.tone==='Warm cream'?[229,211,179]:c.tone==='Cool gray'?[210,214,222]:[242,238,230];
+    // Build mask: white where paper/outgoing remains, transparent where it has receded.
+    for (let i=0;i<values.length;i++) {
+      const diff=values[i]-threshold;
+      const a=clamp((diff+.015)/.03);
+      frame.data[i*4]=edgeRgb[0];
+      frame.data[i*4+1]=edgeRgb[1];
+      frame.data[i*4+2]=edgeRgb[2];
+      frame.data[i*4+3]=Math.round(255*a);
+    }
+    layer.putImageData(frame,0,0);
+
+    // Composite receding outgoing image clipped to the receding paper mask, plus torn paper lip.
+    holeSlab ||= document.createElement('canvas');
+    holeSlab.width=Math.round(w); holeSlab.height=Math.round(h);
+    const outLayer=holeSlab.getContext('2d');
+    outLayer.clearRect(0,0,w,h);
+    outLayer.globalCompositeOperation='source-over';
+    outLayer.drawImage(paperRecedeSlab,0,0,w,h);
+    outLayer.globalCompositeOperation='source-in';
+    const recScale=1-p*.16;
+    outLayer.save();
+    outLayer.translate(w*(c.growthX??.5),h*(c.growthY??.5));
+    outLayer.scale(recScale,recScale);
+    outLayer.translate(-w*(c.growthX??.5),-h*(c.growthY??.5));
+    image(outLayer,outgoing,w,h);
+    outLayer.restore();
+
+    // Draw torn paper rim behind the receding outgoing photo.
+    outLayer.globalCompositeOperation='destination-over';
+    outLayer.drawImage(paperRecedeSlab,-w*.006*p,-h*.006*p,w*(1+.012*p),h*(1+.012*p));
+    outLayer.globalCompositeOperation='source-over';
+
+    ctx.save();
+    ctx.globalAlpha*=1-smooth((progress-.90)/.10);
+    ctx.shadowColor=`rgba(14,9,6,${(c.shadow??.55)*.75})`;
+    ctx.shadowBlur=h*.022*(c.shadow??.55);
+    ctx.drawImage(holeSlab,0,0,w,h);
+    ctx.restore();
+  }
+
   function drawPaperCut(ctx,w,h,c,time) {
     const [style,count]=paperCuts[c.style] || paperCuts['Torn opening'];
     const outgoing=c.outgoing || documentaryAssets+'photo-night.webp';
@@ -1584,6 +1657,10 @@
     const motion=c.paperMotion==='Match paper style'
       ? paperMotions[style]
       : c.paperMotion;
+    if (motion==='Paper recede') {
+      drawPaperRecede(ctx,w,h,c,outgoing,progress);
+      return;
+    }
     if (paperHoleCutouts.has(style)) {
       ctx.save();
       ctx.globalAlpha*=1-smooth((progress-.89)/.11);
