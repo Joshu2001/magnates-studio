@@ -507,7 +507,7 @@
       photo('grungeBackgroundImage','Custom background image'),
       ['grungeBackgroundColor','Background color','#161313'],
       ['grungeFill','Letter fill',['Match style','Solid color','Image or video','Moving light']],
-      ['grungeMedia','Image or video inside text','media',null,null,''],
+      ['grungeMedia','Image or video clipped inside text','media',null,null,''],
       ['grungeTextColor','Custom text color','#bd8149'],
       ['grungeMotion','Text entrance',['Fade','Scale','Wipe','Press','Static']],
       range('grungeEntrance','Entrance duration',.15,2,.65),

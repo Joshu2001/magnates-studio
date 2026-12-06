@@ -994,6 +994,14 @@
         }
         current[key] = input.type === 'range' ? Number(input.value) : input.value;
         const patch = {[key]: current[key]};
+        // A custom color is an explicit fill choice; select solid lettering so
+        // the preset's material fill cannot hide the chosen color.
+        if (id === 'grunge-text' && key === 'grungeTextColor') {
+          current.grungeFill = 'Solid color';
+          patch.grungeFill = current.grungeFill;
+          const fillMode = panel.querySelector('#motion-effect-grungeFill');
+          if (fillMode) fillMode.value = current.grungeFill;
+        }
         // Picking a color is an explicit override: switch the source mode too,
         // otherwise the preset accent masks the new value until another click.
         if (id === 'countdown-timer' && key === 'accent') {
