@@ -26853,7 +26853,7 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(135deg, #f2efe8 0%, #d8d0bd 52%, #17151a 100%)',
     description: 'Rapid cuts through article images with editable crop and highlight alignment.',
     tags: ['Match Cut', 'Masked Typography', 'Editorial', 'Newsprint', 'Kinetic Text'],
-    defaultImage: '/assets/match-cut/articles/page-1.png',
+    defaultImage: '/assets/match-cut/articles/wikipedia-capture.webp',
     previewType: 'matchCutMask',
     isTesterTemplate: true
   },
@@ -36867,7 +36867,7 @@ function openTopTemplateCustomizer(tpl) {
       window.tplSetContextualData(tpl.id, Object.assign({}, matchDefaults, window.tplGetContextualData(tpl.id), {screenshotMode:tpl.id === 'match-cut-screenshots'}));
     }
     const savedMatchConfig = window.tplGetContextualData?.(tpl.id) || matchDefaults;
-    topCustomizerState.duration = Math.max(0.4, ((Number(savedMatchConfig.pageCount) || 12)-1) / ((Number(savedMatchConfig.cutsPerSecond)||20)*(Number(savedMatchConfig.speed)||1)) + (Number(savedMatchConfig.endHold)||0));
+    topCustomizerState.duration = window.tplMatchCutDuration?.(savedMatchConfig) ?? 2.8;
     topCustomizerState.primaryUrl = '';
     topCustomizerState.secondaryUrl = '';
     topCustomizerState.originalPhotoUrl = '';

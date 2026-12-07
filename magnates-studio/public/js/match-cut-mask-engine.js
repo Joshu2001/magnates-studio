@@ -1,6 +1,6 @@
 /*
  * Match Cut · Masked Editorial Pages
- * Native HTML/CSS text layers and a deterministic frame clock; no raster assets.
+ * Editable text and article screenshots driven by a deterministic frame clock.
  */
 (function () {
   'use strict';
@@ -8,10 +8,37 @@
   const ID = 'match-cut-mask';
   const activeID = () => window.topCustomizerState?.currentTpl?.id === 'match-cut-screenshots' ? 'match-cut-screenshots' : ID;
   const imageCache = new Map();
-  function screenshotPage(cfg, index) {
-    const pages = cfg.screenshotPages?.length ? cfg.screenshotPages : Array.from({length:12}, (_,i) => '/assets/match-cut/articles/page-' + (i+1) + '.png');
-    return pages[index % pages.length];
+  const articleSources = [
+    { name: 'Wikipedia', url: 'https://en.wikipedia.org/wiki/World_War_II', file: 'wikipedia' },
+    { name: 'Britannica', url: 'https://www.britannica.com/event/World-War-II', file: 'britannica' },
+    { name: 'Simple English Wikipedia', url: 'https://simple.wikipedia.org/wiki/World_War_II', file: 'simple-wikipedia' }
+  ];
+
+  function screenshotPages(cfg) {
+    return cfg.screenshotPages?.length ? cfg.screenshotPages
+      : articleSources.map(source => '/assets/match-cut/articles/' + source.file + '-capture.webp');
   }
+
+  function screenshotPage(cfg, index) {
+    return screenshotPages(cfg)[index];
+  }
+
+  function screenshotGeometry(cfg, width, height, imageWidth, imageHeight) {
+    const scale = Math.max(width / imageWidth, height / imageHeight) * cfg.screenshotScale;
+    const w = imageWidth * scale;
+    const h = imageHeight * scale;
+    const left = (width - w) * cfg.screenshotX / 100;
+    const top = (height - h) * cfg.screenshotY / 100;
+    const stock = !cfg.screenshotPages?.length;
+    return {
+      left, top, w, h,
+      highlightX: stock ? left + w / 2 : width / 2,
+      highlightY: stock ? top + h * cfg.quotePosition / 100 : height * cfg.quotePosition / 100,
+      highlightWidth: (stock ? w : width) * cfg.highlightWidth / 100,
+      highlightHeight: (stock ? h : height) * cfg.highlightHeight / 100
+    };
+  }
+
   function imageFor(url) {
     if (!imageCache.has(url)) { const image = new Image(); image.crossOrigin = 'anonymous'; image.src = url; imageCache.set(url,image); }
     return imageCache.get(url);
@@ -226,12 +253,27 @@
       if (raw.textBlur === undefined) raw.textBlur = DEFAULTS.textBlur;
       raw.version = 8;
     }
-    return Object.assign({}, DEFAULTS, raw);
+    const cfg = Object.assign({}, DEFAULTS, raw);
+    if (cfg.screenshotMode && !cfg.screenshotPages?.length) {
+      if (cfg.quotePosition === DEFAULTS.quotePosition) cfg.quotePosition = 32;
+      if (cfg.highlightWidth === DEFAULTS.highlightWidth) cfg.highlightWidth = 27;
+      if (cfg.highlightHeight === DEFAULTS.highlightHeight) cfg.highlightHeight = 11;
+      if (cfg.cutsPerSecond === DEFAULTS.cutsPerSecond) cfg.cutsPerSecond = 2;
+      if (cfg.endHold === DEFAULTS.endHold) cfg.endHold = 1.8;
+    }
+    return cfg;
+  }
+
+  function duration(data) {
+    const cfg = sanitizeData(data);
+    const count = cfg.screenshotMode ? screenshotPages(cfg).length : Math.round(clamp(cfg.pageCount, 2, 60));
+    const cps = clamp(cfg.cutsPerSecond, 2, 50) * clamp(cfg.speed, 0.25, 15);
+    return Math.max(0.4, (count - 1) / cps + clamp(cfg.endHold, 0, 3));
   }
 
   function frameState(time, data) {
     const cfg = sanitizeData(data);
-    const count = Math.round(clamp(cfg.pageCount, 2, 60));
+    const count = cfg.screenshotMode ? screenshotPages(cfg).length : Math.round(clamp(cfg.pageCount, 2, 60));
     const speed = clamp(cfg.speed, 0.25, 15);
     const cps = clamp(cfg.cutsPerSecond, 2, 50) * speed;
     const endHold = clamp(cfg.endHold, 0, 3);
@@ -424,9 +466,14 @@
   function mount(stage, data) {
     if (!stage) return;
     installStyle();
-    stage.innerHTML = sanitizeData(data).screenshotMode
-      ? '<div class="rg-match-cut" data-match-cut-root><img data-mc-screenshot alt="Article screenshot" style="position:absolute;width:100%;height:100%;object-fit:cover"><div data-mc-image-highlight style="position:absolute;mix-blend-mode:multiply;pointer-events:none"></div></div>'
+    const cfg = sanitizeData(data);
+    stage.innerHTML = cfg.screenshotMode
+      ? '<div class="rg-match-cut" data-match-cut-root><img data-mc-screenshot crossorigin="anonymous" alt="Article screenshot" style="position:absolute;width:100%;height:100%;object-fit:cover"><div data-mc-image-highlight style="position:absolute;mix-blend-mode:multiply;pointer-events:none"></div></div>'
       : buildHtml(data);
+    if (cfg.screenshotMode) {
+      const root = stage.querySelector('[data-match-cut-root]');
+      root.matchCutImages = new Map(screenshotPages(cfg).map(url => [url, imageFor(url).cloneNode()]));
+    }
     wireDirectEditing(stage);
     step(stage, 0, data);
   }
@@ -439,13 +486,33 @@
     const state = frameState(time, cfg);
     if (cfg.screenshotMode) cfg = Object.assign({},cfg,cfg.screenshotAlignments?.[state.page] || {});
     if (cfg.screenshotMode) {
-      const img = root.querySelector('[data-mc-screenshot]');
-      const url = screenshotPage(cfg,state.page);
-      if (img && img.getAttribute('src') !== url) img.src = url;
-      const direction = state.page % 2 ? -1 : 1;
-      if (img) { img.style.objectPosition = `${clamp(cfg.screenshotX + direction * 2 * state.phaseProgress,0,100)}% ${clamp(cfg.screenshotY - direction * state.phaseProgress,0,100)}%`; img.style.transform = `scale(${cfg.screenshotScale * (1 + Math.abs(cfg.push) / 100 * state.phaseProgress)})`; img.style.filter = `blur(${state.inCut && cfg.focusPull ? cfg.textBlur : 0}px)`; }
+      const url = screenshotPage(cfg, state.page);
       const hi = root.querySelector('[data-mc-image-highlight]');
-      if (hi) Object.assign(hi.style,{left:'50%',top:cfg.quotePosition+'%',transform:'translate(-50%,-50%)',width:cfg.highlightWidth+'%',height:cfg.highlightHeight+'%',background:cfg.highlightColor,opacity:cfg.highlightOpacity});
+      root.matchCutImages ||= new Map();
+      let next = root.matchCutImages.get(url);
+      if (!next) {
+        next = imageFor(url).cloneNode();
+        root.matchCutImages.set(url, next);
+      }
+      const layout = () => {
+        if (root.matchCutTarget !== url || !next.naturalWidth) return;
+        const g = screenshotGeometry(cfg, root.clientWidth, root.clientHeight, next.naturalWidth, next.naturalHeight);
+        Object.assign(next.style, { position: 'absolute', left: g.left + 'px', top: g.top + 'px', width: g.w + 'px', height: g.h + 'px' });
+        const current = root.querySelector('[data-mc-screenshot]');
+        if (current !== next) {
+          next.dataset.mcScreenshot = '';
+          next.alt = 'Article screenshot';
+          current.replaceWith(next);
+        }
+        Object.assign(hi.style, {
+          left: g.highlightX + 'px', top: g.highlightY + 'px', transform: 'translate(-50%,-50%)',
+          width: g.highlightWidth + 'px', height: g.highlightHeight + 'px',
+          background: cfg.highlightColor, opacity: cfg.highlightOpacity
+        });
+      };
+      root.matchCutTarget = url;
+      next.onload = layout;
+      layout();
       return;
     }
     root.style.setProperty('--mc-copy-width', [94,80,108,88][state.page % 4] + '%');
@@ -501,32 +568,44 @@
     const range = (key,value,min,max,unit='',stepVal='1') => `<div class="rg-match-range">${field(key,value,'range',`min="${min}" max="${max}" step="${stepVal}"`)}<output data-mc-value="${key}">${value}${unit}</output></div>`;
     const area = (key,value,rows=4) => `<textarea data-mc-field="${key}" rows="${rows}">${esc(value)}</textarea>`;
     const copies = (Array.isArray(cfg.articleText)?cfg.articleText:[]).join('\n---\n');
+    const sources = cfg.screenshotMode && !cfg.screenshotPages?.length
+      ? articleSources.map((source, index) => `<div style="display:flex;align-items:center;gap:8px">
+          <button type="button" data-mc-shot="${index}" aria-pressed="${cfg.screenshotEditPage === index}" style="padding:0;border:1px solid ${cfg.screenshotEditPage === index ? '#a78bfa' : '#424252'};border-radius:5px;overflow:hidden;cursor:pointer">
+            <img src="${screenshotPage(cfg,index)}" alt="Align shot ${index + 1} from ${source.name}" width="88" style="display:block">
+          </button>
+          <a href="${source.url}" target="_blank" rel="noopener noreferrer" style="color:#c8b5ff">${source.name}</a>
+        </div>`).join('')
+      : '';
     container.innerHTML = `<style>
-      #tpl-modal-dynamic-controls .rg-match-panel{display:grid;gap:12px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(180deg,rgba(24,24,32,.92),rgba(16,16,23,.96));color:#eceaf2;font:12px Inter,Arial,sans-serif}
-      #tpl-modal-dynamic-controls .rg-match-panel h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#c4a7ff;margin:0 0 2px}
-      #tpl-modal-dynamic-controls .rg-match-control{display:grid;gap:6px;color:#c9c6d2;font-size:11px}
-      #tpl-modal-dynamic-controls .rg-match-control input:not([type=range]),#tpl-modal-dynamic-controls .rg-match-control textarea,#tpl-modal-dynamic-controls .rg-match-control select{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;background:#0d0d13;border:1px solid #30303a;color:#f4f2f8;font:12px Inter,Arial,sans-serif}
-      #tpl-modal-dynamic-controls .rg-match-control textarea{resize:vertical;line-height:1.45}
-      #tpl-modal-dynamic-controls .rg-match-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-      #tpl-modal-dynamic-controls .rg-match-colors input{height:34px;padding:3px!important}
-      #tpl-modal-dynamic-controls .rg-match-colors input[type=color]{width:100%;box-sizing:border-box;border-radius:8px;background:#0d0d13;border:1px solid #30303a}
-      #tpl-modal-dynamic-controls .rg-match-range{display:flex;align-items:center;gap:9px}
-      #tpl-modal-dynamic-controls .rg-match-range input{flex:1;accent-color:#9353f5}
-      #tpl-modal-dynamic-controls .rg-match-range output{min-width:38px;text-align:right;color:#e5d9ff;font-variant-numeric:tabular-nums}
-      #tpl-modal-dynamic-controls .rg-match-toggle{display:flex;align-items:center;justify-content:space-between;padding:8px 0;color:#d8d5df;font-size:11px}
-      #tpl-modal-dynamic-controls .rg-match-note{color:#9793a3;font-size:10px;line-height:1.45}
-      #tpl-modal-dynamic-controls .rg-match-add-btn{width:100%;padding:8px 10px;border-radius:8px;border:1px dashed rgba(168,85,247,.55);background:rgba(147,83,245,.12);color:#e9d5ff;font:600 11px Inter,Arial,sans-serif;cursor:pointer;text-align:center}
-      #tpl-modal-dynamic-controls .rg-match-add-btn:hover{background:rgba(147,83,245,.22)}
+      .rg-match-panel{display:grid;gap:12px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(180deg,rgba(24,24,32,.92),rgba(16,16,23,.96));color:#eceaf2;font:12px Inter,Arial,sans-serif}
+      .rg-match-panel h3{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#c4a7ff;margin:0 0 2px}
+      .rg-match-control{display:grid;gap:6px;color:#c9c6d2;font-size:11px}
+      .rg-match-control input:not([type=range]),.rg-match-control textarea,.rg-match-control select{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;background:#0d0d13;border:1px solid #30303a;color:#f4f2f8;font:12px Inter,Arial,sans-serif}
+      .rg-match-control textarea{resize:vertical;line-height:1.45}
+      .rg-match-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+      .rg-match-colors input{height:34px;padding:3px!important}
+      .rg-match-colors input[type=color]{width:100%;box-sizing:border-box;border-radius:8px;background:#0d0d13;border:1px solid #30303a}
+      .rg-match-range{display:flex;align-items:center;gap:9px}
+      .rg-match-range input{flex:1;accent-color:#9353f5}
+      .rg-match-range output{min-width:38px;text-align:right;color:#e5d9ff;font-variant-numeric:tabular-nums}
+      .rg-match-toggle{display:flex;align-items:center;justify-content:space-between;padding:8px 0;color:#d8d5df;font-size:11px}
+      .rg-match-note{color:#9793a3;font-size:10px;line-height:1.45}
+      .rg-match-add-btn{width:100%;padding:8px 10px;border-radius:8px;border:1px dashed rgba(168,85,247,.55);background:rgba(147,83,245,.12);color:#e9d5ff;font:600 11px Inter,Arial,sans-serif;cursor:pointer;text-align:center}
+      .rg-match-add-btn:hover{background:rgba(147,83,245,.22)}
     </style>
+    ${cfg.screenshotMode ? '<details open data-rm-preserve="true" class="motion-effect-controls rg-inspector-section" data-mc-inspector><summary>Article shots and alignment</summary>' : ''}
     <section class="rg-match-panel"><h3>Content</h3>
+      ${sources}
       ${cfg.screenshotMode ? label('Screenshot URLs · one per line',area('screenshotPages',(cfg.screenshotPages || []).join('\n'),5)) + '<input type="file" accept="image/*" multiple data-mc-upload>' : label('Word',field('highlightText',cfg.highlightText))}
+    ${!cfg.screenshotMode ? `
       ${label('Custom masthead (optional)',field('title',cfg.title))}
       ${label('Optional lead-in',field('leadIn',cfg.leadIn))}
       ${label('Article pages · separate pages with ---',area('articleText',copies,6))}
       <button type="button" class="rg-match-add-btn" data-mc-add-page>+ Add Page</button>
-      <div class="rg-match-note">The highlighted word stays dead-center while surrounding text blurs and hard-cuts around it.</div>
+      <div class="rg-match-note">The highlighted word stays dead-center while surrounding text blurs and hard-cuts around it.</div>` : ``}
     </section>
-    ${cfg.screenshotMode ? `<section class="rg-match-panel"><h3>Screenshot alignment</h3>${label('Page to align',range('screenshotEditPage',cfg.screenshotEditPage,0,Math.max(1,cfg.pageCount-1),' (starts at 0)'))}${label('Crop scale',range('screenshotScale',cfg.screenshotScale,1,4,'x','0.05'))}${label('Crop horizontal',range('screenshotX',cfg.screenshotX,0,100,'%'))}${label('Crop vertical',range('screenshotY',cfg.screenshotY,0,100,'%'))}${label('Highlight width',range('highlightWidth',cfg.highlightWidth,1,80,'%'))}${label('Highlight height',range('highlightHeight',cfg.highlightHeight,1,25,'%'))}${label('Highlight opacity',range('highlightOpacity',cfg.highlightOpacity,0,1,'','0.05'))}<p>Article text is part of each image. Upload article captures without a baked highlight.</p></section>` : ''}
+    ${cfg.screenshotMode ? `<section class="rg-match-panel"><h3>Screenshot alignment</h3>${label('Page to align',range('screenshotEditPage',cfg.screenshotEditPage,0,Math.max(0,screenshotPages(cfg).length-1),' (starts at 0)'))}${label('Crop scale',range('screenshotScale',cfg.screenshotScale,1,4,'x','0.05'))}${label('Crop horizontal',range('screenshotX',cfg.screenshotX,0,100,'%'))}${label('Crop vertical',range('screenshotY',cfg.screenshotY,0,100,'%'))}${label('Highlight width',range('highlightWidth',cfg.highlightWidth,1,80,'%'))}${label('Highlight height',range('highlightHeight',cfg.highlightHeight,1,25,'%'))}${label('Highlight opacity',range('highlightOpacity',cfg.highlightOpacity,0,1,'','0.05'))}<p>Article text is part of each image. Upload article captures without a baked highlight.</p></section>` : ''}
+    ${!cfg.screenshotMode ? `
     <section class="rg-match-panel"><h3>Colours & Type</h3>
       <div class="rg-match-colors">${label('Highlight Color',field('highlightColor',cfg.highlightColor,'color'))}${label('Paper Color',field('paperColor',cfg.paperColor,'color'))}${label('Text Color',field('inkColor',cfg.inkColor,'color'))}</div>
       ${label('Font Style',`<select data-mc-field="fontFamily"><option value="auto">Auto (Varied per page)</option><option value="'Playfair Display', Georgia, serif">Editorial Serif (Playfair)</option><option value="Georgia, 'Times New Roman', serif">Georgia</option><option value="'Times New Roman', Georgia, serif">Times New Roman</option><option value="'Inter', 'Helvetica Neue', Arial, sans-serif">Clean Sans (Inter)</option><option value="'Courier New', monospace">Typewriter (Courier)</option></select>`)}
@@ -541,16 +620,19 @@
       ${label('Edge shade',range('edgeShade',cfg.edgeShade,0,60,'%'))}
       ${label('Vertical position',range('quotePosition',cfg.quotePosition,30,70,'%'))}
     </section>
-    <section class="rg-match-panel"><h3>Page & Timing</h3>
+` : `      ${label('Highlight color',field('highlightColor',cfg.highlightColor,'color'))}
+      ${label('Highlight vertical position',range('quotePosition',cfg.quotePosition,30,70,'%'))}
+`}    <section class="rg-match-panel"><h3>Page & Timing</h3>
       ${label('Cuts / Sec',range('cutsPerSecond',cfg.cutsPerSecond,2,50,'/s','1'))}
       ${label('End Hold',range('endHold',cfg.endHold,0,3,'s','0.1'))}
       ${label('Cut Speed (x)',range('speed',cfg.speed,0.25,15,'x','0.25'))}
+    ${!cfg.screenshotMode ? `
       ${label('Page Width',range('pageWidth',cfg.pageWidth,400,2400,' px'))}
       ${label('Page Height',range('pageHeight',cfg.pageHeight,400,2400,' px'))}
       ${label('Page Count',range('pageCount',cfg.pageCount,2,60,' pages'))}
       ${label('Cut Frames',range('cutFrames',cfg.cutFrames,1,20,' f'))}
-      ${label('Hold Frames',range('holdFrames',cfg.holdFrames,0,180,' f'))}
-    </section>`;
+      ${label('Hold Frames',range('holdFrames',cfg.holdFrames,0,180,' f'))}` : ``}
+    </section>${cfg.screenshotMode ? '</details>' : ''}`;
     const persist = patch => {
       const previous = sanitizeData(window.tplGetContextualData?.(activeID()));
       const alignKeys=['screenshotScale','screenshotX','screenshotY','highlightWidth','highlightHeight','quotePosition'];
@@ -567,9 +649,7 @@
       }
       window.tplSetContextualData?.(activeID(), merged);
       if (window.topCustomizerState && window.topCustomizerState.currentTpl?.id === activeID()) {
-        const count = Math.round(clamp(merged.pageCount, 2, 60));
-        const cps = clamp(merged.cutsPerSecond, 2, 50) * clamp(merged.speed, 0.25, 15);
-        window.topCustomizerState.duration = Math.max(0.4, ((count - 1) / cps) + clamp(merged.endHold, 0, 3));
+        window.topCustomizerState.duration = duration(merged);
       }
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -586,8 +666,9 @@
     };
     container.querySelector('[data-mc-upload]')?.addEventListener('change', async e => {
       const urls = await Promise.all(Array.from(e.target.files).map(file => new Promise((resolve,reject) => { const r=new FileReader(); r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file); })));
-      persist({screenshotPages:urls,pageCount:Math.max(2,urls.length)});
-      inspector(container,window.tplGetContextualData?.(activeID()));
+      if (!urls.length) return;
+      persist({ screenshotPages: urls, screenshotEditPage: 0, screenshotAlignments: {} });
+      refreshInspector();
     });
     const addBtn = container.querySelector('[data-mc-add-page]');
     if (addBtn) {
@@ -605,6 +686,20 @@
         persist({ articleText: pages, pageCount: nextCount });
       });
     }
+    const controls = container.querySelector('[data-mc-inspector]') || container;
+    const refreshInspector = () => {
+      if (typeof window.tplRenderContextualInspector === 'function') {
+        window.tplRenderContextualInspector(activeID());
+      } else {
+        inspector(container, window.tplGetContextualData?.(activeID()));
+      }
+    };
+    controls.querySelectorAll('[data-mc-shot]').forEach(button => {
+      button.onclick = () => {
+        persist({ screenshotEditPage: Number(button.dataset.mcShot) });
+        refreshInspector();
+      };
+    });
     container.querySelectorAll('[data-mc-field]').forEach(input => {
       const key = input.dataset.mcField;
       if (input.tagName === 'SELECT') input.value = cfg[key] || DEFAULTS[key];
@@ -613,12 +708,18 @@
         if (input.type === 'range' || ['pageCount','fontSize','pageWidth','pageHeight','speed','textBlur','push','cutsPerSecond','endHold'].includes(key)) value = Number(value);
         if (key === 'screenshotPages') value = String(value).split(/\n/).map(s=>s.trim()).filter(Boolean);
         if (key === 'articleText') value = String(value).split(/\n-{3,}\n/).map(s => s.trim()).filter(Boolean);
-        const out = container.querySelector(`[data-mc-value="${key}"]`);
+        const out = controls.querySelector(`[data-mc-value="${key}"]`);
         if (out) out.textContent = `${value}${key==='pageCount'?' pages':key==='speed'?'x':key==='cutsPerSecond'?'/s':key==='endHold'?'s':['holdFrames','cutFrames'].includes(key)?' f':['grain','push','edgeShade','quotePosition'].includes(key)?'%':['fontSize','pageWidth','pageHeight','textBlur'].includes(key)?' px':''}`;
+        if (key === 'screenshotPages') {
+          if (JSON.stringify(value) === JSON.stringify(cfg.screenshotPages)) return;
+          persist({ screenshotPages: value, screenshotEditPage: 0, screenshotAlignments: {} });
+          refreshInspector();
+          return;
+        }
         persist({ [key]: value });
-        if(key === 'screenshotEditPage') inspector(container,window.tplGetContextualData?.(activeID()));
+        if (key === 'screenshotEditPage') refreshInspector();
       };
-      input.addEventListener('input', onUpdate);
+      if (key !== 'screenshotPages' && key !== 'screenshotEditPage') input.addEventListener('input', onUpdate);
       input.addEventListener('change', onUpdate);
     });
   }
@@ -632,13 +733,13 @@
       const image=imageFor(screenshotPage(cfg,state.page));
       ctx.save(); ctx.fillStyle=cfg.paperColor; ctx.fillRect(0,0,width,height);
       if (image.complete && image.naturalWidth) {
-        const scale=Math.max(width/image.naturalWidth,height/image.naturalHeight)*cfg.screenshotScale*(1+cfg.push/100*state.progress);
-        const w=image.naturalWidth*scale,h=image.naturalHeight*scale;
-        ctx.filter=cfg.focusPull && state.inCut ? `blur(${cfg.textBlur}px)` : 'none';
-        ctx.drawImage(image,(width-w)*cfg.screenshotX/100,(height-h)*cfg.screenshotY/100,w,h);
+        const g = screenshotGeometry(cfg, width, height, image.naturalWidth, image.naturalHeight);
+        ctx.drawImage(image, g.left, g.top, g.w, g.h);
+        ctx.globalCompositeOperation = 'multiply';
+        ctx.globalAlpha = cfg.highlightOpacity;
+        ctx.fillStyle = cfg.highlightColor;
+        ctx.fillRect(g.highlightX - g.highlightWidth / 2, g.highlightY - g.highlightHeight / 2, g.highlightWidth, g.highlightHeight);
       }
-      ctx.filter='none';ctx.globalCompositeOperation='multiply';ctx.globalAlpha=cfg.highlightOpacity;ctx.fillStyle=cfg.highlightColor;
-      ctx.fillRect(width*(.5-cfg.highlightWidth/200),height*(cfg.quotePosition/100-cfg.highlightHeight/200),width*cfg.highlightWidth/100,height*cfg.highlightHeight/100);
       ctx.restore();return;
     }
     const d = pageDesign(cfg, state.page);
@@ -742,5 +843,6 @@
   window.stepMatchCutMaskAnimation = step;
   window.drawMatchCutMaskCanvas = drawCanvas;
   window.tplBuildMatchCutMaskInspector = inspector;
+  window.tplMatchCutDuration = duration;
   window.setMatchCutEditMode = setEditMode;
 })();
