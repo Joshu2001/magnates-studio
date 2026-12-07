@@ -14709,11 +14709,50 @@
             </div>
             <div style="font-size: 9px; color: #94a3b8; line-height: 1.35;">Type any country or city (e.g. <strong>USA</strong> to <strong>Canada</strong>, <strong>UK</strong> to <strong>Japan</strong>) and pick a transit vehicle.</div>
 
-            <!-- Quick Multi-Route Presets -->
-            <select id="map-route-preset-select" style="background: rgba(15,23,42,0.85); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 7px; color: #cbd5e1; font-size: 10px; font-weight: 600; outline: none; cursor: pointer;">
-              <option value="">Load Multi-Route Preset...</option>
-              ${routePresets.map((rp, i) => `<option value="${i}">${rp.label}</option>`).join('')}
-            </select>
+            <!-- Dynamic Route Legs List -->
+            <div id="map-routes-list" style="display:flex;flex-direction:column;gap:7px;min-width:0;">
+              ${activeRoutes.map((rt, idx) => `
+                <div class="map-route-row" data-idx="${idx}" style="background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.1); border-left: 3px solid ${rt.color || '#8b5cf6'}; border-radius: 6px; padding: 7px; display: flex; flex-direction: column; gap: 5px;">
+                  <div style="display: flex; align-items: center; justify-content: space-between;">
+                    <span style="font-size: 9px; font-weight: 700; color: #94a3b8; font-family: monospace;">ROUTE LEG #${idx + 1}</span>
+                    <div style="display: flex; align-items: center; gap: 5px;">
+                      <select aria-label="Travel method" class="map-rt-mode" data-idx="${idx}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 4px; cursor: pointer;">
+                        <option value="plane" ${(rt.mode || 'plane') === 'plane' ? 'selected' : ''}>Plane</option>
+                        <option value="ship" ${rt.mode === 'ship' ? 'selected' : ''}>Ship</option>
+                        <option value="train" ${rt.mode === 'train' ? 'selected' : ''}>Train</option>
+                        <option value="line" ${rt.mode === 'line' ? 'selected' : ''}>Line with marker</option>
+                        <option value="none" ${rt.mode === 'none' ? 'selected' : ''}>No vehicle</option>
+                      </select>
+                      <input type="color" class="map-rt-color" data-idx="${idx}" value="${rt.color || '#38bdf8'}" style="width: 18px; height: 18px; border: none; background: transparent; cursor: pointer;" title="Route Arc Color"/>
+                      ${activeRoutes.length > 1 ? `<button type="button" class="map-rt-del" data-idx="${idx}" style="background: none; border: none; color: #f87171; font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 3px;" title="Remove Route">\u2715</button>` : ''}
+                    </div>
+                  </div>
+                  <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px;">
+                    <input type="text" list="map-geo-datalist" aria-label="Origin country or city" class="map-rt-from" data-idx="${idx}" value="${rt.from || 'USA'}" placeholder="From Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
+                    <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
+                    <input type="text" list="map-geo-datalist" aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" value="${rt.to || 'Canada'}" placeholder="To Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #2effc6; font-size: 10.5px; font-weight: 700; outline: none;" />
+                  </div>
+                  <svg viewBox="0 0 240 38" width="100%" height="38" aria-hidden="true" style="display:block;background:#102338;border-radius:4px;color:${rt.color || '#38bdf8'}">
+                    <path d="M0 12H240 M0 25H240 M40 0V38 M80 0V38 M120 0V38 M160 0V38 M200 0V38" stroke="#243c52"/>
+                    <path d="M16 29 Q120 -15 224 29" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <circle cx="16" cy="29" r="3" fill="currentColor"/>
+                    <circle cx="224" cy="29" r="3" fill="currentColor"/>
+                  </svg>
+                </div>
+              `).join('')}
+            </div>
+
+            <details id="map-route-presets">
+              <summary style="cursor:pointer">Load route preset</summary>
+              <div style="display:grid;gap:6px;margin-top:8px">
+                ${routePresets.map((preset, index) => `
+                  <button type="button" data-map-preset="${index}" style="cursor:pointer;text-align:left;padding:8px;color:#e2e8f0;background:#162234;border:1px solid #334155;border-radius:6px">
+                    <span>${preset.routes[0].from} ${preset.routes.map(leg => ' → ' + leg.to).join('')}</span>
+                    <small style="display:block;color:#a5c7e4">${preset.routes.length} leg(s) · ${preset.routes[0].mode}</small>
+                  </button>
+                `).join('')}
+              </div>
+            </details>
 
             <!-- On-Screen Route Tracing Controls (Docked in Route Editor) -->
             <div style="display: flex; align-items: center; gap: 5px; padding: 5px 6px; background: rgba(15,23,42,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px;">
@@ -14748,32 +14787,7 @@
               <input type="range" id="map-rng-plane-bright" min="0.15" max="1" step="0.05" value="${data.planeBrightness !== undefined ? data.planeBrightness : 0.75}" style="width: 100%; accent-color: #93c5fd; cursor: pointer;" />
             </div>
 
-            <!-- Dynamic Route Legs List -->
-            <div id="map-routes-list" style="display: flex; flex-direction: column; gap: 7px; max-height: 230px; overflow-y: auto; padding-right: 2px;">
-              ${activeRoutes.map((rt, idx) => `
-                <div class="map-route-row" data-idx="${idx}" style="background: rgba(15,23,42,0.75); border: 1px solid rgba(255,255,255,0.1); border-left: 3px solid ${rt.color || '#8b5cf6'}; border-radius: 6px; padding: 7px; display: flex; flex-direction: column; gap: 5px;">
-                  <div style="display: flex; align-items: center; justify-content: space-between;">
-                    <span style="font-size: 9px; font-weight: 700; color: #94a3b8; font-family: monospace;">ROUTE LEG #${idx + 1}</span>
-                    <div style="display: flex; align-items: center; gap: 5px;">
-                      <select aria-label="Travel method" class="map-rt-mode" data-idx="${idx}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 4px; cursor: pointer;">
-                        <option value="plane" ${(rt.mode || 'plane') === 'plane' ? 'selected' : ''}>Plane</option>
-                        <option value="ship" ${rt.mode === 'ship' ? 'selected' : ''}>Ship</option>
-                        <option value="train" ${rt.mode === 'train' ? 'selected' : ''}>Train</option>
-                        <option value="line" ${rt.mode === 'line' ? 'selected' : ''}>Line with marker</option>
-                        <option value="none" ${rt.mode === 'none' ? 'selected' : ''}>No vehicle</option>
-                      </select>
-                      <input type="color" class="map-rt-color" data-idx="${idx}" value="${rt.color || '#38bdf8'}" style="width: 18px; height: 18px; border: none; background: transparent; cursor: pointer;" title="Route Arc Color"/>
-                      ${activeRoutes.length > 1 ? `<button type="button" class="map-rt-del" data-idx="${idx}" style="background: none; border: none; color: #f87171; font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 3px;" title="Remove Route">\u2715</button>` : ''}
-                    </div>
-                  </div>
-                  <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px;">
-                    <input type="text" list="map-geo-datalist" aria-label="Origin country or city" class="map-rt-from" data-idx="${idx}" value="${rt.from || 'USA'}" placeholder="From Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
-                    <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
-                    <input type="text" list="map-geo-datalist" aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" value="${rt.to || 'Canada'}" placeholder="To Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #2effc6; font-size: 10.5px; font-weight: 700; outline: none;" />
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+
           </div>
 
           <!-- Custom HUD Banner Label & Sub-Telemetry -->
@@ -14874,25 +14888,20 @@
       });
 
       // Route Preset Loader
-      const routePresetSel = container.querySelector('#map-route-preset-select');
-      if (routePresetSel) {
-        routePresetSel.onchange = (e) => {
-          const rp = routePresets[parseInt(e.target.value, 10)];
-          if (rp) {
-            const cloned = rp.routes.map(r => Object.assign({}, r));
-            const last = cloned[cloned.length - 1];
-            const locLabel = cloned.map((r, i) => i === 0 ? `${r.from} \u2192 ${r.to}` : r.to).join(' \u2192 ');
-            window.tplSetContextualData('map', {
-              routes: cloned,
-              location: locLabel,
-              coords: `MULTI-VECTOR TRANSIT // ${cloned.length} LEG${cloned.length > 1 ? 'S' : ''}`,
-              lat: last.toLat,
-              lng: last.toLng
-            });
-            window.tplRenderContextualInspector('map');
-          }
+      container.querySelectorAll('[data-map-preset]').forEach(button => {
+        button.onclick = () => {
+          const routes = routePresets[Number(button.dataset.mapPreset)].routes.map(leg => ({ ...leg }));
+          const last = routes[routes.length - 1];
+          window.tplSetContextualData('map', {
+            routes,
+            location: [routes[0].from, ...routes.map(leg => leg.to)].join(' → '),
+            coords: `${routes.length} route legs`,
+            lat: last.toLat,
+            lng: last.toLng
+          });
+          window.tplRenderContextualInspector('map');
         };
-      }
+      });
 
       // On-Screen Trace controls docked in Route Editor
       const btnDrawInsp = container.querySelector('#map-stage-btn-draw');

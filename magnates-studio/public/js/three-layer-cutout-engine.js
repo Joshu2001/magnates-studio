@@ -2,7 +2,7 @@
  * Three-Layer Cutout Template Engine
  * Template ID: 'three-layer-cutout'
  *
- * Static-first multi-layer cutout compositor with procedural editable placeholders,
+ * Static-first multi-layer cutout compositor with editable photographic layers,
  * dynamic add/remove/minimize/drag-drop layer management, stage resize/move,
  * universal contextual toolbar integration, and optional 2.5D parallax motion.
  */
@@ -11,24 +11,7 @@
 
   const TEMPLATE_ID = 'three-layer-cutout';
 
-  function svgToDataUri(svg) {
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
-  }
-
-  function buildProceduralCutoutPlaceholder(index, label) {
-    const palette = ['#823cf0', '#38bdf8', '#10b981', '#f59e0b', '#ec4899'];
-    const accent = palette[(index - 1) % palette.length];
-    const safeLabel = String(label || ('Cutout Layer ' + index)).replace(/[<>&"]/g, '');
-    return svgToDataUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 420" width="640" height="420">
-        <rect x="24" y="24" width="592" height="372" rx="24" fill="rgba(23,23,34,0.68)" stroke="${accent}" stroke-width="3" stroke-dasharray="12 8"/>
-        <circle cx="320" cy="175" r="48" fill="${accent}" fill-opacity="0.22" stroke="${accent}" stroke-width="2.5"/>
-        <path d="M298,175 L342,175 M320,153 L320,197" stroke="#f8fafc" stroke-width="3" stroke-linecap="round"/>
-        <text x="320" y="268" text-anchor="middle" fill="#f8fafc" font-family="Inter, sans-serif" font-size="22" font-weight="700">${safeLabel}</text>
-        <text x="320" y="298" text-anchor="middle" fill="#94a3b8" font-family="Inter, sans-serif" font-size="14">Editable Cutout Placeholder — Replace or Resize</text>
-      </svg>
-    `);
-  }
+  const EXTRA_CUTOUT = '/parallax_hiker_cutout.png';
 
   function createDefaultLayers() {
     // Ordered front-to-back in the inspector list (index 0 = frontmost, last = backmost)
@@ -109,7 +92,7 @@
         id: 'layer-' + (idx + 1),
         name: 'Layer ' + (idx + 1),
         role: 'cutout',
-        src: buildProceduralCutoutPlaceholder(idx + 1, 'Layer ' + (idx + 1)),
+        src: EXTRA_CUTOUT,
         x: 0,
         y: 0,
         scale: 1,
@@ -124,8 +107,8 @@
       }, l));
       for (const layer of merged.layers) {
         const stockLayer = base.layers.find(item => item.id === layer.id);
-        if (stockLayer && /tlc-(sky-grad|mtn-far|fg-ground)/.test(layer.src || '')) {
-          layer.src = stockLayer.src;
+        if (typeof layer.src === 'string' && layer.src.startsWith('data:image/svg+xml') && /tlc-(sky-grad|mtn-far|fg-ground)|Editable%20Cutout%20Placeholder/.test(layer.src)) {
+          layer.src = stockLayer?.src || EXTRA_CUTOUT;
         }
       }
     } else {
@@ -597,7 +580,7 @@
           id: 'layer-' + Date.now(),
           name: label,
           role: 'cutout',
-          src: buildProceduralCutoutPlaceholder(nextNum, label),
+          src: EXTRA_CUTOUT,
           x: 0,
           y: 0,
           scale: 0.85,
