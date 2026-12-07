@@ -2511,9 +2511,9 @@ body.rm-in-editor #rm-auth-actions,
 }
 
 #home-templates-count {
-  background: rgba(255, 255, 255, 0.06) !important;
-  color: #a5b4fc !important;
-  border: 0 !important;
+  margin: 0 0 14px;
+  color: #94a3b8;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 

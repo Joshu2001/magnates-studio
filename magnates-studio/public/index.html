@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=21">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
-  <link rel="stylesheet" href="/css/regaarder-shell.css?v=15">
+  <link rel="stylesheet" href="/css/regaarder-shell.css?v=16">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=Montserrat:wght@300;400;500;600;700;800&family=Oswald:wght@600;700&family=Bebas+Neue&family=Syne:wght@700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Cinzel:wght@600;800;900&family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600;700&family=Share+Tech+Mono&family=Chakra+Petch:wght@600;700;800&display=swap" rel="stylesheet">
@@ -38,7 +38,10 @@
             <span>Templates</span>
           </button>
           <button type="button" id="btn-nav-view-editor" class="btn-nav-switcher" style="padding: 5px 14px; font-size: 11.5px; border-radius: 7px; font-weight: 500; border: none; background: transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 6px; transition: all 0.2s;">
-            <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: none; stroke: currentColor; stroke-width: 2;"><path stroke-linecap="round" stroke-linejoin="round" d="M7 4v16M17 4v16M3 8h4m10 0h4M3 12h18M3 16h4m10 0h4M4 20h16a1 1 0 001-1V5a1 1 0 00-1-1H4a1 1 0 00-1 1v14a1 1 0 001 1z"/></svg>
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3.5" width="16" height="9" rx="2"/>
+              <path d="m10.5 6.5 3 1.5-3 1.5zM4 16.5h7m4 0h5M4 20.5h3m4 0h9"/>
+            </svg>
             <span>Studio Editor</span>
           </button>
         </div>
@@ -3587,14 +3590,7 @@
 
       <!-- Template Cards Grid -->
       <div style="max-width: 1240px; margin: 22px auto 0;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; margin-bottom: 16px;">
-          <div style="display: flex; align-items: center; gap: 9px;">
-            <!-- Sleek Minimalist 4-Point Geometric Vector Star -->
-            <svg viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: #c084fc; flex-shrink: 0;"><path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/></svg>
-            <h3 id="home-templates-heading" style="margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; letter-spacing: -0.01em;">All Templates</h3>
-            <span id="home-templates-count" style="font-size: 11px; font-weight: 700; color: #94a3b8; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 7px; border-radius: 9999px; font-family: monospace;">113</span>
-          </div>
-        </div>
+        <p id="home-templates-count" role="status" aria-atomic="true"></p>
 
         <div id="home-templates-grid" class="home-templates-grid" data-hydration="pending"></div>
 
@@ -13574,7 +13570,7 @@
   <script defer src="js/document-article-fx-engine.js?v=1"></script>
   <script defer src="js/window-flythrough-engine.js?v=6"></script>
   <script defer src="js/parallax-water-shader.js?v=1"></script>
-  <script defer src="js/app.js?v=438"></script></script>
+  <script defer src="js/app.js?v=439"></script></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=13"></script>
   <script defer src="js/tpl-3d-inspector.js?v=28"></script>
@@ -13633,7 +13629,7 @@
   </script>
   <!-- Native 3D / V108 Surface Builder & Mesh Rigging Workshop Modal -->
   <dialog id="modal-native3d-editor" class="native3d-dialog" style="display:none;"></dialog>
-  <script defer src="/js/regaarder-shell.js?v=11"></script>
+  <script defer src="/js/regaarder-shell.js?v=12"></script>
   <script defer src="/js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>

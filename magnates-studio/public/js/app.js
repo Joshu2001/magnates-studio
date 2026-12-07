@@ -30133,7 +30133,6 @@ function buildHomepageTemplateTags(template) {
 function renderHomepageTemplates() {
   const grid = document.getElementById('home-templates-grid');
   const countEl = document.getElementById('home-templates-count');
-  const headingEl = document.getElementById('home-templates-heading');
   if (!grid) return;
 
   // Merge user custom templates with built-in templates (deduplicated by id)
@@ -30182,14 +30181,7 @@ function renderHomepageTemplates() {
     filtered.sort((a, b) => (b.__searchScore || 0) - (a.__searchScore || 0));
   }
 
-  if (countEl) countEl.textContent = `${filtered.length}`;
-  if (headingEl) {
-    headingEl.textContent = currentTemplateCategory === 'All'
-      ? 'Inspired By Your Creative Workflow'
-      : currentTemplateCategory === '\u2605 My Templates'
-        ? 'My Created Templates & Custom Layouts'
-        : `${currentTemplateCategory} Templates`;
-  }
+  if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'template' : 'templates'}`;
 
   if (filtered.length === 0) {
     grid.innerHTML = `
