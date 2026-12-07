@@ -30,12 +30,26 @@
     username: '@creator',
     verified: true,
     postImage: '/clean_mountain_backdrop.png',
+    avatarImage: '/clean_traveler_bg.png',
+    postStyle: 'glass',
+    liked: true,
+    saved: false,
+    showComments: true,
+    showShare: true,
+    showLikes: true,
+    showLocation: true,
+    showTimestamp: true,
+    postOpacity: 1,
+    loopDuration: 3.8,
+    heartDelay: 0.6,
+    heartDuration: 2,
+    likeTicker: true,
     likesCount: 1248900,
     likesFormatted: '1,248,900 likes',
-    caption: 'Expandable 1 part to roast cinematic storytelling highlights and more...',
-    location: '📍 Location, 💬 Comment',
-    timestamp: '14 hours ago',
-    audioTrack: 'Original Audio • @creator',
+    caption: 'A moment worth sharing.',
+    location: 'Alpine Lake',
+    timestamp: '2 HOURS AGO',
+    audioTrack: '',
     // Atmospheric Optics & Cinema Depth
     frostedFilter: true,
     blurColor: 'rgba(18, 24, 38, 0.78)',
@@ -53,7 +67,7 @@
     backdropStyle: 'default',
     fxEmbers: false,
     bottomFireGlow: false,
-    doubleTapHeart: true,
+    doubleTapHeart: false,
     glareSweep: true,
     cameraDistance: 460
   };
@@ -128,7 +142,7 @@
     if (!cardCanvas || !cardCtx) {
       cardCanvas = document.createElement('canvas');
       cardCanvas.width = 1024;
-      cardCanvas.height = 1320;
+      cardCanvas.height = 1100;
       cardCtx = cardCanvas.getContext('2d');
     }
     const ctx = cardCtx;
@@ -137,21 +151,24 @@
 
     ctx.clearRect(0, 0, w, h);
 
-    const username = data.username || '@creator';
+    const username = data.username ?? '@creator';
     const verified = data.verified !== false;
-    const rawLikes = data.likesCount || 1248900;
-    const caption = data.caption || 'Expandable 1 part to roast cinematic storytelling highlights and more...';
-    const location = data.location || '📍 Location, 💬 Comment';
-    const timestamp = data.timestamp || '14 hours ago';
-    const audioTrack = data.audioTrack || 'Original Audio • @creator';
+    const rawLikes = Number(data.likesCount ?? 1248900);
+    const caption = data.caption ?? '';
+    const location = data.location ?? '';
+    const timestamp = data.timestamp ?? '';
+    const audioTrack = data.audioTrack ?? '';
+    const lightStyle = data.postStyle === 'classic' || data.postStyle === 'gradient';
+    const ink = lightStyle ? '#171717' : '#f8fafc';
+    const mutedInk = lightStyle ? '#666' : '#94a3b8';
 
     // Animation physics: 3.8s loop
-    const loopDuration = 3.8;
+    const loopDuration = Math.max(1, Number(data.loopDuration ?? 3.8));
     const cycleTime = t % loopDuration;
 
     // Like counter ticker animation
     let currentLikes = rawLikes;
-    if (cycleTime < 0.8) {
+    if (data.likeTicker !== false && cycleTime < 0.8) {
       const p = cycleTime / 0.8;
       currentLikes = Math.floor(rawLikes * 0.94 + rawLikes * 0.06 * p);
     } else {
@@ -161,8 +178,10 @@
     // Double-tap heart animation phase
     let heartScale = 0;
     let heartAlpha = 0;
-    if (cycleTime >= 0.6 && cycleTime <= 2.6) {
-      const hp = (cycleTime - 0.6) / 2.0;
+    const heartDelay = Number(data.heartDelay ?? 0.6);
+    const heartDuration = Math.max(.2, Number(data.heartDuration ?? 2));
+    if (cycleTime >= heartDelay && cycleTime <= heartDelay + heartDuration) {
+      const hp = (cycleTime - heartDelay) / heartDuration;
       if (hp < 0.22) {
         // Fast pop & overshoot bounce
         const sub = hp / 0.22;
@@ -198,7 +217,7 @@
     const cardY = pad;
     const cardW = w - pad * 2;
     const cardH = h - pad * 2;
-    const r = 36;
+    const r = lightStyle ? 3 : 24;
 
     ctx.save();
     // Rounded Card Path
@@ -220,12 +239,12 @@
     glassGrad.addColorStop(0, 'rgba(24, 30, 46, 0.88)');
     glassGrad.addColorStop(0.45, 'rgba(15, 20, 32, 0.82)');
     glassGrad.addColorStop(1, 'rgba(8, 12, 22, 0.92)');
-    ctx.fillStyle = glassGrad;
+    ctx.fillStyle = lightStyle ? '#fff' : glassGrad;
     ctx.fillRect(cardX, cardY, cardW, cardH);
 
     // Subtle glass noise / frosted texture simulation
     ctx.fillStyle = 'rgba(255, 255, 255, 0.015)';
-    for (let py = cardY; py < cardY + cardH; py += 6) {
+    for (let py = cardY; !lightStyle && py < cardY + cardH; py += 6) {
       if (Math.sin(py * 3.7) > 0.3) {
         ctx.fillRect(cardX, py, cardW, 2.5);
       }
@@ -268,7 +287,7 @@
     ctx.arc(avatarX, avatarY, avatarR, 0, Math.PI * 2);
     ctx.closePath();
     ctx.clip();
-    const avatarImg = getCachedImage('/clean_traveler_bg.png') || getCachedImage('/creator_portrait_cutout.png');
+    const avatarImg = getCachedImage(data.avatarImage || DEFAULT_CONFIG.avatarImage);
     if (avatarImg) {
       ctx.drawImage(avatarImg, avatarX - avatarR, avatarY - avatarR, avatarR * 2, avatarR * 2);
     } else {
@@ -285,7 +304,7 @@
     // Username
     const textStartX = avatarX + avatarR + 18;
     ctx.font = '700 25px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
     ctx.fillText(username, textStartX, avatarY - 8);
@@ -317,12 +336,12 @@
 
     // Audio attribution / subtitle row
     ctx.font = '500 16px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#94a3b8';
+    ctx.fillStyle = mutedInk;
     ctx.fillText(audioTrack, textStartX, avatarY + 16);
 
     // Three horizontal dots icon (Right header)
     const dotsX = cardX + cardW - 52;
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = mutedInk;
     for (let di = -1; di <= 1; di++) {
       ctx.beginPath();
       ctx.arc(dotsX + di * 9, avatarY - 2, 2.8, 0, Math.PI * 2);
@@ -335,7 +354,7 @@
     const mediaY = avatarY + avatarR + 24;
     const mediaW = cardW - mediaPad * 2;
     const mediaH = 680;
-    const mediaR = 20;
+    const mediaR = lightStyle ? 0 : 12;
 
     ctx.save();
     // Rounded Media Box
@@ -355,7 +374,9 @@
     // Draw Media Photo
     const postImg = getCachedImage(data.postImage) || getCachedImage('/clean_mountain_backdrop.png') || getCachedImage('/hiker_background_inpainted.png');
     if (postImg) {
-      ctx.drawImage(postImg, mediaX, mediaY, mediaW, mediaH);
+      const scale = Math.max(mediaW / postImg.naturalWidth, mediaH / postImg.naturalHeight);
+      const cropW = mediaW / scale, cropH = mediaH / scale;
+      ctx.drawImage(postImg, (postImg.naturalWidth - cropW) / 2, (postImg.naturalHeight - cropH) / 2, cropW, cropH, mediaX, mediaY, mediaW, mediaH);
     } else {
       // Cinematic mountain sunrise fallback gradient
       const mtnGrad = ctx.createLinearGradient(mediaX, mediaY, mediaX, mediaY + mediaH);
@@ -372,8 +393,7 @@
     mediaSheen.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
     mediaSheen.addColorStop(0.25, 'rgba(255, 255, 255, 0.03)');
     mediaSheen.addColorStop(1, 'rgba(0, 0, 0, 0.25)');
-    ctx.fillStyle = mediaSheen;
-    ctx.fillRect(mediaX, mediaY, mediaW, mediaH);
+    if (!lightStyle) { ctx.fillStyle = mediaSheen; ctx.fillRect(mediaX, mediaY, mediaW, mediaH); }
 
     // Media Glass Glare Sweep (dynamic during heart pop)
     if (glintPos >= 0 && glintPos <= 1.0) {
@@ -387,7 +407,7 @@
     }
 
     // Double-Tap Popping Heart Animation
-    if (heartScale > 0.02 && heartAlpha > 0.02) {
+    if (data.doubleTapHeart !== false && heartScale > 0.02 && heartAlpha > 0.02) {
       const hx = mediaX + mediaW / 2;
       const hy = mediaY + mediaH / 2;
       ctx.save();
@@ -444,115 +464,50 @@
     const actY = mediaY + mediaH + 28;
     const actX = mediaX + 6;
 
-    // 5.1 Heart Icon (Red Filled with glow)
+    // Instagram-style vector action glyphs, drawn from reusable path geometry.
+    function drawGlyph(path, x, y, fill = false) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1.45, 1.45);
+      ctx.lineWidth = 1.8;
+      ctx.lineJoin = 'round';
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = ink;
+      ctx.fillStyle = data.liked ? '#ed4956' : ink;
+      const glyph = new Path2D(path);
+      if (fill) ctx.fill(glyph);
+      else ctx.stroke(glyph);
+      ctx.restore();
+    }
+
+    // 5.1 Like
     ctx.save();
-    ctx.fillStyle = '#ef4444';
-    ctx.shadowColor = 'rgba(239, 68, 68, 0.55)';
-    ctx.shadowBlur = 12;
-    ctx.beginPath();
-    const hs = 0.55;
-    const hox = actX + 16;
-    const hoy = actY + 2;
-    ctx.translate(hox, hoy);
-    ctx.moveTo(0, 5 * hs);
-    ctx.bezierCurveTo(-14 * hs, -11 * hs, -28 * hs, 1 * hs, -28 * hs, 15 * hs);
-    ctx.bezierCurveTo(-28 * hs, 29 * hs, -14 * hs, 41 * hs, 0, 55 * hs);
-    ctx.bezierCurveTo(14 * hs, 41 * hs, 28 * hs, 29 * hs, 28 * hs, 15 * hs);
-    ctx.bezierCurveTo(28 * hs, 1 * hs, 14 * hs, -11 * hs, 0, 5 * hs);
-    ctx.closePath();
-    ctx.fill();
+    drawGlyph('M12 21.35 10.55 20.03C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54Z', actX, actY, data.liked !== false);
     ctx.restore();
 
-    // 5.2 Comment Bubble Icon
-    ctx.save();
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const cX = actX + 76;
-    const cY = actY + 16;
-    ctx.beginPath();
-    ctx.arc(cX, cY - 2, 13, 0.45 * Math.PI, 1.85 * Math.PI, false);
-    ctx.lineTo(cX - 12, cY + 14);
-    ctx.lineTo(cX - 4, cY + 9);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
+    if (data.showComments !== false) drawGlyph('M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8A8.5 8.5 0 0 1 12.5 3H13a8.48 8.48 0 0 1 8 8v.5Z', actX + 58, actY);
 
-    // 5.3 Share Paper Airplane Icon
-    ctx.save();
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const sX = actX + 132;
-    const sY = actY + 16;
-    ctx.beginPath();
-    ctx.moveTo(sX - 12, sY - 10);
-    ctx.lineTo(sX + 14, sY);
-    ctx.lineTo(sX - 12, sY + 10);
-    ctx.lineTo(sX - 5, sY);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(sX - 5, sY);
-    ctx.lineTo(sX + 14, sY);
-    ctx.stroke();
-    ctx.restore();
+    if (data.showShare !== false) drawGlyph('m22 2-7 20-4-9-9-4Z M22 2 11 13', actX + 116, actY);
 
-    // 5.4 Music / Verified pill tag
-    ctx.save();
-    const pillX = actX + 185;
-    const pillY = actY + 5;
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.16)';
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.45)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath();
-    ctx.roundRect(pillX, pillY, 150, 24, 12);
-    ctx.fill();
-    ctx.stroke();
-    ctx.font = '600 13px "Inter", sans-serif';
-    ctx.fillStyle = '#38bdf8';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('♫ AUDIO TRACK', pillX + 75, pillY + 12);
-    ctx.restore();
-
-    // 5.5 Bookmark Ribbon Icon (Far Right)
-    ctx.save();
-    ctx.strokeStyle = '#f8fafc';
-    ctx.lineWidth = 2.8;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    const bX = cardX + cardW - mediaPad - 16;
-    const bY = actY + 16;
-    ctx.beginPath();
-    ctx.moveTo(bX - 10, bY - 14);
-    ctx.lineTo(bX + 10, bY - 14);
-    ctx.lineTo(bX + 10, bY + 14);
-    ctx.lineTo(bX, bY + 6);
-    ctx.lineTo(bX - 10, bY + 14);
-    ctx.closePath();
-    ctx.stroke();
-    ctx.restore();
+    drawGlyph('M5 3h14v18l-7-4-7 4Z', cardX + cardW - mediaPad - 35, actY, data.saved === true);
 
     // 6. Dynamic Likes Counter
     const likesY = actY + 54;
     ctx.font = '800 23px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = ink;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(`${formatNumber(currentLikes)} likes`, mediaX + 4, likesY);
+    if (data.showLikes !== false) ctx.fillText(`${formatNumber(currentLikes)} likes`, mediaX + 4, likesY);
 
     // 7. Expandable Caption
     const capY = likesY + 34;
     ctx.font = '700 20px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#f8fafc';
+    ctx.fillStyle = ink;
     ctx.fillText(username, mediaX + 4, capY);
     const uCapW = ctx.measureText(username).width;
 
     ctx.font = '400 19px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = mutedInk;
     // Truncate caption if too long for one line
     const maxCapW = mediaW - uCapW - 75;
     let dispCap = caption;
@@ -567,19 +522,19 @@
     // Subtle 'more' link
     ctx.font = '600 18px "Inter", -apple-system, sans-serif';
     ctx.fillStyle = '#94a3b8';
-    ctx.fillText(' more', mediaX + 4 + uCapW + 12 + ctx.measureText(dispCap).width, capY);
+    if (dispCap !== caption) ctx.fillText(' more', mediaX + 4 + uCapW + 12 + ctx.measureText(dispCap).width, capY);
 
     // 8. Location Tag & Comment count
     const metaY = capY + 32;
     ctx.font = '500 17px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#94a3b8';
-    ctx.fillText(location, mediaX + 4, metaY);
+    ctx.fillStyle = mutedInk;
+    if (data.showLocation !== false) ctx.fillText(location, mediaX + 4, metaY);
 
     // 9. Timestamp
     const timeY = metaY + 28;
     ctx.font = '500 15px "Inter", -apple-system, sans-serif';
-    ctx.fillStyle = '#64748b';
-    ctx.fillText(timestamp.toUpperCase(), mediaX + 4, timeY);
+    ctx.fillStyle = mutedInk;
+    if (data.showTimestamp !== false) ctx.fillText(timestamp.toUpperCase(), mediaX + 4, timeY);
 
     ctx.restore(); // end card clip
 
@@ -1014,19 +969,6 @@
     stage.innerHTML = `
       <div id="instagram-3d-stage-container" style="position: absolute; inset: 0; overflow: hidden; background: #06080d;">
         <div id="instagram-3d-viewport" style="position: absolute; inset: 0; width: 100%; height: 100%;"></div>
-        <!-- 3D HUD Reticle Overlays & Indicators -->
-        <div style="position: absolute; top: 16px; left: 18px; display: flex; align-items: center; gap: 8px; pointer-events: none; z-index: 10;">
-          <div style="background: rgba(8,12,24,0.85); border: 1px solid rgba(56,189,248,0.4); border-radius: 6px; padding: 5px 12px; font-family: 'JetBrains Mono', monospace; font-size: 10px; font-weight: 700; color: #38bdf8; letter-spacing: 0.8px; display: flex; align-items: center; gap: 6px;">
-            <span style="width: 7px; height: 7px; border-radius: 50%; background: #38bdf8; box-shadow: 0 0 8px #38bdf8; display: inline-block;"></span>
-            <span>3D SPATIAL INSTAGRAM HUD // 60FPS</span>
-          </div>
-        </div>
-
-        <div style="position: absolute; bottom: 16px; right: 18px; pointer-events: none; z-index: 10;">
-          <div style="background: rgba(8,12,24,0.85); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #94a3b8;">
-            DRAG TO ORBIT • SCROLL TO ZOOM
-          </div>
-        </div>
       </div>
     `;
 
@@ -1044,12 +986,67 @@
     if (!stage) return;
     stage.innerHTML = `<div class="tpl-instagram ig-editorial-stage">
       <div class="ig-editorial-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="ig-editorial-card"><canvas width="1024" height="1320" aria-label="Instagram post preview"></canvas></div>
+      <div class="ig-editorial-card"><canvas width="1024" height="1100" aria-label="Instagram post preview"></canvas></div>
     </div>`;
     const root = stage.querySelector('.ig-editorial-stage');
     const card = root.querySelector('.ig-editorial-card');
     const canvas = card.querySelector('canvas');
     const ctx = canvas.getContext('2d');
+    const setDirectField = (field, value) => {
+      window.tplSetContextualData?.(TEMPLATE_ID, { ...(window.tplGetContextualData?.(TEMPLATE_ID) || {}), [field]: value });
+      window.tplRenderContextualInspector?.(TEMPLATE_ID);
+    };
+    let dragX = 0, dragY = 0, dragging = false, startX = 0, startY = 0;
+    root.addEventListener('pointerdown', e => {
+      if (e.target.closest('.ig-inline-editor')) return;
+      dragging = true; startX = e.clientX; startY = e.clientY;
+      root.setPointerCapture(e.pointerId);
+      root.classList.add('is-dragging');
+    });
+    root.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      dragX = Math.max(-26, Math.min(26, dragX + (e.clientX - startX) * .13));
+      dragY = Math.max(-20, Math.min(20, dragY - (e.clientY - startY) * .13));
+      startX = e.clientX; startY = e.clientY;
+    });
+    const stopDrag = () => { dragging = false; root.classList.remove('is-dragging'); };
+    root.addEventListener('pointerup', stopDrag);
+    root.addEventListener('pointercancel', stopDrag);
+    root.addEventListener('wheel', e => {
+      e.preventDefault();
+      const cur = window.tplGetContextualData?.(TEMPLATE_ID) || {};
+      window.tplSetContextualData?.(TEMPLATE_ID, { ...cur, zoomLevel: Math.max(.65, Math.min(1.5, Number(cur.zoomLevel || 1) - Math.sign(e.deltaY) * .05)) });
+    }, { passive:false });
+    root.addEventListener('dblclick', e => {
+      e.stopPropagation();
+      const bounds = canvas.getBoundingClientRect();
+      const y = (e.clientY - bounds.top) / bounds.height;
+      const x = (e.clientX - bounds.left) / bounds.width;
+      const field = y < .13 ? (x < .13 ? 'avatarImage' : 'username') : y < .78 ? 'postImage' : y < .82 ? (x < .08 ? 'liked' : x < .15 ? 'showComments' : x < .22 ? 'showShare' : x > .85 ? 'saved' : 'likesCount') : y < .86 ? 'likesCount' : y < .91 ? 'caption' : y < .95 ? 'location' : 'timestamp';
+      const current = window.tplGetContextualData?.(TEMPLATE_ID) || {};
+      if (['liked', 'saved', 'showComments', 'showShare'].includes(field)) {
+        setDirectField(field, !current[field]);
+        return;
+      }
+      root.querySelector('.ig-inline-editor')?.remove();
+      const editor = document.createElement('div');
+      editor.className = 'ig-inline-editor';
+      editor.style.left = `${Math.max(8, Math.min(root.clientWidth - 240, e.clientX - root.getBoundingClientRect().left))}px`;
+      editor.style.top = `${Math.max(8, Math.min(root.clientHeight - 70, e.clientY - root.getBoundingClientRect().top))}px`;
+      const label = document.createElement('label'); label.textContent = `Edit ${field}`;
+      const input = document.createElement('input'); input.type = field.endsWith('Image') ? 'file' : field === 'likesCount' ? 'number' : 'text';
+      if (input.type === 'file') input.accept = 'image/*'; else input.value = current[field] ?? DEFAULT_CONFIG[field] ?? '';
+      const save = () => {
+        if (input.type === 'file') {
+          const file = input.files?.[0]; if (!file) return;
+          const reader = new FileReader(); reader.onload = () => setDirectField(field, reader.result); reader.readAsDataURL(file);
+        } else setDirectField(field, input.type === 'number' ? Number(input.value) : input.value);
+        editor.remove();
+      };
+      input.addEventListener('change', save);
+      input.addEventListener('keydown', ev => { if (ev.key === 'Enter') save(); if (ev.key === 'Escape') editor.remove(); });
+      editor.append(label, input); root.append(editor); input.focus();
+    });
     const started = performance.now();
     let lastFrame = 0;
     function render(now) {
@@ -1061,10 +1058,11 @@
       const artwork = drawInstagramCardTexture(data, (now - started) / 1000);
       ctx.clearRect(0, 0, canvas.width, canvas.height);
       ctx.drawImage(artwork, 0, 0);
-      card.style.transform = `perspective(1000px) rotateX(${Number(data.spatialPitch || 0) * .16}deg) rotateY(${Number(data.spatialTilt || 0) * .5}deg) rotateZ(${Number(data.spatialRoll || 0)}deg) scale(${Number(data.zoomLevel || 1)})`;
+      card.style.transform = `perspective(1000px) rotateX(${Number(data.spatialPitch || 0) * .16 + dragY}deg) rotateY(${Number(data.spatialTilt || 0) * .5 + dragX}deg) rotateZ(${Number(data.spatialRoll || 0)}deg) scale(${Number(data.zoomLevel || 1)})`;
+      card.style.opacity = String(data.postOpacity ?? 1);
       root.style.setProperty('--ig-scene-image', `url("${data.postImage || DEFAULT_CONFIG.postImage}")`);
       root.style.setProperty('--ig-bg-blur', `${Number(data.backdropBlur ?? 20)}px`);
-      root.dataset.backdrop = data.backdropType || 'feed_grid';
+      root.dataset.backdrop = data.postStyle === 'gradient' ? 'instagram_gradient' : data.postStyle === 'classic' ? 'soft_gradient' : data.backdropType || 'feed_grid';
     }
     requestAnimationFrame(render);
   };
@@ -1079,7 +1077,7 @@
     const d = Object.assign({}, DEFAULT_CONFIG, data || {});
 
     const viewport = container.querySelector('#instagram-3d-viewport');
-    if (!viewport && !igRenderer) {
+    if (!viewport && !container.querySelector('.ig-editorial-stage') && !igRenderer && window.THREE) {
       window.initInstagram3DScene(container, d);
     }
     drawInstagramCardTexture(d, t);
@@ -1103,9 +1101,30 @@
       }
     }
 
-    // High-resolution fallback blit
+    // Match the editor composition during timeline playback and export.
+    if (d.postStyle === 'gradient' || d.postStyle === 'classic') {
+      const bg = ctx.createLinearGradient(0, 0, cw, ch);
+      if (d.postStyle === 'gradient') { bg.addColorStop(0, '#f66b39'); bg.addColorStop(.5, '#d92583'); bg.addColorStop(1, '#7835c8'); }
+      else { bg.addColorStop(0, '#9a4ee0'); bg.addColorStop(.5, '#ec4189'); bg.addColorStop(1, '#faaa68'); }
+      ctx.fillStyle = bg;
+    } else ctx.fillStyle = d.backdropType === 'transparent' ? 'rgba(0,0,0,0)' : '#101822';
+    if (d.backdropType !== 'transparent') ctx.fillRect(0, 0, cw, ch);
+    if (d.postStyle !== 'gradient' && d.postStyle !== 'classic' && d.backdropType !== 'transparent') {
+      const bgImage = getCachedImage(d.postImage || DEFAULT_CONFIG.postImage);
+      if (bgImage) {
+        ctx.save(); ctx.filter = `blur(${Number(d.backdropBlur ?? 20)}px) brightness(.28)`;
+        ctx.drawImage(bgImage, -30, -30, cw + 60, ch + 60); ctx.restore();
+      }
+    }
     const cv = drawInstagramCardTexture(d, t);
-    ctx.drawImage(cv, 0, 0, cw, ch);
+    const height = ch * .86 * Number(d.zoomLevel || 1);
+    const width = height * cv.width / cv.height;
+    ctx.save();
+    ctx.globalAlpha = Number(d.postOpacity ?? 1);
+    ctx.translate(cw / 2, ch / 2);
+    ctx.rotate(Number(d.spatialRoll || 0) * Math.PI / 180);
+    ctx.drawImage(cv, -width / 2, -height / 2, width, height);
+    ctx.restore();
   };
 
   /**
@@ -1114,9 +1133,31 @@
   window.tplBuildInstagramInspector = function(container, data, tplId) {
     if (!container) return;
     const d = Object.assign({}, DEFAULT_CONFIG, data || {});
+    const safe = value => String(value ?? '').replace(/[&"<>]/g, ch => ({'&':'&amp;','"':'&quot;','<':'&lt;','>':'&gt;'}[ch]));
 
     container.innerHTML = `
       <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;">
+        <div class="ig-inspector-grid">
+          <label>Post style<select data-ig-field="postStyle"><option value="glass" ${d.postStyle === 'glass' ? 'selected' : ''}>Dark glass</option><option value="classic" ${d.postStyle === 'classic' ? 'selected' : ''}>Classic white</option><option value="gradient" ${d.postStyle === 'gradient' ? 'selected' : ''}>Gradient poster</option></select></label>
+          <label>Avatar image<input type="file" data-ig-field="avatarImage" accept="image/*"></label>
+          <label>Time posted<input data-ig-field="timestamp" value="${safe(d.timestamp)}"></label>
+          <label>Audio label<input data-ig-field="audioTrack" value="${safe(d.audioTrack)}"></label>
+          <label><input type="checkbox" data-ig-field="liked" ${d.liked !== false ? 'checked' : ''}> Liked heart</label>
+          <label><input type="checkbox" data-ig-field="saved" ${d.saved ? 'checked' : ''}> Saved bookmark</label>
+          <label><input type="checkbox" data-ig-field="showComments" ${d.showComments !== false ? 'checked' : ''}> Show comments icon</label>
+          <label><input type="checkbox" data-ig-field="showShare" ${d.showShare !== false ? 'checked' : ''}> Show share icon</label>
+          <label><input type="checkbox" data-ig-field="showLikes" ${d.showLikes !== false ? 'checked' : ''}> Show likes</label>
+          <label><input type="checkbox" data-ig-field="showLocation" ${d.showLocation !== false ? 'checked' : ''}> Show location</label>
+          <label><input type="checkbox" data-ig-field="showTimestamp" ${d.showTimestamp !== false ? 'checked' : ''}> Show time</label>
+          <label><input type="checkbox" data-ig-field="doubleTapHeart" ${d.doubleTapHeart === true ? 'checked' : ''}> Animated heart</label>
+          <label>Overlay opacity<input type="range" data-ig-field="postOpacity" min="0.2" max="1" step="0.05" value="${safe(d.postOpacity)}"></label>
+          <label>Animation loop (seconds)<input type="number" data-ig-field="loopDuration" min="1" max="15" step="0.1" value="${safe(d.loopDuration)}"></label>
+          <label>Heart start (seconds)<input type="number" data-ig-field="heartDelay" min="0" max="15" step="0.1" value="${safe(d.heartDelay)}"></label>
+          <label>Heart duration (seconds)<input type="number" data-ig-field="heartDuration" min="0.2" max="10" step="0.1" value="${safe(d.heartDuration)}"></label>
+          <label><input type="checkbox" data-ig-field="likeTicker" ${d.likeTicker !== false ? 'checked' : ''}> Animate like count</label>
+          <button type="button" id="ig-copy-overlay">Copy post as PNG overlay</button>
+          <small>Double-click the post to edit its image, name, likes, caption, location or time. Drag to tilt; scroll to resize.</small>
+        </div>
 
         <div style="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:#101827;">
           <label style="font-size:11px;font-weight:700;color:#f8fafc;">Post image</label>
@@ -1220,6 +1261,7 @@
             <option value="feed_grid" ${d.backdropType === 'feed_grid' ? 'selected' : ''}>Instagram Feed Grid Blur (f/2.8 Bokeh)</option>
             <option value="tactical_grid" ${d.backdropType === 'tactical_grid' ? 'selected' : ''}>Dark Tactical Grid &amp; Telemetry</option>
             <option value="studio_spotlight" ${d.backdropType === 'studio_spotlight' ? 'selected' : ''}>Studio Key Spotlight</option>
+            <option value="transparent" ${d.backdropType === 'transparent' ? 'selected' : ''}>Transparent overlay</option>
           </select>
         </div>
 
@@ -1238,6 +1280,18 @@
         window.tplUpdateStageWithContextualData(tplId, next);
       }
     }
+    container.querySelectorAll('[data-ig-field]').forEach(input => input.addEventListener(input.type === 'file' || input.type === 'checkbox' || input.tagName === 'SELECT' ? 'change' : 'input', () => {
+      const field = input.dataset.igField;
+      if (input.type === 'file') {
+        const file = input.files?.[0]; if (!file) return;
+        const reader = new FileReader(); reader.onload = () => updateData({ [field]: reader.result }); reader.readAsDataURL(file);
+      } else updateData({ [field]: input.type === 'checkbox' ? input.checked : input.type === 'range' || input.type === 'number' ? Number(input.value) : input.value });
+    }));
+    container.querySelector('#ig-copy-overlay')?.addEventListener('click', async () => {
+      const canvas = document.querySelector('.ig-editorial-card canvas'); if (!canvas) return;
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': await new Promise(resolve => canvas.toBlob(resolve, 'image/png')) })]); }
+      catch (_) { const a = document.createElement('a'); a.download = 'instagram-post-overlay.png'; a.href = canvas.toDataURL('image/png'); a.click(); }
+    });
 
     container.querySelector('#ig-inp-username')?.addEventListener('input', (e) => {
       updateData({ username: e.target.value });

@@ -1,0 +1,4 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080">
+<defs><radialGradient id="warm" cx="0.12" cy="0.94" r="0.9"><stop stop-color="#ffdc78"/><stop offset="0.36" stop-color="#ff713e"/><stop offset="0.75" stop-color="#da2886"/><stop offset="1" stop-color="#813acb"/></radialGradient><radialGradient id="glow" cx="0.58" cy="0.42" r="0.65"><stop stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#warm)" d="M0 0h1920v1080H0z"/><path fill="url(#glow)" d="M0 0h1920v1080H0z"/>
+</svg>

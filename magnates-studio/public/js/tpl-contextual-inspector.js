@@ -1218,12 +1218,12 @@
       type: 'instagram',
       username: '@creator',
       verified: true,
-      caption: 'Expandable 1 part to roast cinematic storytelling highlights and more...',
+      caption: 'A moment worth sharing.',
       likesCount: 1248900,
       likes: '1,248,900 likes',
-      location: '📍 Location, 💬 Comment',
-      timestamp: '14 hours ago',
-      audioTrack: 'Original Audio • @creator',
+      location: 'Alpine Lake',
+      timestamp: '2 HOURS AGO',
+      audioTrack: '',
       postImage: '/clean_mountain_backdrop.png',
       bgPreset: 'default',
       backdropStyle: 'default',
@@ -1233,7 +1233,8 @@
       keyLightColor: '#fff5ea',
       spatialPitch: 20,
       spatialTilt: 10,
-      backdropType: 'feed_grid'
+      backdropType: 'feed_grid',
+      doubleTapHeart: false
     },
 
     // 35. Animated Checklist (Master 3D Paper Artifact Reveal Engine - Sequential Blur-to-Sharp Reveal by Default)
