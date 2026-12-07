@@ -30016,6 +30016,116 @@ if (!window.__rgOverlayPasteWired) {
   });
 }
 
+const TEMPLATE_SEARCH_SYNONYMS = {
+  rip: ['paper', 'cutout', 'torn', 'peel'],
+  tear: ['paper', 'cutout', 'torn', 'peel'],
+  cut: ['paper', 'cutout', 'split', 'mask', 'flash'],
+  shred: ['paper', 'cutout', 'torn'],
+  article: ['document', 'newspaper', 'whiteout', 'redaction', 'memo', 'letter'],
+  doc: ['document', 'newspaper', 'whiteout', 'redaction', 'memo'],
+  docs: ['document', 'newspaper', 'whiteout', 'redaction', 'memo'],
+  paper: ['newspaper', 'cutout', 'typewriter', 'polaroid', 'receipt', 'document'],
+  highlight: ['highlighter', 'whiteout', 'spotlight', 'loupe'],
+  marker: ['highlighter', 'whiteout', 'sweep'],
+  focus: ['whiteout', 'spotlight', 'loupe', 'zoom'],
+  dim: ['spotlight', 'whiteout', 'vignette'],
+  network: ['connection', 'web', 'conspiracy', 'pin', 'string'],
+  graph: ['connection', 'web', 'chart', 'stock', 'balance'],
+  link: ['connection', 'web', 'chain'],
+  web: ['connection', 'network', 'conspiracy'],
+  screen: ['device', 'mockup', 'tv', 'crt', 'laptop', 'phone'],
+  tv: ['device', 'mockup', 'crt', 'static'],
+  laptop: ['device', 'mockup'],
+  phone: ['device', 'mockup', 'imessage', 'notif'],
+  blur: ['motion', 'zoom', 'screen', 'dof'],
+  zoom: ['parallax', 'ken', 'dolly', 'whip', 'punch', 'loupe'],
+  camera: ['parallax', 'dolly', 'whip', 'shake', 'scroll'],
+  ink: ['recede', 'bleed', 'wash'],
+  bleed: ['ink', 'recede'],
+  fog: ['weather', 'backdrop', 'mist', 'cloud'],
+  cloud: ['weather', 'ink', 'backdrop'],
+  rain: ['weather', 'ink', 'backdrop'],
+  money: ['stack', 'cash', 'wealth', 'balance', 'wire', 'transfer'],
+  cash: ['money', 'stack', 'wealth'],
+  stock: ['chart', 'ticker', 'balance'],
+  type: ['typewriter', 'kinetic', 'text', 'scramble'],
+  text: ['typewriter', 'kinetic', 'hormozi', 'scramble', 'quote', 'headline'],
+  caption: ['hormozi', 'text', 'subtitle', 'letterbox']
+};
+
+function templateEditDist(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (Math.abs(m - n) > 2) return 99;
+  const dp = Array.from({ length: n + 1 }, (_, j) => j);
+  for (let i = 1; i <= m; i++) {
+    let prev = dp[0];
+    dp[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const tmp = dp[j];
+      dp[j] = a[i - 1] === b[j - 1] ? prev : 1 + Math.min(prev, dp[j], dp[j - 1]);
+      prev = tmp;
+    }
+  }
+  return dp[n];
+}
+
+function scoreTemplateSearch(t, rawQuery) {
+  const query = String(rawQuery || '').toLowerCase().trim();
+  if (!query) return 1;
+  const qTokens = query.split(/[\s\-_/]+/).filter(Boolean);
+  if (!qTokens.length) return 1;
+
+  const titleStr = (t.title || t.name || '').toLowerCase();
+  const metaStr = [t.badge, t.category, t.origCategory, ...(Array.isArray(t.tags) ? t.tags : [])].filter(Boolean).join(' ').toLowerCase();
+  const descStr = (t.description || '').toLowerCase();
+
+  let totalScore = titleStr.includes(query) ? 100 : metaStr.includes(query) ? 55 : descStr.includes(query) ? 25 : 0;
+  const wordsOf = s => s.split(/[^a-z0-9]+/).filter(Boolean);
+  const titleWords = wordsOf(titleStr);
+  const metaWords = wordsOf(metaStr);
+  const descWords = wordsOf(descStr);
+
+  const matchToken = (tok, words, weight) => {
+    let best = 0;
+    const maxD = tok.length <= 2 ? 0 : tok.length <= 5 ? 1 : 2;
+    for (const w of words) {
+      if (w === tok) return 14 * weight;
+      if (w.startsWith(tok)) best = Math.max(best, 11 * weight);
+      else if (tok.length >= 3 && w.includes(tok)) best = Math.max(best, 8 * weight);
+      else if (maxD > 0) {
+        const dFull = templateEditDist(tok, w);
+        const dPref = w.length >= tok.length ? templateEditDist(tok, w.slice(0, tok.length)) : 99;
+        const d = Math.min(dFull, dPref);
+        if (d <= maxD) best = Math.max(best, (7 - d * 2) * weight);
+      }
+    }
+    return best;
+  };
+
+  let matchedTokens = 0;
+  for (const tok of qTokens) {
+    let tokScore = Math.max(
+      matchToken(tok, titleWords, 3),
+      matchToken(tok, metaWords, 2),
+      matchToken(tok, descWords, 1)
+    );
+    if (tokScore === 0 && TEMPLATE_SEARCH_SYNONYMS[tok]) {
+      for (const syn of TEMPLATE_SEARCH_SYNONYMS[tok]) {
+        const sScore = Math.max(matchToken(syn, titleWords, 1.4), matchToken(syn, metaWords, 1.1));
+        if (sScore > tokScore) tokScore = sScore;
+      }
+    }
+    if (tokScore > 0) {
+      matchedTokens++;
+      totalScore += tokScore;
+    }
+  }
+
+  const required = qTokens.length <= 2 ? qTokens.length : Math.ceil(qTokens.length * 0.65);
+  return matchedTokens >= required ? totalScore : 0;
+}
+
 function renderHomepageTemplates() {
   const grid = document.getElementById('home-templates-grid');
   const countEl = document.getElementById('home-templates-count');
@@ -30055,20 +30165,18 @@ function renderHomepageTemplates() {
     }
 
     const query = templateSearchQuery.toLowerCase().trim();
-    const titleStr = (t.title || t.name || '').toLowerCase();
-    const badgeStr = (t.badge || '').toLowerCase();
-    const descStr = (t.description || '').toLowerCase();
-    const tagsArr = Array.isArray(t.tags) ? t.tags : [];
-    const matchesSearch = !query ||
-      titleStr.includes(query) ||
-      badgeStr.includes(query) ||
-      descStr.includes(query) ||
-      tagsArr.some(tag => String(tag).toLowerCase().includes(query));
+    const searchScore = query ? scoreTemplateSearch(t, query) : 1;
+    t.__searchScore = searchScore;
+    const matchesSearch = searchScore > 0;
 
     // When the user explicitly types in the search bar, search across all templates globally.
     // When no search query is typed, respect the active category filter pill.
     return query ? matchesSearch : (matchesCat && matchesSearch);
   });
+
+  if (templateSearchQuery.trim()) {
+    filtered.sort((a, b) => (b.__searchScore || 0) - (a.__searchScore || 0));
+  }
 
   if (countEl) countEl.textContent = `${filtered.length}`;
   if (headingEl) {
