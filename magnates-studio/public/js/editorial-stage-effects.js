@@ -547,16 +547,21 @@
       range('grungeVignette','Background vignette',0,1,.32)
     ],
     'newspaper-3d': [
-      ['clippingsLayout','Composition',['Torn clippings','Folded newspaper','Evidence spread','Front-page feature']],
+      ['clippingsLayout','Composition',['Torn clippings','Folded newspaper','Evidence spread','Front-page feature','Diagonal stack']],
       photo('clippingBackdrop','Scene background'),photo('clippingOne','First clipping image'),
       photo('clippingTwo','Second clipping image'),photo('clippingThree','Third clipping image'),
       photo('foldedEdition','Folded newspaper image'),
-      ['clippingMotion','Clipping motion',['Camera glide','Scatter and settle','Flutter','Turntable','Stack fan','Still']],
+      ['clippingEntrance','Entrance animation',['One by one','All simultaneously','Tilted cascade','Already visible']],
+      ['clippingMotion','Clipping motion',['Camera glide','3D tilt & push','Scatter and settle','Flutter','Turntable','Stack fan','Still']],
+      range('clippingStagger','Stagger delay',.04,.45,.18,.01),
       range('clippingSpeed','Motion speed',.1,3,1,.05),
-      range('clippingStrength','Motion strength',0,1,.65),
+      range('clippingStrength','Motion strength',0,1,.75),
+      range('clippingTilt','3D tilt angle (deg)',-40,40,8,1),
       range('clippingBend','Paper bend',0,1,.55),
       range('clippingSpread','Clipping spread',.3,1.6,1),
       range('clippingScale','Paper size',.5,1.4,1),
+      range('clippingZoom','Camera zoom',.7,1.5,1.06),
+      range('clippingShadow','3D drop shadow',0,1,.65),
       range('clippingYaw','Camera yaw',-.65,.65,-.15),
       range('clippingPitch','Camera pitch',-.5,.5,.12)
     ],
@@ -2395,48 +2400,94 @@
   }
 
   function drawNewspaperClippings(ctx,w,h,c,time,seconds) {
-    const shade=ctx.createRadialGradient(w*.49,h*.44,h*.12,w*.49,h*.44,w*.64);
-    shade.addColorStop(0,'#262521');
-    shade.addColorStop(1,'#0c0e14');
+    const layout=c.clippingsLayout || 'Torn clippings';
+    const shade=ctx.createRadialGradient(w*.49,h*.44,h*.12,w*.49,h*.44,w*.68);
+    if (layout==='Evidence spread') {
+      shade.addColorStop(0,'#2b241d'); shade.addColorStop(1,'#0d0b09');
+    } else if (layout==='Front-page feature') {
+      shade.addColorStop(0,'#1f2937'); shade.addColorStop(1,'#07090f');
+    } else if (layout==='Folded newspaper') {
+      shade.addColorStop(0,'#27272a'); shade.addColorStop(1,'#09090b');
+    } else {
+      shade.addColorStop(0,'#262521'); shade.addColorStop(1,'#0c0e14');
+    }
     ctx.fillStyle=shade;
     ctx.fillRect(0,0,w,h);
     if(c.clippingBackdrop) image(ctx,c.clippingBackdrop,w,h);
     const clippingUrls=[c.clippingOne,c.clippingTwo,c.clippingThree];
     const foldedUrl=clippingAssets+'folded-edition.webp';
     const edition=loadImage(c.foldedEdition)?.naturalWidth?loadImage(c.foldedEdition):loadImage(foldedUrl);
+    for (let s=1;s<=3;s++) loadImage(clippingAssets+'clipping-'+s+'.webp');
     const layouts={
       'Torn clippings': [[0,.28,.56,-.24,.46],[2,.74,.59,.21,.43],[1,.52,.43,-.08,.48]],
-      'Folded newspaper': [[3,.50,.50,-.06,.76]],
-      'Evidence spread': [[0,.23,.46,-.10,.32],[1,.51,.55,.07,.33],[2,.78,.43,.13,.32]],
-      'Front-page feature': [[0,.25,.63,-.23,.36],[2,.76,.58,.18,.34],[3,.53,.46,-.06,.68]]
+      'Folded newspaper': [[3,.50,.50,-.05,.82]],
+      'Evidence spread': [[0,.21,.49,-.12,.34],[1,.50,.52,.04,.35],[2,.79,.48,.14,.34]],
+      'Front-page feature': [[0,.23,.62,-.28,.36],[2,.77,.58,.24,.35],[3,.50,.47,-.04,.74]],
+      'Diagonal stack': [[0,.32,.34,-.16,.40],[1,.50,.50,.04,.44],[2,.68,.66,.18,.40]]
     };
-    const requested=layouts[c.clippingsLayout] || layouts['Torn clippings'];
-    const placements=edition?.naturalWidth ? requested :
-      c.clippingsLayout==='Folded newspaper'?layouts['Torn clippings']:requested;
-    const clock=seconds*c.clippingSpeed, amount=c.clippingStrength, spread=c.clippingSpread;
+    const placements=layouts[layout] || layouts['Torn clippings'];
+    const clock=seconds*(c.clippingSpeed ?? 1), amount=c.clippingStrength ?? .75, spread=c.clippingSpread ?? 1;
+    const entrance=c.clippingEntrance || 'One by one';
+    const stagger=c.clippingStagger ?? .18;
+    const tiltRad=((c.clippingTilt ?? 8)*Math.PI)/180;
+    const camZoom=(c.clippingZoom ?? 1.06)+(c.clippingMotion==='Camera glide'?Math.sin(clock*.75)*.06*amount:c.clippingMotion==='3D tilt & push'?smooth(time)*.14*amount:0);
+
+    ctx.save();
+    ctx.translate(w*.5,h*.5);
+    ctx.scale(camZoom,camZoom);
+    ctx.translate(-w*.5,-h*.5);
+
     placements.forEach(([slot,x,y,angle,size],index)=>{
       const folded=slot===3;
       const custom=folded?null:loadImage(clippingUrls[slot]);
-      const paper=folded?edition:custom?.naturalWidth?custom:loadImage(clippingAssets+'clipping-'+(slot+1)+'.webp');
+      const fallbackPaper=loadImage(clippingAssets+'clipping-'+((slot%3)+1)+'.webp');
+      const paper=folded?(edition?.naturalWidth?edition:fallbackPaper):custom?.naturalWidth?custom:fallbackPaper;
       if(!paper?.naturalWidth) return;
+
       const phase=clock*2.15+index*1.7;
-      const motion=c.clippingMotion;
-      const arrival=smooth((time*c.clippingSpeed-index*.10)/.57);
+      const motion=c.clippingMotion || 'Camera glide';
+      const delay=entrance==='One by one' || entrance==='Tilted cascade'?index*stagger:0;
+      const enterProg=entrance==='Already visible'?1:smooth((time*(c.clippingSpeed ?? 1)-delay)/.38);
+      if (enterProg<=.001) return;
+
+      const depth=0.65+index*0.32;
+      const arrival=smooth((time*(c.clippingSpeed ?? 1)-index*.10)/.57);
       const scatter=motion==='Scatter and settle'?1-arrival:0;
       const fan=motion==='Stack fan'?arrival:1;
-      const drift=motion==='Camera glide'?Math.sin(clock*.9)*amount:0;
+      const drift=motion==='Camera glide'?Math.sin(clock*.95)*amount:0;
+      const driftY=motion==='Camera glide'?Math.cos(clock*.75)*amount:0;
+      const push=motion==='3D tilt & push'?Math.sin(clock*1.1+index*.5)*amount:0;
       const flutter=motion==='Flutter'?Math.sin(phase)*amount:0;
       const spin=motion==='Turntable'?Math.sin(clock*1.8)*amount:0;
-      const width=Math.min(w*size,h*(folded?1.16:.79))*c.clippingScale;
+
+      const tiltBoost=entrance==='Tilted cascade'?(1-enterProg)*.55*(index%2===0?-1:1):0;
+      const enterScale=entrance==='Already visible'?1:.72+.28*enterProg;
+      const enterY=(entrance==='One by one'||entrance==='Tilted cascade')?(1-enterProg)*.18:0;
+
+      const width=Math.min(w*size,h*(folded?1.16:.79))*(c.clippingScale ?? 1)*enterScale;
       const height=width*paper.naturalHeight/paper.naturalWidth;
+      const sh=c.clippingShadow ?? .65;
+
       ctx.save();
-      ctx.translate(w*(.5+(x-.5)*spread*fan+drift*.045+(index-1)*scatter*amount*.28),
-        h*(y+flutter*.06-scatter*amount*.40));
-      ctx.rotate(angle*fan+flutter*.18+scatter*(index-1)*amount*.55);
-      projectNewsprint(ctx,paper,width,height,c.clippingYaw+spin*.92+drift*.28+flutter*.28,
-        c.clippingPitch+flutter*.28,c.clippingBend);
+      ctx.globalAlpha*=Math.min(1,enterProg*1.4);
+      ctx.translate(
+        w*(.5+(x-.5)*spread*fan+drift*.09*depth+(index-1)*scatter*amount*.28),
+        h*(y+enterY+driftY*.04*depth+flutter*.06-scatter*amount*.40)
+      );
+      ctx.rotate(angle*fan+tiltRad*(index-1)*.35+tiltBoost+flutter*.18+push*.12+scatter*(index-1)*amount*.55);
+      ctx.shadowColor=`rgba(0,0,0,${(.65*sh).toFixed(2)})`;
+      ctx.shadowBlur=h*.035*sh;
+      ctx.shadowOffsetX=w*.012*sh;
+      ctx.shadowOffsetY=h*.022*sh;
+      projectNewsprint(
+        ctx,paper,width,height,
+        (c.clippingYaw ?? -.15)+spin*.92+drift*.35+push*.42+flutter*.28,
+        (c.clippingPitch ?? .12)+tiltRad*.45+push*.28+flutter*.28,
+        c.clippingBend ?? .55
+      );
       ctx.restore();
     });
+    ctx.restore();
   }
 
   function drawCircleReveal(ctx,w,h,c,time) {
