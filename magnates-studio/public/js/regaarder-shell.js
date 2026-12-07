@@ -12,7 +12,7 @@
    brand.addEventListener('click',goHome);
    brand.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome();}});
  }
- const hero=home.firstElementChild;if(hero)hero.classList.add('rm-library-hero');
+ const hero=home.firstElementChild;if(hero){hero.classList.add('rm-library-hero');const syncHeroScroll=()=>{const scrollers=[home,home.parentElement,document.getElementById('main-content-flow'),document.scrollingElement];const top=scrollers.reduce((mx,el)=>(el?Math.max(mx,el.scrollTop||0):mx),window.scrollY||0);hero.classList.toggle('is-scrolled',top>8);};[home,home.parentElement,document.getElementById('main-content-flow'),window].forEach(t=>t&&t.addEventListener&&t.addEventListener('scroll',syncHeroScroll,{passive:true}));syncHeroScroll();}
  const search=document.getElementById('home-template-search-input');
  if(search){
    search.placeholder='Search templates, scenes, motion or ideas…';search.setAttribute('aria-label','Search templates');
