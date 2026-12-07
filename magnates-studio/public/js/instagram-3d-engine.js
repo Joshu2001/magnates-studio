@@ -1022,9 +1022,9 @@
       const bounds = canvas.getBoundingClientRect();
       const y = (e.clientY - bounds.top) / bounds.height;
       const x = (e.clientX - bounds.left) / bounds.width;
-      const field = y < .13 ? (x < .13 ? 'avatarImage' : 'username') : y < .78 ? 'postImage' : y < .82 ? (x < .08 ? 'liked' : x < .15 ? 'showComments' : x < .22 ? 'showShare' : x > .85 ? 'saved' : 'likesCount') : y < .86 ? 'likesCount' : y < .91 ? 'caption' : y < .95 ? 'location' : 'timestamp';
+      const field = y < .13 ? (x < .13 ? 'avatarImage' : y > .08 ? 'audioTrack' : x > .42 ? 'verified' : 'username') : y < .78 ? 'postImage' : y < .82 ? (x < .08 ? 'liked' : x < .15 ? 'showComments' : x < .22 ? 'showShare' : x > .85 ? 'saved' : 'likesCount') : y < .86 ? 'likesCount' : y < .91 ? 'caption' : y < .95 ? 'location' : 'timestamp';
       const current = window.tplGetContextualData?.(TEMPLATE_ID) || {};
-      if (['liked', 'saved', 'showComments', 'showShare'].includes(field)) {
+      if (['liked', 'saved', 'verified', 'showComments', 'showShare'].includes(field)) {
         setDirectField(field, !current[field]);
         return;
       }
