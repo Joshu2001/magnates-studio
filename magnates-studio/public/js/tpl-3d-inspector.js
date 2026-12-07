@@ -4018,6 +4018,274 @@ function collectVideoNodes(stage, tplId) {
     }
   };
 
+  window.tplBuildPuzzleInspectorPanes = function (panes, advDrawer) {
+    if (!panes || !panes.content) return;
+    curTpl = 'jani-puzzle-narrative-suite';
+    const e = entry(curTpl);
+    const pz = ensurePuzzle(e);
+    const fx = e.fx || { speed: 1, pitch: 0, yaw: 0, roll: 0, zoom: 1 };
+    window.tpl3DFx = fx;
+
+    const card = (title, body) => `
+      <div class="rg-inspector-section">
+        <div class="rg-section-header">
+          <span class="rg-section-title" style="font-size:13px;font-weight:700;color:#fff;text-transform:none;letter-spacing:-0.01em;">${title}</span>
+        </div>
+        ${body}
+      </div>`;
+
+    const sel = (key, label, opts, cur) => `
+      <div class="rg-field-group">
+        <label class="rg-field-label">${label}</label>
+        <div class="rg-anim-select-wrap">
+          <select class="rg-anim-select" data-pz="${key}" style="padding-left:12px;">
+            ${opts.map(([ov, ol]) => `<option value="${ov}" ${String(cur) === String(ov) ? 'selected' : ''}>${ol}</option>`).join('')}
+          </select>
+        </div>
+      </div>`;
+
+    const rng = (key, label, min, max, step, val, unit, fmt) => `
+      <div class="rg-slider-row">
+        <div class="rg-slider-header">
+          <span>${label}</span>
+          <span class="rg-slider-val" data-pz-val="${key}">${fmt ? fmt(val) : (val + (unit || ''))}</span>
+        </div>
+        <input type="range" class="rg-range" data-pz="${key}" min="${min}" max="${max}" step="${step}" value="${val}" />
+      </div>`;
+
+    const chk = (key, label, checked) => `
+      <div class="rg-toggle-row">
+        <span class="rg-toggle-label">${label}</span>
+        <input type="checkbox" class="rg-toggle-switch" data-pz="${key}" ${checked ? 'checked' : ''} />
+      </div>`;
+
+    const col = (key, label, hex) => {
+      const safe = String(hex || '#4c94db').toUpperCase();
+      return `
+        <div class="rg-color-row">
+          <span class="rg-color-label">${label}</span>
+          <div class="rg-color-picker-wrap">
+            <input type="color" class="rg-color-input" data-pz="${key}" value="${safe}" />
+            <span class="rg-color-hex" data-pz-val="${key}">${safe}</span>
+          </div>
+        </div>`;
+    };
+
+    const gridVal = `${pz.cols || 5}x${pz.rows || 3}`;
+    panes.content.innerHTML = card('Effect controls', [
+      sel('scenario', 'Case scenario', [
+        ['monopoly-tabletop', 'Monopoly Tabletop'],
+        ['golden-empire', 'Golden Empire Wall'],
+        ['photo-split-dossier', 'Photo Split Evidence'],
+        ['cyber-flythrough', 'Cyber Breach Fly-Through'],
+        ['artisan-woodcraft', 'Artisan Walnut Wood'],
+        ['ceramic-collapse', 'Ceramic Porcelain Tumble'],
+        ['custom', 'Custom Setup']
+      ], pz.scenarioPreset || 'monopoly-tabletop'),
+      sel('grid', 'Grid layout', [
+        ['3x2', '3 x 2 (6 pieces)'],
+        ['4x3', '4 x 3 (12 pieces)'],
+        ['5x3', '5 x 3 (15 pieces)'],
+        ['6x4', '6 x 4 (24 pieces)'],
+        ['7x4', '7 x 4 (28 pieces)'],
+        ['8x5', '8 x 5 (40 pieces)']
+      ], gridVal),
+      rng('thick', 'Extrusion thickness', 6, 32, 1, Math.round((pz.pieceThickness ?? 0.24) * 50), 'mm'),
+      rng('bevel', 'Bevel edge size', 2, 14, 1, Math.round((pz.bevelSize ?? 0.028) * 200), '%'),
+      chk('use-image', 'Overlay custom image', !!pz.useImage),
+      `<div class="rg-field-group">
+        <label class="rg-field-label">Upload image</label>
+        <input type="file" data-pz="photo-file" accept="image/*" style="font-size:11.5px;color:#cbd5e1;" />
+      </div>`,
+      `<div class="rg-field-group">
+        <label class="rg-field-label">Image URL</label>
+        <input type="text" class="rg-input" data-pz="image-url" value="${esc(pz.imageUrl || '')}" placeholder="https://..." />
+      </div>`,
+      rng('img-blend', 'Image mix blend', 15, 100, 5, Math.round((pz.imageBlend ?? 1.0) * 100), '%')
+    ].join(''));
+
+    if (panes.motion) {
+      panes.motion.innerHTML = card('Motion controls', [
+        sel('anim', 'Animation motion', [
+          ['drop-snap', 'Top-to-bottom slam'],
+          ['up-down-cascade', 'Up-to-down row sweep'],
+          ['fly-through', 'Fly through screen'],
+          ['fall-down', 'Falling down'],
+          ['split-explode', 'Split and separate'],
+          ['tabletop-wave', 'Tabletop stepped wave'],
+          ['pop-isolate', 'Pop-out hero piece'],
+          ['still', 'Assembled 3D still']
+        ], pz.animationMode || 'drop-snap'),
+        sel('cam', 'Camera angle', [
+          ['isometric', 'Tabletop isometric'],
+          ['top-wall', 'Top-down wall'],
+          ['low-macro', 'Low macro angle'],
+          ['hero-angled', 'Hero three-quarter'],
+          ['side-edge', 'Low edge profile']
+        ], pz.cameraView || 'isometric'),
+        rng('speed', 'Playback speed', 0.2, 2.5, 0.1, Number(fx.speed ?? 1.0).toFixed(1), 'x', v => Number(v).toFixed(1) + 'x'),
+        rng('gap', 'Piece split spacing', 4, 120, 4, Math.round((pz.pieceGap ?? 0.025) * 1000), '%', v => (Number(v) / 10).toFixed(1) + '%'),
+        rng('split', 'Radial split spread', 0, 100, 5, Math.round((pz.splitSpread ?? 0) * 100), '%'),
+        rng('wave', 'Stepped wave height', 0, 100, 5, Math.round((pz.elevationWave ?? 0.35) * 100), '%')
+      ].join(''));
+    }
+
+    if (panes.look) {
+      const lookSection = document.createElement('div');
+      lookSection.innerHTML = card('Material & lighting', [
+        sel('material', 'Material texture', [
+          ['anodized-blue', 'Anodized Blue Metal'],
+          ['brushed-gold', 'Brushed Gold / Bronze'],
+          ['wood-walnut', 'Natural Walnut Wood'],
+          ['ceramic-porcelain', 'Glossy Ceramic / Porcelain'],
+          ['brushed-steel', 'Brushed Stainless Steel'],
+          ['dark-slate', 'Matte Dark Slate'],
+          ['photo', 'Pure Photo Print']
+        ], pz.materialPreset || 'anodized-blue'),
+        col('primary', 'Primary piece color', pz.primaryColor || pz.accentColor || '#4c94db'),
+        col('secondary', 'Secondary shade color', pz.secondaryColor || '#1b354f'),
+        rng('rough', 'Surface roughness', 5, 100, 5, Math.round((pz.roughness ?? 0.26) * 100), '%'),
+        rng('metal', 'Metallic sheen', 0, 100, 5, Math.round((pz.metalness ?? 0.72) * 100), '%'),
+        rng('light-angle', 'Key light angle', -90, 90, 5, Math.round(pz.lightAngle ?? 35), ' deg'),
+        chk('tray', 'Show 3D base tray', !!pz.showBoardPlate)
+      ].join(''));
+      panes.look.appendChild(lookSection.firstElementChild);
+
+      if (typeof window.tplBuildUniversalBgHtml === 'function') {
+        const bgDet = document.createElement('details');
+        bgDet.className = 'rg-inspector-section';
+        bgDet.innerHTML = `<summary style="cursor:pointer;font-size:12px;font-weight:600;color:#cbd5e1;list-style:none;">Stage backdrop and overlays</summary><div class="ubg-backdrop-host" style="margin-top:10px;">${window.tplBuildUniversalBgHtml(pz)}</div>`;
+        panes.look.appendChild(bgDet);
+        window.tplWireUniversalBgControls?.(curTpl, bgDet.querySelector('.ubg-backdrop-host'));
+      }
+    }
+
+    if (panes.effects) {
+      panes.effects.innerHTML = card('Glow, shimmer & shadows', [
+        chk('glow-on', 'Edge glow rim', !!pz.glowEnabled),
+        col('glow-color', 'Glow color', pz.glowColor || '#38bdf8'),
+        rng('glow-int', 'Glow intensity', 10, 150, 5, Math.round((pz.glowIntensity ?? 0.65) * 100), '%'),
+        chk('shimmer-on', 'Light shimmer sweep', pz.shimmerEnabled !== false),
+        rng('shimmer-rate', 'Shimmer speed', 20, 300, 10, Math.round((pz.shimmerSpeed ?? 1.1) * 100), 'x', v => (Number(v) / 100).toFixed(1) + 'x'),
+        rng('shimmer-int', 'Shimmer strength', 0, 150, 5, Math.round((pz.shimmerIntensity ?? 0.75) * 100), '%'),
+        rng('shadow-op', 'Cast shadow opacity', 0, 85, 5, Math.round((pz.shadowOpacity ?? 0.48) * 100), '%')
+      ].join(''));
+    }
+
+    if (advDrawer) {
+      advDrawer.innerHTML = card('3D camera rig', [
+        rng('pitch', 'Tilt pitch (X)', -45, 45, 1, Math.round(fx.pitch || 0), ' deg'),
+        rng('yaw', 'Orbit yaw (Y)', -45, 45, 1, Math.round(fx.yaw || 0), ' deg'),
+        rng('roll', 'Roll (Z)', -30, 30, 1, Math.round(fx.roll || 0), ' deg'),
+        rng('zoom', 'Zoom depth', 0.6, 2.2, 0.05, Number(fx.zoom || 1).toFixed(2), 'x', v => Number(v).toFixed(2) + 'x'),
+        `<button type="button" class="rg-btn-secondary" data-pz-reset-cam="1" style="margin-top:4px;padding:7px 10px;border-radius:7px;cursor:pointer;">Reset 3D camera</button>`
+      ].join(''));
+    }
+
+    const roots = [panes.content, panes.motion, panes.look, panes.effects, advDrawer].filter(Boolean);
+    const syncAndUpdate = () => {
+      if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData(curTpl, pz);
+      if (typeof window.tplUpdateJaniPuzzle === 'function') window.tplUpdateJaniPuzzle(pz);
+      if (typeof window.tplRenderJaniPuzzleIfActive === 'function') window.tplRenderJaniPuzzleIfActive();
+      persist();
+    };
+
+    const setOut = (k, txt) => {
+      roots.forEach(r => r.querySelectorAll(`[data-pz-val="${k}"]`).forEach(el => { el.textContent = txt; }));
+    };
+
+    const onControl = (ev) => {
+      const el = ev.target;
+      const k = el.getAttribute('data-pz');
+      if (!k) return;
+      const v = el.type === 'range' ? parseFloat(el.value) : el.value;
+
+      if (k === 'photo-file') {
+        const file = el.files && el.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = (rev) => {
+          pz.imageUrl = rev.target.result;
+          pz.useImage = true;
+          pz.materialPreset = 'photo';
+          pz.scenarioPreset = 'custom';
+          syncAndUpdate();
+          window.organizeUniversalTemplateControls?.();
+        };
+        reader.readAsDataURL(file);
+        return;
+      }
+      if (k === 'scenario') {
+        pz.scenarioPreset = v;
+        const sc = window.JANI_PUZZLE_SCENARIOS && window.JANI_PUZZLE_SCENARIOS[v];
+        if (sc) {
+          Object.assign(pz, sc);
+          const md = window.JANI_PUZZLE_MATERIALS && window.JANI_PUZZLE_MATERIALS[pz.materialPreset];
+          if (md) { pz.roughness = md.roughness; pz.metalness = md.metalness; }
+        }
+        syncAndUpdate();
+        window.organizeUniversalTemplateControls?.();
+        return;
+      }
+      if (k === 'material') {
+        pz.materialPreset = v;
+        pz.scenarioPreset = 'custom';
+        const md = window.JANI_PUZZLE_MATERIALS && window.JANI_PUZZLE_MATERIALS[v];
+        if (md) {
+          pz.primaryColor = md.primary; pz.secondaryColor = md.secondary;
+          pz.roughness = md.roughness; pz.metalness = md.metalness;
+          pz.useImage = (v === 'photo');
+        }
+        syncAndUpdate();
+        window.organizeUniversalTemplateControls?.();
+        return;
+      }
+      if (k === 'grid') {
+        const p = String(v).split('x');
+        pz.cols = Math.max(2, Math.min(8, parseInt(p[0], 10) || 5));
+        pz.rows = Math.max(2, Math.min(6, parseInt(p[1], 10) || 3));
+      } else if (k === 'use-image') pz.useImage = !!el.checked;
+      else if (k === 'image-url') { pz.imageUrl = String(v || '').trim(); if (pz.imageUrl) pz.useImage = true; }
+      else if (k === 'img-blend') { pz.imageBlend = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'thick') { pz.pieceThickness = v / 50; setOut(k, Math.round(v) + 'mm'); }
+      else if (k === 'bevel') { pz.bevelSize = v / 200; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'anim') { pz.animationMode = v; pz.scenarioPreset = 'custom'; }
+      else if (k === 'cam') pz.cameraView = v;
+      else if (k === 'speed') { fx.speed = v; setOut(k, Number(v).toFixed(1) + 'x'); }
+      else if (k === 'gap') { pz.pieceGap = v / 1000; setOut(k, (v / 10).toFixed(1) + '%'); }
+      else if (k === 'split') { pz.splitSpread = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'wave') { pz.elevationWave = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'primary') { pz.primaryColor = v; pz.accentColor = v; pz.scenarioPreset = 'custom'; setOut(k, String(v).toUpperCase()); }
+      else if (k === 'secondary') { pz.secondaryColor = v; pz.scenarioPreset = 'custom'; setOut(k, String(v).toUpperCase()); }
+      else if (k === 'rough') { pz.roughness = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'metal') { pz.metalness = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'light-angle') { pz.lightAngle = v; setOut(k, Math.round(v) + ' deg'); }
+      else if (k === 'tray') pz.showBoardPlate = !!el.checked;
+      else if (k === 'glow-on') pz.glowEnabled = !!el.checked;
+      else if (k === 'glow-color') { pz.glowColor = v; setOut(k, String(v).toUpperCase()); }
+      else if (k === 'glow-int') { pz.glowIntensity = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'shimmer-on') pz.shimmerEnabled = !!el.checked;
+      else if (k === 'shimmer-rate') { pz.shimmerSpeed = v / 100; setOut(k, (v / 100).toFixed(1) + 'x'); }
+      else if (k === 'shimmer-int') { pz.shimmerIntensity = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'shadow-op') { pz.shadowOpacity = v / 100; setOut(k, Math.round(v) + '%'); }
+      else if (k === 'pitch') { fx.pitch = v; setOut(k, Math.round(v) + ' deg'); }
+      else if (k === 'yaw') { fx.yaw = v; setOut(k, Math.round(v) + ' deg'); }
+      else if (k === 'roll') { fx.roll = v; setOut(k, Math.round(v) + ' deg'); }
+      else if (k === 'zoom') { fx.zoom = v; setOut(k, Number(v).toFixed(2) + 'x'); }
+      syncAndUpdate();
+    };
+
+    roots.forEach(r => {
+      r.addEventListener('input', onControl);
+      r.addEventListener('change', onControl);
+    });
+    advDrawer?.querySelector('[data-pz-reset-cam]')?.addEventListener('click', () => {
+      Object.assign(fx, { speed: 1, pitch: 0, yaw: 0, roll: 0, zoom: 1 });
+      syncAndUpdate();
+      window.organizeUniversalTemplateControls?.();
+    });
+  };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initTheaterToggle);
   } else {

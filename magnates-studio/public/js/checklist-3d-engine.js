@@ -496,8 +496,8 @@
     });
   };
 
-  window.tplBuildChecklistInspector = function(container, customData, tplId) {
-    if (!container) return;
+  window.tplBuildChecklistInspector = function(container, customData, tplId, panes) {
+    if (!container && (!panes || !panes.content)) return;
     const data = Object.assign({}, CHECKLIST_DEFAULTS, customData || {});
     const items = Array.isArray(data.items) ? data.items : CHECKLIST_DEFAULTS.items;
     const blurMode = data.blurMode || (data.depthOfField === true ? 'rack-focus' : 'sequential');
@@ -514,397 +514,336 @@
       { label: 'Noir Charcoal', val: '#1e293b' }
     ];
 
-    container.innerHTML = `
-      <div style="background: rgba(16, 185, 129, 0.05); border: 1px solid rgba(16, 185, 129, 0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
-        
-        <!-- HEADER -->
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-          <div style="display: flex; align-items: center; gap: 7px;">
-            <span style="font-size: 15px;">📋</span>
-            <div>
-              <div style="font-size: 11px; font-weight: 800; color: #34d399; text-transform: uppercase; letter-spacing: 0.8px;">3D PAPER ARTIFACT ENGINE</div>
-              <div style="font-size: 8.5px; color: #94a3b8;">Sequential One-by-One Blur Fade-Out &amp; 3D Rig</div>
-            </div>
-          </div>
-          <button type="button" id="cl-btn-replay-slam" style="font-size: 9.5px; font-weight: 800; color: #34d399; cursor: pointer; padding: 4px 9px; border-radius: 5px; background: rgba(16,185,129,0.18); border: 1px solid rgba(16,185,129,0.45); display: flex; align-items: center; gap: 4px;">
-            <span>▶ Replay Blur &amp; Drop</span>
-          </button>
+    const esc = (s) => String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+    const card = (title, body) => `
+      <div class="rg-inspector-section">
+        <div class="rg-section-header">
+          <span class="rg-section-title" style="font-size:13px;font-weight:700;color:#fff;text-transform:none;letter-spacing:-0.01em;">${title}</span>
         </div>
-
-        <!-- 1. MASTER LAYOUT CHOICE -->
-        <div style="display: flex; flex-direction: column; gap: 5px;">
-          <span style="font-size: 9px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">1. Documentary Presentation Style</span>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <button type="button" id="cl-choice-slips" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 8px; border-radius: 6px; cursor: pointer; background: ${data.layoutMode === 'slips' ? 'rgba(16,185,129,0.22)' : 'rgba(0,0,0,0.35)'}; border: 1px solid ${data.layoutMode === 'slips' ? '#10b981' : 'rgba(255,255,255,0.12)'}; color: #fff;">
-              <span style="font-size: 10px; font-weight: 800;">📑 Stacked Slips</span>
-              <span style="font-size: 8px; color: #94a3b8;">Falling Taped Evidence</span>
-            </button>
-            <button type="button" id="cl-choice-dossier" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; padding: 7px 8px; border-radius: 6px; cursor: pointer; background: ${data.layoutMode === 'dossier' ? 'rgba(16,185,129,0.22)' : 'rgba(0,0,0,0.35)'}; border: 1px solid ${data.layoutMode === 'dossier' ? '#10b981' : 'rgba(255,255,255,0.12)'}; color: #fff;">
-              <span style="font-size: 10px; font-weight: 800;">🗺️ 3D Spatial Dossier</span>
-              <span style="font-size: 8px; color: #94a3b8;">Tilted Parchment Sheet</span>
-            </button>
-          </div>
-          <div class="cl-variant-controls">
-            <label>Layout<select id="cl-layout"><option value="slips" ${data.layoutMode === 'slips' ? 'selected' : ''}>Cut paper slips</option><option value="dossier" ${data.layoutMode === 'dossier' ? 'selected' : ''}>Dossier sheet</option><option value="clipboard" ${data.layoutMode === 'clipboard' ? 'selected' : ''}>Realistic clipboard</option><option value="cards" ${data.layoutMode === 'cards' ? 'selected' : ''}>Modern index cards</option></select></label>
-            <label>Material<select id="cl-material"><option value="aged" ${data.paperMaterial === 'aged' ? 'selected' : ''}>Aged paper</option><option value="cotton" ${data.paperMaterial === 'cotton' ? 'selected' : ''}>White cotton</option><option value="kraft" ${data.paperMaterial === 'kraft' ? 'selected' : ''}>Kraft stock</option><option value="slate" ${data.paperMaterial === 'slate' ? 'selected' : ''}>Dark slate</option></select></label>
-            <label>Check icon<select id="cl-icon"><option value="stamp" ${data.iconStyle === 'stamp' ? 'selected' : ''}>Ink stamp</option><option value="square" ${data.iconStyle === 'square' ? 'selected' : ''}>Square check</option><option value="circle" ${data.iconStyle === 'circle' ? 'selected' : ''}>Circle check</option><option value="tick" ${data.iconStyle === 'tick' ? 'selected' : ''}>Plain tick</option></select></label>
-            <label>Text color<input id="cl-text-color" type="color" value="${data.textColor || '#1e293b'}"></label>
-            <label>Focus motion<select id="cl-focus-motion"><option value="lift" ${data.focusMotion === 'lift' ? 'selected' : ''}>Lift card forward</option><option value="slide" ${data.focusMotion === 'slide' ? 'selected' : ''}>Slide card out</option><option value="glow" ${data.focusMotion === 'glow' ? 'selected' : ''}>Spotlight</option><option value="none" ${data.focusMotion === 'none' ? 'selected' : ''}>None</option></select></label>
-            <label>Focused item<select id="cl-focus-index"><option value="-1">None</option>${items.map((it,i)=>`<option value="${i}" ${data.activeFocusIndex === i ? 'selected' : ''}>${i+1}. ${String(it.text || it).replace(/[&<>]/g,'')}</option>`).join('')}</select></label>
-            <label>Focus size<input id="cl-focus-scale" type="range" min="1" max="1.3" step="0.01" value="${data.focusScale || 1.08}"></label>
-          </div>
+        ${body}
+      </div>`;
+    const sel = (id, label, opts, cur) => `
+      <div class="rg-field-group">
+        <label class="rg-field-label" for="${id}">${label}</label>
+        <div class="rg-anim-select-wrap">
+          <select id="${id}" class="rg-anim-select" style="padding-left:12px;">
+            ${opts.map(([ov, ol]) => `<option value="${ov}" ${String(cur) === String(ov) ? 'selected' : ''}>${ol}</option>`).join('')}
+          </select>
         </div>
-
-        <!-- 2. SEQUENTIAL BLUR FADE-OUT & TIMING CONTROLS -->
-        <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.28); border-radius: 8px; padding: 9px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <div>
-              <div style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">2. Sequential Blur Fade-Out &amp; Timing</div>
-              <div style="font-size: 8px; color: #94a3b8;">Appears with blur, then unblurs one-by-one to 100% sharp</div>
-            </div>
-            <button type="button" id="cl-btn-reset-seq" style="font-size: 8px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.35); border-radius: 4px; padding: 2px 7px; cursor: pointer;">
-              Default Fade-Out
-            </button>
-          </div>
-
-          <!-- 3 Blur Modes -->
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
-            <button type="button" class="cl-blur-mode-btn" data-mode="sequential" style="padding: 5px 4px; font-size: 8.5px; font-weight: 700; border-radius: 5px; border: 1px solid ${blurMode === 'sequential' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; background: ${blurMode === 'sequential' ? 'rgba(56,189,248,0.22)' : 'rgba(0,0,0,0.35)'}; color: ${blurMode === 'sequential' ? '#fff' : '#94a3b8'}; cursor: pointer;">
-              ✨ One-by-One Fade
-            </button>
-            <button type="button" class="cl-blur-mode-btn" data-mode="rack-focus" style="padding: 5px 4px; font-size: 8.5px; font-weight: 700; border-radius: 5px; border: 1px solid ${blurMode === 'rack-focus' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; background: ${blurMode === 'rack-focus' ? 'rgba(56,189,248,0.22)' : 'rgba(0,0,0,0.35)'}; color: ${blurMode === 'rack-focus' ? '#fff' : '#94a3b8'}; cursor: pointer;">
-              🎯 Keep DOF Blur
-            </button>
-            <button type="button" class="cl-blur-mode-btn" data-mode="none" style="padding: 5px 4px; font-size: 8.5px; font-weight: 700; border-radius: 5px; border: 1px solid ${blurMode === 'none' ? '#38bdf8' : 'rgba(255,255,255,0.1)'}; background: ${blurMode === 'none' ? 'rgba(56,189,248,0.22)' : 'rgba(0,0,0,0.35)'}; color: ${blurMode === 'none' ? '#fff' : '#94a3b8'}; cursor: pointer;">
-              💎 Instant Sharp
-            </button>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #cbd5e1;">
-                <span>Appear / Entry Blur</span>
-                <span id="cl-val-entry-blur" style="color: #38bdf8; font-family: monospace;">${entryBlur.toFixed(1)}px</span>
-              </div>
-              <input type="range" id="cl-range-entry-blur" min="0" max="16" step="0.5" value="${entryBlur}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #cbd5e1;">
-                <span>Unblur Fade Speed</span>
-                <span id="cl-val-unblur-dur" style="color: #34d399; font-family: monospace;">${unblurDur.toFixed(2)}s</span>
-              </div>
-              <input type="range" id="cl-range-unblur-dur" min="0.15" max="2.5" step="0.05" value="${unblurDur}" style="width: 100%; accent-color: #34d399; height: 3px; cursor: pointer;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #cbd5e1;">
-                <span>One-by-One Step Time</span>
-                <span id="cl-val-step-sec" style="color: #a855f7; font-family: monospace;">${stepInterval.toFixed(2)}s</span>
-              </div>
-              <input type="range" id="cl-range-step-sec" min="0.12" max="1.2" step="0.04" value="${stepInterval}" style="width: 100%; accent-color: #a855f7; height: 3px; cursor: pointer;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 2px;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #cbd5e1;">
-                <span>Final Resting Blur</span>
-                <span id="cl-val-global-blur" style="color: #94a3b8; font-family: monospace;">${curGlobalBlur.toFixed(1)}px</span>
-              </div>
-              <input type="range" id="cl-range-global-blur" min="0" max="12" step="0.2" value="${curGlobalBlur}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-            </div>
-          </div>
+      </div>`;
+    const rng = (id, valId, label, min, max, step, val, txt) => `
+      <div class="rg-slider-row">
+        <div class="rg-slider-header">
+          <span>${label}</span>
+          <span id="${valId}" class="rg-slider-val">${txt}</span>
         </div>
+        <input type="range" id="${id}" class="rg-range" min="${min}" max="${max}" step="${step}" value="${val}" />
+      </div>`;
+    const colRow = (id, valId, label, hex) => {
+      const safe = String(hex || '#1e293b').toUpperCase();
+      return `
+        <div class="rg-color-row">
+          <span class="rg-color-label">${label}</span>
+          <div class="rg-color-picker-wrap">
+            <input type="color" id="${id}" class="rg-color-input" value="${safe}" />
+            <span id="${valId}" class="rg-color-hex">${safe}</span>
+          </div>
+        </div>`;
+    };
 
-        <!-- 3. ENVIRONMENT & 3D SPATIAL RIG (Drag on Stage to Orbit in 3D) -->
-        <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span style="font-size: 9px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">3. 3D Spatial Rig (Drag Stage to Orbit)</span>
-            <span style="font-size: 8px; color: #34d399; font-family: monospace;">3D Interactive</span>
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <select id="cl-sel-bg" style="background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.12); border-radius: 4px; padding: 4px; color: #fff; font-size: 9.5px;">
-              <option value="desk" ${data.bgEnvironment === 'desk' ? 'selected' : ''}>🪵 Dark Mahogany Desk</option>
-              <option value="blueprint" ${data.bgEnvironment === 'blueprint' ? 'selected' : ''}>🌐 Investigative Blue Grid</option>
-            </select>
-            <label style="display: flex; align-items: center; gap: 6px; font-size: 9px; color: #e2e8f0; background: rgba(0,0,0,0.3); padding: 4px 6px; border-radius: 4px; cursor: pointer;">
-              <input type="checkbox" id="cl-chk-dust" ${data.volumetricDust !== false ? 'checked' : ''} style="accent-color: #34d399;" />
-              <span>Volumetric Dust Motes</span>
-            </label>
-          </div>
+    const itemsRows = items.map((item, idx) => {
+      const isChecked = (typeof item === 'object') ? item.checked !== false : true;
+      const text = (typeof item === 'object') ? (item.text || '') : item;
+      return `
+        <div style="display:flex;align-items:center;gap:8px;">
+          <input type="checkbox" class="cl-item-chk" data-idx="${idx}" ${isChecked ? 'checked' : ''} />
+          <input type="text" class="cl-item-input rg-input" data-idx="${idx}" value="${esc(text)}" style="flex:1;" />
+          ${items.length > 1 ? `<button type="button" class="cl-item-del-btn rg-btn-secondary" data-idx="${idx}" style="padding:4px 8px;border-radius:6px;cursor:pointer;" title="Remove item">Remove</button>` : ''}
+        </div>`;
+    }).join('');
 
-          <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 2px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                <span>Tilt X</span>
-                <span id="cl-val-tiltx">${data.tiltAngleX !== undefined ? data.tiltAngleX : 14}°</span>
-              </div>
-              <input type="range" id="cl-range-tiltx" min="-15" max="45" value="${data.tiltAngleX !== undefined ? data.tiltAngleX : 14}" style="width: 100%; accent-color: #34d399; height: 3px;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                <span>Yaw Y</span>
-                <span id="cl-val-tilty">${data.tiltAngleY !== undefined ? data.tiltAngleY : 0}°</span>
-              </div>
-              <input type="range" id="cl-range-tilty" min="-35" max="35" value="${data.tiltAngleY !== undefined ? data.tiltAngleY : 0}" style="width: 100%; accent-color: #34d399; height: 3px;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                <span>Scale</span>
-                <span id="cl-val-scale">${data.coverageScale || 58}%</span>
-              </div>
-              <input type="range" id="cl-range-scale" min="40" max="85" value="${data.coverageScale || 58}" style="width: 100%; accent-color: #34d399; height: 3px;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8px; color: #94a3b8;">
-                <span>Light</span>
-                <span id="cl-val-spotlight">${Math.round((data.spotlightIntensity || 1.0) * 100)}%</span>
-              </div>
-              <input type="range" id="cl-range-spotlight" min="20" max="150" value="${Math.round((data.spotlightIntensity || 1.0) * 100)}" style="width: 100%; accent-color: #34d399; height: 3px;" />
-            </div>
+    const perItemBlurRows = items.map((item, idx) => {
+      const text = (typeof item === 'object') ? (item.text || '') : item;
+      const itemBlur = (typeof item === 'object' && typeof item.blurPx === 'number') ? item.blurPx : 0;
+      const itemDelay = (typeof item === 'object' && typeof item.unblurDelaySec === 'number') ? item.unblurDelaySec : 0;
+      const blurState = computeItemBlurState(item, idx, data);
+      return `
+        <div style="display:flex;flex-direction:column;gap:6px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.06);">
+          <span style="font-size:11px;font-weight:600;color:#cbd5e1;">${idx + 1}. ${esc(text).slice(0, 28)}</span>
+          <div class="rg-slider-row">
+            <div class="rg-slider-header"><span>Rest blur</span><span class="cl-item-blur-val rg-slider-val" data-idx="${idx}">${blurState.effectiveBlur.toFixed(1)}px</span></div>
+            <input type="range" class="cl-item-blur-range rg-range" data-idx="${idx}" min="0" max="12" step="0.2" value="${itemBlur}" />
           </div>
+          <div class="rg-slider-row">
+            <div class="rg-slider-header"><span>Hold blur</span><span class="cl-item-delay-val rg-slider-val" data-idx="${idx}">+${itemDelay.toFixed(1)}s</span></div>
+            <input type="range" class="cl-item-delay-range rg-range" data-idx="${idx}" min="0" max="2.5" step="0.1" value="${itemDelay}" />
+          </div>
+        </div>`;
+    }).join('');
+
+    const contentHtml = card('Effect controls', [
+      sel('cl-layout', 'Layout style', [
+        ['slips', 'Cut paper slips'],
+        ['dossier', 'Dossier sheet'],
+        ['clipboard', 'Realistic clipboard'],
+        ['cards', 'Modern index cards']
+      ], data.layoutMode || 'slips'),
+      sel('cl-material', 'Paper material', [
+        ['aged', 'Aged paper'],
+        ['cotton', 'White cotton'],
+        ['kraft', 'Kraft stock'],
+        ['slate', 'Dark slate']
+      ], data.paperMaterial || 'aged'),
+      sel('cl-icon', 'Check icon', [
+        ['stamp', 'Ink stamp'],
+        ['square', 'Square check'],
+        ['circle', 'Circle check'],
+        ['tick', 'Plain tick']
+      ], data.iconStyle || 'stamp'),
+      `<div style="display:flex;flex-direction:column;gap:6px;margin-top:4px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <span class="rg-field-label">Checklist items</span>
+          <button type="button" id="cl-btn-add-item" class="rg-btn-secondary" style="padding:3px 9px;font-size:11px;border-radius:6px;cursor:pointer;">+ Add item</button>
         </div>
+        ${itemsRows}
+      </div>`
+    ].join(''));
 
-        <!-- 4. CHECKLIST ITEMS, PER-ITEM BLUR & CUSTOM UNBLUR TIMING -->
-        <div style="display: flex; flex-direction: column; gap: 6px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 9px; font-weight: 800; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">4. Items, Custom Blur &amp; Unblur Time</span>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              ${stampColors.map(c => `
-                <div class="cl-color-dot" data-val="${c.val}" title="${c.label}" style="width: 13px; height: 13px; border-radius: 50%; background: ${c.val}; cursor: pointer; border: ${data.stampColor === c.val ? '2px solid #fff' : '1px solid rgba(255,255,255,0.2)'};"></div>
-              `).join('')}
-              <button type="button" id="cl-btn-add-item" style="font-size: 8.5px; font-weight: 700; color: #34d399; cursor: pointer; padding: 2px 6px; border-radius: 4px; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3);">+ Add</button>
-            </div>
-          </div>
+    const motionHtml = card('Motion controls', [
+      `<button type="button" id="cl-btn-replay-slam" class="rg-btn-secondary" style="width:100%;padding:7px 10px;border-radius:7px;cursor:pointer;font-weight:600;">Replay drop animation</button>`,
+      sel('cl-blur-mode', 'Blur reveal mode', [
+        ['sequential', 'One-by-one unblur'],
+        ['rack-focus', 'Keep depth-of-field blur'],
+        ['none', 'Instant sharp']
+      ], blurMode),
+      sel('cl-focus-motion', 'Focus motion', [
+        ['lift', 'Lift card forward'],
+        ['slide', 'Slide card out'],
+        ['glow', 'Spotlight'],
+        ['none', 'None']
+      ], data.focusMotion || 'lift'),
+      sel('cl-focus-index', 'Focused item', [
+        ['-1', 'None'],
+        ...items.map((it, i) => [String(i), `${i + 1}. ${esc(typeof it === 'object' ? (it.text || '') : it)}`])
+      ], String(data.activeFocusIndex !== undefined ? data.activeFocusIndex : -1)),
+      rng('cl-focus-scale', 'cl-val-focus-scale', 'Focus size', 1, 1.3, 0.01, data.focusScale || 1.08, `${Number(data.focusScale || 1.08).toFixed(2)}x`),
+      rng('cl-range-step-sec', 'cl-val-step-sec', 'Step timing', 0.12, 1.2, 0.04, stepInterval, `${stepInterval.toFixed(2)}s`),
+      rng('cl-range-tiltx', 'cl-val-tiltx', '3D tilt (X)', -15, 45, 1, data.tiltAngleX !== undefined ? data.tiltAngleX : 14, `${data.tiltAngleX !== undefined ? data.tiltAngleX : 14} deg`),
+      rng('cl-range-tilty', 'cl-val-tilty', '3D yaw (Y)', -35, 35, 1, data.tiltAngleY !== undefined ? data.tiltAngleY : 0, `${data.tiltAngleY !== undefined ? data.tiltAngleY : 0} deg`),
+      rng('cl-range-scale', 'cl-val-scale', 'Card scale', 40, 85, 1, data.coverageScale || 58, `${data.coverageScale || 58}%`)
+    ].join(''));
 
-          <div style="display: flex; flex-direction: column; gap: 5px; max-height: 220px; overflow-y: auto; padding-right: 2px;">
-            ${items.map((item, idx) => {
-              const isChecked = (typeof item === 'object') ? item.checked !== false : true;
-              const text = (typeof item === 'object') ? (item.text || '') : item;
-              const itemBlur = (typeof item === 'object' && typeof item.blurPx === 'number') ? item.blurPx : 0;
-              const itemDelay = (typeof item === 'object' && typeof item.unblurDelaySec === 'number') ? item.unblurDelaySec : 0;
-              const blurState = computeItemBlurState(item, idx, data);
+    const lookHtml = card('Look & palette', [
+      sel('cl-stamp-color', 'Stamp color', stampColors.map(c => [c.val, c.label]), data.stampColor || '#15803d'),
+      colRow('cl-text-color', 'cl-val-text-color', 'Text color', data.textColor || '#1e293b'),
+      sel('cl-sel-bg', 'Scene backdrop', [
+        ['desk', 'Dark mahogany desk'],
+        ['blueprint', 'Investigative blue grid']
+      ], data.bgEnvironment || 'desk'),
+      rng('cl-range-spotlight', 'cl-val-spotlight', 'Spotlight intensity', 20, 150, 5, Math.round((data.spotlightIntensity || 1.0) * 100), `${Math.round((data.spotlightIntensity || 1.0) * 100)}%`),
+      `<div class="rg-toggle-row">
+        <span class="rg-toggle-label">Volumetric dust motes</span>
+        <input type="checkbox" id="cl-chk-dust" class="rg-toggle-switch" ${data.volumetricDust !== false ? 'checked' : ''} />
+      </div>`
+    ].join(''));
 
-              return `
-                <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(0,0,0,0.34); padding: 6px 7px; border-radius: 6px; border: 1px solid rgba(255,255,255,0.07);">
-                  <div style="display: flex; align-items: center; gap: 6px;">
-                    <input type="checkbox" class="cl-item-chk" data-idx="${idx}" ${isChecked ? 'checked' : ''} style="accent-color: #34d399;" />
-                    <input type="text" class="cl-item-input" data-idx="${idx}" value="${text.replace(/"/g, '&quot;')}" style="flex: 1; background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); border-radius: 4px; padding: 3px 6px; color: #fff; font-size: 9.5px;" />
-                    <span style="font-size: 8px; font-family: monospace; color: #34d399;">@${blurState.unblurStartDelay.toFixed(2)}s</span>
-                    ${items.length > 1 ? `<button type="button" class="cl-item-del-btn" data-idx="${idx}" style="background: none; border: none; cursor: pointer; font-size: 10px; color: #ef4444;">✕</button>` : ''}
-                  </div>
-                  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding-left: 18px;">
-                    <div style="display: flex; align-items: center; gap: 4px;">
-                      <span style="font-size: 7.5px; color: #94a3b8; white-space: nowrap;">Rest Blur:</span>
-                      <input type="range" class="cl-item-blur-range" data-idx="${idx}" min="0" max="12" step="0.2" value="${itemBlur}" style="flex: 1; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-                      <span class="cl-item-blur-val" data-idx="${idx}" style="font-size: 7.5px; font-family: monospace; color: ${blurState.effectiveBlur > 0 ? '#38bdf8' : '#64748b'}; min-width: 28px; text-align: right;">${blurState.effectiveBlur.toFixed(1)}px</span>
-                    </div>
-                    <div style="display: flex; align-items: center; gap: 4px;">
-                      <span style="font-size: 7.5px; color: #94a3b8; white-space: nowrap;">Hold Blur:</span>
-                      <input type="range" class="cl-item-delay-range" data-idx="${idx}" min="0" max="2.5" step="0.1" value="${itemDelay}" style="flex: 1; accent-color: #a855f7; height: 3px; cursor: pointer;" />
-                      <span class="cl-item-delay-val" data-idx="${idx}" style="font-size: 7.5px; font-family: monospace; color: #c4b5fd; min-width: 28px; text-align: right;">+${itemDelay.toFixed(1)}s</span>
-                    </div>
-                  </div>
-                </div>
-              `;
-            }).join('')}
-          </div>
-        </div>
+    const effectsHtml = card('Blur & timing', [
+      rng('cl-range-entry-blur', 'cl-val-entry-blur', 'Appear entry blur', 0, 16, 0.5, entryBlur, `${entryBlur.toFixed(1)}px`),
+      rng('cl-range-unblur-dur', 'cl-val-unblur-dur', 'Unblur speed', 0.15, 2.5, 0.05, unblurDur, `${unblurDur.toFixed(2)}s`),
+      rng('cl-range-global-blur', 'cl-val-global-blur', 'Final resting blur', 0, 12, 0.2, curGlobalBlur, `${curGlobalBlur.toFixed(1)}px`),
+      `<button type="button" id="cl-btn-reset-seq" class="rg-btn-secondary" style="width:100%;padding:6px 10px;border-radius:7px;cursor:pointer;">Reset blur defaults</button>`,
+      `<details style="margin-top:4px;">
+        <summary style="cursor:pointer;font-size:11.5px;font-weight:600;color:#cbd5e1;">Per-item blur timing</summary>
+        <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px;">${perItemBlurRows}</div>
+      </details>`
+    ].join(''));
 
-      </div>
-    `;
+    const wireRoot = (root) => {
+      if (!root) return;
+      const update = (patch, replay = false) => {
+        window.tplSetContextualData(tplId, patch);
+        window.tplRenderContextualInspector(tplId);
+        if (replay) {
+          const stage = document.querySelector('.tpl-checklist');
+          if (stage && typeof window.tplTriggerChecklistStampAnimation === 'function') {
+            window.tplTriggerChecklistStampAnimation(stage.parentElement);
+          }
+        }
+      };
 
-    const update = (patch, replay = false) => {
-      window.tplSetContextualData(tplId, patch);
-      window.tplRenderContextualInspector(tplId);
-      if (replay) {
+      const updateOpticsLive = (patch, replay = false) => {
+        const merged = Object.assign({}, window.tplGetContextualData(tplId), patch);
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        window.tplSetContextualData(tplId, patch);
+        if (stage) window.tplUpdateChecklistOpticsLive(stage, merged);
+        if (replay && stage) window.tplTriggerChecklistStampAnimation(stage);
+      };
+
+      root.querySelector('#cl-layout')?.addEventListener('change', e => update({ layoutMode: e.target.value, tiltAngleX: e.target.value === 'clipboard' ? 6 : 14, tiltAngleY: 0 }, true));
+      root.querySelector('#cl-material')?.addEventListener('change', e => update({ paperMaterial: e.target.value, textColor: e.target.value === 'slate' ? '#f8fafc' : '#1e293b' }, true));
+      root.querySelector('#cl-icon')?.addEventListener('change', e => update({ iconStyle: e.target.value }, true));
+      root.querySelector('#cl-text-color')?.addEventListener('input', e => {
+        const val = root.querySelector('#cl-val-text-color');
+        if (val) val.textContent = String(e.target.value).toUpperCase();
+        updateOpticsLive({ textColor: e.target.value });
+      });
+      root.querySelector('#cl-stamp-color')?.addEventListener('change', e => update({ stampColor: e.target.value }));
+      root.querySelector('#cl-focus-motion')?.addEventListener('change', e => update({ focusMotion: e.target.value }, true));
+      root.querySelector('#cl-focus-index')?.addEventListener('change', e => updateOpticsLive({ activeFocusIndex: Number(e.target.value) }));
+      root.querySelector('#cl-focus-scale')?.addEventListener('input', e => {
+        const v = Number(e.target.value);
+        const lbl = root.querySelector('#cl-val-focus-scale');
+        if (lbl) lbl.textContent = `${v.toFixed(2)}x`;
+        updateOpticsLive({ focusScale: v });
+      });
+
+      root.querySelector('#cl-blur-mode')?.addEventListener('change', e => {
+        const m = e.target.value;
+        if (m === 'sequential') update({ blurMode: 'sequential', depthOfField: false, globalBlurPx: 0, entryBlurPx: 6.5 }, true);
+        else if (m === 'rack-focus') update({ blurMode: 'rack-focus', depthOfField: true, globalBlurPx: 3.2, activeFocusIndex: items.length - 1 }, true);
+        else update({ blurMode: 'none', depthOfField: false, globalBlurPx: 0, entryBlurPx: 0 }, true);
+      });
+
+      root.querySelector('#cl-btn-reset-seq')?.addEventListener('click', () => {
+        const resetItems = items.map(it => typeof it === 'object' ? Object.assign({}, it, { blurPx: 0, unblurDelaySec: 0 }) : { text: String(it), checked: true, blurPx: 0, unblurDelaySec: 0 });
+        update({
+          blurMode: 'sequential', depthOfField: false, entryBlurPx: 6.5,
+          unblurDurationSec: 0.55, stepIntervalSec: 0.38, globalBlurPx: 0, items: resetItems
+        }, true);
+      });
+
+      root.querySelector('#cl-range-entry-blur')?.addEventListener('input', e => {
+        const val = parseFloat(e.target.value) || 0;
+        const lbl = root.querySelector('#cl-val-entry-blur');
+        if (lbl) lbl.textContent = `${val.toFixed(1)}px`;
+        updateOpticsLive({ entryBlurPx: val, blurMode: val > 0 ? 'sequential' : data.blurMode }, true);
+      });
+      root.querySelector('#cl-range-unblur-dur')?.addEventListener('input', e => {
+        const val = parseFloat(e.target.value) || 0.55;
+        const lbl = root.querySelector('#cl-val-unblur-dur');
+        if (lbl) lbl.textContent = `${val.toFixed(2)}s`;
+        updateOpticsLive({ unblurDurationSec: val }, true);
+      });
+      root.querySelector('#cl-range-step-sec')?.addEventListener('input', e => {
+        const val = parseFloat(e.target.value) || 0.38;
+        const lbl = root.querySelector('#cl-val-step-sec');
+        if (lbl) lbl.textContent = `${val.toFixed(2)}s`;
+        updateOpticsLive({ stepIntervalSec: val }, true);
+      });
+      root.querySelector('#cl-range-global-blur')?.addEventListener('input', e => {
+        const val = parseFloat(e.target.value) || 0;
+        const lbl = root.querySelector('#cl-val-global-blur');
+        if (lbl) lbl.textContent = `${val.toFixed(1)}px`;
+        updateOpticsLive({ globalBlurPx: val, depthOfField: val > 0 });
+      });
+
+      root.querySelector('#cl-sel-bg')?.addEventListener('change', e => update({ bgEnvironment: e.target.value }));
+      root.querySelector('#cl-chk-dust')?.addEventListener('change', e => update({ volumetricDust: e.target.checked }));
+
+      root.querySelector('#cl-range-tiltx')?.addEventListener('input', e => {
+        const val = parseInt(e.target.value, 10);
+        const lbl = root.querySelector('#cl-val-tiltx');
+        if (lbl) lbl.textContent = `${val} deg`;
+        updateOpticsLive({ tiltAngleX: val });
+      });
+      root.querySelector('#cl-range-tilty')?.addEventListener('input', e => {
+        const val = parseInt(e.target.value, 10);
+        const lbl = root.querySelector('#cl-val-tilty');
+        if (lbl) lbl.textContent = `${val} deg`;
+        updateOpticsLive({ tiltAngleY: val });
+      });
+      root.querySelector('#cl-range-scale')?.addEventListener('input', e => {
+        const val = parseInt(e.target.value, 10);
+        const lbl = root.querySelector('#cl-val-scale');
+        if (lbl) lbl.textContent = `${val}%`;
+        updateOpticsLive({ coverageScale: val });
+      });
+      root.querySelector('#cl-range-spotlight')?.addEventListener('input', e => {
+        const val = parseInt(e.target.value, 10) / 100;
+        const lbl = root.querySelector('#cl-val-spotlight');
+        if (lbl) lbl.textContent = `${e.target.value}%`;
+        updateOpticsLive({ spotlightIntensity: val });
+      });
+
+      root.querySelector('#cl-btn-replay-slam')?.addEventListener('click', () => {
         const stage = document.querySelector('.tpl-checklist');
         if (stage && typeof window.tplTriggerChecklistStampAnimation === 'function') {
           window.tplTriggerChecklistStampAnimation(stage.parentElement);
         }
-      }
-    };
-
-    const updateOpticsLive = (patch, replay = false) => {
-      const merged = Object.assign({}, window.tplGetContextualData(tplId), patch);
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage && window.tplUpdateChecklistOpticsLive(stage, merged)) {
-        window.tplSetContextualData(tplId, patch);
-      } else {
-        window.tplSetContextualData(tplId, patch);
-      }
-      if (replay && stage) {
-        window.tplTriggerChecklistStampAnimation(stage);
-      }
-    };
-
-    container.querySelector('#cl-choice-slips')?.addEventListener('click', () => update({ layoutMode: 'slips', tiltAngleX: 14, tiltAngleY: 0 }, true));
-    container.querySelector('#cl-choice-dossier')?.addEventListener('click', () => update({ layoutMode: 'dossier', tiltAngleX: 28, tiltAngleY: -12 }, true));
-    container.querySelector('#cl-layout')?.addEventListener('change', e => update({ layoutMode:e.target.value, tiltAngleX:e.target.value === 'clipboard' ? 6 : 14, tiltAngleY:0 }, true));
-    container.querySelector('#cl-material')?.addEventListener('change', e => update({ paperMaterial:e.target.value, textColor:e.target.value === 'slate' ? '#f8fafc' : '#1e293b' }, true));
-    container.querySelector('#cl-icon')?.addEventListener('change', e => update({ iconStyle:e.target.value }, true));
-    container.querySelector('#cl-text-color')?.addEventListener('input', e => updateOpticsLive({ textColor:e.target.value }));
-    container.querySelector('#cl-focus-motion')?.addEventListener('change', e => update({ focusMotion:e.target.value }, true));
-    container.querySelector('#cl-focus-index')?.addEventListener('change', e => updateOpticsLive({ activeFocusIndex:Number(e.target.value) }));
-    container.querySelector('#cl-focus-scale')?.addEventListener('input', e => updateOpticsLive({ focusScale:Number(e.target.value) }));
-
-    container.querySelectorAll('.cl-blur-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const m = btn.dataset.mode;
-        if (m === 'sequential') {
-          update({ blurMode: 'sequential', depthOfField: false, globalBlurPx: 0, entryBlurPx: 6.5 }, true);
-        } else if (m === 'rack-focus') {
-          update({ blurMode: 'rack-focus', depthOfField: true, globalBlurPx: 3.2, activeFocusIndex: items.length - 1 }, true);
-        } else {
-          update({ blurMode: 'none', depthOfField: false, globalBlurPx: 0, entryBlurPx: 0 }, true);
-        }
       });
-    });
 
-    container.querySelector('#cl-btn-reset-seq')?.addEventListener('click', () => {
-      const resetItems = items.map(it => typeof it === 'object' ? Object.assign({}, it, { blurPx: 0, unblurDelaySec: 0 }) : { text: String(it), checked: true, blurPx: 0, unblurDelaySec: 0 });
-      update({
-        blurMode: 'sequential',
-        depthOfField: false,
-        entryBlurPx: 6.5,
-        unblurDurationSec: 0.55,
-        stepIntervalSec: 0.38,
-        globalBlurPx: 0,
-        items: resetItems
-      }, true);
-    });
+      root.querySelectorAll('.cl-item-input').forEach(inp => {
+        inp.oninput = e => {
+          const idx = parseInt(inp.dataset.idx, 10);
+          const liveData = window.tplGetContextualData(tplId);
+          const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
+          curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { checked: true }, { text: e.target.value });
+          window.tplSetContextualData(tplId, { items: curItems });
+        };
+      });
 
-    container.querySelector('#cl-range-entry-blur')?.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value) || 0;
-      const lbl = container.querySelector('#cl-val-entry-blur');
-      if (lbl) lbl.textContent = `${val.toFixed(1)}px`;
-      updateOpticsLive({ entryBlurPx: val, blurMode: val > 0 ? 'sequential' : data.blurMode }, true);
-    });
+      root.querySelectorAll('.cl-item-chk').forEach(chk => {
+        chk.onchange = e => {
+          const idx = parseInt(chk.dataset.idx, 10);
+          const liveData = window.tplGetContextualData(tplId);
+          const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
+          curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { text: String(curItems[idx]) }, { checked: e.target.checked });
+          update({ items: curItems });
+        };
+      });
 
-    container.querySelector('#cl-range-unblur-dur')?.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value) || 0.55;
-      const lbl = container.querySelector('#cl-val-unblur-dur');
-      if (lbl) lbl.textContent = `${val.toFixed(2)}s`;
-      updateOpticsLive({ unblurDurationSec: val }, true);
-    });
+      root.querySelectorAll('.cl-item-blur-range').forEach(rng => {
+        rng.oninput = e => {
+          const idx = parseInt(rng.dataset.idx, 10);
+          const val = parseFloat(e.target.value) || 0;
+          const liveData = window.tplGetContextualData(tplId);
+          const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
+          curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { text: String(curItems[idx]), checked: true }, { blurPx: val });
+          updateOpticsLive({ items: curItems });
+          const valLbl = root.querySelector(`.cl-item-blur-val[data-idx="${idx}"]`);
+          if (valLbl) valLbl.textContent = `${val.toFixed(1)}px`;
+        };
+      });
 
-    container.querySelector('#cl-range-step-sec')?.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value) || 0.38;
-      const lbl = container.querySelector('#cl-val-step-sec');
-      if (lbl) lbl.textContent = `${val.toFixed(2)}s`;
-      updateOpticsLive({ stepIntervalSec: val }, true);
-    });
+      root.querySelectorAll('.cl-item-delay-range').forEach(rng => {
+        rng.oninput = e => {
+          const idx = parseInt(rng.dataset.idx, 10);
+          const val = parseFloat(e.target.value) || 0;
+          const liveData = window.tplGetContextualData(tplId);
+          const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
+          curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { text: String(curItems[idx]), checked: true }, { unblurDelaySec: val });
+          updateOpticsLive({ items: curItems }, true);
+          const valLbl = root.querySelector(`.cl-item-delay-val[data-idx="${idx}"]`);
+          if (valLbl) valLbl.textContent = `+${val.toFixed(1)}s`;
+        };
+      });
 
-    container.querySelector('#cl-range-global-blur')?.addEventListener('input', (e) => {
-      const val = parseFloat(e.target.value) || 0;
-      const lbl = container.querySelector('#cl-val-global-blur');
-      if (lbl) lbl.textContent = `${val.toFixed(1)}px`;
-      updateOpticsLive({ globalBlurPx: val, depthOfField: val > 0 });
-    });
+      root.querySelectorAll('.cl-item-del-btn').forEach(btn => {
+        btn.onclick = () => {
+          const idx = parseInt(btn.dataset.idx, 10);
+          const curItems = Array.isArray(data.items) ? [...data.items] : [...CHECKLIST_DEFAULTS.items];
+          curItems.splice(idx, 1);
+          update({ items: curItems });
+        };
+      });
 
-    container.querySelector('#cl-sel-bg')?.addEventListener('change', (e) => update({ bgEnvironment: e.target.value }));
-    container.querySelector('#cl-chk-dust')?.addEventListener('change', (e) => update({ volumetricDust: e.target.checked }));
-
-    container.querySelector('#cl-range-tiltx')?.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      const lbl = container.querySelector('#cl-val-tiltx');
-      if (lbl) lbl.textContent = `${val}°`;
-      updateOpticsLive({ tiltAngleX: val });
-    });
-    container.querySelector('#cl-range-tilty')?.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      const lbl = container.querySelector('#cl-val-tilty');
-      if (lbl) lbl.textContent = `${val}°`;
-      updateOpticsLive({ tiltAngleY: val });
-    });
-    container.querySelector('#cl-range-scale')?.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10);
-      const lbl = container.querySelector('#cl-val-scale');
-      if (lbl) lbl.textContent = `${val}%`;
-      updateOpticsLive({ coverageScale: val });
-    });
-    container.querySelector('#cl-range-spotlight')?.addEventListener('input', (e) => {
-      const val = parseInt(e.target.value, 10) / 100;
-      const lbl = container.querySelector('#cl-val-spotlight');
-      if (lbl) lbl.textContent = `${e.target.value}%`;
-      updateOpticsLive({ spotlightIntensity: val });
-    });
-
-    container.querySelectorAll('.cl-color-dot').forEach(dot => {
-      dot.onclick = () => update({ stampColor: dot.dataset.val });
-    });
-
-    container.querySelector('#cl-btn-replay-slam')?.addEventListener('click', () => {
-      const stage = document.querySelector('.tpl-checklist');
-      if (stage && typeof window.tplTriggerChecklistStampAnimation === 'function') {
-        window.tplTriggerChecklistStampAnimation(stage.parentElement);
-      }
-    });
-
-    container.querySelectorAll('.cl-item-input').forEach(inp => {
-      inp.oninput = (e) => {
-        const idx = parseInt(inp.dataset.idx, 10);
-        const liveData = window.tplGetContextualData(tplId);
-        const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
-        curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { checked: true }, { text: e.target.value });
-        window.tplSetContextualData(tplId, { items: curItems });
-      };
-    });
-
-    container.querySelectorAll('.cl-item-chk').forEach(chk => {
-      chk.onchange = (e) => {
-        const idx = parseInt(chk.dataset.idx, 10);
-        const liveData = window.tplGetContextualData(tplId);
-        const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
-        curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { text: String(curItems[idx]) }, { checked: e.target.checked });
-        update({ items: curItems });
-      };
-    });
-
-    container.querySelectorAll('.cl-item-blur-range').forEach(rng => {
-      rng.oninput = (e) => {
-        const idx = parseInt(rng.dataset.idx, 10);
-        const val = parseFloat(e.target.value) || 0;
-        const liveData = window.tplGetContextualData(tplId);
-        const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
-        curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { text: String(curItems[idx]), checked: true }, { blurPx: val });
-        updateOpticsLive({ items: curItems });
-        const valLbl = container.querySelector(`.cl-item-blur-val[data-idx="${idx}"]`);
-        if (valLbl) {
-          valLbl.textContent = `${val.toFixed(1)}px`;
-          valLbl.style.color = val > 0 ? '#38bdf8' : '#64748b';
-        }
-      };
-    });
-
-    container.querySelectorAll('.cl-item-delay-range').forEach(rng => {
-      rng.oninput = (e) => {
-        const idx = parseInt(rng.dataset.idx, 10);
-        const val = parseFloat(e.target.value) || 0;
-        const liveData = window.tplGetContextualData(tplId);
-        const curItems = Array.isArray(liveData.items) ? [...liveData.items] : [...CHECKLIST_DEFAULTS.items];
-        curItems[idx] = Object.assign({}, typeof curItems[idx] === 'object' ? curItems[idx] : { text: String(curItems[idx]), checked: true }, { unblurDelaySec: val });
-        updateOpticsLive({ items: curItems }, true);
-        const valLbl = container.querySelector(`.cl-item-delay-val[data-idx="${idx}"]`);
-        if (valLbl) valLbl.textContent = `+${val.toFixed(1)}s`;
-      };
-    });
-
-    container.querySelectorAll('.cl-item-del-btn').forEach(btn => {
-      btn.onclick = () => {
-        const idx = parseInt(btn.dataset.idx, 10);
+      root.querySelector('#cl-btn-add-item')?.addEventListener('click', () => {
         const curItems = Array.isArray(data.items) ? [...data.items] : [...CHECKLIST_DEFAULTS.items];
-        curItems.splice(idx, 1);
-        update({ items: curItems });
-      };
-    });
+        curItems.push({ text: `Step ${curItems.length + 1} milestone`, checked: true, blurPx: 0, unblurDelaySec: 0 });
+        update({ items: curItems }, true);
+      });
+    };
 
-    container.querySelector('#cl-btn-add-item')?.addEventListener('click', () => {
-      const curItems = Array.isArray(data.items) ? [...data.items] : [...CHECKLIST_DEFAULTS.items];
-      curItems.push({ text: `Step ${curItems.length + 1} milestone`, checked: true, blurPx: 0, unblurDelaySec: 0 });
-      update({ items: curItems }, true);
-    });
+    if (panes && panes.content) {
+      panes.content.innerHTML = contentHtml;
+      if (panes.motion) panes.motion.innerHTML = motionHtml;
+      if (panes.look) panes.look.insertAdjacentHTML('beforeend', lookHtml);
+      if (panes.effects) panes.effects.innerHTML = effectsHtml;
+      [panes.content, panes.motion, panes.look, panes.effects].forEach(wireRoot);
+    } else if (container) {
+      container.innerHTML = [contentHtml, motionHtml, lookHtml, effectsHtml].join('');
+      wireRoot(container);
+    }
   };
 
 })();

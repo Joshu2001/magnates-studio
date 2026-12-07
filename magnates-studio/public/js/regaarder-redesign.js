@@ -3768,18 +3768,19 @@
       }
       return;
     }
+    if (activeTplId === 'jani-puzzle-narrative-suite' && typeof window.tplBuildPuzzleInspectorPanes === 'function') {
+      window.tplBuildPuzzleInspectorPanes(panes, advDrawer);
+      return;
+    }
     if (activeTplId === 'checklist' && typeof window.tplBuildChecklistInspector === 'function') {
-      const host = document.createElement('div');
-      host.className = 'rg-checklist-inspector-host';
-      panes.content.appendChild(host);
       const checklistData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('checklist') : {};
-      window.tplBuildChecklistInspector(host, checklistData, 'checklist');
+      window.tplBuildChecklistInspector(null, checklistData, 'checklist', panes);
       if (typeof window.tplBuildUniversalBgHtml === 'function') {
-        const backdrop = document.createElement('div');
-        backdrop.className = 'ubg-backdrop-host';
-        backdrop.innerHTML = window.tplBuildUniversalBgHtml(checklistData);
-        panes.content.appendChild(backdrop);
-        window.tplWireUniversalBgControls?.('checklist', backdrop);
+        const bgDet = document.createElement('details');
+        bgDet.className = 'rg-inspector-section';
+        bgDet.innerHTML = `<summary style="cursor:pointer;font-size:12px;font-weight:600;color:#cbd5e1;list-style:none;">Stage backdrop and overlays</summary><div class="ubg-backdrop-host" style="margin-top:10px;">${window.tplBuildUniversalBgHtml(checklistData)}</div>`;
+        panes.look.appendChild(bgDet);
+        window.tplWireUniversalBgControls?.('checklist', bgDet.querySelector('.ubg-backdrop-host'));
       }
       return;
     }
