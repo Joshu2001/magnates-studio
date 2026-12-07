@@ -12585,6 +12585,8 @@ body.tool-slide-active {
   position: relative;
   z-index: 10;
   width: 100%;
+  min-width: 100%;
+  flex: 0 0 100%;
   height: 100%;
   display: flex;
   align-items: center;
@@ -19435,3 +19437,34 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   to { transform: translate3d(calc(var(--c-x) + 5px), calc(var(--c-y) - 3px), calc(var(--c-z) + 20px)) rotateX(3deg) rotateY(4deg) rotateZ(calc(var(--c-rot) + .6deg)) scale(var(--c-scale)); }
 }
 @media (prefers-reduced-motion: reduce) { .tpl-headline-fly .fly-card, .tpl-headline-fly .fly-bg-grid { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }
+/* Checklist materials and focused-card presentation */
+.cl-variant-controls { display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px; }
+.cl-variant-controls label { display:grid;gap:3px;font-size:10px;color:#cbd5e1; }
+.cl-variant-controls select,.cl-variant-controls input { min-width:0;width:100%;box-sizing:border-box;background:#111827;color:#fff;border:1px solid #334155;border-radius:5px;padding:5px; }
+.tpl-checklist .cl-item-text { color:var(--cl-text-color,#1e293b); }
+.tpl-checklist.material-cotton .cl-evidence-slip,.tpl-checklist.material-cotton .cl-dossier-sheet { background:#f8f7f2; }
+.tpl-checklist.material-kraft .cl-evidence-slip,.tpl-checklist.material-kraft .cl-dossier-sheet { background:#b99565; }
+.tpl-checklist.material-slate .cl-evidence-slip,.tpl-checklist.material-slate .cl-dossier-sheet { background:#29323b; }
+.tpl-checklist.material-slate .cl-item-text { color:var(--cl-text-color,#f8fafc); }
+.tpl-checklist.material-cotton .cl-paper-grain-overlay { opacity:.15; }
+.tpl-checklist.material-kraft .cl-paper-grain-overlay { opacity:.5; }
+.tpl-checklist.mode-cards .cl-evidence-slip { border-radius:10px;padding:17px 22px; }
+.tpl-checklist.mode-cards .cl-masking-tape { display:none; }
+.tpl-checklist.mode-cards .cl-slips-stack { gap:10px; }
+.tpl-checklist.mode-clipboard .cl-3d-stage { padding:22px;background:#292d30;border:5px solid #4a4e50;border-radius:15px;box-shadow:0 28px 55px #0009; }
+.tpl-checklist.mode-clipboard .cl-3d-stage::before { content:"";position:absolute;z-index:4;top:-8px;left:50%;transform:translateX(-50%);width:115px;height:32px;border:5px solid #555b5e;border-radius:5px 5px 12px 12px;background:linear-gradient(#dadcdd,#777e80 45%,#d6d9d9 68%,#62696d);box-shadow:0 4px 8px #0008; }
+.tpl-checklist.mode-clipboard .cl-dossier-sheet { min-height:340px;background:#f6f5f0;border-radius:2px; }
+.tpl-checklist.mode-clipboard .cl-dossier-header { margin-top:16px; }
+.tpl-checklist.mode-clipboard .cl-dossier-agency { font-size:15px;color:#222; }
+.tpl-checklist.icon-circle .cl-stamp-border { border-radius:50%; }
+.tpl-checklist.icon-tick .cl-stamp-border { border-color:transparent; }
+.tpl-checklist.icon-square .cl-stamp-border { border-radius:1px; }
+.tpl-checklist.focus-lift .cl-active-item { z-index:20;animation:clFocusLift .45s ease both!important;filter:blur(0)!important; }
+.tpl-checklist.focus-slide .cl-active-item { z-index:20;animation:clFocusSlide .45s ease both!important;filter:blur(0)!important; }
+.tpl-checklist.focus-glow .cl-active-item { z-index:20;box-shadow:0 0 0 3px #facc15aa,0 12px 30px #0008;filter:blur(0)!important; }
+@keyframes clFocusLift { to { transform:translateZ(65px) scale(var(--cl-focus-scale,1.08)); } }
+@keyframes clFocusSlide { to { transform:translateX(35px) translateZ(35px) scale(var(--cl-focus-scale,1.08)); } }
+.tpl-checklist.mode-clipboard .cl-active-item { background:#fffdf7;border-radius:4px;padding:8px 10px;margin:-8px -10px;box-shadow:0 14px 28px #0005,0 0 0 2px #d4b46a; }
+.tpl-checklist.mode-clipboard .cl-dossier-items-list { gap:20px; }
+.tpl-checklist.material-cotton .cl-evidence-slip,.tpl-checklist.material-cotton .cl-dossier-sheet { background:#f8f7f2 url('/assets/checklist/paper-fibers.svg') center/240px; }
+.tpl-checklist.material-kraft .cl-evidence-slip,.tpl-checklist.material-kraft .cl-dossier-sheet { background:#b99565 url('/assets/checklist/paper-fibers.svg') center/220px; background-blend-mode:multiply; }

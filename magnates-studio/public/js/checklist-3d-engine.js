@@ -17,6 +17,11 @@
   const CHECKLIST_DEFAULTS = {
     type: 'checklist',
     layoutMode: 'slips', // 'slips' (Stacked Evidence Slips) or 'dossier' (3D Spatial Dossier)
+    paperMaterial: 'aged',
+    iconStyle: 'stamp',
+    textColor: '#1e293b',
+    focusMotion: 'lift',
+    focusScale: 1.08,
     bgEnvironment: 'desk', // 'desk' (Dark Mahogany Desk) or 'blueprint' (Investigative Blue Map Grid)
     title: 'ACTION STEPS',
     blurMode: 'sequential', // 'sequential' (appears blurred, fades away one-by-one to 0px) | 'rack-focus' | 'none'
@@ -323,7 +328,7 @@
 
     const data = Object.assign({}, CHECKLIST_DEFAULTS, customData || {});
     const items = Array.isArray(data.items) && data.items.length > 0 ? data.items : CHECKLIST_DEFAULTS.items;
-    const isDossier = (data.layoutMode === 'dossier');
+    const isDossier = (data.layoutMode === 'dossier' || data.layoutMode === 'clipboard');
     const spotIntensity = (typeof data.spotlightIntensity === 'number') ? data.spotlightIntensity : 1.0;
     const rawCoverage = typeof data.coverageScale === 'number' ? data.coverageScale : 58;
     const scaleFactor = (Math.max(35, Math.min(90, rawCoverage)) / 58).toFixed(3);
@@ -333,6 +338,8 @@
 
     root.style.setProperty('--cl-spot-intensity', spotIntensity);
     root.style.setProperty('--cl-scale-factor', scaleFactor);
+    root.style.setProperty('--cl-text-color', data.textColor || '#1e293b');
+    root.style.setProperty('--cl-focus-scale', Number(data.focusScale || 1.08));
 
     const stageEl = root.querySelector('.cl-3d-stage');
     if (stageEl) {
@@ -345,6 +352,7 @@
       const blurState = computeItemBlurState(item, idx, data);
       rowEl.classList.toggle('is-blurred-dof', blurState.isBlurred);
       rowEl.classList.toggle('is-sharp-focus', blurState.isFocused);
+      rowEl.classList.toggle('cl-active-item', idx === data.activeFocusIndex);
       rowEl.style.setProperty('--cl-entry-blur', `${blurState.entryBlur}px`);
       rowEl.style.setProperty('--cl-item-blur', `${blurState.effectiveBlur}px`);
       rowEl.style.setProperty('--cl-item-opacity', `${blurState.effectiveOpacity}`);
@@ -359,7 +367,7 @@
 
   window.tplBuildChecklistHtml = function(customData) {
     const data = Object.assign({}, CHECKLIST_DEFAULTS, customData || {});
-    const isDossier = (data.layoutMode === 'dossier');
+    const isDossier = (data.layoutMode === 'dossier' || data.layoutMode === 'clipboard');
     const bgEnv = data.bgEnvironment || 'desk';
     const stampColor = data.stampColor || '#15803d';
     const spotIntensity = (typeof data.spotlightIntensity === 'number') ? data.spotlightIntensity : 1.0;
@@ -381,8 +389,8 @@
     }, 30);
 
     return `
-      <div class="tpl-checklist ${isDossier ? 'mode-dossier' : 'mode-slips'} env-${bgEnv}" 
-           style="--cl-spot-intensity: ${spotIntensity}; --cl-scale-factor: ${scaleFactor}; cursor: grab;">
+      <div class="tpl-checklist mode-${data.layoutMode || 'slips'} material-${data.paperMaterial || 'aged'} icon-${data.iconStyle || 'stamp'} focus-${data.focusMotion || 'lift'} env-${bgEnv}" 
+           style="--cl-spot-intensity: ${spotIntensity}; --cl-scale-factor: ${scaleFactor}; --cl-text-color:${data.textColor || '#1e293b'}; --cl-focus-scale:${Number(data.focusScale || 1.08)}; --cl-active-index:${Number(data.activeFocusIndex ?? -1)}; cursor: grab;">
         
         ${getPaperDefsSvg()}
 
@@ -420,7 +428,7 @@
                       const text = (typeof item === 'object') ? (item.text || '') : item;
 
                       return `
-                        <div class="cl-dossier-item ${blurClass}" 
+                        <div class="cl-dossier-item ${blurClass} ${idx === data.activeFocusIndex ? 'cl-active-item' : ''}" 
                              style="--cl-item-delay: ${blurState.dropDelay}s;
                                     --cl-entry-blur: ${blurState.entryBlur}px;
                                     --cl-item-blur: ${blurState.effectiveBlur}px;
@@ -448,7 +456,7 @@
                   const rot = slipAngles[idx % slipAngles.length];
 
                   return `
-                    <div class="cl-evidence-slip-wrapper ${blurClass}" 
+                    <div class="cl-evidence-slip-wrapper ${blurClass} ${idx === data.activeFocusIndex ? 'cl-active-item' : ''}" 
                          style="--cl-slip-rot: ${rot}deg;
                                 --cl-drop-delay: ${blurState.dropDelay}s;
                                 --cl-entry-blur: ${blurState.entryBlur}px;
@@ -535,6 +543,15 @@
               <span style="font-size: 10px; font-weight: 800;">🗺️ 3D Spatial Dossier</span>
               <span style="font-size: 8px; color: #94a3b8;">Tilted Parchment Sheet</span>
             </button>
+          </div>
+          <div class="cl-variant-controls">
+            <label>Layout<select id="cl-layout"><option value="slips" ${data.layoutMode === 'slips' ? 'selected' : ''}>Cut paper slips</option><option value="dossier" ${data.layoutMode === 'dossier' ? 'selected' : ''}>Dossier sheet</option><option value="clipboard" ${data.layoutMode === 'clipboard' ? 'selected' : ''}>Realistic clipboard</option><option value="cards" ${data.layoutMode === 'cards' ? 'selected' : ''}>Modern index cards</option></select></label>
+            <label>Material<select id="cl-material"><option value="aged" ${data.paperMaterial === 'aged' ? 'selected' : ''}>Aged paper</option><option value="cotton" ${data.paperMaterial === 'cotton' ? 'selected' : ''}>White cotton</option><option value="kraft" ${data.paperMaterial === 'kraft' ? 'selected' : ''}>Kraft stock</option><option value="slate" ${data.paperMaterial === 'slate' ? 'selected' : ''}>Dark slate</option></select></label>
+            <label>Check icon<select id="cl-icon"><option value="stamp" ${data.iconStyle === 'stamp' ? 'selected' : ''}>Ink stamp</option><option value="square" ${data.iconStyle === 'square' ? 'selected' : ''}>Square check</option><option value="circle" ${data.iconStyle === 'circle' ? 'selected' : ''}>Circle check</option><option value="tick" ${data.iconStyle === 'tick' ? 'selected' : ''}>Plain tick</option></select></label>
+            <label>Text color<input id="cl-text-color" type="color" value="${data.textColor || '#1e293b'}"></label>
+            <label>Focus motion<select id="cl-focus-motion"><option value="lift" ${data.focusMotion === 'lift' ? 'selected' : ''}>Lift card forward</option><option value="slide" ${data.focusMotion === 'slide' ? 'selected' : ''}>Slide card out</option><option value="glow" ${data.focusMotion === 'glow' ? 'selected' : ''}>Spotlight</option><option value="none" ${data.focusMotion === 'none' ? 'selected' : ''}>None</option></select></label>
+            <label>Focused item<select id="cl-focus-index"><option value="-1">None</option>${items.map((it,i)=>`<option value="${i}" ${data.activeFocusIndex === i ? 'selected' : ''}>${i+1}. ${String(it.text || it).replace(/[&<>]/g,'')}</option>`).join('')}</select></label>
+            <label>Focus size<input id="cl-focus-scale" type="range" min="1" max="1.3" step="0.01" value="${data.focusScale || 1.08}"></label>
           </div>
         </div>
 
@@ -724,6 +741,13 @@
 
     container.querySelector('#cl-choice-slips')?.addEventListener('click', () => update({ layoutMode: 'slips', tiltAngleX: 14, tiltAngleY: 0 }, true));
     container.querySelector('#cl-choice-dossier')?.addEventListener('click', () => update({ layoutMode: 'dossier', tiltAngleX: 28, tiltAngleY: -12 }, true));
+    container.querySelector('#cl-layout')?.addEventListener('change', e => update({ layoutMode:e.target.value, tiltAngleX:e.target.value === 'clipboard' ? 6 : 14, tiltAngleY:0 }, true));
+    container.querySelector('#cl-material')?.addEventListener('change', e => update({ paperMaterial:e.target.value, textColor:e.target.value === 'slate' ? '#f8fafc' : '#1e293b' }, true));
+    container.querySelector('#cl-icon')?.addEventListener('change', e => update({ iconStyle:e.target.value }, true));
+    container.querySelector('#cl-text-color')?.addEventListener('input', e => updateOpticsLive({ textColor:e.target.value }));
+    container.querySelector('#cl-focus-motion')?.addEventListener('change', e => update({ focusMotion:e.target.value }, true));
+    container.querySelector('#cl-focus-index')?.addEventListener('change', e => updateOpticsLive({ activeFocusIndex:Number(e.target.value) }));
+    container.querySelector('#cl-focus-scale')?.addEventListener('input', e => updateOpticsLive({ focusScale:Number(e.target.value) }));
 
     container.querySelectorAll('.cl-blur-mode-btn').forEach(btn => {
       btn.addEventListener('click', () => {

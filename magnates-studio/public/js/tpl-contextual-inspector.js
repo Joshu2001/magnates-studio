@@ -1241,7 +1241,16 @@
     'checklist': {
       type: 'checklist',
       layoutMode: 'slips', // 'slips' (Image 2) or 'dossier' (Image 3)
+      paperMaterial: 'aged',
+      iconStyle: 'stamp',
+      textColor: '#1e293b',
+      focusMotion: 'lift',
+      focusScale: 1.08,
       bgEnvironment: 'desk', // 'desk' (Dark Mahogany Desk) or 'blueprint' (Investigative Blue Map Grid)
+      bgPreset: 'default',
+      backdropStyle: 'default',
+      fxEmbers: false,
+      bottomFireGlow: false,
       title: 'Action Steps',
       items: [
         { text: 'Register Company LLC', checked: true, blurPx: 0, unblurDelayOffsetSec: 0 },
@@ -1807,7 +1816,7 @@
     'device-screen-mockup', 'connection-web', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
     'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
     'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine',
-    'dark-power-sigil', 'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
+     'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
     'jani-puzzle-narrative-suite', 'jani-ftx-logo-reveal', 'jani-countdown-panic-suite',
     'typewriter', 'scramble', 'hormozi', 'text-texturing-grunge', 'kinetic-decode-typewriter',
     'text-reveal-modifiers', 'magnates-media-printer-glitch-card', 'magnates-media-brand-wavy-hook',
