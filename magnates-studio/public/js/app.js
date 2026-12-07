@@ -30112,6 +30112,24 @@ function scoreTemplateSearch(t, rawQuery) {
   return matchedTokens >= required ? totalScore : 0;
 }
 
+function buildHomepageTemplateTags(template) {
+  const row = document.createElement('ul');
+  row.className = 'home-tpl-tags';
+  row.setAttribute('aria-label', 'Template tags');
+  const seen = new Set();
+  for (const value of Array.isArray(template.tags) ? template.tags : []) {
+    if (typeof value !== 'string') continue;
+    const tag = value.trim();
+    if (!tag || seen.has(tag.toLowerCase())) continue;
+    seen.add(tag.toLowerCase());
+    const item = document.createElement('li');
+    item.textContent = tag;
+    row.appendChild(item);
+    if (seen.size === 4) break;
+  }
+  return seen.size ? row : null;
+}
+
 function renderHomepageTemplates() {
   const grid = document.getElementById('home-templates-grid');
   const countEl = document.getElementById('home-templates-count');
@@ -30257,6 +30275,7 @@ function renderHomepageTemplates() {
               </div>
             </div>
           </div>
+          ${buildHomepageTemplateTags(t)?.outerHTML || ''}
         </div>
       </div>
     `;

@@ -3396,3 +3396,33 @@ body.rm-fx-popover-open .rg-chapter-hit-box {
 .rm-fx-card:hover .rm-fx-card-label {
   color: #ffffff;
 }
+
+/* Template metadata under the preview and description. */
+.home-tpl-card .home-tpl-content {
+  padding: 16px 16px 18px;
+  gap: 12px;
+}
+
+.home-tpl-card .home-tpl-desc {
+  -webkit-line-clamp: 3;
+}
+
+.home-tpl-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+.home-tpl-tags li {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding: 4px 8px;
+  border-radius: 4px;
+  background: rgba(148, 163, 184, .12);
+  color: #cbd5e1;
+  font-size: 11px;
+  line-height: 1.35;
+}

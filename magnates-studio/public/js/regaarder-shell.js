@@ -84,7 +84,10 @@
      const content=document.createElement('div');content.className='home-tpl-content';
      const title=document.createElement('h4');title.className='home-tpl-title';title.textContent=tpl.title||tpl.name||'Untitled template';
      const description=document.createElement('p');description.className='home-tpl-desc';description.textContent=tpl.description||'Open this editable motion template.';
-     content.append(title,description);card.append(media,content);
+     content.append(title,description);
+     const tags = window.buildHomepageTemplateTags?.(tpl);
+     if (tags) content.appendChild(tags);
+     card.append(media,content);
      const open=()=>window.applySelectedHomepageTemplate?.(tpl.id);
      card.addEventListener('click',open);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
      fragment.appendChild(card);
