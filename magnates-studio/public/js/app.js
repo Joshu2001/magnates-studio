@@ -32908,49 +32908,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         });
       }
 
-      if (manual && typeof manual.t === 'number') {
-        const root = fxContainer.querySelector('.tpl-headline-fly');
-        if (root) {
-          const cardsEl = root.querySelectorAll('.fly-card');
-          const t = Math.max(0, Math.min(1, manual.t));
-          cardsEl.forEach((cEl, idx) => {
-            const cNum = idx + 1;
-            const cInfo = cards[idx];
-            if (!cInfo || !cInfo.visible) {
-              cEl.style.display = 'none';
-              return;
-            }
-            cEl.style.animation = 'none';
-            const startFraction = (idx * staggerDelay) / 3.2;
-            const durFraction = (1.1 / flySpeed) / 3.2;
-            if (t < startFraction) {
-              cEl.style.opacity = '0';
-              cEl.style.transform = `translate3d(${cInfo.x - 200}px, ${cInfo.y + 260}px, 350px) rotateX(14deg) rotateY(-20deg) rotateZ(${cInfo.rot * 2}deg) scale(${cInfo.scale * 0.75})`;
-              cEl.style.filter = `blur(${blurPx}px)`;
-            } else {
-              const progress = Math.min(1, (t - startFraction) / Math.max(0.05, durFraction));
-              const ease = 1 - Math.pow(1 - progress, 3.2);
-              cEl.style.opacity = (progress > 0.05 ? 1 : progress * 20).toString();
-              const startX = (idx % 2 === 0 ? -220 : 220);
-              const startY = (idx < 2 ? -180 : 220);
-              const startZ = cNum === 5 ? 420 : 280;
-              const curX = cInfo.x + startX * (1 - ease);
-              const curY = cInfo.y + startY * (1 - ease);
-              const curZ = (cNum === 5 ? 75 : 15) + startZ * (1 - ease);
-              const curRotX = 14 * (1 - ease);
-              const curRotY = -18 * (1 - ease);
-              const curRotZ = cInfo.rot * (1 + (1 - ease));
-              const curScale = cInfo.scale * (0.78 + 0.22 * ease);
-              cEl.style.transform = `translate3d(${curX}px, ${curY}px, ${curZ}px) rotateX(${curRotX}deg) rotateY(${curRotY}deg) rotateZ(${curRotZ}deg) scale(${curScale})`;
-              const bgDof = (cNum !== 5 && dofBokeh) ? dofPx : 0;
-              const currentBlur = Math.max(bgDof, motionBlur ? (1 - ease) * blurPx : 0);
-              const dimFactor = (cNum !== 5 && dofBokeh) ? (0.84 + 0.16 * (1 - ease)) : 1;
-              cEl.style.filter = currentBlur > 0 ? `blur(${currentBlur.toFixed(1)}px) brightness(${dimFactor.toFixed(2)})` : 'none';
-            }
-          });
-        }
-      }
-        } else if (tplId === 'newspaper-3d') {
+    } else if (tplId === 'newspaper-3d') {
       const npData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
       if (window.Newspaper3DEngine) {
         window.Newspaper3DEngine.mount(fxContainer, npData);
@@ -34737,7 +34695,15 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       : ((hoverBridgeActive && hoverExternalT !== null) ? hoverExternalT : (now - hoverStartTime) / 1000) * (hoverBridgeActive ? resolveSpeedMult(window.tpl3DFx && window.tpl3DFx.speed) : 1);
     const _fx = manual ? Object.assign({ pitch: 0, yaw: 0, roll: 0, zoom: 1 }, manual.fx || {}) : ((hoverBridgeActive && window.tpl3DFx) ? window.tpl3DFx : { pitch: 0, yaw: 0, roll: 0, zoom: 1 });
 
-    if (tplId === 'ceo-portrait') {
+    if (tplId === 'headline-fly') {
+      const root = fxContainer?.querySelector('.tpl-headline-fly');
+      if (root) {
+        for (const animation of root.getAnimations({subtree: true})) {
+          animation.pause();
+          animation.currentTime = Math.max(0, t) * 1000;
+        }
+      }
+    } else if (tplId === 'ceo-portrait') {
       const root = fxContainer?.querySelector('.tpl-ceo-portrait');
       if (root) {
         const d = window.tplGetContextualData?.(tplId) || {};
