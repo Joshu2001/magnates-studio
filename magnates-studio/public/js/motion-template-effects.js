@@ -424,6 +424,10 @@
       (state?.paperPreviewMode !== '3d' && !state?.is3DMode);
   }
 
+  // Universal backdrops own canvases of their own. Always render the paper
+  // effect into its direct canvas, never a canvas nested inside that backdrop.
+  const effectCanvas = root => root?.querySelector(':scope > canvas') || null;
+
   function startPaperPreview(root, host, id) {
     let previousFrame, lastDraw = -1, time = 0, wasVideo;
     const preview = root.paperPreview = {
@@ -464,7 +468,7 @@
         time = (time + elapsed) % duration;
       }
       preview.time = time;
-      if (!root.querySelector('canvas')?.paperMesh?.active() && now - lastDraw >= 1000 / 30) {
+      if (!effectCanvas(root)?.paperMesh?.active() && now - lastDraw >= 1000 / 30) {
         lastDraw = now;
         step(host, id, time);
       }
@@ -775,7 +779,7 @@
     root.dataset.time = seconds;
     const c = config || settings(id);
     if (usesPlates(id)) {
-      const canvas = root.querySelector('canvas');
+      const canvas = effectCanvas(root);
       if (canvas && !canvas.paperMesh?.active()) {
         const ctx=canvas.getContext('2d');
         ctx.clearRect(0,0,canvas.width,canvas.height);
