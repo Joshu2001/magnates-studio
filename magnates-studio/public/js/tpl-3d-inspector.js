@@ -311,19 +311,38 @@
     return e.doc;
   }
   function ensurePuzzle(e) {
-    if (!e.puzzle || !e.puzzle.materialPreset) {
+    if (!e.puzzle || !e.puzzle.scenarioPreset) {
+      const def = (typeof window !== 'undefined' && window.JANI_PUZZLE_CONFIG) || {};
       e.puzzle = Object.assign({
+        scenarioPreset: 'monopoly-tabletop',
         materialPreset: 'anodized-blue',
         animationMode: 'drop-snap',
         cameraView: 'isometric',
         cols: 5,
         rows: 3,
         pieceThickness: 0.24,
+        bevelSize: 0.028,
         pieceGap: 0.025,
+        splitSpread: 0.0,
         elevationWave: 0.35,
+        primaryColor: '#4c94db',
+        secondaryColor: '#1b354f',
         accentColor: '#4c94db',
-        imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80'
-      }, e.puzzle || {});
+        roughness: 0.26,
+        metalness: 0.72,
+        useImage: false,
+        imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=1200&auto=format&fit=crop&q=80',
+        imageBlend: 1.0,
+        glowEnabled: false,
+        glowColor: '#38bdf8',
+        glowIntensity: 0.65,
+        shimmerEnabled: true,
+        shimmerSpeed: 1.1,
+        shimmerIntensity: 0.75,
+        lightAngle: 35,
+        shadowOpacity: 0.48,
+        showBoardPlate: false
+      }, def, e.puzzle || {});
     }
     return e.puzzle;
   }
@@ -733,48 +752,93 @@
               ${opts.map(([ov, ol]) => `<option value="${ov}" ${String(cur) === String(ov) ? 'selected' : ''}>${ol}</option>`).join('')}
             </select>
           </label>`;
+        const chkRow = (k, label, checked) => `
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#cbd5e1;padding:3px 0;cursor:pointer;">
+            <span>${label}</span>
+            <input type="checkbox" data-k="${k}" aria-label="${label}" ${checked ? 'checked' : ''} />
+          </label>`;
+        const colRow = (k, label, val) => `
+          <label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;">
+            <span>${label}</span>
+            <input type="color" data-k="${k}" aria-label="${label}" value="${val}" style="border:none;background:transparent;cursor:pointer;width:28px;height:24px;padding:0;" />
+          </label>`;
 
-        html += section('3D Puzzle Geometry & Photo', [
+        html += section('Case Scenarios, Geometry & Photo', [
+          selRow('pz-scenario', 'Case Scenario', [
+            ['monopoly-tabletop', 'Monopoly Tabletop (Blue Metal)'],
+            ['golden-empire', 'Golden Empire Wall'],
+            ['photo-split-dossier', 'Photo Split Evidence'],
+            ['cyber-flythrough', 'Cyber Breach Fly-Through'],
+            ['artisan-woodcraft', 'Artisan Walnut Wood'],
+            ['ceramic-collapse', 'Ceramic Porcelain Tumble'],
+            ['custom', 'Custom Setup']
+          ], pz.scenarioPreset || 'monopoly-tabletop'),
           selRow('pz-grid', 'Grid Layout', [
-            ['5x3', '5 x 3 (15 Pieces)'],
+            ['3x2', '3 x 2 (6 Pieces)'],
             ['4x3', '4 x 3 (12 Pieces)'],
+            ['5x3', '5 x 3 (15 Pieces)'],
             ['6x4', '6 x 4 (24 Pieces)'],
-            ['3x2', '3 x 2 (6 Pieces)']
+            ['7x4', '7 x 4 (28 Pieces)'],
+            ['8x5', '8 x 5 (40 Pieces)']
           ], gridVal),
-          row('pz-thick', '3D Extrusion Thickness', 0.10, 0.50, 0.02, pz.pieceThickness ?? 0.24, v => Number(v).toFixed(2)),
-          `<label style="display:flex;flex-direction:column;gap:4px;font-size:10px;color:#94a3b8;">Custom Photo / Evidence Print
-            <input type="file" data-k="pz-photo-file" aria-label="Custom Photo / Evidence Print" accept="image/*" style="font-size:10px;color:#cbd5e1;" />
-          </label>`
+          chkRow('pz-use-image', 'Overlay Custom Image', !!pz.useImage),
+          `<label style="display:flex;flex-direction:column;gap:4px;font-size:10px;color:#94a3b8;">Stick Image (Upload)
+            <input type="file" data-k="pz-photo-file" aria-label="Stick Image (Upload)" accept="image/*" style="font-size:10px;color:#cbd5e1;" />
+          </label>`,
+          `<label style="display:flex;flex-direction:column;gap:3px;font-size:10px;color:#94a3b8;">Image URL
+            <input type="text" data-k="pz-image-url" aria-label="Image URL" value="${esc(pz.imageUrl || '')}" placeholder="https://..." style="background:#161926;border:1px solid rgba(255,255,255,.1);border-radius:6px;color:#e2e8f0;padding:5px 7px;font-size:11px;" />
+          </label>`,
+          row('pz-img-blend', 'Image Mix Blend', 15, 100, 5, Math.round((pz.imageBlend ?? 1.0) * 100), v => Math.round(v) + '%'),
+          row('pz-thick', 'Extrusion Thickness', 6, 32, 1, Math.round((pz.pieceThickness ?? 0.24) * 50), v => Math.round(v) + 'mm'),
+          row('pz-bevel', 'Bevel Edge Size', 2, 14, 1, Math.round((pz.bevelSize ?? 0.028) * 200), v => Math.round(v) + '%')
         ].join(''));
 
-        html += section('3D Motion & Camera', [
+        html += section('3D Motion, Split & Camera', [
           selRow('pz-anim', '3D Animation Motion', [
-            ['drop-snap', '3D Drop & Snap'],
+            ['drop-snap', 'Top-to-Bottom Slam Drop'],
+            ['up-down-cascade', 'Up-to-Down Row Sweep'],
+            ['fly-through', 'Fly Through Screen to Form'],
+            ['fall-down', 'Falling Down (Gravity Tumble)'],
+            ['split-explode', 'Split & Explode Image'],
             ['tabletop-wave', 'Tabletop Stepped Wave'],
-            ['fall', '3D Collapse / Fall Apart'],
-            ['pop-isolate', 'Pop-Out Isolate'],
+            ['pop-isolate', 'Pop-Out Hero Piece'],
             ['still', 'Assembled 3D Still']
           ], pz.animationMode || 'drop-snap'),
           selRow('pz-cam', 'Camera Angle', [
             ['isometric', 'Tabletop Isometric (42 deg)'],
-            ['top-wall', 'Top-Down Wall'],
-            ['low-macro', 'Low Macro Sweep']
+            ['top-wall', 'Top-Down Sculptural Wall'],
+            ['low-macro', 'Low Macro Angle'],
+            ['hero-angled', 'Hero Three-Quarter'],
+            ['side-edge', 'Low Edge Profile']
           ], pz.cameraView || 'isometric'),
-          row('pz-wave', 'Stepped Elevation Motion', 0, 100, 5, Math.round((pz.elevationWave ?? 0.35) * 100), v => Math.round(v) + '%'),
-          row('pz-gap', 'Interlocking Seam Gap', 5, 80, 5, Math.round((pz.pieceGap ?? 0.025) * 1000), v => (Number(v) / 10).toFixed(1) + '%')
+          row('pz-gap', 'Piece Split / Spacing', 4, 120, 4, Math.round((pz.pieceGap ?? 0.025) * 1000), v => (Number(v) / 10).toFixed(1) + '%'),
+          row('pz-split', 'Radial Split Offset', 0, 100, 5, Math.round((pz.splitSpread ?? 0) * 100), v => Math.round(v) + '%'),
+          row('pz-wave', 'Stepped Elevation Motion', 0, 100, 5, Math.round((pz.elevationWave ?? 0.35) * 100), v => Math.round(v) + '%')
         ].join(''));
 
-        html += section('Material Theme & Tint', [
-          selRow('pz-material', 'Material Theme', [
+        html += section('Material Texture, Colors & Glow', [
+          selRow('pz-material', 'Material Texture Theme', [
             ['anodized-blue', 'Anodized Blue Metal'],
             ['brushed-gold', 'Brushed Gold / Bronze'],
+            ['wood-walnut', 'Natural Walnut Wood'],
+            ['ceramic-porcelain', 'Glossy Ceramic / Porcelain'],
+            ['brushed-steel', 'Brushed Stainless Steel'],
             ['dark-slate', 'Matte Dark Slate'],
-            ['photo', 'Custom Photo / Evidence Print']
+            ['photo', 'Pure Photo Print']
           ], pz.materialPreset || 'anodized-blue'),
-          `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:10.5px;color:#94a3b8;">
-            <span>Piece Tint Color</span>
-            <input type="color" data-k="pz-accent" aria-label="Piece Tint Color" value="${pz.accentColor || '#4c94db'}" style="border:none;background:transparent;cursor:pointer;width:28px;height:24px;padding:0;" />
-          </label>`
+          colRow('pz-primary', 'Primary Piece Color', pz.primaryColor || pz.accentColor || '#4c94db'),
+          colRow('pz-secondary', 'Secondary Shade Color', pz.secondaryColor || '#1b354f'),
+          row('pz-rough', 'Matte Roughness', 5, 100, 5, Math.round((pz.roughness ?? 0.26) * 100), v => Math.round(v) + '%'),
+          row('pz-metal', 'Metallic Sheen Theme', 0, 100, 5, Math.round((pz.metalness ?? 0.72) * 100), v => Math.round(v) + '%'),
+          row('pz-light-angle', 'Key Lighting Angle', -90, 90, 5, Math.round(pz.lightAngle ?? 35), v => Math.round(v) + ' deg'),
+          chkRow('pz-tray', 'Show 3D Base Tray Theme', !!pz.showBoardPlate),
+          chkRow('pz-glow-on', 'Edge Glow Rim', !!pz.glowEnabled),
+          colRow('pz-glow-color', 'Edge Glow Color', pz.glowColor || '#38bdf8'),
+          row('pz-glow-int', 'Edge Glow Intensity', 10, 150, 5, Math.round((pz.glowIntensity ?? 0.65) * 100), v => Math.round(v) + '%'),
+          chkRow('pz-shimmer-on', 'Light Shimmer Bloom', pz.shimmerEnabled !== false),
+          row('pz-shimmer-rate', 'Shimmer Bloom Rate', 20, 300, 10, Math.round((pz.shimmerSpeed ?? 1.1) * 100), v => (Number(v) / 100).toFixed(1) + 'x'),
+          row('pz-shimmer-int', 'Shimmer Bloom Strength', 0, 150, 5, Math.round((pz.shimmerIntensity ?? 0.75) * 100), v => Math.round(v) + '%'),
+          row('pz-shadow-op', 'Cast Shadow Opacity', 0, 85, 5, Math.round((pz.shadowOpacity ?? 0.48) * 100), v => Math.round(v) + '%')
         ].join(''));
       }
 
@@ -1843,10 +1907,10 @@
       if (typeof topCustomizerState !== 'undefined') topCustomizerState.spoonerBlur = Number(v);
       lab(Number(v).toFixed(1) + 'px');
     }
-    else if (key === 'v-pitch') { fx.pitch = v; lab(v + '°'); }
-    else if (key === 'v-yaw') { fx.yaw = v; lab(v + '°'); }
-    else if (key === 'v-roll') { fx.roll = v; lab(v + '°'); }
-    else if (key === 'v-zoom') { fx.zoom = v; lab(v.toFixed(2) + 'x'); }
+    else if (key === 'v-pitch') { fx.pitch = v; lab(v + '°'); if (tplId === 'jani-puzzle-narrative-suite' && window.tplRenderJaniPuzzleIfActive) window.tplRenderJaniPuzzleIfActive(); }
+    else if (key === 'v-yaw') { fx.yaw = v; lab(v + '°'); if (tplId === 'jani-puzzle-narrative-suite' && window.tplRenderJaniPuzzleIfActive) window.tplRenderJaniPuzzleIfActive(); }
+    else if (key === 'v-roll') { fx.roll = v; lab(v + '°'); if (tplId === 'jani-puzzle-narrative-suite' && window.tplRenderJaniPuzzleIfActive) window.tplRenderJaniPuzzleIfActive(); }
+    else if (key === 'v-zoom') { fx.zoom = v; lab(v.toFixed(2) + 'x'); if (tplId === 'jani-puzzle-narrative-suite' && window.tplRenderJaniPuzzleIfActive) window.tplRenderJaniPuzzleIfActive(); }
     else if (key === 'flight') { s.flightMode = v; initSpatialPathCanvas(); }
     else if (key === 's-rec-base') { s.recordStartBase = v; }
     else if (key === 's-pathstyle') { s.pathStyle = v; initSpatialPathCanvas(); }
@@ -1963,28 +2027,82 @@
           const reader = new FileReader();
           reader.onload = (rev) => {
             pz.imageUrl = rev.target.result;
+            pz.useImage = true;
             pz.materialPreset = 'photo';
+            pz.scenarioPreset = 'custom';
             if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData('jani-puzzle-narrative-suite', pz);
             if (typeof window.tplUpdateJaniPuzzle === 'function') window.tplUpdateJaniPuzzle(pz);
             persist();
             build(tplId);
+            if (typeof window.organizeUniversalTemplateControls === 'function') window.organizeUniversalTemplateControls();
           };
           reader.readAsDataURL(file);
         }
         return;
       }
-      if (key === 'pz-material') { pz.materialPreset = v; }
-      else if (key === 'pz-anim') { pz.animationMode = v; }
+      if (key === 'pz-scenario') {
+        pz.scenarioPreset = v;
+        const sc = window.JANI_PUZZLE_SCENARIOS && window.JANI_PUZZLE_SCENARIOS[v];
+        if (sc) {
+          Object.assign(pz, sc);
+          const matDef = window.JANI_PUZZLE_MATERIALS && window.JANI_PUZZLE_MATERIALS[pz.materialPreset];
+          if (matDef) {
+            pz.roughness = matDef.roughness;
+            pz.metalness = matDef.metalness;
+          }
+          if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData('jani-puzzle-narrative-suite', pz);
+          if (typeof window.tplUpdateJaniPuzzle === 'function') window.tplUpdateJaniPuzzle(pz);
+          persist();
+          build(tplId);
+          if (typeof window.organizeUniversalTemplateControls === 'function') window.organizeUniversalTemplateControls();
+          return;
+        }
+      } else if (key === 'pz-material') {
+        pz.materialPreset = v;
+        pz.scenarioPreset = 'custom';
+        const matDef = window.JANI_PUZZLE_MATERIALS && window.JANI_PUZZLE_MATERIALS[v];
+        if (matDef) {
+          pz.primaryColor = matDef.primary;
+          pz.secondaryColor = matDef.secondary;
+          pz.roughness = matDef.roughness;
+          pz.metalness = matDef.metalness;
+          pz.useImage = (v === 'photo');
+        }
+        if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData('jani-puzzle-narrative-suite', pz);
+        if (typeof window.tplUpdateJaniPuzzle === 'function') window.tplUpdateJaniPuzzle(pz);
+        persist();
+        build(tplId);
+        if (typeof window.organizeUniversalTemplateControls === 'function') window.organizeUniversalTemplateControls();
+        return;
+      }
+      else if (key === 'pz-anim') { pz.animationMode = v; pz.scenarioPreset = 'custom'; }
       else if (key === 'pz-cam') { pz.cameraView = v; }
       else if (key === 'pz-grid') {
         const parts = String(v).split('x');
         pz.cols = Math.max(2, Math.min(8, parseInt(parts[0], 10) || 5));
         pz.rows = Math.max(2, Math.min(6, parseInt(parts[1], 10) || 3));
       }
-      else if (key === 'pz-thick') { pz.pieceThickness = Number(v); lab(Number(v).toFixed(2)); }
+      else if (key === 'pz-use-image') { pz.useImage = !!el.checked; }
+      else if (key === 'pz-image-url') { pz.imageUrl = String(v || '').trim(); if (pz.imageUrl) pz.useImage = true; }
+      else if (key === 'pz-img-blend') { pz.imageBlend = Number(v) / 100; lab(Math.round(v) + '%'); }
+      else if (key === 'pz-thick') { pz.pieceThickness = Number(v) / 50; lab(Math.round(v) + 'mm'); }
+      else if (key === 'pz-bevel') { pz.bevelSize = Number(v) / 200; lab(Math.round(v) + '%'); }
       else if (key === 'pz-wave') { pz.elevationWave = Number(v) / 100; lab(Math.round(v) + '%'); }
       else if (key === 'pz-gap') { pz.pieceGap = Number(v) / 1000; lab((Number(v) / 10).toFixed(1) + '%'); }
-      else if (key === 'pz-accent') { pz.accentColor = v; }
+      else if (key === 'pz-split') { pz.splitSpread = Number(v) / 100; lab(Math.round(v) + '%'); }
+      else if (key === 'pz-primary' || key === 'pz-accent') { pz.primaryColor = v; pz.accentColor = v; pz.scenarioPreset = 'custom'; }
+      else if (key === 'pz-secondary') { pz.secondaryColor = v; pz.scenarioPreset = 'custom'; }
+      else if (key === 'pz-rough') { pz.roughness = Number(v) / 100; lab(Math.round(v) + '%'); }
+      else if (key === 'pz-metal') { pz.metalness = Number(v) / 100; lab(Math.round(v) + '%'); }
+      else if (key === 'pz-light-angle') { pz.lightAngle = Number(v); lab(Math.round(v) + ' deg'); }
+      else if (key === 'pz-tray') { pz.showBoardPlate = !!el.checked; }
+      else if (key === 'pz-glow-on') { pz.glowEnabled = !!el.checked; }
+      else if (key === 'pz-glow-color') { pz.glowColor = v; }
+      else if (key === 'pz-glow-int') { pz.glowIntensity = Number(v) / 100; lab(Math.round(v) + '%'); }
+      else if (key === 'pz-shimmer-on') { pz.shimmerEnabled = !!el.checked; }
+      else if (key === 'pz-shimmer-rate') { pz.shimmerSpeed = Number(v) / 100; lab((Number(v) / 100).toFixed(1) + 'x'); }
+      else if (key === 'pz-shimmer-int') { pz.shimmerIntensity = Number(v) / 100; lab(Math.round(v) + '%'); }
+      else if (key === 'pz-shadow-op') { pz.shadowOpacity = Number(v) / 100; lab(Math.round(v) + '%'); }
       if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData('jani-puzzle-narrative-suite', pz);
       if (typeof window.tplUpdateJaniPuzzle === 'function') window.tplUpdateJaniPuzzle(pz);
       persist();
@@ -2515,7 +2633,7 @@
       renderTopTemplatePreviewStage();
       return;
     }
-    if (act === 'v-reset') { Object.assign(e.fx, { speed: 1, pitch: 0, yaw: 0, roll: 0, zoom: 1 }); persist(); build(tplId); return; }
+    if (act === 'v-reset') { Object.assign(e.fx, { speed: 1, pitch: 0, yaw: 0, roll: 0, zoom: 1 }); persist(); if (tplId === 'jani-puzzle-narrative-suite' && window.tplRenderJaniPuzzleIfActive) window.tplRenderJaniPuzzleIfActive(); build(tplId); return; }
     if (act === 'px-preset-push-pull') {
       if (typeof topCustomizerState !== 'undefined') {
         topCustomizerState.spoonerFgDir = 'push';
@@ -2614,6 +2732,9 @@
       e.fx.yaw = Math.max(-45, Math.min(45, Math.round(startYaw + dx * 0.25)));
       e.fx.pitch = Math.max(-45, Math.min(45, Math.round(startPitch - dy * 0.25)));
       window.tpl3DFx = e.fx;
+      if (tplId === 'jani-puzzle-narrative-suite' && typeof window.tplRenderJaniPuzzleIfActive === 'function') {
+        window.tplRenderJaniPuzzleIfActive();
+      }
       syncSliderUI();
     });
 
@@ -2632,6 +2753,9 @@
       const delta = ev.deltaY < 0 ? 0.06 : -0.06;
       e.fx.zoom = Math.max(0.6, Math.min(2.2, Number(((e.fx.zoom || 1) + delta).toFixed(2))));
       window.tpl3DFx = e.fx;
+      if (tplId === 'jani-puzzle-narrative-suite' && typeof window.tplRenderJaniPuzzleIfActive === 'function') {
+        window.tplRenderJaniPuzzleIfActive();
+      }
       syncSliderUI();
       persist();
     }, { passive: false });
