@@ -3512,13 +3512,17 @@ body.rm-theme-light,
 .rm-theme-light #main-nav-rail .rail-btn.active .rail-label {
   color: #6d31db !important;
 }
+.rm-theme-light #main-content-flow {
+  background: transparent !important;
+  box-shadow: -8px 0 24px rgba(100, 90, 140, 0.06), 0 -4px 18px rgba(100, 90, 140, 0.04) !important;
+}
 .rm-theme-light #home-templates-discovery {
   background:
     radial-gradient(ellipse 46% 36% at 6% 4%, rgba(190, 232, 253, 0.56) 0%, transparent 72%),
     radial-gradient(ellipse 48% 38% at 92% 4%, rgba(212, 194, 254, 0.52) 0%, transparent 72%),
     #f5f3fc !important;
   color: #0f172a !important;
-  box-shadow: -8px 0 24px rgba(100, 90, 140, 0.06), 0 -4px 18px rgba(100, 90, 140, 0.04) !important;
+  box-shadow: none !important;
 }
 .rm-theme-light .rm-library-hero.is-scrolled {
   background: rgba(245, 243, 252, 0.86) !important;
