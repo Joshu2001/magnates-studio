@@ -28251,10 +28251,10 @@ id: 'map',
     difficulty: '1-Click',
     timeToApply: '2 sec',
     previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'Darkness closes in smoothly around the edges to pull focus toward the center.',
+    description: 'Shape a dark financial thriller grade with selectable city backdrops, camera motion, and a custom vignette.',
     tags: ['Heavy Vignette', 'Elliptical Mask', 'Financial Thriller', 'Focal Pull', 'James Jani'],
-    defaultImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&auto=format&fit=crop&q=80',
-    secondaryImage: 'https://images.unsplash.com/photo-1519501025264-65ba15a82390?w=800&auto=format&fit=crop&q=80'
+    defaultImage: '/assets/documentary-previews/photo-night.webp',
+    secondaryImage: '/assets/documentary-previews/photo-night.webp'
   },
   {
     id: 'text-reveal-modifiers',
@@ -34032,26 +34032,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'monochromatic-crushed-grading') {
       window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'heavy-elliptical-vignette') {
-      fxContainer.innerHTML = `
-        <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
-          <img id="fx-vignette-bg-${tplId}" src="${cardEl.id==='tpl-modal-preview-stage' && tpl.secondaryImage || '/assets/documentary-previews/photo-city.webp'}" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(135%) brightness(85%); transition: transform 0.1s ease;" />
-
-          <!-- Heavy Elliptical Mask Vignette Feather Overlay -->
-          <div id="fx-vignette-mask-${tplId}" style="position: absolute; inset: 0; pointer-events: none; transition: background 0.2s ease; background: radial-gradient(ellipse 70% 55% at center, transparent 20%, rgba(2, 3, 8, 0.75) 60%, rgba(0, 0, 0, 0.98) 100%);"></div>
-
-          <!-- Central Target Reticle Indicator -->
-          <div style="position: relative; z-index: 10; border: 1px solid rgba(245,158,11,0.4); border-radius: 9999px; padding: 6px 14px; background: rgba(0,0,0,0.85); backdrop-filter: blur(4px); box-shadow: 0 0 15px rgba(245,158,11,0.3);">
-            <span style="font-family: monospace; font-size: 8px; font-weight: 800; color: #fbbf24; letter-spacing: 1.5px;">
-              FOCAL PULL // MASK: 0.70x
-            </span>
-          </div>
-
-          <!-- Badge tag -->
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #f59e0b, #78350f); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(245,158,11,0.5);">
-            \ud83d\udc41\ufe0f THRILLER VIGNETTE
-          </div>
-        </div>
-      `;
+      window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'text-reveal-modifiers') {
       window.MotionTemplateEffects.mount(fxContainer, tpl);
     } else if (tplId === 'glow-drop-shadows') {
@@ -35225,15 +35206,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'monochromatic-crushed-grading') {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'heavy-elliptical-vignette') {
-      const pulseSize = 68 + Math.sin(t * 2) * 7;
-      const maskEl = fxContainer?.querySelector(`#fx-vignette-mask-${tplId}`);
-      const bgEl = fxContainer?.querySelector(`#fx-vignette-bg-${tplId}`);
-      if (bgEl) {
-        bgEl.style.transform = `scale(${1.03 + Math.sin(t * 1.5) * 0.02})`;
-      }
-      if (maskEl) {
-        maskEl.style.background = `radial-gradient(ellipse ${pulseSize}% ${pulseSize * 0.8}% at center, transparent 15%, rgba(2, 3, 8, 0.75) 55%, rgba(0, 0, 0, 0.98) 100%)`;
-      }
+      window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'text-reveal-modifiers') {
       window.MotionTemplateEffects.step(fxContainer, tplId, t, !hoverBridgeActive && !manual);
     } else if (tplId === 'glow-drop-shadows') {
@@ -36323,8 +36296,7 @@ function applySelectedHomepageTemplate(templateId) {
     openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'heavy-elliptical-vignette') {
-    // Launch James Jani Dark Financial Thriller & Heavy Vignette Suite
-    openHeavyVignetteSuite();
+    openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'text-reveal-modifiers') {
     openTopTemplateCustomizer(tpl);

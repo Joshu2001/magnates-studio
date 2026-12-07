@@ -1047,7 +1047,7 @@
         }
         label.append(preview);
         requestAnimationFrame(animate);
-      } else if (select && ((id==='grunge-text' && ['grungeLook','grungeBackdrop'].includes(key)) || (id==='map-pin-drop' && key.startsWith('mapLeg')) || (id==='archival-highlight' && key==='documentMotion') || ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'classified-stamp' || id === 'paper-cutout-transitions' || id === 'ink-recede')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion') || (id==='ink-recede' && ['inkRetreat','inkPreset','inkOverlay','inkDirection'].includes(key))))) {
+      } else if (select && ((id==='grunge-text' && ['grungeLook','grungeBackdrop'].includes(key)) || (id==='heavy-elliptical-vignette' && key==='thrillerBackdrop') || (id==='map-pin-drop' && key.startsWith('mapLeg')) || (id==='archival-highlight' && key==='documentMotion') || ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'classified-stamp' || id === 'paper-cutout-transitions' || id === 'ink-recede')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion') || (id==='ink-recede' && ['inkRetreat','inkPreset','inkOverlay','inkDirection'].includes(key))))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';
         thumbnail.style.cssText = 'width:100%;height:86px;object-fit:contain;pointer-events:none';

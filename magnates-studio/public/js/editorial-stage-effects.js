@@ -299,6 +299,7 @@
   };
 
   function previewImage(id,key,choice,style) {
+    if(id==='heavy-elliptical-vignette' && key==='thrillerBackdrop') return thrillerBackgrounds[choice] || '';
     if(id==='grunge-text' && key==='grungeLook') return grungeAssets+'look-'+Object.keys(grungeLooks).indexOf(choice)+'.webp';
     if(id==='grunge-text' && key==='grungeBackdrop' && grungeBackdrops[choice]) return grungeAssets+grungeBackdrops[choice]+'.webp';
     if(id==='archival-highlight' && key==='documentMotion') return documentAssets+'reveal-'+documentMotions.indexOf(choice)+'.webp';
@@ -361,6 +362,14 @@
     'Research library':'/assets/letterbox/documentary-research-room.webp',
     'Vault corridor':'/cctv_surveillance_scene.jpg',
     'City at dusk':'/assets/documentary-previews/photo-city.webp'
+  };
+  const thrillerBackgrounds = {
+    'Night trading district':'/assets/documentary-previews/photo-night.webp',
+    'Neon exchange':'/assets/minute17/confrontation-city-v120.png',
+    'Financial towers':'/assets/cinematic-motion/architecture.webp',
+    'Market skyline':'/assets/luckin-coffee-storyboard/plates/city_night_plate.webp',
+    'Records room':'/assets/cinematic-motion/desk.webp',
+    'City at dawn':'/assets/documentary-previews/photo-city.webp'
   };
   const fields = {
     'whoosh-slide': [
@@ -477,6 +486,22 @@
       range('quoteFont','Quote size',.024,.075,.042),
       range('quoteBackdropOpacity','Background image visibility',0,1,.36),
       range('quoteVignette','Vignette opacity',0,1,.88),range('quoteReach','Vignette reach',.05,.95,.70)
+    ],
+    'heavy-elliptical-vignette': [
+      ['thrillerBackdrop','Background look',Object.keys(thrillerBackgrounds)],
+      photo('thrillerImage','Replace background image'),
+      ['thrillerMotion','Camera motion',['Slow push','Lateral drift','Handheld drift','Focus pulse','Still']],
+      ['thrillerDirection','Drift direction',['Left to right','Right to left']],
+      range('thrillerSpeed','Motion speed',.1,3,.72,.05),
+      range('thrillerZoom','Camera zoom',1,1.5,1.12,.01),
+      range('thrillerFocusX','Focus center X',0,1,.5),range('thrillerFocusY','Focus center Y',0,1,.48),
+      range('thrillerFocusSize','Clear focus area',.12,.95,.48),
+      range('thrillerFeather','Vignette feather',.05,.95,.52),
+      ['thrillerTint','Shadow tint','#030711'],
+      range('thrillerDarkness','Edge darkness',0,1,.84),
+      range('thrillerGrain','Film grain',0,.5,.08),
+      ['thrillerTitle','Optional headline',''],['thrillerCaption','Optional caption',''],
+      ['thrillerTextColor','Overlay text color','#f5f0e6']
     ],
     'background-handoff': [
       photo('firstBackground','Opening background'),photo('nextBackground','Revealed background'),
@@ -2281,6 +2306,66 @@
     ctx.restore();
   }
 
+  function drawFinancialThriller(ctx,w,h,c,seconds) {
+    const source=c.thrillerImage || thrillerBackgrounds[c.thrillerBackdrop] || thrillerBackgrounds['Night trading district'];
+    const speed=Number(c.thrillerSpeed)||.72;
+    const phase=seconds*speed;
+    const direction=c.thrillerDirection==='Right to left'?-1:1;
+    const motion=c.thrillerMotion || 'Slow push';
+    let zoom=Number(c.thrillerZoom)||1.12,driftX=0,driftY=0;
+    if(motion==='Slow push') zoom*=1+.035*(.5+.5*Math.sin(phase*.8));
+    if(motion==='Lateral drift') driftX=Math.sin(phase*.7)*w*.035*direction;
+    if(motion==='Handheld drift') {
+      driftX=(Math.sin(phase*3.1)+.45*Math.sin(phase*7.7))*w*.006;
+      driftY=(Math.cos(phase*2.6)+.35*Math.sin(phase*6.2))*h*.008;
+    }
+    const focusSize=c.thrillerFocusSize == null ? .48 : Number(c.thrillerFocusSize);
+    const fx=w*(c.thrillerFocusX == null ? .5 : Number(c.thrillerFocusX));
+    const fy=h*(c.thrillerFocusY == null ? .48 : Number(c.thrillerFocusY));
+    const activeFocusSize=motion==='Focus pulse'?focusSize+.045*Math.sin(phase*1.7):focusSize;
+    ctx.save();
+    ctx.translate(w/2+driftX,h/2+driftY);ctx.scale(zoom,zoom);ctx.translate(-w/2,-h/2);
+    ctx.filter='brightness(.78) contrast(1.13) saturate(.82)';
+    image(ctx,source,w,h);
+    ctx.restore();
+
+    const tint=String(c.thrillerTint||'#030711').match(/^#([\da-f]{6})$/i);
+    const rgb=tint?[parseInt(tint[1].slice(0,2),16),parseInt(tint[1].slice(2,4),16),parseInt(tint[1].slice(4,6),16)]:[3,7,17];
+    ctx.save();
+    ctx.fillStyle=`rgba(${rgb[0]},${rgb[1]},${rgb[2]},.12)`;ctx.fillRect(0,0,w,h);
+    const darkness=Math.max(0,Math.min(1,Number(c.thrillerDarkness)||0));
+    if(darkness>0) {
+      ctx.save();ctx.translate(fx,fy);ctx.scale(1,h/w);ctx.translate(-fx,-fy);
+      const radius=w*.74;
+      const focusRadius=radius*Math.max(.08,Math.min(.95,activeFocusSize));
+      const feather=Math.max(.05,Math.min(.95,c.thrillerFeather == null ? .52 : Number(c.thrillerFeather)));
+      const gradient=ctx.createRadialGradient(fx,fy,focusRadius*(1-feather),fx,fy,radius);
+      gradient.addColorStop(0,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+      gradient.addColorStop(Math.max(.05,Math.min(.95,1-feather*.45)),`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${darkness*.34})`);
+      gradient.addColorStop(1,`rgba(${rgb[0]},${rgb[1]},${rgb[2]},${darkness})`);
+      ctx.fillStyle=gradient;ctx.fillRect(0,0,w,h);ctx.restore();
+    }
+    const grain=Math.max(0,Math.min(.5,Number(c.thrillerGrain)||0));
+    if(grain>0) {
+      ctx.globalAlpha=grain*.22;ctx.fillStyle='#fff';
+      for(let i=0;i<125;i++) {
+        const x=(i*97.31+Math.sin(phase+i)*13.7)%w;
+        const y=(i*53.77+Math.cos(phase*.7+i)*17.3)%h;
+        ctx.fillRect((x+w)%w,(y+h)%h,1.2,1.2);
+      }
+    }
+    if(c.thrillerTitle || c.thrillerCaption) {
+      ctx.save();ctx.globalAlpha=.96;ctx.shadowColor='rgba(0,0,0,.82)';ctx.shadowBlur=h*.018;
+      if(c.thrillerTitle) title(ctx,String(c.thrillerTitle).toUpperCase(),w/2,h*.78,h*.055,c.thrillerTextColor,w*.84);
+      if(c.thrillerCaption) {
+        ctx.font='600 '+Math.max(10,h*.021)+'px Arial, sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+        ctx.fillStyle=c.thrillerTextColor;ctx.globalAlpha=.78;ctx.fillText(c.thrillerCaption,w/2,h*.85,w*.78);
+      }
+      ctx.restore();
+    }
+    ctx.restore();
+  }
+
   const clippingAssets='/assets/newspaper-clippings/';
   function projectNewsprint(ctx,img,width,height,yaw,pitch,bend) {
     const sy=Math.sin(yaw), cy=Math.cos(yaw), sp=Math.sin(pitch), cp=Math.cos(pitch);
@@ -3277,6 +3362,8 @@
     };
     if (tpl.id === 'grunge-text') {
       drawGrungeText(ctx,w,h,c,seconds);
+    } else if (tpl.id === 'heavy-elliptical-vignette') {
+      drawFinancialThriller(ctx,w,h,c,seconds);
     } else if (tpl.id === 'whoosh-slide') {
       drawWhoosh(ctx,w,h,c,time);
     } else if (tpl.id === 'kinetic-type') {

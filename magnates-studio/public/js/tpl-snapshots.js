@@ -527,11 +527,7 @@
           </radialGradient>
         </defs>
         <rect width="400" height="225" fill="url(#vig-heavy)"/>
-        <!-- Central Focus Reticle -->
-        <g transform="translate(130, 85)">
-          <rect width="140" height="55" rx="27" fill="rgba(0,0,0,0.85)" stroke="rgba(245,158,11,0.5)" stroke-width="1.5"/>
-          <text x="70" y="32" fill="#fbbf24" font-family="monospace" font-weight="800" font-size="8.5" letter-spacing="1.5" text-anchor="middle">FOCAL PULL // MASK: 0.70x</text>
-        </g>
+        <path d="M0 166h400" stroke="#f59e0b" stroke-opacity=".2"/>
         
       </svg>
     `)}`,
@@ -2298,7 +2294,7 @@
   Object.assign(SNAPSHOTS,{
     'newspaper-3d':'/assets/newspaper-clippings/preview.webp',
     'kinetic-decode-typewriter':'/assets/template-posters/kinetic-decode-typewriter.webp',
-    'heavy-elliptical-vignette':'/assets/template-posters/heavy-elliptical-vignette.webp',
+    'heavy-elliptical-vignette':'/assets/documentary-previews/photo-night.webp',
     'text-reveal-modifiers':'/assets/template-posters/text-reveal-modifiers.webp',
     'title-cinematic':'/assets/template-posters/title-cinematic.webp',
     'connection-web':'/assets/template-posters/connection-web.webp',
