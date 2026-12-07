@@ -15773,7 +15773,7 @@ body.tool-slide-active {
 }
 @keyframes flyCardDrift {
   from { transform: translate3d(var(--c-x), var(--c-y), var(--c-z)) rotateX(0deg) rotateY(0deg) rotateZ(var(--c-rot)) scale(var(--c-scale)); }
-  to   { transform: translate3d(calc(var(--c-x) + 2.5px), calc(var(--c-y) - 3.5px), calc(var(--c-z) + 12px)) rotateX(1.2deg) rotateY(-1.4deg) rotateZ(calc(var(--c-rot) + 0.4deg)) scale(var(--c-scale)); }
+  to   { transform: translate3d(calc(var(--c-x) + 10px), calc(var(--c-y) - 8px), calc(var(--c-z) + 22px)) rotateX(2deg) rotateY(-2.2deg) rotateZ(calc(var(--c-rot) + 1deg)) scale(var(--c-scale)); }
 }
 
 
@@ -19341,3 +19341,62 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
   font-size: calc(var(--c-title-size) * .55 + 5cqw);
 }
 .tpl-headline-fly.mode-archive .fly-card-paper-grain { opacity: .8; }
+
+/* Editorial evidence wall: moving parallax backdrop and individually choreographed clippings. */
+.tpl-headline-fly[data-wall-backdrop="true"] .fly-bg-grid {
+  transform-origin: 50% 50%;
+  animation: flyEvidenceWallPush var(--wall-motion-duration, 18s) ease-in-out infinite alternate;
+  will-change: transform, background-position;
+}
+.tpl-headline-fly[data-bg-motion="pull-out"][data-wall-backdrop="true"] .fly-bg-grid { animation-name: flyEvidenceWallPull; }
+.tpl-headline-fly[data-bg-motion="pan-left"][data-wall-backdrop="true"] .fly-bg-grid { animation-name: flyEvidenceWallPanLeft; }
+.tpl-headline-fly[data-bg-motion="pan-right"][data-wall-backdrop="true"] .fly-bg-grid { animation-name: flyEvidenceWallPanRight; }
+.tpl-headline-fly[data-bg-motion="drift"][data-wall-backdrop="true"] .fly-bg-grid { animation-name: flyEvidenceWallDrift; }
+.tpl-headline-fly[data-bg-motion="still"] .fly-bg-grid,
+.tpl-headline-fly[data-bg-motion="still"] .fly-card { animation-play-state: paused; }
+@keyframes flyEvidenceWallPush { from { transform: translate3d(0,0,-45px) scale(1.06); } to { transform: translate3d(0,-1.2%,-45px) scale(1.16); } }
+@keyframes flyEvidenceWallPull { from { transform: translate3d(0,-1.2%,-45px) scale(1.16); } to { transform: translate3d(0,0,-45px) scale(1.04); } }
+@keyframes flyEvidenceWallPanLeft { from { transform: translate3d(1.5%,0,-45px) scale(1.12); } to { transform: translate3d(-1.5%,0,-45px) scale(1.12); } }
+@keyframes flyEvidenceWallPanRight { from { transform: translate3d(-1.5%,0,-45px) scale(1.12); } to { transform: translate3d(1.5%,0,-45px) scale(1.12); } }
+@keyframes flyEvidenceWallDrift { from { transform: translate3d(-.7%,.5%,-45px) scale(1.09); } to { transform: translate3d(.7%,-.5%,-45px) scale(1.12); } }
+
+.tpl-headline-fly .fly-card-photo {
+  float: right; width: 35%; aspect-ratio: 1.55; margin: 1px 0 3px 7px;
+  background: #6b6251 var(--c-photo) center / cover no-repeat;
+  border: 1px solid color-mix(in srgb, var(--c-text) 28%, transparent);
+  box-shadow: 0 1px 3px #0005; filter: saturate(.78) contrast(1.05); position: relative; z-index: 2;
+}
+.tpl-headline-fly .fly-card-photo::after { content: ""; position: absolute; inset: 0; background: linear-gradient(145deg, transparent 45%, rgba(20,17,12,.25)); pointer-events: none; }
+.tpl-headline-fly .fly-card-5 .fly-card-photo { width: 28%; aspect-ratio: 1.35; }
+
+/* Familiar newspaper proportions, independently selectable for every sheet. */
+.tpl-headline-fly .fly-card.paper-format-broadsheet { border-radius: 0; }
+.tpl-headline-fly .fly-card.paper-format-newspaper { border-radius: 1px; }
+.tpl-headline-fly .fly-card.paper-format-tabloid { width: 27%; min-height: 34%; padding: 1.1% 1.35%; }
+.tpl-headline-fly .fly-card.paper-format-compact { width: 29%; min-height: 28%; padding: 1% 1.25%; }
+.tpl-headline-fly.mode-broadsheet .fly-card-5.paper-format-broadsheet { width: 58%; }
+.tpl-headline-fly.mode-broadsheet .fly-card-5.paper-format-tabloid { width: 39%; max-height: 82%; }
+.tpl-headline-fly.mode-broadsheet .fly-card-5.paper-format-compact { width: 43%; max-height: 70%; }
+.tpl-headline-fly.mode-broadsheet .fly-card-5.paper-format-newspaper { width: 54%; }
+
+/* Each clipping gets a readable resting motion after its separate flight entrance. */
+.tpl-headline-fly .fly-card.paper-motion-sway { animation-name: flyCardIn, flyCardSway; }
+.tpl-headline-fly .fly-card.paper-motion-push { animation-name: flyCardIn, flyCardPush; }
+.tpl-headline-fly .fly-card.paper-motion-orbit { animation-name: flyCardIn, flyCardOrbit; }
+.tpl-headline-fly .fly-card.paper-motion-none { animation-name: flyCardIn; }
+.tpl-headline-fly:not(.has-organic-drift) .fly-card.paper-motion-sway,
+.tpl-headline-fly:not(.has-organic-drift) .fly-card.paper-motion-push,
+.tpl-headline-fly:not(.has-organic-drift) .fly-card.paper-motion-orbit { animation-name: flyCardIn; }
+@keyframes flyCardSway {
+  from { transform: translate3d(calc(var(--c-x) - 8px), calc(var(--c-y) + 2px), calc(var(--c-z) + 1px)) rotateX(-1deg) rotateY(-2deg) rotateZ(calc(var(--c-rot) - 1.3deg)) scale(var(--c-scale)); }
+  to { transform: translate3d(calc(var(--c-x) + 8px), calc(var(--c-y) - 3px), calc(var(--c-z) + 14px)) rotateX(1.5deg) rotateY(2deg) rotateZ(calc(var(--c-rot) + 1.3deg)) scale(var(--c-scale)); }
+}
+@keyframes flyCardPush {
+  from { transform: translate3d(var(--c-x), var(--c-y), var(--c-z)) rotateZ(var(--c-rot)) scale(calc(var(--c-scale) * .98)); }
+  to { transform: translate3d(var(--c-x), calc(var(--c-y) - 9px), calc(var(--c-z) + 30px)) rotateZ(var(--c-rot)) scale(calc(var(--c-scale) * 1.04)); }
+}
+@keyframes flyCardOrbit {
+  from { transform: translate3d(calc(var(--c-x) - 5px), var(--c-y), var(--c-z)) rotateX(-3deg) rotateY(-4deg) rotateZ(calc(var(--c-rot) - .6deg)) scale(var(--c-scale)); }
+  to { transform: translate3d(calc(var(--c-x) + 5px), calc(var(--c-y) - 3px), calc(var(--c-z) + 20px)) rotateX(3deg) rotateY(4deg) rotateZ(calc(var(--c-rot) + .6deg)) scale(var(--c-scale)); }
+}
+@media (prefers-reduced-motion: reduce) { .tpl-headline-fly .fly-card, .tpl-headline-fly .fly-bg-grid { animation-duration: .01ms !important; animation-iteration-count: 1 !important; } }

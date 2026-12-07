@@ -32764,6 +32764,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         const pubInit = String(src).replace(/^THE\s+/i, '').trim().charAt(0).toUpperCase() || 'N';
         return {
           num,
+          format: hData[`format${num}`] || (num === 5 ? 'broadsheet' : (num === 2 || num === 4 ? 'tabloid' : 'newspaper')),
+          photo: hData[`photo${num}`] || `/assets/broadsheet-wall/photos/press-photo-${num}.webp`,
+          motion: hData[`cardMotion${num}`] || ['float', 'sway', 'push', 'float', 'sway'][num - 1],
           visible: hData[`visible${num}`] !== false,
           theme: hData[`theme${num}`] || 'newsprint',
           bgCol, txtCol, accCol, hlCol, subCol, ruleCol, borderCol,
@@ -32791,7 +32794,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         const showStamp = !!c.exhibit && (!isHero || !isBroadsheet);
 
         return `
-        <div class="fly-card fly-card-${c.num} theme-${c.theme} mode-${layoutStyle}${c.num === activeCardTab ? ' is-selected-card' : ''}" data-fly-card="${c.num}" style="display:${c.visible ? 'block' : 'none'};--c-bg:${c.bgCol};--c-text:${c.txtCol};--c-accent:${c.accCol};--c-hl:${c.hlCol};--c-sub:${c.subCol};--c-rule:${c.ruleCol};--c-border:${c.borderCol};--c-font:${c.font};--c-title-size:${c.fontSize}px;--c-scale:${c.scale};--c-rot:${c.rot}deg;--c-x:${c.x}px;--c-y:${c.y}px;">
+        <div class="fly-card fly-card-${c.num} theme-${c.theme} mode-${layoutStyle} paper-format-${c.format} paper-motion-${c.motion}${c.num === activeCardTab ? ' is-selected-card' : ''}" data-fly-card="${c.num}" data-paper-format="${c.format}" data-paper-motion="${c.motion}" style="display:${c.visible ? 'block' : 'none'};--c-bg:${c.bgCol};--c-text:${c.txtCol};--c-accent:${c.accCol};--c-hl:${c.hlCol};--c-sub:${c.subCol};--c-rule:${c.ruleCol};--c-border:${c.borderCol};--c-font:${c.font};--c-title-size:${c.fontSize}px;--c-scale:${c.scale};--c-rot:${c.rot}deg;--c-x:${c.x}px;--c-y:${c.y}px;--c-photo:url('${c.photo}');">
           <div class="fly-card-paper-grain"></div>
           <div class="fly-card-masthead-row">
             <div class="fly-card-pub-wrap">
@@ -32805,6 +32808,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
             <span class="fly-card-kicker ${isBroadsheet ? 'fly-kicker-editorial' : ''}">${c.kicker}</span>
           </div>` : ''}
           <div class="fly-card-headline">${c.headlineHtml}</div>
+          <div class="fly-card-photo" aria-label="Editorial photograph"></div>
           <div class="fly-card-subdeck" style="${c.subhead ? '' : 'display:none;'}">${c.subhead}</div>
           
           ${isHero && isBroadsheet ? `
@@ -32828,7 +32832,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }).join('');
 
       fxContainer.innerHTML = `
-        <div data-wall-backdrop="${!hData.bgMediaUrl && hData.backdropStyle === 'evidence_wall'}" class="tpl-headline-fly mode-${layoutStyle} ${motionBlur ? 'has-motion-blur' : ''} ${dofBokeh ? 'has-dof-bokeh' : ''} ${specular ? 'has-specular-glare' : ''} ${drift ? 'has-organic-drift' : ''}" style="--fly-tilt:${tilt}deg;--motion-blur-px:${blurPx}px;--dof-blur-px:${dofPx}px;--card-shadow-radius:${shadowRad}px;--card-shadow-alpha:${shadowAlpha};--fly-speed:${flySpeed};--fly-stagger:${staggerDelay}s;--fly-paper-grain:${paperGrain};">
+        <div data-wall-backdrop="${!hData.bgMediaUrl && hData.backdropStyle === 'evidence_wall'}" data-bg-motion="${hData.wallMotion || 'slow-push'}" class="tpl-headline-fly mode-${layoutStyle} ${motionBlur ? 'has-motion-blur' : ''} ${dofBokeh ? 'has-dof-bokeh' : ''} ${specular ? 'has-specular-glare' : ''} ${drift ? 'has-organic-drift' : ''}" style="--fly-tilt:${tilt}deg;--motion-blur-px:${blurPx}px;--dof-blur-px:${dofPx}px;--card-shadow-radius:${shadowRad}px;--card-shadow-alpha:${shadowAlpha};--fly-speed:${flySpeed};--fly-stagger:${staggerDelay}s;--fly-paper-grain:${paperGrain};--wall-motion-duration:${hData.wallMotionDuration || 18}s;">
           <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
             <defs>
               <filter id="fly-marker-filter" x="-10%" y="-20%" width="120%" height="140%">

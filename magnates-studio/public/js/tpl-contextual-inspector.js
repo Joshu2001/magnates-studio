@@ -10472,6 +10472,7 @@
           window.tplSyncUniversalBgStageLayer(root, data);
         }
         root.dataset.wallBackdrop = String(!data.bgMediaUrl && data.backdropStyle === 'evidence_wall');
+        if (data.wallMotion) root.dataset.bgMotion = data.wallMotion;
         if (data.tiltAngle !== undefined) root.style.setProperty('--fly-tilt', `${data.tiltAngle}deg`);
         if (data.motionBlur !== undefined) root.classList.toggle('has-motion-blur', !!data.motionBlur);
         if (data.blurIntensity !== undefined) root.style.setProperty('--motion-blur-px', `${data.blurIntensity}px`);
@@ -10518,7 +10519,11 @@
 
             const theme = data[`theme${i}`] || 'newsprint';
             const curLayout = data.layoutStyle || 'broadsheet';
-            card.className = `fly-card fly-card-${i} theme-${theme} mode-${curLayout}${Number(data.activeCardTab || 5) === i ? ' is-selected-card' : ''}`;
+            const paperFormat = data[`format${i}`] || (i === 5 ? 'broadsheet' : (i === 2 || i === 4 ? 'tabloid' : 'newspaper'));
+            const paperMotion = data[`cardMotion${i}`] || ['float', 'sway', 'push', 'float', 'sway'][i - 1];
+            card.className = `fly-card fly-card-${i} theme-${theme} mode-${curLayout} paper-format-${paperFormat} paper-motion-${paperMotion}${Number(data.activeCardTab || 5) === i ? ' is-selected-card' : ''}`;
+            card.dataset.paperFormat = paperFormat;
+            card.dataset.paperMotion = paperMotion;
             root.className = `tpl-headline-fly mode-${curLayout} ${data.motionBlur !== false ? 'has-motion-blur' : ''} ${data.dofBokeh !== false ? 'has-dof-bokeh' : ''} ${data.specularGlare !== false ? 'has-specular-glare' : ''} ${data.organicDrift !== false ? 'has-organic-drift' : ''}`;
             if (card.querySelector('.fly-card-kicker')) {
               card.querySelector('.fly-card-kicker').classList.toggle('fly-kicker-editorial', curLayout === 'broadsheet');
@@ -10547,6 +10552,7 @@
             if (data[`rot${i}`] !== undefined) card.style.setProperty('--c-rot', `${data[`rot${i}`]}deg`);
             if (data[`x${i}`] !== undefined) card.style.setProperty('--c-x', `${data[`x${i}`]}px`);
             if (data[`y${i}`] !== undefined) card.style.setProperty('--c-y', `${data[`y${i}`]}px`);
+            if (data[`photo${i}`]) card.style.setProperty('--c-photo', `url('${String(data[`photo${i}`])}')`);
 
             const s = card.querySelector('.fly-card-source');
             if (s && data[`source${i}`] !== undefined) s.textContent = data[`source${i}`];
@@ -19084,6 +19090,10 @@
       const cFontSize = data[`fontSize${activeCard}`] !== undefined ? data[`fontSize${activeCard}`] : 11.5;
       const cScale = data[`scale${activeCard}`] !== undefined ? data[`scale${activeCard}`] : 1.0;
       const cRot = data[`rot${activeCard}`] !== undefined ? data[`rot${activeCard}`] : 0;
+      const cFormat = data[`format${activeCard}`] || (activeCard === 5 ? 'broadsheet' : (activeCard === 2 || activeCard === 4 ? 'tabloid' : 'newspaper'));
+      const cPhoto = data[`photo${activeCard}`] || `/assets/broadsheet-wall/photos/press-photo-${activeCard}.webp`;
+      const cMotion = data[`cardMotion${activeCard}`] || ['float', 'sway', 'push', 'float', 'sway'][activeCard - 1];
+      const wallMotion = data.wallMotion || 'slow-push';
       const cX = data[`x${activeCard}`] !== undefined ? data[`x${activeCard}`] : 0;
       const cY = data[`y${activeCard}`] !== undefined ? data[`y${activeCard}`] : 0;
 
@@ -19111,15 +19121,30 @@
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
               <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 800; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'broadsheet' ? '#38bdf8' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'broadsheet' ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'broadsheet' ? '#ffffff' : '#94a3b8'};">
-                <span style="font-size: 11px;">📰</span>
+                <span style="width:42px;height:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;box-shadow:0 2px 4px #0008;transform:rotate(-3deg);font:700 5px Georgia;color:#28241d;overflow:hidden;">BROAD SHEET<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:30px;height:9px;object-fit:cover;margin-top:2px;" /></span>
                 <span>Classic Broadsheet</span>
               </button>
-              <button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}">Archival Press</button>
+              <button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}" style="padding:6px 7px;border-radius:5px;font-size:8.5px;font-weight:800;cursor:pointer;text-align:left;display:flex;align-items:center;gap:5px;border:1px solid ${curLayoutStyle === 'archive' ? '#d6a35b' : 'rgba(255,255,255,.08)'};background:${curLayoutStyle === 'archive' ? 'rgba(214,163,91,.2)' : 'rgba(15,23,42,.6)'};color:${curLayoutStyle === 'archive' ? '#fff' : '#94a3b8'};"><span style="width:42px;height:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;box-shadow:0 2px 4px #0008;transform:rotate(2deg);font:700 5px Georgia;color:#33291c;overflow:hidden;">ARCHIVE<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:30px;height:9px;object-fit:cover;margin-top:2px;" /></span><span>Archival Press</span></button>
               <button type="button" class="fly-mode-btn" data-mode="saas" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 700; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'saas' ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'saas' ? 'rgba(245,158,11,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'saas' ? '#ffffff' : '#94a3b8'};">
-                <span style="font-size: 11px;">🏷️</span>
+                <span style="width:42px;height:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;box-shadow:0 2px 4px #0008;font:700 5px Arial;color:#222;overflow:hidden;">NEWS CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:30px;height:9px;object-fit:cover;margin-top:2px;" /></span>
                 <span>Editorial Cards</span>
               </button>
             </div>
+
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:5px;">
+              <label style="font-size:8px;color:#94a3b8;">PAPER FORMAT<select id="fly-card-format" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
+                <option value="broadsheet" ${cFormat === 'broadsheet' ? 'selected' : ''}>Broadsheet</option><option value="newspaper" ${cFormat === 'newspaper' ? 'selected' : ''}>Daily newspaper</option><option value="tabloid" ${cFormat === 'tabloid' ? 'selected' : ''}>Tabloid</option><option value="compact" ${cFormat === 'compact' ? 'selected' : ''}>Compact</option>
+              </select></label>
+              <label style="font-size:8px;color:#94a3b8;">CLIPPING MOTION<select id="fly-card-motion" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
+                <option value="float" ${cMotion === 'float' ? 'selected' : ''}>Floating drift</option><option value="sway" ${cMotion === 'sway' ? 'selected' : ''}>Paper sway</option><option value="push" ${cMotion === 'push' ? 'selected' : ''}>Slow push</option><option value="orbit" ${cMotion === 'orbit' ? 'selected' : ''}>3D orbit</option><option value="none" ${cMotion === 'none' ? 'selected' : ''}>Still</option>
+              </select></label>
+              <label style="font-size:8px;color:#94a3b8;">EVIDENCE WALL MOTION<select id="fly-wall-motion" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
+                <option value="slow-push" ${wallMotion === 'slow-push' ? 'selected' : ''}>Slow camera push</option><option value="pull-out" ${wallMotion === 'pull-out' ? 'selected' : ''}>Camera pull out</option><option value="pan-left" ${wallMotion === 'pan-left' ? 'selected' : ''}>Pan left</option><option value="pan-right" ${wallMotion === 'pan-right' ? 'selected' : ''}>Pan right</option><option value="drift" ${wallMotion === 'drift' ? 'selected' : ''}>Documentary drift</option><option value="still" ${wallMotion === 'still' ? 'selected' : ''}>Still</option>
+              </select></label>
+            </div>
+            <div style="display:flex;align-items:center;gap:7px;margin-top:5px;padding:5px;background:rgba(0,0,0,.25);border-radius:5px;"><img id="fly-card-photo-preview" src="${escAttr(cPhoto)}" alt="Selected clipping photo" style="width:58px;height:34px;object-fit:cover;border:1px solid rgba(255,255,255,.2);border-radius:3px;background:#111;"/><label style="font-size:8px;color:#94a3b8;flex:1;">EDITORIAL IMAGE<select id="fly-card-photo" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
+              ${[1,2,3,4,5].map((n) => `<option value="/assets/broadsheet-wall/photos/press-photo-${n}.webp" ${cPhoto.endsWith(`press-photo-${n}.webp`) ? 'selected' : ''}>${['City hall investigation','Factory and labor','Election night','Stadium final','Flood response'][n-1]}</option>`).join('')}
+            </select></label></div>
           </div>
 
           <!-- SECTION 1: GRANULAR PER-CARD SELECTOR TABS (CARDS 1 TO 5) -->
@@ -19435,6 +19460,15 @@
           window.tplRenderContextualInspector('headline-fly');
         };
       });
+
+      container.querySelector('#fly-card-format')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { [`format${activeCard}`]: e.target.value }));
+      container.querySelector('#fly-card-motion')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { [`cardMotion${activeCard}`]: e.target.value }));
+      container.querySelector('#fly-card-photo')?.addEventListener('change', e => {
+        const preview = container.querySelector('#fly-card-photo-preview');
+        if (preview) preview.src = e.target.value;
+        window.tplSetContextualData('headline-fly', { [`photo${activeCard}`]: e.target.value });
+      });
+      container.querySelector('#fly-wall-motion')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { wallMotion: e.target.value }));
 
       // Wire Visibility & Reset Position for Active Card
       container.querySelector('#fly-card-vis')?.addEventListener('change', e => {
