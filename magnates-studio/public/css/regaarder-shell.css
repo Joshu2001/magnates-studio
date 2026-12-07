@@ -357,10 +357,12 @@ body:not(.rm-in-editor) #main-nav-rail .rail-btn[data-rail-tab="templates"] {
 #main-nav-rail > .rail-btn[data-rail-tab="all"] { order: 4; }
 .rm-rail-more {
   order: 5;
-  margin-top: auto;
   padding-top: 8px;
 }
-.rm-rail-notif { order: 6; }
+.rm-rail-notif {
+  order: 6;
+  margin-top: auto;
+}
 
 .rm-rail-more > summary,
 .rm-rail-notif > summary {
@@ -2486,6 +2488,8 @@ body.rm-in-editor #rm-auth-actions,
 
 #home-templates-discovery {
   background:
+    linear-gradient(90deg, rgba(188, 168, 235, 0.10), transparent 72%) top left / 100% 1px no-repeat,
+    linear-gradient(rgba(188, 168, 235, 0.10), transparent) top left / 1px 240px no-repeat,
     radial-gradient(ellipse 80% 42% at 50% 0%, rgba(139, 92, 246, 0.085) 0%, transparent 70%),
     #07080f !important;
   border-top-left-radius: var(--rm-surface-radius);
