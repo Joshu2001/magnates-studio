@@ -15,82 +15,6 @@
     return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
   }
 
-  function buildSkyPlaceholder() {
-    return svgToDataUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="1280" height="720">
-        <defs>
-          <linearGradient id="tlc-sky-grad" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#050b1f"/>
-            <stop offset="55%" stop-color="#0d2149"/>
-            <stop offset="100%" stop-color="#1b3b6f"/>
-          </linearGradient>
-          <radialGradient id="tlc-moon-glow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stop-color="rgba(226,242,255,0.95)"/>
-            <stop offset="45%" stop-color="rgba(147,197,253,0.35)"/>
-            <stop offset="100%" stop-color="rgba(147,197,253,0)"/>
-          </radialGradient>
-        </defs>
-        <rect width="1280" height="720" fill="url(#tlc-sky-grad)"/>
-        <g fill="#e2e8f0" opacity="0.75">
-          <circle cx="140" cy="90" r="2"/><circle cx="280" cy="140" r="1.5"/>
-          <circle cx="420" cy="70" r="2.2"/><circle cx="560" cy="115" r="1.4"/>
-          <circle cx="690" cy="60" r="2"/><circle cx="810" cy="150" r="1.6"/>
-          <circle cx="930" cy="85" r="2.1"/><circle cx="1180" cy="120" r="1.8"/>
-          <circle cx="210" cy="240" r="1.3"/><circle cx="490" cy="210" r="1.8"/>
-          <circle cx="740" cy="230" r="1.5"/><circle cx="1010" cy="250" r="1.4"/>
-        </g>
-        <circle cx="1060" cy="140" r="110" fill="url(#tlc-moon-glow)"/>
-        <circle cx="1060" cy="140" r="46" fill="#f1f5f9"/>
-        <circle cx="1044" cy="128" r="10" fill="#cbd5e1" opacity="0.5"/>
-        <circle cx="1074" cy="154" r="14" fill="#cbd5e1" opacity="0.4"/>
-      </svg>
-    `);
-  }
-
-  function buildAtmospherePlaceholder() {
-    return svgToDataUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 540" width="1280" height="540">
-        <defs>
-          <linearGradient id="tlc-mtn-far" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#3b5b8c" stop-opacity="0.92"/>
-            <stop offset="100%" stop-color="#1e293b" stop-opacity="0.95"/>
-          </linearGradient>
-          <linearGradient id="tlc-mist" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="rgba(186,214,255,0.45)"/>
-            <stop offset="100%" stop-color="rgba(148,163,184,0.08)"/>
-          </linearGradient>
-        </defs>
-        <path d="M0,330 Q180,240 340,295 T620,250 L740,185 L890,285 Q1070,220 1280,290 L1280,540 L0,540 Z" fill="url(#tlc-mtn-far)"/>
-        <path d="M0,370 Q220,315 440,360 T880,340 Q1090,295 1280,350 L1280,540 L0,540 Z" fill="#172554" opacity="0.72"/>
-        <ellipse cx="260" cy="390" rx="280" ry="52" fill="url(#tlc-mist)"/>
-        <ellipse cx="780" cy="405" rx="340" ry="60" fill="url(#tlc-mist)"/>
-        <ellipse cx="1120" cy="380" rx="240" ry="48" fill="url(#tlc-mist)"/>
-      </svg>
-    `);
-  }
-
-  function buildForegroundPlaceholder() {
-    return svgToDataUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 420" width="1280" height="420">
-        <defs>
-          <linearGradient id="tlc-fg-ground" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#14532d"/>
-            <stop offset="55%" stop-color="#052e16"/>
-            <stop offset="100%" stop-color="#02140a"/>
-          </linearGradient>
-        </defs>
-        <path d="M0,260 Q220,210 470,255 T960,245 Q1130,220 1280,255 L1280,420 L0,420 Z" fill="url(#tlc-fg-ground)"/>
-        <ellipse cx="290" cy="300" rx="115" ry="48" fill="#1e293b"/>
-        <ellipse cx="275" cy="290" rx="85" ry="32" fill="#334155"/>
-        <ellipse cx="980" cy="310" rx="95" ry="38" fill="#1e293b"/>
-        <path d="M120,280 L110,165 L138,165 L146,280 Z" fill="#1c1917"/>
-        <circle cx="128" cy="130" r="68" fill="#14532d" opacity="0.95"/>
-        <circle cx="176" cy="152" r="46" fill="#166534" opacity="0.9"/>
-        <circle cx="84" cy="155" r="44" fill="#15803d" opacity="0.88"/>
-      </svg>
-    `);
-  }
-
   function buildProceduralCutoutPlaceholder(index, label) {
     const palette = ['#823cf0', '#38bdf8', '#10b981', '#f59e0b', '#ec4899'];
     const accent = palette[(index - 1) % palette.length];
@@ -113,12 +37,12 @@
         id: 'layer-foreground',
         name: 'Layer 1 – Ground / Foreground',
         role: 'foreground',
-        src: buildForegroundPlaceholder(),
+        src: '/parallax_foreground_ledge_cutout.png',
         x: 0,
-        y: 20,
+        y: 45,
         scale: 1,
         widthPct: 100,
-        heightPct: 58,
+        heightPct: 100,
         opacity: 1,
         visible: true,
         minimized: false,
@@ -128,14 +52,14 @@
       },
       {
         id: 'layer-atmosphere',
-        name: 'Layer 2 – Atmosphere / Clouds',
+        name: 'Layer 2 – Mountain Ridge',
         role: 'midground',
-        src: buildAtmospherePlaceholder(),
+        src: '/parallax_mountain_ridge_cutout.png',
         x: 0,
         y: 8,
         scale: 1,
         widthPct: 100,
-        heightPct: 74,
+        heightPct: 100,
         opacity: 1,
         visible: true,
         minimized: false,
@@ -147,7 +71,7 @@
         id: 'layer-sky',
         name: 'Layer 3 – Sky / Background',
         role: 'background',
-        src: buildSkyPlaceholder(),
+        src: '/hiker_background_inpainted.png',
         x: 0,
         y: 0,
         scale: 1,
@@ -198,6 +122,12 @@
         depthFactor: 0.6,
         dropShadow: false
       }, l));
+      for (const layer of merged.layers) {
+        const stockLayer = base.layers.find(item => item.id === layer.id);
+        if (stockLayer && /tlc-(sky-grad|mtn-far|fg-ground)/.test(layer.src || '')) {
+          layer.src = stockLayer.src;
+        }
+      }
     } else {
       merged.layers = createDefaultLayers();
     }
@@ -504,7 +434,7 @@
         <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:10px; background:rgba(27,22,40,0.85); border:1px solid #3B2A5F;">
           <div>
             <div style="font-weight:700; color:#F3EFFE; font-size:12.5px;">Cutout Layer Stack</div>
-            <div style="font-size:10.5px; color:#A89EC4;">${cfg.layers.length} layers · Static composition</div>
+            <div style="font-size:10.5px; color:#A89EC4;">${cfg.layers.length} layers · Add or remove layers</div>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
             <label style="display:flex; align-items:center; gap:4px; font-size:11px; color:#c4b5fd; cursor:pointer;">

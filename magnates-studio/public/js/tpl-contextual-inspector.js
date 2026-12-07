@@ -6613,6 +6613,7 @@
   }
 
   function buildTransitVehicleSvg(mode, pathId, color, idx, brightness) {
+    if (mode === "none") return "";
     const dur = (2.8 + (idx % 3) * 0.45).toFixed(2) + 's';
     const col = color || '#93c5fd';
     const br = brightness !== undefined ? Math.max(0.15, Math.min(1, parseFloat(brightness))) : 0.75;
@@ -7742,6 +7743,16 @@
         return new THREE.Mesh(geo, mat);
       };
 
+      const createRouteVehicle = (mode, color) => {
+        const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: planeBright });
+        if (mode === 'line') return new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), material);
+        if (mode === 'ship') return new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4).rotateX(Math.PI / 2), material);
+        if (mode === 'train') return new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.06), material);
+        material.dispose();
+        return createPlaneMesh(color, planeBright);
+      };
+
+
       const animatedVehicles = [];
       const labelAnchors = [];
       const seenLabelKeys = new Set();
@@ -7816,13 +7827,12 @@
             labelAnchors.push({ pos: v2.clone(), text: formatPlace3D(rt.to), isTarget: isLastLeg });
           }
 
-          // Crisp 3D vehicle
-          const vColor = isLastLeg ? 0xe0f2fe : 0x93c5fd;
-          const vMesh = (rt.mode === "line")
-            ? new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), new THREE.MeshBasicMaterial({ color: vColor, transparent: true, opacity: planeBright }))
-            : createPlaneMesh(vColor, planeBright);
-          globeGroup.add(vMesh);
-          animatedVehicles.push({ mesh: vMesh, curve, speed: 0.24 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
+          if (rt.mode !== 'none') {
+            const color = isLastLeg ? 0xe0f2fe : 0x93c5fd;
+            const mesh = createRouteVehicle(rt.mode, color);
+            globeGroup.add(mesh);
+            animatedVehicles.push({ mesh, curve, speed: 0.24 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
+          }
         });
       }
 
@@ -7840,7 +7850,8 @@
         const cGeo = new THREE.BufferGeometry().setFromPoints(cCurve.getPoints(40));
         const cMat = new THREE.LineBasicMaterial({ color: cr.color || 0x7dd3fc, transparent: true, opacity: 0.85 });
         globeGroup.add(new THREE.Line(cGeo, cMat));
-        const cPlane = createPlaneMesh(cr.color || 0xbae6fd, planeBright);
+        if (cr.mode === 'none') return;
+        const cPlane = createRouteVehicle(cr.mode, cr.color || 0xbae6fd);
         globeGroup.add(cPlane);
         animatedVehicles.push({ mesh: cPlane, curve: cCurve, speed: 0.28, offset: (cIdx * 0.19) % 1 });
       });
@@ -14657,6 +14668,8 @@
       const isDraw = !!data.drawOnScreenMode;
 
       container.innerHTML = `
+        <details open data-rm-preserve="true" class="motion-effect-controls rg-inspector-section">
+        <summary>Scene settings · Routes</summary>
         <datalist id="map-geo-datalist">
           ${WORLD_GEO_DB.map(g => `<option value="${g.name}"></option>`).join('')}
         </datalist>
@@ -14711,7 +14724,8 @@
                 <option value="plane" ${(data.activeTraceTransit || "plane") === "plane" ? "selected" : ""}>Plane</option>
                 <option value="ship" ${data.activeTraceTransit === "ship" ? "selected" : ""}>Ship</option>
                 <option value="train" ${data.activeTraceTransit === "train" ? "selected" : ""}>Train</option>
-                <option value="line" ${data.activeTraceTransit === "line" ? "selected" : ""}>Line</option>
+                <option value="line" ${data.activeTraceTransit === "line" ? "selected" : ""}>Line with marker</option>
+                <option value="none" ${data.activeTraceTransit === "none" ? "selected" : ""}>No vehicle</option>
               </select>
               <button type="button" id="map-insp-btn-undo" ${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '' : 'disabled'} style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '#e2e8f0' : 'rgba(148,163,184,0.4)'}; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? 'pointer' : 'not-allowed'};" title="Undo last route or trace edit">\u21a9</button>
               <button type="button" id="map-stage-btn-clear-trace" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#cbd5e1; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:pointer;" title="Clear On-Screen Drawn Traces">Clear</button>
@@ -14741,20 +14755,21 @@
                   <div style="display: flex; align-items: center; justify-content: space-between;">
                     <span style="font-size: 9px; font-weight: 700; color: #94a3b8; font-family: monospace;">ROUTE LEG #${idx + 1}</span>
                     <div style="display: flex; align-items: center; gap: 5px;">
-                      <select class="map-rt-mode" data-idx="${idx}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 4px; cursor: pointer;">
+                      <select aria-label="Travel method" class="map-rt-mode" data-idx="${idx}" style="background: rgba(0,0,0,0.6); border: 1px solid rgba(255,255,255,0.18); border-radius: 4px; color: #fff; font-size: 9.5px; font-weight: 600; padding: 2px 4px; cursor: pointer;">
                         <option value="plane" ${(rt.mode || 'plane') === 'plane' ? 'selected' : ''}>Plane</option>
                         <option value="ship" ${rt.mode === 'ship' ? 'selected' : ''}>Ship</option>
                         <option value="train" ${rt.mode === 'train' ? 'selected' : ''}>Train</option>
-                        <option value="line" ${rt.mode === 'line' ? 'selected' : ''}>Line</option>
+                        <option value="line" ${rt.mode === 'line' ? 'selected' : ''}>Line with marker</option>
+                        <option value="none" ${rt.mode === 'none' ? 'selected' : ''}>No vehicle</option>
                       </select>
                       <input type="color" class="map-rt-color" data-idx="${idx}" value="${rt.color || '#38bdf8'}" style="width: 18px; height: 18px; border: none; background: transparent; cursor: pointer;" title="Route Arc Color"/>
                       ${activeRoutes.length > 1 ? `<button type="button" class="map-rt-del" data-idx="${idx}" style="background: none; border: none; color: #f87171; font-size: 11px; font-weight: 800; cursor: pointer; padding: 0 3px;" title="Remove Route">\u2715</button>` : ''}
                     </div>
                   </div>
                   <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px;">
-                    <input type="text" list="map-geo-datalist" class="map-rt-from" data-idx="${idx}" value="${rt.from || 'USA'}" placeholder="From Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
+                    <input type="text" list="map-geo-datalist" aria-label="Origin country or city" class="map-rt-from" data-idx="${idx}" value="${rt.from || 'USA'}" placeholder="From Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
                     <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
-                    <input type="text" list="map-geo-datalist" class="map-rt-to" data-idx="${idx}" value="${rt.to || 'Canada'}" placeholder="To Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #2effc6; font-size: 10.5px; font-weight: 700; outline: none;" />
+                    <input type="text" list="map-geo-datalist" aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" value="${rt.to || 'Canada'}" placeholder="To Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #2effc6; font-size: 10.5px; font-weight: 700; outline: none;" />
                   </div>
                 </div>
               `).join('')}
@@ -14810,6 +14825,7 @@
             </div>
           </div>
         </div>
+        </details>
       `;
 
       // Sync stage top-left Video / 3D buttons as well

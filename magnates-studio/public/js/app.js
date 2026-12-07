@@ -26981,9 +26981,9 @@ const EFFECT_TEMPLATES_DATA = [
     difficulty: 'Beginner',
     timeToApply: '5 sec',
     previewGradient: 'linear-gradient(135deg, rgba(5, 11, 31, 0.96), rgba(27, 59, 111, 0.72), rgba(5, 46, 22, 0.92))',
-    description: 'Static 3-layer cutout template with procedural editable placeholders for Foreground, Atmosphere, and Sky. Add, remove, minimize, drag-and-drop reorder, and resize layers.',
-    tags: ['3 Layers', 'Cutout', 'Static', 'Drag & Drop', 'Procedural Placeholders', 'Resizable'],
-    defaultImage: '',
+    description: 'Compose a photographic scene with editable foreground, ridge, and background layers. Add or remove layers and animate depth with parallax.',
+    tags: ['3 Layers', 'Cutout', 'Photography', 'Drag & Drop', 'Parallax', 'Resizable'],
+    defaultImage: '/assets/template-previews/three-layer-cutout.webp',
     secondaryImage: ''
   },
   {

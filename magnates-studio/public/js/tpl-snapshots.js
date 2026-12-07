@@ -90,32 +90,7 @@
         <text x="200" y="204" fill="#94a3b8" font-family="sans-serif" font-size="10" font-weight="600" text-anchor="middle">Humanoid · Table · Building · Rifle · Jet · Sculpt</text>
       </svg>
     `)}`,
-    'three-layer-cutout': `data:image/svg+xml;utf8,${encodeURIComponent(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
-        <defs>
-          <linearGradient id="tlc-snap-sky" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#050b1f"/>
-            <stop offset="60%" stop-color="#0d2149"/>
-            <stop offset="100%" stop-color="#1b3b6f"/>
-          </linearGradient>
-        </defs>
-        <rect width="400" height="225" fill="url(#tlc-snap-sky)"/>
-        <circle cx="330" cy="48" r="18" fill="#f1f5f9"/>
-        <circle cx="80" cy="36" r="1.5" fill="#e2e8f0"/>
-        <circle cx="150" cy="52" r="1.2" fill="#e2e8f0"/>
-        <circle cx="240" cy="30" r="1.5" fill="#e2e8f0"/>
-        <path d="M0,145 Q80,105 160,130 T310,115 L400,135 L400,225 L0,225 Z" fill="#3b5b8c" opacity="0.88"/>
-        <ellipse cx="140" cy="158" rx="110" ry="20" fill="rgba(186,214,255,0.32)"/>
-        <ellipse cx="290" cy="162" rx="95" ry="18" fill="rgba(186,214,255,0.28)"/>
-        <path d="M0,175 Q95,155 210,178 T400,170 L400,225 L0,225 Z" fill="#052e16"/>
-        <rect x="115" y="34" width="170" height="22" rx="11" fill="rgba(15,23,42,0.86)" stroke="#38bdf8" stroke-width="1"/>
-        <text x="200" y="49" fill="#f8fafc" font-family="sans-serif" font-size="9.5" font-weight="700" text-anchor="middle">Layer 3 – Sky / Background</text>
-        <rect x="125" y="102" width="180" height="22" rx="11" fill="rgba(15,23,42,0.86)" stroke="#9B6BFF" stroke-width="1"/>
-        <text x="215" y="117" fill="#f8fafc" font-family="sans-serif" font-size="9.5" font-weight="700" text-anchor="middle">Layer 2 – Atmosphere / Clouds</text>
-        <rect x="110" y="178" width="180" height="22" rx="11" fill="rgba(15,23,42,0.86)" stroke="#10b981" stroke-width="1"/>
-        <text x="200" y="193" fill="#f8fafc" font-family="sans-serif" font-size="9.5" font-weight="700" text-anchor="middle">Layer 1 – Ground / Foreground</text>
-      </svg>
-    `)}`,
+    'three-layer-cutout': '/assets/template-previews/three-layer-cutout.webp',
     'text-texturing-grunge': `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="gt-snap" cx="50%" cy="48%" r="72%"><stop offset="0%" stop-color="#e5d5b5"/><stop offset="68%" stop-color="#c4aa7e"/><stop offset="100%" stop-color="#4a3822"/></radialGradient></defs><rect width="400" height="225" fill="url(#gt-snap)"/><text x="200" y="108" fill="#5c3d1e" font-family="Georgia, serif" font-weight="900" font-size="22" letter-spacing="3" text-anchor="middle">“POWER &amp; GREED”</text><text x="200" y="132" fill="#7c5630" font-family="Georgia, serif" font-weight="700" font-size="10" letter-spacing="2" text-anchor="middle">CHAPTER IV: THE MANIPULATION</text></svg>`)}`,
     'power-meeting': '/power-meeting/beige-boardroom-thumb.webp',
     'creator-cinematic-backdrop-suite': `data:image/svg+xml;utf8,${encodeURIComponent(`
@@ -2195,7 +2170,7 @@
   }
 
   SNAPSHOTS.receipt = '/assets/editorial-motion/receipt-rolled.webp';
-  SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/editorial-motion/split-overlay.webp';
+  SNAPSHOTS.split = SNAPSHOTS['split-reveal'] = '/assets/template-previews/split-reveal.webp';
   Object.assign(SNAPSHOTS,{
     'newspaper-3d':'/assets/newspaper-clippings/preview.webp',
     'kinetic-decode-typewriter':'/assets/template-posters/kinetic-decode-typewriter.webp',
