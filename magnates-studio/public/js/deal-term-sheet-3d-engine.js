@@ -987,7 +987,7 @@
       const u=uv.getX(i), v=uv.getY(i);
       const corner = Math.max(0,u+(1-v)-1.37)/.63;
       let y=(v-.5)*PAPER_H;
-      let z=d.paperCurl*corner*corner*14;
+      let z=pose.mode==='static' ? 0 : d.paperCurl*corner*corner*14;
       if (pose.mode==='uncurl') z=corner*corner*(4+58*pose.remaining*pose.strength)*d.paperCurl;
       if (pose.mode==='unroll') {
         const bend=(1-v)*pose.remaining*1.95*pose.strength;
@@ -1178,7 +1178,7 @@
       sheet.material.rotation = r*.62+i*.34;
     });
     if (tsCamera && !userOrbited) {
-      const p = d.autoPan ? ct / dur : 0, f = d.cameraDistance || 1;
+      const p = (d.autoPan && d.paperMotion !== 'static') ? ct / dur : 0, f = d.cameraDistance || 1;
       tsCamera.position.set(14, (155 - 17 * p) * f, (235 - 27 * p) * f);
       tsCamera.lookAt(18, 12 - p * 8, 5 - p * 6);
       const surface=tsRenderer.domElement;
@@ -1554,7 +1554,7 @@
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
       '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;"' +
       (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '"' : ' hidden') + '>' +
-      sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
+      sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
       range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
       range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
       range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +

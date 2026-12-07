@@ -283,50 +283,50 @@
       </svg>
     `)}`,
 
-    // 16. James Jani Puzzle & Alpha Matte Suite
+    // 16. 3D Extruded Jigsaw Puzzle Suite
     'jani-puzzle-narrative-suite': `data:image/svg+xml;utf8,${encodeURIComponent(`
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
         <defs>
-          <linearGradient id="bg-puz" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="#030407"/>
-            <stop offset="100%" stop-color="#0a0e17"/>
+          <radialGradient id="puz-bg3d" cx="50%" cy="48%" r="68%">
+            <stop offset="0%" stop-color="#141c2c"/>
+            <stop offset="100%" stop-color="#07090f"/>
+          </radialGradient>
+          <linearGradient id="puz-top-lit" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#74b9ff"/>
+            <stop offset="55%" stop-color="#4c94db"/>
+            <stop offset="100%" stop-color="#2b5a8a"/>
           </linearGradient>
-          <filter id="puz-shadow" x="-20%" y="-20%" width="140%" height="140%">
-            <feDropShadow dx="0" dy="12" stdDeviation="14" flood-color="rgba(0,0,0,0.92)"/>
+          <linearGradient id="puz-top-mid" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#355c82"/>
+            <stop offset="100%" stop-color="#192d45"/>
+          </linearGradient>
+          <filter id="puz3d-drop" x="-20%" y="-20%" width="140%" height="150%">
+            <feDropShadow dx="0" dy="14" stdDeviation="9" flood-color="#000" flood-opacity="0.72"/>
           </filter>
         </defs>
-        <rect width="400" height="225" fill="url(#bg-puz)"/>
-        
-        <!-- Ghosted Architectural Background Grid -->
-        <g stroke="rgba(255,255,255,0.03)" stroke-width="1">
-          <line x1="0" y1="56" x2="400" y2="56"/><line x1="0" y1="112" x2="400" y2="112"/><line x1="0" y1="168" x2="400" y2="168"/>
-          <line x1="100" y1="0" x2="100" y2="225"/><line x1="200" y1="0" x2="200" y2="225"/><line x1="300" y1="0" x2="300" y2="225"/>
-        </g>
-        <text x="200" y="58" fill="rgba(255,255,255,0.04)" font-family="'Cinzel', Georgia, serif" font-weight="900" font-size="24" letter-spacing="8" text-anchor="middle">THE MONOPOLY TRAP</text>
-        
-        <!-- 3x3 Interlocking Tactical Narrative Jigsaw (Real silhouettes, NO emojis!) -->
-        <g transform="translate(136, 42)" filter="url(#puz-shadow)">
-          <rect x="0" y="0" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          <rect x="44" y="0" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          <rect x="88" y="0" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          
-          <rect x="0" y="44" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          <!-- The missing focal piece (illuminated in subtle amber) -->
-          <rect x="44" y="44" width="38" height="38" rx="2" fill="#1e1808" stroke="#d97706" stroke-width="1.2"/>
-          <circle cx="63" cy="63" r="6" fill="#f59e0b" opacity="0.6"/>
-          <rect x="88" y="44" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          
-          <rect x="0" y="88" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          <rect x="44" y="88" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-          <rect x="88" y="88" width="38" height="38" rx="2" fill="#0f172a" stroke="#1e293b" stroke-width="0.8"/>
-        </g>
-
-        <!-- Clean Minimalist Editorial Alpha Matte Lower-Third (No tacky cyan brackets) -->
-        <g transform="translate(75, 126)" filter="url(#puz-shadow)">
-          <rect width="250" height="64" rx="4" fill="rgba(8,12,20,0.94)" stroke="#334155" stroke-width="0.8"/>
-          <line x1="0" y1="0" x2="35" y2="0" stroke="#f59e0b" stroke-width="2"/>
-          <text x="20" y="24" fill="#f59e0b" font-family="'Inter', sans-serif" font-weight="700" font-size="7.5" letter-spacing="2">KEY NARRATIVE THESIS</text>
-          <text x="20" y="45" fill="#f8fafc" font-family="'Playfair Display', Georgia, serif" font-weight="800" font-size="14" font-style="italic">"The Illusion of Free Choice"</text>
+        <rect width="400" height="225" fill="url(#puz-bg3d)"/>
+        <!-- Isometric 3D extruded puzzle cluster -->
+        <g transform="translate(200, 128) scale(1.05, 0.58) rotate(-32)" filter="url(#puz3d-drop)">
+          <!-- Extrusion sidewalls (+14y offset in screen space) -->
+          <g transform="translate(0, 18)" fill="#0e2034">
+            <rect x="-112" y="-74" width="68" height="68" rx="4"/>
+            <rect x="-38" y="-74" width="68" height="68" rx="4"/>
+            <rect x="36" y="-74" width="68" height="68" rx="4"/>
+            <rect x="-112" y="0" width="68" height="68" rx="4"/>
+            <rect x="-38" y="0" width="68" height="68" rx="4"/>
+            <rect x="36" y="0" width="68" height="68" rx="4"/>
+          </g>
+          <!-- Top faces with interlocking jigsaw tabs -->
+          <path d="M-112,-74 h68 v24 c11,-4 15,20 0,16 v28 h-68 z" fill="url(#puz-top-mid)" stroke="#5b96d4" stroke-opacity="0.35"/>
+          <path d="M-38,-74 h68 v68 h-24 c4,11 -20,15 -16,0 h-28 v-28 c15,4 11,-20 0,-16 z" fill="url(#puz-top-lit)" stroke="#9cd0ff" stroke-opacity="0.5"/>
+          <path d="M36,-74 h68 v68 h-68 v-28 c14,4 11,-20 0,-16 z" fill="url(#puz-top-mid)" stroke="#5b96d4" stroke-opacity="0.35"/>
+          <path d="M-112,0 h68 v24 c11,-4 15,20 0,16 v28 h-68 z" fill="url(#puz-top-lit)" stroke="#9cd0ff" stroke-opacity="0.5"/>
+          <path d="M36,0 h68 v68 h-68 z" fill="url(#puz-top-mid)" stroke="#5b96d4" stroke-opacity="0.35"/>
+          <!-- Elevated hovering hero piece dropping into center-bottom slot -->
+          <g transform="translate(-14, -46)">
+            <rect x="-34" y="14" width="68" height="68" rx="4" fill="#183a5e"/>
+            <path d="M-38,-2 h28 c-4,-14 20,-14 16,0 h28 v68 h-72 z" fill="url(#puz-top-lit)" stroke="#bde0ff" stroke-width="1.2"/>
+          </g>
         </g>
       </svg>
     `)}`,

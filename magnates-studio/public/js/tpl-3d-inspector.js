@@ -3504,6 +3504,10 @@ function collectVideoNodes(stage, tplId) {
       return window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId];
     }
     const e = store[tplId];
+    if (tplId === 'jani-puzzle-narrative-suite') {
+      if (e && e._pzSnapV === 2 && e.snapshot) return e.snapshot;
+      return (typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) || null;
+    }
     const hasCustomEdits = e && ((e.texts && Object.keys(e.texts).length > 0) || e.mode === '3d');
     if (hasCustomEdits && e.snapshot) return e.snapshot;
     if (typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) {
@@ -3538,6 +3542,22 @@ function collectVideoNodes(stage, tplId) {
 
       // For video / CSS hover stage, capture from active stage element if present
       const stage = document.getElementById('tpl-modal-preview-stage');
+      if (tplId === 'jani-puzzle-narrative-suite' && stage) {
+        const pzCv = stage.querySelector('[data-pz3d-canvas]');
+        if (pzCv && pzCv.width > 0 && pzCv.height > 0) {
+          sctx.fillStyle = '#07090f';
+          sctx.fillRect(0, 0, 400, 225);
+          sctx.drawImage(pzCv, 0, 0, 400, 225);
+          const data = snapCv.toDataURL('image/jpeg', 0.85);
+          if (data && data.length > 50) {
+            e.snapshot = data;
+            e._pzSnapV = 2;
+            persist();
+            window.tplRefreshCardThumbnails(tplId, data);
+            return data;
+          }
+        }
+      }
       const stageInner = stage ? stage.querySelector('#customizer-stage-inner') : null;
       if (stageInner) {
         // Also rasterise via SVG foreignObject
@@ -4071,6 +4091,45 @@ function collectVideoNodes(stage, tplId) {
         </div>`;
     };
 
+    const puzzleScenarioPreviewSvg = (scenId) => {
+      const palettes = {
+        'monopoly-tabletop': ['#63a8ef', '#204061', 'none'],
+        'golden-empire': ['#e0ae52', '#7a5516', 'none'],
+        'photo-split-dossier': ['#a5b4fc', '#334155', 'split'],
+        'cyber-flythrough': ['#334155', '#0b1220', '#22d3ee'],
+        'artisan-woodcraft': ['#b87946', '#5e3616', 'none'],
+        'ceramic-collapse': ['#f8fafc', '#94a3b8', 'fall'],
+        'custom': [pz.primaryColor || '#4c94db', pz.secondaryColor || '#1b354f', pz.glowEnabled ? (pz.glowColor || '#38bdf8') : 'none']
+      };
+      const [c1, c2, fxFlag] = palettes[scenId] || palettes['monopoly-tabletop'];
+      const splitOff = fxFlag === 'split' ? 7 : 0;
+      const glowAttr = (fxFlag !== 'none' && fxFlag !== 'split' && fxFlag !== 'fall') ? `stroke="${fxFlag}" stroke-width="1.5"` : `stroke="rgba(255,255,255,0.22)" stroke-width="0.6"`;
+      const fallTy = fxFlag === 'fall' ? 'translate(8, 12) rotate(16)' : 'translate(0, -10)';
+      return `<svg viewBox="0 0 180 76" width="100%" height="76" style="display:block;border-radius:8px;background:radial-gradient(circle at 50% 45%,#121726,#07090f);">
+        <g transform="translate(90, 46) scale(1, 0.56) rotate(-28)">
+          <g transform="translate(${-splitOff}, ${-splitOff})"><rect x="-36" y="-22" width="32" height="24" rx="2" fill="${c2}" ${glowAttr}/></g>
+          <g transform="translate(${splitOff}, ${-splitOff})"><rect x="2" y="-22" width="32" height="24" rx="2" fill="${c1}" ${glowAttr}/></g>
+          <g transform="translate(${-splitOff}, ${splitOff})"><rect x="-36" y="6" width="32" height="24" rx="2" fill="${c1}" ${glowAttr}/></g>
+          <g transform="translate(${splitOff}, ${splitOff}) ${fallTy}"><rect x="2" y="6" width="32" height="24" rx="2" fill="${c1}" ${glowAttr}/></g>
+        </g>
+      </svg>`;
+    };
+
+    const puzzleMotionPreviewSvg = (modeId) => {
+      const m = modeId || 'drop-snap';
+      const arrows = {
+        'drop-snap': '<path d="M56 12v22M50 28l6 7 6-7" stroke="#c084fc" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="44" y="42" width="24" height="14" rx="2" fill="#4c94db"/><rect x="76" y="42" width="24" height="14" rx="2" fill="#1b354f"/>',
+        'up-down-cascade': '<path d="M36 16l52 24M82 32l7 9-11-1" stroke="#38bdf8" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="42" y="20" width="18" height="11" rx="2" fill="#63a8ef"/><rect x="66" y="34" width="18" height="11" rx="2" fill="#4c94db"/><rect x="90" y="46" width="18" height="11" rx="2" fill="#1b354f"/>',
+        'fly-through': '<path d="M22 52L76 28M68 24l10 3-4 10" stroke="#22d3ee" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="22" y="40" width="22" height="15" rx="2" fill="#63a8ef" opacity="0.45"/><rect x="52" y="30" width="20" height="13" rx="2" fill="#4c94db" opacity="0.75"/><rect x="82" y="22" width="18" height="12" rx="2" fill="#7dd3fc"/>',
+        'fall-down': '<path d="M74 26v24M68 44l6 7 6-7" stroke="#f87171" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="42" y="20" width="22" height="14" rx="2" fill="#4c94db"/><rect x="72" y="36" width="20" height="14" rx="2" fill="#63a8ef" transform="rotate(24 82 43)"/>',
+        'split-explode': '<path d="M56 32L36 20M76 32l20-12M56 42L36 54M76 42l20 12" stroke="#a855f7" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="34" y="16" width="20" height="13" rx="2" fill="#63a8ef"/><rect x="78" y="16" width="20" height="13" rx="2" fill="#4c94db"/><rect x="34" y="45" width="20" height="13" rx="2" fill="#4c94db"/><rect x="78" y="45" width="20" height="13" rx="2" fill="#1b354f"/>',
+        'tabletop-wave': '<rect x="30" y="40" width="18" height="14" rx="2" fill="#1b354f"/><rect x="52" y="26" width="18" height="18" rx="2" fill="#63a8ef"/><rect x="74" y="34" width="18" height="15" rx="2" fill="#4c94db"/><rect x="96" y="42" width="18" height="12" rx="2" fill="#1b354f"/>',
+        'pop-isolate': '<rect x="36" y="38" width="22" height="15" rx="2" fill="#1b354f"/><rect x="64" y="16" width="24" height="16" rx="2" fill="#74b9ff" stroke="#fde047" stroke-width="1.4"/><rect x="94" y="38" width="22" height="15" rx="2" fill="#1b354f"/>',
+        'still': '<rect x="40" y="28" width="24" height="16" rx="2" fill="#4c94db"/><rect x="66" y="28" width="24" height="16" rx="2" fill="#2b5a8a"/><rect x="53" y="44" width="24" height="16" rx="2" fill="#63a8ef"/>'
+      };
+      return `<svg viewBox="0 0 140 68" width="100%" height="68" style="display:block;border-radius:8px;background:radial-gradient(circle at 50% 45%,#131626,#07090f);">${arrows[m] || arrows['drop-snap']}</svg>`;
+    };
+
     const gridVal = `${pz.cols || 5}x${pz.rows || 3}`;
     panes.content.innerHTML = card('Effect controls', [
       sel('scenario', 'Case scenario', [
@@ -4082,6 +4141,7 @@ function collectVideoNodes(stage, tplId) {
         ['ceramic-collapse', 'Ceramic Porcelain Tumble'],
         ['custom', 'Custom Setup']
       ], pz.scenarioPreset || 'monopoly-tabletop'),
+      `<div data-pz-preview="scenario" style="border:1px solid rgba(255,255,255,0.08);border-radius:8px;overflow:hidden;">${puzzleScenarioPreviewSvg(pz.scenarioPreset || 'monopoly-tabletop')}</div>`,
       sel('grid', 'Grid layout', [
         ['3x2', '3 x 2 (6 pieces)'],
         ['4x3', '4 x 3 (12 pieces)'],
@@ -4116,6 +4176,7 @@ function collectVideoNodes(stage, tplId) {
           ['pop-isolate', 'Pop-out hero piece'],
           ['still', 'Assembled 3D still']
         ], pz.animationMode || 'drop-snap'),
+        `<div data-pz-preview="motion" style="border:1px solid rgba(255,255,255,0.08);border-radius:8px;overflow:hidden;">${puzzleMotionPreviewSvg(pz.animationMode || 'drop-snap')}</div>`,
         sel('cam', 'Camera angle', [
           ['isometric', 'Tabletop isometric'],
           ['top-wall', 'Top-down wall'],
@@ -4249,7 +4310,11 @@ function collectVideoNodes(stage, tplId) {
       else if (k === 'img-blend') { pz.imageBlend = v / 100; setOut(k, Math.round(v) + '%'); }
       else if (k === 'thick') { pz.pieceThickness = v / 50; setOut(k, Math.round(v) + 'mm'); }
       else if (k === 'bevel') { pz.bevelSize = v / 200; setOut(k, Math.round(v) + '%'); }
-      else if (k === 'anim') { pz.animationMode = v; pz.scenarioPreset = 'custom'; }
+      else if (k === 'anim') {
+        pz.animationMode = v; pz.scenarioPreset = 'custom';
+        const mPrev = panes.motion && panes.motion.querySelector('[data-pz-preview="motion"]');
+        if (mPrev) mPrev.innerHTML = puzzleMotionPreviewSvg(v);
+      }
       else if (k === 'cam') pz.cameraView = v;
       else if (k === 'speed') { fx.speed = v; setOut(k, Number(v).toFixed(1) + 'x'); }
       else if (k === 'gap') { pz.pieceGap = v / 1000; setOut(k, (v / 10).toFixed(1) + '%'); }

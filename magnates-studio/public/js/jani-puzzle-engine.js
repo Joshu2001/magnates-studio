@@ -283,25 +283,25 @@
       const lift = tier > 0.45 ? thick * (0.55 + wave * 1.65) * (0.5 + 0.5 * Math.cos(normT * Math.PI * 2 + order * 5)) : 0;
       z = lift;
     } else if (mode === 'up-down-cascade') {
-      const rowDelay = (piece.row / Math.max(1, d.rows - 1)) * 0.42 + (piece.col / Math.max(1, d.cols)) * 0.15;
-      const p = easeOutCubic(clamp((normT - rowDelay) / 0.44));
-      y += (1 - p) * 4.8;
-      z = (1 - p) * 2.2;
-      rx = (1 - p) * -0.95;
-      visible = p > 0.01;
+      const rowDelay = (piece.row / Math.max(1, d.rows - 1)) * 0.36 + (piece.col / Math.max(1, d.cols)) * 0.12;
+      const p = easeOutCubic(clamp((normT + 0.12 - rowDelay) / 0.54));
+      y += (1 - p) * 2.8;
+      z = (1 - p) * 1.6;
+      rx = (1 - p) * -0.55;
+      visible = true;
     } else if (mode === 'fly-through') {
-      const delay = order * 0.46;
-      const p = easeOutCubic(clamp((normT - delay) / 0.54));
+      const delay = order * 0.34;
+      const p = easeOutCubic(clamp((normT + 0.12 - delay) / 0.66));
       const side = seeded(piece.index * 19 + 2) - 0.5;
       const vert = seeded(piece.index * 23 + 4) - 0.5;
-      // Start in front of/near camera lens (+Z = 8..11) and sweep cleanly into assembled grid
-      z = (1 - p) * (8.5 + order * 3.5);
-      x += (1 - p) * (side * 10.0 + (baseX || 0) * 1.4);
-      y += (1 - p) * (vert * 7.5 - 2.2 + (baseY || 0) * 1.3);
-      rx = (1 - p) * (side * 2.2);
-      ry = (1 - p) * (vert * 2.4);
-      rz = (1 - p) * (seeded(piece.index * 13) - 0.5) * 2.1;
-      visible = normT >= delay * 0.7;
+      // Start near camera frustum edge and sweep cleanly into assembled grid
+      z = (1 - p) * (4.6 + order * 2.2);
+      x += (1 - p) * (side * 5.2 + (baseX || 0) * 0.8);
+      y += (1 - p) * (vert * 3.8 - 1.0 + (baseY || 0) * 0.8);
+      rx = (1 - p) * (side * 1.4);
+      ry = (1 - p) * (vert * 1.5);
+      rz = (1 - p) * (seeded(piece.index * 13) - 0.5) * 1.3;
+      visible = true;
     } else if (mode === 'fall' || mode === 'fall-down' || mode === 'scatter') {
       const tremble = normT < 0.14 ? Math.sin(normT * 90 + piece.index) * 0.03 : 0;
       const start = 0.12 + order * 0.45;
@@ -333,25 +333,25 @@
       z = (wave > 0.05 && seeded(piece.index * 29) > 0.65) ? thick * wave * 0.9 : 0;
     } else {
       // 'drop-snap' / 'cinematic-story' / 'assemble'
-      const delay = order * 0.50;
-      const raw = (normT - delay) / 0.48;
+      const delay = order * 0.36;
+      const raw = (normT + 0.14 - delay) / 0.56;
       if (raw <= 0) {
-        z = 4.0 + order * 1.8;
-        rx = (seeded(piece.index * 7) - 0.5) * 0.85;
-        ry = (seeded(piece.index * 11) - 0.5) * 0.85;
-        rz = (seeded(piece.index * 13) - 0.5) * 0.5;
-        visible = raw > -0.18;
+        z = 1.8 + order * 0.9;
+        rx = (seeded(piece.index * 7) - 0.5) * 0.45;
+        ry = (seeded(piece.index * 11) - 0.5) * 0.45;
+        rz = (seeded(piece.index * 13) - 0.5) * 0.3;
+        visible = true;
       } else {
         const p = easeOutCubic(clamp(raw));
         const restLift = (wave > 0.05 && seeded(piece.index * 29) > 0.68)
           ? thick * wave * 0.75 * (1 - clamp((normT - 0.84) / 0.16))
           : 0;
-        z = (1 - p) * (3.6 + order * 1.4) + restLift;
-        x += (1 - p) * (seeded(piece.index * 19) - 0.5) * 0.9;
-        y += (1 - p) * (seeded(piece.index * 23) - 0.5) * 0.9;
-        rx = (1 - p) * (seeded(piece.index * 7) - 0.5) * 0.7;
-        ry = (1 - p) * (seeded(piece.index * 11) - 0.5) * 0.7;
-        rz = (1 - p) * (seeded(piece.index * 13) - 0.5) * 0.4;
+        z = (1 - p) * (1.8 + order * 0.9) + restLift;
+        x += (1 - p) * (seeded(piece.index * 19) - 0.5) * 0.6;
+        y += (1 - p) * (seeded(piece.index * 23) - 0.5) * 0.6;
+        rx = (1 - p) * (seeded(piece.index * 7) - 0.5) * 0.45;
+        ry = (1 - p) * (seeded(piece.index * 11) - 0.5) * 0.45;
+        rz = (1 - p) * (seeded(piece.index * 13) - 0.5) * 0.3;
       }
     }
     return { x, y, z, rx, ry, rz, visible };

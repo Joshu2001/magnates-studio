@@ -718,7 +718,7 @@
       ['textMotion','Text entrance',['Line by line','Type on','Fade in','Static']], range('printSpeed','Print speed',.25,4,1), range('textSize','Text size',.035,.09,.055), ['font','Paper font',['Courier New','Arial','Georgia']],
       ['heading','Paper heading','GROCERY MART'], ['body','Lines separated by |','Organic milk  $6.99 | Avocados  $4.50 | Sourdough  $7.25 | TOTAL  $18.74'],
       ['paperColor','Paper color','#f5e9d2'], ['ink','Ink color','#241e1b'],
-      ['motion','Paper motion',['Match paper style','Flutter','Float','Curl','Wind gust','Still']], range('wind','Wind direction',-1,1,.35), range('travel','Motion distance',0,1,.5),
+      ['motion','Paper motion',['Match paper style','Static','Flutter','Float','Curl','Wind gust','Still']], range('wind','Wind direction',-1,1,.35), range('travel','Motion distance',0,1,.5),
       range('speed','Motion speed',0,4,1),range('bend','Paper bend',0,1,.58),range('grain','Paper grain',0,1,.42),range('size','Paper size',.4,1.35,.88)
     ],
     imessage: [
@@ -737,7 +737,7 @@
       ['direction','Typing direction',['Left to right','Right to left','Word by word']], ['cursor','Cursor',['On','Off']],
       ['font','Font',['Courier New','Georgia','IBM Plex Mono','Arial']], range('size','Type size',.023,.09,.045),
       range('speed','Typing speed',.25,4,1),range('bend','Paper curl',0,1,.45),range('grain','Paper grain',0,1,.45),
-      ['paperColor','Paper color','#efe3c6'], ['progressColor','Progress bar color','#e0ad68'], ['cardProgress','Progress bar',['Show','Hide']],['ink','Ink color','#29231e'], ['paperMotion','Paper motion',['Carriage feed','Match paper style','Feed and zoom','Wind lift','Corner uncurl','Soft ripple','Hold']],
+      ['paperColor','Paper color','#efe3c6'], ['progressColor','Progress bar color','#e0ad68'], ['cardProgress','Progress bar',['Show','Hide']],['ink','Ink color','#29231e'], ['paperMotion','Paper motion',['Carriage feed','Static','Match paper style','Feed and zoom','Wind lift','Corner uncurl','Soft ripple','Hold']],
       range('feedAt','Paper feed start',.35,.9,.7)
     ],
     hormozi: [
@@ -885,7 +885,7 @@
       ink.globalCompositeOperation = 'source-over';
     }
     const clock = seconds * (c.speed ?? 1);
-    const curve = c.bend * (c.motion === 'Still' ? 0 : .55+.45*Math.sin(clock*(c.motion==='Wind gust'?4.8:2)));
+    const curve = c.bend * ((c.motion === 'Still' || c.motion === 'Static') ? 0 : .55+.45*Math.sin(clock*(c.motion==='Wind gust'?4.8:2)));
     const drift = c.motion==='Wind gust' ? (c.wind ?? .35)*w*curve*.25 : 0;
     const warp = u => {
       const y = h*u-(c.motion==='Curl'?h*curve*u*u*.11:0);
@@ -984,17 +984,18 @@
       const receiptImage = c.paperImage || (photo && base+photo);
       const asset = loadImage(receiptImage);
       if (asset?.naturalWidth) {
+        const isStatic = c.motion === 'Static';
         const clock = seconds*c.speed;
-        const strength = c.motion==='Still'?0:Math.max(0.35, c.travel);
+        const strength = (isStatic || c.motion==='Still')?0:Math.max(0.35, c.travel);
         const frequency = c.motion==='Wind gust'?4.2:c.motion==='Flutter'?3.1:1.9;
         const sway = Math.sin(clock*frequency)*strength;
         const bob = Math.cos(clock*1.4)*strength;
-        const enter = smooth(time * 2.2);
-        const zoom = (0.94 + enter * 0.08 + time * 0.06) * c.size;
+        const enter = isStatic ? 1 : smooth(time * 2.2);
+        const zoom = (isStatic ? 1.0 : (0.94 + enter * 0.08 + time * 0.06)) * c.size;
         const fit = Math.min(w*.82/asset.width,h*.94/asset.height)*zoom;
         const pw = asset.width*fit, ph = asset.height*fit;
-        ctx.translate(w*.5+h*.18*c.wind*sway,h*(.5+.05*bob+(1-enter)*.06));
-        ctx.rotate(sway*(c.motion==='Wind gust'?.32:.14) + (1-enter)*-.05);
+        ctx.translate(w*.5+h*.18*c.wind*sway,h*(.5+(isStatic ? 0 : .05*bob+(1-enter)*.06)));
+        ctx.rotate(isStatic ? 0 : (sway*(c.motion==='Wind gust'?.32:.14) + (1-enter)*-.05));
         ctx.translate(-pw/2,-ph/2);
         paper(ctx,pw,ph,{...c,stockImage:receiptImage},seconds,ink=>{
           if (c.paperImage || !photo.startsWith('paper-')) return;
@@ -1011,7 +1012,7 @@
         return;
       }
       const pw=h*(c.style==='Receipt'?.51:.78)*c.size, ph=h*.91*c.size;
-      const move=c.motion==='Still'?0:Math.sin(seconds*c.speed*(c.motion==='Wind gust'?4:1.7))*c.travel*2;
+      const move=(c.motion==='Still'||c.motion==='Static')?0:Math.sin(seconds*c.speed*(c.motion==='Wind gust'?4:1.7))*c.travel*2;
       ctx.translate((w-pw)/2,(h-ph)/2+move*h*.035);
       ctx.rotate(move*.045);
       paper(ctx,pw,ph,c,seconds,ink=>{
@@ -1164,7 +1165,8 @@
         loadImage(base+'typewriter-angle.webp');
       }
       if (!c.foregroundPass && c.look !== 'Transparent' && !(tpl.id==='imessage' && c.layout==='Floating phone' && c.environment==='Transparent')) glow(ctx,w*.45,h*.45,w*.7,'#35404f',.65);
-      const lift=c.paperMotion==='Hold'?0:smooth((time-Math.min(c.feedAt,.45))/(1-Math.min(c.feedAt,.45)));
+      const isTypeStatic = (c.paperMotion==='Hold' || c.paperMotion==='Static');
+      const lift=isTypeStatic?0:smooth((time-Math.min(c.feedAt,.45))/(1-Math.min(c.feedAt,.45)));
       const feed=c.paperMotion==='Feed and zoom'?lift:0;
       if (machine) {
         const pw=w*(pose.paperWidth+.43*feed),ph=h*(pose.paperHeight+.38*feed);
@@ -1182,7 +1184,7 @@
         if (c.paperMotion==='Wind lift') ctx.rotate(lift*.22);
         const paperColor=c.paperStyle==='White stock'?'#f8f8f2':c.paperStyle==='Aged letter'?'#d9c29a':c.paperColor;
         const stockImage = c.paperStyle==='Document image' ? c.paperImage : paperStock[c.paperStyle] && base+paperStock[c.paperStyle];
-        const motion = c.paperMotion==='Soft ripple'?'Wind gust':c.paperMotion==='Wind lift'?'Flutter':(carriage || c.paperMotion==='Hold')?'Still':'Curl';
+        const motion = c.paperMotion==='Soft ripple'?'Wind gust':c.paperMotion==='Wind lift'?'Flutter':(carriage || isTypeStatic)?'Still':'Curl';
         const bend=c.paperMotion==='Corner uncurl'?c.bend*(1-.9*smooth(time*1.7)):c.bend;
         const roller = {y:h*pose.roller-paperTop, band:h*.105, curl:pose.curl};
         paper(ctx,pw,ph,{...c,paperColor,stockImage,motion,bend,roller},seconds,ink=>{
