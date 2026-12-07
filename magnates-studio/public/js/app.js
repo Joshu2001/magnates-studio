@@ -32786,7 +32786,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
 
       const cardsHtml = cards.map(c => {
         const isHero = c.num === 5;
-        const isBroadsheet = layoutStyle === 'broadsheet';
+        const isBroadsheet = layoutStyle !== 'saas';
         const showKicker = !!c.kicker && (!isHero || !isBroadsheet);
         const showStamp = !!c.exhibit && (!isHero || !isBroadsheet);
 
@@ -32828,7 +32828,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       }).join('');
 
       fxContainer.innerHTML = `
-        <div class="tpl-headline-fly mode-${layoutStyle} ${motionBlur ? 'has-motion-blur' : ''} ${dofBokeh ? 'has-dof-bokeh' : ''} ${specular ? 'has-specular-glare' : ''} ${drift ? 'has-organic-drift' : ''}" style="--fly-tilt:${tilt}deg;--motion-blur-px:${blurPx}px;--dof-blur-px:${dofPx}px;--card-shadow-radius:${shadowRad}px;--card-shadow-alpha:${shadowAlpha};--fly-speed:${flySpeed};--fly-stagger:${staggerDelay}s;--fly-paper-grain:${paperGrain};">
+        <div data-wall-backdrop="${!hData.bgMediaUrl && hData.backdropStyle === 'evidence_wall'}" class="tpl-headline-fly mode-${layoutStyle} ${motionBlur ? 'has-motion-blur' : ''} ${dofBokeh ? 'has-dof-bokeh' : ''} ${specular ? 'has-specular-glare' : ''} ${drift ? 'has-organic-drift' : ''}" style="--fly-tilt:${tilt}deg;--motion-blur-px:${blurPx}px;--dof-blur-px:${dofPx}px;--card-shadow-radius:${shadowRad}px;--card-shadow-alpha:${shadowAlpha};--fly-speed:${flySpeed};--fly-stagger:${staggerDelay}s;--fly-paper-grain:${paperGrain};">
           <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
             <defs>
               <filter id="fly-marker-filter" x="-10%" y="-20%" width="120%" height="140%">

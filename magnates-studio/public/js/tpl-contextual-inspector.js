@@ -2201,7 +2201,7 @@
     if (!bgEl || !st) return;
     bgEl._ubgState = st;
     const isAnimCustomFire = !!(st.bgMediaUrl && st.bgMediaType !== 'video' && st.bgAnimateFire);
-    if (['default', 'decode_depth'].includes(st.style) && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !st.fxCash && !isAnimCustomFire && !st.fxSilhouette && !st.fxGrain && !st.fxDust && !st.fxDustImage && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
+    if (['default', 'decode_depth', 'evidence_wall'].includes(st.style) && !st.fxGrid && !st.fxEmbers && !st.fxFire && !st.fxFireReplica && !st.fxWaterDrops && !st.fxLightning && !st.fxGroundFog && !st.fxClouds && !st.fxHaze && !st.fxBirds && !st.fxCash && !isAnimCustomFire && !st.fxSilhouette && !st.fxGrain && !st.fxDust && !st.fxDustImage && !st.fxRain && !st.fxSnow && !st.fxStars && !st.fxLeaves) {
       if (bgEl._ubgRaf) { cancelAnimationFrame(bgEl._ubgRaf); bgEl._ubgRaf = 0; }
       bgEl._ubgRunning = false;
       bgEl.innerHTML = '';
@@ -5115,6 +5115,10 @@
       id: 'decode_depth', label: 'Decode Depth',
       bg: 'radial-gradient(ellipse at 48% 40%,#25323c,#05070b 76%)'
     });
+    if (templateId === 'headline-fly') styles.unshift({
+      id: 'evidence_wall', label: 'Evidence Wall',
+      bg: 'center / cover url(/assets/broadsheet-wall/wall.webp)'
+    });
     const fxs = [
       { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
       { id: 'grid-floor', label: 'Floor + Nodes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'floor-dots', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
@@ -5747,7 +5751,7 @@
           gridColor: st.gridColor,
           fxEmbers: st.fxEmbers,
           fxSilhouette: st.fxSilhouette,
-          bgPreset: style === 'decode_depth' ? 'default' : style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
+          bgPreset: ['decode_depth', 'evidence_wall'].includes(style) ? 'default' : style === 'none' ? 'transparent' : (style === 'solid_black' ? 'solid-black' : 'cyber-embers'),
           bgMediaUrl: '', feedUrl: '', bgMediaType: 'image'
         });
         refreshHost();
@@ -6339,6 +6343,8 @@
     const base = JSON.parse(JSON.stringify(d || {}));
     if (tplId === 'text-reveal-modifiers') {
       Object.assign(base, {backdropStyle: 'decode_depth', fxEmbers: false, bottomFireGlow: false});
+    } else if (tplId === 'headline-fly') {
+      Object.assign(base, {backdropStyle: 'evidence_wall', fxEmbers: false, bottomFireGlow: false});
     } else if (NON_FULLSCREEN_BG_TEMPLATES.has(tplId) && !base.bgPreset) {
       base.bgPreset = 'cyber-embers';
       base.backdropStyle = 'cyber_grid';
@@ -6352,6 +6358,12 @@
     const stored = (localStore[tplId] && Object.keys(localStore[tplId]).length > 0) ? localStore[tplId] : {};
     const live = (typeof topCustomizerState !== 'undefined' && topCustomizerState.customData && topCustomizerState.customData[tplId]) ? topCustomizerState.customData[tplId] : {};
     const result = Object.assign({}, base, stored, live);
+    if (tplId === 'headline-fly' && !result.evidenceWallVersion) {
+      if (!result.bgMediaUrl && result.bgPreset === 'cyber-embers' && result.backdropStyle === 'cyber_grid') {
+        Object.assign(result, {bgPreset: 'default', backdropStyle: 'evidence_wall', fxEmbers: false, bottomFireGlow: false});
+      }
+      result.evidenceWallVersion = 1;
+    }
     if (tplId === 'newspaper' && !result.newspaperLayoutVersion) {
       if (result.bgPreset === 'cyber-embers' && result.backdropStyle === 'cyber_grid') {
         Object.assign(result, { bgPreset: 'default', backdropStyle: 'default', fxEmbers: false, bottomFireGlow: false });
@@ -10459,6 +10471,7 @@
         if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
           window.tplSyncUniversalBgStageLayer(root, data);
         }
+        root.dataset.wallBackdrop = String(!data.bgMediaUrl && data.backdropStyle === 'evidence_wall');
         if (data.tiltAngle !== undefined) root.style.setProperty('--fly-tilt', `${data.tiltAngle}deg`);
         if (data.motionBlur !== undefined) root.classList.toggle('has-motion-blur', !!data.motionBlur);
         if (data.blurIntensity !== undefined) root.style.setProperty('--motion-blur-px', `${data.blurIntensity}px`);
@@ -10493,7 +10506,7 @@
           const before = raw.slice(0, idx);
           const match = raw.slice(idx, idx + hl.length);
           const after = raw.slice(idx + hl.length);
-          return `${esc(before)}<span class="fly-hl-mark">${esc(match)}</span>${esc(after)}`;
+          return `${esc(before)}<span class="fly-hl-mark"><span class="fly-hl-ink"></span><span class="fly-hl-text">${esc(match)}</span></span>${esc(after)}`;
         };
 
         for (let i = 1; i <= 5; i++) {
@@ -19094,16 +19107,17 @@
           <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(2,6,23,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
               <span style="font-size: 8.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">Documentary Editorial Presentation</span>
-              <span style="font-size: 8px; color: #94a3b8;">Image 1 Default</span>
+
             </div>
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 800; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle !== 'saas' ? '#38bdf8' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle !== 'saas' ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle !== 'saas' ? '#ffffff' : '#94a3b8'};">
+              <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 800; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'broadsheet' ? '#38bdf8' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'broadsheet' ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'broadsheet' ? '#ffffff' : '#94a3b8'};">
                 <span style="font-size: 11px;">📰</span>
-                <span>Broadsheet (Image 1)</span>
+                <span>Classic Broadsheet</span>
               </button>
+              <button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}">Archival Press</button>
               <button type="button" class="fly-mode-btn" data-mode="saas" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 700; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'saas' ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'saas' ? 'rgba(245,158,11,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'saas' ? '#ffffff' : '#94a3b8'};">
                 <span style="font-size: 11px;">🏷️</span>
-                <span>SaaS Cards (Legacy)</span>
+                <span>Editorial Cards</span>
               </button>
             </div>
           </div>
@@ -19389,9 +19403,9 @@
       container.querySelectorAll('.fly-mode-btn').forEach(btn => {
         btn.onclick = () => {
           const nextMode = btn.dataset.mode || 'broadsheet';
-          if (nextMode === 'broadsheet') {
+          if (nextMode !== 'saas') {
             window.tplSetContextualData('headline-fly', {
-              layoutStyle: 'broadsheet',
+              layoutStyle: nextMode,
               theme1: 'newsprint', bgColor1: '#ece6d8', textColor1: '#1a1816', accentColor1: '#b91c1c', hlColor1: '#fde047', font1: "'Playfair Display', Georgia, serif",
               theme2: 'newsprint', bgColor2: '#eae4d5', textColor2: '#1a1816', accentColor2: '#9a3412', hlColor2: '#fde047', font2: "'Playfair Display', Georgia, serif",
               theme3: 'newsprint', bgColor3: '#e8e2d2', textColor3: '#1a1816', accentColor3: '#0284c7', hlColor3: '#38bdf8', font3: "'Playfair Display', Georgia, serif",
