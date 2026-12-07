@@ -3768,6 +3768,21 @@
       }
       return;
     }
+    if (activeTplId === 'checklist' && typeof window.tplBuildChecklistInspector === 'function') {
+      const host = document.createElement('div');
+      host.className = 'rg-checklist-inspector-host';
+      panes.content.appendChild(host);
+      const checklistData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('checklist') : {};
+      window.tplBuildChecklistInspector(host, checklistData, 'checklist');
+      if (typeof window.tplBuildUniversalBgHtml === 'function') {
+        const backdrop = document.createElement('div');
+        backdrop.className = 'ubg-backdrop-host';
+        backdrop.innerHTML = window.tplBuildUniversalBgHtml(checklistData);
+        panes.content.appendChild(backdrop);
+        window.tplWireUniversalBgControls?.('checklist', backdrop);
+      }
+      return;
+    }
 
     const isSectionActive = (el) => {
       if (!el) return false;
