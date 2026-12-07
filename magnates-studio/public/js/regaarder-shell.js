@@ -3,6 +3,26 @@
  'use strict';
  const home=document.getElementById('home-templates-discovery'),topbar=document.getElementById('top-nav-bar');
  if(!home||!topbar)return;
+ const applyTheme=(mode)=>{
+   const isLight=mode==='light';
+   document.documentElement.classList.toggle('rm-theme-light',isLight);
+   document.body.classList.toggle('rm-theme-light',isLight);
+   const btn=document.getElementById('btn-theme-toggle');
+   if(btn){
+     btn.setAttribute('aria-pressed',String(isLight));
+     const sun=btn.querySelector('.rm-icon-sun'),moon=btn.querySelector('.rm-icon-moon');
+     if(sun)sun.style.display=isLight?'none':'block';
+     if(moon)moon.style.display=isLight?'block':'none';
+   }
+ };
+ const themeParam=new URLSearchParams(window.location.search).get('theme');
+ const savedTheme=localStorage.getItem('rm-theme');
+ applyTheme(themeParam==='light'||themeParam==='dark'?themeParam:(savedTheme||'dark'));
+ document.getElementById('btn-theme-toggle')?.addEventListener('click',()=>{
+   const next=document.documentElement.classList.contains('rm-theme-light')?'dark':'light';
+   localStorage.setItem('rm-theme',next);
+   applyTheme(next);
+ });
  const brand=topbar.querySelector('.brand');
  if(brand&&!brand.dataset.rmHomeLink){
    brand.dataset.rmHomeLink='1';

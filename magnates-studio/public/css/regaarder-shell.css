@@ -3430,3 +3430,201 @@ body.rm-fx-popover-open .rg-chapter-hit-box {
   font-size: 11px;
   line-height: 1.35;
 }
+
+/* Light Mode — matched to Light direction reference */
+html.rm-theme-light,
+body.rm-theme-light,
+.rm-theme-light .app-container {
+  background: #e7f0fd !important;
+  color: #0f172a !important;
+}
+.rm-theme-light .app-body-container,
+.rm-theme-light #app-body-container {
+  background: #e7f0fd !important;
+}
+.rm-theme-light #top-nav-bar {
+  background: linear-gradient(90deg, #e3ecfd 0%, #f5f3fc 48%, #ede6fe 100%) !important;
+  border-bottom: 0 !important;
+}
+.rm-theme-light .brand-title,
+.rm-theme-light .rg-brand-title {
+  color: #111827 !important;
+}
+.rm-theme-light .rm-brand-accent,
+.rm-theme-light .brand .rm-brand-accent {
+  color: #753ddd !important;
+}
+.rm-theme-light .top-nav-center-switcher {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+}
+.rm-theme-light #btn-nav-view-editor {
+  background: #ffffff !important;
+  color: #1e293b !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 9px !important;
+  padding: 7px 14px !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+.rm-theme-light #btn-nav-view-editor:hover {
+  background: #f8fafc !important;
+  border-color: rgba(117, 61, 221, 0.28) !important;
+}
+.rm-theme-light #btn-theme-toggle {
+  background: #ffffff !important;
+  color: #334155 !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.05) !important;
+}
+.rm-theme-light .rm-auth-login {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d31db 100%) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  border-radius: 9px !important;
+  box-shadow: 0 4px 12px rgba(109, 49, 219, 0.28) !important;
+}
+.rm-theme-light #main-nav-rail {
+  background: linear-gradient(180deg, #e7f0fd 0%, #f4f2fd 46%, #f3f1fc 100%) !important;
+  border-right: 0 !important;
+}
+.rm-theme-light .rm-create-plus {
+  background: linear-gradient(135deg, #7c3aed 0%, #6d31db 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 4px 14px rgba(109, 49, 219, 0.3) !important;
+}
+.rm-theme-light .rm-create-menu summary,
+.rm-theme-light .rm-create-menu summary .rail-label,
+.rm-theme-light #main-nav-rail .rail-btn,
+.rm-theme-light #main-nav-rail .rail-label {
+  color: #334155 !important;
+}
+.rm-theme-light #main-nav-rail .rail-btn:hover {
+  background: rgba(117, 61, 221, 0.08) !important;
+  color: #0f172a !important;
+}
+.rm-theme-light #main-nav-rail .rail-btn.active {
+  background: rgba(117, 61, 221, 0.1) !important;
+  border: 1px solid rgba(117, 61, 221, 0.24) !important;
+  color: #6d31db !important;
+  box-shadow: none !important;
+}
+.rm-theme-light #main-nav-rail .rail-btn.active .rail-label {
+  color: #6d31db !important;
+}
+.rm-theme-light #home-templates-discovery {
+  background:
+    radial-gradient(ellipse 46% 36% at 6% 4%, rgba(190, 232, 253, 0.56) 0%, transparent 72%),
+    radial-gradient(ellipse 48% 38% at 92% 4%, rgba(212, 194, 254, 0.52) 0%, transparent 72%),
+    #f5f3fc !important;
+  color: #0f172a !important;
+  box-shadow: -8px 0 24px rgba(100, 90, 140, 0.06), 0 -4px 18px rgba(100, 90, 140, 0.04) !important;
+}
+.rm-theme-light .rm-library-hero.is-scrolled {
+  background: rgba(245, 243, 252, 0.86) !important;
+  box-shadow: 0 10px 24px -12px rgba(71, 85, 105, 0.16) !important;
+}
+.rm-theme-light .rm-library-search > div {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.06) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 6px 20px rgba(71, 85, 105, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04) !important;
+}
+.rm-theme-light .rm-library-search svg {
+  stroke: #475569 !important;
+}
+.rm-theme-light .rm-library-search input {
+  color: #0f172a !important;
+}
+.rm-theme-light .rm-library-search input::placeholder {
+  color: #64748b !important;
+}
+.rm-theme-light .rm-library-types {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  gap: 6px !important;
+}
+.rm-theme-light .rm-library-types button {
+  color: #334155 !important;
+  border-radius: 9999px !important;
+  padding: 7px 14px !important;
+  font-weight: 500 !important;
+}
+.rm-theme-light .rm-library-types button:hover {
+  color: #0f172a !important;
+  background: rgba(15, 23, 42, 0.045) !important;
+}
+.rm-theme-light .rm-library-types button[aria-selected=true] {
+  background: #753ddd !important;
+  color: #ffffff !important;
+  font-weight: 600 !important;
+  box-shadow: 0 4px 12px rgba(117, 61, 221, 0.28) !important;
+}
+.rm-theme-light .rm-filter-menu summary {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  border-radius: 9999px !important;
+  color: #1e293b !important;
+  padding: 7px 14px !important;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05) !important;
+}
+.rm-theme-light .rm-filter-menu summary:hover {
+  background: #f8fafc !important;
+  border-color: rgba(117, 61, 221, 0.28) !important;
+}
+.rm-theme-light .rm-filter-menu #home-category-pills {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.08) !important;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.14) !important;
+}
+.rm-theme-light .rm-heading-star,
+.rm-theme-light #home-templates-heading {
+  display: none !important;
+}
+.rm-theme-light #home-templates-count {
+  background: transparent !important;
+  border: 0 !important;
+  padding: 0 !important;
+  color: #475569 !important;
+  font-family: inherit !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+}
+.rm-theme-light .home-tpl-card {
+  background: #ffffff !important;
+  border: 1px solid rgba(15, 23, 42, 0.05) !important;
+  box-shadow: 0 8px 24px rgba(30, 41, 59, 0.07), 0 2px 6px rgba(15, 23, 42, 0.04) !important;
+}
+.rm-theme-light .home-tpl-card:hover {
+  background: #ffffff !important;
+  box-shadow: 0 14px 32px rgba(109, 49, 219, 0.12), 0 4px 10px rgba(15, 23, 42, 0.06) !important;
+}
+.rm-theme-light .home-tpl-title,
+.rm-theme-light .home-tpl-card h4 {
+  color: #0f172a !important;
+}
+.rm-theme-light .home-tpl-desc,
+.rm-theme-light .home-tpl-card .home-tpl-desc {
+  color: #475569 !important;
+}
+.rm-theme-light .home-tpl-tags li {
+  background: #e6e5f0 !important;
+  color: #334155 !important;
+  border-radius: 5px !important;
+}
+.rm-theme-light .home-tpl-like-btn,
+.rm-theme-light .home-tpl-dots-btn {
+  color: #64748b !important;
+}
+.rm-theme-light .home-tpl-dots-btn:hover {
+  background: rgba(15, 23, 42, 0.06) !important;
+  color: #0f172a !important;
+}
+.rm-theme-light .rm-home-footer {
+  border-top-color: rgba(15, 23, 42, 0.08) !important;
+  color: #64748b !important;
+}
+.rm-theme-light .rm-home-footer a {
+  color: #475569 !important;
+}

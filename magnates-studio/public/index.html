@@ -31,6 +31,10 @@
 
       <!-- Top Bar Actions (Right-aligned) -->
       <div class="actions" style="display: flex; align-items: center; gap: 10px; margin-left: auto;">
+        <button type="button" id="btn-theme-toggle" class="rm-theme-toggle" title="Toggle Light / Dark mode" aria-label="Toggle Light / Dark mode" aria-pressed="false" style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 9px; border: 1px solid rgba(255,255,255,0.12); background: rgba(255,255,255,0.05); color: #cbd5e1; cursor: pointer; transition: all 0.18s ease;">
+          <svg class="rm-icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+          <svg class="rm-icon-moon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="display: none;"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
         <!-- Studio Mode Segmented Toggle (Templates Home vs Video Studio) -->
         <div class="top-nav-center-switcher" style="display: flex; align-items: center; background: rgba(18, 19, 28, 0.95); padding: 3px; border-radius: 9px; border: 1px solid rgba(255, 255, 255, 0.1); gap: 4px;">
           <button type="button" id="btn-nav-view-home" class="btn-nav-switcher active" hidden style="display: none;">
