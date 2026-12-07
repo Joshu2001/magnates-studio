@@ -5117,7 +5117,7 @@
     });
     if (templateId === 'headline-fly') styles.unshift({
       id: 'evidence_wall', label: 'Evidence Wall',
-      bg: 'center / cover url(/assets/broadsheet-wall/wall.webp)'
+      bg: 'center / cover url(/assets/broadsheet-wall/pinned-evidence.webp)'
     });
     const fxs = [
       { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
@@ -6358,11 +6358,11 @@
     const stored = (localStore[tplId] && Object.keys(localStore[tplId]).length > 0) ? localStore[tplId] : {};
     const live = (typeof topCustomizerState !== 'undefined' && topCustomizerState.customData && topCustomizerState.customData[tplId]) ? topCustomizerState.customData[tplId] : {};
     const result = Object.assign({}, base, stored, live);
-    if (tplId === 'headline-fly' && !result.evidenceWallVersion) {
-      if (!result.bgMediaUrl && result.bgPreset === 'cyber-embers' && result.backdropStyle === 'cyber_grid') {
+    if (tplId === 'headline-fly' && result.evidenceWallVersion !== 2) {
+      if (!result.bgMediaUrl && result.backdropStyle === 'cyber_grid' && (!stored.backdropStyle || stored.bgPreset === 'cyber-embers')) {
         Object.assign(result, {bgPreset: 'default', backdropStyle: 'evidence_wall', fxEmbers: false, bottomFireGlow: false});
       }
-      result.evidenceWallVersion = 1;
+      result.evidenceWallVersion = 2;
     }
     if (tplId === 'newspaper' && !result.newspaperLayoutVersion) {
       if (result.bgPreset === 'cyber-embers' && result.backdropStyle === 'cyber_grid') {
@@ -19093,7 +19093,7 @@
       const bodyCol2 = data.bodyCol2 || 'onablewead of the oxourancy and alentarih rough hanning inkia lioso, with mauitty-draw nes, and comhlicste distribution';
 
       container.innerHTML = `
-        <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
+        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
           <!-- Suite Header -->
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 7px;">
             <div style="display: flex; align-items: center; gap: 6px;">
@@ -19395,7 +19395,7 @@
           </div>
 
           <!-- Studio Backdrop & Video B-Roll Picker -->
-          ${window.tplBuildUniversalBgHtml(data)}
+          ${window.tplBuildUniversalBgHtml(data, tplId)}
         </div>
       `;
 
