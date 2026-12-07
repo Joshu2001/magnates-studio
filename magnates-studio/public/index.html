@@ -3572,12 +3572,36 @@
       <!-- Controls: Tabs + Filter Menu -->
       <div class="rm-library-controls">
         <div class="rm-library-types" role="tablist" aria-label="Template types">
-          <button type="button" role="tab" data-library-kind="all" id="rm-library-tab-all" aria-controls="home-templates-grid" aria-selected="true" tabindex="0">All Templates</button>
-          <button type="button" role="tab" data-library-kind="full" id="rm-library-tab-full" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Full Videos</button>
-          <button type="button" role="tab" data-library-kind="scene" id="rm-library-tab-scene" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Scenes</button>
-          <button type="button" role="tab" data-library-kind="effect" id="rm-library-tab-effect" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Effects &amp; Layers</button>
-          <button type="button" role="tab" data-library-kind="overlay" id="rm-library-tab-overlay" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Overlays</button>
-          <button type="button" role="tab" data-library-kind="combo" id="rm-library-tab-combo" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Combos</button>
+          <button type="button" role="tab" data-library-kind="all" id="rm-library-tab-all" aria-controls="home-templates-grid" aria-selected="true" tabindex="0">
+            <svg class="rm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            <span>All Templates</span>
+            <span class="rm-tab-count">113</span>
+          </button>
+          <button type="button" role="tab" data-library-kind="full" id="rm-library-tab-full" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">
+            <svg class="rm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7 4v16M17 4v16M3 12h18"/></svg>
+            <span>Full Videos</span>
+            <span class="rm-tab-count"></span>
+          </button>
+          <button type="button" role="tab" data-library-kind="scene" id="rm-library-tab-scene" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">
+            <svg class="rm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8Z"/><path d="m4 11-.88-2.87a2 2 0 0 1 1.33-2.5l11.48-3.5a2 2 0 0 1 2.5 1.32l.87 2.87L4 11Z"/></svg>
+            <span>Scenes</span>
+            <span class="rm-tab-count"></span>
+          </button>
+          <button type="button" role="tab" data-library-kind="effect" id="rm-library-tab-effect" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">
+            <svg class="rm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 10.7l-6.1 1.9L12 18.5l-1.9-5.9L4 10.7l6.1-1.9L12 3Z"/></svg>
+            <span>Effects &amp; Layers</span>
+            <span class="rm-tab-count"></span>
+          </button>
+          <button type="button" role="tab" data-library-kind="overlay" id="rm-library-tab-overlay" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">
+            <svg class="rm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 9 4.5-9 4.5-9-4.5L12 2Z"/><path d="m3 12 9 4.5 9-4.5"/><path d="m3 17.5 9 4.5 9-4.5"/></svg>
+            <span>Overlays</span>
+            <span class="rm-tab-count"></span>
+          </button>
+          <button type="button" role="tab" data-library-kind="combo" id="rm-library-tab-combo" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">
+            <svg class="rm-tab-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7l1-8Z"/></svg>
+            <span>Combos</span>
+            <span class="rm-tab-count"></span>
+          </button>
         </div>
         <details class="rm-filter-menu">
           <summary>Filters <svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;display:inline-block;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></summary>
@@ -3586,14 +3610,10 @@
       </div>
 
       <!-- Template Cards Grid -->
-      <div style="max-width: 1240px; margin: 22px auto 0;">
-        <div style="display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; margin-bottom: 16px;">
-          <div style="display: flex; align-items: center; gap: 9px;">
-            <!-- Sleek Minimalist 4-Point Geometric Vector Star -->
-            <svg viewBox="0 0 24 24" style="width: 15px; height: 15px; fill: #c084fc; flex-shrink: 0;"><path d="M12 2L14.6 9.4L22 12L14.6 14.6L12 22L9.4 14.6L2 12L9.4 9.4L12 2Z"/></svg>
-            <h3 id="home-templates-heading" style="margin: 0; font-size: 15px; font-weight: 700; color: #f8fafc; letter-spacing: -0.01em;">All Templates</h3>
-            <span id="home-templates-count" style="font-size: 11px; font-weight: 700; color: #94a3b8; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); padding: 2px 7px; border-radius: 9999px; font-family: monospace;">113</span>
-          </div>
+      <div style="max-width: 1240px; margin: 20px auto 0;">
+        <div style="display: none;" aria-hidden="true">
+          <h3 id="home-templates-heading">All Templates</h3>
+          <span id="home-templates-count">113</span>
         </div>
 
         <div id="home-templates-grid" class="home-templates-grid" data-hydration="pending"></div>
