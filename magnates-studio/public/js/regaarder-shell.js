@@ -16,52 +16,7 @@
  const search=document.getElementById('home-template-search-input');
  if(search){
    search.placeholder='Search templates, scenes, motion or ideas…';search.setAttribute('aria-label','Search templates');
-   const searchWrap=search.parentElement?.parentElement;
-   searchWrap?.classList.add('rm-library-search');
-   const actions=topbar.querySelector('.actions');
-   if(actions&&!document.getElementById('rm-top-search')){
-     const topSearch=document.createElement('div');
-     topSearch.id='rm-top-search';
-     topSearch.className='rm-top-search';
-     topSearch.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5" stroke-linecap="round"/></svg><input type="search" id="rm-top-search-input" placeholder="Search templates, scenes, motion or ideas…" aria-label="Search templates"><button type="button" class="rm-top-search-clear" aria-label="Clear search" hidden>×</button>';
-     topbar.insertBefore(topSearch,actions);
-     const topInput=topSearch.querySelector('#rm-top-search-input');
-     const clearBtn=topSearch.querySelector('.rm-top-search-clear');
-     const syncClear=()=>{if(clearBtn)clearBtn.hidden=!topInput.value;};
-     topInput.addEventListener('input',()=>{
-       if(search.value!==topInput.value){
-         search.value=topInput.value;
-         search.dispatchEvent(new Event('input',{bubbles:true}));
-       }
-       syncClear();
-     });
-     search.addEventListener('input',()=>{
-       if(topInput.value!==search.value)topInput.value=search.value;
-       syncClear();
-     });
-     clearBtn.addEventListener('click',()=>{
-       topInput.value='';
-       search.value='';
-       search.dispatchEvent(new Event('input',{bubbles:true}));
-       syncClear();
-       topInput.focus();
-     });
-     const updateTopSearchVisibility=()=>{
-       const homeVisible=home.offsetParent!==null&&getComputedStyle(home).display!=='none';
-       if(!homeVisible||!searchWrap){topSearch.classList.remove('is-visible');return;}
-       const sr=searchWrap.getBoundingClientRect();
-       const tr=topbar.getBoundingClientRect();
-       const scrolledPast=sr.bottom<=tr.bottom+4;
-       topSearch.classList.toggle('is-visible',scrolledPast);
-     };
-     window.addEventListener('scroll',updateTopSearchVisibility,{passive:true});
-     home.addEventListener('scroll',updateTopSearchVisibility,{passive:true});
-     if(typeof IntersectionObserver==='function'&&searchWrap){
-       const io=new IntersectionObserver(updateTopSearchVisibility,{threshold:[0,0.1,1]});
-       io.observe(searchWrap);
-     }
-     updateTopSearchVisibility();
-   }
+   search.parentElement?.parentElement?.classList.add('rm-library-search');
  }
  // Relocate original Create menu into the top of the left vertical rail (Canva-style + Create).
  const rail=document.getElementById('main-nav-rail');
