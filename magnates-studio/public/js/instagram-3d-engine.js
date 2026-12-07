@@ -48,6 +48,11 @@
     spatialRoll: 2,
     zoomLevel: 1.05,
     backdropType: 'feed_grid', // 'feed_grid', 'tactical_grid', 'studio_spotlight'
+    backdropBlur: 20,
+    bgPreset: 'default',
+    backdropStyle: 'default',
+    fxEmbers: false,
+    bottomFireGlow: false,
     doubleTapHeart: true,
     glareSweep: true,
     cameraDistance: 460
@@ -1016,6 +1021,7 @@
             <span>3D SPATIAL INSTAGRAM HUD // 60FPS</span>
           </div>
         </div>
+
         <div style="position: absolute; bottom: 16px; right: 18px; pointer-events: none; z-index: 10;">
           <div style="background: rgba(8,12,24,0.85); border: 1px solid rgba(255,255,255,0.15); border-radius: 6px; padding: 4px 10px; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; color: #94a3b8;">
             DRAG TO ORBIT • SCROLL TO ZOOM
@@ -1032,6 +1038,35 @@
     }
     triggerInit();
     setTimeout(triggerInit, 60);
+  };
+
+  window.tplMountInstagramFallbackStage = function(stage) {
+    if (!stage) return;
+    stage.innerHTML = `<div class="tpl-instagram ig-editorial-stage">
+      <div class="ig-editorial-grid" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+      <div class="ig-editorial-card"><canvas width="1024" height="1320" aria-label="Instagram post preview"></canvas></div>
+    </div>`;
+    const root = stage.querySelector('.ig-editorial-stage');
+    const card = root.querySelector('.ig-editorial-card');
+    const canvas = card.querySelector('canvas');
+    const ctx = canvas.getContext('2d');
+    const started = performance.now();
+    let lastFrame = 0;
+    function render(now) {
+      if (!root.isConnected) return;
+      requestAnimationFrame(render);
+      if (now - lastFrame < 50) return;
+      lastFrame = now;
+      const data = Object.assign({}, DEFAULT_CONFIG, window.tplGetContextualData?.(TEMPLATE_ID) || {});
+      const artwork = drawInstagramCardTexture(data, (now - started) / 1000);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(artwork, 0, 0);
+      card.style.transform = `perspective(1000px) rotateX(${Number(data.spatialPitch || 0) * .16}deg) rotateY(${Number(data.spatialTilt || 0) * .5}deg) rotateZ(${Number(data.spatialRoll || 0)}deg) scale(${Number(data.zoomLevel || 1)})`;
+      root.style.setProperty('--ig-scene-image', `url("${data.postImage || DEFAULT_CONFIG.postImage}")`);
+      root.style.setProperty('--ig-bg-blur', `${Number(data.backdropBlur ?? 20)}px`);
+      root.dataset.backdrop = data.backdropType || 'feed_grid';
+    }
+    requestAnimationFrame(render);
   };
 
   /**
@@ -1082,6 +1117,16 @@
 
     container.innerHTML = `
       <div style="background: rgba(15, 23, 42, 0.7); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;">
+
+        <div style="display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid rgba(255,255,255,.12);border-radius:8px;background:#101827;">
+          <label style="font-size:11px;font-weight:700;color:#f8fafc;">Post image</label>
+          <select id="ig-sel-image" style="background:#090e19;color:#f8fafc;border:1px solid #334155;border-radius:5px;padding:6px;">
+            <option value="/clean_mountain_backdrop.png" ${d.postImage === '/clean_mountain_backdrop.png' ? 'selected' : ''}>Mountain editorial</option>
+            <option value="/tokyo_1987_cinematic.jpg" ${d.postImage === '/tokyo_1987_cinematic.jpg' ? 'selected' : ''}>Night city</option>
+            <option value="/boardroom_scene_hd.jpg" ${d.postImage === '/boardroom_scene_hd.jpg' ? 'selected' : ''}>Boardroom</option>
+          </select>
+          <input type="file" id="ig-inp-image" accept="image/*" aria-label="Upload post image" style="color:#cbd5e1;font-size:10px;" />
+        </div>
         
         <!-- Section Title: Atmosphere & Cinema Depth -->
         <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
@@ -1151,6 +1196,10 @@
 
         <!-- 3D Spatial Framing: Pitch & Tilt Sliders -->
         <div style="border-top: 1px solid rgba(255,255,255,0.06); padding-top: 8px; display: flex; flex-direction: column; gap: 8px;">
+          <label style="font-size:11px;color:#cbd5e1;">Post size <span id="ig-val-zoom">${Math.round((d.zoomLevel || 1) * 100)}%</span></label>
+          <input type="range" id="ig-slider-zoom" min="0.7" max="1.5" step="0.05" value="${d.zoomLevel || 1}" style="width:100%;accent-color:#38bdf8;" />
+          <label style="font-size:11px;color:#cbd5e1;">Backdrop blur <span id="ig-val-bgblur">${d.backdropBlur ?? 20}px</span></label>
+          <input type="range" id="ig-slider-bgblur" min="0" max="40" step="1" value="${d.backdropBlur ?? 20}" style="width:100%;accent-color:#38bdf8;" />
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <label style="font-size: 11px; font-weight: 600; color: #cbd5e1;">Spatial Pitch</label>
             <span id="ig-val-pitch" style="font-size: 11px; font-family: monospace; font-weight: 700; color: #38bdf8;">${d.spatialPitch || 20}°</span>
@@ -1193,6 +1242,14 @@
     container.querySelector('#ig-inp-username')?.addEventListener('input', (e) => {
       updateData({ username: e.target.value });
     });
+    container.querySelector('#ig-sel-image')?.addEventListener('change', e => updateData({ postImage: e.target.value }));
+    container.querySelector('#ig-inp-image')?.addEventListener('change', e => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => updateData({ postImage: reader.result });
+      reader.readAsDataURL(file);
+    });
 
     container.querySelector('#ig-inp-verified')?.addEventListener('change', (e) => {
       updateData({ verified: e.target.checked });
@@ -1219,6 +1276,15 @@
       const valEl = container.querySelector('#ig-val-pitch');
       if (valEl) valEl.textContent = `${val}°`;
       updateData({ spatialPitch: val });
+    });
+
+    container.querySelector('#ig-slider-zoom')?.addEventListener('input', e => {
+      container.querySelector('#ig-val-zoom').textContent = `${Math.round(Number(e.target.value) * 100)}%`;
+      updateData({ zoomLevel: Number(e.target.value) });
+    });
+    container.querySelector('#ig-slider-bgblur')?.addEventListener('input', e => {
+      container.querySelector('#ig-val-bgblur').textContent = `${e.target.value}px`;
+      updateData({ backdropBlur: Number(e.target.value) });
     });
 
     container.querySelector('#ig-slider-tilt')?.addEventListener('input', (e) => {

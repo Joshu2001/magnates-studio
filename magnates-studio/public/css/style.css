@@ -19342,6 +19342,20 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 }
 .tpl-headline-fly.mode-archive .fly-card-paper-grain { opacity: .8; }
 
+.ig-editorial-stage { position:absolute; inset:0; overflow:hidden; display:grid; place-items:center; background:radial-gradient(ellipse at 50% 38%,#28313a 0%,#111820 52%,#080b11 100%); }
+.ig-editorial-grid { position:absolute; inset:-12%; display:grid; grid-template-columns:repeat(2,1fr); gap:14px; transform:rotate(-9deg) scale(1.12); filter:blur(var(--ig-bg-blur,20px)) brightness(.4) saturate(.7); opacity:.7; animation:igEditorialDrift 12s ease-in-out infinite alternate; }
+.ig-editorial-grid span { background:var(--ig-scene-image) center/cover; border:1px solid #ffffff22; box-shadow:0 20px 60px #0008; }
+.ig-editorial-grid span:nth-child(2) { background-image:url('/tokyo_1987_cinematic.jpg'); }
+.ig-editorial-grid span:nth-child(3) { background-image:url('/boardroom_scene_hd.jpg'); }
+.ig-editorial-grid span:nth-child(4) { background-image:url('/hiker_background_inpainted.png'); }
+.ig-editorial-stage::after { content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 25%,#070a12bd 100%); }
+.ig-editorial-card { position:relative;z-index:1;height:112%;aspect-ratio:1024/1320;max-width:58%;filter:drop-shadow(0 25px 38px #000c);transition:transform .3s ease; }
+.ig-editorial-card canvas { display:block;width:100%;height:100%;object-fit:contain; }
+.ig-editorial-stage[data-backdrop="studio_spotlight"] { background:radial-gradient(ellipse at 50% 22%,#525965,#171b25 55%,#06070b); }
+.ig-editorial-stage[data-backdrop="studio_spotlight"] .ig-editorial-grid { display:none; }
+.ig-editorial-stage[data-backdrop="tactical_grid"] .ig-editorial-grid { opacity:.2; }
+@keyframes igEditorialDrift { from { transform:rotate(-9deg) scale(1.12) translate(-1%,0); } to { transform:rotate(-7deg) scale(1.18) translate(1%,-1%); } }
+
 /* Editorial evidence wall: moving parallax backdrop and individually choreographed clippings. */
 .tpl-headline-fly[data-wall-backdrop="true"] .fly-bg-grid {
   transform-origin: 50% 50%;

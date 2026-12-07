@@ -32197,7 +32197,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const nd = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('newspaper') : {};
       fxContainer.innerHTML = `<div class="tpl-newspaper"><div class="np-stack"><div class="np-rear np-rear-a" aria-hidden="true"></div><div class="np-rear np-rear-b" aria-hidden="true"></div><article class="np-sheet"><header class="np-mast"><div class="paper-name">THE DAILY TIMES</div><div class="np-meta"><span class="np-date">SPECIAL EDITION</span><span class="np-edition">FINANCE &amp; BUSINESS</span></div></header><div class="np-focus"><div class="headline">MARKET CRASH STUNS WALL STREET</div><div class="subhead">Emergency Fed Meeting Called Tonight</div></div><div class="np-articles"><div class="np-column"><b>MARKETS IN TURMOIL</b><p class="np-body-one"></p></div><div class="np-column np-picture-column"><div class="np-picture"><svg viewBox="0 0 160 64" preserveAspectRatio="none" aria-hidden="true"><path d="M0 8H160 M0 24H160 M0 40H160 M0 56H160" stroke="currentColor" opacity=".22" fill="none"/><path d="M0 12L22 20 36 13 58 31 76 24 96 43 112 34 132 52 160 58" stroke="currentColor" stroke-width="2.5" fill="none"/></svg><img class="np-photo" alt="" hidden></div><b>THE FINANCIAL OUTLOOK</b><p class="np-body-two"></p></div><div class="np-column"><b>THE ROAD AHEAD</b><p class="np-body-three"></p></div></div></article></div></div>`;
       if (typeof window.tplApplyNewspaperHeadline === 'function') window.tplApplyNewspaperHeadline(fxContainer, nd); } else if (tplId === 'instagram') {
-      fxContainer.innerHTML = `<div class="tpl-instagram">
+      if (typeof window.tplMountInstagram3DStage === 'function' && window.THREE) {
+        window.tplMountInstagram3DStage(fxContainer, window.tplGetContextualData?.('instagram') || {});
+      } else if (typeof window.tplMountInstagramFallbackStage === 'function') {
+        window.tplMountInstagramFallbackStage(fxContainer);
+      } else fxContainer.innerHTML = `<div class="tpl-instagram">
           <div class="ig-post">
             <div class="ig-header"><div class="ig-username">@creator</div></div>
             <div class="ig-image"><div class="ig-heart"><svg width="42" height="42" viewBox="0 0 24 24" fill="#ef4444"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg></div></div>
