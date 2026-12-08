@@ -3807,6 +3807,10 @@
         window.tplGetContextualData(activeTplId), panes);
       return;
     }
+    if ((activeTplId === 'cinematic-card-flythrough' || activeTplId === 'spatial-3d-motion-suite') && window.AureateChronicle3D?.inspectorPanes) {
+      window.AureateChronicle3D.inspectorPanes(activeTplId, panes);
+      return;
+    }
     if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
       window.CorporateLogoWall.inspectorPanes(panes,advDrawer);return;
     }

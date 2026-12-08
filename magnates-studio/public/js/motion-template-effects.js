@@ -2165,5 +2165,5 @@
     const name = 'Sub-bass riser and drop.wav';
     return {id: clip.id + '-audio', name, url, file: {name, url, isAudio: true}, start: clip.start, duration: clip.duration, volume: 1};
   }
-  window.MotionTemplateEffects = {sceneDuration, supportsEditorial, supports: id => Object.hasOwn(fields, id), mount, step, stepEditorTimeline, inspector, draw, clip, audioClip};
+  window.MotionTemplateEffects = {sceneDuration, supportsEditorial: id => id !== 'cinematic-card-flythrough' && supportsEditorial(id), supports: id => id !== 'cinematic-card-flythrough' && Object.hasOwn(fields, id), mount, step, stepEditorTimeline, inspector, draw, clip, audioClip};
 })();
