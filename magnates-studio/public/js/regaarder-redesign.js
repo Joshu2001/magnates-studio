@@ -302,6 +302,9 @@
           ${LUCIDE_ICONS.starOutline}
           <span>Turn into Template</span>
         </button>
+        <button type="button" class="rg-btn-secondary" data-action="export-direct" title="Commit sequence and open Export">
+          <span>Export</span>
+        </button>
         <button type="button" class="rg-btn-primary" data-action="apply-to-timeline">
           ${LUCIDE_ICONS.wand}
           <span>Apply to Timeline</span>
@@ -332,6 +335,10 @@
 
     toolbar.querySelector('[data-action="apply-to-timeline"]').addEventListener('click', () => {
       if (options && typeof options.onApply === 'function') options.onApply();
+    });
+    toolbar.querySelector('[data-action="export-direct"]')?.addEventListener('click', () => {
+      if (options && typeof options.onExportDirect === 'function') options.onExportDirect();
+      else if (typeof window.exportTopCustomizerDirectly === 'function') window.exportTopCustomizerDirectly();
     });
 
     toolbar.querySelector('[data-action="more"]').addEventListener('click', () => {
@@ -3167,7 +3174,10 @@
           drawer.style.display = 'none';
         }
       },
-      onExport: applyTemplate
+      onExport: () => {
+        if (typeof window.exportTopCustomizerDirectly === 'function') window.exportTopCustomizerDirectly();
+        else applyTemplate();
+      }
     });
 
     const leftRail = createLeftNavRail({
@@ -3189,6 +3199,10 @@
       hidePager: true,
       onClose: closeModal,
       onApply: applyTemplate,
+      onExportDirect: () => {
+        if (typeof window.exportTopCustomizerDirectly === 'function') window.exportTopCustomizerDirectly();
+        else applyTemplate();
+      },
       onTurnIntoTemplate: turnIntoTemplate,
       onMore: () => {
         const resetBtn = document.getElementById('btn-tpl-modal-reset-defaults');

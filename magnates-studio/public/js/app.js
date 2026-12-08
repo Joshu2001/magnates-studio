@@ -42488,6 +42488,11 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);
     }
+
+    if (sc.transitionOut && focusClip) {
+      focusClip.transition = sc.transitionOut;
+      focusClip.transitionDuration = 0.65;
+    }
     if (!firstFocusClip && focusClip) firstFocusClip = focusClip;
     allNewImageClips = allNewImageClips.concat(imageClips);
     allNewTextClips = allNewTextClips.concat(textClips);
@@ -44781,6 +44786,14 @@ function bindTopTemplateCustomizerEvents() {
   });
 
   document.getElementById('btn-apply-top-tpl-timeline')?.addEventListener('click', () => commitTopTemplateCustomizerToTimeline(false));
+  window.exportTopCustomizerDirectly = function () {
+    commitTopTemplateCustomizerToTimeline(false);
+    if (typeof window.openExportStudioModal === 'function') {
+      window.openExportStudioModal();
+    } else if (typeof openExportStudioModal === 'function') {
+      openExportStudioModal();
+    }
+  };
   document.getElementById('btn-append-scene-timeline')?.addEventListener('click', () => commitTopTemplateCustomizerToTimeline(true));
 
   // Play/pause sync function
@@ -46801,13 +46814,18 @@ function modalSelectTemplateCard(templateId) {
   const drawer = document.getElementById('modal-tpl-sidebar-drawer');
   if (drawer) drawer.style.display = 'none';
 
-  if (typeof dedicatedSuiteMap !== 'undefined' && dedicatedSuiteMap[tpl.id]) {
+  if (typeof dedicatedSuiteMap !== 'undefined' && dedicatedSuiteMap[tpl.id] && !isAddingNew && !(Array.isArray(projectScenes) && projectScenes.length > 1)) {
     closeTopTemplateCustomizer();
     dedicatedSuiteMap[tpl.id]();
     return;
   }
 
-  openTopTemplateCustomizer(tpl);
+  window.__rgPreservingStoryboardScenes = true;
+  try {
+    openTopTemplateCustomizer(tpl);
+  } finally {
+    window.__rgPreservingStoryboardScenes = false;
+  }
   populateModalTemplatesSidebar();
   populateModalScenesStoryboard();
 }
@@ -46836,6 +46854,14 @@ function populateModalScenesStoryboard() {
     projectScenes[0].duration = topCustomizerState.duration || 6;
   }
 
+  const TRANSITION_LABELS = {
+    fly_through: 'Fly',
+    directional_push: 'Push',
+    morph_cut: 'Morph',
+    mask_reveal: 'Wipe',
+    dissolve: 'Fade'
+  };
+
   let html = projectScenes.map((sc, idx) => {
     const isActive = (idx === activeStoryboardSceneIndex);
     const sceneTpl = EFFECT_TEMPLATES_DATA.find(t => t.id === sc.tplId);
@@ -46847,6 +46873,11 @@ function populateModalScenesStoryboard() {
     };
     const rc = sc.sectionRole ? roleColors[sc.sectionRole] : null;
     const roleTag = sc.sectionRole ? `<span style="font-size:8.5px;font-weight:800;letter-spacing:0.05em;color:${rc.text};background:${rc.bg};border:1px solid ${rc.border};border-radius:4px;padding:1px 5px;margin-right:4px;">${String(sc.sectionRole).toUpperCase()}</span>` : '';
+    const trLabel = sc.transitionOut ? (TRANSITION_LABELS[sc.transitionOut] || 'FX') : '+';
+    const trActive = Boolean(sc.transitionOut);
+    const trConnector = (idx < projectScenes.length - 1)
+      ? `<button type="button" onclick="event.stopPropagation(); modalOpenSceneTransitionPicker(${idx}, this)" title="${trActive ? 'Change transition (' + trLabel + ')' : 'Add transition to next scene'}" style="flex:0 0 auto;height:26px;min-width:26px;padding:0 ${trActive ? '8px' : '0'};border-radius:999px;background:${trActive ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)'};border:1px solid ${trActive ? '#8b5cf6' : 'rgba(255,255,255,0.16)'};color:${trActive ? '#ede9fe' : '#cbd5e1'};font-size:${trActive ? '10px' : '13px'};font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;align-self:center;">${trLabel}</button>`
+      : '';
 
     return `
       <div onclick="modalSelectStoryboardScene(${idx})" style="flex: 0 0 176px; height: 54px; min-height: 54px; background: ${isActive ? 'rgba(139, 92, 246, 0.12)' : '#08090e'}; border: 1px solid ${isActive ? 'rgba(139, 92, 246, 0.45)' : (rc ? rc.border : 'rgba(255, 255, 255, 0.05)')}; box-shadow: ${isActive ? '0 0 12px rgba(139, 92, 246, 0.15)' : 'none'}; border-radius: 8px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; position: relative; cursor: pointer; transition: all 0.2s;" title="Scene ${idx + 1}">
@@ -46862,6 +46893,7 @@ function populateModalScenesStoryboard() {
           <button type="button" onclick="event.stopPropagation(); modalRemoveStoryboardScene(${idx})" style="background: none; border: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 2px 4px; border-radius: 4px; position: absolute; top: 2px; right: 3px; line-height: 1;" title="Remove Scene" onmouseover="this.style.color='#ef4444';" onmouseout="this.style.color='#64748b';">\u2715</button>
         ` : ''}
       </div>
+      ${trConnector}
     `;
   }).join('');
 
@@ -46888,7 +46920,12 @@ function modalRemoveStoryboardScene(index) {
   }
   const currentScene = projectScenes[activeStoryboardSceneIndex];
   const tpl = EFFECT_TEMPLATES_DATA.find(t => t.id === currentScene.tplId) || EFFECT_TEMPLATES_DATA[0];
-  openTopTemplateCustomizer(tpl);
+  window.__rgPreservingStoryboardScenes = true;
+  try {
+    openTopTemplateCustomizer(tpl);
+  } finally {
+    window.__rgPreservingStoryboardScenes = false;
+  }
   populateModalTemplatesSidebar();
   populateModalScenesStoryboard();
   showTextTimingAlert('Scene removed from sequence.', 'info');
@@ -46957,6 +46994,44 @@ window.composeProjectFromBlueprint = function(blueprint) {
   modalSelectStoryboardScene(0);
   if (typeof refreshTimelineScenesUI === 'function') refreshTimelineScenesUI();
 };
+
+function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
+  document.getElementById('rg-sb-trans-popover')?.remove();
+  if (!Array.isArray(projectScenes) || !projectScenes[sceneIdx]) return;
+  const cur = projectScenes[sceneIdx].transitionOut || '';
+  const options = [
+    { id: '', label: 'None (Hard Cut)' },
+    { id: 'fly_through', label: '3D Fly-Through' },
+    { id: 'directional_push', label: 'Directional Push' },
+    { id: 'morph_cut', label: 'Morph Cut' },
+    { id: 'mask_reveal', label: 'Foreground Reveal' },
+    { id: 'dissolve', label: 'Smooth Crossfade' }
+  ];
+  const pop = document.createElement('div');
+  pop.id = 'rg-sb-trans-popover';
+  pop.style.cssText = 'position:fixed;z-index:10050;min-width:190px;padding:6px;border-radius:10px;background:#171722;border:1px solid #3B2A5F;box-shadow:0 14px 36px rgba(0,0,0,0.75);display:grid;gap:2px;';
+  pop.innerHTML = `<div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;padding:4px 8px;">Scene ${sceneIdx + 1} Transition</div>` +
+    options.map(o => `<button type="button" data-sb-tr="${o.id}" style="text-align:left;padding:6px 9px;border-radius:6px;border:0;background:${cur === o.id ? 'rgba(139,92,246,0.28)' : 'transparent'};color:${cur === o.id ? '#fff' : '#cbd5e1'};font-size:12px;cursor:pointer;">${o.label}</button>`).join('');
+  document.body.appendChild(pop);
+  const r = anchorEl.getBoundingClientRect();
+  const pr = pop.getBoundingClientRect();
+  pop.style.left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, r.left - pr.width / 2 + r.width / 2)) + 'px';
+  pop.style.top = Math.max(12, r.top - pr.height - 8) + 'px';
+  pop.querySelectorAll('[data-sb-tr]').forEach(btn => {
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      projectScenes[sceneIdx].transitionOut = btn.dataset.sbTr;
+      pop.remove();
+      populateModalScenesStoryboard();
+      showTextTimingAlert(btn.dataset.sbTr ? `Added ${btn.textContent} transition after Scene ${sceneIdx + 1}` : `Removed transition after Scene ${sceneIdx + 1}`, 'info');
+    });
+  });
+  setTimeout(() => {
+    const dismiss = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', dismiss); } };
+    document.addEventListener('mousedown', dismiss);
+  }, 0);
+}
+window.modalOpenSceneTransitionPicker = modalOpenSceneTransitionPicker;
 
 function modalAddNextSceneAction() {
   window._modalInAddSceneMode = true;
