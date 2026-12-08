@@ -27893,7 +27893,7 @@ id: 'map',
     previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
     description: 'Trace an evidence route across a dimensional globe, then push into the destination with editable labels, telemetry, and camera timing.',
     tags: ['Business Storytelling', 'Investigative Globe (Johnny Harris Zoom)', 'Motion Template'],
-    defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><rect width="400" height="225" fill="#04070f"/><circle cx="170" cy="115" r="80" fill="#0a1226" stroke="#1e3a6e" stroke-width="1.5"/><g stroke="#1e3a6e" stroke-width="1" fill="none" opacity="0.8"><ellipse cx="170" cy="115" rx="80" ry="26"/><ellipse cx="170" cy="115" rx="80" ry="55"/><ellipse cx="170" cy="115" rx="28" ry="80"/><line x1="90" y1="115" x2="250" y2="115"/></g><path d="M 130 80 q 20 -12 40 -4 t 30 10 q -14 10 -34 6 t -36 -12z" fill="#16325c" opacity="0.9"/><path d="M 150 140 q 26 -8 44 4 t -10 20 q -26 4 -44 -8 z" fill="#16325c" opacity="0.9"/><circle cx="205" cy="98" r="4" fill="#ff4757"/><circle cx="205" cy="98" r="10" fill="none" stroke="#ff4757" stroke-width="1.5" opacity="0.6"/><text x="218" y="88" fill="#fff" font-family="'Space Grotesk', sans-serif" font-weight="800" font-size="11">DUBAI</text><text x="218" y="101" fill="rgba(255,255,255,0.55)" font-family="monospace" font-size="8">THE MONEY LANDS HERE \u2192</text></svg>`)}`
+    defaultImage: '/assets/investigative-globe/thumbnail.webp'
   },
   {
     id: 'world-map-flyover',
