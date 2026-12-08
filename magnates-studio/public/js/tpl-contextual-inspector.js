@@ -113,8 +113,6 @@
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
     'aura-match-cut': { type: 'match-cut-mask', auraMode: true, auraWord: '', speed: 1 },
-    'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
-    'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
     'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
     'black-cut': {
@@ -10938,14 +10936,14 @@
       window.tplMountTweetInspectorHost(targetEl);
       return;
     }
-    if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId)) {
+    if (tplId === 'aura-match-cut') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
       container.style.display = 'flex';
       for (const id of ['tpl-modal-standard-layers-section','tpl-modal-wrap-primary','tpl-modal-wrap-secondary','tpl-modal-wrap-text']) {
         const el = document.getElementById(id); if (el) el.style.display = 'none';
       }
-      window.tplBuildMatchCutMaskInspector?.(container, window.tplGetContextualData(tplId));
+      window.AuraMatchCut?.inspector(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'google') {
