@@ -6355,6 +6355,7 @@
   // --- 2. GET & SET CONTEXTUAL DATA ---
   window.tplGetContextualData = function(tplId) {
     if (!tplId) return {};
+    if (tplId === 'investigate-globe') tplId = 'map';
     const d = DEFAULTS[tplId];
     if (!d && !window.MotionTemplateEffects?.supports(tplId)) return {};
     const base = JSON.parse(JSON.stringify(d || {}));
@@ -6406,6 +6407,7 @@
 
   window.tplSetContextualData = function(tplId, patch) {
     if (!tplId) return;
+    if (tplId === 'investigate-globe') tplId = 'map';
         if (typeof topCustomizerState === 'undefined') window.topCustomizerState = {};
     if (!topCustomizerState.customData) topCustomizerState.customData = {};
     const cur = window.tplGetContextualData(tplId);
@@ -9149,6 +9151,7 @@
     const stage = document.getElementById('tpl-modal-preview-stage');
     if (!stage) return;
     let fxc = stage.querySelector(`#fx-container-${tplId}`);
+    if (!fxc && tplId === 'map') fxc = stage.querySelector('#fx-container-investigate-globe');
     if (!fxc && !stage.firstElementChild) {
       stage.innerHTML = `
         <div id="customizer-stage-inner" style="position: absolute; inset: 0; overflow: hidden; background: #000;">
@@ -10936,6 +10939,7 @@
   };
 
   window.tplRenderContextualInspector = function(tplId, targetEl) {
+    if (tplId === 'investigate-globe') tplId = 'map';
     if (window.MotionTemplateEffects?.inspector(tplId, targetEl || document.getElementById('tpl-modal-dynamic-controls'))) return;
     if (tplId === 'tweet') {
       window.tplMountTweetInspectorHost(targetEl);

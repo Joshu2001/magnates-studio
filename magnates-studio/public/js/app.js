@@ -27891,7 +27891,7 @@ id: 'map',
     difficulty: '1-Click',
     timeToApply: '3 sec',
     previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
-    description: 'A wireframe globe rotates into a hotspot, drops a red pin, and stamps the city name.',
+    description: 'Trace an evidence route across a dimensional globe, then push into the destination with editable labels, telemetry, and camera timing.',
     tags: ['Business Storytelling', 'Investigative Globe (Johnny Harris Zoom)', 'Motion Template'],
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><rect width="400" height="225" fill="#04070f"/><circle cx="170" cy="115" r="80" fill="#0a1226" stroke="#1e3a6e" stroke-width="1.5"/><g stroke="#1e3a6e" stroke-width="1" fill="none" opacity="0.8"><ellipse cx="170" cy="115" rx="80" ry="26"/><ellipse cx="170" cy="115" rx="80" ry="55"/><ellipse cx="170" cy="115" rx="28" ry="80"/><line x1="90" y1="115" x2="250" y2="115"/></g><path d="M 130 80 q 20 -12 40 -4 t 30 10 q -14 10 -34 6 t -36 -12z" fill="#16325c" opacity="0.9"/><path d="M 150 140 q 26 -8 44 4 t -10 20 q -26 4 -44 -8 z" fill="#16325c" opacity="0.9"/><circle cx="205" cy="98" r="4" fill="#ff4757"/><circle cx="205" cy="98" r="10" fill="none" stroke="#ff4757" stroke-width="1.5" opacity="0.6"/><text x="218" y="88" fill="#fff" font-family="'Space Grotesk', sans-serif" font-weight="800" font-size="11">DUBAI</text><text x="218" y="101" fill="rgba(255,255,255,0.55)" font-family="monospace" font-size="8">THE MONEY LANDS HERE \u2192</text></svg>`)}`
   },
@@ -30609,14 +30609,30 @@ function bizStoryHoverMarkup(id) {
         <div class="mt-node mt-n1">DELIVERY CO.</div><div class="mt-node mt-n2">CAYMAN SHELL</div><div class="mt-node mt-n3">TRUST FUND</div><div class="mt-node mt-n4">PERSONAL ACCOUNT \u00b7 $47M</div>`;
     case 'investigate-globe':
       return `<div class="jg-space"></div>
-        <div class="jg-stage"><div class="jg-globe">
-          <div class="jg-grat jg-grat-h"></div><div class="jg-grat jg-grat-h2"></div>
-          <div class="jg-grat jg-grat-v"></div><div class="jg-grat jg-grat-v2"></div>
-          <div class="jg-land jg-land-1"></div><div class="jg-land jg-land-2"></div>
-          <div class="jg-ping"></div>
-          <div class="jg-pin"><span></span></div>
-        </div></div>
-        <div class="jg-callout"><b>DUBAI</b><i>where the money actually lands</i></div>`;
+        <header class="jg-header"><span class="jg-kicker"><i></i> FINANCIAL INVESTIGATION</span><span class="jg-case">CASE 04 <b>•</b> ROUTE ANALYSIS</span></header>
+        <div class="jg-composition">
+          <div class="jg-globe-wrap"><div class="jg-globe">
+            <div class="jg-atmosphere"></div><div class="jg-grat jg-grat-h"></div><div class="jg-grat jg-grat-h2"></div>
+            <div class="jg-grat jg-grat-v"></div><div class="jg-grat jg-grat-v2"></div>
+            <svg class="jg-land-svg" viewBox="0 0 320 320" aria-hidden="true">
+              <path d="M22 79l25-20 25 5 15-17 28 5 14 19-13 12 7 16-17 9-4 22-15 14-9 31-17 4-8-24-16-15-4-28-18-9z"/>
+              <path d="M96 178l18 8 12 24-4 29-15 42-11 19-9-21-3-38-13-27 7-22z"/>
+              <path d="M144 75l19-12 22 3 10 12-10 11-18-2-9 10-15-5z"/>
+              <path d="M171 103l20-8 19 8 12-4 24 14 17 3 18 19-13 13-24-5-12 11-16-10-18 3-8-16-19-4z"/>
+              <path d="M170 143l21-5 18 9 8 20-10 25-17 18-15-7-11-22-3-20z"/>
+              <path d="M252 198l23 2 17 15-11 15-27-2-10-14z"/>
+              <path d="M108 63q18-13 37-6l10 8-9 8-18-2z"/>
+            </svg>
+            <svg class="jg-routes" viewBox="0 0 320 320" aria-hidden="true">
+              <path class="jg-route jg-route-a" d="M74 104 Q137 45 190 116"/>
+              <path class="jg-route jg-route-b" d="M190 116 Q239 93 253 161"/>
+              <circle class="jg-route-node" cx="74" cy="104" r="3.5"/><circle class="jg-route-node" cx="190" cy="116" r="3.5"/><circle class="jg-route-node jg-destination" cx="253" cy="161" r="4.5"/>
+            </svg>
+            <div class="jg-pin"><span></span></div><div class="jg-scan"></div>
+          </div><span class="jg-orbit-label jg-origin">NEW YORK</span><span class="jg-orbit-label jg-london">LONDON</span><span class="jg-orbit-label jg-dubai">DUBAI</span></div>
+          <div class="jg-callout"><span class="jg-callout-kicker">DESTINATION IDENTIFIED</span><b>DUBAI, UAE</b><i>25.2048° N&nbsp; 55.2708° E</i><span class="jg-callout-rule"></span><small>Funds routed through two transit points</small><strong><em></em> LOCATION CONFIRMED</strong></div>
+        </div>
+        <footer class="jg-footer"><span>TRANSFER PATH <b>NYC <i>→</i> LON <i>→</i> DXB</b></span><span>TRACE CONFIDENCE <b>94.8%</b></span><span class="jg-live"><i></i> LIVE TRACE</span></footer>`;
     case 'world-map-flyover':
       return `<div class="wm-head">GLOBAL SUPPLY CHAIN \u00b7 2026</div>
         <div class="wm-map">
@@ -32148,7 +32164,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>`; } else if (tplId === 'glitch') {
       fxContainer.innerHTML = `<div class="tpl-glitch">
           <div class="glitch-text" data-text="THE TRUTH">THE TRUTH</div>
-        </div>`; } else if (tplId === 'map') {
+        </div>`; } else if (tplId === 'map' || tplId === 'investigate-globe') {
       const mData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('map') : {};
       const isCardHover = !cardEl || cardEl.id !== 'tpl-modal-preview-stage';
       if (typeof window.tplBuildInvestigativeGlobeHtml === 'function') {
@@ -37280,7 +37296,7 @@ function openTopTemplateCustomizer(tpl) {
   const paperModeVideo = document.getElementById('btn-paper-rip-mode-video');
   const paperMode3D = document.getElementById('btn-paper-rip-mode-3d');
   const RELEVANT_3D_SWITCH_IDS = new Set([
-    'map', 'paper-rip-shred',
+    'map', 'investigate-globe', 'paper-rip-shred',
     'spooner-2-5d-photo-parallax', 'subject-25d-parallax', 'parallax-zoom',
     'directional-push-split-wipe', 'gold-frame-spin',
     'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter', 'typewriter-ivory-feed', 'typewriter-bronze-roll'
@@ -37296,7 +37312,7 @@ function openTopTemplateCustomizer(tpl) {
   if (has3DCapability) {
     topCustomizerState.paperPreviewMode = '3d';
     topCustomizerState.is3DMode = true;
-    if (tpl.id === 'map' && typeof window.tplSetContextualData === 'function') {
+    if ((tpl.id === 'map' || tpl.id === 'investigate-globe') && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: true });
     }
     if (tpl.id === 'empire-timeline' && typeof window.tplSetContextualData === 'function') {
@@ -37321,7 +37337,7 @@ function openTopTemplateCustomizer(tpl) {
 
   const syncPaperModeButtons = () => {
     let is3D = topCustomizerState.paperPreviewMode === '3d' || !!topCustomizerState.is3DMode;
-    if (tpl.id === 'map' && typeof window.tplGetContextualData === 'function') {
+    if ((tpl.id === 'map' || tpl.id === 'investigate-globe') && typeof window.tplGetContextualData === 'function') {
       is3D = !!window.tplGetContextualData('map').is3DMode;
     } else if (tpl.id === 'empire-timeline' && typeof window.tplGetContextualData === 'function') {
       is3D = !!window.tplGetContextualData('empire-timeline').is3DMode;
@@ -37392,9 +37408,9 @@ function openTopTemplateCustomizer(tpl) {
       if (typeof window.applyModeLayout === 'function') window.applyModeLayout(false);
     }
     const btn3dVid = document.getElementById('btn-3d-mode-video');
-    if (btn3dVid && tpl.id !== 'map' && tpl.id !== 'empire-timeline') btn3dVid.click();
+    if (btn3dVid && tpl.id !== 'map' && tpl.id !== 'investigate-globe' && tpl.id !== 'empire-timeline') btn3dVid.click();
     syncPaperModeButtons();
-    if (tpl.id !== 'map' && tpl.id !== 'empire-timeline') renderTopTemplatePreviewStage();
+    if (tpl.id !== 'map' && tpl.id !== 'investigate-globe' && tpl.id !== 'empire-timeline') renderTopTemplatePreviewStage();
   };
   if (paperMode3D) paperMode3D.onclick = () => {
     if(tpl.id==='regaarder-native3d'||tpl.id?.startsWith('regaarder-')){
@@ -37408,7 +37424,7 @@ function openTopTemplateCustomizer(tpl) {
 
     topCustomizerState.paperPreviewMode = '3d';
     topCustomizerState.is3DMode = true;
-    if (tpl.id === 'map' && typeof window.tplSetContextualData === 'function') {
+    if ((tpl.id === 'map' || tpl.id === 'investigate-globe') && typeof window.tplSetContextualData === 'function') {
       window.tplSetContextualData('map', { is3DMode: true, drawOnScreenMode: true });
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('map');
     }
@@ -37451,7 +37467,7 @@ function openTopTemplateCustomizer(tpl) {
       if (lbl) lbl.textContent = 'Edit mode';
     }
     syncPaperModeButtons();
-    if (tpl.id !== 'map' && tpl.id !== 'empire-timeline') renderTopTemplatePreviewStage();
+    if (tpl.id !== 'map' && tpl.id !== 'investigate-globe' && tpl.id !== 'empire-timeline') renderTopTemplatePreviewStage();
   };
   syncPaperModeButtons();
 
@@ -37534,6 +37550,20 @@ function openTopTemplateCustomizer(tpl) {
 
   if (typeof initDocFullscreenToggle === 'function') initDocFullscreenToggle();
   if (typeof window.tplInitTheaterToggle === 'function') window.tplInitTheaterToggle();
+  if (tpl.id === 'investigate-globe' && typeof window.tplSetContextualData === 'function') {
+    window.tplSetContextualData('map', {
+      location: 'NEW YORK  →  LONDON  →  DUBAI',
+      coords: 'OFFSHORE TRANSFER // 2 ACTIVE LEGS',
+      lat: 25.2048, lng: 55.2708, projection: 'globe', mapStyle: 'harris-dark',
+      zoomStart: 0.25, zoomDuration: 2.8, zoomLevel: 2.6, pinColor: '#ff5364',
+      showFlightPath: true, originLabel: 'NEW YORK', is3DMode: true, drawOnScreenMode: false,
+      activeTraceTransit: 'plane', pitch3D: 20, yaw3D: -12,
+      routes: [
+        { from: 'NEW YORK', to: 'LONDON', fromLat: 40.7128, fromLng: -74.006, toLat: 51.5074, toLng: -0.1278, mode: 'plane', color: '#fb7185' },
+        { from: 'LONDON', to: 'DUBAI', fromLat: 51.5074, fromLng: -0.1278, toLat: 25.2048, toLng: 55.2708, mode: 'plane', color: '#fb7185' }
+      ], customTracedRoutes: []
+    });
+  }
   if (typeof window.tplRenderContextualInspector === 'function') {
     try {
       window.tplRenderContextualInspector(tpl.id);
@@ -37645,7 +37675,7 @@ function openTopTemplateCustomizer(tpl) {
   if (tearWrapEl) tearWrapEl.style.display = 'none';
   const pushWrapEl = document.getElementById('tpl-modal-push-controls');
   if (pushWrapEl) pushWrapEl.style.display = 'none';
-  const isCustomCartographyOrGraph = (tpl.id === 'map' || tpl.id === 'empire-timeline');
+  const isCustomCartographyOrGraph = (tpl.id === 'map' || tpl.id === 'investigate-globe' || tpl.id === 'empire-timeline');
   const isDedicated3DSuite = (tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine' || tpl.id === 'pyramid-scheme');
   const isTesterTpl = !!tpl.isTesterTemplate || !!tpl.previewType;
   const hideMediaUploads = isCustomCartographyOrGraph || isDedicated3DSuite || (isTesterTpl && tpl.id !== 'film-grain');
