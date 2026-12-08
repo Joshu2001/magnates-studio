@@ -30223,8 +30223,15 @@ function renderHomepageTemplates() {
   let likesMap = {};
   try { likesMap = JSON.parse(localStorage.getItem('rg-tpl-likes-v1') || '{}'); } catch (e) { likesMap = {}; }
 
+  const PRO_TEMPLATE_IDS = new Set([
+    'magnates-media-paper-blueprint', 'jani-puzzle-narrative-suite', 'deal-term-sheet',
+    'scam-redaction', 'device-screen-mockup', 'window-flythrough', 'corporate-logo-wall',
+    'balance', 'power-meeting', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal'
+  ]);
+
   grid.innerHTML = filtered.map(t => {
     const is3D = !!t.is3D || t.category === '3D Spatial' || t.origCategory === '3D Spatial' || t.id === 'empire-timeline' || t.id === 'map' || (typeof SPATIAL_3D_CATEGORY_IDS !== 'undefined' && SPATIAL_3D_CATEGORY_IDS.has(t.id));
+    const isPro = t.isPro === true || t.tier === 'pro' || /pro/i.test(t.difficulty || '') || is3D || PRO_TEMPLATE_IDS.has(t.id);
     const liked = !!likesMap[t.id];
     return `
       <div class="home-tpl-card" data-template-id="${t.id}">
@@ -30249,6 +30256,7 @@ function renderHomepageTemplates() {
             return raw;
           })()}</div>
           <div class="home-tpl-time">${t.timeToApply || '6s'}</div>
+          ${isPro ? `<div class="home-tpl-pro-crown" title="Pro Template" aria-label="Pro Template"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm1 2h12v2H6v-2z"/></svg></div>` : ''}
 
           <div class="home-tpl-play-hover" id="play-hover-${t.id}">
             <div class="home-tpl-play-circle">

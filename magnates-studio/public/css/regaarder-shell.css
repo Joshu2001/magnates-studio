@@ -2563,6 +2563,26 @@ body.rm-in-editor #rm-auth-actions,
   font-variant-numeric: tabular-nums;
 }
 
+.home-tpl-pro-crown {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  z-index: 6;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(17, 19, 27, 0.86);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(245, 208, 97, 0.28);
+  color: #f5d061;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+}
+
 .home-tpl-title,
 .home-tpl-card h4 {
   color: #f1f5f9;
