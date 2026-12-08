@@ -943,7 +943,8 @@
       } else if (typeof spec === 'number') {
         Object.assign(input, {type: 'range', min: spec, max, step: increment});
       } else input.type = imageInput ? 'file' : textInput ? 'text' : 'color';
-      if (imageInput) input.accept = mediaInput ? 'image/*,video/*' : 'image/*';
+      if (imageInput) input.accept = id === 'onion-skin-motion-trail' && key === 'video'
+        ? 'video/*' : mediaInput ? 'image/*,video/*' : 'image/*';
       input.id = `motion-effect-${key}`;
       input.setAttribute('aria-label', title);
       label.htmlFor = input.id;
@@ -957,6 +958,7 @@
           const file = input.files?.[0];
           if (!file) return;
           if (mediaInput) {
+            if (id === 'onion-skin-motion-trail' && key === 'video' && !file.type.startsWith('video/')) return;
             const form=new FormData();
             const extension=file.name.match(/\.[a-z0-9]+$/i)?.[0] || '';
             form.append('files',file,`recording-${crypto.randomUUID()}${extension}`);
@@ -972,6 +974,12 @@
                 const url=result.files?.[0]?.url;
                 if (!result.success || !url) throw new Error('Upload failed');
                 const draft={...(window.tplGetContextualData(id)?.motionEffect || {}),[key]:url};
+                if (id === 'onion-skin-motion-trail' && key === 'video') {
+                  draft.scene = 'Video footage';
+                  current.scene = draft.scene;
+                  const select = panel.querySelector('#motion-effect-scene');
+                  if (select) select.value = draft.scene;
+                }
                 if(id==='grunge-text' && key==='grungeMedia') {
                   draft.grungeFill='Image or video';
                   current.grungeFill=draft.grungeFill;
@@ -1044,8 +1052,13 @@
           if (now-lastFrame>=66 && preview.getClientRects().length) {
             lastFrame=now;
             const c=settings(id);
-            const duration=sceneDuration(id,isTrailPreview ? 3 : 1);
-            const time=reducedMotion.matches ? duration*.57 : Math.min(duration,(now/1000)%(duration+.45));
+            const stage = document.getElementById('tpl-modal-preview-stage');
+            const effect = stage?.querySelector('.motion-template-effect');
+            const duration = isTrailPreview && c.scene === 'Video footage'
+              ? Number(effect?.dataset.duration || 3) : sceneDuration(id,isTrailPreview ? 3 : 1);
+            const time = isTrailPreview && c.scene === 'Video footage'
+              ? Number(effect?.dataset.time || 0)
+              : reducedMotion.matches ? duration*.57 : Math.min(duration,(now/1000)%(duration+.45));
             ctx.clearRect(0,0,preview.width,preview.height);
             renderer(id).draw(ctx,preview.width,preview.height,{id},c,time,duration);
           }

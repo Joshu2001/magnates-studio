@@ -4,7 +4,13 @@
   const id = 'onion-skin-motion-trail';
   const slider = (key, label, min, max, step, initial) => [key, label, min, max, step, initial];
   const fields = { [id]: [
-    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair']],
+    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', 'Video footage']],
+    ['video', 'Upload source video', 'media'],
+    slider('videoStart', 'Video start offset (s)', 0, 60, .05, 0),
+    slider('videoOpacity', 'Current video opacity (%)', 10, 100, 1, 78),
+    slider('videoSpread', 'Video ghost spread (%)', 0, 35, 1, 12),
+    slider('azimuth', '3D camera angle', -180, 180, 5, 65),
+    slider('elevation', '3D camera height', -15, 45, 5, 5),
     ['direction', 'Travel direction', ['Left to right', 'Right to left']],
     slider('speed', 'Animation speed', .25, 2.5, .05, 1),
     slider('travel', 'Travel distance (%)', 0, 90, 1, 68),
@@ -111,14 +117,24 @@
     const stride = c.height / 100;
     const travel = Math.min(w * c.travel / 100, Math.max(0, w - unit * 1.1));
     const pair = c.scene === 'Bouncing pair';
-    const isRunner = c.scene === 'Runner';
+    const isVideo = c.scene === 'Video footage';
+    const isRunner = !isVideo && c.scene !== 'Bouncing ball' && !pair;
+    const walk = c.scene === 'Walk cycle';
+    const sprint = c.scene === 'Sprint';
+    const jump = c.scene === 'Running jump';
+    const sources = window.MotionTrailSources;
 
     function pose(time, lane) {
       const progress = clamp(time * c.speed / Math.max(.1, duration));
       const p = time * c.speed + .21 + lane * .22;
       const x = w / 2 + facing * ((progress - .5) * travel + (pair ? (lane ? -.035 : .035) * w : 0));
       const floor = ground - lane * h * .20;
-      if (isRunner) return { x, y: floor - unit * .93, floor, phase: p };
+      if (isRunner) {
+        const arc = jump ? clamp((progress - .23) / .55) : 0;
+        const lift = 4 * arc * (1 - arc) * unit * .85 * stride;
+        return { x, y: floor - unit * .93 - lift, floor, lift,
+          phase: jump && arc > 0 && arc < 1 ? .23 + arc * .15 : cycle(p * (walk ? 1.18 : sprint ? 3.1 : 1.83)) };
+      }
       const u = cycle(p * (lane ? 1.52 : 1.32));
       const lift = 4 * u * (1-u) * unit * .96 * stride;
       const squash = Math.max(0, 1 - Math.min(u, 1-u) * 11);
@@ -141,22 +157,51 @@
       stroke(ctx, [[0, ground], [w, ground]], paper ? '#98abc04d' : '#a8caff30', Math.max(1, h*.002));
     }
 
+    let footage;
+    const videoTime = time => c.videoStart + time * c.speed;
     function sample(time, opacity, tint, current) {
+      if (isVideo) {
+        const image = current ? footage?.current : footage?.exact(videoTime(time));
+        if (!image) return;
+        const size = Math.min(w / image.width, h / image.height) * .8 * c.size / 100;
+        const width = image.width * size, height = image.height * size;
+        const offset = facing * (time - now) / Math.max(.1, duration) * c.videoSpread / 100 * w * 2;
+        ctx.save();
+        ctx.globalAlpha *= opacity * (current ? c.videoOpacity / 100 : 1);
+        sources.drawTinted(ctx, image, (w-width)/2 + offset, (h-height)/2, width, height, tint);
+        ctx.restore();
+        return;
+      }
       for (let lane = pair ? 1 : 0; lane >= 0; lane--) {
         const p = pose(time, lane);
         ctx.save();
         ctx.globalAlpha *= opacity;
         if (current && c.shadow === 'On') {
-          const altitude = isRunner ? 0 : clamp((p.floor - p.y - radius) / (unit * stride));
+          const height = isRunner ? p.lift : p.floor - p.y - radius;
+          const altitude = clamp(height / (unit * stride));
           ellipse(ctx, p.x, p.floor + 2, unit * (.21 + altitude * .12), unit * .034, 'rgba(0,0,0,' + (.36 - altitude * .22) + ')');
         }
-        if (isRunner) runner(ctx, p.x, p.floor, unit, p.phase, stride, facing, c.subjectColor, tint);
-        else ball(ctx, p.x, p.y, radius, p.squash, lane ? c.secondColor : c.subjectColor, tint);
+        if (isRunner) {
+          const frame = sources?.character(walk ? 'Walk' : 'Run', p.phase, c.azimuth, c.elevation);
+          if (frame) {
+            ctx.translate(p.x, p.floor - p.lift);
+            ctx.scale(facing, 1);
+            sources.drawTinted(ctx, frame, -unit, -unit * 1.5, unit * 2, unit * 2, tint);
+          } else runner(ctx, p.x, p.floor - p.lift, unit, p.phase, stride, facing, c.subjectColor, tint);
+        } else {
+          const color = lane ? c.secondColor : c.subjectColor;
+          const frame = sources?.sphere(color, c.azimuth, c.elevation);
+          if (frame) {
+            const width = 2 * radius / .86 * (1 + p.squash * .28);
+            const height = 2 * radius / .86 * (1 - p.squash * .35);
+            sources.drawTinted(ctx, frame, p.x-width/2, p.y-height/2, width, height, tint);
+          } else ball(ctx, p.x, p.y, radius, p.squash, color, tint);
+        }
         ctx.restore();
       }
     }
 
-    if (c.path === 'On') {
+    if (!isVideo && c.path === 'On') {
       ctx.save();
       ctx.globalAlpha *= .55;
       ctx.setLineDash([h*.013, h*.013]);
@@ -185,6 +230,15 @@
       }
     }
     ghosts.sort((a, b) => b.i - a.i);
+    if (isVideo && c.video && sources) {
+      footage = sources.videoFrames(c.video, videoTime(now), ghosts.map(ghost => videoTime(ghost.time)));
+    }
+    if (isVideo && (!c.video || footage?.failed)) {
+      ctx.fillStyle = paper ? '#30384b' : '#d9e0ef';
+      ctx.textAlign = 'center';
+      ctx.font = '500 ' + Math.max(13, h * .038) + 'px system-ui, sans-serif';
+      ctx.fillText(c.video ? 'This video could not be decoded' : 'Upload a source video to see its motion trail', w/2, h/2);
+    }
     for (const ghost of ghosts) sample(ghost.time, ghost.opacity, c.ghostColor === 'Tinted' ? ghost.tint : '', false);
     if (c.subject === 'Visible') sample(now, 1, '', true);
     ctx.restore();
