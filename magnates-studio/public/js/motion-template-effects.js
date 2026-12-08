@@ -1105,6 +1105,58 @@
         }
         label.append(preview);
         requestAnimationFrame(animate);
+      } else if (select && id === 'light-rays-lens-leaks' && key === 'scenePreset') {
+        const grid = document.createElement('div');
+        grid.style.cssText = 'display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px;';
+        const choices = [
+          { val: 'Twilight sailboat', label: 'Sailboat', img: 'https://images.unsplash.com/photo-1534447677768-be436bb09401?w=360&auto=format&fit=crop&q=70' },
+          { val: 'Foggy castle', label: 'Castle', img: 'https://images.unsplash.com/photo-1518709268805-4e9042af9f23?w=360&auto=format&fit=crop&q=70' },
+          { val: 'Coastal lighthouse', label: 'Lighthouse', img: '/assets/lighthouse-scene.jpg' }
+        ];
+        const syncCards = () => {
+          const curVal = input.value;
+          Array.from(grid.children).forEach((card) => {
+            const active = card.dataset.presetVal === curVal;
+            card.style.borderColor = active ? '#8b5cf6' : 'rgba(255,255,255,0.12)';
+            card.style.boxShadow = active ? '0 0 0 1px rgba(139,92,246,0.55)' : 'none';
+          });
+        };
+        choices.forEach((ch) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.presetVal = ch.val;
+          btn.style.cssText = 'display:flex;flex-direction:column;gap:3px;padding:3px;border-radius:7px;border:1.5px solid rgba(255,255,255,0.12);background:#0b0d14;cursor:pointer;overflow:hidden;text-align:center;';
+          btn.innerHTML = `<img src="${ch.img}" alt="${ch.label}" style="width:100%;height:42px;object-fit:cover;border-radius:4px;display:block;"><span style="font-size:10px;font-weight:600;color:#e2e8f0;line-height:1.2;">${ch.label}</span>`;
+          btn.addEventListener('click', () => {
+            const draft = { ...(window.tplGetContextualData(id)?.motionEffect || {}), scenePreset: ch.val };
+            delete draft.image;
+            if (ch.val === 'Coastal lighthouse') {
+              draft.x = 0.36;
+              draft.y = 0.20;
+              draft.lightType = 'Projector';
+              draft.motion = 'Sweep';
+              draft.angle = 5;
+              draft.span = 0.42;
+              draft.reach = 1.25;
+              ['x', 'y', 'lightType', 'motion', 'angle', 'span', 'reach'].forEach((k) => {
+                current[k] = draft[k];
+                const el = panel.querySelector(`#motion-effect-${k}`);
+                if (el) el.value = String(draft[k]);
+              });
+            }
+            input.value = ch.val;
+            current.scenePreset = ch.val;
+            window.tplSetContextualData(id, { motionEffect: draft });
+            syncCards();
+            panel.querySelector('#motion-effect-lightType')?.dispatchEvent(new Event('input', { bubbles: true }));
+            const stage = document.getElementById('tpl-modal-preview-stage');
+            step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
+          });
+          grid.append(btn);
+        });
+        input.addEventListener('input', syncCards);
+        syncCards();
+        label.append(grid);
       } else if (select && id === 'light-rays-lens-leaks' && (key === 'lightType' || key === 'motion')) {
         const preview = document.createElement('canvas');
         preview.width = 240;

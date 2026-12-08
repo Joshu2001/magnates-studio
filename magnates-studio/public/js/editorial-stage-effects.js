@@ -786,7 +786,7 @@
     ],
     'light-rays-lens-leaks': [
       ['lightType', 'Light type', ['Lens leak & rays', 'Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
-      ['scenePreset', 'Scene image', ['Auto (by light type)', 'Twilight sailboat', 'Foggy castle']],
+      ['scenePreset', 'Scene image', ['Auto (by light type)', 'Twilight sailboat', 'Foggy castle', 'Coastal lighthouse']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
       ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse']],
       ['color', 'Orb / beam color', '#fb923c'], ['orbMidColor', 'Orb mid color', '#f43f5e'], ['orbOuterColor', 'Orb outer color', '#a855f7'],
@@ -3787,7 +3787,9 @@
         ? (tpl.secondaryImage || tpl.defaultImage)
         : c.scenePreset === 'Foggy castle'
           ? tpl.defaultImage
-          : autoUrl;
+          : c.scenePreset === 'Coastal lighthouse'
+            ? '/assets/lighthouse-scene.jpg'
+            : autoUrl;
       const bgUrl = c.image || presetUrl;
       if (c.beamOnly !== 'On') stage(bgUrl, c.imageOpacity, 1.04);
       drawLightBeams(ctx,w,h,c,seconds);
