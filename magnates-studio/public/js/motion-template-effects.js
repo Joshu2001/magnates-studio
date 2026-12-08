@@ -928,6 +928,121 @@
       pick.textContent = 'Pick light source';
       status.setAttribute('role', 'status');
       panel.append(pick, status);
+      const editBeam = document.createElement('button');
+      editBeam.type = 'button';
+      editBeam.textContent = 'Edit beam on stage';
+      editBeam.setAttribute('aria-pressed', 'false');
+      panel.append(editBeam);
+      editBeam.onclick = () => {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const root = stage?.querySelector('.motion-template-effect');
+        const canvas = effectCanvas(root);
+        if (!canvas) return;
+        const existing = root.querySelector('[data-beam-handles]');
+        if (existing) {
+          existing.remove();
+          editBeam.setAttribute('aria-pressed', 'false');
+          return;
+        }
+        pending?.abort();
+        const overlay = document.createElement('div');
+        overlay.dataset.beamHandles = '';
+        overlay.style.cssText = 'position:absolute;inset:0;z-index:30;pointer-events:none';
+        const handles = ['Light origin', 'Beam aim', 'Beam spread'].map(title => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.title = title;
+          button.setAttribute('aria-label', title);
+          button.style.cssText = 'position:absolute;width:22px;height:22px;padding:0;border:2px solid #fff;background:#823cf0;border-radius:50%;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;cursor:grab;box-shadow:0 0 0 2px #171722';
+          overlay.append(button);
+          return button;
+        });
+        root.append(overlay);
+        editBeam.setAttribute('aria-pressed', 'true');
+        const redraw = (values = settings(id)) => {
+          const w = canvas.width, h = canvas.height;
+          const angle = renderer(id).lightAngle(values) * Math.PI / 180;
+          const arm = values.lightType === 'Window sunlight' ? w * values.windowCastDistance
+            : Math.min(w * values.reach, Math.min(w, h) * .26);
+          const side = Math.min(w, h) * (.05 + values.span * .22);
+          const x = values.x * w, y = values.y * h;
+          const tx = x + arm * Math.cos(angle), ty = y + arm * Math.sin(angle);
+          [[x, y], [tx, ty], [tx - side * Math.sin(angle), ty + side * Math.cos(angle)]].forEach(([px, py], i) => {
+            handles[i].style.left = (Math.min(.98, Math.max(.02, px / w)) * 100) + '%';
+            handles[i].style.top = (Math.min(.97, Math.max(.03, py / h)) * 100) + '%';
+          });
+        };
+        const apply = (patch, save = true) => {
+          const draft = window.tplGetContextualData(id)?.motionEffect || {};
+          const next = {...draft, ...patch};
+          if (save) {
+            Object.assign(current, patch);
+            window.tplSetContextualData(id, {motionEffect: next});
+            for (const [key, value] of Object.entries(patch)) {
+              const field = panel.querySelector('#motion-effect-' + key);
+              if (!field) continue;
+              field.value = value;
+              const output = field.parentElement.querySelector('output');
+              if (output && field.type === 'range') output.textContent = field.value;
+            }
+          }
+          const values = settings(id, next);
+          redraw(values);
+          step(stage, id, Number(root.dataset.time || 0), false, values);
+        };
+        handles.forEach((handle, index) => {
+          let drag;
+          handle.onpointerdown = event => {
+            if (event.button !== 0) return;
+            event.stopPropagation();
+            drag = {id: event.pointerId, initial: settings(id)};
+            handle.setPointerCapture(event.pointerId);
+          };
+          handle.onpointermove = event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            event.stopPropagation();
+            const rect = canvas.getBoundingClientRect();
+            const x = clamp((event.clientX - rect.left) / rect.width);
+            const y = clamp((event.clientY - rect.top) / rect.height);
+            const c = drag.initial;
+            const dx = (x - c.x) * canvas.width, dy = (y - c.y) * canvas.height;
+            const angle = renderer(id).lightAngle(c) * Math.PI / 180;
+            const normal = Math.abs(dy * Math.cos(angle) - dx * Math.sin(angle));
+            drag.patch = index === 0 ? {x, y} : index === 1
+              ? {aim: 'Custom angle', angle: Math.round(Math.atan2(dy, dx) * 180 / Math.PI)}
+              : {span: Math.min(1.5, Math.max(.04, (normal / Math.min(canvas.width, canvas.height) - .05) / .22))};
+            if (index === 1 && c.lightType === 'Window sunlight') {
+              drag.patch.windowCastDistance = Math.min(1.4, Math.max(.07, Math.hypot(dx, dy) / canvas.width));
+            }
+            if (c.motion === 'Classic sweep' || c.motion === 'Orbit') drag.patch.motion = 'Still';
+            apply(drag.patch, false);
+          };
+          handle.onlostpointercapture = () => {
+            if (drag?.patch && root.isConnected) apply(drag.patch);
+            drag = null;
+          };
+          handle.onclick = event => event.stopPropagation();
+          handle.onkeydown = event => {
+            if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
+            event.preventDefault();
+            const c = settings(id);
+            const delta = ['ArrowRight', 'ArrowDown'].includes(event.key) ? 1 : -1;
+            if (index === 0) {
+              const axis = ['ArrowLeft', 'ArrowRight'].includes(event.key) ? 'x' : 'y';
+              apply({[axis]: clamp(c[axis] + .01 * delta)});
+            } else if (index === 1) {
+              apply({aim: 'Custom angle', angle: ((renderer(id).lightAngle(c) + delta * 5 + 540) % 360) - 180});
+            } else {
+              apply({span: Math.min(1.5, Math.max(.04, c.span + .025 * delta))});
+            }
+          };
+        });
+        panel.oninput = () => { if (overlay.isConnected) queueMicrotask(() => redraw()); };
+        overlay.onkeydown = event => {
+          if (event.key === 'Escape') { overlay.remove(); editBeam.setAttribute('aria-pressed', 'false'); editBeam.focus(); }
+        };
+        redraw();
+      };
       let pending;
       pick.onclick = () => {
         if (pending) { pending.abort(); return; }
@@ -1332,6 +1447,8 @@
         panel.querySelectorAll('[data-field-key]').forEach((el) => {
           const k = el.getAttribute('data-field-key');
           if (lensOnlyKeys.has(k)) el.style.display = isLens ? '' : 'none';
+          if (k === 'projectorProp') el.style.display = lt === 'Projector' ? '' : 'none';
+          if (k.startsWith('window')) el.style.display = lt === 'Window sunlight' ? '' : 'none';
           if (k === 'count') el.style.display = lt === 'Laser fan' ? '' : 'none';
         });
       };

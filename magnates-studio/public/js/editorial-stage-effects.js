@@ -789,7 +789,15 @@
       ['scenePreset', 'Scene image', ['Auto (by light type)', 'Twilight sailboat', 'Foggy castle', 'Coastal lighthouse']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
       opacity('seaMotion', 'Sea motion strength', .65), opacity('skyMotion', 'Sky motion strength', .45),
-      ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse']],
+      ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse', 'Rotate clockwise', 'Rotate counterclockwise']],
+      ['aim', 'Beam direction', ['Custom angle', 'Right', 'Down right', 'Down', 'Down left', 'Left', 'Up left', 'Up', 'Up right']],
+      range('sweepRange', 'Sweep range (degrees)', 0, 180, 28, 1),
+      ['projectorProp', 'Projector cutout', ['Off', 'On']],
+      ['windowCoverage', 'Window illumination', ['Shafts and cast', 'Shafts only', 'Cast only']],
+      ['windowPanes', 'Lit window panes', ['All panes', 'Left panes', 'Right panes', 'Upper panes', 'Lower panes', 'Single pane']],
+      opacity('windowCast', 'Window cast strength', .65),
+      range('windowCastDistance', 'Window cast distance', .07, 1.4, .28),
+      range('windowCastSize', 'Window cast size', .1, 1.6, .55),
       ['color', 'Orb / beam color', '#fb923c'], ['orbMidColor', 'Orb mid color', '#f43f5e'], ['orbOuterColor', 'Orb outer color', '#a855f7'],
       opacity('orbIntensity', 'Orb intensity', .92), range('orbSize', 'Orb size', .3, 1.8, .85),
       ['ray1Color', 'Conic ray 1', '#fde047'], ['ray2Color', 'Conic ray 2', '#f97316'], ['ray3Color', 'Conic ray 3', '#a855f7'],
@@ -3430,7 +3438,7 @@
   const lighthouseUrl = '/assets/lighthouse-scene.jpg';
   const lighthouseLight = {
     x: .359, y: .177, color: '#ffc580', lightType: 'Projector',
-    motion: 'Sweep', angle: 5, span: .42, reach: 1.25
+    motion: 'Sweep', aim: 'Custom angle', angle: 5, span: .42, reach: 1.25, projectorProp: 'Off'
   };
   const lightSceneUrl = (tpl, c) => c.image || (
     c.scenePreset === 'Coastal lighthouse' ? lighthouseUrl :
@@ -3464,7 +3472,7 @@
   }
 
   let coastLayer;
-  function animateCoast(ctx, w, h, seconds, c) {
+  function animateCoast(ctx, w, h, seconds, duration, c) {
     const plate = loadImage(lighthouseUrl);
     if (!plate?.naturalWidth) return;
     coastLayer ||= document.createElement('canvas');
@@ -3472,7 +3480,7 @@
     if (coastLayer.width !== width) { coastLayer.width = width; coastLayer.height = height; }
     const layer = coastLayer.getContext('2d');
     const fit = Math.max(w / width, h / height) * 1.04;
-    const phase = Math.PI * 2 * seconds;
+    const phase = Math.PI * 2 * seconds / Math.max(.1, duration);
     for (const [name, strength] of [['sky', c.skyMotion], ['sea', c.seaMotion]]) {
       if (!strength) continue;
       const mask = loadImage('/assets/light-rays/lighthouse-' + name + '-mask.png');
@@ -3480,15 +3488,18 @@
       layer.clearRect(0, 0, width, height);
       layer.drawImage(plate, 0, 0, width, height);
       if (name === 'sky') {
-        const dx = (1 - Math.cos(phase * .14)) * 7 * strength;
-        layer.drawImage(plate, dx, 0, width, height);
+        for (let y = 0; y < 250; y++) {
+          const depth = y / 250;
+          const dx = (Math.sin(phase - depth) * (3 + depth * 8) + Math.sin(phase * 2 + depth * 4) * 1.4) * strength;
+          layer.drawImage(plate, 0, y * 2, plate.naturalWidth, 2, dx, y, width, 1);
+        }
       } else {
-        for (let y = 245; y < height; y += 2) {
+        for (let y = 245; y < height; y++) {
           const depth = (y - 245) / (height - 245);
-          const wave = Math.sin(phase * .65 - depth * 15);
+          const wave = .72 * Math.sin(phase * 2 - depth * 17) + .28 * Math.sin(phase * 3 - depth * 31);
           const dx = wave * (2 + depth * 10) * strength;
           const sy = Math.max(0, Math.min(height - 2, y + wave * depth * 5 * strength));
-          layer.drawImage(plate, 0, sy * 2, plate.naturalWidth, 4, dx, y, width, 2);
+          layer.drawImage(plate, 0, sy * 2, plate.naturalWidth, 2, dx, y, width, 1);
         }
       }
       layer.globalCompositeOperation = 'destination-in';
@@ -3499,6 +3510,66 @@
       ctx.drawImage(coastLayer, (w - width * fit) / 2, (h - height * fit) / 2, width * fit, height * fit);
       ctx.restore();
     }
+  }
+
+  const directions = {Right: 0, 'Down right': 45, Down: 90, 'Down left': 135,
+    Left: 180, 'Up left': -135, Up: -90, 'Up right': -45};
+  const lightAngle = c => directions[c.aim] ?? c.angle;
+
+  let windowLayer;
+  function drawWindowLight(ctx, w, h, c, x, y, angle, length, strength) {
+    const span = Math.min(w, h) * c.span;
+    const panes = [0, 1, 2, 3].filter(i => ({
+      'Left panes': i % 2 === 0, 'Right panes': i % 2 === 1, 'Upper panes': i < 2,
+      'Lower panes': i >= 2, 'Single pane': i === 0
+    })[c.windowPanes] ?? true);
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(angle);
+    if (c.windowCoverage !== 'Cast only') {
+      const fade = ctx.createLinearGradient(0, 0, length, 0);
+      fade.addColorStop(0, c.color);
+      fade.addColorStop(.17, c.color);
+      fade.addColorStop(1, 'transparent');
+      ctx.fillStyle = fade;
+      ctx.filter = `blur(${Math.max(1, h * .007)}px)`;
+      for (const i of panes) {
+        const edge = (i % 2 ? .08 : -.54) * span;
+        const end = length * (i < 2 ? .78 : 1);
+        ctx.globalAlpha = strength * (i < 2 ? .15 : .22);
+        ctx.beginPath();
+        ctx.moveTo(i < 2 ? 0 : span * .12, edge);
+        ctx.lineTo(end, edge * 1.66);
+        ctx.lineTo(end, (edge + .46 * span) * 1.66);
+        ctx.lineTo(i < 2 ? 0 : span * .12, edge + .46 * span);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.filter = 'none';
+    }
+    if (c.windowCoverage !== 'Shafts only' && c.windowCast > 0) {
+      const mask = loadImage('/assets/light-rays/window-panes.png');
+      if (mask?.naturalWidth) {
+        windowLayer ||= document.createElement('canvas');
+        if (windowLayer.width !== 256) windowLayer.width = windowLayer.height = 256;
+        const layer = windowLayer.getContext('2d');
+        layer.clearRect(0, 0, 256, 256);
+        for (const i of panes) {
+          const px = (i % 2) * 128, py = Math.floor(i / 2) * 128;
+          layer.drawImage(mask, px, py, 128, 128, px, py, 128, 128);
+        }
+        layer.globalCompositeOperation = 'source-in';
+        layer.fillStyle = c.color;
+        layer.fillRect(0, 0, 256, 256);
+        layer.globalCompositeOperation = 'source-over';
+        const size = span * c.windowCastSize * 2.7;
+        ctx.translate(w * c.windowCastDistance, 0);
+        ctx.transform(.7, .19, -.23, 1, 0, 0);
+        ctx.globalAlpha = strength * c.windowCast * .65;
+        ctx.drawImage(windowLayer, -size / 2, -size / 2, size, size);
+      }
+    }
+    ctx.restore();
   }
 
   function drawLightBeams(ctx, w, h, c, seconds) {
@@ -3512,7 +3583,9 @@
       : (c.y + (c.motion === 'Orbit' ? Math.cos(phase) * .07 : 0));
     const x = w * xRatio;
     const y = h * yRatio;
-    const angle = (c.angle + (isClassicSweep ? phase * 45 : 0)) * Math.PI / 180 + (c.motion === 'Sweep' ? Math.sin(phase) * .24 : 0);
+    const rotation = c.motion === 'Rotate clockwise' ? phase * 180 : c.motion === 'Rotate counterclockwise' ? -phase * 180
+      : isClassicSweep ? phase * 45 : c.motion === 'Sweep' ? Math.sin(phase) * c.sweepRange / 2 : 0;
+    const angle = (lightAngle(c) + rotation) * Math.PI / 180;
     const strength = c.strength * (c.motion === 'Pulse' ? .62 + .38 * Math.sin(phase) ** 2 : 1);
     const length = w * c.reach;
     const profiles = {
@@ -3545,7 +3618,7 @@
         ctx.save();
         ctx.globalCompositeOperation = 'color-dodge';
         ctx.globalAlpha = Math.min(1, (c.conicIntensity ?? .65) * strength);
-        const conicAngle = (c.angle + (isClassicSweep ? phase * 45 * (c.conicSpeed ?? 1) : 0)) * Math.PI / 180 + (c.motion === 'Sweep' ? Math.sin(phase) * .24 : 0);
+        const conicAngle = isClassicSweep ? (lightAngle(c) + phase * 45 * (c.conicSpeed ?? 1)) * Math.PI / 180 : angle;
         const conic = ctx.createConicGradient(conicAngle - Math.PI / 2, x, y);
         conic.addColorStop(0.0, hexRgba(c.ray1Color || '#fde047', 0.5));
         conic.addColorStop(0.15, 'transparent');
@@ -3585,7 +3658,23 @@
       ctx.restore();
       return;
     }
+    if (c.lightType === 'Projector' && c.projectorProp === 'On') {
+      const prop = loadImage('/assets/light-rays/projector-cutout.webp');
+      if (prop?.naturalWidth) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        const height = h * .24, width = height * prop.naturalWidth / prop.naturalHeight;
+        ctx.drawImage(prop, -width * .96, -height * .53, width, height);
+        ctx.restore();
+      }
+    }
     ctx.globalCompositeOperation = 'screen';
+    if (c.lightType === 'Window sunlight') {
+      drawWindowLight(ctx, w, h, c, x, y, angle, length, strength);
+      ctx.restore();
+      return;
+    }
     const laser = c.lightType === 'Laser' || c.lightType === 'Laser fan';
     if (laser) {
       const count = c.lightType === 'Laser' ? 1 : c.count;
@@ -3606,6 +3695,12 @@
         ctx.filter = 'none';
         ctx.globalAlpha = strength;
         ctx.fillRect(0, -core / 2, length, core);
+        const whiteCore = ctx.createLinearGradient(0, 0, length, 0);
+        whiteCore.addColorStop(0, '#fff');
+        whiteCore.addColorStop(.22, c.color);
+        whiteCore.addColorStop(1, 'transparent');
+        ctx.fillStyle = whiteCore;
+        ctx.fillRect(0, -core * .18, length, core * .36);
         ctx.restore();
       }
     } else {
@@ -3634,10 +3729,42 @@
         ctx.fill();
       }
       ctx.filter = 'none';
+      if (c.lightType === 'Projector') {
+        for (let i = 0; i < 19; i++) {
+          const ray = (i / 18 - .5) * spread * .48;
+          const flutter = .55 + .45 * Math.sin(phase * 3 + i * 2.7);
+          ctx.globalAlpha = strength * .07 * flutter;
+          ctx.beginPath();
+          ctx.moveTo(0, -h * .0008);
+          ctx.lineTo(length, ray - h * .003);
+          ctx.lineTo(length, ray + h * .003);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
       ctx.rotate(-angle);
       ctx.translate(-x, -y);
     }
-    glow(ctx, x, y, h * (laser ? .055 : .16), c.flare, c.flareOpacity * strength);
+    glow(ctx, x, y, h * (laser ? .055 : .085), c.color, c.flareOpacity * strength);
+    if (laser) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      for (let i = 0; i < 4; i++) {
+        ctx.rotate(Math.PI / 4);
+        const radius = h * (i % 2 ? .031 : .055);
+        const flare = ctx.createLinearGradient(-radius, 0, radius, 0);
+        flare.addColorStop(0, 'transparent');
+        flare.addColorStop(.45, c.color);
+        flare.addColorStop(.5, '#fff');
+        flare.addColorStop(.55, c.color);
+        flare.addColorStop(1, 'transparent');
+        ctx.fillStyle = flare;
+        ctx.globalAlpha = strength * c.flareOpacity;
+        ctx.fillRect(-radius, -h * .0013, radius * 2, h * .0026);
+      }
+      ctx.restore();
+    }
     ctx.restore();
   }
 
@@ -3862,7 +3989,7 @@
       const bgUrl = lightSceneUrl(tpl, c);
       if (c.beamOnly !== 'On') {
         stage(bgUrl, c.imageOpacity, 1.04);
-        if (bgUrl === lighthouseUrl) animateCoast(ctx, w, h, seconds, c);
+        if (bgUrl === lighthouseUrl) animateCoast(ctx, w, h, seconds, duration, c);
       }
       const legacyOrigin = bgUrl === lighthouseUrl && c.x === .36 && c.y === .20;
       drawLightBeams(ctx,w,h,legacyOrigin ? {
@@ -3872,5 +3999,5 @@
     }
     ctx.restore();
   }
-  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming, sampleLight, lighthouseLight};
+  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming, sampleLight, lighthouseLight, lightAngle};
 })();
