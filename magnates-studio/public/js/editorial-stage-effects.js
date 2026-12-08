@@ -787,12 +787,12 @@
     'light-rays-lens-leaks': [
       ['lightType', 'Light type', ['Lens leak & rays', 'Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
-      ['motion', 'Beam motion', ['Still', 'Sweep', 'Orbit', 'Pulse']],
+      ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse']],
       ['color', 'Beam color', '#fb923c'], ['flare', 'Source glow color', '#22d3ee'],
-      range('speed', 'Beam speed', 0, 5, .8), opacity('strength', 'Beam intensity', .85),
-      range('angle', 'Beam angle', -180, 180, -35, 1), range('span', 'Beam spread', .04, 1.5, .45),
+      range('speed', 'Beam speed', 0, 5, 1), opacity('strength', 'Beam intensity', .85),
+      range('angle', 'Beam angle', -180, 180, 0, 1), range('span', 'Beam spread', .04, 1.5, .45),
       range('count', 'Laser fan beam count', 1, 20, 5, 1), range('reach', 'Beam reach', .1, 2, 1.1),
-      range('x', 'Light origin X', 0, 1, .72), range('y', 'Light origin Y', 0, 1, .38),
+      range('x', 'Light origin X', 0, 1, .5), range('y', 'Light origin Y', 0, 1, .35),
       opacity('flareOpacity', 'Source glow', .72), opacity('imageOpacity', 'Image opacity')
     ],
     'magnates-media-printer-glitch-card': [
@@ -3422,9 +3422,16 @@
   // Draw beams over the current scene or into an empty alpha canvas.
   function drawLightBeams(ctx, w, h, c, seconds) {
     const phase = seconds * c.speed;
-    const x = w * (c.x + (c.motion === 'Orbit' ? Math.sin(phase) * .07 : 0));
-    const y = h * (c.y + (c.motion === 'Orbit' ? Math.cos(phase) * .07 : 0));
-    const angle = c.angle * Math.PI / 180 + (c.motion === 'Sweep' ? Math.sin(phase) * .24 : 0);
+    const isClassicSweep = c.motion === 'Classic sweep';
+    const xRatio = isClassicSweep
+      ? clamp(c.x + Math.sin(phase * 1.8) * .35)
+      : (c.x + (c.motion === 'Orbit' ? Math.sin(phase) * .07 : 0));
+    const yRatio = isClassicSweep
+      ? clamp(c.y + Math.cos(phase * 1.2) * .25)
+      : (c.y + (c.motion === 'Orbit' ? Math.cos(phase) * .07 : 0));
+    const x = w * xRatio;
+    const y = h * yRatio;
+    const angle = (c.angle + (isClassicSweep ? phase * 45 : 0)) * Math.PI / 180 + (c.motion === 'Sweep' ? Math.sin(phase) * .24 : 0);
     const strength = c.strength * (c.motion === 'Pulse' ? .62 + .38 * Math.sin(phase) ** 2 : 1);
     const length = w * c.reach;
     const profiles = {
@@ -3482,9 +3489,9 @@
       const streakH = Math.max(3, h * .0065);
       const streakGrad = ctx.createLinearGradient(0, y, w, y);
       streakGrad.addColorStop(0, 'transparent');
-      streakGrad.addColorStop(Math.max(.08, c.x - .38), c.flare);
-      streakGrad.addColorStop(Math.min(.92, Math.max(.08, c.x)), '#ffffff');
-      streakGrad.addColorStop(Math.min(.96, c.x + .38), c.flare);
+      streakGrad.addColorStop(Math.max(.08, xRatio - .38), c.flare);
+      streakGrad.addColorStop(Math.min(.92, Math.max(.08, xRatio)), '#ffffff');
+      streakGrad.addColorStop(Math.min(.96, xRatio + .38), c.flare);
       streakGrad.addColorStop(1, 'transparent');
 
       ctx.save();
