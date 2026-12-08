@@ -1149,19 +1149,24 @@
   pointer-events: auto !important;
 }
 
-/* Ensure seek bar & thumb are prominent and responsive in video mode */
-#tpl-modal-player-hud:hover .tpl-hud-scrubber-track {
+/* Ensure seek bar & thumb are prominent and responsive in video mode across all HUDs */
+#tpl-modal-player-hud:hover .tpl-hud-scrubber-track,
+#magnates-bp-player-hud:hover .tpl-hud-scrubber-track,
+.tpl-modal-player-hud:hover .tpl-hud-scrubber-track {
   height: 5px !important;
 }
-#tpl-modal-player-hud:hover .tpl-hud-scrubber-thumb {
+#tpl-modal-player-hud:hover .tpl-hud-scrubber-thumb,
+#magnates-bp-player-hud:hover .tpl-hud-scrubber-thumb,
+.tpl-modal-player-hud:hover .tpl-hud-scrubber-thumb {
   transform: translateY(-50%) scale(1) !important;
 }
 
-/* Hide ONLY the duplicate bottom playback bar below the stage (keep all top-left/top-right stage controls & Templates Library visible!) */
+/* Hide legacy floating BP toolbar & duplicate bottom playback bar below the stage (keep .rg-stage-toolbar visible!) */
+#magnates-bp-floating-toolbar,
 #tpl-modal-playback-bar,
 .rg-legacy-playback-hidden,
 .rg-playback-bar,
-#magnates-bp-canvas-box > *:not(#magnates-bp-stage) {
+#magnates-bp-canvas-box > *:not(#magnates-bp-stage):not(.rg-stage-toolbar) {
   display: none !important;
 }
 

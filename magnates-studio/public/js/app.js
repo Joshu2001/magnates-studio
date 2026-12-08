@@ -36847,17 +36847,21 @@ window.syncUniversal3DStageMode = function (is3D) {
   ];
   toggleBtns.forEach((btn) => {
     if (!btn) return;
-    btn.style.background = is3D ? 'rgba(46,255,198,0.25)' : 'rgba(168,85,247,0.15)';
-    btn.style.borderColor = is3D ? '#2effc6' : 'rgba(168,85,247,0.5)';
-    btn.style.color = is3D ? '#2effc6' : '#c084fc';
-    const dot = btn.querySelector('span:first-child');
-    if (dot) {
-      dot.style.background = is3D ? '#2effc6' : '#a855f7';
-      dot.style.boxShadow = is3D ? '0 0 10px #2effc6' : '0 0 8px #a855f7';
+    btn.setAttribute('aria-pressed', String(is3D));
+    btn.classList.toggle('active', is3D);
+    if (!btn.closest('.rg-stage-toolbar')) {
+      btn.style.background = is3D ? 'rgba(46,255,198,0.25)' : 'rgba(168,85,247,0.15)';
+      btn.style.borderColor = is3D ? '#2effc6' : 'rgba(168,85,247,0.5)';
+      btn.style.color = is3D ? '#2effc6' : '#c084fc';
+      const dot = btn.querySelector('span:first-child');
+      if (dot) {
+        dot.style.background = is3D ? '#2effc6' : '#a855f7';
+        dot.style.boxShadow = is3D ? '0 0 10px #2effc6' : '0 0 8px #a855f7';
+      }
     }
-    const lbl = btn.querySelector('#label-3d-mode, #magnates-bp-hud-preset');
+    const lbl = btn.querySelector('#label-3d-mode, #magnates-bp-edit-mode-label, #magnates-bp-hud-preset');
     if (lbl) {
-      lbl.textContent = is3D ? '3D EDIT: ON' : '3D EDIT MODE';
+      lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
     }
   });
 };
@@ -60657,9 +60661,15 @@ function updateMagnatesBPVisualStyles() {
   const sceneNumLabel = isFullFlow
     ? (p < tShiftRight ? 'Scene 1' : (p < tGlobeStart ? 'Scene 2' : (p < sceneBOffset ? 'Scene 3' : (p < tScene5Start ? 'Scene 4' : 'Scene 5'))))
     : (isBrandOnly ? 'Scene 1' : (isProductsOnly ? 'Scene 2' : (isGlobeOnly ? 'Scene 3' : (isScene5Only ? 'Scene 5' : 'Scene 4'))));
-  const timeText = `${p.toFixed(1)}s / ${dur.toFixed(1)}s (${sceneNumLabel})`;
+  const timeText = `${p.toFixed(1)}s / ${dur.toFixed(1)}s \u00B7 ${sceneNumLabel}`;
   if (timerEl) timerEl.textContent = timeText;
-  if (hudTimecode) hudTimecode.textContent = `${p.toFixed(2)}s / ${dur.toFixed(1)}s`;
+  if (hudTimecode) {
+    const fmtMMSS = (sec) => {
+      const s = Math.max(0, Math.floor(sec || 0));
+      return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    };
+    hudTimecode.textContent = `${fmtMMSS(p)} / ${fmtMMSS(dur)}`;
+  }
   if (scrubberFill) scrubberFill.style.width = `${Math.max(0, Math.min(100, (p / dur) * 100)).toFixed(1)}%`;
 
   // Sync Cutout & Logo Image Sources & Inspector Thumbnails
@@ -62361,9 +62371,7 @@ function updateMagnatesBPVisualStyles() {
   // Persist shared state so all 3 linked templates stay bidirectionally synchronized
   saveMagnatesBPSharedSyncState();
 
-  // Update HUD Phase Indicator & Layer Stack Subtitles
-  const presetDef = MAGNATES_BP_PRESETS[magnatesBPState.preset];
-  if (hudPreset && presetDef) hudPreset.textContent = presetDef.hudPreset;
+  // HUD Phase & Playback Speed sync
 
   let phaseText = "PHASE: INTRO BUILD";
   if (isPrinterScene) {
@@ -62507,7 +62515,7 @@ function renderMagnatesBPLoop(timestamp) {
   const dt = (timestamp - magnatesBPState.lastTimestamp) / 1000;
   magnatesBPState.lastTimestamp = timestamp;
 
-  magnatesBPState.playhead += dt;
+  magnatesBPState.playhead += dt * (magnatesBPState.playbackSpeed || 1);
   if (magnatesBPState.playhead > magnatesBPState.duration) {
     magnatesBPState.playhead = 0;
   }
@@ -63810,6 +63818,13 @@ function bindMagnatesPaperBlueprintSuiteModalControls() {
   document.getElementById('btn-magnates-bp-hud-play')?.addEventListener('click', togglePlay);
   document.getElementById('btn-magnates-bp-reset')?.addEventListener('click', replaySeq);
   document.getElementById('btn-magnates-bp-hud-replay')?.addEventListener('click', replaySeq);
+  const bpHudSpeedSelect = document.getElementById('magnates-bp-hud-speed-select');
+  if (bpHudSpeedSelect && !bpHudSpeedSelect.dataset.boundSpeed) {
+    bpHudSpeedSelect.dataset.boundSpeed = '1';
+    bpHudSpeedSelect.addEventListener('change', () => {
+      magnatesBPState.playbackSpeed = parseFloat(bpHudSpeedSelect.value) || 1;
+    });
+  }
 
   // Customizable Seek Step (Default: 4 seconds; supports Seconds `s` or Milliseconds `ms`) & Volume Controls
   if (typeof magnatesBPState.seekStepVal !== 'number') magnatesBPState.seekStepVal = 4;
@@ -63984,6 +63999,16 @@ function bindMagnatesPaperBlueprintSuiteModalControls() {
       magnatesBPState.playhead = ratio * magnatesBPState.duration;
       updateMagnatesBPVisualStyles();
     };
+    const bpTooltip = document.getElementById('magnates-bp-hud-preview-tooltip');
+    const bpTooltipTime = document.getElementById('magnates-bp-hud-tooltip-time');
+    scrubberWrap.addEventListener('mousemove', (e) => {
+      if (!bpTooltip || !bpTooltipTime) return;
+      const rect = scrubberWrap.getBoundingClientRect();
+      const ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+      const sec = Math.floor(ratio * (magnatesBPState.duration || 0));
+      bpTooltipTime.textContent = `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}`;
+      bpTooltip.style.left = `${(ratio * 100).toFixed(1)}%`;
+    });
     scrubberWrap.addEventListener('mousedown', (e) => {
       isScrubbing = true;
       scrubToEvent(e);

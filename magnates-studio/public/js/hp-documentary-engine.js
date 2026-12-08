@@ -1439,16 +1439,7 @@
       });
     });
 
-    const hudPreset = document.getElementById('magnates-bp-hud-preset');
-    if (hudPreset) hudPreset.textContent = activeCh.hudPreset;
-    const hudAnim = document.getElementById('magnates-bp-hud-anim');
-    if (hudAnim) {
-      const activeLayerNames = (activeCh.layers || [])
-        .filter((l) => localT >= l.inTime && localT <= l.outTime)
-        .map((l) => l.label)
-        .join(' + ');
-      hudAnim.textContent = `${activeCh.code} // ${activeLayerNames || activeCh.shortTitle}`;
-    }
+    // Stage HUD preset/anim badges removed in favor of unified .rg-stage-toolbar & RegaarderContextualToolbar
   }
 
   // Build the 4-Tab Contextual Inspector (Content, Motion, Look, Effects + Advanced Controls) for Chapters 2..10

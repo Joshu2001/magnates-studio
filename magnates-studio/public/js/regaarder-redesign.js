@@ -2442,12 +2442,40 @@
     const legacyHeader = modalBox.children[0];
     if (legacyHeader) legacyHeader.classList.add('rg-legacy-header-hidden');
 
-    // Hide all legacy playback rows/pills beneath #magnates-bp-stage inside #magnates-bp-canvas-box (keep ONLY the hover HUD)
+    // Hide all legacy playback rows/pills beneath #magnates-bp-stage inside #magnates-bp-canvas-box (keep stage and unified .rg-stage-toolbar visible)
     Array.from(canvasBox.children).forEach((child) => {
-      if (child !== stage) {
+      if (child !== stage && !child.classList.contains('rg-stage-toolbar')) {
         child.classList.add('rg-legacy-playback-hidden');
       }
     });
+
+    // Wire Aspect Ratio Switcher inside #magnates-bp-stage-toolbar
+    const bpAspectBtn = document.getElementById('bp-modal-btn-aspect');
+    const bpAspectMenu = document.getElementById('bp-modal-aspect-menu');
+    const bpAspectVal = document.getElementById('bp-modal-val-aspect');
+    if (bpAspectBtn && bpAspectMenu && !bpAspectBtn.dataset.boundAspect) {
+      bpAspectBtn.dataset.boundAspect = '1';
+      const aspectLabels = { '16:9': '16:9 YouTube', '9:16': '9:16 TikTok', '1:1': '1:1 Square', '4:5': '4:5 Portrait', '21:9': '21:9 Cinema' };
+      bpAspectBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        bpAspectMenu.style.display = bpAspectMenu.style.display === 'none' || !bpAspectMenu.style.display ? 'block' : 'none';
+      });
+      bpAspectMenu.querySelectorAll('[data-bp-ratio]').forEach((opt) => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const ratio = opt.getAttribute('data-bp-ratio') || '16:9';
+          stage.style.aspectRatio = ratio.replace(':', ' / ');
+          if (bpAspectVal) bpAspectVal.textContent = aspectLabels[ratio] || ratio;
+          bpAspectMenu.querySelectorAll('[data-bp-ratio]').forEach((b) => b.classList.toggle('active', b === opt));
+          bpAspectMenu.style.display = 'none';
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('#bp-modal-btn-aspect') && !e.target.closest('#bp-modal-aspect-menu')) {
+          bpAspectMenu.style.display = 'none';
+        }
+      });
+    }
 
     // CRITICAL FIX: workspaceRow is the parent of #magnates-bp-preview-col AND #magnates-bp-inspector-col
     const workspaceRow = previewCol ? previewCol.parentElement : canvasBox.parentElement;
