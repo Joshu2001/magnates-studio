@@ -38,7 +38,8 @@
     highlightBlur: ['Highlight blur', 0.85, 0, 12, 0.05, ' px'],
     surroundingBlur: ['Extra surrounding blur', 0, 0, 16, 0.25, ' px'],
     highlightIntensity: ['Highlight intensity', 100, 0, 200, 1, '%'],
-    vignetteIntensity: ['Vignette intensity', 100, 0, 200, 1, '%']
+    vignetteIntensity: ['Vignette intensity', 100, 0, 200, 1, '%'],
+    vignetteSize: ['Vignette size', 100, 55, 150, 1, '%']
   };
   const defaultColor = '#a69f44';
 
@@ -52,10 +53,36 @@
     return /^#[0-9a-f]{6}$/i.test(data?.auraHighlightColor) ? data.auraHighlightColor : defaultColor;
   }
 
+  function vignetteColor(data) {
+    return /^#[0-9a-f]{6}$/i.test(data?.auraVignetteColor) ? data.auraVignetteColor : '#000000';
+  }
+
   function imageKind(data) {
-    if (color(data) !== defaultColor ||
-        Object.keys(controls).some(key => value(data, key) !== controls[key][1])) return 'clean';
-    return String(data?.auraWord ?? '').trim() ? 'paper' : 'frame';
+    const editable = String(data?.auraWord ?? '').trim() || color(data) !== defaultColor ||
+      ['highlightBlur', 'highlightIntensity', 'surroundingBlur'].some(key => value(data, key) !== controls[key][1]);
+    return editable ? 'clean' : 'neutral';
+  }
+
+  function drawVignette(ctx, width, height, data) {
+    const intensity = value(data, 'vignetteIntensity') / 100;
+    if (!intensity) return;
+    const size = value(data, 'vignetteSize') / 100;
+    const rx = width * .59 * size;
+    const ry = height * .59 * size;
+    const hex = vignetteColor(data);
+    const channels = [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
+    ctx.save();
+    ctx.translate(width / 2, height / 2);
+    ctx.scale(rx, ry);
+    const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+    for (let stop = 0; stop <= 10; stop++) {
+      const radius = stop / 10;
+      const opacity = Math.min(.98, .64 * intensity * radius ** 2.6);
+      gradient.addColorStop(radius, 'rgba(' + channels.join(',') + ',' + opacity + ')');
+    }
+    ctx.fillStyle = gradient;
+    ctx.fillRect(-width / (2 * rx), -height / (2 * ry), width / rx, height / ry);
+    ctx.restore();
   }
 
   function draw(ctx, width, height, data, time) {
@@ -83,7 +110,7 @@
         ctx.filter = 'none';
       }
     }
-    if (kind !== 'frame' && source.naturalWidth) {
+    if (kind === 'clean' && source.naturalWidth) {
       const [weight, family] = fonts[index % fonts.length].split(' ');
       const font = family || weight;
       const bold = family ? 'bold ' : '';
@@ -110,22 +137,9 @@
       ctx.fillStyle = '#181a16';
       ctx.fillText(prefix + word + suffix, left - ctx.measureText(prefix).width, 316);
       ctx.filter = 'none';
-      if (kind === 'clean') {
-        const vignette = value(data, 'vignetteIntensity') / 100;
-        ctx.save();
-        ctx.translate(240, 306);
-        ctx.scale(480 * .61, 600 * .62);
-        const gradient = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
-        for (let stop = 0; stop <= 10; stop++) {
-          const radius = stop / 10;
-          gradient.addColorStop(radius, 'rgba(0,0,0,' + Math.min(.96, .64 * vignette * radius ** 2.6) + ')');
-        }
-        ctx.fillStyle = gradient;
-        ctx.fillRect(-1, -1, 2, 2);
-        ctx.restore();
-      }
     }
     ctx.restore();
+    if (source.naturalWidth) drawVignette(ctx, width, height, data);
   }
 
   function step(stage, time, data) {
@@ -154,17 +168,19 @@
 
   function inspector(container, data) {
     const sliders = Object.entries(controls).map(([key, [label, , min, max, step, unit]]) =>
-      '<label>' + label + ' <input data-aura-style="' + key + '" type="range" min="' + min +
+      '<label>' + label + ' <input aria-label="' + label + '" title="' + label + '" data-aura-style="' + key + '" type="range" min="' + min +
       '" max="' + max + '" step="' + step + '"><output data-unit="' + unit + '"></output></label>').join('');
-    container.innerHTML = '<div style="display:grid;gap:12px;width:100%"><label>Highlight text <input data-aura-word type="text" maxlength="80" placeholder="Aura"></label><label>Speed <input data-aura-speed type="range" min=".25" max="3" step=".05"><output></output></label><label>Highlight color <input data-aura-color type="color"></label>' + sliders + '</div>';
+    container.innerHTML = '<div style="display:grid;gap:12px;width:100%"><label>Highlight text <input data-aura-word type="text" maxlength="80" placeholder="Aura"></label><label>Speed <input aria-label="Speed" title="Speed" data-aura-speed type="range" min=".25" max="3" step=".05"><output></output></label><label>Highlight color <input aria-label="Highlight color" data-aura-color type="color"></label><label>Vignette color <input aria-label="Vignette color" data-aura-vignette-color type="color"></label>' + sliders + '</div>';
     const word = container.querySelector('[data-aura-word]');
     const rate = container.querySelector('[data-aura-speed]');
     const picker = container.querySelector('[data-aura-color]');
+    const vignettePicker = container.querySelector('[data-aura-vignette-color]');
     const output = rate.nextElementSibling;
     const fields = [...container.querySelectorAll('[data-aura-style]')];
     word.value = data?.auraWord || '';
     rate.value = speed(data);
     picker.value = color(data);
+    vignettePicker.value = vignetteColor(data);
     for (const field of fields) {
       field.value = value(data, field.dataset.auraStyle);
       field.nextElementSibling.textContent = field.value + field.nextElementSibling.dataset.unit;
@@ -173,6 +189,7 @@
     function update() {
       const config = { ...data, auraMode:true, auraWord:word.value, speed:Number(rate.value) };
       config.auraHighlightColor = picker.value;
+      config.auraVignetteColor = vignettePicker.value;
       for (const field of fields) {
         config[field.dataset.auraStyle] = Number(field.value);
         field.nextElementSibling.textContent = field.value + field.nextElementSibling.dataset.unit;
@@ -198,6 +215,7 @@
     word.addEventListener('input', update);
     rate.addEventListener('input', update);
     picker.addEventListener('input', update);
+    vignettePicker.addEventListener('input', update);
     for (const field of fields) field.addEventListener('input', update);
   }
 
