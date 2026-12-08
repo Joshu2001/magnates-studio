@@ -3654,7 +3654,7 @@
     return null;
   }
 
-  function organizeUniversalTemplateControls() {
+  function organizeUniversalTemplateControlsCore() {
     if (!universalShellRefs) mountUniversalTemplateCustomizerShell();
     if (!universalShellRefs) return;
 
@@ -3992,6 +3992,14 @@
       `;
       advDrawer.appendChild(cleanAdvFallback);
     }
+  }
+  function organizeUniversalTemplateControls() {
+    organizeUniversalTemplateControlsCore();
+    const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+    if (universalShellRefs?.panes) {
+      window.RegaarderStudioPreviewFx?.appendToInspector(activeTplId, universalShellRefs.panes);
+    }
+    window.RegaarderStudioPreviewFx?.applyToStage(document.getElementById('tpl-modal-preview-stage'), activeTplId);
   }
   window.organizeUniversalTemplateControls = organizeUniversalTemplateControls;
 
@@ -7139,6 +7147,7 @@ setInterval(() => {
   function closeMenu() {
     if (activeMenuEl) {
       activeMenuEl.stopMotionPreview?.();
+      activeMenuEl.stopStudioFxPreview?.();
       activeMenuEl.remove();
       activeMenuEl = null;
     }
@@ -7280,11 +7289,32 @@ setInterval(() => {
         <span class="rg-cta-title">${String(label).replace(/[<>&"]/g, '')}</span>
         <span class="rg-cta-badge">${schema.badge}</span>
       </div>
+      <div class="rg-cta-search-wrap">
+        <input type="search" class="rg-cta-search" placeholder="Search actions (e.g. zoom, cut)..." aria-label="Search template actions and effects">
+      </div>
+      <div class="rg-cta-scroll">
       ${menuItems.map((it) => it.sep
         ? '<div class="rg-cta-sep"></div>'
         : `<button type="button" class="rg-cta-item ${it.ai ? 'is-ai' : ''} ${it.danger ? 'is-danger' : ''}" data-cta-id="${it.id}">${it.label}</button>`
       ).join('')}
+      </div>
     `;
+    const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+    const scrollHost = menu.querySelector('.rg-cta-scroll');
+    if (window.RegaarderStudioPreviewFx && scrollHost) {
+      scrollHost.appendChild(window.RegaarderStudioPreviewFx.buildContextMenuSection(menu, activeTplId, closeMenu));
+    }
+    const searchInput = menu.querySelector('.rg-cta-search');
+    searchInput?.addEventListener('input', () => {
+      const q = searchInput.value.trim().toLowerCase();
+      menu.querySelectorAll('.rg-cta-item').forEach((btn) => {
+        const match = !q || btn.textContent.toLowerCase().includes(q);
+        btn.hidden = !match;
+      });
+      menu.querySelectorAll('.rg-cta-group-label, .rg-cta-sep').forEach((sep) => {
+        sep.hidden = Boolean(q);
+      });
+    });
     const balance = opts.targetEl?.closest('.b-sheet-asset')?.closest('.tpl-balance');
     const documentMotions = window.DocumentArticleFxEngine?.actions;
     if (balance && documentMotions) {
@@ -7312,7 +7342,7 @@ setInterval(() => {
           window.replayCustomizerMotion?.();
         });
       });
-      menu.querySelector('.rg-cta-header').after(panel);
+      scrollHost?.prepend(panel);
     }
     document.body.appendChild(menu);
     activeMenuEl = menu;
