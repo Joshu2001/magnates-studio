@@ -2097,7 +2097,7 @@
   const body=document.createElement('div');body.className='rm-task-body';
   for(const node of [...section.childNodes])body.appendChild(node);
   details.appendChild(body);section.appendChild(details);section.dataset.rmInspector='true';
-  const essential=section.dataset.rmAlwaysOpen==='true'||/choose a scene|stage backdrop mode|shape & pose/i.test(title.textContent);
+  const essential=section.dataset.rmAlwaysOpen==='true'||/^scene settings$|choose a scene|stage backdrop mode|shape & pose/i.test(title.textContent);
   details.open=disclosureState.has(key)?disclosureState.get(key):section.dataset.rmStartClosed!=='true'&&essential;
   summary.setAttribute('aria-expanded',String(details.open));
   details.addEventListener('toggle',()=>{disclosureState.set(key,details.open);summary.setAttribute('aria-expanded',String(details.open));});
