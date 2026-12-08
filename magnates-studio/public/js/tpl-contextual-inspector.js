@@ -6646,9 +6646,55 @@
     return null;
   }
 
+  const mapRegionNames = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' });
+  const mapFlagCodes = Array.from({ length: 676 }, (_, i) =>
+    String.fromCharCode(65 + Math.floor(i / 26), 65 + i % 26))
+    .filter(code => /^[A-Z]{2}$/.test(code) && mapRegionNames.of(code) && !['EU', 'UN', 'ZZ', 'XA', 'XB'].includes(code))
+    .sort((a, b) => mapRegionNames.of(a).localeCompare(mapRegionNames.of(b)));
+  const mapFlagPhases = { off: 'Hidden', always: 'Throughout playback', departure: 'At departure',
+    travel: 'While traveling', arrival: 'At arrival', active: 'While this leg is active', custom: 'Custom timing' };
+  const mapVehicleShapes = { default: 'Match travel mode', plane: 'Plane', ship: 'Ship', train: 'Train',
+    line: 'Circle', diamond: 'Diamond', square: 'Square', none: 'Hidden' };
+  const mapEscape = value => String(value ?? '').replace(/[&<>"']/g, char =>
+    ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+
+  function mapFlagText(code, withName) {
+    if (!mapFlagCodes.includes(code)) return '';
+    const emoji = [...code].map(char => String.fromCodePoint(char.charCodeAt(0) + 127397)).join('');
+    return withName ? `${emoji} ${mapRegionNames.of(code)}` : emoji;
+  }
+
+  function mapAnnotationWindow(timing, phase, delay, seconds) {
+    const { start, duration, cycle } = timing;
+    if (phase === 'always') return { start: 0, duration: cycle, cycle, hold: 0 };
+    if (phase === 'departure') return { start, duration: Math.min(.65, duration), cycle, hold: 0 };
+    if (phase === 'travel') return { start, duration, cycle, hold: 0 };
+    if (phase === 'arrival') return { start: start + duration, duration: .65, cycle, hold: 0 };
+    if (phase === 'active') return timing;
+    if (phase === 'custom') {
+      const offset = Math.max(0, Number(delay) || 0);
+      const remaining = duration + .65 - offset;
+      if (remaining <= 0) return null;
+      return { start: start + offset, duration: Math.min(remaining, Math.max(.1, Number(seconds) || 1)), cycle, hold: 0 };
+    }
+    return null;
+  }
+
+  function mapLegAnnotations(route, index, timing) {
+    const label = String(route.vehicleLabel || '').trim().slice(0, 24)
+      || (route.autoNumber ? String(index + 1).padStart(2, '0') : '');
+    const annotations = label ? [{ place: 'vehicle', text: label, window: timing }] : [];
+    for (const place of ['origin', 'destination', 'vehicle']) {
+      const text = mapFlagText(route[place + 'Flag'], !!route[place + 'FlagName']);
+      const window = mapAnnotationWindow(timing, route[place + 'FlagPhase'], route[place + 'FlagDelay'], route[place + 'FlagSeconds']);
+      if (text && window) annotations.push({ place, text, window });
+    }
+    return annotations;
+  }
+
   function mapLegAnimation(timing, attribute, idle, active) {
     const start = timing.start / timing.cycle;
-    const end = Math.min(1, (timing.start + timing.duration + .65) / timing.cycle);
+    const end = Math.min(1, (timing.start + timing.duration + (timing.hold ?? .65)) / timing.cycle);
     if (!start && end >= 1) return '';
     const frames = [[0, start ? idle : active]];
     if (start) frames.push([start, active]);
@@ -6699,6 +6745,11 @@
           </g>
         </g>
       `;
+    }
+    if (mode === 'diamond' || mode === 'square') {
+      const path = mode === 'diamond' ? 'M0 -4L4 0L0 4L-4 0Z' : 'M-3 -3H3V3H-3Z';
+      return `<g opacity="${br}">${visibility}<g><animateMotion ${motion} repeatCount="indefinite"><mpath href="#${pathId}"/></animateMotion>
+        <path d="${path}" fill="${col}" stroke="white" stroke-width=".7"/></g></g>`;
     }
     if (mode === 'line') {
       return `
@@ -7074,6 +7125,20 @@
         `;
       }
 
+      const timing = mapLegTiming(activeRoutes, idx);
+      const annotations = mapLegAnnotations(rt, idx, timing).map((annotation, index) => {
+        const { place, text } = annotation;
+        const point = place === 'origin' ? p1 : p2;
+        const start = timing.start / timing.cycle;
+        const moving = place === 'vehicle';
+        const motion = moving ? `<animateMotion dur="${timing.cycle}s" calcMode="linear" keyPoints="${start ? '0;' : ''}0;1;1" keyTimes="0;${start ? start + ';' : ''}${(timing.start+timing.duration)/timing.cycle};1" repeatCount="indefinite"><mpath href="#${pathId}"/></animateMotion>` : '';
+        return `<g ${moving ? '' : `transform="translate(${point.x} ${point.y})"`}>
+          ${mapLegAnimation(annotation.window, 'visibility', 'hidden', 'visible')}${motion}
+          <text x="0" y="${moving ? -9 - index * 5 : 10}" text-anchor="middle" fill="white" stroke="#101a2a"
+            stroke-width="1.25" paint-order="stroke" font-size="4.7" font-family="system-ui, sans-serif">${mapEscape(text)}</text></g>`;
+      }).join('');
+      const shape = rt.vehicleShape && rt.vehicleShape !== 'default' ? rt.vehicleShape : rt.mode || 'plane';
+      const vehicleColor = /^#[0-9a-f]{6}$/i.test(rt.vehicleColor) ? rt.vehicleColor : col;
       return `
         <g class="map-route-group" data-route-idx="${idx}">
           ${mapLegAnimation(mapLegTiming(activeRoutes, idx), 'opacity', '.55', '1')}
@@ -7088,7 +7153,8 @@
           ${destNodeHtml}
 
           <!-- Moving Transit Vehicle (Jet / Train / Ship) along Great-Circle Arc -->
-          ${buildTransitVehicleSvg(rt.mode || "plane", pathId, col, idx, planeBrightness, mapLegTiming(activeRoutes, idx))}
+          ${buildTransitVehicleSvg(shape, pathId, vehicleColor, idx, planeBrightness, timing)}
+          ${annotations}
         </g>
       `;
     }).join("") : "";
@@ -7860,6 +7926,11 @@
 
       const makeVehicle = (mode, color, opacity) => {
         const material = new THREE.MeshStandardMaterial({ color, roughness: .52, transparent: true, opacity, side: THREE.DoubleSide });
+        if (mode === 'square' || mode === 'diamond') {
+          const geometry = new THREE.BoxGeometry(.026, .026, .008);
+          if (mode === 'diamond') geometry.rotateZ(Math.PI / 4);
+          return new THREE.Mesh(geometry, material);
+        }
         if (mode === "line") return new THREE.Mesh(new THREE.SphereGeometry(0.01, 12, 12), material);
         if (mode !== "ship" && mode !== "train") {
           material.dispose();
@@ -7978,11 +8049,18 @@
             labelAnchors.push({ pos: v2.clone(), text: formatPlace3D(rt.to), isTarget: isLastLeg });
           }
 
-          if (rt.mode === "none") return;
-          const vColor = isLastLeg ? 0xe0f2fe : 0x93c5fd;
-          const vMesh = makeVehicle(rt.mode, vColor, planeBright);
-          globeGroup.add(vMesh);
-          animatedVehicles.push({ mesh: vMesh, curve, lineMat, timing: mapLegTiming(activeRoutes, idx) });
+          const timing = mapLegTiming(activeRoutes, idx);
+          const shape = rt.vehicleShape && rt.vehicleShape !== 'default' ? rt.vehicleShape : rt.mode || 'plane';
+          const vColor = /^#[0-9a-f]{6}$/i.test(rt.vehicleColor) ? rt.vehicleColor : isLastLeg ? 0xe0f2fe : 0x93c5fd;
+          const mesh = shape === 'none' ? null : makeVehicle(shape, vColor, planeBright);
+          if (mesh) {
+            globeGroup.add(mesh);
+            animatedVehicles.push({ mesh, curve, lineMat, timing });
+          }
+          for (const [index, annotation] of mapLegAnnotations(rt, idx, timing).entries()) {
+            labelAnchors.push({ ...annotation, annotationIndex: index, timing, curve,
+              pos: annotation.place === 'origin' ? v1 : v2 });
+          }
         });
       }
 
@@ -8205,7 +8283,19 @@
         const occupied = [];
         labelAnchors.forEach((la) => {
           if (!la.el) return;
-          const worldPos = la.pos.clone().applyMatrix4(globeGroup.matrixWorld);
+          let position = la.pos;
+          if (la.window) {
+            const {start, duration, cycle, hold = .65} = la.window;
+            const time = elapsedSec % cycle;
+            if (time < start || time >= start + duration + hold) {
+              la.el.style.opacity = '0';
+              return;
+            }
+            if (la.place === 'vehicle') {
+              position = la.curve.getPointAt(Math.max(0, Math.min(1, (time - la.timing.start) / la.timing.duration)));
+            }
+          }
+          const worldPos = position.clone().applyMatrix4(globeGroup.matrixWorld);
           const worldNormal = worldPos.clone().normalize();
           const facing = worldNormal.dot(camDir);
           if (facing <= 0.14) {
@@ -8221,7 +8311,7 @@
           }
           occupied.push([sx, sy]);
           la.el.style.left = `${sx.toFixed(1)}px`;
-          la.el.style.top = `${sy.toFixed(1)}px`;
+          la.el.style.top = `${(sy + (la.window ? (la.place === "vehicle" ? -10 - la.annotationIndex * 16 : 32) : 0)).toFixed(1)}px`;
           la.el.style.opacity = facing < 0.3 ? ((facing - 0.14) / 0.16).toFixed(2) : "1";
         });
 
@@ -14930,6 +15020,30 @@
                     <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
                     <select aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" style="width:100%;min-width:0;background:#101927;color:#fff;border:1px solid #35445a;border-radius:5px;padding:5px;font-size:11px">${placeOptions(rt.to || 'Canada')}</select>
                   </div>
+                  <details style="display:grid;margin-top:6px">
+                    <summary>Vehicle and flags</summary>
+                    <label>Vehicle shape <select data-map-leg-field="vehicleShape" data-idx="${idx}">
+                      ${Object.entries(mapVehicleShapes).map(([value, label]) => `<option value="${value}" ${rt.vehicleShape === value ? 'selected' : ''}>${label}</option>`).join('')}
+                    </select></label>
+                    <label>Vehicle color <input type="color" data-map-leg-field="vehicleColor" data-idx="${idx}" value="${/^#[0-9a-f]{6}$/i.test(rt.vehicleColor) ? rt.vehicleColor : '#dbeafe'}"></label>
+                    <label><input type="checkbox" data-map-leg-field="autoNumber" data-idx="${idx}" ${rt.autoNumber ? 'checked' : ''}> Auto-number vehicle</label>
+                    <label>Custom number or label <input maxlength="24" data-map-leg-field="vehicleLabel" data-idx="${idx}" value="${mapEscape(rt.vehicleLabel)}"></label>
+                    ${[['origin','Origin'],['destination','Destination'],['vehicle','Moving vehicle']].map(([place,label]) => `
+                      <fieldset style="margin:7px 0;padding:6px;border:1px solid #35445a;min-width:0"><legend>${label} flag</legend>
+                        <label>Country <select data-map-leg-field="${place}Flag" data-idx="${idx}">
+                          <option value="">No flag</option>
+                          ${mapFlagCodes.map(code => `<option value="${code}" ${rt[place + 'Flag'] === code ? 'selected' : ''}>${mapEscape(mapRegionNames.of(code))}</option>`).join('')}
+                        </select></label>
+                        <label>Show <select data-map-leg-field="${place}FlagPhase" data-idx="${idx}">
+                          ${Object.entries(mapFlagPhases).filter(([phase]) => place !== 'vehicle' || phase !== 'always').map(([value, phase]) => `<option value="${value}" ${rt[place + 'FlagPhase'] === value ? 'selected' : ''}>${phase}</option>`).join('')}
+                        </select></label>
+                        <div data-map-flag-custom="${place}" ${rt[place + 'FlagPhase'] === 'custom' ? '' : 'hidden'}>
+                          <label>Seconds after departure <input type="number" min="0" max="20" step=".1" data-map-leg-field="${place}FlagDelay" data-idx="${idx}" value="${Number(rt[place + 'FlagDelay']) || 0}"></label>
+                          <label>Visible for (seconds) <input type="number" min=".1" max="20" step=".1" data-map-leg-field="${place}FlagSeconds" data-idx="${idx}" value="${Number(rt[place + 'FlagSeconds']) || 1}"></label>
+                        </div>
+                        <label><input type="checkbox" data-map-leg-field="${place}FlagName" data-idx="${idx}" ${rt[place + 'FlagName'] ? 'checked' : ''}> Show country name</label>
+                      </fieldset>`).join('')}
+                  </details>
                   <label>Travel time <input class="map-rt-seconds" data-idx="${idx}" type="number" min="1" max="20" step=".5" value="${mapLegDuration(rt)}" style="width:58px"> s</label>
                   ${['ship','train'].includes(rt.mode) ? `<small>${mapCorridor(rt).length ? 'Illustrative corridor' : 'Approximate route'}${rt.mode === 'ship' && !mapCorridor(rt).length ? ' · Choose ports or trace a water route' : ''}</small>` : ''}
                   <svg viewBox="0 0 240 38" width="100%" height="38" aria-hidden="true" style="display:block;background:#102338;border-radius:4px;color:${rt.color || '#38bdf8'}">
@@ -15242,6 +15356,21 @@
       });
       container.querySelectorAll('.map-rt-to').forEach(inp => {
         inp.onchange = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'to', e.target.value);
+      });
+      container.querySelectorAll('[data-map-leg-field]').forEach(control => {
+        control.onchange = () => {
+          const index = Number(control.dataset.idx);
+          const field = control.dataset.mapLegField;
+          if (field.endsWith('FlagPhase')) {
+            const custom = control.closest('fieldset').querySelector('[data-map-flag-custom]');
+            custom.hidden = control.value !== 'custom';
+          }
+          const patch = control.type === 'checkbox' ? control.checked : control.value;
+          const current = window.tplGetContextualData('map');
+          const routes = (current.routes?.length ? current.routes : activeRoutes).map((route, i) =>
+            i === index ? { ...route, [field]: patch } : route);
+          window.tplSetContextualData('map', { routes });
+        };
       });
       container.querySelectorAll('.map-rt-seconds').forEach(input => {
         input.onchange = () => syncRouteChange(Number(input.dataset.idx), 'seconds', mapLegDuration({ seconds: input.value }));
