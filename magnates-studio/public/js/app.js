@@ -37327,7 +37327,7 @@ function openTopTemplateCustomizer(tpl) {
   ]);
   const isSidebar3DManaged = tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine';
   // Show the [ ▶ Video ] [ ⬡ 3D ] stage switcher across ALL templates so every template can toggle between Video & 3D
-  const showStage3DSwitcher = tpl.id === 'spatial-3d-motion-suite' || (!isSidebar3DManaged && tpl.id !== 'text-reveal-modifiers');
+  const showStage3DSwitcher = !isSidebar3DManaged && tpl.id !== 'text-reveal-modifiers';
   if (paperModeSwitcher) paperModeSwitcher.style.display = showStage3DSwitcher ? 'flex' : 'none';
 
   // For Google Search and Progress HUD, default to front-facing Reference Image 3 / 4 Video view unless user clicks 3D
