@@ -3714,7 +3714,6 @@ body.rm-theme-light,
 html.rm-theme-light {
   --bg-panel: #f5f3fc;
   --border-color: rgba(15, 23, 42, 0.08);
-  scrollbar-color: rgba(100, 116, 139, 0.36) #f5f3fc;
 }
 html.rm-theme-light ::-webkit-scrollbar-button,
 .rm-theme-light ::-webkit-scrollbar-button {
