@@ -2439,6 +2439,12 @@ input:checked + .slider:before {
   height: 12px;
 }
 
+::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
 ::-webkit-scrollbar-track {
   background: var(--bg-panel);
 }
@@ -2448,8 +2454,15 @@ input:checked + .slider:before {
   border-radius: 9999px;
   border: 3px solid transparent;
   background-clip: content-box;
-  min-height: 64px;
-  min-width: 64px;
+  min-height: 72px;
+  min-width: 72px;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+#home-templates-discovery::-webkit-scrollbar-thumb,
+#main-content-flow::-webkit-scrollbar-thumb {
+  min-height: 160px;
 }
 
 ::-webkit-scrollbar-thumb:hover {

@@ -3716,6 +3716,12 @@ html.rm-theme-light {
   --border-color: rgba(15, 23, 42, 0.08);
   scrollbar-color: rgba(100, 116, 139, 0.36) #f5f3fc;
 }
+html.rm-theme-light ::-webkit-scrollbar-button,
+.rm-theme-light ::-webkit-scrollbar-button {
+  display: none !important;
+  width: 0 !important;
+  height: 0 !important;
+}
 html.rm-theme-light ::-webkit-scrollbar-track,
 .rm-theme-light ::-webkit-scrollbar-track {
   background: #f5f3fc !important;
@@ -3726,8 +3732,14 @@ html.rm-theme-light ::-webkit-scrollbar-thumb,
   border: 3px solid transparent !important;
   background-clip: content-box !important;
   border-radius: 9999px !important;
-  min-height: 64px !important;
-  min-width: 64px !important;
+  min-height: 72px !important;
+  min-width: 72px !important;
+}
+html.rm-theme-light::-webkit-scrollbar-thumb,
+body.rm-theme-light::-webkit-scrollbar-thumb,
+.rm-theme-light #home-templates-discovery::-webkit-scrollbar-thumb,
+.rm-theme-light #main-content-flow::-webkit-scrollbar-thumb {
+  min-height: 160px !important;
 }
 html.rm-theme-light ::-webkit-scrollbar-thumb:hover,
 .rm-theme-light ::-webkit-scrollbar-thumb:hover {
