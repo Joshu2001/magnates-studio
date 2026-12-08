@@ -3771,6 +3771,11 @@
       }
       return;
     }
+    if (activeTplId === 'aura-match-cut' && typeof window.AuraMatchCut?.inspectorPanes === 'function') {
+      const auraData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('aura-match-cut') : {};
+      window.AuraMatchCut.inspectorPanes(panes, auraData);
+      return;
+    }
     if (activeTplId === 'jani-puzzle-narrative-suite' && typeof window.tplBuildPuzzleInspectorPanes === 'function') {
       window.tplBuildPuzzleInspectorPanes(panes, advDrawer);
       return;
