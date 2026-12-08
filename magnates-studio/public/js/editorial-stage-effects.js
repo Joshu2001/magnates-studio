@@ -3454,34 +3454,23 @@
       ctx.fillStyle = orb;
       ctx.fillRect(0, 0, w, h);
 
-      // 2. Volumetric Conic Ray Wedges radiating from (x, y)
-      ctx.save();
-      ctx.globalCompositeOperation = 'color-dodge';
-      ctx.translate(x, y);
-      ctx.rotate(angle);
-      const rayReach = Math.max(w, h) * (1.1 + c.reach * .45);
-      const wedges = [
-        { a0: -.32, a1: .18, color: '#fde047', alpha: .34 },
-        { a0: .42, a1: .95, color: c.color, alpha: .26 },
-        { a0: 1.45, a1: 2.05, color: '#a855f7', alpha: .24 },
-        { a0: 2.45, a1: 2.95, color: c.color, alpha: .2 }
-      ];
-      for (const wedge of wedges) {
-        const half = (wedge.a1 - wedge.a0) * (.55 + c.span * .45);
-        const mid = (wedge.a0 + wedge.a1) * .5;
-        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rayReach);
-        grad.addColorStop(0, wedge.color);
-        grad.addColorStop(.55, wedge.color);
-        grad.addColorStop(1, 'transparent');
-        ctx.globalAlpha = Math.min(1, strength * wedge.alpha * 1.35);
-        ctx.fillStyle = grad;
-        ctx.beginPath();
-        ctx.moveTo(0, 0);
-        ctx.arc(0, 0, rayReach, mid - half, mid + half);
-        ctx.closePath();
-        ctx.fill();
+      // 2. Volumetric Conic Ray Beams (exact match to original CSS conic-gradient)
+      if (typeof ctx.createConicGradient === 'function') {
+        ctx.save();
+        ctx.globalCompositeOperation = 'color-dodge';
+        ctx.globalAlpha = Math.min(1, 0.65 * strength);
+        const conic = ctx.createConicGradient(angle - Math.PI / 2, x, y);
+        conic.addColorStop(0.0, 'rgba(253, 224, 71, 0.5)');
+        conic.addColorStop(0.15, 'transparent');
+        conic.addColorStop(0.30, 'rgba(249, 115, 22, 0.4)');
+        conic.addColorStop(0.45, 'transparent');
+        conic.addColorStop(0.60, 'rgba(168, 85, 247, 0.5)');
+        conic.addColorStop(0.75, 'transparent');
+        conic.addColorStop(1.0, 'transparent');
+        ctx.fillStyle = conic;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
       }
-      ctx.restore();
 
       // 3. Horizontal Anamorphic Lens Flare Streak at y
       ctx.globalCompositeOperation = 'screen';
