@@ -4287,15 +4287,20 @@ function render(now) {
 
     // 7. Transition Effect Overlay
     if (typeof applyTransitionEffect === 'function') {
-      const allClips = [...(timelineClips.image || []), ...(timelineClips.video || [])].sort((a,b) => a.start - b.start);
+      const auraJoins = getAuraTransitionJoins();
+      const allClips = [...new Set([...(timelineClips.image || []), ...(timelineClips.video || []),
+        ...(timelineClips.text || []).filter(clip => isCenteredTransition(clip.transition)), ...auraJoins.keys()])]
+        .sort((a,b) => a.start - b.start);
       for (const clip of allClips) {
-        if (!clip.transition || clip.transition === 'none') continue;
-        const tDur = clip.transitionDuration || 0.5;
-        const tStart = clip.start;
-        const tEnd = tStart + tDur;
-        if (currentTime >= tStart && currentTime <= tEnd) {
-          const progress = (currentTime - tStart) / tDur;
-          applyTransitionEffect(ctx, canvas.width, canvas.height, clip.transition, progress, clip);
+        const type = clip.transition || (auraJoins.has(clip) ? 'zoom_blur_cut' : 'none');
+        if (type === 'none') continue;
+        const centered = isCenteredTransition(type);
+        const tDur = clip.transitionDuration || (centered ? TRANSITION_TYPES[type].duration : .5);
+        const tStart = clip.start - (centered ? tDur / 2 : 0);
+        const progress = (currentTime - tStart) / tDur;
+        if (progress > 0 && progress < 1) {
+          if (centered) drawCenteredTransition(ctx, canvas.width, canvas.height, type, progress);
+          else applyTransitionEffect(ctx, canvas.width, canvas.height, type, progress, clip);
           break;
         }
       }
@@ -20855,6 +20860,10 @@ const TRANSITION_TYPES = {
   zoom_out:         { label: 'Zoom Out',                  duration: 0.5 },
   wipe_left:        { label: 'Wipe Left',                 duration: 0.5 },
   dissolve:         { label: 'Dissolve',                  duration: 0.6 },
+  zoom_blur_cut:    { label: 'Zoom Blur',                 duration: 0.2 },
+  horizontal_blur:  { label: 'Horizontal Blur',           duration: 0.2 },
+  white_flash:      { label: 'White Flash',               duration: 0.2 },
+  light_sweep:      { label: 'Light Sweep',               duration: 0.2 },
   flash:            { label: 'Flash Cut',                 duration: 0.25 },
   dip_black:        { label: 'Dip to Black',              duration: 0.6 },
   paper_drop:       { label: 'Paper Drop',                duration: 0.7, sfx: 'paper' },
@@ -20862,6 +20871,62 @@ const TRANSITION_TYPES = {
 };
 
 let _transitionEditContext = null;
+
+function isCenteredTransition(type) {
+  return ['zoom_blur_cut', 'horizontal_blur', 'white_flash', 'light_sweep'].includes(type);
+}
+let transitionFrameBuffer;
+
+function getAuraTransitionJoins() {
+  const visualClips = ['image', 'video', 'text'].flatMap(type =>
+    (timelineClips[type] || []).map(clip => ({ clip, type })));
+  const joins = new Map();
+  for (const { clip: outgoing } of visualClips) {
+    if (!outgoing.matchCutConfig?.auraMode) continue;
+    const end = outgoing.start + outgoing.duration;
+    const incoming = visualClips.find(({ clip }) => clip !== outgoing &&
+      clip.start > outgoing.start && Math.abs(clip.start - end) <= 1 / 60);
+    if (incoming) joins.set(incoming.clip, incoming.type);
+  }
+  return joins;
+}
+
+function drawCenteredTransition(ctx, width, height, type, progress) {
+  const strength = 1 - Math.abs(progress * 2 - 1);
+  ctx.save();
+  if (type === 'white_flash') {
+    ctx.globalAlpha = strength * .9;
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, width, height);
+  } else if (type === 'light_sweep') {
+    const x = width * (progress * 1.5 - .25);
+    const spread = width * .2;
+    const light = ctx.createLinearGradient(x - spread, 0, x + spread, 0);
+    light.addColorStop(0, 'rgba(255,255,255,0)');
+    light.addColorStop(.5, 'rgba(255,248,229,.85)');
+    light.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.globalAlpha = strength;
+    ctx.fillStyle = light;
+    ctx.fillRect(0, 0, width, height);
+  } else {
+    transitionFrameBuffer ||= document.createElement('canvas');
+    if (transitionFrameBuffer.width !== width) transitionFrameBuffer.width = width;
+    if (transitionFrameBuffer.height !== height) transitionFrameBuffer.height = height;
+    const buffer = transitionFrameBuffer.getContext('2d');
+    buffer.clearRect(0, 0, width, height);
+    buffer.drawImage(ctx.canvas, 0, 0);
+    for (let sample = 1; sample <= 6; sample++) {
+      const offset = strength * sample / 6;
+      const horizontal = type === 'horizontal_blur';
+      const growX = width * offset * (horizontal ? .12 : .23);
+      const growY = horizontal ? 0 : height * offset * .23;
+      const shift = horizontal ? growX * (sample % 2 ? .45 : -.45) : 0;
+      ctx.globalAlpha = strength * .22;
+      ctx.drawImage(transitionFrameBuffer, -growX / 2 + shift, -growY / 2, width + growX, height + growY);
+    }
+  }
+  ctx.restore();
+}
 
 function injectTransitionChips() {
   document.querySelectorAll('.transition-chip').forEach(c => c.remove());
@@ -20882,58 +20947,64 @@ function injectTransitionChips() {
         { type: 'image', container: document.getElementById('content-image'), clipsList: timelineClips.image || [] }
       ];
 
-  tracksToProcess.forEach(({ type, container, clipsList }) => {
-    if (!container) return;
-    const clips = (clipsList || []).slice().sort((a, b) => a.start - b.start);
-    if (clips.length < 2) return;
+  const auraJoins = getAuraTransitionJoins();
+  const added = new Set();
+  function appendChip(clipB, type, container) {
+    if (!container || added.has(clipB)) return;
+    added.add(clipB);
+    const boundaryTime = clipB.start;
+    const chip = document.createElement('div');
+    chip.className = 'transition-chip';
+    const transition = clipB.transition || (auraJoins.has(clipB) ? 'zoom_blur_cut' : 'none');
+    const hasTrans = transition !== 'none';
+    const pacingMode = clipB.cutPacingMode || 'sync';
+    const hasPacing = pacingMode === 'j-cut' || pacingMode === 'l-cut';
+    if (hasTrans || hasPacing) chip.classList.add('has-transition');
 
-    for (let i = 0; i < clips.length - 1; i++) {
-      const clipA = clips[i];
-      const clipB = clips[i + 1];
-      const cutTimeA = clipA.start + clipA.duration;
-      const cutTimeB = clipB.start;
+    const isSelected = selectedTransitionId && selectedTransitionId.clipId === clipB.id && selectedTransitionId.trackType === type;
+    if (isSelected) chip.classList.add('is-selected-transition');
 
-      // Check if clips are adjacent or nearly adjacent (gap < 0.45s)
-      if (Math.abs(cutTimeA - cutTimeB) < 0.45) {
-        const boundaryTime = cutTimeB;
-        const chip = document.createElement('div');
-        chip.className = 'transition-chip';
-        const hasTrans = clipB.transition && clipB.transition !== 'none';
-        const pacingMode = clipB.cutPacingMode || 'sync';
-        const hasPacing = pacingMode === 'j-cut' || pacingMode === 'l-cut';
-        if (hasTrans || hasPacing) chip.classList.add('has-transition');
+    chip.style.left = `${boundaryTime * pps}px`;
 
-        const isSelected = selectedTransitionId && selectedTransitionId.clipId === clipB.id && selectedTransitionId.trackType === type;
-        if (isSelected) chip.classList.add('is-selected-transition');
+    const transConfig = TRANSITION_TYPES[transition] || null;
+    const pacingOffset = (clipB.cutPacingOffset !== undefined ? clipB.cutPacingOffset : 0.8).toFixed(1);
+    const pacingBadge = pacingMode === 'j-cut' ? ` • J-CUT -${pacingOffset}s` : (pacingMode === 'l-cut' ? ` • L-CUT +${pacingOffset}s` : '');
+    const labelText = hasTrans
+      ? `${transConfig?.label || transition} ${(clipB.transitionDuration || transConfig?.duration || 0.5).toFixed(1)}s${pacingBadge}`
+      : (hasPacing ? (pacingMode === 'j-cut' ? `J-Cut (-${pacingOffset}s Audio Lead)` : `L-Cut (+${pacingOffset}s Video Lead)`) : 'Add Transition');
 
-        chip.style.left = `${boundaryTime * pps}px`;
+    chip.innerHTML = `
+      <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+      <span class="transition-chip-label">${labelText}</span>
+    `;
 
-        const transConfig = TRANSITION_TYPES[clipB.transition] || null;
-        const pacingOffset = (clipB.cutPacingOffset !== undefined ? clipB.cutPacingOffset : 0.8).toFixed(1);
-        const pacingBadge = pacingMode === 'j-cut' ? ` • J-CUT -${pacingOffset}s` : (pacingMode === 'l-cut' ? ` • L-CUT +${pacingOffset}s` : '');
-        const labelText = hasTrans
-          ? `${transConfig?.label || clipB.transition} ${(clipB.transitionDuration || 0.5).toFixed(1)}s${pacingBadge}`
-          : (hasPacing ? (pacingMode === 'j-cut' ? `J-Cut (-${pacingOffset}s Audio Lead)` : `L-Cut (+${pacingOffset}s Video Lead)`) : 'Add Transition');
+    chip.title = (hasTrans || hasPacing) ? `Transition: ${labelText} (Click to edit)` : 'Click to add cut transition';
 
-        chip.innerHTML = `
-          <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-          <span class="transition-chip-label">${labelText}</span>
-        `;
+    chip.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectedTransitionId = { clipId: clipB.id, trackType: type };
+      document.querySelectorAll('.transition-chip').forEach(c => c.classList.remove('is-selected-transition'));
+      chip.classList.add('is-selected-transition');
+      openTransitionModal(clipB, type);
+    });
 
-        chip.title = (hasTrans || hasPacing) ? `Transition: ${labelText} (Click to edit)` : 'Click to add cut transition';
+    container.appendChild(chip);
+  }
 
-        chip.addEventListener('click', (e) => {
-          e.stopPropagation();
-          selectedTransitionId = { clipId: clipB.id, trackType: type };
-          document.querySelectorAll('.transition-chip').forEach(c => c.classList.remove('is-selected-transition'));
-          chip.classList.add('is-selected-transition');
-          openTransitionModal(clipB, type);
-        });
-
-        container.appendChild(chip);
+  for (const { type, container, clipsList } of tracksToProcess) {
+    const clips = clipsList.slice().sort((a, b) => a.start - b.start);
+    for (let i = 1; i < clips.length; i++) {
+      const previous = clips[i - 1];
+      const incoming = clips[i];
+      if (Math.abs(previous.start + previous.duration - incoming.start) < .45) {
+        appendChip(incoming, auraJoins.get(incoming) || type, container);
       }
     }
-  });
+  }
+  for (const [incoming, type] of auraJoins) {
+    const container = document.getElementById('content-' + (timelineViewMode === 'consolidated' ? 'image' : type));
+    appendChip(incoming, type, container);
+  }
 }
 
 function openTransitionModal(clip, trackType) {
@@ -20942,7 +21013,7 @@ function openTransitionModal(clip, trackType) {
   const modal = document.getElementById('transition-picker-modal');
   if (!modal) return;
 
-  const currentTransition = clip.transition || 'none';
+  const currentTransition = clip.transition || (getAuraTransitionJoins().has(clip) ? 'zoom_blur_cut' : 'none');
   document.querySelectorAll('.transition-card').forEach(c => {
     c.classList.toggle('active', c.dataset.transition === currentTransition);
   });
@@ -20952,7 +21023,7 @@ function openTransitionModal(clip, trackType) {
     c.classList.toggle('active', c.dataset.sfx === currentSfx);
   });
 
-  const currentDuration = clip.transitionDuration || 0.5;
+  const currentDuration = clip.transitionDuration || TRANSITION_TYPES[currentTransition]?.duration || 0.5;
   const slider = document.getElementById('transition-duration-slider');
   if (slider) slider.value = Math.round(currentDuration * 10);
   const durVal = document.getElementById('transition-duration-val');
@@ -21227,7 +21298,7 @@ document.getElementById('btn-apply-transition')?.addEventListener('click', () =>
   clip.transition = activeCard?.dataset.transition || 'none';
   clip.transitionSfx = activeSfx?.dataset.sfx || 'none';
   clip.transitionDuration = durationSlider ? parseInt(durationSlider.value) / 10 : 0.5;
-  if (timeSlider) {
+  if (timeSlider && Number(timeSlider.value) !== Math.round(clip.start * 10)) {
     clip.start = parseInt(timeSlider.value) / 10;
   }
 
