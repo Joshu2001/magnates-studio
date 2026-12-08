@@ -785,13 +785,27 @@
       opacity('imageOpacity', 'Image opacity')
     ],
     'light-rays-lens-leaks': [
-      photo('image', 'Replace scene image'), ['motion', 'Beam motion', ['Sweep', 'Orbit', 'Pulse', 'Still']],
-      ['color', 'Beam color', '#ffc178'], ['flare', 'Flare color', '#89d4ff'],
-      range('speed', 'Beam speed', 0, 5, .8), opacity('strength', 'Beam intensity', .65),
+      ['lightType', 'Light type', ['Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
+      photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
+      ['motion', 'Beam motion', ['Still', 'Sweep', 'Orbit', 'Pulse']],
+      ['color', 'Beam color', '#ffcd79'], ['flare', 'Source glow color', '#fff2cf'],
+      range('speed', 'Beam speed', 0, 5, .8), opacity('strength', 'Beam intensity', .76),
       range('angle', 'Beam angle', -180, 180, -35, 1), range('span', 'Beam spread', .04, 1.5, .4),
-      range('count', 'Beam count', 1, 20, 8, 1), range('reach', 'Beam reach', .1, 2, 1),
-      range('x', 'Light origin X', 0, 1, .82), range('y', 'Light origin Y', 0, 1, .4),
-      opacity('flareOpacity', 'Flare opacity', .48), opacity('imageOpacity', 'Image opacity')
+      range('count', 'Laser fan beam count', 1, 20, 5, 1), range('reach', 'Beam reach', .1, 2, 1),
+      range('x', 'Light origin X', 0, 1, .32), range('y', 'Light origin Y', 0, 1, .63),
+      opacity('flareOpacity', 'Source glow', .28), opacity('imageOpacity', 'Image opacity')
+    ],
+    'magnates-media-printer-glitch-card': [
+      ['room', 'Room preset', ['Original studio', 'Cool warehouse', 'Warm showroom', 'Gray cyclorama']],
+      ['roomTint', 'Room tint', '#627d99'], opacity('tintAmount', 'Tint strength', 0),
+      opacity('darkness', 'Room darkness', .12), opacity('keyLight', 'Key light', .35),
+      opacity('vignette', 'Room vignette', .35),
+      ['atmosphere', 'Room atmosphere', ['Clean', 'Soft haze', 'Overhead pool']],
+      ['glitch', 'White glitch', ['Off', 'On']], opacity('glitchStrength', 'Glitch intensity', .55),
+      ['card', 'Product card', ['On', 'Off']],
+      ['productName', 'Product name', 'Wireless Color Printer', 'text'],
+      ['productPrice', 'Product price', '$99.99', 'text'],
+      photo('roomImage', 'Replace room plate'), photo('printerImage', 'Replace printer layer')
     ]
   };
   fields['split-reveal'] = fields.split.map(field => [...field]);
@@ -3405,11 +3419,145 @@
     ctx.fillText(label,0,h*.012,w*.84);
   }
 
+  // Draw beams over the current scene or into an empty alpha canvas.
+  function drawLightBeams(ctx, w, h, c, seconds) {
+    const phase = seconds * c.speed;
+    const x = w * (c.x + (c.motion === 'Orbit' ? Math.sin(phase) * .07 : 0));
+    const y = h * (c.y + (c.motion === 'Orbit' ? Math.cos(phase) * .07 : 0));
+    const angle = c.angle * Math.PI / 180 + (c.motion === 'Sweep' ? Math.sin(phase) * .24 : 0);
+    const strength = c.strength * (c.motion === 'Pulse' ? .62 + .38 * Math.sin(phase) ** 2 : 1);
+    const length = w * c.reach;
+    const profiles = {
+      Projector: { near: .004, far: .26, feather: .83, power: .68 },
+      'Window sunlight': { near: .042, far: .19, feather: .51, power: .7 },
+      'Stage spotlight': { near: .005, far: .34, feather: .57, power: .75 },
+      'Soft daylight': { near: .055, far: .49, feather: .23, power: .45 }
+    };
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const laser = c.lightType === 'Laser' || c.lightType === 'Laser fan';
+    if (laser) {
+      const count = c.lightType === 'Laser' ? 1 : c.count;
+      for (let i = 0; i < count; i++) {
+        const offset = count === 1 ? 0 : (i / (count - 1) - .5) * c.span;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle + offset);
+        const fade = ctx.createLinearGradient(0, 0, length, 0);
+        fade.addColorStop(0, c.color);
+        fade.addColorStop(.62, c.color);
+        fade.addColorStop(1, 'transparent');
+        ctx.fillStyle = fade;
+        const core = Math.max(.8, h * .003 * (.6 + c.span));
+        ctx.globalAlpha = strength * .68;
+        ctx.filter = 'blur(' + (h * .009).toFixed(2) + 'px)';
+        ctx.fillRect(0, -core * 2.8, length, core * 5.6);
+        ctx.filter = 'none';
+        ctx.globalAlpha = strength;
+        ctx.fillRect(0, -core / 2, length, core);
+        ctx.restore();
+      }
+    } else {
+      const profile = profiles[c.lightType] || profiles.Projector;
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      // Stack feathered bands inside one beam silhouette, with continuous axial falloff.
+      const axial = ctx.createLinearGradient(0, 0, length, 0);
+      axial.addColorStop(0, c.color);
+      axial.addColorStop(.28, c.color);
+      axial.addColorStop(1, 'transparent');
+      ctx.fillStyle = axial;
+      const spread = w * c.span;
+      for (let band = 0; band < 12; band++) {
+        const width = 1 - band / 12 * (1 - profile.feather);
+        const near = profile.near * spread * width;
+        const far = profile.far * spread * width;
+        ctx.globalAlpha = strength * profile.power / 12;
+        ctx.beginPath();
+        ctx.moveTo(0, -near);
+        ctx.lineTo(length, -far);
+        ctx.lineTo(length, far);
+        ctx.lineTo(0, near);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.rotate(-angle);
+      ctx.translate(-x, -y);
+    }
+    glow(ctx, x, y, h * (laser ? .055 : .16), c.flare, c.flareOpacity * strength);
+    ctx.restore();
+  }
+
+  function drawPrinterRoom(ctx, w, h, c, time) {
+    const palettes = {
+      'Original studio': '#627d99', 'Cool warehouse': '#6c9dbf',
+      'Warm showroom': '#da9a65', 'Gray cyclorama': '#a7adbc'
+    };
+    const tint = c.tintAmount > 0 ? c.roomTint : palettes[c.room];
+    const tintAmount = c.tintAmount || (c.room === 'Original studio' ? 0 : .36);
+    const push = 1 + smooth((time - .18) / .66) * .16;
+    const age = time * 12;
+    const burst = c.glitch === 'On' ? Math.max(0, 1 - Math.abs(time - .19) / .07) * c.glitchStrength : 0;
+    ctx.save();
+    ctx.filter = 'brightness(' + (1 - c.darkness * .8) + ')';
+    image(ctx, c.roomImage || '/printer_table_empty_920x516.png', w, h, {scale: push});
+    ctx.filter = 'none';
+    ctx.globalCompositeOperation = 'soft-light';
+    ctx.globalAlpha = tintAmount;
+    ctx.fillStyle = tint;
+    ctx.fillRect(0, 0, w, h);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.globalAlpha = 1;
+    glow(ctx, w * .52, h * .57, w * .38, tint, c.keyLight * .33);
+    if (c.atmosphere === 'Soft haze') glow(ctx, w * .56, h * .52, w * .61, tint, .21);
+    if (c.atmosphere === 'Overhead pool') glow(ctx, w * .52, h * .29, h * .35, '#e1d7c6', .34);
+    ctx.globalCompositeOperation = 'source-over';
+    if (c.vignette > 0) {
+      const edge = ctx.createRadialGradient(w/2,h/2,h*.24,w/2,h/2,w*.62);
+      edge.addColorStop(0,'transparent');
+      edge.addColorStop(1,'rgba(0,0,0,' + c.vignette + ')');
+      ctx.fillStyle = edge; ctx.fillRect(0,0,w,h);
+    }
+    image(ctx, '/printer_accessories_920x516.png', w, h, {scale: push});
+    ctx.save();
+    ctx.translate(Math.sin(age * 27) * burst * w * .008, 0);
+    ctx.filter = 'brightness(' + (1 + burst * 1.8) + ')';
+    image(ctx, c.printerImage || '/printer_hero_920x516.png', w, h, {scale: push});
+    ctx.restore();
+    if (burst > 0) {
+      ctx.globalCompositeOperation = 'screen';
+      ctx.fillStyle = '#ffffff';
+      for (let line = 0; line < 5; line++) {
+        ctx.globalAlpha = burst * (.22 + .15 * Math.cos(age * 15 + line));
+        ctx.fillRect(w*.17,h*(.43 + line*.04),w*.66,h*.004);
+      }
+      ctx.globalAlpha = 1;
+      ctx.globalCompositeOperation = 'source-over';
+    }
+    const reveal = smooth((time - .52) / .27);
+    if (c.card === 'On' && reveal > 0) {
+      const width = w * .29, height = h * .14;
+      const x = w * .51 - width / 2, y = h * .29 - height / 2;
+      ctx.globalAlpha = reveal;
+      ctx.translate(0, (1 - reveal) * h * .035);
+      ctx.shadowColor = '#0009'; ctx.shadowBlur = h*.014; ctx.shadowOffsetY = h*.009;
+      ctx.fillStyle = '#f9fafc';
+      ctx.beginPath(); ctx.roundRect(x,y,width,height,h*.009); ctx.fill();
+      ctx.shadowColor = 'transparent';
+      ctx.fillStyle = '#192234';
+      ctx.font = '700 ' + (h*.026) + 'px Arial';
+      ctx.fillText(c.productName,x+w*.017,y+h*.052,width-w*.034);
+      ctx.font = '800 ' + (h*.042) + 'px Arial';
+      ctx.fillText(c.productPrice,x+w*.017,y+h*.108,width-w*.034);
+    }
+    ctx.restore();
+  }
+
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     if (isTypewriter(tpl.id) && tpl.id !== 'typewriter') tpl = {...tpl, id:'typewriter'};
     const time = clamp(seconds / Math.max(.01, duration));
     ctx.save(); ctx.beginPath(); ctx.rect(0,0,w,h); ctx.clip();
-    if (tpl.id!=='grunge-text' && !c.foregroundPass && !paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
+    if (tpl.id!=='grunge-text' && !(tpl.id==='light-rays-lens-leaks' && c.beamOnly==='On') && !c.foregroundPass && !paperOnly(c) && c.look !== 'Transparent' && c.sceneBackdrop!=='Transparent' && !(tpl.id==='imessage' && c.environment==='Transparent' && c.sceneBackdrop==='Studio')) { ctx.fillStyle = '#040509'; ctx.fillRect(0,0,w,h); }
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
@@ -3555,24 +3703,11 @@
         ctx.globalCompositeOperation = 'multiply'; ctx.fillStyle = direction<0?c.red:c.blue; ctx.fillRect(0,0,w,h);
         ctx.restore();
       }
-    } else {
-      stage(c.image || tpl.defaultImage,c.imageOpacity,1.04);
-      const phase = seconds*c.speed;
-      const x = w*(c.x+(c.motion==='Orbit'?Math.sin(phase)*.12:0));
-      const y = h*(c.y+(c.motion==='Orbit'?Math.cos(phase)*.1:0));
-      const angle = c.angle*Math.PI/180+(c.motion==='Sweep'?Math.sin(phase)*.55:0);
-      const strength = c.strength*(c.motion==='Pulse'?.56+.44*Math.sin(phase)**2:1);
-      const radius = w*c.reach;
-      ctx.globalCompositeOperation = 'screen';
-      for (let i=0;i<c.count;i++) {
-        const a = angle+(i/Math.max(1,c.count-1)-.5)*c.span;
-        const gradient = ctx.createLinearGradient(x,y,x+radius*Math.cos(a),y+radius*Math.sin(a));
-        gradient.addColorStop(0,c.color); gradient.addColorStop(1,'transparent');
-        ctx.globalAlpha = strength*(.18+(i%4)*.04); ctx.fillStyle = gradient;
-        ctx.beginPath(); ctx.moveTo(x,y); ctx.arc(x,y,radius,a-.035,a+.035); ctx.closePath(); ctx.fill();
-      }
-      ctx.globalAlpha = 1;
-      glow(ctx,x,y,w*.22,c.flare,c.flareOpacity);
+    } else if (tpl.id === 'magnates-media-printer-glitch-card') {
+      drawPrinterRoom(ctx,w,h,c,time);
+    } else if (tpl.id === 'light-rays-lens-leaks') {
+      if (c.beamOnly !== 'On') stage(c.image || tpl.defaultImage,c.imageOpacity,1.04);
+      drawLightBeams(ctx,w,h,c,seconds);
     }
     ctx.restore();
   }

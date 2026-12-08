@@ -28504,7 +28504,7 @@ id: 'map',
     difficulty: '1-Click',
     timeToApply: '2 sec',
     previewGradient: 'linear-gradient(135deg, #1e222d 0%, #08090d 100%)',
-    description: 'A sleek hardware unit glitches onto a dark studio tabletop in a clean white flash.',
+    description: 'A printer sits in a customizable studio with a product card reveal and optional white glitch.',
     tags: [
       'White Glitch Reveal',
       'Product Spec Card',
@@ -34524,9 +34524,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
               <div style="width: 68%; height: 6.5px; border-radius: 2px; background: #f59e0b; color: #fff; font-size: 3.6px; font-weight: 800; display: flex; align-items: center; justify-content: center;">Add to Cart</div>
             </div>
           </div>
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #0284c7, #818cf8); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(56,189,248,0.5);">
-            ⚡ GLITCH, $99.99 &amp; PARALLAX
-          </div>
         </div>
       `;
     } else if (tplId === 'magnates-media-paper-blueprint' || tplId === 'magnates-media-brand-wavy-hook' || tplId === 'magnates-media-product-price-unfurl' || tplId === 'magnates-media-globe-wavy-nothing' || tplId === 'magnates-media-dual-silhouettes' || tplId === 'magnates-media-article-capitol-zoom') {
@@ -36282,7 +36279,8 @@ function applySelectedHomepageTemplate(templateId) {
     openMagnatesBlendModesSuite();
     return;
   } else if (templateId === 'magnates-media-printer-glitch-card') {
-    openMagnatesPaperBlueprintSuite('printer_glitch_card');
+    const tpl = EFFECT_TEMPLATES_DATA.find(item => item.id === templateId);
+    if (tpl) openTopTemplateCustomizer(tpl);
     return;
   } else if (templateId === 'magnates-media-paper-blueprint') {
     openMagnatesPaperBlueprintSuite('full_story_flow');

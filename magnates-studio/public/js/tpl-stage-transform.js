@@ -159,13 +159,13 @@
     }
 
     const tplRootDirect = stage.querySelector('.home-tpl-fx-container > div') || stageInner.firstElementChild;
-    if (tplRootDirect && (tplId === 'zoom' || tplId === 'jani-puzzle-narrative-suite')) {
+    if (tplRootDirect && (tplId === 'zoom' || tplId === 'subbass-drops-risers' || tplId === 'jani-puzzle-narrative-suite')) {
       tplRootDirect.style.transform = 'none';
       stageInner.style.transform = 'none';
     }
 
     // Universal 3D Stage Orbit for any general template when [ ⬡ 3D ] is active
-    if (isUniversal3DOrbitActive && !['zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight', 'jani-puzzle-narrative-suite'].includes(tplId)) {
+    if (isUniversal3DOrbitActive && !['zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight', 'jani-puzzle-narrative-suite', 'subbass-drops-risers'].includes(tplId)) {
       const tplRoot = stage.querySelector('.home-tpl-fx-container > div') || stageInner.firstElementChild;
       if (tplRoot && tplRoot.dataset.univ3dBound !== '1') {
         tplRoot.dataset.univ3dBound = '1';
@@ -298,7 +298,7 @@
         }
       }
       const tplRoot = stage.querySelector('.home-tpl-fx-container > div') || stageInner.firstElementChild;
-      if (tplRoot && activeTplId === 'zoom') {
+      if (tplRoot && ['zoom', 'subbass-drops-risers'].includes(activeTplId)) {
         tplRoot.style.transform = 'none';
       } else if (tplRoot && topCustomizerState.is3DMode && !['zoom', 'google', 'spatial-3d-motion-suite', 'progress'].includes(activeTplId)) {
         tplRoot.style.transform = `perspective(1150px) rotateX(${(topCustomizerState.univ3dRX || 0).toFixed(1)}deg) rotateY(${(topCustomizerState.univ3dRY || 0).toFixed(1)}deg)`;
