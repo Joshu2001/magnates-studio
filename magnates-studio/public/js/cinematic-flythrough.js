@@ -24,8 +24,15 @@
   ];
   const look = [
     ['lookStyle', 'Style', Object.keys(styles)],
-    ['atmosphere', 'Backdrop', ['Style backdrop', 'Clouds', 'Solid', 'Transparent']],
+    ['atmosphere', 'Backdrop', ['Style backdrop', 'Clouds', 'Solid', 'Gradient', 'Image', 'Transparent']],
     ['solidColor', 'Backdrop color', '#121722'],
+    ['backgroundEnd', 'Gradient end color', '#53627a'],
+    ['backgroundImage', 'Background image', 'image'],
+    ['outlineColor', 'Outline color', '#d8dfeb'],
+    range('outlineWidth', 'Outline width', 0, 12, .25, 1),
+    range('rounding', 'Card corner radius (%)', 0, 25, 1, 2),
+    range('shadow', 'Card shadow', 0, 1, .05, .4),
+    range('extrusion', 'Text depth', 0, 12, 1, 3),
     range('haze', 'Distance haze', 0, 1, .01, .35),
     range('stars', 'Stars', 0, 1, .01, .12)
   ];
@@ -36,6 +43,9 @@
         ['title' + i, 'Title ' + (i + 1), 'text', null, null, text]),
       ['titleImage', 'Optional image', 'image'],
       range('titleSize', 'Title size', .55, 1.6, .01, 1),
+      ...Array.from({length: 4}, (_, i) => ['card' + i, 'Media ' + (i + 1), 'image']),
+      ...['THE COLLECTION', '', '', '', ''].map((value, i) => ['title' + i, 'Title ' + (i + 1), 'text', null, null, value]),
+      range('titleSize', 'Title size', .55, 1.6, .01, 1),
       ...camera, ...look
     ],
     [cards]: [
@@ -44,6 +54,8 @@
       range('cardSize', 'Card size', .45, 1.55, .01, 1),
       range('laneWidth', 'Space between sides', .55, 1.7, .01, 1),
       ...Array.from({length: 12}, (_, i) => ['card' + i, 'Replace card ' + (i + 1), 'image']),
+      ...['THE COLLECTION', '', '', '', ''].map((value, i) => ['title' + i, 'Title ' + (i + 1), 'text', null, null, value]),
+      range('titleSize', 'Title size', .55, 1.6, .01, 1),
       ...camera, ...look
     ]
   };
@@ -87,10 +99,14 @@
   function backdrop(ctx, w, h, c, tpl, style, cam) {
     if (c.atmosphere === 'Transparent') return;
     const fill = ctx.createLinearGradient(0, 0, 0, h);
-    fill.addColorStop(0, style[0]);
-    fill.addColorStop(1, style[1]);
+    fill.addColorStop(0, c.atmosphere === 'Gradient' ? c.solidColor : style[0]);
+    fill.addColorStop(1, c.atmosphere === 'Gradient' ? c.backgroundEnd : style[1]);
     ctx.fillStyle = c.atmosphere === 'Solid' ? c.solidColor : fill;
     ctx.fillRect(0, 0, w, h);
+    if (c.atmosphere === 'Image' && c.backgroundImage !== 'image') {
+      const img = load(c.backgroundImage, tpl.id);
+      if (img) cover(ctx, img, 0, 0, w, h);
+    }
     const clouds = c.atmosphere === 'Clouds' || (c.atmosphere === 'Style backdrop' && ['Modern', 'Deep Space'].includes(c.lookStyle));
     const plate = clouds && load(base + 'atmosphere.webp', tpl.id);
     if (plate) {
@@ -121,6 +137,13 @@
       ctx.fillStyle = '#2c231a';
       ctx.fillText(text, x, y + width * .004, width);
     }
+    ctx.fillStyle = '#171822';
+    for (let i = c.extrusion; i > 0; i--) ctx.fillText(text, x + i * width * .0015, y + i * width * .0015, width);
+    if (c.outlineWidth > 0) {
+      ctx.strokeStyle = c.outlineColor;
+      ctx.lineWidth = c.outlineWidth * width / 500;
+      ctx.strokeText(text, x, y, width);
+    }
     ctx.fillStyle = style[2];
     ctx.fillText(text, x, y, width);
   }
@@ -136,61 +159,122 @@
     backdrop(ctx, w, h, c, tpl, style, cam);
     const isCards = tpl.id === cards;
     const customImage = c.titleImage && c.titleImage !== 'image' && load(c.titleImage, tpl.id);
-    const words = isCards ? [] : Array.from({length: 5}, (_, i) => c['title' + i]).filter(Boolean);
+    const words = Array.from({length: 5}, (_, i) => c['title' + i]).filter(Boolean);
     if (!isCards && c.layout === 'Flat Track') {
       const vertical = c.travelMode === 'Vertical glide';
       const pitch = (vertical ? h : w) * c.spacing;
-      words.forEach((text, i) => {
-        const offset = (i - t * Math.max(0, words.length - 1) * c.travel) * pitch;
+      const items = words.map(text => ({text}));
+      for (let i = 0; i < 4; i++) {
+        const src = c['card' + i];
+        if (src && src !== 'image') items.push({src});
+      }
+      if (!items.length && customImage) items.push({src:c.titleImage});
+      items.forEach(({text, src}, i) => {
+        const offset = (i - t * Math.max(0, items.length - 1) * c.travel) * pitch;
         const x = w * (.5 + cam[0] * .14) + (vertical ? 0 : offset);
         const y = h * (.5 + cam[1] * .14) + (vertical ? offset : 0);
+        if (src) {
+          const image = load(src, tpl.id);
+          if (image) cover(ctx, image, x - w * .28, y - h * .29, w * .56, h * .58);
+          return;
+        }
         if (customImage && i === 0) cover(ctx, customImage, x - w * .16, y + h * .095, w * .32, h * .3);
         label(ctx, text, x, y, w * .72, c, style);
       });
       ctx.restore();
       return;
     }
-    const order = isCards ? [...new Set([
+    const order = [...new Set([
       ...String(c.cardOrder).split(',').map(Number).filter(n => Number.isInteger(n) && n >= 1 && n <= 12),
       ...Array.from({length: 12}, (_, i) => i + 1)
-    ])].slice(0, c.cardCount) : words;
-    const depth = (isCards ? 1.55 : 2.7) * c.spacing;
-    const advance = c.travelMode === 'Forward' ? t * Math.max(1, order.length - 1) * depth * c.travel : 0;
-    const cx = cam[0] * 1.7 + (c.travelMode === 'Horizontal glide' ? (2 * t - 1) * 4 * c.travel : 0);
-    const cy = cam[1] * .9 + (c.travelMode === 'Vertical glide' ? (2 * t - 1) * 2.4 * c.travel : 0);
-    const focal = Math.min(w * .84, h * 1.5);
-    for (let i = order.length - 1; i >= 0; i--) {
-      const side = i % 2 ? 1 : -1;
-      const z = 3.9 + i * depth - advance;
+    ])].slice(0, isCards ? c.cardCount : 4);
+    const layers = c.flyLayers || {};
+    const objects = order.flatMap((number, i) => {
+      const src = c['card' + (number - 1)];
+      if (!isCards && (!src || src === 'image')) return [];
+      return [{key: 'card' + (number - 1), src: src && src !== 'image' ? src : base + 'card-' + number + '.webp',
+        x: (i % 2 ? 1 : -1) * (2.25 + .2 * (i % 3)) * (c.laneWidth || 1),
+        y: ((i % 5) - 2) * .42, z: 4.6 + i * 1.65 * c.spacing, yaw: i % 2 ? -.34 : .34}];
+    });
+    for (let i = 0; i < 5; i++) {
+      if (c['title' + i]) objects.push({key: 'title' + i, text: c['title' + i], x: i ? (i % 2 ? 1 : -1) * 1.1 : 0,
+        y: i ? (i % 2 ? -.85 : .9) : -.18, z: 3.9 + i * (isCards ? 4 : 3.2) * c.spacing, yaw: 0});
+    }
+    if (customImage) objects.push({key:'titleImage', src:c.titleImage, x:0, y:1.15, z:4.6, yaw:0});
+    const composed = objects.flatMap(object => {
+      const layer = layers[object.key] || {};
+      const pose = {...object, ...layer};
+      return (layer.hidden ? [] : [pose]).concat((layer.copies || []).map((copy, i) => ({
+        ...pose, ...copy, key: object.key + ':' + i, copies: undefined
+      })).filter(copy => !copy.hidden));
+    }).sort((a, b) => b.z - a.z);
+    const end = Math.max(3.9, ...composed.map(object => object.z));
+    const defaultCamera = [
+      cam[0] * 1.7 + (c.travelMode === 'Horizontal glide' ? (2 * t - 1) * 4 * c.travel : 0),
+      cam[1] * .9 + (c.travelMode === 'Vertical glide' ? (2 * t - 1) * 2.4 * c.travel : 0),
+      c.travelMode === 'Forward' ? t * (end - 3.9) * c.travel : 0
+    ];
+    const [cx, cy, advance] = c.liveCamera || cameraAt(c.flyKeys, seconds, defaultCamera);
+    const focal = Math.min(w * .84, h * 1.5) * (c.inspectZoom || 1);
+    const hits = [];
+    for (const object of composed) {
+      const z = object.z - advance;
       if (z <= .35) continue;
       const scale = focal / z;
-      const lane = isCards ? side * (2.1 + .24 * (i % 3)) * c.laneWidth : (i ? side * 1.45 : 0);
-      const x = w / 2 + (lane - cx) * scale;
-      const titleOffset = i === 0 ? 0 : (i % 2 ? -1.18 : 1.18);
-      const y = h / 2 + ((isCards ? ((i % 5) - 2) * .40 : titleOffset) - cy) * scale;
-      const width = isCards ? scale * 2.9 * c.cardSize : Math.min(w * .94, scale * 3.6);
+      const x = w / 2 + (object.x - cx) * scale;
+      const y = h / 2 + (object.y - cy) * scale;
+      const width = (object.src ? scale * 2.55 * (c.cardSize || 1) : Math.min(w * .94, scale * 3.6)) * (object.size ?? 1);
+      const height = width * (object.src ? .61 : .21);
+      if (x + width < 0 || x - width > w || y + height < 0 || y - height > h) continue;
       ctx.save();
-      ctx.globalAlpha = clamp((z - .35) / .85) * (1 - c.haze * clamp((z - 3) / 15));
-      if (isCards) {
-        const key = 'card' + (order[i] - 1);
-        const image = load(c[key] && c[key] !== 'image' ? c[key] : base + 'card-' + order[i] + '.webp', tpl.id);
-        const height = width * .61;
+      ctx.globalAlpha = (object.opacity ?? 1) * clamp((z - .35) / .85) * (1 - c.haze * clamp((z - 3) / 15));
+      ctx.translate(x, y);
+      ctx.rotate(object.roll || 0);
+      ctx.transform(Math.cos(object.yaw), Math.sin(object.yaw) * .32, 0, 1, 0, 0);
+      if (object.src) {
+        const image = load(object.src, tpl.id);
         if (image) {
-          ctx.translate(x, y);
-          ctx.transform(1, side * .07, 0, 1, 0, 0);
+          ctx.beginPath();
+          ctx.roundRect(-width / 2, -height / 2, width, height, Math.min(height / 2, width * c.rounding / 100));
+          ctx.shadowBlur = c.shadow * width * .07;
+          ctx.shadowColor = '#000a';
+          ctx.fillStyle = '#15161c';
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.save();
+          ctx.clip();
           cover(ctx, image, -width / 2, -height / 2, width, height);
-          ctx.strokeStyle = '#ffffff40';
-          ctx.lineWidth = Math.max(.6, width / 450);
-          ctx.strokeRect(-width / 2, -height / 2, width, height);
+          ctx.restore();
+          if (c.outlineWidth > 0) {
+            ctx.strokeStyle = c.outlineColor;
+            ctx.lineWidth = c.outlineWidth * width / 350;
+            ctx.stroke();
+          }
         }
       } else {
-        if (customImage && i === 0) cover(ctx, customImage, x - width * .22, y + width * .11, width * .44, width * .23);
-        ctx.globalAlpha *= clamp(z / 1.7);
-        label(ctx, order[i], x, y, width, c, style);
+        label(ctx, object.text, 0, 0, width, c, style);
+      }
+      if (c.selectedLayer === object.key) {
+        ctx.strokeStyle = '#b79bff';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(-width / 2, -height / 2, width, height);
       }
       ctx.restore();
+      hits.push({object, x, y, width, height});
     }
     ctx.restore();
+    return {hits, camera: [cx, cy, advance]};
+  }
+
+  function cameraAt(keys, time, fallback) {
+    if (!keys?.length) return fallback;
+    const next = keys.findIndex(key => key.time >= time);
+    if (next === 0) return keys[0].pose;
+    if (next < 0) return keys[keys.length - 1].pose;
+    const a = keys[next - 1], b = keys[next];
+    const t = clamp((time - a.time) / Math.max(.001, b.time - a.time));
+    const smooth = t * t * (3 - 2 * t);
+    return a.pose.map((value, i) => value + (b.pose[i] - value) * smooth);
   }
 
   window.EditorialFlythrough = {fields, draw, cameraPath, styles};

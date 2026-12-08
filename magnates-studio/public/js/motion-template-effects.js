@@ -159,7 +159,7 @@
       ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'} : {};
     return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
       [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)])),
-    { viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
+    { flyLayers:draft.flyLayers, flyKeys:draft.flyKeys, viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
@@ -770,6 +770,57 @@
   }
   const clamp = value => Math.max(0, Math.min(1, value));
   const smooth = value => { const x = clamp(value); return x * x * (3 - 2 * x); };
+  function bindFlyCamera(root, canvas, host, id) {
+    if (root.flyCameraBound) return;
+    root.flyCameraBound = true;
+    let drag;
+    const active = () => window.topCustomizerState?.is3DMode && !window.topCustomizerState.isPlaying && root.flyFrame;
+    const refresh = () => step(host, id, Number(root.dataset.time || 0));
+    root.addEventListener('wheel', event => {
+      if (!active() || event.target.closest('[data-flythrough-route]')) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      if (event.shiftKey) root.flyZoom = Math.max(.35, Math.min(3, (root.flyZoom || 1) * Math.exp(-event.deltaY * .002)));
+      else {
+        root.flyCamera = [...root.flyFrame.camera];
+        root.flyCamera[2] -= Math.sign(event.deltaY) * .65;
+      }
+      refresh();
+    }, {capture: true, passive: false});
+    root.addEventListener('pointerdown', event => {
+      if (!active() || event.button !== 0 || event.target.closest('button,[data-flythrough-route]')) return;
+      event.stopImmediatePropagation();
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, camera:[...root.flyFrame.camera]};
+      root.setPointerCapture(event.pointerId);
+    }, true);
+    root.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId || !active()) return;
+      event.stopImmediatePropagation();
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (Math.hypot(dx, dy) < 4 && !drag.moved) return;
+      drag.moved = true;
+      const factor = 8 / Math.max(1, canvas.getBoundingClientRect().width);
+      root.flyCamera = [drag.camera[0] - dx * factor, drag.camera[1] - dy * factor, drag.camera[2]];
+      refresh();
+    }, true);
+    root.addEventListener('pointerup', event => {
+      if (drag?.id !== event.pointerId) return;
+      event.stopImmediatePropagation();
+      if (!drag.moved && active()) {
+        const rect = canvas.getBoundingClientRect();
+        const x = (event.clientX - rect.left) / rect.width * canvas.width;
+        const y = (event.clientY - rect.top) / rect.height * canvas.height;
+        const hit = [...root.flyFrame.hits].reverse().find(item => Math.abs(item.x - x) <= item.width / 2 && Math.abs(item.y - y) <= item.height / 2);
+        root.flySelected = hit?.object.key;
+        if (hit) root.flyCamera = [hit.object.x, hit.object.y, hit.object.z - 4.2];
+        root.dispatchEvent(new Event('fly-layer-selected'));
+        refresh();
+      }
+      drag = null;
+    }, true);
+    root.addEventListener('lostpointercapture', () => { drag = null; });
+  }
+
   function step(host, id, seconds, loop = false, config) {
     const root = host?.querySelector('.motion-template-effect');
     if (!root) return;
@@ -784,7 +835,14 @@
         const ctx=canvas.getContext('2d');
         ctx.clearRect(0,0,canvas.width,canvas.height);
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
-        renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,c,seconds,duration);
+        const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
+        if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
+        const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
+          fly ? {...c, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : c,seconds,duration);
+        if (fly) {
+          root.flyFrame = frame;
+          bindFlyCamera(root, canvas, host, id);
+        }
         if (id === 'onion-skin-motion-trail') {
           const editing = host.id === 'tpl-modal-preview-stage' && window.topCustomizerState?.is3DMode
             && !window.topCustomizerState.isPlaying && c.trajectory === 'Custom path';
@@ -906,6 +964,187 @@
 
     }
   }
+  function mountFlyControls(id, sections) {
+    const stage = () => document.getElementById('tpl-modal-preview-stage');
+    const root = () => stage()?.querySelector('.motion-template-effect');
+    const draft = () => window.tplGetContextualData(id)?.motionEffect || {};
+    const refresh = () => step(stage(), id, Number(root()?.dataset.time || 0));
+    const save = patch => {
+      window.tplSetContextualData(id, {motionEffect:{...draft(), ...patch}});
+      refresh();
+    };
+    const button = (parent, label, action) => {
+      const element = document.createElement('button');
+      element.type = 'button';
+      element.textContent = label;
+      element.onclick = action;
+      parent.append(element);
+      return element;
+    };
+    const instructions = document.createElement('p');
+    instructions.textContent = 'In 3D edit mode, drag to move the camera, scroll to fly, Shift-scroll to zoom, or tap an object to focus.';
+    sections.camera.append(instructions);
+    const cameraButtons = document.createElement('div');
+    sections.camera.append(cameraButtons);
+    for (const [label, delta] of [['Zoom out', -.2], ['Zoom in', .2]]) {
+      button(cameraButtons, label, () => {
+        const scene = root();
+        if (!scene) return;
+        scene.flyZoom = Math.max(.35, Math.min(3, (scene.flyZoom || 1) + delta));
+        refresh();
+      });
+    }
+    button(cameraButtons, 'Reset view', () => {
+      const scene = root();
+      if (!scene) return;
+      scene.flyZoom = 1;
+      scene.flyCamera = null;
+      refresh();
+    });
+    const keys = document.createElement('div');
+    const renderKeys = () => {
+      keys.replaceChildren();
+      (draft().flyKeys || []).forEach((key, i) => {
+        const row = document.createElement('div');
+        const time = document.createElement('input');
+        Object.assign(time,{type:'number', min:0, max:Number(root()?.dataset.duration || 8), step:.05, value:key.time});
+        time.setAttribute('aria-label', 'Camera keyframe ' + (i + 1) + ' time in seconds');
+        time.onchange = () => {
+          if (!time.checkValidity()) return;
+          const next = draft().flyKeys.map((item, index) => index === i ? {...item,time:Number(time.value)} : item);
+          save({flyKeys:next.sort((a,b)=>a.time-b.time)});
+          renderKeys();
+        };
+        row.append(time);
+        button(row, 'Use pose', () => {
+          if (!root()) return;
+          root().flyCamera = [...key.pose];
+          refresh();
+        });
+        button(row, 'Remove', () => {
+          save({flyKeys:draft().flyKeys.filter((_, index)=>index !== i)});
+          renderKeys();
+        });
+        keys.append(row);
+      });
+    };
+    button(sections.camera, 'Capture camera at playhead', () => {
+      const scene = root();
+      if (!scene?.flyFrame) return;
+      const time = Math.round(Number(scene.dataset.time || 0) * 100) / 100;
+      const next = (draft().flyKeys || []).filter(key => key.time !== time);
+      next.push({time,pose:[...scene.flyFrame.camera]});
+      save({flyKeys:next.sort((a,b)=>a.time-b.time)});
+      renderKeys();
+    });
+    sections.camera.append(keys);
+    renderKeys();
+
+    const list = document.createElement('select');
+    list.setAttribute('aria-label', 'Scene layer');
+    const layerControls = document.createElement('div');
+    const thumbnailList = document.createElement('div');
+    thumbnailList.style.cssText = 'display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:6px 0';
+    sections.content.append(thumbnailList, list, layerControls);
+    const renderLayers = () => {
+      const scene = root();
+      const state = settings(id);
+      const stored = draft().flyLayers || {};
+      const selection = scene?.flySelected || list.value;
+      const objects = [
+        ...Array.from({length:5}, (_, i) => ['title'+i, state['title'+i]]).filter(([,name])=>name),
+        ...Array.from({length:state.cardCount ? 12 : 4}, (_, i) => ['card'+i, 'Card ' + (i+1)])
+          .filter(([key])=>state.cardCount || (state[key] && state[key] !== 'image'))
+      ];
+      list.replaceChildren(...objects.map(([key, name]) => new Option(name,key)));
+      if (objects.some(([key]) => key === selection)) list.value = selection;
+      thumbnailList.replaceChildren();
+      const numbers = [...new Set([...String(state.cardOrder).split(',').map(Number)
+        .filter(n => Number.isInteger(n) && n >= 1 && n <= 12), ...Array.from({length:12}, (_, i)=>i+1)])];
+      for (const number of state.cardCount ? numbers.slice(0, state.cardCount) : numbers) {
+        const layerKey = 'card' + (number - 1);
+        if (!objects.some(([key]) => key === layerKey)) continue;
+        const tile = button(thumbnailList, 'Card ' + number, () => {
+          list.value = layerKey;
+          list.onchange();
+        });
+        tile.style.cssText = 'padding:2px;min-width:0;font-size:11px';
+        tile.setAttribute('aria-pressed', String(list.value === layerKey));
+        const img = document.createElement('img');
+        img.alt = '';
+        img.draggable = false;
+        img.src = state[layerKey] && state[layerKey] !== 'image' ? state[layerKey]
+          : '/assets/cinematic-flythrough/card-' + number + '.webp';
+        img.style.cssText = 'display:block;width:100%;aspect-ratio:16/10;object-fit:cover';
+        tile.prepend(img);
+        if (!state.cardCount) continue;
+        tile.draggable = true;
+        tile.ondragstart = event => event.dataTransfer.setData('application/x-flythrough-card', String(number));
+        tile.ondragover = event => {
+          if (event.dataTransfer.types.includes('application/x-flythrough-card')) event.preventDefault();
+        };
+        tile.ondrop = event => {
+          const from = Number(event.dataTransfer.getData('application/x-flythrough-card'));
+          if (!numbers.includes(from) || from === number) return;
+          event.preventDefault();
+          const next = numbers.filter(value => value !== from);
+          next.splice(numbers.indexOf(number), 0, from);
+          const value = next.join(', ');
+          const order = sections.content.querySelector('#motion-effect-cardOrder');
+          if (order) order.value = value;
+          save({cardOrder:value});
+          renderLayers();
+        };
+      }
+      layerControls.replaceChildren();
+      if (!list.value) return;
+      const key = list.value;
+      const layer = stored[key] || {};
+      const shown = scene?.flyFrame?.hits.find(hit => hit.object.key === key)?.object || {};
+      const update = patch => save({flyLayers:{...(draft().flyLayers || {}), [key]:{...layer,...patch}}});
+      const closed = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = 'Layer transform';
+      closed.append(heading);
+      for (const [name,label,min,max,fallback] of [
+        ['x','Horizontal position',-20,20,0],['y','Vertical position',-12,12,0],['z','Depth',.5,70,5],
+        ['yaw','Turn',-1.4,1.4,0],['roll','Tilt',-3.14,3.14,0],['size','Scale',.1,4,1],['opacity','Opacity',0,1,1]
+      ]) {
+        const row = document.createElement('label');
+        row.textContent = label;
+        const input = document.createElement('input');
+        Object.assign(input,{type:'range',min,max,step:.01,value:layer[name] ?? shown[name] ?? fallback});
+        input.oninput = () => {
+          layer[name] = Number(input.value);
+          update({[name]:layer[name]});
+        };
+        row.append(input);
+        closed.append(row);
+      }
+      button(closed, layer.hidden ? 'Show layer' : 'Hide layer', () => {update({hidden:!layer.hidden});renderLayers();});
+      button(closed, 'Duplicate layer', () => {
+        const copies = layer.copies || [];
+        update({copies:[...copies, {hidden:false,x:(layer.x ?? shown.x ?? 0) + .65 + copies.length * .5}]});
+        renderLayers();
+      });
+      if (layer.copies?.length) button(closed, 'Remove last duplicate', () => {
+        update({copies:layer.copies.slice(0,-1)});
+        renderLayers();
+      });
+      layerControls.append(closed);
+    };
+    list.onchange = () => {
+      if (root()) root().flySelected = list.value;
+      renderLayers();
+      refresh();
+    };
+    sections.content.addEventListener('input', event => {
+      if (!layerControls.contains(event.target)) queueMicrotask(renderLayers);
+    });
+    root()?.addEventListener('fly-layer-selected', renderLayers);
+    renderLayers();
+  }
+
   function inspector(id, host) {
     if (!host || !fields[id]) return false;
     host.replaceChildren();
@@ -1124,6 +1363,7 @@
         panel.append(group);
         flySections[title === 'Cards' || title === 'Titles' ? 'content' : title.toLowerCase()] = group;
       }
+      mountFlyControls(id, flySections);
       const path = document.createElement('canvas');
       path.width = 320;
       path.height = 100;
@@ -1506,7 +1746,7 @@
         || id === punch && /^(studio|spill|light|shade|edge)/.test(key);
       const optionalPaperImage = key === 'paperImage' && isPaperTemplate(id);
       if (isFlythrough) {
-        const group = ['lookStyle', 'atmosphere', 'solidColor', 'haze', 'stars'].includes(key)
+        const group = ['lookStyle','atmosphere','solidColor','backgroundEnd','backgroundImage','outlineColor','outlineWidth','rounding','shadow','extrusion','haze','stars'].includes(key)
           ? flySections.look : key.startsWith('way') || ['travelMode','travel','spacing','holdAt','holdTime'].includes(key)
             ? flySections.camera : flySections.content;
         if (key === 'lookStyle') {
