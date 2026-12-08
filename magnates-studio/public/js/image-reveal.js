@@ -21,10 +21,12 @@
   const instances = new WeakMap();
   const buffers = new WeakMap();
   const images = new Map();
+  const highlightMasks = new WeakMap();
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
   const defaults = id => ({
     id, preset: presets[id][0][0], asset: id === 'blur-reveal' ? 'portrait' : 'product',
-    image: '', direction: 'all', blur: 36, block: 65, zoom: 35, seconds: 2.1, backdrop: 'transparent'
+    image: '', direction: 'all', blur: 36, block: 65, zoom: 35, seconds: 2.1, backdrop: 'transparent',
+    highlightGlow: false, glowIntensity: 65, glowSpread: 24
   });
 
   function source(config) {
@@ -56,6 +58,35 @@
     canvas.width = w;
     canvas.height = h;
     return canvas;
+  }
+
+  function highlightMask(image) {
+    if (highlightMasks.has(image)) return highlightMasks.get(image);
+    // Extract highlights once per source at a resolution suited to soft glow.
+    const scale = Math.min(1, 512 / Math.max(image.naturalWidth, image.naturalHeight));
+    const mask = buffer(Math.max(1, Math.round(image.naturalWidth * scale)),
+      Math.max(1, Math.round(image.naturalHeight * scale)));
+    const ctx = mask.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(image, 0, 0, mask.width, mask.height);
+    let pixels;
+    try {
+      pixels = ctx.getImageData(0, 0, mask.width, mask.height);
+    } catch (error) {
+      if (error.name !== 'SecurityError') throw error;
+      highlightMasks.set(image, null);
+      return null;
+    }
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      const peak = Math.max(data[i], data[i + 1], data[i + 2]);
+      const luma = .2126 * data[i] + .7152 * data[i + 1] + .0722 * data[i + 2];
+      // Preserve the hue of warm lights while rejecting most midtones.
+      const weight = clamp((.55 * peak + .45 * luma - 174) / 70);
+      data[i + 3] *= weight ** 2;
+    }
+    ctx.putImageData(pixels, 0, 0);
+    highlightMasks.set(image, mask);
+    return mask;
   }
 
   function draw(ctx, w, h, input, time, duration, repaint) {
@@ -92,6 +123,7 @@
     cleanCtx.drawImage(img, (w-iw)/2, (h-ih)/2, iw, ih);
 
     const pixel = d.id === 'pixel-reveal';
+    const glow = !pixel && d.highlightGlow && d.glowIntensity > 0 && u < 1 ? highlightMask(img) : null;
     const rows = d.preset === 'scan' && d.direction === 'all';
     const sweep = d.direction !== 'all' || ['sweep', 'center', 'scan', 'wave'].includes(d.preset);
     const count = sweep ? 18 : 1;
@@ -125,10 +157,19 @@
           ctx.globalAlpha = opacity * (sample === 0 ? .55 : .14);
           ctx.drawImage(clean, sample * strength, 0);
         }
+        ctx.globalAlpha = opacity;
       } else {
         const strength = pixel ? 0 : d.blur * h / 540 * remaining;
         ctx.filter = strength > .1 ? 'blur(' + strength + 'px)' : 'none';
         ctx.drawImage(clean, 0, 0);
+      }
+      if (glow && remaining > .001) {
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha *= clamp(d.glowIntensity / 100) * remaining;
+        const spread = d.glowSpread * h / 540;
+        const radius = spread * (.3 + .7 * remaining);
+        ctx.filter = 'blur(' + radius + 'px)';
+        ctx.drawImage(glow, (w-iw)/2, (h-ih)/2, iw, ih);
       }
       ctx.restore();
     }
@@ -203,6 +244,7 @@
       el.oninput = () => { out.textContent = el.value; patch(key, Number(el.value)); };
       field(name, el);
       el.parentNode.prepend(out);
+      return el;
     }
     const grid = document.createElement('div');
     grid.setAttribute('role', 'group');
@@ -296,6 +338,21 @@
     if (id === 'blur-reveal') {
       range('Starting blur (px)', 'blur', 0, 90, 1);
       range('Zoom (%)', 'zoom', 0, 75, 1);
+      const glow = document.createElement('input');
+      glow.type = 'checkbox';
+      glow.checked = d.highlightGlow;
+      field('Highlight Glow', glow);
+      const intensity = range('Glow intensity (%)', 'glowIntensity', 0, 100, 1);
+      const spread = range('Glow spread (px)', 'glowSpread', 2, 90, 1);
+      const syncGlowControls = () => {
+        intensity.disabled = !glow.checked;
+        spread.disabled = !glow.checked;
+      };
+      glow.onchange = () => {
+        patch('highlightGlow', glow.checked);
+        syncGlowControls();
+      };
+      syncGlowControls();
     } else range('Starting block size (px)', 'block', 4, 140, 1);
     range('Reveal duration (s)', 'seconds', .2, 6, .1);
     host.replaceChildren(panel);
