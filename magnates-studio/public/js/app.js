@@ -28525,9 +28525,9 @@ id: 'map',
     origCategory: 'Documentary',
     badge: 'Merged Master Sequence • Linked',
     difficulty: '1-Click',
-    timeToApply: '2 sec',
+    timeToApply: '16 sec',
     previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'A glowing app icon, spinning globe, rising money counter, and highlighted article flow together in one sequence.',
+    description: 'A glowing app icon, product unfurl, spinning globe, rising money counter, and highlighted article flow continuously in one sequence.',
     tags: [
       'Paper-Based & Blueprint Cutouts',
       'Paper Cutout',
@@ -28539,74 +28539,13 @@ id: 'map',
       'TEMU Logo',
       'Wavy Text',
       'Silhouettes',
+      'Article Highlight',
       'Room Spawn',
       'James Jani',
       'Magnates Media'
     ],
     defaultImage: '/temu_logo_cutout.png',
     secondaryImage: '/silhouette_standing_phone.png'
-  },
-  {
-    id: 'magnates-media-brand-wavy-hook',
-    title: 'Brand Icon Rise',
-    category: 'Text & Titles',
-    origCategory: 'Documentary',
-    badge: 'Scene 1 Standalone • Linked',
-    difficulty: '1-Click',
-    timeToApply: '2 sec',
-    previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'A glowing brand icon rises from the bottom over a soft radial backdrop.',
-    tags: [
-      'Brand Logo Reveal',
-      'TEMU Logo',
-      'Wavy Text',
-      'Wavy Headline',
-      'Kinetic Typography',
-      'Logo Shift Left',
-      'App Icon Cutout',
-      'Scene 1',
-      'James Jani',
-      'Magnates Media'
-    ],
-    defaultImage: '/temu_logo_cutout.png',
-    secondaryImage: '/temu_logo_cutout.png'
-  },
-  {
-    id: 'magnates-media-product-price-unfurl',
-    title: 'Logo Shift Right',
-    category: 'Paper / Cutout',
-    origCategory: 'Documentary',
-    badge: 'Scene 2 Standalone • Linked',
-    difficulty: '1-Click',
-    timeToApply: '2 sec',
-    previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
-    description: 'A brand logo glides to the center while a product card and price tag unfurl beside it.',
-    tags: [
-      'Product Unfurl',
-      'Price Tag Unfurl',
-      'Center-Out Split Reveal',
-      'TEMU Products',
-      '$2.00 & $5.00',
-      'Paper Cutout',
-      'Scene 2',
-      'James Jani',
-      'Magnates Media'
-    ],
-    defaultImage: '/temu_product_left.png',
-    secondaryImage: '/temu_product_right.png'
-  },
-  {
-    id: 'magnates-media-article-capitol-zoom',
-    title: 'Article Highlight',
-    category: 'Paper / Cutout',
-    origCategory: 'Documentary',
-    badge: 'Scene 5 Standalone • Linked',
-    difficulty: '1-Click',
-    timeToApply: '2 sec',
-    previewGradient: 'linear-gradient(135deg, #111827 0%, #030712 100%)',
-    description: 'A red marker sweeps across an article headline as a landmark cutout rises behind it.',
-    tags: ['Article Highlight', 'Capitol Dome', 'Corporate Zoom-Out', 'Temu Boardroom', 'Documentary Motion'],
-    defaultImage: '/capitol_dome_cutout.png'
   },
   {
     id: 'magnates-media-globe-wavy-nothing',
@@ -34600,76 +34539,68 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const line1Txt = (typeof magnatesBPState !== 'undefined' && magnatesBPState.wavyLine1) ? magnatesBPState.wavyLine1 : 'ONE OF THE STRANGEST BUSINESSES';
       const line2Txt = (typeof magnatesBPState !== 'undefined' && magnatesBPState.wavyLine2) ? magnatesBPState.wavyLine2 : 'ON THE INTERNET.';
       const subTxt = (typeof magnatesBPState !== 'undefined' && magnatesBPState.subcaption) ? magnatesBPState.subcaption : 'Advertising Those Product.';
-      const badgeLabel = tplId === 'magnates-media-brand-wavy-hook'
-        ? '&#x1F525; SCENE 1 // LOGO &amp; WAVY HOOK'
-        : (tplId === 'magnates-media-product-price-unfurl'
-          ? '&#x1F4E6; SCENE 2 // PRODUCT &amp; PRICE UNFURL'
-          : (tplId === 'magnates-media-article-capitol-zoom'
-            ? '&#x1F3DB;&#xFE0F; SCENE 5 // ARTICLE &amp; CAPITOL'
-            : (tplId === 'magnates-media-globe-wavy-nothing'
-              ? ''
-            : (tplId === 'magnates-media-dual-silhouettes' ? '&#x2728; SCENE 4 // $1M SILHOUETTES' : '&#x1F517; MERGED MASTER // 1 &rarr; 5'))));
+      const badgeLabel = '';
 
       fxContainer.innerHTML = `
         <div id="fx-bp-bg-${tplId}" style="position: absolute; inset: 0; background: radial-gradient(circle at 22% 28%, ${c1} 0%, ${c2} 42%, rgba(20, 3, 3, 0.96) 78%, #050101 100%); overflow: hidden; display: flex; align-items: center; justify-content: center;">
           <!-- Scene A: Brand Logo Cutout & Wavy Headline -->
-          <img id="fx-bp-logo-${tplId}" src="${logoUrl}" style="position: absolute; left: 50%; top: 50%; width: 22.5%; aspect-ratio: 1/1; object-fit: contain; z-index: 12; filter: drop-shadow(0 0 12px rgba(255,30,30,0.95)) drop-shadow(0 0 24px rgba(239,68,68,0.65)); pointer-events: none; opacity: 0;" />
-          <div id="fx-bp-wavy-wrap-${tplId}" style="position: absolute; left: 36.5%; right: 4%; top: 50%; transform: translateY(-50%); z-index: 11; text-align: center; pointer-events: none; opacity: 0;">
-            <div id="fx-bp-wavy1-${tplId}" style="font-family: 'Montserrat', 'Inter', 'Arial Black', sans-serif; font-size: 9px; font-weight: 900; color: #ef4444; letter-spacing: 0.3px; text-shadow: 0 0 12px rgba(239,68,68,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${line1Txt}</div>
-            <div id="fx-bp-wavy2-${tplId}" style="font-family: 'Montserrat', 'Inter', 'Arial Black', sans-serif; font-size: 9px; font-weight: 900; color: #ef4444; letter-spacing: 0.3px; margin-top: 2px; text-shadow: 0 0 12px rgba(239,68,68,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${line2Txt}</div>
+          <img id="fx-bp-logo-${tplId}" data-object-type="media" data-layer-id="bp-logo" src="${logoUrl}" style="position: absolute; left: 50%; top: 50%; width: 22.5%; aspect-ratio: 1/1; object-fit: contain; z-index: 12; filter: drop-shadow(0 0 12px rgba(255,30,30,0.95)) drop-shadow(0 0 24px rgba(239,68,68,0.65)); pointer-events: auto; cursor: pointer; opacity: 0;" />
+          <div id="fx-bp-wavy-wrap-${tplId}" data-object-type="text" data-layer-id="bp-wavy-headline" style="position: absolute; left: 36.5%; right: 4%; top: 50%; transform: translateY(-50%); z-index: 11; text-align: center; pointer-events: auto; cursor: pointer; opacity: 0;">
+            <div id="fx-bp-wavy1-${tplId}" style="font-family: 'Montserrat', 'Inter', 'Arial Black', sans-serif; font-size: 13px; font-weight: 900; color: #ef4444; letter-spacing: 0.3px; text-shadow: 0 0 12px rgba(239,68,68,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${line1Txt}</div>
+            <div id="fx-bp-wavy2-${tplId}" style="font-family: 'Montserrat', 'Inter', 'Arial Black', sans-serif; font-size: 13px; font-weight: 900; color: #ef4444; letter-spacing: 0.3px; margin-top: 3px; text-shadow: 0 0 12px rgba(239,68,68,0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${line2Txt}</div>
           </div>
 
           <!-- Scene A2: Left & Right Concentric Backing Shapes (Shape 1 + Shape 2) + Pure Product Cutout + Veil + Price Tags -->
-          <div id="fx-bp-prod1-${tplId}" style="position: absolute; left: 5%; top: 15%; width: 25%; height: 73%; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 3%; pointer-events: none; opacity: 0;">
+          <div id="fx-bp-prod1-${tplId}" data-object-type="media" data-layer-id="bp-prod1" style="position: absolute; left: 5%; top: 15%; width: 25%; height: 73%; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 3%; pointer-events: auto; cursor: pointer; opacity: 0;">
             <div id="fx-bp-prod1-img-${tplId}" style="width: 100%; height: 82%; border-radius: 10px; background: ${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prodOuterColor) ? magnatesBPState.prodOuterColor : '#5a0001'}; padding: 7%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden;">
               <div style="position: relative; width: 100%; height: 100%; border-radius: 8px; background: ${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prodInnerColor) ? magnatesBPState.prodInnerColor : '#800001'}; padding: 6%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden;">
                 <img src="${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prod1Url) ? magnatesBPState.prod1Url : '/temu_product_left.png'}" style="width: 100%; height: 100%; object-fit: contain; filter: brightness(0.88); opacity: 0.9;" />
-                <div style="position: absolute; inset: 0; background: #990000; opacity: 0.32; mix-blend-mode: multiply;"></div>
+                <div id="fx-bp-prod1-veil-${tplId}" style="position: absolute; inset: 0; background: #990000; opacity: 0.32; mix-blend-mode: multiply;"></div>
               </div>
             </div>
-            <div id="fx-bp-prod1-pill-${tplId}" style="padding: 1px 8px; border-radius: 999px; background: rgba(115, 8, 8, 0.92); border: 1px solid rgba(239, 68, 68, 0.4); font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 900; color: #ff1e1e;">${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prod1Price) ? magnatesBPState.prod1Price : '$2.00'}</div>
+            <div id="fx-bp-prod1-pill-${tplId}" style="padding: 2px 10px; border-radius: 999px; background: rgba(115, 8, 8, 0.92); border: 1px solid rgba(239, 68, 68, 0.4); font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; color: #ff1e1e;">${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prod1Price) ? magnatesBPState.prod1Price : '$2.00'}</div>
           </div>
-          <div id="fx-bp-prod2-${tplId}" style="position: absolute; right: 5%; top: 15%; width: 25%; height: 73%; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 3%; pointer-events: none; opacity: 0;">
+          <div id="fx-bp-prod2-${tplId}" data-object-type="media" data-layer-id="bp-prod2" style="position: absolute; right: 5%; top: 15%; width: 25%; height: 73%; z-index: 12; display: flex; flex-direction: column; align-items: center; gap: 3%; pointer-events: auto; cursor: pointer; opacity: 0;">
             <div id="fx-bp-prod2-img-${tplId}" style="width: 100%; height: 82%; border-radius: 10px; background: ${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prodOuterColor) ? magnatesBPState.prodOuterColor : '#5a0001'}; padding: 7%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden;">
               <div style="position: relative; width: 100%; height: 100%; border-radius: 8px; background: ${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prodInnerColor) ? magnatesBPState.prodInnerColor : '#800001'}; padding: 6%; box-sizing: border-box; display: flex; align-items: center; justify-content: center; overflow: hidden;">
                 <img src="${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prod2Url) ? magnatesBPState.prod2Url : '/temu_product_right.png'}" style="width: 100%; height: 100%; object-fit: contain; filter: brightness(1.05);" />
               </div>
             </div>
-            <div id="fx-bp-prod2-pill-${tplId}" style="padding: 1px 8px; border-radius: 999px; background: rgba(115, 8, 8, 0.92); border: 1px solid rgba(239, 68, 68, 0.4); font-family: 'Montserrat', sans-serif; font-size: 9px; font-weight: 900; color: #ff1e1e;">${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prod2Price) ? magnatesBPState.prod2Price : '$5.00'}</div>
+            <div id="fx-bp-prod2-pill-${tplId}" style="padding: 2px 10px; border-radius: 999px; background: rgba(115, 8, 8, 0.92); border: 1px solid rgba(239, 68, 68, 0.4); font-family: 'Montserrat', sans-serif; font-size: 11px; font-weight: 900; color: #ff1e1e;">${(typeof magnatesBPState !== 'undefined' && magnatesBPState.prod2Price) ? magnatesBPState.prod2Price : '$5.00'}</div>
           </div>
 
           <!-- Scene 3: Spinning Earth Globe & Wavy-to-Flat Headline ("FOR ALMOST NOTHING.") -->
           <img id="fx-bp-globe-${tplId}" data-object-type="media" data-layer-id="globe-sphere" aria-label="Spinning Earth Globe" src="${(typeof magnatesBPState !== 'undefined' && magnatesBPState.globeUrl) ? magnatesBPState.globeUrl : '/globe_atlantic_clean.svg'}" style="position: absolute; left: 50%; top: 50.5%; width: 91.5%; aspect-ratio: 1/1; object-fit: contain; border-radius: 50%; z-index: 13; filter: drop-shadow(0 -6px 16px rgba(255,255,255,0.22)); pointer-events: auto; cursor: pointer; opacity: 0;" />
-          <div id="fx-bp-globe-txt-${tplId}" data-object-type="text" data-layer-id="globe-headline" aria-label="Globe Headline" style="position: absolute; left: 5%; right: 5%; top: 38.5%; transform: translateY(-50%); z-index: 14; text-align: center; font-family: 'Montserrat', 'Arial Black', sans-serif; font-size: 13.5px; font-weight: 900; color: #f20d0d; letter-spacing: 0.5px; text-shadow: 0 0 14px rgba(239,20,20,0.65); pointer-events: auto; cursor: pointer; opacity: 0; white-space: nowrap;">${(typeof magnatesBPState !== 'undefined' && magnatesBPState.globeHeadline) ? magnatesBPState.globeHeadline : 'FOR ALMOST NOTHING.'}</div>
+          <div id="fx-bp-globe-txt-${tplId}" data-object-type="text" data-layer-id="globe-headline" aria-label="Globe Headline" style="position: absolute; left: 5%; right: 5%; top: 38.5%; transform: translateY(-50%); z-index: 14; text-align: center; font-family: 'Montserrat', 'Arial Black', sans-serif; font-size: 17px; font-weight: 900; color: #f20d0d; letter-spacing: 0.5px; text-shadow: 0 0 14px rgba(239,20,20,0.65); pointer-events: auto; cursor: pointer; opacity: 0; white-space: nowrap;">${(typeof magnatesBPState !== 'undefined' && magnatesBPState.globeHeadline) ? magnatesBPState.globeHeadline : 'FOR ALMOST NOTHING.'}</div>
 
           <!-- Scene B: Center Red Money Counter -->
-          <div id="fx-bp-counter-wrap-${tplId}" style="position: relative; z-index: 4; text-align: center; transform: translateY(-4%); pointer-events: none; opacity: 0;">
-            <div id="fx-bp-counter-${tplId}" style="font-family: 'Montserrat', 'Inter', 'Arial Black', sans-serif; font-size: 28px; font-weight: 900; color: #ff1a1a; letter-spacing: 0.5px; line-height: 1.05; text-shadow: 0 0 18px rgba(255,20,20,0.7), 0 3px 10px rgba(0,0,0,0.9);">$999,970</div>
-            <div id="fx-bp-sub-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 9.5px; font-weight: 700; color: #b91c1c; margin-top: 2px; text-shadow: 0 2px 6px rgba(0,0,0,0.9);">${subTxt}</div>
+          <div id="fx-bp-counter-wrap-${tplId}" data-object-type="text" data-layer-id="bp-counter" style="position: relative; z-index: 4; text-align: center; transform: translateY(-4%); pointer-events: auto; cursor: pointer; opacity: 0;">
+            <div id="fx-bp-counter-${tplId}" style="font-family: 'Montserrat', 'Inter', 'Arial Black', sans-serif; font-size: 36px; font-weight: 900; color: #ff1a1a; letter-spacing: 0.5px; line-height: 1.05; text-shadow: 0 0 18px rgba(255,20,20,0.7), 0 3px 10px rgba(0,0,0,0.9);">$999,970</div>
+            <div id="fx-bp-sub-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 12px; font-weight: 700; color: #b91c1c; margin-top: 3px; text-shadow: 0 2px 6px rgba(0,0,0,0.9);">${subTxt}</div>
           </div>
 
           <!-- Scene 5 Hover Elements -->
           <img id="fx-bp-office-${tplId}" src="/temu_boardroom_office.png" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: 10; opacity: 0; transform-origin: 29.5% 15.5%; pointer-events: none;" />
-          <div id="fx-bp-article-${tplId}" style="position: absolute; left: 50%; transform: translateX(-50%); width: 66%; top: 6%; z-index: 11; opacity: 0; pointer-events: none; font-family: Georgia, serif;">
-            <div style="font-size: 8px; color: #9ca3af;">Global Business</div>
-            <div style="font-size: 11px; font-weight: 700; color: #fff; line-height: 1.2;">
-              Temu Emerges as the Biggest<br />
+          <div id="fx-bp-article-${tplId}" data-object-type="text" data-layer-id="bp-article" style="position: absolute; left: 50%; transform: translateX(-50%); width: 72%; top: 7%; z-index: 11; opacity: 0; pointer-events: auto; cursor: pointer; font-family: Georgia, serif;">
+            <div data-pb-art-kicker style="font-size: 11px; color: #9ca3af;">Global Business</div>
+            <div style="font-size: 16px; font-weight: 700; color: #fff; line-height: 1.24;">
+              <span data-pb-art-line1>Temu Emerges as the Biggest</span><br />
               <span style="position: relative; display: inline-block;">
                 <span id="fx-bp-hl-${tplId}" style="position: absolute; left: -2px; top: 0; bottom: 0; width: 0%; background: rgba(185,28,28,0.88); border-radius: 2px;"></span>
-                <span style="position: relative; z-index: 2;">Shopping App in the U.S.</span>
+                <span data-pb-art-hltext style="position: relative; z-index: 2;">Shopping App in the U.S.</span>
               </span>
             </div>
           </div>
           <img id="fx-bp-capitol-${tplId}" src="/capitol_dome_cutout.png" style="position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 60%; object-fit: contain; object-position: bottom center; z-index: 12; opacity: 0; pointer-events: none;" />
 
           <!-- Left Standing Glowing Silhouette -->
-          <img id="fx-bp-left-${tplId}" src="${l1Url}" style="position: absolute; left: 5%; bottom: 2%; height: 83%; width: auto; object-fit: contain; z-index: 8; filter: drop-shadow(0 0 10px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(255,255,255,0.55)); pointer-events: none; opacity: 0;" />
+          <img id="fx-bp-left-${tplId}" data-object-type="media" data-layer-id="bp-left-sil" src="${l1Url}" style="position: absolute; left: 5%; bottom: 2%; height: 83%; width: auto; object-fit: contain; z-index: 8; filter: drop-shadow(0 0 10px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(255,255,255,0.55)); pointer-events: auto; cursor: pointer; opacity: 0;" />
 
           <!-- Right Sitting Glowing Silhouette -->
-          <img id="fx-bp-right-${tplId}" src="${l2Url}" style="position: absolute; right: 0%; bottom: 0%; height: 61%; width: auto; object-fit: contain; z-index: 9; filter: drop-shadow(0 0 10px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(255,255,255,0.55)); pointer-events: none; opacity: 0;" />
+          <img id="fx-bp-right-${tplId}" data-object-type="media" data-layer-id="bp-right-sil" src="${l2Url}" style="position: absolute; right: 0%; bottom: 0%; height: 61%; width: auto; object-fit: contain; z-index: 9; filter: drop-shadow(0 0 10px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(255,255,255,0.55)); pointer-events: auto; cursor: pointer; opacity: 0;" />
 
+          <div id="fx-bp-grain-${tplId}" style="position: absolute; inset: 0; pointer-events: none; z-index: 21; opacity: 0.06; mix-blend-mode: overlay; background-image: url(&quot;data:image/svg+xml,%3Csvg viewBox='0 0 160 160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E&quot;);"></div>
           <div id="fx-bp-vignette-${tplId}" style="position: absolute; inset: 0; pointer-events: none; z-index: 22;"></div>
-          ${badgeLabel ? `<div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(220,38,38,0.5);">${badgeLabel}</div>` : ''}
         </div>
       `;
     } else if (tplId === 'magnates-media-ink-reveal') {
@@ -35710,41 +35641,22 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           bgEl.style.opacity = (1 - fadeP).toFixed(2);
         }
       } else {
-        // Merged Master Hover Preview (12.4s cycle: 0..7.6s Scene 1+2+3 -> 7.45..12.4s Scene 4 with overlap as Globe exits down!)
-        const c = t % 12.4;
-        runSceneAHover(c);
-        if (c < 7.45) {
-          if (counterWrapEl) counterWrapEl.style.opacity = '0';
-          if (leftEl) leftEl.style.opacity = '0';
-          if (rightEl) rightEl.style.opacity = '0';
-          if (bgEl) bgEl.style.opacity = '1';
+        // Merged Master Continuous Flow (16.0s: Scenes 1 -> 2 -> 3 -> 4 -> 5)
+        const officeEl = fxContainer?.querySelector(`#fx-bp-office-${tplId}`);
+        const artEl = fxContainer?.querySelector(`#fx-bp-article-${tplId}`);
+        const hlEl = fxContainer?.querySelector(`#fx-bp-hl-${tplId}`);
+        const capEl = fxContainer?.querySelector(`#fx-bp-capitol-${tplId}`);
+        if (window.RegaarderPaperBlueprint?.applyStage) {
+          window.RegaarderPaperBlueprint.applyStage(fxContainer, tplId, t, {
+            easeOut, easeIn, logoEl, wavyWrapEl, wavy1El, wavy2El,
+            prod1Wrap, prod1Img, prod1Pill, prod2Wrap, prod2Img, prod2Pill,
+            globeEl, globeTxtEl, counterWrapEl, counterEl, leftEl, rightEl,
+            officeEl, artEl, hlEl, capEl,
+            renderGlobeWavyHeadlineSpans: typeof renderGlobeWavyHeadlineSpans === 'function' ? renderGlobeWavyHeadlineSpans : null
+          });
         } else {
-          const sb = c - 7.45;
-          const fadeP = easeIn((sb - 3.90) / 0.55);
-          if (counterWrapEl && counterEl) {
-            counterWrapEl.style.opacity = (1 - fadeP).toFixed(2);
-            const countProg = Math.min(1, sb / 1.05);
-            const val = Math.floor(850000 + easeOut(countProg) * 150000);
-            counterEl.textContent = '$' + val.toLocaleString('en-US');
-          }
-          if (leftEl) {
-            const inP = easeOut((sb - 0.70) / 0.42);
-            const outP = easeIn((sb - 3.20) / 0.42);
-            const tx = (1 - inP) * -130 + outP * -140;
-            const op = Math.max(0, Math.min(1, inP * (1 - outP)));
-            leftEl.style.transform = `translateX(${tx.toFixed(1)}%)`;
-            leftEl.style.opacity = op.toFixed(2);
-          }
-          if (rightEl) {
-            const inP = easeOut((sb - 0.80) / 0.42);
-            const outP = easeIn((sb - 3.40) / 0.42);
-            const ty = (1 - inP) * 120;
-            const tx = outP * 240;
-            const op = Math.max(0, Math.min(1, inP * (1 - outP)));
-            rightEl.style.transform = `translate(${tx.toFixed(1)}%, ${ty.toFixed(1)}%)`;
-            rightEl.style.opacity = op.toFixed(2);
-          }
-          if (bgEl) bgEl.style.opacity = (1 - fadeP).toFixed(2);
+          const c = t % 12.4;
+          runSceneAHover(c);
         }
       }
     } else if (tplId === 'magnates-media-ink-reveal') {

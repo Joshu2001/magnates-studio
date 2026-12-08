@@ -3025,6 +3025,10 @@
         window.HPDocEngine.buildInspector(normalizedKey, panes, advSubEl, advDrawer);
         return;
       }
+      if (normalizedKey === 'full_story_flow' && window.RegaarderPaperBlueprint?.inspectorPanes) {
+        window.RegaarderPaperBlueprint.inspectorPanes(panes);
+        return;
+      }
       buildBlueprintSceneInspector(normalizedKey === 'full_story_flow' ? 'brand_wavy_intro' : normalizedKey, panes, advSubEl, advDrawer);
     }
 
@@ -3773,6 +3777,10 @@
       if (typeof window.tplWireUniversalBgControls === 'function') {
         window.tplWireUniversalBgControls('stage-backdrop', ubgHost);
       }
+      return;
+    }
+    if (activeTplId === 'magnates-media-paper-blueprint' && typeof window.RegaarderPaperBlueprint?.inspectorPanes === 'function') {
+      window.RegaarderPaperBlueprint.inspectorPanes(panes);
       return;
     }
     if (activeTplId === 'magnates-media-globe-wavy-nothing' && typeof window.RegaarderGlobeScene?.inspectorPanes === 'function') {
