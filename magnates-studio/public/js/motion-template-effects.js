@@ -155,6 +155,9 @@
       const previous=window.tplGetContextualData?.(id)?.screenMediaUrl;
       if(previous && !previous.startsWith('blob:')) draft={...draft,recording:previous};
     }
+    if (window.EditorialFlythrough?.fields[id] && draft.flyKeys?.length && !draft.flyPathPicked) {
+      draft = {...draft, travelMode:'Recorded path'};
+    }
     const alternate = id==='subject-25d-parallax' && draft.scenario==='Testimony reveal'
       ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'} : {};
     return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
@@ -773,7 +776,14 @@
   function bindFlyCamera(root, canvas, host, id) {
     if (root.flyCameraBound) return;
     root.flyCameraBound = true;
+    root.style.touchAction = 'none';
     let drag;
+    const hitAt = event => {
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX - rect.left) / rect.width * canvas.width;
+      const y = (event.clientY - rect.top) / rect.height * canvas.height;
+      return [...root.flyFrame.hits].reverse().find(item => Math.abs(item.x - x) <= item.width / 2 && Math.abs(item.y - y) <= item.height / 2);
+    };
     const active = () => window.topCustomizerState?.is3DMode && !window.topCustomizerState.isPlaying && root.flyFrame;
     const refresh = () => step(host, id, Number(root.dataset.time || 0));
     root.addEventListener('wheel', event => {
@@ -785,12 +795,20 @@
         root.flyCamera = [...root.flyFrame.camera];
         root.flyCamera[2] -= Math.sign(event.deltaY) * .65;
       }
+      root.flyRecordSample?.();
       refresh();
     }, {capture: true, passive: false});
     root.addEventListener('pointerdown', event => {
       if (!active() || event.button !== 0 || event.target.closest('button,[data-flythrough-route]')) return;
       event.stopImmediatePropagation();
       drag = {id:event.pointerId, x:event.clientX, y:event.clientY, camera:[...root.flyFrame.camera]};
+      if (root.flyTool !== 'hand' && !root.flyRecordSample) {
+        const hit = hitAt(event);
+        if (hit && !hit.object.key.includes(':')) drag.hit = hit;
+        root.flySelected = hit?.object.key;
+        root.dispatchEvent(new Event('fly-layer-selected'));
+        refresh();
+      }
       root.setPointerCapture(event.pointerId);
     }, true);
     root.addEventListener('pointermove', event => {
@@ -799,26 +817,40 @@
       const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
       if (Math.hypot(dx, dy) < 4 && !drag.moved) return;
       drag.moved = true;
+      if (drag.hit) {
+        const rect = canvas.getBoundingClientRect();
+        const {object, scale} = drag.hit;
+        const draft = window.tplGetContextualData(id)?.motionEffect || {};
+        root.flyDragLayers = {...draft.flyLayers, [object.key]: {...draft.flyLayers?.[object.key],
+          x:object.x + dx * canvas.width / rect.width / scale,
+          y:object.y + dy * canvas.height / rect.height / scale}};
+        refresh();
+        return;
+      }
       const factor = 8 / Math.max(1, canvas.getBoundingClientRect().width);
       root.flyCamera = [drag.camera[0] - dx * factor, drag.camera[1] - dy * factor, drag.camera[2]];
+      root.flyRecordSample?.();
       refresh();
     }, true);
     root.addEventListener('pointerup', event => {
       if (drag?.id !== event.pointerId) return;
       event.stopImmediatePropagation();
-      if (!drag.moved && active()) {
-        const rect = canvas.getBoundingClientRect();
-        const x = (event.clientX - rect.left) / rect.width * canvas.width;
-        const y = (event.clientY - rect.top) / rect.height * canvas.height;
-        const hit = [...root.flyFrame.hits].reverse().find(item => Math.abs(item.x - x) <= item.width / 2 && Math.abs(item.y - y) <= item.height / 2);
-        root.flySelected = hit?.object.key;
-        if (hit) root.flyCamera = [hit.object.x, hit.object.y, hit.object.z - 4.2];
+      if (drag.hit && root.flyDragLayers) {
+        const previous = window.tplGetContextualData(id)?.motionEffect || {};
+        window.tplSetContextualData(id, {motionEffect:{...previous, flyLayers:root.flyDragLayers}});
+        root.flyDragLayers = null;
         root.dispatchEvent(new Event('fly-layer-selected'));
-        refresh();
+      } else if (!drag.moved && active() && root.flyTool === 'hand') {
+        const hit = hitAt(event);
+        if (hit) {
+          root.flyCamera = [hit.object.x, hit.object.y, hit.object.z - 4.2];
+          root.flyRecordSample?.();
+        }
       }
+      refresh();
       drag = null;
     }, true);
-    root.addEventListener('lostpointercapture', () => { drag = null; });
+    root.addEventListener('lostpointercapture', () => { drag = null; if (root.flyDragLayers) {root.flyDragLayers = null; refresh();} });
   }
 
   function step(host, id, seconds, loop = false, config) {
@@ -838,7 +870,7 @@
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
-          fly ? {...c, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : c,seconds,duration);
+          fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : c,seconds,duration);
         if (fly) {
           root.flyFrame = frame;
           bindFlyCamera(root, canvas, host, id);
@@ -981,11 +1013,45 @@
       parent.append(element);
       return element;
     };
+    const paths = document.createElement('div');
+    paths.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:5px';
+    sections.camera.append(paths);
+    const pathButtons = [];
+    const syncPaths = () => {
+      const value = settings(id).travelMode;
+      pathButtons.forEach(([mode, tile]) => tile.setAttribute('aria-pressed', String(mode === value)));
+    };
+    for (const [mode, label] of [
+      ['Forward','↑ Fly forward'], ['Left to right','→ Left to right'], ['Right to left','← Right to left'],
+      ['Bottom to top','↑ Bottom to top'], ['Top to bottom','↓ Top to bottom'],
+      ['Custom path','Custom path'], ['Recorded path','Recorded path']
+    ]) {
+      pathButtons.push([mode, button(paths, label, () => {
+        if (root()) root().flyCamera = null;
+        save({travelMode:mode, flyPathPicked:true});
+        const select = sections.camera.querySelector('#motion-effect-travelMode');
+        if (select) select.value = mode;
+        syncPaths();
+      })]);
+    }
+    sections.camera.addEventListener('input', syncPaths);
+    syncPaths();
     const instructions = document.createElement('p');
-    instructions.textContent = 'In 3D edit mode, drag to move the camera, scroll to fly, Shift-scroll to zoom, or tap an object to focus.';
+    instructions.textContent = 'In 3D edit mode, use Select to drag a card or title. Use Hand to move the camera, tap to focus, and scroll to fly.';
     sections.camera.append(instructions);
     const cameraButtons = document.createElement('div');
     sections.camera.append(cameraButtons);
+    const tools = [];
+    for (const [mode,label] of [['select','Select'],['hand','Hand']]) {
+      tools.push([mode, button(cameraButtons,label, () => {
+        if (!root()) return;
+        root().flyTool = mode;
+        syncTools();
+      })]);
+    }
+    const syncTools = () => tools.forEach(([mode, tool]) =>
+      tool.setAttribute('aria-pressed', String(mode === (root()?.flyTool || 'select'))));
+    syncTools();
     for (const [label, delta] of [['Zoom out', -.2], ['Zoom in', .2]]) {
       button(cameraButtons, label, () => {
         const scene = root();
@@ -1034,8 +1100,44 @@
       const time = Math.round(Number(scene.dataset.time || 0) * 100) / 100;
       const next = (draft().flyKeys || []).filter(key => key.time !== time);
       next.push({time,pose:[...scene.flyFrame.camera]});
-      save({flyKeys:next.sort((a,b)=>a.time-b.time)});
+      save({flyKeys:next.sort((a,b)=>a.time-b.time),travelMode:'Recorded path',flyPathPicked:true});
+      syncPaths();
       renderKeys();
+    });
+    const record = button(sections.camera, 'Record camera path', () => {
+      const scene = root();
+      if (!scene?.flyFrame) return;
+      if (scene.flyRecordSample) {
+        scene.flyRecordSample(true);
+        scene.flyRecordSample = null;
+        record.textContent = 'Record camera path';
+        return;
+      }
+      if (!window.topCustomizerState?.is3DMode || window.topCustomizerState.isPlaying) {
+        instructions.textContent = 'Pause playback and enter 3D edit mode to record a path.';
+        return;
+      }
+      scene.flyTool = 'hand';
+      syncTools();
+      const began = performance.now();
+      const captured = [];
+      scene.flyRecordSample = (finish = false) => {
+        const elapsed = Math.min(Number(scene.dataset.duration || 8), (performance.now() - began) / 1000);
+        const time = Math.round(elapsed * 100) / 100;
+        if (finish || !captured.length || time - captured.at(-1).time >= .075) {
+          const point = {time, pose:[...(scene.flyCamera || scene.flyFrame.camera)]};
+          if (captured.at(-1)?.time === time) captured.pop();
+          captured.push(point);
+        }
+        if (finish && captured.length > 1) {
+          scene.flyCamera = null;
+          save({flyKeys:captured,travelMode:'Recorded path',flyPathPicked:true});
+          syncPaths();
+          renderKeys();
+        }
+      };
+      scene.flyRecordSample();
+      record.textContent = 'Stop and save path';
     });
     sections.camera.append(keys);
     renderKeys();
@@ -1549,6 +1651,19 @@
         }
         current[key] = input.type === 'range' ? Number(input.value) : input.value;
         const patch = {[key]: current[key]};
+        if (isFlythrough && key === 'travelMode') {
+          patch.flyPathPicked = true;
+          const scene = document.getElementById('tpl-modal-preview-stage')?.querySelector('.motion-template-effect');
+          if (scene) scene.flyCamera = null;
+        }
+        if (isFlythrough && key.startsWith('way')) {
+          patch.travelMode = 'Custom path';
+          patch.flyPathPicked = true;
+          const mode = panel.querySelector('#motion-effect-travelMode');
+          if (mode) mode.value = patch.travelMode;
+          const scene = document.getElementById('tpl-modal-preview-stage')?.querySelector('.motion-template-effect');
+          if (scene) scene.flyCamera = null;
+        }
         if (id === 'light-rays-lens-leaks' && key === 'scenePreset' && current[key] === 'Coastal lighthouse') {
           Object.assign(patch, renderer(id).lighthouseLight);
           Object.assign(current, patch);
@@ -1746,7 +1861,7 @@
         || id === punch && /^(studio|spill|light|shade|edge)/.test(key);
       const optionalPaperImage = key === 'paperImage' && isPaperTemplate(id);
       if (isFlythrough) {
-        const group = ['lookStyle','atmosphere','solidColor','backgroundEnd','backgroundImage','outlineColor','outlineWidth','rounding','shadow','extrusion','haze','stars'].includes(key)
+        const group = ['lookStyle','atmosphere','solidColor','backgroundEnd','backgroundImage','backgroundFit','backgroundParallax','outlineColor','outlineWidth','rounding','shadow','extrusion','haze','stars'].includes(key)
           ? flySections.look : key.startsWith('way') || ['travelMode','travel','spacing','holdAt','holdTime'].includes(key)
             ? flySections.camera : flySections.content;
         if (key === 'lookStyle') {

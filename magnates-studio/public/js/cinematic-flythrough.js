@@ -12,7 +12,7 @@
     'Deep Space': ['#243954', '#050a16', '#dceafe', '500', 'Georgia, serif']
   };
   const camera = [
-    ['travelMode', 'Camera movement', ['Forward', 'Horizontal glide', 'Vertical glide']],
+    ['travelMode', 'Camera movement', ['Forward', 'Left to right', 'Right to left', 'Bottom to top', 'Top to bottom', 'Custom path', 'Recorded path', 'Horizontal glide', 'Vertical glide']],
     range('travel', 'Travel distance', .1, 1.5, .01, 1),
     range('spacing', 'Depth spacing', .55, 2, .01, 1),
     range('holdAt', 'Hold position (%)', 10, 90, 1, 48),
@@ -28,6 +28,8 @@
     ['solidColor', 'Backdrop color', '#121722'],
     ['backgroundEnd', 'Gradient end color', '#53627a'],
     ['backgroundImage', 'Background image', 'image'],
+    ['backgroundFit', 'Image fit', ['Cover', 'Contain']],
+    range('backgroundParallax', 'Background parallax', 0, 1, .05, 0),
     ['outlineColor', 'Outline color', '#d8dfeb'],
     range('outlineWidth', 'Outline width', 0, 12, .25, 1),
     range('rounding', 'Card corner radius (%)', 0, 25, 1, 2),
@@ -105,7 +107,19 @@
     ctx.fillRect(0, 0, w, h);
     if (c.atmosphere === 'Image' && c.backgroundImage !== 'image') {
       const img = load(c.backgroundImage, tpl.id);
-      if (img) cover(ctx, img, 0, 0, w, h);
+      if (img) {
+        const camera = c.liveCamera || cameraAt(c.travelMode === 'Recorded path' ? c.flyKeys : null, c.renderTime, cam);
+        const parallax = c.backgroundParallax;
+        if (c.backgroundFit === 'Contain') {
+          const fit = Math.min(w / img.width, h / img.height);
+          ctx.drawImage(img, (w - img.width * fit) / 2 - camera[0] * w * .015 * parallax,
+            (h - img.height * fit) / 2 - camera[1] * h * .015 * parallax, img.width * fit, img.height * fit);
+        } else {
+          const margin = .07 * parallax;
+          cover(ctx, img, -w * (margin + clamp(camera[0],-4,4) * .015 * parallax),
+            -h * (margin + clamp(camera[1],-4,4) * .015 * parallax), w * (1 + margin * 2), h * (1 + margin * 2));
+        }
+      }
     }
     const clouds = c.atmosphere === 'Clouds' || (c.atmosphere === 'Style backdrop' && ['Modern', 'Deep Space'].includes(c.lookStyle));
     const plate = clouds && load(base + 'atmosphere.webp', tpl.id);
@@ -148,20 +162,67 @@
     ctx.fillText(text, x, y, width);
   }
 
+  function projectCard(ctx, img, width, height, yaw, depth, scale, c) {
+    const slices = 28;
+    const angle = Math.cos(yaw), slope = Math.sin(yaw);
+    const edge = u => {
+      const local = (u - .5) * width;
+      const factor = depth / Math.max(.35, depth + local / scale * slope);
+      return [local * angle * factor, height * factor];
+    };
+    const corners = [edge(0), edge(1)];
+    ctx.beginPath();
+    const inset = c.rounding / 100;
+    const points = [[corners[0][0],-corners[0][1]/2], [corners[1][0],-corners[1][1]/2],
+      [corners[1][0],corners[1][1]/2], [corners[0][0],corners[0][1]/2]];
+    points.forEach(([x,y], i) => {
+      const previous = points[(i+3)%4], next = points[(i+1)%4];
+      const before = [x+(previous[0]-x)*inset, y+(previous[1]-y)*inset];
+      if (i === 0) ctx.moveTo(...before); else ctx.lineTo(...before);
+      ctx.quadraticCurveTo(x,y,x+(next[0]-x)*inset,y+(next[1]-y)*inset);
+    });
+    ctx.closePath();
+    ctx.shadowBlur = c.shadow * width * .07;
+    ctx.shadowColor = '#000a';
+    ctx.fillStyle = '#15161c';
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.save();
+    ctx.clip();
+    const fit = Math.max(width / img.width, height / img.height);
+    const sw = width / fit, sh = height / fit;
+    for (let i=0; i<slices; i++) {
+      const [left,leftHeight] = edge(i / slices);
+      const [right,rightHeight] = edge((i + 1) / slices);
+      const sliceHeight = Math.max(leftHeight,rightHeight);
+      ctx.drawImage(img, (img.width - sw) / 2 + sw * i / slices, (img.height - sh) / 2,
+        sw / slices, sh, left, -sliceHeight/2, right - left + .5, sliceHeight);
+    }
+    ctx.restore();
+    if (c.outlineWidth > 0) {
+      ctx.strokeStyle = c.outlineColor;
+      ctx.lineWidth = c.outlineWidth * width / 350;
+      ctx.stroke();
+    }
+  }
+
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     const t = progress(clamp(seconds / Math.max(.1, duration)), c.holdAt / 100, c.holdTime / 100);
-    const cam = cameraPath(c, t);
+    const mode = c.travelMode;
+    const horizontal = ({'Left to right':1, 'Right to left':-1, 'Horizontal glide':1})[mode] || 0;
+    const vertical = ({'Top to bottom':1, 'Bottom to top':-1, 'Vertical glide':1})[mode] || 0;
+    const cam = mode === 'Custom path' ? cameraPath(c, t) : [0, 0];
     const style = styles[c.lookStyle] || styles.Modern;
     ctx.save();
     ctx.beginPath();
     ctx.rect(0, 0, w, h);
     ctx.clip();
-    backdrop(ctx, w, h, c, tpl, style, cam);
+    backdrop(ctx, w, h, {...c,renderTime:seconds}, tpl, style, [cam[0] + horizontal * (2*t-1)*4, cam[1] + vertical * (2*t-1)*2.4]);
     const isCards = tpl.id === cards;
     const customImage = c.titleImage && c.titleImage !== 'image' && load(c.titleImage, tpl.id);
     const words = Array.from({length: 5}, (_, i) => c['title' + i]).filter(Boolean);
     if (!isCards && c.layout === 'Flat Track') {
-      const vertical = c.travelMode === 'Vertical glide';
+      const direction = vertical || horizontal || 1;
       const pitch = (vertical ? h : w) * c.spacing;
       const items = words.map(text => ({text}));
       for (let i = 0; i < 4; i++) {
@@ -170,7 +231,7 @@
       }
       if (!items.length && customImage) items.push({src:c.titleImage});
       items.forEach(({text, src}, i) => {
-        const offset = (i - t * Math.max(0, items.length - 1) * c.travel) * pitch;
+        const offset = (i - t * Math.max(0, items.length - 1) * c.travel) * pitch * direction;
         const x = w * (.5 + cam[0] * .14) + (vertical ? 0 : offset);
         const y = h * (.5 + cam[1] * .14) + (vertical ? offset : 0);
         if (src) {
@@ -210,11 +271,11 @@
     }).sort((a, b) => b.z - a.z);
     const end = Math.max(3.9, ...composed.map(object => object.z));
     const defaultCamera = [
-      cam[0] * 1.7 + (c.travelMode === 'Horizontal glide' ? (2 * t - 1) * 4 * c.travel : 0),
-      cam[1] * .9 + (c.travelMode === 'Vertical glide' ? (2 * t - 1) * 2.4 * c.travel : 0),
-      c.travelMode === 'Forward' ? t * (end - 3.9) * c.travel : 0
+      cam[0] * 1.7 + horizontal * (2 * t - 1) * 4 * c.travel,
+      cam[1] * .9 + vertical * (2 * t - 1) * 2.4 * c.travel,
+      ['Forward', 'Custom path', 'Recorded path'].includes(mode) ? t * (end - 3.9) * c.travel : 0
     ];
-    const [cx, cy, advance] = c.liveCamera || cameraAt(c.flyKeys, seconds, defaultCamera);
+    const [cx, cy, advance] = c.liveCamera || cameraAt(mode === 'Recorded path' ? c.flyKeys : null, seconds, defaultCamera);
     const focal = Math.min(w * .84, h * 1.5) * (c.inspectZoom || 1);
     const hits = [];
     for (const object of composed) {
@@ -230,28 +291,11 @@
       ctx.globalAlpha = (object.opacity ?? 1) * clamp((z - .35) / .85) * (1 - c.haze * clamp((z - 3) / 15));
       ctx.translate(x, y);
       ctx.rotate(object.roll || 0);
-      ctx.transform(Math.cos(object.yaw), Math.sin(object.yaw) * .32, 0, 1, 0, 0);
       if (object.src) {
         const image = load(object.src, tpl.id);
-        if (image) {
-          ctx.beginPath();
-          ctx.roundRect(-width / 2, -height / 2, width, height, Math.min(height / 2, width * c.rounding / 100));
-          ctx.shadowBlur = c.shadow * width * .07;
-          ctx.shadowColor = '#000a';
-          ctx.fillStyle = '#15161c';
-          ctx.fill();
-          ctx.shadowBlur = 0;
-          ctx.save();
-          ctx.clip();
-          cover(ctx, image, -width / 2, -height / 2, width, height);
-          ctx.restore();
-          if (c.outlineWidth > 0) {
-            ctx.strokeStyle = c.outlineColor;
-            ctx.lineWidth = c.outlineWidth * width / 350;
-            ctx.stroke();
-          }
-        }
+        if (image) projectCard(ctx, image, width, height, object.yaw, z, scale, c);
       } else {
+        ctx.scale(Math.cos(object.yaw), 1);
         label(ctx, object.text, 0, 0, width, c, style);
       }
       if (c.selectedLayer === object.key) {
@@ -260,7 +304,7 @@
         ctx.strokeRect(-width / 2, -height / 2, width, height);
       }
       ctx.restore();
-      hits.push({object, x, y, width, height});
+      hits.push({object, x, y, width, height, scale});
     }
     ctx.restore();
     return {hits, camera: [cx, cy, advance]};
