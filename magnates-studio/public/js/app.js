@@ -37325,7 +37325,7 @@ function openTopTemplateCustomizer(tpl) {
     'directional-push-split-wipe', 'gold-frame-spin',
     'doc-highlighter-loupe-suite', 'magnates-media-article-highlight', 'empire-timeline', 'google', 'conspiracy-board', 'deal-term-sheet', 'scam-redaction', 'checklist', 'progress', 'receipt', 'typewriter', 'typewriter-ivory-feed', 'typewriter-bronze-roll'
   ]);
-  const isSidebar3DManaged = tpl.id === 'spatial-3d-motion-suite' || tpl.id === 'document-3d-fx-engine';
+  const isSidebar3DManaged = tpl.id === 'document-3d-fx-engine';
   // Show the [ ▶ Video ] [ ⬡ 3D ] stage switcher across ALL templates so every template can toggle between Video & 3D
   const showStage3DSwitcher = !isSidebar3DManaged && tpl.id !== 'text-reveal-modifiers';
   if (paperModeSwitcher) paperModeSwitcher.style.display = showStage3DSwitcher ? 'flex' : 'none';

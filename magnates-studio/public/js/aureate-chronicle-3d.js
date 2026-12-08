@@ -3,52 +3,68 @@
 
   // =========================================================================
   // AUREATE 3D (cinematic-card-flythrough) & CHRONICLE 3D (spatial-3d-motion-suite)
-  // Self-contained Three.js WebGL + deterministic timeline/export engines
+  // Self-contained Three.js WebGL + interactive 3D drag/tap + Regaarder Purple Inspector
   // =========================================================================
 
   const AUREATE_DEFAULT_NODES = [
-    { id: 'card_1', type: 'card', kicker: 'BANKING CONGLOMERATE', title: 'FINANCIAL MONOPOLY', subtitle: 'CAPITAL FLOW: $84.2B IN OFFSHORE TRANSFERS', preset: 'boardroom', customImage: '', accent: '#f5d061', position: { x: -1.2, y: 0.4, z: -12 }, rotationY: 16, scale: 1.0 },
-    { id: 'text_1', type: 'text', kicker: 'CHAPTER I // THE ARCHITECTURE', title: 'FOLLOW THE\nINVISIBLE LEDGER', subtitle: '', accent: '#f5d061', position: { x: 5.8, y: 1.8, z: -18 }, rotationY: -22, scale: 1.0 },
-    { id: 'obj_1', type: 'polyhedron', kicker: 'ARTIFACT 01', title: 'SOVEREIGN NODE', position: { x: 5.2, y: -1.1, z: -14 }, rotationY: 0, scale: 1.0 },
-    { id: 'card_2', type: 'card', kicker: 'SHADOW LIQUIDITY', title: 'THE OFFSHORE LABYRINTH', subtitle: 'SHELL ENTITIES: 14,920 REGISTERED HOLDINGS', preset: 'vault', customImage: '', accent: '#f5d061', position: { x: 2.2, y: 0.2, z: -36 }, rotationY: -18, scale: 1.05 },
-    { id: 'obj_2', type: 'ring', kicker: 'TELEMETRY', title: 'ORBITAL CLEARING', position: { x: -5.4, y: 0.6, z: -33 }, rotationY: 25, scale: 1.15 },
-    { id: 'text_2', type: 'text', kicker: 'DATA INTERCEPT // 04:19 UTC', title: 'ZERO AUDIT\nJURISDICTIONS', subtitle: '', accent: '#f5d061', position: { x: -5.5, y: 2.4, z: -42 }, rotationY: 24, scale: 0.95 },
-    { id: 'card_3', type: 'card', kicker: 'ALGORITHMIC DOMINANCE', title: 'SYNTHETIC MARKETS', subtitle: 'HIGH-FREQUENCY VOLUME: 78.4% OF DAILY TRADES', preset: 'network', customImage: '', accent: '#f5d061', position: { x: -2.0, y: 0.5, z: -62 }, rotationY: 15, scale: 1.05 },
-    { id: 'obj_3', type: 'monolith', kicker: 'MONOLITH', title: 'BLACKBOX CORE', position: { x: 5.5, y: -0.4, z: -60 }, rotationY: -20, scale: 1.1 },
-    { id: 'card_4', type: 'card', kicker: 'GLOBAL CONSOLIDATION', title: 'THE FINAL MONOPOLY', subtitle: 'ASSET CONCENTRATION: $21.6T UNDER THREE FIRMS', preset: 'skyline', customImage: '', accent: '#f5d061', position: { x: 0.0, y: 0.4, z: -88 }, rotationY: 0, scale: 1.15 }
+    { id: 'card_1', type: 'card', kicker: 'BANKING CONGLOMERATE', title: 'FINANCIAL MONOPOLY', subtitle: 'CAPITAL FLOW: $84.2B IN OFFSHORE TRANSFERS', preset: 'boardroom', customImage: '', accent: '#a855f7', position: { x: -1.2, y: 0.4, z: -12 }, rotationY: 16, scale: 1.0 },
+    { id: 'text_1', type: 'text', kicker: 'CHAPTER I // THE ARCHITECTURE', title: 'FOLLOW THE\nINVISIBLE LEDGER', subtitle: '', accent: '#a855f7', position: { x: 5.8, y: 1.8, z: -18 }, rotationY: -22, scale: 1.0 },
+    { id: 'obj_1', type: 'polyhedron', kicker: 'ARTIFACT 01', title: 'SOVEREIGN NODE', accent: '#c084fc', position: { x: 5.2, y: -1.1, z: -14 }, rotationY: 0, scale: 1.0 },
+    { id: 'card_2', type: 'card', kicker: 'SHADOW LIQUIDITY', title: 'THE OFFSHORE LABYRINTH', subtitle: 'SHELL ENTITIES: 14,920 REGISTERED HOLDINGS', preset: 'vault', customImage: '', accent: '#a855f7', position: { x: 2.2, y: 0.2, z: -36 }, rotationY: -18, scale: 1.05 },
+    { id: 'obj_2', type: 'ring', kicker: 'TELEMETRY', title: 'ORBITAL CLEARING', accent: '#c084fc', position: { x: -5.4, y: 0.6, z: -33 }, rotationY: 25, scale: 1.15 },
+    { id: 'text_2', type: 'text', kicker: 'DATA INTERCEPT // 04:19 UTC', title: 'ZERO AUDIT\nJURISDICTIONS', subtitle: '', accent: '#a855f7', position: { x: -5.5, y: 2.4, z: -42 }, rotationY: 24, scale: 0.95 },
+    { id: 'card_3', type: 'card', kicker: 'ALGORITHMIC DOMINANCE', title: 'SYNTHETIC MARKETS', subtitle: 'HIGH-FREQUENCY VOLUME: 78.4% OF DAILY TRADES', preset: 'network', customImage: '', accent: '#a855f7', position: { x: -2.0, y: 0.5, z: -62 }, rotationY: 15, scale: 1.05 },
+    { id: 'obj_3', type: 'monolith', kicker: 'MONOLITH', title: 'BLACKBOX CORE', accent: '#c084fc', position: { x: 5.5, y: -0.4, z: -60 }, rotationY: -20, scale: 1.1 },
+    { id: 'card_4', type: 'card', kicker: 'GLOBAL CONSOLIDATION', title: 'THE FINAL MONOPOLY', subtitle: 'ASSET CONCENTRATION: $21.6T UNDER THREE FIRMS', preset: 'skyline', customImage: '', accent: '#a855f7', position: { x: 0.0, y: 0.4, z: -88 }, rotationY: 0, scale: 1.15 }
   ];
 
   const CHRONICLE_DEFAULT_CHAPTERS = [
-    { id: 'ch0', code: '00 // PROLOGUE', title: 'THE ARCHITECTURE OF\nHIDDEN SYSTEMS', subtitle: 'INTERACTIVE 3D SPATIAL TIMELINE', z: 0, accent: '#fbbf24' },
-    { id: 'ch1', code: '01 // THE GENESIS', title: 'ILLUSION OF\nTRANSPARENCY', subtitle: 'SIGNAL LATENCY: 0.42 MS  |  OPACITY: 94.8%', z: -35, accent: '#fbbf24' },
-    { id: 'ch2', code: '02 // FEEDBACK LOOPS', title: 'THE PERPETUAL\nENGINE', subtitle: 'ANGULAR VELOCITY: 142 RAD/S  |  HARMONIC LOCK', z: -75, accent: '#22d3ee' },
-    { id: 'ch3', code: '03 // THE NETWORK', title: 'NODES OF\nINFLUENCE', subtitle: 'CAPITAL: 78.4%  |  FILAMENTS: 1,024 ACTIVE', z: -115, accent: '#fbbf24' },
-    { id: 'ch4', code: '04 // EPILOGUE', title: 'BEYOND THE\nHORIZON', subtitle: 'EVENT HORIZON: 155.0M  |  TIMELINE COMPLETE', z: -155, accent: '#f59e0b' }
+    { id: 'ch0', code: '00 // PROLOGUE', title: 'THE ARCHITECTURE OF\nHIDDEN SYSTEMS', subtitle: 'INTERACTIVE 3D SPATIAL TIMELINE', z: 0, accent: '#a855f7' },
+    { id: 'ch1', code: '01 // THE GENESIS', title: 'ILLUSION OF\nTRANSPARENCY', subtitle: 'SIGNAL LATENCY: 0.42 MS  |  OPACITY: 94.8%', z: -35, accent: '#a855f7' },
+    { id: 'ch2', code: '02 // FEEDBACK LOOPS', title: 'THE PERPETUAL\nENGINE', subtitle: 'ANGULAR VELOCITY: 142 RAD/S  |  HARMONIC LOCK', z: -75, accent: '#38bdf8' },
+    { id: 'ch3', code: '03 // THE NETWORK', title: 'NODES OF\nINFLUENCE', subtitle: 'CAPITAL: 78.4%  |  FILAMENTS: 1,024 ACTIVE', z: -115, accent: '#a855f7' },
+    { id: 'ch4', code: '04 // EPILOGUE', title: 'BEYOND THE\nHORIZON', subtitle: 'EVENT HORIZON: 155.0M  |  TIMELINE COMPLETE', z: -155, accent: '#c084fc' }
   ];
 
   const defaults = {
     aureate: {
+      motionStyle: 'Spline Flythrough',
       flySpeed: 1.0,
       starCount: 2400,
       dustIntensity: 1.0,
       fogDensity: 0.014,
+      bgColor: '#050507',
       showRings: true,
       enableParallax: true,
       showPath: true,
-      accentColor: '#f5d061',
+      accentColor: '#a855f7',
       nodes: JSON.parse(JSON.stringify(AUREATE_DEFAULT_NODES))
     },
     chronicle: {
+      motionStyle: 'Z-Depth Flythrough',
       flySpeed: 1.0,
       fogDensity: 0.022,
+      bgColor: '#06070a',
       dustCount: 1400,
       showGrid: true,
+      showMonolith: true,
+      showGyroscope: true,
+      showConstellation: true,
+      showSingularity: true,
       artifactSpinSpeed: 1.0,
-      goldAccent: '#fbbf24',
-      cyanAccent: '#22d3ee',
+      goldAccent: '#a855f7',
+      cyanAccent: '#38bdf8',
       chapters: JSON.parse(JSON.stringify(CHRONICLE_DEFAULT_CHAPTERS))
     }
   };
+
+  // Interactive 3D camera offsets + selection state (per mode)
+  const interactiveState = {
+    aureate: { orbitX: 0, orbitY: 0, manualProgress: null, selectedId: 'card_1' },
+    chronicle: { orbitX: 0, orbitY: 0, manualProgress: null, selectedIdx: 0 }
+  };
+
+  let activeInspectorRefresh = null;
 
   const imgCache = new Map();
   function ensureImage(url, onLoad) {
@@ -68,7 +84,7 @@
   function drawProceduralBackdrop(ctx, w, h, preset) {
     const bgGrad = ctx.createLinearGradient(0, 0, w, h);
     bgGrad.addColorStop(0, '#09090d');
-    bgGrad.addColorStop(0.5, '#12100c');
+    bgGrad.addColorStop(0.5, '#110d1b');
     bgGrad.addColorStop(1, '#070709');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
@@ -79,7 +95,7 @@
       const skyGrad = ctx.createLinearGradient(0, winTop, 0, winBottom);
       skyGrad.addColorStop(0, '#0b111e');
       skyGrad.addColorStop(0.65, '#1e2433');
-      skyGrad.addColorStop(1, '#4a3519');
+      skyGrad.addColorStop(1, '#3b2458');
       ctx.fillStyle = skyGrad;
       ctx.fillRect(w * 0.14, winTop, w * 0.72, winBottom - winTop);
       for (let i = 0; i < 28; i++) {
@@ -88,7 +104,7 @@
         const by = winBottom - bh;
         ctx.fillStyle = i % 3 === 0 ? '#0d1017' : '#141822';
         ctx.fillRect(bx, by, w * 0.021, bh);
-        ctx.fillStyle = i % 2 === 0 ? 'rgba(245, 208, 97, 0.45)' : 'rgba(147, 197, 253, 0.35)';
+        ctx.fillStyle = i % 2 === 0 ? 'rgba(192, 132, 252, 0.45)' : 'rgba(147, 197, 253, 0.35)';
         for (let wy = by + 8; wy < winBottom - 6; wy += 9) {
           if ((i + wy) % 3 === 0) {
             ctx.fillRect(bx + 4, wy, 3, 4);
@@ -108,11 +124,11 @@
       ctx.lineTo(w * 0.14, h);
       ctx.closePath();
       const tableGrad = ctx.createLinearGradient(0, winBottom, 0, h);
-      tableGrad.addColorStop(0, '#1e1914');
-      tableGrad.addColorStop(1, '#070605');
+      tableGrad.addColorStop(0, '#1a1426');
+      tableGrad.addColorStop(1, '#07060a');
       ctx.fillStyle = tableGrad;
       ctx.fill();
-      ctx.strokeStyle = 'rgba(245, 208, 97, 0.25)';
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.3)';
       ctx.lineWidth = 2;
       ctx.stroke();
     } else if (preset === 'vault') {
@@ -120,7 +136,7 @@
       for (let r = 260; r >= 40; r -= 36) {
         ctx.beginPath();
         ctx.arc(cx, cy, r, 0, Math.PI * 2);
-        ctx.strokeStyle = r % 72 === 0 ? 'rgba(245, 208, 97, 0.35)' : 'rgba(255, 255, 255, 0.1)';
+        ctx.strokeStyle = r % 72 === 0 ? 'rgba(168, 85, 247, 0.4)' : 'rgba(255, 255, 255, 0.1)';
         ctx.lineWidth = r % 72 === 0 ? 4 : 1.5;
         ctx.stroke();
       }
@@ -129,14 +145,14 @@
         ctx.beginPath();
         ctx.moveTo(cx + Math.cos(ang) * 45, cy + Math.sin(ang) * 45);
         ctx.lineTo(cx + Math.cos(ang) * 250, cy + Math.sin(ang) * 250);
-        ctx.strokeStyle = 'rgba(212, 175, 55, 0.22)';
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.25)';
         ctx.lineWidth = 3;
         ctx.stroke();
       }
     } else if (preset === 'skyline') {
       const horizon = h * 0.56;
       const glow = ctx.createRadialGradient(w * 0.5, horizon, 10, w * 0.5, horizon, w * 0.6);
-      glow.addColorStop(0, 'rgba(212, 175, 55, 0.32)');
+      glow.addColorStop(0, 'rgba(139, 92, 246, 0.32)');
       glow.addColorStop(1, 'rgba(5, 5, 7, 0)');
       ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
@@ -144,14 +160,14 @@
         const bw = 24 + (i % 4) * 12;
         const bx = (i * 31) % w;
         const bh = 80 + ((i * 53) % 240);
-        ctx.fillStyle = '#0c0d12';
+        ctx.fillStyle = '#0c0d14';
         ctx.fillRect(bx, horizon - bh + 60, bw, bh + 120);
-        ctx.strokeStyle = 'rgba(245, 208, 97, 0.18)';
+        ctx.strokeStyle = 'rgba(168, 85, 247, 0.22)';
         ctx.lineWidth = 1;
         ctx.strokeRect(bx, horizon - bh + 60, bw, bh + 120);
       }
     } else {
-      ctx.strokeStyle = 'rgba(212, 175, 55, 0.12)';
+      ctx.strokeStyle = 'rgba(168, 85, 247, 0.14)';
       ctx.lineWidth = 1;
       for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
       for (let gy = 0; gy < h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
@@ -160,7 +176,7 @@
       [0.62, 0.58, 0.61, 0.49, 0.52, 0.38, 0.41, 0.27, 0.22, 0.16].forEach((py, idx) => {
         ctx.lineTo(80 + idx * 92, h * py);
       });
-      ctx.strokeStyle = 'rgba(245, 208, 97, 0.65)';
+      ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)';
       ctx.lineWidth = 3;
       ctx.stroke();
     }
@@ -181,13 +197,13 @@
     ctx.closePath();
   }
 
-  function buildCardCanvas(nodeData) {
+  function buildCardCanvas(nodeData, isSelected) {
     const w = 1024, h = 600, pad = 18, radius = 26;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    const accent = nodeData.accent || '#f5d061';
+    const accent = nodeData.accent || '#a855f7';
 
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
@@ -202,13 +218,6 @@
     } else {
       drawProceduralBackdrop(ctx, w, h, nodeData.preset || 'boardroom');
     }
-
-    const warmTint = ctx.createLinearGradient(0, 0, w, h);
-    warmTint.addColorStop(0, 'rgba(10, 10, 14, 0.35)');
-    warmTint.addColorStop(0.55, 'rgba(180, 130, 35, 0.14)');
-    warmTint.addColorStop(1, 'rgba(5, 5, 7, 0.78)');
-    ctx.fillStyle = warmTint;
-    ctx.fillRect(0, 0, w, h);
 
     const bottomFade = ctx.createLinearGradient(0, h * 0.35, 0, h);
     bottomFade.addColorStop(0, 'rgba(5, 5, 7, 0.05)');
@@ -243,9 +252,9 @@
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = isSelected ? 28 : 16;
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.4;
+    ctx.lineWidth = isSelected ? 3.8 : 2.2;
     ctx.stroke();
     ctx.shadowBlur = 0;
     roundRectPath(ctx, pad + 7, pad + 7, w - (pad + 7) * 2, h - (pad + 7) * 2, radius - 5);
@@ -262,7 +271,7 @@
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    const accent = nodeData.accent || '#f5d061';
+    const accent = nodeData.accent || '#a855f7';
 
     ctx.fillStyle = accent;
     ctx.shadowColor = accent;
@@ -283,22 +292,22 @@
     return canvas;
   }
 
-  function buildChapterPlaqueCanvas(ch) {
+  function buildChapterPlaqueCanvas(ch, isSelected) {
     const w = 1024, h = 512;
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    const accent = ch.accent || '#fbbf24';
+    const accent = ch.accent || '#a855f7';
 
     ctx.save();
     roundRectPath(ctx, 20, 20, w - 40, h - 40, 28);
-    ctx.fillStyle = 'rgba(10, 12, 18, 0.82)';
+    ctx.fillStyle = 'rgba(10, 12, 18, 0.84)';
     ctx.fill();
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.5;
+    ctx.lineWidth = isSelected ? 4 : 2.5;
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = isSelected ? 26 : 16;
     ctx.stroke();
     ctx.restore();
 
@@ -325,7 +334,7 @@
   }
 
   // =========================================================================
-  // THREE.JS INSTANCE POOL (Reused per host / offscreen export canvas)
+  // THREE.JS INSTANCE POOL
   // =========================================================================
   const instances = new WeakMap();
 
@@ -334,10 +343,12 @@
     const src = customData || {};
     if (mode === 'aureate') {
       return {
+        motionStyle: src.motionStyle || base.motionStyle,
         flySpeed: Number(src.flySpeed ?? base.flySpeed),
         starCount: Number(src.starCount ?? base.starCount),
         dustIntensity: Number(src.dustIntensity ?? base.dustIntensity),
         fogDensity: Number(src.fogDensity ?? base.fogDensity),
+        bgColor: src.bgColor || base.bgColor,
         showRings: src.showRings !== undefined ? Boolean(src.showRings) : base.showRings,
         enableParallax: src.enableParallax !== undefined ? Boolean(src.enableParallax) : base.enableParallax,
         showPath: src.showPath !== undefined ? Boolean(src.showPath) : base.showPath,
@@ -346,10 +357,16 @@
       };
     }
     return {
+      motionStyle: src.motionStyle || base.motionStyle,
       flySpeed: Number(src.flySpeed ?? base.flySpeed),
       fogDensity: Number(src.fogDensity ?? base.fogDensity),
+      bgColor: src.bgColor || base.bgColor,
       dustCount: Number(src.dustCount ?? base.dustCount),
       showGrid: src.showGrid !== undefined ? Boolean(src.showGrid) : base.showGrid,
+      showMonolith: src.showMonolith !== undefined ? Boolean(src.showMonolith) : base.showMonolith,
+      showGyroscope: src.showGyroscope !== undefined ? Boolean(src.showGyroscope) : base.showGyroscope,
+      showConstellation: src.showConstellation !== undefined ? Boolean(src.showConstellation) : base.showConstellation,
+      showSingularity: src.showSingularity !== undefined ? Boolean(src.showSingularity) : base.showSingularity,
       artifactSpinSpeed: Number(src.artifactSpinSpeed ?? base.artifactSpinSpeed),
       goldAccent: src.goldAccent || base.goldAccent,
       cyanAccent: src.cyanAccent || base.cyanAccent,
@@ -367,31 +384,30 @@
     renderer.toneMappingExposure = 1.15;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(mode === 'aureate' ? '#050507' : '#06070a');
-    scene.fog = new THREE.FogExp2(mode === 'aureate' ? '#050507' : '#06070a', cfg.fogDensity);
+    scene.background = new THREE.Color(cfg.bgColor || '#050507');
+    scene.fog = new THREE.FogExp2(cfg.bgColor || '#050507', cfg.fogDensity);
 
     const camera = new THREE.PerspectiveCamera(mode === 'aureate' ? 48 : 45, (canvas.width || 1280) / (canvas.height || 720), 0.1, 350);
 
-    const inst = { mode, renderer, scene, camera, nodesGroup: new THREE.Group(), cfgSignature: '' };
+    const inst = { mode, renderer, scene, camera, nodesGroup: new THREE.Group(), interactiveMeshes: [], cfgSignature: '' };
     scene.add(inst.nodesGroup);
 
     if (mode === 'aureate') {
-      scene.add(new THREE.AmbientLight(0xffffff, 0.45));
-      const p1 = new THREE.PointLight(0xf5d061, 2.2, 85); p1.position.set(8, 12, -20); scene.add(p1);
-      const p2 = new THREE.PointLight(0xd4af37, 1.8, 95); p2.position.set(-10, 6, -55); scene.add(p2);
-      const p3 = new THREE.PointLight(0xfce588, 2.0, 100); p3.position.set(0, 10, -85); scene.add(p3);
+      scene.add(new THREE.AmbientLight(0xffffff, 0.48));
+      const p1 = new THREE.PointLight(0xa855f7, 2.2, 85); p1.position.set(8, 12, -20); scene.add(p1);
+      const p2 = new THREE.PointLight(0x8b5cf6, 1.8, 95); p2.position.set(-10, 6, -55); scene.add(p2);
+      const p3 = new THREE.PointLight(0xc084fc, 2.0, 100); p3.position.set(0, 10, -85); scene.add(p3);
 
-      // Stars
       const sGeo = new THREE.BufferGeometry();
       const sPos = new Float32Array(cfg.starCount * 3);
       const sCol = new Float32Array(cfg.starCount * 3);
-      const cW = new THREE.Color('#ffffff'), cG = new THREE.Color('#f5d061'), cC = new THREE.Color('#93c5fd');
+      const cW = new THREE.Color('#ffffff'), cP = new THREE.Color('#c084fc'), cC = new THREE.Color('#93c5fd');
       for (let i = 0; i < cfg.starCount; i++) {
         sPos[i * 3] = (Math.random() - 0.5) * 180;
         sPos[i * 3 + 1] = (Math.random() - 0.35) * 110;
         sPos[i * 3 + 2] = 20 - Math.random() * 180;
         const r = Math.random();
-        const col = r > 0.72 ? cG : (r > 0.25 ? cW : cC);
+        const col = r > 0.72 ? cP : (r > 0.25 ? cW : cC);
         sCol[i * 3] = col.r; sCol[i * 3 + 1] = col.g; sCol[i * 3 + 2] = col.b;
       }
       sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
@@ -399,7 +415,6 @@
       inst.starField = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 0.24, vertexColors: true, transparent: true, opacity: 0.85 }));
       scene.add(inst.starField);
 
-      // Gold Dust
       const dCount = 900;
       const dGeo = new THREE.BufferGeometry();
       const dPos = new Float32Array(dCount * 3);
@@ -409,10 +424,9 @@
         dPos[i * 3 + 2] = 10 - Math.random() * 130;
       }
       dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
-      inst.dustSystem = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: 0xf5d061, size: 0.14, transparent: true, opacity: 0.55 * cfg.dustIntensity, blending: THREE.AdditiveBlending, depthWrite: false }));
+      inst.dustSystem = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: cfg.accentColor || '#a855f7', size: 0.14, transparent: true, opacity: 0.55 * cfg.dustIntensity, blending: THREE.AdditiveBlending, depthWrite: false }));
       scene.add(inst.dustSystem);
 
-      // Orbital Floor Rings
       const ringsGrp = new THREE.Group();
       ringsGrp.position.set(0, -3.4, -45);
       [12, 20, 28, 38, 50, 64, 80, 98].forEach((radius, idx) => {
@@ -421,12 +435,11 @@
           const th = (s / 128) * Math.PI * 2;
           pts.push(new THREE.Vector3(Math.cos(th) * radius, 0, Math.sin(th) * radius));
         }
-        ringsGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: idx % 2 === 0 ? 0xd4af37 : 0x785a14, transparent: true, opacity: idx % 2 === 0 ? 0.36 : 0.22 })));
+        ringsGrp.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: idx % 2 === 0 ? 0x8b5cf6 : 0x3b2a5f, transparent: true, opacity: idx % 2 === 0 ? 0.38 : 0.24 })));
       });
       inst.floorRingsGroup = ringsGrp;
       scene.add(ringsGrp);
 
-      // Spline Path
       inst.cameraCurve = new THREE.CatmullRomCurve3([
         new THREE.Vector3(0.0, 0.7, 2.0),
         new THREE.Vector3(-0.3, 0.6, -16.0),
@@ -435,20 +448,19 @@
         new THREE.Vector3(0.0, 0.6, -77.0)
       ]);
       const pPts = inst.cameraCurve.getPoints(160);
-      inst.pathLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pPts), new THREE.LineBasicMaterial({ color: 0xd4af37, transparent: true, opacity: cfg.showPath ? 0.28 : 0.0 }));
+      inst.pathLine = new THREE.Line(new THREE.BufferGeometry().setFromPoints(pPts), new THREE.LineBasicMaterial({ color: 0xa855f7, transparent: true, opacity: cfg.showPath ? 0.34 : 0.0 }));
       inst.pathLine.position.y = -2.2;
       scene.add(inst.pathLine);
     } else {
-      // CHRONICLE 3D
       scene.add(new THREE.AmbientLight(0x1e2436, 1.2));
-      const gLight = new THREE.PointLight(0xffb703, 3.2, 60); gLight.position.set(6, 5, -30); scene.add(gLight);
-      const cLight = new THREE.PointLight(0x00f5d4, 2.8, 65); cLight.position.set(-7, 4, -72); scene.add(cLight);
-      const hLight = new THREE.PointLight(0xf59e0b, 4.0, 80); hLight.position.set(0, 2, -155); scene.add(hLight);
+      const gLight = new THREE.PointLight(0xa855f7, 3.2, 60); gLight.position.set(6, 5, -30); scene.add(gLight);
+      const cLight = new THREE.PointLight(0x38bdf8, 2.8, 65); cLight.position.set(-7, 4, -72); scene.add(cLight);
+      const hLight = new THREE.PointLight(0xc084fc, 4.0, 80); hLight.position.set(0, 2, -155); scene.add(hLight);
 
-      const gridHelper = new THREE.GridHelper(240, 80, 0xd4af37, 0x161b26);
+      const gridHelper = new THREE.GridHelper(240, 80, 0x8b5cf6, 0x161b26);
       gridHelper.position.set(0, -4.5, -80);
       gridHelper.material.transparent = true;
-      gridHelper.material.opacity = 0.22;
+      gridHelper.material.opacity = 0.24;
       inst.gridFloor = gridHelper;
       scene.add(gridHelper);
 
@@ -456,7 +468,7 @@
       const pGeo = new THREE.BufferGeometry();
       const pPos = new Float32Array(pCount * 3);
       const pCol = new Float32Array(pCount * 3);
-      const cG = new THREE.Color(cfg.goldAccent), cB = new THREE.Color(0x60a5fa);
+      const cG = new THREE.Color(cfg.goldAccent), cB = new THREE.Color(cfg.cyanAccent);
       for (let i = 0; i < pCount; i++) {
         pPos[i * 3] = (Math.random() - 0.5) * 45;
         pPos[i * 3 + 1] = (Math.random() - 0.5) * 28;
@@ -469,39 +481,36 @@
       inst.starField = new THREE.Points(pGeo, new THREE.PointsMaterial({ size: 0.14, vertexColors: true, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending }));
       scene.add(inst.starField);
 
-      // Chapter 1: Monolith (Z = -35)
       const mono = new THREE.Group();
       mono.position.set(3.2, 0.2, -35);
       const slabGeo = new THREE.BoxGeometry(2.4, 4.8, 0.65);
       mono.add(new THREE.Mesh(slabGeo, new THREE.MeshPhysicalMaterial({ color: 0x0b0e14, metalness: 0.85, roughness: 0.15, transparent: true, opacity: 0.88, clearcoat: 1.0 })));
-      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(slabGeo), new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.7 }));
+      const wire = new THREE.LineSegments(new THREE.EdgesGeometry(slabGeo), new THREE.LineBasicMaterial({ color: cfg.goldAccent, transparent: true, opacity: 0.75 }));
       wire.scale.set(1.02, 1.02, 1.05);
       mono.add(wire);
-      const mCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), new THREE.MeshStandardMaterial({ color: 0xf59e0b, emissive: 0xb45309, emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.2 }));
+      const mCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), new THREE.MeshStandardMaterial({ color: cfg.goldAccent, emissive: 0x6d28d9, emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.2 }));
       mCore.name = 'monolithCore';
       mono.add(mCore);
       inst.monolithGroup = mono;
       scene.add(mono);
 
-      // Chapter 2: Gyroscope (Z = -75)
       const gyro = new THREE.Group();
       gyro.position.set(-3.2, 0.1, -75);
-      const rGold = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.85, roughness: 0.2, emissive: 0x78350f, emissiveIntensity: 0.4 });
-      const rCyan = new THREE.MeshStandardMaterial({ color: 0x22d3ee, metalness: 0.8, roughness: 0.2, emissive: 0x0e7490, emissiveIntensity: 0.5 });
+      const rGold = new THREE.MeshStandardMaterial({ color: cfg.goldAccent, metalness: 0.85, roughness: 0.2, emissive: 0x5b21b6, emissiveIntensity: 0.45 });
+      const rCyan = new THREE.MeshStandardMaterial({ color: cfg.cyanAccent, metalness: 0.8, roughness: 0.2, emissive: 0x0e7490, emissiveIntensity: 0.5 });
       const r1 = new THREE.Mesh(new THREE.TorusGeometry(2.3, 0.05, 16, 100), rGold); r1.name = 'ring1';
       const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.8, 0.045, 16, 100), rCyan); r2.name = 'ring2';
       const r3 = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.04, 16, 100), rGold); r3.name = 'ring3';
-      const gCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65, 1), new THREE.MeshBasicMaterial({ color: 0x67e8f9, wireframe: true })); gCore.name = 'gyroCore';
+      const gCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.65, 1), new THREE.MeshBasicMaterial({ color: cfg.cyanAccent, wireframe: true })); gCore.name = 'gyroCore';
       gyro.add(r1, r2, r3, gCore);
       inst.gyroGroup = gyro;
       scene.add(gyro);
 
-      // Chapter 3: Constellation (Z = -115)
       const con = new THREE.Group();
       con.position.set(0, 0.8, -115);
       const pts = [new THREE.Vector3(-4.2, 1.4, 2), new THREE.Vector3(-1.8, 2.5, -1), new THREE.Vector3(0, 1.2, 1.5), new THREE.Vector3(2.2, 2.4, -0.5), new THREE.Vector3(4.3, 1.1, 1.8), new THREE.Vector3(-2.5, -0.5, -2), new THREE.Vector3(2.8, -0.4, -1.5)];
       const nGeo = new THREE.OctahedronGeometry(0.32, 0);
-      const nMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xd97706, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.2 });
+      const nMat = new THREE.MeshStandardMaterial({ color: cfg.goldAccent, emissive: 0x6d28d9, emissiveIntensity: 0.8, metalness: 0.7, roughness: 0.2 });
       pts.forEach((p, idx) => {
         const m = new THREE.Mesh(nGeo, nMat);
         m.position.copy(p);
@@ -510,15 +519,14 @@
       });
       const linePts = [];
       for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (pts[i].distanceTo(pts[j]) < 4.8) linePts.push(pts[i], pts[j]);
-      con.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.32 })));
+      con.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: cfg.goldAccent, transparent: true, opacity: 0.35 })));
       inst.constellationGroup = con;
       scene.add(con);
 
-      // Chapter 4: Singularity Portal (Z = -162)
       const sing = new THREE.Group();
       sing.position.set(0, 0.4, -162);
-      const pRing = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.12, 24, 120), new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 1.1, metalness: 0.9, roughness: 0.1 })); pRing.name = 'portalRing';
-      const iRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.04, 16, 80), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.4 })); iRing.name = 'innerPortalRing';
+      const pRing = new THREE.Mesh(new THREE.TorusGeometry(4.6, 0.12, 24, 120), new THREE.MeshStandardMaterial({ color: cfg.goldAccent, emissive: 0x7c3aed, emissiveIntensity: 1.0, metalness: 0.9, roughness: 0.1 })); pRing.name = 'portalRing';
+      const iRing = new THREE.Mesh(new THREE.TorusGeometry(3.6, 0.04, 16, 80), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.45 })); iRing.name = 'innerPortalRing';
       sing.add(pRing, iRing);
       inst.singularityGroup = sing;
       scene.add(sing);
@@ -529,43 +537,56 @@
 
   function syncNodesToInstance(inst, cfg) {
     const THREE = window.THREE;
-    const sig = JSON.stringify(inst.mode === 'aureate' ? cfg.nodes : cfg.chapters);
+    const selKey = inst.mode === 'aureate' ? interactiveState.aureate.selectedId : interactiveState.chronicle.selectedIdx;
+    const sig = JSON.stringify(inst.mode === 'aureate' ? cfg.nodes : cfg.chapters) + '|' + selKey;
     if (inst.cfgSignature === sig) return;
     inst.cfgSignature = sig;
 
     while (inst.nodesGroup.children.length) inst.nodesGroup.remove(inst.nodesGroup.children[0]);
+    inst.interactiveMeshes.length = 0;
 
     if (inst.mode === 'aureate') {
       cfg.nodes.forEach((nodeData) => {
+        const isSel = nodeData.id === interactiveState.aureate.selectedId;
         const grp = new THREE.Group();
-        grp.userData = { nodeType: nodeData.type };
+        grp.userData = { nodeType: nodeData.type, nodeId: nodeData.id };
         if (nodeData.type === 'card') {
-          const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData));
+          const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData, isSel));
           tex.anisotropy = 4;
-          grp.add(new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.28), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })));
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.28), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
+          m.userData = { nodeId: nodeData.id };
+          grp.add(m);
+          inst.interactiveMeshes.push(m);
           const back = new THREE.Mesh(new THREE.BoxGeometry(5.46, 3.14, 0.06), new THREE.MeshStandardMaterial({ color: 0x09090d, metalness: 0.8, roughness: 0.25 }));
           back.position.z = -0.045;
           grp.add(back);
         } else if (nodeData.type === 'text') {
           const tex = new THREE.CanvasTexture(buildFloatingTextCanvas(nodeData));
           tex.anisotropy = 4;
-          grp.add(new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide })));
+          const m = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 2.6), new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false, side: THREE.DoubleSide }));
+          m.userData = { nodeId: nodeData.id };
+          grp.add(m);
+          inst.interactiveMeshes.push(m);
         } else if (nodeData.type === 'polyhedron') {
-          const w = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 1), new THREE.MeshBasicMaterial({ color: 0xd4af37, wireframe: true, transparent: true, opacity: 0.72 }));
-          w.userData = { spinSpeed: 0.35 };
-          const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), new THREE.MeshStandardMaterial({ color: 0xf5d061, emissive: 0x9a7316, emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.15 }));
-          c.userData = { spinSpeed: -0.6 };
+          const w = new THREE.Mesh(new THREE.IcosahedronGeometry(1.45, 1), new THREE.MeshBasicMaterial({ color: nodeData.accent || '#a855f7', wireframe: true, transparent: true, opacity: 0.72 }));
+          w.userData = { spinSpeed: 0.35, nodeId: nodeData.id };
+          const c = new THREE.Mesh(new THREE.OctahedronGeometry(0.68, 0), new THREE.MeshStandardMaterial({ color: nodeData.accent || '#c084fc', emissive: 0x6d28d9, emissiveIntensity: 0.8, metalness: 0.9, roughness: 0.15 }));
+          c.userData = { spinSpeed: -0.6, nodeId: nodeData.id };
           grp.add(w, c);
+          inst.interactiveMeshes.push(w, c);
         } else if (nodeData.type === 'ring') {
-          const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.035, 16, 80), new THREE.MeshBasicMaterial({ color: 0xf5d061 }));
-          const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.025, 16, 64), new THREE.MeshBasicMaterial({ color: 0xd4af37, transparent: true, opacity: 0.75 }));
+          const r1 = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.035, 16, 80), new THREE.MeshBasicMaterial({ color: nodeData.accent || '#a855f7' }));
+          const r2 = new THREE.Mesh(new THREE.TorusGeometry(1.22, 0.025, 16, 64), new THREE.MeshBasicMaterial({ color: '#c084fc', transparent: true, opacity: 0.75 }));
           r2.rotation.x = Math.PI / 3;
-          r1.userData = { gyro: 1 };
-          r2.userData = { gyro: -1.4 };
+          r1.userData = { gyro: 1, nodeId: nodeData.id };
+          r2.userData = { gyro: -1.4, nodeId: nodeData.id };
           grp.add(r1, r2);
+          inst.interactiveMeshes.push(r1);
         } else if (nodeData.type === 'monolith') {
-          grp.add(new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.8, 0.55), new THREE.MeshStandardMaterial({ color: 0x0a0a0e, metalness: 0.85, roughness: 0.2 })));
-          grp.add(new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.34, 3.84, 0.59)), new THREE.LineBasicMaterial({ color: 0xd4af37 })));
+          const b = new THREE.Mesh(new THREE.BoxGeometry(1.3, 3.8, 0.55), new THREE.MeshStandardMaterial({ color: 0x0a0a0e, metalness: 0.85, roughness: 0.2 }));
+          b.userData = { nodeId: nodeData.id };
+          grp.add(b, new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.34, 3.84, 0.59)), new THREE.LineBasicMaterial({ color: nodeData.accent || '#a855f7' })));
+          inst.interactiveMeshes.push(b);
         }
         grp.position.set(nodeData.position.x, nodeData.position.y, nodeData.position.z);
         grp.rotation.y = THREE.MathUtils.degToRad(nodeData.rotationY || 0);
@@ -575,21 +596,26 @@
       });
     } else {
       cfg.chapters.forEach((ch, idx) => {
-        const tex = new THREE.CanvasTexture(buildChapterPlaqueCanvas(ch));
+        const isSel = idx === interactiveState.chronicle.selectedIdx;
+        const tex = new THREE.CanvasTexture(buildChapterPlaqueCanvas(ch, isSel));
         tex.anisotropy = 4;
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
         const xOff = idx === 0 || idx === 4 ? 0 : (idx % 2 === 1 ? -2.8 : 2.8);
-        mesh.position.set(xOff, idx === 3 ? -0.9 : 0.4, ch.z - 6);
+        mesh.position.set(xOff, idx === 3 ? -0.9 : 0.4, (ch.z || 0) - 6);
         mesh.rotation.y = xOff === 0 ? 0 : (xOff < 0 ? 0.14 : -0.14);
+        mesh.userData = { chapterIdx: idx };
         inst.nodesGroup.add(mesh);
+        inst.interactiveMeshes.push(mesh);
       });
     }
   }
 
-  function renderFrameToCanvas(canvas, mode, customData, timeSec, durationSec) {
+  function renderFrameToCanvas(canvas, mode, customData, timeSec, durationSec, isInteractiveStage) {
     const cfg = getEngineConfig(mode, customData);
     const dur = Math.max(0.5, Number(durationSec) || 8);
-    const progress = Math.max(0, Math.min(1, ((Number(timeSec) || 0) * cfg.flySpeed) / dur));
+    const ist = interactiveState[mode];
+    const autoProgress = Math.max(0, Math.min(1, ((Number(timeSec) || 0) * cfg.flySpeed) / dur));
+    const progress = (isInteractiveStage && ist.manualProgress !== null) ? ist.manualProgress : autoProgress;
 
     let inst = instances.get(canvas);
     if (!inst || inst.mode !== mode) {
@@ -597,7 +623,6 @@
       if (inst) instances.set(canvas, inst);
     }
     if (!inst) {
-      // Fallback 2D canvas if Three.js is not loaded
       const ctx = canvas.getContext('2d');
       if (ctx) {
         const card = mode === 'aureate' ? cfg.nodes[0] : cfg.chapters[0];
@@ -615,15 +640,30 @@
       inst._lastH = canvas.height;
     }
 
+    if (cfg.bgColor) {
+      inst.scene.background.set(cfg.bgColor);
+      inst.scene.fog.color.set(cfg.bgColor);
+    }
     inst.scene.fog.density = cfg.fogDensity;
     syncNodesToInstance(inst, cfg);
 
     const elapsed = Number(timeSec) || 0;
+    const ox = isInteractiveStage ? ist.orbitX : 0;
+    const oy = isInteractiveStage ? ist.orbitY : 0;
+
     if (mode === 'aureate') {
       const camPt = inst.cameraCurve.getPointAt(progress);
       const lookPt = inst.cameraCurve.getPointAt(Math.min(1, progress + 0.06));
-      inst.camera.position.set(camPt.x, camPt.y, camPt.z);
-      inst.camera.lookAt(lookPt.x, lookPt.y - 0.15, lookPt.z - 10.0);
+      let mx = ox, my = oy;
+      if (cfg.motionStyle === 'Orbit Showcase') {
+        mx += Math.sin(elapsed * 0.7) * 2.2;
+        my += Math.cos(elapsed * 0.5) * 0.7;
+      } else if (cfg.motionStyle === 'Handheld Drift') {
+        mx += Math.sin(elapsed * 1.1) * 0.4;
+        my += Math.cos(elapsed * 0.8) * 0.25;
+      }
+      inst.camera.position.set(camPt.x + mx, camPt.y + my, camPt.z);
+      inst.camera.lookAt(lookPt.x + ox * 0.45, lookPt.y + oy * 0.45 - 0.15, lookPt.z - 10.0);
 
       if (inst.floorRingsGroup) {
         inst.floorRingsGroup.visible = cfg.showRings;
@@ -631,10 +671,11 @@
       }
       if (inst.dustSystem) {
         inst.dustSystem.material.opacity = 0.55 * cfg.dustIntensity;
+        inst.dustSystem.material.color.set(cfg.accentColor || '#a855f7');
         inst.dustSystem.rotation.y = Math.sin(elapsed * 0.15) * 0.04;
         inst.dustSystem.position.y = Math.sin(elapsed * 0.4) * 0.25;
       }
-      if (inst.pathLine) inst.pathLine.material.opacity = cfg.showPath ? 0.28 : 0.0;
+      if (inst.pathLine) inst.pathLine.material.opacity = cfg.showPath ? 0.34 : 0.0;
 
       inst.nodesGroup.children.forEach((grp) => {
         const t = grp.userData.nodeType;
@@ -655,23 +696,24 @@
         }
       });
     } else {
-      // CHRONICLE 3D deterministic Z-flythrough (+8m -> -148m)
       const camZ = 8 - progress * 156;
-      const swayX = Math.sin(elapsed * 0.55) * 0.45;
-      const swayY = 0.5 + Math.cos(elapsed * 0.4) * 0.22;
+      const swayX = (cfg.motionStyle === 'Orbit Showcase' ? Math.sin(elapsed * 0.7) * 2.0 : Math.sin(elapsed * 0.55) * 0.45) + ox;
+      const swayY = 0.5 + Math.cos(elapsed * 0.4) * 0.22 + oy;
       inst.camera.position.set(swayX, swayY, camZ);
       inst.camera.rotation.z = Math.sin(elapsed * 0.4) * 0.008;
-      inst.camera.lookAt(swayX * 0.65, swayY * 0.65, camZ - 18);
+      inst.camera.lookAt(swayX * 0.65 + ox * 0.3, swayY * 0.65 + oy * 0.3, camZ - 18);
 
       const sp = cfg.artifactSpinSpeed;
       if (inst.gridFloor) inst.gridFloor.visible = cfg.showGrid;
       if (inst.monolithGroup) {
+        inst.monolithGroup.visible = cfg.showMonolith;
         inst.monolithGroup.rotation.y = Math.sin(elapsed * 0.5 * sp) * 0.35 - 0.3;
         inst.monolithGroup.position.y = 0.2 + Math.sin(elapsed * 1.1) * 0.18;
         const c = inst.monolithGroup.getObjectByName('monolithCore');
         if (c) { c.rotation.y = elapsed * 0.8 * sp; c.rotation.x = elapsed * 0.4 * sp; }
       }
       if (inst.gyroGroup) {
+        inst.gyroGroup.visible = cfg.showGyroscope;
         const r1 = inst.gyroGroup.getObjectByName('ring1');
         const r2 = inst.gyroGroup.getObjectByName('ring2');
         const r3 = inst.gyroGroup.getObjectByName('ring3');
@@ -682,6 +724,7 @@
         if (gc) gc.rotation.y = elapsed * 1.2 * sp;
       }
       if (inst.constellationGroup) {
+        inst.constellationGroup.visible = cfg.showConstellation;
         inst.constellationGroup.rotation.y = Math.sin(elapsed * 0.25) * 0.15;
         inst.constellationGroup.children.forEach((ch) => {
           if (ch.userData && ch.userData.baseY !== undefined) {
@@ -691,6 +734,7 @@
         });
       }
       if (inst.singularityGroup) {
+        inst.singularityGroup.visible = cfg.showSingularity;
         const pr = inst.singularityGroup.getObjectByName('portalRing');
         const ir = inst.singularityGroup.getObjectByName('innerPortalRing');
         if (pr) pr.rotation.z = elapsed * 0.15 * sp;
@@ -702,8 +746,87 @@
     inst.renderer.render(inst.scene, inst.camera);
   }
 
+  function bindInteractiveStageControls(cv, mode, getCustomData, getDuration) {
+    if (cv.dataset.acInteractive === '1') return;
+    cv.dataset.acInteractive = '1';
+    let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
+
+    const refresh = () => {
+      const t = window.topCustomizerState?.currentTime || 0;
+      renderFrameToCanvas(cv, mode, getCustomData(), t, getDuration(), true);
+    };
+
+    cv.addEventListener('pointerdown', (e) => {
+      dragging = true;
+      downX = lastX = e.clientX;
+      downY = lastY = e.clientY;
+      cv.style.cursor = 'grabbing';
+    });
+
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const dx = e.clientX - lastX;
+      const dy = e.clientY - lastY;
+      lastX = e.clientX;
+      lastY = e.clientY;
+      const ist = interactiveState[mode];
+      ist.orbitX = Math.max(-6, Math.min(6, ist.orbitX - dx * 0.015));
+      ist.orbitY = Math.max(-4, Math.min(4, ist.orbitY + dy * 0.012));
+      if (ist.manualProgress === null) {
+        const dur = Math.max(0.5, getDuration());
+        ist.manualProgress = Math.max(0, Math.min(1, (window.topCustomizerState?.currentTime || 0) / dur));
+      }
+      ist.manualProgress = Math.max(0, Math.min(1, ist.manualProgress - dy * 0.0014));
+      refresh();
+    });
+
+    window.addEventListener('pointerup', (e) => {
+      if (!dragging) return;
+      const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      dragging = false;
+      cv.style.cursor = window.topCustomizerState?.is3DMode ? 'grab' : 'default';
+      if (moved < 6 && e.target === cv && typeof window.THREE !== 'undefined') {
+        const inst = instances.get(cv);
+        if (!inst) return;
+        const rect = cv.getBoundingClientRect();
+        const ptr = new window.THREE.Vector2(
+          ((e.clientX - rect.left) / rect.width) * 2 - 1,
+          -((e.clientY - rect.top) / rect.height) * 2 + 1
+        );
+        const rc = new window.THREE.Raycaster();
+        rc.setFromCamera(ptr, inst.camera);
+        const hits = rc.intersectObjects(inst.interactiveMeshes, false);
+        if (hits.length > 0) {
+          const ud = hits[0].object.userData || {};
+          if (mode === 'aureate' && ud.nodeId) {
+            interactiveState.aureate.selectedId = ud.nodeId;
+            if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
+            refresh();
+          } else if (mode === 'chronicle' && ud.chapterIdx !== undefined) {
+            interactiveState.chronicle.selectedIdx = ud.chapterIdx;
+            if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
+            refresh();
+          }
+        }
+      }
+    });
+
+    cv.addEventListener('wheel', (e) => {
+      if (!window.topCustomizerState?.is3DMode) return;
+      e.preventDefault();
+      const ist = interactiveState[mode];
+      if (ist.manualProgress === null) {
+        const dur = Math.max(0.5, getDuration());
+        ist.manualProgress = Math.max(0, Math.min(1, (window.topCustomizerState?.currentTime || 0) / dur));
+      }
+      ist.manualProgress = Math.max(0, Math.min(1, ist.manualProgress + e.deltaY * 0.0005));
+      refresh();
+    }, { passive: false });
+  }
+
   function mountStage(stageEl, mode, customData, durationSec) {
     if (!stageEl) return null;
+    const tplId = mode === 'aureate' ? 'cinematic-card-flythrough' : 'spatial-3d-motion-suite';
     let wrap = stageEl.querySelector('.ac3d-stage-wrap');
     if (!wrap || wrap.dataset.acMode !== mode) {
       stageEl.innerHTML = '';
@@ -714,14 +837,23 @@
       const cv = document.createElement('canvas');
       cv.width = 1280;
       cv.height = 720;
-      cv.style.cssText = 'width:100%;height:100%;display:block;object-fit:cover;';
+      cv.style.cssText = 'width:100%;height:100%;display:block;object-fit:cover;cursor:grab;';
       const vig = document.createElement('div');
       vig.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 48%,rgba(5,5,7,0.72) 100%);';
       wrap.append(cv, vig);
       stageEl.appendChild(wrap);
+      bindInteractiveStageControls(
+        cv,
+        mode,
+        () => (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : customData) || {},
+        () => window.topCustomizerState?.duration || durationSec || 8
+      );
     }
     const cv = wrap.querySelector('canvas');
-    if (cv) renderFrameToCanvas(cv, mode, customData, 0, durationSec);
+    if (cv) {
+      cv.style.cursor = window.topCustomizerState?.is3DMode ? 'grab' : 'default';
+      renderFrameToCanvas(cv, mode, customData, 0, durationSec, stageEl.id === 'tpl-modal-preview-stage');
+    }
     return wrap;
   }
 
@@ -732,7 +864,11 @@
       mountStage(stageEl, mode, customData, durationSec);
       cv = stageEl.querySelector('.ac3d-stage-wrap canvas');
     }
-    if (cv) renderFrameToCanvas(cv, mode, customData, timeSec, durationSec);
+    if (cv) {
+      const isStage = stageEl.id === 'tpl-modal-preview-stage';
+      cv.style.cursor = isStage && window.topCustomizerState?.is3DMode ? 'grab' : 'default';
+      renderFrameToCanvas(cv, mode, customData, timeSec, durationSec, isStage);
+    }
   }
 
   const offscreenCanvases = new Map();
@@ -746,7 +882,7 @@
       cv.height = h;
       offscreenCanvases.set(key, cv);
     }
-    renderFrameToCanvas(cv, mode, config.settings || {}, timeSec, durationSec);
+    renderFrameToCanvas(cv, mode, config.settings || {}, timeSec, durationSec, false);
     ctx.drawImage(cv, 0, 0, w, h);
   }
 
@@ -772,83 +908,99 @@
     panes.look.innerHTML = '';
     panes.effects.innerHTML = '';
 
-    const secStyle = 'padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:10px;';
-    const inpStyle = 'width:100%;padding:7px 10px;border-radius:7px;background:#0a0c12;border:1px solid rgba(255,255,255,0.14);color:#f8fafc;font-size:12px;outline:none;';
-    const lblStyle = 'font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#f5d061;display:block;margin-bottom:4px;';
+    const sec = document.createElement('div');
+    sec.className = 'rg-inspector-section';
+    const pillStyle = (active) => `padding:4px 9px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ${active ? '#a855f7' : 'rgba(255,255,255,0.12)'};background:${active ? 'rgba(139,92,246,0.22)' : 'rgba(15,17,26,0.75)'};color:${active ? '#f3e8ff' : '#cbd5e1'};`;
 
     if (isAureate) {
-      let selId = raw._selectedNodeId || cfg.nodes[0]?.id;
-      const contentBox = document.createElement('div');
-      contentBox.style.cssText = secStyle;
       const renderNodeEditor = () => {
-        const node = cfg.nodes.find((n) => n.id === selId) || cfg.nodes[0];
+        const node = cfg.nodes.find((n) => n.id === interactiveState.aureate.selectedId) || cfg.nodes[0];
         if (!node) return;
-        selId = node.id;
+        interactiveState.aureate.selectedId = node.id;
         const pills = cfg.nodes.map((n, i) =>
-          `<button type="button" data-nid="${n.id}" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer;border:1px solid ${n.id === selId ? '#f5d061' : 'rgba(255,255,255,0.12)'};background:${n.id === selId ? 'rgba(245,208,97,0.18)' : 'rgba(0,0,0,0.4)'};color:${n.id === selId ? '#fce588' : '#cbd5e1'};">${i + 1}. ${(n.title || n.type).replace(/\n/g, ' ').slice(0, 18)}</button>`
+          `<button type="button" data-nid="${n.id}" style="${pillStyle(n.id === node.id)}">${i + 1}. ${(n.title || n.type).replace(/\n/g, ' ').slice(0, 16)}</button>`
         ).join('');
-        contentBox.innerHTML = `
+
+        sec.innerHTML = `
+          <div class="rg-section-header"><span class="rg-section-title">3D Scene Nodes</span></div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;">${pills}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" data-add="card" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(245,208,97,0.16);border:1px solid rgba(245,208,97,0.4);color:#fce588;cursor:pointer;">+ Card</button>
-            <button type="button" data-add="text" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;cursor:pointer;">+ 3D Text</button>
-            <button type="button" data-add="ring" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;cursor:pointer;">+ Ring</button>
-            <button type="button" data-del="${node.id}" style="margin-left:auto;padding:4px 8px;border-radius:6px;font-size:10.5px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;cursor:pointer;">Delete</button>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+            <button type="button" data-add="card" class="rg-action-pill-btn is-accent">+ Card</button>
+            <button type="button" data-add="text" class="rg-action-pill-btn">+ 3D Text</button>
+            <button type="button" data-add="ring" class="rg-action-pill-btn">+ Ring</button>
+            <button type="button" data-add="monolith" class="rg-action-pill-btn">+ Monolith</button>
+            <button type="button" data-del="${node.id}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
           </div>
-          <div><span style="${lblStyle}">Gold Kicker</span><input type="text" data-k="kicker" value="${(node.kicker || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Headline</span><input type="text" data-k="title" value="${(node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
+          <div class="rg-field-group"><label class="rg-field-label">Kicker</label><input type="text" class="rg-input" data-k="kicker" value="${(node.kicker || '').replace(/"/g, '&quot;')}"></div>
+          <div class="rg-field-group"><label class="rg-field-label">Headline</label><input type="text" class="rg-input" data-k="title" value="${(node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
           ${node.type === 'card' ? `
-            <div><span style="${lblStyle}">Data Metric / Subtext</span><input type="text" data-k="subtitle" value="${(node.subtitle || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-            <div><span style="${lblStyle}">Card Backdrop Preset</span>
-              <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
-                ${['boardroom', 'vault', 'skyline', 'network'].map((p) => `<button type="button" data-preset="${p}" style="padding:5px 4px;border-radius:6px;font-size:10px;cursor:pointer;border:1px solid ${node.preset === p && !node.customImage ? '#f5d061' : 'rgba(255,255,255,0.12)'};background:${node.preset === p && !node.customImage ? 'rgba(245,208,97,0.16)' : '#0a0c12'};color:#e2e8f0;">${p}</button>`).join('')}
-              </div>
-            </div>
-            <div><span style="${lblStyle}">Upload Custom Image</span><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Data Metric / Subtext</label><input type="text" class="rg-input" data-k="subtitle" value="${(node.subtitle || '').replace(/"/g, '&quot;')}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Backdrop Preset</label><div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div></div>
+            <div class="rg-field-group"><label class="rg-field-label">Upload Custom Image</label><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
           ` : ''}
+          <div class="rg-field-group"><label class="rg-field-label">Frame / Node Accent</label><input type="color" class="rg-color-input" data-k="accent" value="${node.accent || '#a855f7'}"></div>
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            <div><span style="${lblStyle}">Pos X</span><input type="number" step="0.5" data-pos="x" value="${node.position.x}" style="${inpStyle}"></div>
-            <div><span style="${lblStyle}">Pos Y</span><input type="number" step="0.5" data-pos="y" value="${node.position.y}" style="${inpStyle}"></div>
-            <div><span style="${lblStyle}">Pos Z</span><input type="number" step="1" data-pos="z" value="${node.position.z}" style="${inpStyle}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Pos X</label><input type="number" step="0.5" class="rg-input" data-pos="x" value="${node.position.x}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Pos Y</label><input type="number" step="0.5" class="rg-input" data-pos="y" value="${node.position.y}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Pos Z</label><input type="number" step="1" class="rg-input" data-pos="z" value="${node.position.z}"></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <div><span style="${lblStyle}">Yaw (deg)</span><input type="number" step="5" data-k="rotationY" value="${node.rotationY || 0}" style="${inpStyle}"></div>
-            <div><span style="${lblStyle}">Scale</span><input type="number" step="0.1" min="0.2" max="3" data-k="scale" value="${node.scale || 1}" style="${inpStyle}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Yaw (deg)</label><input type="number" step="5" class="rg-input" data-k="rotationY" value="${node.rotationY || 0}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Scale</label><input type="number" step="0.1" min="0.2" max="3" class="rg-input" data-k="scale" value="${node.scale || 1}"></div>
           </div>
         `;
-        contentBox.querySelectorAll('[data-nid]').forEach((b) => b.onclick = () => { selId = b.dataset.nid; commit({ _selectedNodeId: selId }); renderNodeEditor(); });
-        contentBox.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
+
+        const thumbGrid = sec.querySelector('[data-role="preset-thumbs"]');
+        if (thumbGrid) {
+          ['boardroom', 'vault', 'skyline', 'network'].forEach((p) => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            const active = node.preset === p && !node.customImage;
+            btn.style.cssText = `padding:3px;border-radius:7px;border:1.5px solid ${active ? '#a855f7' : 'rgba(255,255,255,0.12)'};background:#0b0d14;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;`;
+            const tc = document.createElement('canvas');
+            tc.width = 120; tc.height = 70;
+            tc.style.cssText = 'width:100%;height:34px;border-radius:4px;display:block;';
+            drawProceduralBackdrop(tc.getContext('2d'), 120, 70, p);
+            const sp = document.createElement('span');
+            sp.textContent = p;
+            sp.style.cssText = 'font-size:9.5px;color:#e2e8f0;text-transform:capitalize;';
+            btn.append(tc, sp);
+            btn.onclick = () => {
+              node.preset = p;
+              node.customImage = '';
+              commit({ nodes: cfg.nodes });
+              renderNodeEditor();
+            };
+            thumbGrid.append(btn);
+          });
+        }
+
+        sec.querySelectorAll('[data-nid]').forEach((b) => b.onclick = () => { interactiveState.aureate.selectedId = b.dataset.nid; commit({}); renderNodeEditor(); });
+        sec.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
           const t = b.dataset.add;
           const id = `${t}_${Date.now().toString().slice(-4)}`;
-          cfg.nodes.push({ id, type: t, kicker: 'NEW INVESTIGATION', title: t === 'card' ? 'EMERGING EVIDENCE' : 'CRITICAL INTERCEPT', subtitle: 'VERIFIED TELEMETRY', preset: 'vault', customImage: '', accent: '#f5d061', position: { x: 0, y: 0.4, z: -24 }, rotationY: 0, scale: 1 });
-          selId = id;
-          commit({ nodes: cfg.nodes, _selectedNodeId: id });
+          cfg.nodes.push({ id, type: t, kicker: 'NEW INVESTIGATION', title: t === 'card' ? 'EMERGING EVIDENCE' : 'CRITICAL INTERCEPT', subtitle: 'VERIFIED TELEMETRY', preset: 'vault', customImage: '', accent: '#a855f7', position: { x: 0, y: 0.4, z: -24 }, rotationY: 0, scale: 1 });
+          interactiveState.aureate.selectedId = id;
+          commit({ nodes: cfg.nodes });
           renderNodeEditor();
         });
-        contentBox.querySelector('[data-del]')?.addEventListener('click', (e) => {
+        sec.querySelector('[data-del]')?.addEventListener('click', (e) => {
           if (cfg.nodes.length <= 1) return;
           const delId = e.currentTarget.dataset.del;
           cfg.nodes = cfg.nodes.filter((n) => n.id !== delId);
-          selId = cfg.nodes[0]?.id;
-          commit({ nodes: cfg.nodes, _selectedNodeId: selId });
+          interactiveState.aureate.selectedId = cfg.nodes[0]?.id;
+          commit({ nodes: cfg.nodes });
           renderNodeEditor();
         });
-        contentBox.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', () => {
-          const k = el.dataset.k;
-          node[k] = el.type === 'number' ? Number(el.value) : el.value;
+        sec.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', () => {
+          node[el.dataset.k] = el.type === 'number' ? Number(el.value) : el.value;
           commit({ nodes: cfg.nodes });
         }));
-        contentBox.querySelectorAll('[data-pos]').forEach((el) => el.addEventListener('input', () => {
+        sec.querySelectorAll('[data-pos]').forEach((el) => el.addEventListener('input', () => {
           node.position[el.dataset.pos] = Number(el.value) || 0;
           commit({ nodes: cfg.nodes });
         }));
-        contentBox.querySelectorAll('[data-preset]').forEach((b) => b.addEventListener('click', () => {
-          node.preset = b.dataset.preset;
-          node.customImage = '';
-          commit({ nodes: cfg.nodes });
-          renderNodeEditor();
-        }));
-        contentBox.querySelector('[data-upload]')?.addEventListener('change', (e) => {
+        sec.querySelector('[data-upload]')?.addEventListener('change', (e) => {
           const f = e.target.files?.[0];
           if (!f) return;
           const rd = new FileReader();
@@ -861,62 +1013,137 @@
           rd.readAsDataURL(f);
         });
       };
+      activeInspectorRefresh = renderNodeEditor;
       renderNodeEditor();
-      panes.content.appendChild(contentBox);
-
-      panes.motion.innerHTML = `<div style="${secStyle}">
-        <label style="font-size:12px;color:#e2e8f0;">Auto-Fly Cruise Speed <input type="range" min="0.2" max="3" step="0.1" value="${cfg.flySpeed}" data-m="flySpeed" style="width:100%;"></label>
-        <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Spline Flight Path Guide</span><input type="checkbox" ${cfg.showPath ? 'checked' : ''} data-chk="showPath"></label>
-      </div>`;
-      panes.look.innerHTML = `<div style="${secStyle}">
-        <label style="font-size:12px;color:#e2e8f0;">Volumetric Fog Depth <input type="range" min="0.004" max="0.03" step="0.002" value="${cfg.fogDensity}" data-m="fogDensity" style="width:100%;"></label>
-        <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Orbital Gold Floor Rings</span><input type="checkbox" ${cfg.showRings ? 'checked' : ''} data-chk="showRings"></label>
-      </div>`;
-      panes.effects.innerHTML = `<div style="${secStyle}">
-        <label style="font-size:12px;color:#e2e8f0;">Golden Dust Particles <input type="range" min="0" max="2" step="0.1" value="${cfg.dustIntensity}" data-m="dustIntensity" style="width:100%;"></label>
-      </div>`;
+      panes.content.appendChild(sec);
     } else {
-      // CHRONICLE 3D Inspector
-      let selIdx = 0;
-      const cBox = document.createElement('div');
-      cBox.style.cssText = secStyle;
       const renderChapEditor = () => {
-        const ch = cfg.chapters[selIdx] || cfg.chapters[0];
+        const idx = interactiveState.chronicle.selectedIdx;
+        const ch = cfg.chapters[idx] || cfg.chapters[0];
         const pills = cfg.chapters.map((c, i) =>
-          `<button type="button" data-ci="${i}" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer;border:1px solid ${i === selIdx ? '#fbbf24' : 'rgba(255,255,255,0.12)'};background:${i === selIdx ? 'rgba(251,191,36,0.18)' : 'rgba(0,0,0,0.4)'};color:${i === selIdx ? '#fde68a' : '#cbd5e1'};">${c.code.split(' ')[0]}</button>`
+          `<button type="button" data-ci="${i}" style="${pillStyle(i === idx)}">${c.code.split(' ')[0]}</button>`
         ).join('');
-        cBox.innerHTML = `
+        sec.innerHTML = `
+          <div class="rg-section-header"><span class="rg-section-title">3D Narrative Chapters</span></div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;">${pills}</div>
-          <div><span style="${lblStyle}">Chapter Code</span><input type="text" data-ck="code" value="${(ch.code || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Chapter Headline</span><input type="text" data-ck="title" value="${(ch.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Telemetry / Data Strip</span><input type="text" data-ck="subtitle" value="${(ch.subtitle || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Accent Color</span><input type="color" data-ck="accent" value="${ch.accent || '#fbbf24'}"></div>
+          <div style="display:flex;gap:6px;">
+            <button type="button" data-add-ch="1" class="rg-action-pill-btn is-accent">+ Chapter</button>
+            <button type="button" data-del-ch="${idx}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
+          </div>
+          <div class="rg-field-group"><label class="rg-field-label">Chapter Code</label><input type="text" class="rg-input" data-ck="code" value="${(ch.code || '').replace(/"/g, '&quot;')}"></div>
+          <div class="rg-field-group"><label class="rg-field-label">Chapter Headline</label><input type="text" class="rg-input" data-ck="title" value="${(ch.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
+          <div class="rg-field-group"><label class="rg-field-label">Telemetry / Data Strip</label><input type="text" class="rg-input" data-ck="subtitle" value="${(ch.subtitle || '').replace(/"/g, '&quot;')}"></div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <div class="rg-field-group"><label class="rg-field-label">Depth Z (m)</label><input type="number" step="5" class="rg-input" data-ck="z" value="${ch.z ?? 0}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Accent Color</label><input type="color" class="rg-color-input" data-ck="accent" value="${ch.accent || '#a855f7'}"></div>
+          </div>
+          <div class="rg-section-header" style="margin-top:4px;"><span class="rg-section-title">3D Artifacts</span></div>
+          <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Refractive Monolith</span><input type="checkbox" ${cfg.showMonolith ? 'checked' : ''} data-cchk="showMonolith"></label>
+          <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Harmonic Gyroscope</span><input type="checkbox" ${cfg.showGyroscope ? 'checked' : ''} data-cchk="showGyroscope"></label>
+          <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>3D Data Constellation</span><input type="checkbox" ${cfg.showConstellation ? 'checked' : ''} data-cchk="showConstellation"></label>
+          <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Horizon Singularity Portal</span><input type="checkbox" ${cfg.showSingularity ? 'checked' : ''} data-cchk="showSingularity"></label>
         `;
-        cBox.querySelectorAll('[data-ci]').forEach((b) => b.onclick = () => { selIdx = Number(b.dataset.ci); renderChapEditor(); });
-        cBox.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener('input', () => {
-          ch[el.dataset.ck] = el.value;
+        sec.querySelectorAll('[data-ci]').forEach((b) => b.onclick = () => { interactiveState.chronicle.selectedIdx = Number(b.dataset.ci); commit({}); renderChapEditor(); });
+        sec.querySelector('[data-add-ch]')?.addEventListener('click', () => {
+          const n = cfg.chapters.length;
+          cfg.chapters.push({ id: `ch_${Date.now()}`, code: `0${n} // CHAPTER`, title: 'NEW SPATIAL NODE', subtitle: 'TELEMETRY VERIFIED', z: -(n * 35), accent: '#a855f7' });
+          interactiveState.chronicle.selectedIdx = n;
+          commit({ chapters: cfg.chapters });
+          renderChapEditor();
+        });
+        sec.querySelector('[data-del-ch]')?.addEventListener('click', () => {
+          if (cfg.chapters.length <= 1) return;
+          cfg.chapters.splice(interactiveState.chronicle.selectedIdx, 1);
+          interactiveState.chronicle.selectedIdx = 0;
+          commit({ chapters: cfg.chapters });
+          renderChapEditor();
+        });
+        sec.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener('input', () => {
+          const k = el.dataset.ck;
+          ch[k] = el.type === 'number' ? Number(el.value) : el.value;
           commit({ chapters: cfg.chapters });
         }));
+        sec.querySelectorAll('[data-cchk]').forEach((el) => el.addEventListener('change', () => commit({ [el.dataset.cchk]: el.checked })));
       };
+      activeInspectorRefresh = renderChapEditor;
       renderChapEditor();
-      panes.content.appendChild(cBox);
-
-      panes.motion.innerHTML = `<div style="${secStyle}">
-        <label style="font-size:12px;color:#e2e8f0;">Camera Flythrough Speed <input type="range" min="0.2" max="3" step="0.1" value="${cfg.flySpeed}" data-m="flySpeed" style="width:100%;"></label>
-        <label style="font-size:12px;color:#e2e8f0;">3D Artifact Spin Speed <input type="range" min="0" max="3" step="0.1" value="${cfg.artifactSpinSpeed}" data-m="artifactSpinSpeed" style="width:100%;"></label>
-      </div>`;
-      panes.look.innerHTML = `<div style="${secStyle}">
-        <label style="font-size:12px;color:#e2e8f0;">Volumetric Fog Density <input type="range" min="0.005" max="0.04" step="0.002" value="${cfg.fogDensity}" data-m="fogDensity" style="width:100%;"></label>
-        <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Architectural Gold Grid</span><input type="checkbox" ${cfg.showGrid ? 'checked' : ''} data-chk="showGrid"></label>
-      </div>`;
-      panes.effects.innerHTML = `<div style="${secStyle}">
-        <span style="font-size:11.5px;color:#94a3b8;">Includes Refractive Monolith, Cyan/Gold Gyroscope, 3D Data Constellation, and Horizon Singularity Portal.</span>
-      </div>`;
+      panes.content.appendChild(sec);
     }
+
+    // MOTION TAB (With Live Animated Motion Preview Canvas!)
+    const motionSec = document.createElement('div');
+    motionSec.className = 'rg-inspector-section';
+    const motionChoices = isAureate
+      ? ['Spline Flythrough', 'Orbit Showcase', 'Handheld Drift']
+      : ['Z-Depth Flythrough', 'Orbit Showcase', 'Handheld Drift'];
+    motionSec.innerHTML = `
+      <div class="rg-section-header"><span class="rg-section-title">Camera &amp; Motion</span></div>
+      <div class="rg-field-group">
+        <label class="rg-field-label">Motion Path</label>
+        <select class="rg-select" data-msel="motionStyle">${motionChoices.map((m) => `<option value="${m}" ${cfg.motionStyle === m ? 'selected' : ''}>${m}</option>`).join('')}</select>
+        <canvas data-role="motion-preview" width="240" height="90" style="width:100%;height:78px;border-radius:8px;background:#070912;margin-top:6px;border:1px solid rgba(255,255,255,0.08);display:block;"></canvas>
+      </div>
+      <div class="rg-field-group"><label class="rg-field-label">Cruise Speed (${cfg.flySpeed}x)</label><input type="range" class="rg-range" min="0.2" max="3" step="0.1" value="${cfg.flySpeed}" data-m="flySpeed"></div>
+      <div class="rg-field-group"><label class="rg-field-label">Scrub 3D Curve Position</label><input type="range" class="rg-range" min="0" max="100" step="1" value="0" data-scrub="1"></div>
+      ${isAureate ? `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Spline Flight Path Guide</span><input type="checkbox" ${cfg.showPath ? 'checked' : ''} data-chk="showPath"></label>` : `<div class="rg-field-group"><label class="rg-field-label">Artifact Spin Speed</label><input type="range" class="rg-range" min="0" max="3" step="0.1" value="${cfg.artifactSpinSpeed}" data-m="artifactSpinSpeed"></div>`}
+      <button type="button" data-reset-cam="1" class="rg-action-pill-btn">Reset Hand / Camera Offset</button>
+    `;
+    panes.motion.appendChild(motionSec);
+
+    const mpCanvas = motionSec.querySelector('[data-role="motion-preview"]');
+    if (mpCanvas) {
+      let lastMp = -Infinity;
+      const animMp = (now) => {
+        if (!mpCanvas.isConnected) return;
+        if (now - lastMp >= 66 && mpCanvas.getClientRects().length) {
+          lastMp = now;
+          renderFrameToCanvas(mpCanvas, mode, cfg, (now / 1000) % 6, 6, false);
+        }
+        requestAnimationFrame(animMp);
+      };
+      requestAnimationFrame(animMp);
+    }
+
+    // LOOK & EFFECTS TABS
+    const lookSec = document.createElement('div');
+    lookSec.className = 'rg-inspector-section';
+    lookSec.innerHTML = `
+      <div class="rg-section-header"><span class="rg-section-title">Atmosphere &amp; Fog</span></div>
+      <div class="rg-field-group"><label class="rg-field-label">Void Background Color</label><input type="color" class="rg-color-input" data-mstr="bgColor" value="${cfg.bgColor || '#050507'}"></div>
+      <div class="rg-field-group"><label class="rg-field-label">Volumetric Fog Depth</label><input type="range" class="rg-range" min="0.004" max="0.04" step="0.002" value="${cfg.fogDensity}" data-m="fogDensity"></div>
+      ${isAureate
+        ? `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Orbital Floor Rings</span><input type="checkbox" ${cfg.showRings ? 'checked' : ''} data-chk="showRings"></label>`
+        : `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Architectural Grid Floor</span><input type="checkbox" ${cfg.showGrid ? 'checked' : ''} data-chk="showGrid"></label>`}
+    `;
+    panes.look.appendChild(lookSec);
+
+    const fxSec = document.createElement('div');
+    fxSec.className = 'rg-inspector-section';
+    fxSec.innerHTML = `
+      <div class="rg-section-header"><span class="rg-section-title">Particles &amp; Glow</span></div>
+      ${isAureate
+        ? `<div class="rg-field-group"><label class="rg-field-label">Dust Intensity</label><input type="range" class="rg-range" min="0" max="2" step="0.1" value="${cfg.dustIntensity}" data-m="dustIntensity"></div>
+           <div class="rg-field-group"><label class="rg-field-label">Dust &amp; Accent Color</label><input type="color" class="rg-color-input" data-mstr="accentColor" value="${cfg.accentColor || '#a855f7'}"></div>`
+        : `<div class="rg-field-group"><label class="rg-field-label">Primary Artifact Accent</label><input type="color" class="rg-color-input" data-mstr="goldAccent" value="${cfg.goldAccent || '#a855f7'}"></div>
+           <div class="rg-field-group"><label class="rg-field-label">Secondary Artifact Accent</label><input type="color" class="rg-color-input" data-mstr="cyanAccent" value="${cfg.cyanAccent || '#38bdf8'}"></div>`}
+    `;
+    panes.effects.appendChild(fxSec);
 
     [panes.motion, panes.look, panes.effects].forEach((pane) => {
       pane.querySelectorAll('[data-m]').forEach((el) => el.addEventListener('input', () => commit({ [el.dataset.m]: Number(el.value) })));
+      pane.querySelectorAll('[data-mstr]').forEach((el) => el.addEventListener('input', () => commit({ [el.dataset.mstr]: el.value })));
+      pane.querySelectorAll('[data-msel]').forEach((el) => el.addEventListener('change', () => commit({ [el.dataset.msel]: el.value })));
       pane.querySelectorAll('[data-chk]').forEach((el) => el.addEventListener('change', () => commit({ [el.dataset.chk]: el.checked })));
+    });
+    motionSec.querySelector('[data-scrub]')?.addEventListener('input', (e) => {
+      interactiveState[mode].manualProgress = Number(e.target.value) / 100;
+      commit({});
+    });
+    motionSec.querySelector('[data-reset-cam]')?.addEventListener('click', () => {
+      interactiveState[mode].orbitX = 0;
+      interactiveState[mode].orbitY = 0;
+      interactiveState[mode].manualProgress = null;
+      commit({});
     });
   }
 
