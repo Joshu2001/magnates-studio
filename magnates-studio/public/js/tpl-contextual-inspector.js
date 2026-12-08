@@ -6504,13 +6504,42 @@
     { name: 'Australia', aliases: ['sydney', 'melbourne', 'canberra', 'perth'], lat: -25.27, lng: 133.78 },
     { name: 'New Zealand', aliases: ['auckland', 'wellington'], lat: -40.90, lng: 174.89 }
   ];
+  const mapPorts = [
+    { name: 'Port of New York', aliases: [], lat: 40.48, lng: -74.04 },
+    { name: 'Port of Southampton', aliases: [], lat: 50.89, lng: -1.40 },
+    { name: 'Port of Rotterdam', aliases: [], lat: 51.97, lng: 4.04 }
+  ];
+  const mapCorridors = [
+    { mode: 'ship', from: 'Port of New York', to: 'Port of Southampton', points: [[40.25,-73.65],[41,-67],[44,-53],[47,-35],[48,-16],[49.65,-6.1],[50.02,-4],[50.55,-1.35],[50.77,-1.20]] },
+    { mode: 'ship', from: 'Port of Southampton', to: 'Port of Rotterdam', points: [[50.77,-1.20],[50.59,-.8],[50.72,.5],[51.04,1.57],[51.58,2.58],[51.98,3.65]] },
+    { mode: 'train', from: 'London', to: 'Paris', points: [[51.15,.88],[50.93,1.81],[50.63,3.07],[49.89,2.53]] }
+  ];
+
+  function mapCorridor(route) {
+    const name = place => String(place || '').split(',')[0].trim().toLowerCase();
+    for (const corridor of mapCorridors) {
+      if (corridor.mode !== route.mode) continue;
+      if (name(route.from) === name(corridor.from) && name(route.to) === name(corridor.to)) return corridor.points;
+      if (name(route.to) === name(corridor.from) && name(route.from) === name(corridor.to)) return [...corridor.points].reverse();
+    }
+    return [];
+  }
+
+  const mapLegDuration = route => Math.min(20, Math.max(1, Number(route.seconds) || (route.mode === 'ship' ? 7 : route.mode === 'train' ? 5 : 3)));
+  function mapLegTiming(routes, index) {
+    const duration = mapLegDuration(routes[index]);
+    const slot = leg => mapLegDuration(leg) + .65;
+    return { duration, start: routes.slice(0, index).reduce((sum, leg) => sum + slot(leg), 0),
+      cycle: routes.reduce((sum, leg) => sum + slot(leg), 0) };
+  }
+
   window.WORLD_GEO_DB = WORLD_GEO_DB;
 
   window.tplResolveGeoLocation = function(query) {
     if (!query) return null;
     const q = String(query).trim().toLowerCase();
     if (!q) return null;
-    for (const item of WORLD_GEO_DB) {
+    for (const item of [...WORLD_GEO_DB, ...mapPorts]) {
       if (item.name.toLowerCase() === q || item.aliases.includes(q)) return item;
     }
     for (const item of WORLD_GEO_DB) {
@@ -6617,19 +6646,37 @@
     return null;
   }
 
-  function buildTransitVehicleSvg(mode, pathId, color, idx, brightness) {
+  function mapLegAnimation(timing, attribute, idle, active) {
+    const start = timing.start / timing.cycle;
+    const end = Math.min(1, (timing.start + timing.duration + .65) / timing.cycle);
+    if (!start && end >= 1) return '';
+    const frames = [[0, start ? idle : active]];
+    if (start) frames.push([start, active]);
+    if (end < 1) frames.push([end, idle]);
+    return `<animate attributeName="${attribute}" values="${frames.map(frame => frame[1]).join(';')}" keyTimes="${frames.map(frame => frame[0]).join(';')}" calcMode="discrete" dur="${timing.cycle}s" repeatCount="indefinite"/>`;
+  }
+
+  function buildTransitVehicleSvg(mode, pathId, color, idx, brightness, timing) {
     if (mode === "none") return "";
     const dur = ((mode === 'ship' ? 7 : mode === 'train' ? 4.8 : 2.8) + (idx % 3) * 0.45).toFixed(2) + 's';
+    const start = timing ? timing.start / timing.cycle : 0;
+    const motion = timing
+      ? `dur="${timing.cycle}s" calcMode="linear" keyPoints="${start ? '0;' : ''}0;1;1" keyTimes="0;${start ? start + ';' : ''}${(timing.start + timing.duration) / timing.cycle};1"`
+      : `dur="${dur}"`;
+    const visibility = timing ? mapLegAnimation(timing, 'visibility', 'hidden', 'visible') : '';
     const col = color || '#93c5fd';
     const br = brightness !== undefined ? Math.max(0.15, Math.min(1, parseFloat(brightness))) : 0.75;
     if (mode === 'ship') {
       return `
-        <g opacity="${br}">
+        <g opacity="${br}">${visibility}
           <g>
-            <animateMotion dur="${dur}" repeatCount="indefinite" rotate="auto">
+            <animateMotion ${motion} repeatCount="indefinite" rotate="auto">
               <mpath href="#${pathId}"/>
             </animateMotion>
-            <path d="M -9 -2 L 6 -2 L 10 0 L 6 2 L -9 2 Z" fill="${col}" stroke="#ffffff" stroke-width="0.75"/>
+            <ellipse cx="-1" cy="2.6" rx="12" ry="3.4" fill="#061220" opacity=".65"/>
+            <path d="M-10 -2 H5 L11 0 L6 4 H-8 Z" fill="#19394d"/>
+            <path d="M-10 -2 H5 L11 0 L5 2 H-10 Z" fill="${col}" stroke="#dff7ff" stroke-width=".55"/>
+            <path d="M-9 2.5 H4 L9 1" fill="none" stroke="#94d9ed" stroke-width=".6"/>
             <rect x="-5" y="-1.4" width="4" height="2.8" rx="0.5" fill="#ffffff"/>
             <rect x="0" y="-1.4" width="3.5" height="2.8" rx="0.5" fill="#fbbf24"/>
             <path d="M -10 -1.5 L -16 -3.5 M -10 1.5 L -16 3.5" stroke="#ffffff" stroke-width="0.6" opacity="0.75"/>
@@ -6639,9 +6686,9 @@
     }
     if (mode === 'train') {
       return `
-        <g opacity="${br}">
+        <g opacity="${br}">${visibility}
           <g>
-            <animateMotion dur="${dur}" repeatCount="indefinite" rotate="auto">
+            <animateMotion ${motion} repeatCount="indefinite" rotate="auto">
               <mpath href="#${pathId}"/>
             </animateMotion>
             <path d="M-17 -2.8 H-10 V2.8 H-17 Z M-8.5 -2.8 H-2 V2.8 H-8.5 Z M-0.5 -2.8 H4 L8 0 L4 2.8 H-0.5 Z" fill="${col}" stroke="#fff" stroke-width=".65"/>
@@ -6655,9 +6702,9 @@
     }
     if (mode === 'line') {
       return `
-        <g opacity="${br}">
+        <g opacity="${br}">${visibility}
           <circle r="3.2" fill="#ffffff" stroke="${col}" stroke-width="1.6">
-            <animateMotion dur="${dur}" repeatCount="indefinite">
+            <animateMotion ${motion} repeatCount="indefinite">
               <mpath href="#${pathId}"/>
             </animateMotion>
           </circle>
@@ -6666,11 +6713,12 @@
     }
     // Crisp Sleek Twin-Engine Jet Aircraft Silhouette (No Gaussian blur washout)
     return `
-      <g opacity="${br}">
+      <g opacity="${br}">${visibility}
         <g>
-          <animateMotion dur="${dur}" repeatCount="indefinite" rotate="auto">
+          <animateMotion ${motion} repeatCount="indefinite" rotate="auto">
             <mpath href="#${pathId}"/>
           </animateMotion>
+          <ellipse cx="-2" cy="5" rx="10" ry="4" fill="#030914" opacity=".45" style="filter:blur(1.2px)"/>
           <line x1="-8" y1="0" x2="-18" y2="0" stroke="${col}" stroke-width="1.4" stroke-linecap="round" opacity="0.65"/>
           <path d="M 9 0 L 2.5 -1.4 L -2.5 -8.8 L -4.2 -8.8 L -2 -1.4 L -7 -1.2 L -9.2 -4.2 L -10.6 -4.2 L -9.4 0 L -10.6 4.2 L -9.2 4.2 L -7 1.2 L -2 1.4 L -4.2 8.8 L -2.5 8.8 L 2.5 1.4 Z" fill="#e2e8f0" stroke="${col}" stroke-width="0.6"/>
         </g>
@@ -6707,6 +6755,24 @@
     return true;
   };
 
+  const globeCities = [
+    ['New York',40.71,-74], ['Toronto',43.65,-79.38], ['Mexico City',19.43,-99.13],
+    ['Los Angeles',34.05,-118.24], ['Vancouver',49.28,-123.12], ['Chicago',41.88,-87.63],
+    ['São Paulo',-23.55,-46.63], ['Buenos Aires',-34.60,-58.38], ['Lima',-12.05,-77.04],
+    ['London',51.51,-.13], ['Paris',48.86,2.35], ['Madrid',40.42,-3.70],
+    ['Berlin',52.52,13.41], ['Rome',41.90,12.50], ['Istanbul',41.01,28.98],
+    ['Cairo',30.04,31.24], ['Lagos',6.52,3.38], ['Nairobi',-1.29,36.82],
+    ['Cape Town',-33.92,18.42], ['Dubai',25.20,55.27], ['Riyadh',24.71,46.68],
+    ['Mumbai',19.08,72.88], ['Delhi',28.61,77.21], ['Singapore',1.35,103.82],
+    ['Bangkok',13.76,100.50], ['Shanghai',31.23,121.47], ['Tokyo',35.68,139.69],
+    ['Seoul',37.57,126.98], ['Sydney',-33.87,151.21], ['Auckland',-36.85,174.76]
+  ];
+  function mapBackgroundCities(routes) {
+    const endpoints = routes.flatMap(route => [route.from, route.to])
+      .map(name => String(name || '').split(',')[0].trim().toLowerCase());
+    return globeCities.filter(([name]) => !endpoints.includes(name.toLowerCase()));
+  }
+
   window.tplBuildInvestigativeGlobeHtml = function(mData, opts) {
     const d = mData || (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('map') : {});
     const proj = d.projection || 'globe';
@@ -6714,7 +6780,7 @@
     const pinColor = d.pinColor || '#38bdf8';
     const zoomStart = Math.max(0, parseFloat(d.zoomStart !== undefined ? d.zoomStart : 0.8));
     const zoomDur = Math.max(0.5, parseFloat(d.zoomDuration !== undefined ? d.zoomDuration : 2.2));
-    const zoomLvl = Math.max(1.0, Math.min(5, parseFloat(d.zoomLevel !== undefined ? d.zoomLevel : 1.9)));
+    const zoomLvl = Math.max(1.0, Math.min(2, parseFloat(d.zoomLevel !== undefined ? d.zoomLevel : 1.9)));
     const totalCycle = (zoomStart + zoomDur + 3.0).toFixed(2);
     const showArc = d.showFlightPath !== false;
     const is3D = d.is3DMode !== false;
@@ -6915,7 +6981,10 @@
     });
 
     // Clear non-active background country labels so only active departure/destination markers lead the eye
-    const filteredLabelsHtml = "";
+    const filteredLabelsHtml = d.mapCityDetail === 'cities' ? mapBackgroundCities(activeRoutes).filter((_, index) => zoomLvl >= 1.55 || index % 2 === 0).map(([name, lat, lng]) => {
+      const {x, y} = window.tplProjectLatLngToMapSvg(lat, lng);
+      return `<circle cx="${x}" cy="${y}" r=".7" fill="#9ec9eb"/><text x="${x}" y="${y-2}" fill="#b9d5ec" stroke="#0b1524" stroke-width=".65" paint-order="stroke">${name}</text>`;
+    }).join('') : '';
 
     const formatPlaceLabel = (raw) => {
       const s = String(raw || '').trim();
@@ -6943,6 +7012,10 @@
       const arcLift = !rt.mode || rt.mode === "plane" ? Math.min(38, Math.max(16, dist * 0.32)) : 0;
       const cx = (p1.x + p2.x) / 2;
       const cy = (p1.y + p2.y) / 2 - arcLift;
+      const corridor = mapCorridor(rt).map(([lat, lng]) => window.tplProjectLatLngToMapSvg(lat, lng));
+      const path = corridor.length ? [p1, ...corridor, p2].map((point, i) =>
+        `${i ? 'L' : 'M'} ${point.x} ${point.y}`).join(' ')
+        : `M ${p1.x} ${p1.y} Q ${cx} ${cy} ${p2.x} ${p2.y}`;
       const pathId = `map-route-path-${idx}`;
       const isLastLeg = (idx === activeRoutes.length - 1);
       const col = /^#[0-9a-f]{6}$/i.test(rt.color) ? rt.color : (isLastLeg ? "#bae6fd" : "#7dd3fc");
@@ -7003,18 +7076,19 @@
 
       return `
         <g class="map-route-group" data-route-idx="${idx}">
+          ${mapLegAnimation(mapLegTiming(activeRoutes, idx), 'opacity', '.55', '1')}
           <!-- Soft Luminous Under-Stroke -->
-          <path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="3.6" opacity="${isLastLeg ? '0.32' : '0.16'}" filter="url(#arcGlowFilter)"/>
+          <path d="${path}" fill="none" stroke="${col}" stroke-width="3.6" opacity="${isLastLeg ? '0.32' : '0.16'}" filter="url(#arcGlowFilter)"/>
           <!-- Core Route Arc -->
-          <path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${isLastLeg ? '1.8' : '1.2'}" opacity="${isLastLeg ? '0.98' : '0.55'}"/>
+          <path d="${path}" fill="none" stroke="${col}" stroke-width="${isLastLeg ? '1.8' : '1.2'}" opacity="${isLastLeg ? '0.98' : '0.55'}"/>
           <!-- Animated Motion Trail -->
-          <path id="${pathId}" class="map-animated-arc" d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="${isLastLeg ? '1.3' : '0.9'}" stroke-dasharray="${rt.mode === 'train' ? '1 2' : rt.mode === 'ship' ? '4 3' : '8 4 2 4'}" opacity="${isLastLeg ? '0.92' : '0.45'}"/>
+          <path id="${pathId}" class="map-animated-arc" d="${path}" fill="none" stroke="#ffffff" stroke-width="${isLastLeg ? '1.3' : '0.9'}" stroke-dasharray="${rt.mode === 'train' ? '1 2' : rt.mode === 'ship' ? '4 3' : '8 4 2 4'}" opacity="${isLastLeg ? '0.92' : '0.45'}"/>
 
           ${originNodeHtml}
           ${destNodeHtml}
 
           <!-- Moving Transit Vehicle (Jet / Train / Ship) along Great-Circle Arc -->
-          ${buildTransitVehicleSvg(rt.mode || "plane", pathId, col, idx, planeBrightness)}
+          ${buildTransitVehicleSvg(rt.mode || "plane", pathId, col, idx, planeBrightness, mapLegTiming(activeRoutes, idx))}
         </g>
       `;
     }).join("") : "";
@@ -7198,11 +7272,12 @@
           </div>
         `}
 
-        <div class="map-stage-zoom-overlay" role="group" aria-label="Map zoom" style="position:absolute;top:12px;right:14px;z-index:12;display:flex;gap:4px;padding:4px;border:1px solid #35445a;border-radius:8px;background:#0e1725;color:#e5edf7">
-          <button type="button" data-map-zoom="-.35" aria-label="Zoom out" ${zoomLvl <= 1 ? 'disabled' : ''}>−</button>
-          <button type="button" data-map-zoom="fit" aria-label="Fit entire map">Fit</button>
-          <button type="button" data-map-zoom=".35" aria-label="Zoom in" ${zoomLvl >= 5 ? 'disabled' : ''}>+</button>
+        <div class="map-stage-zoom-overlay" role="group" aria-label="Map zoom" style="position:absolute;top:16px;right:20px;z-index:12;display:flex;align-items:center;gap:8px;padding:5px;border-radius:9px;background:#fff;color:#111827;box-shadow:0 3px 14px #0005">
+          <button type="button" style="width:28px;height:28px;border:0;background:#edf2f7;color:#111827;border-radius:5px;font-size:17px" data-map-zoom="-.1" aria-label="Zoom out" ${zoomLvl <= 1 ? 'disabled' : ''}>−</button>
+          <output style="min-width:42px;text-align:center;font:600 12px system-ui">${Math.round(zoomLvl * 100)}%</output>
+          <button type="button" style="width:28px;height:28px;border:0;background:#edf2f7;color:#111827;border-radius:5px;font-size:17px" data-map-zoom=".1" aria-label="Zoom in" ${zoomLvl >= 2 ? 'disabled' : ''}>+</button>
         </div>
+        <button type="button" data-map-center-route style="position:absolute;top:60px;right:20px;z-index:12;background:#101c2e;color:#fff;padding:6px 9px;border:1px solid #64748b;border-radius:6px">Center on route</button>
         <!-- Route Summary Card -->
         <div class="location-hud">
           <div class="hud-top-meta">
@@ -7467,15 +7542,24 @@
     viewport.querySelectorAll('[data-map-zoom]').forEach(button => {
       button.onclick = () => {
         const current = window.tplGetContextualData('map');
-        const action = button.dataset.mapZoom;
-        if (action === 'fit') {
-          window.tplSetContextualData('map', { zoomLevel: 1, mapPanX: 0, mapPanY: 0 });
-        } else {
-          const zoom = Math.round(((Number(current.zoomLevel) || 1.9) + Number(action)) * 100) / 100;
-          window.tplSetContextualData('map', { zoomLevel: Math.max(1, Math.min(5, zoom)) });
-        }
+        const zoom = Math.round(((Math.min(2, Number(current.zoomLevel) || 1.9)) + Number(button.dataset.mapZoom)) * 100) / 100;
+        window.tplSetContextualData('map', { zoomLevel: Math.max(1, Math.min(2, zoom)), is3DMode: true });
       };
     });
+
+    viewport.querySelector('[data-map-center-route]').onclick = () => {
+      const current = window.tplGetContextualData('map');
+      const routes = current.routes || [];
+      const to = routes.at(-1);
+      const from = routes[0];
+      const start = window.tplProjectLatLngToMapSvg(from?.fromLat ?? current.lat, from?.fromLng ?? current.lng);
+      const end = window.tplProjectLatLngToMapSvg(to?.toLat ?? current.lat, to?.toLng ?? current.lng);
+      const svg = viewport.querySelector('svg.globe-svg');
+      const scale = Math.min(viewport.clientWidth / 400, viewport.clientHeight / 225) * Math.min(2, Number(current.zoomLevel) || 1.9);
+      const mapPanX = svg ? (200 - (start.x + end.x) / 2) * scale : 0;
+      const mapPanY = svg ? (112.5 - (start.y + end.y) / 2) * scale : 0;
+      window.tplSetContextualData('map', { _userOrbited: false, is3DMode: true, mapPanX, mapPanY });
+    };
 
     const renderMapTopbarControls = () => {
       if (!topbarControls) return;
@@ -7526,7 +7610,7 @@
         btnZoomIn.onclick = (e) => {
           e.stopPropagation();
           const c = window.tplGetContextualData("map");
-          const newZ = Math.min(5, (c.zoomLevel !== undefined ? parseFloat(c.zoomLevel) : 1.9) + 0.35);
+          const newZ = Math.min(2, (c.zoomLevel !== undefined ? parseFloat(c.zoomLevel) : 1.9) + 0.35);
           window.tplSetContextualData("map", { zoomLevel: parseFloat(newZ.toFixed(2)), is3DMode: true });
           if (typeof window.tplRenderContextualInspector === "function") window.tplRenderContextualInspector("map");
         };
@@ -7609,6 +7693,7 @@
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
       const getCamDist = (z) => {
+        z = Math.max(1, Math.min(2, z));
         const halfFov = Math.atan(Math.tan(Math.PI / 10) * Math.min(1, camera.aspect));
         const fit = 1.32 / Math.sin(halfFov);
         return 1.65 + (fit - 1.65) / Math.max(1, z);
@@ -7763,9 +7848,9 @@
         shape.lineTo(-0.030, -0.008);
         shape.lineTo(-0.005, 0.009);
         shape.closePath();
-        const geo = new THREE.ShapeGeometry(shape);
-        const mat = new THREE.MeshBasicMaterial({
-          color: new THREE.Color(colorHex),
+        const geo = new THREE.ExtrudeGeometry(shape, { depth: .005, bevelEnabled: false });
+        const mat = new THREE.MeshStandardMaterial({
+          roughness: .45, color: new THREE.Color(colorHex),
           transparent: true,
           opacity: brightness,
           side: THREE.DoubleSide
@@ -7774,7 +7859,7 @@
       };
 
       const makeVehicle = (mode, color, opacity) => {
-        const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide });
+        const material = new THREE.MeshStandardMaterial({ color, roughness: .52, transparent: true, opacity, side: THREE.DoubleSide });
         if (mode === "line") return new THREE.Mesh(new THREE.SphereGeometry(0.01, 12, 12), material);
         if (mode !== "ship" && mode !== "train") {
           material.dispose();
@@ -7792,7 +7877,7 @@
           hull.moveTo(0, .042);
           hull.lineTo(.016, .021); hull.lineTo(.017, -.031);
           hull.lineTo(-.017, -.031); hull.lineTo(-.016, .021); hull.closePath();
-          add(new THREE.ExtrudeGeometry(hull, {depth: .008, bevelEnabled: false}), 0, 0, 0);
+          add(new THREE.ExtrudeGeometry(hull, {depth: .014, bevelEnabled: false}), 0, 0, -.006);
           add(new THREE.BoxGeometry(.018, .019, .012), 0, -.015, .011, detail);
           add(new THREE.BoxGeometry(.021, .024, .007), 0, .01, .01);
           for (const side of [-1, 1]) {
@@ -7830,21 +7915,31 @@
           const v1 = latLngToVec3(fGeo.lat, fGeo.lng, 1.006);
           const v2 = latLngToVec3(tGeo.lat, tGeo.lng, 1.006);
           const angle = v1.angleTo(v2);
-          const arcLift = !rt.mode || rt.mode === "plane" ? Math.min(0.28, Math.max(0.06, angle * 0.16)) : 0;
+          const arcLift = !rt.mode || rt.mode === "plane" ? Math.min(0.36, Math.max(0.09, angle * 0.20)) : 0;
           const isLastLeg = (idx === activeRoutes.length - 1);
 
-          const arcPts = [];
+          const corridor = mapCorridor(rt);
+          const arcPts = corridor.length ? [v1, ...corridor.map(([lat, lng]) => latLngToVec3(lat, lng)), v2] : [];
           const segs = 48;
-          for (let s = 0; s <= segs; s++) {
+          for (let s = 0; !corridor.length && s <= segs; s++) {
             const t = s / segs;
             const p = new THREE.Vector3().lerpVectors(v1, v2, t).normalize();
-            const r = 1.006 + arcLift * Math.sin(Math.PI * t);
+            const r = 1.006 + arcLift * Math.sin(Math.PI * t) ** 1.35;
             p.multiplyScalar(r);
             arcPts.push(p);
           }
 
-          const curve = new THREE.CatmullRomCurve3(arcPts);
-          const lineGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
+          const curve = corridor.length ? new THREE.CurvePath() : new THREE.CatmullRomCurve3(arcPts);
+          if (corridor.length) {
+            for (let i = 1; i < arcPts.length; i++) {
+              const start = arcPts[i - 1];
+              const end = arcPts[i];
+              const points = Array.from({length: 13}, (_, j) =>
+                start.clone().lerp(end, j / 12).normalize().multiplyScalar(1.006));
+              curve.add(new THREE.CatmullRomCurve3(points));
+            }
+          }
+          const lineGeo = new THREE.BufferGeometry().setFromPoints(corridor.length ? curve.getPoints(24) : arcPts);
           const lineMat = new THREE.LineBasicMaterial({
             color: rt.color || (isLastLeg ? 0xbae6fd : 0x7dd3fc),
             transparent: true,
@@ -7887,7 +7982,7 @@
           const vColor = isLastLeg ? 0xe0f2fe : 0x93c5fd;
           const vMesh = makeVehicle(rt.mode, vColor, planeBright);
           globeGroup.add(vMesh);
-          animatedVehicles.push({ mesh: vMesh, curve, speed: rt.mode === "ship" ? 0.10 : rt.mode === "train" ? 0.16 : 0.24 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
+          animatedVehicles.push({ mesh: vMesh, curve, lineMat, timing: mapLegTiming(activeRoutes, idx) });
         });
       }
 
@@ -7925,6 +8020,12 @@
       globeGroup.rotation.y = initYaw;
       globeGroup.rotation.x = initPitch;
 
+      if (curData.mapCityDetail === 'cities') {
+        for (const [text, lat, lng] of mapBackgroundCities(activeRoutes).filter((_, index) => zoomVal >= 1.55 || index % 2 === 0)) {
+          labelAnchors.push({ text, pos: latLngToVec3(lat, lng), isCity: true });
+        }
+      }
+
       // Build label DOM elements
       if (labelsLayer) {
         labelsLayer.innerHTML = "";
@@ -7932,6 +8033,8 @@
           const el = document.createElement("div");
           el.textContent = la.text;
           el.style.cssText = `position:absolute; transform:translate(-50%, -135%); padding:2px 6px; border-radius:4px; background:rgba(8,14,26,0.72); border:1px solid ${la.isTarget ? "rgba(186,230,253,0.45)" : "rgba(255,255,255,0.12)"}; color:${la.isTarget ? "#f8fafc" : "rgba(226,232,240,0.88)"}; font-family:'Space Grotesk',sans-serif; font-size:${la.isTarget ? "10.5px" : "9.5px"}; font-weight:${la.isTarget ? "600" : "500"}; white-space:nowrap; pointer-events:none; transition:opacity 0.12s;`;
+          if (la.isCity) el.style.cssText += "background:none;border:0;color:#b9d5ec;font-size:9px;text-shadow:0 1px 3px #000;";
+          else el.style.zIndex = "1";
           labelsLayer.appendChild(el);
           la.el = el;
         });
@@ -8035,7 +8138,7 @@
         e.preventDefault();
         const cur = window.tplGetContextualData("map") || {};
         const curZ = cur.zoomLevel !== undefined ? parseFloat(cur.zoomLevel) : 1.9;
-        const newZ = Math.max(1.0, Math.min(5.0, curZ + (e.deltaY < 0 ? 0.25 : -0.25)));
+        const newZ = Math.max(1.0, Math.min(2, curZ + (e.deltaY < 0 ? 0.25 : -0.25)));
         zoomVal = parseFloat(newZ.toFixed(2));
         camera.position.z = getCamDist(zoomVal);
         window.tplSetContextualData("map", { zoomLevel: zoomVal, is3DMode: true });
@@ -8045,6 +8148,7 @@
 
       let rafId = 0;
       let lastTs = performance.now();
+      const playbackStart = lastTs;
       let pulseAge = 0;
       const animateGlobe = (now) => {
         rafId = requestAnimationFrame(animateGlobe);
@@ -8061,9 +8165,13 @@
         }
 
         // Update animated 3D vehicles along great-circle arcs
-        const elapsedSec = now / 1000;
+        const elapsedSec = (now - playbackStart) / 1000;
         animatedVehicles.forEach((av) => {
-          const t = (elapsedSec * av.speed + av.offset) % 1;
+          const legTime = av.timing ? elapsedSec % av.timing.cycle - av.timing.start : 0;
+          av.mesh.visible = !av.timing || (legTime >= 0 && legTime < av.timing.duration + .65);
+          if (av.lineMat) av.lineMat.opacity = av.mesh.visible ? 1 : .35;
+          if (!av.mesh.visible) return;
+          const t = av.timing ? Math.min(.999, legTime / av.timing.duration) : (elapsedSec * av.speed + av.offset) % 1;
           const pos = av.curve.getPointAt(t);
           const nextPos = av.curve.getPointAt(Math.min(1, t + 0.01));
           av.mesh.position.copy(pos);
@@ -8094,6 +8202,7 @@
         const camDir = camera.position.clone().normalize();
         const cw = globe3DHost.clientWidth || width;
         const ch = globe3DHost.clientHeight || height;
+        const occupied = [];
         labelAnchors.forEach((la) => {
           if (!la.el) return;
           const worldPos = la.pos.clone().applyMatrix4(globeGroup.matrixWorld);
@@ -8106,6 +8215,11 @@
           const projPt = worldPos.project(camera);
           const sx = (projPt.x * 0.5 + 0.5) * cw;
           const sy = (-projPt.y * 0.5 + 0.5) * ch;
+          if (la.isCity && occupied.some(([x, y]) => Math.abs(sx - x) < 66 && Math.abs(sy - y) < 16)) {
+            la.el.style.opacity = "0";
+            return;
+          }
+          occupied.push([sx, sy]);
           la.el.style.left = `${sx.toFixed(1)}px`;
           la.el.style.top = `${sy.toFixed(1)}px`;
           la.el.style.opacity = facing < 0.3 ? ((facing - 0.14) / 0.16).toFixed(2) : "1";
@@ -8145,7 +8259,7 @@
       const cur = window.tplGetContextualData("map");
       const curZ = cur.zoomLevel !== undefined ? parseFloat(cur.zoomLevel) : 1.9;
       const delta = e.deltaY < 0 ? 0.25 : -0.25;
-      const newZ = Math.max(1.0, Math.min(5.0, curZ + delta));
+      const newZ = Math.max(1.0, Math.min(2, curZ + delta));
       window.tplSetContextualData("map", { zoomLevel: parseFloat(newZ.toFixed(2)), is3DMode: true });
       const badge = document.getElementById("map-stage-zoom-badge");
       if (badge) badge.textContent = newZ.toFixed(1) + "x";
@@ -14744,7 +14858,7 @@
       const is3D = !!data.is3DMode;
       const isDraw = !!data.drawOnScreenMode;
 
-      const places = [...WORLD_GEO_DB].sort((a, b) => a.name.localeCompare(b.name));
+      const places = [...WORLD_GEO_DB, ...mapPorts].sort((a, b) => a.name.localeCompare(b.name));
       const placeOptions = (current) => {
         const known = places.find(place => place.name.toLowerCase() === String(current).toLowerCase()
           || place.aliases.includes(String(current).toLowerCase()));
@@ -14816,6 +14930,8 @@
                     <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
                     <select aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" style="width:100%;min-width:0;background:#101927;color:#fff;border:1px solid #35445a;border-radius:5px;padding:5px;font-size:11px">${placeOptions(rt.to || 'Canada')}</select>
                   </div>
+                  <label>Travel time <input class="map-rt-seconds" data-idx="${idx}" type="number" min="1" max="20" step=".5" value="${mapLegDuration(rt)}" style="width:58px"> s</label>
+                  ${['ship','train'].includes(rt.mode) ? `<small>${mapCorridor(rt).length ? 'Illustrative corridor' : 'Approximate route'}${rt.mode === 'ship' && !mapCorridor(rt).length ? ' · Choose ports or trace a water route' : ''}</small>` : ''}
                   <svg viewBox="0 0 240 38" width="100%" height="38" aria-hidden="true" style="display:block;background:#102338;border-radius:4px;color:${rt.color || '#38bdf8'}">
                     <path d="M0 12H240 M0 25H240 M40 0V38 M80 0V38 M120 0V38 M160 0V38 M200 0V38" stroke="#243c52"/>
                     <path d="${!rt.mode || rt.mode === "plane" ? "M16 29 Q120 -15 224 29" : "M16 29 H224"}" fill="none" stroke="currentColor" stroke-width="2"/>
@@ -14890,6 +15006,12 @@
           <!-- Cartography Theme Selector -->
           <div style="display: flex; flex-direction: column; gap: 4px;">
             <span style="font-size: 9.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Cartography Theme</span>
+            <label>Map detail
+              <select id="map-city-detail">
+                <option value="routes">Route labels only</option>
+                <option value="cities" ${data.mapCityDetail === 'cities' ? 'selected' : ''}>Major cities</option>
+              </select>
+            </label>
             <select id="map-style-select" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600; outline: none;">
               ${mapStyles.map(s => `<option value="${s.id}" ${data.mapStyle === s.id ? 'selected' : ''} style="background:#0f172a;color:#fff;">${s.label}</option>`).join('')}
             </select>
@@ -14908,7 +15030,7 @@
             </div>
             <div style="display: flex; flex-direction: column; gap: 2px;">
               <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#e2e8f0;"><span>Target Zoom Level</span><strong id="map-zlvl-lbl">${data.zoomLevel ?? 1.9}x</strong></div>
-              <input type="range" id="map-inp-zlvl" min="1.1" max="4.5" step="0.1" value="${data.zoomLevel ?? 1.9}" style="accent-color:#38bdf8;cursor:pointer;" />
+              <input type="range" id="map-inp-zlvl" min="1" max="2" step="0.1" value="${data.zoomLevel ?? 1.9}" style="accent-color:#38bdf8;cursor:pointer;" />
             </div>
           </div>
 
@@ -15121,6 +15243,9 @@
       container.querySelectorAll('.map-rt-to').forEach(inp => {
         inp.onchange = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'to', e.target.value);
       });
+      container.querySelectorAll('.map-rt-seconds').forEach(input => {
+        input.onchange = () => syncRouteChange(Number(input.dataset.idx), 'seconds', mapLegDuration({ seconds: input.value }));
+      });
       container.querySelectorAll('.map-rt-mode').forEach(sel => {
         sel.onchange = (e) => syncRouteChange(parseInt(sel.dataset.idx, 10), 'mode', e.target.value);
       });
@@ -15137,6 +15262,9 @@
         };
       });
 
+      container.querySelector('#map-city-detail').onchange = (event) => {
+        window.tplSetContextualData('map', { mapCityDetail: event.target.value });
+      };
       const styleSel = container.querySelector('#map-style-select');
       if (styleSel) styleSel.onchange = (e) => window.tplSetContextualData('map', { mapStyle: e.target.value });
 
