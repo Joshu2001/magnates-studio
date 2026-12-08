@@ -4058,7 +4058,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : c.googleSearchTyping ? 'googleSearchTyping' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.imageReveal ? 'imageReveal' : c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : c.googleSearchTyping ? 'googleSearchTyping' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4096,6 +4096,9 @@ function drawSortedVisualLayers() {
       window.tplDrawNewspaperHeadline?.(ctx, canvas.width, canvas.height, item.clip.newspaperHeadlineConfig, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'corporateWall') {
       window.CorporateLogoWall?.draw(ctx, canvas.width, canvas.height, item.clip.corporateWallConfig, currentTime-item.clip.start, item.clip.duration);
+    } else if (item.type === 'imageReveal') {
+      window.ImageReveal.draw(ctx, canvas.width, canvas.height, item.clip.imageReveal,
+        currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'windowFlythrough') {
       window.WindowFlythrough?.draw(ctx, canvas.width, canvas.height,
         item.clip.windowFlythrough, currentTime - item.clip.start, item.clip.duration);
@@ -14965,6 +14968,7 @@ function getSerializableClips() {
       newspaperHeadline: c.newspaperHeadline,
       newspaperHeadlineConfig: c.newspaperHeadlineConfig ? JSON.parse(JSON.stringify(c.newspaperHeadlineConfig)) : undefined,
       deviceFlythrough: c.deviceFlythrough ? { ...c.deviceFlythrough } : undefined,
+      imageReveal: c.imageReveal ? { ...c.imageReveal } : undefined,
       windowFlythrough: c.windowFlythrough ? { ...c.windowFlythrough } : undefined,
       corporateWall: c.corporateWall,
       corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
@@ -27883,6 +27887,30 @@ id: 'map',
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="bc-bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#1e293b"/><stop offset="65%" stop-color="#0b101b"/><stop offset="100%" stop-color="#04060b"/></radialGradient></defs><rect width="400" height="225" fill="url(#bc-bg)"/><ellipse cx="200" cy="196" rx="130" ry="18" fill="rgba(0,0,0,0.65)"/><g transform="translate(200,112) rotate(-3)"><rect x="-56" y="-76" width="112" height="24" rx="2" fill="#cbd5e1" stroke="#475569"/><rect x="-64" y="-50" width="128" height="32" rx="2" fill="#94a3b8" stroke="#334155"/><g fill="#fde047" opacity="0.85"><rect x="-50" y="-42" width="14" height="16"/><rect x="-26" y="-42" width="14" height="16"/><rect x="12" y="-42" width="14" height="16"/><rect x="36" y="-42" width="14" height="16"/></g></g><g transform="translate(203,144) rotate(4)"><rect x="-64" y="-14" width="128" height="32" rx="2" fill="#64748b" stroke="#1e293b"/><g fill="#f59e0b" opacity="0.8"><rect x="-50" y="-6" width="14" height="16"/><rect x="-26" y="-6" width="14" height="16"/><rect x="12" y="-6" width="14" height="16"/><rect x="36" y="-6" width="14" height="16"/></g></g><g transform="translate(198,176) rotate(-2)"><rect x="-70" y="-14" width="140" height="26" rx="2" fill="#7f1d1d" stroke="#ef4444"/><path d="M-40,-14 L-28,0 L-36,12 M18,-14 L8,2 L16,12" stroke="#fca5a5" stroke-width="2" fill="none"/></g><g fill="#94a3b8" opacity="0.7"><polygon points="112,188 124,182 128,194 114,196"/><polygon points="274,184 290,180 294,194 278,196"/><polygon points="150,194 164,190 166,200 152,202"/></g></svg>`)}`
   },
   {
+    id: 'blur-reveal',
+    title: 'Blur Reveal',
+    category: 'Business Storytelling',
+    origCategory: 'Business Storytelling',
+    badge: 'FOCUS REVEAL',
+    difficulty: '1-Click',
+    timeToApply: '3 sec',
+    description: 'Pull a blurred character or image into focus with zoom, wave, or directional motion.',
+    tags: ['Image Reveal', 'Motion Template'],
+    defaultImage: '/assets/image-reveal/portrait-preview.webp'
+  },
+  {
+    id: 'pixel-reveal',
+    title: 'Pixel Reveal',
+    category: 'Business Storytelling',
+    origCategory: 'Business Storytelling',
+    badge: 'MOSAIC REVEAL',
+    difficulty: '1-Click',
+    timeToApply: '3 sec',
+    description: 'Resolve coarse pixels into a sharp image with mosaic, sweep, or scan motion.',
+    tags: ['Image Reveal', 'Motion Template'],
+    defaultImage: '/assets/image-reveal/product-preview.webp'
+  },
+  {
     id: 'investigate-globe',
     title: 'Investigative Globe',
     category: 'Business Storytelling',
@@ -31478,6 +31506,23 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (playHover) playHover.style.display = 'none';
   if (defaultImg) defaultImg.style.opacity = '0';
   if (centerLabel) centerLabel.style.opacity = '0';
+
+  if (fxContainer && window.ImageReveal?.has(tplId)) {
+    fxContainer.style.display = 'block';
+    const duration = parseFloat(tpl.timeToApply) || 3;
+    window.ImageReveal.mount(fxContainer);
+    const step = time => window.ImageReveal.step(fxContainer, tplId, {}, time, duration);
+    if (manual) return step;
+    const start = performance.now();
+    const animate = now => {
+      if (!fxContainer.isConnected || fxContainer.style.display === 'none') return;
+      step(((now - start) / 1000) % duration);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    step(0);
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
+  }
 
   if (fxContainer && tplId === 'power-meeting') {
     fxContainer.style.display = 'block';
@@ -38700,6 +38745,15 @@ function renderTopTemplatePreviewStage() {
   const stage = document.getElementById('tpl-modal-preview-stage');
   if (!stage || !topCustomizerState.currentTpl) return;
   const tplId = topCustomizerState.currentTpl.id;
+  if (window.ImageReveal?.has(tplId)) {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.ImageReveal.mount(stage);
+    window.tplUpdateStageWithContextualData(tplId, window.tplGetContextualData(tplId));
+    return;
+  }
   if (tplId !== 'import-video-analyzer') {
     document.getElementById('vfa-inspector-panel')?.remove();
   }
@@ -40226,6 +40280,10 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const root = document.querySelector('#tpl-modal-preview-stage .tpl-balance');
     window.RegaarderBalanceSheet?.step(root, localSceneT, window.tplGetContextualData?.(tplId) || {});
   }
+  if (window.ImageReveal?.has(tplId)) {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    window.ImageReveal.step(stage, tplId, window.tplGetContextualData(tplId), localSceneT, topCustomizerState.duration);
+  }
   if (tplId === 'aura-match-cut') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.AuraMatchCut?.step(stage, localSceneT, window.tplGetContextualData?.(tplId));
@@ -41684,6 +41742,17 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
 
+  if (window.ImageReveal?.has(tpl.id)) {
+    const config = { ...window.ImageReveal.defaults(tpl.id), ...(opts.customData || window.tplGetContextualData(tpl.id)) };
+    const url = window.ImageReveal.source(config);
+    const clip = {
+      id: tpl.id + '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 8),
+      name: tpl.title, url, file: { name: tpl.title, url, isImage: true },
+      start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
+      layerOrder: 'front', imageReveal: config
+    };
+    return { imageClips: [clip], textClips: [], focusClip: clip };
+  }
   if (tpl.id === 'aura-match-cut') {
     const config = Object.assign({}, opts.customData || window.tplGetContextualData?.(tpl.id) || {});
     const clip = {

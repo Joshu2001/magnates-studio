@@ -112,6 +112,8 @@
 
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
+    'blur-reveal': window.ImageReveal.defaults('blur-reveal'),
+    'pixel-reveal': window.ImageReveal.defaults('pixel-reveal'),
     'aura-match-cut': { type: 'match-cut-mask', auraMode: true, auraWord: '', speed: 1 },
     'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
@@ -9028,6 +9030,13 @@
   };
 
   window.tplUpdateStageWithContextualData = function(tplId, data) {
+    if (window.ImageReveal.has(tplId)) {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (typeof topCustomizerState !== 'undefined') {
+        window.ImageReveal.step(stage, tplId, data, topCustomizerState.currentTime || 0, topCustomizerState.duration);
+      }
+      return;
+    }
     // Editorial settings redraw through MotionTemplateEffects after this update.
     if (tplId === 'map-pin-drop' && window.MotionTemplateEffects?.supportsEditorial(tplId)) return;
     if (tplId === 'window-flythrough') {
@@ -11205,6 +11214,17 @@
   };
 
   window.tplRenderContextualInspector = function(tplId, targetEl) {
+    if (window.ImageReveal.has(tplId)) {
+      const host = targetEl || document.getElementById('tpl-modal-dynamic-controls');
+      if (!host) return;
+      host.style.display = 'flex';
+      for (const id of ['tpl-modal-standard-layers-section', 'tpl-modal-wrap-primary', 'tpl-modal-wrap-secondary', 'tpl-modal-wrap-text']) {
+        const section = document.getElementById(id);
+        if (section) section.style.display = 'none';
+      }
+      window.ImageReveal.inspector(host, tplId, window.tplGetContextualData(tplId));
+      return;
+    }
     if (tplId === 'investigate-globe') tplId = 'map';
     if (window.MotionTemplateEffects?.inspector(tplId, targetEl || document.getElementById('tpl-modal-dynamic-controls'))) return;
     if (tplId === 'tweet') {
