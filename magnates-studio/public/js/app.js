@@ -37481,6 +37481,11 @@ function openTopTemplateCustomizer(tpl) {
             window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
           }
         });
+        if (topCustomizerState.currentTpl?.id === 'onion-skin-motion-trail') {
+          const stage = document.getElementById('tpl-modal-preview-stage');
+          const effect = stage?.querySelector('.motion-template-effect');
+          if (effect) window.MotionTemplateEffects?.step(stage, 'onion-skin-motion-trail', Number(effect.dataset.time || 0));
+        }
         showTextTimingAlert(topCustomizerState.is3DMode ? 'Edit Mode ON: Click any layer to select or edit' : 'Edit Mode OFF', 'info');
         setTimeout(() => showTextTimingAlert(''), 2000);
       });

@@ -4,7 +4,7 @@
   const id = 'onion-skin-motion-trail';
   const slider = (key, label, min, max, step, initial) => [key, label, min, max, step, initial];
   const fields = { [id]: [
-    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', '2D cutout runner', 'Basketball dribble', 'Paper plane glide', 'Skateboard ollie', 'Badminton rally', 'Butterfly flight', 'Video footage']],
+    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', '2D cutout runner', 'Runner cutout · angled', 'Walking cutout', 'Samba dance cutout', 'Basketball dribble', 'Paper plane glide', 'Skateboard ollie', 'Badminton rally', 'Butterfly flight', 'Video footage']],
     ['video', 'Upload source video', 'media'],
     slider('videoStart', 'Video start offset (s)', 0, 60, .05, 0),
     slider('videoOpacity', 'Current video opacity (%)', 10, 100, 1, 78),
@@ -30,10 +30,21 @@
     ['subjectColor', 'Subject color', '#eebc6a'],
     ['secondColor', 'Second ball color', '#90aaff'],
     ['subject', 'Current pose', ['Visible', 'Hidden']],
+    ['trajectory', 'Trajectory', ['Preset motion', 'Custom path']],
+    slider('startX', 'Start horizontal (%)', 0, 100, 1, 16),
+    slider('startY', 'Start vertical (%)', 0, 100, 1, 76),
+    slider('bendX', 'Bend horizontal (%)', 0, 100, 1, 50),
+    slider('bendY', 'Bend vertical (%)', 0, 100, 1, 48),
+    slider('endX', 'End horizontal (%)', 0, 100, 1, 84),
+    slider('endY', 'End vertical (%)', 0, 100, 1, 76),
     ['path', 'Motion path', ['Off', 'On']],
     ['shadow', 'Contact shadow', ['On', 'Off']],
-    ['background', 'Backdrop', ['Dark studio', 'Paper', 'Transparent']],
-    ['backgroundColor', 'Studio color', '#142039']
+    ['background', 'Backdrop', ['Dark studio', 'Paper', 'Transparent', 'Custom gradient', 'Image']],
+    ['backgroundColor', 'Backdrop top color', '#142039'],
+    ['backgroundBottom', 'Backdrop bottom color', '#0b1020'],
+    ['backdropImage', 'Backdrop image', 'image'],
+    slider('backdropShade', 'Backdrop darkness (%)', 0, 100, 1, 0),
+    ['floorLine', 'Studio floor', ['Visible', 'Hidden']]
   ] };
 
   const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
@@ -125,7 +136,7 @@
   };
   const cutouts = new Map();
 
-  function cutoutImage(name) {
+  function cutoutImage(name, url = '/assets/motion-trail/' + name + '.webp') {
     if (!cutouts.has(name)) {
       const image = new Image();
       image.addEventListener('load', () => {
@@ -133,26 +144,34 @@
         const effect = stage?.querySelector('.motion-template-effect');
         const state = window.topCustomizerState;
         if (effect && state?.currentTpl?.id === id && !state.isPlaying) {
-          window.MotionTemplateEffects.step(stage, id, Number(effect.dataset.time || 0));
+          window.MotionTemplateEffects?.step(stage, id, Number(effect.dataset.time || 0));
         }
       });
       cutouts.set(name, image);
-      image.src = '/assets/motion-trail/' + name + '.webp';
+      image.src = url;
     }
     const image = cutouts.get(name);
     return image.complete && image.naturalWidth ? image : null;
   }
 
-  const runnerFrames = [];
+  const humanCutouts = {
+    '2D cutout runner': ['runner-cutout', 1.83],
+    'Runner cutout · angled': ['runner-three-quarter', 1.83],
+    'Walking cutout': ['walking-cutout', 1.08],
+    'Samba dance cutout': ['samba-cutout', .38]
+  };
+  const runnerFrames = new WeakMap();
   function runnerFrame(atlas, frame) {
-    if (!runnerFrames[frame]) {
+    if (!runnerFrames.has(atlas)) runnerFrames.set(atlas, []);
+    const frames = runnerFrames.get(atlas);
+    if (!frames[frame]) {
       const image = document.createElement('canvas');
-      image.width = 112;
+      image.width = atlas.naturalWidth / 8;
       image.height = 128;
-      image.getContext('2d').drawImage(atlas, frame % 8 * 112, Math.floor(frame / 8) * 128, 112, 128, 0, 0, 112, 128);
-      runnerFrames[frame] = image;
+      image.getContext('2d').drawImage(atlas, frame % 8 * image.width, Math.floor(frame / 8) * 128, image.width, 128, 0, 0, image.width, 128);
+      frames[frame] = image;
     }
-    return runnerFrames[frame];
+    return frames[frame];
   }
 
   function draw(ctx, w, h, template, c, seconds, duration) {
@@ -166,19 +185,23 @@
     const pair = c.scene === 'Bouncing pair';
     const isVideo = c.scene === 'Video footage';
     const cutout = cutoutScenes[c.scene];
-    const cutoutRunner = c.scene === '2D cutout runner';
-    const sprite = cutoutRunner || cutout ? cutoutImage(cutoutRunner ? 'runner-cutout' : cutout[0]) : null;
+    const cutoutRunner = humanCutouts[c.scene];
+    const sprite = cutoutRunner || cutout ? cutoutImage(cutoutRunner ? cutoutRunner[0] : cutout[0]) : null;
     const isRunner = !cutout && !isVideo && c.scene !== 'Bouncing ball' && !pair;
     const walk = c.scene === 'Walk cycle';
     const sprint = c.scene === 'Sprint';
     const jump = c.scene === 'Running jump';
     const sources = window.MotionTrailSources;
 
+    const custom = c.trajectory === 'Custom path';
+    const anchors = pathPoints(c, w, h);
+
     function pose(time, lane) {
       const progress = clamp(time * c.speed / Math.max(.1, duration));
       const p = time * c.speed + .21 + lane * .22;
-      const x = w / 2 + facing * ((progress - .5) * travel + (pair ? (lane ? -.035 : .035) * w : 0));
-      const floor = ground - lane * h * .20;
+      const [routeX, routeY] = custom ? curve(anchors, progress) : [w / 2 + facing * (progress - .5) * travel, ground];
+      const x = routeX + (pair ? facing * (lane ? -.035 : .035) * w : 0);
+      const floor = routeY - lane * h * .20;
       if (cutout) {
         const [height, rotation, squash = 1] = cutout[2](progress, time * c.speed);
         const lift = height * unit * stride;
@@ -189,7 +212,7 @@
         const arc = jump ? clamp((progress - .23) / .55) : 0;
         const lift = 4 * arc * (1 - arc) * unit * .85 * stride;
         return { x, y: floor - unit * .93 - lift, floor, lift,
-          phase: jump && arc > 0 && arc < 1 ? .23 + arc * .15 : cycle(p * (walk ? 1.18 : sprint ? 3.1 : 1.83)) };
+          phase: jump && arc > 0 && arc < 1 ? .23 + arc * .15 : cycle(p * (cutoutRunner?.[1] ?? (walk ? 1.18 : sprint ? 3.1 : 1.83))) };
       }
       const u = cycle(p * (lane ? 1.52 : 1.32));
       const lift = 4 * u * (1-u) * unit * .96 * stride;
@@ -205,12 +228,25 @@
     if (c.background !== 'Transparent') {
       const bg = ctx.createLinearGradient(0, 0, 0, h);
       bg.addColorStop(0, paper ? '#f7f3ea' : c.backgroundColor);
-      bg.addColorStop(1, paper ? '#e0e5e9' : '#0b1020');
+      bg.addColorStop(1, paper ? '#e0e5e9' : c.backgroundBottom);
       ctx.fillStyle = bg;
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = paper ? '#9cacc41f' : '#8bb8fe12';
-      ctx.fillRect(0, ground, w, h-ground);
-      stroke(ctx, [[0, ground], [w, ground]], paper ? '#98abc04d' : '#a8caff30', Math.max(1, h*.002));
+      if (c.background === 'Image' && c.backdropImage && c.backdropImage !== 'image') {
+        const photo = cutoutImage(c.backdropImage, c.backdropImage);
+        if (photo) {
+          const scale = Math.max(w / photo.width, h / photo.height);
+          ctx.drawImage(photo, (w - photo.width * scale) / 2, (h - photo.height * scale) / 2, photo.width * scale, photo.height * scale);
+        }
+      }
+      if (c.backdropShade > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,' + c.backdropShade / 100 + ')';
+        ctx.fillRect(0, 0, w, h);
+      }
+      if (c.floorLine === 'Visible' && c.background !== 'Image') {
+        ctx.fillStyle = paper ? '#9cacc41f' : '#8bb8fe12';
+        ctx.fillRect(0, ground, w, h-ground);
+        stroke(ctx, [[0, ground], [w, ground]], paper ? '#98abc04d' : '#a8caff30', Math.max(1, h*.002));
+      }
     }
 
     let footage;
@@ -221,10 +257,11 @@
         if (!image) return;
         const size = Math.min(w / image.width, h / image.height) * .8 * c.size / 100;
         const width = image.width * size, height = image.height * size;
+        const position = custom ? curve(anchors, clamp(time * c.speed / Math.max(.1, duration))) : [w / 2, h / 2];
         const offset = facing * (time - now) / Math.max(.1, duration) * c.videoSpread / 100 * w * 2;
         ctx.save();
         ctx.globalAlpha *= opacity * (current ? c.videoOpacity / 100 : 1);
-        sources.drawTinted(ctx, image, (w-width)/2 + offset, (h-height)/2, width, height, tint);
+        sources.drawTinted(ctx, image, position[0] - width / 2 + offset, position[1] - height / 2, width, height, tint);
         ctx.restore();
         return;
       }
@@ -252,7 +289,7 @@
           ctx.translate(p.x, p.floor);
           ctx.scale(facing, 1);
           const image = runnerFrame(sprite, frame);
-          sources.drawTinted(ctx, image, -56 * size, -120 * size, 112 * size, 128 * size, tint);
+          sources.drawTinted(ctx, image, -image.width * size / 2, -120 * size, image.width * size, 128 * size, tint);
         } else if (isRunner) {
           const frame = sources?.character(walk ? 'Walk' : 'Run', p.phase, c.azimuth, c.elevation);
           if (frame) {
@@ -316,5 +353,72 @@
     ctx.restore();
   }
 
-  window.EditorialMotionTrail = { fields, draw };
+  const pathKeys = ['start', 'bend', 'end'];
+  function pathPoints(c, width, height) {
+    return pathKeys.map(key => [width * c[key + 'X'] / 100, height * c[key + 'Y'] / 100]);
+  }
+
+  function curve(points, time) {
+    const inverse = 1 - time;
+    return [0, 1].map(axis => inverse ** 2 * points[0][axis] + 2 * inverse * time * points[1][axis] + time ** 2 * points[2][axis]);
+  }
+
+  function editPath(host, canvas, c, update) {
+    const ctx = canvas.getContext('2d');
+    const points = pathPoints(c, canvas.width, canvas.height);
+    const radius = canvas.height * .014;
+    ctx.save();
+    ctx.setLineDash([radius, radius]);
+    stroke(ctx, points, '#cbb5ffb0', 2);
+    ctx.setLineDash([]);
+    stroke(ctx, Array.from({length: 51}, (_, i) => curve(points, i / 50)), '#b38af8', 3);
+    for (const [x, y] of points) {
+      ellipse(ctx, x, y, radius + 2, radius + 2, '#503080');
+      ellipse(ctx, x, y, radius, radius, '#fff');
+    }
+    ctx.restore();
+    if (host.motionTrailPathCanvas === canvas) return;
+    host.motionTrailPathCanvas = canvas;
+    host.motionTrailPathListeners?.abort();
+    const listeners = new AbortController();
+    host.motionTrailPathListeners = listeners;
+    const capture = {capture: true, signal: listeners.signal};
+    let active;
+    let latest;
+    const position = event => {
+      const rect = canvas.getBoundingClientRect();
+      return [(event.clientX - rect.left) / rect.width, (event.clientY - rect.top) / rect.height];
+    };
+    host.addEventListener('pointerdown', event => {
+      const values = canvas.motionTrailPathSettings;
+      if (!canvas.isConnected || !values || !window.topCustomizerState?.is3DMode || window.topCustomizerState.isPlaying || event.button !== 0) return;
+      const p = position(event);
+      const rect = canvas.getBoundingClientRect();
+      const index = pathPoints(values, rect.width, rect.height).findIndex(([x, y]) =>
+        Math.hypot(x - p[0] * rect.width, y - p[1] * rect.height) < 19);
+      if (index < 0) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      active = {id: event.pointerId, key: pathKeys[index]};
+      host.setPointerCapture(event.pointerId);
+    }, capture);
+    host.addEventListener('pointermove', event => {
+      if (active?.id !== event.pointerId) return;
+      event.stopImmediatePropagation();
+      const [x, y] = position(event).map(value => Math.round(clamp(value) * 100));
+      latest = {[active.key + 'X']: x, [active.key + 'Y']: y};
+      update(latest);
+    }, capture);
+    const finish = event => {
+      if (active?.id !== event.pointerId) return;
+      active = null;
+      if (latest) update(latest, true);
+      latest = null;
+    };
+    host.addEventListener('lostpointercapture', finish, {signal: listeners.signal});
+    host.addEventListener('pointerup', finish, capture);
+    host.addEventListener('pointercancel', finish, capture);
+  }
+
+  window.EditorialMotionTrail = { fields, draw, editPath };
 })();

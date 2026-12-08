@@ -785,6 +785,26 @@
         ctx.clearRect(0,0,canvas.width,canvas.height);
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,c,seconds,duration);
+        if (id === 'onion-skin-motion-trail') {
+          const editing = host.id === 'tpl-modal-preview-stage' && window.topCustomizerState?.is3DMode
+            && !window.topCustomizerState.isPlaying && c.trajectory === 'Custom path';
+          canvas.motionTrailPathSettings = editing ? c : null;
+          if (editing) {
+            renderer(id).editPath(host, canvas, c, (patch, commit) => {
+              const draft = window.tplGetContextualData(id)?.motionEffect || {};
+              const values = settings(id, {...draft, ...patch});
+              if (commit) window.tplSetContextualData(id, {motionEffect: {...draft, ...patch}});
+              for (const [key, value] of Object.entries(patch)) {
+                const input = document.getElementById('motion-effect-' + key);
+                if (!input) continue;
+                input.value = value;
+                const output = input.parentElement.querySelector('output');
+                if (output) output.textContent = value;
+              }
+              step(host, id, Number(root.dataset.time || 0), false, values);
+            });
+          }
+        }
       }
       return;
     }
@@ -901,6 +921,11 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
+    if (id === 'onion-skin-motion-trail') {
+      const help = document.createElement('p');
+      help.textContent = 'Choose Custom path and enable editing. Drag the start, bend, or end handle on the stage.';
+      panel.append(help);
+    }
     if (id === 'whoosh-slide' || id === 'kinetic-type' || id === 'static-transition' || id === 'teleport-glitch') {
       const usage=document.createElement('p');
       usage.textContent=id==='whoosh-slide'
@@ -997,6 +1022,12 @@
           const reader = new FileReader();
           reader.onload = () => {
             const settings = {...(window.tplGetContextualData(id)?.motionEffect || {}), [key]: reader.result};
+            if (id === 'onion-skin-motion-trail' && key === 'backdropImage') {
+              settings.background = 'Image';
+              current.background = 'Image';
+              const backdrop = panel.querySelector('#motion-effect-background');
+              if (backdrop) backdrop.value = 'Image';
+            }
             window.tplSetContextualData(id, {motionEffect: settings});
             const stage = document.getElementById('tpl-modal-preview-stage');
             step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
