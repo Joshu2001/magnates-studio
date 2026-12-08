@@ -3752,3 +3752,22 @@ html.rm-theme-light ::-webkit-scrollbar-thumb:active,
   border: 2px solid transparent !important;
   background-clip: content-box !important;
 }
+
+/* Keep Dark Studio Modals dark even when Homepage is in Light Mode */
+.rm-theme-light .rg-global-topbar .rg-brand-title,
+.rm-theme-light #modal-top-template-customizer .rg-brand-title,
+.rm-theme-light #modal-magnates-paper-blueprint-suite .rg-brand-title {
+  color: #f8fafc !important;
+}
+html.rm-theme-light #modal-top-template-customizer ::-webkit-scrollbar-track,
+html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-track,
+.rm-theme-light .rg-studio-body ::-webkit-scrollbar-track,
+.rm-theme-light .rg-inspector-scroll::-webkit-scrollbar-track {
+  background: #0e1017 !important;
+}
+html.rm-theme-light #modal-top-template-customizer ::-webkit-scrollbar-thumb,
+html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-thumb,
+.rm-theme-light .rg-studio-body ::-webkit-scrollbar-thumb,
+.rm-theme-light .rg-inspector-scroll::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.28) !important;
+}

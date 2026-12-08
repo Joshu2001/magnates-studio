@@ -1211,6 +1211,25 @@
       panel.append(backdrop);
       window.tplWireUniversalBgControls?.(id, backdrop);
     }
+    if (id === 'light-rays-lens-leaks') {
+      const lensOnlyKeys = new Set(['orbMidColor', 'orbOuterColor', 'orbIntensity', 'orbSize', 'ray1Color', 'ray2Color', 'ray3Color', 'conicIntensity', 'conicSpeed', 'streakCoreColor', 'streakIntensity', 'streakThickness']);
+      const syncLightFields = () => {
+        const lt = panel.querySelector('#motion-effect-lightType')?.value || current.lightType || 'Lens leak & rays';
+        const isLens = lt === 'Lens leak & rays';
+        panel.querySelectorAll('[data-field-key]').forEach((el) => {
+          const k = el.getAttribute('data-field-key');
+          if (lensOnlyKeys.has(k)) el.style.display = isLens ? '' : 'none';
+          if (k === 'count') el.style.display = lt === 'Laser fan' ? '' : 'none';
+        });
+      };
+      panel.querySelector('#motion-effect-lightType')?.addEventListener('input', syncLightFields);
+      // Tag each field label with data-field-key for context-aware visibility
+      Array.from(panel.children).forEach((child, idx) => {
+        const f = list[idx];
+        if (f && f[0]) child.setAttribute('data-field-key', f[0]);
+      });
+      syncLightFields();
+    }
     host.append(panel);
     return true;
   }

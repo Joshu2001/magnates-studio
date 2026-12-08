@@ -786,6 +786,7 @@
     ],
     'light-rays-lens-leaks': [
       ['lightType', 'Light type', ['Lens leak & rays', 'Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
+      ['scenePreset', 'Scene image', ['Auto (by light type)', 'Twilight sailboat', 'Foggy castle']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
       ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse']],
       ['color', 'Orb / beam color', '#fb923c'], ['orbMidColor', 'Orb mid color', '#f43f5e'], ['orbOuterColor', 'Orb outer color', '#a855f7'],
@@ -3781,7 +3782,13 @@
     } else if (tpl.id === 'magnates-media-printer-glitch-card') {
       drawPrinterRoom(ctx,w,h,c,time);
     } else if (tpl.id === 'light-rays-lens-leaks') {
-      const bgUrl = c.image || (c.lightType === 'Lens leak & rays' ? (tpl.secondaryImage || tpl.defaultImage) : tpl.defaultImage);
+      const autoUrl = c.lightType === 'Lens leak & rays' ? (tpl.secondaryImage || tpl.defaultImage) : tpl.defaultImage;
+      const presetUrl = c.scenePreset === 'Twilight sailboat'
+        ? (tpl.secondaryImage || tpl.defaultImage)
+        : c.scenePreset === 'Foggy castle'
+          ? tpl.defaultImage
+          : autoUrl;
+      const bgUrl = c.image || presetUrl;
       if (c.beamOnly !== 'On') stage(bgUrl, c.imageOpacity, 1.04);
       drawLightBeams(ctx,w,h,c,seconds);
     }
