@@ -955,6 +955,7 @@
     atmosphere.append(atmosphereHeading);
     for (const [key, title, spec, max, increment] of fields[id]) {
       const label = document.createElement('label');
+      label.setAttribute('data-field-key', key);
       const caption = document.createElement('span');
       caption.textContent = title;
       label.append(caption);
@@ -1223,11 +1224,6 @@
         });
       };
       panel.querySelector('#motion-effect-lightType')?.addEventListener('input', syncLightFields);
-      // Tag each field label with data-field-key for context-aware visibility
-      Array.from(panel.children).forEach((child, idx) => {
-        const f = list[idx];
-        if (f && f[0]) child.setAttribute('data-field-key', f[0]);
-      });
       syncLightFields();
     }
     host.append(panel);
