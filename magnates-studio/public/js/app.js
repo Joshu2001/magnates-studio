@@ -37555,7 +37555,7 @@ function openTopTemplateCustomizer(tpl) {
       location: 'NEW YORK  →  LONDON  →  DUBAI',
       coords: 'OFFSHORE TRANSFER // 2 ACTIVE LEGS',
       lat: 25.2048, lng: 55.2708, projection: 'globe', mapStyle: 'harris-dark',
-      zoomStart: 0.25, zoomDuration: 2.8, zoomLevel: 2.6, pinColor: '#ff5364',
+      zoomStart: 0.25, zoomDuration: 2.8, zoomLevel: 1.15, pinColor: '#ff5364',
       showFlightPath: true, originLabel: 'NEW YORK', is3DMode: true, drawOnScreenMode: false,
       activeTraceTransit: 'plane', pitch3D: 20, yaw3D: -12,
       routes: [

@@ -6619,7 +6619,7 @@
 
   function buildTransitVehicleSvg(mode, pathId, color, idx, brightness) {
     if (mode === "none") return "";
-    const dur = (2.8 + (idx % 3) * 0.45).toFixed(2) + 's';
+    const dur = ((mode === 'ship' ? 7 : mode === 'train' ? 4.8 : 2.8) + (idx % 3) * 0.45).toFixed(2) + 's';
     const col = color || '#93c5fd';
     const br = brightness !== undefined ? Math.max(0.15, Math.min(1, parseFloat(brightness))) : 0.75;
     if (mode === 'ship') {
@@ -6644,7 +6644,8 @@
             <animateMotion dur="${dur}" repeatCount="indefinite" rotate="auto">
               <mpath href="#${pathId}"/>
             </animateMotion>
-            <rect x="-9" y="-2.2" width="14" height="4.4" rx="2.2" fill="${col}" stroke="#ffffff" stroke-width="0.75"/>
+            <path d="M-17 -2.8 H-10 V2.8 H-17 Z M-8.5 -2.8 H-2 V2.8 H-8.5 Z M-0.5 -2.8 H4 L8 0 L4 2.8 H-0.5 Z" fill="${col}" stroke="#fff" stroke-width=".65"/>
+            <path d="M-10 0H-8.5 M-2 0H-.5" stroke="#fff" stroke-width=".9"/>
             <path d="M 3 -1.5 L 7 0 L 3 1.5 Z" fill="#ffffff"/>
             <line x1="-6" y1="-1" x2="1" y2="-1" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="1.5 1"/>
             <line x1="-6" y1="1" x2="1" y2="1" stroke="#ffffff" stroke-width="0.6" stroke-dasharray="1.5 1"/>
@@ -6718,8 +6719,6 @@
     const showArc = d.showFlightPath !== false;
     const is3D = d.is3DMode !== false;
     const isDrawing = !!d.drawOnScreenMode;
-    const pitch3D = d.pitch3D !== undefined ? parseFloat(d.pitch3D) : 22;
-    const yaw3D = d.yaw3D !== undefined ? parseFloat(d.yaw3D) : -10;
     const spinSpeed = d.spinSpeed !== undefined ? Math.max(0, Math.min(3, parseFloat(d.spinSpeed))) : 0.35;
     const spinDirection = d.spinDirection !== undefined ? (parseFloat(d.spinDirection) < 0 ? -1 : 1) : 1;
     const planeBrightness = d.planeBrightness !== undefined ? Math.max(0.15, Math.min(1, parseFloat(d.planeBrightness))) : 0.75;
@@ -6941,12 +6940,12 @@
       const p2 = window.tplProjectLatLngToMapSvg(tGeo.lat, tGeo.lng);
       const dist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
       // High-altitude parabolic 3D flight trajectory curve
-      const arcLift = Math.min(38, Math.max(16, dist * 0.32));
+      const arcLift = !rt.mode || rt.mode === "plane" ? Math.min(38, Math.max(16, dist * 0.32)) : 0;
       const cx = (p1.x + p2.x) / 2;
       const cy = (p1.y + p2.y) / 2 - arcLift;
       const pathId = `map-route-path-${idx}`;
       const isLastLeg = (idx === activeRoutes.length - 1);
-      const col = isLastLeg ? "#bae6fd" : "#7dd3fc";
+      const col = /^#[0-9a-f]{6}$/i.test(rt.color) ? rt.color : (isLastLeg ? "#bae6fd" : "#7dd3fc");
 
       // Unique node tracking for Waypoint 1 (Origin)
       const p1Key = `${Math.round(p1.x / 8)}_${Math.round(p1.y / 8)}`;
@@ -7009,7 +7008,7 @@
           <!-- Core Route Arc -->
           <path d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="${col}" stroke-width="${isLastLeg ? '1.8' : '1.2'}" opacity="${isLastLeg ? '0.98' : '0.55'}"/>
           <!-- Animated Motion Trail -->
-          <path id="${pathId}" class="map-animated-arc" d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="${isLastLeg ? '1.3' : '0.9'}" stroke-dasharray="8 4 2 4" opacity="${isLastLeg ? '0.92' : '0.45'}"/>
+          <path id="${pathId}" class="map-animated-arc" d="M ${p1.x.toFixed(1)} ${p1.y.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${p2.x.toFixed(1)} ${p2.y.toFixed(1)}" fill="none" stroke="#ffffff" stroke-width="${isLastLeg ? '1.3' : '0.9'}" stroke-dasharray="${rt.mode === 'train' ? '1 2' : rt.mode === 'ship' ? '4 3' : '8 4 2 4'}" opacity="${isLastLeg ? '0.92' : '0.45'}"/>
 
           ${originNodeHtml}
           ${destNodeHtml}
@@ -7156,7 +7155,6 @@
             <feDropShadow dx="0" dy="1" stdDeviation="1.5" flood-color="#000000" flood-opacity="0.85"/>
           </filter>
         </defs>
-        <rect width="400" height="225" fill="${th.ocean}"/>
         <g stroke="${th.grid}" stroke-width="0.5" fill="none">
           <line x1="0" y1="38" x2="400" y2="38"/><line x1="0" y1="75" x2="400" y2="75"/><line x1="0" y1="112" x2="400" y2="112"/><line x1="0" y1="150" x2="400" y2="150"/><line x1="0" y1="188" x2="400" y2="188"/>
           <line x1="66" y1="0" x2="66" y2="225"/><line x1="133" y1="0" x2="133" y2="225"/><line x1="200" y1="0" x2="200" y2="225"/><line x1="266" y1="0" x2="266" y2="225"/><line x1="333" y1="0" x2="333" y2="225"/>
@@ -7176,7 +7174,7 @@
 
     const useThreeGlobe = (proj === 'globe' && typeof THREE !== 'undefined' && !(opts && opts.forceSvg));
     const rig3DStyle = (!useThreeGlobe && is3D)
-      ? `animation: none !important; transform: perspective(1000px) rotateX(${pitch3D}deg) rotateY(${yaw3D}deg) scale(${Math.min(1.35, Math.max(1.0, zoomLvl * 0.65))}); transform-style: preserve-3d; transition: transform 0.15s ease-out;`
+      ? `animation: none !important; transform: perspective(1000px) translate(${proj === "flat" ? Number(d.mapPanX) || 0 : 0}px,${proj === "flat" ? Number(d.mapPanY) || 0 : 0}px) scale(${zoomLvl}); transform-style: preserve-3d; transition: transform 0.15s ease-out;`
       : '';
 
     const formatCardPlace = (raw) => {
@@ -7188,14 +7186,14 @@
     };
 
     return `
-      <div class="tpl-map globe-viewport ${is3D ? 'is-3d-mode' : ''} ${isDrawing ? 'is-drawing-route' : ''}" style="background:${th.bg}; --focus-x:${normX.toFixed(1)}%; --focus-y:${normY.toFixed(1)}%; --zoom-scale:${zoomLvl}; --zoom-delay:${zoomStart}s; --cam-cycle:${totalCycle}s; --pan-x:${panX}; --pan-y:${panY}; --pin-color:${pinColor}; cursor:${isDrawing ? 'crosshair' : (is3D ? 'grab' : 'default')};">
+      <div class="tpl-map globe-viewport ${is3D ? 'is-3d-mode' : ''} ${isDrawing ? 'is-drawing-route' : ''}" style="background:${proj === "flat" ? th.ocean : th.bg}; --focus-x:${normX.toFixed(1)}%; --focus-y:${normY.toFixed(1)}%; --zoom-scale:${zoomLvl}; --zoom-delay:${zoomStart}s; --cam-cycle:${totalCycle}s; --pan-x:${panX}; --pan-y:${panY}; --pin-color:${pinColor}; cursor:${isDrawing ? 'crosshair' : (is3D ? 'grab' : 'default')};">
         ${useThreeGlobe ? `
           <div class="globe-3d-stage" style="position:absolute; inset:0; width:100%; height:100%; overflow:hidden;">
             <canvas class="globe-3d-canvas" style="position:absolute; inset:0; width:100%; height:100%; display:block;"></canvas>
             <div class="globe-3d-labels" style="position:absolute; inset:0; pointer-events:none; overflow:hidden;"></div>
           </div>
         ` : `
-          <div class="globe-camera-rig" style="${rig3DStyle}">
+          <div class="globe-camera-rig" style="${rig3DStyle};${proj === "flat" ? "transform-origin:center;" : ""}">
             ${globeSvg}
           </div>
         `}
@@ -7213,7 +7211,7 @@
                 <div class="hud-route-item ${isLast ? 'active-leg' : ''}">
                   <span class="hud-route-dot" aria-hidden="true"></span>
                   <span class="hud-country">${formatCardPlace(rt.from || 'Origin')}</span>
-                  <span class="hud-arrow">\u2192</span>
+                  <span title="Schematic route">${({ship:"Sea",train:"Rail",plane:"Air",line:"Trace"})[rt.mode] || "Air"}</span><span class="hud-arrow">\u2192</span>
                   <span class="hud-country ${isLast ? 'highlight' : ''}">${formatCardPlace(rt.to || 'Target')}</span>
                 </div>
               `;
@@ -7481,6 +7479,7 @@
         <div style="display:inline-flex; align-items:center; gap:2px; background:rgba(0,0,0,0.35); border-radius:7px; border:1px solid rgba(255,255,255,0.12); padding:2px 4px;">
           <button type="button" id="map-stage-btn-zoom-out" style="background:none; border:none; color:#e2e8f0; font-weight:700; font-size:11px; cursor:pointer; padding:0 4px;" title="Zoom Out (−)">−</button>
           <span id="map-stage-zoom-badge" style="font-family:monospace; font-size:10px; color:#cbd5e1; min-width:28px; text-align:center;">${zoomLvl.toFixed(1)}x</span>
+          <button type="button" id="map-stage-fit" title="Fit the whole map" style="background:none;border:0;color:#cbd5e1;cursor:pointer;">Fit</button>
           <button type="button" id="map-stage-btn-zoom-in" style="background:none; border:none; color:#e2e8f0; font-weight:700; font-size:11px; cursor:pointer; padding:0 4px;" title="Zoom In (+)">+</button>
         </div>
         <button type="button" id="map-topbar-rec-3d" style="display:inline-flex; align-items:center; gap:5px; background:${isRec ? "linear-gradient(180deg,#dc2626,#b91c1c)" : "rgba(130,60,240,0.18)"}; border:1px solid ${isRec ? "#f87171" : "rgba(155,107,255,0.45)"}; color:${isRec ? "#fff" : "#e9d5ff"}; border-radius:7px; padding:3px 9px; font-size:10.5px; font-weight:600; cursor:pointer;" title="Record 3D Orbit & Motion Path">
@@ -7499,6 +7498,10 @@
           if (typeof window.tplRenderContextualInspector === "function") window.tplRenderContextualInspector("map");
         };
       }
+
+      topbarControls.querySelector("#map-stage-fit").onclick = () => {
+        window.tplSetContextualData("map", { zoomLevel: 1, mapPanX: 0, mapPanY: 0 });
+      };
 
       const btnZoomIn = topbarControls.querySelector("#map-stage-btn-zoom-in");
       if (btnZoomIn) {
@@ -7587,7 +7590,11 @@
 
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(36, width / height, 0.1, 100);
-      const getCamDist = (z) => Math.max(1.75, Math.min(4.6, 3.6 - (Math.max(1.0, z) - 1.0) * 0.42));
+      const getCamDist = (z) => {
+        const halfFov = Math.atan(Math.tan(Math.PI / 10) * Math.min(1, camera.aspect));
+        const fit = 1.32 / Math.sin(halfFov);
+        return 1.65 + (fit - 1.65) / Math.max(1, z);
+      };
       let zoomVal = curData.zoomLevel !== undefined ? parseFloat(curData.zoomLevel) : 1.9;
       camera.position.set(0, 0.12, getCamDist(zoomVal));
 
@@ -7748,15 +7755,36 @@
         return new THREE.Mesh(geo, mat);
       };
 
-      const createRouteVehicle = (mode, color) => {
-        const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: planeBright });
-        if (mode === 'line') return new THREE.Mesh(new THREE.SphereGeometry(0.014, 12, 12), material);
-        if (mode === 'ship') return new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.06, 4).rotateX(Math.PI / 2), material);
-        if (mode === 'train') return new THREE.Mesh(new THREE.BoxGeometry(0.025, 0.02, 0.06), material);
-        material.dispose();
-        return createPlaneMesh(color, planeBright);
+      const makeVehicle = (mode, color, opacity) => {
+        const material = new THREE.MeshBasicMaterial({ color, transparent: true, opacity, side: THREE.DoubleSide });
+        if (mode === "line") return new THREE.Mesh(new THREE.SphereGeometry(0.01, 12, 12), material);
+        if (mode !== "ship" && mode !== "train") {
+          material.dispose();
+          return createPlaneMesh(color, opacity);
+        }
+        const vehicle = new THREE.Group();
+        const add = (geometry, x, y, z, paint = material) => {
+          const mesh = new THREE.Mesh(geometry, paint);
+          mesh.position.set(x, y, z);
+          vehicle.add(mesh);
+        };
+        const detail = new THREE.MeshBasicMaterial({ color: 0xf1f5f9, transparent: true, opacity });
+        if (mode === "ship") {
+          const hull = new THREE.Shape();
+          hull.moveTo(0, .042);
+          hull.lineTo(.016, .021); hull.lineTo(.017, -.031);
+          hull.lineTo(-.017, -.031); hull.lineTo(-.016, .021); hull.closePath();
+          add(new THREE.ExtrudeGeometry(hull, {depth: .008, bevelEnabled: false}), 0, 0, 0);
+          add(new THREE.BoxGeometry(.018, .019, .012), 0, -.015, .011, detail);
+          add(new THREE.BoxGeometry(.021, .024, .007), 0, .01, .01);
+        } else {
+          for (const y of [.025, -.008, -.041]) {
+            add(new THREE.BoxGeometry(.022, .028, .013), 0, y, .008);
+            add(new THREE.BoxGeometry(.016, .009, .002), 0, y + .006, .015, detail);
+          }
+        }
+        return vehicle;
       };
-
 
       const animatedVehicles = [];
       const labelAnchors = [];
@@ -7779,7 +7807,7 @@
           const v1 = latLngToVec3(fGeo.lat, fGeo.lng, 1.006);
           const v2 = latLngToVec3(tGeo.lat, tGeo.lng, 1.006);
           const angle = v1.angleTo(v2);
-          const arcLift = Math.min(0.28, Math.max(0.06, angle * 0.16));
+          const arcLift = !rt.mode || rt.mode === "plane" ? Math.min(0.28, Math.max(0.06, angle * 0.16)) : 0;
           const isLastLeg = (idx === activeRoutes.length - 1);
 
           const arcPts = [];
@@ -7795,7 +7823,7 @@
           const curve = new THREE.CatmullRomCurve3(arcPts);
           const lineGeo = new THREE.BufferGeometry().setFromPoints(arcPts);
           const lineMat = new THREE.LineBasicMaterial({
-            color: isLastLeg ? 0xbae6fd : 0x7dd3fc,
+            color: rt.color || (isLastLeg ? 0xbae6fd : 0x7dd3fc),
             transparent: true,
             opacity: isLastLeg ? 0.92 : 0.45
           });
@@ -7832,12 +7860,11 @@
             labelAnchors.push({ pos: v2.clone(), text: formatPlace3D(rt.to), isTarget: isLastLeg });
           }
 
-          if (rt.mode !== 'none') {
-            const color = isLastLeg ? 0xe0f2fe : 0x93c5fd;
-            const mesh = createRouteVehicle(rt.mode, color);
-            globeGroup.add(mesh);
-            animatedVehicles.push({ mesh, curve, speed: 0.24 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
-          }
+          if (rt.mode === "none") return;
+          const vColor = isLastLeg ? 0xe0f2fe : 0x93c5fd;
+          const vMesh = makeVehicle(rt.mode, vColor, planeBright);
+          globeGroup.add(vMesh);
+          animatedVehicles.push({ mesh: vMesh, curve, speed: rt.mode === "ship" ? 0.10 : rt.mode === "train" ? 0.16 : 0.24 + (idx % 3) * 0.04, offset: (idx * 0.27) % 1 });
         });
       }
 
@@ -7855,8 +7882,8 @@
         const cGeo = new THREE.BufferGeometry().setFromPoints(cCurve.getPoints(40));
         const cMat = new THREE.LineBasicMaterial({ color: cr.color || 0x7dd3fc, transparent: true, opacity: 0.85 });
         globeGroup.add(new THREE.Line(cGeo, cMat));
-        if (cr.mode === 'none') return;
-        const cPlane = createRouteVehicle(cr.mode, cr.color || 0xbae6fd);
+        if (cr.mode === "none") return;
+        const cPlane = makeVehicle(cr.mode, cr.color || 0xbae6fd, planeBright);
         globeGroup.add(cPlane);
         animatedVehicles.push({ mesh: cPlane, curve: cCurve, speed: 0.28, offset: (cIdx * 0.19) % 1 });
       });
@@ -8017,7 +8044,7 @@
           const pos = av.curve.getPointAt(t);
           const nextPos = av.curve.getPointAt(Math.min(1, t + 0.01));
           av.mesh.position.copy(pos);
-          if (av.mesh.material) av.mesh.material.opacity = pBright;
+          av.mesh.traverse(part => { if (part.material) part.material.opacity = pBright; });
           const up = pos.clone().normalize();
           const tangent = nextPos.clone().sub(pos).normalize();
           const right = new THREE.Vector3().crossVectors(tangent, up).normalize();
@@ -8065,8 +8092,20 @@
       };
       rafId = requestAnimationFrame(animateGlobe);
 
+      const resizeGlobe = new ResizeObserver(() => {
+        const w = globe3DHost.clientWidth;
+        const h = globe3DHost.clientHeight;
+        if (!w || !h) return;
+        renderer.setSize(w, h, false);
+        camera.aspect = w / h;
+        camera.position.z = getCamDist(zoomVal);
+        camera.updateProjectionMatrix();
+      });
+      resizeGlobe.observe(globe3DHost);
+
       window._activeMap3DGlobeCleanup = () => {
         cancelAnimationFrame(rafId);
+        resizeGlobe.disconnect();
         renderer.dispose();
         earthTex.dispose();
         sphereGeo.dispose();
@@ -8085,12 +8124,6 @@
       const delta = e.deltaY < 0 ? 0.25 : -0.25;
       const newZ = Math.max(1.0, Math.min(5.0, curZ + delta));
       window.tplSetContextualData("map", { zoomLevel: parseFloat(newZ.toFixed(2)), is3DMode: true });
-      const rig = viewport.querySelector(".globe-camera-rig");
-      if (rig) {
-        const pitch = cur.pitch3D !== undefined ? parseFloat(cur.pitch3D) : 22;
-        const yaw = cur.yaw3D !== undefined ? parseFloat(cur.yaw3D) : -10;
-        rig.style.transform = `perspective(1000px) rotateX(${pitch}deg) rotateY(${yaw}deg) scale(${newZ.toFixed(2)})`;
-      }
       const badge = document.getElementById("map-stage-zoom-badge");
       if (badge) badge.textContent = newZ.toFixed(1) + "x";
     };
@@ -8102,8 +8135,9 @@
     let isPointerDown = false;
     let startClientX = 0;
     let startClientY = 0;
-    let startPitch = 22;
-    let startYaw = -10;
+    let startPitch = 0;
+    let pendingPan = null;
+    let startYaw = 0;
     let tracedPoints = [];
     let tempLineEl = null;
 
@@ -8122,8 +8156,9 @@
       isPointerDown = true;
       startClientX = e.clientX;
       startClientY = e.clientY;
-      startPitch = d.pitch3D !== undefined ? parseFloat(d.pitch3D) : 22;
-      startYaw = d.yaw3D !== undefined ? parseFloat(d.yaw3D) : -10;
+      pendingPan = null;
+      startPitch = -(Number(d.mapPanY) || 0);
+      startYaw = Number(d.mapPanX) || 0;
 
       if (d.drawOnScreenMode) {
         const pt = clientToSvgCoords(e.clientX, e.clientY);
@@ -8155,11 +8190,10 @@
       } else if (d.is3DMode && rigEl) {
         const dx = e.clientX - startClientX;
         const dy = e.clientY - startClientY;
-        const newYaw = Math.max(-45, Math.min(45, startYaw + dx * 0.22));
-        const newPitch = Math.max(-15, Math.min(55, startPitch - dy * 0.22));
-        rigEl.style.transform = `perspective(1000px) rotateX(${newPitch.toFixed(1)}deg) rotateY(${newYaw.toFixed(1)}deg) scale(${Math.min(1.35, Math.max(1.0, (d.zoomLevel || 1.9) * 0.65))})`;
-        d.pitch3D = parseFloat(newPitch.toFixed(1));
-        d.yaw3D = parseFloat(newYaw.toFixed(1));
+        const newYaw = Math.max(-120, Math.min(120, startYaw + dx));
+        const newPitch = Math.max(-90, Math.min(90, startPitch - dy));
+        rigEl.style.transform = `translate(${newYaw.toFixed(1)}px,${-newPitch.toFixed(1)}px) scale(${d.zoomLevel || 1.9})`;
+        pendingPan = { mapPanX: newYaw, mapPanY: -newPitch };
       }
     };
 
@@ -8167,6 +8201,11 @@
       if (!isPointerDown) return;
       isPointerDown = false;
       const d = window.tplGetContextualData('map');
+      if (pendingPan && !d.drawOnScreenMode) {
+        window.tplSetContextualData('map', pendingPan);
+        pendingPan = null;
+        return;
+      }
 
       if (d.drawOnScreenMode) {
         const endPt = clientToSvgCoords(e.clientX, e.clientY);
@@ -14778,8 +14817,7 @@
                 <option value="plane" ${(data.activeTraceTransit || "plane") === "plane" ? "selected" : ""}>Plane</option>
                 <option value="ship" ${data.activeTraceTransit === "ship" ? "selected" : ""}>Ship</option>
                 <option value="train" ${data.activeTraceTransit === "train" ? "selected" : ""}>Train</option>
-                <option value="line" ${data.activeTraceTransit === "line" ? "selected" : ""}>Line with marker</option>
-                <option value="none" ${data.activeTraceTransit === "none" ? "selected" : ""}>No vehicle</option>
+                <option value="line" ${data.activeTraceTransit === "line" ? "selected" : ""}>Line</option>
               </select>
               <button type="button" id="map-insp-btn-undo" ${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '' : 'disabled'} style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '#e2e8f0' : 'rgba(148,163,184,0.4)'}; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? 'pointer' : 'not-allowed'};" title="Undo last route or trace edit">\u21a9</button>
               <button type="button" id="map-stage-btn-clear-trace" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#cbd5e1; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:pointer;" title="Clear On-Screen Drawn Traces">Clear</button>
