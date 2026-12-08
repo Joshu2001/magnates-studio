@@ -1029,6 +1029,13 @@
               if (backdrop) backdrop.value = 'Image';
             }
             window.tplSetContextualData(id, {motionEffect: settings});
+            const primaryPhotoKeys = ['image', 'thrillerImage', 'impactBackground', 'quoteBackdrop', 'roomImage', 'paperImage', 'grungeBackgroundImage', 'plate', 'firstBackground', 'outgoing', 'subjectImage', 'portraitImage', 'device'];
+            if (primaryPhotoKeys.includes(key) && window.topCustomizerState?.currentTpl?.id === id) {
+              window.topCustomizerState.primaryUrl = reader.result;
+              if (Array.isArray(window.projectScenes) && typeof window.activeStoryboardSceneIndex === 'number' && window.projectScenes[window.activeStoryboardSceneIndex]) {
+                window.projectScenes[window.activeStoryboardSceneIndex].thumb = reader.result;
+              }
+            }
             const stage = document.getElementById('tpl-modal-preview-stage');
             step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
           };
@@ -1193,6 +1200,9 @@
       return;
     }
     const values = settings(config.template.id, config.settings || {});
+    const effectiveTemplate = (config.clipUrl && config.clipUrl !== config.template?.defaultImage)
+      ? { ...config.template, defaultImage: config.clipUrl, secondaryImage: config.clipUrl }
+      : config.template;
     if (usesPlates(config.template.id)) {
       const ownsFraming=(isPaperTemplate(config.template.id) || config.template.id === 'imessage');
       if (!ownsFraming) {
@@ -1201,7 +1211,7 @@
         ctx.scale(values.viewZoom||1,values.viewZoom||1);
         ctx.translate(-width/2,-height/2);
       }
-      renderer(config.template.id).draw(ctx, width, height, config.template, values, time, duration);
+      renderer(config.template.id).draw(ctx, width, height, effectiveTemplate, values, time, duration);
       if (!ownsFraming) ctx.restore();
       return;
     }
@@ -1337,8 +1347,10 @@
   function clip(tpl, start, duration, options) {
     const id = tpl.id;
     if (!fields[id]) return null;
-    const url = options.prim || tpl.defaultImage;
     const values = settings(id);
+    const primaryPhotoKeys = ['image', 'thrillerImage', 'impactBackground', 'quoteBackdrop', 'roomImage', 'paperImage', 'grungeBackgroundImage', 'plate', 'firstBackground', 'outgoing', 'subjectImage', 'portraitImage', 'device'];
+    const uploadedPrimary = primaryPhotoKeys.map(k => values[k]).find(v => typeof v === 'string' && v.trim() !== '');
+    const url = uploadedPrimary || options.prim || tpl.defaultImage;
     return {
       id: `motion-effect-${globalThis.crypto.randomUUID()}`, name: tpl.title, url,
       file: {name: tpl.title, url, isImage: true}, start, duration, opacity: 1, scale: 1, zIndex: values.zIndex ?? 20,

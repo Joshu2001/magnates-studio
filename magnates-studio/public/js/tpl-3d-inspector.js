@@ -3298,13 +3298,16 @@ function collectVideoNodes(stage, tplId) {
     if (typeof window.tplGetContextualData === 'function') {
       snap.contextualData = window.tplGetContextualData(tpl.id);
     }
-    const url = o.prim || tpl.defaultImage;
+    const me = snap.contextualData?.motionEffect || {};
+    const mePrimary = ['image', 'thrillerImage', 'impactBackground', 'quoteBackdrop', 'roomImage', 'paperImage', 'grungeBackgroundImage', 'plate', 'firstBackground', 'outgoing', 'subjectImage', 'portraitImage', 'device']
+      .map(k => me[k]).find(v => typeof v === 'string' && v.trim() !== '');
+    const url = mePrimary || o.prim || tpl.defaultImage;
     return {
       id: `fx-${tpl.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
       name: tpl.title || tpl.id, url,
       file: { name: (tpl.title || tpl.id) + ' (FX)', url, isImage: true },
       start: o.sceneStart, duration: o.scDur, zIndex: 20,
-      fxScene: { tplId: tpl.id, entry: snap, prim: o.prim || tpl.defaultImage, sec: o.sec || tpl.secondaryImage || tpl.defaultImage, title: tpl.title }
+      fxScene: { tplId: tpl.id, entry: snap, prim: url, sec: o.sec || tpl.secondaryImage || url, title: tpl.title }
     };
   };
 
@@ -3333,12 +3336,13 @@ function collectVideoNodes(stage, tplId) {
   }
 
   const rast = {};
-  function tplFor(sc) {
+  function tplFor(sc, clipUrl) {
     const t = (typeof EFFECT_TEMPLATES_DATA !== 'undefined' && EFFECT_TEMPLATES_DATA.find(x => x.id === sc.tplId)) || { id: sc.tplId, title: sc.title };
-    return Object.assign({}, t, { defaultImage: sc.prim || t.defaultImage, secondaryImage: sc.sec || t.secondaryImage || t.defaultImage });
+    const effectivePrim = (clipUrl && clipUrl !== t.defaultImage) ? clipUrl : (sc.prim || t.defaultImage);
+    return Object.assign({}, t, { defaultImage: effectivePrim, secondaryImage: sc.sec || t.secondaryImage || effectivePrim });
   }
   function buildRaster(clip) {
-    const sc = clip.fxScene, tpl = tplFor(sc), id = tpl.id;
+    const sc = clip.fxScene, tpl = tplFor(sc, clip.url), id = tpl.id;
     const hostEl = document.createElement('div');
     hostEl.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
     hostEl.style.cssText = `position:relative;width:${RW}px;height:${RH}px;overflow:hidden;background:#000;`;

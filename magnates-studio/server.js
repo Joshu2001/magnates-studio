@@ -409,9 +409,9 @@ app.post('/api/export/transcode', upload.single('video'), async (req, res) => {
 
   let ffmpegCmd = '';
   if (format === 'mp4') {
-    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libx264 -preset fast -b:v ${bitrateStr} -maxrate ${bitrateStr} -bufsize 20M -r ${fps} -pix_fmt yuv420p -c:a aac -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
+    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libx264 -preset veryfast -threads 0 -b:v ${bitrateStr} -maxrate ${bitrateStr} -bufsize 20M -r ${fps} -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
   } else {
-    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libvpx-vp9 -b:v ${bitrateStr} -r ${fps} -c:a libopus -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
+    ffmpegCmd = `ffmpeg -y -i "${inputPath}" -vf "${videoFilter}" -c:v libvpx-vp9 -deadline realtime -cpu-used 4 -threads 0 -b:v ${bitrateStr} -r ${fps} -c:a libopus -b:a 192k${audioFilter}${timelineLimit} "${outputPath}"`;
   }
 
   console.log(`[Export] Executing FFmpeg: ${ffmpegCmd}`);

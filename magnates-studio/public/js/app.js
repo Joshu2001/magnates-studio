@@ -4091,7 +4091,10 @@ function drawSortedVisualLayers() {
     } else if (item.type === 'letterboxWindowEffects') {
       window.paintJaniLetterboxWindowEffects?.(ctx, canvas.width, canvas.height, item.clip.letterboxConfig, currentTime - item.clip.start);
     } else if (item.type === 'motionTemplateEffect') {
-      window.MotionTemplateEffects.draw(ctx, canvas.width, canvas.height, item.clip.motionTemplateEffect, currentTime - item.clip.start, item.clip.duration);
+      const mteConfig = (item.clip.url && item.clip.url !== item.clip.motionTemplateEffect?.template?.defaultImage)
+        ? { ...item.clip.motionTemplateEffect, clipUrl: item.clip.url }
+        : item.clip.motionTemplateEffect;
+      window.MotionTemplateEffects.draw(ctx, canvas.width, canvas.height, mteConfig, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'newspaperHeadline') {
       window.tplDrawNewspaperHeadline?.(ctx, canvas.width, canvas.height, item.clip.newspaperHeadlineConfig, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'corporateWall') {
@@ -42437,8 +42440,13 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false) {
       thumb: sc.thumb || scTpl.defaultImage
     });
 
+    const ctxMe = (sIdx === activeStoryboardSceneIndex && typeof window.tplGetContextualData === 'function')
+      ? (window.tplGetContextualData(scTpl.id)?.motionEffect || {})
+      : {};
+    const meUploadedPrim = ['image', 'thrillerImage', 'impactBackground', 'quoteBackdrop', 'roomImage', 'paperImage', 'grungeBackgroundImage', 'plate', 'firstBackground', 'outgoing', 'subjectImage', 'portraitImage', 'device']
+      .map(k => ctxMe[k]).find(v => typeof v === 'string' && v.trim() !== '');
     const prim = (sIdx === activeStoryboardSceneIndex)
-      ? (topCustomizerState.primaryUrl || sc.thumb || scTpl.defaultImage)
+      ? (meUploadedPrim || topCustomizerState.primaryUrl || sc.thumb || scTpl.defaultImage)
       : (sc.thumb || scTpl.defaultImage);
     const sec = (sIdx === activeStoryboardSceneIndex)
       ? (topCustomizerState.secondaryUrl || scTpl.secondaryImage)
