@@ -7198,7 +7198,12 @@
           </div>
         `}
 
-        <!-- Clean Charcoal Route Summary Card -->
+        <div class="map-stage-zoom-overlay" role="group" aria-label="Map zoom" style="position:absolute;top:12px;right:14px;z-index:12;display:flex;gap:4px;padding:4px;border:1px solid #35445a;border-radius:8px;background:#0e1725;color:#e5edf7">
+          <button type="button" data-map-zoom="-.35" aria-label="Zoom out" ${zoomLvl <= 1 ? 'disabled' : ''}>−</button>
+          <button type="button" data-map-zoom="fit" aria-label="Fit entire map">Fit</button>
+          <button type="button" data-map-zoom=".35" aria-label="Zoom in" ${zoomLvl >= 5 ? 'disabled' : ''}>+</button>
+        </div>
+        <!-- Route Summary Card -->
         <div class="location-hud">
           <div class="hud-top-meta">
             <span class="hud-badge-title">Route summary</span>
@@ -7458,6 +7463,19 @@
       if (topbarControls) topbarControls.style.display = "none";
       return;
     }
+
+    viewport.querySelectorAll('[data-map-zoom]').forEach(button => {
+      button.onclick = () => {
+        const current = window.tplGetContextualData('map');
+        const action = button.dataset.mapZoom;
+        if (action === 'fit') {
+          window.tplSetContextualData('map', { zoomLevel: 1, mapPanX: 0, mapPanY: 0 });
+        } else {
+          const zoom = Math.round(((Number(current.zoomLevel) || 1.9) + Number(action)) * 100) / 100;
+          window.tplSetContextualData('map', { zoomLevel: Math.max(1, Math.min(5, zoom)) });
+        }
+      };
+    });
 
     const renderMapTopbarControls = () => {
       if (!topbarControls) return;
@@ -7777,6 +7795,11 @@
           add(new THREE.ExtrudeGeometry(hull, {depth: .008, bevelEnabled: false}), 0, 0, 0);
           add(new THREE.BoxGeometry(.018, .019, .012), 0, -.015, .011, detail);
           add(new THREE.BoxGeometry(.021, .024, .007), 0, .01, .01);
+          for (const side of [-1, 1]) {
+            const wake = new THREE.PlaneGeometry(.0028, .038);
+            wake.rotateZ(side * -.32);
+            add(wake, side * .012, -.05, .003, detail);
+          }
         } else {
           for (const y of [.025, -.008, -.041]) {
             add(new THREE.BoxGeometry(.022, .028, .013), 0, y, .008);
@@ -14721,12 +14744,19 @@
       const is3D = !!data.is3DMode;
       const isDraw = !!data.drawOnScreenMode;
 
+      const places = [...WORLD_GEO_DB].sort((a, b) => a.name.localeCompare(b.name));
+      const placeOptions = (current) => {
+        const known = places.find(place => place.name.toLowerCase() === String(current).toLowerCase()
+          || place.aliases.includes(String(current).toLowerCase()));
+        return (known ? '' : '<option value="" selected>Saved location</option>') + places.map(place =>
+          `<option value="${place.name}" ${place === known ? 'selected' : ''}>${place.name}</option>`
+        ).join('');
+      };
+
       container.innerHTML = `
         <details open data-rm-preserve="true" class="motion-effect-controls rg-inspector-section">
         <summary>Scene settings · Routes</summary>
-        <datalist id="map-geo-datalist">
-          ${WORLD_GEO_DB.map(g => `<option value="${g.name}"></option>`).join('')}
-        </datalist>
+
 
         <div style="background: rgba(15,23,42,0.65); border: 1px solid rgba(56,189,248,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
@@ -14761,7 +14791,7 @@
               <span style="display:inline-flex; align-items:center; gap:5px; font-size: 10px; font-weight: 700; color: #c084fc; text-transform: uppercase;"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Country-to-Country Routes</span>
               <button type="button" id="map-btn-add-route" style="background: rgba(139,92,246,0.2); border: 1px solid rgba(168,85,247,0.45); color: #e9d5ff; border-radius: 5px; padding: 2px 8px; font-size: 9.5px; font-weight: 700; cursor: pointer;">+ Add Leg</button>
             </div>
-            <div style="font-size: 9px; color: #94a3b8; line-height: 1.35;">Type any country or city (e.g. <strong>USA</strong> to <strong>Canada</strong>, <strong>UK</strong> to <strong>Japan</strong>) and pick a transit vehicle.</div>
+            <div style="font-size: 9px; color: #94a3b8; line-height: 1.35;">Choose an origin and destination, then pick a vehicle for each leg.</div>
 
             <!-- Dynamic Route Legs List -->
             <div id="map-routes-list" style="display:flex;flex-direction:column;gap:7px;min-width:0;">
@@ -14782,13 +14812,13 @@
                     </div>
                   </div>
                   <div style="display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 5px;">
-                    <input type="text" list="map-geo-datalist" aria-label="Origin country or city" class="map-rt-from" data-idx="${idx}" value="${rt.from || 'USA'}" placeholder="From Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #fff; font-size: 10.5px; font-weight: 700; outline: none;" />
+                    <select aria-label="Origin country or city" class="map-rt-from" data-idx="${idx}" style="width:100%;min-width:0;background:#101927;color:#fff;border:1px solid #35445a;border-radius:5px;padding:5px;font-size:11px">${placeOptions(rt.from || 'USA')}</select>
                     <span style="color: #38bdf8; font-size: 11px; font-weight: 900;">\u2192</span>
-                    <input type="text" list="map-geo-datalist" aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" value="${rt.to || 'Canada'}" placeholder="To Country..." style="width: 100%; background: rgba(0,0,0,0.5); border: 1px solid rgba(255,255,255,0.14); border-radius: 5px; padding: 4px 6px; color: #2effc6; font-size: 10.5px; font-weight: 700; outline: none;" />
+                    <select aria-label="Destination country or city" class="map-rt-to" data-idx="${idx}" style="width:100%;min-width:0;background:#101927;color:#fff;border:1px solid #35445a;border-radius:5px;padding:5px;font-size:11px">${placeOptions(rt.to || 'Canada')}</select>
                   </div>
                   <svg viewBox="0 0 240 38" width="100%" height="38" aria-hidden="true" style="display:block;background:#102338;border-radius:4px;color:${rt.color || '#38bdf8'}">
                     <path d="M0 12H240 M0 25H240 M40 0V38 M80 0V38 M120 0V38 M160 0V38 M200 0V38" stroke="#243c52"/>
-                    <path d="M16 29 Q120 -15 224 29" fill="none" stroke="currentColor" stroke-width="2"/>
+                    <path d="${!rt.mode || rt.mode === "plane" ? "M16 29 Q120 -15 224 29" : "M16 29 H224"}" fill="none" stroke="currentColor" stroke-width="2"/>
                     <circle cx="16" cy="29" r="3" fill="currentColor"/>
                     <circle cx="224" cy="29" r="3" fill="currentColor"/>
                   </svg>
@@ -14813,12 +14843,14 @@
               <button type="button" id="map-stage-btn-draw" style="flex: 1; display:inline-flex; align-items:center; justify-content:center; gap:5px; background:${data.drawOnScreenMode ? "linear-gradient(180deg,#9353F5,#823CF0)" : "rgba(255,255,255,0.06)"}; border:1px solid ${data.drawOnScreenMode ? "#9B6BFF" : "rgba(255,255,255,0.14)"}; color:${data.drawOnScreenMode ? "#fff" : "#e2e8f0"}; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:pointer;" title="Draw custom route directly on the globe">
                 <span>${data.drawOnScreenMode ? "Tracing Active" : "Trace on Globe"}</span>
               </button>
-              <select id="map-stage-sel-transit" style="background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.14); border-radius:5px; color:#e2e8f0; font-size:10px; font-weight:600; padding:4px 5px; cursor:pointer;" title="Transit Mode for On-Screen Trace">
+              <label style="display:grid;gap:2px;font-size:9px;color:#b9cce2">New traces
+              <select id="map-stage-sel-transit" style="background:rgba(0,0,0,0.55); border:1px solid rgba(255,255,255,0.14); border-radius:5px; color:#e2e8f0; font-size:10px; font-weight:600; padding:4px 5px; cursor:pointer;" aria-label="Vehicle for new traces" title="Vehicle for new traces">
                 <option value="plane" ${(data.activeTraceTransit || "plane") === "plane" ? "selected" : ""}>Plane</option>
                 <option value="ship" ${data.activeTraceTransit === "ship" ? "selected" : ""}>Ship</option>
                 <option value="train" ${data.activeTraceTransit === "train" ? "selected" : ""}>Train</option>
                 <option value="line" ${data.activeTraceTransit === "line" ? "selected" : ""}>Line</option>
               </select>
+              </label>
               <button type="button" id="map-insp-btn-undo" ${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '' : 'disabled'} style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? '#e2e8f0' : 'rgba(148,163,184,0.4)'}; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:${(typeof window.tplMapCanUndo === 'function' && window.tplMapCanUndo()) ? 'pointer' : 'not-allowed'};" title="Undo last route or trace edit">\u21a9</button>
               <button type="button" id="map-stage-btn-clear-trace" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#cbd5e1; border-radius:5px; padding:4px 7px; font-size:10px; font-weight:600; cursor:pointer;" title="Clear On-Screen Drawn Traces">Clear</button>
             </div>
@@ -15047,7 +15079,8 @@
 
       // Wire individual route rows (From Country, To Country, Transit Mode, Color, Delete)
       const syncRouteChange = (idx, field, val) => {
-        const routes = activeRoutes.map(r => Object.assign({}, r));
+        const latest = window.tplGetContextualData("map");
+        const routes = (latest.routes?.length ? latest.routes : activeRoutes).map(r => ({ ...r }));
         if (!routes[idx]) return;
         routes[idx][field] = val;
         if (field === 'from') {
@@ -15079,13 +15112,14 @@
           lat: last.toLat ?? data.lat,
           lng: last.toLng ?? data.lng
         });
+        if (field !== "color") window.tplRenderContextualInspector("map");
       };
 
       container.querySelectorAll('.map-rt-from').forEach(inp => {
-        inp.oninput = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'from', e.target.value);
+        inp.onchange = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'from', e.target.value);
       });
       container.querySelectorAll('.map-rt-to').forEach(inp => {
-        inp.oninput = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'to', e.target.value);
+        inp.onchange = (e) => syncRouteChange(parseInt(inp.dataset.idx, 10), 'to', e.target.value);
       });
       container.querySelectorAll('.map-rt-mode').forEach(sel => {
         sel.onchange = (e) => syncRouteChange(parseInt(sel.dataset.idx, 10), 'mode', e.target.value);
@@ -15096,7 +15130,7 @@
       container.querySelectorAll('.map-rt-del').forEach(btn => {
         btn.onclick = () => {
           const idx = parseInt(btn.dataset.idx, 10);
-          const routes = activeRoutes.filter((_, i) => i !== idx);
+          const routes = (window.tplGetContextualData("map").routes || activeRoutes).filter((_, i) => i !== idx);
           const locLabel = routes.map((r, i) => i === 0 ? `${r.from} \u2192 ${r.to}` : r.to).join(' \u2192 ');
           window.tplSetContextualData('map', { routes, location: locLabel });
           window.tplRenderContextualInspector('map');
