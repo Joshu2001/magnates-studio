@@ -26,6 +26,18 @@
     { id: 'ch4', code: '04 // EPILOGUE', title: 'BEYOND THE\nHORIZON', subtitle: 'EVENT HORIZON: 155.0M  |  TIMELINE COMPLETE', z: -155, accent: '#f59e0b' }
   ];
 
+  const photoRoot = '/assets/cinematic-flythrough/';
+  const galleryNodes = Array.from({length:12}, (_, i) => ({
+    id:'photo_' + (i + 1), type:'card', title:'Photo ' + (i + 1), showText:false,
+    photoIndex:i + 1, position:{x:(i % 2 ? 1 : -1) * (4.15 + i % 3 * .42),
+      y:[.8, 1.65, -1.05, -.35][i % 4], z:-7 - i * 6.4},
+    rotationY:i % 2 ? -16 : 16, scale:1 + (i % 3) * .12
+  }));
+  const clamp = (n, min = 0, max = 1) => Math.max(min, Math.min(max, n));
+  const escapeHTML = value => String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+  })[ch]);
+
   const defaults = {
     aureate: {
       flySpeed: 1.0,
@@ -51,6 +63,7 @@
   };
 
   const imgCache = new Map();
+  let imageRevision = 0;
   function ensureImage(url, onLoad) {
     if (!url) return null;
     if (imgCache.has(url)) {
@@ -59,7 +72,13 @@
     }
     const im = new Image();
     im.crossOrigin = 'anonymous';
-    im.onload = () => { if (onLoad) onLoad(); };
+    im.onload = () => {
+      imageRevision++;
+      onLoad?.();
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const canvas = stage?.querySelector('.ac3d-stage-wrap canvas');
+      canvas?.acRedraw?.();
+    };
     im.src = url;
     imgCache.set(url, im);
     return null;
@@ -182,27 +201,29 @@
   }
 
   function buildCardCanvas(nodeData) {
-    const w = 1024, h = 600, pad = 18, radius = 26;
+    const w = 1024, h = 600, pad = 18, radius = clamp(Number(nodeData.radius ?? (nodeData.photo ? 9 : 26)),0,100);
     const canvas = document.createElement('canvas');
     canvas.width = w;
     canvas.height = h;
     const ctx = canvas.getContext('2d');
-    const accent = nodeData.accent || '#f5d061';
+    const accent = nodeData.accent || (nodeData.photo ? '#cbd5e1' : '#f5d061');
 
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.clip();
 
-    const imgUrl = (nodeData.customImage || '').trim();
+    const imgUrl = (nodeData.customImage || (nodeData.photo ? photoRoot + 'card-' + (nodeData.photoIndex || 1) + '.webp' : '')).trim();
     const loaded = imgUrl ? ensureImage(imgUrl) : null;
     if (loaded) {
-      const scale = Math.max((w - pad * 2) / loaded.width, (h - pad * 2) / loaded.height);
+      const fit = nodeData.imageFit === 'Contain' ? Math.min : Math.max;
+      const scale = fit((w - pad * 2) / loaded.width, (h - pad * 2) / loaded.height) * clamp(Number(nodeData.cropZoom || 1),1,3);
       const dw = loaded.width * scale, dh = loaded.height * scale;
-      ctx.drawImage(loaded, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      ctx.drawImage(loaded, (w - dw) / 2 + Number(nodeData.cropX || 0) * w / 200, (h - dh) / 2 + Number(nodeData.cropY || 0) * h / 200, dw, dh);
     } else {
       drawProceduralBackdrop(ctx, w, h, nodeData.preset || 'boardroom');
     }
 
+    if (nodeData.showText ?? !nodeData.photo) {
     const warmTint = ctx.createLinearGradient(0, 0, w, h);
     warmTint.addColorStop(0, 'rgba(10, 10, 14, 0.35)');
     warmTint.addColorStop(0.55, 'rgba(180, 130, 35, 0.14)');
@@ -238,15 +259,16 @@
     ctx.font = '600 21px "JetBrains Mono", monospace';
     ctx.fillStyle = '#e5e7eb';
     ctx.fillText((nodeData.subtitle || '').toUpperCase(), leftMargin, h - 46, rightMargin - leftMargin);
+    }
     ctx.restore();
 
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.shadowColor = accent;
-    ctx.shadowBlur = 18;
+    ctx.shadowBlur = nodeData.photo ? 0 : 18;
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.4;
-    ctx.stroke();
+    ctx.lineWidth = Math.max(.1, Number(nodeData.frameWidth ?? (nodeData.photo ? 1 : 2.4)));
+    if (nodeData.frameWidth !== 0) ctx.stroke();
     ctx.shadowBlur = 0;
     roundRectPath(ctx, pad + 7, pad + 7, w - (pad + 7) * 2, h - (pad + 7) * 2, radius - 5);
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
@@ -332,8 +354,15 @@
   function getEngineConfig(mode, customData) {
     const base = defaults[mode];
     const src = customData || {};
+    const camera = {direction:src.direction || 'Original', easing:src.easing || 'Linear',
+      hold:Number(src.hold || 0), stop:Number(src.stop ?? .5), tool:src.tool || 'Hand',
+      background:src.background || '', waypoints:src.waypoints || [[0,0],[0,0],[0,0]], _selectedNodeId:src._selectedNodeId, _selectedChapter:src._selectedChapter};
     if (mode === 'aureate') {
       return {
+        ...camera,
+        galleryStyle:src.galleryStyle || (src.nodes?.length ? 'Dossier' : 'Photo gallery'),
+        dossierNodes:src.dossierNodes,
+        photoNodes:src.photoNodes,
         flySpeed: Number(src.flySpeed ?? base.flySpeed),
         starCount: Number(src.starCount ?? base.starCount),
         dustIntensity: Number(src.dustIntensity ?? base.dustIntensity),
@@ -342,10 +371,11 @@
         enableParallax: src.enableParallax !== undefined ? Boolean(src.enableParallax) : base.enableParallax,
         showPath: src.showPath !== undefined ? Boolean(src.showPath) : base.showPath,
         accentColor: src.accentColor || base.accentColor,
-        nodes: Array.isArray(src.nodes) && src.nodes.length ? src.nodes : base.nodes
+        nodes: structuredClone(Array.isArray(src.nodes) && src.nodes.length ? src.nodes : (src.galleryStyle === 'Dossier' ? base.nodes : galleryNodes))
       };
     }
     return {
+      ...camera,
       flySpeed: Number(src.flySpeed ?? base.flySpeed),
       fogDensity: Number(src.fogDensity ?? base.fogDensity),
       dustCount: Number(src.dustCount ?? base.dustCount),
@@ -353,7 +383,7 @@
       artifactSpinSpeed: Number(src.artifactSpinSpeed ?? base.artifactSpinSpeed),
       goldAccent: src.goldAccent || base.goldAccent,
       cyanAccent: src.cyanAccent || base.cyanAccent,
-      chapters: Array.isArray(src.chapters) && src.chapters.length ? src.chapters : base.chapters
+      chapters: Array.isArray(src.chapters) && src.chapters.length ? structuredClone(src.chapters) : structuredClone(base.chapters)
     };
   }
 
@@ -529,23 +559,31 @@
 
   function syncNodesToInstance(inst, cfg) {
     const THREE = window.THREE;
-    const sig = JSON.stringify(inst.mode === 'aureate' ? cfg.nodes : cfg.chapters);
+    const sig = JSON.stringify([imageRevision, cfg.galleryStyle, inst.mode === 'aureate' ? cfg.nodes : cfg.chapters]);
     if (inst.cfgSignature === sig) return;
     inst.cfgSignature = sig;
 
-    while (inst.nodesGroup.children.length) inst.nodesGroup.remove(inst.nodesGroup.children[0]);
+    while (inst.nodesGroup.children.length) {
+      const old = inst.nodesGroup.children[0];
+      old.traverse(item => {
+        item.geometry?.dispose();
+        item.material?.map?.dispose();
+        item.material?.dispose();
+      });
+      inst.nodesGroup.remove(old);
+    }
 
     if (inst.mode === 'aureate') {
       cfg.nodes.forEach((nodeData) => {
         const grp = new THREE.Group();
-        grp.userData = { nodeType: nodeData.type };
+        grp.userData = { nodeType: nodeData.type, contentId:nodeData.id };
         if (nodeData.type === 'card') {
-          const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData));
+          const tex = new THREE.CanvasTexture(buildCardCanvas({...nodeData,photo:cfg.galleryStyle === 'Photo gallery'}));
           tex.anisotropy = 4;
           grp.add(new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.28), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide })));
           const back = new THREE.Mesh(new THREE.BoxGeometry(5.46, 3.14, 0.06), new THREE.MeshStandardMaterial({ color: 0x09090d, metalness: 0.8, roughness: 0.25 }));
           back.position.z = -0.045;
-          grp.add(back);
+          if (cfg.galleryStyle !== 'Photo gallery') grp.add(back); else {back.geometry.dispose();back.material.dispose();}
         } else if (nodeData.type === 'text') {
           const tex = new THREE.CanvasTexture(buildFloatingTextCanvas(nodeData));
           tex.anisotropy = 4;
@@ -579,7 +617,9 @@
         tex.anisotropy = 4;
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
         const xOff = idx === 0 || idx === 4 ? 0 : (idx % 2 === 1 ? -2.8 : 2.8);
-        mesh.position.set(xOff, idx === 3 ? -0.9 : 0.4, ch.z - 6);
+        mesh.userData.contentId = ch.id;
+        mesh.position.set(ch.x ?? xOff, ch.y ?? (idx === 3 ? -0.9 : 0.4), ch.z - 6);
+        mesh.scale.setScalar(ch.scale || 1);
         mesh.rotation.y = xOff === 0 ? 0 : (xOff < 0 ? 0.14 : -0.14);
         inst.nodesGroup.add(mesh);
       });
@@ -589,8 +629,21 @@
   function renderFrameToCanvas(canvas, mode, customData, timeSec, durationSec) {
     const cfg = getEngineConfig(mode, customData);
     const dur = Math.max(0.5, Number(durationSec) || 8);
-    const progress = Math.max(0, Math.min(1, ((Number(timeSec) || 0) * cfg.flySpeed) / dur));
+    const elapsedProgress = clamp(((Number(timeSec) || 0) * cfg.flySpeed) / dur);
+    const hold = clamp(cfg.hold / dur,0,.8), begin = cfg.stop * (1 - hold);
+    let progress = clamp((elapsedProgress - clamp(elapsedProgress - begin, 0, hold)) / (1 - hold));
+    if (cfg.easing === 'Ease in and out') progress = progress * progress * (3 - 2 * progress);
+    if (canvas.acProgress != null && window.topCustomizerState?.is3DMode && !window.topCustomizerState.isPlaying) {
+      progress = canvas.acProgress;
+    }
 
+    if (canvas.closest('#tpl-modal-preview-stage') && (!window.topCustomizerState?.is3DMode || window.topCustomizerState.isPlaying)) {
+      canvas.acFocus = null;
+      canvas.acProgress = null;
+    }
+    canvas.acRendered = progress;
+    canvas.acRedraw = () => renderFrameToCanvas(canvas,mode,
+      canvas.closest('#tpl-modal-preview-stage') ? window.tplGetContextualData?.(mode === 'aureate' ? 'cinematic-card-flythrough' : 'spatial-3d-motion-suite') ?? customData : customData,timeSec,durationSec);
     let inst = instances.get(canvas);
     if (!inst || inst.mode !== mode) {
       inst = createThreeInstance(canvas, mode, cfg);
@@ -615,7 +668,17 @@
       inst._lastH = canvas.height;
     }
 
-    inst.scene.fog.density = cfg.fogDensity;
+    const gallery = mode === 'aureate' && cfg.galleryStyle === 'Photo gallery';
+    const backgroundUrl = cfg.background || (gallery ? photoRoot + 'atmosphere.webp' : '');
+    const backdrop = ensureImage(backgroundUrl);
+    if (inst.backgroundSource !== backdrop) {
+      inst.backgroundSource = backdrop;
+      inst.backgroundTexture?.dispose();
+      inst.backgroundTexture = backdrop ? new window.THREE.Texture(backdrop) : null;
+      if (inst.backgroundTexture) inst.backgroundTexture.needsUpdate = true;
+      inst.scene.background = inst.backgroundTexture || new window.THREE.Color(mode === 'aureate' ? '#050507' : '#06070a');
+    }
+    inst.scene.fog.density = gallery ? cfg.fogDensity * .55 : cfg.fogDensity;
     syncNodesToInstance(inst, cfg);
 
     const elapsed = Number(timeSec) || 0;
@@ -626,7 +689,7 @@
       inst.camera.lookAt(lookPt.x, lookPt.y - 0.15, lookPt.z - 10.0);
 
       if (inst.floorRingsGroup) {
-        inst.floorRingsGroup.visible = cfg.showRings;
+        inst.floorRingsGroup.visible = cfg.showRings && !gallery;
         inst.floorRingsGroup.rotation.y = elapsed * 0.035;
       }
       if (inst.dustSystem) {
@@ -634,7 +697,7 @@
         inst.dustSystem.rotation.y = Math.sin(elapsed * 0.15) * 0.04;
         inst.dustSystem.position.y = Math.sin(elapsed * 0.4) * 0.25;
       }
-      if (inst.pathLine) inst.pathLine.material.opacity = cfg.showPath ? 0.28 : 0.0;
+      if (inst.pathLine) inst.pathLine.material.opacity = cfg.showPath && !gallery ? 0.28 : 0.0;
 
       inst.nodesGroup.children.forEach((grp) => {
         const t = grp.userData.nodeType;
@@ -699,7 +762,129 @@
       if (inst.starField) inst.starField.rotation.z = elapsed * 0.015;
     }
 
+    const direction = {'Left to right':[1,0], 'Right to left':[-1,0],
+      'Bottom to top':[0,1], 'Top to bottom':[0,-1]}[cfg.direction];
+    if (direction) {
+      inst.camera.position.x += (progress - .5) * 8 * direction[0];
+      inst.camera.position.y += (progress - .5) * 5 * direction[1];
+    }
+    if (cfg.direction === 'Custom path') {
+      const middle = progress < .5 ? 0 : 1;
+      const t = progress * 2 - middle;
+      const blend = t * t * (3 - 2 * t);
+      const [a,b] = cfg.waypoints.slice(middle,middle + 2);
+      if (a && b) {
+        inst.camera.position.x += Number(a[0]) * (1 - blend) + Number(b[0]) * blend;
+        inst.camera.position.y += Number(a[1]) * (1 - blend) + Number(b[1]) * blend;
+      }
+    }
+    if (canvas.acFocus && window.topCustomizerState?.is3DMode && !window.topCustomizerState.isPlaying) {
+      const target = inst.nodesGroup.children.find(node => node.userData.contentId === canvas.acFocus);
+      if (target) {
+        inst.camera.position.set(target.position.x, target.position.y, target.position.z + 10);
+        inst.camera.lookAt(target.position);
+      }
+    }
+    const selected = canvas.closest('#tpl-modal-preview-stage') && window.topCustomizerState?.is3DMode
+      && !window.topCustomizerState.isPlaying
+      ? inst.nodesGroup.children.find(node => node.userData.contentId === (mode === 'aureate' ? cfg._selectedNodeId : cfg._selectedChapter))
+      : null;
+    if (selected) {
+      if (!inst.selectionBox) {
+        inst.selectionBox = new window.THREE.BoxHelper(selected, 0xb59aff);
+        inst.scene.add(inst.selectionBox);
+      }
+      inst.selectionBox.setFromObject(selected);
+    }
+    if (inst.selectionBox) inst.selectionBox.visible = Boolean(selected);
     inst.renderer.render(inst.scene, inst.camera);
+  }
+
+  function bindStage(canvas, mode) {
+    const id = mode === 'aureate' ? 'cinematic-card-flythrough' : 'spatial-3d-motion-suite';
+    const active = () => window.topCustomizerState?.is3DMode && !window.topCustomizerState.isPlaying && instances.has(canvas);
+    const read = () => getEngineConfig(mode, window.tplGetContextualData?.(id));
+    let drag;
+    canvas.style.touchAction = 'none';
+    const ray = event => {
+      const rect = canvas.getBoundingClientRect();
+      const point = new window.THREE.Vector2((event.clientX - rect.left) / rect.width * 2 - 1,
+        1 - (event.clientY - rect.top) / rect.height * 2);
+      const caster = new window.THREE.Raycaster();
+      caster.setFromCamera(point, instances.get(canvas).camera);
+      return caster;
+    };
+    const select = (object, position) => {
+      const cfg = read();
+      const key = mode === 'aureate' ? 'nodes' : 'chapters';
+      const selected = object?.userData.contentId;
+      if (position && selected) {
+        const item = cfg[key].find(node => node.id === selected);
+        if (item && key === 'nodes') Object.assign(item.position, {x:position.x,y:position.y});
+        if (item && key === 'chapters') Object.assign(item, {x:position.x,y:position.y});
+      }
+      window.tplSetContextualData?.(id, {...cfg, [mode === 'aureate' ? '_selectedNodeId' : '_selectedChapter']:selected});
+      canvas.closest('#tpl-modal-preview-stage')?.acSelect?.();
+      canvas.acRedraw?.();
+    };
+    canvas.addEventListener('wheel', event => {
+      if (!active()) return;
+      event.preventDefault();
+      canvas.acFocus = null;
+      canvas.acProgress = clamp((canvas.acProgress ?? canvas.acRendered ?? 0) + event.deltaY * .001);
+      canvas.acRedraw?.();
+    }, {passive:false});
+    canvas.addEventListener('pointerdown', event => {
+      if (!active() || event.button !== 0 || drag) return;
+      event.stopPropagation();
+      const inst = instances.get(canvas);
+      const tool = read().tool;
+      const caster = ray(event);
+      const hit = caster.intersectObjects(inst.nodesGroup.children,true)[0];
+      let object = hit?.object;
+      while (object?.parent && object.parent !== inst.nodesGroup) object = object.parent;
+      const plane = object && new window.THREE.Plane(new window.THREE.Vector3(0,0,1), -object.position.z);
+      const start = plane && caster.ray.intersectPlane(plane,new window.THREE.Vector3());
+      drag = {id:event.pointerId, x:event.clientX, y:event.clientY, progress:canvas.acProgress ?? canvas.acRendered ?? 0,
+        tool, object:object?.userData.contentId ? object : null, plane, start, origin:object?.position.clone()};
+      canvas.setPointerCapture(event.pointerId);
+    });
+    canvas.addEventListener('pointermove', event => {
+      if (drag?.id !== event.pointerId || !active()) return;
+      const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+      if (!drag.moved && Math.hypot(dx,dy) < 4) return;
+      drag.moved = true;
+      if (drag.tool === 'Hand') {
+        canvas.acFocus = null;
+        const delta = Math.abs(dy) >= Math.abs(dx) ? dy : dx;
+        canvas.acProgress = clamp(drag.progress - delta / Math.max(1,canvas.clientHeight));
+        canvas.acRedraw?.();
+      } else if (drag.object && drag.start) {
+        const point = ray(event).ray.intersectPlane(drag.plane,new window.THREE.Vector3());
+        if (point) {
+          drag.position = point.sub(drag.start).add(drag.origin);
+          drag.object.position.copy(drag.position);
+          const inst = instances.get(canvas);
+          if (inst.selectionBox?.visible) inst.selectionBox.setFromObject(drag.object);
+          inst.renderer.render(inst.scene,inst.camera);
+        }
+      }
+    });
+    canvas.addEventListener('pointerup', event => {
+      if (drag?.id !== event.pointerId) return;
+      if (!drag.moved || drag.position) {
+        if (drag.tool === 'Hand') canvas.acFocus = drag.object?.userData.contentId;
+        select(drag.object,drag.position);
+      }
+      drag = null;
+    });
+    canvas.addEventListener('lostpointercapture', () => {
+      if (drag?.position) {
+        drag.object.position.copy(drag.origin);
+        canvas.acRedraw?.();
+      }
+      drag = null;
+    });
   }
 
   function mountStage(stageEl, mode, customData, durationSec) {
@@ -716,7 +901,8 @@
       cv.height = 720;
       cv.style.cssText = 'width:100%;height:100%;display:block;object-fit:cover;';
       const vig = document.createElement('div');
-      vig.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 48%,rgba(5,5,7,0.72) 100%);';
+      vig.style.cssText = 'position:absolute;inset:0;pointer-events:none;background:radial-gradient(circle at center,transparent 48%,rgba(5,5,7,0.38) 100%);';
+      bindStage(cv, mode);
       wrap.append(cv, vig);
       stageEl.appendChild(wrap);
     }
@@ -774,7 +960,7 @@
 
     const secStyle = 'padding:12px;border-radius:10px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);display:flex;flex-direction:column;gap:10px;';
     const inpStyle = 'width:100%;padding:7px 10px;border-radius:7px;background:#0a0c12;border:1px solid rgba(255,255,255,0.14);color:#f8fafc;font-size:12px;outline:none;';
-    const lblStyle = 'font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:#f5d061;display:block;margin-bottom:4px;';
+    const lblStyle = 'font-size:12px;font-weight:600;color:#cbd5e1;display:block;margin-bottom:4px;';
 
     if (isAureate) {
       let selId = raw._selectedNodeId || cfg.nodes[0]?.id;
@@ -785,42 +971,47 @@
         if (!node) return;
         selId = node.id;
         const pills = cfg.nodes.map((n, i) =>
-          `<button type="button" data-nid="${n.id}" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer;border:1px solid ${n.id === selId ? '#f5d061' : 'rgba(255,255,255,0.12)'};background:${n.id === selId ? 'rgba(245,208,97,0.18)' : 'rgba(0,0,0,0.4)'};color:${n.id === selId ? '#fce588' : '#cbd5e1'};">${i + 1}. ${(n.title || n.type).replace(/\n/g, ' ').slice(0, 18)}</button>`
+          `<button type="button" data-nid="${escapeHTML(n.id)}" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer;border:1px solid ${n.id === selId ? ' #a78bfa' : 'rgba(255,255,255,0.12)'};background:${n.id === selId ? 'rgba(167,139,250,0.18)' : 'rgba(0,0,0,0.4)'};color:${n.id === selId ? '#e9ddff' : '#cbd5e1'};">${n.photoIndex ? `<img alt="" src="${photoRoot}card-${Number(n.photoIndex)}.webp" style="display:block;width:62px;height:34px;object-fit:cover;border-radius:3px;">` : ''}${escapeHTML((n.title || n.type).replace(/\n/g, ' ').slice(0, 18))}</button>`
         ).join('');
         contentBox.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;gap:5px;">${pills}</div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button type="button" data-add="card" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(245,208,97,0.16);border:1px solid rgba(245,208,97,0.4);color:#fce588;cursor:pointer;">+ Card</button>
+            <button type="button" data-add="card" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(167,139,250,0.16);border:1px solid rgba(167,139,250,0.4);color:#e9ddff;cursor:pointer;">+ Card</button>
             <button type="button" data-add="text" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;cursor:pointer;">+ 3D Text</button>
             <button type="button" data-add="ring" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:700;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#e2e8f0;cursor:pointer;">+ Ring</button>
-            <button type="button" data-del="${node.id}" style="margin-left:auto;padding:4px 8px;border-radius:6px;font-size:10.5px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;cursor:pointer;">Delete</button>
+            <button type="button" data-del="${escapeHTML(node.id)}" style="margin-left:auto;padding:4px 8px;border-radius:6px;font-size:10.5px;background:rgba(239,68,68,0.14);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;cursor:pointer;">Delete</button>
           </div>
-          <div><span style="${lblStyle}">Gold Kicker</span><input type="text" data-k="kicker" value="${(node.kicker || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Headline</span><input type="text" data-k="title" value="${(node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
+          <div><span style="${lblStyle}">Card label</span><input type="text" data-k="kicker" value="${escapeHTML((node.kicker || '').replace(/"/g, '&quot;'))}" style="${inpStyle}"></div>
+          <div><span style="${lblStyle}">Headline</span><input type="text" data-k="title" value="${escapeHTML((node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;'))}" style="${inpStyle}"></div>
           ${node.type === 'card' ? `
-            <div><span style="${lblStyle}">Data Metric / Subtext</span><input type="text" data-k="subtitle" value="${(node.subtitle || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
+            <div><span style="${lblStyle}">Caption</span><input type="text" data-k="subtitle" value="${escapeHTML((node.subtitle || '').replace(/"/g, '&quot;'))}" style="${inpStyle}"></div>
             <div><span style="${lblStyle}">Card Backdrop Preset</span>
               <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
-                ${['boardroom', 'vault', 'skyline', 'network'].map((p) => `<button type="button" data-preset="${p}" style="padding:5px 4px;border-radius:6px;font-size:10px;cursor:pointer;border:1px solid ${node.preset === p && !node.customImage ? '#f5d061' : 'rgba(255,255,255,0.12)'};background:${node.preset === p && !node.customImage ? 'rgba(245,208,97,0.16)' : '#0a0c12'};color:#e2e8f0;">${p}</button>`).join('')}
+                ${['boardroom', 'vault', 'skyline', 'network'].map((p) => `<button type="button" data-preset="${p}" style="padding:5px 4px;border-radius:6px;font-size:10px;cursor:pointer;border:1px solid ${node.preset === p && !node.customImage ? ' #a78bfa' : 'rgba(255,255,255,0.12)'};background:${node.preset === p && !node.customImage ? 'rgba(167,139,250,0.16)' : '#0a0c12'};color:#e2e8f0;">${p}</button>`).join('')}
               </div>
             </div>
             <div><span style="${lblStyle}">Upload Custom Image</span><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
           ` : ''}
+          <details><summary>Card style and position</summary>
+          ${node.type === 'card' ? `<label>Show card text <input type="checkbox" data-k="showText" ${node.showText !== false ? 'checked' : ''}></label>
+            <label>Frame color <input type="color" data-k="accent" value="${escapeHTML(node.accent || '#cbd5e1')}"></label>
+            ${[['frameWidth','Frame width',0,20,1],['radius','Corner radius',0,100,9],['cropZoom','Image zoom',1,3,1],['cropX','Image horizontal offset',-100,100,0],['cropY','Image vertical offset',-100,100,0]].map(([key,label,min,max,initial]) => `<label style="${lblStyle}">${label}<input type="number" min="${min}" max="${max}" step=".1" style="${inpStyle}" data-k="${key}" value="${Number(node[key] ?? initial)}"></label>`).join('')}` : ''}
           <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            <div><span style="${lblStyle}">Pos X</span><input type="number" step="0.5" data-pos="x" value="${node.position.x}" style="${inpStyle}"></div>
-            <div><span style="${lblStyle}">Pos Y</span><input type="number" step="0.5" data-pos="y" value="${node.position.y}" style="${inpStyle}"></div>
-            <div><span style="${lblStyle}">Pos Z</span><input type="number" step="1" data-pos="z" value="${node.position.z}" style="${inpStyle}"></div>
+            <div><span style="${lblStyle}">Horizontal</span><input type="number" step="0.5" data-pos="x" value="${node.position.x}" style="${inpStyle}"></div>
+            <div><span style="${lblStyle}">Vertical</span><input type="number" step="0.5" data-pos="y" value="${node.position.y}" style="${inpStyle}"></div>
+            <div><span style="${lblStyle}">Depth</span><input type="number" step="1" data-pos="z" value="${node.position.z}" style="${inpStyle}"></div>
           </div>
           <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
             <div><span style="${lblStyle}">Yaw (deg)</span><input type="number" step="5" data-k="rotationY" value="${node.rotationY || 0}" style="${inpStyle}"></div>
             <div><span style="${lblStyle}">Scale</span><input type="number" step="0.1" min="0.2" max="3" data-k="scale" value="${node.scale || 1}" style="${inpStyle}"></div>
           </div>
+          </details>
         `;
         contentBox.querySelectorAll('[data-nid]').forEach((b) => b.onclick = () => { selId = b.dataset.nid; commit({ _selectedNodeId: selId }); renderNodeEditor(); });
         contentBox.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
           const t = b.dataset.add;
           const id = `${t}_${Date.now().toString().slice(-4)}`;
-          cfg.nodes.push({ id, type: t, kicker: 'NEW INVESTIGATION', title: t === 'card' ? 'EMERGING EVIDENCE' : 'CRITICAL INTERCEPT', subtitle: 'VERIFIED TELEMETRY', preset: 'vault', customImage: '', accent: '#f5d061', position: { x: 0, y: 0.4, z: -24 }, rotationY: 0, scale: 1 });
+          cfg.nodes.push({ id, type: t, kicker: 'NEW INVESTIGATION', title: t === 'card' ? 'EMERGING EVIDENCE' : 'CRITICAL INTERCEPT', subtitle: 'VERIFIED TELEMETRY', preset: 'vault', customImage: '', accent: ' #a78bfa', position: { x: 0, y: 0.4, z: -24 }, rotationY: 0, scale: 1 });
           selId = id;
           commit({ nodes: cfg.nodes, _selectedNodeId: id });
           renderNodeEditor();
@@ -835,7 +1026,8 @@
         });
         contentBox.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', () => {
           const k = el.dataset.k;
-          node[k] = el.type === 'number' ? Number(el.value) : el.value;
+          if (!el.checkValidity()) return;
+          node[k] = el.type === 'checkbox' ? el.checked : el.type === 'number' ? Number(el.value) : el.value;
           commit({ nodes: cfg.nodes });
         }));
         contentBox.querySelectorAll('[data-pos]').forEach((el) => el.addEventListener('input', () => {
@@ -861,6 +1053,11 @@
           rd.readAsDataURL(f);
         });
       };
+      panes.content.acSelect = () => {
+        Object.assign(cfg,getEngineConfig(mode,window.tplGetContextualData?.(tplId)));
+        selId = cfg._selectedNodeId || selId;
+        renderNodeEditor();
+      };
       renderNodeEditor();
       panes.content.appendChild(contentBox);
 
@@ -877,26 +1074,31 @@
       </div>`;
     } else {
       // CHRONICLE 3D Inspector
-      let selIdx = 0;
+      let selIdx = Math.max(0,cfg.chapters.findIndex(ch => ch.id === cfg._selectedChapter));
       const cBox = document.createElement('div');
       cBox.style.cssText = secStyle;
       const renderChapEditor = () => {
         const ch = cfg.chapters[selIdx] || cfg.chapters[0];
         const pills = cfg.chapters.map((c, i) =>
-          `<button type="button" data-ci="${i}" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer;border:1px solid ${i === selIdx ? '#fbbf24' : 'rgba(255,255,255,0.12)'};background:${i === selIdx ? 'rgba(251,191,36,0.18)' : 'rgba(0,0,0,0.4)'};color:${i === selIdx ? '#fde68a' : '#cbd5e1'};">${c.code.split(' ')[0]}</button>`
+          `<button type="button" data-ci="${i}" style="padding:4px 8px;border-radius:6px;font-size:10.5px;font-weight:600;cursor:pointer;border:1px solid ${i === selIdx ? '#a78bfa' : 'rgba(255,255,255,0.12)'};background:${i === selIdx ? 'rgba(167,139,250,0.18)' : 'rgba(0,0,0,0.4)'};color:${i === selIdx ? '#e9ddff' : '#cbd5e1'};">${escapeHTML(c.code.split(' ')[0])}</button>`
         ).join('');
         cBox.innerHTML = `
           <div style="display:flex;flex-wrap:wrap;gap:5px;">${pills}</div>
-          <div><span style="${lblStyle}">Chapter Code</span><input type="text" data-ck="code" value="${(ch.code || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Chapter Headline</span><input type="text" data-ck="title" value="${(ch.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Telemetry / Data Strip</span><input type="text" data-ck="subtitle" value="${(ch.subtitle || '').replace(/"/g, '&quot;')}" style="${inpStyle}"></div>
-          <div><span style="${lblStyle}">Accent Color</span><input type="color" data-ck="accent" value="${ch.accent || '#fbbf24'}"></div>
+          <div><span style="${lblStyle}">Chapter Code</span><input type="text" data-ck="code" value="${escapeHTML((ch.code || '').replace(/"/g, '&quot;'))}" style="${inpStyle}"></div>
+          <div><span style="${lblStyle}">Chapter Headline</span><input type="text" data-ck="title" value="${escapeHTML((ch.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;'))}" style="${inpStyle}"></div>
+          <div><span style="${lblStyle}">Telemetry / Data Strip</span><input type="text" data-ck="subtitle" value="${escapeHTML((ch.subtitle || '').replace(/"/g, '&quot;'))}" style="${inpStyle}"></div>
+          <div><span style="${lblStyle}">Accent Color</span><input type="color" data-ck="accent" value="${ch.accent || '#a78bfa'}"></div>
         `;
-        cBox.querySelectorAll('[data-ci]').forEach((b) => b.onclick = () => { selIdx = Number(b.dataset.ci); renderChapEditor(); });
+        cBox.querySelectorAll('[data-ci]').forEach((b) => b.onclick = () => { selIdx = Number(b.dataset.ci); commit({_selectedChapter:cfg.chapters[selIdx]?.id}); renderChapEditor(); });
         cBox.querySelectorAll('[data-ck]').forEach((el) => el.addEventListener('input', () => {
           ch[el.dataset.ck] = el.value;
           commit({ chapters: cfg.chapters });
         }));
+      };
+      panes.content.acSelect = () => {
+        Object.assign(cfg,getEngineConfig(mode,window.tplGetContextualData?.(tplId)));
+        selIdx = Math.max(0,cfg.chapters.findIndex(ch => ch.id === cfg._selectedChapter));
+        renderChapEditor();
       };
       renderChapEditor();
       panes.content.appendChild(cBox);
@@ -913,6 +1115,139 @@
         <span style="font-size:11.5px;color:#94a3b8;">Includes Refractive Monolith, Cyan/Gold Gyroscope, 3D Data Constellation, and Horizon Singularity Portal.</span>
       </div>`;
     }
+
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    if (stage) stage.acSelect = panes.content.acSelect;
+    const viewCanvas = () => stage?.querySelector('.ac3d-stage-wrap canvas');
+    const addButton = (parent, label, action) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.textContent = label;
+      el.className = 'rg-ctx-tool-btn';
+      el.addEventListener('click', action);
+      parent.append(el);
+      return el;
+    };
+    const tools = document.createElement('div');
+    tools.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px';
+    panes.motion.prepend(tools);
+    const hand = addButton(tools, 'Hand', () => chooseTool('Hand'));
+    const select = addButton(tools, 'Select', () => chooseTool('Select'));
+    const syncTool = () => {
+      hand.setAttribute('aria-pressed', String(cfg.tool === 'Hand'));
+      select.setAttribute('aria-pressed', String(cfg.tool === 'Select'));
+    };
+    const chooseTool = tool => { commit({tool}); syncTool(); };
+    syncTool();
+    addButton(tools, 'Reset view', () => {
+      const cv = viewCanvas();
+      if (!cv) return;
+      cv.acFocus = null;
+      cv.acProgress = null;
+      cv.acRedraw?.();
+    });
+    addButton(tools, 'Focus selection', () => {
+      const cv = viewCanvas();
+      if (!cv) return;
+      cv.acFocus = isAureate ? cfg._selectedNodeId || cfg.nodes[0]?.id : cfg._selectedChapter || cfg.chapters[0]?.id;
+      cv.acRedraw?.();
+    });
+
+    const directions = {'Original':[.24,-.12],'Left to right':[.62,0],'Right to left':[-.62,0],
+      'Bottom to top':[0,-.55],'Top to bottom':[0,.55],'Custom path':[.5,-.35]};
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px';
+    tools.after(grid);
+    const directionButtons = [];
+    for (const [label,[dx,dy]] of Object.entries(directions)) {
+      const tile = addButton(grid,label,() => {
+        const cv = viewCanvas();
+        if (cv) {cv.acFocus = null; cv.acProgress = null;}
+        commit({direction:label});
+        directionButtons.forEach(([name,button]) => button.setAttribute('aria-pressed',String(name === label)));
+      });
+      tile.style.cssText = 'height:auto;min-height:56px;display:grid;justify-items:center;padding:5px;overflow:hidden';
+      tile.setAttribute('aria-pressed', String(cfg.direction === label));
+      directionButtons.push([label,tile]);
+      const stageIcon = document.createElement('span');
+      stageIcon.style.cssText = 'position:relative;display:block;width:76px;height:28px;background:#111827;border:1px solid #475569;border-radius:4px';
+      const dot = document.createElement('span');
+      dot.style.cssText = 'position:absolute;left:50%;top:50%;width:7px;height:7px;background:#c4b5fd;border-radius:50%';
+      stageIcon.append(dot);
+      tile.prepend(stageIcon);
+      const a = [dx * 40,dy * 18];
+      if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        dot.animate([{transform:`translate(${-a[0]}px,${-a[1]}px)`,scale:label === 'Original' ? .45 : 1},
+          {transform:`translate(${a[0]}px,${a[1]}px)`,scale:label === 'Original' ? 1.5 : 1}],
+        {duration:1350,iterations:Infinity,direction:'alternate',easing:'ease-in-out'});
+      }
+    }
+    const advanced = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = 'Camera timing';
+    advanced.append(summary);
+    const field = (parent,label,input) => {
+      const row = document.createElement('label');
+      row.style.cssText = 'display:flex;flex-direction:column;gap:4px;margin:6px 0;color:#cbd5e1;font-size:12px';
+      input.style.cssText = inpStyle;
+      row.append(label,input);
+      parent.append(row);
+    };
+    const easing = document.createElement('select');
+    for (const option of ['Linear','Ease in and out']) easing.add(new Option(option));
+    easing.value = cfg.easing;
+    easing.onchange = () => commit({easing:easing.value});
+    field(advanced,'Easing',easing);
+    for (const [key,label,min,max,step] of [['hold','Hold (seconds)',0,8,.1],['stop','Hold position',0,1,.01]]) {
+      const input = document.createElement('input');
+      Object.assign(input,{type:'number',min,max,step,value:cfg[key]});
+      input.onchange = () => {if (input.checkValidity()) commit({[key]:Number(input.value)});};
+      field(advanced,label,input);
+    }
+    for (let i = 0; i < 3; i++) {
+      for (let axis = 0; axis < 2; axis++) {
+        const input = document.createElement('input');
+        Object.assign(input,{type:'number',min:-12,max:12,step:.1,value:cfg.waypoints[i]?.[axis] ?? 0});
+        input.onchange = () => {
+          if (!input.checkValidity()) return;
+          const next = cfg.waypoints.map(point => [...point]);
+          next[i][axis] = Number(input.value);
+          commit({direction:'Custom path',waypoints:next});
+          directionButtons.forEach(([name,button]) => button.setAttribute('aria-pressed',String(name === cfg.direction)));
+        };
+        field(advanced, ['Start','Middle','End'][i] + (axis ? ' height' : ' horizontal offset'),input);
+      }
+    }
+    panes.motion.append(advanced);
+
+    const look = document.createElement('div');
+    look.style.cssText = secStyle;
+    panes.look.prepend(look);
+    if (isAureate) {
+      const style = document.createElement('select');
+      for (const value of ['Photo gallery','Dossier']) style.add(new Option(value));
+      style.value = cfg.galleryStyle;
+      style.onchange = () => {
+        const photo = style.value === 'Photo gallery';
+        const saved = cfg.galleryStyle === 'Photo gallery' ? {photoNodes:cfg.nodes} : {dossierNodes:cfg.nodes};
+        const nodes = structuredClone(photo ? cfg.photoNodes || galleryNodes : cfg.dossierNodes || AUREATE_DEFAULT_NODES);
+        commit({...saved,galleryStyle:style.value,nodes,_selectedNodeId:nodes[0]?.id});
+        panes.content.acSelect?.();
+      };
+      field(look,'Card style',style);
+    }
+    const background = document.createElement('input');
+    background.type = 'file';
+    background.accept = 'image/*';
+    background.onchange = () => {
+      const file = background.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => commit({background:String(reader.result)});
+      reader.readAsDataURL(file);
+    };
+    field(look,'Replace scene background',background);
+    addButton(look,'Restore backdrop',() => {background.value = ''; commit({background:''});});
 
     [panes.motion, panes.look, panes.effects].forEach((pane) => {
       pane.querySelectorAll('[data-m]').forEach((el) => el.addEventListener('input', () => commit({ [el.dataset.m]: Number(el.value) })));
