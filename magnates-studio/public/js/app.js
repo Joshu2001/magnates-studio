@@ -31736,6 +31736,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           </div>
         </div>
       </div>`;
+      const balanceRoot = fxContainer.querySelector('.tpl-balance');
+      window.RegaarderBalanceSheet?.prepare(balanceRoot, window.tplGetContextualData?.('balance') || {});
       if (typeof window.tplFitBalanceSheet === 'function') {
         window.tplFitBalanceSheet(fxContainer.querySelector('.tpl-balance'));
       }
@@ -34786,6 +34788,9 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         root.style.setProperty('--ceo-role-in', String(role));
         root.style.setProperty('--ceo-fog-x', String(2.8*Math.sin(tt*.55))+'%');
       }
+    }
+    if (tplId === 'balance' && !fxContainer.closest('#tpl-modal-preview-stage')) {
+      window.RegaarderBalanceSheet?.step(fxContainer.querySelector('.tpl-balance'), t, window.tplGetContextualData?.(tplId) || {});
     }
     if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
       window.stepMatchCutMaskAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
@@ -40127,6 +40132,10 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     );
   }
 
+  if (tplId === 'balance') {
+    const root = document.querySelector('#tpl-modal-preview-stage .tpl-balance');
+    window.RegaarderBalanceSheet?.step(root, localSceneT, window.tplGetContextualData?.(tplId) || {});
+  }
   if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepMatchCutMaskAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));

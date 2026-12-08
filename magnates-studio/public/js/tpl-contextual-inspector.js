@@ -643,6 +643,10 @@
         // 5. Balance Sheet Breakdown
     'balance': {
       type: 'balance',
+      bgPreset: 'default',
+      backdropStyle: 'default',
+      fxEmbers: false,
+      bottomFireGlow: false,
       theme: 'archival',
       company: 'APPLE INC.',
       period: 'FORM 10-K \u00b7 FISCAL 2024',
@@ -9604,6 +9608,9 @@
           }
         }
       }
+      window.RegaarderBalanceSheet?.prepare(balRoot, data);
+      const balanceTime = Number(window.topCustomizerState?.currentTime || 0);
+      window.RegaarderBalanceSheet?.step(balRoot, balanceTime, data);
     } else if (tplId === 'compound') {
       const v = fxc.querySelector('.ci-val, .ci-amount'); if (v) v.textContent = data.futureVal;
       const subs = fxc.querySelectorAll('.ci-sub');
@@ -16002,26 +16009,19 @@
       }
 
       container.innerHTML = `
-        <div style="background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.12); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
-          <!-- Header -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 13px;">🏛️</span>
-              <span style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">BALANCE SHEET CONTROLS</span>
-            </div>
-            <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.15); border: 1px solid rgba(16,185,129,0.3); padding: 1px 6px; border-radius: 4px;">TOP PRIORITY</span>
-          </div>
-
-          <!-- Tab Bar -->
-          ${tabNavHtml}
-
-          <!-- Tab Active Panel -->
-          ${tabContentHtml}
-
-          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
-        </div>
+        <details open data-rm-preserve="true" class="motion-effect-controls rg-inspector-section">
+          <summary>Balance Sheet Breakdown</summary>
+          ${window.RegaarderBalanceSheet?.controls(data) || ''}
+          <details class="rg-inspector-section">
+            <summary>Table, cards and scene options</summary>
+            ${tabNavHtml}
+            ${tabContentHtml}
+          </details>
+        </details>
+        ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
       `;
 
+      window.RegaarderBalanceSheet?.wire(container);
       if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls(tplId, container);
 
       // Tab switcher event listeners
@@ -16042,6 +16042,7 @@
             if (!isNaN(idx) && presets[idx]) {
               const p = presets[idx];
               window.tplSetContextualData('balance', {
+                balanceSource: 'editable',
                 company: p.company,
                 period: p.period,
                 assetsTotal: p.assetsTotal,
