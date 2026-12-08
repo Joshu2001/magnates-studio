@@ -2568,12 +2568,14 @@ body.rm-in-editor #rm-auth-actions,
   top: 10px;
   right: 10px;
   z-index: 6;
-  width: 26px;
   height: 26px;
+  min-width: 26px;
+  padding: 0 6.5px;
   border-radius: 9999px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0;
   background: rgba(17, 19, 27, 0.86);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
@@ -2581,6 +2583,58 @@ body.rm-in-editor #rm-auth-actions,
   color: #f5d061;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
   pointer-events: none;
+  transition: padding 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              gap 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.24s ease,
+              background 0.24s ease,
+              box-shadow 0.24s ease;
+}
+
+.home-tpl-pro-crown svg {
+  flex-shrink: 0;
+}
+
+.home-tpl-pro-label {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-family: 'Inter', system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  color: #f8fafc;
+  transform: translateX(4px);
+  transition: max-width 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              opacity 0.22s ease,
+              transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.home-tpl-card:hover .home-tpl-pro-crown,
+.home-tpl-card:focus-within .home-tpl-pro-crown,
+.home-tpl-thumb:hover .home-tpl-pro-crown {
+  padding: 0 9px 0 8px;
+  gap: 5px;
+  background: rgba(17, 19, 27, 0.92);
+  border-color: rgba(245, 208, 97, 0.48);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.55);
+}
+
+.home-tpl-card:hover .home-tpl-pro-label,
+.home-tpl-card:focus-within .home-tpl-pro-label,
+.home-tpl-thumb:hover .home-tpl-pro-label {
+  max-width: 34px;
+  opacity: 1;
+  transform: translateX(0);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-tpl-pro-crown,
+  .home-tpl-pro-label {
+    transition-duration: 0.01ms;
+  }
 }
 
 .home-tpl-title,

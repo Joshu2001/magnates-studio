@@ -30268,7 +30268,7 @@ function renderHomepageTemplates() {
             return raw;
           })()}</div>
           <div class="home-tpl-time">${t.timeToApply || '6s'}</div>
-          ${isPro ? `<div class="home-tpl-pro-crown" title="Pro Template" aria-label="Pro Template"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm1 2h12v2H6v-2z"/></svg></div>` : ''}
+          ${isPro ? `<div class="home-tpl-pro-crown" title="Pro Template" aria-label="Pro Template"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm1 2h12v2H6v-2z"/></svg><span class="home-tpl-pro-label">Pro</span></div>` : ''}
 
           <div class="home-tpl-play-hover" id="play-hover-${t.id}">
             <div class="home-tpl-play-circle">
