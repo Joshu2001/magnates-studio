@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 540">
+  <defs><radialGradient id="page"><stop stop-color="#fbfaf7"/><stop offset="1" stop-color="#eeede8"/></radialGradient></defs>
+  <path fill="url(#page)" d="M0 0h960v540H0z"/>
+  <g transform="translate(480 270) rotate(-2.5)" font-family="Arial,sans-serif">
+    <text x="0" y="-44" text-anchor="middle" font-size="74" font-weight="600" letter-spacing="-2"><tspan fill="#527ec4">G</tspan><tspan fill="#c54d4d">o</tspan><tspan fill="#dab343">o</tspan><tspan fill="#527ec4">g</tspan><tspan fill="#4a946b">l</tspan><tspan fill="#c54d4d">e</tspan></text>
+    <rect x="-280" y="-12" width="560" height="45" rx="22" fill="#fff" fill-opacity=".32" stroke="#d2d0c8"/>
+    <circle cx="-255" cy="9" r="5.5" fill="none" stroke="#747872" stroke-width="1.5"/>
+    <path d="m-251 13 4 4" stroke="#747872" stroke-width="1.5"/>
+    <text x="-234" y="17" fill="#272b29" font-size="19">how to invest in index funds</text>
+    <rect x="206" y="4" width="16" height="11" rx="2" fill="none" stroke="#747872"/>
+    <path d="M209 7h10m-10 4h10" stroke="#747872" stroke-dasharray="1 2"/>
+    <rect x="246" y="1" width="5" height="12" rx="2.5" fill="#527ec4"/>
+    <path d="M242.5 9a6 6 0 0 0 12 0m-6 6v4" fill="none" stroke="#747872"/>
+    <rect x="-103" y="53" width="102" height="30" rx="5" fill="#e7e6e0"/>
+    <rect x="8" y="53" width="95" height="30" rx="5" fill="#e7e6e0"/>
+    <g fill="#484d48" text-anchor="middle" font-size="14"><text x="-52" y="73">Search</text><text x="55" y="73">Explore</text></g>
+  </g>
+</svg>

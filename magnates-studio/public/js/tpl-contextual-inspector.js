@@ -9107,6 +9107,11 @@
     }
     if (tplId === 'google') {
       const stage = document.getElementById('tpl-modal-preview-stage');
+      const canvas = stage?.querySelector('[data-search-typing-canvas]');
+      if (canvas && window.GoogleSearchTyping) {
+        window.GoogleSearchTyping.step(stage, Number(canvas.dataset.time) || 0, data, topCustomizerState.duration);
+        return;
+      }
       const vContainer = stage ? stage.querySelector('#search-3d-viewport-container') : null;
       if (vContainer && typeof window.tplUpdateGoogleSearchLive === 'function' && vContainer.querySelector('.tpl-google')) {
         window.tplUpdateGoogleSearchLive(vContainer, data);

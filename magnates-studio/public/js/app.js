@@ -4058,7 +4058,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : c.googleSearchTyping ? 'googleSearchTyping' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4101,6 +4101,9 @@ function drawSortedVisualLayers() {
         item.clip.windowFlythrough, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'deviceFlythrough') {
       window.DeviceScreenMockup?.draw(ctx, canvas.width, canvas.height, item.clip.deviceFlythrough,
+        currentTime - item.clip.start, item.clip.duration);
+    } else if (item.type === 'googleSearchTyping') {
+      window.GoogleSearchTyping?.draw(ctx, canvas.width, canvas.height, item.clip.googleSearchTyping,
         currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'matchCutMask') {
       window.AuraMatchCut?.draw(ctx, canvas.width, canvas.height, item.clip.matchCutConfig || {}, currentTime - item.clip.start);
@@ -14965,6 +14968,7 @@ function getSerializableClips() {
       windowFlythrough: c.windowFlythrough ? { ...c.windowFlythrough } : undefined,
       corporateWall: c.corporateWall,
       corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
+      googleSearchTyping: c.googleSearchTyping ? { ...c.googleSearchTyping } : undefined,
       matchCutMask: c.matchCutMask,
       matchCutConfig: c.matchCutConfig ? JSON.parse(JSON.stringify(c.matchCutConfig)) : undefined,
       isIconSticker: c.isIconSticker,
@@ -27343,9 +27347,9 @@ const EFFECT_TEMPLATES_DATA = [
     difficulty: '1-Click',
     timeToApply: '3 sec',
     previewGradient: 'linear-gradient(135deg, rgba(10, 20, 40, 0.96), rgba(4, 8, 18, 0.98))',
-    description: 'A frosted search bar types out your query character by character with live dropdown suggestions.',
+    description: 'An editorial search page types your query with editable camera motion and timing.',
     tags: ['Animations', 'Google Search Typing', 'James Jani', 'Motion Template'],
-    defaultImage: '/assets/aistudio/image_e33ac0a6.png'
+    defaultImage: '/assets/search-typing/preview.svg'
   },
   {
     id: 'imessage',
@@ -40211,7 +40215,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
   if (tplId === 'google') {
     const stage = document.getElementById('tpl-modal-preview-stage');
-    window.stepGoogleSearchTypingAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
+    window.stepGoogleSearchTypingAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
   if (tplId === 'device-screen-mockup') {
     const stage = document.getElementById('tpl-modal-preview-stage');
@@ -41634,6 +41638,18 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
   }
   if (tpl.id === 'jani-cinematic-letterbox' && typeof window.tplJaniCinematicLetterboxMakeClips === 'function') {
     return window.tplJaniCinematicLetterboxMakeClips(tpl, sceneStart, dur, opts);
+  }
+
+  if (tpl.id === 'google' && window.GoogleSearchTyping) {
+    const config = { ...(opts.customData || window.tplGetContextualData?.('google') || {}) };
+    const clip = {
+      id: 'search-typing-' + Date.now() + '-' + Math.random().toString(36).slice(2,6),
+      name: tpl.title, url: tpl.defaultImage,
+      file: { name: tpl.title, url: tpl.defaultImage, isImage: true },
+      start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
+      layerOrder: 'front', googleSearchTyping: config
+    };
+    return { imageClips: [clip], textClips: [], focusClip: clip };
   }
 
   if (tpl.id === 'aura-match-cut') {
