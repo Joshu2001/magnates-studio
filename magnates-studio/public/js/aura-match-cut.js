@@ -168,31 +168,49 @@
 
   function inspector(container, data) {
     const sliders = Object.entries(controls).map(([key, [label, , min, max, step, unit]]) =>
-      '<label>' + label + ' <input aria-label="' + label + '" title="' + label + '" data-aura-style="' + key + '" type="range" min="' + min +
-      '" max="' + max + '" step="' + step + '"><output data-unit="' + unit + '"></output></label>').join('');
-    container.innerHTML = '<div style="display:grid;gap:12px;width:100%"><label>Highlight text <input data-aura-word type="text" maxlength="80" placeholder="Aura"></label><label>Speed <input aria-label="Speed" title="Speed" data-aura-speed type="range" min=".25" max="3" step=".05"><output></output></label><label>Highlight color <input aria-label="Highlight color" data-aura-color type="color"></label><label>Vignette color <input aria-label="Vignette color" data-aura-vignette-color type="color"></label>' + sliders + '</div>';
+      `<label style="display:grid;gap:5px">
+        <span style="display:flex;justify-content:space-between">${label}<output data-aura-value="${key}" data-unit="${unit}"></output></span>
+        <input class="rg-range" aria-label="${label}" data-aura-style="${key}" type="range" min="${min}" max="${max}" step="${step}">
+      </label>`).join('');
+    container.innerHTML = `
+      <details open data-rm-preserve="true" class="motion-effect-controls rg-inspector-section" style="width:100%">
+        <summary style="cursor:pointer">Scene Settings</summary>
+        <div style="display:grid;gap:12px;padding-top:12px">
+          <label style="display:grid;gap:5px">Highlight text <input data-aura-word type="text" maxlength="80" placeholder="Aura"></label>
+          <label style="display:grid;gap:5px">
+            <span style="display:flex;justify-content:space-between">Speed<output data-aura-speed-value></output></span>
+            <input class="rg-range" aria-label="Speed" data-aura-speed type="range" min=".25" max="3" step=".05">
+          </label>
+          <label style="display:flex;justify-content:space-between;align-items:center">Highlight color <input aria-label="Highlight color" data-aura-color type="color"></label>
+          <label style="display:flex;justify-content:space-between;align-items:center">Vignette color <input aria-label="Vignette color" data-aura-vignette-color type="color"></label>
+          ${sliders}
+        </div>
+      </details>`;
     const word = container.querySelector('[data-aura-word]');
     const rate = container.querySelector('[data-aura-speed]');
     const picker = container.querySelector('[data-aura-color]');
     const vignettePicker = container.querySelector('[data-aura-vignette-color]');
-    const output = rate.nextElementSibling;
-    const fields = [...container.querySelectorAll('[data-aura-style]')];
+    const output = container.querySelector('[data-aura-speed-value]');
+    const fields = [...container.querySelectorAll('[data-aura-style]')].map(input => {
+      const key = input.dataset.auraStyle;
+      return { input, key, readout:container.querySelector('[data-aura-value="' + key + '"]') };
+    });
     word.value = data?.auraWord || '';
     rate.value = speed(data);
     picker.value = color(data);
     vignettePicker.value = vignetteColor(data);
-    for (const field of fields) {
-      field.value = value(data, field.dataset.auraStyle);
-      field.nextElementSibling.textContent = field.value + field.nextElementSibling.dataset.unit;
+    for (const { input, key, readout } of fields) {
+      input.value = value(data, key);
+      readout.textContent = input.value + readout.dataset.unit;
     }
     let pendingKind;
     function update() {
       const config = { ...data, auraMode:true, auraWord:word.value, speed:Number(rate.value) };
       config.auraHighlightColor = picker.value;
       config.auraVignetteColor = vignettePicker.value;
-      for (const field of fields) {
-        config[field.dataset.auraStyle] = Number(field.value);
-        field.nextElementSibling.textContent = field.value + field.nextElementSibling.dataset.unit;
+      for (const { input, key, readout } of fields) {
+        config[key] = Number(input.value);
+        readout.textContent = input.value + readout.dataset.unit;
       }
       output.textContent = rate.value + '×';
       window.tplSetContextualData?.(id, config);
@@ -216,7 +234,7 @@
     rate.addEventListener('input', update);
     picker.addEventListener('input', update);
     vignettePicker.addEventListener('input', update);
-    for (const field of fields) field.addEventListener('input', update);
+    for (const { input } of fields) input.addEventListener('input', update);
   }
 
   window.AuraMatchCut = { draw, mount, step, inspector };
