@@ -101,7 +101,7 @@
       const end = Math.floor((i + 1) * axis / count);
       const pos = (i + .5) / count;
       let lag = d.direction === 'right' ? 1-pos : pos;
-      if (d.preset === 'center' && d.direction === 'all') lag = 2 * Math.abs(pos-.5);
+      if (d.direction === 'center' || (d.preset === 'center' && d.direction === 'all')) lag = 2 * Math.abs(pos-.5);
       if (d.preset === 'wave') lag = .5 * lag + .5 * (.5 + .5 * Math.sin(pos * Math.PI * 4));
       const p = sweep ? clamp((u - lag * .47) / .53) : u;
       const remaining = (1-p)**2;
@@ -163,17 +163,29 @@
   function inspector(host, id, data) {
     const d = { ...defaults(id), ...data };
     const panel = document.createElement('details');
-    panel.className = 'rg-inspector-group';
+    panel.className = 'motion-effect-controls rg-inspector-section';
+    panel.dataset.rmPreserve = 'true';
     panel.style.width = '100%';
     panel.open = true;
     const summary = document.createElement('summary');
     summary.textContent = 'Reveal settings';
     panel.append(summary);
-    const patch = (key, value) => window.tplSetContextualData(id, { [key]: value });
+    const cards = [];
+    let pendingPreview = 0;
+    const patch = (key, value) => {
+      d[key] = value;
+      window.tplSetContextualData(id, { [key]: value });
+      if (!pendingPreview) pendingPreview = requestAnimationFrame(() => {
+        pendingPreview = 0;
+        cards.forEach(card => card.refresh());
+      });
+    };
     function field(name, control) {
       const label = document.createElement('label');
       label.style.cssText = 'display:grid;gap:5px;margin:12px 0';
-      label.append(name, control);
+      const caption = document.createElement('span');
+      caption.textContent = name;
+      label.append(caption, control);
       panel.append(label);
     }
     function select(name, key, options) {
@@ -192,8 +204,74 @@
       field(name, el);
       el.parentNode.prepend(out);
     }
-    select('Motion', 'preset', presets[id]);
-    select('Reveal direction', 'direction', [['all', 'Preset default'], ['left', 'From left'], ['right', 'From right']]);
+    const grid = document.createElement('div');
+    grid.setAttribute('role', 'group');
+    grid.setAttribute('aria-label', 'Motion preset');
+    grid.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px';
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    for (const [preset, description] of presets[id]) {
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.title = description;
+      card.style.cssText = 'min-width:0;display:grid;gap:5px;padding:5px;text-align:left;border:1px solid;border-radius:8px;background:#151520;color:#fff;cursor:pointer';
+      const canvas = buffer(224, 126);
+      canvas.setAttribute('aria-hidden', 'true');
+      canvas.style.cssText = 'display:block;width:100%;border-radius:4px;background:#101018';
+      const caption = document.createElement('span');
+      caption.textContent = description.split(' — ')[0];
+      caption.style.cssText = 'padding:2px;font-size:11px';
+      card.append(canvas, caption);
+      grid.append(card);
+
+      const ctx = canvas.getContext('2d');
+      let frame = 0;
+      let previewTime = 0;
+      const paint = () => {
+        if (!card.isConnected) return;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        draw(ctx, canvas.width, canvas.height, { ...d, preset }, previewTime, d.seconds, paint);
+      };
+      const poster = () => {
+        previewTime = d.seconds * (preset === 'center' || d.direction === 'center' ? .54 : .36);
+        paint();
+      };
+      card.refresh = () => {
+        const selected = d.preset === preset;
+        card.setAttribute('aria-pressed', String(selected));
+        card.style.borderColor = selected ? '#a778ff' : '#333348';
+        if (!frame) poster();
+      };
+      function play() {
+        if (frame || reducedMotion.matches) return;
+        const start = performance.now();
+        const tick = now => {
+          if (!card.isConnected) { frame = 0; return; }
+          previewTime = ((now - start) / 1000) % (d.seconds + .45);
+          paint();
+          frame = requestAnimationFrame(tick);
+        };
+        frame = requestAnimationFrame(tick);
+      }
+      function pause() {
+        cancelAnimationFrame(frame);
+        frame = 0;
+        poster();
+      }
+      card.onpointerenter = play;
+      card.onpointerleave = pause;
+      card.onfocus = play;
+      card.onblur = pause;
+      card.onclick = () => {
+        patch('preset', preset);
+        cards.forEach(item => item.refresh());
+      };
+      cards.push(card);
+    }
+    const presetLabel = document.createElement('div');
+    presetLabel.textContent = 'Motion preset';
+    presetLabel.style.margin = '12px 0 6px';
+    panel.append(presetLabel, grid);
+    select('Reveal direction', 'direction', [['all', 'Preset default'], ['left', 'From left'], ['right', 'From right'], ['center', 'From center']]);
     select('Starter image', 'asset', [
       ['portrait', 'Interview portrait'], ['product', 'Product studio'],
       ['portrait-cutout', 'Interview portrait · cutout'], ['product-cutout', 'Product · cutout']
@@ -221,6 +299,7 @@
     } else range('Starting block size (px)', 'block', 4, 140, 1);
     range('Reveal duration (s)', 'seconds', .2, 6, .1);
     host.replaceChildren(panel);
+    requestAnimationFrame(() => cards.forEach(card => card.refresh()));
   }
 
   window.ImageReveal = { has: id => Object.hasOwn(presets, id), defaults, source, mount, step, draw, inspector };

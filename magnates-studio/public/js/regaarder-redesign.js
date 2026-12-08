@@ -3898,7 +3898,8 @@
     const liveTweetRoot = (activeTplId === 'tweet' && liveDyn) ? liveDyn.querySelector('.tw-inspector-root') : null;
     if (exposedControls) {
       distributedNodesLog.push({node: exposedControls, parent: exposedControls.parentNode, nextSibling: exposedControls.nextSibling});
-      panes.content.prepend(exposedControls);
+      const controlsPane = window.ImageReveal?.has(activeTplId) ? panes.motion : panes.content;
+      controlsPane.prepend(exposedControls);
     }
     const liveCustomLayerRoot = liveDyn ? liveDyn.querySelector('.rg-custom-layer-inspector') : null;
     const liveUbgSec = liveDyn ? liveDyn.querySelector('.ubg-backdrop-section') : null;
