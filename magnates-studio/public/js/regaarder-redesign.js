@@ -3771,6 +3771,10 @@
       }
       return;
     }
+    if (activeTplId === 'magnates-media-globe-wavy-nothing' && typeof window.RegaarderGlobeScene?.inspectorPanes === 'function') {
+      window.RegaarderGlobeScene.inspectorPanes(panes);
+      return;
+    }
     if (activeTplId === 'jani-puzzle-narrative-suite' && typeof window.tplBuildPuzzleInspectorPanes === 'function') {
       window.tplBuildPuzzleInspectorPanes(panes, advDrawer);
       return;

@@ -28587,7 +28587,7 @@ id: 'map',
     origCategory: 'Documentary',
     badge: 'Scene 3 Standalone • Linked',
     difficulty: '1-Click',
-    timeToApply: '2 sec',
+    timeToApply: '4.6 sec',
     previewGradient: 'linear-gradient(to top, rgba(15, 23, 42, 0.75), rgba(30, 41, 59, 0.35), rgba(7, 9, 14, 0.2))',
     description: 'A stylized Earth globe rises into frame and spins smoothly while earlier elements drift upward.',
     tags: [
@@ -34544,7 +34544,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           : (tplId === 'magnates-media-article-capitol-zoom'
             ? '&#x1F3DB;&#xFE0F; SCENE 5 // ARTICLE &amp; CAPITOL'
             : (tplId === 'magnates-media-globe-wavy-nothing'
-              ? '&#x1F30D; SCENE 3 // SPINNING GLOBE &amp; WAVE'
+              ? ''
             : (tplId === 'magnates-media-dual-silhouettes' ? '&#x2728; SCENE 4 // $1M SILHOUETTES' : '&#x1F517; MERGED MASTER // 1 &rarr; 5'))));
 
       fxContainer.innerHTML = `
@@ -34605,9 +34605,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           <!-- Right Sitting Glowing Silhouette -->
           <img id="fx-bp-right-${tplId}" src="${l2Url}" style="position: absolute; right: 0%; bottom: 0%; height: 61%; width: auto; object-fit: contain; z-index: 9; filter: drop-shadow(0 0 10px rgba(255,255,255,0.95)) drop-shadow(0 0 22px rgba(255,255,255,0.55)); pointer-events: none; opacity: 0;" />
 
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(220,38,38,0.5);">
-            ${badgeLabel}
-          </div>
+          <div id="fx-bp-vignette-${tplId}" style="position: absolute; inset: 0; pointer-events: none; z-index: 22;"></div>
+          ${badgeLabel ? `<div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: linear-gradient(135deg, #dc2626, #991b1b); color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30; box-shadow: 0 4px 12px rgba(220,38,38,0.5);">${badgeLabel}</div>` : ''}
         </div>
       `;
     } else if (tplId === 'magnates-media-ink-reveal') {
@@ -35605,9 +35604,12 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           }
         }
       } else if (tplId === 'magnates-media-globe-wavy-nothing') {
-        // Standalone Scene 3 Hover Preview (Products glide up -> Globe rises & spins -> Wavy "FOR ALMOST NOTHING." flattens -> Globe exits down)
-        const c = 4.65 + (t % 3.40);
-        runSceneAHover(c);
+        if (window.RegaarderGlobeScene?.applyStage) {
+          window.RegaarderGlobeScene.applyStage(fxContainer, tplId, t, runSceneAHover, easeOut, easeIn);
+        } else {
+          const c = 4.65 + (t % 3.40);
+          runSceneAHover(c);
+        }
         if (counterWrapEl) counterWrapEl.style.opacity = '0';
         if (leftEl) leftEl.style.opacity = '0';
         if (rightEl) rightEl.style.opacity = '0';
