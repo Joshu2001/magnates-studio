@@ -1,6 +1,9 @@
 (function () {
   'use strict';
 
+  // Published Google wordmark, without retypesetting or altering its colors.
+  const wordmark = new Image();
+  wordmark.src = '/assets/search-typing/google-wordmark.png';
   const controls = [
     ['typingSpeedMs', 'Time per character', 20, 160, 1, 42, ' ms'],
     ['startDelay', 'Start delay', 0, 2, .05, .3, ' s'],
@@ -18,8 +21,8 @@
       const value = Number(data[key] ?? fallback);
       settings[key] = Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
     }
-    settings.pageColor = /^#[0-9a-f]{6}$/i.test(data.pageColor) ? data.pageColor : '#f2f1ed';
-    settings.searchPose = ['flat','push'].includes(data.searchPose) ? data.searchPose : 'tilt';
+    settings.pageColor = /^#[0-9a-f]{6}$/i.test(data.pageColor) ? data.pageColor : '#b9b5a7';
+    settings.searchPose = ['flat','push','tilt'].includes(data.searchPose) ? data.searchPose : 'push';
     return settings;
   }
 
@@ -52,15 +55,11 @@
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = '600 74px Arial, sans-serif';
-    const title = 'Google';
-    const widths = Array.from(title, letter => ctx.measureText(letter).width - 2);
-    let left = -widths.reduce((sum, size) => sum + size, 0) / 2;
-    Array.from(title).forEach((letter, index) => {
-      ctx.fillStyle = ['#527ec4','#c54d4d','#dab343','#527ec4','#4a946b','#c54d4d'][index];
-      ctx.fillText(letter, left + widths[index]/2,-68);
-      left += widths[index];
-    });
+    if (wordmark.complete && wordmark.naturalWidth) {
+      const logoWidth = 248;
+      const logoHeight = logoWidth * wordmark.naturalHeight / wordmark.naturalWidth;
+      ctx.drawImage(wordmark, -logoWidth / 2, -64 - logoHeight / 2, logoWidth, logoHeight);
+    }
 
     function box(x,y,w,h,r,fill,stroke) {
       ctx.beginPath();
@@ -98,8 +97,12 @@
     ctx.restore();
 
     if (settings.searchIcons !== false) {
-      box(206,4,16,11,2,'rgba(255,255,255,.18)','#747872');
-      for (let row=0;row<2;row++) for (let col=0;col<4;col++) ctx.fillRect(209+col*3,7+row*3,1,1);
+      box(203,3,22,15,2.5,'rgba(255,255,255,.18)','#626762');
+      ctx.fillStyle = '#565c57';
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 5; col++) ctx.fillRect(206 + col * 3.4, 6 + row * 3.2, 2, 1.65);
+      }
+      ctx.fillRect(209,12.5,10,1.6);
       box(246,1,5,12,2.5,'#527ec4');
       ctx.strokeStyle = '#747872';
       ctx.beginPath();
@@ -137,6 +140,11 @@
     if (!stage) return;
     stage.innerHTML = '<canvas data-search-typing-canvas style="position:absolute;inset:0;width:100%;height:100%;display:block" aria-label="Search typing animation"></canvas>';
     step(stage,0,data,window.topCustomizerState?.duration);
+    const canvas = stage.firstElementChild;
+    if (!wordmark.complete) wordmark.addEventListener('load', () => {
+      if (canvas.isConnected) step(stage, Number(canvas.dataset.time) || 0,
+        window.tplGetContextualData?.('google') || data, window.topCustomizerState?.duration);
+    }, { once:true });
   }
 
   function inspector(container, data) {
