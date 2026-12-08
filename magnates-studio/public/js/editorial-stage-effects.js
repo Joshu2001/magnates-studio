@@ -788,6 +788,7 @@
       ['lightType', 'Light type', ['Lens leak & rays', 'Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
       ['scenePreset', 'Scene image', ['Auto (by light type)', 'Twilight sailboat', 'Foggy castle', 'Coastal lighthouse']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
+      opacity('seaMotion', 'Sea motion strength', .65), opacity('skyMotion', 'Sky motion strength', .45),
       ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse']],
       ['color', 'Orb / beam color', '#fb923c'], ['orbMidColor', 'Orb mid color', '#f43f5e'], ['orbOuterColor', 'Orb outer color', '#a855f7'],
       opacity('orbIntensity', 'Orb intensity', .92), range('orbSize', 'Orb size', .3, 1.8, .85),
@@ -3426,6 +3427,80 @@
   }
 
   // Draw beams over the current scene or into an empty alpha canvas.
+  const lighthouseUrl = '/assets/lighthouse-scene.jpg';
+  const lighthouseLight = {
+    x: .359, y: .177, color: '#ffc580', lightType: 'Projector',
+    motion: 'Sweep', angle: 5, span: .42, reach: 1.25
+  };
+  const lightSceneUrl = (tpl, c) => c.image || (
+    c.scenePreset === 'Coastal lighthouse' ? lighthouseUrl :
+    c.scenePreset === 'Twilight sailboat' || (c.scenePreset !== 'Foggy castle' && c.lightType === 'Lens leak & rays')
+      ? tpl.secondaryImage || tpl.defaultImage : tpl.defaultImage
+  );
+
+  function sampleLight(tpl, c, w, h, x, y) {
+    const source = loadImage(lightSceneUrl(tpl, c));
+    if (!source?.naturalWidth) return;
+    const scale = Math.max(w / source.naturalWidth, h / source.naturalHeight) * 1.04;
+    const sx = (x * w - (w - source.naturalWidth * scale) / 2) / scale;
+    const sy = (y * h - (h - source.naturalHeight * scale) / 2) / scale;
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 11;
+    const ctx = sample.getContext('2d');
+    ctx.drawImage(source, sx - 5, sy - 5, 11, 11, 0, 0, 11, 11);
+    try {
+      const pixels = ctx.getImageData(0, 0, 11, 11).data;
+      const rgb = [0, 0, 0];
+      let total = 0;
+      for (let i = 0; i < pixels.length; i += 4) {
+        const brightness = Math.max(...pixels.subarray(i, i + 3));
+        const chroma = brightness - Math.min(...pixels.subarray(i, i + 3));
+        const weight = (brightness / 255) ** 2 * (1 + chroma / 60) * pixels[i + 3] / 255;
+        for (let k = 0; k < 3; k++) rgb[k] += pixels[i + k] * weight;
+        total += weight;
+      }
+      if (total) return '#' + rgb.map(value => Math.round(value / total).toString(16).padStart(2, '0')).join('');
+    } catch (_) { /* External images can prevent pixel access. */ }
+  }
+
+  let coastLayer;
+  function animateCoast(ctx, w, h, seconds, c) {
+    const plate = loadImage(lighthouseUrl);
+    if (!plate?.naturalWidth) return;
+    coastLayer ||= document.createElement('canvas');
+    const width = 688, height = 384;
+    if (coastLayer.width !== width) { coastLayer.width = width; coastLayer.height = height; }
+    const layer = coastLayer.getContext('2d');
+    const fit = Math.max(w / width, h / height) * 1.04;
+    const phase = Math.PI * 2 * seconds;
+    for (const [name, strength] of [['sky', c.skyMotion], ['sea', c.seaMotion]]) {
+      if (!strength) continue;
+      const mask = loadImage('/assets/light-rays/lighthouse-' + name + '-mask.png');
+      if (!mask?.naturalWidth) continue;
+      layer.clearRect(0, 0, width, height);
+      layer.drawImage(plate, 0, 0, width, height);
+      if (name === 'sky') {
+        const dx = (1 - Math.cos(phase * .14)) * 7 * strength;
+        layer.drawImage(plate, dx, 0, width, height);
+      } else {
+        for (let y = 245; y < height; y += 2) {
+          const depth = (y - 245) / (height - 245);
+          const wave = Math.sin(phase * .65 - depth * 15);
+          const dx = wave * (2 + depth * 10) * strength;
+          const sy = Math.max(0, Math.min(height - 2, y + wave * depth * 5 * strength));
+          layer.drawImage(plate, 0, sy * 2, plate.naturalWidth, 4, dx, y, width, 2);
+        }
+      }
+      layer.globalCompositeOperation = 'destination-in';
+      layer.drawImage(mask, 0, 0, width, height);
+      layer.globalCompositeOperation = 'source-over';
+      ctx.save();
+      ctx.globalAlpha = c.imageOpacity;
+      ctx.drawImage(coastLayer, (w - width * fit) / 2, (h - height * fit) / 2, width * fit, height * fit);
+      ctx.restore();
+    }
+  }
+
   function drawLightBeams(ctx, w, h, c, seconds) {
     const phase = seconds * c.speed;
     const isClassicSweep = c.motion === 'Classic sweep';
@@ -3548,7 +3623,8 @@
         const width = 1 - band / 12 * (1 - profile.feather);
         const near = profile.near * spread * width;
         const far = profile.far * spread * width;
-        ctx.globalAlpha = strength * profile.power / 12;
+        ctx.globalAlpha = strength * profile.power / 14;
+        ctx.filter = `blur(${Math.max(.5, h * (.013 - band * .00085))}px)`;
         ctx.beginPath();
         ctx.moveTo(0, -near);
         ctx.lineTo(length, -far);
@@ -3557,6 +3633,7 @@
         ctx.closePath();
         ctx.fill();
       }
+      ctx.filter = 'none';
       ctx.rotate(-angle);
       ctx.translate(-x, -y);
     }
@@ -3782,19 +3859,18 @@
     } else if (tpl.id === 'magnates-media-printer-glitch-card') {
       drawPrinterRoom(ctx,w,h,c,time);
     } else if (tpl.id === 'light-rays-lens-leaks') {
-      const autoUrl = c.lightType === 'Lens leak & rays' ? (tpl.secondaryImage || tpl.defaultImage) : tpl.defaultImage;
-      const presetUrl = c.scenePreset === 'Twilight sailboat'
-        ? (tpl.secondaryImage || tpl.defaultImage)
-        : c.scenePreset === 'Foggy castle'
-          ? tpl.defaultImage
-          : c.scenePreset === 'Coastal lighthouse'
-            ? '/assets/lighthouse-scene.jpg'
-            : autoUrl;
-      const bgUrl = c.image || presetUrl;
-      if (c.beamOnly !== 'On') stage(bgUrl, c.imageOpacity, 1.04);
-      drawLightBeams(ctx,w,h,c,seconds);
+      const bgUrl = lightSceneUrl(tpl, c);
+      if (c.beamOnly !== 'On') {
+        stage(bgUrl, c.imageOpacity, 1.04);
+        if (bgUrl === lighthouseUrl) animateCoast(ctx, w, h, seconds, c);
+      }
+      const legacyOrigin = bgUrl === lighthouseUrl && c.x === .36 && c.y === .20;
+      drawLightBeams(ctx,w,h,legacyOrigin ? {
+        ...c, x: lighthouseLight.x, y: lighthouseLight.y,
+        color: c.color === '#fb923c' ? lighthouseLight.color : c.color
+      } : c,seconds);
     }
     ctx.restore();
   }
-  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming};
+  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming, sampleLight, lighthouseLight};
 })();

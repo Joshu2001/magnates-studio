@@ -921,6 +921,60 @@
     const heading = document.createElement('strong');
     heading.textContent = 'Effect controls';
     panel.append(heading);
+    if (id === 'light-rays-lens-leaks') {
+      const pick = document.createElement('button');
+      const status = document.createElement('span');
+      pick.type = 'button';
+      pick.textContent = 'Pick light source';
+      status.setAttribute('role', 'status');
+      panel.append(pick, status);
+      let pending;
+      pick.onclick = () => {
+        if (pending) { pending.abort(); return; }
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const root = stage?.querySelector('.motion-template-effect');
+        const canvas = effectCanvas(root);
+        if (!canvas) return;
+        pending = new AbortController();
+        const {signal} = pending;
+        const cursor = stage.style.cursor;
+        stage.style.cursor = 'crosshair';
+        pick.setAttribute('aria-pressed', 'true');
+        status.textContent = 'Click the light in the preview.';
+        signal.addEventListener('abort', () => {
+          pending = null;
+          stage.style.cursor = cursor;
+          pick.setAttribute('aria-pressed', 'false');
+          status.textContent = '';
+        }, {once: true});
+        document.addEventListener('keydown', event => {
+          if (event.key === 'Escape') pending?.abort();
+        }, {signal});
+        stage.addEventListener('click', event => {
+          if (!pick.isConnected || !canvas.isConnected) { pending?.abort(); return; }
+          const rect = canvas.getBoundingClientRect();
+          const x = clamp((event.clientX - rect.left) / rect.width);
+          const y = clamp((event.clientY - rect.top) / rect.height);
+          event.stopImmediatePropagation();
+          const c = settings(id);
+          const color = renderer(id).sampleLight(root.motionTemplate, c, canvas.width, canvas.height, x, y);
+          pending?.abort();
+          const patch = {x, y, ...(color ? {color} : {})};
+          if (c.motion === 'Classic sweep' || c.motion === 'Orbit') patch.motion = 'Sweep';
+          Object.assign(current, patch);
+          window.tplSetContextualData(id, {motionEffect: {...(window.tplGetContextualData(id)?.motionEffect || {}), ...patch}});
+          for (const [key, value] of Object.entries(patch)) {
+            const input = panel.querySelector('#motion-effect-' + key);
+            if (!input) continue;
+            input.value = value;
+            const output = input.parentElement.querySelector('output');
+            if (output && input.type === 'range') output.textContent = input.value;
+          }
+          status.textContent = color ? 'Origin and color matched.' : 'Origin placed. This image could not be sampled.';
+          step(stage, id, Number(root.dataset.time || 0));
+        }, {capture: true, signal});
+      };
+    }
     if (id === 'onion-skin-motion-trail') {
       const help = document.createElement('p');
       help.textContent = 'Choose Custom path and enable editing. Drag the start, bend, or end handle on the stage.';
@@ -1045,6 +1099,17 @@
         }
         current[key] = input.type === 'range' ? Number(input.value) : input.value;
         const patch = {[key]: current[key]};
+        if (id === 'light-rays-lens-leaks' && key === 'scenePreset' && current[key] === 'Coastal lighthouse') {
+          Object.assign(patch, renderer(id).lighthouseLight);
+          Object.assign(current, patch);
+          for (const [name, next] of Object.entries(patch)) {
+            const field = panel.querySelector('#motion-effect-' + name);
+            if (!field) continue;
+            field.value = next;
+            const output = field.parentElement.querySelector('output');
+            if (output && field.type === 'range') output.textContent = field.value;
+          }
+        }
         // A custom color is an explicit fill choice; select solid lettering so
         // the preset's material fill cannot hide the chosen color.
         if (id === 'grunge-text' && key === 'grungeTextColor') {
@@ -1131,14 +1196,9 @@
             const draft = { ...(window.tplGetContextualData(id)?.motionEffect || {}), scenePreset: ch.val };
             delete draft.image;
             if (ch.val === 'Coastal lighthouse') {
-              draft.x = 0.36;
-              draft.y = 0.20;
-              draft.lightType = 'Projector';
-              draft.motion = 'Sweep';
-              draft.angle = 5;
-              draft.span = 0.42;
-              draft.reach = 1.25;
-              ['x', 'y', 'lightType', 'motion', 'angle', 'span', 'reach'].forEach((k) => {
+              const lighthouse = renderer(id).lighthouseLight;
+              Object.assign(draft, lighthouse);
+              Object.keys(lighthouse).forEach((k) => {
                 current[k] = draft[k];
                 const el = panel.querySelector(`#motion-effect-${k}`);
                 if (el) el.value = String(draft[k]);
