@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs>
+    <linearGradient id="query"><stop stop-color="#4285f4"/><stop offset=".36" stop-color="#d93025"/><stop offset=".69" stop-color="#987200"/><stop offset="1" stop-color="#16864a"/></linearGradient>
+    <filter id="shadow" x="-20%" y="-40%" width="140%" height="200%"><feDropShadow dx="0" dy="9" stdDeviation="13" flood-opacity=".18"/></filter>
+  </defs>
+  <path fill="#f1f3f6" d="M0 0h800v450H0z"/>
+  <rect x="117" y="178" width="566" height="94" rx="47" fill="#fff" filter="url(#shadow)"/>
+  <g fill="none" stroke="#5f6368" stroke-width="3.5"><circle cx="167" cy="221" r="11"/><path stroke-linecap="round" d="m175 229 9 9"/></g>
+  <text x="205" y="235" font-family="Arial,sans-serif" font-size="28" font-weight="600" fill="url(#query)">how to add captions to a video</text>
+  <path d="M603 211v27" stroke="#202124" stroke-width="2"/>
+</svg>

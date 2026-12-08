@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450">
+  <defs><radialGradient id="light"><stop stop-color="#18332f"/><stop offset="1" stop-color="#0d141d"/></radialGradient></defs>
+  <path fill="url(#light)" d="M0 0h800v450H0z"/>
+  <g fill="#83d8b5" font-family="monospace" text-anchor="middle">
+    <text x="400" y="158" font-size="24" opacity=".53">#C_D!N0 / 0110</text>
+    <text x="400" y="249" font-size="64" font-weight="bold" letter-spacing="4">DECODING<tspan fill="#baf7dd">_</tspan></text>
+    <text x="400" y="312" font-size="24" opacity=".53">10_A • 7F4A</text>
+  </g>
+</svg>

@@ -32749,16 +32749,17 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'ceo-portrait') {
       const cData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('ceo-portrait') : {};
       const customCutout = cData.cutoutUrl || '/assets/ceo-portrait-reveal/portrait-masked.svg';
-      const ceoName = cData.ceoName || 'ALEXANDER VANCE';
-      const ceoRole = cData.ceoRole || 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL';
-      const ceoBadge = cData.ceoBadge || 'EXECUTIVE DOSSIER // VERIFIED';
-      const nameFont = cData.fontFamily || "Georgia, serif";
-      const nameColor = cData.nameColor || '#f5ecd9';
+      const ceoName = cData.ceoName ?? 'ALEXANDER VANCE';
+      const ceoRole = cData.ceoRole ?? 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL';
+      const ceoBadge = cData.ceoBadge ?? '';
+      const nameFont = cData.fontFamily || "'Space Grotesk', sans-serif";
+      const nameColor = /^#[0-9a-f]{6}$/i.test(cData.nameColor) ? cData.nameColor : '#17140b';
+      const labelColor = /^#[0-9a-f]{6}$/i.test(cData.nameplateColor) ? cData.nameplateColor : '#ffdb29';
       const accentColor = cData.accentColor || '#fbbf24';
       const portraitScale = cData.portraitScale ? Number(cData.portraitScale) : 1;
       const bgLayerHtml = window.tplRenderUniversalBgLayer ? window.tplRenderUniversalBgLayer(cData) : '';
       fxContainer.innerHTML = `
-        <div class="tpl-ceo-portrait" style="--ceo-accent:${accentColor};--ceo-fog:${Number(cData.fogOpacity ?? .64)};--ceo-window:${Number(cData.windowOpacity ?? 1)};--ceo-rim:${Number(cData.rimOpacity ?? .8)};">
+        <div class="tpl-ceo-portrait" style="--ceo-accent:${accentColor};--ceo-label:${labelColor};--ceo-ink:${nameColor};--ceo-fog:${Number(cData.fogOpacity ?? .64)};--ceo-window:${Number(cData.windowOpacity ?? 1)};--ceo-rim:${Number(cData.rimOpacity ?? .8)};">
           ${bgLayerHtml}
           <div class="ceo-window-layer" aria-hidden="true"></div>
           <div class="ceo-halo-glow" aria-hidden="true"></div>
@@ -32767,16 +32768,17 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           </div>
           <div class="ceo-vignette" aria-hidden="true"></div>
           <div class="ceo-fog-layer" aria-hidden="true"></div>
-          <div class="ceo-info-card" style="border-left-color:${accentColor};">
-            <div class="ceo-badge-tag" style="color:${accentColor};"></div>
-            <div class="ceo-name-title" style="font-family:${nameFont};color:${nameColor};"></div>
-            <div class="ceo-gold-rule" aria-hidden="true"></div>
+          <div class="ceo-info-card">
+            <div class="ceo-badge-tag"></div>
+            <div class="ceo-name-title"></div>
             <div class="ceo-role-sub"></div>
           </div>
         </div>`;
       const ceoRoot = fxContainer.querySelector('.tpl-ceo-portrait');
       ceoRoot.querySelector('.ceo-badge-tag').textContent = ceoBadge;
-      ceoRoot.querySelector('.ceo-name-title').textContent = ceoName;
+      const name = ceoRoot.querySelector('.ceo-name-title');
+      name.style.fontFamily = nameFont;
+      name.textContent = ceoName;
       ceoRoot.querySelector('.ceo-role-sub').textContent = ceoRole;
       ceoRoot.querySelector('.ceo-cutout-img').alt = ceoName;
       if (cData.fontSize) ceoRoot.style.setProperty('--ceo-name-size', String(Number(cData.fontSize) / 32 * 4.45) + 'cqw');

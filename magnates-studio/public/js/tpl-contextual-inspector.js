@@ -1409,10 +1409,11 @@
       type: 'ceo-portrait',
       ceoName: 'ALEXANDER VANCE',
       ceoRole: 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL',
-      ceoBadge: 'EXECUTIVE DOSSIER // VERIFIED',
-      fontFamily: "Georgia, serif",
+      ceoBadge: '',
+      fontFamily: "'Space Grotesk', sans-serif",
       fontSize: 32,
-      nameColor: '#f5ecd9',
+      nameColor: '#17140b',
+      nameplateColor: '#ffdb29',
       accentColor: '#fbbf24',
       cutoutUrl: '/assets/ceo-portrait-reveal/portrait-masked.svg',
       portraitScale: 1.0,
@@ -6404,6 +6405,12 @@
       if (result.fontFamily === "'Space Grotesk', sans-serif") result.fontFamily = base.fontFamily;
       result.cinematicLayoutVersion = 2;
     }
+    if (tplId === 'ceo-portrait' && !result.nameplateVersion) {
+      if (result.ceoBadge === 'EXECUTIVE DOSSIER // VERIFIED') result.ceoBadge = base.ceoBadge;
+      if (result.fontFamily === 'Georgia, serif') result.fontFamily = base.fontFamily;
+      if (result.nameColor === '#f5ecd9') result.nameColor = base.nameColor;
+      result.nameplateVersion = 1;
+    }
     return result;
   };
 
@@ -10519,6 +10526,8 @@
       }
       if (root) {
         root.style.setProperty('--ceo-accent', data.accentColor || '#fbbf24');
+        root.style.setProperty('--ceo-label', data.nameplateColor || '#ffdb29');
+        root.style.setProperty('--ceo-ink', data.nameColor || '#17140b');
         root.style.setProperty('--ceo-fog', String(data.fogOpacity ?? .64));
         root.style.setProperty('--ceo-window', String(data.windowOpacity ?? 1));
         root.style.setProperty('--ceo-rim', String(data.rimOpacity ?? .8));
@@ -10542,17 +10551,13 @@
         if (data.ceoName !== undefined) nm.textContent = data.ceoName;
         if (data.fontFamily) nm.style.fontFamily = data.fontFamily;
         if (data.fontSize) nm.style.fontSize = '';
-        if (data.nameColor) nm.style.color = data.nameColor;
       }
       const rl = fxc.querySelector('.ceo-role-sub');
       if (rl && data.ceoRole !== undefined) rl.textContent = data.ceoRole;
       const bg = fxc.querySelector('.ceo-badge-tag');
       if (bg) {
         if (data.ceoBadge !== undefined) bg.textContent = data.ceoBadge;
-        if (data.accentColor) bg.style.color = data.accentColor;
       }
-      const card = fxc.querySelector('.ceo-info-card');
-      if (card && data.accentColor) card.style.borderLeftColor = data.accentColor;
     } else if (tplId === 'power-meeting') {
       const root = fxc.querySelector('.tpl-power-meeting');
       if (root && typeof window.tplSyncUniversalBgStageLayer === 'function') {
@@ -17256,7 +17261,7 @@
       container.innerHTML = `
         <div style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">\ud83d\udc54 CEO Cutout Reveal &amp; Executive Dossier</span>
+            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">\ud83d\udc54 CEO Portrait &amp; Nameplate</span>
             <span style="font-size: 9px; color: #10b981; font-weight: 700; background: rgba(16,185,129,0.15); padding: 2px 6px; border-radius: 4px;">AI CUTOUT READY</span>
           </div>
 
@@ -17285,8 +17290,8 @@
               <input type="text" id="ceo-inp-role" value="${data.ceoRole || 'CHIEF EXECUTIVE OFFICER \u00b7 VANGUARD GLOBAL'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #cbd5e1; font-size: 10px; font-weight: 600;" />
             </div>
             <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Dossier Header Tag</span>
-              <input type="text" id="ceo-inp-badge" value="${data.ceoBadge || 'EXECUTIVE DOSSIER // VERIFIED'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10px; font-weight: 700;" />
+              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Optional Label</span>
+              <input type="text" id="ceo-inp-badge" value="${data.ceoBadge ?? ''}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10px; font-weight: 700;" />
             </div>
           </div>
 
@@ -17302,14 +17307,19 @@
               <input type="range" id="ceo-inp-scale" min="0.7" max="1.6" step="0.05" value="${data.portraitScale || 1}" style="width:100%;accent-color:#fbbf24;" />
             </div>
             <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Name</span>
-              <input type="color" id="ceo-inp-ncol" value="${data.nameColor || '#ffffff'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
+              <span style="font-size: 8.5px; color: #94a3b8;">Label Text Color</span>
+              <input type="color" id="ceo-inp-ncol" value="${data.nameColor || '#17140b'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
             </div>
             <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Accent</span>
+              <span style="font-size: 8.5px; color: #94a3b8;">Light Accent Color</span>
               <input type="color" id="ceo-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
             </div>
           </div>
+
+          <label for="ceo-inp-labelcol" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span>Nameplate Color</span>
+            <input type="color" id="ceo-inp-labelcol" value="${data.nameplateColor || '#ffdb29'}" />
+          </label>
 
           <div class="rg-inspector-section">
             <div class="rg-section-header"><span class="rg-section-title">Cinematic atmosphere &amp; reveal</span></div>
@@ -17330,6 +17340,7 @@
         const l = container.querySelector('#ceo-sc-lbl'); if (l) l.textContent = Math.round(v * 100) + '%';
         window.tplSetContextualData('ceo-portrait', { portraitScale: v });
       });
+      container.querySelector('#ceo-inp-labelcol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { nameplateColor: e.target.value }));
       container.querySelector('#ceo-inp-ncol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { nameColor: e.target.value }));
       container.querySelector('#ceo-inp-acol')?.addEventListener('input', e => window.tplSetContextualData('ceo-portrait', { accentColor: e.target.value }));
       container.querySelector('#ceo-up-photo')?.addEventListener('change', e => {

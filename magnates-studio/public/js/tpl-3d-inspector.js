@@ -3498,22 +3498,41 @@ function collectVideoNodes(stage, tplId) {
     c.restore();
   };
   // --- Dynamic Live Thumbnail / Authentic Snapshot System
+  const SNAPSHOT_VERSION = 3;
+  const usableSnapshot = entry => entry?.snapshotVersion === SNAPSHOT_VERSION && entry.snapshot;
+
+  function encodeVisibleSnapshot(ctx) {
+    const { width, height } = ctx.canvas;
+    const { data } = ctx.getImageData(0, 0, width, height);
+    let visible = 0;
+    let darkest = 255;
+    let brightest = 0;
+    for (let i = 0; i < data.length; i += 16) {
+      const value = Math.max(data[i], data[i + 1], data[i + 2]) * data[i + 3] / 255;
+      darkest = Math.min(darkest, value);
+      brightest = Math.max(brightest, value);
+      if (value > 18) visible++;
+    }
+    if (visible < width * height * .0025 || brightest - darkest < 12) return null;
+    return ctx.canvas.toDataURL('image/jpeg', .85);
+  }
+
   window.tplGetSnapshot = function (tplId) {
     if (!tplId) return null;
-    if (Object.hasOwn(window.MOTION_GALLERY_THUMBNAILS || {}, tplId)) {
-      return window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId];
-    }
+    const poster = window.AUTHENTIC_TEMPLATE_SNAPSHOTS?.[tplId];
+    if (poster && (Object.hasOwn(window.MOTION_GALLERY_THUMBNAILS || {}, tplId)
+      || ['power-meeting', 'polaroid-scatter', 'ceo-portrait'].includes(tplId))) return poster;
     const e = store[tplId];
     if (tplId === 'jani-puzzle-narrative-suite') {
-      if (e && e._pzSnapV === 2 && e.snapshot) return e.snapshot;
+      if (e && e._pzSnapV === 2 && usableSnapshot(e)) return e.snapshot;
       return (typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) || null;
     }
     const hasCustomEdits = e && ((e.texts && Object.keys(e.texts).length > 0) || e.mode === '3d');
-    if (hasCustomEdits && e.snapshot) return e.snapshot;
+    if (hasCustomEdits && usableSnapshot(e)) return e.snapshot;
     if (typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) {
       return window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId];
     }
-    if (e && e.snapshot) return e.snapshot;
+    if (usableSnapshot(e)) return e.snapshot;
     return null;
   };
 
@@ -3530,9 +3549,10 @@ function collectVideoNodes(stage, tplId) {
         const k = kindOf(tplId), st = stOf(k);
         if (st && st.renderer && st.renderer.domElement) {
           sctx.drawImage(st.renderer.domElement, 0, 0, 400, 225);
-          const data = snapCv.toDataURL('image/jpeg', 0.85);
-          if (data && data.length > 50) {
+          const data = encodeVisibleSnapshot(sctx);
+          if (data) {
             e.snapshot = data;
+            e.snapshotVersion = SNAPSHOT_VERSION;
             persist();
             window.tplRefreshCardThumbnails(tplId, data);
             return data;
@@ -3548,9 +3568,10 @@ function collectVideoNodes(stage, tplId) {
           sctx.fillStyle = '#07090f';
           sctx.fillRect(0, 0, 400, 225);
           sctx.drawImage(pzCv, 0, 0, 400, 225);
-          const data = snapCv.toDataURL('image/jpeg', 0.85);
-          if (data && data.length > 50) {
+          const data = encodeVisibleSnapshot(sctx);
+          if (data) {
             e.snapshot = data;
+            e.snapshotVersion = SNAPSHOT_VERSION;
             e._pzSnapV = 2;
             persist();
             window.tplRefreshCardThumbnails(tplId, data);
@@ -3577,9 +3598,10 @@ function collectVideoNodes(stage, tplId) {
           try {
             sctx.clearRect(0, 0, 400, 225);
             sctx.drawImage(im, 0, 0, 400, 225);
-            const data = snapCv.toDataURL('image/jpeg', 0.85);
-            if (data && data.length > 50) {
+            const data = encodeVisibleSnapshot(sctx);
+            if (data) {
               e.snapshot = data;
+              e.snapshotVersion = SNAPSHOT_VERSION;
               persist();
               window.tplRefreshCardThumbnails(tplId, data);
             }
@@ -3611,7 +3633,7 @@ function collectVideoNodes(stage, tplId) {
       if (cb) cb(authSnap);
       return;
     }
-    if (e.snapshot && !forceRefresh) { if (cb) cb(e.snapshot); return; }
+    if (usableSnapshot(e) && !forceRefresh) { if (cb) cb(e.snapshot); return; }
 
     try {
       const hostEl = document.createElement('div');
@@ -3654,17 +3676,19 @@ function collectVideoNodes(stage, tplId) {
           const cv = document.createElement('canvas'); cv.width = 400; cv.height = 225;
           const ctx = cv.getContext('2d');
           ctx.drawImage(im, 0, 0, 400, 225);
-          const data = cv.toDataURL('image/jpeg', 0.85);
-          if (data && data.length > 50) {
+          const data = encodeVisibleSnapshot(ctx);
+          if (data) {
             e.snapshot = data;
+            e.snapshotVersion = SNAPSHOT_VERSION;
             persist();
             window.tplRefreshCardThumbnails(tplId, data);
-            if (cb) cb(data);
           }
-        } catch (_) {}
+          if (cb) cb(data || window.tplGetSnapshot(tplId) || tpl.defaultImage);
+        } catch (_) { if (cb) cb(window.tplGetSnapshot(tplId) || tpl.defaultImage); }
       };
+      im.onerror = () => { if (cb) cb(window.tplGetSnapshot(tplId) || tpl.defaultImage); };
       im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-    } catch (_) {}
+    } catch (_) { if (cb) cb(window.tplGetSnapshot(tplId) || tpl.defaultImage); }
   };
 
   // Pre-generate authentic snapshots for all templates on idle
@@ -3674,7 +3698,7 @@ function collectVideoNodes(stage, tplId) {
     function next() {
       if (idx >= EFFECT_TEMPLATES_DATA.length) return;
       const t = EFFECT_TEMPLATES_DATA[idx++];
-      if (!entry(t.id).snapshot) {
+      if (!usableSnapshot(entry(t.id))) {
         window.tplGenerateAuthenticSnapshot(t, () => setTimeout(next, 60));
       } else {
         setTimeout(next, 10);
