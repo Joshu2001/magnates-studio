@@ -26843,6 +26843,20 @@ const EFFECT_TEMPLATES_DATA = [
     isTesterTemplate: true
   },
   {
+    id: 'aura-match-cut',
+    title: 'Aura Match Cut',
+    category: 'Typography',
+    origCategory: 'Typography',
+    badge: 'KINETIC EDITORIAL',
+    difficulty: '1-Click',
+    timeToApply: '2.4 sec',
+    description: 'Fast cuts between printed pages with an inline highlight, soft focus, and dark edges.',
+    tags: ['Match Cut', 'Typography', 'Editorial', 'Newsprint'],
+    defaultImage: '/assets/aura-match-cut/frame-0.webp',
+    previewType: 'matchCutMask',
+    isTesterTemplate: true
+  },
+  {
     id: 'match-cut-screenshots',
     title: 'Screenshot Article Match Cut',
     category: 'Typography',
@@ -30407,7 +30421,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
     window.tplMountIMessageStage(fxContainer, ctxData);
     window.stepIMessageAnimation(fxContainer, 2.6, ctxData);
     mounted = true;
-  } else if (['match-cut-mask', 'match-cut-screenshots'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function' && typeof window.stepMatchCutMaskAnimation === 'function') {
+  } else if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function' && typeof window.stepMatchCutMaskAnimation === 'function') {
     window.tplMountMatchCutMaskStage(fxContainer, ctxData);
     window.stepMatchCutMaskAnimation(fxContainer, 0.2, ctxData);
     mounted = true;
@@ -31475,7 +31489,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   }
   if (fxContainer) {
     fxContainer.style.display = 'block';
-    if (['match-cut-mask','match-cut-screenshots'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function') {
+    if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId) && typeof window.tplMountMatchCutMaskStage === 'function') {
       window.tplMountMatchCutMaskStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'KINETIC EDITORIAL';
     } else if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function') {
@@ -31491,7 +31505,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       window.renderTesterTemplatePreview(fxContainer, tpl.previewType);
       return;
     }
-    if (!['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
+    if (!['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId)) {
     // Inject specialized HTML layers based on effect type
     if (tplId === 'jani-cinematic-letterbox') {
       const imgSrc = tpl.defaultImage || '/assets/letterbox/documentary-research-room.webp';
@@ -34792,7 +34806,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (tplId === 'balance' && !fxContainer.closest('#tpl-modal-preview-stage')) {
       window.RegaarderBalanceSheet?.step(fxContainer.querySelector('.tpl-balance'), t, window.tplGetContextualData?.(tplId) || {});
     }
-    if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
+    if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId)) {
       window.stepMatchCutMaskAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
     if (tplId === 'google-search-pill') {
@@ -36865,14 +36879,14 @@ window.openNative3DWorkshop = async function () {
 function openTopTemplateCustomizer(tpl) {
   if (!tpl) return;
   topCustomizerState.currentTpl = tpl;
-  if (['match-cut-mask','match-cut-screenshots'].includes(tpl.id)) {
-    const matchDefaults = Object.assign({}, window.MATCH_CUT_MASK_DEFAULTS || {}, {screenshotMode:tpl.id === 'match-cut-screenshots'});
+  if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tpl.id)) {
+    const matchDefaults = Object.assign({}, window.MATCH_CUT_MASK_DEFAULTS || {}, {screenshotMode:tpl.id === 'match-cut-screenshots', auraMode:tpl.id === 'aura-match-cut'});
     topCustomizerState.customData ||= {};
     if (typeof window.tplGetContextualData === 'function' && typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData(tpl.id, Object.assign({}, matchDefaults, window.tplGetContextualData(tpl.id), {screenshotMode:tpl.id === 'match-cut-screenshots'}));
+      window.tplSetContextualData(tpl.id, Object.assign({}, matchDefaults, window.tplGetContextualData(tpl.id), {screenshotMode:tpl.id === 'match-cut-screenshots', auraMode:tpl.id === 'aura-match-cut'}));
     }
     const savedMatchConfig = window.tplGetContextualData?.(tpl.id) || matchDefaults;
-    topCustomizerState.duration = window.tplMatchCutDuration?.(savedMatchConfig) ?? 2.8;
+    topCustomizerState.duration = tpl.id === 'aura-match-cut' ? 2.4 : (window.tplMatchCutDuration?.(savedMatchConfig) ?? 2.8);
     topCustomizerState.primaryUrl = '';
     topCustomizerState.secondaryUrl = '';
     topCustomizerState.originalPhotoUrl = '';
@@ -36887,7 +36901,7 @@ function openTopTemplateCustomizer(tpl) {
     topCustomizerState.primaryUrl = tpl.cutoutImage || 'hiker_cutout.png';
     topCustomizerState.secondaryUrl = tpl.secondaryImage || 'hiker_background_inpainted.png';
   } else {
-    if (['match-cut-mask','match-cut-screenshots'].includes(tpl.id)) {
+    if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tpl.id)) {
       topCustomizerState.primaryUrl = '';
       topCustomizerState.secondaryUrl = '';
       topCustomizerState.originalPhotoUrl = '';
@@ -38639,7 +38653,7 @@ function renderTopTemplatePreviewStage() {
     window.RegaarderVideoAnalyzer.mountStage(stage);
     return;
   }
-  if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
+  if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId)) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
@@ -40136,7 +40150,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const root = document.querySelector('#tpl-modal-preview-stage .tpl-balance');
     window.RegaarderBalanceSheet?.step(root, localSceneT, window.tplGetContextualData?.(tplId) || {});
   }
-  if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
+  if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId)) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepMatchCutMaskAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
@@ -41582,15 +41596,15 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     return window.tplJaniCinematicLetterboxMakeClips(tpl, sceneStart, dur, opts);
   }
 
-  if (['match-cut-mask','match-cut-screenshots'].includes(tpl.id)) {
+  if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tpl.id)) {
     const config = Object.assign({}, window.MATCH_CUT_MASK_DEFAULTS || {}, opts.customData || window.tplGetContextualData?.(tpl.id) || {});
     const clip = {
       id: `match-cut-${Date.now()}-${Math.random().toString(36).slice(2,6)}`,
-      name: 'Masked Editorial Match Cut',
+      name: tpl.id === 'aura-match-cut' ? tpl.title : 'Masked Editorial Match Cut',
       url: tpl.defaultImage || '/match-cut-mask-preview.svg',
-      file: { name: 'Masked Editorial Match Cut', url: tpl.defaultImage || '/match-cut-mask-preview.svg', isImage: true },
+      file: { name: tpl.id === 'aura-match-cut' ? tpl.title : 'Masked Editorial Match Cut', url: tpl.defaultImage || '/match-cut-mask-preview.svg', isImage: true },
       start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
-      matchCutMask: true, matchCutConfig: config, layerOrder: 'front'
+      matchCutMask: true, matchCutConfig: { ...config, auraMode: tpl.id === 'aura-match-cut' }, layerOrder: 'front'
     };
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }

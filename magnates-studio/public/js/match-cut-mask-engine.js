@@ -465,6 +465,7 @@
 
   function mount(stage, data) {
     if (!stage) return;
+    if (data?.auraMode) return window.AuraMatchCut.mount(stage, data);
     installStyle();
     const cfg = sanitizeData(data);
     stage.innerHTML = cfg.screenshotMode
@@ -480,6 +481,7 @@
 
   function step(stage, time, data) {
     if (!stage) return;
+    if (data?.auraMode) return window.AuraMatchCut.step(stage, time, data);
     const root = stage.querySelector('[data-match-cut-root]');
     if (!root) return;
     let cfg = sanitizeData(data);
@@ -560,6 +562,7 @@
 
   function inspector(container, data) {
     if (!container) return;
+    if (data?.auraMode) return window.AuraMatchCut.inspector(container, data);
     const baseConfig = sanitizeData(data);
     const cfg = Object.assign({},baseConfig,baseConfig.screenshotMode ? baseConfig.screenshotAlignments?.[baseConfig.screenshotEditPage || 0] : {});
     window.tplSetContextualData?.(activeID(), baseConfig);
@@ -726,6 +729,7 @@
 
   function drawCanvas(ctx, width, height, data, time) {
     if (!ctx || !width || !height) return;
+    if (data?.auraMode) return window.AuraMatchCut.draw(ctx, width, height, data, time);
     let cfg = sanitizeData(data);
     const state = frameState(time, cfg);
     if (cfg.screenshotMode) cfg = Object.assign({},cfg,cfg.screenshotAlignments?.[state.page] || {});

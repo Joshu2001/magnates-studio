@@ -112,6 +112,7 @@
 
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
+    'aura-match-cut': { type: 'match-cut-mask', auraMode: true, auraWord: '', speed: 1 },
     'match-cut-screenshots': Object.assign({ type: 'match-cut-mask' }, window.MATCH_CUT_MASK_DEFAULTS || {}, { screenshotMode:true }),
     'match-cut-mask': Object.assign({ type: 'match-cut-mask' }, (typeof window !== 'undefined' && window.MATCH_CUT_MASK_DEFAULTS) || {}),
     'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
@@ -10937,7 +10938,7 @@
       window.tplMountTweetInspectorHost(targetEl);
       return;
     }
-    if (['match-cut-mask','match-cut-screenshots'].includes(tplId)) {
+    if (['match-cut-mask','match-cut-screenshots','aura-match-cut'].includes(tplId)) {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
       container.style.display = 'flex';
