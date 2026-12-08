@@ -4,7 +4,7 @@
   const id = 'onion-skin-motion-trail';
   const slider = (key, label, min, max, step, initial) => [key, label, min, max, step, initial];
   const fields = { [id]: [
-    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', 'Video footage']],
+    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', '2D cutout runner', 'Basketball dribble', 'Paper plane glide', 'Skateboard ollie', 'Badminton rally', 'Butterfly flight', 'Video footage']],
     ['video', 'Upload source video', 'media'],
     slider('videoStart', 'Video start offset (s)', 0, 60, .05, 0),
     slider('videoOpacity', 'Current video opacity (%)', 10, 100, 1, 78),
@@ -108,6 +108,53 @@
     ellipse(ctx, x, y, rx, ry, gradient);
   }
 
+  const cutoutScenes = {
+    'Basketball dribble': ['basketball', .31, (p, t) => {
+      const beat = cycle(t * 1.65);
+      return [4 * beat * (1 - beat) * .68, p * 12];
+    }],
+    'Paper plane glide': ['paper-plane', .52, p => [1.3 - .77 * p + .24 * Math.sin(p * Math.PI), .14 + .42 * p]],
+    'Skateboard ollie': ['skateboard', .64, p => {
+      const jump = clamp((p - .28) / .42);
+      return [4 * jump * (1 - jump) * .66, -.57 * Math.sin(jump * tau)];
+    }],
+    'Badminton rally': ['shuttlecock', .39, p => [4 * p * (1 - p) * 1.65, Math.atan2(2 * p - 1, .48)]],
+    'Butterfly flight': ['butterfly', .38, (p, t) => [
+      .94 + .29 * Math.sin(p * tau * 1.6), -.22 + .42 * Math.sin(p * tau * 1.6), .28 + .72 * Math.abs(Math.cos(t * tau * 5))
+    ]]
+  };
+  const cutouts = new Map();
+
+  function cutoutImage(name) {
+    if (!cutouts.has(name)) {
+      const image = new Image();
+      image.addEventListener('load', () => {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const effect = stage?.querySelector('.motion-template-effect');
+        const state = window.topCustomizerState;
+        if (effect && state?.currentTpl?.id === id && !state.isPlaying) {
+          window.MotionTemplateEffects.step(stage, id, Number(effect.dataset.time || 0));
+        }
+      });
+      cutouts.set(name, image);
+      image.src = '/assets/motion-trail/' + name + '.webp';
+    }
+    const image = cutouts.get(name);
+    return image.complete && image.naturalWidth ? image : null;
+  }
+
+  const runnerFrames = [];
+  function runnerFrame(atlas, frame) {
+    if (!runnerFrames[frame]) {
+      const image = document.createElement('canvas');
+      image.width = 112;
+      image.height = 128;
+      image.getContext('2d').drawImage(atlas, frame % 8 * 112, Math.floor(frame / 8) * 128, 112, 128, 0, 0, 112, 128);
+      runnerFrames[frame] = image;
+    }
+    return runnerFrames[frame];
+  }
+
   function draw(ctx, w, h, template, c, seconds, duration) {
     const now = clamp(seconds, 0, duration);
     const unit = Math.min(w, h * 1.5) * .23 * c.size / 100;
@@ -118,7 +165,10 @@
     const travel = Math.min(w * c.travel / 100, Math.max(0, w - unit * 1.1));
     const pair = c.scene === 'Bouncing pair';
     const isVideo = c.scene === 'Video footage';
-    const isRunner = !isVideo && c.scene !== 'Bouncing ball' && !pair;
+    const cutout = cutoutScenes[c.scene];
+    const cutoutRunner = c.scene === '2D cutout runner';
+    const sprite = cutoutRunner || cutout ? cutoutImage(cutoutRunner ? 'runner-cutout' : cutout[0]) : null;
+    const isRunner = !cutout && !isVideo && c.scene !== 'Bouncing ball' && !pair;
     const walk = c.scene === 'Walk cycle';
     const sprint = c.scene === 'Sprint';
     const jump = c.scene === 'Running jump';
@@ -129,6 +179,12 @@
       const p = time * c.speed + .21 + lane * .22;
       const x = w / 2 + facing * ((progress - .5) * travel + (pair ? (lane ? -.035 : .035) * w : 0));
       const floor = ground - lane * h * .20;
+      if (cutout) {
+        const [height, rotation, squash = 1] = cutout[2](progress, time * c.speed);
+        const lift = height * unit * stride;
+        const groundOffset = cutout[0] === 'skateboard' ? 60 / 256 : .37;
+        return { x, y: floor - unit * cutout[1] * groundOffset - lift, floor, lift, rotation, squash };
+      }
       if (isRunner) {
         const arc = jump ? clamp((progress - .23) / .55) : 0;
         const lift = 4 * arc * (1 - arc) * unit * .85 * stride;
@@ -177,11 +233,27 @@
         ctx.save();
         ctx.globalAlpha *= opacity;
         if (current && c.shadow === 'On') {
-          const height = isRunner ? p.lift : p.floor - p.y - radius;
+          const height = (isRunner || cutout) ? p.lift : p.floor - p.y - radius;
           const altitude = clamp(height / (unit * stride));
           ellipse(ctx, p.x, p.floor + 2, unit * (.21 + altitude * .12), unit * .034, 'rgba(0,0,0,' + (.36 - altitude * .22) + ')');
         }
-        if (isRunner) {
+        if (cutout) {
+          if (sprite) {
+            const size = unit * cutout[1];
+            ctx.translate(p.x, p.y);
+            ctx.scale(facing, 1);
+            ctx.rotate(p.rotation);
+            ctx.scale(1, p.squash);
+            sources.drawTinted(ctx, sprite, -size / 2, -size / 2, size, size, tint);
+          }
+        } else if (cutoutRunner && sprite) {
+          const frame = Math.round(p.phase * 32) % 32;
+          const size = unit / 112;
+          ctx.translate(p.x, p.floor);
+          ctx.scale(facing, 1);
+          const image = runnerFrame(sprite, frame);
+          sources.drawTinted(ctx, image, -56 * size, -120 * size, 112 * size, 128 * size, tint);
+        } else if (isRunner) {
           const frame = sources?.character(walk ? 'Walk' : 'Run', p.phase, c.azimuth, c.elevation);
           if (frame) {
             ctx.translate(p.x, p.floor - p.lift);
