@@ -8,7 +8,19 @@
     { id: 'equity', label: 'Shareholders’ equity', key: 'Equity', color: '#c4a7ff', y: 93.8, value: '$57.0B', delta: '−8.4%', start: 1.6, row: '.sweep-equity' }
   ];
   const stages = { charcoal: 'Charcoal Desk', cream: 'Archival Cream', slate: 'Midnight Slate' };
-  const papers = { clean: 'Filing white', stock: 'Warm dossier stock', aged: 'Aged stationery' };
+  const papers = {
+    clean: 'Bright bond · SEC filing',
+    stock: 'Warm annual report',
+    aged: 'Aged paper · archival finance',
+    ledger: 'Ruled ledger · debit / credit',
+    carbon: 'Blue carbon copy',
+    journal: 'Accountant journal · ruled',
+    office: 'Plain office paper',
+    audit: 'Green audit working paper',
+    trial: 'Trial balance · columnar worksheet',
+    schedule: 'Financial schedule · blue grid',
+    quarterly: 'Quarterly report · matte white'
+  };
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const progress = (time, start, duration) => clamp((time - start) / Math.max(.01, duration), 0, 1);
   const eased = value => 1 - Math.pow(1 - value, 3);
@@ -141,7 +153,7 @@
       <details open><summary>Document and surface</summary>
         <label>Document${select('balanceSource', { filing: 'Apple FY 2024 Form 10-K', editable: 'Editable table' }, isFiling(data) ? 'filing' : 'editable')}</label>
         <a href="${filingUrl}" target="_blank" rel="noopener noreferrer">View the original SEC filing</a>
-        <label>Paper${select('balancePaper', data.balancePaperImage ? { ...papers, custom: 'Uploaded texture' } : papers, data.balancePaper || 'stock')}</label>
+        <label>Paper style${select('balancePaper', data.balancePaperImage ? { ...papers, custom: 'Uploaded paper texture' } : papers, data.balancePaper || 'stock')}</label>
         <label>Upload a paper texture<input data-balance-paper-upload type="file" accept="image/png,image/jpeg,image/webp"></label>
         <label>Paper entrance${select('balancePaperMotion', { lift: 'Soft lift', fade: 'Fade', still: 'Still' }, data.balancePaperMotion || 'lift')}</label>
         <label>Desk${select('balanceDesk', stages, data.balanceDesk || 'charcoal')}</label>

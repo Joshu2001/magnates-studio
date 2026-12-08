@@ -19547,3 +19547,56 @@ body:has(#btn-toggle-3d-interactive-mode[aria-pressed="true"]) #tpl-modal-previe
 .b-editorial-controls label { display: grid; gap: 4px; margin-top: 8px; }
 .b-editorial-controls a { display: inline-block; margin-top: 8px; color: #b8a0ff; }
 .b-editorial-controls output { font-variant-numeric: tabular-nums; color: #b9b4c7; }
+
+
+/* Paper choices for accounting and filing scenes */
+.tpl-balance.b-editorial-layout[data-b-paper="ledger"] .b-sheet-asset,
+.tpl-balance.b-editorial-layout[data-b-paper="journal"] .b-sheet-asset {
+  background-color: #f6f4eb;
+  background-image: url("/assets/balance-sheet/ledger-paper.webp");
+  background-position: center top;
+  background-size: cover;
+}
+.tpl-balance.b-editorial-layout[data-b-paper="carbon"] .b-sheet-asset {
+  background-color: #e9f1f4;
+  background-image:
+    linear-gradient(90deg, transparent 0 7%, rgba(190, 80, 85, .42) 7.1%, transparent 7.35%),
+    repeating-linear-gradient(180deg, transparent 0 25px, rgba(67, 127, 170, .20) 25px 26px),
+    linear-gradient(135deg, #eef4f4, #dce8ed);
+}
+.tpl-balance.b-editorial-layout[data-b-paper="custom"] .b-sheet-asset {
+  background-position: center;
+  background-size: cover;
+}
+.tpl-balance.b-editorial-layout[data-b-paper="journal"] .b-sheet-asset {
+  background-image:
+    repeating-linear-gradient(180deg, transparent 0 30px, rgba(67, 127, 170, .20) 30px 31px),
+    linear-gradient(90deg, transparent 0 9%, rgba(190, 80, 85, .48) 9.1%, transparent 9.35%),
+    url("/assets/balance-sheet/ledger-paper.webp");
+}
+
+.tpl-balance.b-editorial-layout[data-b-paper="office"] .b-sheet-asset {
+  background-color: #fbfaf7;
+}
+.tpl-balance.b-editorial-layout[data-b-paper="audit"] .b-sheet-asset {
+  background-color: #edf3e5;
+  background-image:
+    linear-gradient(90deg, transparent 0 8%, #acc19d 8.1%, transparent 8.35%),
+    repeating-linear-gradient(0deg, transparent 0 23px, #53844924 23px 24px);
+}
+.tpl-balance.b-editorial-layout[data-b-paper="trial"] .b-sheet-asset {
+  background-color: #fff9ec;
+  background-image:
+    linear-gradient(90deg, transparent 0 58%, #b2864844 58% 58.25%, transparent 58.25% 77%, #b2864844 77% 77.25%, transparent 77.25%),
+    repeating-linear-gradient(0deg, transparent 0 21px, #b2864826 21px 22px);
+}
+.tpl-balance.b-editorial-layout[data-b-paper="schedule"] .b-sheet-asset {
+  background-color: #f7fbff;
+  background-image:
+    repeating-linear-gradient(90deg, transparent 0 39px, #699ac727 39px 40px),
+    repeating-linear-gradient(0deg, transparent 0 23px, #699ac727 23px 24px);
+}
+.tpl-balance.b-editorial-layout[data-b-paper="quarterly"] .b-sheet-asset {
+  background-color: #fcfcfd;
+  background-image: linear-gradient(#334c65 0 4px, #ecf1f5 4px 36px, transparent 36px);
+}
