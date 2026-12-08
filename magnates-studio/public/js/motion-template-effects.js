@@ -14,7 +14,7 @@
     ['revealTime', 'Slide duration', .05, .7, .01, .28]
   ];
   const loupe = 'anim-loupe-callout';
-  const editorial = [window.EditorialFlash, window.EditorialInterview, window.EditorialStage, window.EditorialMotionTrail].filter(Boolean);
+  const editorial = [window.EditorialFlash, window.EditorialInterview, window.EditorialStage, window.EditorialMotionTrail, window.EditorialFlythrough].filter(Boolean);
   const renderer = id => editorial.find(module => Object.hasOwn(module.fields, id)) || window.CinematicPlates;
   const supportsEditorial = id => editorial.some(module => Object.hasOwn(module.fields, id));
   const isTypewriter = id => !!window.EditorialStage?.isTypewriter(id);
@@ -1111,6 +1111,101 @@
       copy.onclick=()=>window.copyPaperOverlay?.();
       panel.append(copy);
     }
+    const isFlythrough = !!window.EditorialFlythrough?.fields[id];
+    const flySections = {};
+    if (isFlythrough) {
+      heading.textContent = id === 'cinematic-card-flythrough' ? 'Card flythrough' : 'Title flythrough';
+      for (const title of [id === 'cinematic-card-flythrough' ? 'Cards' : 'Titles', 'Camera', 'Look']) {
+        const group = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = title;
+        group.open = true;
+        group.append(summary);
+        panel.append(group);
+        flySections[title === 'Cards' || title === 'Titles' ? 'content' : title.toLowerCase()] = group;
+      }
+      const path = document.createElement('canvas');
+      path.width = 320;
+      path.height = 100;
+      path.style.cssText = 'width:100%;height:100px;touch-action:none;background:#14151e;border-radius:8px;cursor:grab';
+      path.setAttribute('aria-label', 'Camera path. Drag its three waypoints or use the waypoint sliders below.');
+      flySections.camera.append(path);
+      const stageEdit = document.createElement('button');
+      stageEdit.type = 'button';
+      stageEdit.textContent = 'Edit path on stage';
+      stageEdit.setAttribute('aria-pressed', 'false');
+      flySections.camera.insertBefore(stageEdit, path);
+      const diagramStyle = path.style.cssText;
+      const restoreDiagram = () => {
+        flySections.camera.insertBefore(path, stageEdit.nextSibling);
+        path.style.cssText = diagramStyle;
+        stageEdit.setAttribute('aria-pressed', 'false');
+      };
+      stageEdit.onclick = () => {
+        if (path.parentElement !== flySections.camera && path.isConnected) {
+          restoreDiagram();
+          return;
+        }
+        const root = document.getElementById('tpl-modal-preview-stage')?.querySelector('.motion-template-effect');
+        if (!root || root.dataset.effect !== id) return;
+        root.querySelector('[data-flythrough-route]')?.remove();
+        path.dataset.flythroughRoute = '';
+        path.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;touch-action:none;pointer-events:auto;cursor:grab;z-index:15;background:#10152220';
+        root.append(path);
+        stageEdit.setAttribute('aria-pressed', 'true');
+      };
+      path.tabIndex = 0;
+      path.onkeydown = event => { if (event.key === 'Escape') { restoreDiagram(); stageEdit.focus(); } };
+      const ctx = path.getContext('2d');
+      const map = (x, y) => [15 + (x + 100) * 1.45, 12 + (y + 100) * .38];
+      const showPath = () => {
+        const c = settings(id);
+        const points = Array.from({length: 3}, (_, i) => map(c['wayX' + i], c['wayY' + i]));
+        ctx.clearRect(0, 0, path.width, path.height);
+        ctx.strokeStyle = '#ad8bef';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(...points[0]);
+        ctx.quadraticCurveTo(...points[1], ...points[2]);
+        ctx.stroke();
+        ctx.font = '11px system-ui';
+        for (const [i, [x, y]] of points.entries()) {
+          ctx.beginPath();
+          ctx.arc(x, y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = '#f3eaff';
+          ctx.fill();
+          ctx.fillText(String(i + 1), x + 9, y + 4);
+        }
+        return points;
+      };
+      let active = -1;
+      let pointer;
+      const position = event => {
+        const rect = path.getBoundingClientRect();
+        return [(event.clientX - rect.left) / rect.width * 320, (event.clientY - rect.top) / rect.height * 100];
+      };
+      path.onpointerdown = event => {
+        if (event.button !== 0 || pointer !== undefined) return;
+        const [x, y] = position(event);
+        active = showPath().map(([px, py]) => Math.hypot(px - x, py - y)).reduce((best, distance, i, all) =>
+          distance < 18 && (best < 0 || distance < all[best]) ? i : best, -1);
+        if (active < 0) return;
+        pointer = event.pointerId;
+        path.setPointerCapture(pointer);
+      };
+      path.onpointermove = event => {
+        if (event.pointerId !== pointer) return;
+        const [x, y] = position(event);
+        for (const [axis, value] of [['X', (x - 15) / 1.45 - 100], ['Y', (y - 12) / .38 - 100]]) {
+          const slider = panel.querySelector('#motion-effect-way' + axis + active);
+          slider.value = Math.round(Math.max(-100, Math.min(100, value)));
+          slider.dispatchEvent(new Event('input', {bubbles: true}));
+        }
+      };
+      path.onlostpointercapture = () => { pointer = undefined; active = -1; };
+      panel.addEventListener('input', showPath);
+      showPath();
+    }
     const current = settings(id);
     const paperUpload = document.createElement('details');
     const paperUploadHeading = document.createElement('summary');
@@ -1410,6 +1505,47 @@
         || id === 'fast-cut-montage' && key.startsWith('target')
         || id === punch && /^(studio|spill|light|shade|edge)/.test(key);
       const optionalPaperImage = key === 'paperImage' && isPaperTemplate(id);
+      if (isFlythrough) {
+        const group = ['lookStyle', 'atmosphere', 'solidColor', 'haze', 'stars'].includes(key)
+          ? flySections.look : key.startsWith('way') || ['travelMode','travel','spacing','holdAt','holdTime'].includes(key)
+            ? flySections.camera : flySections.content;
+        if (key === 'lookStyle') {
+          const tiles = document.createElement('div');
+          tiles.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+          for (const [name, style] of Object.entries(window.EditorialFlythrough.styles)) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.textContent = name;
+            button.style.cssText = `min-height:52px;border-radius:7px;background:linear-gradient(${style[0]},${style[1]});color:${style[2]};font-family:${style[4]};font-weight:${style[3]};border:1px solid #9c91ad`;
+            const sync = () => {
+              button.setAttribute('aria-pressed', String(input.value === name));
+              button.style.outline = input.value === name ? '2px solid #b28af6' : '';
+            };
+            input.addEventListener('input', sync);
+            button.onclick = () => { input.value = name; input.dispatchEvent(new Event('input', {bubbles: true})); };
+            sync();
+            tiles.append(button);
+          }
+          group.append(tiles);
+        }
+        if (/^card\d+$/.test(key)) {
+          const thumbnail = document.createElement('img');
+          thumbnail.alt = '';
+          thumbnail.src = current[key] && current[key] !== 'image' ? current[key]
+            : '/assets/cinematic-flythrough/card-' + (Number(key.slice(4)) + 1) + '.webp';
+          thumbnail.style.cssText = 'width:64px;height:38px;object-fit:cover;border-radius:4px';
+          label.insertBefore(thumbnail, input);
+          input.addEventListener('input', () => {
+            if (input.files?.[0]) {
+              const reader = new FileReader();
+              reader.onload = () => { thumbnail.src = reader.result; };
+              reader.readAsDataURL(input.files[0]);
+            }
+          });
+        }
+        group.append(label);
+        continue;
+      }
       (optionalPaperImage ? paperUpload : backdropControl ? atmosphere : panel).append(label);
     }
     const reset = document.createElement('button');

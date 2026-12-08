@@ -27890,6 +27890,28 @@ id: 'map',
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="bc-bg" cx="50%" cy="40%" r="70%"><stop offset="0%" stop-color="#1e293b"/><stop offset="65%" stop-color="#0b101b"/><stop offset="100%" stop-color="#04060b"/></radialGradient></defs><rect width="400" height="225" fill="url(#bc-bg)"/><ellipse cx="200" cy="196" rx="130" ry="18" fill="rgba(0,0,0,0.65)"/><g transform="translate(200,112) rotate(-3)"><rect x="-56" y="-76" width="112" height="24" rx="2" fill="#cbd5e1" stroke="#475569"/><rect x="-64" y="-50" width="128" height="32" rx="2" fill="#94a3b8" stroke="#334155"/><g fill="#fde047" opacity="0.85"><rect x="-50" y="-42" width="14" height="16"/><rect x="-26" y="-42" width="14" height="16"/><rect x="12" y="-42" width="14" height="16"/><rect x="36" y="-42" width="14" height="16"/></g></g><g transform="translate(203,144) rotate(4)"><rect x="-64" y="-14" width="128" height="32" rx="2" fill="#64748b" stroke="#1e293b"/><g fill="#f59e0b" opacity="0.8"><rect x="-50" y="-6" width="14" height="16"/><rect x="-26" y="-6" width="14" height="16"/><rect x="12" y="-6" width="14" height="16"/><rect x="36" y="-6" width="14" height="16"/></g></g><g transform="translate(198,176) rotate(-2)"><rect x="-70" y="-14" width="140" height="26" rx="2" fill="#7f1d1d" stroke="#ef4444"/><path d="M-40,-14 L-28,0 L-36,12 M18,-14 L8,2 L16,12" stroke="#fca5a5" stroke-width="2" fill="none"/></g><g fill="#94a3b8" opacity="0.7"><polygon points="112,188 124,182 128,194 114,196"/><polygon points="274,184 290,180 294,194 278,196"/><polygon points="150,194 164,190 166,200 152,202"/></g></svg>`)}`
   },
   {
+    id: 'cinematic-title-flythrough',
+    title: 'Cinematic Title Flythrough',
+    category: 'Animations',
+    origCategory: 'Animations',
+    difficulty: '1-Click',
+    timeToApply: '8 sec',
+    description: 'Glide through editable titles or arrange them on a flat track.',
+    tags: ['Camera', 'Flythrough', '3D', 'Title'],
+    defaultImage: '/assets/cinematic-flythrough/title-preview.webp'
+  },
+  {
+    id: 'cinematic-card-flythrough',
+    title: 'Cinematic Card Flythrough',
+    category: 'Animations',
+    origCategory: 'Animations',
+    difficulty: '1-Click',
+    timeToApply: '8 sec',
+    description: 'Fly between twelve editable photo cards along a camera path.',
+    tags: ['Camera', 'Flythrough', '3D', 'Card'],
+    defaultImage: '/assets/cinematic-flythrough/card-preview.webp'
+  },
+  {
     id: 'onion-skin-motion-trail',
     title: 'Onion Skin Motion Trail',
     category: 'Animations',
