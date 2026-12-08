@@ -39,6 +39,65 @@
     }, data.balanceBranches?.[branch.id]);
   }
 
+  const filingMarkup = () => {
+    const row = (label, curr, prev, opts = {}) => {
+      const cls = ['b-filing-row', opts.cls || ''].filter(Boolean).join(' ');
+      const attr = opts.branch ? ` data-b-row="${opts.branch}"` : '';
+      return `<div class="${cls}"${attr}>
+        <span class="b-f-label">${label}</span>
+        <span class="b-f-curr">${opts.dollar ? '<span class="b-f-cur">$</span>' : ''}${curr}</span>
+        <span class="b-f-prev">${opts.dollar ? '<span class="b-f-cur">$</span>' : ''}${prev}</span>
+      </div>`;
+    };
+    return `<div class="b-filing-doc" aria-label="Apple Inc. consolidated balance sheets from the 2024 Form 10-K">
+      <div class="b-filing-head">
+        <div class="b-f-company">Apple Inc.</div>
+        <div class="b-f-title">CONSOLIDATED BALANCE SHEETS</div>
+        <div class="b-f-unit">(In millions, except number of shares, which are reflected in thousands, and par value)</div>
+      </div>
+      <div class="b-filing-cols">
+        <span></span>
+        <span>September 28,<br>2024</span>
+        <span>September 30,<br>2023</span>
+      </div>
+      <div class="b-filing-sec">ASSETS:</div>
+      <div class="b-filing-sub">Current assets:</div>
+      ${row('Cash and cash equivalents', '29,943', '29,965', { dollar: true, cls: 'is-alt' })}
+      ${row('Marketable securities', '35,228', '31,590')}
+      ${row('Accounts receivable, net', '33,410', '29,508', { cls: 'is-alt' })}
+      ${row('Vendor non-trade receivables', '32,833', '31,477')}
+      ${row('Inventories', '7,286', '6,331', { cls: 'is-alt' })}
+      ${row('Other current assets', '14,287', '14,695')}
+      ${row('Total current assets', '152,987', '143,566', { cls: 'is-subtotal' })}
+      <div class="b-filing-sub">Non-current assets:</div>
+      ${row('Marketable securities', '91,479', '100,544', { cls: 'is-alt' })}
+      ${row('Property, plant and equipment, net', '45,680', '43,715')}
+      ${row('Other non-current assets', '74,834', '64,758', { cls: 'is-alt' })}
+      ${row('Total non-current assets', '211,993', '209,017', { cls: 'is-subtotal' })}
+      ${row('Total assets', '364,980', '352,583', { dollar: true, cls: 'is-total', branch: 'assets' })}
+      <div class="b-filing-sec">LIABILITIES AND SHAREHOLDERS’ EQUITY:</div>
+      <div class="b-filing-sub">Current liabilities:</div>
+      ${row('Accounts payable', '68,960', '62,611', { dollar: true, cls: 'is-alt' })}
+      ${row('Other current liabilities', '78,304', '58,829')}
+      ${row('Deferred revenue', '8,249', '8,061', { cls: 'is-alt' })}
+      ${row('Commercial paper', '9,967', '5,985')}
+      ${row('Term debt', '10,912', '9,822', { cls: 'is-alt' })}
+      ${row('Total current liabilities', '176,392', '145,308', { cls: 'is-subtotal' })}
+      <div class="b-filing-sub">Non-current liabilities:</div>
+      ${row('Term debt', '85,750', '95,281', { cls: 'is-alt' })}
+      ${row('Other non-current liabilities', '45,888', '49,848')}
+      ${row('Total non-current liabilities', '131,638', '145,129', { cls: 'is-subtotal' })}
+      ${row('Total liabilities', '308,030', '290,437', { cls: 'is-subtotal is-key', branch: 'liab' })}
+      <div class="b-filing-sub is-note">Commitments and contingencies</div>
+      <div class="b-filing-sub">Shareholders’ equity:</div>
+      ${row('Common stock and additional paid-in capital, $0.00001 par value: 50,400,000 shares authorized; 15,116,786 and 15,550,061 shares issued and outstanding, respectively', '83,276', '73,812', { cls: 'is-alt is-wrap' })}
+      ${row('Accumulated deficit', '(19,154)', '(214)')}
+      ${row('Accumulated other comprehensive loss', '(7,172)', '(11,452)', { cls: 'is-alt' })}
+      ${row('Total shareholders’ equity', '56,950', '62,146', { cls: 'is-subtotal is-key', branch: 'equity' })}
+      ${row('Total liabilities and shareholders’ equity', '364,980', '352,583', { dollar: true, cls: 'is-total' })}
+    </div>`;
+  };
+
   function prepare(root, data) {
     if (!root) return;
     root.classList.add('b-editorial-layout');
@@ -48,12 +107,8 @@
     const sheet = root.querySelector('.b-sheet-asset');
     sheet.style.backgroundImage = /^data:image\/(?:png|jpeg|webp);base64,/.test(data.balancePaperImage || '') && data.balancePaper === 'custom'
       ? 'url("' + data.balancePaperImage + '")' : '';
-    if (!sheet.querySelector('.b-filing-image')) {
-      const image = new Image();
-      image.className = 'b-filing-image';
-      image.alt = 'Apple Inc. consolidated balance sheets from the 2024 Form 10-K';
-      image.src = '/assets/balance-sheet/apple-2024-framed.webp';
-      sheet.prepend(image);
+    if (!sheet.querySelector('.b-filing-doc')) {
+      sheet.insertAdjacentHTML('afterbegin', filingMarkup());
       const motionOverlay = document.createElement('div');
       motionOverlay.className = 'b-document-motion-overlay';
       motionOverlay.setAttribute('aria-hidden', 'true');
@@ -129,7 +184,9 @@
     const motionOverlay = sheet.querySelector('.b-document-motion-overlay');
     const focusCard = root.querySelector('.b-hud-' + focusBranch.id);
     motionOverlay.textContent = motion === 'loupe' ? focusCard.querySelector('.b-hud-tag').textContent + '  ' + focusCard.querySelector('.b-hud-val').textContent : '';
-    const focusRow = isFiling(data) ? null : sheet.querySelector(focusBranch.row);
+    const focusRow = isFiling(data)
+      ? sheet.querySelector('[data-b-row="' + focusBranch.id + '"]')
+      : sheet.querySelector(focusBranch.row);
     const focusSheetRect = sheet.getBoundingClientRect();
     const focusRowRect = focusRow?.getBoundingClientRect();
     const focusPercent = focusRowRect && focusSheetRect.height
@@ -137,16 +194,19 @@
       : focus.y;
     sheet.style.setProperty('--b-motion-row', clamp(focusPercent, 9, 91) + '%');
     const sheetRect = sheet.getBoundingClientRect();
-    const imageRect = isFiling(data) ? sheet.querySelector('.b-filing-image')?.getBoundingClientRect() : null;
+    const filingRect = isFiling(data) ? sheet.querySelector('.b-filing-doc')?.getBoundingClientRect() : null;
     branches.forEach((branch, index) => {
       const config = settings(data, branch);
       const card = root.querySelector('.b-hud-' + branch.id);
       const line = root.querySelector('.line-' + branch.id);
       const dot = root.querySelector('.b-leader-dot.dot-' + branch.id);
       const marker = sheet.querySelector('[data-branch="' + branch.id + '"]');
-      const pickedRow = isFiling(data) ? null : sheet.querySelector(branch.row);
+      const hasCustomY = isFiling(data) && data.balanceBranches?.[branch.id]?.y !== undefined;
+      const pickedRow = hasCustomY
+        ? null
+        : (isFiling(data) ? sheet.querySelector('[data-b-row="' + branch.id + '"]') : sheet.querySelector(branch.row));
       const rowRect = pickedRow?.getBoundingClientRect();
-      const y = rowRect ? rowRect.top + rowRect.height / 2 : (imageRect || sheetRect).top + (imageRect || sheetRect).height * config.y / 100;
+      const y = rowRect ? rowRect.top + rowRect.height / 2 : (filingRect || sheetRect).top + (filingRect || sheetRect).height * config.y / 100;
       const ax = (sheetRect.right - viewRect.left) * sx - 18;
       const ay = (y - viewRect.top) * sy;
       const cy = 205 + index * 156 + config.offset;
