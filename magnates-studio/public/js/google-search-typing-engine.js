@@ -104,7 +104,10 @@
     }
     ctx.restore();
 
-    if (settings.searchIcons !== false) {
+    const iconsProgress = Math.max(0, Math.min(1, (t - delay - interval * units.length) / .18));
+    if (settings.searchIcons !== false && iconsProgress > 0) {
+      ctx.save();
+      ctx.globalAlpha = iconsProgress;
       box(203,3,22,15,2.5,'rgba(255,255,255,.18)','#626762');
       ctx.fillStyle = '#565c57';
       for (let row = 0; row < 2; row++) {
@@ -118,11 +121,14 @@
       ctx.moveTo(248.5,15);
       ctx.lineTo(248.5,19);
       ctx.stroke();
+      ctx.restore();
     }
     const suggestionMode = settings.searchStyle === 'suggestions';
     const suggestions = [settings.suggestion, settings.suggestion2, settings.suggestion3]
       .map(text => String(text ?? '').trim()).filter(Boolean);
-    const visibleRows = suggestionMode && !submit ? suggestions.slice(0, Math.ceil(typed / 3)) : [];
+    const visibleRows = suggestionMode && !submit && typed >= units.length
+      ? suggestions.slice(0, Math.min(suggestions.length, Math.floor((t - delay - interval * units.length) / .12)))
+      : [];
     if (visibleRows.length) {
       box(-280,37,560,visibleRows.length * 30 + 12,14,'rgba(255,255,255,.40)','rgba(61,61,54,.18)');
       ctx.save();
