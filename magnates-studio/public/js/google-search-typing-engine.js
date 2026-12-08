@@ -26,6 +26,10 @@
     return settings;
   }
 
+  function tilt(value) {
+    return Math.max(-45, Math.min(45, Number(value) || 0));
+  }
+
   function draw(ctx, width, height, data, time, duration = 3) {
     const settings = config(data);
     const units = segmenter ? Array.from(segmenter.segment(settings.query), item => item.segment) : Array.from(settings.query);
@@ -52,6 +56,10 @@
     ctx.translate(width * (.5 + settings.searchX / 100), height * (.5 + settings.searchY / 100));
     ctx.scale(sceneScale * motionScale, sceneScale * motionScale);
     ctx.rotate(angle * Math.PI / 180);
+    // Project the search plane onto the canvas. The page is already painted.
+    const pitch = tilt(settings.searchTiltX) * Math.PI / 180;
+    const yaw = tilt(settings.searchTiltY) * Math.PI / 180;
+    ctx.transform(Math.cos(yaw), 0, Math.sin(yaw) * Math.sin(pitch), Math.cos(pitch), 0, 0);
 
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -111,7 +119,32 @@
       ctx.lineTo(248.5,19);
       ctx.stroke();
     }
-    if (settings.searchButtons !== false) {
+    const suggestionMode = settings.searchStyle === 'suggestions';
+    const suggestions = [settings.suggestion, settings.suggestion2, settings.suggestion3]
+      .map(text => String(text ?? '').trim()).filter(Boolean);
+    const visibleRows = suggestionMode && !submit ? suggestions.slice(0, Math.ceil(typed / 3)) : [];
+    if (visibleRows.length) {
+      box(-280,37,560,visibleRows.length * 30 + 12,14,'rgba(255,255,255,.40)','rgba(61,61,54,.18)');
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(-267,39,532,visibleRows.length * 30 + 8);
+      ctx.clip();
+      ctx.textAlign = 'left';
+      ctx.font = '16px Arial, sans-serif';
+      visibleRows.forEach((text,index) => {
+        const y = 58 + index * 30;
+        ctx.strokeStyle = '#747872';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.arc(-255,y-2,4.5,0,Math.PI * 2);
+        ctx.moveTo(-252,y+1);
+        ctx.lineTo(-248,y+5);
+        ctx.stroke();
+        ctx.fillStyle = '#323733';
+        ctx.fillText(text,-234,y);
+      });
+      ctx.restore();
+    } else if (settings.searchButtons !== false) {
       ctx.textAlign = 'center';
       ctx.font = '14px Arial, sans-serif';
       box(-103,53,102,30,5,submit ? '#dce6f4' : 'rgba(60,62,56,.07)');
@@ -133,6 +166,9 @@
     if (canvas.width !== width) canvas.width = width;
     if (canvas.height !== height) canvas.height = height;
     canvas.dataset.time = time;
+    const interactive = stage.id === 'tpl-modal-preview-stage' && data?.is3DMode === true;
+    canvas.style.cursor = interactive ? (canvas.dataset.pointer && canvas.hasPointerCapture(Number(canvas.dataset.pointer)) ? 'grabbing' : 'grab') : '';
+    canvas.style.touchAction = interactive ? 'none' : '';
     draw(canvas.getContext('2d'),width,height,data,time,duration);
   }
 
@@ -141,6 +177,32 @@
     stage.innerHTML = '<canvas data-search-typing-canvas style="position:absolute;inset:0;width:100%;height:100%;display:block" aria-label="Search typing animation"></canvas>';
     step(stage,0,data,window.topCustomizerState?.duration);
     const canvas = stage.firstElementChild;
+    if (stage.id === 'tpl-modal-preview-stage') {
+      let drag;
+      canvas.addEventListener('pointerdown', event => {
+        const current = window.tplGetContextualData?.('google') || data;
+        if (!current?.is3DMode || event.button !== 0 || drag) return;
+        drag = { id:event.pointerId, x:event.clientX, y:event.clientY,
+          pitch:tilt(current.searchTiltX), yaw:tilt(current.searchTiltY) };
+        canvas.dataset.pointer = event.pointerId;
+        canvas.setPointerCapture(event.pointerId);
+        canvas.style.cursor = 'grabbing';
+        event.preventDefault();
+        event.stopPropagation();
+      });
+      canvas.addEventListener('pointermove', event => {
+        if (drag?.id !== event.pointerId) return;
+        window.tplSetContextualData?.('google',{
+          searchTiltX:tilt(drag.pitch - (event.clientY - drag.y) * .24),
+          searchTiltY:tilt(drag.yaw + (event.clientX - drag.x) * .24)
+        });
+      });
+      canvas.addEventListener('lostpointercapture', () => {
+        drag = null;
+        delete canvas.dataset.pointer;
+        canvas.style.cursor = window.tplGetContextualData?.('google')?.is3DMode ? 'grab' : '';
+      });
+    }
     if (!wordmark.complete) wordmark.addEventListener('load', () => {
       if (canvas.isConnected) step(stage, Number(canvas.dataset.time) || 0,
         window.tplGetContextualData?.('google') || data, window.topCustomizerState?.duration);
@@ -155,19 +217,34 @@
     const toggles = [['searchIcons','Search icons'],['searchButtons','Action buttons'],['caretBlink','Blinking caret'],['searchEnter','Press Enter at end']]
       .map(([key,label]) => '<label><input data-search-key="'+key+'" type="checkbox"> '+label+'</label>').join('');
     container.innerHTML = '<details open data-rm-preserve="true" class="motion-effect-controls rg-inspector-section" style="width:100%"><summary>Scene Settings</summary><div style="display:grid;gap:12px;padding-top:12px">' +
+      row('Search style','searchStyle','<select data-search-key="searchStyle"><option value="clean">Clean Search</option><option value="suggestions">Search Suggestions</option></select>') +
       row('Search query','query','<input data-search-key="query" type="text">') +
+      '<div data-search-suggestions style="display:grid;gap:10px">' +
+      ['suggestion','suggestion2','suggestion3'].map((key,index) =>
+        row('Suggestion ' + (index + 1),key,'<input data-search-key="' + key + '" type="text">')).join('') +
+      '</div>' +
+      '<button type="button" data-search-reset-tilt>Reset 3D tilt</button>' +
       row('Page color','pageColor','<input data-search-key="pageColor" type="color">') +
       row('Camera','searchPose','<select data-search-key="searchPose"><option value="tilt">Gentle Tilt</option><option value="flat">Straight On</option><option value="push">Slow Push In</option></select>') +
       sliders + toggles + '</div></details>';
+    const suggestionsPanel = container.querySelector('[data-search-suggestions]');
+    function showSuggestions(style) {
+      suggestionsPanel.style.display = style === 'suggestions' ? 'grid' : 'none';
+    }
+    showSuggestions(settings.searchStyle);
+    container.querySelector('[data-search-reset-tilt]').addEventListener('click', () => {
+      window.tplSetContextualData?.('google',{searchTiltX:0,searchTiltY:0});
+    });
     for (const field of container.querySelectorAll('[data-search-key]')) {
       const key = field.dataset.searchKey;
       const output = container.querySelector('[data-search-readout="'+key+'"]');
       if (field.type === 'checkbox') field.checked = key === 'searchEnter' ? settings[key] === true : settings[key] !== false;
-      else field.value = settings[key];
+      else field.value = settings[key] ?? (key === 'searchStyle' ? 'clean' : '');
       if (output) output.textContent = field.value + output.dataset.unit;
       field.addEventListener('input', () => {
         const value = field.type === 'checkbox' ? field.checked : field.type === 'range' ? Number(field.value) : field.value;
         if (output) output.textContent = field.value + output.dataset.unit;
+        if (key === 'searchStyle') showSuggestions(value);
         window.tplSetContextualData?.('google',{[key]:value});
       });
     }

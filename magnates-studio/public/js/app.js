@@ -37415,7 +37415,7 @@ function openTopTemplateCustomizer(tpl) {
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('empire-timeline');
     }
     if (tpl.id === 'google' && typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData('google', { is3DMode: true, styleMode: 'cinematic', tiltY: -18, tiltX: 8 });
+      window.tplSetContextualData('google', { is3DMode: true });
       if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector('google');
     }
     if (tpl.id === 'progress' && typeof window.tplSetContextualData === 'function') {
@@ -39149,8 +39149,8 @@ function renderTopTemplatePreviewStage() {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
-    if (typeof window.tplMountSearch3DStage === 'function') {
-      window.tplMountSearch3DStage(stage, gData);
+    if (typeof window.tplMountGoogleSearchTypingStage === 'function') {
+      window.tplMountGoogleSearchTypingStage(stage, gData);
       return;
     }
   }
