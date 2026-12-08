@@ -3591,6 +3591,9 @@ body.rm-theme-light,
   box-shadow: -8px 0 24px rgba(100, 90, 140, 0.06), 0 -4px 18px rgba(100, 90, 140, 0.04) !important;
 }
 .rm-theme-light #home-templates-discovery {
+  scroll-behavior: smooth;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
   background:
     radial-gradient(ellipse 46% 36% at 6% 4%, rgba(190, 232, 253, 0.56) 0%, transparent 72%),
     radial-gradient(ellipse 48% 38% at 92% 4%, rgba(212, 194, 254, 0.52) 0%, transparent 72%),
@@ -3705,4 +3708,36 @@ body.rm-theme-light,
 }
 .rm-theme-light .rm-home-footer a {
   color: #475569 !important;
+}
+
+/* Light Mode Scrollbar — light track + longer, easy-grab smooth pill thumb */
+html.rm-theme-light {
+  --bg-panel: #f5f3fc;
+  --border-color: rgba(15, 23, 42, 0.08);
+  scrollbar-color: rgba(100, 116, 139, 0.36) #f5f3fc;
+}
+html.rm-theme-light ::-webkit-scrollbar-track,
+.rm-theme-light ::-webkit-scrollbar-track {
+  background: #f5f3fc !important;
+}
+html.rm-theme-light ::-webkit-scrollbar-thumb,
+.rm-theme-light ::-webkit-scrollbar-thumb {
+  background: rgba(100, 116, 139, 0.34) !important;
+  border: 3px solid transparent !important;
+  background-clip: content-box !important;
+  border-radius: 9999px !important;
+  min-height: 64px !important;
+  min-width: 64px !important;
+}
+html.rm-theme-light ::-webkit-scrollbar-thumb:hover,
+.rm-theme-light ::-webkit-scrollbar-thumb:hover {
+  background: rgba(109, 49, 219, 0.48) !important;
+  border: 2px solid transparent !important;
+  background-clip: content-box !important;
+}
+html.rm-theme-light ::-webkit-scrollbar-thumb:active,
+.rm-theme-light ::-webkit-scrollbar-thumb:active {
+  background: rgba(109, 49, 219, 0.72) !important;
+  border: 2px solid transparent !important;
+  background-clip: content-box !important;
 }

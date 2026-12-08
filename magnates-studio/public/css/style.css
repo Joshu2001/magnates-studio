@@ -2433,10 +2433,10 @@ input:checked + .slider:before {
   transform: translateX(14px);
 }
 
-/* Visible Custom Scrollbars */
+/* Visible Custom Scrollbars (Slim visual pill with 12px easy-grab hit target) */
 ::-webkit-scrollbar {
-  width: 8px;
-  height: 8px;
+  width: 12px;
+  height: 12px;
 }
 
 ::-webkit-scrollbar-track {
@@ -2444,13 +2444,28 @@ input:checked + .slider:before {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #373d52;
-  border-radius: 4px;
-  border: 1px solid var(--border-color);
+  background: rgba(148, 163, 184, 0.28);
+  border-radius: 9999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+  min-height: 64px;
+  min-width: 64px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-red);
+  background: rgba(148, 163, 184, 0.5);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+::-webkit-scrollbar-thumb:active {
+  background: rgba(168, 85, 247, 0.65);
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 .sidebar-right {
