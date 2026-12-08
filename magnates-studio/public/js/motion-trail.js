@@ -1,0 +1,194 @@
+(() => {
+  'use strict';
+
+  const id = 'onion-skin-motion-trail';
+  const slider = (key, label, min, max, step, initial) => [key, label, min, max, step, initial];
+  const fields = { [id]: [
+    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair']],
+    ['direction', 'Travel direction', ['Left to right', 'Right to left']],
+    slider('speed', 'Animation speed', .25, 2.5, .05, 1),
+    slider('travel', 'Travel distance (%)', 0, 90, 1, 68),
+    slider('height', 'Stride or bounce height (%)', 10, 160, 1, 100),
+    slider('size', 'Subject scale (%)', 50, 160, 1, 100),
+    slider('ground', 'Ground position (%)', 45, 91, 1, 76),
+    ['trail', 'Ghost frames', ['Past', 'Future', 'Past and future', 'Off']],
+    slider('pastCount', 'Past frames', 0, 12, 1, 6),
+    slider('futureCount', 'Future frames', 0, 12, 1, 4),
+    slider('spacing', 'Time between ghosts (s)', .02, .35, .01, .105),
+    slider('pastOpacity', 'Past opacity (%)', 0, 100, 1, 48),
+    slider('futureOpacity', 'Future opacity (%)', 0, 100, 1, 38),
+    ['falloff', 'Ghost fade', ['Soft', 'Linear', 'Even']],
+    ['ghostColor', 'Ghost coloring', ['Tinted', 'Original colors']],
+    ['pastColor', 'Past ghost tint', '#72b8ee'],
+    ['futureColor', 'Future ghost tint', '#ffab82'],
+    ['subjectColor', 'Subject color', '#eebc6a'],
+    ['secondColor', 'Second ball color', '#90aaff'],
+    ['subject', 'Current pose', ['Visible', 'Hidden']],
+    ['path', 'Motion path', ['Off', 'On']],
+    ['shadow', 'Contact shadow', ['On', 'Off']],
+    ['background', 'Backdrop', ['Dark studio', 'Paper', 'Transparent']],
+    ['backgroundColor', 'Studio color', '#142039']
+  ] };
+
+  const clamp = (value, min = 0, max = 1) => Math.max(min, Math.min(max, value));
+  const cycle = value => value - Math.floor(value);
+  const tau = Math.PI * 2;
+
+  function stroke(ctx, points, color, width) {
+    ctx.beginPath();
+    points.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = width;
+    ctx.stroke();
+  }
+
+  function ellipse(ctx, x, y, rx, ry, color) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0, 0, tau);
+    ctx.fill();
+  }
+
+  function runner(ctx, x, ground, unit, t, stride, facing, shirt, tint) {
+    const phase = cycle(t * 1.85);
+    const hop = Math.abs(Math.sin(phase * tau)) * .035 * stride;
+    ctx.save();
+    ctx.translate(x, ground - hop * unit);
+    ctx.scale(unit * facing, unit);
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    const hip = [-.065, -.49];
+    const shoulder = [.055, -.79];
+    const leg = (offset, far) => {
+      const p = cycle(phase + offset);
+      const swing = p >= .52;
+      const q = swing ? (p - .52) / .48 : p / .52;
+      const foot = [(swing ? -.29 + .57 * q : .28 - .57 * q) * stride,
+        swing ? -.055 - .25 * Math.sin(Math.PI * q) * stride : -.055 + hop];
+      const knee = [(hip[0] + foot[0]) * .5 + .105, (hip[1] + foot[1]) * .5 - (swing ? .055 : 0)];
+      stroke(ctx, [hip, knee, foot], tint || (far ? '#576587' : '#8497c5'), far ? .075 : .087);
+      stroke(ctx, [foot, [foot[0] + .092, foot[1] + .01]], tint || '#e4e9fa', .061);
+    };
+    const arm = (offset, far) => {
+      const a = Math.sin((phase + offset) * tau);
+      const elbow = [.015 + a * .185 * stride, -.625];
+      const hand = [elbow[0] + .145, elbow[1] - .09];
+      stroke(ctx, [shoulder, elbow, hand], tint || (far ? '#a66f57' : '#e2a17d'), far ? .052 : .061);
+      ellipse(ctx, hand[0], hand[1], .035, .033, tint || '#f3bc92');
+    };
+    arm(.5, true);
+    leg(.5, true);
+    leg(0, false);
+    stroke(ctx, [hip, shoulder], tint || shirt, .154);
+    stroke(ctx, [shoulder, [.103, -.844]], tint || '#e6a784', .062);
+    ellipse(ctx, .139, -.926, .083, .091, tint || '#f5bc90');
+    ctx.save();
+    ctx.translate(.118, -.988);
+    ctx.rotate(-.25);
+    ellipse(ctx, 0, 0, .083, .049, tint || '#303047');
+    ctx.restore();
+    if (!tint) ellipse(ctx, .188, -.922, .008, .009, '#312535');
+    arm(0, false);
+    ctx.restore();
+  }
+
+  function ball(ctx, x, y, r, squash, color, tint) {
+    const rx = r * (1 + squash * .28);
+    const ry = r * (1 - squash * .35);
+    const gradient = ctx.createRadialGradient(x - rx * .3, y - ry * .42, 0, x, y, rx * 1.18);
+    gradient.addColorStop(0, '#fff5e9');
+    gradient.addColorStop(.36, tint || color);
+    gradient.addColorStop(1, '#191f39');
+    ellipse(ctx, x, y, rx, ry, gradient);
+  }
+
+  function draw(ctx, w, h, template, c, seconds, duration) {
+    const now = clamp(seconds, 0, duration);
+    const unit = Math.min(w, h * 1.5) * .23 * c.size / 100;
+    const ground = h * c.ground / 100;
+    const facing = c.direction === 'Right to left' ? -1 : 1;
+    const radius = unit * .137;
+    const stride = c.height / 100;
+    const travel = Math.min(w * c.travel / 100, Math.max(0, w - unit * 1.1));
+    const pair = c.scene === 'Bouncing pair';
+    const isRunner = c.scene === 'Runner';
+
+    function pose(time, lane) {
+      const progress = clamp(time * c.speed / Math.max(.1, duration));
+      const p = time * c.speed + .21 + lane * .22;
+      const x = w / 2 + facing * ((progress - .5) * travel + (pair ? (lane ? -.035 : .035) * w : 0));
+      const floor = ground - lane * h * .20;
+      if (isRunner) return { x, y: floor - unit * .93, floor, phase: p };
+      const u = cycle(p * (lane ? 1.52 : 1.32));
+      const lift = 4 * u * (1-u) * unit * .96 * stride;
+      const squash = Math.max(0, 1 - Math.min(u, 1-u) * 11);
+      return { x, y: floor - radius * (1 - squash * .35) - lift, floor, squash };
+    }
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(0, 0, w, h);
+    ctx.clip();
+    const paper = c.background === 'Paper';
+    if (c.background !== 'Transparent') {
+      const bg = ctx.createLinearGradient(0, 0, 0, h);
+      bg.addColorStop(0, paper ? '#f7f3ea' : c.backgroundColor);
+      bg.addColorStop(1, paper ? '#e0e5e9' : '#0b1020');
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = paper ? '#9cacc41f' : '#8bb8fe12';
+      ctx.fillRect(0, ground, w, h-ground);
+      stroke(ctx, [[0, ground], [w, ground]], paper ? '#98abc04d' : '#a8caff30', Math.max(1, h*.002));
+    }
+
+    function sample(time, opacity, tint, current) {
+      for (let lane = pair ? 1 : 0; lane >= 0; lane--) {
+        const p = pose(time, lane);
+        ctx.save();
+        ctx.globalAlpha *= opacity;
+        if (current && c.shadow === 'On') {
+          const altitude = isRunner ? 0 : clamp((p.floor - p.y - radius) / (unit * stride));
+          ellipse(ctx, p.x, p.floor + 2, unit * (.21 + altitude * .12), unit * .034, 'rgba(0,0,0,' + (.36 - altitude * .22) + ')');
+        }
+        if (isRunner) runner(ctx, p.x, p.floor, unit, p.phase, stride, facing, c.subjectColor, tint);
+        else ball(ctx, p.x, p.y, radius, p.squash, lane ? c.secondColor : c.subjectColor, tint);
+        ctx.restore();
+      }
+    }
+
+    if (c.path === 'On') {
+      ctx.save();
+      ctx.globalAlpha *= .55;
+      ctx.setLineDash([h*.013, h*.013]);
+      for (let lane = pair ? 1 : 0; lane >= 0; lane--) {
+        const points = Array.from({ length: 100 }, (_, i) => {
+          const { x, y } = pose(duration * i / 99, lane);
+          return [x, y];
+        });
+        stroke(ctx, points, lane ? c.futureColor : c.pastColor, Math.max(1, h * .003));
+      }
+      ctx.restore();
+    }
+
+    const ghosts = [];
+    for (const [side, sign, count, opacity, tint] of [
+      ['Past', -1, c.pastCount, c.pastOpacity, c.pastColor],
+      ['Future', 1, c.futureCount, c.futureOpacity, c.futureColor]
+    ]) {
+      if (c.trail !== side && c.trail !== 'Past and future') continue;
+      for (let i = 1; i <= count; i++) {
+        const time = now + sign * c.spacing * i;
+        if (time < 0 || time > duration) continue;
+        const linear = 1 - (i-1) / count;
+        const fade = c.falloff === 'Even' ? 1 : c.falloff === 'Linear' ? linear : linear ** 2;
+        ghosts.push({ i, time, opacity: opacity / 100 * fade, tint });
+      }
+    }
+    ghosts.sort((a, b) => b.i - a.i);
+    for (const ghost of ghosts) sample(ghost.time, ghost.opacity, c.ghostColor === 'Tinted' ? ghost.tint : '', false);
+    if (c.subject === 'Visible') sample(now, 1, '', true);
+    ctx.restore();
+  }
+
+  window.EditorialMotionTrail = { fields, draw };
+})();

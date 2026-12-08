@@ -14,7 +14,7 @@
     ['revealTime', 'Slide duration', .05, .7, .01, .28]
   ];
   const loupe = 'anim-loupe-callout';
-  const editorial = [window.EditorialFlash, window.EditorialInterview, window.EditorialStage].filter(Boolean);
+  const editorial = [window.EditorialFlash, window.EditorialInterview, window.EditorialStage, window.EditorialMotionTrail].filter(Boolean);
   const renderer = id => editorial.find(module => Object.hasOwn(module.fields, id)) || window.CinematicPlates;
   const supportsEditorial = id => editorial.some(module => Object.hasOwn(module.fields, id));
   const isTypewriter = id => !!window.EditorialStage?.isTypewriter(id);
@@ -1029,12 +1029,14 @@
         }
       });
       label.append(value, input);
-      if (id==='paper-cutout-transitions' && key==='paperMotion') {
+      const isTrailPreview = id === 'onion-skin-motion-trail' && key === 'scene';
+      if (isTrailPreview || (id==='paper-cutout-transitions' && key==='paperMotion')) {
         const preview=document.createElement('canvas');
         preview.width=256;
         preview.height=144;
         preview.style.cssText='display:block;width:100%;height:105px;object-fit:contain';
-        preview.setAttribute('aria-label','Animated preview of the selected cutout and motion');
+        preview.setAttribute('aria-label', isTrailPreview ? 'Preview of the subject and ghost frames' : 'Animated preview of the selected cutout and motion');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const ctx=preview.getContext('2d');
         let lastFrame=-Infinity;
         function animate(now) {
@@ -1042,8 +1044,8 @@
           if (now-lastFrame>=66 && preview.getClientRects().length) {
             lastFrame=now;
             const c=settings(id);
-            const duration=sceneDuration(id,1);
-            const time=Math.min(duration,(now/1000)%(duration+.45));
+            const duration=sceneDuration(id,isTrailPreview ? 3 : 1);
+            const time=reducedMotion.matches ? duration*.57 : Math.min(duration,(now/1000)%(duration+.45));
             ctx.clearRect(0,0,preview.width,preview.height);
             renderer(id).draw(ctx,preview.width,preview.height,{id},c,time,duration);
           }
