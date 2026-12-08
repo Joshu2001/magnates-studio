@@ -785,15 +785,15 @@
       opacity('imageOpacity', 'Image opacity')
     ],
     'light-rays-lens-leaks': [
-      ['lightType', 'Light type', ['Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
+      ['lightType', 'Light type', ['Lens leak & rays', 'Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
       ['motion', 'Beam motion', ['Still', 'Sweep', 'Orbit', 'Pulse']],
-      ['color', 'Beam color', '#ffcd79'], ['flare', 'Source glow color', '#fff2cf'],
-      range('speed', 'Beam speed', 0, 5, .8), opacity('strength', 'Beam intensity', .76),
-      range('angle', 'Beam angle', -180, 180, -35, 1), range('span', 'Beam spread', .04, 1.5, .4),
-      range('count', 'Laser fan beam count', 1, 20, 5, 1), range('reach', 'Beam reach', .1, 2, 1),
-      range('x', 'Light origin X', 0, 1, .32), range('y', 'Light origin Y', 0, 1, .63),
-      opacity('flareOpacity', 'Source glow', .28), opacity('imageOpacity', 'Image opacity')
+      ['color', 'Beam color', '#fb923c'], ['flare', 'Source glow color', '#22d3ee'],
+      range('speed', 'Beam speed', 0, 5, .8), opacity('strength', 'Beam intensity', .85),
+      range('angle', 'Beam angle', -180, 180, -35, 1), range('span', 'Beam spread', .04, 1.5, .45),
+      range('count', 'Laser fan beam count', 1, 20, 5, 1), range('reach', 'Beam reach', .1, 2, 1.1),
+      range('x', 'Light origin X', 0, 1, .72), range('y', 'Light origin Y', 0, 1, .38),
+      opacity('flareOpacity', 'Source glow', .72), opacity('imageOpacity', 'Image opacity')
     ],
     'magnates-media-printer-glitch-card': [
       ['room', 'Room preset', ['Original studio', 'Cool warehouse', 'Warm showroom', 'Gray cyclorama']],
@@ -3434,6 +3434,74 @@
       'Soft daylight': { near: .055, far: .49, feather: .23, power: .45 }
     };
     ctx.save();
+    if (c.lightType === 'Lens leak & rays') {
+      const leakRadius = Math.max(w, h) * (.62 + c.span * .28) * Math.max(.45, c.reach * .85);
+      // 1. Dynamic Ambient Light Leak Orb (warm amber/orange -> rose -> magenta-violet)
+      ctx.globalCompositeOperation = 'screen';
+      const orb = ctx.createRadialGradient(x, y, 0, x, y, leakRadius);
+      orb.addColorStop(0, c.color);
+      orb.addColorStop(.32, 'rgba(244, 63, 94, 0.42)');
+      orb.addColorStop(.62, 'rgba(168, 85, 247, 0.18)');
+      orb.addColorStop(1, 'transparent');
+      ctx.globalAlpha = Math.min(1, strength * .92);
+      ctx.fillStyle = orb;
+      ctx.fillRect(0, 0, w, h);
+
+      // 2. Volumetric Conic Ray Wedges radiating from (x, y)
+      ctx.save();
+      ctx.globalCompositeOperation = 'color-dodge';
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      const rayReach = Math.max(w, h) * (1.1 + c.reach * .45);
+      const wedges = [
+        { a0: -.32, a1: .18, color: '#fde047', alpha: .34 },
+        { a0: .42, a1: .95, color: c.color, alpha: .26 },
+        { a0: 1.45, a1: 2.05, color: '#a855f7', alpha: .24 },
+        { a0: 2.45, a1: 2.95, color: c.color, alpha: .2 }
+      ];
+      for (const wedge of wedges) {
+        const half = (wedge.a1 - wedge.a0) * (.55 + c.span * .45);
+        const mid = (wedge.a0 + wedge.a1) * .5;
+        const grad = ctx.createRadialGradient(0, 0, 0, 0, 0, rayReach);
+        grad.addColorStop(0, wedge.color);
+        grad.addColorStop(.55, wedge.color);
+        grad.addColorStop(1, 'transparent');
+        ctx.globalAlpha = Math.min(1, strength * wedge.alpha * 1.35);
+        ctx.fillStyle = grad;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.arc(0, 0, rayReach, mid - half, mid + half);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. Horizontal Anamorphic Lens Flare Streak at y
+      ctx.globalCompositeOperation = 'screen';
+      const streakAlpha = Math.min(1, strength * (.45 + c.flareOpacity * .65));
+      const streakH = Math.max(3, h * .0065);
+      const streakGrad = ctx.createLinearGradient(0, y, w, y);
+      streakGrad.addColorStop(0, 'transparent');
+      streakGrad.addColorStop(Math.max(.08, c.x - .38), c.flare);
+      streakGrad.addColorStop(Math.min(.92, Math.max(.08, c.x)), '#ffffff');
+      streakGrad.addColorStop(Math.min(.96, c.x + .38), c.flare);
+      streakGrad.addColorStop(1, 'transparent');
+
+      ctx.save();
+      ctx.globalAlpha = streakAlpha * .65;
+      ctx.filter = 'blur(' + (h * .0085).toFixed(2) + 'px)';
+      ctx.fillStyle = streakGrad;
+      ctx.fillRect(0, y - streakH * 2.4, w, streakH * 4.8);
+      ctx.filter = 'none';
+      ctx.globalAlpha = streakAlpha * .92;
+      ctx.fillRect(0, y - streakH * .55, w, streakH * 1.1);
+      ctx.restore();
+
+      glow(ctx, x, y, h * .11, '#ffffff', c.flareOpacity * strength * .85);
+      glow(ctx, x, y, h * .22, c.color, c.flareOpacity * strength * .65);
+      ctx.restore();
+      return;
+    }
     ctx.globalCompositeOperation = 'screen';
     const laser = c.lightType === 'Laser' || c.lightType === 'Laser fan';
     if (laser) {
@@ -3706,7 +3774,8 @@
     } else if (tpl.id === 'magnates-media-printer-glitch-card') {
       drawPrinterRoom(ctx,w,h,c,time);
     } else if (tpl.id === 'light-rays-lens-leaks') {
-      if (c.beamOnly !== 'On') stage(c.image || tpl.defaultImage,c.imageOpacity,1.04);
+      const bgUrl = c.image || (c.lightType === 'Lens leak & rays' ? (tpl.secondaryImage || tpl.defaultImage) : tpl.defaultImage);
+      if (c.beamOnly !== 'On') stage(bgUrl, c.imageOpacity, 1.04);
       drawLightBeams(ctx,w,h,c,seconds);
     }
     ctx.restore();
