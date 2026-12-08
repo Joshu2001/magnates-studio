@@ -3,7 +3,7 @@
 
   // =========================================================================
   // AUREATE 3D (cinematic-card-flythrough) & CHRONICLE 3D (spatial-3d-motion-suite)
-  // Self-contained Three.js WebGL + interactive 3D drag/tap + Regaarder Purple Inspector
+  // Self-contained Three.js WebGL + interactive 3D drag/tap + Clean Visual Inspector
   // =========================================================================
 
   const AUREATE_DEFAULT_NODES = [
@@ -58,10 +58,9 @@
     }
   };
 
-  // Interactive 3D camera offsets + selection state (per mode)
   const interactiveState = {
-    aureate: { orbitX: 0, orbitY: 0, manualProgress: null, selectedId: 'card_1' },
-    chronicle: { orbitX: 0, orbitY: 0, manualProgress: null, selectedIdx: 0 }
+    aureate: { orbitX: 0, orbitY: 0, manualProgress: null, selectedId: 'card_1', lastTime: -1 },
+    chronicle: { orbitX: 0, orbitY: 0, manualProgress: null, selectedIdx: 0, lastTime: -1 }
   };
 
   let activeInspectorRefresh = null;
@@ -333,9 +332,6 @@
     return canvas;
   }
 
-  // =========================================================================
-  // THREE.JS INSTANCE POOL
-  // =========================================================================
   const instances = new WeakMap();
 
   function getEngineConfig(mode, customData) {
@@ -487,6 +483,7 @@
       mono.add(new THREE.Mesh(slabGeo, new THREE.MeshPhysicalMaterial({ color: 0x0b0e14, metalness: 0.85, roughness: 0.15, transparent: true, opacity: 0.88, clearcoat: 1.0 })));
       const wire = new THREE.LineSegments(new THREE.EdgesGeometry(slabGeo), new THREE.LineBasicMaterial({ color: cfg.goldAccent, transparent: true, opacity: 0.75 }));
       wire.scale.set(1.02, 1.02, 1.05);
+      wire.name = 'monolithWire';
       mono.add(wire);
       const mCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 0), new THREE.MeshStandardMaterial({ color: cfg.goldAccent, emissive: 0x6d28d9, emissiveIntensity: 0.7, metalness: 0.9, roughness: 0.2 }));
       mCore.name = 'monolithCore';
@@ -519,7 +516,9 @@
       });
       const linePts = [];
       for (let i = 0; i < pts.length; i++) for (let j = i + 1; j < pts.length; j++) if (pts[i].distanceTo(pts[j]) < 4.8) linePts.push(pts[i], pts[j]);
-      con.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: cfg.goldAccent, transparent: true, opacity: 0.35 })));
+      const conLines = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(linePts), new THREE.LineBasicMaterial({ color: cfg.goldAccent, transparent: true, opacity: 0.35 }));
+      conLines.name = 'conLines';
+      con.add(conLines);
       inst.constellationGroup = con;
       scene.add(con);
 
@@ -533,6 +532,41 @@
     }
 
     return inst;
+  }
+
+  function syncArtifactColors(inst, cfg) {
+    if (inst.mode === 'aureate') {
+      const col = cfg.accentColor || '#a855f7';
+      if (inst.dustSystem) inst.dustSystem.material.color.set(col);
+      if (inst.pathLine) inst.pathLine.material.color.set(col);
+      if (inst.floorRingsGroup) {
+        inst.floorRingsGroup.children.forEach((l, idx) => {
+          if (idx % 2 === 0 && l.material?.color) l.material.color.set(col);
+        });
+      }
+      return;
+    }
+    const g = cfg.goldAccent || '#a855f7';
+    const c = cfg.cyanAccent || '#38bdf8';
+    if (inst.monolithGroup) {
+      inst.monolithGroup.getObjectByName('monolithWire')?.material.color.set(g);
+      inst.monolithGroup.getObjectByName('monolithCore')?.material.color.set(g);
+    }
+    if (inst.gyroGroup) {
+      inst.gyroGroup.getObjectByName('ring1')?.material.color.set(g);
+      inst.gyroGroup.getObjectByName('ring3')?.material.color.set(g);
+      inst.gyroGroup.getObjectByName('ring2')?.material.color.set(c);
+      inst.gyroGroup.getObjectByName('gyroCore')?.material.color.set(c);
+    }
+    if (inst.constellationGroup) {
+      inst.constellationGroup.children.forEach((ch) => {
+        if (ch.material?.color) ch.material.color.set(g);
+      });
+    }
+    if (inst.singularityGroup) {
+      inst.singularityGroup.getObjectByName('portalRing')?.material.color.set(g);
+      inst.singularityGroup.getObjectByName('innerPortalRing')?.material.color.set(c);
+    }
   }
 
   function syncNodesToInstance(inst, cfg) {
@@ -610,11 +644,27 @@
     }
   }
 
+  function focusCameraOnNodeOrChapter(mode, targetZ) {
+    if (mode === 'aureate') {
+      const desiredCamZ = (targetZ || -12) + 10.5;
+      interactiveState.aureate.manualProgress = Math.max(0, Math.min(1, (2.0 - desiredCamZ) / 79.0));
+    } else {
+      const desiredCamZ = (targetZ || 0) + 6.5;
+      interactiveState.chronicle.manualProgress = Math.max(0, Math.min(1, (8.0 - desiredCamZ) / 156.0));
+    }
+  }
+
   function renderFrameToCanvas(canvas, mode, customData, timeSec, durationSec, isInteractiveStage) {
     const cfg = getEngineConfig(mode, customData);
     const dur = Math.max(0.5, Number(durationSec) || 8);
     const ist = interactiveState[mode];
-    const autoProgress = Math.max(0, Math.min(1, ((Number(timeSec) || 0) * cfg.flySpeed) / dur));
+    const tVal = Number(timeSec) || 0;
+    if (isInteractiveStage && Math.abs(tVal - ist.lastTime) > 0.02 && window.topCustomizerState?.isPlaying) {
+      ist.manualProgress = null;
+    }
+    ist.lastTime = tVal;
+
+    const autoProgress = Math.max(0, Math.min(1, (tVal * cfg.flySpeed) / dur));
     const progress = (isInteractiveStage && ist.manualProgress !== null) ? ist.manualProgress : autoProgress;
 
     let inst = instances.get(canvas);
@@ -645,9 +695,10 @@
       inst.scene.fog.color.set(cfg.bgColor);
     }
     inst.scene.fog.density = cfg.fogDensity;
+    syncArtifactColors(inst, cfg);
     syncNodesToInstance(inst, cfg);
 
-    const elapsed = Number(timeSec) || 0;
+    const elapsed = tVal;
     const ox = isInteractiveStage ? ist.orbitX : 0;
     const oy = isInteractiveStage ? ist.orbitY : 0;
 
@@ -671,7 +722,6 @@
       }
       if (inst.dustSystem) {
         inst.dustSystem.material.opacity = 0.55 * cfg.dustIntensity;
-        inst.dustSystem.material.color.set(cfg.accentColor || '#a855f7');
         inst.dustSystem.rotation.y = Math.sin(elapsed * 0.15) * 0.04;
         inst.dustSystem.position.y = Math.sin(elapsed * 0.4) * 0.25;
       }
@@ -910,45 +960,57 @@
 
     const sec = document.createElement('div');
     sec.className = 'rg-inspector-section';
-    const pillStyle = (active) => `padding:4px 9px;border-radius:7px;font-size:11px;font-weight:600;cursor:pointer;border:1px solid ${active ? '#a855f7' : 'rgba(255,255,255,0.12)'};background:${active ? 'rgba(139,92,246,0.22)' : 'rgba(15,17,26,0.75)'};color:${active ? '#f3e8ff' : '#cbd5e1'};`;
 
     if (isAureate) {
       const renderNodeEditor = () => {
         const node = cfg.nodes.find((n) => n.id === interactiveState.aureate.selectedId) || cfg.nodes[0];
         if (!node) return;
         interactiveState.aureate.selectedId = node.id;
-        const pills = cfg.nodes.map((n, i) =>
-          `<button type="button" data-nid="${n.id}" style="${pillStyle(n.id === node.id)}">${i + 1}. ${(n.title || n.type).replace(/\n/g, ' ').slice(0, 16)}</button>`
+        const opts = cfg.nodes.map((n, i) =>
+          `<option value="${n.id}" ${n.id === node.id ? 'selected' : ''}>${i + 1}. ${(n.title || n.type).replace(/\n/g, ' ')}</option>`
         ).join('');
 
         sec.innerHTML = `
-          <div class="rg-section-header"><span class="rg-section-title">3D Scene Nodes</span></div>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;">${pills}</div>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px;">
+          <div class="rg-section-header"><span class="rg-section-title">Scene Element</span></div>
+          <div class="rg-field-group">
+            <label class="rg-field-label">Active Node</label>
+            <select class="rg-select" data-node-sel="1">${opts}</select>
+            <canvas data-role="node-preview" width="240" height="120" style="width:100%;height:96px;border-radius:8px;background:#070912;margin-top:6px;border:1px solid rgba(255,255,255,0.08);display:block;"></canvas>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" data-add="card" class="rg-action-pill-btn is-accent">+ Card</button>
             <button type="button" data-add="text" class="rg-action-pill-btn">+ 3D Text</button>
             <button type="button" data-add="ring" class="rg-action-pill-btn">+ Ring</button>
-            <button type="button" data-add="monolith" class="rg-action-pill-btn">+ Monolith</button>
             <button type="button" data-del="${node.id}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
           </div>
           <div class="rg-field-group"><label class="rg-field-label">Kicker</label><input type="text" class="rg-input" data-k="kicker" value="${(node.kicker || '').replace(/"/g, '&quot;')}"></div>
           <div class="rg-field-group"><label class="rg-field-label">Headline</label><input type="text" class="rg-input" data-k="title" value="${(node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
           ${node.type === 'card' ? `
             <div class="rg-field-group"><label class="rg-field-label">Data Metric / Subtext</label><input type="text" class="rg-input" data-k="subtitle" value="${(node.subtitle || '').replace(/"/g, '&quot;')}"></div>
-            <div class="rg-field-group"><label class="rg-field-label">Backdrop Preset</label><div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div></div>
-            <div class="rg-field-group"><label class="rg-field-label">Upload Custom Image</label><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Card Backdrop</label><div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div></div>
+            <div class="rg-field-group"><label class="rg-field-label">Replace Card Image</label><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
           ` : ''}
-          <div class="rg-field-group"><label class="rg-field-label">Frame / Node Accent</label><input type="color" class="rg-color-input" data-k="accent" value="${node.accent || '#a855f7'}"></div>
-          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
-            <div class="rg-field-group"><label class="rg-field-label">Pos X</label><input type="number" step="0.5" class="rg-input" data-pos="x" value="${node.position.x}"></div>
-            <div class="rg-field-group"><label class="rg-field-label">Pos Y</label><input type="number" step="0.5" class="rg-input" data-pos="y" value="${node.position.y}"></div>
-            <div class="rg-field-group"><label class="rg-field-label">Pos Z</label><input type="number" step="1" class="rg-input" data-pos="z" value="${node.position.z}"></div>
-          </div>
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
-            <div class="rg-field-group"><label class="rg-field-label">Yaw (deg)</label><input type="number" step="5" class="rg-input" data-k="rotationY" value="${node.rotationY || 0}"></div>
-            <div class="rg-field-group"><label class="rg-field-label">Scale</label><input type="number" step="0.1" min="0.2" max="3" class="rg-input" data-k="scale" value="${node.scale || 1}"></div>
-          </div>
+          <div class="rg-field-group"><label class="rg-field-label">Accent Color</label><input type="color" class="rg-color-input" data-k="accent" value="${node.accent || '#a855f7'}"></div>
+          <details style="margin-top:4px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;">
+            <summary style="font-size:11.5px;font-weight:600;color:#cbd5e1;cursor:pointer;">Spatial Position &amp; Scale</summary>
+            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;">
+              <div class="rg-field-group"><label class="rg-field-label">Pos X</label><input type="number" step="0.5" class="rg-input" data-pos="x" value="${node.position.x}"></div>
+              <div class="rg-field-group"><label class="rg-field-label">Pos Y</label><input type="number" step="0.5" class="rg-input" data-pos="y" value="${node.position.y}"></div>
+              <div class="rg-field-group"><label class="rg-field-label">Pos Z</label><input type="number" step="1" class="rg-input" data-pos="z" value="${node.position.z}"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px;">
+              <div class="rg-field-group"><label class="rg-field-label">Yaw (deg)</label><input type="number" step="5" class="rg-input" data-k="rotationY" value="${node.rotationY || 0}"></div>
+              <div class="rg-field-group"><label class="rg-field-label">Scale</label><input type="number" step="0.1" min="0.2" max="3" class="rg-input" data-k="scale" value="${node.scale || 1}"></div>
+            </div>
+          </details>
         `;
+
+        const npCanvas = sec.querySelector('[data-role="node-preview"]');
+        if (npCanvas) {
+          const nCtx = npCanvas.getContext('2d');
+          const c2d = node.type === 'card' ? buildCardCanvas(node, false) : buildFloatingTextCanvas(node);
+          nCtx.drawImage(c2d, 0, 0, npCanvas.width, npCanvas.height);
+        }
 
         const thumbGrid = sec.querySelector('[data-role="preset-thumbs"]');
         if (thumbGrid) {
@@ -975,12 +1037,19 @@
           });
         }
 
-        sec.querySelectorAll('[data-nid]').forEach((b) => b.onclick = () => { interactiveState.aureate.selectedId = b.dataset.nid; commit({}); renderNodeEditor(); });
+        sec.querySelector('[data-node-sel]')?.addEventListener('change', (e) => {
+          interactiveState.aureate.selectedId = e.target.value;
+          const selNode = cfg.nodes.find((n) => n.id === e.target.value);
+          if (selNode) focusCameraOnNodeOrChapter('aureate', selNode.position.z);
+          commit({});
+          renderNodeEditor();
+        });
         sec.querySelectorAll('[data-add]').forEach((b) => b.onclick = () => {
           const t = b.dataset.add;
           const id = `${t}_${Date.now().toString().slice(-4)}`;
           cfg.nodes.push({ id, type: t, kicker: 'NEW INVESTIGATION', title: t === 'card' ? 'EMERGING EVIDENCE' : 'CRITICAL INTERCEPT', subtitle: 'VERIFIED TELEMETRY', preset: 'vault', customImage: '', accent: '#a855f7', position: { x: 0, y: 0.4, z: -24 }, rotationY: 0, scale: 1 });
           interactiveState.aureate.selectedId = id;
+          focusCameraOnNodeOrChapter('aureate', -24);
           commit({ nodes: cfg.nodes });
           renderNodeEditor();
         });
@@ -995,6 +1064,12 @@
         sec.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', () => {
           node[el.dataset.k] = el.type === 'number' ? Number(el.value) : el.value;
           commit({ nodes: cfg.nodes });
+          if (npCanvas) {
+            const nCtx = npCanvas.getContext('2d');
+            const c2d = node.type === 'card' ? buildCardCanvas(node, false) : buildFloatingTextCanvas(node);
+            nCtx.clearRect(0, 0, npCanvas.width, npCanvas.height);
+            nCtx.drawImage(c2d, 0, 0, npCanvas.width, npCanvas.height);
+          }
         }));
         sec.querySelectorAll('[data-pos]').forEach((el) => el.addEventListener('input', () => {
           node.position[el.dataset.pos] = Number(el.value) || 0;
@@ -1020,12 +1095,16 @@
       const renderChapEditor = () => {
         const idx = interactiveState.chronicle.selectedIdx;
         const ch = cfg.chapters[idx] || cfg.chapters[0];
-        const pills = cfg.chapters.map((c, i) =>
-          `<button type="button" data-ci="${i}" style="${pillStyle(i === idx)}">${c.code.split(' ')[0]}</button>`
+        const opts = cfg.chapters.map((c, i) =>
+          `<option value="${i}" ${i === idx ? 'selected' : ''}>${c.code} — ${c.title.replace(/\n/g, ' ')}</option>`
         ).join('');
         sec.innerHTML = `
-          <div class="rg-section-header"><span class="rg-section-title">3D Narrative Chapters</span></div>
-          <div style="display:flex;flex-wrap:wrap;gap:5px;">${pills}</div>
+          <div class="rg-section-header"><span class="rg-section-title">Narrative Chapter</span></div>
+          <div class="rg-field-group">
+            <label class="rg-field-label">Active Chapter</label>
+            <select class="rg-select" data-chap-sel="1">${opts}</select>
+            <canvas data-role="chap-preview" width="240" height="120" style="width:100%;height:96px;border-radius:8px;background:#070912;margin-top:6px;border:1px solid rgba(255,255,255,0.08);display:block;"></canvas>
+          </div>
           <div style="display:flex;gap:6px;">
             <button type="button" data-add-ch="1" class="rg-action-pill-btn is-accent">+ Chapter</button>
             <button type="button" data-del-ch="${idx}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
@@ -1043,11 +1122,23 @@
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>3D Data Constellation</span><input type="checkbox" ${cfg.showConstellation ? 'checked' : ''} data-cchk="showConstellation"></label>
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Horizon Singularity Portal</span><input type="checkbox" ${cfg.showSingularity ? 'checked' : ''} data-cchk="showSingularity"></label>
         `;
-        sec.querySelectorAll('[data-ci]').forEach((b) => b.onclick = () => { interactiveState.chronicle.selectedIdx = Number(b.dataset.ci); commit({}); renderChapEditor(); });
+        const cpCanvas = sec.querySelector('[data-role="chap-preview"]');
+        if (cpCanvas) {
+          const cCtx = cpCanvas.getContext('2d');
+          cCtx.drawImage(buildChapterPlaqueCanvas(ch, false), 0, 0, cpCanvas.width, cpCanvas.height);
+        }
+        sec.querySelector('[data-chap-sel]')?.addEventListener('change', (e) => {
+          interactiveState.chronicle.selectedIdx = Number(e.target.value);
+          const selCh = cfg.chapters[interactiveState.chronicle.selectedIdx];
+          if (selCh) focusCameraOnNodeOrChapter('chronicle', selCh.z);
+          commit({});
+          renderChapEditor();
+        });
         sec.querySelector('[data-add-ch]')?.addEventListener('click', () => {
           const n = cfg.chapters.length;
           cfg.chapters.push({ id: `ch_${Date.now()}`, code: `0${n} // CHAPTER`, title: 'NEW SPATIAL NODE', subtitle: 'TELEMETRY VERIFIED', z: -(n * 35), accent: '#a855f7' });
           interactiveState.chronicle.selectedIdx = n;
+          focusCameraOnNodeOrChapter('chronicle', -(n * 35));
           commit({ chapters: cfg.chapters });
           renderChapEditor();
         });
@@ -1062,6 +1153,11 @@
           const k = el.dataset.ck;
           ch[k] = el.type === 'number' ? Number(el.value) : el.value;
           commit({ chapters: cfg.chapters });
+          if (cpCanvas) {
+            const cCtx = cpCanvas.getContext('2d');
+            cCtx.clearRect(0, 0, cpCanvas.width, cpCanvas.height);
+            cCtx.drawImage(buildChapterPlaqueCanvas(ch, false), 0, 0, cpCanvas.width, cpCanvas.height);
+          }
         }));
         sec.querySelectorAll('[data-cchk]').forEach((el) => el.addEventListener('change', () => commit({ [el.dataset.cchk]: el.checked })));
       };
@@ -1070,7 +1166,6 @@
       panes.content.appendChild(sec);
     }
 
-    // MOTION TAB (With Live Animated Motion Preview Canvas!)
     const motionSec = document.createElement('div');
     motionSec.className = 'rg-inspector-section';
     const motionChoices = isAureate
@@ -1104,7 +1199,6 @@
       requestAnimationFrame(animMp);
     }
 
-    // LOOK & EFFECTS TABS
     const lookSec = document.createElement('div');
     lookSec.className = 'rg-inspector-section';
     lookSec.innerHTML = `
@@ -1123,7 +1217,7 @@
       <div class="rg-section-header"><span class="rg-section-title">Particles &amp; Glow</span></div>
       ${isAureate
         ? `<div class="rg-field-group"><label class="rg-field-label">Dust Intensity</label><input type="range" class="rg-range" min="0" max="2" step="0.1" value="${cfg.dustIntensity}" data-m="dustIntensity"></div>
-           <div class="rg-field-group"><label class="rg-field-label">Dust &amp; Accent Color</label><input type="color" class="rg-color-input" data-mstr="accentColor" value="${cfg.accentColor || '#a855f7'}"></div>`
+           <div class="rg-field-group"><label class="rg-field-label">Dust &amp; Ring Accent Color</label><input type="color" class="rg-color-input" data-mstr="accentColor" value="${cfg.accentColor || '#a855f7'}"></div>`
         : `<div class="rg-field-group"><label class="rg-field-label">Primary Artifact Accent</label><input type="color" class="rg-color-input" data-mstr="goldAccent" value="${cfg.goldAccent || '#a855f7'}"></div>
            <div class="rg-field-group"><label class="rg-field-label">Secondary Artifact Accent</label><input type="color" class="rg-color-input" data-mstr="cyanAccent" value="${cfg.cyanAccent || '#38bdf8'}"></div>`}
     `;
