@@ -1949,6 +1949,10 @@
         panes.effects.appendChild(fxCard);
 
       } else if (sceneKey === 'globe_wavy_nothing') {
+        if (window.RegaarderGlobeScene?.inspectorPanes) {
+          window.RegaarderGlobeScene.inspectorPanes(panes);
+          return;
+        }
         const curGlobeText = readDomVal('magnates-bp-input-globe-text', 'FOR ALMOST NOTHING.');
         const curGlobeToggle = readDomChecked('magnates-bp-toggle-globe', true);
         const curSpinSpeed = parseFloat(readDomVal('magnates-bp-globe-spin-speed', '1.0'));

@@ -70,6 +70,12 @@
   function setPatch(patch) {
     const next = Object.assign({}, getConfig(), patch);
     window.tplSetContextualData?.(TPL_ID, next);
+    if (typeof window.magnatesBPState !== 'undefined' && window.magnatesBPState) {
+      if (patch.globeHeadline !== undefined) window.magnatesBPState.globeHeadline = next.globeHeadline;
+      if (patch.globeSpinDir !== undefined) window.magnatesBPState.globeSpinDir = next.globeSpinDir;
+      if (patch.globeSpinSpeed !== undefined) window.magnatesBPState.globeSpinSpeed = next.globeSpinSpeed;
+      if (patch.globeUrl !== undefined) window.magnatesBPState.globeUrl = next.globeUrl;
+    }
     if (window.topCustomizerState?.currentTpl?.id === TPL_ID) {
       const lead = next.includeLeadIn ? clamp(Number(next.leadInSec) || 0, 0, 2.0) : 0;
       window.topCustomizerState.duration = Number((3.6 + lead).toFixed(1));
@@ -79,6 +85,15 @@
       const t = Number(window.topCustomizerState?.currentTime) || 1.5;
       window.stepTemplateHoverPreview(stage, TPL_ID, t);
     }
+    document.querySelectorAll(`[data-globe-key]`).forEach(el => {
+      const k = el.dataset.globeKey;
+      if (Object.prototype.hasOwnProperty.call(patch, k) && document.activeElement !== el) {
+        if (el.type === 'checkbox') el.checked = Boolean(next[k]);
+        else el.value = next[k];
+        const out = el.closest('.rg-slider-row')?.querySelector(`[data-globe-out="${k}"]`);
+        if (out) out.textContent = next[k] + (el.dataset.globeUnit || '');
+      }
+    });
     return next;
   }
 
@@ -201,6 +216,28 @@
         renderHeadline(globeTxtEl, cfg.globeHeadline, Math.max(0, c - 5.35), cfg, easeOut);
       }
     }
+
+    if (fxContainer && !fxContainer._rgGlobeStageWired) {
+      fxContainer._rgGlobeStageWired = true;
+      fxContainer.addEventListener('click', (e) => {
+        const hitTxt = e.target.closest('[data-layer-id="globe-headline"]');
+        const hitGlobe = e.target.closest('[data-layer-id="globe-sphere"]');
+        if (hitTxt) {
+          const inp = document.querySelector('#modal-top-template-customizer [data-globe-key="globeHeadline"]');
+          if (inp) { inp.focus(); inp.select?.(); }
+        } else if (hitGlobe) {
+          const sel = document.querySelector('#modal-top-template-customizer [data-globe-key="globeSpinDir"]');
+          if (sel) sel.focus();
+        }
+      });
+      fxContainer.addEventListener('dblclick', (e) => {
+        const hitTxt = e.target.closest('[data-layer-id="globe-headline"]');
+        if (!hitTxt) return;
+        const cur = getConfig().globeHeadline || 'FOR ALMOST NOTHING.';
+        const edited = window.prompt('Edit Headline Text:', cur);
+        if (edited !== null) setPatch({ globeHeadline: edited });
+      });
+    }
   }
 
   function makeCard(title, subtitle, bodyHtml) {
@@ -274,14 +311,59 @@
   function inspectorPanes(panes) {
     const cfg = getConfig();
 
-    const contentCard = makeCard(
-      'Globe & Headline',
-      'Edit headline copy, globe asset, and preceding scene lead-in.',
+    const quickSpinAndStyleCard = makeCard(
+      'Spin, Headline & Quick Style',
+      'Tap any element on stage or adjust spin, text, halo, and backdrop here.',
       `
-        <label class="rg-field-row" style="display:grid;gap:4px;margin-bottom:10px;">
+        <label class="rg-field-row" style="display:grid;gap:4px;margin-bottom:8px;">
           <span style="font-size:11.5px;color:#cbd5e1;font-weight:600;">Headline Text</span>
           <input type="text" class="rg-input" data-globe-key="globeHeadline" value="${String(cfg.globeHeadline || '').replace(/"/g, '&quot;')}">
         </label>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
+          <label style="display:grid;gap:4px;">
+            <span style="font-size:11px;color:#cbd5e1;font-weight:600;">Spin Direction</span>
+            <select class="rg-select" data-globe-key="globeSpinDir">
+              <option value="cw" ${cfg.globeSpinDir === 'cw' ? 'selected' : ''}>Left → Right</option>
+              <option value="ccw" ${cfg.globeSpinDir === 'ccw' ? 'selected' : ''}>Right → Left</option>
+            </select>
+          </label>
+          <label style="display:grid;gap:4px;">
+            <span style="font-size:11px;color:#cbd5e1;font-weight:600;">Text Animation</span>
+            <select class="rg-select" data-globe-key="textAnim">
+              <option value="wavy-flat" ${cfg.textAnim === 'wavy-flat' ? 'selected' : ''}>Wavy-to-Flat</option>
+              <option value="wave-loop" ${cfg.textAnim === 'wave-loop' ? 'selected' : ''}>Wave Loop</option>
+              <option value="slide-up" ${cfg.textAnim === 'slide-up' ? 'selected' : ''}>Slide Up</option>
+              <option value="fade" ${cfg.textAnim === 'fade' ? 'selected' : ''}>Fade</option>
+              <option value="static" ${cfg.textAnim === 'static' ? 'selected' : ''}>Static</option>
+            </select>
+          </label>
+        </div>
+        ${sliderHtml('globeSpinSpeed', 'Spin Speed', cfg.globeSpinSpeed, 0, 90, 1, '°/s')}
+        <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin:8px 0;">
+          <label style="display:grid;gap:4px;">
+            <span style="font-size:10.5px;color:#cbd5e1;">Text Color</span>
+            <input type="color" data-globe-key="textColor" value="${cfg.textColor}" style="width:100%;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.14);background:transparent;cursor:pointer;">
+          </label>
+          <label style="display:grid;gap:4px;">
+            <span style="font-size:10.5px;color:#cbd5e1;">Globe Halo</span>
+            <input type="color" data-globe-key="haloColor" value="${cfg.haloColor}" style="width:100%;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.14);background:transparent;cursor:pointer;">
+          </label>
+          <label style="display:grid;gap:4px;">
+            <span style="font-size:10.5px;color:#cbd5e1;">Background</span>
+            <input type="color" data-globe-key="bgColor1" value="${cfg.bgColor1}" style="width:100%;height:28px;border-radius:6px;border:1px solid rgba(255,255,255,0.14);background:transparent;cursor:pointer;">
+          </label>
+        </div>
+        ${sliderHtml('haloIntensity', 'Globe Halo Intensity', cfg.haloIntensity, 0, 200, 5, '%')}
+        ${sliderHtml('vignette', 'Edge Vignette', cfg.vignette, 0, 100, 1, '%')}
+      `
+    );
+    panes.content.appendChild(quickSpinAndStyleCard);
+    wireControls(quickSpinAndStyleCard);
+
+    const contentCard = makeCard(
+      'Globe & Preceding Transition',
+      'Customize headline sizing, globe image, and unified lead-in beat.',
+      `
         <label style="display:flex;align-items:center;justify-content:space-between;margin:6px 0 8px;font-size:12px;color:#e2e8f0;cursor:pointer;">
           <span>Show Headline</span>
           <input type="checkbox" data-globe-key="showText" ${cfg.showText ? 'checked' : ''}>
