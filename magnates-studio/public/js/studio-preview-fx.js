@@ -254,6 +254,65 @@
     return wrap;
   }
 
+  function buildToolbarPopoverHtml(tplId) {
+    const state = getState(tplId);
+    const makeGroup = (title, group) => `
+      <div class="rg-ctx-popover-header">${title}</div>
+      ${STUDIO_FX_ITEMS.filter(i => i.group === group).map(it => {
+        const active = state.transition === it.id || state.effect === it.id;
+        return `<button type="button" class="rg-ctx-menu-item ${active ? 'is-selected' : ''}" data-ctx-studio-fx="${it.id}">
+          <span class="rg-ctx-menu-item-left"><span>${it.label.replace(/^Add /, '')}</span></span>
+          <span class="rg-ctx-menu-kbd">${active ? '✓' : it.badge}</span>
+        </button>`;
+      }).join('')}
+    `;
+    return `
+      <div class="rg-ctx-fx-scroll">
+        ${makeGroup('Transitions & Camera', 'transition')}
+        <div class="rg-ctx-menu-sep"></div>
+        ${makeGroup('Focus & Optical FX', 'effect')}
+      </div>
+      <div class="rg-ctx-menu-sep"></div>
+      <button type="button" class="rg-ctx-menu-item" data-ctx-studio-fx-clear>
+        <span class="rg-ctx-menu-item-left"><span>Reset Effects</span></span>
+        <span class="rg-ctx-menu-kbd">Clear</span>
+      </button>
+    `;
+  }
+
+  function wireToolbarPopover(popEl, tplId, getTriggerBtn) {
+    if (!popEl) return;
+    const id = tplId || getActiveTplId();
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    const syncPopover = () => {
+      const state = getState(id);
+      const hasAny = Boolean(state.transition || state.effect);
+      getTriggerBtn?.()?.classList.toggle('is-active', hasAny);
+      popEl.querySelectorAll('[data-ctx-studio-fx]').forEach(btn => {
+        const fxId = btn.dataset.ctxStudioFx;
+        const active = state.transition === fxId || state.effect === fxId;
+        btn.classList.toggle('is-selected', active);
+        const kbd = btn.querySelector('.rg-ctx-menu-kbd');
+        const meta = STUDIO_FX_ITEMS.find(x => x.id === fxId);
+        if (kbd && meta) kbd.textContent = active ? '✓' : meta.badge;
+      });
+    };
+    popEl.querySelectorAll('[data-ctx-studio-fx]').forEach(btn => {
+      btn.addEventListener('mouseenter', () => applyToStage(stage, id, btn.dataset.ctxStudioFx));
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        toggle(btn.dataset.ctxStudioFx, id);
+        syncPopover();
+      });
+    });
+    popEl.querySelector('[data-ctx-studio-fx-clear]')?.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      clearAll(id);
+      syncPopover();
+    });
+    popEl.addEventListener('mouseleave', () => applyToStage(stage, id));
+  }
+
   window.RegaarderStudioPreviewFx = {
     ITEMS: STUDIO_FX_ITEMS,
     getState,
@@ -262,6 +321,8 @@
     applyToStage,
     appendToInspector,
     buildContextMenuSection,
+    buildToolbarPopoverHtml,
+    wireToolbarPopover,
     syncInspectorUI
   };
 })();

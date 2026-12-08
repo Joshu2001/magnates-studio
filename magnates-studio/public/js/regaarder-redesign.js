@@ -5645,6 +5645,20 @@
             </button>
           </div>
         </div>
+        ${window.RegaarderStudioPreviewFx ? (() => {
+          const tplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+          const fxSt = window.RegaarderStudioPreviewFx.getState(tplId);
+          const hasFx = Boolean(fxSt.transition || fxSt.effect);
+          return `<div class="rg-ctx-identity-wrap">
+            <button type="button" class="rg-ctx-prop-btn ${hasFx ? 'is-active' : ''}" data-ctx-popover-trigger="fx" title="Studio Effects &amp; Transitions">
+              ${LUCIDE_ICONS.effectsTab}
+              <span>FX</span>
+            </button>
+            <div class="rg-ctx-popover is-right rg-ctx-fx-popover" data-ctx-popover="fx">
+              ${window.RegaarderStudioPreviewFx.buildToolbarPopoverHtml(tplId)}
+            </div>
+          </div>`;
+        })() : ''}
       `;
 
       const confirmGroupHtml = state.confirmMode ? `
@@ -5843,6 +5857,14 @@
           }
         });
       });
+      if (window.RegaarderStudioPreviewFx) {
+        const fxTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+        window.RegaarderStudioPreviewFx.wireToolbarPopover(
+          toolbarEl.querySelector('[data-ctx-popover="fx"]'),
+          fxTplId,
+          () => toolbarEl.querySelector('[data-ctx-popover-trigger="fx"]')
+        );
+      }
 
       // Bind object switcher items
       toolbarEl.querySelectorAll('[data-ctx-switch-object]').forEach((item) => {

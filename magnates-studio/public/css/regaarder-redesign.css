@@ -4659,3 +4659,10 @@ body.rg-cutout-editor-active #stage-tf-box {
   0% { transform: scaleX(0); opacity: 0.4; }
   100% { transform: scaleX(1); opacity: 1; }
 }
+.rg-ctx-fx-popover {
+  min-width: 248px;
+}
+.rg-ctx-fx-scroll {
+  max-height: 290px;
+  overflow-y: auto;
+}
