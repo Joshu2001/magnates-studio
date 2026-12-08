@@ -592,8 +592,8 @@
     },
     'hp_full_6m30s_doc': {
       index: 1,
-      title: 'Full 6:30 HP Documentary Master Reconstruction (Chapters 1–10)',
-      duration: '6:30'
+      title: 'HP Printer Opening',
+      duration: '0:19'
     },
     'full_story_flow': {
       index: 1,
@@ -3029,7 +3029,14 @@
         window.RegaarderPaperBlueprint.inspectorPanes(panes);
         return;
       }
-      buildBlueprintSceneInspector(normalizedKey === 'full_story_flow' ? 'brand_wavy_intro' : normalizedKey, panes, advSubEl, advDrawer);
+      buildBlueprintSceneInspector(
+        normalizedKey === 'full_story_flow'
+          ? 'brand_wavy_intro'
+          : (normalizedKey === 'hp_full_6m30s_doc' ? 'printer_glitch_card' : normalizedKey),
+        panes,
+        advSubEl,
+        advDrawer
+      );
     }
 
     syncBlueprintSceneUIRef = syncBlueprintSceneUI;

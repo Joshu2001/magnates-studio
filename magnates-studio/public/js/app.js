@@ -60242,6 +60242,24 @@ const MAGNATES_BP_PRESETS = {
     l2Label: "Floating Spec Card",
     z0Label: "Studio Tabletop Plate"
   },
+  hp_full_6m30s_doc: {
+    duration: 18.8,
+    bgPlateUrl: "",
+    backdropColor: "#1e222d",
+    backdropSpread: 60,
+    logoEnabled: false,
+    wavyTextEnabled: false,
+    productsEnabled: false,
+    globeEnabled: false,
+    scene5Enabled: false,
+    l1Enabled: false,
+    l2Enabled: false,
+    showCounter: false,
+    hudPreset: "HP PRINTER OPENING // WHITE GLITCH, $99.99 MORPH & $79.99 vs $19.99",
+    l1Label: "Printer Hero Cutout",
+    l2Label: "Floating Spec Card",
+    z0Label: "Studio Tabletop Plate"
+  },
   room_spawn: {
     duration: 5.5,
     bgPlateUrl: "/room_empty_plate.png",
@@ -60601,7 +60619,7 @@ function updateMagnatesBPVisualStyles() {
   const bgColor = magnatesBPState.backdropColor || '#991b1b';
   const bgSpread = magnatesBPState.backdropSpread || 75;
 
-  const isPrinterScene = magnatesBPState.preset === 'printer_glitch_card';
+  const isPrinterScene = magnatesBPState.preset === 'printer_glitch_card' || magnatesBPState.preset === 'hp_full_6m30s_doc';
 
   if (bgWrap) {
     bgWrap.style.display = isPrinterScene ? 'none' : 'block';
@@ -62920,7 +62938,7 @@ function applyMagnatesBPPresetToState(pKey) {
     magnatesBPState.l2Enabled = true;
     magnatesBPState.showCounter = true;
     magnatesBPState.secondaryCutoutUrl = _customSilhouetteL1Url || '/silhouette_standing_phone.png';
-  } else if (pKey === 'printer_glitch_card') {
+  } else if (pKey === 'printer_glitch_card' || pKey === 'hp_full_6m30s_doc') {
     magnatesBPState.bgPlateUrl = "";
     magnatesBPState.logoEnabled = false;
     magnatesBPState.wavyTextEnabled = false;
@@ -62961,7 +62979,7 @@ function openMagnatesPaperBlueprintSuite(initialPresetKey) {
 
   syncMagnatesBPPlayButtons();
   updateMagnatesBPVisualStyles();
-  if (targetPreset === 'printer_glitch_card') {
+  if (targetPreset === 'printer_glitch_card' || targetPreset === 'hp_full_6m30s_doc') {
     selectMagnatesBPLayer('printer_hero', false);
   } else if (targetPreset === 'dual_silhouette' || targetPreset === 'room_spawn') {
     selectMagnatesBPLayer('z2', false);
@@ -63501,7 +63519,7 @@ function highlightMagnatesBPLayerOnStage(layerId) {
     z3: "Z=3 // RIGHT SILHOUETTE CUTOUT",
     z2: magnatesBPState.preset === 'room_spawn' ? "Z=2 // OFFICE DESK GUY CUTOUT" : "Z=2 // LEFT SILHOUETTE CUTOUT",
     z1: "Z=1 // $1,000,000 COUNTER & CAPTION",
-    z0: magnatesBPState.preset === 'printer_glitch_card' ? "Z=0 // STUDIO TABLETOP PLATE (920×516)" : "Z=0 // BACKDROP ATMOSPHERE"
+    z0: (magnatesBPState.preset === 'printer_glitch_card' || magnatesBPState.preset === 'hp_full_6m30s_doc') ? "Z=0 // STUDIO TABLETOP PLATE (920×516)" : "Z=0 // BACKDROP ATMOSPHERE"
   };
   hoverTag.textContent = titles[layerId] || layerId.toUpperCase();
 }
@@ -64989,7 +65007,7 @@ function bindMagnatesPaperBlueprintSuiteModalControls() {
     else if (sel === 'z7') magnatesBPState.prod2Url = url;
     else if (sel === 'z8') magnatesBPState.globeUrl = url;
     else if (sel === 'z0') {
-      if (magnatesBPState.preset === 'printer_glitch_card') magnatesBPState.printerTableBgUrl = url;
+      if (magnatesBPState.preset === 'printer_glitch_card' || magnatesBPState.preset === 'hp_full_6m30s_doc') magnatesBPState.printerTableBgUrl = url;
       else magnatesBPState.bgPlateUrl = url;
     }
     else if (sel && sel.startsWith('extra_')) {
@@ -65472,7 +65490,7 @@ function bindMagnatesPaperBlueprintSuiteModalControls() {
 
     const isFullFlow = magnatesBPState.preset === 'full_story_flow';
     const isBrandOnly = magnatesBPState.preset === 'brand_wavy_intro';
-    const isPrinterOnly = magnatesBPState.preset === 'printer_glitch_card';
+    const isPrinterOnly = magnatesBPState.preset === 'printer_glitch_card' || magnatesBPState.preset === 'hp_full_6m30s_doc';
     const sceneBOffset = isFullFlow ? 4.50 : 0.0;
     const now = Date.now();
 
