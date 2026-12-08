@@ -19,7 +19,12 @@
     audit: 'Green audit working paper',
     trial: 'Trial balance · columnar worksheet',
     schedule: 'Financial schedule · blue grid',
-    quarterly: 'Quarterly report · matte white'
+    quarterly: 'Quarterly report · matte white',
+    notebook: 'Torn spiral notebook',
+    binder: 'Punched loose-leaf stack',
+    clipped: 'Clipped document stack',
+    curled: 'Folded-corner sheet',
+    form: 'Boxed balance sheet form'
   };
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
   const progress = (time, start, duration) => clamp((time - start) / Math.max(.01, duration), 0, 1);
@@ -105,6 +110,9 @@
     const paperEntrance = eased(progress(time, 0, .4));
     const paperMove = data.balancePaperMotion || 'lift';
     view.style.setProperty('--b-paper-entry', paperMove === 'lift' ? (1 - paperEntrance) * 12 + 'px' : '0px');
+    const documentZoom = clamp(Number(data.balanceDocumentZoom) || 100, 80, 106) / 100;
+    const zoom = paperMove === 'push' ? documentZoom * (.94 + .06 * paperEntrance) : documentZoom;
+    view.style.setProperty('--b-document-zoom', zoom);
     view.style.setProperty('--b-paper-alpha', paperMove === 'still' ? 1 : .75 + .25 * paperEntrance);
     const sheetRect = sheet.getBoundingClientRect();
     branches.forEach((branch, index) => {
@@ -155,7 +163,8 @@
         <a href="${filingUrl}" target="_blank" rel="noopener noreferrer">View the original SEC filing</a>
         <label>Paper style${select('balancePaper', data.balancePaperImage ? { ...papers, custom: 'Uploaded paper texture' } : papers, data.balancePaper || 'stock')}</label>
         <label>Upload a paper texture<input data-balance-paper-upload type="file" accept="image/png,image/jpeg,image/webp"></label>
-        <label>Paper entrance${select('balancePaperMotion', { lift: 'Soft lift', fade: 'Fade', still: 'Still' }, data.balancePaperMotion || 'lift')}</label>
+        <label>Paper entrance${select('balancePaperMotion', { lift: 'Soft lift', push: 'Push in', fade: 'Fade', still: 'Still' }, data.balancePaperMotion || 'lift')}</label>
+        <label>Document zoom <input data-balance-field="balanceDocumentZoom" type="range" min="80" max="106" value="${clamp(Number(data.balanceDocumentZoom) || 100, 80, 106)}"></label>
         <label>Desk${select('balanceDesk', stages, data.balanceDesk || 'charcoal')}</label>
       </details>
       ${branches.map(branch => {
@@ -205,7 +214,9 @@
     });
     container.querySelectorAll('[data-balance-field]').forEach(input => {
       input.onchange = () => {
-        window.tplSetContextualData('balance', { [input.dataset.balanceField]: input.value });
+        const changes = { [input.dataset.balanceField]: input.value };
+        if (changes.balancePaper === 'form') changes.balanceSource = 'editable';
+        window.tplSetContextualData('balance', changes);
         window.tplRenderContextualInspector('balance');
       };
     });
