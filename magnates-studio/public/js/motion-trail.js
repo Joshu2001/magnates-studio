@@ -4,7 +4,7 @@
   const id = 'onion-skin-motion-trail';
   const slider = (key, label, min, max, step, initial) => [key, label, min, max, step, initial];
   const fields = { [id]: [
-    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', '2D cutout runner', 'Runner cutout · angled', 'Walking cutout', 'Samba dance cutout', 'Basketball dribble', 'Paper plane glide', 'Skateboard ollie', 'Badminton rally', 'Butterfly flight', 'Video footage']],
+    ['scene', 'Animation', ['Runner', 'Bouncing ball', 'Bouncing pair', 'Walk cycle', 'Sprint', 'Running jump', '2D cutout runner', 'Runner cutout · angled', 'Walking cutout', 'Samba dance cutout', 'Photo sprint', 'Photo basketball crossover', 'Photo dance leap', 'Basketball dribble', 'Paper plane glide', 'Skateboard ollie', 'Badminton rally', 'Butterfly flight', 'Video footage']],
     ['video', 'Upload source video', 'media'],
     slider('videoStart', 'Video start offset (s)', 0, 60, .05, 0),
     slider('videoOpacity', 'Current video opacity (%)', 10, 100, 1, 78),
@@ -119,6 +119,21 @@
     ellipse(ctx, x, y, rx, ry, gradient);
   }
 
+  const photoScenes = {
+    'Photo sprint': ['sprint-runner', 1.16, (progress, seconds) => {
+      const stride = seconds * tau * 3.6;
+      return [.04 + .065 * (1 - Math.cos(stride)), .033 * Math.sin(stride)];
+    }],
+    'Photo basketball crossover': ['basketball-crossover', 1.12, progress => {
+      const feint = Math.sin(progress * tau * 2);
+      return [.025 * (1 - Math.abs(feint)), .15 * feint, 1 - .055 * Math.abs(feint), .17 * feint];
+    }],
+    'Photo dance leap': ['dance-leap', .88, progress => {
+      const leap = clamp((progress - .12) / .76);
+      return [4 * leap * (1 - leap) * 1.05, .24 * (2 * leap - 1)];
+    }]
+  };
+
   const cutoutScenes = {
     'Basketball dribble': ['basketball', .31, (p, t) => {
       const beat = cycle(t * 1.65);
@@ -184,9 +199,11 @@
     const travel = Math.min(w * c.travel / 100, Math.max(0, w - unit * 1.1));
     const pair = c.scene === 'Bouncing pair';
     const isVideo = c.scene === 'Video footage';
-    const cutout = cutoutScenes[c.scene];
+    const photo = photoScenes[c.scene];
+    const cutout = photo || cutoutScenes[c.scene];
     const cutoutRunner = humanCutouts[c.scene];
-    const sprite = cutoutRunner || cutout ? cutoutImage(cutoutRunner ? cutoutRunner[0] : cutout[0]) : null;
+    const sprite = photo ? cutoutImage(photo[0], '/assets/motion-trail/photos/' + photo[0] + '.png')
+      : cutoutRunner || cutout ? cutoutImage(cutoutRunner ? cutoutRunner[0] : cutout[0]) : null;
     const isRunner = !cutout && !isVideo && c.scene !== 'Bouncing ball' && !pair;
     const walk = c.scene === 'Walk cycle';
     const sprint = c.scene === 'Sprint';
@@ -200,13 +217,14 @@
       const progress = clamp(time * c.speed / Math.max(.1, duration));
       const p = time * c.speed + .21 + lane * .22;
       const [routeX, routeY] = custom ? curve(anchors, progress) : [w / 2 + facing * (progress - .5) * travel, ground];
-      const x = routeX + (pair ? facing * (lane ? -.035 : .035) * w : 0);
+      const photoInset = photo && !custom && sprite ? Math.min(w / 2, unit * photo[1] * sprite.width / sprite.height / 2) : 0;
+      const x = (photoInset ? clamp(routeX, photoInset, w - photoInset) : routeX) + (pair ? facing * (lane ? -.035 : .035) * w : 0);
       const floor = routeY - lane * h * .20;
       if (cutout) {
-        const [height, rotation, squash = 1] = cutout[2](progress, time * c.speed);
+        const [height, rotation, squash = 1, drift = 0] = cutout[2](progress, time * c.speed);
         const lift = height * unit * stride;
-        const groundOffset = cutout[0] === 'skateboard' ? 60 / 256 : .37;
-        return { x, y: floor - unit * cutout[1] * groundOffset - lift, floor, lift, rotation, squash };
+        const groundOffset = photo ? .45 : cutout[0] === 'skateboard' ? 60 / 256 : .37;
+        return { x: x + facing * drift * unit, y: floor - unit * cutout[1] * groundOffset - lift, floor, lift, rotation, squash };
       }
       if (isRunner) {
         const arc = jump ? clamp((progress - .23) / .55) : 0;
@@ -281,7 +299,8 @@
             ctx.scale(facing, 1);
             ctx.rotate(p.rotation);
             ctx.scale(1, p.squash);
-            sources.drawTinted(ctx, sprite, -size / 2, -size / 2, size, size, tint);
+            const width = photo ? size * sprite.width / sprite.height : size;
+            sources.drawTinted(ctx, sprite, -width / 2, -size / 2, width, size, tint);
           }
         } else if (cutoutRunner && sprite) {
           const frame = Math.round(p.phase * 32) % 32;
