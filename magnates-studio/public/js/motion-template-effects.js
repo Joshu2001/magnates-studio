@@ -1104,6 +1104,27 @@
         }
         label.append(preview);
         requestAnimationFrame(animate);
+      } else if (select && id === 'light-rays-lens-leaks' && (key === 'lightType' || key === 'motion')) {
+        const preview = document.createElement('canvas');
+        preview.width = 240;
+        preview.height = 96;
+        preview.style.cssText = 'display:block;width:100%;height:78px;border-radius:8px;background:#070912;margin-top:6px;border:1px solid rgba(255,255,255,0.08);';
+        const pCtx = preview.getContext('2d');
+        let lastFrame = -Infinity;
+        function animateLightPreview(now) {
+          if (!preview.isConnected) return;
+          if (now - lastFrame >= 66 && preview.getClientRects().length) {
+            lastFrame = now;
+            const c = { ...settings(id), beamOnly: 'On' };
+            pCtx.clearRect(0, 0, preview.width, preview.height);
+            pCtx.fillStyle = '#070912';
+            pCtx.fillRect(0, 0, preview.width, preview.height);
+            renderer(id).draw(pCtx, preview.width, preview.height, { id }, c, (now / 1000) % 4, 4);
+          }
+          requestAnimationFrame(animateLightPreview);
+        }
+        label.append(preview);
+        requestAnimationFrame(animateLightPreview);
       } else if (select && ((id==='grunge-text' && ['grungeLook','grungeBackdrop'].includes(key)) || (id==='heavy-elliptical-vignette' && key==='thrillerBackdrop') || (id==='map-pin-drop' && key.startsWith('mapLeg')) || (id==='archival-highlight' && key==='documentMotion') || ((isPaperTemplate(id) || id === 'imessage' || id === 'static-transition' || id === 'classified-stamp' || id === 'paper-cutout-transitions' || id === 'ink-recede')) && (['style','paperStyle','sceneBackdrop','backdrop'].includes(key) || (isTypewriter(id) && key==='look') || (id==='paper-cutout-transitions' && key==='paperMotion') || (id==='ink-recede' && ['inkRetreat','inkPreset','inkOverlay','inkDirection'].includes(key))))) {
         const thumbnail = document.createElement('img');
         thumbnail.alt = '';

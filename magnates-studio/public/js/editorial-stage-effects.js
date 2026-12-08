@@ -788,8 +788,13 @@
       ['lightType', 'Light type', ['Lens leak & rays', 'Laser', 'Laser fan', 'Projector', 'Window sunlight', 'Stage spotlight', 'Soft daylight']],
       photo('image', 'Replace scene image'), ['beamOnly', 'Transparent light overlay', ['Off', 'On']],
       ['motion', 'Beam motion', ['Classic sweep', 'Still', 'Sweep', 'Orbit', 'Pulse']],
-      ['color', 'Beam color', '#fb923c'], ['flare', 'Source glow color', '#22d3ee'],
-      range('speed', 'Beam speed', 0, 5, 1), opacity('strength', 'Beam intensity', .85),
+      ['color', 'Orb / beam color', '#fb923c'], ['orbMidColor', 'Orb mid color', '#f43f5e'], ['orbOuterColor', 'Orb outer color', '#a855f7'],
+      opacity('orbIntensity', 'Orb intensity', .92), range('orbSize', 'Orb size', .3, 1.8, .85),
+      ['ray1Color', 'Conic ray 1', '#fde047'], ['ray2Color', 'Conic ray 2', '#f97316'], ['ray3Color', 'Conic ray 3', '#a855f7'],
+      opacity('conicIntensity', 'Conic rays intensity', .65), range('conicSpeed', 'Conic rotation speed', 0, 4, 1),
+      ['flare', 'Streak glow color', '#22d3ee'], ['streakCoreColor', 'Streak core color', '#ffffff'],
+      opacity('streakIntensity', 'Streak intensity', .9), range('streakThickness', 'Streak thickness', .3, 3, 1),
+      range('speed', 'Beam speed', 0, 5, 1), opacity('strength', 'Master intensity', .85),
       range('angle', 'Beam angle', -180, 180, 0, 1), range('span', 'Beam spread', .04, 1.5, .45),
       range('count', 'Laser fan beam count', 1, 20, 5, 1), range('reach', 'Beam reach', .1, 2, 1.1),
       range('x', 'Light origin X', 0, 1, .5), range('y', 'Light origin Y', 0, 1, .35),
@@ -3442,15 +3447,20 @@
     };
     ctx.save();
     if (c.lightType === 'Lens leak & rays') {
-      const leakRadius = Math.max(w, h) * (.62 + c.span * .28) * Math.max(.45, c.reach * .85);
-      // 1. Dynamic Ambient Light Leak Orb (warm amber/orange -> rose -> magenta-violet)
+      const hexRgba = (hex, a) => {
+        const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(String(hex || '').trim());
+        return m ? `rgba(${parseInt(m[1], 16)},${parseInt(m[2], 16)},${parseInt(m[3], 16)},${a})` : hex;
+      };
+      const orbScale = c.orbSize ?? .85;
+      const leakRadius = Math.max(w, h) * (.62 + c.span * .28) * Math.max(.35, c.reach * orbScale);
+      // 1. Dynamic Ambient Light Leak Orb (customizable 3-stop radial gradient)
       ctx.globalCompositeOperation = 'screen';
       const orb = ctx.createRadialGradient(x, y, 0, x, y, leakRadius);
       orb.addColorStop(0, c.color);
-      orb.addColorStop(.32, 'rgba(244, 63, 94, 0.42)');
-      orb.addColorStop(.62, 'rgba(168, 85, 247, 0.18)');
+      orb.addColorStop(.32, hexRgba(c.orbMidColor || '#f43f5e', 0.42));
+      orb.addColorStop(.62, hexRgba(c.orbOuterColor || '#a855f7', 0.18));
       orb.addColorStop(1, 'transparent');
-      ctx.globalAlpha = Math.min(1, strength * .92);
+      ctx.globalAlpha = Math.min(1, strength * (c.orbIntensity ?? .92));
       ctx.fillStyle = orb;
       ctx.fillRect(0, 0, w, h);
 
@@ -3458,13 +3468,14 @@
       if (typeof ctx.createConicGradient === 'function') {
         ctx.save();
         ctx.globalCompositeOperation = 'color-dodge';
-        ctx.globalAlpha = Math.min(1, 0.65 * strength);
-        const conic = ctx.createConicGradient(angle - Math.PI / 2, x, y);
-        conic.addColorStop(0.0, 'rgba(253, 224, 71, 0.5)');
+        ctx.globalAlpha = Math.min(1, (c.conicIntensity ?? .65) * strength);
+        const conicAngle = (c.angle + (isClassicSweep ? phase * 45 * (c.conicSpeed ?? 1) : 0)) * Math.PI / 180 + (c.motion === 'Sweep' ? Math.sin(phase) * .24 : 0);
+        const conic = ctx.createConicGradient(conicAngle - Math.PI / 2, x, y);
+        conic.addColorStop(0.0, hexRgba(c.ray1Color || '#fde047', 0.5));
         conic.addColorStop(0.15, 'transparent');
-        conic.addColorStop(0.30, 'rgba(249, 115, 22, 0.4)');
+        conic.addColorStop(0.30, hexRgba(c.ray2Color || '#f97316', 0.4));
         conic.addColorStop(0.45, 'transparent');
-        conic.addColorStop(0.60, 'rgba(168, 85, 247, 0.5)');
+        conic.addColorStop(0.60, hexRgba(c.ray3Color || '#a855f7', 0.5));
         conic.addColorStop(0.75, 'transparent');
         conic.addColorStop(1.0, 'transparent');
         ctx.fillStyle = conic;
@@ -3474,18 +3485,18 @@
 
       // 3. Horizontal Anamorphic Lens Flare Streak at y
       ctx.globalCompositeOperation = 'screen';
-      const streakAlpha = Math.min(1, strength * (.45 + c.flareOpacity * .65));
-      const streakH = Math.max(3, h * .0065);
+      const streakAlpha = Math.min(1, strength * (c.streakIntensity ?? .9) * (.45 + c.flareOpacity * .65));
+      const streakH = Math.max(2.5, h * .0065 * (c.streakThickness ?? 1));
       const streakGrad = ctx.createLinearGradient(0, y, w, y);
       streakGrad.addColorStop(0, 'transparent');
       streakGrad.addColorStop(Math.max(.08, xRatio - .38), c.flare);
-      streakGrad.addColorStop(Math.min(.92, Math.max(.08, xRatio)), '#ffffff');
+      streakGrad.addColorStop(Math.min(.92, Math.max(.08, xRatio)), c.streakCoreColor || '#ffffff');
       streakGrad.addColorStop(Math.min(.96, xRatio + .38), c.flare);
       streakGrad.addColorStop(1, 'transparent');
 
       ctx.save();
       ctx.globalAlpha = streakAlpha * .65;
-      ctx.filter = 'blur(' + (h * .0085).toFixed(2) + 'px)';
+      ctx.filter = 'blur(' + (h * .0085 * (c.streakThickness ?? 1)).toFixed(2) + 'px)';
       ctx.fillStyle = streakGrad;
       ctx.fillRect(0, y - streakH * 2.4, w, streakH * 4.8);
       ctx.filter = 'none';
@@ -3493,7 +3504,7 @@
       ctx.fillRect(0, y - streakH * .55, w, streakH * 1.1);
       ctx.restore();
 
-      glow(ctx, x, y, h * .11, '#ffffff', c.flareOpacity * strength * .85);
+      glow(ctx, x, y, h * .11, c.streakCoreColor || '#ffffff', c.flareOpacity * strength * .85);
       glow(ctx, x, y, h * .22, c.color, c.flareOpacity * strength * .65);
       ctx.restore();
       return;
