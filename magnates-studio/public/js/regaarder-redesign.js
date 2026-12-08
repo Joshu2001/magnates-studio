@@ -174,6 +174,7 @@
       { id: 'layers', label: 'Scene Layers', icon: LUCIDE_ICONS.layers },
       { id: 'effects', label: 'AI & Visual Effects', icon: LUCIDE_ICONS.effects },
       { id: 'settings', label: 'Controls & Settings', icon: LUCIDE_ICONS.settings },
+      ...(options?.showBackdrops ? [{ id: 'backdrops', label: 'Backdrops', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="16" cy="8" r="1.5"/></svg>' }] : []),
       { id: 'ai', label: 'AI Director Chat', icon: LUCIDE_ICONS.aiDirector, isAI: true },
       { id: 'storyboard', label: 'Storyboard Mode', icon: LUCIDE_ICONS.storyboard, isStoryboard: true }
     ];
@@ -2878,8 +2879,9 @@
 
     const leftRail = createLeftNavRail({
       onClose: closeSuite,
+      showBackdrops: true,
       onSelectRail: (railId) => {
-        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'motion', effects: 'effects' };
+        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'motion', effects: 'effects', backdrops: 'look' };
         const targetTab = map[railId];
         if (targetTab) {
           const tabBtn = inspectorCol.querySelector(`.rg-inspector-tab[data-tab="${targetTab}"]`);
@@ -3156,11 +3158,12 @@
     const leftRail = createLeftNavRail({
       onClose: closeModal,
       onSelectRail: (railId) => {
-        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'motion', effects: 'effects' };
+        const map = { assets: 'content', text: 'content', layers: 'content', studio: 'motion', effects: 'effects', backdrops: 'look' };
         const targetTab = map[railId];
         if (targetTab && universalShellRefs) {
           const btn = universalShellRefs.shell.querySelector(`.rg-inspector-tab[data-tab="${targetTab}"]`);
           if (btn) btn.click();
+          if (railId === 'backdrops') universalShellRefs.shell.querySelector('[data-stage-backdrops]')?.scrollIntoView({ block: 'nearest' });
         }
       }
     });
@@ -3899,7 +3902,11 @@
     } else if (liveCustomLayerRoot) {
       panes.content.appendChild(liveCustomLayerRoot);
     } else {
-      if (liveUbgSec) {
+      if (activeTplId === 'balance' && liveDyn?.querySelector('[data-stage-backdrops]')) {
+        const backdrop = liveDyn.querySelector('[data-stage-backdrops]');
+        distributedNodesLog.push({ node: backdrop, parent: backdrop.parentNode, nextSibling: backdrop.nextSibling });
+        panes.look.prepend(backdrop);
+      } else if (liveUbgSec) {
         panes.content.appendChild(liveUbgSec);
       } else if (window.NON_FULLSCREEN_BG_TEMPLATES && window.NON_FULLSCREEN_BG_TEMPLATES.has(activeTplId) && typeof window.tplBuildUniversalBgHtml === 'function') {
         const ubgHost = document.createElement('div');
@@ -7131,6 +7138,7 @@ setInterval(() => {
 
   function closeMenu() {
     if (activeMenuEl) {
+      activeMenuEl.stopMotionPreview?.();
       activeMenuEl.remove();
       activeMenuEl = null;
     }
@@ -7277,6 +7285,35 @@ setInterval(() => {
         : `<button type="button" class="rg-cta-item ${it.ai ? 'is-ai' : ''} ${it.danger ? 'is-danger' : ''}" data-cta-id="${it.id}">${it.label}</button>`
       ).join('')}
     `;
+    const balance = opts.targetEl?.closest('.b-sheet-asset')?.closest('.tpl-balance');
+    const documentMotions = window.DocumentArticleFxEngine?.actions;
+    if (balance && documentMotions) {
+      const panel = document.createElement('details');
+      panel.className = 'rg-cta-document-motions';
+      panel.innerHTML = '<summary class="rg-cta-item">Document motion</summary><div>' +
+        [...documentMotions, { id: '', label: 'Clear motion' }].map(action =>
+          `<button type="button" class="rg-cta-item" data-document-motion="${action.id}">${action.label.replace(/^Add /, '')}</button>`).join('') + '</div>';
+      const reveal = () => {
+        panel.open = true;
+        const height = menu.getBoundingClientRect().height;
+        menu.style.top = Math.max(8, Math.min(opts.y, window.innerHeight - height - 8)) + 'px';
+      };
+      panel.querySelector('summary').addEventListener('mouseenter', reveal);
+      panel.addEventListener('mouseleave', () => window.RegaarderBalanceSheet.previewMotion(balance, ''));
+      menu.stopMotionPreview = () => window.RegaarderBalanceSheet.previewMotion(balance, '');
+      panel.querySelectorAll('button').forEach(button => {
+        const id = button.dataset.documentMotion;
+        const preview = () => window.RegaarderBalanceSheet.previewMotion(balance, id);
+        button.addEventListener('mouseenter', preview);
+        button.addEventListener('focus', preview);
+        button.addEventListener('click', () => {
+          window.tplSetContextualData('balance', { balanceDocumentMotion: id });
+          closeMenu();
+          window.replayCustomizerMotion?.();
+        });
+      });
+      menu.querySelector('.rg-cta-header').after(panel);
+    }
     document.body.appendChild(menu);
     activeMenuEl = menu;
 
@@ -7312,7 +7349,7 @@ setInterval(() => {
     const stage = e.target.closest('#tpl-modal-preview-stage-container');
     if (!stage || e.target.closest('.rg-ed-root, .rg-comment-pin-badge, .rg-cta-dropdown')) return;
     e.preventDefault();
-    const item = e.target.closest('[data-object-type], [data-layer-id], img, video, h1, h2, h3, p, svg, canvas') || stage;
+    const item = e.target.closest('.b-sheet-asset') || e.target.closest('[data-object-type], [data-layer-id], img, video, h1, h2, h3, p, svg, canvas') || stage;
     const type = detectType(item, 'media');
     open({ type, targetEl: item, x: e.clientX, y: e.clientY });
   });

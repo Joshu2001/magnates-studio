@@ -512,7 +512,7 @@
     });
   }
 
-  window.DocumentArticleFxEngine = { mount, step, buildInspector, DEFAULTS };
+  window.DocumentArticleFxEngine = { mount, step, buildInspector, DEFAULTS, actions: FX_ACTIONS };
   window.tplMountDocumentArticleFxStage = mount;
   window.stepDocumentArticleFxAnimation = step;
   window.tplBuildDocumentArticleFxInspector = buildInspector;

@@ -3,11 +3,11 @@
 
   const filingUrl = 'https://www.sec.gov/Archives/edgar/data/320193/000032019324000123/aapl-20240928.htm';
   const branches = [
-    { id: 'assets', label: 'Assets', key: 'Assets', color: '#72dca6', y: 44.6, value: '$365.0B', delta: '+3.5%', start: .2, row: '.b-row-assets-total' },
-    { id: 'liab', label: 'Liabilities', key: 'Liab', color: '#ff938f', y: 75.65, value: '$308.0B', delta: '+6.1%', start: .9, row: '.sweep-liab' },
-    { id: 'equity', label: 'Shareholders’ equity', key: 'Equity', color: '#c4a7ff', y: 93.8, value: '$57.0B', delta: '−8.4%', start: 1.6, row: '.sweep-equity' }
+    { id: 'assets', label: 'Assets', key: 'Assets', color: '#72dca6', y: 45.1, value: '$365.0B', delta: '+3.5%', start: .2, row: '.b-row-assets-total' },
+    { id: 'liab', label: 'Liabilities', key: 'Liab', color: '#ff938f', y: 75.8, value: '$308.0B', delta: '+6.1%', start: .9, row: '.sweep-liab' },
+    { id: 'equity', label: 'Shareholders’ equity', key: 'Equity', color: '#c4a7ff', y: 93.7, value: '$57.0B', delta: '−8.4%', start: 1.6, row: '.sweep-equity' }
   ];
-  const stages = { charcoal: 'Charcoal Desk', cream: 'Archival Cream', slate: 'Midnight Slate' };
+  const stages = { none: 'None', charcoal: 'Charcoal Desk', cream: 'Archival Cream', slate: 'Midnight Slate' };
   const papers = {
     clean: 'Bright bond · SEC filing',
     stock: 'Warm annual report',
@@ -43,7 +43,7 @@
     if (!root) return;
     root.classList.add('b-editorial-layout');
     root.dataset.bDesk = data.balanceDesk || 'charcoal';
-    root.dataset.bPaper = data.balancePaper || 'stock';
+    root.dataset.bPaper = data.balancePaper || (isFiling(data) ? 'clean' : 'stock');
     root.dataset.bSource = isFiling(data) ? 'filing' : 'editable';
     const sheet = root.querySelector('.b-sheet-asset');
     sheet.style.backgroundImage = /^data:image\/(?:png|jpeg|webp);base64,/.test(data.balancePaperImage || '') && data.balancePaper === 'custom'
@@ -52,8 +52,12 @@
       const image = new Image();
       image.className = 'b-filing-image';
       image.alt = 'Apple Inc. consolidated balance sheets from the 2024 Form 10-K';
-      image.src = '/assets/balance-sheet/apple-2024.webp';
+      image.src = '/assets/balance-sheet/apple-2024-framed.webp';
       sheet.prepend(image);
+      const motionOverlay = document.createElement('div');
+      motionOverlay.className = 'b-document-motion-overlay';
+      motionOverlay.setAttribute('aria-hidden', 'true');
+      sheet.appendChild(motionOverlay);
       for (const branch of branches) {
         const marker = document.createElement('div');
         marker.className = 'b-branch-marker';
@@ -112,9 +116,28 @@
     view.style.setProperty('--b-paper-entry', paperMove === 'lift' ? (1 - paperEntrance) * 12 + 'px' : '0px');
     const documentZoom = clamp(Number(data.balanceDocumentZoom) || 100, 80, 106) / 100;
     const zoom = paperMove === 'push' ? documentZoom * (.94 + .06 * paperEntrance) : documentZoom;
-    view.style.setProperty('--b-document-zoom', zoom);
     view.style.setProperty('--b-paper-alpha', paperMove === 'still' ? 1 : .75 + .25 * paperEntrance);
+    const motion = root.balanceMotionPreview?.id ?? data.balanceDocumentMotion;
+    const motionTime = root.balanceMotionPreview ? (performance.now() - root.balanceMotionPreview.start) / 1000 : time;
+    const amount = eased(progress(motionTime, .05, .85));
+    view.style.setProperty('--b-document-zoom', Math.min(1.10, zoom * (motion === 'punch-zoom' ? 1 + .10 * amount : 1)));
+    view.style.setProperty('--b-document-scroll', motion === 'camera-scroll' ? -46 * amount + 'px' : '0px');
+    root.dataset.bMotion = motion || '';
+    sheet.style.setProperty('--b-motion-amount', amount);
+    const focusBranch = branches.findLast(branch => time >= settings(data, branch).start) || branches[0];
+    const focus = settings(data, focusBranch);
+    const motionOverlay = sheet.querySelector('.b-document-motion-overlay');
+    const focusCard = root.querySelector('.b-hud-' + focusBranch.id);
+    motionOverlay.textContent = motion === 'loupe' ? focusCard.querySelector('.b-hud-tag').textContent + '  ' + focusCard.querySelector('.b-hud-val').textContent : '';
+    const focusRow = isFiling(data) ? null : sheet.querySelector(focusBranch.row);
+    const focusSheetRect = sheet.getBoundingClientRect();
+    const focusRowRect = focusRow?.getBoundingClientRect();
+    const focusPercent = focusRowRect && focusSheetRect.height
+      ? 100 * (focusRowRect.top + focusRowRect.height / 2 - focusSheetRect.top) / focusSheetRect.height
+      : focus.y;
+    sheet.style.setProperty('--b-motion-row', clamp(focusPercent, 9, 91) + '%');
     const sheetRect = sheet.getBoundingClientRect();
+    const imageRect = isFiling(data) ? sheet.querySelector('.b-filing-image')?.getBoundingClientRect() : null;
     branches.forEach((branch, index) => {
       const config = settings(data, branch);
       const card = root.querySelector('.b-hud-' + branch.id);
@@ -123,14 +146,14 @@
       const marker = sheet.querySelector('[data-branch="' + branch.id + '"]');
       const pickedRow = isFiling(data) ? null : sheet.querySelector(branch.row);
       const rowRect = pickedRow?.getBoundingClientRect();
-      const y = rowRect ? rowRect.top + rowRect.height / 2 : sheetRect.top + sheetRect.height * config.y / 100;
+      const y = rowRect ? rowRect.top + rowRect.height / 2 : (imageRect || sheetRect).top + (imageRect || sheetRect).height * config.y / 100;
       const ax = (sheetRect.right - viewRect.left) * sx - 18;
       const ay = (y - viewRect.top) * sy;
       const cy = 205 + index * 156 + config.offset;
       const curve = config.ease === 'linear' ? value => value : eased;
       const lineStart = config.start + config.highlight;
       const lineProgress = config.enabled ? curve(progress(time, lineStart, config.draw)) : 0;
-      const revealProgress = config.enabled ? curve(progress(time, lineStart + config.draw + config.delay, config.reveal)) : 0;
+      const revealProgress = config.enabled ? curve(progress(time, lineStart + config.draw * .72 + config.delay, config.reveal)) : 0;
       const markerProgress = config.enabled ? curve(progress(time, config.start, config.highlight)) : 0;
       const slide = config.motion === 'slide' ? (1 - revealProgress) * 18 : 0;
       const cardX = 805 + slide;
@@ -161,11 +184,12 @@
       <details open><summary>Document and surface</summary>
         <label>Document${select('balanceSource', { filing: 'Apple FY 2024 Form 10-K', editable: 'Editable table' }, isFiling(data) ? 'filing' : 'editable')}</label>
         <a href="${filingUrl}" target="_blank" rel="noopener noreferrer">View the original SEC filing</a>
-        <label>Paper style${select('balancePaper', data.balancePaperImage ? { ...papers, custom: 'Uploaded paper texture' } : papers, data.balancePaper || 'stock')}</label>
+        <label>Paper style${select('balancePaper', data.balancePaperImage ? { ...papers, custom: 'Uploaded paper texture' } : papers, data.balancePaper || (isFiling(data) ? 'clean' : 'stock'))}</label>
         <label>Upload a paper texture<input data-balance-paper-upload type="file" accept="image/png,image/jpeg,image/webp"></label>
         <label>Paper entrance${select('balancePaperMotion', { lift: 'Soft lift', push: 'Push in', fade: 'Fade', still: 'Still' }, data.balancePaperMotion || 'lift')}</label>
-        <label>Document zoom <input data-balance-field="balanceDocumentZoom" type="range" min="80" max="106" value="${clamp(Number(data.balanceDocumentZoom) || 100, 80, 106)}"></label>
-        <label>Desk${select('balanceDesk', stages, data.balanceDesk || 'charcoal')}</label>
+        <label>Document zoom <input data-balance-field="balanceDocumentZoom" type="range" min="80" max="106" value="${clamp(Number(data.balanceDocumentZoom) || 100, 80, 106)}"><output data-balance-zoom-value>${Number(data.balanceDocumentZoom) || 100}%</output></label>
+        <button type="button" data-balance-reset-zoom>Reset zoom</button>
+
       </details>
       ${branches.map(branch => {
         const config = settings(data, branch);
@@ -192,6 +216,15 @@
   }
 
   function wire(container) {
+    container.querySelector('[data-balance-reset-zoom]')?.addEventListener('click', () => {
+      window.tplSetContextualData('balance', { balanceDocumentZoom: 100 });
+      window.tplRenderContextualInspector('balance');
+    });
+    const zoomInput = container.querySelector('[data-balance-field="balanceDocumentZoom"]');
+    if (zoomInput) zoomInput.oninput = () => {
+      container.querySelector('[data-balance-zoom-value]').value = zoomInput.value + '%';
+      window.tplSetContextualData('balance', { balanceDocumentZoom: Number(zoomInput.value) });
+    };
     const upload = container.querySelector('[data-balance-paper-upload]');
     upload?.addEventListener('change', async () => {
       const file = upload.files[0];
@@ -216,6 +249,7 @@
       input.onchange = () => {
         const changes = { [input.dataset.balanceField]: input.value };
         if (changes.balancePaper === 'form') changes.balanceSource = 'editable';
+        if (changes.balanceSource === 'filing') changes.balancePaper = 'clean';
         window.tplSetContextualData('balance', changes);
         window.tplRenderContextualInspector('balance');
       };
@@ -236,5 +270,23 @@
     });
   }
 
-  window.RegaarderBalanceSheet = { prepare, step, controls, wire };
+  function previewMotion(root, id) {
+    cancelAnimationFrame(root.balanceMotionFrame);
+    root.balanceMotionPreview = id ? { id, start: performance.now() } : null;
+    const frame = () => {
+      if (!root.isConnected) return;
+      step(root, Number(window.topCustomizerState?.currentTime) || 0, window.tplGetContextualData('balance'));
+      if (root.balanceMotionPreview && performance.now() - root.balanceMotionPreview.start < 1000) {
+        root.balanceMotionFrame = requestAnimationFrame(frame);
+      }
+    };
+    frame();
+  }
+
+  function backdropControls(data) {
+    return `<label>Desk <select data-balance-field="balanceDesk">${Object.entries(stages).map(([id, label]) =>
+      `<option value="${id}" ${(data.balanceDesk || 'charcoal') === id ? 'selected' : ''}>${label}</option>`).join('')}</select></label>`;
+  }
+
+  window.RegaarderBalanceSheet = { prepare, step, controls, wire, previewMotion, backdropControls };
 })();

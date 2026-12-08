@@ -16018,7 +16018,10 @@
             ${tabContentHtml}
           </details>
         </details>
-        ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
+        <div data-stage-backdrops>
+          ${window.RegaarderBalanceSheet?.backdropControls(data) || ''}
+          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
+        </div>
       `;
 
       window.RegaarderBalanceSheet?.wire(container);
