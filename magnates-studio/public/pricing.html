@@ -26,8 +26,8 @@
       <h1>Start editing free. Upgrade for clean HD &amp; 4K exports.</h1>
       <p>Try any template locally without an account. Upgrade only when you need unwatermarked exports, higher resolution, or broader asset licensing.</p>
       <div class="rg-billing-toggle" role="tablist" aria-label="Billing interval">
-        <button type="button" id="btn-interval-annual" class="is-active" data-interval="annual">Annual (Save 17%)</button>
-        <button type="button" id="btn-interval-monthly" data-interval="monthly">Monthly</button>
+        <button type="button" id="btn-interval-monthly" class="is-active" data-interval="monthly">Monthly</button>
+        <button type="button" id="btn-interval-annual" data-interval="annual">Annual <span style="margin-left:4px;padding:2px 6px;border-radius:999px;background:rgba(134,239,172,0.16);color:#86efac;font-size:11px;font-weight:700;">Save 17%</span></button>
       </div>
     </header>
 
@@ -49,12 +49,18 @@
       </article>
 
       <article class="rg-plan-card is-featured">
-        <div>
-          <h2 style="margin:0 0 4px;font-size:18px;">Creator</h2>
-          <p style="margin:0;font-size:13px;color:var(--rg-muted);">For solo creators needing clean 1080p HD exports and cloud sync.</p>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:18px;">Creator</h2>
+            <p style="margin:0;font-size:13px;color:var(--rg-muted);">For solo creators needing clean 1080p HD exports and cloud sync.</p>
+          </div>
+          <div class="rg-billing-toggle" style="margin-top:0;flex-shrink:0;" role="tablist" aria-label="Creator billing interval">
+            <button type="button" class="is-active" data-interval="monthly" style="padding:4px 9px;font-size:11px;">Monthly</button>
+            <button type="button" data-interval="annual" style="padding:4px 9px;font-size:11px;">Annual · -17%</button>
+          </div>
         </div>
-        <div class="rg-plan-price" data-plan-price="creator">$10/mo</div>
-        <div class="rg-plan-sub" data-plan-sub="creator">$120/year, billed annually (17% off)</div>
+        <div class="rg-plan-price" data-plan-price="creator">$12/month</div>
+        <div class="rg-plan-sub" data-plan-sub="creator">$12/month, billed monthly</div>
         <ul class="rg-plan-list">
           <li>• Clean 1080p HD exports (no watermark)</li>
           <li>• 30 exports/month &amp; 10 premium asset uses/month</li>
@@ -65,12 +71,18 @@
       </article>
 
       <article class="rg-plan-card">
-        <div>
-          <h2 style="margin:0 0 4px;font-size:18px;">Pro</h2>
-          <p style="margin:0;font-size:13px;color:var(--rg-muted);">For frequent creators needing 4K UHD exports and advanced 3D controls.</p>
+        <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px;">
+          <div>
+            <h2 style="margin:0 0 4px;font-size:18px;">Pro</h2>
+            <p style="margin:0;font-size:13px;color:var(--rg-muted);">For frequent creators needing 4K UHD exports and advanced 3D controls.</p>
+          </div>
+          <div class="rg-billing-toggle" style="margin-top:0;flex-shrink:0;" role="tablist" aria-label="Pro billing interval">
+            <button type="button" class="is-active" data-interval="monthly" style="padding:4px 9px;font-size:11px;">Monthly</button>
+            <button type="button" data-interval="annual" style="padding:4px 9px;font-size:11px;">Annual · -17%</button>
+          </div>
         </div>
-        <div class="rg-plan-price" data-plan-price="pro">$20/mo</div>
-        <div class="rg-plan-sub" data-plan-sub="pro">$240/year, billed annually (17% off)</div>
+        <div class="rg-plan-price" data-plan-price="pro">$24/month</div>
+        <div class="rg-plan-sub" data-plan-sub="pro">$24/month, billed monthly</div>
         <ul class="rg-plan-list">
           <li>• Clean 4K UHD (2160p) exports (no watermark)</li>
           <li>• 120 exports/month &amp; 50 premium asset uses/month</li>
@@ -132,15 +144,15 @@
 
   <script>
     (() => {
-      let interval = 'annual';
+      let interval = 'monthly';
       const priceMap = {
         annual: {
-          creator: { price: '$10/mo', sub: '$120/year, billed annually (17% off)', id: 'creator_annual' },
-          pro: { price: '$20/mo', sub: '$240/year, billed annually (17% off)', id: 'pro_annual' }
+          creator: { price: '$120/year', sub: 'Billed annually ($10/mo equivalent · Save 17%)', id: 'creator_annual' },
+          pro: { price: '$240/year', sub: 'Billed annually ($20/mo equivalent · Save 17%)', id: 'pro_annual' }
         },
         monthly: {
-          creator: { price: '$12/mo', sub: '$12/month, billed monthly', id: 'creator_monthly' },
-          pro: { price: '$24/mo', sub: '$24/month, billed monthly', id: 'pro_monthly' }
+          creator: { price: '$12/month', sub: '$12/month, billed monthly', id: 'creator_monthly' },
+          pro: { price: '$24/month', sub: '$24/month, billed monthly', id: 'pro_monthly' }
         }
       };
 

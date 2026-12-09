@@ -36,7 +36,7 @@
   }
 
   let planModal = null;
-  let selectedInterval = 'annual';
+  let selectedInterval = 'monthly';
 
   async function startPlanCheckout(planId) {
     window.RegaarderAnalytics?.track?.('checkout_started', { planId });
@@ -108,8 +108,8 @@
           <h3 class="rm-auth-title" data-plan-title>Draft Preview Mode</h3>
           <p class="rm-auth-sub" data-plan-sub>You can explore and edit freely. Clean, unwatermarked exports and Pro controls require a matching plan.</p>
           <div style="display:flex;gap:6px;margin:10px 0;" data-plan-interval-toggle>
-            <button type="button" data-interval="annual" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(167,139,250,0.45);background:rgba(130,60,240,0.22);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Annual (Save 17%)</button>
-            <button type="button" data-interval="monthly" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:11.5px;font-weight:600;cursor:pointer;">Monthly</button>
+            <button type="button" data-interval="monthly" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(167,139,250,0.45);background:rgba(130,60,240,0.22);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Monthly</button>
+            <button type="button" data-interval="annual" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:11.5px;font-weight:600;cursor:pointer;">Annual (Save 17%)</button>
           </div>
           <div data-plan-cards style="display:grid;gap:10px;margin:10px 0;"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
@@ -165,9 +165,9 @@
         <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(167,139,250,0.34);display:flex;flex-direction:column;gap:6px;">
           <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#f8fafc;">
             <span>${p.name}</span>
-            <span style="color:#c4b5fd;">${p.disclosure?.monthlyEquivalent || ''}</span>
+            <span style="color:#c4b5fd;">${p.disclosure?.intervalLabel || ''}</span>
           </div>
-          <div style="font-size:11.5px;color:#e2e8f0;font-weight:600;">Total billed today: ${p.disclosure?.billedToday || ''} (${p.disclosure?.intervalLabel || ''})</div>
+          <div style="font-size:11.5px;color:#e2e8f0;font-weight:600;">Total billed today: ${p.disclosure?.billedToday || ''}${selectedInterval === 'annual' ? ` (${p.disclosure?.monthlyEquivalent || ''} equivalent · Save 17%)` : ''}</div>
           <div style="font-size:10.5px;color:#94a3b8;">${p.disclosure?.renewalSummary || ''} ${p.disclosure?.refundPolicy || ''}</div>
           <button type="button" data-checkout-plan-btn="${p.id}" style="margin-top:4px;padding:8px 12px;border-radius:8px;border:0;background:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 100%);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Continue to Checkout</button>
         </div>
