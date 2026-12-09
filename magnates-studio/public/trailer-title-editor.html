@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editable trailer title</title>
+<style>
+*{box-sizing:border-box}body{background:#101216;color:#ebedf3;font:15px system-ui;margin:28px auto;width:min(1100px,94%)}h1{font-size:22px}main{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:22px}canvas{display:block;width:100%;background:black;border-radius:8px}fieldset{border:1px solid #404451;border-radius:8px;display:grid;gap:10px;padding:15px}label{display:grid;gap:4px}input,button,select{max-width:100%;background:#20242c;color:inherit;border:1px solid #505668;padding:6px;border-radius:4px}.transport{display:flex;gap:10px;padding-top:10px}.transport input{flex:1}@media(max-width:700px){main{grid-template-columns:1fr}}
+</style>
+<a href="./" style="color:#aaaaf0">Back to Magnates Studio</a><h1>Cinematic Trailer Titles</h1>
+<main><section><canvas id="frame" width="1280" height="720" aria-label="Title animation preview"></canvas>
+<div class="transport"><button id="play">Pause</button><input id="seek" aria-label="Playhead" type="range" min="0" max="6" step=".01" value="0"><output id="time"></output></div></section>
+<fieldset><legend>Title layers</legend>
+<label>Title card<select id="card"></select></label>
+<label>Bottom line<input id="footerText"></label>
+<label>Metal texture<input id="texture" type="range" min="0" max="1" step=".01" value=".65"></label>
+<label>Letter spacing<input id="spacing" type="range" min="0" max="40" value="20"></label>
+<label>Zoom entrance<input id="zoom" type="range" min="0" max="3" step=".05" value="1.55"></label>
+<label>Card duration (seconds)<input id="duration" type="number" min="1" max="20" step=".1" value="6"></label>
+<button id="save">Save title preset</button>
+<label>Small title<input id="kicker" value="CINEMATIC"></label>
+<label>Main title<input id="titleText" value="TRAILER"></label>
+<label>Title color<input id="ink" type="color" value="#e8eef6"></label>
+<label>Background tint<input id="tint" type="color" value="#17516b"></label>
+<label>Replace background<input id="media" type="file" accept="image/*,video/*"></label>
+<button id="reset">Use atmospheric background</button>
+</fieldset></main>
+<script>
+const byId=id=>document.getElementById(id);
+const canvas=byId('frame'),ctx=canvas.getContext('2d');
+const W=canvas.width,H=canvas.height;
+const cardDefaults=[
+  ['CINEMATIC','TRAILER'],['CREATED BY','NEXTMOTION'],['FILM BY','NM GROUP'],['NO PLUGINS','REQUIRED'],
+  ['EASY','TO EDIT'],['MUSIC BY','SILVERSUN'],['GREAT','HISTORY'],['','NEXTMOTION'],['','19 SEPTEMBER','IN THE CINEMA']
+];
+const keys=['kicker','titleText','footerText','ink','tint','texture','spacing','zoom','duration'];
+const cards=cardDefaults.map(([kicker,titleText,footerText=''])=>({
+  ...Object.fromEntries(keys.map(key=>[key,byId(key).value])),kicker,titleText,footerText
+}));
+try{
+  const saved=JSON.parse(localStorage.getItem('regaarder-trailer-titles'));
+  if(Array.isArray(saved)) cards.forEach((card,i)=>Object.assign(card,saved[i]));
+}catch{}
+let selected=0;
+cards.forEach((card,i)=>byId('card').add(new Option((i+1)+' · '+cardDefaults[i][1],i)));
+function loadCard(){
+  keys.forEach(key=>byId(key).value=cards[selected][key]);
+  byId('seek').max=duration();
+}
+function duration(){return Math.max(1,Math.min(20,Number(byId('duration').value)||6));}
+byId('card').onchange=()=>{selected=Number(byId('card').value);t=0;loadCard();};
+keys.forEach(key=>byId(key).oninput=()=>{
+  cards[selected][key]=byId(key).value;
+  byId('seek').max=duration();
+});
+byId('save').onclick=()=>{
+  try{
+    localStorage.setItem('regaarder-trailer-titles',JSON.stringify(cards));
+    byId('save').textContent='Preset saved';
+  }catch{byId('save').textContent='Storage unavailable';}
+};
+let t=0,last=0,playing=true,background=null,url=null;
+loadCard();
+function cover(image){
+  const w=image.videoWidth||image.naturalWidth,h=image.videoHeight||image.naturalHeight;
+  if(!w||!h)return;
+  const s=Math.max(W/w,H/h);
+  ctx.drawImage(image,(W-w*s)/2,(H-h*s)/2,w*s,h*s);
+}
+function text(value,size,spacing,y,weight){
+  ctx.font=weight+' '+size+'px "Arial Narrow", sans-serif';
+  const chars=[...value.toUpperCase()];
+  const width=chars.reduce((sum,c)=>sum+ctx.measureText(c).width,0)+spacing*Math.max(0,chars.length-1);
+  const scale=Math.min(1,W*.92/Math.max(1,width));
+  ctx.save();
+  ctx.translate(W/2,y);
+  ctx.scale(scale,1);
+  let x=-width/2;
+  for(const c of chars){ctx.fillText(c,x,0);x+=ctx.measureText(c).width+spacing;}
+  ctx.restore();
+}
+function draw(now){
+  const length=duration();
+  if(playing)t=(t+Math.min(.05,(now-last)/1000))%length;
+  last=now;
+  ctx.fillStyle='#07090d';ctx.fillRect(0,0,W,H);
+  if(background)cover(background);
+  else{
+    for(let i=0;i<7;i++){
+      const x=260+i*128+Math.sin(t*.75+i)*38;
+      const glow=ctx.createRadialGradient(x,-70,0,x,-70,510);
+      glow.addColorStop(0,byId('tint').value+'62');glow.addColorStop(1,'transparent');
+      ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+    }
+    ctx.fillStyle='#b0c6e239';
+    for(let i=0;i<110;i++){const x=(i*179+t*(4+i%7))%W,y=(i*73-t*8+H)%H;ctx.fillRect(x,y,1,1);}
+  }
+  const shade=ctx.createLinearGradient(0,0,0,H);
+  shade.addColorStop(0,'transparent');shade.addColorStop(.45,'#0003');shade.addColorStop(1,'#000d');
+  ctx.fillStyle=shade;ctx.fillRect(0,0,W,H);
+  ctx.save();
+  ctx.globalAlpha=Math.min(1,Math.max(0,(length-t)/.8));
+  ctx.fillStyle=byId('ink').value;ctx.shadowColor='#000';ctx.shadowBlur=12;
+  if(t>.35){ctx.save();ctx.globalAlpha*=Math.min(1,(t-.35)*3);text(byId('kicker').value,24,4,322,400);ctx.restore();}
+  const push=1+Number(byId('zoom').value)*Math.exp(-5*t);
+  const strength=Number(byId('texture').value);
+  const metal=ctx.createLinearGradient(0,393-82*push,0,393);
+  for(let i=0;i<=48;i++){
+    const shade=1-strength*(.08+.6*Math.pow(Math.sin(i*12.9898),8));
+    metal.addColorStop(i/48,'color-mix(in srgb, '+byId('ink').value+' '+(shade*100).toFixed(1)+'%, black)');
+  }
+  ctx.fillStyle=metal;
+  text(byId('titleText').value,82*push,Number(byId('spacing').value)*push,393,700);
+  ctx.fillStyle=byId('ink').value;
+  text(byId('footerText').value,22,5,435,500);
+  ctx.restore();
+  byId('seek').value=t;byId('time').value=t.toFixed(1)+' s';
+  requestAnimationFrame(draw);
+}
+function syncPlayback(){byId('play').textContent=playing?'Pause':'Play';if(background instanceof HTMLVideoElement){if(playing)background.play().catch(()=>{});else background.pause();}}
+function clearMedia(){if(background instanceof HTMLVideoElement)background.pause();background=null;if(url)URL.revokeObjectURL(url);url=null;}
+byId('play').onclick=()=>{playing=!playing;syncPlayback();};
+byId('seek').oninput=e=>{playing=false;t=Number(e.target.value);syncPlayback();if(background instanceof HTMLVideoElement&&Number.isFinite(background.duration))background.currentTime=t%background.duration;};
+byId('media').onchange=e=>{
+  const file=e.target.files[0];if(!file)return;
+  clearMedia();url=URL.createObjectURL(file);
+  if(file.type.startsWith('video/')){background=document.createElement('video');background.muted=true;background.loop=true;background.playsInline=true;}
+  else background=new Image();
+  background.src=url;syncPlayback();
+};
+byId('reset').onclick=()=>{clearMedia();byId('media').value='';};
+requestAnimationFrame(draw);
+</script>
+</html>
