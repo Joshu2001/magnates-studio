@@ -54,7 +54,7 @@
           alert(data.error || 'Could not start checkout.');
           return;
         }
-        if (data.mode === 'stripe' && data.checkoutUrl) {
+        if (data.checkoutUrl) {
           window.location.assign(data.checkoutUrl);
           return;
         }

@@ -59,7 +59,12 @@ app.use((req, _res, next) => {
 app.use(express.json({
   limit: '100mb',
   verify: (req, _res, buf) => {
-    if (req.originalUrl === '/api/webhooks/stripe' || req.originalUrl === '/motion/api/webhooks/stripe') {
+    if (
+      req.originalUrl === '/api/webhooks/stripe' ||
+      req.originalUrl === '/motion/api/webhooks/stripe' ||
+      req.originalUrl === '/api/webhooks/creem' ||
+      req.originalUrl === '/motion/api/webhooks/creem'
+    ) {
       req.rawBody = buf;
     }
   }
@@ -289,6 +294,11 @@ const {
   createCustomerPortalSession,
   verifyStripeWebhookSignature
 } = require('./lib/stripe-billing');
+const {
+  isCreemConfigured,
+  createCreemCheckoutSession,
+  verifyCreemWebhookSignature
+} = require('./lib/creem-billing');
 const authStore = new AuthStore();
 
 function parseSessionToken(req) {
@@ -333,17 +343,39 @@ app.post('/api/billing/checkout', async (req, res) => {
   }
   const { planId = null, packId = null, returnTo = 'export' } = req.body || {};
   const origin = `${req.protocol}://${req.get('host')}${req.baseMountPath || ''}`;
-  const session = await createCheckoutSession({
-    user: req.currentUser,
-    planId,
-    packId,
-    origin,
-    returnTo
-  });
+  const session = isCreemConfigured()
+    ? await createCreemCheckoutSession({ user: req.currentUser, planId, packId, origin, returnTo })
+    : await createCheckoutSession({ user: req.currentUser, planId, packId, origin, returnTo });
   if (!session.ok) {
     return res.status(session.status || 400).json({ success: false, error: session.error });
   }
   res.json({ success: true, ...session });
+});
+
+app.post('/api/webhooks/creem', (req, res) => {
+  const sig = req.headers['creem-signature'];
+  const verified = verifyCreemWebhookSignature(req.rawBody || JSON.stringify(req.body), sig);
+  if (!verified.ok) {
+    return res.status(400).json({ success: false, error: verified.error });
+  }
+
+  const event = req.body || {};
+  const eventType = event.eventType || event.type;
+  const obj = event.object || event.data?.object || {};
+  const meta = obj.metadata || {};
+  const userId = meta.userId;
+
+  if (eventType === 'checkout.completed' && userId) {
+    authStore.updateUserBilling(userId, {
+      ...(meta.planId ? { planId: meta.planId, subscriptionStatus: 'active' } : {}),
+      ...(meta.packId ? { addPackId: meta.packId } : {}),
+      ...(obj.customer?.id ? { stripeCustomerId: obj.customer.id } : {})
+    });
+  } else if ((eventType === 'subscription.canceled' || eventType === 'subscription.expired') && userId) {
+    authStore.updateUserBilling(userId, { planId: 'free', subscriptionStatus: 'canceled' });
+  }
+
+  res.json({ received: true });
 });
 
 app.post('/api/billing/checkout/complete-test', (req, res) => {
