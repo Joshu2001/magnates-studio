@@ -280,7 +280,8 @@
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.clip();
 
-    if (loaded) {
+    const mediaInFront = loaded && nodeData.imageLayer === 'front';
+    if (loaded && !mediaInFront) {
       if (['Rain glass','Condensation','Frosted glass'].includes(nodeData.surface)) {
         ctx.filter = 'blur(' + Number(nodeData.glassBlur ?? (nodeData.surface === 'Rain glass' ? 2 : 9)) + 'px)';
       } else if (['Engraved crystal','Curved engraved glass'].includes(nodeData.surface)) {
@@ -324,6 +325,7 @@
       drawGlassAsset(ctx, nodeData, pad, pad, w - pad * 2, h - pad * 2);
     }
 
+    if (mediaInFront && !board) drawCardMedia(ctx, loaded, w, h, true);
     if (!board) {
     const bottomFade = ctx.createLinearGradient(0, h * 0.35, 0, h);
     bottomFade.addColorStop(0, 'rgba(5, 5, 7, 0.05)');
@@ -388,7 +390,7 @@
     const ctx = canvas.getContext('2d');
     const accent = ch.accent || '#a855f7';
 
-    if (ch.surface && ch.surface !== 'Original') return buildCardCanvas({...ch, kicker:ch.code}, isSelected);
+    if (ch.customImage || (ch.surface && ch.surface !== 'Original')) return buildCardCanvas({...ch, kicker:ch.code}, isSelected);
     ctx.save();
     roundRectPath(ctx, 20, 20, w - 40, h - 40, 28);
     ctx.fillStyle = 'rgba(10, 12, 18, 0.84)';
@@ -549,6 +551,14 @@
       if (cardVideo(node)) window.addEventListener('flythrough-media-frame',onLoad);
     }
     return update;
+  }
+
+  function imageLayerControl(node, attribute) {
+    return `<label class="rg-field-group"><span class="rg-field-label">Image placement</span>
+      <select class="rg-select" data-${attribute}="imageLayer">
+        <option value="behind">Behind glass</option>
+        <option value="front" ${node.imageLayer === 'front' ? 'selected' : ''}>In front of glass</option>
+      </select></label>`;
   }
 
   function glassControls(node, attribute = 'k') {
@@ -887,7 +897,7 @@
         grp.userData = { nodeType: nodeData.type, nodeId: nodeData.id, node: nodeData, baseScale: nodeData.scale || 1 };
         if (nodeData.type === 'card' || isMedia(nodeData)) {
           const mediaOnly = isMedia(nodeData);
-          const wet = !mediaOnly && wetSurfaces.has(nodeData.surface) && (nodeData.glassRenderer !== 'Procedural' || nodeData.surface === 'Condensation');
+          const wet = !mediaOnly && !(nodeData.imageLayer === 'front' && (nodeData.backdropType === 'video' ? nodeData.customVideo : (nodeData.backdropType ?? 'image') === 'image' && nodeData.customImage)) && wetSurfaces.has(nodeData.surface) && (nodeData.glassRenderer !== 'Procedural' || nodeData.surface === 'Condensation');
           const url = cardVideo(nodeData);
           const video = url ? loadCardVideo(inst.cardVideos,nodeData.id,url) : null;
           const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData, isSel, wet, video));
@@ -988,7 +998,7 @@
     } else {
       cfg.chapters.forEach((ch, idx) => {
         const isSel = idx === interactiveState.chronicle.selectedIdx;
-        const artwork = ch.surface && ch.surface !== 'Original'
+        const artwork = ch.customImage || (ch.surface && ch.surface !== 'Original')
           ? buildCardCanvas({...ch, kicker:ch.code}, isSel, true)
           : buildChapterPlaqueCanvas(ch, isSel);
         const tex = new THREE.CanvasTexture(artwork);
@@ -1001,7 +1011,7 @@
         group.userData = {node:{...ch,position,rotationY},baseScale:1};
         mesh.userData = { chapterIdx:idx, baseOpacity:1 };
         group.add(mesh);
-        if (wetSurfaces.has(ch.surface) && (ch.glassRenderer !== 'Procedural' || ch.surface === 'Condensation')) {
+        if (!(ch.customImage && ch.imageLayer === 'front') && wetSurfaces.has(ch.surface) && (ch.glassRenderer !== 'Procedural' || ch.surface === 'Condensation')) {
           const water = buildWaterPane(THREE, ch, 5.37, 2.63);
           if (water) {
             water.userData.baseOpacity = water.material.opacity;
@@ -1084,7 +1094,10 @@
     if (isInteractiveStage && Math.abs(tVal - ist.lastTime) > 0.02 && window.topCustomizerState?.isPlaying) {
       ist.manualProgress = null;
     }
-    if (isInteractiveStage) ist.lastTime = tVal;
+    if (isInteractiveStage) {
+      ist.lastTime = tVal;
+      canvas.flythroughSceneTime = tVal;
+    }
 
     const autoProgress = Math.max(0, Math.min(1, (tVal * cfg.flySpeed) / dur));
     const progress = (isInteractiveStage && ist.manualProgress !== null) ? ist.manualProgress : autoProgress;
@@ -1219,6 +1232,11 @@
       if (inst.starField) inst.starField.rotation.z = elapsed * 0.015;
     }
 
+    const zoom = isInteractiveStage && canvas.flythroughEditTime != null ? canvas.flythroughZoom ?? 1 : 1;
+    if (inst.camera.zoom !== zoom) {
+      inst.camera.zoom = zoom;
+      inst.camera.updateProjectionMatrix();
+    }
     inst.renderer.render(inst.scene, inst.camera);
   }
 
@@ -1365,10 +1383,11 @@
       if (!inst) return null;
       const rect = cv.getBoundingClientRect();
       const THREE = window.THREE;
+      const scale = Math.max(rect.width/cv.width,rect.height/cv.height);
       const ray = new THREE.Raycaster();
       ray.setFromCamera(new THREE.Vector2(
-        (event.clientX-rect.left)/rect.width*2-1,
-        -(event.clientY-rect.top)/rect.height*2+1
+        (event.clientX - rect.left - rect.width/2)/(cv.width * scale)*2,
+        -(event.clientY - rect.top - rect.height/2)/(cv.height * scale)*2
       ),inst.camera);
       return ray;
     }
@@ -1476,18 +1495,29 @@
         const cfg = getEngineConfig(mode, getCustomData());
         if (hit) {
           const ud = hit.object.userData || {};
-          if (mode === 'aureate' && ud.nodeId) {
-            ist.selectedId = ud.nodeId;
-            if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
-            refresh();
-            if (cv.flythroughEditTime != null) openObjectInspector();
-            else showToolbarForSelection(cv, mode, cfg, hit.object);
-          } else if (mode === 'chronicle' && ud.chapterIdx !== undefined) {
-            ist.selectedIdx = ud.chapterIdx;
-            if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
-            refresh();
-            if (cv.flythroughEditTime != null) openObjectInspector();
-            else showToolbarForSelection(cv, mode, cfg, hit.object);
+          const chapter = mode === 'chronicle';
+          const listKey = chapter ? 'chapters' : 'nodes';
+          const index = chapter ? ud.chapterIdx : cfg.nodes.findIndex(node => node.id === ud.nodeId);
+          const node = cfg[listKey][index];
+          if (!node) return;
+          if (chapter) ist.selectedIdx = index;
+          else ist.selectedId = node.id;
+          activeInspectorRefresh?.();
+          refresh();
+          if (cv.flythroughEditTime != null) {
+            openObjectInspector();
+            const key = pickTextField(node,mode,hit.uv);
+            if (key) editPreviewText(cv,e,node,key,value => {
+              const latest = getEngineConfig(mode,getCustomData());
+              const target = latest[listKey].find(item => item.id === node.id) || latest[listKey][index];
+              if (!target) return;
+              target[key] = !chapter && target.type === 'card' && key !== 'markerText' ? value.replace(/\n/g,' ') : value;
+              window.tplSetContextualData?.(tplId,latest);
+              activeInspectorRefresh?.();
+              refresh();
+            });
+          } else {
+            showToolbarForSelection(cv, mode, cfg, hit.object);
           }
         } else {
           ist.dragTool = 'orbit';
@@ -1499,7 +1529,11 @@
     cv.addEventListener('wheel', (e) => {
       if (!canInteract()) return;
       e.preventDefault();
-      if (cv.flythroughEditTime != null) return;
+      if (cv.flythroughEditTime != null) {
+        const delta = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaMode === 2 ? e.deltaY * cv.clientHeight : e.deltaY;
+        cv.adjustFlythroughZoom?.(Math.exp(-Math.max(-400,Math.min(400,delta)) * .002));
+        return;
+      }
       const ist = interactiveState[mode];
       if (ist.manualProgress === null) {
         const dur = Math.max(0.5, getDuration());
@@ -1508,6 +1542,64 @@
       ist.manualProgress = Math.max(0, Math.min(1, ist.manualProgress + e.deltaY * 0.0005));
       refresh();
     }, { passive: false });
+  }
+
+  function pickTextField(node, mode, uv) {
+    if (!uv || !node || isMedia(node) || (mode === 'aureate' && !['card','text'].includes(node.type))) return null;
+    const plainChapter = mode === 'chronicle' && !node.customImage && (!node.surface || node.surface === 'Original');
+    const plainText = node.type === 'text' && (!node.surface || node.surface === 'Original');
+    const y = (1 - uv.y) * (plainChapter || plainText ? 512 : 600);
+    const x = uv.x * 1024;
+    if (x < (plainChapter ? 64 : plainText ? 78 : 54) || x > 975) return null;
+    if (['Whiteboard','Paper'].includes(node.surface)) return 'markerText';
+    const label = mode === 'chronicle' ? 'code' : 'kicker';
+    if (plainChapter) {
+      if (y >= 69 && y <= 106) return label;
+      const lines = String(node.title || '').split('\n').length;
+      if (y >= 126 && y <= 202 + (lines - 1) * 72) return 'title';
+      if (y >= 398 && y <= 438) return 'subtitle';
+    } else if (plainText) {
+      if (node.showKicker !== false && y >= 84 && y <= 124) return label;
+      const lines = String(node.title || '').split('\n').length;
+      if (node.showTitle !== false && y >= 124 && y <= 212 + (lines - 1) * 82) return 'title';
+    } else {
+      if (node.showKicker !== false && y >= 408 && y <= 442) return label;
+      if (node.showTitle !== false && y > 442 && y <= 508) return 'title';
+      if (node.showSubtitle !== false && y >= 527 && y <= 568) return 'subtitle';
+    }
+    return null;
+  }
+
+  function editPreviewText(canvas, event, node, key, save) {
+    const wrap = canvas.parentElement;
+    wrap.querySelector('[data-flythrough-inline-text]')?.blur();
+    const bounds = wrap.getBoundingClientRect();
+    const field = document.createElement('textarea');
+    field.dataset.flythroughInlineText = '';
+    const labels = {title:'Headline',subtitle:'Caption',kicker:'Label',code:'Chapter code',markerText:'Marker text'};
+    field.setAttribute('aria-label', labels[key]);
+    field.title = 'Enter to apply · Shift+Enter for a new line · Escape to cancel';
+    field.value = node[key] ?? '';
+    const width = Math.min(340, Math.max(90, bounds.width - 24));
+    const left = Math.max(8, Math.min(event.clientX-bounds.left-20,bounds.width-width-8));
+    const top = Math.max(8, Math.min(event.clientY-bounds.top-26,bounds.height-78));
+    field.style.cssText = `position:absolute;z-index:5;left:${left}px;top:${top}px;width:${width}px;height:64px;box-sizing:border-box;padding:8px;color:#f8fafc;background:#171425;border:1px solid #a855f7;border-radius:7px;resize:none;font:600 16px Inter,sans-serif;`;
+    let canceled = false;
+    field.addEventListener('keydown', e => {
+      e.stopPropagation();
+      if (e.key === 'Escape' || (e.key === 'Enter' && !e.shiftKey && !e.isComposing)) {
+        e.preventDefault();
+        canceled = e.key === 'Escape';
+        field.blur();
+      }
+    });
+    field.addEventListener('blur', () => {
+      field.remove();
+      if (!canceled && field.value !== (node[key] ?? '')) save(field.value);
+    }, {once:true});
+    wrap.appendChild(field);
+    field.focus({preventScroll:true});
+    field.select();
   }
 
   function openObjectInspector() {
@@ -1526,21 +1618,60 @@
     button.setAttribute('aria-pressed', 'false');
     button.style.cssText = 'position:absolute;top:14px;left:52px;z-index:3;width:34px;height:34px;display:grid;place-items:center;border:1px solid var(--rg-toolbar-hover,#483761);border-radius:50%;color:var(--rg-toolbar-icon-primary,#f3effe);background:var(--rg-toolbar-bg,#1b1628);cursor:pointer';
     button.innerHTML = '<svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="m14 6 4 4M4 20l1-5L16 4a2.8 2.8 0 0 1 4 4L9 19z"/></svg>';
+    const tools = document.createElement('div');
+    tools.style.cssText = 'position:absolute;z-index:4;top:14px;left:94px;right:12px;display:none;align-items:center;gap:5px;width:max-content;max-width:calc(100% - 106px);padding:4px 7px;background:#1b1628;color:#f8fafc;border-radius:8px;font:12px Inter,sans-serif;';
+    const hint = document.createElement('span');
+    hint.textContent = 'Click an object to edit · Click text to type';
+    tools.appendChild(hint);
+    canvas.adjustFlythroughZoom = factor => {
+      canvas.flythroughZoom = Math.max(.5,Math.min(4,(canvas.flythroughZoom ?? 1) * factor));
+      refreshMediaStage();
+    };
+    for (const [label,symbol,factor] of [['Zoom out','−',1/1.25],['Zoom in','+',1.25]]) {
+      const control = document.createElement('button');
+      control.type = 'button';
+      control.className = 'rg-action-pill-btn';
+      control.textContent = symbol;
+      control.setAttribute('aria-label',label);
+      control.title = label;
+      control.onclick = () => canvas.adjustFlythroughZoom(factor);
+      tools.appendChild(control);
+    }
+    let resumeAfterEdit = false;
     const setEditing = editing => {
+      if (editing === (canvas.flythroughEditTime != null)) return;
       const state = window.topCustomizerState;
-      canvas.flythroughEditTime = editing ? (state?.currentTime || 0) : null;
-      if (editing && state?.isPlaying) document.getElementById('btn-tpl-modal-play-toggle')?.click();
+      const play = document.getElementById('btn-tpl-modal-play-toggle');
+      if (editing) {
+        resumeAfterEdit = Boolean(state?.isPlaying);
+        canvas.flythroughEditTime = canvas.flythroughSceneTime ?? state?.currentTime ?? 0;
+        if (resumeAfterEdit) play?.click();
+      } else {
+        wrap.querySelector('[data-flythrough-inline-text]')?.blur();
+        canvas.flythroughEditTime = null;
+        canvas.flythroughZoom = 1;
+        if (resumeAfterEdit && state && !state.isPlaying) {
+          interactiveState[wrap.dataset.acMode].manualProgress = null;
+          play?.click();
+        }
+        resumeAfterEdit = false;
+      }
+      tools.style.display = editing ? 'flex' : 'none';
+      refreshMediaStage();
       button.setAttribute('aria-pressed', String(editing));
       button.style.background = editing ? 'var(--rg-toolbar-active,#823cf0)' : 'var(--rg-toolbar-bg,#1b1628)';
       canvas.style.cursor = editing ? 'pointer' : (state?.is3DMode ? 'grab' : 'default');
       if (editing) window.RegaarderContextualToolbar?.hide();
     };
-    button.addEventListener('click', () => setEditing(canvas.flythroughEditTime == null));
+    button.addEventListener('click', event => {
+      event.stopPropagation();
+      setEditing(canvas.flythroughEditTime == null);
+    });
     wrap.addEventListener('keydown', event => {
       if (event.key === 'Escape') setEditing(false);
     });
     canvas.flythroughExitEdit = () => setEditing(false);
-    wrap.appendChild(button);
+    wrap.append(button,tools);
   }
 
   function refreshMediaStage() {
@@ -1708,6 +1839,7 @@
               </label>
               <span data-media-status role="status">${(mediaKind === 'video' ? node.customVideo : node.customImage) ? 'Media selected' : ''}</span>
             ` : ''}
+            ${isCard && ['image','video'].includes(backdrop) ? imageLayerControl(node,'k') : ''}
             ${isMedia(node) ? objectPreviewMarkup : glassControls(node)}
             ${isCard || node.type === 'text' ? `
             <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],...(isCard ? [['showSubtitle','Caption']] : [['showRule','Accent bar']])].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
@@ -1828,7 +1960,7 @@
         const ch = cfg.chapters[idx] || cfg.chapters[0];
         refreshSelectedMotion();
         const opts = cfg.chapters.map((c, i) =>
-          `<option value="${i}" ${i === idx ? 'selected' : ''}>${c.code} — ${c.title.replace(/\n/g, ' ')}</option>`
+          `<option value="${i}" ${i === idx ? 'selected' : ''}>${escapeField(c.code)} — ${escapeField(c.title.replace(/\n/g, ' '))}</option>`
         ).join('');
         sec.innerHTML = `
           <div class="rg-section-header"><span class="rg-section-title">Narrative Chapter</span></div>
@@ -1840,6 +1972,9 @@
             <button type="button" data-add-ch="1" class="rg-action-pill-btn is-accent">+ Chapter</button>
             <button type="button" data-del-ch="${idx}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
           </div>
+          <label class="rg-field-group"><span class="rg-field-label">Chapter image</span><input type="file" accept="image/*" data-chapter-image></label>
+          ${ch.customImage ? `<button type="button" class="rg-action-pill-btn" data-remove-chapter-image>Remove image</button>${imageLayerControl(ch,'ck')}` : ''}
+          <span role="status" data-chapter-image-status></span>
           ${glassControls(ch, 'ck')}
           <div class="rg-field-group"><label class="rg-field-label">Chapter Code</label><input type="text" class="rg-input" data-ck="code" value="${(ch.code || '').replace(/"/g, '&quot;')}"></div>
           <div class="rg-field-group"><label class="rg-field-label">Chapter Headline</label><input type="text" class="rg-input" data-ck="title" value="${(ch.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
@@ -1856,6 +1991,36 @@
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Horizon Singularity Portal</span><input type="checkbox" ${cfg.showSingularity ? 'checked' : ''} data-cchk="showSingularity"></label>
         `;
         const updateStylePreview = bindStylePreview(sec,ch);
+        sec.querySelector('[data-remove-chapter-image]')?.addEventListener('click', () => {
+          delete ch.customImage;
+          commit({chapters:cfg.chapters});
+          renderChapEditor();
+        });
+        sec.querySelector('[data-chapter-image]').addEventListener('change', async event => {
+          const input = event.currentTarget;
+          const file = input.files?.[0];
+          if (!file) return;
+          const status = sec.querySelector('[data-chapter-image-status]');
+          input.disabled = true;
+          status.textContent = 'Uploading…';
+          try {
+            const body = new FormData();
+            body.append('files',file,`${Date.now()}-${file.name}`);
+            const response = await fetch('/api/upload',{method:'POST',body});
+            const result = await response.json();
+            const url = result.files?.[0]?.url;
+            if (!response.ok || !result.success || !url) throw new Error('Upload failed');
+            const chapter = cfg.chapters.find(item => item.id === ch.id);
+            if (!chapter) return;
+            chapter.customImage = url;
+            commit({chapters:cfg.chapters});
+            if (input.isConnected) renderChapEditor();
+          } catch {
+            status.textContent = 'Could not upload the image. Try again.';
+          } finally {
+            input.disabled = false;
+          }
+        });
         sec.querySelector('[data-chap-sel]')?.addEventListener('change', (e) => {
           interactiveState.chronicle.selectedIdx = Number(e.target.value);
           const selCh = cfg.chapters[interactiveState.chronicle.selectedIdx];
