@@ -88,6 +88,9 @@
     return null;
   }
 
+  const chartHeights = [.65,.62,.58,.61,.49,.52,.38,.41,.27,.22,.16];
+  const chartPoints = (w,h) => chartHeights.map((y,i) => [i === 0 ? 40 : 80+(i-1)*92,h*y]);
+
   function drawProceduralBackdrop(ctx, w, h, preset, node = {}) {
     const bgGrad = ctx.createLinearGradient(0, 0, w, h);
     bgGrad.addColorStop(0, '#09090d');
@@ -185,10 +188,7 @@
       }
       if (node.showChart !== false) {
         ctx.beginPath();
-        ctx.moveTo(40, h * 0.65);
-        [0.62, 0.58, 0.61, 0.49, 0.52, 0.38, 0.41, 0.27, 0.22, 0.16].forEach((py, idx) => {
-          ctx.lineTo(80 + idx * 92, h * py);
-        });
+        chartPoints(w,h).forEach(([x,y],i) => i ? ctx.lineTo(x,y) : ctx.moveTo(x,y));
         ctx.strokeStyle = node.chartColor || 'rgba(192, 132, 252, 0.72)';
         ctx.lineWidth = Number(node.chartWidth ?? 3);
         ctx.stroke();
@@ -352,8 +352,8 @@
     ctx.shadowBlur = isSelected ? 28 : 16;
     if (!board && (nodeData.frameStyle || 'Original') !== 'None') {
       const frameStyle=nodeData.frameStyle || 'Original';
-      ctx.strokeStyle = frameStyle === 'Original' ? accent : (nodeData.glassTint || '#d6efff');
-      ctx.lineWidth = isSelected ? 3.8 : (frameStyle === 'Original' ? 2.2 : Math.max(1,Number(nodeData.glassThickness||.34)*5));
+      ctx.strokeStyle = nodeData.borderColor || (frameStyle === 'Original' ? accent : (nodeData.glassTint || '#d6efff'));
+      ctx.lineWidth = Number(nodeData.borderWidth ?? (isSelected ? 3.8 : frameStyle === 'Original' ? 2.2 : Math.max(1,Number(nodeData.glassThickness||.34)*5)));
       ctx.globalAlpha = Number(nodeData.glassOpacity ?? .8); ctx.stroke(); ctx.globalAlpha=1;
       if(frameStyle !== 'Original') { ctx.strokeStyle='rgba(230,247,255,.42)';ctx.lineWidth=1;ctx.stroke(); }
     }
@@ -484,6 +484,7 @@
 
   const OBJECT_FINISHES = ['Original', ...Object.keys(glassAssets)];
   const sceneBackgrounds = {
+    Black: '#000000',
     'Original':'#050507', 'Midnight blue':'#101b39', 'Charcoal studio':'#22242a',
     'Warm paper':'#cbbda1', 'Deep plum':'#26142f'
   };
@@ -615,6 +616,7 @@
         fogDensity: Number(src.fogDensity ?? base.fogDensity),
         bgColor: src.bgColor || base.bgColor,
       backgroundStyle: src.backgroundStyle || 'Original',
+        showStars: src.showStars !== false,
         showRings: src.showRings !== undefined ? Boolean(src.showRings) : base.showRings,
         enableParallax: src.enableParallax !== undefined ? Boolean(src.enableParallax) : base.enableParallax,
         showPath: src.showPath !== undefined ? Boolean(src.showPath) : base.showPath,
@@ -981,7 +983,7 @@
               previous.dispose();
             }
             if (nodeData.frameStyle && nodeData.frameStyle !== 'Original' && nodeData.frameStyle !== 'None') {
-              const edge = new THREE.LineSegments(new THREE.EdgesGeometry(obj.geometry),new THREE.LineBasicMaterial({color:nodeData.glassTint||nodeData.accent||'#a855f7',transparent:true,opacity:Number(nodeData.glassOpacity??.78)}));
+              const edge = new THREE.LineSegments(new THREE.EdgesGeometry(obj.geometry),new THREE.LineBasicMaterial({color:nodeData.borderColor||nodeData.glassTint||nodeData.accent||'#a855f7',transparent:true,opacity:Number(nodeData.glassOpacity??.78)}));
               edge.position.copy(obj.position); edge.rotation.copy(obj.rotation); edge.scale.copy(obj.scale); grp.add(edge);
             }
           });
@@ -1040,7 +1042,7 @@
     let amount = motion.p;
     if (motion.exiting) amount = 1 - amount;
     const hidden = !still && !motion.exiting && motion.p === 0 && node.objectEnter && node.objectEnter !== 'None';
-    grp.visible = !hidden;
+    grp.visible = !hidden && node.showShape !== false;
     const zoomFactor=['Zoom in','Zoom out'].includes(motion.effect) ? Math.max(.001, motion.effect === 'Zoom in' ? amount : (motion.exiting ? amount : 1-amount)) : 1;
     grp.scale.setScalar((grp.userData.baseScale || 1) * zoomFactor);
     grp.scale.x *= Number(node.glassWidth ?? 1);
@@ -1151,6 +1153,7 @@
       inst.camera.position.set(camPt.x + mx, camPt.y + my, camPt.z);
       inst.camera.lookAt(lookPt.x + ox * 0.45, lookPt.y + oy * 0.45 - 0.15, lookPt.z - 10.0);
 
+      if (inst.starField) inst.starField.visible = cfg.showStars;
       if (inst.floorRingsGroup) {
         inst.floorRingsGroup.visible = cfg.showRings;
         inst.floorRingsGroup.rotation.y = elapsed * 0.035;
@@ -1232,6 +1235,13 @@
       if (inst.starField) inst.starField.rotation.z = elapsed * 0.015;
     }
 
+    if (isInteractiveStage && canvas.flythroughEditTime != null && canvas.flythroughFocus) {
+      const focus = canvas.flythroughFocus;
+      const t = Math.min(1,(performance.now()-focus.start)/380);
+      const eased = t*t*(3-2*t);
+      inst.camera.position.copy(focus.from).lerp(focus.to,eased);
+      inst.camera.quaternion.copy(focus.rotation).slerp(focus.targetRotation,eased);
+    }
     const zoom = isInteractiveStage && canvas.flythroughEditTime != null ? canvas.flythroughZoom ?? 1 : 1;
     if (inst.camera.zoom !== zoom) {
       inst.camera.zoom = zoom;
@@ -1505,7 +1515,14 @@
           activeInspectorRefresh?.();
           refresh();
           if (cv.flythroughEditTime != null) {
-            openObjectInspector();
+            if (mode === 'aureate' && focusDistantObject(cv,hit,refresh)) {
+              openObjectInspector();
+              return;
+            }
+            const detail = mode === 'aureate'
+              ? (['ring','monolith','polyhedron'].includes(node.type) ? 'shape' : pickCardDetail(node,hit.uv)) : null;
+            openObjectInspector(detail);
+            if (detail) return;
             const key = pickTextField(node,mode,hit.uv);
             if (key) editPreviewText(cv,e,node,key,value => {
               const latest = getEngineConfig(mode,getCustomData());
@@ -1522,6 +1539,10 @@
         } else {
           ist.dragTool = 'orbit';
           window.RegaarderContextualToolbar?.hide();
+          if (mode === 'aureate' && cv.flythroughEditTime != null) {
+            document.querySelector('.rg-inspector-tab[data-tab="look"]')?.click();
+            document.querySelector('[data-background-style]')?.scrollIntoView({block:'nearest'});
+          }
         }
       }
     });
@@ -1542,6 +1563,52 @@
       ist.manualProgress = Math.max(0, Math.min(1, ist.manualProgress + e.deltaY * 0.0005));
       refresh();
     }, { passive: false });
+  }
+
+  function focusDistantObject(canvas, hit, refresh) {
+    const THREE = window.THREE;
+    const {camera} = instances.get(canvas);
+    const box = new THREE.Box3().setFromObject(hit.object.parent);
+    const size = box.getSize(new THREE.Vector3());
+    const center = box.getCenter(new THREE.Vector3());
+    const direction = camera.getWorldDirection(new THREE.Vector3());
+    const fov = THREE.MathUtils.degToRad(camera.fov / 2);
+    const distance = .78 * Math.max(size.y,size.x / camera.aspect) / Math.tan(fov) + size.z/2;
+    if (camera.position.distanceTo(center) <= distance * 1.65 * camera.zoom) return false;
+    const to = center.clone().addScaledVector(direction,-distance);
+    const target = camera.clone();
+    target.position.copy(to);
+    target.lookAt(center);
+    canvas.flythroughZoom = 1;
+    const focus = {start:performance.now(),from:camera.position.clone(),to,
+      rotation:camera.quaternion.clone(),targetRotation:target.quaternion.clone()};
+    canvas.flythroughFocus = focus;
+    const animate = () => {
+      if (!canvas.isConnected || canvas.flythroughFocus !== focus) return;
+      refresh();
+      if (performance.now()-focus.start < 380) requestAnimationFrame(animate);
+    };
+    requestAnimationFrame(animate);
+    return true;
+  }
+
+  function pickCardDetail(node,uv) {
+    if (!uv || node.type !== 'card') return null;
+    const x = uv.x*1024, y = (1-uv.y)*600;
+    if (node.frameStyle !== 'None' && Math.min(x,y,1024-x,600-y) <= 32) return 'border';
+    if (node.showRule !== false && x >= 54 && x <= 970 && Math.abs(y-518) < 9) return 'divider';
+    if (node.preset !== 'network' || (node.backdropType ?? (node.customImage ? 'image' : 'preset')) !== 'preset') return null;
+    if (node.showChart !== false) {
+      const points = chartPoints(1024,600);
+      for (let i = 1; i < points.length; i++) {
+        const [ax,ay] = points[i-1], [bx,by] = points[i];
+        const dx = bx-ax, dy = by-ay;
+        const t = Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/(dx*dx+dy*dy)));
+        if (Math.hypot(x-ax-t*dx,y-ay-t*dy) < 9) return 'chart';
+      }
+    }
+    if (y < 405 && node.showGrid !== false && (Math.abs(x-Math.round(x/48)*48)<4 || Math.abs(y-Math.round(y/48)*48)<4)) return 'grid';
+    return null;
   }
 
   function pickTextField(node, mode, uv) {
@@ -1602,9 +1669,17 @@
     field.select();
   }
 
-  function openObjectInspector() {
+  function openObjectInspector(detail) {
     document.querySelector('.rg-inspector-tab[data-tab="content"]')?.click();
     document.querySelector('.rg-inspector-tab[data-tab="content"]')?.focus({preventScroll:true});
+    if (detail) {
+      const control = document.querySelector(`[data-card-detail="${detail}"]`);
+      if (control) {
+        control.scrollIntoView({block:'nearest'});
+        control.querySelector('input,select')?.focus({preventScroll:true});
+        return;
+      }
+    }
     const content = [...document.querySelectorAll('[data-card-content], [data-object-style-preview]')]
       .filter(element => element.getClientRects().length);
     (content.find(element => element.hasAttribute('data-card-content')) || content[0])?.scrollIntoView({block:'nearest'});
@@ -1621,7 +1696,7 @@
     const tools = document.createElement('div');
     tools.style.cssText = 'position:absolute;z-index:4;top:14px;left:94px;right:12px;display:none;align-items:center;gap:5px;width:max-content;max-width:calc(100% - 106px);padding:4px 7px;background:#1b1628;color:#f8fafc;border-radius:8px;font:12px Inter,sans-serif;';
     const hint = document.createElement('span');
-    hint.textContent = 'Click an object to edit · Click text to type';
+    hint.textContent = 'Tap to focus or edit · Tap text to type';
     tools.appendChild(hint);
     canvas.adjustFlythroughZoom = factor => {
       canvas.flythroughZoom = Math.max(.5,Math.min(4,(canvas.flythroughZoom ?? 1) * factor));
@@ -1650,6 +1725,7 @@
         wrap.querySelector('[data-flythrough-inline-text]')?.blur();
         canvas.flythroughEditTime = null;
         canvas.flythroughZoom = 1;
+        canvas.flythroughFocus = null;
         if (resumeAfterEdit && state && !state.isPlaying) {
           interactiveState[wrap.dataset.acMode].manualProgress = null;
           play?.click();
@@ -1830,8 +1906,13 @@
               <label class="rg-field-group"><span class="rg-field-label">Card backdrop</span><select class="rg-select" data-k="backdropType">${Object.entries({preset:'Preset',solid:'Solid color',image:'Image',video:'Video'}).map(([key,label])=>`<option value="${key}" ${backdrop === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
               ${backdrop === 'preset' ? '<div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>' : ''}
               ${backdrop === 'solid' ? `<label>Backdrop color <input type="color" class="rg-color-input" data-k="backdropColor" value="${escapeField(node.backdropColor || '#101422')}"></label>` : ''}
-              ${lineControls('showRule','ruleColor','Divider',node.accent || '#a855f7','ruleWidth')}
-              ${backdrop === 'preset' && node.preset === 'network' ? lineControls('showChart','chartColor','Chart line','#c084fc','chartWidth') + lineControls('showGrid','gridColor','Chart grid','#36264f') : ''}
+              <div data-card-detail="border">
+                <label>Border <select class="rg-select" data-k="frameStyle">${['Original','None','Clear glass','Tinted glass','Beveled crystal','Frosted glass'].map(value => `<option ${(node.frameStyle || 'Original') === value ? 'selected' : ''}>${value}</option>`).join('')}</select></label>
+                <input type="color" aria-label="Border color" data-k="borderColor" value="${escapeField(node.borderColor || node.accent || '#a855f7')}">
+                <input type="range" aria-label="Border width" min=".5" max="14" step=".5" data-k="borderWidth" value="${node.borderWidth ?? 2.2}">
+              </div>
+              <div data-card-detail="divider">${lineControls('showRule','ruleColor','Divider',node.accent || '#a855f7','ruleWidth')}</div>
+              ${backdrop === 'preset' && node.preset === 'network' ? `<div data-card-detail="chart">${lineControls('showChart','chartColor','Chart line','#c084fc','chartWidth')}</div><div data-card-detail="grid">${lineControls('showGrid','gridColor','Chart grid','#36264f')}</div>` : ''}
             ` : ''}
             ${(isCard || isMedia(node)) && ['image','video'].includes(mediaKind) ? `
               <label class="rg-field-group"><span class="rg-field-label">${mediaKind === 'video' ? 'Upload video' : 'Upload image'}</span>
@@ -1840,6 +1921,11 @@
               <span data-media-status role="status">${(mediaKind === 'video' ? node.customVideo : node.customImage) ? 'Media selected' : ''}</span>
             ` : ''}
             ${isCard && ['image','video'].includes(backdrop) ? imageLayerControl(node,'k') : ''}
+            ${['ring','monolith','polyhedron'].includes(node.type) ? `<div data-card-detail="shape">
+              <label>Shape color <input type="color" data-k="accent" value="${escapeField(node.accent || '#a855f7')}"></label>
+              <label>Scale <input type="range" min=".1" max="4" step=".05" data-k="scale" value="${node.scale ?? 1}"></label>
+              <label><input type="checkbox" data-k="showShape" ${node.showShape !== false ? 'checked' : ''}> Show shape</label>
+            </div>` : ''}
             ${isMedia(node) ? objectPreviewMarkup : glassControls(node)}
             ${isCard || node.type === 'text' ? `
             <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],...(isCard ? [['showSubtitle','Caption']] : [['showRule','Accent bar']])].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
@@ -2146,7 +2232,10 @@
       <div class="rg-field-group"><label class="rg-field-label">Void Background Color</label><input type="color" class="rg-color-input" data-mstr="bgColor" value="${cfg.bgColor || '#050507'}"></div>
       <div class="rg-field-group"><label class="rg-field-label">Volumetric Fog Depth</label><input type="range" class="rg-range" min="0.004" max="0.04" step="0.002" value="${cfg.fogDensity}" data-m="fogDensity"></div>
       ${isAureate
-        ? `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Orbital Floor Rings</span><input type="checkbox" ${cfg.showRings ? 'checked' : ''} data-chk="showRings"></label>`
+        ? `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Floor grid and rings</span><input type="checkbox" ${cfg.showRings ? 'checked' : ''} data-chk="showRings"></label>
+           <label><input type="checkbox" data-chk="showPath" ${cfg.showPath ? 'checked' : ''}> Flight path guide</label>
+           <label><input type="checkbox" data-chk="showStars" ${cfg.showStars ? 'checked' : ''}> Stars</label>
+           <label class="rg-field-group">Dust intensity <input type="range" min="0" max="2" step=".05" data-m="dustIntensity" value="${cfg.dustIntensity}"></label>`
         : `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Architectural Grid Floor</span><input type="checkbox" ${cfg.showGrid ? 'checked' : ''} data-chk="showGrid"></label>`}
     `;
     panes.look.appendChild(lookSec);
