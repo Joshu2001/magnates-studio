@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Privacy Policy &amp; Data Deletion — Regaarder Studio</title>
+  <link rel="stylesheet" href="/css/regaarder-legal.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <nav class="rg-page-nav">
+    <a class="rg-brand" href="/"><img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20"><span>REGAARDER STUDIO</span></a>
+    <div class="rg-nav-links">
+      <a href="/pricing">Pricing</a>
+      <a href="/licensing">Licensing</a>
+      <a href="/refunds">Refunds</a>
+      <a href="/terms">Terms</a>
+      <a class="rg-nav-cta" href="/">Open Studio</a>
+    </div>
+  </nav>
+  <main class="rg-container">
+    <article class="rg-legal-article">
+      <h1>Privacy Policy &amp; Your Data Rights</h1>
+      <p style="color:var(--rg-muted);">Effective Date: 9 December 2026</p>
+      <h2>1. Local-First vs. Cloud-Synced Data</h2>
+      <p>When you edit without signing in, your project state is stored locally in your browser (<code>localStorage</code>) on your device. When you sign in, we store your account profile (name, email, hashed password or OAuth identifier), session token, synced cloud projects, and monthly export usage counters.</p>
+      <h2>2. Cookies &amp; Product Analytics</h2>
+      <p>We use an essential <code>HttpOnly</code> session cookie (<code>rg_session</code>) to keep you signed in, and first-party funnel events (such as template starts, export completions, and positioning variant views) to improve the product.</p>
+      <h2>3. Export or Permanently Delete Your Data</h2>
+      <p>You can download a JSON copy of your account, cloud projects, and usage records, or permanently delete your account and cloud data at any time:</p>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;margin:14px 0;">
+        <a class="rg-plan-btn" style="width:auto;" href="/?rg_open_account=1">Open Account &amp; Data Deletion</a>
+        <button type="button" id="btn-clear-local-privacy" class="rg-plan-btn rg-plan-btn--secondary" style="width:auto;">Clear Local Browser Data</button>
+      </div>
+      <p id="privacy-local-msg" style="font-size:12.5px;color:#86efac;"></p>
+      <h2>4. Retention</h2>
+      <p>Account and cloud project data are retained while your account is active and deleted immediately upon self-serve account deletion, except where payment records must be retained for tax or accounting compliance.</p>
+    </article>
+  </main>
+  <footer class="rg-footer">
+    <a href="/">Studio</a><a href="/pricing">Pricing</a><a href="/licensing">Licensing</a><a href="/refunds">Refunds</a><a href="/privacy">Privacy &amp; Data Deletion</a><a href="/terms">Terms</a>
+  </footer>
+  <script>
+    document.getElementById('btn-clear-local-privacy')?.addEventListener('click', () => {
+      for (const k of ['magnates_project_state', 'magnates_projects_list', 'magnates_active_project_name', 'magnates_active_project_id', 'regaarder_project_sync_meta', 'regaarder_export_history_v1', 'regaarder_positioning_variant_v1']) {
+        try { localStorage.removeItem(k); } catch (_) {}
+      }
+      const msg = document.getElementById('privacy-local-msg');
+      if (msg) msg.textContent = 'Local browser project and preference data cleared from this device.';
+    });
+  </script>
+</body>
+</html>

@@ -530,6 +530,39 @@ app.post('/api/auth/logout', (req, res) => {
   });
 });
 
+app.get('/api/auth/export-data', (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Authentication required to export account data.' });
+  }
+  const bundle = authStore.exportUserData(req.currentUser.id);
+  if (!bundle) return res.status(404).json({ success: false, error: 'Account not found.' });
+  res.setHeader('Content-Disposition', `attachment; filename="regaarder-data-${req.currentUser.id}.json"`);
+  res.json({ success: true, data: bundle });
+});
+
+app.delete('/api/auth/account', (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Authentication required to delete account.' });
+  }
+  const result = authStore.deleteUserAccount(req.currentUser.id);
+  if (!result.ok) {
+    return res.status(result.status || 400).json({ success: false, error: result.error });
+  }
+  clearSessionCookie(res);
+  res.json({
+    success: true,
+    message: 'Your account and cloud data have been permanently deleted.',
+    entitlements: resolveUserEntitlements(null, { exportsThisMonth: 0, premiumAssetsThisMonth: 0 })
+  });
+});
+
+// Public Pricing & Legal Compliance page routes
+for (const page of ['pricing', 'terms', 'privacy', 'refunds', 'licensing']) {
+  app.get(`/${page}`, (_req, res) => {
+    res.sendFile(`${page}.html`, { root: publicRoot });
+  });
+}
+
 app.get('/api/cloud/projects', (req, res) => {
   if (!req.currentUser) {
     return res.status(401).json({ success: false, error: 'Sign in required to access cloud projects.' });

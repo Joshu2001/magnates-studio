@@ -2103,13 +2103,132 @@
 
  signupBtn?.addEventListener('click', () => window.openRegaarderAuthModal('signup'));
  loginBtn?.addEventListener('click', () => window.openRegaarderAuthModal('login'));
- userBtn?.addEventListener('click', async () => {
-   try {
-     await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' });
-   } catch (_) {}
-   await window.RegaarderEntitlements?.refresh();
-   syncAuthUI();
- });
+
+ let accountModal = null;
+ function openRegaarderAccountModal() {
+   const user = getStoredUser();
+   if (!user) {
+     window.openRegaarderAuthModal('login', 'Sign in to manage your account, cloud projects, or data.');
+     return;
+   }
+   if (!accountModal) {
+     accountModal = document.createElement('div');
+     accountModal.id = 'rg-account-modal';
+     accountModal.className = 'rm-auth-backdrop';
+     accountModal.setAttribute('role', 'dialog');
+     accountModal.setAttribute('aria-modal', 'true');
+     accountModal.innerHTML = `
+       <div class="rm-auth-card" style="max-width:440px;">
+         <button type="button" class="rm-auth-close" data-acc-close aria-label="Close">&times;</button>
+         <div class="rm-auth-brand">
+           <img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20">
+           <span>ACCOUNT &amp; <em>DATA</em></span>
+         </div>
+         <h3 class="rm-auth-title" data-acc-name></h3>
+         <p class="rm-auth-sub" data-acc-meta></p>
+         <div style="display:grid;gap:8px;margin:14px 0;">
+           <a href="/pricing" class="rm-auth-oauth-btn" style="justify-content:center;text-decoration:none;">View Plans &amp; Pricing</a>
+           <button type="button" class="rm-auth-oauth-btn" data-acc-download>Download My Data (JSON)</button>
+           <button type="button" class="rm-auth-oauth-btn" data-acc-clear-local>Clear Local Browser Data</button>
+           <button type="button" class="rm-auth-oauth-btn" data-acc-logout>Log out</button>
+         </div>
+         <div style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(248,113,113,0.3);">
+           <div style="font-size:12px;font-weight:700;color:#fecaca;margin-bottom:4px;">Danger Zone — Delete Account &amp; Cloud Data</div>
+           <div style="font-size:11px;color:#fca5a5;margin-bottom:8px;">Type <strong>DELETE</strong> to permanently erase your account, sessions, cloud projects, and usage records.</div>
+           <div style="display:flex;gap:8px;">
+             <input type="text" data-acc-delete-input placeholder="Type DELETE" style="flex:1;padding:6px 9px;border-radius:7px;border:1px solid rgba(248,113,113,0.35);background:#0d0e16;color:#fff;font-size:12px;">
+             <button type="button" data-acc-delete-btn style="padding:6px 12px;border-radius:7px;border:0;background:#dc2626;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Delete Account</button>
+           </div>
+         </div>
+         <div class="rm-auth-msg" data-acc-msg style="margin-top:8px;"></div>
+       </div>
+     `;
+     document.body.appendChild(accountModal);
+     accountModal.addEventListener('click', (e) => {
+       if (e.target === accountModal || e.target.closest('[data-acc-close]')) {
+         accountModal.classList.remove('is-open');
+       }
+     });
+     accountModal.querySelector('[data-acc-download]').addEventListener('click', () => {
+       window.location.assign('/api/auth/export-data');
+     });
+     accountModal.querySelector('[data-acc-clear-local]').addEventListener('click', () => {
+       for (const k of ['magnates_project_state', 'magnates_projects_list', 'magnates_active_project_name', 'magnates_active_project_id', 'regaarder_project_sync_meta', 'regaarder_export_history_v1', 'regaarder_positioning_variant_v1']) {
+         try { localStorage.removeItem(k); } catch (_) {}
+       }
+       const msg = accountModal.querySelector('[data-acc-msg]');
+       msg.classList.add('is-ok');
+       msg.textContent = 'Local browser data cleared.';
+       syncSaveStateBadge();
+     });
+     accountModal.querySelector('[data-acc-logout]').addEventListener('click', async () => {
+       try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+       await window.RegaarderEntitlements?.refresh();
+       syncAuthUI();
+       accountModal.classList.remove('is-open');
+     });
+     accountModal.querySelector('[data-acc-delete-btn]').addEventListener('click', async () => {
+       const input = accountModal.querySelector('[data-acc-delete-input]');
+       const msg = accountModal.querySelector('[data-acc-msg]');
+       msg.classList.remove('is-ok');
+       if ((input.value || '').trim() !== 'DELETE') {
+         msg.textContent = 'Type DELETE to confirm permanent account deletion.';
+         return;
+       }
+       try {
+         const res = await fetch('/api/auth/account', { method: 'DELETE', credentials: 'same-origin' });
+         const data = await res.json();
+         if (!res.ok || !data.success) {
+           msg.textContent = data.error || 'Could not delete account.';
+           return;
+         }
+         input.value = '';
+         await window.RegaarderEntitlements?.refresh();
+         syncAuthUI();
+         accountModal.classList.remove('is-open');
+       } catch (_) {
+         msg.textContent = 'Network error deleting account.';
+       }
+     });
+   }
+
+   const ent = window.RegaarderEntitlements?.getEntitlements?.() || {};
+   accountModal.querySelector('[data-acc-name]').textContent = user.name || user.email;
+   accountModal.querySelector('[data-acc-meta]').textContent =
+     `${user.email} · Plan: ${ent.planName || 'Free'} (${ent.remainingExports ?? 5} exports left this month)`;
+   accountModal.querySelector('[data-acc-msg]').textContent = '';
+   accountModal.classList.add('is-open');
+ }
+
+ window.openRegaarderAccountModal = openRegaarderAccountModal;
+ userBtn?.addEventListener('click', openRegaarderAccountModal);
+
+ // Add legal & pricing footer links on Templates Discovery Home
+ const homeSection = document.getElementById('home-templates-discovery');
+ if (homeSection && !document.getElementById('rm-home-legal-footer')) {
+   const footer = document.createElement('footer');
+   footer.id = 'rm-home-legal-footer';
+   footer.style.cssText = 'margin:36px auto 12px;padding:18px 12px;border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-wrap:wrap;justify-content:center;gap:18px;font-size:12px;color:#94a3b8;';
+   footer.innerHTML = `
+     <a href="/pricing" style="color:#c4b5fd;text-decoration:none;">Pricing</a>
+     <a href="/licensing" style="color:#94a3b8;text-decoration:none;">Licensing</a>
+     <a href="/refunds" style="color:#94a3b8;text-decoration:none;">Refunds</a>
+     <a href="/privacy" style="color:#94a3b8;text-decoration:none;">Privacy &amp; Data Deletion</a>
+     <a href="/terms" style="color:#94a3b8;text-decoration:none;">Terms</a>
+   `;
+   homeSection.appendChild(footer);
+ }
+
+ // Support deep-links from /pricing or /privacy
+ try {
+   const qp = new URLSearchParams(window.location.search || '');
+   if (qp.get('rg_open_auth') === 'signup') {
+     setTimeout(() => window.openRegaarderAuthModal('signup'), 150);
+   } else if (qp.get('rg_open_account') === '1') {
+     setTimeout(() => openRegaarderAccountModal(), 250);
+   }
+ } catch (_) {}
+
  window.addEventListener('regaarder:entitlements-updated', syncAuthUI);
  new MutationObserver(syncSaveStateBadge).observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true });
  syncAuthUI();

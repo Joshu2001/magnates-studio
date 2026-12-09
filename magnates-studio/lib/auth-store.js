@@ -345,6 +345,48 @@ class AuthStore {
     }
     return { totalEvents: events.length, byEvent, byVariant };
   }
+
+  exportUserData(userId) {
+    const user = this.store.users[userId];
+    if (!user) return null;
+    const cloudProjects = this.listUserProjects(userId);
+    const usage = {};
+    for (const [k, v] of Object.entries(this.store.usageByUserMonth || {})) {
+      if (k.startsWith(`${userId}:`)) usage[k] = v;
+    }
+    const analyticsEvents = (this.store.funnelEvents || []).filter((e) => e.userId === userId);
+    return {
+      exportedAt: new Date().toISOString(),
+      account: sanitizeUser(user),
+      cloudProjects,
+      monthlyUsage: usage,
+      analyticsEvents
+    };
+  }
+
+  deleteUserAccount(userId) {
+    const user = this.store.users[userId];
+    if (!user) return { ok: false, status: 404, error: 'Account not found.' };
+
+    if (user.email) {
+      delete this.store.usersByEmail[user.email];
+    }
+    delete this.store.users[userId];
+    delete this.store.cloudProjects[userId];
+
+    for (const [token, sess] of Object.entries(this.store.sessions || {})) {
+      if (sess.userId === userId) delete this.store.sessions[token];
+    }
+    for (const key of Object.keys(this.store.usageByUserMonth || {})) {
+      if (key.startsWith(`${userId}:`)) delete this.store.usageByUserMonth[key];
+    }
+    if (Array.isArray(this.store.funnelEvents)) {
+      this.store.funnelEvents = this.store.funnelEvents.filter((e) => e.userId !== userId);
+    }
+
+    this._save();
+    return { ok: true };
+  }
 }
 
 module.exports = {
