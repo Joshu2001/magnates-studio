@@ -114,6 +114,7 @@
   const DEFAULTS = {
     'blur-reveal': window.ImageReveal.defaults('blur-reveal'),
     'pixel-reveal': window.ImageReveal.defaults('pixel-reveal'),
+    'cinematic-trailer-titles': { cards: [], solo: null },
     'aura-match-cut': { type: 'match-cut-mask', auraMode: true, auraWord: '', speed: 1 },
     'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
@@ -11234,6 +11235,13 @@
     if (window.MotionTemplateEffects?.inspector(tplId, targetEl || document.getElementById('tpl-modal-dynamic-controls'))) return;
     if (tplId === 'tweet') {
       window.tplMountTweetInspectorHost(targetEl);
+      return;
+    }
+    if (tplId === 'cinematic-trailer-titles') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      if (!container) return;
+      container.style.display = 'flex';
+      window.TrailerTitles.inspector(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'aura-match-cut') {

@@ -4114,7 +4114,12 @@ function drawSortedVisualLayers() {
       window.GoogleSearchTyping?.draw(ctx, canvas.width, canvas.height, item.clip.googleSearchTyping,
         currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'matchCutMask') {
-      window.AuraMatchCut?.draw(ctx, canvas.width, canvas.height, item.clip.matchCutConfig || {}, currentTime - item.clip.start);
+      const config = item.clip.matchCutConfig || {};
+      if (config.trailerTitles) {
+        window.TrailerTitles.draw(ctx, canvas.width, canvas.height, config, currentTime - item.clip.start, item.clip.duration);
+      } else {
+        window.AuraMatchCut?.draw(ctx, canvas.width, canvas.height, config, currentTime - item.clip.start);
+      }
     } else if (item.type === 'video' || item.type === 'image' || item.type === 'chart') {
       drawMediaLayer(item.clip);
     } else if (item.type === 'quote') {
@@ -37158,11 +37163,6 @@ window.openNative3DWorkshop = async function () {
 
 function openTopTemplateCustomizer(tpl) {
   if (!tpl) return;
-  if (tpl.id === 'cinematic-trailer-titles') {
-    const editorPath = '/trailer-title-editor.html';
-    window.location.assign(window.rgUrl?.(editorPath) || editorPath);
-    return;
-  }
   topCustomizerState.currentTpl = tpl;
   if (tpl.id === 'aura-match-cut') {
     const matchDefaults = { auraMode: true };
@@ -37455,6 +37455,7 @@ function openTopTemplateCustomizer(tpl) {
     topCustomizerState.duration = parseFloat(tpl.timeToApply) || 6;
   }
   topCustomizerState.duration = window.MotionTemplateEffects?.sceneDuration(tpl.id, topCustomizerState.duration) ?? topCustomizerState.duration;
+  if (tpl.id === 'cinematic-trailer-titles') topCustomizerState.duration = window.TrailerTitles.duration(window.tplGetContextualData(tpl.id));
   if (!window.__rgPreservingStoryboardScenes) {
     projectScenes = [
       {
@@ -38927,6 +38928,13 @@ function renderTopTemplatePreviewStage() {
   const stage = document.getElementById('tpl-modal-preview-stage');
   if (!stage || !topCustomizerState.currentTpl) return;
   const tplId = topCustomizerState.currentTpl.id;
+  if (tplId === 'cinematic-trailer-titles') {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    window.TrailerTitles.step(stage, .7, window.tplGetContextualData(tplId), topCustomizerState.duration);
+    return;
+  }
   if (window.ImageReveal?.has(tplId)) {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
@@ -40475,6 +40483,9 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.ImageReveal.step(stage, tplId, window.tplGetContextualData(tplId), localSceneT, topCustomizerState.duration);
   }
+  if (tplId === 'cinematic-trailer-titles') {
+    window.TrailerTitles.step(document.getElementById('tpl-modal-preview-stage'), localSceneT, window.tplGetContextualData(tplId), topCustomizerState.duration);
+  }
   if (tplId === 'aura-match-cut') {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.AuraMatchCut?.step(stage, localSceneT, window.tplGetContextualData?.(tplId));
@@ -41958,6 +41969,16 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
       name: tpl.title, url, file: { name: tpl.title, url, isImage: true },
       start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
       layerOrder: 'front', imageReveal: config
+    };
+    return { imageClips: [clip], textClips: [], focusClip: clip };
+  }
+  if (tpl.id === 'cinematic-trailer-titles') {
+    const config = opts.customData || window.tplGetContextualData(tpl.id);
+    const clip = {
+      id: 'trailer-titles-' + Date.now(), name: tpl.title, url: tpl.defaultImage,
+      file: { name: tpl.title, url: tpl.defaultImage, isImage: true },
+      start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20, layerOrder: 'front',
+      matchCutMask: true, matchCutConfig: { ...config, solo: null, trailerTitles: true }
     };
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
