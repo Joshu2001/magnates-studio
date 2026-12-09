@@ -1,19 +1,44 @@
 (() => {
   const id = 'cinematic-trailer-titles';
   const defaults = [
-    ['CINEMATIC','TRAILER','Design by Nextmotion | © All rights reserved',6,4.6,.75], ['CREATED BY','NEXTMOTION','',4,.22,.65],
-    ['FILM BY','NM GROUP','',4,.12,.48], ['NO PLUGINS','REQUIRED','',4,.28,.72],
-    ['EASY','TO EDIT','',3,.10,.38], ['MUSIC BY','SILVERSUN','',5,.21,.84],
-    ['GREAT','HISTORY','',4,.15,.50], ['','NEXT','MOTION',4,.35,.30],
+    ['CINEMATIC','TRAILER','',6,4.6,.75], ['CREATED BY','YOUR STUDIO','',4,.22,.65],
+    ['FILM BY','YOUR TEAM','',4,.12,.48], ['NO PLUGINS','REQUIRED','',4,.28,.72],
+    ['EASY','TO EDIT','',3,.10,.38], ['MUSIC BY','ARTIST NAME','',5,.21,.84],
+    ['GREAT','HISTORY','',4,4.2,.50], ['','YOUR','STUDIO',4,.35,.30],
     ['','19 SEPTEMBER','IN THE CINEMA',4,0,.08]
   ].map(([kicker,title,footer,duration,zoom,texture],i)=>({
-    kicker,title,footer,duration,zoom,texture,spacing:i===7?.03:i===8?.12:.32,
+    kicker,title,footer,duration,zoom,texture,spacing:i===7?.08:i===8?.12:.40,
     size:i===8?.043:i===7?.075:.074,tint:i===8?'#08080a':'#17607e',ink:'#e3e8f2',media:'',
-    material:'polished-steel',backgroundStyle:'cinematic-haze',backgroundMotion:.35,shimmer:i===8?.12:.8,shimmerSpeed:1,shimmerDirection:22,grain:.72,light:.75,vignette:.78
+    material:'polished-steel',backgroundStyle:'cinematic-haze',backgroundMotion:.35,animateTint:false,tintEnd:"#423058",tintSpeed:.35,shimmer:i===8?.12:.8,shimmerSpeed:1,shimmerDirection:22,grain:.72,light:.75,vignette:.78
   }));
   const cards = data => defaults.map((card,i)=>({...card,...data?.cards?.[i]}));
   const duration = data => cards(data).reduce((sum,card)=>sum+card.duration,0);
   const media = new Map();
+  const surfaces = {
+    bark: ['#27170f','#ad7954', 6, 72],
+    leather: ['#301713','#bc8061', 48, 52],
+    earth: ['#292015','#ad8860', 42, 35],
+    'brushed-steel': ['#48596a','#c3d1de', 4, 100],
+    'frosted-glass': ['#7094a5','#e8faff', 70, 65]
+  };
+  const surfaceTiles = new Map();
+  function surfaceTile(name) {
+    if (surfaceTiles.has(name)) return surfaceTiles.get(name);
+    const [dark, light, width, height] = surfaces[name];
+    const tile = document.createElement('canvas');
+    tile.width = tile.height = 128;
+    const ctx = tile.getContext('2d');
+    ctx.fillStyle = dark;
+    ctx.fillRect(0,0,128,128);
+    for (let i=0;i<1700;i++) {
+      const x=(i*7919)%127, y=(i*3539)%131;
+      ctx.fillStyle=light;
+      ctx.globalAlpha=.03+(i%13)*.015;
+      ctx.fillRect(x,y,1+i%width,1+i%height);
+    }
+    surfaceTiles.set(name,tile);
+    return tile;
+  }
   let grainMap;
   function atmosphereTexture(){
     if(grainMap)return grainMap;
@@ -35,6 +60,12 @@
     }
     return grainMap;
   }
+  function mixColor(a,b,fraction) {
+    const channel = offset => Math.round(
+      parseInt(a.slice(offset,offset+2),16)*(1-fraction)+parseInt(b.slice(offset,offset+2),16)*fraction
+    ).toString(16).padStart(2,'0');
+    return '#'+[1,3,5].map(channel).join('');
+  }
   function background(ctx,w,h,card,t) {
     ctx.fillStyle='#040509'; ctx.fillRect(0,0,w,h);
     if(card.media && !media.has(card.media)){
@@ -44,11 +75,13 @@
     if(image?.naturalWidth){
       const scale=Math.max(w/image.width,h/image.height);
       ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);
+      return;
     }
     ctx.save();
     const style=card.backgroundStyle||'cinematic-haze';
+    const tint=card.animateTint ? mixColor(card.tint,card.tintEnd,(1-Math.cos(t*card.tintSpeed*Math.PI))/2) : card.tint;
     if(style==='solid'){
-      ctx.fillStyle=card.tint;ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);
     } else if(style==='deep-space') {
       ctx.fillStyle='#03050a';ctx.fillRect(0,0,w,h);
       ctx.globalAlpha=card.light*.5;
@@ -65,7 +98,7 @@
       for(const [origin,strength] of sources){
         const x=w*(origin+Math.sin(t*(card.backgroundMotion||0)*.7+origin*4)*.026);
         const glow=ctx.createRadialGradient(x,-h*.12,0,x,-h*.12,h*(style==='studio-light'?.78:1.08));
-        glow.addColorStop(0,card.tint+strength);glow.addColorStop(.48,card.tint+'30');glow.addColorStop(1,card.tint+'00');
+        glow.addColorStop(0,tint+strength);glow.addColorStop(.48,tint+'30');glow.addColorStop(1,tint+'00');
         ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
       }
       if(style==='cinematic-haze'||style==='smoke'){
@@ -100,33 +133,41 @@
     ctx.textAlign='center';
     ctx.fillText(text,x,y,width);
   }
-  function draw(ctx,w,h,data,time,span=duration(data)){
+  function frame(data,time,span){
     const sequence=cards(data);
     let t=Math.max(0,Math.min(duration(data)-.001,time*duration(data)/Math.max(.01,span)));
     let index=0;
     if(Number.isInteger(data?.solo)){index=data.solo;t%=sequence[index]?.duration||1;}
     else while(index<sequence.length-1 && t>=sequence[index].duration){t-=sequence[index++].duration;}
-    const card=sequence[index];
+    return {card:sequence[index],index,t};
+  }
+  function draw(ctx,w,h,data,time,span=duration(data)){
+    const {card,index,t}=frame(data,time,span);
     ctx.save();
     background(ctx,w,h,card,t);
-    ctx.globalAlpha=Math.min(1,(card.duration-t)/.65,Math.max(0,(t-.28)*3.2));
+    const cropEntrance=card.zoom>2;
+    ctx.globalAlpha=Math.min(1,(card.duration-t)/.65,Math.max(0,(t-(cropEntrance?.24:0))*(cropEntrance?25:4)));
     ctx.fillStyle=card.ink;
     // The reference opens on oversized cropped letterforms, then eases them
     // back into the centered title over roughly 1.4 seconds.
-    const zoom=1+card.zoom*Math.exp(-1.8*Math.max(0,t-.08)), size=h*card.size*zoom*1.75;
+    const entrance=Math.max(0,t-.34);
+    const zoom=1+card.zoom*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
+    const size=h*card.size*1.75;
     if(card.kicker){
       ctx.save();ctx.globalAlpha*=Math.min(1,Math.max(0,(t-.72)*2.8));
       line(ctx,card.kicker,w/2,h*.447,h*.037,w*.002,w*.9,400);ctx.restore();
     }
-    const baseline=h*.57;
+    const baseline=h*(index>=7?.55:.57);
     ctx.save();
-    ctx.translate(w/2,baseline);
+    ctx.translate(w/2,baseline-size*.35);
+    ctx.scale(zoom,zoom);
+    ctx.translate(0,size*.35);
     ctx.scale(.57,1);
     ctx.font='700 '+size+'px "Barlow Condensed","Liberation Sans Narrow","Arial Narrow",sans-serif';
     ctx.letterSpacing=size*card.spacing+'px';
     ctx.textAlign='center';
     ctx.lineJoin='round';
-    const titleWidth=w*.93/.57;
+    const titleWidth=w*.87/.57;
     const bevel=Math.max(.8,size*.028);
     ctx.shadowColor='#000b';ctx.shadowBlur=size*.17;ctx.shadowOffsetY=size*.07;
     ctx.strokeStyle='#172338';ctx.lineWidth=bevel*2.7;
@@ -154,14 +195,11 @@
     face.addColorStop(1,'color-mix(in srgb, '+card.ink+', '+dark+' '+Math.round(card.texture*56)+'%)');
     ctx.fillStyle=face;
     ctx.fillText(card.title,0,0,titleWidth);
-    if(material==='brushed-steel'||material==='frosted-glass'){
-      ctx.save();ctx.globalCompositeOperation='soft-light';ctx.globalAlpha=card.texture*.25;
-      ctx.beginPath();ctx.rect(-titleWidth/2,-size*.8,titleWidth,size);ctx.clip();
-      for(let i=0;i<38;i++){
-        const y=-size*.76+(i/38)*size*.74;
-        ctx.strokeStyle=i%3===0?'#ffffff':'#13233a';ctx.lineWidth=i%4===0?1.1:.45;
-        ctx.beginPath();ctx.moveTo(-titleWidth/2,y);ctx.lineTo(titleWidth/2,y);ctx.stroke();
-      }
+    if(surfaces[material]){
+      ctx.save();
+      ctx.globalAlpha*=card.texture*.8;
+      ctx.fillStyle=ctx.createPattern(surfaceTile(material),'repeat');
+      ctx.fillText(card.title,0,0,titleWidth);
       ctx.restore();
     }
     if(card.shimmer>0){
@@ -183,7 +221,13 @@
     }
     ctx.restore();
     ctx.fillStyle=card.ink;
-    if(card.footer)line(ctx,card.footer,w/2,h*.94,h*.014,w*.001,w*.9,400);
+    if(card.footer)line(ctx,card.footer,w/2,index>=7?h*.625:h*.875,index>=7?h*.027:h*.014,w*.001,w*.9,400);
+    ctx.globalAlpha=1;
+    if(!card.media&&card.backgroundStyle==='cinematic-haze'){
+      ctx.fillStyle='#030303';
+      ctx.fillRect(0,0,w,h*.10);
+      ctx.fillRect(0,h*.90,w,h*.10);
+    }
     ctx.restore();
   }
   function step(stage,time,data,span){
@@ -197,6 +241,43 @@
       canvas.style.cssText='display:block;width:100%;height:100%;object-fit:contain';
       stage.append(canvas);
     }
+    canvas.onclick=event=>{
+      if(document.getElementById('btn-toggle-3d-interactive-mode')?.getAttribute('aria-pressed')!=='true' &&
+         !window.topCustomizerState?.is3DMode)return;
+      if(stage.querySelector('[data-trailer-inline]'))return;
+      const {index,card}=frame(data,time,span??duration(data));
+      const bounds=canvas.getBoundingClientRect();
+      const y=(event.clientY-bounds.top)/bounds.height;
+      const layer=y>.79?['footer',.87]:y>.59&&index>=7?['footer',.62]:
+        y>=.46&&y<.59?['title',.53]:y>=.38&&y<.46?['kicker',.43]:null;
+      if(!layer)return;
+      const [key,position]=layer;
+      if(window.topCustomizerState)window.topCustomizerState.isPlaying=false;
+      const input=document.createElement('input');
+      input.dataset.trailerInline='';
+      input.className='rg-input';
+      input.setAttribute('aria-label',key==='kicker'?'Small title':key==='footer'?'Bottom line':'Main title');
+      input.value=card[key];
+      input.style.cssText='position:absolute;z-index:20;left:50%;transform:translate(-50%,-50%);width:65%;text-align:center;top:'+position*100+'%';
+      const save=()=>{
+        const next=cards(window.tplGetContextualData(id));
+        next[index][key]=input.value;
+        window.tplSetContextualData(id,{cards:next,solo:index});
+        active=index;
+        const host=document.getElementById('tpl-modal-dynamic-controls');
+        if(host)inspector(host,window.tplGetContextualData(id));
+        input.remove();
+      };
+      input.addEventListener('blur',save,{once:true});
+      input.onkeydown=e=>{
+        e.stopPropagation();
+        if(e.key==='Enter'){e.preventDefault();input.blur();}
+        if(e.key==='Escape'){input.value=card[key];input.blur();}
+      };
+      stage.append(input);
+      input.focus();
+      input.select();
+    };
     draw(canvas.getContext('2d'),canvas.width,canvas.height,data,time,span);
   }
   let active=0;
@@ -206,22 +287,37 @@
       window.tplSetContextualData(id,patch);
       step(document.getElementById('tpl-modal-preview-stage'),.7,window.tplGetContextualData(id));
     };
-    const section=document.createElement('section');
-    section.className='rg-inspector-section';
-    host.replaceChildren(section);
+    const mounted=host.closest('.vector-export-modal')?.querySelector('[data-trailer-inspector]');
+    const section=mounted||document.createElement('section');
+    section.className='rg-inspector-section motion-effect-controls';
+    section.dataset.trailerInspector='';
+    section.dataset.rmPreserve='true';
+    section.replaceChildren();
+    if(!mounted)host.replaceChildren(section);
     function field(name,input){
       const label=document.createElement('label');label.className='rg-field-group';
-      label.append(name,input);section.append(label);
+      const caption=document.createElement('span');caption.className='rg-field-label';caption.textContent=name;
+      label.append(caption,input);section.append(label);
     }
     const select=document.createElement('select');
     select.className='rg-select';
     sequence.forEach((card,i)=>select.add(new Option((i+1)+'. '+card.title,i)));
+    select.setAttribute('aria-label','Title card');
     select.value=active;
     select.onchange=()=>{active=Number(select.value);commit({solo:active});inspector(host,window.tplGetContextualData(id));};
     field('Title card',select);
+    const hint=document.createElement('p');
+    hint.textContent='Enable editing, then click a title in the preview to type.';
+    section.append(hint);
     const play=document.createElement('button');
     play.type='button';play.className='rg-select';play.textContent='Preview full sequence';
-    play.onclick=()=>commit({solo:null});section.append(play);
+    play.onclick=()=>{
+      commit({solo:null});
+      if(window.topCustomizerState){
+        window.topCustomizerState.currentTime=0;
+        window.topCustomizerState.isPlaying=true;
+      }
+    };section.append(play);
     function update(key,value){
       const next=cards(window.tplGetContextualData(id));
       next[active][key]=value;
@@ -230,8 +326,8 @@
     }
     for(const [key,label,type,min,max,increment] of [
       ['kicker','Small title','text'],['title','Main title','text'],['footer','Bottom line','text'],
-      ['ink','Text color','color'],['tint','Atmosphere color','color'],['material','Letter material','select',[
-        ['polished-steel','Polished steel'],['brushed-steel','Brushed steel'],['blue-titanium','Blue titanium'],['warm-gold','Warm gold'],['frosted-glass','Frosted glass'],['black-chrome','Black chrome']
+      ['ink','Text color','color'],['tint','Background tint','color'],['animateTint','Animate background tint','checkbox'],['tintEnd','Second tint','color'],['tintSpeed','Tint animation speed','range',0,2,.01],['material','Letter material','select',[
+        ['polished-steel','Polished steel'],['brushed-steel','Brushed steel'],['blue-titanium','Blue titanium'],['warm-gold','Warm gold'],['frosted-glass','Frosted glass'],['black-chrome','Black chrome'],['bark','Tree bark'],['leather','Leather'],['earth','Earth']
       ]],['backgroundStyle','Background texture','select',[
         ['cinematic-haze','Cinematic haze'],['smoke','Soft smoke'],['studio-light','Studio beams'],['deep-space','Deep space'],['solid','Flat color']
       ]],['size','Title size','range',.02,.16,.002],
@@ -241,13 +337,41 @@
       ['backgroundMotion','Background motion','range',0,2,.01],['light','Atmosphere lighting','range',0,1,.01],['vignette','Vignette','range',0,1,.01],
       ['zoom','Entrance zoom','range',0,7,.05],['duration','Card duration (seconds)','number',1,20,.1]
     ]){
-      const input=document.createElement(type==='select'?'select':'input');
-      input.className='rg-input';if(type==='select')min.forEach(([value,optionLabel])=>input.add(new Option(optionLabel,value)));
-      else input.type=type;
+      if(type==='select'){
+        const group=document.createElement('fieldset');
+        const heading=document.createElement('legend');heading.textContent=label;group.append(heading);
+        group.setAttribute('aria-label',label);
+        group.style.cssText='display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;padding:8px;border:1px solid #363344;border-radius:8px';
+        for(const [value,optionLabel] of min){
+          const button=document.createElement('button');button.type='button';button.className='rg-select';
+          button.setAttribute('aria-pressed',String(sequence[active][key]===value));
+          button.style.borderColor=sequence[active][key]===value?'#a877ff':'';
+          const preview=document.createElement('canvas');preview.width=128;preview.height=72;
+          preview.style.cssText='display:block;width:100%;height:auto;border-radius:4px';
+          const sample={...sequence[active],[key]:value,media:'',zoom:0,kicker:'',footer:'',title:key==='material'?'Aa':''};
+          draw(preview.getContext('2d'),128,72,{cards:[sample],solo:0},1.25);
+          button.append(preview,optionLabel);
+          button.onclick=()=>{
+            if(key==='backgroundStyle')update('media','');
+            update(key,value);
+            for(const sibling of group.querySelectorAll('button')){
+              sibling.setAttribute('aria-pressed',String(sibling===button));
+              sibling.style.borderColor=sibling===button?'#a877ff':'';
+            }
+          };
+          group.append(button);
+        }
+        section.append(group);
+        continue;
+      }
+      const input=document.createElement('input');
+      input.className='rg-input';input.type=type;
+      input.setAttribute('aria-label',label);
+      if(type==='checkbox')input.checked=sequence[active][key];
       input.value=sequence[active][key];
-      if(type!=='select'&&min!=null){input.min=min;input.max=max;input.step=increment;}
-      input.addEventListener(type==='number'||type==='select'?'change':'input',()=>{
-        const value=type==='select'?input.value:min==null?input.value:Math.max(min,Math.min(max,Number(input.value)||min));
+      if(min!=null){input.min=min;input.max=max;input.step=increment;}
+      input.addEventListener(type==='number'||type==='checkbox'?'change':'input',()=>{
+        const value=type==='checkbox'?input.checked:min==null?input.value:Math.max(min,Math.min(max,Number(input.value)||min));
         update(key,value);
       });
       field(label,input);
