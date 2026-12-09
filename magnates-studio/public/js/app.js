@@ -15307,31 +15307,18 @@ function drawExportWatermark(targetCtx, w, h, includeDiagonalDraft = false) {
   }
 
   const scale = Math.max(0.8, h / 1080);
-  const padX = Math.round(24 * scale);
-  const padY = Math.round(22 * scale);
-  const fontSize = Math.round(18 * scale);
-  const pillH = Math.round(38 * scale);
-  const pillW = Math.round(228 * scale);
-  const x = w - padX - pillW;
-  const y = h - padY - pillH;
+  const padX = Math.round(28 * scale);
+  const padY = Math.round(24 * scale);
+  const fontSize = Math.round(20 * scale);
 
-  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.54)';
-  targetCtx.beginPath();
-  if (typeof targetCtx.roundRect === 'function') {
-    targetCtx.roundRect(x, y, pillW, pillH, Math.round(9 * scale));
-  } else {
-    targetCtx.rect(x, y, pillW, pillH);
-  }
-  targetCtx.fill();
-
-  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-  targetCtx.shadowBlur = 4;
-  targetCtx.shadowOffsetY = 1;
-  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.78)';
-  targetCtx.font = `700 ${fontSize}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
-  targetCtx.textAlign = 'center';
-  targetCtx.textBaseline = 'middle';
-  targetCtx.fillText('REGAARDER MOTION', x + pillW / 2, y + pillH / 2 + 1);
+  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.82)';
+  targetCtx.shadowBlur = 6;
+  targetCtx.shadowOffsetY = 2;
+  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+  targetCtx.font = `600 ${fontSize}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
+  targetCtx.textAlign = 'right';
+  targetCtx.textBaseline = 'bottom';
+  targetCtx.fillText('Made with Regaarder Motion', w - padX, h - padY);
   targetCtx.restore();
 }
 

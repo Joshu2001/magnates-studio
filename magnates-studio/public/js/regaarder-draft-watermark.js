@@ -133,7 +133,7 @@
             <div style="display:flex;flex-direction:column;gap:10px;">
               <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#07080f;">
                 <img data-plan-preview-img src="" alt="Export preview" style="width:100%;height:100%;object-fit:cover;display:block;">
-                <div data-plan-preview-wm style="position:absolute;right:12px;bottom:34px;padding:4px 10px;border-radius:6px;background:rgba(15,23,42,0.72);border:1px solid rgba(255,255,255,0.16);color:#f8fafc;font-family:'Montserrat','Space Grotesk',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.06em;">Regaarder Motion</div>
+                <div data-plan-preview-wm style="position:absolute;right:12px;bottom:34px;color:rgba(255,255,255,0.88);font-family:'Montserrat','Space Grotesk',sans-serif;font-size:11.5px;font-weight:600;letter-spacing:0.02em;text-shadow:0 1px 6px rgba(0,0,0,0.85);">Made with Regaarder Motion</div>
                 <div style="position:absolute;left:0;right:0;bottom:0;padding:7px 12px;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.82));display:flex;align-items:center;gap:10px;font-size:11px;color:#e2e8f0;">
                   <span>&#9654;</span>
                   <span data-plan-duration>0:00 / 0:24</span>
@@ -333,8 +333,7 @@
 
       const cornerHtml = `
         <div class="rm-stage-watermark-corner">
-          <img src="${window.rgUrl ? window.rgUrl('/assets/regaarder-ribbon.svg') : '/assets/regaarder-ribbon.svg'}" alt="">
-          <span>REGAARDER <em style="font-style:normal;color:#c4b5fd;">MOTION</em></span>
+          <span>Made with <strong style="font-weight:700;color:#ffffff;">Regaarder Motion</strong></span>
         </div>
       `;
 

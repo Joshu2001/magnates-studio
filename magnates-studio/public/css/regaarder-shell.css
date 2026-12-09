@@ -4039,3 +4039,19 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
     grid-template-columns: 1fr !important;
   }
 }
+
+
+/* Clean text-only corner watermark override */
+.rm-stage-watermark-corner {
+  background: transparent !important;
+  backdrop-filter: none !important;
+  border: 0 !important;
+  padding: 0 !important;
+  border-radius: 0 !important;
+  text-transform: none !important;
+  font-size: 14px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: rgba(255, 255, 255, 0.86) !important;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.82) !important;
+}
