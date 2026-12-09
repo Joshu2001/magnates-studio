@@ -68,7 +68,31 @@
    if(create&&!create.contains(e.target))create.open=false;
    else if(create&&e.target.closest('button'))create.open=false;
  });
- document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(create)create.open=false;const fm=home.querySelector('.rm-filter-menu');if(fm)fm.open=false;}});
+ document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(create)create.open=false;const fm=home.querySelector('.rm-filter-menu');if(fm)fm.open=false;const sm=document.getElementById('rm-sort-menu');if(sm)sm.open=false;}});
+
+ const sortMenu=document.getElementById('rm-sort-menu');
+ if(sortMenu){
+   const sortLabels={recommended:'Recommended','free-first':'Free First','most-liked':'Most Liked',az:'A – Z'};
+   const syncSortUI=(mode)=>{
+     const sum=document.getElementById('rm-sort-summary');
+     if(sum){const textNode=sum.firstChild;if(textNode&&textNode.nodeType===3)textNode.nodeValue=`Sort: ${sortLabels[mode]||'Recommended'} `;}
+     sortMenu.querySelectorAll('[data-sort-mode]').forEach(btn=>btn.classList.toggle('is-active',btn.dataset.sortMode===mode));
+   };
+   let initSort='recommended';
+   try{initSort=localStorage.getItem('rg_tpl_sort_v1')||'recommended';}catch(_){}
+   window.currentTemplateSort=initSort;
+   syncSortUI(initSort);
+   sortMenu.addEventListener('click',e=>{
+     const btn=e.target.closest('[data-sort-mode]');
+     if(!btn)return;
+     const mode=btn.dataset.sortMode||'recommended';
+     window.currentTemplateSort=mode;
+     try{localStorage.setItem('rg_tpl_sort_v1',mode);}catch(_){}
+     syncSortUI(mode);
+     sortMenu.open=false;
+     window.renderHomepageTemplates?.();
+   });
+ }
  
  let controls=home.querySelector('.rm-library-controls');
  if(!controls){

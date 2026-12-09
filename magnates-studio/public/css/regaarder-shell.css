@@ -3959,3 +3959,47 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 .rm-pro-gated-control[data-rm-pro-locked="true"] button:not(.rm-pro-gate-badge) {
   opacity: 0.62;
 }
+
+
+.rm-sort-menu .rm-sort-options {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 80;
+  width: 170px;
+  padding: 6px;
+  background: #141622;
+  border: 1px solid rgba(139, 92, 246, 0.25);
+  border-radius: 12px;
+  box-shadow: 0 16px 40px #000a;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rm-sort-menu:not([open]) .rm-sort-options {
+  display: none !important;
+}
+
+.rm-sort-opt {
+  border: 0;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 12px;
+  font-weight: 500;
+  text-align: left;
+  padding: 7px 10px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.rm-sort-opt:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+}
+
+.rm-sort-opt.is-active {
+  background: rgba(139, 92, 246, 0.22);
+  color: #e9d5ff;
+  font-weight: 600;
+}

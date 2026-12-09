@@ -30380,8 +30380,61 @@ function renderHomepageTemplates() {
     return query ? matchesSearch : (matchesCat && matchesSearch);
   });
 
+  let likesMap = {};
+  try { likesMap = JSON.parse(localStorage.getItem('rg-tpl-likes-v1') || '{}'); } catch (e) { likesMap = {}; }
+
+  const CURATED_PRIORITY = {
+    'google-search-pill': 100,
+    'window-flythrough': 99,
+    'match-cut-mask': 98,
+    'device-screen-mockup': 96,
+    'imessage-chat': 95,
+    'spatial-3d-motion-suite': 92,
+    'match-cut-screenshots': 90,
+    'document-3d-fx-engine': 89,
+    'google-search-typing': 88,
+    'magnates-media-paper-blueprint': 87,
+    'kinetic-decode-typewriter': 85,
+    'vane-parallax-pushin': 84,
+    'deal-term-sheet': 82,
+    'scam-redaction': 80
+  };
+  const TIER_ORDER = { free: 0, creator: 1, pro: 2 };
+  const sortMode = (() => {
+    try { return window.currentTemplateSort || localStorage.getItem('rg_tpl_sort_v1') || 'recommended'; }
+    catch (_) { return 'recommended'; }
+  })();
+
+  const scoreRecommended = (t) => {
+    window.RegaarderEntitlements?.enrichTemplateMetadata?.(t);
+    let score = CURATED_PRIORITY[t.id] || 0;
+    if (likesMap[t.id]) score += 25;
+    if (t.isTesterTemplate || t.difficulty === '1-Click') score += 12;
+    if ((t.tier || 'free') === 'free') score += 8;
+    if (t.id === 'hp-full-6m30s-documentary' || t.id === 'ponzi-minute7-documentary') score -= 15;
+    return score;
+  };
+
   if (templateSearchQuery.trim()) {
-    filtered.sort((a, b) => (b.__searchScore || 0) - (a.__searchScore || 0));
+    filtered.sort((a, b) => ((b.__searchScore || 0) - (a.__searchScore || 0)) || (scoreRecommended(b) - scoreRecommended(a)));
+  } else if (sortMode === 'az') {
+    filtered.sort((a, b) => String(a.title || a.name || '').localeCompare(String(b.title || b.name || '')));
+  } else if (sortMode === 'free-first') {
+    filtered.sort((a, b) => {
+      scoreRecommended(a); scoreRecommended(b);
+      const td = (TIER_ORDER[a.tier || 'free'] ?? 0) - (TIER_ORDER[b.tier || 'free'] ?? 0);
+      return td !== 0 ? td : (scoreRecommended(b) - scoreRecommended(a));
+    });
+  } else if (sortMode === 'most-liked') {
+    filtered.sort((a, b) => {
+      const ld = (likesMap[b.id] ? 1 : 0) - (likesMap[a.id] ? 1 : 0);
+      return ld !== 0 ? ld : (scoreRecommended(b) - scoreRecommended(a));
+    });
+  } else {
+    filtered.sort((a, b) => {
+      const sd = scoreRecommended(b) - scoreRecommended(a);
+      return sd !== 0 ? sd : String(a.title || a.name || '').localeCompare(String(b.title || b.name || ''));
+    });
   }
 
   if (countEl) countEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'template' : 'templates'}`;
@@ -30396,9 +30449,6 @@ function renderHomepageTemplates() {
     `;
     return;
   }
-
-  let likesMap = {};
-  try { likesMap = JSON.parse(localStorage.getItem('rg-tpl-likes-v1') || '{}'); } catch (e) { likesMap = {}; }
 
   const PRO_TEMPLATE_IDS = new Set([
     'magnates-media-paper-blueprint', 'jani-puzzle-narrative-suite', 'deal-term-sheet',

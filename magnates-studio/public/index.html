@@ -3590,10 +3590,21 @@
           <button type="button" role="tab" data-library-kind="overlay" id="rm-library-tab-overlay" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Overlays</button>
           <button type="button" role="tab" data-library-kind="combo" id="rm-library-tab-combo" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Combos</button>
         </div>
-        <details class="rm-filter-menu">
-          <summary>Filters <svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;display:inline-block;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></summary>
-          <div id="home-category-pills" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;"></div>
-        </details>
+        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
+          <details class="rm-filter-menu rm-sort-menu" id="rm-sort-menu">
+            <summary id="rm-sort-summary">Sort: Recommended <svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;display:inline-block;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></summary>
+            <div class="rm-sort-options" role="menu" aria-label="Sort templates">
+              <button type="button" class="rm-sort-opt is-active" data-sort-mode="recommended">Recommended</button>
+              <button type="button" class="rm-sort-opt" data-sort-mode="free-first">Free First</button>
+              <button type="button" class="rm-sort-opt" data-sort-mode="most-liked">Most Liked</button>
+              <button type="button" class="rm-sort-opt" data-sort-mode="az">A – Z</button>
+            </div>
+          </details>
+          <details class="rm-filter-menu">
+            <summary>Filters <svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;display:inline-block;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></summary>
+            <div id="home-category-pills" style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap;"></div>
+          </details>
+        </div>
       </div>
 
       <!-- Template Cards Grid -->
