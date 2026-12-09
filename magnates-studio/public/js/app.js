@@ -4317,6 +4317,10 @@ function render(now) {
       }
     }
 
+    if (isExporting && window.__rgExportWatermarkActive && typeof drawExportWatermark === 'function') {
+      drawExportWatermark(ctx, canvas.width, canvas.height, Boolean(window.__rgExportDiagonalDraft));
+    }
+
     updateUI();
     // Keep the on-canvas quote editor positioned/visible every frame (also when paused)
     if (typeof syncQuoteCardCanvasOverlay === 'function') syncQuoteCardCanvasOverlay();
@@ -4548,7 +4552,7 @@ function renderMediaList(filter) {
       ${thumbHtml}
       <div class="media-item-info">
         <div class="media-item-name" title="${file.name}">${file.name}</div>
-        <div class="media-item-sub">${(file.size / (1024 * 1024)).toFixed(1)} MB</div>
+        <div class="media-item-sub">${(file.size / (1024 * 1024)).toFixed(1)} MB<span class="rm-media-license-tag ${file.isStock ? 'rm-media-license-tag--stock' : ''}" title="${file.isStock ? 'Licensed only inside exported Regaarder videos; standalone extraction prohibited.' : 'Your uploaded media.'}">${file.isStock ? 'Stock · Export-only' : 'Your Upload'}</span></div>
       </div>
       ${actionBtnHtml}
       <div class="media-item-progress" id="prog-${encodeURIComponent(file.name).replace(/[^a-zA-Z0-9]/g, '_')}"></div>
@@ -6554,7 +6558,11 @@ function selectClip(clip, trackType) {
                   currentTime = clip.start + (sp.startTime !== undefined ? sp.startTime : 0.4);
                   renderCanvas();
                   renderAllTimelineTracks();
-                  updateUI();
+                  if (isExporting && window.__rgExportWatermarkActive && typeof drawExportWatermark === 'function') {
+      drawExportWatermark(ctx, canvas.width, canvas.height, Boolean(window.__rgExportDiagonalDraft));
+    }
+
+    updateUI();
                 });
                 chipsList.appendChild(chip);
               });
@@ -6579,7 +6587,11 @@ function selectClip(clip, trackType) {
                 currentTime = clip.start + (clip.docScrollLinger || 1.0);
                 renderCanvas();
                 renderAllTimelineTracks();
-                updateUI();
+                if (isExporting && window.__rgExportWatermarkActive && typeof drawExportWatermark === 'function') {
+      drawExportWatermark(ctx, canvas.width, canvas.height, Boolean(window.__rgExportDiagonalDraft));
+    }
+
+    updateUI();
               });
               chipsList.appendChild(chip);
             }
@@ -6605,7 +6617,11 @@ function selectClip(clip, trackType) {
                   currentTime = clip.start + (hl.startTime !== undefined ? hl.startTime : 0.4);
                   renderCanvas();
                   renderAllTimelineTracks();
-                  updateUI();
+                  if (isExporting && window.__rgExportWatermarkActive && typeof drawExportWatermark === 'function') {
+      drawExportWatermark(ctx, canvas.width, canvas.height, Boolean(window.__rgExportDiagonalDraft));
+    }
+
+    updateUI();
                 });
                 chipsList.appendChild(chip);
               });
@@ -12984,6 +13000,10 @@ document.getElementById('tool-reset-timeline')?.addEventListener('click', () => 
     currentTime = 0;
     selectedClip = null;
     renderAllTimelineTracks();
+    if (isExporting && window.__rgExportWatermarkActive && typeof drawExportWatermark === 'function') {
+      drawExportWatermark(ctx, canvas.width, canvas.height, Boolean(window.__rgExportDiagonalDraft));
+    }
+
     updateUI();
     recordState('Reset Timeline');
   }
@@ -15030,26 +15050,38 @@ function saveProjectState(showConfirm = false) {
     }
     try { localStorage.setItem('magnates_active_project_name', projName); } catch(e) {}
     localStorage.setItem(STORAGE_KEY_PROJECT, JSON.stringify(state));
+    window.RegaarderEntitlements?.markLocalSave?.(state.savedAt || Date.now());
 
     // Also sync and persist to the "Saved Projects" list in the Projects tab
     if (typeof saveCurrentProjectToLibrary === 'function') {
       saveCurrentProjectToLibrary(projName, false);
     }
 
-    // Persist to backend server so reload never serves stale state
-    try {
-      fetch('/api/project/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state)
-      }).catch(() => {});
-    } catch(err) {}
+    // Sync to cloud only when authenticated; anonymous users save locally on-device
+    const isSignedIn = Boolean(window.RegaarderEntitlements?.getUser?.());
+    if (isSignedIn) {
+      try {
+        fetch('/api/project/state', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data && data.success && data.storage === 'cloud') {
+              window.RegaarderEntitlements?.markCloudSync?.(Date.now());
+            }
+          })
+          .catch(() => {});
+      } catch(err) {}
+    }
 
     if (showConfirm) {
       const saveBtn = document.getElementById('btn-save-project');
       if (saveBtn) {
         const orig = saveBtn.textContent;
-        saveBtn.textContent = 'Saved!';
+        saveBtn.textContent = isSignedIn ? 'Synced!' : 'Saved!';
         saveBtn.style.borderColor = '#00e676';
         saveBtn.style.color = '#00e676';
         setTimeout(() => {
@@ -15058,8 +15090,11 @@ function saveProjectState(showConfirm = false) {
           saveBtn.style.color = '';
         }, 1500);
       }
-      showTextTimingAlert?.(`Project "${projName}" saved to My Projects!`, 'success');
-      setTimeout(() => showTextTimingAlert?.(''), 2000);
+      const saveMsg = isSignedIn
+        ? `Project "${projName}" synced to your cloud account!`
+        : `Project "${projName}" saved to this device. Sign in to sync & back up.`;
+      showTextTimingAlert?.(saveMsg, 'success');
+      setTimeout(() => showTextTimingAlert?.(''), 2500);
     }
   } catch(e) {}
 }
@@ -15249,6 +15284,57 @@ function updateExportTelemetry() {
   }
 }
 
+function drawExportWatermark(targetCtx, w, h, includeDiagonalDraft = false) {
+  if (!targetCtx || !w || !h) return;
+  targetCtx.save();
+
+  if (includeDiagonalDraft) {
+    targetCtx.save();
+    targetCtx.translate(w / 2, h / 2);
+    targetCtx.rotate(-0.42);
+    targetCtx.font = `700 ${Math.max(14, Math.round(h * 0.022))}px "Space Grotesk", Inter, sans-serif`;
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+    targetCtx.textAlign = 'center';
+    targetCtx.textBaseline = 'middle';
+    const stepX = Math.max(260, w * 0.38);
+    const stepY = Math.max(160, h * 0.28);
+    for (let x = -w; x <= w; x += stepX) {
+      for (let y = -h; y <= h; y += stepY) {
+        targetCtx.fillText('REGAARDER · PREVIEW', x, y);
+      }
+    }
+    targetCtx.restore();
+  }
+
+  const scale = Math.max(0.75, h / 1080);
+  const padX = Math.round(24 * scale);
+  const padY = Math.round(22 * scale);
+  const fontSize = Math.round(18 * scale);
+  const pillH = Math.round(34 * scale);
+  const pillW = Math.round(156 * scale);
+  const x = w - padX - pillW;
+  const y = h - padY - pillH;
+
+  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  targetCtx.beginPath();
+  if (typeof targetCtx.roundRect === 'function') {
+    targetCtx.roundRect(x, y, pillW, pillH, Math.round(8 * scale));
+  } else {
+    targetCtx.rect(x, y, pillW, pillH);
+  }
+  targetCtx.fill();
+
+  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  targetCtx.shadowBlur = 4;
+  targetCtx.shadowOffsetY = 1;
+  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  targetCtx.font = `600 ${fontSize}px "Space Grotesk", Inter, sans-serif`;
+  targetCtx.textAlign = 'center';
+  targetCtx.textBaseline = 'middle';
+  targetCtx.fillText('REGAARDER', x + pillW / 2, y + pillH / 2 + 1);
+  targetCtx.restore();
+}
+
 function openExportStudioModal(e) {
   if (e) {
     e.preventDefault();
@@ -15275,6 +15361,7 @@ function openExportStudioModal(e) {
   } catch(err) {
     console.warn('Telemetry update error:', err);
   }
+  window.RegaarderExportDecision?.refresh?.();
 }
 
 function closeExportStudioModal() {
@@ -15313,6 +15400,7 @@ function initExportStudioUI() {
       card.classList.add('active');
       exportStudioConfig.aspectRatio = card.dataset.ratio || '16:9';
       updateExportTelemetry();
+      window.RegaarderExportDecision?.refresh?.();
     });
   });
 
@@ -15323,6 +15411,7 @@ function initExportStudioUI() {
       chip.classList.add('active');
       exportStudioConfig.resolution = parseInt(chip.dataset.res, 10) || 1080;
       updateExportTelemetry();
+      window.RegaarderExportDecision?.refresh?.();
     });
   });
 
@@ -15380,6 +15469,32 @@ function initExportStudioUI() {
 // Master Render Pipeline with FFmpeg Hardware Transcode
 async function startStudioExport() {
   if (isExporting) return;
+
+  const evalData = await window.RegaarderExportDecision?.evaluateCurrentExport?.(exportStudioConfig);
+  const forcedFree = Boolean(window.__rgForceFreeWatermarkedExport);
+  window.__rgForceFreeWatermarkedExport = false;
+
+  if (evalData) {
+    if (!evalData.canExportClean && !forcedFree) {
+      if (evalData.requiresAuth) {
+        window.RegaarderEntitlements?.requireAuthForAction?.(
+          'Sign in to keep your project synced and export.',
+          () => window.RegaarderExportDecision?.refresh?.()
+        );
+        return;
+      }
+      if (!evalData.canExportFreeWatermarked) {
+        window.RegaarderExportDecision?.showFailureRecovery?.('Monthly free export allowance reached. Upgrade to continue exporting.');
+        return;
+      }
+      exportStudioConfig.resolution = Math.min(exportStudioConfig.resolution || 720, evalData.maxAllowedResolution || 720);
+    }
+    window.__rgExportWatermarkActive = Boolean(evalData.watermarkRequired || forcedFree);
+    window.__rgExportDiagonalDraft = Boolean((evalData.missingEntitlements || []).length > 0 && !evalData.canExportClean);
+  } else {
+    window.__rgExportWatermarkActive = true;
+    window.__rgExportDiagonalDraft = false;
+  }
 
   const btnStart = document.getElementById('btn-export-start');
   const progressBox = document.getElementById('export-progress-container');
@@ -15602,18 +15717,40 @@ async function startStudioExport() {
       if (finalDownloadUrl.startsWith('blob:')) URL.revokeObjectURL(finalDownloadUrl);
     }, 4000);
 
+    window.RegaarderExportDecision?.recordExportHistory?.({
+      filename: finalFilename,
+      url: finalDownloadUrl,
+      resolution: exportStudioConfig.resolution,
+      aspectRatio: exportStudioConfig.aspectRatio,
+      watermarked: Boolean(window.__rgExportWatermarkActive)
+    });
+    fetch('/api/entitlements/record-export', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ watermarked: Boolean(window.__rgExportWatermarkActive) })
+    })
+      .then(() => window.RegaarderEntitlements?.refresh?.())
+      .catch(() => {});
+
     showTextTimingAlert(`Video exported successfully: ${finalFilename}!`, 'success');
     setTimeout(() => showTextTimingAlert(''), 4500);
 
   } catch (err) {
     if (!exportCancelRequested) {
       console.error('Export Error:', err);
-      alert(`Export Failed: ${err.message}`);
+      if (window.RegaarderExportDecision?.showFailureRecovery) {
+        window.RegaarderExportDecision.showFailureRecovery(err.message);
+      } else {
+        alert(`Export Failed: ${err.message}`);
+      }
     } else {
       showTextTimingAlert('Export cancelled.', 'info');
       setTimeout(() => showTextTimingAlert(''), 2000);
     }
   } finally {
+    window.__rgExportWatermarkActive = false;
+    window.__rgExportDiagonalDraft = false;
     // Restore Canvas Dimensions & UI
     canvas.width = origW;
     canvas.height = origH;
@@ -30272,10 +30409,19 @@ function renderHomepageTemplates() {
   grid.innerHTML = filtered.map(t => {
     const is3D = !!t.is3D || t.category === '3D Spatial' || t.origCategory === '3D Spatial' || t.id === 'empire-timeline' || t.id === 'map' || (typeof SPATIAL_3D_CATEGORY_IDS !== 'undefined' && SPATIAL_3D_CATEGORY_IDS.has(t.id));
     const isPro = t.isPro === true || t.tier === 'pro' || /pro/i.test(t.difficulty || '') || is3D || PRO_TEMPLATE_IDS.has(t.id);
+    if (isPro && !t.tier) t.tier = 'pro';
+    window.RegaarderEntitlements?.enrichTemplateMetadata?.(t);
+    const tier = t.tier || (isPro ? 'pro' : 'free');
+    const tierLabel = t.packId ? 'Pack' : (t.tierLabel || (isPro ? 'Pro' : 'Free'));
+    const tierBadgeClass = t.packId ? 'pack' : tier;
+    const shortLicenseNote = tier === 'free'
+      ? 'Free to edit · Watermarked on Free export'
+      : `Draft preview free · Clean export with ${tierLabel}`;
     const liked = !!likesMap[t.id];
     return `
-      <div class="home-tpl-card" data-template-id="${t.id}">
+      <div class="home-tpl-card" data-template-id="${t.id}" data-tier="${tier}">
         <div class="home-tpl-media" id="media-wrap-${t.id}">
+          <div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}" title="${t.rightsSummary || shortLicenseNote}">${tierLabel}</div>
           <img src="${(typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage}" alt="${t.title}" class="home-tpl-img" id="default-img-${t.id}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/boardroom_scene_hd_thumb.jpg';}" />
           <div class="home-tpl-overlay" style="background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.15) 60%, rgba(0,0,0,0.65) 100%);"></div>
           
@@ -30310,6 +30456,7 @@ function renderHomepageTemplates() {
             <div style="min-width:0; flex:1;">
               <h4 class="home-tpl-title">${formatConciseTemplateTitle(t.title).short}</h4>
               <p class="home-tpl-desc">${formatBeginnerDescription(t.description)}</p>
+              <div class="rm-tpl-license-note" title="${t.rightsSummary || shortLicenseNote}">${shortLicenseNote}</div>
             </div>
             <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
               <button type="button" class="home-tpl-like-btn ${liked ? 'is-liked' : ''}" data-like-tpl-id="${t.id}" title="Star template">

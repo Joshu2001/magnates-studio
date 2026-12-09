@@ -28,7 +28,7 @@
    brand.dataset.rmHomeLink='1';
    brand.setAttribute('role','link');
    brand.tabIndex=0;
-   const goHome=()=>{window.location.assign('/');};
+   const goHome=()=>{window.location.assign(window.rgUrl?window.rgUrl('/'):'/');};
    brand.addEventListener('click',goHome);
    brand.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome();}});
  }
@@ -96,15 +96,20 @@
    if(!templates.length)return false;
    const fragment=document.createDocumentFragment();
    for(const tpl of templates){
-     const card=document.createElement('article');card.className='home-tpl-card';card.dataset.templateId=String(tpl.id);card.tabIndex=0;card.setAttribute('role','button');
+     window.RegaarderEntitlements?.enrichTemplateMetadata?.(tpl);
+     const tier=tpl.tier||'free';
+     const tierLabel=tpl.packId?'Pack':(tpl.tierLabel||'Free');
+     const card=document.createElement('article');card.className='home-tpl-card';card.dataset.templateId=String(tpl.id);card.dataset.tier=tier;card.tabIndex=0;card.setAttribute('role','button');
      const media=document.createElement('div');media.className='home-tpl-media';
+     const tierBadge=document.createElement('span');tierBadge.className=`rm-tier-badge rm-tier-badge--${tpl.packId?'pack':tier}`;tierBadge.textContent=tierLabel;media.appendChild(tierBadge);
      const imageUrl=(typeof window.tplGetSnapshot==='function'&&window.tplGetSnapshot(tpl.id))||tpl.defaultImage||tpl.thumbnail||'';
      if(imageUrl){const img=document.createElement('img');img.className='home-tpl-img';img.src=imageUrl;img.alt=tpl.title||tpl.name||'Template preview';img.onerror=()=>{img.onerror=null;img.src='/boardroom_scene_hd_thumb.jpg';};media.appendChild(img);}
      const badge=document.createElement('span');badge.className='home-tpl-badge';badge.textContent=tpl.category||tpl.origCategory||'Template';media.appendChild(badge);
      const content=document.createElement('div');content.className='home-tpl-content';
      const title=document.createElement('h4');title.className='home-tpl-title';title.textContent=tpl.title||tpl.name||'Untitled template';
      const description=document.createElement('p');description.className='home-tpl-desc';description.textContent=tpl.description||'Open this editable motion template.';
-     content.append(title,description);
+     const licenseNote=document.createElement('div');licenseNote.className='rm-tpl-license-note';licenseNote.textContent=tier==='free'?'Free to edit · Watermarked on Free export':`Draft preview free · Clean export with ${tierLabel}`;
+     content.append(title,description,licenseNote);
      const tags = window.buildHomepageTemplateTags?.(tpl);
      if (tags) content.appendChild(tags);
      card.append(media,content);
@@ -1885,8 +1890,7 @@
  const discover=node=>{if(node.nodeType!==1)return;if(node.id==='btn-toggle-3d-interactive-mode')refineToggle(node);if(node.classList.contains('rg-inspector-section'))refineMeshInspector(node);node.querySelectorAll?.('.rg-inspector-section').forEach(refineMeshInspector);node.querySelectorAll?.('#btn-toggle-3d-interactive-mode').forEach(refineToggle);};
  discover(document.body);new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)discover(node);}).observe(document.body,{childList:true,subtree:true});
 
- // Top-bar Sign up / Log in buttons & Auth Modal
- const AUTH_KEY = 'regaarder_motion_user';
+ // Top-bar Sign up / Log in buttons, Save-State Indicator & Auth Modal
  const signupBtn = document.getElementById('btn-auth-signup');
  const loginBtn = document.getElementById('btn-auth-login');
  const userBtn = document.getElementById('btn-auth-user');
@@ -1894,8 +1898,52 @@
  const userNameEl = document.getElementById('rm-auth-user-name');
 
  function getStoredUser() {
-   try { return JSON.parse(localStorage.getItem(AUTH_KEY) || 'null'); } catch (_) { return null; }
+   return window.RegaarderEntitlements?.getUser?.() || null;
  }
+
+ function ensureSaveStateBadge() {
+   const saveBtn = document.getElementById('btn-save-project');
+   if (!saveBtn || !saveBtn.parentElement) return null;
+   let badge = document.getElementById('rm-save-state-badge');
+   if (!badge) {
+     badge = document.createElement('button');
+     badge.type = 'button';
+     badge.id = 'rm-save-state-badge';
+     badge.className = 'editor-only-nav';
+     badge.style.cssText = 'display:none;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;font-size:11px;font-weight:500;border:1px solid rgba(255,255,255,0.12);background:rgba(18,19,28,0.85);color:#cbd5e1;cursor:pointer;white-space:nowrap;';
+     badge.addEventListener('click', () => {
+       const user = getStoredUser();
+       if (!user) {
+         window.RegaarderEntitlements?.requireAuthForAction(
+           'Create an account to sync and back up your project across devices.',
+           () => syncSaveStateBadge()
+         );
+       } else {
+         window.RegaarderEntitlements?.syncLocalProjectToCloud().then(() => syncSaveStateBadge());
+       }
+     });
+     saveBtn.parentElement.insertBefore(badge, saveBtn);
+   }
+   return badge;
+ }
+
+ function syncSaveStateBadge() {
+   const badge = ensureSaveStateBadge();
+   const saveBtn = document.getElementById('btn-save-project');
+   if (!badge || !saveBtn) return;
+   const status = window.RegaarderEntitlements?.getSaveStatus?.() || {
+     mode: 'local_only',
+     label: 'Saved on this device',
+     warning: 'Browser-only project: sign in to sync and back up.'
+   };
+   const isEditorVisible = saveBtn.style.display !== 'none';
+   badge.style.display = isEditorVisible ? 'inline-flex' : 'none';
+   const dotColor = status.mode === 'cloud' ? '#22c55e' : '#f59e0b';
+   const actionHint = status.mode === 'cloud' ? '' : ' · Sync';
+   badge.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${dotColor};display:inline-block;"></span><span>${status.label}${actionHint}</span>`;
+   badge.title = status.warning;
+ }
+
  function syncAuthUI() {
    const user = getStoredUser();
    const signedIn = Boolean(user && user.email);
@@ -1906,8 +1954,9 @@
      const display = user.name || user.email.split('@')[0];
      const initials = display.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'RM';
      if (avatarEl) avatarEl.textContent = initials;
-     if (userNameEl) userNameEl.textContent = display;
+     if (userNameEl) userNameEl.textContent = `${display} (${window.RegaarderEntitlements?.getEntitlements?.().planName || 'Free'})`;
    }
+   syncSaveStateBadge();
  }
 
  let authModal = null;
@@ -2003,15 +2052,32 @@
      inp.type = show ? 'text' : 'password';
      e.currentTarget.textContent = show ? 'Hide' : 'Show';
    });
-   authModal.querySelector('[data-auth-provider]').addEventListener('click', () => {
+   authModal.querySelector('[data-auth-provider]').addEventListener('click', async () => {
      const msg = authModal.querySelector('[data-auth-msg]');
-     localStorage.setItem(AUTH_KEY, JSON.stringify({ name: 'Creator Studio', email: 'creator@regaarder.studio' }));
-     msg.classList.add('is-ok');
-     msg.textContent = 'Signed in with Google.';
-     syncAuthUI();
-     setTimeout(closeModal, 450);
+     msg.classList.remove('is-ok');
+     msg.textContent = 'Signing in with Google…';
+     try {
+       const res = await fetch('/api/auth/oauth', {
+         method: 'POST',
+         credentials: 'same-origin',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ provider: 'Google', email: 'creator@regaarder.studio', name: 'Creator Studio' })
+       });
+       const data = await res.json();
+       if (!res.ok || !data.success) {
+         msg.textContent = data.error || 'Could not sign in with Google.';
+         return;
+       }
+       msg.classList.add('is-ok');
+       msg.textContent = 'Signed in and project synced.';
+       await window.RegaarderEntitlements?.completeAuth(data.user, data.entitlements);
+       syncAuthUI();
+       setTimeout(closeModal, 350);
+     } catch (err) {
+       msg.textContent = 'Network error while signing in.';
+     }
    });
-   authModal.querySelector('[data-auth-form]').addEventListener('submit', (e) => {
+   authModal.querySelector('[data-auth-form]').addEventListener('submit', async (e) => {
      e.preventDefault();
      const name = authModal.querySelector('#rm-auth-name').value.trim();
      const email = authModal.querySelector('#rm-auth-email').value.trim();
@@ -2020,29 +2086,174 @@
      msg.classList.remove('is-ok');
      if (!email || !email.includes('@')) { msg.textContent = 'Please enter a valid email address.'; return; }
      if (pass.length < 6) { msg.textContent = 'Password must be at least 6 characters.'; return; }
-     localStorage.setItem(AUTH_KEY, JSON.stringify({ name: name || email.split('@')[0], email }));
-     msg.classList.add('is-ok');
-     msg.textContent = authMode === 'signup' ? 'Account created!' : 'Logged in!';
-     syncAuthUI();
-     setTimeout(closeModal, 450);
+
+     const endpoint = authMode === 'signup' ? '/api/auth/signup' : '/api/auth/login';
+     try {
+       const res = await fetch(endpoint, {
+         method: 'POST',
+         credentials: 'same-origin',
+         headers: { 'Content-Type': 'application/json' },
+         body: JSON.stringify({ name, email, password: pass })
+       });
+       const data = await res.json();
+       if (!res.ok || !data.success) {
+         msg.textContent = data.error || 'Authentication failed.';
+         return;
+       }
+       msg.classList.add('is-ok');
+       msg.textContent = authMode === 'signup' ? 'Account created & project synced!' : 'Logged in & project synced!';
+       await window.RegaarderEntitlements?.completeAuth(data.user, data.entitlements);
+       syncAuthUI();
+       setTimeout(closeModal, 350);
+     } catch (err) {
+       msg.textContent = 'Network error during authentication.';
+     }
    });
    authModal._setMode = setMode;
    return authModal;
  }
 
- window.openRegaarderAuthModal = (mode = 'login') => {
+ window.openRegaarderAuthModal = (mode = 'login', customSub = '') => {
    const m = ensureAuthModal();
    m._setMode(mode);
+   if (customSub) {
+     const subEl = m.querySelector('[data-auth-sub]');
+     if (subEl) subEl.textContent = customSub;
+   }
    m.classList.add('is-open');
    setTimeout(() => m.querySelector(mode === 'signup' ? '#rm-auth-name' : '#rm-auth-email')?.focus(), 60);
  };
 
  signupBtn?.addEventListener('click', () => window.openRegaarderAuthModal('signup'));
  loginBtn?.addEventListener('click', () => window.openRegaarderAuthModal('login'));
- userBtn?.addEventListener('click', () => {
-   localStorage.removeItem(AUTH_KEY);
-   syncAuthUI();
- });
+
+ let accountModal = null;
+ function openRegaarderAccountModal() {
+   const user = getStoredUser();
+   if (!user) {
+     window.openRegaarderAuthModal('login', 'Sign in to manage your account, cloud projects, or data.');
+     return;
+   }
+   if (!accountModal) {
+     accountModal = document.createElement('div');
+     accountModal.id = 'rg-account-modal';
+     accountModal.className = 'rm-auth-backdrop';
+     accountModal.setAttribute('role', 'dialog');
+     accountModal.setAttribute('aria-modal', 'true');
+     accountModal.innerHTML = `
+       <div class="rm-auth-card" style="max-width:440px;">
+         <button type="button" class="rm-auth-close" data-acc-close aria-label="Close">&times;</button>
+         <div class="rm-auth-brand">
+           <img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20">
+           <span>ACCOUNT &amp; <em>DATA</em></span>
+         </div>
+         <h3 class="rm-auth-title" data-acc-name></h3>
+         <p class="rm-auth-sub" data-acc-meta></p>
+         <div style="display:grid;gap:8px;margin:14px 0;">
+           <a href="/pricing" class="rm-auth-oauth-btn" style="justify-content:center;text-decoration:none;">View Plans &amp; Pricing</a>
+           <button type="button" class="rm-auth-oauth-btn" data-acc-download>Download My Data (JSON)</button>
+           <button type="button" class="rm-auth-oauth-btn" data-acc-clear-local>Clear Local Browser Data</button>
+           <button type="button" class="rm-auth-oauth-btn" data-acc-logout>Log out</button>
+         </div>
+         <div style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(248,113,113,0.3);">
+           <div style="font-size:12px;font-weight:700;color:#fecaca;margin-bottom:4px;">Danger Zone — Delete Account &amp; Cloud Data</div>
+           <div style="font-size:11px;color:#fca5a5;margin-bottom:8px;">Type <strong>DELETE</strong> to permanently erase your account, sessions, cloud projects, and usage records.</div>
+           <div style="display:flex;gap:8px;">
+             <input type="text" data-acc-delete-input placeholder="Type DELETE" style="flex:1;padding:6px 9px;border-radius:7px;border:1px solid rgba(248,113,113,0.35);background:#0d0e16;color:#fff;font-size:12px;">
+             <button type="button" data-acc-delete-btn style="padding:6px 12px;border-radius:7px;border:0;background:#dc2626;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Delete Account</button>
+           </div>
+         </div>
+         <div class="rm-auth-msg" data-acc-msg style="margin-top:8px;"></div>
+       </div>
+     `;
+     document.body.appendChild(accountModal);
+     accountModal.addEventListener('click', (e) => {
+       if (e.target === accountModal || e.target.closest('[data-acc-close]')) {
+         accountModal.classList.remove('is-open');
+       }
+     });
+     accountModal.querySelector('[data-acc-download]').addEventListener('click', () => {
+       window.location.assign(window.rgUrl ? window.rgUrl('/api/auth/export-data') : '/api/auth/export-data');
+     });
+     accountModal.querySelector('[data-acc-clear-local]').addEventListener('click', () => {
+       for (const k of ['magnates_project_state', 'magnates_projects_list', 'magnates_active_project_name', 'magnates_active_project_id', 'regaarder_project_sync_meta', 'regaarder_export_history_v1', 'regaarder_positioning_variant_v1']) {
+         try { localStorage.removeItem(k); } catch (_) {}
+       }
+       const msg = accountModal.querySelector('[data-acc-msg]');
+       msg.classList.add('is-ok');
+       msg.textContent = 'Local browser data cleared.';
+       syncSaveStateBadge();
+     });
+     accountModal.querySelector('[data-acc-logout]').addEventListener('click', async () => {
+       try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+       await window.RegaarderEntitlements?.refresh();
+       syncAuthUI();
+       accountModal.classList.remove('is-open');
+     });
+     accountModal.querySelector('[data-acc-delete-btn]').addEventListener('click', async () => {
+       const input = accountModal.querySelector('[data-acc-delete-input]');
+       const msg = accountModal.querySelector('[data-acc-msg]');
+       msg.classList.remove('is-ok');
+       if ((input.value || '').trim() !== 'DELETE') {
+         msg.textContent = 'Type DELETE to confirm permanent account deletion.';
+         return;
+       }
+       try {
+         const res = await fetch('/api/auth/account', { method: 'DELETE', credentials: 'same-origin' });
+         const data = await res.json();
+         if (!res.ok || !data.success) {
+           msg.textContent = data.error || 'Could not delete account.';
+           return;
+         }
+         input.value = '';
+         await window.RegaarderEntitlements?.refresh();
+         syncAuthUI();
+         accountModal.classList.remove('is-open');
+       } catch (_) {
+         msg.textContent = 'Network error deleting account.';
+       }
+     });
+   }
+
+   const ent = window.RegaarderEntitlements?.getEntitlements?.() || {};
+   accountModal.querySelector('[data-acc-name]').textContent = user.name || user.email;
+   accountModal.querySelector('[data-acc-meta]').textContent =
+     `${user.email} · Plan: ${ent.planName || 'Free'} (${ent.remainingExports ?? 5} exports left this month)`;
+   accountModal.querySelector('[data-acc-msg]').textContent = '';
+   accountModal.classList.add('is-open');
+ }
+
+ window.openRegaarderAccountModal = openRegaarderAccountModal;
+ userBtn?.addEventListener('click', openRegaarderAccountModal);
+
+ // Add legal & pricing footer links on Templates Discovery Home
+ const homeSection = document.getElementById('home-templates-discovery');
+ if (homeSection && !document.getElementById('rm-home-legal-footer')) {
+   const footer = document.createElement('footer');
+   footer.id = 'rm-home-legal-footer';
+   footer.style.cssText = 'margin:36px auto 12px;padding:18px 12px;border-top:1px solid rgba(255,255,255,0.08);display:flex;flex-wrap:wrap;justify-content:center;gap:18px;font-size:12px;color:#94a3b8;';
+   footer.innerHTML = `
+     <a href="/pricing" style="color:#c4b5fd;text-decoration:none;">Pricing</a>
+     <a href="/licensing" style="color:#94a3b8;text-decoration:none;">Licensing</a>
+     <a href="/refunds" style="color:#94a3b8;text-decoration:none;">Refunds</a>
+     <a href="/privacy" style="color:#94a3b8;text-decoration:none;">Privacy &amp; Data Deletion</a>
+     <a href="/terms" style="color:#94a3b8;text-decoration:none;">Terms</a>
+   `;
+   homeSection.appendChild(footer);
+ }
+
+ // Support deep-links from /pricing or /privacy
+ try {
+   const qp = new URLSearchParams(window.location.search || '');
+   if (qp.get('rg_open_auth') === 'signup') {
+     setTimeout(() => window.openRegaarderAuthModal('signup'), 150);
+   } else if (qp.get('rg_open_account') === '1') {
+     setTimeout(() => openRegaarderAccountModal(), 250);
+   }
+ } catch (_) {}
+
+ window.addEventListener('regaarder:entitlements-updated', syncAuthUI);
+ new MutationObserver(syncSaveStateBadge).observe(document.body, { attributes: true, attributeFilter: ['style'], subtree: true });
  syncAuthUI();
 })();
 

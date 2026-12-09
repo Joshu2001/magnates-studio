@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <script>(function(){var b=(location.pathname==='/motion'||location.pathname.indexOf('/motion/')===0)?'/motion':'';document.write('<base href="'+(b?b+'/':'/')+'">');})();</script>
+  <script src="js/regaarder-basepath.js?v=1"></script>
+  <title>Pricing — Regaarder Studio</title>
+  <link rel="stylesheet" href="css/regaarder-legal.css">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+</head>
+<body>
+  <nav class="rg-page-nav">
+    <a class="rg-brand" href="/"><img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20"><span>REGAARDER STUDIO</span></a>
+    <div class="rg-nav-links">
+      <a href="/licensing">Licensing</a>
+      <a href="/refunds">Refunds</a>
+      <a href="/privacy">Privacy</a>
+      <a href="/terms">Terms</a>
+      <a class="rg-nav-cta" href="/">Open Studio</a>
+    </div>
+  </nav>
+
+  <main class="rg-container">
+    <header class="rg-hero">
+      <h1>Start editing free. Upgrade for clean HD &amp; 4K exports.</h1>
+      <p>Try any template locally without an account. Upgrade only when you need unwatermarked exports, higher resolution, or broader asset licensing.</p>
+      <div class="rg-billing-toggle" role="tablist" aria-label="Billing interval">
+        <button type="button" id="btn-interval-annual" class="is-active" data-interval="annual">Annual (Save 17%)</button>
+        <button type="button" id="btn-interval-monthly" data-interval="monthly">Monthly</button>
+      </div>
+    </header>
+
+    <section class="rg-pricing-grid" id="pricing-plans-grid">
+      <article class="rg-plan-card">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:18px;">Free</h2>
+          <p style="margin:0;font-size:13px;color:var(--rg-muted);">Try the editor, edit locally, and export with a Regaarder watermark.</p>
+        </div>
+        <div class="rg-plan-price">$0</div>
+        <div class="rg-plan-sub">No card required</div>
+        <ul class="rg-plan-list">
+          <li>• Core scene &amp; text editing without signup</li>
+          <li>• Free templates + watermarked draft preview of paid templates</li>
+          <li>• Up to 720p exports with visible Regaarder watermark (5/month)</li>
+          <li>• Local browser storage (sign in to sync 1 cloud project)</li>
+        </ul>
+        <a class="rg-plan-btn rg-plan-btn--secondary" href="/">Start Editing Free</a>
+      </article>
+
+      <article class="rg-plan-card is-featured">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:18px;">Creator</h2>
+          <p style="margin:0;font-size:13px;color:var(--rg-muted);">For solo creators needing clean 1080p HD exports and cloud sync.</p>
+        </div>
+        <div class="rg-plan-price" data-plan-price="creator">$10/mo</div>
+        <div class="rg-plan-sub" data-plan-sub="creator">$120/year, billed annually (17% off)</div>
+        <ul class="rg-plan-list">
+          <li>• Clean 1080p HD exports (no watermark)</li>
+          <li>• 30 exports/month &amp; 10 premium asset uses/month</li>
+          <li>• Up to 25 cloud-synced projects across devices</li>
+          <li>• Commercial YouTube &amp; social usage rights</li>
+        </ul>
+        <button type="button" class="rg-plan-btn" data-select-plan="creator">Choose Creator</button>
+      </article>
+
+      <article class="rg-plan-card">
+        <div>
+          <h2 style="margin:0 0 4px;font-size:18px;">Pro</h2>
+          <p style="margin:0;font-size:13px;color:var(--rg-muted);">For frequent creators needing 4K UHD exports and advanced 3D controls.</p>
+        </div>
+        <div class="rg-plan-price" data-plan-price="pro">$20/mo</div>
+        <div class="rg-plan-sub" data-plan-sub="pro">$240/year, billed annually (17% off)</div>
+        <ul class="rg-plan-list">
+          <li>• Clean 4K UHD (2160p) exports (no watermark)</li>
+          <li>• 120 exports/month &amp; 50 premium asset uses/month</li>
+          <li>• Advanced 3D controls &amp; brand presets</li>
+          <li>• Up to 200 cloud-synced projects + full commercial license</li>
+        </ul>
+        <button type="button" class="rg-plan-btn" data-select-plan="pro">Choose Pro</button>
+      </article>
+    </section>
+
+    <section style="margin-bottom:42px;">
+      <h2 style="font-size:20px;margin:0 0 12px;">One-Time Asset Packs (No Subscription)</h2>
+      <div class="rg-pricing-grid" id="pricing-packs-grid">
+        <article class="rg-plan-card">
+          <h3 style="margin:0;font-size:16px;">Documentary &amp; Investigative Pack</h3>
+          <div class="rg-plan-price" style="font-size:24px;">$29 <span style="font-size:12px;color:var(--rg-muted);font-weight:500;">one-time</span></div>
+          <p style="margin:0;font-size:13px;color:var(--rg-muted);">Perpetual commercial export license for maps, dossiers, evidence boards, and courtroom visuals.</p>
+          <button type="button" class="rg-plan-btn rg-plan-btn--secondary" data-select-pack="doc_investigative_pack">Buy Pack ($29)</button>
+        </article>
+        <article class="rg-plan-card">
+          <h3 style="margin:0;font-size:16px;">Spatial 3D Motion Pack</h3>
+          <div class="rg-plan-price" style="font-size:24px;">$39 <span style="font-size:12px;color:var(--rg-muted);font-weight:500;">one-time</span></div>
+          <p style="margin:0;font-size:13px;color:var(--rg-muted);">Perpetual commercial export license for 3D scene templates and parallax rigs without a subscription.</p>
+          <button type="button" class="rg-plan-btn rg-plan-btn--secondary" data-select-pack="motion_3d_pack">Buy Pack ($39)</button>
+        </article>
+      </div>
+    </section>
+
+    <section class="rg-table-wrap">
+      <table class="rg-table">
+        <thead>
+          <tr><th>Capability</th><th>Free ($0)</th><th>Creator</th><th>Pro</th></tr>
+        </thead>
+        <tbody>
+          <tr><td>Templates</td><td>Free templates + paid draft previews</td><td>Core + Creator templates</td><td>Full catalog</td></tr>
+          <tr><td>Export Watermark</td><td>Visible Regaarder watermark</td><td>None (Clean)</td><td>None (Clean)</td></tr>
+          <tr><td>Max Resolution</td><td>720p HD</td><td>1080p Full HD</td><td>2160p 4K UHD</td></tr>
+          <tr><td>Monthly Allowance</td><td>5 exports/mo</td><td>30 exports / 10 premium assets</td><td>120 exports / 50 premium assets</td></tr>
+          <tr><td>Advanced 3D Controls</td><td>Preview only</td><td>Core controls</td><td>Unlocked</td></tr>
+          <tr><td>Commercial Rights</td><td>Personal / watermarked</td><td>Creator commercial license</td><td>Pro commercial license</td></tr>
+        </tbody>
+      </table>
+    </section>
+
+    <section style="font-size:12.5px;color:var(--rg-muted);background:var(--rg-surface);border:1px solid var(--rg-border);border-radius:12px;padding:18px;">
+      <strong style="color:#f8fafc;">Billing &amp; Renewal Disclosures:</strong>
+      Annual plans are prepaid for 12 months (shown with their monthly equivalent) and renew automatically each year unless canceled before the renewal date. Monthly plans renew every 30 days. Cancel anytime in Account Settings; access continues through the end of the paid period. Applicable taxes are calculated at checkout. See our <a href="/refunds">Cancellation &amp; Refund Policy</a>, <a href="/licensing">Asset Licensing Terms</a>, <a href="/privacy">Privacy Policy</a>, and <a href="/terms">Terms of Service</a>.
+    </section>
+  </main>
+
+  <footer class="rg-footer">
+    <a href="/">Studio</a>
+    <a href="/pricing">Pricing</a>
+    <a href="/licensing">Licensing</a>
+    <a href="/refunds">Refunds</a>
+    <a href="/privacy">Privacy &amp; Data Deletion</a>
+    <a href="/terms">Terms</a>
+  </footer>
+
+  <script>
+    (() => {
+      let interval = 'annual';
+      const priceMap = {
+        annual: {
+          creator: { price: '$10/mo', sub: '$120/year, billed annually (17% off)', id: 'creator_annual' },
+          pro: { price: '$20/mo', sub: '$240/year, billed annually (17% off)', id: 'pro_annual' }
+        },
+        monthly: {
+          creator: { price: '$12/mo', sub: '$12/month, billed monthly', id: 'creator_monthly' },
+          pro: { price: '$24/mo', sub: '$24/month, billed monthly', id: 'pro_monthly' }
+        }
+      };
+
+      function syncInterval() {
+        document.querySelectorAll('[data-interval]').forEach((b) => {
+          b.classList.toggle('is-active', b.dataset.interval === interval);
+        });
+        for (const tier of ['creator', 'pro']) {
+          const d = priceMap[interval][tier];
+          const pEl = document.querySelector(`[data-plan-price="${tier}"]`);
+          const sEl = document.querySelector(`[data-plan-sub="${tier}"]`);
+          if (pEl) pEl.textContent = d.price;
+          if (sEl) sEl.textContent = d.sub;
+        }
+      }
+
+      document.querySelectorAll('[data-interval]').forEach((b) => {
+        b.addEventListener('click', () => {
+          interval = b.dataset.interval;
+          syncInterval();
+        });
+      });
+
+      async function startCheckout(payload) {
+        const res = await fetch('/api/billing/checkout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...payload, returnTo: 'export' })
+        });
+        if (res.status === 401) {
+          window.location.assign(window.rgUrl ? window.rgUrl('/?rg_open_auth=signup') : '/?rg_open_auth=signup');
+          return;
+        }
+        const data = await res.json();
+        if (data.checkoutUrl) {
+          window.location.assign(data.checkoutUrl);
+        } else if (data.mode === 'test_sandbox') {
+          await fetch('/api/billing/checkout/complete-test', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          window.location.assign(window.rgUrl ? window.rgUrl('/?rg_checkout_status=success&rg_return=export') : '/?rg_checkout_status=success&rg_return=export');
+        }
+      }
+
+      document.querySelectorAll('[data-select-plan]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const tier = btn.dataset.selectPlan;
+          startCheckout({ planId: priceMap[interval][tier].id });
+        });
+      });
+
+      document.querySelectorAll('[data-select-pack]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          startCheckout({ packId: btn.dataset.selectPack });
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
