@@ -4055,3 +4055,21 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   color: rgba(255, 255, 255, 0.86) !important;
   text-shadow: 0 2px 8px rgba(0, 0, 0, 0.82) !important;
 }
+
+
+/* Restrained single-corner watermark (55% opacity + subtle dark backing) */
+.rm-stage-watermark-corner {
+  left: 20px !important;
+  right: auto !important;
+  bottom: 20px !important;
+  background: rgba(15, 23, 42, 0.36) !important;
+  backdrop-filter: blur(4px) !important;
+  border: 0 !important;
+  padding: 5px 10px !important;
+  border-radius: 6px !important;
+  font-size: 12.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+  color: rgba(255, 255, 255, 0.58) !important;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65) !important;
+}

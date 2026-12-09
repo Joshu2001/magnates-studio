@@ -324,23 +324,16 @@
         stageEl.appendChild(overlay);
       }
 
-      const diagHtml = draftState.showDiagonalDraft
-        ? `<div class="rm-stage-watermark-diagonal">
-            <span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span>
-            <span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span>
-          </div>`
-        : '';
-
       const cornerHtml = `
         <div class="rm-stage-watermark-corner">
-          <span>Made with <strong style="font-weight:700;color:#ffffff;">Regaarder Motion</strong></span>
+          <span>Made with Regaarder Motion</span>
         </div>
       `;
 
-      const overlaySig = `${draftState.showCornerWatermark}:${draftState.showDiagonalDraft}`;
+      const overlaySig = `${draftState.showCornerWatermark}`;
       if (overlay.dataset.rmDraftSig !== overlaySig) {
         overlay.dataset.rmDraftSig = overlaySig;
-        overlay.innerHTML = `${diagHtml}${cornerHtml}`;
+        overlay.innerHTML = cornerHtml;
       }
     }
 
@@ -357,7 +350,7 @@
       if (pill.dataset.rmPillSig !== pillSig) {
         pill.dataset.rmPillSig = pillSig;
         pill.innerHTML = `
-          <span>${draftState.requiredTierLabel} Draft · Clean export requires ${draftState.requiredTierLabel}</span>
+          <span>Free preview &middot; Clean export requires ${draftState.requiredTierLabel}</span>
           <button type="button" data-draft-plan-btn>See plan</button>
         `;
         const btn = pill.querySelector('[data-draft-plan-btn]');

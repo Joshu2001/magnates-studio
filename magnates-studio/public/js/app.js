@@ -15284,41 +15284,39 @@ function updateExportTelemetry() {
   }
 }
 
-function drawExportWatermark(targetCtx, w, h, includeDiagonalDraft = false) {
+function drawExportWatermark(targetCtx, w, h) {
   if (!targetCtx || !w || !h) return;
   targetCtx.save();
 
-  if (includeDiagonalDraft) {
-    targetCtx.save();
-    targetCtx.translate(w / 2, h / 2);
-    targetCtx.rotate(-0.42);
-    targetCtx.font = `700 ${Math.max(18, Math.round(h * 0.028))}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
-    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.11)';
-    targetCtx.textAlign = 'center';
-    targetCtx.textBaseline = 'middle';
-    const stepX = Math.max(300, w * 0.42);
-    const stepY = Math.max(180, h * 0.3);
-    for (let x = -w; x <= w; x += stepX) {
-      for (let y = -h; y <= h; y += stepY) {
-        targetCtx.fillText('REGAARDER MOTION · DRAFT', x, y);
-      }
-    }
-    targetCtx.restore();
-  }
-
-  const scale = Math.max(0.8, h / 1080);
-  const padX = Math.round(28 * scale);
-  const padY = Math.round(24 * scale);
-  const fontSize = Math.round(20 * scale);
-
-  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.82)';
-  targetCtx.shadowBlur = 6;
-  targetCtx.shadowOffsetY = 2;
-  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.86)';
+  const scale = Math.max(0.75, h / 1080);
+  const padX = Math.round(24 * scale);
+  const padY = Math.round(22 * scale);
+  const fontSize = Math.round(16 * scale);
+  const text = 'Made with Regaarder Motion';
   targetCtx.font = `600 ${fontSize}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
-  targetCtx.textAlign = 'right';
-  targetCtx.textBaseline = 'bottom';
-  targetCtx.fillText('Made with Regaarder Motion', w - padX, h - padY);
+  const textW = targetCtx.measureText ? targetCtx.measureText(text).width : Math.round(210 * scale);
+  const boxPadX = Math.round(11 * scale);
+  const boxH = Math.round(28 * scale);
+  const boxW = Math.round(textW + boxPadX * 2);
+  const x = padX;
+  const y = h - padY - boxH;
+
+  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.36)';
+  targetCtx.beginPath();
+  if (typeof targetCtx.roundRect === 'function') {
+    targetCtx.roundRect(x, y, boxW, boxH, Math.round(6 * scale));
+  } else {
+    targetCtx.rect(x, y, boxW, boxH);
+  }
+  targetCtx.fill();
+
+  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  targetCtx.shadowBlur = 4;
+  targetCtx.shadowOffsetY = 1;
+  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+  targetCtx.textAlign = 'left';
+  targetCtx.textBaseline = 'middle';
+  targetCtx.fillText(text, x + boxPadX, y + boxH / 2 + 1);
   targetCtx.restore();
 }
 
