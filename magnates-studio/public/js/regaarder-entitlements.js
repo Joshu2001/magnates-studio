@@ -222,6 +222,7 @@
   async function completeAuth(user, entitlements) {
     state.user = user || null;
     if (entitlements) state.entitlements = entitlements;
+    window.RegaarderAnalytics?.track?.('signup_completed', { provider: user?.provider || 'email' });
     await syncLocalProjectToCloud();
     emitStateChange();
     const cb = state.pendingAuthCallback;

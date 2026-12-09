@@ -36,6 +36,61 @@
   }
 
   let planModal = null;
+  let selectedInterval = 'annual';
+
+  async function startPlanCheckout(planId) {
+    window.RegaarderAnalytics?.track?.('checkout_started', { planId });
+    const proceed = async () => {
+      try {
+        const res = await fetch('/api/billing/checkout', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ planId, returnTo: 'export' })
+        });
+        const data = await res.json();
+        if (!res.ok || !data.success) {
+          alert(data.error || 'Could not start checkout.');
+          return;
+        }
+        if (data.mode === 'stripe' && data.checkoutUrl) {
+          window.location.assign(data.checkoutUrl);
+          return;
+        }
+        // Test sandbox checkout completion
+        const compRes = await fetch('/api/billing/checkout/complete-test', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ planId })
+        });
+        const compData = await compRes.json();
+        if (compRes.ok && compData.success) {
+          await window.RegaarderEntitlements?.refresh?.();
+          window.RegaarderAnalytics?.track?.('checkout_completed', { planId, mode: 'test_sandbox' });
+          if (planModal) planModal.classList.remove('is-open');
+          sync();
+          if (typeof window.openExportStudioModal === 'function') {
+            window.openExportStudioModal();
+          } else {
+            window.RegaarderExportDecision?.refresh?.();
+          }
+        }
+      } catch (err) {
+        console.error('[RegaarderBilling] Checkout error:', err);
+      }
+    };
+
+    if (!window.RegaarderEntitlements?.getUser?.()) {
+      window.RegaarderEntitlements?.requireAuthForAction?.(
+        'Create an account to complete checkout and keep your plan synced across devices.',
+        proceed
+      );
+      return;
+    }
+    await proceed();
+  }
+
   function openPlanInfoModal(highlightTier = 'creator') {
     if (!planModal) {
       planModal = document.createElement('div');
@@ -44,7 +99,7 @@
       planModal.setAttribute('role', 'dialog');
       planModal.setAttribute('aria-modal', 'true');
       planModal.innerHTML = `
-        <div class="rm-auth-card" style="max-width:460px;">
+        <div class="rm-auth-card" style="max-width:480px;">
           <button type="button" class="rm-auth-close" data-plan-close aria-label="Close">&times;</button>
           <div class="rm-auth-brand">
             <img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20">
@@ -52,7 +107,11 @@
           </div>
           <h3 class="rm-auth-title" data-plan-title>Draft Preview Mode</h3>
           <p class="rm-auth-sub" data-plan-sub>You can explore and edit freely. Clean, unwatermarked exports and Pro controls require a matching plan.</p>
-          <div data-plan-cards style="display:grid;gap:10px;margin:14px 0;"></div>
+          <div style="display:flex;gap:6px;margin:10px 0;" data-plan-interval-toggle>
+            <button type="button" data-interval="annual" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(167,139,250,0.45);background:rgba(130,60,240,0.22);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Annual (Save 17%)</button>
+            <button type="button" data-interval="monthly" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:11.5px;font-weight:600;cursor:pointer;">Monthly</button>
+          </div>
+          <div data-plan-cards style="display:grid;gap:10px;margin:10px 0;"></div>
           <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
             <button type="button" class="rm-fx-btn-reset" data-plan-close>Continue Editing Draft</button>
           </div>
@@ -66,47 +125,61 @@
       });
     }
 
-    const tierLabel = highlightTier === 'pro' ? 'Pro' : 'Creator';
-    planModal.querySelector('[data-plan-title]').textContent = `${tierLabel} Entitlement`;
-    planModal.querySelector('[data-plan-sub]').textContent =
-      `Editing and previewing in Draft Mode is free. Clean exports without the Regaarder watermark require ${tierLabel} (or a matching one-time pack).`;
+    const renderCards = () => {
+      const tierLabel = highlightTier === 'pro' ? 'Pro' : 'Creator';
+      planModal.querySelector('[data-plan-title]').textContent = `${tierLabel} Entitlement`;
+      planModal.querySelector('[data-plan-sub]').textContent =
+        `Editing and previewing in Draft Mode is free. Clean exports without the Regaarder watermark require ${tierLabel} (or a matching one-time pack).`;
 
-    const cardsEl = planModal.querySelector('[data-plan-cards]');
-    const plans = window.RegaarderEntitlements?.getPlans?.() || [];
-    const relevant = plans.filter((p) => p.id.startsWith(highlightTier === 'pro' ? 'pro_' : 'creator_'));
-    const displayPlans = relevant.length
-      ? relevant
-      : [
-          {
-            name: `${tierLabel} Monthly`,
-            disclosure: {
-              intervalLabel: highlightTier === 'pro' ? '$24/month, billed monthly' : '$12/month, billed monthly',
-              renewalSummary: 'Cancel anytime.'
-            }
-          },
-          {
-            name: `${tierLabel} Annual`,
-            disclosure: {
-              intervalLabel: highlightTier === 'pro' ? '$240/year ($20/mo, 17% off)' : '$120/year ($10/mo, 17% off)',
-              renewalSummary: 'Billed annually. Cancel anytime.'
-            }
-          }
-        ];
+      planModal.querySelectorAll('[data-interval]').forEach((btn) => {
+        const active = btn.dataset.interval === selectedInterval;
+        btn.style.background = active ? 'rgba(130,60,240,0.28)' : 'rgba(255,255,255,0.04)';
+        btn.style.borderColor = active ? 'rgba(167,139,250,0.55)' : 'rgba(255,255,255,0.12)';
+        btn.style.color = active ? '#ffffff' : '#cbd5e1';
+        btn.onclick = () => {
+          selectedInterval = btn.dataset.interval;
+          renderCards();
+        };
+      });
 
-    cardsEl.innerHTML = displayPlans
-      .map(
-        (p) => `
-        <div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(167,139,250,0.28);">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:12.5px;font-weight:700;color:#f8fafc;">
+      const cardsEl = planModal.querySelector('[data-plan-cards]');
+      const plans = window.RegaarderEntitlements?.getPlans?.() || [];
+      const suffix = selectedInterval === 'annual' ? '_annual' : '_monthly';
+      const targetId = `${highlightTier === 'pro' ? 'pro' : 'creator'}${suffix}`;
+      const matched = plans.find((p) => p.id === targetId);
+      const p = matched || {
+        id: targetId,
+        name: `${tierLabel} (${selectedInterval === 'annual' ? 'Annual' : 'Monthly'})`,
+        disclosure: {
+          billedToday: highlightTier === 'pro' ? (selectedInterval === 'annual' ? '$240' : '$24') : (selectedInterval === 'annual' ? '$120' : '$12'),
+          intervalLabel: highlightTier === 'pro'
+            ? (selectedInterval === 'annual' ? '$240/year, billed annually' : '$24/month, billed monthly')
+            : (selectedInterval === 'annual' ? '$120/year, billed annually' : '$12/month, billed monthly'),
+          monthlyEquivalent: highlightTier === 'pro' ? (selectedInterval === 'annual' ? '$20/mo' : '$24/mo') : (selectedInterval === 'annual' ? '$10/mo' : '$12/mo'),
+          renewalSummary: 'Cancel anytime before renewal.',
+          refundPolicy: 'Taxes calculated at checkout where applicable.'
+        }
+      };
+
+      cardsEl.innerHTML = `
+        <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(167,139,250,0.34);display:flex;flex-direction:column;gap:6px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#f8fafc;">
             <span>${p.name}</span>
-            <span style="color:#c4b5fd;">${p.disclosure?.intervalLabel || ''}</span>
+            <span style="color:#c4b5fd;">${p.disclosure?.monthlyEquivalent || ''}</span>
           </div>
-          <div style="font-size:11px;color:#94a3b8;margin-top:4px;">${p.disclosure?.renewalSummary || ''}</div>
+          <div style="font-size:11.5px;color:#e2e8f0;font-weight:600;">Total billed today: ${p.disclosure?.billedToday || ''} (${p.disclosure?.intervalLabel || ''})</div>
+          <div style="font-size:10.5px;color:#94a3b8;">${p.disclosure?.renewalSummary || ''} ${p.disclosure?.refundPolicy || ''}</div>
+          <button type="button" data-checkout-plan-btn="${p.id}" style="margin-top:4px;padding:8px 12px;border-radius:8px;border:0;background:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 100%);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Continue to Checkout</button>
         </div>
-      `
-      )
-      .join('');
+      `;
 
+      const checkoutBtn = cardsEl.querySelector('[data-checkout-plan-btn]');
+      if (checkoutBtn) {
+        checkoutBtn.onclick = () => startPlanCheckout(p.id);
+      }
+    };
+
+    renderCards();
     planModal.classList.add('is-open');
   }
 

@@ -4264,6 +4264,10 @@ function render(now) {
       }
     }
 
+    if (isExporting && window.__rgExportWatermarkActive && typeof drawExportWatermark === 'function') {
+      drawExportWatermark(ctx, canvas.width, canvas.height, Boolean(window.__rgExportDiagonalDraft));
+    }
+
     updateUI();
     // Keep the on-canvas quote editor positioned/visible every frame (also when paused)
     if (typeof syncQuoteCardCanvasOverlay === 'function') syncQuoteCardCanvasOverlay();
@@ -15203,6 +15207,57 @@ function updateExportTelemetry() {
   }
 }
 
+function drawExportWatermark(targetCtx, w, h, includeDiagonalDraft = false) {
+  if (!targetCtx || !w || !h) return;
+  targetCtx.save();
+
+  if (includeDiagonalDraft) {
+    targetCtx.save();
+    targetCtx.translate(w / 2, h / 2);
+    targetCtx.rotate(-0.42);
+    targetCtx.font = `700 ${Math.max(14, Math.round(h * 0.022))}px "Space Grotesk", Inter, sans-serif`;
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.11)';
+    targetCtx.textAlign = 'center';
+    targetCtx.textBaseline = 'middle';
+    const stepX = Math.max(260, w * 0.38);
+    const stepY = Math.max(160, h * 0.28);
+    for (let x = -w; x <= w; x += stepX) {
+      for (let y = -h; y <= h; y += stepY) {
+        targetCtx.fillText('REGAARDER · PREVIEW', x, y);
+      }
+    }
+    targetCtx.restore();
+  }
+
+  const scale = Math.max(0.75, h / 1080);
+  const padX = Math.round(24 * scale);
+  const padY = Math.round(22 * scale);
+  const fontSize = Math.round(18 * scale);
+  const pillH = Math.round(34 * scale);
+  const pillW = Math.round(156 * scale);
+  const x = w - padX - pillW;
+  const y = h - padY - pillH;
+
+  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  targetCtx.beginPath();
+  if (typeof targetCtx.roundRect === 'function') {
+    targetCtx.roundRect(x, y, pillW, pillH, Math.round(8 * scale));
+  } else {
+    targetCtx.rect(x, y, pillW, pillH);
+  }
+  targetCtx.fill();
+
+  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  targetCtx.shadowBlur = 4;
+  targetCtx.shadowOffsetY = 1;
+  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
+  targetCtx.font = `600 ${fontSize}px "Space Grotesk", Inter, sans-serif`;
+  targetCtx.textAlign = 'center';
+  targetCtx.textBaseline = 'middle';
+  targetCtx.fillText('REGAARDER', x + pillW / 2, y + pillH / 2 + 1);
+  targetCtx.restore();
+}
+
 function openExportStudioModal(e) {
   if (e) {
     e.preventDefault();
@@ -15229,6 +15284,7 @@ function openExportStudioModal(e) {
   } catch(err) {
     console.warn('Telemetry update error:', err);
   }
+  window.RegaarderExportDecision?.refresh?.();
 }
 
 function closeExportStudioModal() {
@@ -15267,6 +15323,7 @@ function initExportStudioUI() {
       card.classList.add('active');
       exportStudioConfig.aspectRatio = card.dataset.ratio || '16:9';
       updateExportTelemetry();
+      window.RegaarderExportDecision?.refresh?.();
     });
   });
 
@@ -15277,6 +15334,7 @@ function initExportStudioUI() {
       chip.classList.add('active');
       exportStudioConfig.resolution = parseInt(chip.dataset.res, 10) || 1080;
       updateExportTelemetry();
+      window.RegaarderExportDecision?.refresh?.();
     });
   });
 
@@ -15334,6 +15392,32 @@ function initExportStudioUI() {
 // Master Render Pipeline with FFmpeg Hardware Transcode
 async function startStudioExport() {
   if (isExporting) return;
+
+  const evalData = await window.RegaarderExportDecision?.evaluateCurrentExport?.(exportStudioConfig);
+  const forcedFree = Boolean(window.__rgForceFreeWatermarkedExport);
+  window.__rgForceFreeWatermarkedExport = false;
+
+  if (evalData) {
+    if (!evalData.canExportClean && !forcedFree) {
+      if (evalData.requiresAuth) {
+        window.RegaarderEntitlements?.requireAuthForAction?.(
+          'Sign in to keep your project synced and export.',
+          () => window.RegaarderExportDecision?.refresh?.()
+        );
+        return;
+      }
+      if (!evalData.canExportFreeWatermarked) {
+        window.RegaarderExportDecision?.showFailureRecovery?.('Monthly free export allowance reached. Upgrade to continue exporting.');
+        return;
+      }
+      exportStudioConfig.resolution = Math.min(exportStudioConfig.resolution || 720, evalData.maxAllowedResolution || 720);
+    }
+    window.__rgExportWatermarkActive = Boolean(evalData.watermarkRequired || forcedFree);
+    window.__rgExportDiagonalDraft = Boolean((evalData.missingEntitlements || []).length > 0 && !evalData.canExportClean);
+  } else {
+    window.__rgExportWatermarkActive = true;
+    window.__rgExportDiagonalDraft = false;
+  }
 
   const btnStart = document.getElementById('btn-export-start');
   const progressBox = document.getElementById('export-progress-container');
@@ -15545,18 +15629,40 @@ async function startStudioExport() {
       if (finalDownloadUrl.startsWith('blob:')) URL.revokeObjectURL(finalDownloadUrl);
     }, 4000);
 
+    window.RegaarderExportDecision?.recordExportHistory?.({
+      filename: finalFilename,
+      url: finalDownloadUrl,
+      resolution: exportStudioConfig.resolution,
+      aspectRatio: exportStudioConfig.aspectRatio,
+      watermarked: Boolean(window.__rgExportWatermarkActive)
+    });
+    fetch('/api/entitlements/record-export', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ watermarked: Boolean(window.__rgExportWatermarkActive) })
+    })
+      .then(() => window.RegaarderEntitlements?.refresh?.())
+      .catch(() => {});
+
     showTextTimingAlert(`Video exported successfully: ${finalFilename}!`, 'success');
     setTimeout(() => showTextTimingAlert(''), 4500);
 
   } catch (err) {
     if (!exportCancelRequested) {
       console.error('Export Error:', err);
-      alert(`Export Failed: ${err.message}`);
+      if (window.RegaarderExportDecision?.showFailureRecovery) {
+        window.RegaarderExportDecision.showFailureRecovery(err.message);
+      } else {
+        alert(`Export Failed: ${err.message}`);
+      }
     } else {
       showTextTimingAlert('Export cancelled.', 'info');
       setTimeout(() => showTextTimingAlert(''), 2000);
     }
   } finally {
+    window.__rgExportWatermarkActive = false;
+    window.__rgExportDiagonalDraft = false;
     // Restore Canvas Dimensions & UI
     canvas.width = origW;
     canvas.height = origH;

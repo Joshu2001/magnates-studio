@@ -20,7 +20,8 @@ function emptyStore() {
     sessions: {},
     magicLinks: {},
     cloudProjects: {},
-    usageByUserMonth: {}
+    usageByUserMonth: {},
+    funnelEvents: []
   };
 }
 
@@ -244,6 +245,20 @@ class AuthStore {
     return this.store.usageByUserMonth[key] || { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
   }
 
+  recordUserExport(userId, { watermarked = true } = {}) {
+    if (!userId) return { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+    const key = `${userId}:${currentMonthKey()}`;
+    const current = this.store.usageByUserMonth[key] || { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+    const next = {
+      exportsThisMonth: current.exportsThisMonth + 1,
+      premiumAssetsThisMonth: current.premiumAssetsThisMonth + (watermarked ? 0 : 1),
+      lastExportAt: Date.now()
+    };
+    this.store.usageByUserMonth[key] = next;
+    this._save();
+    return next;
+  }
+
   saveUserProject(userId, projectState) {
     if (!userId) return { ok: false, status: 401, error: 'Authentication required' };
     if (!projectState || typeof projectState !== 'object') {
@@ -275,6 +290,60 @@ class AuthStore {
   getUserProject(userId, projectId) {
     if (!userId || !projectId) return null;
     return this.store.cloudProjects[userId]?.[projectId] || null;
+  }
+
+  updateUserBilling(userId, patch = {}) {
+    const user = this.store.users[userId];
+    if (!user) return { ok: false, status: 404, error: 'User not found' };
+    if (patch.planId) user.planId = patch.planId;
+    if (patch.stripeCustomerId) user.stripeCustomerId = patch.stripeCustomerId;
+    if (patch.stripeSubscriptionId) user.stripeSubscriptionId = patch.stripeSubscriptionId;
+    if (patch.subscriptionStatus) user.subscriptionStatus = patch.subscriptionStatus;
+    if (patch.addPackId) {
+      user.ownedPacks = Array.isArray(user.ownedPacks) ? user.ownedPacks : [];
+      if (!user.ownedPacks.includes(patch.addPackId)) {
+        user.ownedPacks.push(patch.addPackId);
+      }
+    }
+    this._save();
+    return { ok: true, user: sanitizeUser(user) };
+  }
+
+  findUserByStripeCustomerId(customerId) {
+    if (!customerId) return null;
+    const found = Object.values(this.store.users).find((u) => u.stripeCustomerId === customerId);
+    return found ? sanitizeUser(found) : null;
+  }
+
+  recordFunnelEvent(evt = {}) {
+    if (!Array.isArray(this.store.funnelEvents)) this.store.funnelEvents = [];
+    const entry = {
+      id: 'evt_' + crypto.randomBytes(6).toString('hex'),
+      event: String(evt.event || 'unknown'),
+      variant: evt.variant || 'core',
+      userId: evt.userId || null,
+      sessionId: evt.sessionId || null,
+      meta: evt.meta && typeof evt.meta === 'object' ? evt.meta : {},
+      timestamp: Date.now()
+    };
+    this.store.funnelEvents.push(entry);
+    if (this.store.funnelEvents.length > 2000) {
+      this.store.funnelEvents = this.store.funnelEvents.slice(-2000);
+    }
+    this._save();
+    return entry;
+  }
+
+  getFunnelSummary() {
+    const events = Array.isArray(this.store.funnelEvents) ? this.store.funnelEvents : [];
+    const byEvent = {};
+    const byVariant = {};
+    for (const e of events) {
+      byEvent[e.event] = (byEvent[e.event] || 0) + 1;
+      if (!byVariant[e.variant]) byVariant[e.variant] = {};
+      byVariant[e.variant][e.event] = (byVariant[e.variant][e.event] || 0) + 1;
+    }
+    return { totalEvents: events.length, byEvent, byVariant };
   }
 }
 

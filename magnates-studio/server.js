@@ -46,7 +46,14 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
-app.use(express.json({ limit: '100mb' }));
+app.use(express.json({
+  limit: '100mb',
+  verify: (req, _res, buf) => {
+    if (req.originalUrl === '/api/webhooks/stripe') {
+      req.rawBody = buf;
+    }
+  }
+}));
 // Fast in-memory gzip + ETag revalidation for static text assets (cuts ~5MB transfer by ~75%)
 const publicRoot = path.join(__dirname, 'public');
 const gzipCache = new Map();
@@ -263,9 +270,15 @@ app.get('/api/media', (req, res) => {
 const projectFile = path.join(__dirname, 'project_state.json');
 
 // Pricing, Entitlements, Auth & Cloud Project Sync (Steps 1 & 2)
-const { getPlanCatalog, LICENSE_TYPES } = require('./lib/pricing-config');
+const { getPlanCatalog, getAssetPackCatalog, LICENSE_TYPES } = require('./lib/pricing-config');
 const { resolveUserEntitlements, evaluateProjectExportEntitlement } = require('./lib/entitlements');
 const { AuthStore } = require('./lib/auth-store');
+const {
+  isStripeConfigured,
+  createCheckoutSession,
+  createCustomerPortalSession,
+  verifyStripeWebhookSignature
+} = require('./lib/stripe-billing');
 const authStore = new AuthStore();
 
 function parseSessionToken(req) {
@@ -298,8 +311,113 @@ app.get('/api/pricing/plans', (_req, res) => {
   res.json({
     success: true,
     plans: getPlanCatalog(),
-    licenseTypes: Object.values(LICENSE_TYPES)
+    packs: getAssetPackCatalog(),
+    licenseTypes: Object.values(LICENSE_TYPES),
+    stripeEnabled: isStripeConfigured()
   });
+});
+
+app.post('/api/billing/checkout', async (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Sign in required before checkout.' });
+  }
+  const { planId = null, packId = null, returnTo = 'export' } = req.body || {};
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const session = await createCheckoutSession({
+    user: req.currentUser,
+    planId,
+    packId,
+    origin,
+    returnTo
+  });
+  if (!session.ok) {
+    return res.status(session.status || 400).json({ success: false, error: session.error });
+  }
+  res.json({ success: true, ...session });
+});
+
+app.post('/api/billing/checkout/complete-test', (req, res) => {
+  if (isStripeConfigured()) {
+    return res.status(403).json({ success: false, error: 'Test checkout completion is disabled when Stripe is live.' });
+  }
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Authentication required.' });
+  }
+  const { planId = null, packId = null } = req.body || {};
+  const updated = authStore.updateUserBilling(req.currentUser.id, {
+    ...(planId ? { planId, subscriptionStatus: 'active' } : {}),
+    ...(packId ? { addPackId: packId } : {})
+  });
+  if (!updated.ok) return res.status(updated.status || 400).json({ success: false, error: updated.error });
+  const usage = authStore.getUserUsage(updated.user.id);
+  res.json({
+    success: true,
+    user: updated.user,
+    entitlements: resolveUserEntitlements(updated.user, usage)
+  });
+});
+
+app.post('/api/billing/portal', async (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Authentication required.' });
+  }
+  const origin = `${req.protocol}://${req.get('host')}`;
+  const result = await createCustomerPortalSession({
+    stripeCustomerId: req.currentUser.stripeCustomerId,
+    origin
+  });
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  res.json({ success: true, ...result });
+});
+
+app.post('/api/webhooks/stripe', (req, res) => {
+  const sig = req.headers['stripe-signature'];
+  const verified = verifyStripeWebhookSignature(req.rawBody || JSON.stringify(req.body), sig);
+  if (!verified.ok) {
+    return res.status(400).json({ success: false, error: verified.error });
+  }
+
+  const event = req.body || {};
+  const type = event.type;
+  const obj = event.data?.object || {};
+
+  if (type === 'checkout.session.completed') {
+    const userId = obj.client_reference_id || obj.metadata?.userId;
+    const planId = obj.metadata?.planId || null;
+    const packId = obj.metadata?.packId || null;
+    if (userId) {
+      authStore.updateUserBilling(userId, {
+        ...(planId ? { planId, subscriptionStatus: 'active' } : {}),
+        ...(packId ? { addPackId: packId } : {}),
+        ...(obj.customer ? { stripeCustomerId: obj.customer } : {}),
+        ...(obj.subscription ? { stripeSubscriptionId: obj.subscription } : {})
+      });
+    }
+  } else if (type === 'customer.subscription.deleted') {
+    const user = authStore.findUserByStripeCustomerId(obj.customer);
+    if (user) {
+      authStore.updateUserBilling(user.id, { planId: 'free', subscriptionStatus: 'canceled' });
+    }
+  }
+
+  res.json({ received: true });
+});
+
+app.post('/api/analytics/event', (req, res) => {
+  const { event, variant, sessionId, meta } = req.body || {};
+  if (!event) return res.status(400).json({ success: false, error: 'Event name required' });
+  const recorded = authStore.recordFunnelEvent({
+    event,
+    variant,
+    sessionId,
+    meta,
+    userId: req.currentUser?.id || null
+  });
+  res.json({ success: true, event: recorded });
+});
+
+app.get('/api/analytics/summary', (_req, res) => {
+  res.json({ success: true, summary: authStore.getFunnelSummary() });
 });
 
 app.get('/api/entitlements', (req, res) => {
@@ -315,6 +433,19 @@ app.post('/api/entitlements/evaluate', (req, res) => {
   const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
   const evaluation = evaluateProjectExportEntitlement(req.currentUser, usage, req.body || {});
   res.json({ success: true, ...evaluation });
+});
+
+app.post('/api/entitlements/record-export', (req, res) => {
+  if (!req.currentUser) {
+    return res.json({ success: true, recorded: false, anonymous: true });
+  }
+  const usage = authStore.recordUserExport(req.currentUser.id, req.body || {});
+  res.json({
+    success: true,
+    recorded: true,
+    usage,
+    entitlements: resolveUserEntitlements(req.currentUser, usage)
+  });
 });
 
 app.get('/api/auth/me', (req, res) => {

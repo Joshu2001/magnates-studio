@@ -214,13 +214,58 @@ function getAssetRightsMetadata(item = {}) {
   };
 }
 
+const ASSET_PACKS = Object.freeze({
+  doc_investigative_pack: {
+    id: 'doc_investigative_pack',
+    name: 'Documentary & Investigative Pack',
+    tagline: 'One-time license for maps, dossiers, evidence boards, and courtroom visuals',
+    priceCents: 2900,
+    billingInterval: 'one_time',
+    licenseType: 'pack_one_time',
+    commercialRights: true
+  },
+  motion_3d_pack: {
+    id: 'motion_3d_pack',
+    name: 'Spatial 3D Motion Pack',
+    tagline: 'One-time license for 3D scene templates and parallax rigs without a subscription',
+    priceCents: 3900,
+    billingInterval: 'one_time',
+    licenseType: 'pack_one_time',
+    commercialRights: true
+  }
+});
+
+function getPackDisclosure(packId) {
+  const pack = ASSET_PACKS[packId];
+  if (!pack) return null;
+  const billedToday = formatUsd(pack.priceCents);
+  return {
+    packId: pack.id,
+    billedToday,
+    intervalLabel: `${billedToday} one-time purchase`,
+    renewalSummary: 'No recurring charges. Perpetual commercial export license for included pack assets.',
+    cancellationPolicy: 'One-time purchase; no subscription to cancel.',
+    refundPolicy: 'Taxes calculated at checkout where applicable. Eligible for 7-day refund if no pack assets were exported.'
+  };
+}
+
+function getAssetPackCatalog() {
+  return Object.values(ASSET_PACKS).map((pack) => ({
+    ...pack,
+    disclosure: getPackDisclosure(pack.id)
+  }));
+}
+
 module.exports = {
   PLANS,
+  ASSET_PACKS,
   LICENSE_TYPES,
   TIER_RANK,
   formatUsd,
   getBillingDisclosure,
   getPlanCatalog,
+  getPackDisclosure,
+  getAssetPackCatalog,
   normalizeTier,
   getAssetRightsMetadata
 };
