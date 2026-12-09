@@ -3775,7 +3775,7 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 /* ==================== STEP 3: CATALOG BADGES, DRAFT WATERMARK & PRO GATING ==================== */
 .rm-tier-badge {
   position: absolute;
-  top: 10px;
+  bottom: 10px;
   left: 10px;
   z-index: 6;
   display: inline-flex;

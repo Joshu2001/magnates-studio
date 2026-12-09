@@ -249,14 +249,18 @@
    };
    notifWrap.querySelector('[data-notif-read-all]')?.addEventListener('click',()=>markNotifRead(null));
    notifListEl?.addEventListener('click',e=>{const btn=e.target.closest('[data-notif-id]');if(btn)markNotifRead(btn.dataset.notifId);});
-   if(typeof EventSource!=='undefined'){
-     const es=new EventSource('/api/notifications/stream');
-     es.addEventListener('init',e=>{try{const d=JSON.parse(e.data);renderNotifs(d.notifications,d.unreadCount);}catch(_){}});
+   fetch('/api/notifications').then(r=>r.json()).then(d=>{if(d?.ok)renderNotifs(d.notifications,d.unreadCount);}).catch(()=>{});
+   const startNotifStream=()=>{
+     if(typeof EventSource==='undefined')return;
+     let errCount=0;
+     const es=new EventSource(window.rgUrl?window.rgUrl('/api/notifications/stream'):'/api/notifications/stream');
+     es.addEventListener('init',e=>{errCount=0;try{const d=JSON.parse(e.data);renderNotifs(d.notifications,d.unreadCount);}catch(_){}});
      es.addEventListener('notification',e=>{try{const d=JSON.parse(e.data);if(d.item)renderNotifs([d.item,...notifItems.filter(x=>x.id!==d.item.id)],d.unreadCount);}catch(_){}});
      es.addEventListener('sync',e=>{try{const d=JSON.parse(e.data);renderNotifs(d.notifications,d.unreadCount);}catch(_){}});
-   }else{
-     fetch('/api/notifications').then(r=>r.json()).then(d=>{if(d?.ok)renderNotifs(d.notifications,d.unreadCount);}).catch(()=>{});
-   }
+     es.onerror=()=>{errCount++;if(errCount>=2)es.close();};
+   };
+   if(document.readyState==='complete')setTimeout(startNotifStream,150);
+   else window.addEventListener('load',()=>setTimeout(startNotifStream,150),{once:true});
  }
 
  // Floating bottom-right Customer Support Module (?)
