@@ -7,12 +7,33 @@
     ['GREAT','HISTORY','',4,.15,.50], ['','NEXT','MOTION',4,.35,.30],
     ['','19 SEPTEMBER','IN THE CINEMA',4,0,.08]
   ].map(([kicker,title,footer,duration,zoom,texture],i)=>({
-    kicker,title,footer,duration,zoom,texture,spacing:i===7?.03:.16,
-    size:i===8?.043:i===7?.075:.074,tint:i===8?'#08080a':'#17607e',ink:'#e3e8f2',media:''
+    kicker,title,footer,duration,zoom,texture,spacing:i===7?.03:i===8?.12:.32,
+    size:i===8?.043:i===7?.075:.074,tint:i===8?'#08080a':'#17607e',ink:'#e3e8f2',media:'',shimmer:i===8?.12:.8,shimmerSpeed:1,shimmerDirection:22,grain:.72,light:.75,vignette:.78
   }));
   const cards = data => defaults.map((card,i)=>({...card,...data?.cards?.[i]}));
   const duration = data => cards(data).reduce((sum,card)=>sum+card.duration,0);
   const media = new Map();
+  let grainMap;
+  function atmosphereTexture(){
+    if(grainMap)return grainMap;
+    grainMap=document.createElement('canvas');
+    grainMap.width=480;grainMap.height=270;
+    const ctx=grainMap.getContext('2d');
+    let seed=817;
+    const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+    for(const [width,height,opacity] of [[12,7,.52],[48,27,.32],[480,270,.24]]){
+      const layer=document.createElement('canvas');
+      layer.width=width;layer.height=height;
+      const paint=layer.getContext('2d'), pixels=paint.createImageData(width,height);
+      for(let i=0;i<pixels.data.length;i+=4){
+        const value=random()*255;
+        pixels.data.set([value,value,value,255],i);
+      }
+      paint.putImageData(pixels,0,0);ctx.globalAlpha=opacity;
+      ctx.drawImage(layer,0,0,480,270);
+    }
+    return grainMap;
+  }
   function background(ctx,w,h,card,t) {
     ctx.fillStyle='#040509'; ctx.fillRect(0,0,w,h);
     if(card.media && !media.has(card.media)){
@@ -24,15 +45,25 @@
       ctx.drawImage(image,(w-image.width*scale)/2,(h-image.height*scale)/2,image.width*scale,image.height*scale);
       return;
     }
-    for(let i=0;i<5;i++){
-      const x=w*(.19+i*.15+Math.sin(t*.7+i)*.025);
-      const glow=ctx.createRadialGradient(x,-h*.10,0,x,-h*.10,h*.81);
-      glow.addColorStop(0,card.tint+'86');glow.addColorStop(1,card.tint+'00');
+    ctx.save();
+    ctx.globalAlpha=card.light;
+    for(const [origin,strength] of [[.27,'75'],[.69,'a8']]){
+      const x=w*(origin+Math.sin(t*.36)*.018);
+      const glow=ctx.createRadialGradient(x,-h*.12,0,x,-h*.12,h*.97);
+      glow.addColorStop(0,card.tint+strength);glow.addColorStop(1,card.tint+'00');
       ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
     }
-    ctx.fillStyle='#bfd4e82c';
-    for(let i=0;i<110;i++)ctx.fillRect((i*179+t*9)%w,(i*73-t*6+h)%h,1,1);
+    ctx.globalAlpha=card.grain*.48;
+    ctx.globalCompositeOperation='soft-light';
+    ctx.drawImage(atmosphereTexture(),0,0,w,h);
+    ctx.globalCompositeOperation='source-over';
+    ctx.globalAlpha=card.vignette;
+    const edges=ctx.createRadialGradient(w/2,h*.40,h*.13,w/2,h*.40,w*.53);
+    edges.addColorStop(0,'transparent');edges.addColorStop(1,'#000');
+    ctx.fillStyle=edges;ctx.fillRect(0,0,w,h);
+    ctx.restore();
   }
+
   function line(ctx,text,x,y,size,spacing,width,weight) {
     ctx.font=weight+' '+size+'px "Barlow Condensed","Arial Narrow",sans-serif';
     ctx.letterSpacing=spacing+'px';
@@ -50,15 +81,51 @@
     background(ctx,w,h,card,t);
     ctx.globalAlpha=Math.min(1,(card.duration-t)/.65,t*9+.16);
     ctx.fillStyle=card.ink;
-    const zoom=1+card.zoom*Math.exp(-4*t), size=h*card.size*zoom;
-    line(ctx,card.kicker,w/2,h*.466,h*.028,w*.002,w*.9,400);
-    const steel=ctx.createLinearGradient(0,h*.55-size,0,h*.55);
-    for(let i=0;i<=32;i++){
-      const strength=(.12+.5*Math.pow(Math.sin(i*7.79+index),6))*card.texture;
-      steel.addColorStop(i/32,'color-mix(in srgb, '+card.ink+' '+(100-strength*100)+'%, #0a111a)');
+    const zoom=1+card.zoom*Math.exp(-4*t), size=h*card.size*zoom*1.75;
+    line(ctx,card.kicker,w/2,h*.447,h*.037,w*.002,w*.9,400);
+    const baseline=h*.57;
+    ctx.save();
+    ctx.translate(w/2,baseline);
+    ctx.scale(.79,1);
+    ctx.font='700 '+size+'px "Barlow Condensed","Liberation Sans Narrow","Arial Narrow",sans-serif';
+    ctx.letterSpacing=size*card.spacing+'px';
+    ctx.textAlign='center';
+    ctx.lineJoin='round';
+    const titleWidth=w*.93/.79;
+    const bevel=Math.max(.8,size*.028);
+    ctx.shadowColor='#000b';ctx.shadowBlur=size*.17;ctx.shadowOffsetY=size*.07;
+    ctx.strokeStyle='#172338';ctx.lineWidth=bevel*2.7;
+    ctx.strokeText(card.title,0,bevel,titleWidth);
+    ctx.shadowColor='transparent';
+    const rim=ctx.createLinearGradient(0,-size*.72,0,0);
+    rim.addColorStop(0,'#fbfdff');rim.addColorStop(.48,'#9daac0');rim.addColorStop(1,'#e1e8f5');
+    ctx.strokeStyle=rim;ctx.lineWidth=bevel*1.45;
+    ctx.strokeText(card.title,0,0,titleWidth);
+    const face=ctx.createLinearGradient(0,-size*.76,0,0);
+    face.addColorStop(0,card.ink);
+    face.addColorStop(.34,'color-mix(in srgb, '+card.ink+', #24344e '+card.texture*55+'%)');
+    face.addColorStop(.56,card.ink);
+    face.addColorStop(1,'color-mix(in srgb, '+card.ink+', #24344e '+card.texture*38+'%)');
+    ctx.fillStyle=face;
+    ctx.fillText(card.title,0,0,titleWidth);
+    if(card.shimmer>0){
+      const travel=Math.sin(t*card.shimmerSpeed*1.8)*w*.28;
+      const angle=card.shimmerDirection*Math.PI/180;
+      const band=size*.95;
+      const reflection=ctx.createLinearGradient(travel-band*Math.cos(angle),-size*.35-band*Math.sin(angle),
+        travel+band*Math.cos(angle),-size*.35+band*Math.sin(angle));
+      reflection.addColorStop(0,'transparent');
+      reflection.addColorStop(.27,'rgba(24,40,61,'+card.shimmer*.65+')');
+      reflection.addColorStop(.42,'rgba(124,162,204,'+card.shimmer*.38+')');
+      reflection.addColorStop(.52,'rgba(255,255,255,'+card.shimmer*.94+')');
+      reflection.addColorStop(.66,'rgba(209,232,255,'+card.shimmer*.36+')');
+      reflection.addColorStop(1,'transparent');
+      ctx.fillStyle=reflection;
+      ctx.fillText(card.title,0,0,titleWidth);
+      ctx.strokeStyle=reflection;ctx.lineWidth=bevel*.68;
+      ctx.strokeText(card.title,0,0,titleWidth);
     }
-    ctx.fillStyle=steel;
-    line(ctx,card.title,w/2,h*.55,size,size*card.spacing,w*.96,700);
+    ctx.restore();
     ctx.fillStyle=card.ink;
     line(ctx,card.footer,w/2,h*.60,h*(index===7?.044:.028),w*.004,w*.9,500);
     ctx.restore();
@@ -109,6 +176,9 @@
       ['kicker','Small title','text'],['title','Main title','text'],['footer','Bottom line','text'],
       ['ink','Text color','color'],['tint','Atmosphere color','color'],['size','Title size','range',.02,.16,.002],
       ['spacing','Letter spacing','range',0,.45,.01],['texture','Metal texture','range',0,1,.01],
+      ['shimmer','Reflection intensity','range',0,1,.01],['shimmerSpeed','Reflection speed','range',0,3,.05],
+      ['shimmerDirection','Reflection angle','range',-75,75,1],['grain','Background texture','range',0,1,.01],
+      ['light','Atmosphere lighting','range',0,1,.01],['vignette','Vignette','range',0,1,.01],
       ['zoom','Entrance zoom','range',0,3,.05],['duration','Card duration (seconds)','number',1,20,.1]
     ]){
       const input=document.createElement('input');
