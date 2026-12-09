@@ -416,9 +416,81 @@
   }
 
   const OBJECT_FINISHES = ['Original', ...Object.keys(glassAssets)];
+  const sceneBackgrounds = {
+    'Original':'#050507', 'Midnight blue':'#101b39', 'Charcoal studio':'#22242a',
+    'Warm paper':'#cbbda1', 'Deep plum':'#26142f'
+  };
+  const objectPreviewMarkup = '<canvas data-object-style-preview width="360" height="180" aria-label="Selected style preview" style="width:100%;height:auto;display:block;border-radius:8px;background:#0f1420"></canvas>';
+  let previewInstance;
+
+  function previewObject(canvas, node, time = null, duration = 8) {
+    if (!canvas || !node) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const artwork = node.type === 'card' ? buildCardCanvas(node, false)
+      : node.type === 'text' ? buildFloatingTextCanvas(node)
+      : !node.type ? buildChapterPlaqueCanvas(node, false) : null;
+    if (artwork && time == null && !['Crystal block','Curved engraved glass','Engraved crystal','Photo slab'].includes(node.surface)) {
+      const scale = Math.min(canvas.width / artwork.width, canvas.height / artwork.height);
+      const width = artwork.width * scale, height = artwork.height * scale;
+      ctx.drawImage(artwork,(canvas.width-width)/2,(canvas.height-height)/2,width,height);
+      return;
+    }
+    if (!window.THREE) {
+      if (artwork) ctx.drawImage(artwork,0,0,canvas.width,canvas.height);
+      return;
+    }
+    if (!previewInstance) {
+      const buffer = document.createElement('canvas');
+      buffer.width = 360;
+      buffer.height = 180;
+      try {
+        previewInstance = createThreeInstance(buffer,'aureate',defaults.aureate);
+      } catch {
+        if (artwork) ctx.drawImage(artwork,0,0,canvas.width,canvas.height);
+        return;
+      }
+      const {scene,nodesGroup} = previewInstance;
+      scene.children.filter(object => object !== nodesGroup && !object.isLight).forEach(object => { object.visible = false; });
+      scene.background.set('#0f1420');
+      scene.fog = null;
+      scene.add(new window.THREE.HemisphereLight(0xddeeff,0x43334d,2));
+    }
+    const inst = previewInstance;
+    const sample = {...node, kicker:node.kicker ?? node.code, id:'style-preview', type:node.type || 'card', position:{x:0,y:0,z:0}, rotationY:0, scale:1};
+    syncNodesToInstance(inst,{nodes:[sample]});
+    const object = inst.nodesGroup.children[0];
+    applyObjectMotion(object,time ?? 0,duration,time == null);
+    const distance = Math.max(8, Number(node.glassWidth ?? 1)*6.5, Number(node.glassHeight ?? 1)*6.5);
+    inst.camera.position.set(distance*.46,distance*.22,distance);
+    inst.camera.lookAt(0,0,0);
+    inst.renderer.render(inst.scene,inst.camera);
+    ctx.drawImage(inst.renderer.domElement,0,0,canvas.width,canvas.height);
+  }
+
+  function bindStylePreview(section, node) {
+    const canvas = section.querySelector('[data-object-style-preview]');
+    const update = () => previewObject(canvas,node);
+    if (canvas) {
+      update();
+      const onLoad = () => {
+        if (canvas.isConnected) update();
+        else window.removeEventListener('flythrough-glass-loaded',onLoad);
+      };
+      window.addEventListener('flythrough-glass-loaded',onLoad);
+    }
+    return update;
+  }
+
   function glassControls(node, attribute = 'k') {
+    const isShape = node.type && !['card','text'].includes(node.type);
+    const label = isShape ? 'Shape material' : node.type === 'text' ? 'Text treatment' : 'Card style';
+    const styles = isShape ? OBJECT_FINISHES.filter(style => !['Whiteboard','Paper','Photo slab'].includes(style)) : OBJECT_FINISHES;
     return `
-            <div class="rg-field-group"><label class="rg-field-label">Surface finish</label><select class="rg-select" data-${attribute}="surface">${OBJECT_FINISHES.map(v=>`<option ${node.surface===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div class="rg-field-group"><label class="rg-field-label">${label}</label><select class="rg-select" data-${attribute}="surface">${styles.map(v=>`<option ${node.surface===v?'selected':''}>${v}</option>`).join('')}</select>
+              ${objectPreviewMarkup}
+            </div>
+            <details><summary>Fine tune style</summary>
             <div class="rg-field-group"><label class="rg-field-label">Frame / edge</label><select class="rg-select" data-${attribute}="frameStyle">${['Original','None','Clear glass','Tinted glass','Beveled crystal','Frosted glass'].map(v=>`<option ${((node.frameStyle||'Original')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
             <label class="rg-field-group"><span class="rg-field-label">Glass rendering</span><select class="rg-select" data-${attribute}="glassRenderer"><option>Asset</option><option ${node.glassRenderer === 'Procedural' ? 'selected' : ''}>Procedural</option></select></label>
             ${[
@@ -436,6 +508,7 @@
             ` : ''}
             <div class="rg-field-group"><label class="rg-field-label">Glass tint</label><input type="color" class="rg-color-input" data-${attribute}="glassTint" value="${node.glassTint||'#a9c9ec'}"></div>
             <div class="rg-field-group"><label class="rg-field-label">Glass opacity / thickness</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="range" min="0.1" max="1" step=".05" data-${attribute}="glassOpacity" value="${node.glassOpacity??.78}"><input type="range" min=".04" max="1.1" step=".02" data-${attribute}="glassThickness" value="${node.glassThickness??.34}"></div></div>
+            </details>
     `;
   }
 
@@ -444,7 +517,7 @@
     const start = Math.max(0, Number(node.motionDelay || 0));
     const length = Math.max(.1, Number(node.motionDuration || .8));
     const end = Math.max(start, Number(node.exitAt ?? (duration - length)));
-    if (node.objectExit && time >= end) return { effect: node.objectExit, p: Math.max(0, Math.min(1, (time-end)/length)), exiting:true };
+    if (node.objectExit && node.objectExit !== 'None' && time >= end) return { effect: node.objectExit, p: Math.max(0, Math.min(1, (time-end)/length)), exiting:true };
     if (node.objectEnter && time < start + length) return { effect: node.objectEnter, p: Math.max(0, Math.min(1, (time-start)/length)), exiting:false };
     return { effect:'None',p:1,exiting:false };
   };
@@ -462,6 +535,7 @@
         dustIntensity: Number(src.dustIntensity ?? base.dustIntensity),
         fogDensity: Number(src.fogDensity ?? base.fogDensity),
         bgColor: src.bgColor || base.bgColor,
+      backgroundStyle: src.backgroundStyle || 'Original',
         showRings: src.showRings !== undefined ? Boolean(src.showRings) : base.showRings,
         enableParallax: src.enableParallax !== undefined ? Boolean(src.enableParallax) : base.enableParallax,
         showPath: src.showPath !== undefined ? Boolean(src.showPath) : base.showPath,
@@ -474,6 +548,7 @@
       flySpeed: Number(src.flySpeed ?? base.flySpeed),
       fogDensity: Number(src.fogDensity ?? base.fogDensity),
       bgColor: src.bgColor || base.bgColor,
+      backgroundStyle: src.backgroundStyle || 'Original',
       dustCount: Number(src.dustCount ?? base.dustCount),
       showGrid: src.showGrid !== undefined ? Boolean(src.showGrid) : base.showGrid,
       showMonolith: src.showMonolith !== undefined ? Boolean(src.showMonolith) : base.showMonolith,
@@ -837,15 +912,20 @@
         tex.anisotropy = 4;
         const mesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 2.8), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
         const xOff = idx === 0 || idx === 4 ? 0 : (idx % 2 === 1 ? -2.8 : 2.8);
-        mesh.position.set(xOff, idx === 3 ? -0.9 : 0.4, (ch.z || 0) - 6);
-        mesh.rotation.y = xOff === 0 ? 0 : (xOff < 0 ? 0.14 : -0.14);
-        mesh.scale.set(Number(ch.glassWidth ?? 1), Number(ch.glassHeight ?? 1), 1);
-        mesh.userData = { chapterIdx: idx };
+        const group = new THREE.Group();
+        const position = {x:xOff, y:idx === 3 ? -.9 : .4, z:(ch.z || 0)-6};
+        const rotationY = xOff === 0 ? 0 : (xOff < 0 ? 8 : -8);
+        group.userData = {node:{...ch,position,rotationY},baseScale:1};
+        mesh.userData = { chapterIdx:idx, baseOpacity:1 };
+        group.add(mesh);
         if (wetSurfaces.has(ch.surface) && (ch.glassRenderer !== 'Procedural' || ch.surface === 'Condensation')) {
           const water = buildWaterPane(THREE, ch, 5.37, 2.63);
-          if (water) mesh.add(water);
+          if (water) {
+            water.userData.baseOpacity = water.material.opacity;
+            group.add(water);
+          }
         }
-        inst.nodesGroup.add(mesh);
+        inst.nodesGroup.add(group);
         inst.interactiveMeshes.push(mesh);
       });
     }
@@ -861,6 +941,43 @@
     }
   }
 
+  function applyObjectMotion(grp, tVal, dur, still = false) {
+    const node = grp.userData.node;
+    const motion = still ? {effect:'None',p:1,exiting:false} : objectMotionProgress(node,tVal,dur);
+    let amount = motion.p;
+    if (motion.exiting) amount = 1 - amount;
+    const hidden = !still && !motion.exiting && motion.p === 0 && node.objectEnter && node.objectEnter !== 'None';
+    grp.visible = !hidden;
+    const zoomFactor=['Zoom in','Zoom out'].includes(motion.effect) ? Math.max(.001, motion.effect === 'Zoom in' ? amount : (motion.exiting ? amount : 1-amount)) : 1;
+    grp.scale.setScalar((grp.userData.baseScale || 1) * zoomFactor);
+    grp.scale.x *= Number(node.glassWidth ?? 1);
+    grp.scale.y *= Number(node.glassHeight ?? 1);
+    updateWater(grp, tVal);
+    if (motion.effect === 'Wipe in' || motion.effect === 'Wipe out') grp.scale.x *= Math.max(.001, motion.effect === 'Wipe out' ? (motion.exiting ? amount : 1-amount) : amount);
+    grp.position.x = node.position.x; grp.position.y = node.position.y; grp.position.z = node.position.z;
+    for (const child of grp.children) {
+      if (!child.material) continue;
+      const fading = motion.effect === 'Fade in' || motion.effect === 'Fade out';
+      if (fading && !child.material.transparent) {
+        child.material.transparent = true;
+        child.material.needsUpdate = true;
+      }
+      child.material.opacity = (child.userData.baseOpacity ?? 1) * (fading ? amount : 1);
+    }
+
+    if (motion.effect === 'Slide left' || motion.effect === 'Slide right' || motion.effect === 'Rise' || motion.effect === 'Drop') {
+      const sign = motion.effect === 'Slide left' ? -1 : motion.effect === 'Slide right' ? 1 : 0;
+      const vertical = motion.effect === 'Rise' ? -1 : motion.effect === 'Drop' ? 1 : 0;
+      const distance = motion.exiting ? amount : 1-amount;
+      grp.position.x += sign * distance * 8; grp.position.y += vertical * distance * 5;
+    }
+    grp.rotation.y = (node.rotationY || 0) * Math.PI / 180;
+    if (motion.effect === 'Spin in' || (motion.exiting && motion.effect === 'Spin out')) grp.rotation.y = grp.rotation.y + (motion.effect === 'Spin in' ? (1-amount) : amount) * Math.PI * 2;
+    const loop=!still && node.objectLoop || 'None';
+    if (loop === 'Float') grp.position.y += Math.sin(tVal*1.4 + grp.position.z)*.18;
+    if (loop === 'Pulse') grp.scale.multiplyScalar(1 + Math.sin(tVal*4)*.045);
+  }
+
   function renderFrameToCanvas(canvas, mode, customData, timeSec, durationSec, isInteractiveStage) {
     const cfg = getEngineConfig(mode, customData);
     const dur = Math.max(0.5, Number(durationSec) || 8);
@@ -871,7 +988,7 @@
     if (isInteractiveStage && Math.abs(tVal - ist.lastTime) > 0.02 && window.topCustomizerState?.isPlaying) {
       ist.manualProgress = null;
     }
-    ist.lastTime = tVal;
+    if (isInteractiveStage) ist.lastTime = tVal;
 
     const autoProgress = Math.max(0, Math.min(1, (tVal * cfg.flySpeed) / dur));
     const progress = (isInteractiveStage && ist.manualProgress !== null) ? ist.manualProgress : autoProgress;
@@ -939,40 +1056,7 @@
       inst.nodesGroup.children.forEach((grp) => {
         const t = grp.userData.nodeType;
         const node = grp.userData.node;
-        if (node) {
-          const motion = objectMotionProgress(node, tVal, dur);
-          let amount = motion.p;
-          if (motion.exiting) amount = 1 - amount;
-          const hidden = !motion.exiting && motion.p === 0 && node.objectEnter && node.objectEnter !== 'None';
-          grp.visible = !hidden;
-          const zoomFactor=['Zoom in','Zoom out'].includes(motion.effect) ? Math.max(.001, motion.effect === 'Zoom in' ? amount : (motion.exiting ? amount : 1-amount)) : 1;
-          grp.scale.setScalar((grp.userData.baseScale || 1) * zoomFactor);
-          grp.scale.x *= Number(node.glassWidth ?? 1);
-          grp.scale.y *= Number(node.glassHeight ?? 1);
-          updateWater(grp, tVal);
-          if (motion.effect === 'Wipe in' || motion.effect === 'Wipe out') grp.scale.x *= Math.max(.001, motion.effect === 'Wipe out' ? (motion.exiting ? amount : 1-amount) : amount);
-          grp.position.x = node.position.x; grp.position.y = node.position.y; grp.position.z = node.position.z;
-          for (const child of grp.children) {
-            if (!child.material) continue;
-            const fading = motion.effect === 'Fade in' || motion.effect === 'Fade out';
-            if (fading && !child.material.transparent) {
-              child.material.transparent = true;
-              child.material.needsUpdate = true;
-            }
-            child.material.opacity = (child.userData.baseOpacity ?? 1) * (fading ? amount : 1);
-          }
-
-          if (motion.effect === 'Slide left' || motion.effect === 'Slide right' || motion.effect === 'Rise' || motion.effect === 'Drop') {
-            const sign = motion.effect === 'Slide left' ? -1 : motion.effect === 'Slide right' ? 1 : 0;
-            const vertical = motion.effect === 'Rise' ? -1 : motion.effect === 'Drop' ? 1 : 0;
-            const distance = motion.exiting ? amount : 1-amount;
-            grp.position.x += sign * distance * 8; grp.position.y += vertical * distance * 5;
-          }
-          if (motion.effect === 'Spin in' || (motion.exiting && motion.effect === 'Spin out')) grp.rotation.y = node.rotationY * Math.PI / 180 + (motion.effect === 'Spin in' ? (1-amount) : amount) * Math.PI * 2;
-          const loop=node.objectLoop || 'None';
-          if (loop === 'Float') grp.position.y += Math.sin(tVal*1.4 + grp.position.z)*.18;
-          if (loop === 'Pulse') grp.scale.multiplyScalar(1 + Math.sin(tVal*4)*.045);
-        }
+        if (node) applyObjectMotion(grp,tVal,dur);
 
         if (t === 'polyhedron') {
           grp.children.forEach((ch) => {
@@ -991,7 +1075,7 @@
         }
       });
     } else {
-      inst.nodesGroup.children.forEach(mesh => updateWater(mesh, tVal));
+      inst.nodesGroup.children.forEach(group => applyObjectMotion(group,tVal,dur));
       const camZ = 8 - progress * 156;
       const swayX = (cfg.motionStyle === 'Orbit Showcase' ? Math.sin(elapsed * 0.7) * 2.0 : Math.sin(elapsed * 0.55) * 0.45) + ox;
       const swayY = 0.5 + Math.cos(elapsed * 0.4) * 0.22 + oy;
@@ -1289,6 +1373,9 @@
   function openObjectInspector() {
     document.querySelector('.rg-inspector-tab[data-tab="content"]')?.click();
     document.querySelector('.rg-inspector-tab[data-tab="content"]')?.focus({preventScroll:true});
+    const preview = [...document.querySelectorAll('[data-object-style-preview]')]
+      .find(element => element.getClientRects().length);
+    preview?.parentElement.scrollIntoView({block:'nearest'});
   }
 
   function addEditToggle(wrap, canvas) {
@@ -1434,7 +1521,6 @@
           <div class="rg-field-group">
             <label class="rg-field-label">Active Node</label>
             <select class="rg-select" data-node-sel="1">${opts}</select>
-            <canvas data-role="node-preview" width="240" height="120" style="width:100%;height:96px;border-radius:8px;background:#070912;margin-top:6px;border:1px solid rgba(255,255,255,0.08);display:block;"></canvas>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
             <button type="button" data-add="card" class="rg-action-pill-btn is-accent">+ Card</button>
@@ -1442,6 +1528,13 @@
             <button type="button" data-add="ring" class="rg-action-pill-btn">+ Ring</button>
             <button type="button" data-del="${node.id}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
           </div>
+          <section style="margin-top:8px;">
+
+            <div class="rg-field-group"><label class="rg-field-label">Object type</label><select class="rg-select" data-k="type">${['card','text','ring','polyhedron','monolith'].map(t=>`<option value="${t}" ${node.type===t?'selected':''}>${({card:'Photo card',text:'3D text',ring:'Ring',polyhedron:'Crystal shape',monolith:'Monolith'})[t]}</option>`).join('')}</select></div>
+            ${glassControls(node)}
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],['showSubtitle','Subtitle'],['showRule','Accent bar']].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
+            <div class="rg-field-group"><label class="rg-field-label">Font</label><select class="rg-select" data-k="fontFamily">${['Inter','Space Grotesk','Montserrat','Oswald','Bebas Neue','Syne','Playfair Display','Cinzel','Cormorant Garamond','JetBrains Mono'].map(v=>`<option ${node.fontFamily===v?'selected':''}>${v}</option>`).join('')}</select></div>
+          </section>
           <div class="rg-field-group"><label class="rg-field-label">Kicker</label><input type="text" class="rg-input" data-k="kicker" value="${(node.kicker || '').replace(/"/g, '&quot;')}"></div>
           <div class="rg-field-group"><label class="rg-field-label">Headline</label><input type="text" class="rg-input" data-k="title" value="${(node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
           ${node.type === 'card' ? `
@@ -1449,13 +1542,6 @@
             <div class="rg-field-group"><label class="rg-field-label">Card Backdrop</label><div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div></div>
             <div class="rg-field-group"><label class="rg-field-label">Replace Card Image</label><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
           ` : ''}
-          <details style="margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;" open>
-            <summary style="font-size:11.5px;font-weight:600;color:#cbd5e1;cursor:pointer;">Object style &amp; layers</summary>
-            <div class="rg-field-group"><label class="rg-field-label">Object type</label><select class="rg-select" data-k="type">${['card','text','ring','polyhedron','monolith'].map(t=>`<option value="${t}" ${node.type===t?'selected':''}>${({card:'Photo card',text:'3D text',ring:'Ring',polyhedron:'Crystal shape',monolith:'Monolith'})[t]}</option>`).join('')}</select></div>
-            ${glassControls(node)}
-            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],['showSubtitle','Subtitle'],['showRule','Accent bar']].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
-            <div class="rg-field-group"><label class="rg-field-label">Font</label><select class="rg-select" data-k="fontFamily">${['Inter','Space Grotesk','Montserrat','Oswald','Bebas Neue','Syne','Playfair Display','Cinzel','Cormorant Garamond','JetBrains Mono'].map(v=>`<option ${node.fontFamily===v?'selected':''}>${v}</option>`).join('')}</select></div>
-          </details>
           <div class="rg-field-group"><label class="rg-field-label">Accent Color</label><input type="color" class="rg-color-input" data-k="accent" value="${node.accent || '#a855f7'}"></div>
           <details style="margin-top:4px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;">
             <summary style="font-size:11.5px;font-weight:600;color:#cbd5e1;cursor:pointer;">Spatial Position &amp; Scale</summary>
@@ -1471,13 +1557,7 @@
           </details>
         `;
 
-        const npCanvas = sec.querySelector('[data-role="node-preview"]');
-        if (npCanvas) {
-          const nCtx = npCanvas.getContext('2d');
-          const c2d = node.type === 'card' ? buildCardCanvas(node, false) : buildFloatingTextCanvas(node);
-          nCtx.drawImage(c2d, 0, 0, npCanvas.width, npCanvas.height);
-        }
-
+        const updateStylePreview = bindStylePreview(sec,node);
         const thumbGrid = sec.querySelector('[data-role="preset-thumbs"]');
         if (thumbGrid) {
           ['boardroom', 'vault', 'skyline', 'network'].forEach((p) => {
@@ -1532,12 +1612,8 @@
           node[key] = value;
           if (key === 'type' || key === 'surface') { commit({nodes:cfg.nodes}); renderNodeEditor(); return; }
           commit({ nodes: cfg.nodes });
-          if (npCanvas) {
-            const nCtx = npCanvas.getContext('2d');
-            const c2d = node.type === 'card' ? buildCardCanvas(node, false) : buildFloatingTextCanvas(node);
-            nCtx.clearRect(0, 0, npCanvas.width, npCanvas.height);
-            nCtx.drawImage(c2d, 0, 0, npCanvas.width, npCanvas.height);
-          }
+          updateStylePreview();
+
         };
         sec.querySelectorAll('[data-k]').forEach(el => el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => onNodeField(el)));
         sec.querySelectorAll('[data-pos]').forEach((el) => el.addEventListener('input', () => {
@@ -1564,6 +1640,7 @@
       const renderChapEditor = () => {
         const idx = interactiveState.chronicle.selectedIdx;
         const ch = cfg.chapters[idx] || cfg.chapters[0];
+        refreshSelectedMotion();
         const opts = cfg.chapters.map((c, i) =>
           `<option value="${i}" ${i === idx ? 'selected' : ''}>${c.code} — ${c.title.replace(/\n/g, ' ')}</option>`
         ).join('');
@@ -1572,12 +1649,12 @@
           <div class="rg-field-group">
             <label class="rg-field-label">Active Chapter</label>
             <select class="rg-select" data-chap-sel="1">${opts}</select>
-            <canvas data-role="chap-preview" width="240" height="120" style="width:100%;height:96px;border-radius:8px;background:#070912;margin-top:6px;border:1px solid rgba(255,255,255,0.08);display:block;"></canvas>
           </div>
           <div style="display:flex;gap:6px;">
             <button type="button" data-add-ch="1" class="rg-action-pill-btn is-accent">+ Chapter</button>
             <button type="button" data-del-ch="${idx}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
           </div>
+          ${glassControls(ch, 'ck')}
           <div class="rg-field-group"><label class="rg-field-label">Chapter Code</label><input type="text" class="rg-input" data-ck="code" value="${(ch.code || '').replace(/"/g, '&quot;')}"></div>
           <div class="rg-field-group"><label class="rg-field-label">Chapter Headline</label><input type="text" class="rg-input" data-ck="title" value="${(ch.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
           <div class="rg-field-group"><label class="rg-field-label">Telemetry / Data Strip</label><input type="text" class="rg-input" data-ck="subtitle" value="${(ch.subtitle || '').replace(/"/g, '&quot;')}"></div>
@@ -1585,18 +1662,14 @@
             <div class="rg-field-group"><label class="rg-field-label">Depth Z (m)</label><input type="number" step="5" class="rg-input" data-ck="z" value="${ch.z ?? 0}"></div>
             <div class="rg-field-group"><label class="rg-field-label">Accent Color</label><input type="color" class="rg-color-input" data-ck="accent" value="${ch.accent || '#a855f7'}"></div>
           </div>
-          <details><summary>Glass &amp; marker</summary>${glassControls(ch, 'ck')}</details>
+
           <div class="rg-section-header" style="margin-top:4px;"><span class="rg-section-title">3D Artifacts</span></div>
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Refractive Monolith</span><input type="checkbox" ${cfg.showMonolith ? 'checked' : ''} data-cchk="showMonolith"></label>
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Harmonic Gyroscope</span><input type="checkbox" ${cfg.showGyroscope ? 'checked' : ''} data-cchk="showGyroscope"></label>
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>3D Data Constellation</span><input type="checkbox" ${cfg.showConstellation ? 'checked' : ''} data-cchk="showConstellation"></label>
           <label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Horizon Singularity Portal</span><input type="checkbox" ${cfg.showSingularity ? 'checked' : ''} data-cchk="showSingularity"></label>
         `;
-        const cpCanvas = sec.querySelector('[data-role="chap-preview"]');
-        if (cpCanvas) {
-          const cCtx = cpCanvas.getContext('2d');
-          cCtx.drawImage(buildChapterPlaqueCanvas(ch, false), 0, 0, cpCanvas.width, cpCanvas.height);
-        }
+        const updateStylePreview = bindStylePreview(sec,ch);
         sec.querySelector('[data-chap-sel]')?.addEventListener('change', (e) => {
           interactiveState.chronicle.selectedIdx = Number(e.target.value);
           const selCh = cfg.chapters[interactiveState.chronicle.selectedIdx];
@@ -1629,11 +1702,8 @@
             return;
           }
           commit({ chapters: cfg.chapters });
-          if (cpCanvas) {
-            const cCtx = cpCanvas.getContext('2d');
-            cCtx.clearRect(0, 0, cpCanvas.width, cpCanvas.height);
-            cCtx.drawImage(buildChapterPlaqueCanvas(ch, false), 0, 0, cpCanvas.width, cpCanvas.height);
-          }
+          updateStylePreview();
+
         }));
         sec.querySelectorAll('[data-cchk]').forEach((el) => el.addEventListener('change', () => commit({ [el.dataset.cchk]: el.checked })));
       };
@@ -1660,9 +1730,11 @@
       <button type="button" data-reset-cam="1" class="rg-action-pill-btn">Reset Hand / Camera Offset</button>
     `;
     panes.motion.appendChild(motionSec);
-    if (isAureate) {
+    {
       const objectMotionSec=document.createElement('div'); objectMotionSec.className='rg-inspector-section';
-      const selected=()=>cfg.nodes.find(n=>n.id===interactiveState.aureate.selectedId)||cfg.nodes[0];
+      const selected = () => isAureate
+        ? cfg.nodes.find(n => n.id === interactiveState.aureate.selectedId) || cfg.nodes[0]
+        : cfg.chapters[interactiveState.chronicle.selectedIdx] || cfg.chapters[0];
       const refreshObjectMotion=()=>{
         const n=selected(); if(!n) return;
         objectMotionSec.innerHTML=`<div class="rg-section-header"><span class="rg-section-title">Selected object motion</span></div>
@@ -1671,10 +1743,31 @@
           <div class="rg-field-group"><label class="rg-field-label">Loop</label><select class="rg-select" data-motion="objectLoop">${['None','Float','Pulse'].map(v=>`<option ${((n.objectLoop||'None')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
           <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px"><label class="rg-field-group"><span class="rg-field-label">Delay (s)</span><input class="rg-input" type="number" min="0" step=".1" data-motion="motionDelay" value="${n.motionDelay||0}"></label><label class="rg-field-group"><span class="rg-field-label">Duration (s)</span><input class="rg-input" type="number" min=".1" step=".1" data-motion="motionDuration" value="${n.motionDuration||.8}"></label></div>
           <label class="rg-field-group"><span class="rg-field-label">Exit at (s)</span><input class="rg-input" type="number" min="0" step=".1" data-motion="exitAt" value="${n.exitAt??Math.max(0,(window.topCustomizerState?.duration||8)-.8)}"></label>`;
-        objectMotionSec.querySelectorAll('[data-motion]').forEach(el=>{const update=()=>{const key=el.dataset.motion;n[key]=el.type==='number'?Number(el.value):el.value;if(key==='objectLoop'){n.objectEnter='None';}commit({nodes:cfg.nodes});};el.addEventListener('input',update);el.addEventListener('change',update);});
+        objectMotionSec.insertAdjacentHTML('beforeend',objectPreviewMarkup + '<button type="button" class="rg-action-pill-btn" data-replay-motion>Play object motion</button>');
+        const preview = objectMotionSec.querySelector('[data-object-style-preview]');
+        let take = 0;
+        const playMotion = (effect, start, duration) => {
+          const currentTake = ++take;
+          const started = performance.now();
+          const frame = now => {
+            if (!preview.isConnected || currentTake !== take) return;
+            const elapsed = Math.max(0,(now-started)/1000);
+            previewObject(preview,effect,start + Math.min(duration,elapsed),duration);
+            if (elapsed < duration) requestAnimationFrame(frame);
+          };
+          requestAnimationFrame(frame);
+        };
+        previewObject(preview,n);
+        objectMotionSec.querySelector('[data-replay-motion]').onclick = () => playMotion(n,0,window.topCustomizerState?.duration || 8);
+        objectMotionSec.querySelectorAll('[data-motion]').forEach(el=>{const update=()=>{const key=el.dataset.motion;n[key]=el.type==='number'?Number(el.value):el.value;commit(isAureate ? {nodes:cfg.nodes} : {chapters:cfg.chapters});
+          if (key === 'objectEnter' || key === 'objectExit' || key === 'objectLoop') {
+            const demo = {...n, objectEnter:'None',objectExit:'None',objectLoop:'None',motionDelay:0,exitAt:0};
+            demo[key] = n[key];
+            playMotion(demo,0,Math.max(1.5,Number(n.motionDuration || .8)));
+          }};el.addEventListener('input',update);el.addEventListener('change',update);});
       };
       refreshSelectedMotion = refreshObjectMotion;
-      refreshObjectMotion(); panes.motion.appendChild(objectMotionSec);
+      refreshObjectMotion(); panes.motion.prepend(objectMotionSec);
     }
 
     const mpCanvas = motionSec.querySelector('[data-role="motion-preview"]');
@@ -1694,7 +1787,11 @@
     const lookSec = document.createElement('div');
     lookSec.className = 'rg-inspector-section';
     lookSec.innerHTML = `
-      <div class="rg-section-header"><span class="rg-section-title">Atmosphere &amp; Fog</span></div>
+      <div class="rg-section-header"><span class="rg-section-title">Scene background</span></div>
+      <label class="rg-field-group"><span class="rg-field-label">Background style</span>
+        <select class="rg-select" data-background-style>${Object.keys(sceneBackgrounds).map(name => `<option ${cfg.backgroundStyle === name ? 'selected' : ''}>${name}</option>`).join('')}</select>
+      </label>
+      <canvas data-background-preview width="360" height="155" aria-label="Background preview" style="width:100%;display:block;border-radius:8px"></canvas>
       <div class="rg-field-group"><label class="rg-field-label">Void Background Color</label><input type="color" class="rg-color-input" data-mstr="bgColor" value="${cfg.bgColor || '#050507'}"></div>
       <div class="rg-field-group"><label class="rg-field-label">Volumetric Fog Depth</label><input type="range" class="rg-range" min="0.004" max="0.04" step="0.002" value="${cfg.fogDensity}" data-m="fogDensity"></div>
       ${isAureate
@@ -1702,6 +1799,24 @@
         : `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Architectural Grid Floor</span><input type="checkbox" ${cfg.showGrid ? 'checked' : ''} data-chk="showGrid"></label>`}
     `;
     panes.look.appendChild(lookSec);
+    const backgroundPreview = lookSec.querySelector('[data-background-preview]');
+    const refreshBackground = () => {
+      const ctx = backgroundPreview.getContext('2d');
+      ctx.fillStyle = cfg.bgColor;
+      ctx.fillRect(0,0,backgroundPreview.width,backgroundPreview.height);
+    };
+    refreshBackground();
+    lookSec.querySelector('[data-background-style]').addEventListener('change', event => {
+      const backgroundStyle = event.target.value;
+      const bgColor = backgroundStyle === 'Original' ? defaults[mode].bgColor : sceneBackgrounds[backgroundStyle];
+      commit({backgroundStyle,bgColor});
+      lookSec.querySelector('[data-mstr="bgColor"]').value = bgColor;
+      refreshBackground();
+    });
+    lookSec.querySelector('[data-mstr="bgColor"]').addEventListener('input', event => {
+      commit({bgColor:event.target.value});
+      refreshBackground();
+    });
 
     const fxSec = document.createElement('div');
     fxSec.className = 'rg-inspector-section';
