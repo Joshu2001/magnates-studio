@@ -83,7 +83,7 @@
     if(style==='solid'){
       ctx.fillStyle=tint;ctx.fillRect(0,0,w,h);
     } else if(style==='deep-space') {
-      ctx.fillStyle='#03050a';ctx.fillRect(0,0,w,h);
+      ctx.fillStyle=mixColor('#03050a',tint,.25);ctx.fillRect(0,0,w,h);
       ctx.globalAlpha=card.light*.5;
       for(let i=0;i<70;i++){
         const x=((((i*7919)%997)/997+t*(card.backgroundMotion||0)*(.018+i%4*.006))%1)*w;
@@ -141,6 +141,17 @@
     else while(index<sequence.length-1 && t>=sequence[index].duration){t-=sequence[index++].duration;}
     return {card:sequence[index],index,t};
   }
+  function titleLayout(card,index,t){
+    const entrance=Math.max(0,t-.34);
+    const zoom=1+card.zoom*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
+    const size=card.size*1.75;
+    const baseline=index>=7?.53:.57;
+    const bottom=baseline+size*(.35*(zoom-1)+.13*zoom);
+    const footerSize=index>=7?.027:.014;
+    const footer=Math.max(index>=7?.635:.875,bottom+footerSize+.025);
+    const kicker=Math.min(.447,baseline-size*(.35+.48*zoom)-.025);
+    return {zoom,size,baseline,footer,footerSize,kicker};
+  }
   function draw(ctx,w,h,data,time,span=duration(data)){
     const {card,index,t}=frame(data,time,span);
     ctx.save();
@@ -150,14 +161,14 @@
     ctx.fillStyle=card.ink;
     // The reference opens on oversized cropped letterforms, then eases them
     // back into the centered title over roughly 1.4 seconds.
-    const entrance=Math.max(0,t-.34);
-    const zoom=1+card.zoom*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
-    const size=h*card.size*1.75;
+    const layout=titleLayout(card,index,t);
+    const {zoom}=layout, size=h*layout.size, baseline=h*layout.baseline;
     if(card.kicker){
-      ctx.save();ctx.globalAlpha*=Math.min(1,Math.max(0,(t-.72)*2.8));
-      line(ctx,card.kicker,w/2,h*.447,h*.037,w*.002,w*.9,400);ctx.restore();
+      ctx.save();
+      ctx.globalAlpha*=Math.min(1,Math.max(0,(t-.72)*2.8));
+      line(ctx,card.kicker,w/2,h*layout.kicker,h*.037,w*.002,w*.9,400);
+      ctx.restore();
     }
-    const baseline=h*(index>=7?.55:.57);
     ctx.save();
     ctx.translate(w/2,baseline-size*.35);
     ctx.scale(zoom,zoom);
@@ -221,7 +232,7 @@
     }
     ctx.restore();
     ctx.fillStyle=card.ink;
-    if(card.footer)line(ctx,card.footer,w/2,index>=7?h*.625:h*.875,index>=7?h*.027:h*.014,w*.001,w*.9,400);
+    if(card.footer)line(ctx,card.footer,w/2,h*layout.footer,h*layout.footerSize,w*.001,w*.9,400);
     ctx.globalAlpha=1;
     if(!card.media&&card.backgroundStyle==='cinematic-haze'){
       ctx.fillStyle='#030303';
@@ -245,11 +256,16 @@
       if(document.getElementById('btn-toggle-3d-interactive-mode')?.getAttribute('aria-pressed')!=='true' &&
          !window.topCustomizerState?.is3DMode)return;
       if(stage.querySelector('[data-trailer-inline]'))return;
-      const {index,card}=frame(data,time,span??duration(data));
+      const {index,card,t}=frame(data,time,span??duration(data));
       const bounds=canvas.getBoundingClientRect();
       const y=(event.clientY-bounds.top)/bounds.height;
-      const layer=y>.79?['footer',.87]:y>.59&&index>=7?['footer',.62]:
-        y>=.46&&y<.59?['title',.53]:y>=.38&&y<.46?['kicker',.43]:null;
+      const layout=titleLayout(card,index,t);
+      const titleCenter=layout.baseline-layout.size*.35;
+      const layer=[
+        ['footer',layout.footer-layout.footerSize*.35,.035],
+        ['kicker',layout.kicker-.014,.028],
+        ['title',titleCenter,Math.max(.035,layout.size*.4*layout.zoom)]
+      ].find(([,position,radius])=>Math.abs(y-position)<radius);
       if(!layer)return;
       const [key,position]=layer;
       if(window.topCustomizerState)window.topCustomizerState.isPlaying=false;
@@ -297,10 +313,22 @@
     section.dataset.rmPreserve='true';
     section.replaceChildren();
     if(!mounted)host.replaceChildren(section);
-    function field(name,input){
+    function field(name,input,parent=section){
       const label=document.createElement('label');label.className='rg-field-group';
       const caption=document.createElement('span');caption.className='rg-field-label';caption.textContent=name;
-      label.append(caption,input);section.append(label);
+      label.append(caption,input);parent.append(label);
+    }
+    const colors=document.createElement('div');
+    colors.style.cssText='position:sticky;top:0;z-index:3;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px;background:#151520;border-radius:8px';
+    section.style.overflow='visible';
+    section.append(colors);
+    for(const [key,label] of [['ink','Title color'],['tint','Background tint']]){
+      const input=document.createElement('input');
+      input.type='color';
+      input.value=sequence[active][key];
+      input.style.cssText='width:100%;height:32px;cursor:pointer';
+      input.oninput=()=>update(key,input.value);
+      field(label,input,colors);
     }
     const select=document.createElement('select');
     select.className='rg-select';
@@ -329,7 +357,7 @@
     }
     for(const [key,label,type,min,max,increment] of [
       ['kicker','Small title','text'],['title','Main title','text'],['footer','Bottom line','text'],
-      ['ink','Text color','color'],['tint','Background tint','color'],['animateTint','Animate background tint','checkbox'],['tintEnd','Second tint','color'],['tintSpeed','Tint animation speed','range',0,2,.01],['material','Letter material','select',[
+      ['animateTint','Animate background tint','checkbox'],['tintEnd','Second tint','color'],['tintSpeed','Tint animation speed','range',0,2,.01],['material','Letter material','select',[
         ['polished-steel','Polished steel'],['brushed-steel','Brushed steel'],['blue-titanium','Blue titanium'],['warm-gold','Warm gold'],['frosted-glass','Frosted glass'],['black-chrome','Black chrome'],['bark','Tree bark'],['leather','Leather'],['earth','Earth']
       ]],['backgroundStyle','Background texture','select',[
         ['cinematic-haze','Cinematic haze'],['smoke','Soft smoke'],['studio-light','Studio beams'],['deep-space','Deep space'],['solid','Flat color']
