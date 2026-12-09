@@ -209,12 +209,16 @@
 
       const cornerHtml = `
         <div class="rm-stage-watermark-corner">
-          <img src="/assets/regaarder-ribbon.svg" alt="">
+          <img src="${window.rgUrl ? window.rgUrl('/assets/regaarder-ribbon.svg') : '/assets/regaarder-ribbon.svg'}" alt="">
           <span>REGAARDER</span>
         </div>
       `;
 
-      overlay.innerHTML = `${diagHtml}${cornerHtml}`;
+      const overlaySig = `${draftState.showCornerWatermark}:${draftState.showDiagonalDraft}`;
+      if (overlay.dataset.rmDraftSig !== overlaySig) {
+        overlay.dataset.rmDraftSig = overlaySig;
+        overlay.innerHTML = `${diagHtml}${cornerHtml}`;
+      }
     }
 
     let pill = stageEl.querySelector(':scope > .rm-stage-draft-pill');
@@ -226,16 +230,20 @@
         pill.className = 'rm-stage-draft-pill';
         stageEl.appendChild(pill);
       }
-      pill.innerHTML = `
-        <span>${draftState.requiredTierLabel} Draft · Clean export requires ${draftState.requiredTierLabel}</span>
-        <button type="button" data-draft-plan-btn>See plan</button>
-      `;
-      const btn = pill.querySelector('[data-draft-plan-btn]');
-      if (btn) {
-        btn.onclick = (e) => {
-          e.stopPropagation();
-          openPlanInfoModal(draftState.requiredTier);
-        };
+      const pillSig = `${draftState.requiredTier}`;
+      if (pill.dataset.rmPillSig !== pillSig) {
+        pill.dataset.rmPillSig = pillSig;
+        pill.innerHTML = `
+          <span>${draftState.requiredTierLabel} Draft · Clean export requires ${draftState.requiredTierLabel}</span>
+          <button type="button" data-draft-plan-btn>See plan</button>
+        `;
+        const btn = pill.querySelector('[data-draft-plan-btn]');
+        if (btn) {
+          btn.onclick = (e) => {
+            e.stopPropagation();
+            openPlanInfoModal(draftState.requiredTier);
+          };
+        }
       }
     }
   }
@@ -282,9 +290,16 @@
     }
   }
 
+  let isSyncing = false;
   function sync() {
-    syncStageWatermarks();
-    syncInspectorProGating();
+    if (isSyncing) return;
+    isSyncing = true;
+    try {
+      syncStageWatermarks();
+      syncInspectorProGating();
+    } finally {
+      isSyncing = false;
+    }
   }
 
   window.RegaarderDraftMode = {
@@ -296,6 +311,21 @@
   window.addEventListener('regaarder:entitlements-updated', sync);
   document.addEventListener('DOMContentLoaded', () => {
     sync();
-    new MutationObserver(() => sync()).observe(document.body, { childList: true, subtree: true });
+    let syncRaf = 0;
+    const obs = new MutationObserver((records) => {
+      if (isSyncing) return;
+      const relevant = records.some((r) => {
+        const t = r.target;
+        if (!t || t.nodeType !== 1) return false;
+        if (t.closest?.('.rm-stage-watermark-overlay, .rm-stage-draft-pill, .rm-pro-gate-badge')) return false;
+        return true;
+      });
+      if (!relevant || syncRaf) return;
+      syncRaf = requestAnimationFrame(() => {
+        syncRaf = 0;
+        sync();
+      });
+    });
+    obs.observe(document.body, { childList: true, subtree: true });
   });
 })();
