@@ -59,8 +59,8 @@
   };
 
   const interactiveState = {
-    aureate: { orbitX: 0, orbitY: 0, manualProgress: null, selectedId: 'card_1', lastTime: -1 },
-    chronicle: { orbitX: 0, orbitY: 0, manualProgress: null, selectedIdx: 0, lastTime: -1 }
+    aureate: { orbitX: 0, orbitY: 0, manualProgress: null, selectedId: 'card_1', lastTime: -1, dragTool: 'orbit' },
+    chronicle: { orbitX: 0, orbitY: 0, manualProgress: null, selectedIdx: 0, lastTime: -1, dragTool: 'orbit' }
   };
 
   let activeInspectorRefresh = null;
@@ -649,7 +649,7 @@
       const desiredCamZ = (targetZ || -12) + 10.5;
       interactiveState.aureate.manualProgress = Math.max(0, Math.min(1, (2.0 - desiredCamZ) / 79.0));
     } else {
-      const desiredCamZ = (targetZ || 0) + 6.5;
+      const desiredCamZ = (targetZ || 0) + 10.5;
       interactiveState.chronicle.manualProgress = Math.max(0, Math.min(1, (8.0 - desiredCamZ) / 156.0));
     }
   }
@@ -796,10 +796,133 @@
     inst.renderer.render(inst.scene, inst.camera);
   }
 
+  function projectObjectRect(cv, inst, obj3D) {
+    const r = cv.getBoundingClientRect();
+    if (!inst || !obj3D || typeof window.THREE === 'undefined') {
+      return { left: r.left + r.width * 0.25, top: r.top + r.height * 0.25, width: r.width * 0.5, height: r.height * 0.5, right: r.left + r.width * 0.75, bottom: r.top + r.height * 0.75 };
+    }
+    const box = new window.THREE.Box3().setFromObject(obj3D);
+    if (box.isEmpty()) {
+      return { left: r.left + r.width * 0.3, top: r.top + r.height * 0.3, width: r.width * 0.4, height: r.height * 0.4, right: r.left + r.width * 0.7, bottom: r.top + r.height * 0.7 };
+    }
+    const corners = [
+      new window.THREE.Vector3(box.min.x, box.min.y, box.min.z),
+      new window.THREE.Vector3(box.min.x, box.min.y, box.max.z),
+      new window.THREE.Vector3(box.min.x, box.max.y, box.min.z),
+      new window.THREE.Vector3(box.min.x, box.max.y, box.max.z),
+      new window.THREE.Vector3(box.max.x, box.min.y, box.min.z),
+      new window.THREE.Vector3(box.max.x, box.min.y, box.max.z),
+      new window.THREE.Vector3(box.max.x, box.max.y, box.min.z),
+      new window.THREE.Vector3(box.max.x, box.max.y, box.max.z)
+    ];
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    corners.forEach((v) => {
+      v.project(inst.camera);
+      const sx = r.left + (v.x * 0.5 + 0.5) * r.width;
+      const sy = r.top + (-v.y * 0.5 + 0.5) * r.height;
+      if (sx < minX) minX = sx;
+      if (sy < minY) minY = sy;
+      if (sx > maxX) maxX = sx;
+      if (sy > maxY) maxY = sy;
+    });
+    const left = Math.max(r.left + 8, Math.min(r.right - 80, minX));
+    const top = Math.max(r.top + 8, Math.min(r.bottom - 80, minY));
+    const right = Math.max(left + 64, Math.min(r.right - 8, maxX));
+    const bottom = Math.max(top + 48, Math.min(r.bottom - 8, maxY));
+    return { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
+  function showToolbarForSelection(cv, mode, cfg, hitObj) {
+    if (!window.RegaarderContextualToolbar?.showForObject) return;
+    const tplId = mode === 'aureate' ? 'cinematic-card-flythrough' : 'spatial-3d-motion-suite';
+    const inst = instances.get(cv);
+    const ist = interactiveState[mode];
+    const targetGrp = hitObj?.parent && hitObj.parent !== inst?.nodesGroup ? hitObj.parent : hitObj;
+    const rect = projectObjectRect(cv, inst, targetGrp);
+    const isAureate = mode === 'aureate';
+    const selObj = isAureate
+      ? (cfg.nodes.find((n) => n.id === ist.selectedId) || cfg.nodes[0])
+      : (cfg.chapters[ist.selectedIdx] || cfg.chapters[0]);
+    const objKey = isAureate ? `ac3d_node_${selObj?.id || 'card'}` : `ac3d_ch_${ist.selectedIdx}`;
+    const label = String(selObj?.title || selObj?.code || '3D Object').replace(/\n/g, ' ');
+
+    window.applyAureateChronicleToolbarAction = (action, key, val) => {
+      if (action === 'color' && selObj) {
+        selObj.accent = val;
+        if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData(tplId, cfg);
+        if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
+        const t = window.topCustomizerState?.currentTime || 0;
+        renderFrameToCanvas(cv, mode, cfg, t, window.topCustomizerState?.duration || 8, true);
+      }
+    };
+
+    window.RegaarderContextualToolbar.showForObject({
+      contextType: 'template',
+      objectKey: objKey,
+      label,
+      variant: selObj?.type === 'text' ? 'text' : 'object3d',
+      anchorElement: cv,
+      anchorRect: rect,
+      previewOrbit: true,
+      previewTool: () => ist.dragTool || 'orbit',
+      previewCommands: (cmd) => {
+        if (cmd === 'orbit' || cmd === 'move' || cmd === 'zoom-tool') {
+          ist.dragTool = cmd;
+          cv.style.cursor = cmd === 'move' ? 'move' : (cmd === 'zoom-tool' ? 'zoom-in' : 'grab');
+          showToolbarForSelection(cv, mode, cfg, hitObj);
+          return true;
+        }
+        if (cmd === 'reset-view') {
+          ist.orbitX = 0; ist.orbitY = 0; ist.manualProgress = null; ist.dragTool = 'orbit';
+          renderFrameToCanvas(cv, mode, cfg, window.topCustomizerState?.currentTime || 0, window.topCustomizerState?.duration || 8, true);
+          return true;
+        }
+        if (cmd === 'duplicate' && selObj) {
+          const clone = JSON.parse(JSON.stringify(selObj));
+          clone.id = `${clone.id}_copy_${Date.now().toString().slice(-3)}`;
+          if (isAureate) {
+            clone.position.x = (clone.position.x || 0) + 1.5;
+            cfg.nodes.push(clone);
+            ist.selectedId = clone.id;
+          } else {
+            clone.z = (clone.z || 0) - 20;
+            cfg.chapters.push(clone);
+            ist.selectedIdx = cfg.chapters.length - 1;
+          }
+          if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData(tplId, cfg);
+          if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
+          renderFrameToCanvas(cv, mode, cfg, window.topCustomizerState?.currentTime || 0, window.topCustomizerState?.duration || 8, true);
+          return true;
+        }
+        if (cmd === 'delete' && selObj) {
+          if (isAureate && cfg.nodes.length > 1) {
+            cfg.nodes = cfg.nodes.filter((n) => n.id !== selObj.id);
+            ist.selectedId = cfg.nodes[0]?.id;
+          } else if (!isAureate && cfg.chapters.length > 1) {
+            cfg.chapters.splice(ist.selectedIdx, 1);
+            ist.selectedIdx = 0;
+          }
+          window.RegaarderContextualToolbar.hide();
+          if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData(tplId, cfg);
+          if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
+          renderFrameToCanvas(cv, mode, cfg, window.topCustomizerState?.currentTime || 0, window.topCustomizerState?.duration || 8, true);
+          return true;
+        }
+        if (cmd === 'replace') {
+          const fileInp = document.querySelector('.rg-inspector-shell [data-upload]');
+          if (fileInp) fileInp.click();
+          return true;
+        }
+        return false;
+      }
+    });
+  }
+
   function bindInteractiveStageControls(cv, mode, getCustomData, getDuration) {
     if (cv.dataset.acInteractive === '1') return;
     cv.dataset.acInteractive = '1';
     let dragging = false, downX = 0, downY = 0, lastX = 0, lastY = 0;
+    const tplId = mode === 'aureate' ? 'cinematic-card-flythrough' : 'spatial-3d-motion-suite';
 
     const refresh = () => {
       const t = window.topCustomizerState?.currentTime || 0;
@@ -810,7 +933,8 @@
       dragging = true;
       downX = lastX = e.clientX;
       downY = lastY = e.clientY;
-      cv.style.cursor = 'grabbing';
+      const ist = interactiveState[mode];
+      cv.style.cursor = ist.dragTool === 'move' ? 'move' : 'grabbing';
     });
 
     window.addEventListener('pointermove', (e) => {
@@ -820,6 +944,27 @@
       lastX = e.clientX;
       lastY = e.clientY;
       const ist = interactiveState[mode];
+      const cfg = getEngineConfig(mode, getCustomData());
+
+      if (ist.dragTool === 'move') {
+        if (mode === 'aureate') {
+          const node = cfg.nodes.find((n) => n.id === ist.selectedId);
+          if (node) {
+            node.position.x = Number((node.position.x + dx * 0.02).toFixed(2));
+            node.position.y = Number((node.position.y - dy * 0.02).toFixed(2));
+            if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData(tplId, cfg);
+          }
+        } else {
+          const ch = cfg.chapters[ist.selectedIdx];
+          if (ch) {
+            ch.z = Number(((ch.z || 0) - dy * 0.12).toFixed(1));
+            if (typeof window.tplSetContextualData === 'function') window.tplSetContextualData(tplId, cfg);
+          }
+        }
+        refresh();
+        return;
+      }
+
       ist.orbitX = Math.max(-6, Math.min(6, ist.orbitX - dx * 0.015));
       ist.orbitY = Math.max(-4, Math.min(4, ist.orbitY + dy * 0.012));
       if (ist.manualProgress === null) {
@@ -833,8 +978,12 @@
     window.addEventListener('pointerup', (e) => {
       if (!dragging) return;
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+      const ist = interactiveState[mode];
       dragging = false;
-      cv.style.cursor = window.topCustomizerState?.is3DMode ? 'grab' : 'default';
+      cv.style.cursor = ist.dragTool === 'move' ? 'move' : (window.topCustomizerState?.is3DMode ? 'grab' : 'default');
+      if (ist.dragTool === 'move' && typeof activeInspectorRefresh === 'function') {
+        activeInspectorRefresh();
+      }
       if (moved < 6 && e.target === cv && typeof window.THREE !== 'undefined') {
         const inst = instances.get(cv);
         if (!inst) return;
@@ -846,17 +995,23 @@
         const rc = new window.THREE.Raycaster();
         rc.setFromCamera(ptr, inst.camera);
         const hits = rc.intersectObjects(inst.interactiveMeshes, false);
+        const cfg = getEngineConfig(mode, getCustomData());
         if (hits.length > 0) {
           const ud = hits[0].object.userData || {};
           if (mode === 'aureate' && ud.nodeId) {
-            interactiveState.aureate.selectedId = ud.nodeId;
+            ist.selectedId = ud.nodeId;
             if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
             refresh();
+            showToolbarForSelection(cv, mode, cfg, hits[0].object);
           } else if (mode === 'chronicle' && ud.chapterIdx !== undefined) {
-            interactiveState.chronicle.selectedIdx = ud.chapterIdx;
+            ist.selectedIdx = ud.chapterIdx;
             if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
             refresh();
+            showToolbarForSelection(cv, mode, cfg, hits[0].object);
           }
+        } else {
+          ist.dragTool = 'orbit';
+          window.RegaarderContextualToolbar?.hide();
         }
       }
     });

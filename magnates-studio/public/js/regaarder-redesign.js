@@ -5283,6 +5283,10 @@
         window.applyCorporateWallToolbarAction('color', state.objectKey, hex);
         return;
       }
+      if (String(state.objectKey || '').startsWith('ac3d_') && typeof window.applyAureateChronicleToolbarAction === 'function') {
+        window.applyAureateChronicleToolbarAction('color', state.objectKey, hex);
+        return;
+      }
 
       if (state.contextType === 'blueprint') {
         if (typeof window.applyMagnatesBPLayerGlow === 'function') {
