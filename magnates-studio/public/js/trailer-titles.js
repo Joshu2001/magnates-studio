@@ -259,7 +259,10 @@
       input.setAttribute('aria-label',key==='kicker'?'Small title':key==='footer'?'Bottom line':'Main title');
       input.value=card[key];
       input.style.cssText='position:absolute;z-index:20;left:50%;transform:translate(-50%,-50%);width:65%;text-align:center;top:'+position*100+'%';
+      let finished=false;
       const save=()=>{
+        if(finished)return;
+        finished=true;
         const next=cards(window.tplGetContextualData(id));
         next[index][key]=input.value;
         window.tplSetContextualData(id,{cards:next,solo:index});
@@ -271,8 +274,8 @@
       input.addEventListener('blur',save,{once:true});
       input.onkeydown=e=>{
         e.stopPropagation();
-        if(e.key==='Enter'){e.preventDefault();input.blur();}
-        if(e.key==='Escape'){input.value=card[key];input.blur();}
+        if(e.key==='Enter'){e.preventDefault();save();}
+        if(e.key==='Escape'){finished=true;input.remove();}
       };
       stage.append(input);
       input.focus();
