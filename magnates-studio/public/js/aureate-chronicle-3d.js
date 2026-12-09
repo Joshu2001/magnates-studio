@@ -31,14 +31,20 @@
       motionStyle: 'Spline Flythrough',
       flySpeed: 1.0,
       starCount: 2400,
-      dustIntensity: 1.0,
+      dustIntensity: .25,
       fogDensity: 0.014,
-      bgColor: '#050507',
-      showRings: true,
+      bgColor: '#090a0c',
+      showRings: false,
       enableParallax: true,
-      showPath: true,
-      accentColor: '#a855f7',
-      nodes: JSON.parse(JSON.stringify(AUREATE_DEFAULT_NODES))
+      showPath: false,
+      accentColor: '#a9a9a6',
+      nodes: AUREATE_DEFAULT_NODES.map(node =>
+          node.type === 'card' ? {
+            ...node, visualStyle:'Dark Editorial', borderColor:'#555961', borderWidth:1,
+            backdropType:'image', customImage:node.preset === 'skyline'
+              ? '/assets/documentary-previews/photo-city.webp'
+              : node.preset === 'boardroom' ? '/assets/boardroom/room.webp' : '/assets/device-flythrough/city.webp'
+          } : {...node,accent:'#9d9da2'})
     },
     chronicle: {
       motionStyle: 'Z-Depth Flythrough',
@@ -243,13 +249,14 @@
     });
   }
 
-  function drawCardMedia(ctx, media, width, height, cover) {
+  function drawCardMedia(ctx, media, width, height, cover, layout = {}) {
     const sourceWidth = media.videoWidth || media.naturalWidth;
     const sourceHeight = media.videoHeight || media.naturalHeight;
     if (!sourceWidth || !sourceHeight) return;
     const scale = (cover ? Math.max : Math.min)(width/sourceWidth,height/sourceHeight);
-    const w = sourceWidth * scale, h = sourceHeight * scale;
-    ctx.drawImage(media,(width-w)/2,(height-h)/2,w,h);
+    const zoom = Number(layout.backdropScale ?? 1);
+    const w = sourceWidth * scale * zoom, h = sourceHeight * scale * zoom;
+    ctx.drawImage(media,(width-w)/2 + Number(layout.backdropX || 0),(height-h)/2 + Number(layout.backdropY || 0),w,h);
   }
 
   function buildCardCanvas(nodeData, isSelected, separateWater = false, frame = null, target = null) {
@@ -287,10 +294,19 @@
       } else if (['Engraved crystal','Curved engraved glass'].includes(nodeData.surface)) {
         ctx.filter = 'grayscale(1) contrast(1.55) brightness(1.19)';
       }
-      drawCardMedia(ctx, loaded, w, h, true);
+      drawCardMedia(ctx, loaded, w, h, true, nodeData);
       ctx.filter = 'none';
     } else {
-      drawProceduralBackdrop(ctx, w, h, backdrop === 'solid' ? 'solid' : nodeData.preset || 'boardroom', nodeData);
+      const preset = backdrop === 'solid' ? 'solid' : nodeData.preset || 'boardroom';
+      drawProceduralBackdrop(ctx,w,h,'solid',nodeData);
+      if (preset !== 'solid') {
+        ctx.save();
+        const zoom = Number(nodeData.backdropScale ?? 1);
+        ctx.translate((1-zoom)*w/2+Number(nodeData.backdropX || 0),(1-zoom)*h/2+Number(nodeData.backdropY || 0));
+        ctx.scale(zoom,zoom);
+        drawProceduralBackdrop(ctx,w,h,preset,nodeData);
+        ctx.restore();
+      }
     }
 
     const finish = nodeData.surface || 'Original';
@@ -325,7 +341,7 @@
       drawGlassAsset(ctx, nodeData, pad, pad, w - pad * 2, h - pad * 2);
     }
 
-    if (mediaInFront && !board) drawCardMedia(ctx, loaded, w, h, true);
+    if (mediaInFront && !board) drawCardMedia(ctx, loaded, w, h, true, nodeData);
     if (!board) {
     const bottomFade = ctx.createLinearGradient(0, h * 0.35, 0, h);
     bottomFade.addColorStop(0, 'rgba(5, 5, 7, 0.05)');
@@ -334,12 +350,61 @@
     ctx.fillStyle = bottomFade;
     ctx.fillRect(0, h * 0.35, w, h * 0.65);
 
+    const editorial = nodeData.visualStyle && nodeData.visualStyle !== 'Original';
+    if (editorial) {
+      ctx.fillStyle = ({'Dark Editorial':'#101216','Warm Gold':'#1b1713','Soft Glass':'rgba(22,34,46,.86)'})[nodeData.visualStyle] || '#101216';
+      ctx.fillRect(pad,h*.69,w-pad*2,h*.31-pad);
+    }
+    ctx.save();
+    ctx.translate(Number(nodeData.textX || 0),Number(nodeData.textY || 0));
     const leftMargin = 54, rightMargin = w - 54;
-    const titleFont = nodeData.fontFamily || 'Inter';
-    if (nodeData.showKicker !== false) { ctx.font = `700 22px "${titleFont}", sans-serif`; ctx.fillStyle = nodeData.kickerColor || accent; ctx.fillText((nodeData.kicker ?? 'INVESTIGATION').toUpperCase(), leftMargin, h - 168); }
-    if (nodeData.showTitle !== false) { ctx.font = `800 56px "${titleFont}", sans-serif`; ctx.fillStyle = nodeData.titleColor || '#ffffff'; ctx.fillText((nodeData.title ?? 'UNTITLED CHAPTER').toUpperCase(), leftMargin, h - 104, rightMargin - leftMargin); }
-    if (nodeData.showRule !== false) { ctx.beginPath(); ctx.moveTo(leftMargin, h - 82); ctx.lineTo(rightMargin, h - 82); ctx.strokeStyle = nodeData.ruleColor || accent; ctx.globalAlpha = 0.65; ctx.lineWidth = Number(nodeData.ruleWidth ?? 1.8); ctx.stroke(); ctx.globalAlpha = 1.0; }
-    if (nodeData.showSubtitle !== false && nodeData.subtitle) { ctx.font = '600 21px "JetBrains Mono", monospace'; ctx.fillStyle = nodeData.subtitleColor || '#e5e7eb'; ctx.fillText((nodeData.subtitle || '').toUpperCase(), leftMargin, h - 46, rightMargin - leftMargin); }
+    const titleFont = nodeData.fontFamily || (editorial ? 'Georgia' : 'Inter');
+    const titleSize = Number(nodeData.titleSize ?? (editorial ? 54 : 56));
+    const headline = nodeData.title ?? 'Untitled chapter';
+    const title = editorial && headline === headline.toUpperCase()
+      ? headline.charAt(0) + headline.slice(1).toLowerCase() : editorial ? headline : headline.toUpperCase();
+    if (nodeData.showKicker !== false && (!editorial || nodeData.kicker)) {
+      ctx.font = editorial ? '500 19px Inter, sans-serif' : '700 22px Inter, sans-serif';
+      ctx.fillStyle = nodeData.kickerColor || (editorial ? '#c5c5c7' : accent);
+      ctx.fillText(editorial ? (nodeData.kicker || '') : (nodeData.kicker ?? 'INVESTIGATION').toUpperCase(),leftMargin,editorial ? h-151 : h-168);
+    }
+    if (nodeData.showTitle !== false) {
+      ctx.font = `${editorial ? 500 : 800} ${titleSize}px "${titleFont}", sans-serif`;
+      const titleY = editorial ? h-95 : h-104;
+      const highlight = nodeData.highlightText || '';
+      const start = highlight ? title.toLowerCase().indexOf(highlight.toLowerCase()) : -1;
+      const naturalWidth = ctx.measureText(title).width;
+      const fit = Math.min(1,(rightMargin-leftMargin)/Math.max(1,naturalWidth));
+      if (start >= 0) {
+        const offset = ctx.measureText(title.slice(0,start)).width*fit;
+        const width = ctx.measureText(title.slice(start,start+highlight.length)).width*fit;
+        ctx.fillStyle = nodeData.highlightColor || '#e9ca70';
+        ctx.fillRect(leftMargin+offset-4,titleY-titleSize*.76,width+8,titleSize*.95);
+      }
+      ctx.fillStyle = nodeData.titleColor || '#f1eee7';
+      ctx.fillText(title,leftMargin,titleY,rightMargin-leftMargin);
+      if (start >= 0) {
+        const offset = ctx.measureText(title.slice(0,start)).width*fit;
+        const width = ctx.measureText(title.slice(start,start+highlight.length)).width*fit;
+        ctx.save();
+        ctx.beginPath(); ctx.rect(leftMargin+offset-4,titleY-titleSize*.76,width+8,titleSize*.95); ctx.clip();
+        const rgb = (nodeData.highlightColor || '#e9ca70').slice(1).match(/.{2}/g).map(value => parseInt(value,16));
+        ctx.fillStyle = rgb[0]*.299+rgb[1]*.587+rgb[2]*.114 > 145 ? '#121216' : '#ffffff';
+        ctx.fillText(title,leftMargin,titleY,rightMargin-leftMargin);
+        ctx.restore();
+      }
+    }
+    if (nodeData.showRule ?? !editorial) {
+      ctx.beginPath(); ctx.moveTo(leftMargin,h-82); ctx.lineTo(rightMargin,h-82);
+      ctx.strokeStyle = nodeData.ruleColor || accent; ctx.lineWidth = Number(nodeData.ruleWidth ?? 1.8); ctx.stroke();
+    }
+    if (nodeData.showSubtitle !== false && nodeData.subtitle) {
+      ctx.font = editorial ? '400 27px Inter, sans-serif' : '600 21px "JetBrains Mono", monospace';
+      ctx.fillStyle = nodeData.subtitleColor || '#d5d3d0';
+      const caption = nodeData.subtitle;
+      ctx.fillText(editorial && caption === caption.toUpperCase() ? caption.charAt(0)+caption.slice(1).toLowerCase() : caption,leftMargin,h-46,rightMargin-leftMargin);
+    }
+    ctx.restore();
     } else {
       drawGlassAsset(ctx, {...nodeData, glassOpacity:1}, pad, pad, w - pad * 2, h - pad * 2);
     }
@@ -483,6 +548,11 @@
   }
 
   const OBJECT_FINISHES = ['Original', ...Object.keys(glassAssets)];
+  const cinematicLooks = {
+    'Dark Editorial': {bgColor:'#090a0c',accentColor:'#a9a9a6',borderColor:'#555961',surface:'Original',showRings:false,starBrightness:.29},
+    'Warm Gold': {bgColor:'#100c08',accentColor:'#c99c57',borderColor:'#cfa364',surface:'Original',showRings:true,starBrightness:.38},
+    'Soft Glass': {bgColor:'#080e16',accentColor:'#9cbed5',borderColor:'#99b5ca',surface:'Clear glass',showRings:false,starBrightness:.4}
+  };
   const sceneBackgrounds = {
     Black: '#000000',
     'Original':'#050507', 'Midnight blue':'#101b39', 'Charcoal studio':'#22242a',
@@ -617,6 +687,14 @@
         bgColor: src.bgColor || base.bgColor,
       backgroundStyle: src.backgroundStyle || 'Original',
         showStars: src.showStars !== false,
+        cinematicLook: src.cinematicLook || 'Dark Editorial',
+        starSpeed: Number(src.starSpeed ?? .45),
+        starDirection: src.starDirection || 'Forward',
+        starDensity: Number(src.starDensity ?? .28),
+        starBrightness: Number(src.starBrightness ?? .29),
+        starDepth: Number(src.starDepth ?? 1),
+        cameraHold: Number(src.cameraHold ?? .16),
+        cameraEase: src.cameraEase || 'Cinematic',
         showRings: src.showRings !== undefined ? Boolean(src.showRings) : base.showRings,
         enableParallax: src.enableParallax !== undefined ? Boolean(src.enableParallax) : base.enableParallax,
         showPath: src.showPath !== undefined ? Boolean(src.showPath) : base.showPath,
@@ -682,6 +760,9 @@
       sGeo.setAttribute('position', new THREE.BufferAttribute(sPos, 3));
       sGeo.setAttribute('color', new THREE.BufferAttribute(sCol, 3));
       inst.starField = new THREE.Points(sGeo, new THREE.PointsMaterial({ size: 0.24, vertexColors: true, transparent: true, opacity: 0.85 }));
+      inst.starField.material.vertexColors = false;
+      inst.starField.material.color.set('#dbe5f2');
+      inst.starField.material.size = .15;
       scene.add(inst.starField);
 
       const dCount = 900;
@@ -695,6 +776,13 @@
       dGeo.setAttribute('position', new THREE.BufferAttribute(dPos, 3));
       inst.dustSystem = new THREE.Points(dGeo, new THREE.PointsMaterial({ color: cfg.accentColor || '#a855f7', size: 0.14, transparent: true, opacity: 0.55 * cfg.dustIntensity, blending: THREE.AdditiveBlending, depthWrite: false }));
       scene.add(inst.dustSystem);
+      const trails = new THREE.BufferGeometry();
+      trails.setAttribute('position',new THREE.BufferAttribute(new Float32Array(42*6),3));
+      inst.starTrails = new THREE.LineSegments(trails,new THREE.LineBasicMaterial({
+        color:'#dbe5f2',transparent:true,opacity:0,depthWrite:false
+      }));
+      inst.starTrails.frustumCulled = false;
+      scene.add(inst.starTrails);
 
       const ringsGrp = new THREE.Group();
       ringsGrp.position.set(0, -3.4, -45);
@@ -1102,7 +1190,17 @@
     }
 
     const autoProgress = Math.max(0, Math.min(1, (tVal * cfg.flySpeed) / dur));
-    const progress = (isInteractiveStage && ist.manualProgress !== null) ? ist.manualProgress : autoProgress;
+    let pacedProgress = autoProgress;
+    if (mode === 'aureate' && cfg.cameraEase === 'Cinematic') {
+      const hold = Math.max(0,Math.min(.45,cfg.cameraHold));
+      const approach = (1-hold)*.5;
+      if (autoProgress <= approach) {
+        const t = autoProgress/approach;
+        pacedProgress = .5*(1-(1-t)**3);
+      } else if (autoProgress <= approach+hold) pacedProgress = .5;
+      else pacedProgress = .5+.5*((autoProgress-approach-hold)/approach)**2;
+    }
+    const progress = (isInteractiveStage && ist.manualProgress !== null) ? ist.manualProgress : pacedProgress;
 
     let inst = instances.get(canvas);
     if (!inst || inst.mode !== mode) {
@@ -1153,9 +1251,52 @@
       inst.camera.position.set(camPt.x + mx, camPt.y + my, camPt.z);
       inst.camera.lookAt(lookPt.x + ox * 0.45, lookPt.y + oy * 0.45 - 0.15, lookPt.z - 10.0);
 
-      if (inst.starField) inst.starField.visible = cfg.showStars;
+      if (inst.starField) {
+        const stars = inst.starField;
+        stars.visible = cfg.showStars;
+        stars.material.opacity = cfg.starBrightness;
+        stars.geometry.setDrawRange(0,Math.floor(stars.geometry.attributes.position.count * cfg.starDensity));
+        stars.scale.z = cfg.starDepth;
+        const positions = stars.geometry.attributes.position;
+        const origin = stars.userData.origin ??= positions.array.slice();
+        const speed = cfg.starDirection === 'Still' ? 0 : cfg.starSpeed * elapsed;
+        const forward = cfg.starDirection === 'Forward' ? speed : cfg.starDirection === 'Backward' ? -speed : 0;
+        const lateral = cfg.starDirection === 'Right' ? speed : cfg.starDirection === 'Left' ? -speed : 0;
+        const wrapCoordinate = (value,min) => min + ((value-min)%180+180)%180;
+        for (let index = 0; index < positions.count; index++) {
+          const i = index*3;
+          const parallax = origin[i+2] > -54 ? 2.4 : .7;
+          positions.array[i] = wrapCoordinate(origin[i]+lateral*parallax,-90);
+          positions.array[i+2] = wrapCoordinate(origin[i+2]+forward*parallax,-160);
+        }
+        positions.needsUpdate = true;
+        if (inst.starTrails) {
+          const departure = cfg.cameraEase === 'Cinematic' ? Math.max(0,(progress-.5)*2) : 0;
+          const length = departure * Math.min(7,cfg.starSpeed*3);
+          const trails = inst.starTrails;
+          trails.visible = cfg.showStars && cfg.starDensity > 0 && cfg.starDirection !== 'Still' && length > .05;
+          if (trails.visible) {
+            const vertices = trails.geometry.attributes.position;
+            const count = Math.min(42,Math.max(1,Math.round(cfg.starDensity*42)));
+            for (let index=0; index<count; index++) {
+              const source = (index*37 % positions.count)*3;
+              const x = positions.array[source], y = positions.array[source+1], z = positions.array[source+2]*cfg.starDepth;
+              const dx = cfg.starDirection === 'Left' ? length : cfg.starDirection === 'Right' ? -length : 0;
+              const dz = cfg.starDirection === 'Forward' ? -length : cfg.starDirection === 'Backward' ? length : 0;
+              vertices.setXYZ(index*2,x,y,z);
+              vertices.setXYZ(index*2+1,x+dx,y,z+dz);
+            }
+            vertices.needsUpdate = true;
+            trails.geometry.setDrawRange(0,count*2);
+            trails.material.opacity = cfg.starBrightness*departure*.48;
+          }
+        }
+      }
       if (inst.floorRingsGroup) {
         inst.floorRingsGroup.visible = cfg.showRings;
+        inst.floorRingsGroup.children.forEach((ring,index) => {
+          ring.visible = cfg.cinematicLook !== 'Warm Gold' || index === 0;
+        });
         inst.floorRingsGroup.rotation.y = elapsed * 0.035;
       }
       if (inst.dustSystem) {
@@ -1237,7 +1378,7 @@
 
     if (isInteractiveStage && canvas.flythroughEditTime != null && canvas.flythroughFocus) {
       const focus = canvas.flythroughFocus;
-      const t = Math.min(1,(performance.now()-focus.start)/380);
+      const t = Math.max(0,Math.min(1,(performance.now()-focus.start)/380));
       const eased = t*t*(3-2*t);
       inst.camera.position.copy(focus.from).lerp(focus.to,eased);
       inst.camera.quaternion.copy(focus.rotation).slerp(focus.targetRotation,eased);
@@ -1437,7 +1578,15 @@
         const node = cfg.nodes.find(item => item.id === editDrag.id);
         if (!point || !node) return;
         const delta = point.clone().sub(editDrag.point);
-        for (const axis of ['x','y','z']) node.position[axis] += delta[axis];
+        if (node.type === 'card' && ['text','backdrop'].includes(cv.flythroughLayer)) {
+          const prefix = cv.flythroughLayer === 'text' ? 'text' : 'backdrop';
+          const yaw = Number(node.rotationY || 0)*Math.PI/180;
+          const scale = Number(node.scale || 1);
+          const x = (delta.x*Math.cos(yaw)-delta.z*Math.sin(yaw))*1024/(5.6*scale*Number(node.glassWidth ?? 1));
+          const y = -delta.y*600/(3.28*scale*Number(node.glassHeight ?? 1));
+          node[prefix+'X'] = Math.max(-900,Math.min(900,Number(node[prefix+'X'] || 0)+x));
+          node[prefix+'Y'] = Math.max(-500,Math.min(500,Number(node[prefix+'Y'] || 0)+y));
+        } else for (const axis of ['x','y','z']) node.position[axis] += delta[axis];
         editDrag.point = point;
         editDrag.moved = true;
         interactiveState[mode].selectedId = node.id;
@@ -1519,6 +1668,7 @@
               openObjectInspector();
               return;
             }
+            cv.showFlythroughTools?.(node.id);
             const detail = mode === 'aureate'
               ? (['ring','monolith','polyhedron'].includes(node.type) ? 'shape' : pickCardDetail(node,hit.uv)) : null;
             openObjectInspector(detail);
@@ -1540,6 +1690,7 @@
           ist.dragTool = 'orbit';
           window.RegaarderContextualToolbar?.hide();
           if (mode === 'aureate' && cv.flythroughEditTime != null) {
+            cv.showFlythroughTools?.(null);
             document.querySelector('.rg-inspector-tab[data-tab="look"]')?.click();
             document.querySelector('[data-background-style]')?.scrollIntoView({block:'nearest'});
           }
@@ -1596,7 +1747,9 @@
     if (!uv || node.type !== 'card') return null;
     const x = uv.x*1024, y = (1-uv.y)*600;
     if (node.frameStyle !== 'None' && Math.min(x,y,1024-x,600-y) <= 32) return 'border';
-    if (node.showRule !== false && x >= 54 && x <= 970 && Math.abs(y-518) < 9) return 'divider';
+    if ((node.showRule ?? (!node.visualStyle || node.visualStyle === 'Original')) &&
+      x >= 54 + Number(node.textX || 0) && x <= 970 + Number(node.textX || 0) &&
+      Math.abs(y-518-Number(node.textY || 0)) < 9) return 'divider';
     if (node.preset !== 'network' || (node.backdropType ?? (node.customImage ? 'image' : 'preset')) !== 'preset') return null;
     if (node.showChart !== false) {
       const points = chartPoints(1024,600);
@@ -1615,8 +1768,8 @@
     if (!uv || !node || isMedia(node) || (mode === 'aureate' && !['card','text'].includes(node.type))) return null;
     const plainChapter = mode === 'chronicle' && !node.customImage && (!node.surface || node.surface === 'Original');
     const plainText = node.type === 'text' && (!node.surface || node.surface === 'Original');
-    const y = (1 - uv.y) * (plainChapter || plainText ? 512 : 600);
-    const x = uv.x * 1024;
+    const y = (1 - uv.y) * (plainChapter || plainText ? 512 : 600) - Number(node.textY || 0);
+    const x = uv.x * 1024 - Number(node.textX || 0);
     if (x < (plainChapter ? 64 : plainText ? 78 : 54) || x > 975) return null;
     if (['Whiteboard','Paper'].includes(node.surface)) return 'markerText';
     const label = mode === 'chronicle' ? 'code' : 'kicker';
@@ -1630,8 +1783,8 @@
       const lines = String(node.title || '').split('\n').length;
       if (node.showTitle !== false && y >= 124 && y <= 212 + (lines - 1) * 82) return 'title';
     } else {
-      if (node.showKicker !== false && y >= 408 && y <= 442) return label;
-      if (node.showTitle !== false && y > 442 && y <= 508) return 'title';
+      if (node.showKicker !== false && y >= 408 && y <= (node.visualStyle && node.visualStyle !== 'Original' ? 449 : 442)) return label;
+      if (node.showTitle !== false && y > (node.visualStyle && node.visualStyle !== 'Original' ? 449 : 442) && y <= 516) return 'title';
       if (node.showSubtitle !== false && y >= 527 && y <= 568) return 'subtitle';
     }
     return null;
@@ -1685,6 +1838,127 @@
     (content.find(element => element.hasAttribute('data-card-content')) || content[0])?.scrollIntoView({block:'nearest'});
   }
 
+  function cinematicLookPatch(cfg, name) {
+    const look = cinematicLooks[name];
+    return {
+      cinematicLook:name, bgColor:look.bgColor, accentColor:look.accentColor,
+      showRings:look.showRings, showPath:false, showStars:true, starBrightness:look.starBrightness,
+      nodes:cfg.nodes.map(node => node.type !== 'card' ? node : {
+        ...node, visualStyle:name, surface:look.surface, borderColor:look.borderColor,
+        showRule:false, borderWidth:name === 'Dark Editorial' ? 1 : 2
+      })
+    };
+  }
+
+  function addCinematicTools(wrap,canvas) {
+    const tplId = 'cinematic-card-flythrough';
+    const panel = document.createElement('div');
+    panel.style.cssText = 'position:absolute;bottom:14px;left:14px;right:14px;z-index:5;display:none;max-width:max-content;padding:8px;background:#171722;border:1px solid #474255;border-radius:9px;color:#f1edf9;font:12px Inter,sans-serif;';
+    const tabs = document.createElement('div');
+    const controls = document.createElement('div');
+    for (const row of [tabs,controls]) row.style.cssText = 'display:flex;align-items:center;flex-wrap:wrap;gap:7px;';
+    controls.style.marginTop = '6px';
+    panel.append(tabs,controls);
+    wrap.appendChild(panel);
+    let nodeId;
+    let active = 'scene';
+    const config = () => getEngineConfig('aureate',window.tplGetContextualData?.(tplId));
+    const apply = update => {
+      const cfg = config();
+      const node = cfg.nodes.find(item => item.id === nodeId);
+      update(cfg,node);
+      window.tplSetContextualData?.(tplId,cfg);
+      refreshMediaStage();
+    };
+    const button = (row,label,action) => {
+      const el = document.createElement('button');
+      el.type = 'button';
+      el.className = 'rg-action-pill-btn';
+      el.textContent = label;
+      el.onclick = action;
+      row.appendChild(el);
+      return el;
+    };
+    const field = (label,type,value,update,options) => {
+      const wrapper = document.createElement('label');
+      wrapper.textContent = label+' ';
+      const input = document.createElement(options ? 'select' : 'input');
+      if (options) {
+        for (const [key,name] of Object.entries(options)) input.add(new Option(name,key));
+      } else {
+        input.type = type;
+        if (type === 'range') Object.assign(input,{min:'0',max:'4',step:'.05'});
+        if (type === 'number') Object.assign(input,{min:'20',max:'120',step:'1'});
+        if (type === 'text') input.size = 10;
+      }
+      if (type === 'checkbox') input.checked = value;
+      else input.value = value;
+      input.style.cssText = 'max-width:124px;color:#f1edf9;background:#242133;border:1px solid #565069;border-radius:4px;';
+      input.addEventListener(options || type === 'checkbox' ? 'change' : 'input', () => {
+        update(type === 'checkbox' ? input.checked : ['range','number'].includes(type) ? Number(input.value) : input.value);
+      });
+      input.addEventListener('change',() => activeInspectorRefresh?.());
+      wrapper.appendChild(input);
+      controls.appendChild(wrapper);
+    };
+    function render() {
+      tabs.replaceChildren();
+      controls.replaceChildren();
+      const cfg = config();
+      const node = cfg.nodes.find(item => item.id === nodeId);
+      const itemModes = {object:'Move card',text:'Text',backdrop:'Card Backdrop',border:'Border'};
+      const modes = {...(node?.type === 'card' ? itemModes : {}),scene:'Edit Scene Background'};
+      if (!modes[active]) active = 'scene';
+      canvas.flythroughLayer = active;
+      Object.entries(modes).forEach(([key,label]) => {
+        const el = button(tabs,label,() => {active=key;render();});
+        el.setAttribute('aria-pressed',String(key===active));
+        if (key === active) el.classList.add('is-accent');
+      });
+      const updateNode = (key,value) => apply((_,item) => { if (item) item[key] = value; });
+      if (active === 'text') {
+        field('Font','',node.fontFamily || 'Georgia',v => updateNode('fontFamily',v),{Georgia:'Georgia',Inter:'Inter','Space Grotesk':'Space Grotesk','Playfair Display':'Playfair Display'});
+        field('Size','number',node.titleSize ?? 54,v => {if (v >= 20 && v <= 120) updateNode('titleSize',v);});
+        field('Text color','color',node.titleColor || '#f1eee7',v => updateNode('titleColor',v));
+        field('Highlight words','text',node.highlightText || '',v => updateNode('highlightText',v));
+        field('Highlight color','color',node.highlightColor || '#e9ca70',v => updateNode('highlightColor',v));
+        button(controls,'Reset text position',() => apply((_,item) => {item.textX=0;item.textY=0;}));
+      } else if (active === 'backdrop') {
+        field('Scale','range',node.backdropScale ?? 1,v => updateNode('backdropScale',Math.max(.1,v)));
+        button(controls,'Reset backdrop position',() => {
+          apply((_,item) => {item.backdropX=0;item.backdropY=0;item.backdropScale=1;});
+          render();
+        });
+        button(controls,'Change backdrop',() => {
+          openObjectInspector();
+          document.querySelector('[data-k="backdropType"]')?.focus();
+        });
+      } else if (active === 'border') {
+        field('Color','color',node.borderColor || '#555961',v => updateNode('borderColor',v));
+        field('Width','range',node.borderWidth ?? 2,v => updateNode('borderWidth',Math.max(.5,v)));
+        field('Visible','checkbox',node.frameStyle !== 'None',v => updateNode('frameStyle',v?'Original':'None'));
+      } else if (active === 'scene') {
+        field('Look','',cfg.cinematicLook,v => {apply(state => Object.assign(state,cinematicLookPatch(state,v)));render();},
+          Object.fromEntries(Object.keys(cinematicLooks).map(name => [name,name])));
+        field('Fill','color',cfg.bgColor,v => apply(state => {state.bgColor=v;}));
+        for (const [key,label] of [['showStars','Stars'],['showRings','Rings / grid'],['showPath','Path']]) {
+          field(label,'checkbox',cfg[key],v => apply(state => {state[key]=v;}));
+        }
+        field('Dust','range',cfg.dustIntensity,v => apply(state => {state.dustIntensity=v;}));
+      }
+    }
+    canvas.showFlythroughTools = id => {
+      if (id !== nodeId || id == null) active = id ? 'object' : 'scene';
+      nodeId = id;
+      panel.style.display = 'block';
+      render();
+    };
+    canvas.hideFlythroughTools = () => {
+      panel.style.display = 'none';
+      canvas.flythroughLayer = null;
+    };
+  }
+
   function addEditToggle(wrap, canvas) {
     const button = document.createElement('button');
     button.type = 'button';
@@ -1712,6 +1986,7 @@
       control.onclick = () => canvas.adjustFlythroughZoom(factor);
       tools.appendChild(control);
     }
+    if (wrap.dataset.acMode === 'aureate') addCinematicTools(wrap,canvas);
     let resumeAfterEdit = false;
     const setEditing = editing => {
       if (editing === (canvas.flythroughEditTime != null)) return;
@@ -1726,6 +2001,7 @@
         canvas.flythroughEditTime = null;
         canvas.flythroughZoom = 1;
         canvas.flythroughFocus = null;
+        canvas.hideFlythroughTools?.();
         if (resumeAfterEdit && state && !state.isPlaying) {
           interactiveState[wrap.dataset.acMode].manualProgress = null;
           play?.click();
@@ -1737,7 +2013,10 @@
       button.setAttribute('aria-pressed', String(editing));
       button.style.background = editing ? 'var(--rg-toolbar-active,#823cf0)' : 'var(--rg-toolbar-bg,#1b1628)';
       canvas.style.cursor = editing ? 'pointer' : (state?.is3DMode ? 'grab' : 'default');
-      if (editing) window.RegaarderContextualToolbar?.hide();
+      if (editing) {
+        window.RegaarderContextualToolbar?.hide();
+        canvas.showFlythroughTools?.(undefined);
+      }
     };
     button.addEventListener('click', event => {
       event.stopPropagation();
@@ -2166,6 +2445,14 @@
       ${isAureate ? `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Spline Flight Path Guide</span><input type="checkbox" ${cfg.showPath ? 'checked' : ''} data-chk="showPath"></label>` : `<div class="rg-field-group"><label class="rg-field-label">Artifact Spin Speed</label><input type="range" class="rg-range" min="0" max="3" step="0.1" value="${cfg.artifactSpinSpeed}" data-m="artifactSpinSpeed"></div>`}
       <button type="button" data-reset-cam="1" class="rg-action-pill-btn">Reset Hand / Camera Offset</button>
     `;
+    if (isAureate) {
+      motionSec.insertAdjacentHTML('beforeend',`
+        <label class="rg-field-group">Camera easing <select class="rg-select" data-msel="cameraEase">
+          ${['Cinematic','Linear'].map(name => `<option ${cfg.cameraEase===name?'selected':''}>${name}</option>`).join('')}
+        </select></label>
+        <label class="rg-field-group">Hold duration <input class="rg-range" type="range" min="0" max=".45" step=".01" data-m="cameraHold" value="${cfg.cameraHold}"></label>
+      `);
+    }
     panes.motion.appendChild(motionSec);
     {
       const objectMotionSec=document.createElement('div'); objectMotionSec.className='rg-inspector-section';
@@ -2225,6 +2512,9 @@
     lookSec.className = 'rg-inspector-section';
     lookSec.innerHTML = `
       <div class="rg-section-header"><span class="rg-section-title">Scene background</span></div>
+      ${isAureate ? `<label class="rg-field-group">Cinematic look <select class="rg-select" data-cinematic-look>
+        ${Object.keys(cinematicLooks).map(name => `<option ${cfg.cinematicLook === name ? 'selected' : ''}>${name}</option>`).join('')}
+      </select></label>` : ''}
       <label class="rg-field-group"><span class="rg-field-label">Background style</span>
         <select class="rg-select" data-background-style>${Object.keys(sceneBackgrounds).map(name => `<option ${cfg.backgroundStyle === name ? 'selected' : ''}>${name}</option>`).join('')}</select>
       </label>
@@ -2239,6 +2529,13 @@
         : `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Architectural Grid Floor</span><input type="checkbox" ${cfg.showGrid ? 'checked' : ''} data-chk="showGrid"></label>`}
     `;
     panes.look.appendChild(lookSec);
+    lookSec.querySelector('[data-cinematic-look]')?.addEventListener('change',event => {
+      const cinematicLook = event.target.value;
+      commit(cinematicLookPatch(cfg,cinematicLook));
+      lookSec.querySelector('[data-mstr="bgColor"]').value = cfg.bgColor;
+      lookSec.querySelector('[data-chk="showRings"]').checked = cfg.showRings;
+      refreshBackground();
+    });
     const backgroundPreview = lookSec.querySelector('[data-background-preview]');
     const refreshBackground = () => {
       const ctx = backgroundPreview.getContext('2d');
@@ -2268,6 +2565,15 @@
         : `<div class="rg-field-group"><label class="rg-field-label">Primary Artifact Accent</label><input type="color" class="rg-color-input" data-mstr="goldAccent" value="${cfg.goldAccent || '#a855f7'}"></div>
            <div class="rg-field-group"><label class="rg-field-label">Secondary Artifact Accent</label><input type="color" class="rg-color-input" data-mstr="cyanAccent" value="${cfg.cyanAccent || '#38bdf8'}"></div>`}
     `;
+    if (isAureate) {
+      fxSec.insertAdjacentHTML('beforeend',`
+        <label class="rg-field-group">Star direction <select class="rg-select" data-msel="starDirection">
+          ${['Forward','Backward','Left','Right','Still'].map(name => `<option ${cfg.starDirection===name?'selected':''}>${name}</option>`).join('')}
+        </select></label>
+        ${[['starSpeed','Star speed',0,8],['starDensity','Star density',0,1],['starBrightness','Star brightness',0,1],['starDepth','Star depth',.25,2]]
+          .map(([key,label,min,max]) => `<label class="rg-field-group">${label} <input type="range" class="rg-range" min="${min}" max="${max}" step=".05" data-m="${key}" value="${cfg[key]}"></label>`).join('')}
+      `);
+    }
     panes.effects.appendChild(fxSec);
 
     [panes.motion, panes.look, panes.effects].forEach((pane) => {
