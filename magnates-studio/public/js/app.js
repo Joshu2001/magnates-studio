@@ -4495,7 +4495,7 @@ function renderMediaList(filter) {
       ${thumbHtml}
       <div class="media-item-info">
         <div class="media-item-name" title="${file.name}">${file.name}</div>
-        <div class="media-item-sub">${(file.size / (1024 * 1024)).toFixed(1)} MB</div>
+        <div class="media-item-sub">${(file.size / (1024 * 1024)).toFixed(1)} MB<span class="rm-media-license-tag ${file.isStock ? 'rm-media-license-tag--stock' : ''}" title="${file.isStock ? 'Licensed only inside exported Regaarder videos; standalone extraction prohibited.' : 'Your uploaded media.'}">${file.isStock ? 'Stock · Export-only' : 'Your Upload'}</span></div>
       </div>
       ${actionBtnHtml}
       <div class="media-item-progress" id="prog-${encodeURIComponent(file.name).replace(/[^a-zA-Z0-9]/g, '_')}"></div>
@@ -14970,26 +14970,38 @@ function saveProjectState(showConfirm = false) {
     }
     try { localStorage.setItem('magnates_active_project_name', projName); } catch(e) {}
     localStorage.setItem(STORAGE_KEY_PROJECT, JSON.stringify(state));
+    window.RegaarderEntitlements?.markLocalSave?.(state.savedAt || Date.now());
 
     // Also sync and persist to the "Saved Projects" list in the Projects tab
     if (typeof saveCurrentProjectToLibrary === 'function') {
       saveCurrentProjectToLibrary(projName, false);
     }
 
-    // Persist to backend server so reload never serves stale state
-    try {
-      fetch('/api/project/state', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(state)
-      }).catch(() => {});
-    } catch(err) {}
+    // Sync to cloud only when authenticated; anonymous users save locally on-device
+    const isSignedIn = Boolean(window.RegaarderEntitlements?.getUser?.());
+    if (isSignedIn) {
+      try {
+        fetch('/api/project/state', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state)
+        })
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data && data.success && data.storage === 'cloud') {
+              window.RegaarderEntitlements?.markCloudSync?.(Date.now());
+            }
+          })
+          .catch(() => {});
+      } catch(err) {}
+    }
 
     if (showConfirm) {
       const saveBtn = document.getElementById('btn-save-project');
       if (saveBtn) {
         const orig = saveBtn.textContent;
-        saveBtn.textContent = 'Saved!';
+        saveBtn.textContent = isSignedIn ? 'Synced!' : 'Saved!';
         saveBtn.style.borderColor = '#00e676';
         saveBtn.style.color = '#00e676';
         setTimeout(() => {
@@ -14998,8 +15010,11 @@ function saveProjectState(showConfirm = false) {
           saveBtn.style.color = '';
         }, 1500);
       }
-      showTextTimingAlert?.(`Project "${projName}" saved to My Projects!`, 'success');
-      setTimeout(() => showTextTimingAlert?.(''), 2000);
+      const saveMsg = isSignedIn
+        ? `Project "${projName}" synced to your cloud account!`
+        : `Project "${projName}" saved to this device. Sign in to sync & back up.`;
+      showTextTimingAlert?.(saveMsg, 'success');
+      setTimeout(() => showTextTimingAlert?.(''), 2500);
     }
   } catch(e) {}
 }
@@ -30018,11 +30033,19 @@ function renderHomepageTemplates() {
   try { likesMap = JSON.parse(localStorage.getItem('rg-tpl-likes-v1') || '{}'); } catch (e) { likesMap = {}; }
 
   grid.innerHTML = filtered.map(t => {
+    window.RegaarderEntitlements?.enrichTemplateMetadata?.(t);
+    const tier = t.tier || 'free';
+    const tierLabel = t.packId ? 'Pack' : (t.tierLabel || 'Free');
+    const tierBadgeClass = t.packId ? 'pack' : tier;
+    const shortLicenseNote = tier === 'free'
+      ? 'Free to edit · Watermarked on Free export'
+      : `Draft preview free · Clean export with ${tierLabel}`;
     const is3D = !!t.is3D || t.category === '3D Spatial' || t.origCategory === '3D Spatial' || t.id === 'empire-timeline' || t.id === 'map' || (typeof SPATIAL_3D_CATEGORY_IDS !== 'undefined' && SPATIAL_3D_CATEGORY_IDS.has(t.id));
     const liked = !!likesMap[t.id];
     return `
-      <div class="home-tpl-card" data-template-id="${t.id}">
+      <div class="home-tpl-card" data-template-id="${t.id}" data-tier="${tier}">
         <div class="home-tpl-media" id="media-wrap-${t.id}">
+          <div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}" title="${t.rightsSummary || shortLicenseNote}">${tierLabel}</div>
           <img src="${(typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage}" alt="${t.title}" class="home-tpl-img" id="default-img-${t.id}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/boardroom_scene_hd_thumb.jpg';}" />
           <div class="home-tpl-overlay" style="background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.15) 60%, rgba(0,0,0,0.65) 100%);"></div>
           
@@ -30056,6 +30079,7 @@ function renderHomepageTemplates() {
             <div style="min-width:0; flex:1;">
               <h4 class="home-tpl-title">${formatConciseTemplateTitle(t.title).short}</h4>
               <p class="home-tpl-desc">${formatBeginnerDescription(t.description)}</p>
+              <div class="rm-tpl-license-note" title="${t.rightsSummary || shortLicenseNote}">${shortLicenseNote}</div>
             </div>
             <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
               <button type="button" class="home-tpl-like-btn ${liked ? 'is-liked' : ''}" data-like-tpl-id="${t.id}" title="Star template">

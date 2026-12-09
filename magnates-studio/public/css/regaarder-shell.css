@@ -3395,3 +3395,191 @@ body.rm-fx-popover-open .rg-chapter-hit-box {
 .rm-fx-card:hover .rm-fx-card-label {
   color: #ffffff;
 }
+
+/* ==================== STEP 3: CATALOG BADGES, DRAFT WATERMARK & PRO GATING ==================== */
+.rm-tier-badge {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+
+.rm-tier-badge--free {
+  background: rgba(15, 23, 42, 0.78);
+  color: #86efac;
+  border: 1px solid rgba(134, 239, 172, 0.35);
+}
+
+.rm-tier-badge--creator {
+  background: rgba(88, 28, 135, 0.84);
+  color: #e9d5ff;
+  border: 1px solid rgba(192, 132, 252, 0.45);
+}
+
+.rm-tier-badge--pro {
+  background: linear-gradient(135deg, rgba(130, 60, 240, 0.92), rgba(79, 70, 229, 0.92));
+  color: #ffffff;
+  border: 1px solid rgba(216, 180, 254, 0.55);
+}
+
+.rm-tier-badge--pack {
+  background: rgba(120, 53, 15, 0.86);
+  color: #fde68a;
+  border: 1px solid rgba(251, 191, 36, 0.45);
+}
+
+.rm-tpl-license-note {
+  margin-top: 4px;
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rm-media-license-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.22);
+}
+
+.rm-media-license-tag--stock {
+  background: rgba(139, 92, 246, 0.16);
+  color: #ddd6fe;
+  border-color: rgba(167, 139, 250, 0.35);
+}
+
+/* Stage Watermark Overlay (Non-interactive) */
+.rm-stage-watermark-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 28;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.rm-stage-watermark-diagonal {
+  position: absolute;
+  inset: -40%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  align-content: space-around;
+  justify-items: center;
+  transform: rotate(-24deg);
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.11);
+  user-select: none;
+}
+
+.rm-stage-watermark-corner {
+  position: absolute;
+  right: 20px;
+  bottom: 20px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(15, 23, 42, 0.38);
+  backdrop-filter: blur(4px);
+  color: rgba(255, 255, 255, 0.62);
+  font-family: 'Space Grotesk', 'Inter', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  user-select: none;
+}
+
+.rm-stage-watermark-corner img {
+  width: 20px;
+  height: 12px;
+  opacity: 0.78;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+}
+
+.rm-stage-draft-pill {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 32;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(17, 19, 30, 0.88);
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  color: #e9d5ff;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+  pointer-events: auto;
+}
+
+.rm-stage-draft-pill button {
+  border: 0;
+  background: rgba(130, 60, 240, 0.9);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 700;
+  padding: 3px 9px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.rm-stage-draft-pill button:hover {
+  background: #9353f5;
+}
+
+/* Pro-only Inspector Gate Badge */
+.rm-pro-gate-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-left: 6px;
+  padding: 1px 6px;
+  border-radius: 5px;
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  background: rgba(130, 60, 240, 0.22);
+  color: #d8b4fe;
+  border: 1px solid rgba(167, 139, 250, 0.42);
+  cursor: pointer;
+}
+
+.rm-pro-gated-control {
+  position: relative;
+}
+
+.rm-pro-gated-control[data-rm-pro-locked="true"] input,
+.rm-pro-gated-control[data-rm-pro-locked="true"] select,
+.rm-pro-gated-control[data-rm-pro-locked="true"] button:not(.rm-pro-gate-badge) {
+  opacity: 0.62;
+}

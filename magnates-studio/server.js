@@ -262,13 +262,182 @@ app.get('/api/media', (req, res) => {
 // Project persistence endpoints
 const projectFile = path.join(__dirname, 'project_state.json');
 
+// Pricing, Entitlements, Auth & Cloud Project Sync (Steps 1 & 2)
+const { getPlanCatalog, LICENSE_TYPES } = require('./lib/pricing-config');
+const { resolveUserEntitlements, evaluateProjectExportEntitlement } = require('./lib/entitlements');
+const { AuthStore } = require('./lib/auth-store');
+const authStore = new AuthStore();
+
+function parseSessionToken(req) {
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) return authHeader.slice(7).trim();
+  const cookieHeader = req.headers.cookie || '';
+  const match = cookieHeader.match(/(?:^|;\s*)rg_session=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function setSessionCookie(res, token) {
+  res.setHeader(
+    'Set-Cookie',
+    `rg_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 60 * 60}`
+  );
+}
+
+function clearSessionCookie(res) {
+  res.setHeader('Set-Cookie', 'rg_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+}
+
+app.use((req, _res, next) => {
+  const token = parseSessionToken(req);
+  req.sessionToken = token;
+  req.currentUser = token ? authStore.getUserBySessionToken(token) : null;
+  next();
+});
+
+app.get('/api/pricing/plans', (_req, res) => {
+  res.json({
+    success: true,
+    plans: getPlanCatalog(),
+    licenseTypes: Object.values(LICENSE_TYPES)
+  });
+});
+
+app.get('/api/entitlements', (req, res) => {
+  const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+  res.json({
+    success: true,
+    user: req.currentUser,
+    entitlements: resolveUserEntitlements(req.currentUser, usage)
+  });
+});
+
+app.post('/api/entitlements/evaluate', (req, res) => {
+  const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+  const evaluation = evaluateProjectExportEntitlement(req.currentUser, usage, req.body || {});
+  res.json({ success: true, ...evaluation });
+});
+
+app.get('/api/auth/me', (req, res) => {
+  const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+  res.json({
+    success: true,
+    authenticated: Boolean(req.currentUser),
+    user: req.currentUser,
+    entitlements: resolveUserEntitlements(req.currentUser, usage)
+  });
+});
+
+app.post('/api/auth/signup', (req, res) => {
+  const result = authStore.signupWithEmail(req.body || {});
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  setSessionCookie(res, result.token);
+  const usage = authStore.getUserUsage(result.user.id);
+  res.json({
+    success: true,
+    user: result.user,
+    token: result.token,
+    entitlements: resolveUserEntitlements(result.user, usage)
+  });
+});
+
+app.post('/api/auth/login', (req, res) => {
+  const result = authStore.loginWithEmail(req.body || {});
+  if (!result.ok) return res.status(result.status || 401).json({ success: false, error: result.error });
+  setSessionCookie(res, result.token);
+  const usage = authStore.getUserUsage(result.user.id);
+  res.json({
+    success: true,
+    user: result.user,
+    token: result.token,
+    entitlements: resolveUserEntitlements(result.user, usage)
+  });
+});
+
+app.post('/api/auth/magic-link', (req, res) => {
+  const result = authStore.requestMagicLink(req.body || {});
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  res.json({
+    success: true,
+    message: 'Magic link ready. Verify using the token or one-click button below.',
+    magicToken: result.token,
+    expiresAt: result.expiresAt
+  });
+});
+
+app.post('/api/auth/magic-link/verify', (req, res) => {
+  const result = authStore.verifyMagicLink(req.body || {});
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  setSessionCookie(res, result.token);
+  const usage = authStore.getUserUsage(result.user.id);
+  res.json({
+    success: true,
+    user: result.user,
+    token: result.token,
+    entitlements: resolveUserEntitlements(result.user, usage)
+  });
+});
+
+app.post('/api/auth/oauth', (req, res) => {
+  const result = authStore.loginWithOAuth(req.body || {});
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  setSessionCookie(res, result.token);
+  const usage = authStore.getUserUsage(result.user.id);
+  res.json({
+    success: true,
+    user: result.user,
+    token: result.token,
+    entitlements: resolveUserEntitlements(result.user, usage)
+  });
+});
+
+app.post('/api/auth/logout', (req, res) => {
+  authStore.logoutSession(req.sessionToken);
+  clearSessionCookie(res);
+  res.json({
+    success: true,
+    entitlements: resolveUserEntitlements(null, { exportsThisMonth: 0, premiumAssetsThisMonth: 0 })
+  });
+});
+
+app.get('/api/cloud/projects', (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Sign in required to access cloud projects.' });
+  }
+  const projects = authStore.listUserProjects(req.currentUser.id);
+  res.json({ success: true, projects });
+});
+
+app.get('/api/cloud/projects/:id', (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Sign in required to access cloud projects.' });
+  }
+  const project = authStore.getUserProject(req.currentUser.id, req.params.id);
+  if (!project) return res.status(404).json({ success: false, error: 'Cloud project not found.' });
+  res.json({ success: true, project });
+});
+
+app.post('/api/cloud/projects/sync', (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Sign in required to sync projects to cloud.' });
+  }
+  const result = authStore.saveUserProject(req.currentUser.id, req.body);
+  if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
+  res.json({ success: true, project: result.project });
+});
+
 app.get('/api/project/state', (req, res) => {
   try {
+    if (req.currentUser) {
+      const cloudList = authStore.listUserProjects(req.currentUser.id);
+      if (cloudList.length > 0) {
+        return res.json({ success: true, state: cloudList[0], storage: 'cloud' });
+      }
+    }
     if (fs.existsSync(projectFile)) {
       const data = fs.readFileSync(projectFile, 'utf8');
-      res.json({ success: true, state: JSON.parse(data) });
+      res.json({ success: true, state: JSON.parse(data), storage: 'local_server' });
     } else {
-      res.json({ success: true, state: null });
+      res.json({ success: true, state: null, storage: 'none' });
     }
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
@@ -278,8 +447,14 @@ app.get('/api/project/state', (req, res) => {
 app.post('/api/project/state', (req, res) => {
   try {
     const state = req.body;
+    if (req.currentUser) {
+      const synced = authStore.saveUserProject(req.currentUser.id, state);
+      if (synced.ok) {
+        return res.json({ success: true, message: 'Project synced to cloud', storage: 'cloud', project: synced.project });
+      }
+    }
     fs.writeFileSync(projectFile, JSON.stringify(state, null, 2), 'utf8');
-    res.json({ success: true, message: 'Project state saved successfully' });
+    res.json({ success: true, message: 'Project state saved successfully', storage: 'local_server' });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
