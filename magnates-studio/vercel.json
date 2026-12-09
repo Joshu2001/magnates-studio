@@ -12,6 +12,35 @@
   ],
   "routes": [
     {
+      "src": "/motion",
+      "dest": "/public/index.html"
+    },
+    {
+      "src": "/motion/regaarder-documentary(?:-v[234])?/index.html",
+      "dest": "/public/regaarder-documentary/index.html"
+    },
+    {
+      "src": "/motion/regaarder-documentary(?:-v[234])?/(runtime-part[0-9]+\\.js)",
+      "dest": "/public/regaarder-documentary/$1"
+    },
+    {
+      "src": "/motion/regaarder-documentary(?:-v[234])?/native3d-v97/(engine\\.js|software-renderer\\.js)",
+      "dest": "/public/native3d-v97/$1"
+    },
+    {
+      "src": "/motion/regaarder-documentary(?:-v[234])?/(.*)",
+      "dest": "/server.js"
+    },
+    {
+      "src": "/motion/(.*)",
+      "dest": "/public/$1",
+      "check": true
+    },
+    {
+      "src": "/motion/(.*)",
+      "dest": "/server.js"
+    },
+    {
       "src": "/regaarder-documentary(?:-v[234])?/index.html",
       "dest": "/public/regaarder-documentary/index.html"
     },

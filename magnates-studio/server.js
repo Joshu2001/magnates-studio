@@ -46,10 +46,20 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage });
 
+app.use((req, _res, next) => {
+  if (req.url === '/motion' || req.url.startsWith('/motion/')) {
+    req.baseMountPath = '/motion';
+    req.url = req.url.slice('/motion'.length) || '/';
+  } else {
+    req.baseMountPath = '';
+  }
+  next();
+});
+
 app.use(express.json({
   limit: '100mb',
   verify: (req, _res, buf) => {
-    if (req.originalUrl === '/api/webhooks/stripe') {
+    if (req.originalUrl === '/api/webhooks/stripe' || req.originalUrl === '/motion/api/webhooks/stripe') {
       req.rawBody = buf;
     }
   }
@@ -91,7 +101,7 @@ app.use(async (req, res, next) => {
 
     const acceptsGzip = /\bgzip\b/i.test(req.headers['accept-encoding'] || '');
     if (!acceptsGzip || stat.size < 1024) {
-      return res.sendFile(resolved);
+      return res.sendFile(reqPath.replace(/^\/+/, ''), { root: publicRoot });
     }
 
     const cacheKey = `${resolved}:${stat.mtimeMs}`;
@@ -322,7 +332,7 @@ app.post('/api/billing/checkout', async (req, res) => {
     return res.status(401).json({ success: false, error: 'Sign in required before checkout.' });
   }
   const { planId = null, packId = null, returnTo = 'export' } = req.body || {};
-  const origin = `${req.protocol}://${req.get('host')}`;
+  const origin = `${req.protocol}://${req.get('host')}${req.baseMountPath || ''}`;
   const session = await createCheckoutSession({
     user: req.currentUser,
     planId,
@@ -361,7 +371,7 @@ app.post('/api/billing/portal', async (req, res) => {
   if (!req.currentUser) {
     return res.status(401).json({ success: false, error: 'Authentication required.' });
   }
-  const origin = `${req.protocol}://${req.get('host')}`;
+  const origin = `${req.protocol}://${req.get('host')}${req.baseMountPath || ''}`;
   const result = await createCustomerPortalSession({
     stripeCustomerId: req.currentUser.stripeCustomerId,
     origin

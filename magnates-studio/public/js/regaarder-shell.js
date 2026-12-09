@@ -8,7 +8,7 @@
    brand.dataset.rmHomeLink='1';
    brand.setAttribute('role','link');
    brand.tabIndex=0;
-   const goHome=()=>{window.location.assign('/');};
+   const goHome=()=>{window.location.assign(window.rgUrl?window.rgUrl('/'):'/');};
    brand.addEventListener('click',goHome);
    brand.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();goHome();}});
  }
@@ -2150,7 +2150,7 @@
        }
      });
      accountModal.querySelector('[data-acc-download]').addEventListener('click', () => {
-       window.location.assign('/api/auth/export-data');
+       window.location.assign(window.rgUrl ? window.rgUrl('/api/auth/export-data') : '/api/auth/export-data');
      });
      accountModal.querySelector('[data-acc-clear-local]').addEventListener('click', () => {
        for (const k of ['magnates_project_state', 'magnates_projects_list', 'magnates_active_project_name', 'magnates_active_project_id', 'regaarder_project_sync_meta', 'regaarder_export_history_v1', 'regaarder_positioning_variant_v1']) {
