@@ -73,23 +73,29 @@
     if (!url) return null;
     if (imgCache.has(url)) {
       const im = imgCache.get(url);
+      if (onLoad && !im.complete) im.addEventListener('load', onLoad, {once:true});
       return im.complete && im.naturalWidth > 0 ? im : null;
     }
     const im = new Image();
     im.crossOrigin = 'anonymous';
-    im.onload = () => { if (onLoad) onLoad(); };
+    im.onload = () => {
+      glassAssetRevision++;
+      if (onLoad) onLoad();
+      window.dispatchEvent(new Event('flythrough-glass-loaded'));
+    };
     im.src = url;
     imgCache.set(url, im);
     return null;
   }
 
-  function drawProceduralBackdrop(ctx, w, h, preset) {
+  function drawProceduralBackdrop(ctx, w, h, preset, node = {}) {
     const bgGrad = ctx.createLinearGradient(0, 0, w, h);
     bgGrad.addColorStop(0, '#09090d');
     bgGrad.addColorStop(0.5, '#110d1b');
     bgGrad.addColorStop(1, '#070709');
-    ctx.fillStyle = bgGrad;
+    ctx.fillStyle = preset === 'solid' ? (node.backdropColor || '#101422') : bgGrad;
     ctx.fillRect(0, 0, w, h);
+    if (preset === 'solid') return;
 
     ctx.save();
     if (preset === 'boardroom') {
@@ -169,18 +175,24 @@
         ctx.strokeRect(bx, horizon - bh + 60, bw, bh + 120);
       }
     } else {
-      ctx.strokeStyle = 'rgba(168, 85, 247, 0.14)';
-      ctx.lineWidth = 1;
-      for (let gx = 0; gx < w; gx += 48) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
-      for (let gy = 0; gy < h; gy += 48) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
-      ctx.beginPath();
-      ctx.moveTo(40, h * 0.65);
-      [0.62, 0.58, 0.61, 0.49, 0.52, 0.38, 0.41, 0.27, 0.22, 0.16].forEach((py, idx) => {
-        ctx.lineTo(80 + idx * 92, h * py);
-      });
-      ctx.strokeStyle = 'rgba(192, 132, 252, 0.72)';
-      ctx.lineWidth = 3;
-      ctx.stroke();
+      if (node.showGrid !== false) {
+        ctx.strokeStyle = node.gridColor || 'rgba(168, 85, 247, 0.14)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        for (let x = 0; x < w; x += 48) { ctx.moveTo(x,0); ctx.lineTo(x,h); }
+        for (let y = 0; y < h; y += 48) { ctx.moveTo(0,y); ctx.lineTo(w,y); }
+        ctx.stroke();
+      }
+      if (node.showChart !== false) {
+        ctx.beginPath();
+        ctx.moveTo(40, h * 0.65);
+        [0.62, 0.58, 0.61, 0.49, 0.52, 0.38, 0.41, 0.27, 0.22, 0.16].forEach((py, idx) => {
+          ctx.lineTo(80 + idx * 92, h * py);
+        });
+        ctx.strokeStyle = node.chartColor || 'rgba(192, 132, 252, 0.72)';
+        ctx.lineWidth = Number(node.chartWidth ?? 3);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -199,32 +211,85 @@
     ctx.closePath();
   }
 
-  function buildCardCanvas(nodeData, isSelected, separateWater = false) {
+  const isMedia = node => ['image','video'].includes(node.type);
+  const cardVideo = node => node.type === 'video' || (node.type === 'card' && node.backdropType === 'video') ? node.customVideo : '';
+  const previewVideos = new Map();
+
+  function loadCardVideo(cache, key, url) {
+    let video = cache.get(key);
+    if (video?.getAttribute('src') === url) return video;
+    if (video) {
+      video.removeAttribute('src');
+      video.load();
+    }
+    video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.preload = 'auto';
+    video.addEventListener('loadeddata', notifyMediaFrame);
+    video.addEventListener('seeked', notifyMediaFrame);
+    cache.set(key, video);
+    video.src = url;
+    return video;
+  }
+
+  let pendingMediaRefresh = false;
+  function notifyMediaFrame() {
+    if (pendingMediaRefresh) return;
+    pendingMediaRefresh = true;
+    requestAnimationFrame(() => {
+      pendingMediaRefresh = false;
+      window.dispatchEvent(new Event('flythrough-media-frame'));
+    });
+  }
+
+  function drawCardMedia(ctx, media, width, height, cover) {
+    const sourceWidth = media.videoWidth || media.naturalWidth;
+    const sourceHeight = media.videoHeight || media.naturalHeight;
+    if (!sourceWidth || !sourceHeight) return;
+    const scale = (cover ? Math.max : Math.min)(width/sourceWidth,height/sourceHeight);
+    const w = sourceWidth * scale, h = sourceHeight * scale;
+    ctx.drawImage(media,(width-w)/2,(height-h)/2,w,h);
+  }
+
+  function buildCardCanvas(nodeData, isSelected, separateWater = false, frame = null, target = null) {
     const w = 1024, h = 600, pad = 18, radius = 26;
-    const canvas = document.createElement('canvas');
-    canvas.width = w;
-    canvas.height = h;
+    const canvas = target || document.createElement('canvas');
+    if (!target) {
+      canvas.width = w;
+      canvas.height = h;
+    }
     const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, w, h);
     const accent = nodeData.accent || '#a855f7';
+    const mediaOnly = isMedia(nodeData);
+    const videoUrl = cardVideo(nodeData);
+    const video = frame || (videoUrl && !target && loadCardVideo(previewVideos,videoUrl,videoUrl));
+    const backdrop = nodeData.backdropType || (nodeData.customImage ? 'image' : 'preset');
+    const image = (nodeData.type === 'image' || (!mediaOnly && backdrop === 'image')) && ensureImage(nodeData.customImage);
+    const loaded = video?.readyState >= 2 ? video : image;
+
+    if (mediaOnly) {
+      ctx.fillStyle = '#09090d';
+      ctx.fillRect(0, 0, w, h);
+      if (loaded) drawCardMedia(ctx, loaded, w, h, false);
+      return canvas;
+    }
 
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.clip();
 
-    const imgUrl = (nodeData.customImage || '').trim();
-    const loaded = imgUrl ? ensureImage(imgUrl) : null;
     if (loaded) {
-      const scale = Math.max((w - pad * 2) / loaded.width, (h - pad * 2) / loaded.height);
-      const dw = loaded.width * scale, dh = loaded.height * scale;
       if (['Rain glass','Condensation','Frosted glass'].includes(nodeData.surface)) {
         ctx.filter = 'blur(' + Number(nodeData.glassBlur ?? (nodeData.surface === 'Rain glass' ? 2 : 9)) + 'px)';
       } else if (['Engraved crystal','Curved engraved glass'].includes(nodeData.surface)) {
         ctx.filter = 'grayscale(1) contrast(1.55) brightness(1.19)';
       }
-      ctx.drawImage(loaded, (w - dw) / 2, (h - dh) / 2, dw, dh);
+      drawCardMedia(ctx, loaded, w, h, true);
       ctx.filter = 'none';
     } else {
-      drawProceduralBackdrop(ctx, w, h, nodeData.preset || 'boardroom');
+      drawProceduralBackdrop(ctx, w, h, backdrop === 'solid' ? 'solid' : nodeData.preset || 'boardroom', nodeData);
     }
 
     const finish = nodeData.surface || 'Original';
@@ -269,10 +334,10 @@
 
     const leftMargin = 54, rightMargin = w - 54;
     const titleFont = nodeData.fontFamily || 'Inter';
-    if (nodeData.showKicker !== false) { ctx.font = `700 22px "${titleFont}", sans-serif`; ctx.fillStyle = accent; ctx.fillText((nodeData.kicker ?? 'INVESTIGATION').toUpperCase(), leftMargin, h - 168); }
-    if (nodeData.showTitle !== false) { ctx.font = `800 56px "${titleFont}", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.fillText((nodeData.title ?? 'UNTITLED CHAPTER').toUpperCase(), leftMargin, h - 104, rightMargin - leftMargin); }
-    if (nodeData.showRule !== false) { ctx.beginPath(); ctx.moveTo(leftMargin, h - 82); ctx.lineTo(rightMargin, h - 82); ctx.strokeStyle = accent; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.8; ctx.stroke(); ctx.globalAlpha = 1.0; }
-    if (nodeData.showSubtitle !== false && nodeData.subtitle) { ctx.font = '600 21px "JetBrains Mono", monospace'; ctx.fillStyle = '#e5e7eb'; ctx.fillText((nodeData.subtitle || '').toUpperCase(), leftMargin, h - 46, rightMargin - leftMargin); }
+    if (nodeData.showKicker !== false) { ctx.font = `700 22px "${titleFont}", sans-serif`; ctx.fillStyle = nodeData.kickerColor || accent; ctx.fillText((nodeData.kicker ?? 'INVESTIGATION').toUpperCase(), leftMargin, h - 168); }
+    if (nodeData.showTitle !== false) { ctx.font = `800 56px "${titleFont}", sans-serif`; ctx.fillStyle = nodeData.titleColor || '#ffffff'; ctx.fillText((nodeData.title ?? 'UNTITLED CHAPTER').toUpperCase(), leftMargin, h - 104, rightMargin - leftMargin); }
+    if (nodeData.showRule !== false) { ctx.beginPath(); ctx.moveTo(leftMargin, h - 82); ctx.lineTo(rightMargin, h - 82); ctx.strokeStyle = nodeData.ruleColor || accent; ctx.globalAlpha = 0.65; ctx.lineWidth = Number(nodeData.ruleWidth ?? 1.8); ctx.stroke(); ctx.globalAlpha = 1.0; }
+    if (nodeData.showSubtitle !== false && nodeData.subtitle) { ctx.font = '600 21px "JetBrains Mono", monospace'; ctx.fillStyle = nodeData.subtitleColor || '#e5e7eb'; ctx.fillText((nodeData.subtitle || '').toUpperCase(), leftMargin, h - 46, rightMargin - leftMargin); }
     } else {
       drawGlassAsset(ctx, {...nodeData, glassOpacity:1}, pad, pad, w - pad * 2, h - pad * 2);
     }
@@ -307,9 +372,9 @@
     }
 
     if (nodeData.showRule !== false) { ctx.fillStyle = accent; ctx.shadowColor = accent; ctx.shadowBlur = 16; ctx.fillRect(48, 84, 6, 290); ctx.shadowBlur = 0; }
-    if (nodeData.showKicker !== false) { ctx.font = '700 24px "JetBrains Mono", monospace'; ctx.fillStyle = accent; ctx.fillText((nodeData.kicker ?? 'DATA POINT').toUpperCase(), 78, 114); }
+    if (nodeData.showKicker !== false) { ctx.font = '700 24px "JetBrains Mono", monospace'; ctx.fillStyle = nodeData.kickerColor || accent; ctx.fillText((nodeData.kicker ?? 'DATA POINT').toUpperCase(), 78, 114); }
     const lines = (nodeData.title ?? 'FLOATING TEXT').toUpperCase().split('\n');
-    ctx.font = `800 72px "${nodeData.fontFamily || 'Inter'}", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 18;
+    ctx.font = `800 72px "${nodeData.fontFamily || 'Inter'}", sans-serif`; ctx.fillStyle = nodeData.titleColor || '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 18;
     if (nodeData.showTitle !== false) lines.forEach((line, idx) => ctx.fillText(line, 78, 202 + idx * 82, w - 120));
     drawMarker(ctx, nodeData, w, h);
     return canvas;
@@ -427,7 +492,7 @@
     if (!canvas || !node) return;
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0,0,canvas.width,canvas.height);
-    const artwork = node.type === 'card' ? buildCardCanvas(node, false)
+    const artwork = node.type === 'card' || isMedia(node) ? buildCardCanvas(node, false)
       : node.type === 'text' ? buildFloatingTextCanvas(node)
       : !node.type ? buildChapterPlaqueCanvas(node, false) : null;
     if (artwork && time == null && !['Crystal block','Curved engraved glass','Engraved crystal','Photo slab'].includes(node.surface)) {
@@ -475,9 +540,13 @@
       update();
       const onLoad = () => {
         if (canvas.isConnected) update();
-        else window.removeEventListener('flythrough-glass-loaded',onLoad);
+        else {
+          window.removeEventListener('flythrough-glass-loaded',onLoad);
+          window.removeEventListener('flythrough-media-frame',onLoad);
+        }
       };
       window.addEventListener('flythrough-glass-loaded',onLoad);
+      if (cardVideo(node)) window.addEventListener('flythrough-media-frame',onLoad);
     }
     return update;
   }
@@ -803,42 +872,56 @@
       inst.nodesGroup.remove(removed);
     }
     inst.interactiveMeshes.length = 0;
+    inst.cardVideos ??= new Map();
+    for (const [id, video] of inst.cardVideos) {
+      if (cfg.nodes?.some(node => node.id === id && cardVideo(node) === video.getAttribute('src'))) continue;
+      video.removeAttribute('src');
+      video.load();
+      inst.cardVideos.delete(id);
+    }
 
     if (inst.mode === 'aureate') {
       cfg.nodes.forEach((nodeData) => {
         const isSel = nodeData.id === interactiveState.aureate.selectedId;
         const grp = new THREE.Group();
         grp.userData = { nodeType: nodeData.type, nodeId: nodeData.id, node: nodeData, baseScale: nodeData.scale || 1 };
-        if (nodeData.type === 'card') {
-          const wet = wetSurfaces.has(nodeData.surface) && (nodeData.glassRenderer !== 'Procedural' || nodeData.surface === 'Condensation');
-          const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData, isSel, wet));
+        if (nodeData.type === 'card' || isMedia(nodeData)) {
+          const mediaOnly = isMedia(nodeData);
+          const wet = !mediaOnly && wetSurfaces.has(nodeData.surface) && (nodeData.glassRenderer !== 'Procedural' || nodeData.surface === 'Condensation');
+          const url = cardVideo(nodeData);
+          const video = url ? loadCardVideo(inst.cardVideos,nodeData.id,url) : null;
+          const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData, isSel, wet, video));
+          if (mediaOnly) tex.colorSpace = THREE.SRGBColorSpace;
+          if (video) grp.userData.videoFrame = {video, texture:tex, selected:isSel, wet, lastTime:NaN};
           tex.anisotropy = 4;
           const m = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.28), new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.DoubleSide }));
           m.userData = { nodeId: nodeData.id };
           grp.add(m);
           inst.interactiveMeshes.push(m);
-          const back = new THREE.Mesh(new THREE.BoxGeometry(5.46, 3.14, 0.06), new THREE.MeshStandardMaterial({ color: 0x09090d, metalness: 0.8, roughness: 0.25 }));
-          back.position.z = -0.045;
-          grp.add(back);
-          const block = ['Crystal block','Engraved crystal','Curved engraved glass','Photo slab'].includes(nodeData.surface);
-          if (block) {
-            const depth = Number(nodeData.glassThickness ?? (nodeData.surface === 'Photo slab' ? .18 : .65));
-            const geometry = nodeData.surface === 'Curved engraved glass'
-              ? new THREE.CylinderGeometry(2.62,2.62,3.13,64)
-              : new THREE.BoxGeometry(5.45,3.15,depth);
-            if (nodeData.surface === 'Curved engraved glass') geometry.scale(1,1,depth / 5.24);
-            const crystal = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({
-              color:nodeData.glassTint || '#d2ecff', roughness:.12, transmission:.86,
-              thickness:depth, ior:1.48, transparent:true, opacity:Number(nodeData.glassOpacity ?? .78),
-              depthWrite:false, emissive:'#57768f', emissiveIntensity:Number(nodeData.glassLight ?? 1)*.14
-            }));
-            crystal.position.z = -depth / 2;
-            grp.add(crystal);
-            back.visible = false;
-          }
-          if (wet) {
-            const pane = buildWaterPane(THREE, nodeData, 5.37, 3.08);
-            if (pane) grp.add(pane);
+          if (!mediaOnly) {
+            const back = new THREE.Mesh(new THREE.BoxGeometry(5.46, 3.14, 0.06), new THREE.MeshStandardMaterial({ color: 0x09090d, metalness: 0.8, roughness: 0.25 }));
+            back.position.z = -0.045;
+            grp.add(back);
+            const block = ['Crystal block','Engraved crystal','Curved engraved glass','Photo slab'].includes(nodeData.surface);
+            if (block) {
+              const depth = Number(nodeData.glassThickness ?? (nodeData.surface === 'Photo slab' ? .18 : .65));
+              const geometry = nodeData.surface === 'Curved engraved glass'
+                ? new THREE.CylinderGeometry(2.62,2.62,3.13,64)
+                : new THREE.BoxGeometry(5.45,3.15,depth);
+              if (nodeData.surface === 'Curved engraved glass') geometry.scale(1,1,depth / 5.24);
+              const crystal = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({
+                color:nodeData.glassTint || '#d2ecff', roughness:.12, transmission:.86,
+                thickness:depth, ior:1.48, transparent:true, opacity:Number(nodeData.glassOpacity ?? .78),
+                depthWrite:false, emissive:'#57768f', emissiveIntensity:Number(nodeData.glassLight ?? 1)*.14
+              }));
+              crystal.position.z = -depth / 2;
+              grp.add(crystal);
+              back.visible = false;
+            }
+            if (wet) {
+              const pane = buildWaterPane(THREE, nodeData, 5.37, 3.08);
+              if (pane) grp.add(pane);
+            }
           }
         } else if (nodeData.type === 'text') {
           const wet = wetSurfaces.has(nodeData.surface) && (nodeData.glassRenderer !== 'Procedural' || nodeData.surface === 'Condensation');
@@ -953,6 +1036,19 @@
     grp.scale.x *= Number(node.glassWidth ?? 1);
     grp.scale.y *= Number(node.glassHeight ?? 1);
     updateWater(grp, tVal);
+    const frame = grp.userData.videoFrame;
+    if (frame) {
+      const {video,texture,selected,wet} = frame;
+      if (!video.seeking && video.readyState >= 2 && frame.lastTime !== video.currentTime) {
+        buildCardCanvas(node,selected,wet,video,texture.image);
+        texture.needsUpdate = true;
+        frame.lastTime = video.currentTime;
+      }
+      if (!still && Number.isFinite(video.duration) && video.duration > 0) {
+        const time = Math.min(Math.max(0,video.duration - .04), Math.floor(Math.max(0,tVal)*30)/30);
+        if (!video.seeking && Math.abs(video.currentTime-time) > .015) video.currentTime = time;
+      }
+    }
     if (motion.effect === 'Wipe in' || motion.effect === 'Wipe out') grp.scale.x *= Math.max(.001, motion.effect === 'Wipe out' ? (motion.exiting ? amount : 1-amount) : amount);
     grp.position.x = node.position.x; grp.position.y = node.position.y; grp.position.z = node.position.z;
     for (const child of grp.children) {
@@ -1263,18 +1359,64 @@
       && window.topCustomizerState?.currentTpl?.id === tplId
       && (window.topCustomizerState.is3DMode || cv.flythroughEditTime != null);
 
+    let editDrag = null;
+    function pointerRay(event) {
+      const inst = instances.get(cv);
+      if (!inst) return null;
+      const rect = cv.getBoundingClientRect();
+      const THREE = window.THREE;
+      const ray = new THREE.Raycaster();
+      ray.setFromCamera(new THREE.Vector2(
+        (event.clientX-rect.left)/rect.width*2-1,
+        -(event.clientY-rect.top)/rect.height*2+1
+      ),inst.camera);
+      return ray;
+    }
+
+    function pickObject(ray) {
+      return ray?.intersectObjects(instances.get(cv).interactiveMeshes, false)
+        .find(hit => hit.object.visible && hit.object.parent?.visible);
+    }
+
     cv.addEventListener('pointerdown', (e) => {
       if (!canInteract() || !e.isPrimary || e.button !== 0) return;
       dragging = true;
       downX = lastX = e.clientX;
       downY = lastY = e.clientY;
       const ist = interactiveState[mode];
+      editDrag = null;
+      if (cv.flythroughEditTime != null && mode === 'aureate') {
+        const ray = pointerRay(e);
+        const hit = pickObject(ray);
+        const id = hit?.object.userData.nodeId;
+        if (id) {
+          const THREE = window.THREE;
+          const normal = instances.get(cv).camera.getWorldDirection(new THREE.Vector3());
+          editDrag = {id, plane:new THREE.Plane().setFromNormalAndCoplanarPoint(normal,hit.point), point:hit.point, moved:false};
+        }
+      }
       cv.style.cursor = cv.flythroughEditTime != null ? 'pointer' : ist.dragTool === 'move' ? 'move' : 'grabbing';
     });
 
-    cv.addEventListener('pointercancel', () => { dragging = false; });
+    cv.addEventListener('pointercancel', () => { dragging = false; editDrag = null; });
     window.addEventListener('pointermove', (e) => {
-      if (!dragging || !canInteract() || cv.flythroughEditTime != null) return;
+      if (!dragging || !canInteract() || !e.isPrimary) return;
+      if (cv.flythroughEditTime != null) {
+        if (!editDrag || (!editDrag.moved && Math.hypot(e.clientX-downX,e.clientY-downY) < 6)) return;
+        const point = pointerRay(e)?.ray.intersectPlane(editDrag.plane,new window.THREE.Vector3());
+        const cfg = getEngineConfig(mode,getCustomData());
+        const node = cfg.nodes.find(item => item.id === editDrag.id);
+        if (!point || !node) return;
+        const delta = point.clone().sub(editDrag.point);
+        for (const axis of ['x','y','z']) node.position[axis] += delta[axis];
+        editDrag.point = point;
+        editDrag.moved = true;
+        interactiveState[mode].selectedId = node.id;
+        window.tplSetContextualData?.(tplId,cfg);
+        cv.style.cursor = 'grabbing';
+        refresh();
+        return;
+      }
       const dx = e.clientX - lastX;
       const dy = e.clientY - lastY;
       lastX = e.clientX;
@@ -1312,42 +1454,40 @@
     });
 
     window.addEventListener('pointerup', (e) => {
-      if (!dragging) return;
+      if (!dragging || !e.isPrimary) return;
+      const didEditDrag = editDrag?.moved;
+      editDrag = null;
       const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
       const ist = interactiveState[mode];
       dragging = false;
       cv.style.cursor = ist.dragTool === 'move' ? 'move' : (window.topCustomizerState?.is3DMode ? 'grab' : 'default');
       if (!canInteract()) return;
+      if (didEditDrag) {
+        cv.style.cursor = 'pointer';
+        activeInspectorRefresh?.();
+        openObjectInspector();
+        return;
+      }
       if (cv.flythroughEditTime == null && ist.dragTool === 'move' && typeof activeInspectorRefresh === 'function') {
         activeInspectorRefresh();
       }
       if (moved < 6 && e.target === cv && typeof window.THREE !== 'undefined') {
-        const inst = instances.get(cv);
-        if (!inst) return;
-        const rect = cv.getBoundingClientRect();
-        const ptr = new window.THREE.Vector2(
-          ((e.clientX - rect.left) / rect.width) * 2 - 1,
-          -((e.clientY - rect.top) / rect.height) * 2 + 1
-        );
-        const rc = new window.THREE.Raycaster();
-        rc.setFromCamera(ptr, inst.camera);
-        const hits = rc.intersectObjects(inst.interactiveMeshes, false)
-          .filter(hit => hit.object.visible && hit.object.parent?.visible);
+        const hit = pickObject(pointerRay(e));
         const cfg = getEngineConfig(mode, getCustomData());
-        if (hits.length > 0) {
-          const ud = hits[0].object.userData || {};
+        if (hit) {
+          const ud = hit.object.userData || {};
           if (mode === 'aureate' && ud.nodeId) {
             ist.selectedId = ud.nodeId;
             if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
             refresh();
             if (cv.flythroughEditTime != null) openObjectInspector();
-            else showToolbarForSelection(cv, mode, cfg, hits[0].object);
+            else showToolbarForSelection(cv, mode, cfg, hit.object);
           } else if (mode === 'chronicle' && ud.chapterIdx !== undefined) {
             ist.selectedIdx = ud.chapterIdx;
             if (typeof activeInspectorRefresh === 'function') activeInspectorRefresh();
             refresh();
             if (cv.flythroughEditTime != null) openObjectInspector();
-            else showToolbarForSelection(cv, mode, cfg, hits[0].object);
+            else showToolbarForSelection(cv, mode, cfg, hit.object);
           }
         } else {
           ist.dragTool = 'orbit';
@@ -1373,9 +1513,9 @@
   function openObjectInspector() {
     document.querySelector('.rg-inspector-tab[data-tab="content"]')?.click();
     document.querySelector('.rg-inspector-tab[data-tab="content"]')?.focus({preventScroll:true});
-    const preview = [...document.querySelectorAll('[data-object-style-preview]')]
-      .find(element => element.getClientRects().length);
-    preview?.parentElement.scrollIntoView({block:'nearest'});
+    const content = [...document.querySelectorAll('[data-card-content], [data-object-style-preview]')]
+      .filter(element => element.getClientRects().length);
+    (content.find(element => element.hasAttribute('data-card-content')) || content[0])?.scrollIntoView({block:'nearest'});
   }
 
   function addEditToggle(wrap, canvas) {
@@ -1403,7 +1543,7 @@
     wrap.appendChild(button);
   }
 
-  window.addEventListener('flythrough-glass-loaded', () => {
+  function refreshMediaStage() {
     const stage = document.getElementById('tpl-modal-preview-stage');
     const wrap = stage?.querySelector('.ac3d-stage-wrap');
     const canvas = wrap?.querySelector('canvas');
@@ -1414,6 +1554,10 @@
     if (state.currentTpl.id === id) {
       renderFrameToCanvas(canvas, mode, window.tplGetContextualData?.(id), state.currentTime, state.duration, true);
     }
+  }
+  window.addEventListener('flythrough-glass-loaded', refreshMediaStage);
+  window.addEventListener('flythrough-media-frame', () => {
+    if (!window.topCustomizerState?.isPlaying) refreshMediaStage();
   });
 
   function mountStage(stageEl, mode, customData, durationSec) {
@@ -1513,9 +1657,23 @@
         interactiveState.aureate.selectedId = node.id;
         refreshSelectedMotion();
         const opts = cfg.nodes.map((n, i) =>
-          `<option value="${n.id}" ${n.id === node.id ? 'selected' : ''}>${i + 1}. ${(n.title || n.type).replace(/\n/g, ' ')}</option>`
+          `<option value="${n.id}" ${n.id === node.id ? 'selected' : ''}>${i + 1}. ${escapeField((n.title || n.type).replace(/\n/g, ' '))}</option>`
         ).join('');
 
+        const backdrop = node.backdropType || (node.customImage ? 'image' : 'preset');
+        const mediaKind = isMedia(node) ? node.type : backdrop;
+        const isCard = node.type === 'card';
+        const textField = (key, label, color, fallback) => `
+          <div class="rg-field-group" style="display:grid;grid-template-columns:1fr auto;gap:4px">
+            <label><span class="rg-field-label">${label}</span><input type="text" class="rg-input" data-k="${key}" value="${escapeField(node[key])}"></label>
+            <label><span class="rg-field-label">Color</span><input type="color" class="rg-color-input" data-k="${color}" value="${escapeField(node[color] || fallback)}"></label>
+          </div>`;
+        const lineControls = (visibility, color, label, fallback, width = '') => `
+          <div style="display:flex;align-items:center;gap:8px">
+            <label><input type="checkbox" data-k="${visibility}" ${node[visibility]!==false?'checked':''}> ${label}</label>
+            <input type="color" aria-label="${label} color" class="rg-color-input" data-k="${color}" value="${escapeField(node[color] || fallback)}">
+            ${width ? `<input type="range" aria-label="${label} width" min="0.5" max="14" step="0.5" data-k="${width}" value="${node[width] ?? (width === 'chartWidth' ? 3 : 1.8)}">` : ''}
+          </div>`;
         sec.innerHTML = `
           <div class="rg-section-header"><span class="rg-section-title">Scene Element</span></div>
           <div class="rg-field-group">
@@ -1530,18 +1688,32 @@
           </div>
           <section style="margin-top:8px;">
 
-            <div class="rg-field-group"><label class="rg-field-label">Object type</label><select class="rg-select" data-k="type">${['card','text','ring','polyhedron','monolith'].map(t=>`<option value="${t}" ${node.type===t?'selected':''}>${({card:'Photo card',text:'3D text',ring:'Ring',polyhedron:'Crystal shape',monolith:'Monolith'})[t]}</option>`).join('')}</select></div>
-            ${glassControls(node)}
-            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],['showSubtitle','Subtitle'],['showRule','Accent bar']].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
+            <div class="rg-field-group"><label class="rg-field-label">Object type</label><select class="rg-select" data-k="type">${['card','image','video','text','ring','polyhedron','monolith'].map(t=>`<option value="${t}" ${node.type===t?'selected':''}>${({card:'Photo card',image:'Image',video:'Video',text:'3D text',ring:'Ring',polyhedron:'Crystal shape',monolith:'Monolith'})[t]}</option>`).join('')}</select></div>
+            ${isCard || node.type === 'text' ? `
+            <div data-card-content>
+              ${textField('kicker','Label','kickerColor',node.accent || '#a855f7')}
+              ${textField('title','Headline','titleColor','#ffffff')}
+              ${isCard ? textField('subtitle','Caption','subtitleColor','#e5e7eb') : ''}
+            </div>` : ''}
+            ${isCard ? `
+              <label class="rg-field-group"><span class="rg-field-label">Card backdrop</span><select class="rg-select" data-k="backdropType">${Object.entries({preset:'Preset',solid:'Solid color',image:'Image',video:'Video'}).map(([key,label])=>`<option value="${key}" ${backdrop === key ? 'selected' : ''}>${label}</option>`).join('')}</select></label>
+              ${backdrop === 'preset' ? '<div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div>' : ''}
+              ${backdrop === 'solid' ? `<label>Backdrop color <input type="color" class="rg-color-input" data-k="backdropColor" value="${escapeField(node.backdropColor || '#101422')}"></label>` : ''}
+              ${lineControls('showRule','ruleColor','Divider',node.accent || '#a855f7','ruleWidth')}
+              ${backdrop === 'preset' && node.preset === 'network' ? lineControls('showChart','chartColor','Chart line','#c084fc','chartWidth') + lineControls('showGrid','gridColor','Chart grid','#36264f') : ''}
+            ` : ''}
+            ${(isCard || isMedia(node)) && ['image','video'].includes(mediaKind) ? `
+              <label class="rg-field-group"><span class="rg-field-label">${mediaKind === 'video' ? 'Upload video' : 'Upload image'}</span>
+                <input type="file" accept="${mediaKind}/*" data-upload="1">
+              </label>
+              <span data-media-status role="status">${(mediaKind === 'video' ? node.customVideo : node.customImage) ? 'Media selected' : ''}</span>
+            ` : ''}
+            ${isMedia(node) ? objectPreviewMarkup : glassControls(node)}
+            ${isCard || node.type === 'text' ? `
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],...(isCard ? [['showSubtitle','Caption']] : [['showRule','Accent bar']])].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
             <div class="rg-field-group"><label class="rg-field-label">Font</label><select class="rg-select" data-k="fontFamily">${['Inter','Space Grotesk','Montserrat','Oswald','Bebas Neue','Syne','Playfair Display','Cinzel','Cormorant Garamond','JetBrains Mono'].map(v=>`<option ${node.fontFamily===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            ` : ''}
           </section>
-          <div class="rg-field-group"><label class="rg-field-label">Kicker</label><input type="text" class="rg-input" data-k="kicker" value="${(node.kicker || '').replace(/"/g, '&quot;')}"></div>
-          <div class="rg-field-group"><label class="rg-field-label">Headline</label><input type="text" class="rg-input" data-k="title" value="${(node.title || '').replace(/\n/g, ' ').replace(/"/g, '&quot;')}"></div>
-          ${node.type === 'card' ? `
-            <div class="rg-field-group"><label class="rg-field-label">Data Metric / Subtext</label><input type="text" class="rg-input" data-k="subtitle" value="${(node.subtitle || '').replace(/"/g, '&quot;')}"></div>
-            <div class="rg-field-group"><label class="rg-field-label">Card Backdrop</label><div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div></div>
-            <div class="rg-field-group"><label class="rg-field-label">Replace Card Image</label><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
-          ` : ''}
           <div class="rg-field-group"><label class="rg-field-label">Accent Color</label><input type="color" class="rg-color-input" data-k="accent" value="${node.accent || '#a855f7'}"></div>
           <details style="margin-top:4px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;">
             <summary style="font-size:11.5px;font-weight:600;color:#cbd5e1;cursor:pointer;">Spatial Position &amp; Scale</summary>
@@ -1563,7 +1735,7 @@
           ['boardroom', 'vault', 'skyline', 'network'].forEach((p) => {
             const btn = document.createElement('button');
             btn.type = 'button';
-            const active = node.preset === p && !node.customImage;
+            const active = (node.preset || 'boardroom') === p;
             btn.style.cssText = `padding:3px;border-radius:7px;border:1.5px solid ${active ? '#a855f7' : 'rgba(255,255,255,0.12)'};background:#0b0d14;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;`;
             const tc = document.createElement('canvas');
             tc.width = 120; tc.height = 70;
@@ -1575,7 +1747,7 @@
             btn.append(tc, sp);
             btn.onclick = () => {
               node.preset = p;
-              node.customImage = '';
+              node.backdropType = 'preset';
               commit({ nodes: cfg.nodes });
               renderNodeEditor();
             };
@@ -1610,7 +1782,7 @@
         const onNodeField = (el) => {
           const key=el.dataset.k, value=el.type==='checkbox' ? el.checked : (['number','range'].includes(el.type) ? Number(el.value) : el.value);
           node[key] = value;
-          if (key === 'type' || key === 'surface') { commit({nodes:cfg.nodes}); renderNodeEditor(); return; }
+          if (key === 'type' || key === 'surface' || key === 'backdropType') { commit({nodes:cfg.nodes}); renderNodeEditor(); return; }
           commit({ nodes: cfg.nodes });
           updateStylePreview();
 
@@ -1620,17 +1792,31 @@
           node.position[el.dataset.pos] = Number(el.value) || 0;
           commit({ nodes: cfg.nodes });
         }));
-        sec.querySelector('[data-upload]')?.addEventListener('change', (e) => {
-          const f = e.target.files?.[0];
-          if (!f) return;
-          const rd = new FileReader();
-          rd.onload = () => {
-            node.customImage = rd.result;
-            ensureImage(rd.result, () => commit({ nodes: cfg.nodes }));
-            commit({ nodes: cfg.nodes });
-            renderNodeEditor();
-          };
-          rd.readAsDataURL(f);
+        sec.querySelector('[data-upload]')?.addEventListener('change', async event => {
+          const file = event.target.files?.[0];
+          if (!file) return;
+          const status = sec.querySelector('[data-media-status]');
+          const input = event.currentTarget;
+          input.disabled = true;
+          status.textContent = 'Uploading…';
+          try {
+            const body = new FormData();
+            body.append('files',file,`${Date.now()}-${file.name}`);
+            const response = await fetch('/api/upload',{method:'POST',body});
+            const result = await response.json();
+            const url = result.files?.[0]?.url;
+            if (!response.ok || !result.success || !url) throw new Error('Upload failed');
+            const current = cfg.nodes.find(item => item.id === node.id);
+            if (!current) return;
+            if (mediaKind === 'video') current.customVideo = url;
+            else current.customImage = url;
+            commit({nodes:cfg.nodes});
+            if (input.isConnected) renderNodeEditor();
+          } catch {
+            status.textContent = 'Could not upload the file. Try again.';
+          } finally {
+            input.disabled = false;
+          }
         });
       };
       activeInspectorRefresh = renderNodeEditor;
