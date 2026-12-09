@@ -26,6 +26,36 @@
     { id: 'ch4', code: '04 // EPILOGUE', title: 'BEYOND THE\nHORIZON', subtitle: 'EVENT HORIZON: 155.0M  |  TIMELINE COMPLETE', z: -155, accent: '#c084fc' }
   ];
 
+  const financePhoto = '/assets/documentary-previews/synthetic-markets-night.webp';
+
+  function styleSampleCard(node) {
+    if (node.id !== 'card_3') return node;
+    const stockImage = !node.customImage || node.customImage === '/assets/device-flythrough/city.webp';
+    return {
+      ...node,
+      ...(stockImage && (!node.backdropType || ['preset','image'].includes(node.backdropType))
+        ? {backdropType:'image', customImage:financePhoto} : {}),
+      title: node.title === 'SYNTHETIC MARKETS' ? 'Synthetic markets' : node.title,
+      subtitle: node.subtitle === 'HIGH-FREQUENCY VOLUME: 78.4% OF DAILY TRADES' ? 'High-frequency volume' : node.subtitle,
+      showKicker: node.showKicker ?? (node.kicker !== 'ALGORITHMIC DOMINANCE')
+    };
+  }
+
+  const adjustableReflections = new Set(['Clear glass','Engraved crystal','Crystal block','Curved engraved glass','Photo slab']);
+
+  function drawReflection(ctx, node, w, h) {
+    if (node.showReflections === false) return;
+    ctx.save();
+    ctx.globalAlpha = Number(node.reflectionStrength ?? .45);
+    const gleam = ctx.createLinearGradient(0, 0, w*.40, h*.42);
+    gleam.addColorStop(0,'rgba(223,241,255,.76)');
+    gleam.addColorStop(.21,'rgba(188,222,255,.18)');
+    gleam.addColorStop(.64,'rgba(188,222,255,0)');
+    ctx.fillStyle = gleam;
+    ctx.fillRect(0,0,w,h);
+    ctx.restore();
+  }
+
   const defaults = {
     aureate: {
       motionStyle: 'Spline Flythrough',
@@ -40,8 +70,8 @@
       accentColor: '#a9a9a6',
       nodes: AUREATE_DEFAULT_NODES.map(node =>
           node.type === 'card' ? {
-            ...node, visualStyle:'Dark Editorial', borderColor:'#555961', borderWidth:1,
-            backdropType:'image', customImage:node.preset === 'skyline'
+            ...styleSampleCard(node), visualStyle:'Dark Editorial', borderColor:'#555961', borderWidth:1,
+            backdropType:'image', customImage:node.id === 'card_3' ? financePhoto : node.preset === 'skyline'
               ? '/assets/documentary-previews/photo-city.webp'
               : node.preset === 'boardroom' ? '/assets/boardroom/room.webp' : '/assets/device-flythrough/city.webp'
           } : {...node,accent:'#9d9da2'})
@@ -287,6 +317,8 @@
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.clip();
 
+    const editorial = nodeData.visualStyle && nodeData.visualStyle !== 'Original';
+    const mediaHeight = editorial ? h * .70 : h;
     const mediaInFront = loaded && nodeData.imageLayer === 'front';
     if (loaded && !mediaInFront) {
       if (['Rain glass','Condensation','Frosted glass'].includes(nodeData.surface)) {
@@ -294,7 +326,7 @@
       } else if (['Engraved crystal','Curved engraved glass'].includes(nodeData.surface)) {
         ctx.filter = 'grayscale(1) contrast(1.55) brightness(1.19)';
       }
-      drawCardMedia(ctx, loaded, w, h, true, nodeData);
+      drawCardMedia(ctx, loaded, w, mediaHeight, true, nodeData);
       ctx.filter = 'none';
     } else {
       const preset = backdrop === 'solid' ? 'solid' : nodeData.preset || 'boardroom';
@@ -322,10 +354,6 @@
         ctx.fillStyle = nodeData.glassTint || 'rgba(111,143,235,.26)';
         ctx.globalAlpha = Number(nodeData.glassOpacity ?? .28);
         ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
-      } else if (finish === 'Clear glass') {
-        const gleam = ctx.createLinearGradient(pad,pad,w-pad,h-pad);
-        gleam.addColorStop(0,'rgba(224,245,255,.42)'); gleam.addColorStop(.24,'rgba(180,218,255,.03)'); gleam.addColorStop(.8,'rgba(208,240,255,.05)'); gleam.addColorStop(1,'rgba(230,248,255,.3)');
-        ctx.fillStyle=gleam; ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
       } else if (finish === 'Rain glass') {
         ctx.fillStyle='rgba(125,190,220,.12)'; ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
         ctx.strokeStyle='rgba(228,246,255,.25)'; ctx.lineWidth=2;
@@ -337,29 +365,46 @@
       ctx.restore(); ctx.filter='none'; ctx.globalAlpha=1;
     }
 
-    if (assetFinish && !board && !(separateWater && wetSurfaces.has(finish))) {
+    if (assetFinish && !board && !adjustableReflections.has(finish) && !(separateWater && wetSurfaces.has(finish))) {
       drawGlassAsset(ctx, nodeData, pad, pad, w - pad * 2, h - pad * 2);
     }
 
-    if (mediaInFront && !board) drawCardMedia(ctx, loaded, w, h, true, nodeData);
+    if (mediaInFront && !board) drawCardMedia(ctx, loaded, w, mediaHeight, true, nodeData);
     if (!board) {
-    const bottomFade = ctx.createLinearGradient(0, h * 0.35, 0, h);
-    bottomFade.addColorStop(0, 'rgba(5, 5, 7, 0.05)');
-    bottomFade.addColorStop(0.55, 'rgba(5, 5, 7, 0.78)');
-    bottomFade.addColorStop(1, 'rgba(5, 5, 7, 0.96)');
-    ctx.fillStyle = bottomFade;
-    ctx.fillRect(0, h * 0.35, w, h * 0.65);
-
-    const editorial = nodeData.visualStyle && nodeData.visualStyle !== 'Original';
+    if (loaded && nodeData.visualStyle === 'Warm Gold') {
+      ctx.save();
+      ctx.globalCompositeOperation = 'soft-light';
+      ctx.fillStyle = 'rgba(222,156,76,.26)';
+      ctx.fillRect(pad,pad,w-pad*2,mediaHeight-pad);
+      ctx.restore();
+    }
+    if (!editorial) {
+      const bottomFade = ctx.createLinearGradient(0, h * 0.35, 0, h);
+      bottomFade.addColorStop(0, 'rgba(5, 5, 7, 0.05)');
+      bottomFade.addColorStop(0.55, 'rgba(5, 5, 7, 0.78)');
+      bottomFade.addColorStop(1, 'rgba(5, 5, 7, 0.96)');
+      ctx.fillStyle = bottomFade;
+      ctx.fillRect(0, h * 0.35, w, h * 0.65);
+    }
     if (editorial) {
       ctx.fillStyle = ({'Dark Editorial':'#101216','Warm Gold':'#1b1713','Soft Glass':'rgba(22,34,46,.86)'})[nodeData.visualStyle] || '#101216';
-      ctx.fillRect(pad,h*.69,w-pad*2,h*.31-pad);
+      ctx.fillRect(pad,mediaHeight,w-pad*2,h-mediaHeight-pad);
+      if (nodeData.visualStyle === 'Soft Glass') {
+        const bandLight = ctx.createLinearGradient(0,mediaHeight,w,h);
+        bandLight.addColorStop(0,'rgba(117,167,205,.17)');
+        bandLight.addColorStop(.54,'rgba(117,167,205,0)');
+        bandLight.addColorStop(1,'rgba(117,167,205,.13)');
+        ctx.fillStyle = bandLight;
+        ctx.fillRect(pad,mediaHeight,w-pad*2,h-mediaHeight-pad);
+        ctx.fillStyle = 'rgba(163,202,229,.30)';
+        ctx.fillRect(pad,mediaHeight,w-pad*2,2);
+      }
     }
     ctx.save();
     ctx.translate(Number(nodeData.textX || 0),Number(nodeData.textY || 0));
     const leftMargin = 54, rightMargin = w - 54;
     const titleFont = nodeData.fontFamily || (editorial ? 'Georgia' : 'Inter');
-    const titleSize = Number(nodeData.titleSize ?? (editorial ? 54 : 56));
+    const titleSize = Number(nodeData.titleSize ?? (editorial ? 68 : 56));
     const headline = nodeData.title ?? 'Untitled chapter';
     const title = editorial && headline === headline.toUpperCase()
       ? headline.charAt(0) + headline.slice(1).toLowerCase() : editorial ? headline : headline.toUpperCase();
@@ -369,9 +414,9 @@
       ctx.fillText(editorial ? (nodeData.kicker || '') : (nodeData.kicker ?? 'INVESTIGATION').toUpperCase(),leftMargin,editorial ? h-151 : h-168);
     }
     if (nodeData.showTitle !== false) {
-      ctx.font = `${editorial ? 500 : 800} ${titleSize}px "${titleFont}", sans-serif`;
+      ctx.font = `${editorial ? 500 : 800} ${titleSize}px "${titleFont}", ${editorial ? 'serif' : 'sans-serif'}`;
       const titleY = editorial ? h-95 : h-104;
-      const highlight = nodeData.highlightText || '';
+      const highlight = nodeData.highlightText ?? (nodeData.id === 'card_3' && nodeData.visualStyle === 'Dark Editorial' ? 'markets' : '');
       const start = highlight ? title.toLowerCase().indexOf(highlight.toLowerCase()) : -1;
       const naturalWidth = ctx.measureText(title).width;
       const fit = Math.min(1,(rightMargin-leftMargin)/Math.max(1,naturalWidth));
@@ -383,6 +428,18 @@
       }
       ctx.fillStyle = nodeData.titleColor || '#f1eee7';
       ctx.fillText(title,leftMargin,titleY,rightMargin-leftMargin);
+      const goldWord = nodeData.id === 'card_3' && nodeData.visualStyle === 'Warm Gold'
+        ? title.toLowerCase().lastIndexOf('markets') : -1;
+      if (goldWord >= 0 && !nodeData.titleColor) {
+        const offset = ctx.measureText(title.slice(0,goldWord)).width * fit;
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(leftMargin+offset,titleY-titleSize,rightMargin-leftMargin-offset,titleSize*1.3);
+        ctx.clip();
+        ctx.fillStyle = '#f2d58d';
+        ctx.fillText(title,leftMargin,titleY,rightMargin-leftMargin);
+        ctx.restore();
+      }
       if (start >= 0) {
         const offset = ctx.measureText(title.slice(0,start)).width*fit;
         const width = ctx.measureText(title.slice(start,start+highlight.length)).width*fit;
@@ -399,7 +456,7 @@
       ctx.strokeStyle = nodeData.ruleColor || accent; ctx.lineWidth = Number(nodeData.ruleWidth ?? 1.8); ctx.stroke();
     }
     if (nodeData.showSubtitle !== false && nodeData.subtitle) {
-      ctx.font = editorial ? '400 27px Inter, sans-serif' : '600 21px "JetBrains Mono", monospace';
+      ctx.font = editorial ? 'italic 38px Georgia, serif' : '600 21px "JetBrains Mono", monospace';
       ctx.fillStyle = nodeData.subtitleColor || '#d5d3d0';
       const caption = nodeData.subtitle;
       ctx.fillText(editorial && caption === caption.toUpperCase() ? caption.charAt(0)+caption.slice(1).toLowerCase() : caption,leftMargin,h-46,rightMargin-leftMargin);
@@ -408,19 +465,30 @@
     } else {
       drawGlassAsset(ctx, {...nodeData, glassOpacity:1}, pad, pad, w - pad * 2, h - pad * 2);
     }
+    if (adjustableReflections.has(finish)) drawReflection(ctx, nodeData, w, h);
     drawMarker(ctx, nodeData, w, h);
     ctx.restore();
 
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = isSelected ? 28 : 16;
+    ctx.shadowColor = editorial ? nodeData.borderColor || '#555961' : accent;
+    ctx.shadowBlur = editorial && nodeData.visualStyle === 'Dark Editorial' ? 0 : isSelected ? 28 : 16;
     if (!board && (nodeData.frameStyle || 'Original') !== 'None') {
       const frameStyle=nodeData.frameStyle || 'Original';
       ctx.strokeStyle = nodeData.borderColor || (frameStyle === 'Original' ? accent : (nodeData.glassTint || '#d6efff'));
       ctx.lineWidth = Number(nodeData.borderWidth ?? (isSelected ? 3.8 : frameStyle === 'Original' ? 2.2 : Math.max(1,Number(nodeData.glassThickness||.34)*5)));
       ctx.globalAlpha = Number(nodeData.glassOpacity ?? .8); ctx.stroke(); ctx.globalAlpha=1;
       if(frameStyle !== 'Original') { ctx.strokeStyle='rgba(230,247,255,.42)';ctx.lineWidth=1;ctx.stroke(); }
+    }
+    if (nodeData.visualStyle === 'Soft Glass' && finish === 'Clear glass' && nodeData.frameStyle !== 'None') {
+      const rim = ctx.createLinearGradient(0,0,w,h);
+      rim.addColorStop(0,'#d5e7f4');
+      rim.addColorStop(.46,'#43596c');
+      rim.addColorStop(1,'#c0ddf0');
+      ctx.shadowBlur = 0;
+      ctx.strokeStyle = rim;
+      ctx.lineWidth = Number(nodeData.borderWidth ?? 2);
+      ctx.stroke();
     }
     ctx.shadowBlur = 0;
     ctx.restore();
@@ -640,6 +708,10 @@
             <div class="rg-field-group"><label class="rg-field-label">${label}</label><select class="rg-select" data-${attribute}="surface">${styles.map(v=>`<option ${node.surface===v?'selected':''}>${v}</option>`).join('')}</select>
               ${objectPreviewMarkup}
             </div>
+            ${adjustableReflections.has(node.surface) && (node.type === 'card' || node.type === 'text') ? `
+              <label><input type="checkbox" data-${attribute}="showReflections" ${node.showReflections !== false ? 'checked' : ''}> Surface reflections</label>
+              <label class="rg-field-group"><span class="rg-field-label">Reflection intensity</span><input class="rg-range" type="range" min="0" max="1" step=".05" data-${attribute}="reflectionStrength" value="${node.reflectionStrength ?? .45}"></label>
+            ` : ''}
             <details><summary>Fine tune style</summary>
             <div class="rg-field-group"><label class="rg-field-label">Frame / edge</label><select class="rg-select" data-${attribute}="frameStyle">${['Original','None','Clear glass','Tinted glass','Beveled crystal','Frosted glass'].map(v=>`<option ${((node.frameStyle||'Original')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
             <label class="rg-field-group"><span class="rg-field-label">Glass rendering</span><select class="rg-select" data-${attribute}="glassRenderer"><option>Asset</option><option ${node.glassRenderer === 'Procedural' ? 'selected' : ''}>Procedural</option></select></label>
@@ -1010,7 +1082,9 @@
                 : new THREE.BoxGeometry(5.45,3.15,depth);
               if (nodeData.surface === 'Curved engraved glass') geometry.scale(1,1,depth / 5.24);
               const crystal = new THREE.Mesh(geometry, new THREE.MeshPhysicalMaterial({
-                color:nodeData.glassTint || '#d2ecff', roughness:.12, transmission:.86,
+                color:nodeData.glassTint || '#d2ecff', roughness:.20, transmission:.86,
+                clearcoat:nodeData.showReflections === false ? 0 : Number(nodeData.reflectionStrength ?? .45),
+                reflectivity:nodeData.showReflections === false ? 0 : Number(nodeData.reflectionStrength ?? .45),
                 thickness:depth, ior:1.48, transparent:true, opacity:Number(nodeData.glassOpacity ?? .78),
                 depthWrite:false, emissive:'#57768f', emissiveIntensity:Number(nodeData.glassLight ?? 1)*.14
               }));
@@ -1844,7 +1918,8 @@
       cinematicLook:name, bgColor:look.bgColor, accentColor:look.accentColor,
       showRings:look.showRings, showPath:false, showStars:true, starBrightness:look.starBrightness,
       nodes:cfg.nodes.map(node => node.type !== 'card' ? node : {
-        ...node, visualStyle:name, surface:look.surface, borderColor:look.borderColor,
+        ...styleSampleCard(node), visualStyle:name, surface:look.surface, borderColor:look.borderColor,
+        frameStyle:'Original',
         showRule:false, borderWidth:name === 'Dark Editorial' ? 1 : 2
       })
     };
@@ -2514,7 +2589,7 @@
       <div class="rg-section-header"><span class="rg-section-title">Scene background</span></div>
       ${isAureate ? `<label class="rg-field-group">Cinematic look <select class="rg-select" data-cinematic-look>
         ${Object.keys(cinematicLooks).map(name => `<option ${cfg.cinematicLook === name ? 'selected' : ''}>${name}</option>`).join('')}
-      </select></label>` : ''}
+      </select></label><button type="button" class="rg-select" data-apply-cinematic-look>Apply look</button>` : ''}
       <label class="rg-field-group"><span class="rg-field-label">Background style</span>
         <select class="rg-select" data-background-style>${Object.keys(sceneBackgrounds).map(name => `<option ${cfg.backgroundStyle === name ? 'selected' : ''}>${name}</option>`).join('')}</select>
       </label>
@@ -2529,13 +2604,16 @@
         : `<label style="display:flex;justify-content:space-between;font-size:12px;color:#e2e8f0;"><span>Architectural Grid Floor</span><input type="checkbox" ${cfg.showGrid ? 'checked' : ''} data-chk="showGrid"></label>`}
     `;
     panes.look.appendChild(lookSec);
-    lookSec.querySelector('[data-cinematic-look]')?.addEventListener('change',event => {
-      const cinematicLook = event.target.value;
+    const lookSelect = lookSec.querySelector('[data-cinematic-look]');
+    const applyLook = () => {
+      const cinematicLook = lookSelect.value;
       commit(cinematicLookPatch(cfg,cinematicLook));
       lookSec.querySelector('[data-mstr="bgColor"]').value = cfg.bgColor;
       lookSec.querySelector('[data-chk="showRings"]').checked = cfg.showRings;
       refreshBackground();
-    });
+    };
+    lookSelect?.addEventListener('change', applyLook);
+    lookSec.querySelector('[data-apply-cinematic-look]')?.addEventListener('click', applyLook);
     const backgroundPreview = lookSec.querySelector('[data-background-preview]');
     const refreshBackground = () => {
       const ctx = backgroundPreview.getContext('2d');
