@@ -116,8 +116,8 @@ assert.strictEqual(draftState.showDiagonalDraft, true);
 globalMock.RegaarderDraftMode.sync();
 const overlay = stageEl.children.find((c) => c.className === 'rm-stage-watermark-overlay');
 assert(overlay, 'Expected .rm-stage-watermark-overlay to be mounted on stage');
-assert(overlay.innerHTML.includes('REGAARDER · PREVIEW'), 'Expected diagonal draft text');
-assert(overlay.innerHTML.includes('REGAARDER</span>'), 'Expected corner REGAARDER mark');
+assert(overlay.innerHTML.includes('REGAARDER MOTION · DRAFT'), 'Expected diagonal draft text');
+assert(overlay.innerHTML.includes('REGAARDER <em'), 'Expected corner REGAARDER MOTION mark');
 
 const pill = stageEl.children.find((c) => c.className === 'rm-stage-draft-pill');
 assert(pill, 'Expected .rm-stage-draft-pill to be mounted on stage');

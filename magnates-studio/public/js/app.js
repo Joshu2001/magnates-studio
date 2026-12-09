@@ -15292,33 +15292,33 @@ function drawExportWatermark(targetCtx, w, h, includeDiagonalDraft = false) {
     targetCtx.save();
     targetCtx.translate(w / 2, h / 2);
     targetCtx.rotate(-0.42);
-    targetCtx.font = `700 ${Math.max(14, Math.round(h * 0.022))}px "Space Grotesk", Inter, sans-serif`;
+    targetCtx.font = `700 ${Math.max(18, Math.round(h * 0.028))}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
     targetCtx.fillStyle = 'rgba(255, 255, 255, 0.11)';
     targetCtx.textAlign = 'center';
     targetCtx.textBaseline = 'middle';
-    const stepX = Math.max(260, w * 0.38);
-    const stepY = Math.max(160, h * 0.28);
+    const stepX = Math.max(300, w * 0.42);
+    const stepY = Math.max(180, h * 0.3);
     for (let x = -w; x <= w; x += stepX) {
       for (let y = -h; y <= h; y += stepY) {
-        targetCtx.fillText('REGAARDER · PREVIEW', x, y);
+        targetCtx.fillText('REGAARDER MOTION · DRAFT', x, y);
       }
     }
     targetCtx.restore();
   }
 
-  const scale = Math.max(0.75, h / 1080);
+  const scale = Math.max(0.8, h / 1080);
   const padX = Math.round(24 * scale);
   const padY = Math.round(22 * scale);
   const fontSize = Math.round(18 * scale);
-  const pillH = Math.round(34 * scale);
-  const pillW = Math.round(156 * scale);
+  const pillH = Math.round(38 * scale);
+  const pillW = Math.round(228 * scale);
   const x = w - padX - pillW;
   const y = h - padY - pillH;
 
-  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.42)';
+  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.54)';
   targetCtx.beginPath();
   if (typeof targetCtx.roundRect === 'function') {
-    targetCtx.roundRect(x, y, pillW, pillH, Math.round(8 * scale));
+    targetCtx.roundRect(x, y, pillW, pillH, Math.round(9 * scale));
   } else {
     targetCtx.rect(x, y, pillW, pillH);
   }
@@ -15327,11 +15327,11 @@ function drawExportWatermark(targetCtx, w, h, includeDiagonalDraft = false) {
   targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
   targetCtx.shadowBlur = 4;
   targetCtx.shadowOffsetY = 1;
-  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-  targetCtx.font = `600 ${fontSize}px "Space Grotesk", Inter, sans-serif`;
+  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.78)';
+  targetCtx.font = `700 ${fontSize}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
   targetCtx.textAlign = 'center';
   targetCtx.textBaseline = 'middle';
-  targetCtx.fillText('REGAARDER', x + pillW / 2, y + pillH / 2 + 1);
+  targetCtx.fillText('REGAARDER MOTION', x + pillW / 2, y + pillH / 2 + 1);
   targetCtx.restore();
 }
 

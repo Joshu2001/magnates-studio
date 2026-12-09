@@ -4003,3 +4003,39 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   color: #e9d5ff;
   font-weight: 600;
 }
+
+
+/* ==================== WATERMARK TYPOGRAPHY & WIDE PLAN MODAL ==================== */
+.rm-stage-watermark-diagonal {
+  font-family: 'Montserrat', 'Space Grotesk', 'Inter', sans-serif !important;
+  font-size: 20px !important;
+  letter-spacing: 0.16em !important;
+  color: rgba(255, 255, 255, 0.12) !important;
+}
+
+.rm-stage-watermark-corner {
+  left: 20px !important;
+  right: auto !important;
+  bottom: 20px !important;
+  padding: 7px 13px !important;
+  border-radius: 9px !important;
+  background: rgba(15, 23, 42, 0.56) !important;
+  backdrop-filter: blur(8px) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  color: rgba(255, 255, 255, 0.84) !important;
+  font-family: 'Montserrat', 'Space Grotesk', 'Inter', sans-serif !important;
+  font-size: 13.5px !important;
+  font-weight: 700 !important;
+}
+
+.rm-stage-watermark-corner img {
+  width: 22px !important;
+  height: 13px !important;
+  opacity: 0.92 !important;
+}
+
+@media (max-width: 780px) {
+  .rm-plan-modal-grid {
+    grid-template-columns: 1fr !important;
+  }
+}

@@ -37,6 +37,7 @@
 
   let planModal = null;
   let selectedInterval = 'monthly';
+  let selectedTier = 'creator';
 
   async function startPlanCheckout(planId) {
     window.RegaarderAnalytics?.track?.('checkout_started', { planId });
@@ -57,7 +58,6 @@
           window.location.assign(data.checkoutUrl);
           return;
         }
-        // Test sandbox checkout completion
         const compRes = await fetch('/api/billing/checkout/complete-test', {
           method: 'POST',
           credentials: 'same-origin',
@@ -91,7 +91,31 @@
     await proceed();
   }
 
+  function getPreviewThumbUrl() {
+    try {
+      const tpl = getActiveTemplate();
+      if (tpl) {
+        const snap = typeof window.tplGetSnapshot === 'function' ? window.tplGetSnapshot(tpl.id) : null;
+        if (snap) return snap;
+        if (tpl.defaultImage) return tpl.defaultImage;
+      }
+      const c = document.getElementById('previewCanvas');
+      if (c && typeof c.toDataURL === 'function' && c.width > 0) {
+        return c.toDataURL('image/jpeg', 0.75);
+      }
+    } catch (_) {}
+    return window.rgUrl ? window.rgUrl('/boardroom_scene_hd_thumb.jpg') : '/boardroom_scene_hd_thumb.jpg';
+  }
+
+  function formatDurationLabel() {
+    const sec = Math.max(0, Math.round(Number(window.duration) || 24));
+    const m = Math.floor(sec / 60);
+    const s = sec % 60;
+    return `0:00 / ${m}:${String(s).padStart(2, '0')}`;
+  }
+
   function openPlanInfoModal(highlightTier = 'creator') {
+    selectedTier = highlightTier === 'pro' ? 'pro' : highlightTier === 'free' ? 'free' : 'creator';
     if (!planModal) {
       planModal = document.createElement('div');
       planModal.id = 'rm-plan-info-modal';
@@ -99,21 +123,43 @@
       planModal.setAttribute('role', 'dialog');
       planModal.setAttribute('aria-modal', 'true');
       planModal.innerHTML = `
-        <div class="rm-auth-card" style="max-width:480px;">
+        <div class="rm-auth-card rm-plan-modal-wide" style="max-width:900px;width:min(900px,94vw);padding:26px 28px 20px;background:#11121c;border:1px solid rgba(255,255,255,0.12);border-radius:18px;box-shadow:0 28px 80px rgba(0,0,0,0.85);">
           <button type="button" class="rm-auth-close" data-plan-close aria-label="Close">&times;</button>
-          <div class="rm-auth-brand">
-            <img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20">
-            <span>REGAARDER <em>PLANS</em></span>
+          <div style="text-align:center;margin-bottom:20px;">
+            <h3 class="rm-auth-title" data-plan-title style="font-size:26px;font-weight:800;margin:0 0 4px;color:#ffffff;letter-spacing:-0.02em;">Your video is ready</h3>
+            <p class="rm-auth-sub" data-plan-sub style="margin:0;font-size:13.5px;color:#94a3b8;">Choose how to export</p>
           </div>
-          <h3 class="rm-auth-title" data-plan-title>Draft Preview Mode</h3>
-          <p class="rm-auth-sub" data-plan-sub>You can explore and edit freely. Clean, unwatermarked exports and Pro controls require a matching plan.</p>
-          <div style="display:flex;gap:6px;margin:10px 0;" data-plan-interval-toggle>
-            <button type="button" data-interval="monthly" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(167,139,250,0.45);background:rgba(130,60,240,0.22);color:#fff;font-size:11.5px;font-weight:700;cursor:pointer;">Monthly</button>
-            <button type="button" data-interval="annual" style="flex:1;padding:6px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.04);color:#cbd5e1;font-size:11.5px;font-weight:600;cursor:pointer;">Annual (Save 17%)</button>
+          <div class="rm-plan-modal-grid" style="display:grid;grid-template-columns:1.05fr 1.25fr;gap:24px;align-items:start;">
+            <div style="display:flex;flex-direction:column;gap:10px;">
+              <div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:12px;overflow:hidden;border:1px solid rgba(255,255,255,0.1);background:#07080f;">
+                <img data-plan-preview-img src="" alt="Export preview" style="width:100%;height:100%;object-fit:cover;display:block;">
+                <div data-plan-preview-wm style="position:absolute;right:12px;bottom:34px;padding:4px 10px;border-radius:6px;background:rgba(15,23,42,0.72);border:1px solid rgba(255,255,255,0.16);color:#f8fafc;font-family:'Montserrat','Space Grotesk',sans-serif;font-size:11px;font-weight:700;letter-spacing:0.06em;">Regaarder Motion</div>
+                <div style="position:absolute;left:0;right:0;bottom:0;padding:7px 12px;background:linear-gradient(180deg,transparent,rgba(0,0,0,0.82));display:flex;align-items:center;gap:10px;font-size:11px;color:#e2e8f0;">
+                  <span>&#9654;</span>
+                  <span data-plan-duration>0:00 / 0:24</span>
+                  <div style="flex:1;height:3px;border-radius:99px;background:rgba(255,255,255,0.22);overflow:hidden;"><div style="width:28%;height:100%;background:#ffffff;"></div></div>
+                </div>
+              </div>
+              <div>
+                <div data-plan-preview-heading style="font-size:14px;font-weight:700;color:#f8fafc;">Clean 1080p HD export</div>
+                <div data-plan-preview-meta style="font-size:12px;color:#94a3b8;margin-top:2px;">No watermark &middot; 1080p (HD)</div>
+              </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:12px;">
+              <div style="display:flex;justify-content:flex-end;">
+                <div data-plan-interval-toggle style="display:inline-flex;gap:4px;padding:3px;border-radius:9px;background:#181a28;border:1px solid rgba(255,255,255,0.1);">
+                  <button type="button" data-interval="monthly" style="padding:6px 14px;border-radius:7px;border:0;font-size:12px;font-weight:600;cursor:pointer;">Monthly</button>
+                  <button type="button" data-interval="annual" style="padding:6px 14px;border-radius:7px;border:0;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">Annual <span style="padding:1px 6px;border-radius:999px;background:rgba(255,255,255,0.16);color:#f3e8ff;font-size:10px;font-weight:700;">Save 17%</span></button>
+                </div>
+              </div>
+              <div data-plan-cards style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;"></div>
+              <button type="button" data-plan-primary-cta style="width:100%;padding:12px 18px;border-radius:10px;border:0;background:linear-gradient(135deg,#8b5cf6 0%,#7c3aed 100%);color:#ffffff;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 8px 24px rgba(124,58,237,0.35);">Choose Creator &rarr;</button>
+              <div data-plan-disclosure style="font-size:11px;color:#94a3b8;text-align:center;"></div>
+            </div>
           </div>
-          <div data-plan-cards style="display:grid;gap:10px;margin:10px 0;"></div>
-          <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:10px;">
-            <button type="button" class="rm-fx-btn-reset" data-plan-close>Continue Editing Draft</button>
+          <div style="margin-top:18px;padding-top:13px;border-top:1px solid rgba(255,255,255,0.08);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font-size:12px;color:#94a3b8;">
+            <span>&#128274; Cancel anytime &middot; Secure checkout</span>
+            <span data-plan-auth-footer>Already have an account? <button type="button" data-plan-signin style="border:0;background:transparent;color:#a78bfa;font-weight:600;cursor:pointer;padding:0;font-size:12px;">Sign in</button></span>
           </div>
         </div>
       `;
@@ -125,61 +171,139 @@
       });
     }
 
-    const renderCards = () => {
-      const tierLabel = highlightTier === 'pro' ? 'Pro' : 'Creator';
-      planModal.querySelector('[data-plan-title]').textContent = `${tierLabel} Entitlement`;
-      planModal.querySelector('[data-plan-sub]').textContent =
-        `Editing and previewing in Draft Mode is free. Clean exports without the Regaarder watermark require ${tierLabel} (or a matching one-time pack).`;
+    const renderModal = () => {
+      const previewImg = planModal.querySelector('[data-plan-preview-img]');
+      if (previewImg) previewImg.src = getPreviewThumbUrl();
+      const durEl = planModal.querySelector('[data-plan-duration]');
+      if (durEl) durEl.textContent = formatDurationLabel();
+
+      const wmEl = planModal.querySelector('[data-plan-preview-wm]');
+      const prevHead = planModal.querySelector('[data-plan-preview-heading]');
+      const prevMeta = planModal.querySelector('[data-plan-preview-meta]');
+      if (wmEl) wmEl.style.display = selectedTier === 'free' ? 'block' : 'none';
+      if (prevHead) {
+        prevHead.textContent =
+          selectedTier === 'free'
+            ? 'Free export preview'
+            : selectedTier === 'pro'
+            ? 'Clean 4K UHD export'
+            : 'Clean 1080p HD export';
+      }
+      if (prevMeta) {
+        prevMeta.innerHTML =
+          selectedTier === 'free'
+            ? 'Watermark included &middot; 720p'
+            : selectedTier === 'pro'
+            ? 'No watermark &middot; 2160p (4K UHD)'
+            : 'No watermark &middot; 1080p (HD)';
+      }
 
       planModal.querySelectorAll('[data-interval]').forEach((btn) => {
         const active = btn.dataset.interval === selectedInterval;
-        btn.style.background = active ? 'rgba(130,60,240,0.28)' : 'rgba(255,255,255,0.04)';
-        btn.style.borderColor = active ? 'rgba(167,139,250,0.55)' : 'rgba(255,255,255,0.12)';
-        btn.style.color = active ? '#ffffff' : '#cbd5e1';
+        btn.style.background = active ? '#823cf0' : 'transparent';
+        btn.style.color = active ? '#ffffff' : '#94a3b8';
         btn.onclick = () => {
           selectedInterval = btn.dataset.interval;
-          renderCards();
+          renderModal();
         };
       });
 
-      const cardsEl = planModal.querySelector('[data-plan-cards]');
-      const plans = window.RegaarderEntitlements?.getPlans?.() || [];
-      const suffix = selectedInterval === 'annual' ? '_annual' : '_monthly';
-      const targetId = `${highlightTier === 'pro' ? 'pro' : 'creator'}${suffix}`;
-      const matched = plans.find((p) => p.id === targetId);
-      const p = matched || {
-        id: targetId,
-        name: `${tierLabel} (${selectedInterval === 'annual' ? 'Annual' : 'Monthly'})`,
-        disclosure: {
-          billedToday: highlightTier === 'pro' ? (selectedInterval === 'annual' ? '$240' : '$24') : (selectedInterval === 'annual' ? '$120' : '$12'),
-          intervalLabel: highlightTier === 'pro'
-            ? (selectedInterval === 'annual' ? '$240/year, billed annually' : '$24/month, billed monthly')
-            : (selectedInterval === 'annual' ? '$120/year, billed annually' : '$12/month, billed monthly'),
-          monthlyEquivalent: highlightTier === 'pro' ? (selectedInterval === 'annual' ? '$20/mo' : '$24/mo') : (selectedInterval === 'annual' ? '$10/mo' : '$12/mo'),
-          renewalSummary: 'Cancel anytime before renewal.',
-          refundPolicy: 'Taxes calculated at checkout where applicable.'
+      const isAnnual = selectedInterval === 'annual';
+      const tiers = [
+        {
+          key: 'free',
+          planId: 'free',
+          name: 'Free',
+          price: '$0',
+          unit: '',
+          sub: 'No card required',
+          bullets: ['Export with Regaarder Motion watermark', '720p (HD)']
+        },
+        {
+          key: 'creator',
+          planId: isAnnual ? 'creator_annual' : 'creator_monthly',
+          name: 'Creator',
+          price: isAnnual ? '$120' : '$12',
+          unit: isAnnual ? '/yr' : '/mo',
+          sub: isAnnual ? 'Billed annually ($10/mo eq.)' : '$12/mo, billed monthly',
+          bullets: ['Clean 1080p HD export', 'No watermark']
+        },
+        {
+          key: 'pro',
+          planId: isAnnual ? 'pro_annual' : 'pro_monthly',
+          name: 'Pro',
+          price: isAnnual ? '$240' : '$24',
+          unit: isAnnual ? '/yr' : '/mo',
+          sub: isAnnual ? 'Billed annually ($20/mo eq.)' : '$24/mo, billed monthly',
+          bullets: ['Clean 4K export', 'No watermark']
         }
-      };
+      ];
 
-      cardsEl.innerHTML = `
-        <div style="padding:12px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(167,139,250,0.34);display:flex;flex-direction:column;gap:6px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;font-size:13px;font-weight:700;color:#f8fafc;">
-            <span>${p.name}</span>
-            <span style="color:#c4b5fd;">${p.disclosure?.intervalLabel || ''}</span>
-          </div>
-          <div style="font-size:11.5px;color:#e2e8f0;font-weight:600;">Total billed today: ${p.disclosure?.billedToday || ''}${selectedInterval === 'annual' ? ` (${p.disclosure?.monthlyEquivalent || ''} equivalent · Save 17%)` : ''}</div>
-          <div style="font-size:10.5px;color:#94a3b8;">${p.disclosure?.renewalSummary || ''} ${p.disclosure?.refundPolicy || ''}</div>
-          <button type="button" data-checkout-plan-btn="${p.id}" style="margin-top:4px;padding:8px 12px;border-radius:8px;border:0;background:linear-gradient(135deg,#8b5cf6 0%,#6d28d9 100%);color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Continue to Checkout</button>
-        </div>
-      `;
+      const cardsEl = planModal.querySelector('[data-plan-cards]');
+      cardsEl.innerHTML = tiers
+        .map((t) => {
+          const active = t.key === selectedTier;
+          return `
+            <button type="button" data-tier-card="${t.key}" style="text-align:left;padding:13px 12px;border-radius:12px;background:${active ? 'rgba(130,60,240,0.14)' : 'rgba(255,255,255,0.03)'};border:1.5px solid ${active ? '#823cf0' : 'rgba(255,255,255,0.1)'};color:#f8fafc;cursor:pointer;display:flex;flex-direction:column;gap:8px;min-height:178px;">
+              <div style="font-size:13.5px;font-weight:700;color:#ffffff;">${t.name}</div>
+              <div>
+                <span style="font-family:'Space Grotesk',Inter,sans-serif;font-size:24px;font-weight:800;color:#ffffff;">${t.price}</span>
+                <span style="font-size:12px;color:#cbd5e1;">${t.unit}</span>
+                <div style="font-size:10.5px;color:#94a3b8;margin-top:2px;min-height:26px;">${t.sub}</div>
+              </div>
+              <div style="display:flex;flex-direction:column;gap:5px;font-size:11px;color:#cbd5e1;margin-top:auto;">
+                ${t.bullets.map((b) => `<div style="display:flex;gap:5px;align-items:flex-start;"><span style="color:#a78bfa;">&#10003;</span><span>${b}</span></div>`).join('')}
+              </div>
+            </button>
+          `;
+        })
+        .join('');
 
-      const checkoutBtn = cardsEl.querySelector('[data-checkout-plan-btn]');
-      if (checkoutBtn) {
-        checkoutBtn.onclick = () => startPlanCheckout(p.id);
+      cardsEl.querySelectorAll('[data-tier-card]').forEach((card) => {
+        card.onclick = () => {
+          selectedTier = card.dataset.tierCard;
+          renderModal();
+        };
+      });
+
+      const chosen = tiers.find((t) => t.key === selectedTier) || tiers[1];
+      const ctaBtn = planModal.querySelector('[data-plan-primary-cta]');
+      const discEl = planModal.querySelector('[data-plan-disclosure]');
+      if (ctaBtn) {
+        ctaBtn.innerHTML =
+          chosen.key === 'free'
+            ? 'Continue Free with Watermark &rarr;'
+            : `Choose ${chosen.name} &rarr;`;
+        ctaBtn.onclick = () => {
+          if (chosen.key === 'free') {
+            planModal.classList.remove('is-open');
+            return;
+          }
+          startPlanCheckout(chosen.planId);
+        };
+      }
+      if (discEl) {
+        discEl.textContent =
+          chosen.key === 'free'
+            ? 'Core editing is free. Upgrade anytime for clean HD or 4K exports.'
+            : `Total billed today: ${chosen.price}${chosen.unit === '/yr' ? '/year, billed annually' : '/month, billed monthly'} · Taxes calculated at checkout.`;
+      }
+
+      const authFooter = planModal.querySelector('[data-plan-auth-footer]');
+      const user = window.RegaarderEntitlements?.getUser?.();
+      if (authFooter) {
+        if (user) {
+          authFooter.innerHTML = `Signed in as <strong style="color:#e2e8f0;">${user.email}</strong>`;
+        } else {
+          authFooter.innerHTML = `Already have an account? <button type="button" data-plan-signin style="border:0;background:transparent;color:#a78bfa;font-weight:600;cursor:pointer;padding:0;font-size:12px;">Sign in</button>`;
+          authFooter.querySelector('[data-plan-signin]')?.addEventListener('click', () => {
+            window.openRegaarderAuthModal?.('login', 'Sign in to sync your projects and manage your plan.');
+          });
+        }
       }
     };
 
-    renderCards();
+    renderModal();
     planModal.classList.add('is-open');
   }
 
@@ -202,15 +326,15 @@
 
       const diagHtml = draftState.showDiagonalDraft
         ? `<div class="rm-stage-watermark-diagonal">
-            <span>REGAARDER · PREVIEW</span><span>REGAARDER · PREVIEW</span><span>REGAARDER · PREVIEW</span>
-            <span>REGAARDER · PREVIEW</span><span>REGAARDER · PREVIEW</span><span>REGAARDER · PREVIEW</span>
+            <span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span>
+            <span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span><span>REGAARDER MOTION · DRAFT</span>
           </div>`
         : '';
 
       const cornerHtml = `
         <div class="rm-stage-watermark-corner">
           <img src="${window.rgUrl ? window.rgUrl('/assets/regaarder-ribbon.svg') : '/assets/regaarder-ribbon.svg'}" alt="">
-          <span>REGAARDER</span>
+          <span>REGAARDER <em style="font-style:normal;color:#c4b5fd;">MOTION</em></span>
         </div>
       `;
 
@@ -261,8 +385,6 @@
     const draftState = getDraftState();
     const hasProControls = Boolean(draftState.entitlements.advanced3dControls);
 
-    // Gate Pro-only precision/3D drawers inside the standardized 4-tab inspector
-    // without touching RegaarderContextualToolbar or core free editing controls.
     const proTargets = document.querySelectorAll('.rm-precision-drawer, [data-pro-feature]');
     for (const el of proTargets) {
       el.classList.add('rm-pro-gated-control');
@@ -311,6 +433,13 @@
   window.addEventListener('regaarder:entitlements-updated', sync);
   document.addEventListener('DOMContentLoaded', () => {
     sync();
+    try {
+      const qp = new URLSearchParams(window.location.search || '');
+      const planModalTier = qp.get('rg_open_plan_modal');
+      if (planModalTier) {
+        setTimeout(() => openPlanInfoModal(planModalTier), 200);
+      }
+    } catch (_) {}
     let syncRaf = 0;
     const obs = new MutationObserver((records) => {
       if (isSyncing) return;
