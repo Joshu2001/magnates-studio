@@ -218,6 +218,32 @@
       drawProceduralBackdrop(ctx, w, h, nodeData.preset || 'boardroom');
     }
 
+    const finish = nodeData.surface || 'Original';
+    if (finish !== 'Original') {
+      ctx.save();
+      if (finish === 'Frosted glass' || finish === 'Engraved crystal') {
+        ctx.fillStyle = finish === 'Engraved crystal' ? 'rgba(210,225,242,.38)' : 'rgba(200,222,244,.25)';
+        ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
+        if (finish === 'Engraved crystal') ctx.filter = 'grayscale(1) contrast(1.35)';
+      } else if (finish === 'Tinted glass') {
+        ctx.fillStyle = nodeData.glassTint || 'rgba(111,143,235,.26)';
+        ctx.globalAlpha = Number(nodeData.glassOpacity ?? .28);
+        ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
+      } else if (finish === 'Clear glass') {
+        const gleam = ctx.createLinearGradient(pad,pad,w-pad,h-pad);
+        gleam.addColorStop(0,'rgba(224,245,255,.42)'); gleam.addColorStop(.24,'rgba(180,218,255,.03)'); gleam.addColorStop(.8,'rgba(208,240,255,.05)'); gleam.addColorStop(1,'rgba(230,248,255,.3)');
+        ctx.fillStyle=gleam; ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
+      } else if (finish === 'Rain glass') {
+        ctx.fillStyle='rgba(125,190,220,.12)'; ctx.fillRect(pad,pad,w-pad*2,h-pad*2);
+        ctx.strokeStyle='rgba(228,246,255,.25)'; ctx.lineWidth=2;
+        for(let i=0;i<48;i++){const x=pad+((i*137)% (w-pad*2)), y=pad+((i*79)%(h-pad*2));ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+5,y+15,x-2,y+42+(i%6)*9);ctx.stroke();}
+      } else if (finish === 'Cracked glass') {
+        ctx.strokeStyle='rgba(239,249,255,.58)';ctx.lineWidth=2;
+        for(let i=0;i<22;i++){const a=i*Math.PI/11, x=w*.59,y=h*.42;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a)*w, y+Math.sin(a)*h);ctx.stroke();}
+      }
+      ctx.restore(); ctx.filter='none'; ctx.globalAlpha=1;
+    }
+
     const bottomFade = ctx.createLinearGradient(0, h * 0.35, 0, h);
     bottomFade.addColorStop(0, 'rgba(5, 5, 7, 0.05)');
     bottomFade.addColorStop(0.55, 'rgba(5, 5, 7, 0.78)');
@@ -226,40 +252,25 @@
     ctx.fillRect(0, h * 0.35, w, h * 0.65);
 
     const leftMargin = 54, rightMargin = w - 54;
-    ctx.font = '700 22px Inter, sans-serif';
-    ctx.fillStyle = accent;
-    ctx.fillText((nodeData.kicker || 'INVESTIGATION').toUpperCase(), leftMargin, h - 168);
-
-    ctx.font = '800 56px Inter, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.fillText((nodeData.title || 'UNTITLED CHAPTER').toUpperCase(), leftMargin, h - 104, rightMargin - leftMargin);
-
-    ctx.beginPath();
-    ctx.moveTo(leftMargin, h - 82);
-    ctx.lineTo(rightMargin, h - 82);
-    ctx.strokeStyle = accent;
-    ctx.globalAlpha = 0.65;
-    ctx.lineWidth = 1.8;
-    ctx.stroke();
-    ctx.globalAlpha = 1.0;
-
-    ctx.font = '600 21px "JetBrains Mono", monospace';
-    ctx.fillStyle = '#e5e7eb';
-    ctx.fillText((nodeData.subtitle || '').toUpperCase(), leftMargin, h - 46, rightMargin - leftMargin);
+    const titleFont = nodeData.fontFamily || 'Inter';
+    if (nodeData.showKicker !== false) { ctx.font = `700 22px "${titleFont}", sans-serif`; ctx.fillStyle = accent; ctx.fillText((nodeData.kicker || 'INVESTIGATION').toUpperCase(), leftMargin, h - 168); }
+    if (nodeData.showTitle !== false) { ctx.font = `800 56px "${titleFont}", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.fillText((nodeData.title || 'UNTITLED CHAPTER').toUpperCase(), leftMargin, h - 104, rightMargin - leftMargin); }
+    if (nodeData.showRule !== false) { ctx.beginPath(); ctx.moveTo(leftMargin, h - 82); ctx.lineTo(rightMargin, h - 82); ctx.strokeStyle = accent; ctx.globalAlpha = 0.65; ctx.lineWidth = 1.8; ctx.stroke(); ctx.globalAlpha = 1.0; }
+    if (nodeData.showSubtitle !== false && nodeData.subtitle) { ctx.font = '600 21px "JetBrains Mono", monospace'; ctx.fillStyle = '#e5e7eb'; ctx.fillText((nodeData.subtitle || '').toUpperCase(), leftMargin, h - 46, rightMargin - leftMargin); }
     ctx.restore();
 
     ctx.save();
     roundRectPath(ctx, pad, pad, w - pad * 2, h - pad * 2, radius);
     ctx.shadowColor = accent;
     ctx.shadowBlur = isSelected ? 28 : 16;
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = isSelected ? 3.8 : 2.2;
-    ctx.stroke();
+    if ((nodeData.frameStyle || 'Original') !== 'None') {
+      const frameStyle=nodeData.frameStyle || 'Original';
+      ctx.strokeStyle = frameStyle === 'Original' ? accent : (nodeData.glassTint || '#d6efff');
+      ctx.lineWidth = isSelected ? 3.8 : (frameStyle === 'Original' ? 2.2 : Math.max(1,Number(nodeData.glassThickness||.34)*5));
+      ctx.globalAlpha = Number(nodeData.glassOpacity ?? .8); ctx.stroke(); ctx.globalAlpha=1;
+      if(frameStyle !== 'Original') { ctx.strokeStyle='rgba(230,247,255,.42)';ctx.lineWidth=1;ctx.stroke(); }
+    }
     ctx.shadowBlur = 0;
-    roundRectPath(ctx, pad + 7, pad + 7, w - (pad + 7) * 2, h - (pad + 7) * 2, radius - 5);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
     ctx.restore();
     return canvas;
   }
@@ -272,22 +283,11 @@
     const ctx = canvas.getContext('2d');
     const accent = nodeData.accent || '#a855f7';
 
-    ctx.fillStyle = accent;
-    ctx.shadowColor = accent;
-    ctx.shadowBlur = 16;
-    ctx.fillRect(48, 84, 6, 290);
-    ctx.shadowBlur = 0;
-
-    ctx.font = '700 24px "JetBrains Mono", monospace';
-    ctx.fillStyle = accent;
-    ctx.fillText((nodeData.kicker || 'DATA POINT').toUpperCase(), 78, 114);
-
+    if (nodeData.showRule !== false) { ctx.fillStyle = accent; ctx.shadowColor = accent; ctx.shadowBlur = 16; ctx.fillRect(48, 84, 6, 290); ctx.shadowBlur = 0; }
+    if (nodeData.showKicker !== false) { ctx.font = '700 24px "JetBrains Mono", monospace'; ctx.fillStyle = accent; ctx.fillText((nodeData.kicker || 'DATA POINT').toUpperCase(), 78, 114); }
     const lines = (nodeData.title || 'FLOATING TEXT').toUpperCase().split('\n');
-    ctx.font = '800 72px Inter, sans-serif';
-    ctx.fillStyle = '#ffffff';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-    ctx.shadowBlur = 18;
-    lines.forEach((line, idx) => ctx.fillText(line, 78, 202 + idx * 82, w - 120));
+    ctx.font = `800 72px "${nodeData.fontFamily || 'Inter'}", sans-serif`; ctx.fillStyle = '#ffffff'; ctx.shadowColor = 'rgba(0, 0, 0, 0.85)'; ctx.shadowBlur = 18;
+    if (nodeData.showTitle !== false) lines.forEach((line, idx) => ctx.fillText(line, 78, 202 + idx * 82, w - 120));
     return canvas;
   }
 
@@ -331,6 +331,17 @@
     ctx.fillText((ch.subtitle || '').toUpperCase(), 64, 424, w - 128);
     return canvas;
   }
+
+  const OBJECT_FINISHES = ['Original','Clear glass','Tinted glass','Frosted glass','Rain glass','Cracked glass','Engraved crystal'];
+  const OBJECT_MOTIONS = ['None','Fade in','Fade out','Wipe in','Slide left','Slide right','Rise','Drop','Zoom in','Zoom out','Spin in','Float','Pulse'];
+  const objectMotionProgress = (node, time, duration) => {
+    const start = Math.max(0, Number(node.motionDelay || 0));
+    const length = Math.max(.1, Number(node.motionDuration || .8));
+    const end = Math.max(start, Number(node.exitAt ?? (duration - length)));
+    if (node.objectExit && time >= end) return { effect: node.objectExit, p: Math.max(0, Math.min(1, (time-end)/length)), exiting:true };
+    if (node.objectEnter && time < start + length) return { effect: node.objectEnter, p: Math.max(0, Math.min(1, (time-start)/length)), exiting:false };
+    return { effect:'None',p:1,exiting:false };
+  };
 
   const instances = new WeakMap();
 
@@ -583,7 +594,7 @@
       cfg.nodes.forEach((nodeData) => {
         const isSel = nodeData.id === interactiveState.aureate.selectedId;
         const grp = new THREE.Group();
-        grp.userData = { nodeType: nodeData.type, nodeId: nodeData.id };
+        grp.userData = { nodeType: nodeData.type, nodeId: nodeData.id, node: nodeData, baseScale: nodeData.scale || 1 };
         if (nodeData.type === 'card') {
           const tex = new THREE.CanvasTexture(buildCardCanvas(nodeData, isSel));
           tex.anisotropy = 4;
@@ -621,6 +632,19 @@
           b.userData = { nodeId: nodeData.id };
           grp.add(b, new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.34, 3.84, 0.59)), new THREE.LineBasicMaterial({ color: nodeData.accent || '#a855f7' })));
           inst.interactiveMeshes.push(b);
+        }
+        if (nodeData.type !== 'card' && nodeData.type !== 'text') {
+          grp.traverse((obj) => {
+            if (!obj.isMesh || obj.material?.wireframe) return;
+            if (nodeData.surface && nodeData.surface !== 'Original') obj.material = new THREE.MeshPhysicalMaterial({ color:nodeData.glassTint || '#b8d9f2', metalness:.04,
+              roughness:['Frosted glass','Engraved crystal'].includes(nodeData.surface)?.38:.12,
+              transmission:nodeData.surface==='Clear glass'?.94:.72, thickness:Number(nodeData.glassThickness??.34), ior:1.48,
+              transparent:true, opacity:Number(nodeData.glassOpacity??.78), depthWrite:false });
+            if (nodeData.frameStyle && nodeData.frameStyle !== 'Original' && nodeData.frameStyle !== 'None') {
+              const edge = new THREE.LineSegments(new THREE.EdgesGeometry(obj.geometry),new THREE.LineBasicMaterial({color:nodeData.glassTint||nodeData.accent||'#a855f7',transparent:true,opacity:Number(nodeData.glassOpacity??.78)}));
+              edge.position.copy(obj.position); edge.rotation.copy(obj.rotation); edge.scale.copy(obj.scale); grp.add(edge);
+            }
+          });
         }
         grp.position.set(nodeData.position.x, nodeData.position.y, nodeData.position.z);
         grp.rotation.y = THREE.MathUtils.degToRad(nodeData.rotationY || 0);
@@ -729,6 +753,31 @@
 
       inst.nodesGroup.children.forEach((grp) => {
         const t = grp.userData.nodeType;
+        const node = grp.userData.node;
+        if (node) {
+          const motion = objectMotionProgress(node, tVal, dur);
+          let amount = motion.p;
+          if (motion.exiting) amount = 1 - amount;
+          const hidden = !motion.exiting && motion.p === 0 && node.objectEnter && node.objectEnter !== 'None';
+          grp.visible = !hidden;
+          const zoomFactor=['Zoom in','Zoom out'].includes(motion.effect) ? Math.max(.001, motion.effect === 'Zoom in' ? amount : (motion.exiting ? amount : 1-amount)) : 1;
+          grp.scale.setScalar((grp.userData.baseScale || 1) * zoomFactor);
+          if (motion.effect === 'Wipe in' || motion.effect === 'Wipe out') grp.scale.x *= Math.max(.001, motion.effect === 'Wipe out' ? (motion.exiting ? amount : 1-amount) : amount);
+          grp.position.x = node.position.x; grp.position.y = node.position.y; grp.position.z = node.position.z;
+          if (motion.effect === 'Fade in' || motion.effect === 'Fade out') grp.children.forEach(child => { if (child.material) { child.material.transparent = true; child.material.opacity = (motion.effect === 'Fade out' ? 1-amount : amount); } });
+          else grp.children.forEach(child => { if (child.material && child.material.opacity < 1) child.material.opacity = Number(node.glassOpacity ?? 1); });
+          if (motion.effect === 'Slide left' || motion.effect === 'Slide right' || motion.effect === 'Rise' || motion.effect === 'Drop') {
+            const sign = motion.effect === 'Slide left' ? -1 : motion.effect === 'Slide right' ? 1 : 0;
+            const vertical = motion.effect === 'Rise' ? -1 : motion.effect === 'Drop' ? 1 : 0;
+            const distance = motion.exiting ? amount : 1-amount;
+            grp.position.x += sign * distance * 8; grp.position.y += vertical * distance * 5;
+          }
+          if (motion.effect === 'Spin in' || (motion.exiting && motion.effect === 'Spin out')) grp.rotation.y = node.rotationY * Math.PI / 180 + (motion.effect === 'Spin in' ? (1-amount) : amount) * Math.PI * 2;
+          const loop=node.objectLoop || 'None';
+          if (loop === 'Float') grp.position.y += Math.sin(tVal*1.4 + grp.position.z)*.18;
+          if (loop === 'Pulse') grp.scale.multiplyScalar(1 + Math.sin(tVal*4)*.045);
+        }
+
         if (t === 'polyhedron') {
           grp.children.forEach((ch) => {
             if (ch.userData.spinSpeed) {
@@ -1145,6 +1194,16 @@
             <div class="rg-field-group"><label class="rg-field-label">Card Backdrop</label><div data-role="preset-thumbs" style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;"></div></div>
             <div class="rg-field-group"><label class="rg-field-label">Replace Card Image</label><input type="file" accept="image/*" data-upload="1" style="font-size:11px;color:#cbd5e1;"></div>
           ` : ''}
+          <details style="margin-top:8px;border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;" open>
+            <summary style="font-size:11.5px;font-weight:600;color:#cbd5e1;cursor:pointer;">Object style &amp; layers</summary>
+            <div class="rg-field-group"><label class="rg-field-label">Object type</label><select class="rg-select" data-k="type">${['card','text','ring','polyhedron','monolith'].map(t=>`<option value="${t}" ${node.type===t?'selected':''}>${({card:'Photo card',text:'3D text',ring:'Ring',polyhedron:'Crystal shape',monolith:'Monolith'})[t]}</option>`).join('')}</select></div>
+            <div class="rg-field-group"><label class="rg-field-label">Surface finish</label><select class="rg-select" data-k="surface">${OBJECT_FINISHES.map(v=>`<option ${node.surface===v?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div class="rg-field-group"><label class="rg-field-label">Frame / edge</label><select class="rg-select" data-k="frameStyle">${['Original','None','Clear glass','Tinted glass','Beveled crystal','Frosted glass'].map(v=>`<option ${((node.frameStyle||'Original')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
+            <div class="rg-field-group"><label class="rg-field-label">Glass tint</label><input type="color" class="rg-color-input" data-k="glassTint" value="${node.glassTint||'#a9c9ec'}"></div>
+            <div class="rg-field-group"><label class="rg-field-label">Glass opacity / thickness</label><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="range" min="0.1" max="1" step=".05" data-k="glassOpacity" value="${node.glassOpacity??.78}"><input type="range" min=".04" max="1.1" step=".02" data-k="glassThickness" value="${node.glassThickness??.34}"></div></div>
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:4px">${[['showKicker','Kicker'],['showTitle','Title'],['showSubtitle','Subtitle'],['showRule','Accent bar']].map(([k,l])=>`<label style="font-size:11px;color:#cbd5e1"><input type="checkbox" data-k="${k}" ${node[k]!==false?'checked':''}> ${l}</label>`).join('')}</div>
+            <div class="rg-field-group"><label class="rg-field-label">Font</label><select class="rg-select" data-k="fontFamily">${['Inter','Space Grotesk','Montserrat','Oswald','Bebas Neue','Syne','Playfair Display','Cinzel','Cormorant Garamond','JetBrains Mono'].map(v=>`<option ${node.fontFamily===v?'selected':''}>${v}</option>`).join('')}</select></div>
+          </details>
           <div class="rg-field-group"><label class="rg-field-label">Accent Color</label><input type="color" class="rg-color-input" data-k="accent" value="${node.accent || '#a855f7'}"></div>
           <details style="margin-top:4px;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px;">
             <summary style="font-size:11.5px;font-weight:600;color:#cbd5e1;cursor:pointer;">Spatial Position &amp; Scale</summary>
@@ -1216,8 +1275,10 @@
           commit({ nodes: cfg.nodes });
           renderNodeEditor();
         });
-        sec.querySelectorAll('[data-k]').forEach((el) => el.addEventListener('input', () => {
-          node[el.dataset.k] = el.type === 'number' ? Number(el.value) : el.value;
+        const onNodeField = (el) => {
+          const key=el.dataset.k, value=el.type==='checkbox' ? el.checked : (['number','range'].includes(el.type) ? Number(el.value) : el.value);
+          node[key] = value;
+          if (key === 'type') { commit({nodes:cfg.nodes}); renderNodeEditor(); return; }
           commit({ nodes: cfg.nodes });
           if (npCanvas) {
             const nCtx = npCanvas.getContext('2d');
@@ -1225,7 +1286,8 @@
             nCtx.clearRect(0, 0, npCanvas.width, npCanvas.height);
             nCtx.drawImage(c2d, 0, 0, npCanvas.width, npCanvas.height);
           }
-        }));
+        };
+        sec.querySelectorAll('[data-k]').forEach((el) => { el.addEventListener('input',()=>onNodeField(el)); el.addEventListener('change',()=>onNodeField(el)); });
         sec.querySelectorAll('[data-pos]').forEach((el) => el.addEventListener('input', () => {
           node.position[el.dataset.pos] = Number(el.value) || 0;
           commit({ nodes: cfg.nodes });
@@ -1339,6 +1401,21 @@
       <button type="button" data-reset-cam="1" class="rg-action-pill-btn">Reset Hand / Camera Offset</button>
     `;
     panes.motion.appendChild(motionSec);
+    if (isAureate) {
+      const objectMotionSec=document.createElement('div'); objectMotionSec.className='rg-inspector-section';
+      const selected=()=>cfg.nodes.find(n=>n.id===interactiveState.aureate.selectedId)||cfg.nodes[0];
+      const refreshObjectMotion=()=>{
+        const n=selected(); if(!n) return;
+        objectMotionSec.innerHTML=`<div class="rg-section-header"><span class="rg-section-title">Selected object motion</span></div>
+          <div class="rg-field-group"><label class="rg-field-label">Entrance</label><select class="rg-select" data-motion="objectEnter">${OBJECT_MOTIONS.map(v=>`<option ${((n.objectEnter||'None')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
+          <div class="rg-field-group"><label class="rg-field-label">Exit</label><select class="rg-select" data-motion="objectExit">${['None','Fade out','Wipe out','Slide left','Slide right','Rise','Drop','Zoom out','Spin out'].map(v=>`<option ${((n.objectExit||'None')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
+          <div class="rg-field-group"><label class="rg-field-label">Loop</label><select class="rg-select" data-motion="objectLoop">${['None','Float','Pulse'].map(v=>`<option ${((n.objectLoop||'None')===v)?'selected':''}>${v}</option>`).join('')}</select></div>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px"><label class="rg-field-group"><span class="rg-field-label">Delay (s)</span><input class="rg-input" type="number" min="0" step=".1" data-motion="motionDelay" value="${n.motionDelay||0}"></label><label class="rg-field-group"><span class="rg-field-label">Duration (s)</span><input class="rg-input" type="number" min=".1" step=".1" data-motion="motionDuration" value="${n.motionDuration||.8}"></label></div>
+          <label class="rg-field-group"><span class="rg-field-label">Exit at (s)</span><input class="rg-input" type="number" min="0" step=".1" data-motion="exitAt" value="${n.exitAt??Math.max(0,(window.topCustomizerState?.duration||8)-.8)}"></label>`;
+        objectMotionSec.querySelectorAll('[data-motion]').forEach(el=>{const update=()=>{const key=el.dataset.motion;n[key]=el.type==='number'?Number(el.value):el.value;if(key==='objectLoop'){n.objectEnter='None';}commit({nodes:cfg.nodes});};el.addEventListener('input',update);el.addEventListener('change',update);});
+      };
+      refreshObjectMotion(); panes.motion.appendChild(objectMotionSec);
+    }
 
     const mpCanvas = motionSec.querySelector('[data-role="motion-preview"]');
     if (mpCanvas) {
