@@ -100,7 +100,7 @@ html[data-rg-appearance] .rg-inspector-shell .btn-primary {
 }
 html[data-rg-appearance] :is(.rg-btn-primary,.rm-create-plus) svg { stroke: currentColor; }
 html[data-rg-appearance] :is(.rg-inspector-tab.is-active,.rg-rail-btn.is-active,
-  #main-nav-rail .rail-btn.active,.rm-library-types button[aria-selected=true],
+  #main-nav-rail .rail-btn.active,
   .rg-top-mode-pill.is-active,.rg-settings nav [aria-pressed=true]) {
   background: var(--rg-accent-soft) !important;
   border-color: var(--rg-accent-border) !important;
@@ -161,11 +161,12 @@ html[data-rg-appearance] .rg-notif-dot { box-shadow: none; }
 }
 
 /* The selected label sits on the paint using the same accent as Create. */
-html[data-rg-appearance] .rm-library-types button[aria-selected="true"] {
+html[data-rg-appearance] #home-templates-discovery .rm-library-types button[aria-selected="true"] {
   position: relative;
   isolation: isolate;
   background: transparent !important;
   border-color: transparent !important;
+  box-shadow: none !important;
   color: var(--rg-accent-ink) !important;
 }
 .rm-library-types button[aria-selected="true"]::before {
@@ -189,7 +190,8 @@ html[data-rg-appearance] #rm-floating-help .rm-help-fab {
   width: auto;
   gap: 7px;
   padding-inline: 12px;
-  border-color: currentColor !important;
+  position: relative;
+  border-color: transparent !important;
   font-size: 12px;
 }
 #rm-floating-help .rm-help-fab > span:first-child {
@@ -197,7 +199,8 @@ html[data-rg-appearance] #rm-floating-help .rm-help-fab {
   font-size: 16px;
 }
 html[data-rg-appearance] .rg-top-mode-pill.is-active {
-  background: color-mix(in srgb, var(--accent-primary) 44%, transparent) !important;
+  background: color-mix(in srgb, var(--accent-primary) 85%, transparent) !important;
+  color: var(--rg-accent-ink) !important;
 }
 html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
   background: transparent !important;
@@ -222,4 +225,41 @@ html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > 
   html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child {
     animation: none;
   }
+}
+
+#rm-floating-help .rm-help-trace {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+#rm-floating-help .rm-help-trace rect {
+  fill: none;
+  stroke: #c084fc;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-dasharray: 12 88;
+  vector-effect: non-scaling-stroke;
+  animation: rg-help-travel 6s linear infinite;
+}
+.rm-theme-light #rm-floating-help .rm-help-trace rect { stroke: #753ddd; }
+@keyframes rg-help-travel { to { stroke-dashoffset: -100; } }
+@media (prefers-reduced-motion: reduce) {
+  #rm-floating-help .rm-help-trace rect { animation: none; }
+}
+
+html[data-rg-unread] #main-nav-rail .rm-rail-notif-btn,
+html[data-rg-unread] #main-nav-rail .rm-rail-notif-btn :is(svg,.rail-label),
+html[data-rg-unread] .rg-icon-btn[data-action="notifications"] {
+  color: #c084fc !important;
+}
+html[data-rg-unread] .rm-theme-light #main-nav-rail .rm-rail-notif-btn,
+html[data-rg-unread] .rm-theme-light #main-nav-rail .rm-rail-notif-btn :is(svg,.rail-label),
+html[data-rg-unread] .rm-theme-light .rg-icon-btn[data-action="notifications"] {
+  color: #6d31db !important;
+}
+html[data-rg-unread] :is(.rg-notif-dot,.rm-notif-badge) {
+  background: #a855f7 !important;
 }
