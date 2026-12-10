@@ -159,3 +159,67 @@ html[data-rg-appearance] .rg-notif-dot { box-shadow: none; }
     white-space: nowrap;
   }
 }
+
+/* The selected label sits on the paint using the same accent as Create. */
+html[data-rg-appearance] .rm-library-types button[aria-selected="true"] {
+  position: relative;
+  isolation: isolate;
+  background: transparent !important;
+  border-color: transparent !important;
+  color: var(--rg-accent-ink) !important;
+}
+.rm-library-types button[aria-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: var(--accent-primary);
+  mask: url("assets/category-brush.svg") center / 100% 100% no-repeat;
+}
+html[data-rg-appearance] #main-nav-rail .rm-create-plus {
+  background: var(--accent-primary) !important;
+  color: var(--rg-accent-ink) !important;
+}
+.rm-theme-light #main-nav-rail :is(.rm-rail-more-btn, .rm-rail-notif-btn):is(:hover, :focus-visible),
+.rm-theme-light #main-nav-rail :is(.rm-rail-more-btn, .rm-rail-notif-btn):is(:hover, :focus-visible) :is(svg, .rail-label) {
+  color: #0f172a !important;
+}
+html[data-rg-appearance] #rm-floating-help .rm-help-fab {
+  width: auto;
+  gap: 7px;
+  padding-inline: 12px;
+  border-color: currentColor !important;
+  font-size: 12px;
+}
+#rm-floating-help .rm-help-fab > span:first-child {
+  font-weight: 800;
+  font-size: 16px;
+}
+html[data-rg-appearance] .rg-top-mode-pill.is-active {
+  background: color-mix(in srgb, var(--accent-primary) 44%, transparent) !important;
+}
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: #4ade80 !important;
+}
+.rm-theme-light #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
+  color: #166534 !important;
+}
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"]::before {
+  content: none;
+}
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child {
+  background: #22c55e !important;
+  animation: rg-edit-indicator 2s ease-in-out infinite;
+}
+@keyframes rg-edit-indicator {
+  50% { opacity: .45; }
+}
+@media (prefers-reduced-motion: reduce) {
+  html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child {
+    animation: none;
+  }
+}

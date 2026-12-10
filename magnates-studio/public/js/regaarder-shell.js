@@ -303,7 +303,7 @@
    helpWrap.id='rm-floating-help';
    helpWrap.className='rm-floating-help';
    helpWrap.innerHTML=`
-     <summary class="rm-help-fab" title="Customer Support" aria-label="Customer Support">?</summary>
+     <summary class="rm-help-fab" title="Help &amp; feedback"><span aria-hidden="true">?</span><span>Help &amp; feedback</span></summary>
      <div class="rm-help-popover rm-support-card">
        <div class="rm-support-head">
          <div><strong>Customer Support</strong><span>Send a ticket with files or screenshots</span></div>
