@@ -67367,12 +67367,40 @@ function setupFormatSwitcherEvents() {
   const studioPillBtn = document.getElementById('studio-btn-aspect');
   const studioMenu = document.getElementById('studio-aspect-menu');
 
-  // Toggle dropdowns
+  if (modalPillBtn?.dataset.formatSwitcherWired) return;
+  if (modalPillBtn) modalPillBtn.dataset.formatSwitcherWired = 'true';
+  const closeModalMenu = () => {
+    if (typeof modalMenu?.hidePopover === 'function' && modalMenu.matches(':popover-open')) modalMenu.hidePopover();
+    if (modalMenu) modalMenu.style.display = 'none';
+    modalPillBtn?.setAttribute('aria-expanded', 'false');
+  };
+
+  // Keep the menu in the top layer so the preview scrollport cannot clip it.
   if (modalPillBtn && modalMenu) {
+    const topLayer = typeof modalMenu.showPopover === 'function';
+    if (topLayer) modalMenu.setAttribute('popover', 'manual');
+    modalPillBtn.setAttribute('aria-controls', modalMenu.id);
+    modalPillBtn.setAttribute('aria-expanded', 'false');
+    document.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || modalMenu.style.display === 'none') return;
+      closeModalMenu();
+      modalPillBtn.focus();
+    });
     modalPillBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const isOpen = modalMenu.style.display !== 'none';
-      modalMenu.style.display = isOpen ? 'none' : 'block';
+      if (modalMenu.style.display !== 'none') {
+        closeModalMenu();
+        return;
+      }
+      if (topLayer) {
+        const rect = modalPillBtn.getBoundingClientRect();
+        modalMenu.style.setProperty('--rm-aspect-top', (rect.bottom + 8) + 'px');
+        modalMenu.style.setProperty('--rm-aspect-left', rect.left + 'px');
+        modalMenu.style.setProperty('--rm-aspect-space', Math.max(80, window.innerHeight - rect.bottom - 20) + 'px');
+      }
+      modalMenu.style.display = 'flex';
+      if (topLayer) modalMenu.showPopover();
+      modalPillBtn.setAttribute('aria-expanded', 'true');
       if (studioMenu) studioMenu.style.display = 'none';
     });
   }
@@ -67382,14 +67410,14 @@ function setupFormatSwitcherEvents() {
       e.stopPropagation();
       const isOpen = studioMenu.style.display !== 'none';
       studioMenu.style.display = isOpen ? 'none' : 'block';
-      if (modalMenu) modalMenu.style.display = 'none';
+      closeModalMenu();
     });
   }
 
   // Dismiss on outside click
   document.addEventListener('click', (e) => {
     if (modalMenu && !modalMenu.contains(e.target) && e.target !== modalPillBtn && !modalPillBtn?.contains(e.target)) {
-      modalMenu.style.display = 'none';
+      closeModalMenu();
     }
     if (studioMenu && !studioMenu.contains(e.target) && e.target !== studioPillBtn && !studioPillBtn?.contains(e.target)) {
       studioMenu.style.display = 'none';
@@ -67425,7 +67453,7 @@ function setupFormatSwitcherEvents() {
         if (typeof renderTopTemplatePreviewStage === 'function') {
           renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
         }
-        if (modalMenu) modalMenu.style.display = 'none';
+        closeModalMenu();
       } else if (target === 'studio') {
         studioAspectState.ratio = ratio;
         const valEl = document.getElementById('studio-val-aspect');

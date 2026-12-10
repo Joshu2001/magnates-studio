@@ -1339,7 +1339,9 @@
   }
 
   function openColorPopover(anchorEl, initialHex, onChange) {
+    const alreadyOpen = activeColorPopover?.isConnected && activeColorPopover.anchor === anchorEl;
     closeColorPopover();
+    if (alreadyOpen) return;
     const pop = document.createElement('div');
     pop.className = 'rs-color-popover';
     let hsv = hexToHsv(initialHex);
@@ -1356,18 +1358,11 @@
         ${typeof window.EyeDropper === 'function' ? '<button type="button" class="rs-pop-eye" title="Pick color" style="padding:4px 7px;border-radius:8px;border:1px solid rgba(148,163,184,0.25);background:rgba(255,255,255,0.08);color:#f8fafc;cursor:pointer;font-size:12px;">&#128395;</button>' : ''}
       </div>
     `;
-    const hostContainer = anchorEl.closest('#modal-top-template-customizer, .rg-inspector-shell') || document.body;
-    pop.style.zIndex = '999999';
-    hostContainer.appendChild(pop);
+    pop.classList.add('rs-color-inline');
+    pop.anchor = anchorEl;
+    const row = anchorEl.closest('.rg-ctrl-row,label,.rg-field-group') || anchorEl;
+    row.after(pop);
     activeColorPopover = pop;
-
-    const r = anchorEl.getBoundingClientRect();
-    const popLeft = Math.max(8, Math.min(window.innerWidth - 234, r.right - 224));
-    const popTop = (r.bottom + 236 > window.innerHeight)
-      ? Math.max(8, r.top - 228)
-      : (r.bottom + 8);
-    pop.style.left = `${popLeft}px`;
-    pop.style.top = `${popTop}px`;
 
     const svCanvas = pop.querySelector('.rs-sv-canvas');
     const svCtx = svCanvas.getContext('2d');

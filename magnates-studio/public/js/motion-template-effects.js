@@ -1818,6 +1818,57 @@
         refresh();
         label.append(thumbnail);
       }
+      if (select && !input.hidden &&
+          /backdrop|background|animation|motion|transition|entrance|reveal|preset|appearance|style|^look$|^theme$|^direction$/i.test(title) &&
+          !label.querySelector('canvas,.motion-grain-tiles,button')){
+        const preview = document.createElement('canvas');
+        preview.className = 'rm-preset-frame';
+        preview.width = 256;
+        preview.height = 144;
+        preview.setAttribute('aria-hidden','true');
+        const play = document.createElement('button');
+        play.type = 'button';
+        play.className = 'rm-preset-play';
+        play.textContent = 'Play preview';
+        play.setAttribute('aria-label', 'Play ' + title.toLowerCase() + ' preview');
+        const surface = preview.getContext('2d');
+        const config = {template: {...window.topCustomizerState?.currentTpl, id}, settings: {}};
+        const length = sceneDuration(id, 3);
+        let frame = 0;
+        const paint = (seconds) => {
+          if (!surface || !preview.isConnected) return;
+          const image = label.querySelector('img');
+          preview.hidden = !!(image && !image.hidden && image.getAttribute('src'));
+          if (preview.hidden) return;
+          config.settings = {...settings(id), [key]: input.value};
+          surface.clearRect(0, 0, preview.width, preview.height);
+          draw(surface, preview.width, preview.height, config, seconds, length);
+        };
+        const refresh = () => {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => paint(length * .42));
+        };
+        input.addEventListener('input', refresh);
+        input.addEventListener('change', refresh);
+        if (/animation|motion|transition|entrance|reveal|direction/i.test(title)){
+          play.addEventListener('click', () => {
+            cancelAnimationFrame(frame);
+            const start = performance.now();
+            const tick = (now) => {
+              if (!preview.isConnected) return;
+              const elapsed = (now-start)/1000;
+              paint(Math.min(elapsed,length));
+              if (elapsed < length) frame = requestAnimationFrame(tick);
+            };
+            frame = requestAnimationFrame(tick);
+          });
+          label.append(preview, play);
+        } else label.append(preview);
+        refresh();
+        // The renderer may be waiting for a preset image on the first frame.
+        const firstFrame = frame;
+        window.setTimeout(() => { if (frame === firstFrame) paint(length * .42); }, 450);
+      }
       if (imageInput) {
         const reset = document.createElement('button');
         reset.type = 'button';

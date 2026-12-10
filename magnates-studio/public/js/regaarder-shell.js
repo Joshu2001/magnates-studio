@@ -2519,7 +2519,10 @@
     category.className='rm-inspector-category';
     category.open=pane.dataset.pane==='content';
     const heading=document.createElement('summary');
-    heading.textContent=({content:'Content',motion:'Motion',look:'Look',effects:'Effects'})[pane.dataset.pane];
+    const name=({content:'Content',motion:'Motion',look:'Look',effects:'Effects'})[pane.dataset.pane];
+    const icon=shell.querySelector('.rg-inspector-tab[data-tab="'+pane.dataset.pane+'"] svg')?.cloneNode(true);
+    if(icon){icon.setAttribute('aria-hidden','true');heading.append(icon);}
+    heading.append(document.createTextNode(name||'Settings'));
     pane.before(category);
     category.append(heading,pane);
    }
@@ -2540,6 +2543,24 @@
   }
   shell.querySelectorAll('.rg-advanced-drawer > .rg-inspector-section').forEach(normalize);
   stackInspectorPanes(shell);
+  if(shell.classList.contains('rm-inspector-stack')){
+   const motion=shell.querySelector('[data-pane="motion"]')?.parentElement;
+   const advanced=shell.querySelector('.rg-inline-advanced-card');
+   if(motion && advanced){
+    if(advanced.parentElement!==motion)motion.append(advanced);
+    const drawer=advanced.querySelector('.rg-advanced-drawer');
+    advanced.hidden=!drawer?.childElementCount;
+    if(!advanced.hidden)motion.hidden=false;
+    const title=advanced.querySelector('.rg-inline-advanced-title');
+    if(title && title.textContent!=='Advanced motion')title.textContent='Advanced motion';
+   }
+   const content=shell.querySelector('[data-pane="content"]')?.parentElement;
+   const template=getTemplate(shell);
+   if(content?.matches('.rm-inspector-category') && !content.hidden && content.dataset.rmTemplate!==template){
+    content.open=true;
+    content.dataset.rmTemplate=template;
+   }
+  }
   styleInspectorFields(shell);
  }
  function syncContext(shell){
