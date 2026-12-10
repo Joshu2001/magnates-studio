@@ -66,34 +66,96 @@
     padding: 4px;
   }
   .rg-settings option { border-radius: 6px; padding: 7px; }
-  .rg-settings option:checked { background: var(--rg-active-fill); color: var(--rg-accent-ink); }
+
 }
-:root[data-rg-appearance] {
-  --rg-active-fill: var(--accent-primary);
-  --rg-active-glow: none;
+:root[data-rg-appearance],
+html[data-rg-appearance] .rg-inspector-shell {
+  --rg-accent: var(--accent-primary);
+  --rg-accent-hover: color-mix(in srgb, var(--rg-accent), currentColor 12%);
+  --rg-accent-soft: color-mix(in srgb, var(--rg-accent) 24%, transparent);
+  --rg-accent-border: color-mix(in srgb, var(--rg-accent) 66%, transparent);
+  --rg-action-fill: var(--rg-accent);
+  --rg-action-ink: var(--rg-accent-ink);
+  --rg-action-glow: none;
 }
-:root[data-rg-appearance="glow"] {
-  --rg-active-fill: linear-gradient(160deg, color-mix(in srgb, var(--accent-primary), white 14%), var(--accent-primary));
-  --rg-active-glow: 0 0 14px var(--accent-glow), inset 0 1px 0 #ffffff30;
+html[data-rg-appearance] .rg-inspector-shell {
+  --accent-primary: var(--rg-inspector-accent);
+  --rg-accent-ink: var(--rg-inspector-ink);
+  accent-color: var(--rg-accent);
 }
-html[data-rg-appearance] :is(.btn-primary, .rg-btn-primary, .rg-inspector-tab.is-active,
-  .rg-settings-primary, .rg-settings nav [aria-pressed=true], .rg-rail-btn.is-active,
-  #main-nav-rail .rail-btn.active, .rm-library-types button[aria-selected=true],
-  .rg-top-mode-pill.is-active) {
-  background: var(--rg-active-fill) !important;
-  border-color: var(--accent-primary) !important;
-  color: var(--rg-accent-ink) !important;
-  box-shadow: var(--rg-active-glow) !important;
+html[data-rg-appearance="tint"],
+html[data-rg-appearance="tint"] .rg-inspector-shell { --rg-action-fill: var(--rg-accent-soft); --rg-action-ink: inherit; }
+html[data-rg-appearance="outline"],
+html[data-rg-appearance="outline"] .rg-inspector-shell { --rg-action-fill: transparent; --rg-action-ink: inherit; }
+html[data-rg-appearance="glow"],
+html[data-rg-appearance="glow"] .rg-inspector-shell {
+  --rg-action-glow: 0 0 12px color-mix(in srgb, var(--rg-accent) 30%, transparent), inset 0 1px 0 #ffffff26;
+}
+html[data-rg-appearance] :is(.rg-settings-primary, .rg-btn-primary, .rm-create-plus),
+html[data-rg-appearance] .rg-inspector-shell .btn-primary {
+  background: var(--rg-action-fill) !important;
+  border: 1px solid var(--rg-accent-border) !important;
+  color: var(--rg-action-ink) !important;
+  box-shadow: var(--rg-action-glow) !important;
+}
+html[data-rg-appearance] :is(.rg-btn-primary,.rm-create-plus) svg { stroke: currentColor; }
+html[data-rg-appearance] :is(.rg-inspector-tab.is-active,.rg-rail-btn.is-active,
+  #main-nav-rail .rail-btn.active,.rm-library-types button[aria-selected=true],
+  .rg-top-mode-pill.is-active,.rg-settings nav [aria-pressed=true]) {
+  background: var(--rg-accent-soft) !important;
+  border-color: var(--rg-accent-border) !important;
+  color: inherit !important;
+  box-shadow: none !important;
 }
 html[data-rg-appearance] #main-nav-rail .rail-btn.active .rail-label { color: inherit !important; }
-html[data-rg-appearance] :is(.brand,.rg-brand-group) .rm-brand-accent { color: var(--rg-secondary) !important; }
-html[data-rg-appearance] :is(.rg-btn-secondary:hover,.rg-btn-more:hover,.rm-library-types button:hover) {
-  border-color: var(--rg-secondary) !important;
+html[data-rg-appearance] .rg-inspector-shell :is(input,button,select):focus-visible {
+  outline-color: var(--rg-accent);
 }
+html[data-rg-appearance] .rg-inspector-shell :is(input[type="range"],input[type="checkbox"],input[type="radio"]) {
+  accent-color: var(--rg-accent) !important;
+}
+html[data-rg-appearance] .rg-inspector-shell button[aria-pressed="true"]:not(.rg-inspector-tab) {
+  border-color: var(--rg-accent-border);
+}
+.rg-settings section > .rg-settings-toggle { display: flex; align-items: center; gap: 8px; }
+.rg-settings option:checked { background: var(--rg-accent-soft); color: inherit; }
 .rg-scene-toolbar [data-action="export-direct"] { display: none !important; }
 
-html[data-rg-appearance] :is(.rg-btn-secondary:hover,.rg-btn-more:hover) {
-  background: color-mix(in srgb, var(--rg-secondary) 17%, transparent);
-  color: light-dark(color-mix(in srgb, var(--rg-secondary), black 55%),
-    color-mix(in srgb, var(--rg-secondary), white 42%));
+html[data-rg-appearance] :is(.rm-help-fab,.rg-avatar-pill,.rm-auth-avatar,.rm-auth-user) {
+  background: color-mix(in srgb, var(--rm-shell-bg), currentColor 12%) !important;
+  color: var(--rg-text-primary, #f5f5f7) !important;
+  border: 1px solid var(--rm-surface-border) !important;
+  box-shadow: none !important;
+}
+html[data-rg-appearance] .rm-theme-light :is(.rm-help-fab,.rg-avatar-pill,.rm-auth-avatar,.rm-auth-user) {
+  background: #f3f4f6 !important;
+  color: #252833 !important;
+  border-color: #d2d5dd !important;
+}
+html[data-rg-appearance] :is(.rg-notif-dot,.rm-notif-badge,.rm-notif-item.is-unread .rm-notif-dot) {
+  background: var(--rg-accent) !important;
+}
+html[data-rg-appearance] .rm-notif-badge {
+  top: -2px; right: -3px; min-width: 7px; width: 7px; height: 7px; padding: 0; font-size: 0;
+}
+html[data-rg-appearance] :is(.rg-btn-secondary,.rg-btn-more,.rm-help-fab):hover {
+  border-color: var(--rg-secondary) !important;
+}
+
+html:not([data-rg-unread]) .rg-notif-dot { display: none; }
+
+html[data-rg-appearance] .rg-notif-dot { box-shadow: none; }
+@media (max-width: 640px) {
+  html[data-rg-appearance] #main-nav-rail {
+    width: 48px !important;
+    min-width: 48px !important;
+  }
+  html[data-rg-appearance] #main-nav-rail .rail-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 }

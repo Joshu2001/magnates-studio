@@ -1,6 +1,6 @@
 (() => {
   const key = 'regaarder_appearance_v1';
-  const defaults = {font:'nunito', size:'default', accent:'#8b5cf6', secondary:'#c084fc', finish:'glow'};
+  const defaults = {font:'nunito', size:'default', accent:'#7a3e7c', secondary:'#c084fc', finish:'solid', inspectorCustom:false, inspectorAccent:''};
   const fonts = {nunito:'Nunito', dm:'DM Sans', manrope:'Manrope', system:'System'};
   const sizes = {compact:-1, default:0, large:2};
   const route = path => window.rgUrl ? window.rgUrl(path) : path;
@@ -12,24 +12,34 @@
   if(!/^#[0-9a-f]{6}$/i.test(appearance.accent))appearance.accent=defaults.accent;
 
   if(!/^#[0-9a-f]{6}$/i.test(appearance.secondary))appearance.secondary=defaults.secondary;
-  if(!['glow','flat'].includes(appearance.finish))appearance.finish=defaults.finish;
+  if(appearance.finish==='flat')appearance.finish='solid';
+  if(!['glow','solid','tint','outline'].includes(appearance.finish))appearance.finish=defaults.finish;
+  appearance.inspectorCustom=appearance.inspectorCustom===true;
+  if(!/^#[0-9a-f]{6}$/i.test(appearance.inspectorAccent))appearance.inspectorAccent='';
   let saved={...appearance};
   const undo=[];
   const redo=[];
 
-  function paint(){
-    const root=document.documentElement;
-    const values=appearance.accent.match(/[a-f0-9]{2}/ig).map(hex=>parseInt(hex,16)/255);
+  function contrastInk(hex){
+    const values=hex.match(/[a-f0-9]{2}/ig).map(hex=>parseInt(hex,16)/255);
     const luminance=values.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
       .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+    return luminance>.179?'#000':'#fff';
+  }
+
+  function paint(){
+    const root=document.documentElement;
+    const inspector=appearance.inspectorCustom && appearance.inspectorAccent || appearance.accent;
     root.dataset.rgAppearance=appearance.finish;
+    root.style.setProperty('--rg-inspector-accent',inspector);
+    root.style.setProperty('--rg-inspector-ink',contrastInk(inspector));
     root.style.setProperty('--rg-secondary',appearance.secondary);
     root.style.setProperty('--rg-settings-font',appearance.font==='system'?'system-ui':JSON.stringify(fonts[appearance.font])+', system-ui');
     root.style.setProperty('--rg-settings-size',sizes[appearance.size]+'px');
     root.style.setProperty('--accent-primary',appearance.accent);
     root.style.setProperty('--accent-primary-hover','color-mix(in srgb, '+appearance.accent+' 85%, black)');
     root.style.setProperty('--accent-glow','color-mix(in srgb, '+appearance.accent+' 30%, transparent)');
-    root.style.setProperty('--rg-accent-ink',luminance>.179?'#000':'#fff');
+    root.style.setProperty('--rg-accent-ink',contrastInk(appearance.accent));
   }
   paint();
 
@@ -64,14 +74,31 @@
     modal.querySelector('[name=font]').value=appearance.font;
     modal.querySelector('[name=size]').value=appearance.size;
     modal.querySelector('[name=finish]').value=appearance.finish;
-    const colors=modal.querySelector('[data-settings-colors]');
-    colors.innerHTML=[
-      ['accent','Primary accent'],
-      ['secondary','Secondary accent']
-    ].map(([name,label])=>window.tplBuildColorSwatchHtml(name,label,appearance[name])).join('');
-    window.tplWireColorPickers(colors,(name,hex)=>update({...appearance,[name]:hex},false));
+    modal.querySelector('[name=inspectorCustom]').checked=appearance.inspectorCustom;
+    const colors=[
+      ['accent','Primary accent',appearance.accent],
+      ['secondary','Secondary accent',appearance.secondary]
+    ];
+    const inspectorPicker=modal.querySelector('[data-inspector-color]');
+    inspectorPicker.hidden=!appearance.inspectorCustom;
+    renderPickers(modal.querySelector('[data-settings-colors]'),colors);
+    renderPickers(inspectorPicker,appearance.inspectorCustom
+      ? [['inspectorAccent','Inspector accent',appearance.inspectorAccent||appearance.accent]]
+      : []);
     syncActions();
   }
+  function renderPickers(host,colors){
+    if(window.tplBuildColorSwatchHtml && window.tplWireColorPickers){
+      host.innerHTML=colors.map(([name,label,hex])=>window.tplBuildColorSwatchHtml(name,label,hex)).join('');
+      window.tplWireColorPickers(host,(name,hex)=>update({...appearance,[name]:hex},false));
+      return;
+    }
+    host.innerHTML=colors.map(([name,label,hex])=>`<label>${label} <input type="color" name="${name}" value="${hex}"></label>`).join('');
+    for(const input of host.querySelectorAll('input')){
+      input.oninput=()=>update({...appearance,[input.name]:input.value},false);
+    }
+  }
+
   function syncActions(){
     modal.querySelector('[data-undo]').disabled=!undo.length;
     modal.querySelector('[data-redo]').disabled=!redo.length;
@@ -100,7 +127,9 @@
         <label>App font<select name="font"><option value="nunito">Nunito · Rounded</option><option value="dm">DM Sans</option><option value="manrope">Manrope</option><option value="system">System</option></select></label>
         <label>Interface text size<select name="size"><option value="compact">Compact</option><option value="default">Default</option><option value="large">Large</option></select></label>
         <div data-settings-colors></div>
-        <label>Accent style<select name="finish"><option value="glow">Glow</option><option value="flat">Flat</option></select></label>
+        <label>Accent style<select name="finish"><option value="solid">Solid</option><option value="tint">Soft tint</option><option value="outline">Outline</option><option value="glow">Glow</option></select></label>
+        <label class="rg-settings-toggle"><input name="inspectorCustom" type="checkbox"> Use a separate inspector accent</label>
+        <div data-inspector-color hidden></div>
         <div class="rg-settings-actions">
           <button type="button" data-reset>Reset</button>
           <button type="button" data-undo>Undo</button>
@@ -133,6 +162,9 @@
     for(const input of modal.querySelectorAll('select[name]')){
       input.onchange=()=>update({...appearance,[input.name]:input.value});
     }
+    modal.querySelector('[name=inspectorCustom]').onchange=event=>{
+      update({...appearance,inspectorCustom:event.target.checked});
+    };
     function restore(from,to){
       if(!from.length)return;
       to.push(appearance);

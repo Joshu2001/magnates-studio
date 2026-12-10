@@ -262,8 +262,9 @@
    const renderNotifs=(items,unreadCount)=>{
      notifItems=Array.isArray(items)?items:[];
      const count=typeof unreadCount==='number'?unreadCount:notifItems.filter(n=>!n.read).length;
+     document.documentElement.toggleAttribute('data-rg-unread',count>0);
      if(notifBadge){
-       notifBadge.textContent=count>9?'9+':String(count);
+       notifWrap.querySelector('summary')?.setAttribute('aria-label',count>0 ? `Notifications, ${count} unread` : 'Notifications');
        notifBadge.hidden=count<=0;
      }
      if(!notifListEl)return;
