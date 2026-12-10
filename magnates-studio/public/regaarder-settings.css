@@ -361,3 +361,55 @@ html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] #p
   border-radius: 50%;
   box-shadow: none !important;
 }
+
+/* Raise the toolbar itself above the stage because its backdrop filter creates a stacking context. */
+#tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
+  position: relative;
+  z-index: 2;
+}
+#tpl-modal-preview-canvas-box > #tpl-modal-preview-stage-container {
+  isolation: isolate;
+  z-index: 0;
+}
+#tpl-modal-stage-toolbar #tpl-modal-aspect-menu {
+  max-width: calc(100vw - 100px);
+  max-height: min(420px, 58dvh);
+}
+
+#modal-top-template-customizer #tpl-modal-preview-column {
+  margin-block: 12px 0;
+  height: calc(100% - 12px) !important;
+  max-height: calc(100% - 12px) !important;
+  padding-top: 0 !important;
+}
+#modal-top-template-customizer :is(#tpl-modal-preview-column,.rg-inspector-scroll) {
+  scrollbar-width: thin !important;
+  scrollbar-color: #687487 transparent !important;
+}
+#modal-top-template-customizer :is(#tpl-modal-preview-column,.rg-inspector-scroll):hover {
+  scrollbar-color: #8490a2 transparent !important;
+}
+#modal-top-template-customizer :is(#tpl-modal-preview-column,.rg-inspector-scroll)::-webkit-scrollbar-thumb {
+  background: #687487 !important;
+  box-shadow: none !important;
+}
+
+.rm-stage-draft-pill {
+  max-width: calc(100% - 24px);
+  box-sizing: border-box;
+  background: #24252b;
+  border: 0;
+  color: #f2f2f5;
+  font-weight: 400;
+  box-shadow: 0 3px 10px #0005;
+}
+.rm-stage-draft-pill button { flex-shrink: 0; }
+
+html[data-rg-appearance] #rm-floating-help .rm-help-fab {
+  background: linear-gradient(180deg, #27282e 0%, #23242a 74%, #44464e 100%) !important;
+  box-shadow: inset 0 -2px 2px #dfe3ed45, 0 4px 8px #0005 !important;
+}
+html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
+  background: linear-gradient(180deg, #fff 0%, #f3f4f6 74%, #d9dde4 100%) !important;
+  box-shadow: inset 0 -2px 2px #9ca3af42, 0 4px 8px #23263a20 !important;
+}

@@ -346,11 +346,11 @@
         pill.className = 'rm-stage-draft-pill';
         stageEl.appendChild(pill);
       }
-      const pillSig = `${draftState.requiredTier}`;
+      const pillSig = `${draftState.requiredTier}:${draftState.showCornerWatermark}`;
       if (pill.dataset.rmPillSig !== pillSig) {
         pill.dataset.rmPillSig = pillSig;
         pill.innerHTML = `
-          <span>Free preview &middot; Clean export requires ${draftState.requiredTierLabel}</span>
+          <span>${draftState.showCornerWatermark ? 'Preview with watermark' : `Watermark-free export requires ${draftState.requiredTierLabel}`}</span>
           <button type="button" data-draft-plan-btn>See plan</button>
         `;
         const btn = pill.querySelector('[data-draft-plan-btn]');
