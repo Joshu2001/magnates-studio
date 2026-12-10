@@ -3815,6 +3815,10 @@
       window.RegionSpotlightEngine.inspectorPanes(panes);
       return;
     }
+    if (activeTplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine?.inspectorPanes) {
+      window.ArchivalPedestalEngine.inspectorPanes(panes);
+      return;
+    }
     if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
       window.CorporateLogoWall.inspectorPanes(panes,advDrawer);return;
     }

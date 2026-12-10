@@ -4058,7 +4058,7 @@ function drawSortedVisualLayers() {
   // 3. Active Image Clips
   timelineClips.image.forEach(c => {
     if (currentTime >= c.start && currentTime <= (c.start + c.duration)) {
-      activeItems.push({ type: c.imageReveal ? 'imageReveal' : c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.aureateChronicle3D ? 'aureateChronicle3D' : c.regionSpotlight ? 'regionSpotlight' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : c.googleSearchTyping ? 'googleSearchTyping' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
+      activeItems.push({ type: c.imageReveal ? 'imageReveal' : c.motionTemplateEffect ? 'motionTemplateEffect' : c.newspaperHeadline ? 'newspaperHeadline' : c.corporateWall ? 'corporateWall' : c.aureateChronicle3D ? 'aureateChronicle3D' : c.regionSpotlight ? 'regionSpotlight' : c.archivalPedestal ? 'archivalPedestal' : c.windowFlythrough ? 'windowFlythrough' : c.deviceFlythrough ? 'deviceFlythrough' : c.matchCutMask ? 'matchCutMask' : c.googleSearchTyping ? 'googleSearchTyping' : 'image', clip: c, zIndex: c.zIndex !== undefined ? c.zIndex : 20 });
     }
   });
 
@@ -4106,6 +4106,8 @@ function drawSortedVisualLayers() {
       window.AureateChronicle3D?.drawTimeline(ctx, canvas.width, canvas.height, item.clip.aureateChronicle3D, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'regionSpotlight') {
       window.RegionSpotlightEngine?.drawTimeline(ctx, canvas.width, canvas.height, item.clip.regionSpotlight, currentTime - item.clip.start, item.clip.duration);
+    } else if (item.type === 'archivalPedestal') {
+      window.ArchivalPedestalEngine?.drawTimeline(ctx, canvas.width, canvas.height, item.clip.archivalPedestal, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'windowFlythrough') {
       window.WindowFlythrough?.draw(ctx, canvas.width, canvas.height,
         item.clip.windowFlythrough, currentTime - item.clip.start, item.clip.duration);
@@ -15004,6 +15006,7 @@ function getSerializableClips() {
       windowFlythrough: c.windowFlythrough ? { ...c.windowFlythrough } : undefined,
       aureateChronicle3D: c.aureateChronicle3D ? JSON.parse(JSON.stringify(c.aureateChronicle3D)) : undefined,
       regionSpotlight: c.regionSpotlight ? JSON.parse(JSON.stringify(c.regionSpotlight)) : undefined,
+      archivalPedestal: c.archivalPedestal ? JSON.parse(JSON.stringify(c.archivalPedestal)) : undefined,
       corporateWall: c.corporateWall,
       corporateWallConfig: c.corporateWallConfig ? JSON.parse(JSON.stringify(c.corporateWallConfig)) : undefined,
       googleSearchTyping: c.googleSearchTyping ? { ...c.googleSearchTyping } : undefined,
@@ -25538,7 +25541,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -27087,15 +27090,15 @@ const EFFECT_TEMPLATES_DATA = [
   },
   {
     id: 'regaarder-minute16-chapter',
-    title: 'Shoe Pedestal & Cargo',
+    title: 'Archival Parting & Pedestal',
     category: '3D Spatial',
     origCategory: '3D Spatial',
     badge: 'REGAARDER MOTION 003',
     difficulty: 'Pro Suite',
     timeToApply: '15 sec',
     previewGradient: 'linear-gradient(135deg, rgba(11, 36, 48, 0.96), rgba(7, 9, 11, 0.98))',
-    description: 'Archival crowds part to reveal a 3D shoe pedestal, ocean cargo reflections, and accusing hands in a warehouse.',
-    tags: ['Minute 16', 'Cargo Ships', 'Water Reflection', 'Shoe Pedestal', 'Warehouse Accusations', 'Documentary'],
+    description: 'Archival crowd parting to reveal a 3D pedestal pull-back and rising silhouette.',
+    tags: ['Archival', 'Crowd Parting', 'Pedestal Pull', 'Silhouette Rise', 'Documentary'],
     defaultImage: '/assets/minute16/celebration-group-v123.png',
     secondaryImage: '/assets/regaarder-motion/reveal.png'
   },
@@ -31775,6 +31778,20 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     return;
   }
 
+  if (fxContainer && tplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine) {
+    fxContainer.style.display = 'block';
+    const data = window.tplGetContextualData?.(tplId);
+    window.ArchivalPedestalEngine.mountStage(fxContainer, data, 15);
+    const step = time => window.ArchivalPedestalEngine.stepStage(fxContainer, time, data, 15);
+    if (manual) return step;
+    const start = performance.now();
+    const animate = now => {
+      step(((now - start) / 1000) % 15);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
+  }
   if (fxContainer && tplId === 'region-spotlight' && window.RegionSpotlightEngine) {
     fxContainer.style.display = 'block';
     const data = window.tplGetContextualData?.(tplId);
@@ -39031,6 +39048,14 @@ function renderTopTemplatePreviewStage() {
     window.AuraMatchCut?.mount(stage, window.tplGetContextualData?.(tplId));
     return;
   }
+  if (tplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine) {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    window.ArchivalPedestalEngine.mountStage(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 15);
+    return;
+  }
   if (tplId === 'region-spotlight' && window.RegionSpotlightEngine) {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
@@ -40550,6 +40575,10 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.AuraMatchCut?.step(stage, localSceneT, window.tplGetContextualData?.(tplId));
   }
+  if (tplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine) {
+    window.ArchivalPedestalEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),
+      localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 15);
+  }
   if (tplId === 'region-spotlight' && window.RegionSpotlightEngine) {
     window.RegionSpotlightEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),
       localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 7);
@@ -41981,6 +42010,17 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     };
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
+  if (tpl.id === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine) {
+    const config = window.ArchivalPedestalEngine.getConfig(opts.customData || window.tplGetContextualData?.(tpl.id));
+    const clip = {
+      id: `archival-pedestal-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: tpl.title, url: tpl.defaultImage,
+      file: { name: tpl.title, url: tpl.defaultImage, isImage: true },
+      start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20,
+      layerOrder: 'front', archivalPedestal: JSON.parse(JSON.stringify(config))
+    };
+    return { imageClips: [clip], textClips: [], focusClip: clip };
+  }
   if (tpl.id === 'region-spotlight' && window.RegionSpotlightEngine) {
     const config = window.RegionSpotlightEngine.getConfig(opts.customData || window.tplGetContextualData?.(tpl.id));
     const clip = {
@@ -42858,7 +42898,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       allNewVideoClips.push(hpOpening);
     }
 
-    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);

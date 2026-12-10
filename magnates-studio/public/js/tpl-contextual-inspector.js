@@ -112,6 +112,7 @@
 
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
+    'regaarder-minute16-chapter': Object.assign({ cameraMotion: 'pedestal-retreat', motionSpeed: 1, motionIntensity: 1, cameraDolly: 0.42, parallax: 1, ambientStrength: 1, glow: 0.72, grain: 0.025, snow: 0.65, occlusion: true, showMoneyAndBanks: true, showSilhouette: true, vignette: 0.22 }, window.ArchivalPedestalEngine?.DEFAULTS || {}),
     'region-spotlight': Object.assign({ region: 'United States of America', scope: 'auto', label: '', eyebrow: 'SPOTLIGHT', lookPreset: 'cartographic', accentColor: '#E8543A' }, window.RegionSpotlightEngine?.DEFAULTS || {}),
     'blur-reveal': window.ImageReveal.defaults('blur-reveal'),
     'pixel-reveal': window.ImageReveal.defaults('pixel-reveal'),
