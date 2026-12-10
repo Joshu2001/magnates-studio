@@ -29,7 +29,8 @@
     material:'ember-metal', bevelDepth:.55, grain:.16, vignette:.40,
     backgroundStyle:'ember-flare',tint:'#7b2314',ink:'#f4e8ff',shimmer:.8,
     shimmerDirection:8, light:.85, flareColor:'#ff581c', beamColor:'#b374ff',
-    flarePower:1, beamPower:.75, flareX:.5, flareY:.554, flareSpeed:1,
+    flarePower:1, beamPower:.85, flareX:.5, flareY:.554, flareSpeed:1,
+    revealTime:.7, revealWarp:.8, revealFlash:.9, emberBurst:.85,
     sparks:65, sparkColor:'#ff9c48', sparkSpeed:1, sparkTrail:.72, smoke:.55
   }));
   const defaults=isEmber?emberCards:cinematicCards;
@@ -88,8 +89,13 @@
     ).toString(16).padStart(2,'0');
     return '#'+[1,3,5].map(channel).join('');
   }
+  function revealProgress(card,t){
+    return card.revealTime>0?Math.min(1,t/card.revealTime):1;
+  }
   function emberLight(ctx,w,h,card,t){
-    const x=w*(card.flareX+.13*Math.sin(t*card.flareSpeed*1.2));
+    const phase=revealProgress(card,t);
+    const x=w*(card.flareX+.035*Math.sin(t*card.flareSpeed*1.2));
+    const bend=h*.20*(1-phase)**2*card.revealWarp;
     const y=h*card.flareY;
     const pulse=.86+.14*Math.cos(t*card.flareSpeed*2.4);
     ctx.save();
@@ -125,15 +131,49 @@
     glow.addColorStop(1,card.flareColor+'00');
     ctx.fillStyle=glow;
     ctx.fillRect(0,0,w,h);
-    const beam=ctx.createLinearGradient(0,y-h*.019,0,y+h*.019);
-    beam.addColorStop(0,card.beamColor+'00');
-    beam.addColorStop(.42,card.beamColor+'75');
-    beam.addColorStop(.5,card.beamColor);
-    beam.addColorStop(.58,card.beamColor+'75');
-    beam.addColorStop(1,card.beamColor+'00');
-    ctx.globalAlpha=Math.min(1,card.beamPower*pulse);
-    ctx.fillStyle=beam;
-    ctx.fillRect(0,y-h*.019,w,h*.038);
+    // The source streak curves during the reveal and settles at about 55% of frame height.
+    ctx.save();
+    ctx.lineCap='round';
+    for(const [width,opacity,color] of [[.025,.16,card.beamColor],[.011,.36,card.beamColor],[.003,.9,'#f2acff']]){
+      ctx.globalAlpha=Math.min(1,card.beamPower*pulse*opacity);
+      ctx.strokeStyle=color;
+      ctx.shadowColor=card.beamColor;
+      ctx.shadowBlur=h*.012;
+      ctx.lineWidth=h*width;
+      ctx.beginPath();
+      ctx.moveTo(-.02*w,y+bend);
+      ctx.quadraticCurveTo(x,y-bend,w*1.02,y+bend);
+      ctx.stroke();
+    }
+    ctx.restore();
+    const flash=(1-phase)**3*card.revealFlash;
+    if(flash>0){
+      const transition=ctx.createRadialGradient(x,y-h*.10,0,x,y-h*.10,w*.83);
+      transition.addColorStop(0,'#fff6ce');
+      transition.addColorStop(.18,card.flareColor);
+      transition.addColorStop(.7,card.flareColor+'e0');
+      transition.addColorStop(1,card.flareColor+'65');
+      ctx.globalAlpha=flash;
+      ctx.fillStyle=transition;
+      ctx.fillRect(0,0,w,h);
+      ctx.save();
+      ctx.translate(x,y-h*.10);
+      ctx.scale(w,h);
+      ctx.globalAlpha=flash*.8;
+      ctx.strokeStyle='#fff4c4';
+      ctx.lineWidth=.018;
+      ctx.shadowColor='#ffe087';
+      ctx.shadowBlur=h*.035;
+      ctx.beginPath();
+      ctx.moveTo(-1,-.55);
+      ctx.quadraticCurveTo(-.36,-.21,0,0);
+      ctx.quadraticCurveTo(.24,.04,1,-.72);
+      ctx.moveTo(-1,.86);
+      ctx.quadraticCurveTo(-.17,.13,0,0);
+      ctx.lineTo(1,.4);
+      ctx.stroke();
+      ctx.restore();
+    }
     const wrap=value=>((value%1)+1)%1;
     for(let i=0;i<card.sparks;i++){
       const speed=.025+(i%9)*.012;
@@ -166,6 +206,31 @@
       ctx.beginPath();
       ctx.arc(px,py,size*.65,0,Math.PI*2);
       ctx.fill();
+    }
+    const burst=card.emberBurst*(1-phase);
+    if(burst>0){
+      ctx.shadowColor=card.sparkColor;
+      ctx.shadowBlur=h*.014;
+      ctx.lineCap='round';
+      for(let i=0;i<card.sparks;i++){
+        const angle=i*2.399963;
+        const radius=h*(.03+phase*(.26+(i%17)*.075));
+        const dx=Math.cos(angle),dy=Math.sin(angle);
+        const px=x+dx*radius*1.5,py=y+dy*radius;
+        const tail=h*(.01+(i%7)*.007)*(1-phase)*card.sparkTrail;
+        if(tail<.01)continue;
+        const trail=ctx.createLinearGradient(px-dx*tail,py-dy*tail,px,py);
+        trail.addColorStop(0,card.sparkColor+'00');
+        trail.addColorStop(.75,card.sparkColor);
+        trail.addColorStop(1,'#fff0b8');
+        ctx.strokeStyle=trail;
+        ctx.globalAlpha=burst*(.35+(i%5)*.13);
+        ctx.lineWidth=h*(.001+(i%4)*.0006);
+        ctx.beginPath();
+        ctx.moveTo(px-dx*tail,py-dy*tail);
+        ctx.lineTo(px,py);
+        ctx.stroke();
+      }
     }
     ctx.restore();
   }
@@ -272,7 +337,9 @@
   }
   function titleLayout(card,index,t){
     const entrance=Math.max(0,t-.34);
-    const zoom=1+(card.motion?0:card.zoom)*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
+    const zoom=isEmber&&!card.motion
+      ? 1+card.zoom*9*(1-revealProgress(card,t))**2.2
+      : 1+(card.motion?0:card.zoom)*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
     const size=card.size*1.75;
     const baseline=isEmber?.55:index>=7?.53:.57;
     const bottom=baseline+size*(.35*(zoom-1)+.13*zoom);
@@ -333,8 +400,8 @@
       const metal=ctx.createLinearGradient(0,-size*.78,0,0);
       const strength=card.texture;
       for(const [stop,color,mix] of [
-        [0,'#fff7ff',.95],[.10,'#f9edff',.78],[.23,'#594e65',.69],
-        [.48,'#85748b',.35],[.67,'#b792a4',.32],[.86,'#d4acd4',.42],
+        [0,'#fff7ff',.95],[.10,'#f9edff',.78],[.23,'#493c4e',.85],
+        [.48,'#66566a',.71],[.67,'#94788a',.58],[.86,'#d4acd4',.42],
         [.96,'#fff0fc',.92],[1,'#efbdff',.7]
       ])metal.addColorStop(stop,mixColor(card.ink,color,strength*mix));
       ctx.fillStyle=metal;
@@ -422,8 +489,30 @@
       animate(card.textStyles?.kicker?.motion,w/2,h*layout.kicker,opacity,1,
         ()=>paintCaption(ctx,w,h,card,'kicker',layout.kicker,.037,t));
     }
-    animate(card.motion,w/2,baseline-size*.35,alpha,zoom,
-      ()=>paintText(ctx,w,card,w/2,baseline,size,1,t));
+    animate(card.motion,w/2,baseline-size*.35,alpha,zoom,()=>{
+      const strain=isEmber&&!card.motion?card.revealWarp*(1-revealProgress(card,t))**2:0;
+      ctx.save();
+      ctx.translate(w/2,baseline);
+      ctx.transform(1+strain*1.6,0,strain*.55,1+strain*.28,0,0);
+      ctx.translate(-w/2,-baseline);
+      paintText(ctx,w,card,w/2,baseline,size,1,t);
+      ctx.restore();
+    });
+    if(isEmber&&card.backgroundStyle==='ember-flare'&&card.flarePower>0){
+      // Composite the light over the letter bottoms as well as behind the title.
+      const flareX=w*(card.flareX+.035*Math.sin(t*card.flareSpeed*1.2));
+      const flareY=h*card.flareY;
+      const spill=ctx.createRadialGradient(flareX,flareY,0,flareX,flareY,h*.095);
+      spill.addColorStop(0,'#fff5cf');
+      spill.addColorStop(.26,card.flareColor+'b0');
+      spill.addColorStop(1,card.flareColor+'00');
+      ctx.save();
+      ctx.globalCompositeOperation='screen';
+      ctx.globalAlpha=card.flarePower*.72;
+      ctx.fillStyle=spill;
+      ctx.fillRect(flareX-h*.1,flareY-h*.1,h*.2,h*.2);
+      ctx.restore();
+    }
     if(card.footer){
       animate(card.textStyles?.footer?.motion,w/2,h*layout.footer,alpha,1,
         ()=>paintCaption(ctx,w,h,card,'footer',layout.footer,layout.footerSize,t));
@@ -1025,6 +1114,9 @@
         ['flareSpeed','Flare movement speed','range',0,3,.01],
         ['sparkColor','Spark color','color'],['sparks','Spark count','range',0,120,1],
         ['sparkSpeed','Spark drift speed','range',0,3,.01],['sparkTrail','Spark trail length','range',0,1,.01],
+        ['revealTime','Reveal duration (seconds)','range',0,2,.01],
+        ['revealWarp','Reveal distortion','range',0,1,.01],['revealFlash','Opening flash','range',0,1,.01],
+        ['emberBurst','Opening ember burst','range',0,1,.01],
         ['bevelDepth','Metal bevel depth','range',0,1,.01],['smoke','Haze density','range',0,1,.01]
       ]:[]),
       ['animateTint','Animate background tint','checkbox'],['tintEnd','Second tint','color'],['tintSpeed','Tint animation speed','range',0,2,.01],['material','Letter material','select',Object.entries(finishes)],['backgroundStyle','Background texture','select',[
