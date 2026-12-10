@@ -37598,7 +37598,7 @@ function openTopTemplateCustomizer(tpl) {
   if (paperModeSwitcher) paperModeSwitcher.style.display = showStage3DSwitcher ? 'flex' : 'none';
 
   // For Google Search and Progress HUD, default to front-facing Reference Image 3 / 4 Video view unless user clicks 3D
-  const defaultToVideoView = (tpl.id === 'google' || tpl.id === 'progress' || tpl.id === 'scam-redaction');
+  const defaultToVideoView = (tpl.id === 'google' || tpl.id === 'progress' || tpl.id === 'scam-redaction' || tpl.id === 'regaarder-minute16-chapter');
   const has3DCapability = tpl.id !== 'text-reveal-modifiers' && !defaultToVideoView && (tpl.id === '3d-object-templates' || tpl.id === 'regaarder-native3d-surface-builder' || RELEVANT_3D_SWITCH_IDS.has(tpl.id) || isSidebar3DManaged || (tpl.category === '3D / Spatial') || (tpl.category === '3D Spatial') || (tpl.origCategory === '3D / Spatial') || (tpl.origCategory === '3D Spatial') || (window.tpl3DUse3D && window.tpl3DUse3D(tpl.id)));
   if (has3DCapability) {
     topCustomizerState.paperPreviewMode = '3d';

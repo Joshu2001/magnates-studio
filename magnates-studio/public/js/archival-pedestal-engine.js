@@ -94,10 +94,24 @@
   const progress = (t, a, b) => smooth((t - a) / (b - a));
   const easeOutExpo = (x) => { const t = clamp(x); return t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); };
 
+  function isMediaReady(im) {
+    if (!im) return false;
+    if (typeof HTMLVideoElement !== 'undefined' && im instanceof HTMLVideoElement) {
+      return im.readyState >= 2 && im.videoWidth > 0 && im.videoHeight > 0;
+    }
+    return !!im.complete && !!(im.naturalWidth || im.width);
+  }
+
+  function mediaSize(im) {
+    if (typeof HTMLVideoElement !== 'undefined' && im instanceof HTMLVideoElement) {
+      return { iw: im.videoWidth || 960, ih: im.videoHeight || 540 };
+    }
+    return { iw: im.naturalWidth || im.width, ih: im.naturalHeight || im.height };
+  }
+
   function drawImg(ctx, im, x, y, w, h, opt = {}) {
-    if (!im || !im.complete || !(im.naturalWidth || im.width)) return;
-    const iw = im.naturalWidth || im.width;
-    const ih = im.naturalHeight || im.height;
+    if (!isMediaReady(im)) return;
+    const { iw, ih } = mediaSize(im);
     ctx.save();
     ctx.globalAlpha *= clamp(opt.opacity ?? 1);
     ctx.translate(x, y);
@@ -127,7 +141,6 @@
     }
     ctx.drawImage(src, 0, 0, iw, ih, -w * 0.5, -h * 0.5, w, h);
     ctx.restore();
-    return hits;
   }
 
   function openToolbarForLayer(cv, hit, cfg) {
@@ -220,9 +233,8 @@
   }
 
   function coverPlate(ctx, im, z = 1, px = 0, py = 0, opt = {}) {
-    if (!im || !im.complete || !(im.naturalWidth || im.width)) return;
-    const iw = im.naturalWidth || im.width;
-    const ih = im.naturalHeight || im.height;
+    if (!isMediaReady(im)) return;
+    const { iw, ih } = mediaSize(im);
     const k = Math.max(960 / iw, 540 / ih) * z;
     drawImg(ctx, im, 480 + px, 270 + py, iw * k, ih * k, opt);
   }
@@ -256,7 +268,6 @@
       ctx.fill();
     }
     ctx.restore();
-    return hits;
   }
 
   function openToolbarForLayer(cv, hit, cfg) {
@@ -395,6 +406,7 @@
     const hits = [];
 
     ctx.save();
+    try {
     ctx.scale(canvasW / 960, canvasH / 540);
     ctx.beginPath();
     ctx.rect(0, 0, 960, 540);
@@ -429,13 +441,12 @@
       ctx.fillRect(0, 0, 960, 540);
 
       if (t < 5.67) {
-        if (!cfg.customUrls?.trophy && archiveVideo && archiveVideo.readyState >= 2) {
-          if (!archiveVideo.seeking && Math.abs(archiveVideo.currentTime - t) > 0.04) {
+        coverPlate(ctx, getImage('trophy', cfg), 1.08 + (t / 5.67) * 0.08, 0, 10, { filter: 'grayscale(1)' });
+        if (!cfg.customUrls?.trophy && archiveVideo && isMediaReady(archiveVideo)) {
+          if (!archiveVideo.seeking && Math.abs(archiveVideo.currentTime - t) > 0.14) {
             try { archiveVideo.currentTime = t; } catch {}
           }
           coverPlate(ctx, archiveVideo, 1.04 + (t / 5.67) * 0.05, 0, 0);
-        } else {
-          coverPlate(ctx, getImage('trophy', cfg), 1.08 + (t / 5.67) * 0.08, 0, 10, { filter: 'grayscale(1)' });
         }
       } else {
         const q = progress(t, 5.67, 11.25);
@@ -543,7 +554,9 @@
       }
     }
 
-    ctx.restore();
+    } finally {
+      ctx.restore();
+    }
     return hits;
   }
 
@@ -701,7 +714,7 @@
     const commit = (next) => {
       global.tplSetContextualData?.(TPL_ID, next);
       const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) stepStage(stage, global.topCustomizerState?.currentTime ?? 0, next, global.topCustomizerState?.duration || 15);
+      if (stage) stepStage(stage, global.topCustomizerState?.currentTime ?? 0, next, global.topCustomizerState?.duration || 19);
     };
 
     const cfg = getCfg();

@@ -55,9 +55,9 @@
     },
     'regaarder-minute16-chapter': {
       key: 'minute16',
-      title: 'Shoe Pedestal & Cargo',
-      subtitle: '15s · V123 Documentary Sequence',
-      duration: 15,
+      title: 'Archival Parting & Pedestal',
+      subtitle: '19s · Archival Documentary Sequence',
+      duration: 19,
       ready: false,
       loading: false,
       mod: null,
