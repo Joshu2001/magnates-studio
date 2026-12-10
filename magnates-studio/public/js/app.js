@@ -28031,6 +28031,17 @@ id: 'map',
     defaultImage: '/assets/cinematic-trailer-titles.webp'
   },
   {
+    id: 'ember-flare-titles',
+    title: 'Ember Flare Titles',
+    category: 'Animations',
+    origCategory: 'Animations',
+    difficulty: '1-Click',
+    timeToApply: '6 sec',
+    description: 'Editable metallic titles with sweeping warm flares, colored light streaks and drifting sparks.',
+    tags: ['Title', 'Trailer', 'Typography', 'Flare'],
+    defaultImage: '/assets/ember-flare-titles.svg'
+  },
+  {
     id: 'cinematic-title-flythrough',
     title: 'Cinematic Title Flythrough',
     category: 'Animations',
@@ -37455,7 +37466,7 @@ function openTopTemplateCustomizer(tpl) {
     topCustomizerState.duration = parseFloat(tpl.timeToApply) || 6;
   }
   topCustomizerState.duration = window.MotionTemplateEffects?.sceneDuration(tpl.id, topCustomizerState.duration) ?? topCustomizerState.duration;
-  if (tpl.id === 'cinematic-trailer-titles') topCustomizerState.duration = window.TrailerTitles.duration(window.tplGetContextualData(tpl.id));
+  if (window.TrailerTitles?.has(tpl.id)) topCustomizerState.duration = window.TrailerTitles.get(tpl.id).duration(window.tplGetContextualData(tpl.id));
   if (!window.__rgPreservingStoryboardScenes) {
     projectScenes = [
       {
@@ -38928,11 +38939,11 @@ function renderTopTemplatePreviewStage() {
   const stage = document.getElementById('tpl-modal-preview-stage');
   if (!stage || !topCustomizerState.currentTpl) return;
   const tplId = topCustomizerState.currentTpl.id;
-  if (tplId === 'cinematic-trailer-titles') {
+  if (window.TrailerTitles?.has(tplId)) {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
     hoverBridgeActive = false;
-    window.TrailerTitles.step(stage, .7, window.tplGetContextualData(tplId), topCustomizerState.duration);
+    window.TrailerTitles.get(tplId).step(stage, .7, window.tplGetContextualData(tplId), topCustomizerState.duration);
     return;
   }
   if (window.ImageReveal?.has(tplId)) {
@@ -40483,8 +40494,8 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.ImageReveal.step(stage, tplId, window.tplGetContextualData(tplId), localSceneT, topCustomizerState.duration);
   }
-  if (tplId === 'cinematic-trailer-titles') {
-    window.TrailerTitles.step(document.getElementById('tpl-modal-preview-stage'), localSceneT, window.tplGetContextualData(tplId), topCustomizerState.duration);
+  if (window.TrailerTitles?.has(tplId)) {
+    window.TrailerTitles.get(tplId).step(document.getElementById('tpl-modal-preview-stage'), localSceneT, window.tplGetContextualData(tplId), topCustomizerState.duration);
   }
   if (tplId === 'aura-match-cut') {
     const stage = document.getElementById('tpl-modal-preview-stage');
@@ -41972,13 +41983,13 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     };
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
-  if (tpl.id === 'cinematic-trailer-titles') {
+  if (window.TrailerTitles?.has(tpl.id)) {
     const config = opts.customData || window.tplGetContextualData(tpl.id);
     const clip = {
       id: 'trailer-titles-' + Date.now(), name: tpl.title, url: tpl.defaultImage,
       file: { name: tpl.title, url: tpl.defaultImage, isImage: true },
       start: sceneStart, duration: dur, scale: 1, opacity: 1, zIndex: 20, layerOrder: 'front',
-      matchCutMask: true, matchCutConfig: { ...config, solo: null, trailerTitles: true }
+      matchCutMask: true, matchCutConfig: { ...config, solo: null, trailerTitles: true, trailerPreset: tpl.id }
     };
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
