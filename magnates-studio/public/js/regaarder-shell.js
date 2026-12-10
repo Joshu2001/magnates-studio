@@ -2007,12 +2007,18 @@
    authModal.setAttribute('aria-modal', 'true');
    authModal.setAttribute('aria-labelledby', 'rm-auth-heading');
    authModal.innerHTML = `
-     <div class="rm-auth-card">
-       <button type="button" class="rm-auth-close" data-auth-close aria-label="Close">&times;</button>
-       <div class="rm-auth-brand">
-         <img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20">
-         <span>REGAARDER <em>MOTION</em></span>
+     <div class="rm-auth-layout">
+       <div class="rm-auth-welcome">
+         <img src="assets/regaarder-ribbon.svg" alt="" width="48" height="28">
+         <p>Welcome to <br>Regaarder Motion</p>
+         <button type="button" data-auth-close>Back to templates</button>
        </div>
+       <div class="rm-auth-frame">
+         <svg class="rm-auth-glimmer" viewBox="0 0 360 470" preserveAspectRatio="none" aria-hidden="true">
+           <rect x="1" y="1" width="358" height="468" rx="18" pathLength="100"/>
+           <rect x="1" y="1" width="358" height="468" rx="18" pathLength="100"/>
+         </svg>
+         <div class="rm-auth-card">
        <h3 class="rm-auth-title" id="rm-auth-heading">Welcome back</h3>
        <p class="rm-auth-sub" data-auth-sub>Sign in to continue to Regaarder Motion.</p>
        <div class="rm-auth-oauth">
@@ -2045,6 +2051,8 @@
          <span data-auth-switch-text>New to Regaarder Motion?</span>
          <button type="button" data-auth-switch>Create an account</button>
        </div>
+     </div>
+     </div>
      </div>
    `;
    document.body.appendChild(authModal);
