@@ -905,11 +905,11 @@
               <div class="aspect-crop-fit-row">
                 <button type="button" class="aspect-fit-btn active" data-fit="contain" data-target="studio" title="Fit Entire Frame without cropping (Letterbox)">
                   <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: currentColor;"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
-                  <span>Fit (Letterbox)</span>
+                  <span>Fit</span>
                 </button>
                 <button type="button" class="aspect-fit-btn" data-fit="cover" data-target="studio" title="Fill canvas completely and crop outer edges">
                   <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: currentColor;"><path d="M17 15h2V7c0-1.1-.9-2-2-2H9v2h8v8zM7 17V1H5v4H1v2h4v10c0 1.1.9 2 2 2h10v4h2v-4h4v-2H7z"/></svg>
-                  <span>Fill & Crop</span>
+                  <span>Fill</span>
                 </button>
               </div>
             </div>
@@ -7420,95 +7420,35 @@
                   <span class="aspect-caret">&#x25BE;</span>
                 </button>
                 <div id="tpl-modal-aspect-menu" class="stage-aspect-menu" style="display: none;">
-                  <div class="aspect-menu-header">
-                    <span class="aspect-menu-header-title">
-                      <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: #8b5cf6;"><path d="M19 12h-2v3h-3v2h5v-5zM7 9h3V7H5v5h2V9zm14-6H3c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16.01H3V4.99h18v14.02z"/></svg>
-                      Resize & Canvas Format
-                    </span>
-                    <span style="font-size: 10px; color: #64748b; font-family: monospace;">CANVA FX</span>
-                  </div>
+                  <h2 class="rg-format-heading">Canvas format</h2>
                   <div class="aspect-menu-items">
-                    <!-- 16:9 YouTube / Landscape -->
-                    <button type="button" class="aspect-menu-opt active" data-ratio="16:9" data-target="modal">
-                      <div class="opt-preview-mockup">
-                        <div class="mockup-frame frame-16-9">
-                          <div class="mockup-screen-content">
-                            <svg class="mockup-play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="opt-info">
-                        <span class="opt-desc">YouTube Video</span>
-                        <span class="opt-badge">16:9 &#x2022; 1920&#xD7;1080</span>
-                      </div>
+                    <button type="button" class="aspect-menu-opt active" data-ratio="16:9" data-target="modal" aria-pressed="true">
+                      <span class="rg-format-diagram" aria-hidden="true"><span style="aspect-ratio:16 / 9"></span></span>
+                      <span class="rg-format-name">Landscape <small>16:9</small></span>
+                      <span class="rg-format-dimensions">1920 × 1080</span>
                     </button>
-
-                    <!-- 9:16 TikTok / Reels / Shorts -->
-                    <button type="button" class="aspect-menu-opt" data-ratio="9:16" data-target="modal">
-                      <div class="opt-preview-mockup">
-                        <div class="mockup-frame frame-9-16">
-                          <div class="mockup-screen-content">
-                            <svg class="mockup-play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="opt-info">
-                        <span class="opt-desc">TikTok / Reels</span>
-                        <span class="opt-badge">9:16 &#x2022; 1080&#xD7;1920</span>
-                      </div>
+                    <button type="button" class="aspect-menu-opt" data-ratio="9:16" data-target="modal" aria-pressed="false">
+                      <span class="rg-format-diagram" aria-hidden="true"><span style="aspect-ratio:9 / 16"></span></span>
+                      <span class="rg-format-name">Vertical <small>9:16</small></span>
+                      <span class="rg-format-dimensions">1080 × 1920</span>
                     </button>
-
-                    <!-- 1:1 Instagram Square -->
-                    <button type="button" class="aspect-menu-opt" data-ratio="1:1" data-target="modal">
-                      <div class="opt-preview-mockup">
-                        <div class="mockup-frame frame-1-1">
-                          <div class="mockup-screen-content">
-                            <svg class="mockup-play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="opt-info">
-                        <span class="opt-desc">Instagram Square</span>
-                        <span class="opt-badge">1:1 &#x2022; 1080&#xD7;1080</span>
-                      </div>
+                    <button type="button" class="aspect-menu-opt" data-ratio="1:1" data-target="modal" aria-pressed="false">
+                      <span class="rg-format-diagram" aria-hidden="true"><span style="aspect-ratio:1 / 1"></span></span>
+                      <span class="rg-format-name">Square <small>1:1</small></span>
+                      <span class="rg-format-dimensions">1080 × 1080</span>
                     </button>
-
-                    <!-- 4:5 Instagram Portrait -->
-                    <button type="button" class="aspect-menu-opt" data-ratio="4:5" data-target="modal">
-                      <div class="opt-preview-mockup">
-                        <div class="mockup-frame frame-4-5">
-                          <div class="mockup-screen-content">
-                            <svg class="mockup-play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="opt-info">
-                        <span class="opt-desc">Insta Portrait</span>
-                        <span class="opt-badge">4:5 &#x2022; 1080&#xD7;1350</span>
-                      </div>
+                    <button type="button" class="aspect-menu-opt" data-ratio="4:5" data-target="modal" aria-pressed="false">
+                      <span class="rg-format-diagram" aria-hidden="true"><span style="aspect-ratio:4 / 5"></span></span>
+                      <span class="rg-format-name">Portrait <small>4:5</small></span>
+                      <span class="rg-format-dimensions">1080 × 1350</span>
                     </button>
-
-                    <!-- 21:9 Ultrawide Cinema -->
-                    <button type="button" class="aspect-menu-opt" data-ratio="21:9" data-target="modal" style="grid-column: span 2;">
-                      <div class="opt-preview-mockup" style="height: 48px;">
-                        <div class="mockup-frame frame-21-9">
-                          <div class="mockup-screen-content">
-                            <svg class="mockup-play-icon" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
-                          </div>
-                        </div>
-                      </div>
-                      <div class="opt-info">
-                        <span class="opt-desc">Ultrawide Cinematic</span>
-                        <span class="opt-badge">21:9 &#x2022; 2560&#xD7;1080</span>
-                      </div>
+                    <button type="button" class="aspect-menu-opt" data-ratio="21:9" data-target="modal" aria-pressed="false">
+                      <span class="rg-format-diagram" aria-hidden="true"><span style="aspect-ratio:21 / 9"></span></span>
+                      <span class="rg-format-name">Ultrawide <small>21:9</small></span>
+                      <span class="rg-format-dimensions">2560 × 1080</span>
                     </button>
                   </div>
-
-                  <div class="aspect-menu-divider"></div>
-                  <div class="aspect-menu-section-title">
-                    <span>Crop Framing & Bleed</span>
-                    <span style="font-size: 9px; color: #64748b;">SMART CROP</span>
-                  </div>
+                  <div class="aspect-menu-section-title">Framing</div>
                   <div class="aspect-crop-fit-row">
                     <button type="button" class="aspect-fit-btn active" data-fit="contain" data-target="modal" title="Fit Entire Frame without cropping (Letterbox)">
                       <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: currentColor;"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/></svg>
@@ -7606,13 +7546,13 @@
 
                   <div style="display: flex; align-items: center; gap: 8px;">
                     <!-- Playback Speed Selector -->
-                    <select id="tpl-hud-speed-select" title="Playback Speed" style="background: rgba(15, 17, 26, 0.85); border: 1px solid rgba(255,255,255,0.14); color: #e2e8f0; border-radius: 6px; padding: 2px 6px; font-size: 10.5px; font-weight: 600; cursor: pointer; outline: none;">
-                      <option value="0.01">0.01x</option>
-                      <option value="0.05">0.05x</option>
-                      <option value="0.25">0.25x</option>
-                      <option value="0.5">0.5x</option>
-                      <option value="1" selected>1x</option>
-                      <option value="2">2x</option>
+                    <select id="tpl-hud-speed-select" class="rg-preview-speed" aria-label="Playback speed">
+                      <option value="0.01">0.01×</option>
+                      <option value="0.05">0.05×</option>
+                      <option value="0.25">0.25×</option>
+                      <option value="0.5">0.5×</option>
+                      <option value="1" selected>1×</option>
+                      <option value="2">2×</option>
                     </select>
                     <!-- Live FX indicator pill -->
                     <div style="display: flex; align-items: center; gap: 5px; font-size: 10px; color: #94a3b8; background: rgba(0,0,0,0.5); padding: 3px 8px; border-radius: 12px; border: 1px solid rgba(255,255,255,0.08);">
@@ -13616,7 +13556,7 @@
   <script defer src="js/window-flythrough-engine.js?v=7"></script>
   <script defer src="js/parallax-water-shader.js?v=1"></script>
   <script defer src="js/image-reveal.js?v=3"></script>
-  <script defer src="js/app.js?v=457"></script>
+  <script defer src="js/app.js?v=458"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=13"></script>
   <script defer src="js/tpl-3d-inspector.js?v=30"></script>
@@ -13683,7 +13623,7 @@
   <script defer src="js/regaarder-draft-watermark.js?v=4"></script>
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=1"></script>
-  <link rel="stylesheet" href="regaarder-settings.css?v=14">
+  <link rel="stylesheet" href="regaarder-settings.css?v=15">
   <script defer src="js/regaarder-settings.js?v=4"></script>
   <script defer src="js/regaarder-shell.js?v=25"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>

@@ -932,3 +932,86 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 @media (prefers-reduced-motion:reduce) {
   .rg-sb-option .rg-sb-transition-sample span { animation: none !important; }
 }
+
+/* Preview presets use the same neutral surfaces as the storyboard picker. */
+#tpl-modal-aspect-menu {
+  width: 292px;
+  gap: 8px;
+  padding: 12px;
+  background: var(--rg-bg-elevated,#17171f);
+  border: 0;
+  border-radius: 11px;
+  color: var(--rg-text-primary,#f5f5f7);
+  box-shadow: 0 14px 36px #0008;
+  scrollbar-color: auto;
+}
+#tpl-modal-aspect-menu .rg-format-heading { margin: 0; font: 650 14px/1.4 Inter,system-ui,sans-serif; }
+#tpl-modal-aspect-menu .aspect-menu-items { display: grid; grid-template-columns: minmax(0,1fr); gap: 3px; }
+#tpl-modal-aspect-menu .aspect-menu-opt {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0,1fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  text-align: start;
+  box-shadow: none;
+  transform: none;
+}
+#tpl-modal-aspect-menu .aspect-menu-opt.active::after { display: none; }
+#tpl-modal-aspect-menu .aspect-menu-opt:hover { background: var(--rg-border-subtle,#ffffff12); }
+#tpl-modal-aspect-menu .aspect-menu-opt.active,
+#tpl-modal-aspect-menu .aspect-fit-btn.active {
+  background: var(--rg-accent-soft,#823cf02e);
+  border-color: var(--rg-accent-border,#823cf075);
+  color: inherit;
+  box-shadow: none;
+}
+.rg-format-diagram { display: grid; place-items: center; height: 23px; color: var(--rg-text-secondary,#a1a1b0); }
+.rg-format-diagram > span { width: auto; height: 17px; max-width: 29px; border: 1px solid currentColor; border-radius: 2px; }
+.rg-format-name { font-size: 12px; font-weight: 620; }
+.rg-format-name small,.rg-format-dimensions { font-size: 10px; color: var(--rg-text-secondary,#a1a1b0); font-variant-numeric: tabular-nums; }
+#tpl-modal-aspect-menu .aspect-menu-section-title { padding-top: 4px; font: 600 11px/1.4 Inter,system-ui,sans-serif; text-transform: none; letter-spacing: normal; }
+#tpl-modal-aspect-menu .aspect-fit-btn { min-height: 30px; font-size: 11px; }
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode { margin-inline-start: 14px !important; }
+:is(#tpl-modal-timer-badge,#tpl-hud-timecode,#tpl-hud-speed-select) {
+  font: 550 12px/1.4 Inter,system-ui,sans-serif !important;
+  font-variant-numeric: tabular-nums !important;
+}
+#tpl-hud-speed-select {
+  color: var(--rg-text-primary,#f5f5f7);
+  background: var(--rg-bg-elevated,#17171f);
+  border: 1px solid var(--rg-border-strong,#ffffff22);
+  border-radius: 6px;
+  padding: 3px 6px;
+  cursor: pointer;
+  color-scheme: dark;
+}
+@supports (appearance: base-select) {
+  #tpl-hud-speed-select,#tpl-hud-speed-select::picker(select) { appearance: base-select; }
+  #tpl-hud-speed-select::picker(select) {
+    background: var(--rg-bg-elevated,#17171f);
+    color: var(--rg-text-primary,#f5f5f7);
+    border: 1px solid var(--rg-border-strong,#ffffff22);
+    border-radius: 8px;
+    padding: 4px;
+  }
+  #tpl-hud-speed-select option { padding: 6px 9px; border-radius: 4px; }
+  #tpl-hud-speed-select option:is(:hover,:focus-visible,:checked) { background: var(--rg-accent-soft,#823cf02e); }
+}
+#tpl-modal-preview-stage-container.aspect-16-9 { --rg-preview-ratio: calc(16 / 9); }
+#tpl-modal-preview-stage-container.aspect-9-16 { --rg-preview-ratio: calc(9 / 16); }
+#tpl-modal-preview-stage-container.aspect-1-1 { --rg-preview-ratio: 1; }
+#tpl-modal-preview-stage-container.aspect-4-5 { --rg-preview-ratio: calc(4 / 5); }
+#tpl-modal-preview-stage-container.aspect-21-9 { --rg-preview-ratio: calc(21 / 9); }
+#tpl-modal-preview-stage-container:is(.aspect-16-9,.aspect-9-16,.aspect-1-1,.aspect-4-5,.aspect-21-9):not(:fullscreen,.is-fullscreen) {
+  aspect-ratio: var(--rg-preview-ratio) !important;
+  width: min(100%,calc(70dvh * var(--rg-preview-ratio))) !important;
+  min-height: 0 !important;
+  box-sizing: border-box;
+}

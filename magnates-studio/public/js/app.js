@@ -67497,7 +67497,8 @@ function setupFormatSwitcherEvents() {
       if (topLayer) {
         const rect = modalPillBtn.getBoundingClientRect();
         modalMenu.style.setProperty('--rm-aspect-top', (rect.bottom + 8) + 'px');
-        modalMenu.style.setProperty('--rm-aspect-left', rect.left + 'px');
+        const frameLeft = document.getElementById('tpl-modal-preview-canvas-box')?.getBoundingClientRect().left ?? rect.left;
+        modalMenu.style.setProperty('--rm-aspect-left', Math.max(8,frameLeft) + 'px');
         modalMenu.style.setProperty('--rm-aspect-space', Math.max(80, window.innerHeight - rect.bottom - 20) + 'px');
       }
       modalMenu.style.display = 'flex';
@@ -67542,7 +67543,9 @@ function setupFormatSwitcherEvents() {
 
         // Update active class in modal menu
         document.querySelectorAll('#tpl-modal-aspect-menu .aspect-menu-opt').forEach(opt => {
-          opt.classList.toggle('active', opt.dataset.ratio === ratio);
+          const selected = opt.dataset.ratio === ratio;
+          opt.classList.toggle('active', selected);
+          opt.setAttribute('aria-pressed', String(selected));
         });
 
         // Update container aspect ratio class
@@ -67556,6 +67559,7 @@ function setupFormatSwitcherEvents() {
           renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
         }
         closeModalMenu();
+        modalPillBtn?.focus();
       } else if (target === 'studio') {
         studioAspectState.ratio = ratio;
         const valEl = document.getElementById('studio-val-aspect');
