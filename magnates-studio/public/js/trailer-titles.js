@@ -25,11 +25,12 @@
   }));
   const emberCards=['A NEW ERA','BEYOND THE HORIZON','RISE FROM THE ASHES','YOUR STUDIO'].map((title,index)=>({
     ...cinematicCards[0], title, duration:index===3?4.5:3.5, kicker:'',footer:'',
-    zoom:.32, size:.078, spacing:.08, font:'Modern sans', weight:700,
+    zoom:.18, size:.085, spacing:.14, font:'Modern sans', weight:700,
+    material:'ember-metal', bevelDepth:.55, grain:.16, vignette:.40,
     backgroundStyle:'ember-flare',tint:'#7b2314',ink:'#f4e8ff',shimmer:.8,
     shimmerDirection:8, light:.85, flareColor:'#ff581c', beamColor:'#b374ff',
-    flarePower:1, beamPower:.75, flareX:.5, flareY:.55, flareSpeed:1,
-    sparks:58, sparkColor:'#ffac73', sparkSpeed:1, smoke:.55
+    flarePower:1, beamPower:.75, flareX:.5, flareY:.554, flareSpeed:1,
+    sparks:65, sparkColor:'#ff9c48', sparkSpeed:1, sparkTrail:.72, smoke:.55
   }));
   const defaults=isEmber?emberCards:cinematicCards;
   const cards = data => defaults.map((card,i)=>({...card,...data?.cards?.[i]}));
@@ -90,7 +91,7 @@
   function emberLight(ctx,w,h,card,t){
     const x=w*(card.flareX+.13*Math.sin(t*card.flareSpeed*1.2));
     const y=h*card.flareY;
-    const pulse=.7+.3*Math.cos(t*card.flareSpeed*2.4);
+    const pulse=.86+.14*Math.cos(t*card.flareSpeed*2.4);
     ctx.save();
     ctx.globalCompositeOperation='screen';
     for(let i=0;i<4;i++){
@@ -102,6 +103,19 @@
       ctx.globalAlpha=card.smoke*(.55+i*.1);
       ctx.fillStyle=haze;
       ctx.fillRect(0,0,w,h);
+    }
+    for(let i=0;i<6;i++){
+      ctx.save();
+      ctx.translate(w*(.37+i*.047),h*(.22+i*.092+Math.sin(t*card.backgroundMotion+i)*.025));
+      ctx.rotate(-.08+i*.028);
+      ctx.scale(1,.065+i*.006);
+      const ribbon=ctx.createRadialGradient(0,0,0,0,0,w*.29);
+      ribbon.addColorStop(0,i<2?'#a6839e45':card.tint+'84');
+      ribbon.addColorStop(1,card.tint+'00');
+      ctx.globalAlpha=card.smoke;
+      ctx.fillStyle=ribbon;
+      ctx.fillRect(-w*.3,-w*.3,w*.6,w*.6);
+      ctx.restore();
     }
     ctx.globalAlpha=Math.min(1,card.flarePower*pulse);
     const glow=ctx.createRadialGradient(x,y,0,x,y,w*.32);
@@ -120,16 +134,38 @@
     ctx.globalAlpha=Math.min(1,card.beamPower*pulse);
     ctx.fillStyle=beam;
     ctx.fillRect(0,y-h*.019,w,h*.038);
-    ctx.strokeStyle=card.sparkColor;
+    const wrap=value=>((value%1)+1)%1;
     for(let i=0;i<card.sparks;i++){
-      const px=((i*.6180339+t*card.sparkSpeed*(.006+i%4*.003))%1)*w;
-      const py=((i*.4142136+10-t*card.sparkSpeed*(.018+i%5*.004))%1+1)%1*h;
-      ctx.globalAlpha=(.12+.6*(.5+.5*Math.sin(i*2.8+t*2)))*(i%3===0?1:.45);
-      ctx.lineWidth=Math.max(.6,h*(i%3+1)*.00075);
+      const speed=.025+(i%9)*.012;
+      const direction=i%3===0?-1:1;
+      const drift=t*card.sparkSpeed;
+      const px=wrap(i*.6180339+drift*speed*direction)*w;
+      const py=wrap(i*.4142136-drift*speed*.67)*h;
+      const life=.19+.81*Math.pow(.5+.5*Math.sin(i*2.8+t*card.sparkSpeed*(2+i%4)),1.8);
+      const bright=i%4!==0;
+      const tail=h*(.004+i%7*.003)*card.sparkTrail;
+      const dx=tail*direction,dy=tail*.67;
+      const size=h*(bright?.0015+(i%5)*.00035:.001);
+      ctx.globalAlpha=life*(bright?1:.5);
+      ctx.shadowColor=card.sparkColor;
+      ctx.shadowBlur=bright?h*.012:0;
+      if(tail>.1){
+        const trail=ctx.createLinearGradient(px-dx,py+dy,px,py);
+        trail.addColorStop(0,card.sparkColor+'00');
+        trail.addColorStop(.75,card.sparkColor+'cc');
+        trail.addColorStop(1,'#ffe6a9');
+        ctx.strokeStyle=trail;
+        ctx.lineCap='round';
+        ctx.lineWidth=size*1.25;
+        ctx.beginPath();
+        ctx.moveTo(px-dx,py+dy);
+        ctx.lineTo(px,py);
+        ctx.stroke();
+      }
+      ctx.fillStyle=bright?'#ffe6a9':card.sparkColor;
       ctx.beginPath();
-      ctx.moveTo(px,py);
-      ctx.lineTo(px-w*.0015,py+h*(.001+i%4*.0015));
-      ctx.stroke();
+      ctx.arc(px,py,size*.65,0,Math.PI*2);
+      ctx.fill();
     }
     ctx.restore();
   }
@@ -224,7 +260,7 @@
     'Signature': '"Great Vibes", "Brush Script MT", "Segoe Script", "Apple Chancery", cursive'
   };
   const finishes = {
-    plain:'Plain text', outline:'Outline', 'polished-steel':'Silver chrome',
+    'ember-metal':'Ember bevel metal', plain:'Plain text', outline:'Outline', 'polished-steel':'Silver chrome',
     'brushed-steel':'Brushed steel', 'blue-titanium':'Blue titanium',
     'ice-chrome':'Ice chrome', 'cobalt-chrome':'Cobalt chrome', 'indigo-chrome':'Indigo chrome',
     'warm-gold':'Warm gold', 'frosted-glass':'Frosted glass', 'black-chrome':'Black chrome',
@@ -265,7 +301,8 @@
       ctx.restore();
       return;
     }
-    const bevel=Math.max(.8,size*.028);
+    const emberMetal=card.material==='ember-metal';
+    const bevel=Math.max(.8,size*(emberMetal?.015+.05*(card.bevelDepth??.55):.028));
     ctx.shadowColor='#000b';ctx.shadowBlur=size*.17;ctx.shadowOffsetY=size*.07;
     ctx.strokeStyle='#172338';ctx.lineWidth=bevel*2.7;
     ctx.strokeText(card.title,0,bevel,titleWidth);
@@ -278,7 +315,7 @@
       'indigo-chrome':['#eae9ff','#333178','#a29aff'],
       'frosted-glass':['#f4fbff','#91b8c9','#d7f5ff'], 'black-chrome':['#cbd1df','#303747','#9ba8bc']
     };
-    const palette=palettes[material]||palettes['polished-steel'];
+    const palette=emberMetal?['#fff2ff','#765d7e','#ffc6f5']:(palettes[material]||palettes['polished-steel']);
     const rim=ctx.createLinearGradient(0,-size*.72,0,0);
     rim.addColorStop(0,palette[0]);rim.addColorStop(.48,palette[1]);rim.addColorStop(1,palette[2]);
     ctx.strokeStyle=rim;ctx.lineWidth=bevel*1.45;
@@ -292,7 +329,18 @@
     face.addColorStop(.49,'color-mix(in srgb, '+card.ink+', '+dark+' '+Math.round(card.texture*72)+'%)');
     face.addColorStop(.61,'color-mix(in srgb, '+card.ink+', '+light+' '+Math.round(card.texture*48)+'%)');
     face.addColorStop(1,'color-mix(in srgb, '+card.ink+', '+dark+' '+Math.round(card.texture*56)+'%)');
-    ctx.fillStyle=face;
+    if(emberMetal){
+      const metal=ctx.createLinearGradient(0,-size*.78,0,0);
+      const strength=card.texture;
+      for(const [stop,color,mix] of [
+        [0,'#fff7ff',.95],[.10,'#f9edff',.78],[.23,'#594e65',.69],
+        [.48,'#85748b',.35],[.67,'#b792a4',.32],[.86,'#d4acd4',.42],
+        [.96,'#fff0fc',.92],[1,'#efbdff',.7]
+      ])metal.addColorStop(stop,mixColor(card.ink,color,strength*mix));
+      ctx.fillStyle=metal;
+    }else{
+      ctx.fillStyle=face;
+    }
     ctx.fillText(card.title,0,0,titleWidth);
     if(surfaces[material]){
       ctx.save();
@@ -361,7 +409,9 @@
     ctx.save();
     background(ctx,w,h,card,t);
     const cropEntrance=card.zoom>2;
-    const alpha=Math.min(1,(card.duration-t)/.65,Math.max(0,(t-(cropEntrance?.24:0))*(cropEntrance?25:4)));
+    const fadeOut=isEmber?.16:.65;
+    const fadeIn=isEmber?12:cropEntrance?25:4;
+    const alpha=Math.min(1,(card.duration-t)/fadeOut,Math.max(0,(t-(cropEntrance?.24:0))*fadeIn));
     ctx.fillStyle=card.ink;
     const layout=titleLayout(card,index,t);
     const {zoom}=layout, size=h*layout.size, baseline=h*layout.baseline;
@@ -974,7 +1024,8 @@
         ['flareX','Flare horizontal position','range',0,1,.01],['flareY','Flare vertical position','range',0,1,.01],
         ['flareSpeed','Flare movement speed','range',0,3,.01],
         ['sparkColor','Spark color','color'],['sparks','Spark count','range',0,120,1],
-        ['sparkSpeed','Spark drift speed','range',0,3,.01],['smoke','Haze density','range',0,1,.01]
+        ['sparkSpeed','Spark drift speed','range',0,3,.01],['sparkTrail','Spark trail length','range',0,1,.01],
+        ['bevelDepth','Metal bevel depth','range',0,1,.01],['smoke','Haze density','range',0,1,.01]
       ]:[]),
       ['animateTint','Animate background tint','checkbox'],['tintEnd','Second tint','color'],['tintSpeed','Tint animation speed','range',0,2,.01],['material','Letter material','select',Object.entries(finishes)],['backgroundStyle','Background texture','select',[
         ...(isEmber?[['ember-flare','Ember flare']]:[]),['cinematic-haze','Cinematic haze'],['smoke','Soft smoke'],['studio-light','Studio beams'],['deep-space','Deep space'],['solid','Flat color']
