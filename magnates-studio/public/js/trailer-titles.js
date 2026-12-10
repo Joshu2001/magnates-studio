@@ -1220,6 +1220,7 @@
     ['cinematic-trailer-titles',createEditor('cinematic-trailer-titles',false)],
     ['ember-flare-titles',createEditor('ember-flare-titles',true)]
   ]);
+  if(window.PhotoCycle)editors.set('photo-cycle',window.PhotoCycle);
   window.TrailerTitles={
     has:id=>editors.has(id),
     get:id=>editors.get(id)||editors.get('cinematic-trailer-titles'),

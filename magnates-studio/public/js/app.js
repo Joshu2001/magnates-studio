@@ -28031,6 +28031,17 @@ id: 'map',
     defaultImage: '/assets/cinematic-trailer-titles.webp'
   },
   {
+    id: 'photo-cycle',
+    title: 'Photo Cycle',
+    category: 'Animations',
+    origCategory: 'Animations',
+    difficulty: '1-Click',
+    timeToApply: '6 sec',
+    description: 'Assemble a tiled portrait, reveal editable typography, and scatter the image into fragments.',
+    tags: ['Photo', 'Video', 'Typography', 'Glitch'],
+    defaultImage: '/assets/photo-cycle/messi.webp'
+  },
+  {
     id: 'ember-flare-titles',
     title: 'Ember Flare Titles',
     category: 'Animations',

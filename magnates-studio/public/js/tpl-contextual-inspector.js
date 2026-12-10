@@ -116,6 +116,7 @@
     'pixel-reveal': window.ImageReveal.defaults('pixel-reveal'),
     'cinematic-trailer-titles': { cards: [], solo: null },
     'ember-flare-titles': { cards: [], solo: null },
+    'photo-cycle': {},
     'aura-match-cut': { type: 'match-cut-mask', auraMode: true, auraWord: '', speed: 1 },
     'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
