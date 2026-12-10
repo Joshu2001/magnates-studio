@@ -1,6 +1,6 @@
 (() => {
   const scriptUrl=document.currentScript?.src;
-  const bundledFonts=[['Caveat','caveat.ttf'],['Great Vibes','great-vibes.ttf']];
+  const bundledFonts=[['Caveat','caveat.ttf'],['Great Vibes','great-vibes.ttf'],['Orbitron','orbitron.ttf']];
   let fontsReady;
   function loadScriptFonts(){
     if(!fontsReady)fontsReady=Promise.allSettled(bundledFonts.map(async ([name,file])=>{
@@ -25,7 +25,7 @@
   }));
   const emberCards=['A NEW ERA','BEYOND THE HORIZON','RISE FROM THE ASHES','YOUR STUDIO'].map((title,index)=>({
     ...cinematicCards[0], title, duration:index===3?4.5:3.5, kicker:'',footer:'',
-    zoom:.18, size:.085, spacing:.14, font:'Modern sans', weight:700,
+    zoom:.18, size:.085, spacing:.14, font:'Square display', weight:400,
     material:'ember-metal', bevelDepth:.55, grain:.16, vignette:.40,
     backgroundStyle:'ember-flare',tint:'#7b2314',ink:'#f4e8ff',shimmer:.8,
     shimmerDirection:8, light:.85, flareColor:'#ff581c', beamColor:'#b374ff',
@@ -92,6 +92,19 @@
   function revealProgress(card,t){
     return card.revealTime>0?Math.min(1,t/card.revealTime):1;
   }
+  function flareGlow(ctx,x,y,width,height,color,core){
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(width,height);
+    const glow=ctx.createRadialGradient(0,0,0,0,0,1);
+    glow.addColorStop(0,core?'#fff5d2':color+'ce');
+    glow.addColorStop(.19,core?color+'c0':color+'85');
+    glow.addColorStop(.52,color+'38');
+    glow.addColorStop(1,color+'00');
+    ctx.fillStyle=glow;
+    ctx.fillRect(-1,-1,2,2);
+    ctx.restore();
+  }
   function emberLight(ctx,w,h,card,t){
     const phase=revealProgress(card,t);
     const x=w*(card.flareX+.035*Math.sin(t*card.flareSpeed*1.2));
@@ -110,27 +123,35 @@
       ctx.fillStyle=haze;
       ctx.fillRect(0,0,w,h);
     }
-    for(let i=0;i<6;i++){
+    // Draw uneven ribbons through the haze, including below the light streak.
+    for(let i=0;i<8;i++){
+      const lower=i>=4;
+      const row=h*(lower?.64+(i-4)*.048:.22+i*.055);
+      const center=w*(lower?.59:.29);
+      const reach=w*(.30+(i%3)*.055);
+      const light=ctx.createLinearGradient(center-reach,0,center+reach,0);
+      light.addColorStop(0,'#0000');
+      light.addColorStop(.46,lower?card.tint+'75':'#b394b353');
+      light.addColorStop(1,'#0000');
       ctx.save();
-      ctx.translate(w*(.37+i*.047),h*(.22+i*.092+Math.sin(t*card.backgroundMotion+i)*.025));
-      ctx.rotate(-.08+i*.028);
-      ctx.scale(1,.065+i*.006);
-      const ribbon=ctx.createRadialGradient(0,0,0,0,0,w*.29);
-      ribbon.addColorStop(0,i<2?'#a6839e45':card.tint+'84');
-      ribbon.addColorStop(1,card.tint+'00');
       ctx.globalAlpha=card.smoke;
-      ctx.fillStyle=ribbon;
-      ctx.fillRect(-w*.3,-w*.3,w*.6,w*.6);
+      ctx.strokeStyle=light;
+      ctx.filter='blur('+Math.max(1,h*.008)+'px)';
+      ctx.lineWidth=h*(.012+i%3*.005);
+      ctx.beginPath();
+      for(let j=0;j<=30;j++){
+        const px=center+reach*(j/15-1);
+        const wave=Math.sin(j*.28+i*.5+t*card.backgroundMotion)*.014
+          +Math.sin(j*.53+i)*.005;
+        const py=row+h*(wave+j*.001);
+        if(j===0)ctx.moveTo(px,py);
+        else ctx.lineTo(px,py);
+      }
+      ctx.stroke();
       ctx.restore();
     }
     ctx.globalAlpha=Math.min(1,card.flarePower*pulse);
-    const glow=ctx.createRadialGradient(x,y,0,x,y,w*.32);
-    glow.addColorStop(0,'#fff2db');
-    glow.addColorStop(.035,card.flareColor);
-    glow.addColorStop(.24,card.flareColor+'65');
-    glow.addColorStop(1,card.flareColor+'00');
-    ctx.fillStyle=glow;
-    ctx.fillRect(0,0,w,h);
+    flareGlow(ctx,x,y,w*.37,h*.21,card.flareColor,false);
     // The source streak curves during the reveal and settles at about 55% of frame height.
     ctx.save();
     ctx.lineCap='round';
@@ -182,13 +203,15 @@
       const px=wrap(i*.6180339+drift*speed*direction)*w;
       const py=wrap(i*.4142136-drift*speed*.67)*h;
       const life=.19+.81*Math.pow(.5+.5*Math.sin(i*2.8+t*card.sparkSpeed*(2+i%4)),1.8);
-      const bright=i%4!==0;
-      const tail=h*(.004+i%7*.003)*card.sparkTrail;
-      const dx=tail*direction,dy=tail*.67;
-      const size=h*(bright?.0015+(i%5)*.00035:.001);
-      ctx.globalAlpha=life*(bright?1:.5);
+      const distant=i%4===0;
+      const near=i%7===0;
+      const angle=i*2.399963;
+      const tail=h*(distant?.001:near?.045:.008+i%5*.004)*card.sparkTrail;
+      const dx=tail*Math.cos(angle),dy=tail*Math.sin(angle);
+      const size=h*(distant?.0009:near?.004:.0018+(i%5)*.00035);
+      ctx.globalAlpha=life*(distant?.48:1);
       ctx.shadowColor=card.sparkColor;
-      ctx.shadowBlur=bright?h*.012:0;
+      ctx.shadowBlur=near?h*.025:distant?0:h*.008;
       if(tail>.1){
         const trail=ctx.createLinearGradient(px-dx,py+dy,px,py);
         trail.addColorStop(0,card.sparkColor+'00');
@@ -202,7 +225,7 @@
         ctx.lineTo(px,py);
         ctx.stroke();
       }
-      ctx.fillStyle=bright?'#ffe6a9':card.sparkColor;
+      ctx.fillStyle=distant?card.sparkColor:near?'#fff0cb':'#ffd399';
       ctx.beginPath();
       ctx.arc(px,py,size*.65,0,Math.PI*2);
       ctx.fill();
@@ -312,6 +335,7 @@
     return {card:sequence[index],index,t};
   }
   const fonts = {
+    'Square display': 'Orbitron, Arial, sans-serif',
     'Trailer condensed': '"Barlow Condensed", "Liberation Sans Narrow", "Arial Narrow", sans-serif',
     'Modern sans': 'Arial, "Liberation Sans", sans-serif',
     'Humanist sans': 'Verdana, "DejaVu Sans", sans-serif',
@@ -359,7 +383,7 @@
     ctx.letterSpacing=size*card.spacing+'px';
     ctx.textAlign='center';
     ctx.lineJoin='round';
-    const titleWidth=w*.87/compression;
+    const titleWidth=w*(card.material==='ember-metal'?.74:.87)/compression;
     if(card.material==='plain'||card.material==='outline'){
       ctx.fillStyle=ctx.strokeStyle=card.ink;
       ctx.lineWidth=Math.max(1,size*.025);
@@ -369,10 +393,12 @@
       return;
     }
     const emberMetal=card.material==='ember-metal';
-    const bevel=Math.max(.8,size*(emberMetal?.015+.05*(card.bevelDepth??.55):.028));
-    ctx.shadowColor='#000b';ctx.shadowBlur=size*.17;ctx.shadowOffsetY=size*.07;
-    ctx.strokeStyle='#172338';ctx.lineWidth=bevel*2.7;
-    ctx.strokeText(card.title,0,bevel,titleWidth);
+    const bevel=Math.max(.8,size*(emberMetal?.009+.021*(card.bevelDepth??.55):.028));
+    if(!emberMetal){
+      ctx.shadowColor='#000b';ctx.shadowBlur=size*.17;ctx.shadowOffsetY=size*.07;
+      ctx.strokeStyle='#172338';ctx.lineWidth=bevel*2.7;
+      ctx.strokeText(card.title,0,bevel,titleWidth);
+    }
     ctx.shadowColor='transparent';
     const material=card.material||'polished-steel';
     const palettes={
@@ -400,8 +426,8 @@
       const metal=ctx.createLinearGradient(0,-size*.78,0,0);
       const strength=card.texture;
       for(const [stop,color,mix] of [
-        [0,'#fff7ff',.95],[.10,'#f9edff',.78],[.23,'#493c4e',.85],
-        [.48,'#66566a',.71],[.67,'#94788a',.58],[.86,'#d4acd4',.42],
+        [0,'#fff7ff',.95],[.10,'#f9edff',.78],[.23,'#483948',.99],
+        [.48,'#615363',.92],[.67,'#826a79',.80],[.86,'#be90ac',.75],
         [.96,'#fff0fc',.92],[1,'#efbdff',.7]
       ])metal.addColorStop(stop,mixColor(card.ink,color,strength*mix));
       ctx.fillStyle=metal;
@@ -498,19 +524,25 @@
       paintText(ctx,w,card,w/2,baseline,size,1,t);
       ctx.restore();
     });
-    if(isEmber&&card.backgroundStyle==='ember-flare'&&card.flarePower>0){
-      // Composite the light over the letter bottoms as well as behind the title.
-      const flareX=w*(card.flareX+.035*Math.sin(t*card.flareSpeed*1.2));
-      const flareY=h*card.flareY;
-      const spill=ctx.createRadialGradient(flareX,flareY,0,flareX,flareY,h*.095);
-      spill.addColorStop(0,'#fff5cf');
-      spill.addColorStop(.26,card.flareColor+'b0');
-      spill.addColorStop(1,card.flareColor+'00');
+    if(isEmber&&card.backgroundStyle==='ember-flare'){
+      // The light runs over the lower bevels in the foreground.
+      const x=w*(card.flareX+.035*Math.sin(t*card.flareSpeed*1.2));
+      const y=h*card.flareY;
+      const bend=h*.20*(1-revealProgress(card,t))**2*card.revealWarp;
       ctx.save();
       ctx.globalCompositeOperation='screen';
-      ctx.globalAlpha=card.flarePower*.72;
-      ctx.fillStyle=spill;
-      ctx.fillRect(flareX-h*.1,flareY-h*.1,h*.2,h*.2);
+      ctx.globalAlpha=card.beamPower*.8;
+      ctx.strokeStyle=card.beamColor;
+      ctx.shadowColor=card.beamColor;
+      ctx.shadowBlur=h*.011;
+      ctx.lineWidth=h*.0034;
+      ctx.beginPath();
+      ctx.moveTo(-.02*w,y+bend);
+      ctx.quadraticCurveTo(x,y-bend,w*1.02,y+bend);
+      ctx.stroke();
+      ctx.shadowBlur=0;
+      ctx.globalAlpha=card.flarePower*.86;
+      flareGlow(ctx,x,y,w*.14,h*.051,card.flareColor,true);
       ctx.restore();
     }
     if(card.footer){
