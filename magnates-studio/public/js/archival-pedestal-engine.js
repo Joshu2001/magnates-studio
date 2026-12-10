@@ -35,7 +35,8 @@
     showMoneyAndBanks: true,
     showSilhouette: true,
     vignette: 0.22,
-    customUrls: {}
+    customUrls: {},
+    layerOffsets: {}
   };
 
   const imgCache = new Map();
@@ -79,7 +80,12 @@
   }
 
   function getConfig(raw) {
-    return { ...DEFAULTS, ...(raw && typeof raw === 'object' ? raw : {}), customUrls: { ...(raw?.customUrls || {}) } };
+    return {
+      ...DEFAULTS,
+      ...(raw && typeof raw === 'object' ? raw : {}),
+      customUrls: { ...(raw?.customUrls || {}) },
+      layerOffsets: { ...(raw?.layerOffsets || {}) }
+    };
   }
 
   const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -121,6 +127,96 @@
     }
     ctx.drawImage(src, 0, 0, iw, ih, -w * 0.5, -h * 0.5, w, h);
     ctx.restore();
+    return hits;
+  }
+
+  function openToolbarForLayer(cv, hit, cfg) {
+    if (!global.RegaarderContextualToolbar?.showForObject) return;
+    const cvRect = cv.getBoundingClientRect();
+    const scaleX = cvRect.width / 960;
+    const scaleY = cvRect.height / 540;
+    const anchorRect = {
+      left: cvRect.left + hit.x * scaleX,
+      top: cvRect.top + hit.y * scaleY,
+      right: cvRect.left + (hit.x + hit.w) * scaleX,
+      bottom: cvRect.top + (hit.y + hit.h) * scaleY,
+      width: hit.w * scaleX,
+      height: hit.h * scaleY
+    };
+    global.RegaarderContextualToolbar.showForObject({
+      contextType: 'template',
+      objectKey: `ap_${hit.key}`,
+      label: hit.label,
+      variant: 'media',
+      anchorElement: cv,
+      anchorRect,
+      previewCommands: (cmd) => {
+        if (cmd === 'replace') {
+          const fileInp = document.querySelector(`.rg-inspector-shell .ap-layer-upload[data-layer="${hit.key}"]`);
+          if (fileInp) fileInp.click();
+          return true;
+        }
+        if (cmd === 'reset-view') {
+          const latest = getConfig(global.tplGetContextualData?.(TPL_ID));
+          latest.layerOffsets[hit.key] = { x: 0, y: 0 };
+          global.tplSetContextualData?.(TPL_ID, latest);
+          stepStage(cv.parentElement, global.topCustomizerState?.currentTime ?? 0, latest, global.topCustomizerState?.duration || 19);
+          return true;
+        }
+        return false;
+      }
+    });
+  }
+
+  function wireStageInteraction(cv) {
+    if (cv.dataset.apWired === '1') return;
+    cv.dataset.apWired = '1';
+    let draggingKey = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let startOff = { x: 0, y: 0 };
+
+    cv.addEventListener('pointerdown', (e) => {
+      const inst = instances.get(cv);
+      if (!inst || !Array.isArray(inst.lastHits)) return;
+      const rect = cv.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / (rect.width || 1)) * 960;
+      const py = ((e.clientY - rect.top) / (rect.height || 1)) * 540;
+
+      for (let i = inst.lastHits.length - 1; i >= 0; i--) {
+        const h = inst.lastHits[i];
+        if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) {
+          draggingKey = h.key;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          startOff = { ...(inst.cfg.layerOffsets?.[h.key] || { x: 0, y: 0 }) };
+          cv.setPointerCapture?.(e.pointerId);
+          openToolbarForLayer(cv, h, inst.cfg);
+          return;
+        }
+      }
+      global.RegaarderContextualToolbar?.hide();
+    });
+
+    cv.addEventListener('pointermove', (e) => {
+      if (!draggingKey) return;
+      const inst = instances.get(cv);
+      if (!inst) return;
+      const rect = cv.getBoundingClientRect();
+      const dx = ((e.clientX - dragStartX) / (rect.width || 1)) * 960;
+      const dy = ((e.clientY - dragStartY) / (rect.height || 1)) * 540;
+      const next = getConfig(global.tplGetContextualData?.(TPL_ID) || inst.cfg);
+      next.layerOffsets[draggingKey] = {
+        x: Math.round((Number(startOff.x) || 0) + dx),
+        y: Math.round((Number(startOff.y) || 0) + dy)
+      };
+      global.tplSetContextualData?.(TPL_ID, next);
+      const hits = stepStage(cv.parentElement, global.topCustomizerState?.currentTime ?? 0, next, global.topCustomizerState?.duration || 19);
+      const curHit = (hits || []).find((x) => x.key === draggingKey);
+      if (curHit) openToolbarForLayer(cv, curHit, next);
+    });
+
+    cv.addEventListener('pointerup', () => { draggingKey = null; });
   }
 
   function coverPlate(ctx, im, z = 1, px = 0, py = 0, opt = {}) {
@@ -131,13 +227,20 @@
     drawImg(ctx, im, 480 + px, 270 + py, iw * k, ih * k, opt);
   }
 
-  function drawLayer(ctx, key, cfg, x, y, w, angle = 0, opt = {}) {
+  function drawLayer(ctx, key, cfg, x, y, w, angle = 0, opt = {}, hitsOut = null, label = '') {
     const im = getImage(key, cfg);
     if (!im || !im.complete || !(im.naturalWidth || im.width)) return;
     const iw = im.naturalWidth || im.width;
     const ih = im.naturalHeight || im.height;
     const aspect = opt.aspect ?? (ih / iw);
-    drawImg(ctx, im, x, y, w, w * aspect, { ...opt, rotation: angle });
+    const off = cfg?.layerOffsets?.[key] || { x: 0, y: 0 };
+    const fx = x + (Number(off.x) || 0);
+    const fy = y + (Number(off.y) || 0);
+    const h = w * aspect;
+    drawImg(ctx, im, fx, fy, w, h, { ...opt, rotation: angle });
+    if (hitsOut && label) {
+      hitsOut.push({ key, label, x: fx - w * 0.5, y: fy - h * 0.5, w, h });
+    }
   }
 
   function drawParticles(ctx, t, cfg) {
@@ -153,6 +256,96 @@
       ctx.fill();
     }
     ctx.restore();
+    return hits;
+  }
+
+  function openToolbarForLayer(cv, hit, cfg) {
+    if (!global.RegaarderContextualToolbar?.showForObject) return;
+    const cvRect = cv.getBoundingClientRect();
+    const scaleX = cvRect.width / 960;
+    const scaleY = cvRect.height / 540;
+    const anchorRect = {
+      left: cvRect.left + hit.x * scaleX,
+      top: cvRect.top + hit.y * scaleY,
+      right: cvRect.left + (hit.x + hit.w) * scaleX,
+      bottom: cvRect.top + (hit.y + hit.h) * scaleY,
+      width: hit.w * scaleX,
+      height: hit.h * scaleY
+    };
+    global.RegaarderContextualToolbar.showForObject({
+      contextType: 'template',
+      objectKey: `ap_${hit.key}`,
+      label: hit.label,
+      variant: 'media',
+      anchorElement: cv,
+      anchorRect,
+      previewCommands: (cmd) => {
+        if (cmd === 'replace') {
+          const fileInp = document.querySelector(`.rg-inspector-shell .ap-layer-upload[data-layer="${hit.key}"]`);
+          if (fileInp) fileInp.click();
+          return true;
+        }
+        if (cmd === 'reset-view') {
+          const latest = getConfig(global.tplGetContextualData?.(TPL_ID));
+          latest.layerOffsets[hit.key] = { x: 0, y: 0 };
+          global.tplSetContextualData?.(TPL_ID, latest);
+          stepStage(cv.parentElement, global.topCustomizerState?.currentTime ?? 0, latest, global.topCustomizerState?.duration || 19);
+          return true;
+        }
+        return false;
+      }
+    });
+  }
+
+  function wireStageInteraction(cv) {
+    if (cv.dataset.apWired === '1') return;
+    cv.dataset.apWired = '1';
+    let draggingKey = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let startOff = { x: 0, y: 0 };
+
+    cv.addEventListener('pointerdown', (e) => {
+      const inst = instances.get(cv);
+      if (!inst || !Array.isArray(inst.lastHits)) return;
+      const rect = cv.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / (rect.width || 1)) * 960;
+      const py = ((e.clientY - rect.top) / (rect.height || 1)) * 540;
+
+      for (let i = inst.lastHits.length - 1; i >= 0; i--) {
+        const h = inst.lastHits[i];
+        if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) {
+          draggingKey = h.key;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          startOff = { ...(inst.cfg.layerOffsets?.[h.key] || { x: 0, y: 0 }) };
+          cv.setPointerCapture?.(e.pointerId);
+          openToolbarForLayer(cv, h, inst.cfg);
+          return;
+        }
+      }
+      global.RegaarderContextualToolbar?.hide();
+    });
+
+    cv.addEventListener('pointermove', (e) => {
+      if (!draggingKey) return;
+      const inst = instances.get(cv);
+      if (!inst) return;
+      const rect = cv.getBoundingClientRect();
+      const dx = ((e.clientX - dragStartX) / (rect.width || 1)) * 960;
+      const dy = ((e.clientY - dragStartY) / (rect.height || 1)) * 540;
+      const next = getConfig(global.tplGetContextualData?.(TPL_ID) || inst.cfg);
+      next.layerOffsets[draggingKey] = {
+        x: Math.round((Number(startOff.x) || 0) + dx),
+        y: Math.round((Number(startOff.y) || 0) + dy)
+      };
+      global.tplSetContextualData?.(TPL_ID, next);
+      const hits = stepStage(cv.parentElement, global.topCustomizerState?.currentTime ?? 0, next, global.topCustomizerState?.duration || 19);
+      const curHit = (hits || []).find((x) => x.key === draggingKey);
+      if (curHit) openToolbarForLayer(cv, curHit, next);
+    });
+
+    cv.addEventListener('pointerup', () => { draggingKey = null; });
   }
 
   function drawVignette(ctx, alpha) {
@@ -199,6 +392,7 @@
     const norm = clamp(rawT / dur, 0, 1);
     // Natural 1:1 speed for archival (0..13s), then smooth room pull-back + silhouette freeze (13..19s -> 13..25.8s)
     const t = rawT <= 13 ? rawT : (13 + ((rawT - 13) / Math.max(1, dur - 13)) * 12.8);
+    const hits = [];
 
     ctx.save();
     ctx.scale(canvasW / 960, canvasH / 540);
@@ -254,14 +448,23 @@
         const grpIm = getImage('celebrationGroup', cfg);
         if (grpIm && grpIm.complete && (grpIm.naturalWidth || grpIm.width)) {
           const pose = groupPose(t, cfg.parallax ?? 1);
+          const off = cfg.layerOffsets?.celebrationGroup || { x: 0, y: 0 };
           ctx.save();
-          ctx.translate(pose.x * 1.5, pose.y * 1.5);
+          ctx.translate(pose.x * 1.5 + (Number(off.x) || 0), pose.y * 1.5 + (Number(off.y) || 0));
           ctx.scale(pose.scale * 1.5, pose.scale * 1.5);
           ctx.translate(620, 620);
           ctx.rotate((q * 0.35 * Math.PI) / 180);
           ctx.translate(-620, -620);
           ctx.drawImage(grpIm, 0, 0, 1200, 675);
           ctx.restore();
+          hits.push({
+            key: 'celebrationGroup',
+            label: 'Archival Crowd Cutout',
+            x: 180 + (Number(off.x) || 0),
+            y: 70 + (Number(off.y) || 0),
+            w: 600,
+            h: 440
+          });
         }
       }
       drawParticles(ctx, t, cfg);
@@ -299,7 +502,7 @@
           opacity: q,
           filter: `brightness(${lerp(1, 0.06, d)}) saturate(${lerp(1, 0, d)})`,
           blackSilhouette: d > 0.25
-        });
+        }, hits, 'Rising Silhouette');
       }
       drawVignette(ctx, cfg.vignette ?? 0.22);
     }
@@ -341,6 +544,96 @@
     }
 
     ctx.restore();
+    return hits;
+  }
+
+  function openToolbarForLayer(cv, hit, cfg) {
+    if (!global.RegaarderContextualToolbar?.showForObject) return;
+    const cvRect = cv.getBoundingClientRect();
+    const scaleX = cvRect.width / 960;
+    const scaleY = cvRect.height / 540;
+    const anchorRect = {
+      left: cvRect.left + hit.x * scaleX,
+      top: cvRect.top + hit.y * scaleY,
+      right: cvRect.left + (hit.x + hit.w) * scaleX,
+      bottom: cvRect.top + (hit.y + hit.h) * scaleY,
+      width: hit.w * scaleX,
+      height: hit.h * scaleY
+    };
+    global.RegaarderContextualToolbar.showForObject({
+      contextType: 'template',
+      objectKey: `ap_${hit.key}`,
+      label: hit.label,
+      variant: 'media',
+      anchorElement: cv,
+      anchorRect,
+      previewCommands: (cmd) => {
+        if (cmd === 'replace') {
+          const fileInp = document.querySelector(`.rg-inspector-shell .ap-layer-upload[data-layer="${hit.key}"]`);
+          if (fileInp) fileInp.click();
+          return true;
+        }
+        if (cmd === 'reset-view') {
+          const latest = getConfig(global.tplGetContextualData?.(TPL_ID));
+          latest.layerOffsets[hit.key] = { x: 0, y: 0 };
+          global.tplSetContextualData?.(TPL_ID, latest);
+          stepStage(cv.parentElement, global.topCustomizerState?.currentTime ?? 0, latest, global.topCustomizerState?.duration || 19);
+          return true;
+        }
+        return false;
+      }
+    });
+  }
+
+  function wireStageInteraction(cv) {
+    if (cv.dataset.apWired === '1') return;
+    cv.dataset.apWired = '1';
+    let draggingKey = null;
+    let dragStartX = 0;
+    let dragStartY = 0;
+    let startOff = { x: 0, y: 0 };
+
+    cv.addEventListener('pointerdown', (e) => {
+      const inst = instances.get(cv);
+      if (!inst || !Array.isArray(inst.lastHits)) return;
+      const rect = cv.getBoundingClientRect();
+      const px = ((e.clientX - rect.left) / (rect.width || 1)) * 960;
+      const py = ((e.clientY - rect.top) / (rect.height || 1)) * 540;
+
+      for (let i = inst.lastHits.length - 1; i >= 0; i--) {
+        const h = inst.lastHits[i];
+        if (px >= h.x && px <= h.x + h.w && py >= h.y && py <= h.y + h.h) {
+          draggingKey = h.key;
+          dragStartX = e.clientX;
+          dragStartY = e.clientY;
+          startOff = { ...(inst.cfg.layerOffsets?.[h.key] || { x: 0, y: 0 }) };
+          cv.setPointerCapture?.(e.pointerId);
+          openToolbarForLayer(cv, h, inst.cfg);
+          return;
+        }
+      }
+      global.RegaarderContextualToolbar?.hide();
+    });
+
+    cv.addEventListener('pointermove', (e) => {
+      if (!draggingKey) return;
+      const inst = instances.get(cv);
+      if (!inst) return;
+      const rect = cv.getBoundingClientRect();
+      const dx = ((e.clientX - dragStartX) / (rect.width || 1)) * 960;
+      const dy = ((e.clientY - dragStartY) / (rect.height || 1)) * 540;
+      const next = getConfig(global.tplGetContextualData?.(TPL_ID) || inst.cfg);
+      next.layerOffsets[draggingKey] = {
+        x: Math.round((Number(startOff.x) || 0) + dx),
+        y: Math.round((Number(startOff.y) || 0) + dy)
+      };
+      global.tplSetContextualData?.(TPL_ID, next);
+      const hits = stepStage(cv.parentElement, global.topCustomizerState?.currentTime ?? 0, next, global.topCustomizerState?.duration || 19);
+      const curHit = (hits || []).find((x) => x.key === draggingKey);
+      if (curHit) openToolbarForLayer(cv, curHit, next);
+    });
+
+    cv.addEventListener('pointerup', () => { draggingKey = null; });
   }
 
   function getOrCreateCanvas(container) {
@@ -370,20 +663,23 @@
   function mountStage(container, rawCfg, duration) {
     if (!container) return;
     const cv = getOrCreateCanvas(container);
+    cv.style.cursor = 'pointer';
     const cfg = getConfig(rawCfg);
-    instances.set(cv, { cfg });
+    instances.set(cv, { cfg, lastHits: [] });
+    wireStageInteraction(cv);
     const t = Math.max(0, global.topCustomizerState?.currentTime ?? 0);
-    stepStage(container, t, cfg, duration || 15);
+    return stepStage(container, t, cfg, duration || 19);
   }
 
   function stepStage(container, t, rawCfg, duration) {
-    if (!container) return;
+    if (!container) return [];
     const cv = getOrCreateCanvas(container);
     const cfg = getConfig(rawCfg);
     const { w, h } = syncCanvasResolution(cv);
     const ctx = cv.getContext('2d');
-    renderFrame(ctx, w, h, cfg, Math.max(0, Number(t) || 0), duration || 15);
-    instances.set(cv, { cfg });
+    const hits = renderFrame(ctx, w, h, cfg, Math.max(0, Number(t) || 0), duration || 19);
+    instances.set(cv, { cfg, lastHits: hits });
+    return hits;
   }
 
   function drawTimeline(ctx, w, h, rawCfg, localT, totalDuration) {

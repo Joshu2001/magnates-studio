@@ -37787,14 +37787,17 @@ function openTopTemplateCustomizer(tpl) {
         topCustomizerState.paperPreviewMode = topCustomizerState.is3DMode ? '3d' : 'video';
         syncGlobalEditBtn();
         if (typeof syncPaperModeButtons === 'function') syncPaperModeButtons();
-        requestAnimationFrame(() => {
-          if (typeof window.initUniversalStageTransformEngine === 'function') {
-            window.initUniversalStageTransformEngine();
-          }
-          if (typeof window.syncUniversal3DStageMode === 'function') {
-            window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
-          }
-        });
+        const selfCanvasEditIds = ['regaarder-minute16-chapter', 'region-spotlight'];
+        if (!selfCanvasEditIds.includes(topCustomizerState.currentTpl?.id)) {
+          requestAnimationFrame(() => {
+            if (typeof window.initUniversalStageTransformEngine === 'function') {
+              window.initUniversalStageTransformEngine();
+            }
+            if (typeof window.syncUniversal3DStageMode === 'function') {
+              window.syncUniversal3DStageMode(topCustomizerState.is3DMode);
+            }
+          });
+        }
         if (topCustomizerState.currentTpl?.id === 'onion-skin-motion-trail') {
           const stage = document.getElementById('tpl-modal-preview-stage');
           const effect = stage?.querySelector('.motion-template-effect');
