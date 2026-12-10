@@ -2014,11 +2014,7 @@
          <span>REGAARDER <em>MOTION</em></span>
        </div>
        <h3 class="rm-auth-title" id="rm-auth-heading">Welcome back</h3>
-       <p class="rm-auth-sub" data-auth-sub>Save templates, sync scenes, and export in 4K.</p>
-       <div class="rm-auth-tabs" role="tablist">
-         <button type="button" class="rm-auth-tab" data-auth-tab="signup">Sign up</button>
-         <button type="button" class="rm-auth-tab is-active" data-auth-tab="login">Log in</button>
-       </div>
+       <p class="rm-auth-sub" data-auth-sub>Sign in to continue to Regaarder Motion.</p>
        <div class="rm-auth-oauth">
          <button type="button" class="rm-auth-oauth-btn" data-auth-provider="Google">
            <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.61-2.05.97-3.32.97-2.55 0-4.71-1.72-5.48-4.04H3.1v2.64A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.52 13.95A6 6 0 0 1 6.2 12c0-.68.12-1.34.32-1.95V7.41H3.1A10 10 0 0 0 2 12c0 1.61.39 3.14 1.1 4.59l3.42-2.64z"/><path fill="#4285F4" d="M12 6.01c1.47 0 2.79.5 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2A10 10 0 0 0 3.1 7.41l3.42 2.64C7.29 7.73 9.45 6.01 12 6.01z"/></svg>
@@ -2057,17 +2053,18 @@
      authMode = mode === 'signup' ? 'signup' : 'login';
      const isSignup = authMode === 'signup';
      authModal.querySelector('#rm-auth-heading').textContent = isSignup ? 'Create your account' : 'Welcome back';
+     authModal.dataset.authMode = authMode;
      authModal.querySelector('[data-auth-sub]').textContent = isSignup
-       ? 'Start building cinematic motion scenes.'
-       : 'Save templates, sync scenes, and export in 4K.';
+       ? 'Create an account to save templates and sync your scenes.'
+       : 'Sign in to continue to Regaarder Motion.';
      authModal.querySelector('[data-auth-name-wrap]').hidden = !isSignup;
+     const passwordInput = authModal.querySelector('#rm-auth-pass');
+     passwordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
+     passwordInput.placeholder = isSignup ? 'Create a password' : 'At least 6 characters';
      authModal.querySelector('[data-auth-submit]').textContent = isSignup ? 'Create account' : 'Log in';
      authModal.querySelector('[data-auth-switch-text]').textContent = isSignup ? 'Already have an account?' : 'New to Regaarder Motion?';
      authModal.querySelector('[data-auth-switch]').textContent = isSignup ? 'Log in' : 'Create an account';
      authModal.querySelector('[data-auth-msg]').textContent = '';
-     authModal.querySelectorAll('[data-auth-tab]').forEach((t) => {
-       t.classList.toggle('is-active', t.getAttribute('data-auth-tab') === authMode);
-     });
    };
 
    const closeModal = () => authModal.classList.remove('is-open');
@@ -2076,9 +2073,6 @@
    });
    document.addEventListener('keydown', (e) => {
      if (e.key === 'Escape' && authModal.classList.contains('is-open')) closeModal();
-   });
-   authModal.querySelectorAll('[data-auth-tab]').forEach((t) => {
-     t.addEventListener('click', () => setMode(t.getAttribute('data-auth-tab')));
    });
    authModal.querySelector('[data-auth-switch]').addEventListener('click', () => {
      setMode(authMode === 'signup' ? 'login' : 'signup');
