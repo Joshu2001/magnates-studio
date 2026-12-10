@@ -1106,14 +1106,14 @@
     ctx.drawImage(img, sx, sy, sw, sh, x, y, w, h);
   }
 
-  window.renderJaniFlashQuadCanvas = function (ctx, clip, t, cw, ch) {
+  window.renderJaniFlashQuadCanvas = function (ctx, clip, t, cw, ch, allowAudio = true) {
     if (!ctx) return;
     const data = Object.assign(
       {},
       DEFAULT_CONFIG,
       (clip && clip.fxScene && clip.fxScene.entry && clip.fxScene.entry.contextualData) || {}
     );
-    const st = computeFlashQuadState(data, t, true);
+    const st = computeFlashQuadState(data, t, allowAudio);
 
     ctx.save();
     ctx.fillStyle = '#04060b';
@@ -1247,673 +1247,143 @@
   // =========================================================================
   window.tplBuildJaniFlashQuadInspector = function (container, data, tplId) {
     if (!container) return;
-    const d = replaceLegacyPhotos(Object.assign({}, DEFAULT_CONFIG, data || {}));
-    const activeMood = MOOD_PRESETS[d.moodPreset] || MOOD_PRESETS.genius;
-
-    const moodCardsHtml = Object.values(MOOD_PRESETS).map((m) => {
-      const isSel = (d.moodPreset || 'genius') === m.id;
-      return `
-        <button type="button" data-mood-id="${m.id}" class="jfq-mood-btn" style="text-align: left; padding: 8px 10px; border-radius: 8px; cursor: pointer; transition: all 0.15s ease; background: ${isSel ? 'linear-gradient(135deg, rgba(56,189,248,0.22), rgba(168,85,247,0.18))' : 'rgba(15,23,42,0.65)'}; border: 1.5px solid ${isSel ? '#38bdf8' : 'rgba(255,255,255,0.08)'}; box-shadow: ${isSel ? '0 4px 16px rgba(56,189,248,0.25)' : 'none'};">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px;">
-            <span style="font-size: 10.5px; font-weight: 800; color: ${isSel ? '#ffffff' : '#e2e8f0'};">${m.label}</span>
-            ${isSel ? '<span style="font-size: 8px; font-weight: 800; color: #38bdf8; background: rgba(56,189,248,0.18); padding: 1px 6px; border-radius: 99px;">ACTIVE MOOD</span>' : ''}
-          </div>
-          <div style="font-size: 9px; font-weight: 700; color: #fbbf24; margin-bottom: 2px;">Psychology: ${m.feeling}</div>
-          <div style="font-size: 8.5px; color: #94a3b8; line-height: 1.35;">${m.desc}</div>
-        </button>
-      `;
-    }).join('');
-
-    const colorSwatches = [
-      { hex: '#e0f2fe', label: 'Xenon Blue' },
-      { hex: '#ffffff', label: 'Pure Strobe' },
-      { hex: '#fff5e0', label: 'Leica Warm' },
-      { hex: '#ffd699', label: 'Tungsten' },
-      { hex: '#fca5a5', label: 'Darkroom Red' }
-    ].map(s => `
-      <button type="button" class="jfq-color-swatch" data-color="${s.hex}" title="${s.label}" style="height: 22px; border-radius: 4px; background: ${s.hex}; border: 2px solid ${(d.flashColor || '').toLowerCase() === s.hex ? '#38bdf8' : 'rgba(255,255,255,0.2)'}; cursor: pointer;"></button>
-    `).join('');
-
-    const jfqLayers = [
-      { id: 'bg', idx: 0, zKey: 'layer0Z', zDef: 0, visKey: 'layer0Visible', opKey: 'layer0Opacity', blendKey: 'layer0Blend', color: '#10b981', name: 'Z=0 • Background Studio Canvas', thumb: '' },
-      { id: 'b1', idx: 1, zKey: 'layer1Z', zDef: 1, visKey: 'layer1Visible', opKey: 'layer1Opacity', blendKey: 'layer1Blend', color: '#38bdf8', name: 'Z=1 • Layer 1: Beat 1 (Flash Entrance)', thumb: d.image1Url, scaleKey: 'img1Scale', oxKey: 'img1OffsetX', oyKey: 'img1OffsetY' },
-      { id: 'b2', idx: 2, zKey: 'layer2Z', zDef: 2, visKey: 'layer2Visible', opKey: 'layer2Opacity', blendKey: 'layer2Blend', color: '#0ea5e9', name: 'Z=2 • Layer 2: Beat 2 (Left → Right)', thumb: d.image2Url, scaleKey: 'img2Scale', oxKey: 'img2OffsetX', oyKey: 'img2OffsetY' },
-      { id: 'b3', idx: 3, zKey: 'layer3Z', zDef: 3, visKey: 'layer3Visible', opKey: 'layer3Opacity', blendKey: 'layer3Blend', color: '#f59e0b', name: 'Z=3 • Layer 3: Beat 3 (Right → Left)', thumb: d.image3Url, scaleKey: 'img3Scale', oxKey: 'img3OffsetX', oyKey: 'img3OffsetY' },
-      { id: 'b4', idx: 4, zKey: 'layer4Z', zDef: 4, visKey: 'layer4Visible', opKey: 'layer4Opacity', blendKey: 'layer4Blend', color: '#a855f7', name: 'Z=4 • Layer 4: Beat 4 (Sluggish Center)', thumb: d.image4Url, scaleKey: 'img4Scale', oxKey: 'img4OffsetX', oyKey: 'img4OffsetY' },
-      { id: 'fx', idx: 5, zKey: 'layer5Z', zDef: 10, visKey: 'showFlashlightBeamCone', opKey: 'layer5Opacity', blendKey: 'layer5Blend', color: '#f43f5e', name: 'Z=5 • Flashlight Cone & Strobe Overlay', thumb: '' }
-    ];
-    const selJfqId = d.selectedJfqLayer || 'b1';
-    const selJfqLayer = jfqLayers.find(l => l.id === selJfqId) || jfqLayers[1];
-
-    container.innerHTML = `
-      <div style="background: rgba(15,23,42,0.75); border: 1px solid rgba(56,189,248,0.38); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 12px 32px rgba(0,0,0,0.75); width: 100%;">
-        
-        <!-- HEADER -->
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 16px;">📸</span>
-            <div>
-              <div style="font-size: 12px; font-weight: 800; color: #f8fafc; letter-spacing: 0.4px;">4-BEAT FLASH & SLUGGISH EMERGENCE ENGINE</div>
-              <div style="font-size: 9.5px; color: #38bdf8;">Beat 1 Flash · Beat 2 L→R · Beat 3 R→L · Beat 4 Viscous Center</div>
-            </div>
-          </div>
-          <span style="font-size: 8.5px; font-weight: 800; background: rgba(245,158,11,0.2); color: #fbbf24; padding: 2px 7px; border-radius: 4px; border: 1px solid rgba(245,158,11,0.4);">PSYCHOLOGY SUITE</span>
-        </div>
-
-        <!-- 0. STUDIO SCENE LAYER STACK (Z=0 Background First -> Layers After It) -->
-        <div style="background: #0c0e15; border: 1px solid rgba(255,255,255,0.1); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 7px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.07); padding-bottom: 5px;">
-            <span style="font-size: 10.5px; font-weight: 800; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.05em;">🗂️ Scene Layers (Z=0 Background → Z=5 FX)</span>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <select id="jfq-layer-blend-sel" style="background:#07090e; border:1px solid rgba(255,255,255,0.12); border-radius:4px; color:#e2e8f0; font-size:9px; padding:2px 4px;">
-                ${['normal', 'screen', 'multiply', 'overlay', 'lighten'].map(bm => `<option value="${bm}" ${(d[selJfqLayer.blendKey] || 'normal') === bm ? 'selected' : ''}>${bm.toUpperCase()}</option>`).join('')}
-              </select>
-              <span style="font-size:9px; color:#94a3b8;">Op:</span>
-              <input type="number" id="jfq-layer-op-inp" min="0" max="100" value="${d[selJfqLayer.opKey] ?? 100}" style="width:38px; background:#07090e; border:1px solid rgba(255,255,255,0.12); border-radius:4px; color:#fff; font-size:9px; padding:2px 4px; text-align:right;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            ${jfqLayers.map(l => {
-              const isSel = l.id === selJfqId;
-              const isVis = d[l.visKey] !== false;
-              const opVal = d[l.opKey] ?? 100;
-              const zVal = d[l.zKey] ?? l.zDef;
-              return `
-                <div class="jfq-stack-row" data-lid="${l.id}" style="display:flex; align-items:center; gap:6px; background:${isSel ? 'linear-gradient(90deg, rgba(56,189,248,0.18), rgba(30,41,59,0.75))' : 'rgba(255,255,255,0.025)'}; border:1px solid ${isSel ? 'rgba(56,189,248,0.55)' : 'rgba(255,255,255,0.06)'}; border-left:4px solid ${l.color}; border-radius:6px; padding:5px 7px; cursor:pointer;">
-                  <button type="button" class="jfq-stack-vis" data-viskey="${l.visKey}" style="width:20px; height:20px; border:none; background:rgba(255,255,255,0.04); border-radius:4px; color:${isVis ? '#e2e8f0' : '#475569'}; font-size:11px; cursor:pointer;">${isVis ? '👁' : '—'}</button>
-                  ${l.thumb
-                    ? `<img src="${l.thumb}" style="width:28px; height:20px; border-radius:3px; object-fit:cover; border:1px solid rgba(255,255,255,0.15);" />`
-                    : `<div style="width:28px; height:20px; border-radius:3px; background:#090d16; border:1px solid ${l.color}; display:grid; place-items:center; font-size:8px; font-family:monospace; color:${l.color};">${l.id.toUpperCase()}</div>`}
-                  <div style="flex:1; min-width:0; display:flex; flex-direction:column;">
-                    <span style="font-size:10px; font-weight:${isSel ? '700' : '600'}; color:${isVis ? '#f1f5f9' : '#64748b'}; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${l.name}</span>
-                    <span style="font-size:8.5px; color:#64748b; font-family:monospace;">Z=${zVal} · ${(d[l.blendKey] || 'normal').toUpperCase()} · ${opVal}%</span>
-                  </div>
-                  ${l.idx >= 1 && l.idx <= 4 ? `
-                    <label style="padding:2px 6px; border-radius:4px; background:rgba(56,189,248,0.14); border:1px solid rgba(56,189,248,0.35); color:#7dd3fc; font-size:8.5px; cursor:pointer;" onclick="event.stopPropagation();">
-                      Replace
-                      <input type="file" class="inp-jfq-slot-file" data-slot="${l.idx}" accept="image/*" style="display:none;" />
-                    </label>
-                  ` : ''}
-                </div>
-              `;
-            }).join('')}
-          </div>
-
-          ${selJfqLayer.scaleKey ? `
-            <div style="background:rgba(14,165,233,0.06); border:1px solid rgba(56,189,248,0.28); border-radius:6px; padding:7px 9px; display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px;">
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:8.5px; color:#cbd5e1;"><span>Zoom Scale</span><b id="val-jfq-lscale">${Number(d[selJfqLayer.scaleKey] || 1.0).toFixed(2)}x</b></div>
-                <input type="range" id="inp-jfq-lscale" min="0.6" max="2.5" step="0.02" value="${d[selJfqLayer.scaleKey] || 1.0}" style="width:100%; accent-color:#38bdf8;" />
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:8.5px; color:#94a3b8;"><span>Pan X</span><b id="val-jfq-lox">${d[selJfqLayer.oxKey] || 0}%</b></div>
-                <input type="range" id="inp-jfq-lox" min="-40" max="40" step="1" value="${d[selJfqLayer.oxKey] || 0}" style="width:100%; accent-color:#38bdf8;" />
-              </div>
-              <div>
-                <div style="display:flex; justify-content:space-between; font-size:8.5px; color:#94a3b8;"><span>Pan Y</span><b id="val-jfq-loy">${d[selJfqLayer.oyKey] || 0}%</b></div>
-                <input type="range" id="inp-jfq-loy" min="-40" max="40" step="1" value="${d[selJfqLayer.oyKey] || 0}" style="width:100%; accent-color:#38bdf8;" />
-              </div>
-            </div>
-          ` : ''}
-        </div>
-
-        <!-- 1. EMOTIONAL PSYCHOLOGY & MOOD DIRECTOR -->
-        <div style="background: rgba(2,6,23,0.65); border: 1px solid rgba(251,191,36,0.28); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24;">🧠 1. Psychological Mood Director (What Viewers Feel)</span>
-            <span style="font-size: 8.5px; color: #94a3b8;">Auto-Configures All Controls</span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 6px;">
-            ${moodCardsHtml}
-          </div>
-        </div>
-
-        <!-- 2. SHOT 1: CAMERA FLASHLIGHT & OPTICAL STROBE -->
-        <div style="background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #f8fafc;">⚡ 2. Shot 1 — Flashlight Brilliance, Color & Optics</span>
-            <label style="font-size: 9px; color: #38bdf8; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="chk-jfq-cone" ${d.showFlashlightBeamCone !== false ? 'checked' : ''} /> Flashlight Beam
-            </label>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Flash Brilliance</span><b id="val-jfq-brilliance" style="color:#fff;">${d.flashBrilliance}%</b>
-              </div>
-              <input type="range" id="slider-jfq-brilliance" min="100" max="350" step="5" value="${d.flashBrilliance}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Flash Decay Tail</span><b id="val-jfq-flash-decay" style="color:#fff;">${Number(d.flashDecayDuration).toFixed(2)}s</b>
-              </div>
-              <input type="range" id="slider-jfq-flash-decay" min="0.10" max="1.20" step="0.02" value="${d.flashDecayDuration}" style="width: 100%;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1.6fr; gap: 8px; align-items: center;">
-            <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Flash Color Picker</div>
-              <input type="color" id="picker-jfq-flash-color" value="${d.flashColor || '#fff5e0'}" style="width: 100%; height: 24px; border: 1px solid rgba(255,255,255,0.2); border-radius: 4px; background: transparent; cursor: pointer;" />
-            </div>
-            <div>
-              <div style="font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Optical Color Temperature Swatches</div>
-              <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;">
-                ${colorSwatches}
-              </div>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px; margin-top: 2px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Beam Cone</span><b id="val-jfq-cone-rad">${d.flashlightRadius}%</b>
-              </div>
-              <input type="range" id="slider-jfq-cone-rad" min="25" max="100" value="${d.flashlightRadius}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Pre-Flash Dip</span><b id="val-jfq-predip">${d.preFlashDip}%</b>
-              </div>
-              <input type="range" id="slider-jfq-predip" min="0" max="75" value="${d.preFlashDip}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Retinal Burn</span><b id="val-jfq-afterimage">${d.retinalAfterimage}%</b>
-              </div>
-              <input type="range" id="slider-jfq-afterimage" min="0" max="90" value="${d.retinalAfterimage}" style="width: 100%;" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 3. PHOTOGRAPH SOUND & AUDIO DESIGN -->
-        <div style="background: rgba(0,0,0,0.32); border: 1px solid rgba(56,189,248,0.22); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #38bdf8;">🔊 3. Photograph Sound & Audio Psychology</span>
-            <button type="button" id="btn-jfq-test-sound" class="btn btn-secondary btn-sm" style="font-size: 9px; padding: 3px 8px; background: rgba(56,189,248,0.18); border-color: #38bdf8; color: #fff;">
-              🔊 Audition Shutter
-            </button>
-          </div>
-
-          <div>
-            <div style="font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Camera Mechanism & Flash Sound Profile</div>
-            <select id="sel-jfq-sound-profile" style="width: 100%; background: #090d16; border: 1px solid rgba(255,255,255,0.16); border-radius: 5px; padding: 6px 8px; color: #f8fafc; font-size: 10.5px; font-weight: 600;">
-              <option value="slr_35mm" ${d.shutterSoundProfile === 'slr_35mm' ? 'selected' : ''}>📷 35mm Mechanical SLR (Mirror Slap + Metallic Curtain)</option>
-              <option value="paparazzi_xenon" ${d.shutterSoundProfile === 'paparazzi_xenon' ? 'selected' : ''}>⚡ Paparazzi Xenon Strobe (Double Snap + Capacitor Recharge Whine)</option>
-              <option value="polaroid_instant" ${d.shutterSoundProfile === 'polaroid_instant' ? 'selected' : ''}>🎞️ Polaroid Instant Camera (Heavy Latch + Motorized Film Eject)</option>
-              <option value="vintage_bulb" ${d.shutterSoundProfile === 'vintage_bulb' ? 'selected' : ''}>💡 Vintage Press Flashbulb (Deep Pop + Filament Sizzle)</option>
-              <option value="mirrorless_silent" ${d.shutterSoundProfile === 'mirrorless_silent' ? 'selected' : ''}>🔇 Modern Silent Mirrorless (Tight Clinical Electronic Click)</option>
-            </select>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>SFX Volume</span><b id="val-jfq-sfx-vol" style="color:#fff;">${d.shutterVolume}%</b>
-              </div>
-              <input type="range" id="slider-jfq-sfx-vol" min="0" max="150" step="5" value="${d.shutterVolume}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Shutter Pitch / Weight</span><b id="val-jfq-sfx-pitch" style="color:#fff;">${Number(d.shutterPitch).toFixed(2)}x</b>
-              </div>
-              <input type="range" id="slider-jfq-sfx-pitch" min="0.65" max="1.40" step="0.05" value="${d.shutterPitch}" style="width: 100%;" />
-            </div>
-          </div>
-
-          <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding-top: 2px;">
-            <label style="font-size: 9.5px; color: #cbd5e1; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="chk-jfq-sfx-shutter" ${d.enableShutterSFX !== false ? 'checked' : ''} /> Shot 1 Shutter SFX
-            </label>
-            <label style="font-size: 9.5px; color: #cbd5e1; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="chk-jfq-sfx-whoosh" ${d.enableSlideWhoosh !== false ? 'checked' : ''} /> Shot 2/3 Whoosh
-            </label>
-            <label style="font-size: 9.5px; color: #cbd5e1; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="chk-jfq-sfx-sub" ${d.enableSubSwell !== false ? 'checked' : ''} /> Shot 4 Sub-Bass Swell
-            </label>
-          </div>
-        </div>
-
-        <!-- 4. SHOTS 2 & 3: L->R AND R->L DIRECTIONAL ENTRANCES -->
-        <div style="background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #f8fafc;">↔️ 4. Shots 2 & 3 — Left-to-Right & Right-to-Left</span>
-            <span style="font-size: 8.5px; color: #94a3b8;">Directional Choreography</span>
-          </div>
-
-          <div>
-            <div style="font-size: 9px; color: #94a3b8; margin-bottom: 3px;">Frame Interaction Mode</div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
-              <button type="button" class="btn btn-secondary btn-sm jfq-layout-btn" data-layout="stack" style="font-size: 9px; padding: 5px; ${d.layoutStyle === 'stack' ? 'border-color:#38bdf8; background:rgba(56,189,248,0.2); color:#fff;' : ''}">🗂️ Photo Stack</button>
-              <button type="button" class="btn btn-secondary btn-sm jfq-layout-btn" data-layout="push" style="font-size: 9px; padding: 5px; ${d.layoutStyle === 'push' ? 'border-color:#38bdf8; background:rgba(56,189,248,0.2); color:#fff;' : ''}">➡️ Full Push</button>
-              <button type="button" class="btn btn-secondary btn-sm jfq-layout-btn" data-layout="parallax" style="font-size: 9px; padding: 5px; ${d.layoutStyle === 'parallax' ? 'border-color:#38bdf8; background:rgba(56,189,248,0.2); color:#fff;' : ''}">📐 Parallax Whip</button>
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Shot 2 (L → R) Speed</span><b id="val-jfq-ltr-speed" style="color:#fff;">${Number(d.ltrSpeed).toFixed(2)}s</b>
-              </div>
-              <input type="range" id="slider-jfq-ltr-speed" min="0.14" max="1.10" step="0.02" value="${d.ltrSpeed}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Shot 3 (R → L) Speed</span><b id="val-jfq-rtl-speed" style="color:#fff;">${Number(d.rtlSpeed).toFixed(2)}s</b>
-              </div>
-              <input type="range" id="slider-jfq-rtl-speed" min="0.14" max="1.10" step="0.02" value="${d.rtlSpeed}" style="width: 100%;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Snap Bounce</span><b id="val-jfq-overshoot">${d.slideOvershoot}%</b>
-              </div>
-              <input type="range" id="slider-jfq-overshoot" min="0" max="45" value="${d.slideOvershoot}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Motion Blur</span><b id="val-jfq-mblur">${d.slideMotionBlur}px</b>
-              </div>
-              <input type="range" id="slider-jfq-mblur" min="0" max="28" value="${d.slideMotionBlur}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Photo Border</span><b id="val-jfq-border">${d.photoBorderWidth}px</b>
-              </div>
-              <input type="range" id="slider-jfq-border" min="0" max="16" value="${d.photoBorderWidth}" style="width: 100%;" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 5. SHOT 4: SLUGGISH CENTER FADE-IN EMERGENCE -->
-        <div style="background: rgba(0,0,0,0.38); border: 1px solid rgba(168,85,247,0.35); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #c084fc;">🌀 5. Shot 4 — Center Emergence & "Sluggishness"</span>
-            <span style="font-size: 8.5px; color: #94a3b8;">Viscous Center Pull</span>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Sluggishness / Viscosity</span><b id="val-jfq-sluggish" style="color:#c084fc;">${Math.round(d.sluggishness * 100)}%</b>
-              </div>
-              <input type="range" id="slider-jfq-sluggish" min="0.15" max="0.98" step="0.02" value="${d.sluggishness}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-                <span>Emergence Duration</span><b id="val-jfq-emerge-dur" style="color:#fff;">${Number(d.centerEmergenceDuration).toFixed(2)}s</b>
-              </div>
-              <input type="range" id="slider-jfq-emerge-dur" min="0.40" max="2.50" step="0.05" value="${d.centerEmergenceDuration}" style="width: 100%;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Center Origin</span><b id="val-jfq-cscale">${Number(d.centerStartScale).toFixed(2)}x</b>
-              </div>
-              <input type="range" id="slider-jfq-cscale" min="0.15" max="0.85" step="0.02" value="${d.centerStartScale}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Focus Pull Blur</span><b id="val-jfq-cblur">${d.centerFocusPullBlur}px</b>
-              </div>
-              <input type="range" id="slider-jfq-cblur" min="0" max="32" value="${d.centerFocusPullBlur}" style="width: 100%;" />
-            </div>
-            <div>
-              <div style="display: flex; justify-content: space-between; font-size: 8.5px; color: #94a3b8;">
-                <span>Ghost Trail</span><b id="val-jfq-cghost">${d.centerGhostTrail}%</b>
-              </div>
-              <input type="range" id="slider-jfq-cghost" min="0" max="95" value="${d.centerGhostTrail}" style="width: 100%;" />
-            </div>
-          </div>
-        </div>
-
-        <!-- 6. GLOBAL SPEED, PER-BEAT TIMING & 4 IMAGE PLACEHOLDER SLOTS -->
-        <div style="background: rgba(0,0,0,0.32); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">🖼️ 6. 4-Shot Media Slots & Hold Durations</span>
-            <label style="font-size: 9px; color: #94a3b8; display: flex; align-items: center; gap: 4px; cursor: pointer;">
-              <input type="checkbox" id="chk-jfq-captions" ${d.showCaptions ? 'checked' : ''} /> Show Exhibit Captions
-            </label>
-          </div>
-
-          <div>
-            <div style="display: flex; justify-content: space-between; font-size: 9.5px; color: #94a3b8;">
-              <span>Master Pacing / Speed Multiplier</span><b id="val-jfq-speed-mult" style="color:#38bdf8;">${Number(d.speedMultiplier).toFixed(2)}x</b>
-            </div>
-            <input type="range" id="slider-jfq-speed-mult" min="0.50" max="2.00" step="0.05" value="${d.speedMultiplier}" style="width: 100%;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 2px;">
-            ${[
-              { idx: 1, title: 'Beat 1: Camera Flash', url: d.image1Url, dur: d.beat1Duration },
-              { idx: 2, title: 'Beat 2: Left → Right', url: d.image2Url, dur: d.beat2Duration },
-              { idx: 3, title: 'Beat 3: Right → Left', url: d.image3Url, dur: d.beat3Duration },
-              { idx: 4, title: 'Beat 4: Sluggish Center', url: d.image4Url, dur: d.beat4Duration }
-            ].map(slot => `
-              <div style="background: rgba(15,23,42,0.7); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 6px; display: flex; flex-direction: column; gap: 5px;">
-                <div style="font-size: 9px; font-weight: 700; color: #e2e8f0; display: flex; justify-content: space-between;">
-                  <span>${slot.title}</span>
-                  <span id="val-jfq-b${slot.idx}-dur" style="color:#38bdf8;">${Number(slot.dur).toFixed(2)}s</span>
-                </div>
-                <div style="position: relative; height: 54px; border-radius: 4px; overflow: hidden; background: #020617; border: 1px solid rgba(255,255,255,0.08);">
-                  <img src="${slot.url}" style="width: 100%; height: 100%; object-fit: cover; display: block;" />
-                  <label style="position: absolute; inset: 0; background: rgba(2,6,23,0.62); opacity: 0; transition: opacity 0.15s; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 9px; font-weight: 700; color: #fff;" onmouseover="this.style.opacity=1" onmouseout="this.style.opacity=0">
-                    📁 Replace Image
-                    <input type="file" class="inp-jfq-slot-file" data-slot="${slot.idx}" accept="image/*" style="display: none;" />
-                  </label>
-                </div>
-                <input type="range" class="slider-jfq-beat-dur" data-slot="${slot.idx}" min="0.50" max="3.50" step="0.05" value="${slot.dur}" style="width: 100%;" title="Hold Duration (seconds)" />
-              </div>
-            `).join('')}
-          </div>
-        </div>
-
-        <!-- 7. INTERACTIVE SEQUENCE SCRUBBER -->
-        <div style="background: rgba(2,6,23,0.7); border: 1px solid rgba(56,189,248,0.25); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <div style="display: flex; justify-content: space-between; align-items: center;">
-            <span id="val-jfq-beat-badge" style="font-size: 9.5px; font-weight: 800; color: #38bdf8;">⏱️ BEAT 1: CAMERA FLASH</span>
-            <span id="val-jfq-playhead" style="font-family: monospace; font-size: 10px; color: #f8fafc;">0.00s</span>
-          </div>
-          <input type="range" id="slider-jfq-scrub" min="0" max="6.4" step="0.02" value="0" style="width: 100%;" />
-          <div style="display: flex; gap: 8px;">
-            <button type="button" id="btn-jfq-toggle-play" class="btn btn-secondary btn-sm" style="flex: 1; font-size: 10px; padding: 6px;">
-              ▶ Play Sequence
-            </button>
-            <button type="button" id="btn-jfq-reset" class="btn btn-secondary btn-sm" style="font-size: 10px; padding: 6px; color: #94a3b8;">
-              ↺ Reset
-            </button>
-          </div>
-        </div>
-
-      </div>
-    `;
-
-    wireFlashQuadControls(container, tplId);
+    const d = replaceLegacyPhotos({...DEFAULT_CONFIG, ...data});
+    const shell = container.closest('.rg-inspector-shell');
+    const target = key => shell?.querySelector(`.rg-tab-pane[data-pane="${key}"]`) || container;
+    container.replaceChildren();
+    for (const key of ['motion','look','effects']) {
+      const pane = target(key);
+      if (pane !== container) pane.querySelector('[data-jfq-inspector]')?.remove();
+    }
+    d.beatMotion ||= 'Directional';
+    d.beatTravel ??= 30;
+    d.beatFlashOpacity ??= 1;
+    for(let index=0;index<=5;index++){
+      d[`layer${index}Opacity`] ??= 100;
+      d[`layer${index}Blend`] ??= 'normal';
+    }
+    const esc = value => String(value ?? '').replace(/[&<>"']/g, char =>
+      ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[char]);
+    const range = (key, label, min, max, step = 1, unit = '') => `
+      <label class="rm-property"><span>${label}<output>${esc(d[key] ?? min)}${unit}</output></span>
+      <input type="range" data-jfq-field="${key}" min="${min}" max="${max}" step="${step}" value="${esc(d[key] ?? min)}" data-unit="${unit}"></label>`;
+    const toggle = (key, label) => `<label class="rm-property-toggle">${label}
+      <input type="checkbox" data-jfq-field="${key}" ${d[key] !== false ? 'checked' : ''}></label>`;
+    const choose = (key, label, items) => `<label class="rm-property"><span>${label}</span>
+      <select data-jfq-field="${key}">${items.map(item => {
+        const [value, text] = Array.isArray(item) ? item : [item, item];
+        return `<option value="${esc(value)}" ${d[key] === value ? 'selected' : ''}>${esc(text)}</option>`;
+      }).join('')}</select></label>`;
+    const color = (key,label) => window.tplBuildColorSwatchHtml?.(key,label,d[key]) || '';
+    const disclosure = (title,body) => `<details class="rm-jfq-disclosure"><summary>${title}</summary><div>${body}</div></details>`;
+    const layer = (index, name) => {
+      const num = (key, fallback) => d[key] ?? fallback;
+      const settings = range(`layer${index}Opacity`, 'Opacity', 0, 100, 1, '%') +
+        choose(`layer${index}Blend`, 'Blend mode', [['normal','Normal'],['screen','Screen'],['multiply','Multiply'],['overlay','Overlay'],['lighten','Lighten']]) +
+        `<label class="rm-property"><span>Layer order</span><input class="rg-input" type="number" data-jfq-field="layer${index}Z" value="${esc(num(`layer${index}Z`,index))}"></label>`;
+      const isBeat = index > 0 && index < 5;
+      const visible = toggle(index === 5 ? 'showFlashlightBeamCone' : `layer${index}Visible`, isBeat ? 'Show photo' : `Show ${name.toLowerCase()}`);
+      if (!isBeat) return disclosure(name,visible + settings);
+      return `<article class="rm-jfq-photo">
+        <img src="${esc(d[`image${index}Url`])}" alt="" loading="lazy">
+        <div class="rm-jfq-photo-title"><strong>${name}</strong>
+        <label class="rm-editor-action rm-action-upload">Replace<input aria-label="Replace photo for ${name}" type="file" accept="image/*" data-jfq-image="${index}"></label></div>
+        ${disclosure('Layer settings',visible + settings +
+          `<label class="rm-property"><span>Caption</span><input type="text" class="rg-input" data-jfq-field="img${index}Caption" value="${esc(d[`img${index}Caption`])}"></label>` +
+          range(`img${index}Scale`, 'Photo scale', .4, 3, .01, '×') +
+          range(`img${index}OffsetX`, 'Horizontal position', -100, 100, 1, '%') +
+          range(`img${index}OffsetY`, 'Vertical position', -100, 100, 1, '%'))}
+      </article>`;
+    };
+    const panels = {
+      content: `<div class="rm-jfq-photos">${[1,2,3,4].map(i=>layer(i,`Beat ${i}`)).join('')}</div>${layer(0,'Background')}`,
+      motion: choose('beatMotion','Beat movement',['Directional','Rise','Drop','Diagonal','Orbit']) +
+        '<div data-jfq-preview></div>' + range('beatTravel','Movement span',0,75,1,'%') +
+        range('speedMultiplier','Playback speed',.35,2.5,.05,'×') +
+        [1,2,3,4].map(i=>disclosure(`Beat ${i} timing`,range(`beat${i}Duration`,'Hold duration',.2,8,.05,' s') +
+          (i===2?range('ltrSpeed','Entrance duration',.1,2,.02,' s'):i===3?range('rtlSpeed','Entrance duration',.1,2,.02,' s'):i===4?
+            range('centerEmergenceDuration','Entrance duration',.4,2.5,.05,' s') + range('sluggishness','Ease',.15,.98,.02) +
+            range('centerStartScale','Starting scale',.1,1,.01,'×'):''))).join('') +
+        disclosure('Transition details',range('slideOvershoot','Overshoot',0,50,1,'%') + range('slideMotionBlur','Motion blur',0,28,1,' px') +
+          range('centerFocusPullBlur','Focus blur',0,40,1,' px') + range('centerGhostTrail','Ghost trail',0,100,1,'%')),
+      look: choose('layoutStyle','Photo layout',[['stack','Stack'],['push','Push'],['parallax','Parallax']]) +
+        range('photoBorderWidth','Photo border',0,16,1,' px') + color('photoBorderColor','Border color') +
+        toggle('showCaptions','Show captions') +
+        disclosure('Look presets',choose('moodPreset','Preset',[['genius','Warm editorial'],['expose','Cool strobe'],['burnout','Tungsten'],['forensic','Neutral documentary'],['nostalgic','Warm instant film']].filter(([key])=>Object.hasOwn(MOOD_PRESETS,key))) +
+          '<div data-jfq-look-preview></div>'),
+      effects: range('beatFlashOpacity','Flash opacity',0,1,.01) + color('flashColor','Flash color') +
+        range('flashBrilliance','Flash intensity',0,300,1,'%') + range('flashDecayDuration','Flash decay',.05,1.5,.01,' s') +
+        disclosure('Flash overlay',layer(5,'Flash overlay') + range('flashlightRadius','Beam size',20,100,1,'%') +
+          range('preFlashDip','Pre-flash dimming',0,100,1,'%') + range('retinalAfterimage','Afterimage',0,100,1,'%')) +
+        disclosure('Sound',choose('shutterSoundProfile','Shutter sound',[['slr_35mm','35 mm SLR'],['paparazzi_xenon','Xenon flash'],['polaroid_instant','Instant camera'],['vintage_bulb','Flashbulb'],['mirrorless_silent','Mirrorless']]) +
+          '<button type="button" class="rm-editor-action" data-jfq-audition>Audition shutter</button>' +
+          range('shutterVolume','Volume',0,150,5,'%') + range('shutterPitch','Pitch',.5,1.5,.01,'×') +
+          toggle('enableShutterSFX','Shutter sound') + toggle('enableSlideWhoosh','Slide sound') + toggle('enableSubSwell','Bass swell'))
+    };
+    const headings = {content:'Scene photos',motion:'Beat timing',look:'Photo appearance',effects:'Flash effects'};
+    const roots = Object.entries(panels).map(([key,body])=>{
+      const section=document.createElement('section');
+      section.className='rg-inspector-section rm-jfq-section';
+      section.dataset.jfqInspector=key;
+      section.dataset.rmAlwaysOpen='true';
+      section.innerHTML=`<div class="rg-section-header"><span class="rg-section-title">${headings[key]}</span></div>
+        <div class="rm-jfq-fields">${body}</div>`;
+      (key === 'content' ? container : target(key)).append(section);
+      return section;
+    });
+    function refresh(patch) {
+      Object.assign(d,patch);
+      window.tplSetContextualData?.(tplId,patch);
+      const stage=document.getElementById('tpl-modal-preview-stage');
+      if (stage) applyFlashQuadStateToDOM(stage,tplId,computeFlashQuadState(d,window.topCustomizerState?.currentTime || 0,false),d);
+      syncSamples();
+    }
+    const syncSamples = () => {
+      for (const root of roots) for (const sample of root.querySelectorAll('[data-jfq-preview],[data-jfq-look-preview]')) sample.refreshSample?.();
+    };
+    for (const root of roots) {
+      for (const image of root.querySelectorAll('.rm-jfq-photo img')) image.addEventListener('load',syncSamples);
+      for (const field of root.querySelectorAll('[data-jfq-field]')) {
+        field.addEventListener(field.tagName==='SELECT'?'change':'input',()=>{
+          const key=field.dataset.jfqField;
+          const value=field.type==='checkbox'?field.checked:['range','number'].includes(field.type)?field.valueAsNumber:field.value;
+          if (typeof value==='number'&&!Number.isFinite(value)) return;
+          if (key==='moodPreset'&&MOOD_PRESETS[value]) {
+            refresh(MOOD_PRESETS[value].settings);
+            window.tplBuildJaniFlashQuadInspector(container,d,tplId);
+            const preset=target('look').querySelector('[data-jfq-field="moodPreset"]');
+            if(preset){preset.closest('details').open=true;preset.focus();}
+            return;
+          }
+          const output=field.closest('label')?.querySelector('output');
+          if(output)output.textContent=value+field.dataset.unit;
+          refresh({[key]:value});
+        });
+      }
+      for (const field of root.querySelectorAll('[data-jfq-image]')) {
+        field.addEventListener('change',()=>{
+          const file=field.files?.[0];
+          if (!file) return;
+          const reader=new FileReader();
+          reader.onload=()=>{
+            if(!field.isConnected || typeof reader.result!=='string')return;
+            getCachedImage(reader.result);
+            field.closest('article').querySelector('img').src=reader.result;
+            refresh({[`image${field.dataset.jfqImage}Url`]:reader.result});
+          };
+          reader.readAsDataURL(file);
+        });
+      }
+      window.tplWireColorPickers?.(root,(key,hex)=>refresh({[key]:hex}));
+      root.querySelector('[data-jfq-audition]')?.addEventListener('click',()=>playPhotographSound(d.shutterSoundProfile,d.shutterVolume,d.shutterPitch));
+      for(const sample of root.querySelectorAll('[data-jfq-preview],[data-jfq-look-preview]')){
+        window.tplMountInspectorSample?.(sample,(ctx,width,height,progress)=>{
+          const length=computeFlashQuadState(d,0,false).totalCycle;
+          window.renderJaniFlashQuadCanvas(ctx,{fxScene:{entry:{contextualData:d}}},progress*length,width,height,false);
+        });
+      }
+    }
   };
-
-  function wireFlashQuadControls(container, tplId) {
-    if (!container) return;
-
-    function getData() {
-      return (typeof window.tplGetContextualData === 'function')
-        ? window.tplGetContextualData(tplId)
-        : Object.assign({}, DEFAULT_CONFIG);
-    }
-
-    function update(patch, reRenderInspector = false) {
-      if (typeof window.tplSetContextualData === 'function') {
-        window.tplSetContextualData(tplId, patch);
-      }
-      const cur = Object.assign({}, DEFAULT_CONFIG, getData(), patch);
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) {
-        const scrubEl = container.querySelector('#slider-jfq-scrub');
-        const tVal = scrubEl ? parseFloat(scrubEl.value) || 0 : 0;
-        const st = computeFlashQuadState(cur, tVal, false);
-        applyFlashQuadStateToDOM(stage, tplId, st, cur);
-      }
-      if (reRenderInspector && typeof window.tplRenderContextualInspector === 'function') {
-        window.tplRenderContextualInspector(tplId);
-      }
-    }
-
-    // 0. Layer Stack Handlers
-    container.querySelectorAll('.jfq-stack-row').forEach((row) => {
-      row.addEventListener('click', (e) => {
-        if (e.target.closest('button') || e.target.closest('label')) return;
-        const lid = row.getAttribute('data-lid');
-        const jumpMap = { b1: 0.15, b2: 1.85, b3: 3.15, b4: 4.85 };
-        if (jumpMap[lid] !== undefined) {
-          const sc = container.querySelector('#slider-jfq-scrub');
-          if (sc) sc.value = jumpMap[lid];
-        }
-        update({ selectedJfqLayer: lid }, true);
-      });
-    });
-    container.querySelectorAll('.jfq-stack-vis').forEach((btn) => {
-      btn.addEventListener('click', (e) => {
-        e.stopPropagation();
-        const vk = btn.getAttribute('data-viskey');
-        const cur = getData();
-        update({ [vk]: cur[vk] === false ? true : false }, true);
-      });
-    });
-    container.querySelector('#jfq-layer-blend-sel')?.addEventListener('change', (e) => {
-      const cur = getData();
-      const lid = cur.selectedJfqLayer || 'b1';
-      const bMap = { bg: 'layer0Blend', b1: 'layer1Blend', b2: 'layer2Blend', b3: 'layer3Blend', b4: 'layer4Blend', fx: 'layer5Blend' };
-      if (bMap[lid]) update({ [bMap[lid]]: e.target.value }, true);
-    });
-    container.querySelector('#jfq-layer-op-inp')?.addEventListener('input', (e) => {
-      const cur = getData();
-      const lid = cur.selectedJfqLayer || 'b1';
-      const oMap = { bg: 'layer0Opacity', b1: 'layer1Opacity', b2: 'layer2Opacity', b3: 'layer3Opacity', b4: 'layer4Opacity', fx: 'layer5Opacity' };
-      if (oMap[lid]) update({ [oMap[lid]]: clamp(parseInt(e.target.value, 10) || 0, 0, 100) }, false);
-    });
-    container.querySelector('#inp-jfq-lscale')?.addEventListener('input', (e) => {
-      const cur = getData();
-      const lid = cur.selectedJfqLayer || 'b1';
-      const sMap = { b1: 'img1Scale', b2: 'img2Scale', b3: 'img3Scale', b4: 'img4Scale' };
-      const v = parseFloat(e.target.value) || 1.0;
-      const lbl = container.querySelector('#val-jfq-lscale');
-      if (lbl) lbl.textContent = v.toFixed(2) + 'x';
-      if (sMap[lid]) update({ [sMap[lid]]: v }, false);
-    });
-    container.querySelector('#inp-jfq-lox')?.addEventListener('input', (e) => {
-      const cur = getData();
-      const lid = cur.selectedJfqLayer || 'b1';
-      const xMap = { b1: 'img1OffsetX', b2: 'img2OffsetX', b3: 'img3OffsetX', b4: 'img4OffsetX' };
-      const v = parseInt(e.target.value, 10) || 0;
-      const lbl = container.querySelector('#val-jfq-lox');
-      if (lbl) lbl.textContent = v + '%';
-      if (xMap[lid]) update({ [xMap[lid]]: v }, false);
-    });
-    container.querySelector('#inp-jfq-loy')?.addEventListener('input', (e) => {
-      const cur = getData();
-      const lid = cur.selectedJfqLayer || 'b1';
-      const yMap = { b1: 'img1OffsetY', b2: 'img2OffsetY', b3: 'img3OffsetY', b4: 'img4OffsetY' };
-      const v = parseInt(e.target.value, 10) || 0;
-      const lbl = container.querySelector('#val-jfq-loy');
-      if (lbl) lbl.textContent = v + '%';
-      if (yMap[lid]) update({ [yMap[lid]]: v }, false);
-    });
-
-    // 1. Psychological Mood Preset Buttons
-    container.querySelectorAll('.jfq-mood-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const moodId = btn.getAttribute('data-mood-id');
-        const preset = MOOD_PRESETS[moodId];
-        if (preset) {
-          update(Object.assign({}, preset.settings), true);
-          playPhotographSound(preset.settings.shutterSoundProfile, preset.settings.shutterVolume, preset.settings.shutterPitch);
-        }
-      });
-    });
-
-    // 2. Color Swatches & Picker
-    container.querySelectorAll('.jfq-color-swatch').forEach((sw) => {
-      sw.addEventListener('click', () => {
-        const hex = sw.getAttribute('data-color');
-        const picker = container.querySelector('#picker-jfq-flash-color');
-        if (picker) picker.value = hex;
-        update({ flashColor: hex }, true);
-      });
-    });
-    container.querySelector('#picker-jfq-flash-color')?.addEventListener('input', (e) => {
-      update({ flashColor: e.target.value });
-    });
-
-    // 3. Audition Shutter Sound Button & Profile Selector
-    container.querySelector('#btn-jfq-test-sound')?.addEventListener('click', () => {
-      const cur = getData();
-      playPhotographSound(cur.shutterSoundProfile || 'slr_35mm', cur.shutterVolume || 85, cur.shutterPitch || 1.0);
-    });
-    container.querySelector('#sel-jfq-sound-profile')?.addEventListener('change', (e) => {
-      const profile = e.target.value;
-      update({ shutterSoundProfile: profile });
-      const cur = getData();
-      playPhotographSound(profile, cur.shutterVolume || 85, cur.shutterPitch || 1.0);
-    });
-
-    // 4. Layout Mode Buttons
-    container.querySelectorAll('.jfq-layout-btn').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const layout = btn.getAttribute('data-layout');
-        update({ layoutStyle: layout }, true);
-      });
-    });
-
-    // 5. Range Sliders Helper
-    const d = getData();
-    const motionControls = document.createElement('div');
-    motionControls.innerHTML = `<label>Beat movement <select>${['Directional','Rise','Drop','Diagonal','Orbit'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
-      <label>Movement span <input data-motion-key="beatTravel" type="range" min="0" max="75" value="${d.beatTravel ?? 30}"></label>
-      <label>Flash opacity <input data-motion-key="beatFlashOpacity" type="range" min="0" max="1" step=".01" value="${d.beatFlashOpacity ?? 1}"></label>`;
-    container.prepend(motionControls);
-    const motionSelect = motionControls.querySelector('select');
-    motionSelect.value = d.beatMotion || 'Directional';
-    motionSelect.onchange = () => update({beatMotion: motionSelect.value});
-    motionControls.querySelectorAll('input').forEach(input => {
-      input.oninput = () => update({[input.dataset.motionKey]: Number(input.value)});
-    });
-    const bindSlider = (sel, valSel, key, fmt) => {
-      const el = container.querySelector(sel);
-      if (!el) return;
-      el.addEventListener('input', (e) => {
-        const num = parseFloat(e.target.value);
-        const label = container.querySelector(valSel);
-        if (label && fmt) label.textContent = fmt(num);
-        update({ [key]: num });
-      });
-    };
-
-    bindSlider('#slider-jfq-brilliance', '#val-jfq-brilliance', 'flashBrilliance', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-flash-decay', '#val-jfq-flash-decay', 'flashDecayDuration', v => `${v.toFixed(2)}s`);
-    bindSlider('#slider-jfq-cone-rad', '#val-jfq-cone-rad', 'flashlightRadius', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-predip', '#val-jfq-predip', 'preFlashDip', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-afterimage', '#val-jfq-afterimage', 'retinalAfterimage', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-sfx-vol', '#val-jfq-sfx-vol', 'shutterVolume', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-sfx-pitch', '#val-jfq-sfx-pitch', 'shutterPitch', v => `${v.toFixed(2)}x`);
-    bindSlider('#slider-jfq-ltr-speed', '#val-jfq-ltr-speed', 'ltrSpeed', v => `${v.toFixed(2)}s`);
-    bindSlider('#slider-jfq-rtl-speed', '#val-jfq-rtl-speed', 'rtlSpeed', v => `${v.toFixed(2)}s`);
-    bindSlider('#slider-jfq-overshoot', '#val-jfq-overshoot', 'slideOvershoot', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-mblur', '#val-jfq-mblur', 'slideMotionBlur', v => `${Math.round(v)}px`);
-    bindSlider('#slider-jfq-border', '#val-jfq-border', 'photoBorderWidth', v => `${Math.round(v)}px`);
-    bindSlider('#slider-jfq-sluggish', '#val-jfq-sluggish', 'sluggishness', v => `${Math.round(v * 100)}%`);
-    bindSlider('#slider-jfq-emerge-dur', '#val-jfq-emerge-dur', 'centerEmergenceDuration', v => `${v.toFixed(2)}s`);
-    bindSlider('#slider-jfq-cscale', '#val-jfq-cscale', 'centerStartScale', v => `${v.toFixed(2)}x`);
-    bindSlider('#slider-jfq-cblur', '#val-jfq-cblur', 'centerFocusPullBlur', v => `${Math.round(v)}px`);
-    bindSlider('#slider-jfq-cghost', '#val-jfq-cghost', 'centerGhostTrail', v => `${Math.round(v)}%`);
-    bindSlider('#slider-jfq-speed-mult', '#val-jfq-speed-mult', 'speedMultiplier', v => `${v.toFixed(2)}x`);
-
-    // 6. Checkboxes
-    const bindChk = (sel, key) => {
-      container.querySelector(sel)?.addEventListener('change', (e) => {
-        update({ [key]: e.target.checked });
-      });
-    };
-    bindChk('#chk-jfq-cone', 'showFlashlightBeamCone');
-    bindChk('#chk-jfq-sfx-shutter', 'enableShutterSFX');
-    bindChk('#chk-jfq-sfx-whoosh', 'enableSlideWhoosh');
-    bindChk('#chk-jfq-sfx-sub', 'enableSubSwell');
-    bindChk('#chk-jfq-captions', 'showCaptions');
-
-    // 7. Per-Beat Hold Duration Sliders & Image File Uploads
-    container.querySelectorAll('.slider-jfq-beat-dur').forEach((sl) => {
-      sl.addEventListener('input', (e) => {
-        const slot = e.target.getAttribute('data-slot');
-        const val = parseFloat(e.target.value);
-        const lbl = container.querySelector(`#val-jfq-b${slot}-dur`);
-        if (lbl) lbl.textContent = `${val.toFixed(2)}s`;
-        update({ [`beat${slot}Duration`]: val });
-      });
-    });
-
-    container.querySelectorAll('.inp-jfq-slot-file').forEach((inp) => {
-      inp.addEventListener('change', (e) => {
-        const file = e.target.files && e.target.files[0];
-        const slot = e.target.getAttribute('data-slot');
-        if (file && slot) {
-          const url = URL.createObjectURL(file);
-          getCachedImage(url);
-          update({ [`image${slot}Url`]: url }, true);
-        }
-      });
-    });
-
-    // 8. Scrubber & Play/Pause Preview
-    const scrub = container.querySelector('#slider-jfq-scrub');
-    const playheadVal = container.querySelector('#val-jfq-playhead');
-    const beatBadge = container.querySelector('#val-jfq-beat-badge');
-    const playBtn = container.querySelector('#btn-jfq-toggle-play');
-
-    let isPlaying = false;
-    let animId = null;
-    let playStart = 0;
-    let scrubOffset = 0;
-
-    const beatNames = {
-      1: '⏱️ BEAT 1: CAMERA FLASH & CONE',
-      2: '⏱️ BEAT 2: LEFT → RIGHT ENTRANCE',
-      3: '⏱️ BEAT 3: RIGHT → LEFT COUNTER',
-      4: '⏱️ BEAT 4: SLUGGISH CENTER EMERGE'
-    };
-
-    function renderAtTime(tVal, triggerAudio) {
-      if (playheadVal) playheadVal.textContent = `${tVal.toFixed(2)}s`;
-      const cur = Object.assign({}, DEFAULT_CONFIG, getData());
-      const st = computeFlashQuadState(cur, tVal, triggerAudio);
-      if (beatBadge) beatBadge.textContent = beatNames[st.activeBeat] || beatNames[1];
-      if (scrub) scrub.max = st.totalCycle.toFixed(2);
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      if (stage) {
-        applyFlashQuadStateToDOM(stage, tplId, st, cur);
-      }
-    }
-
-    scrub?.addEventListener('input', (e) => {
-      if (isPlaying) {
-        isPlaying = false;
-        if (playBtn) playBtn.textContent = '▶ Play Sequence';
-        cancelAnimationFrame(animId);
-      }
-      scrubOffset = parseFloat(e.target.value) || 0;
-      renderAtTime(scrubOffset, false);
-    });
-
-    playBtn?.addEventListener('click', () => {
-      isPlaying = !isPlaying;
-      if (isPlaying) {
-        playBtn.textContent = '⏸ Pause';
-        lastTriggeredBeat = -1;
-        playStart = performance.now() - scrubOffset * 1000;
-        const loop = () => {
-          if (!isPlaying) return;
-          const cur = Object.assign({}, DEFAULT_CONFIG, getData());
-          const stTmp = computeFlashQuadState(cur, 0, false);
-          const elapsed = ((performance.now() - playStart) / 1000) % stTmp.totalCycle;
-          scrubOffset = elapsed;
-          if (scrub) scrub.value = elapsed;
-          renderAtTime(elapsed, true);
-          animId = requestAnimationFrame(loop);
-        };
-        animId = requestAnimationFrame(loop);
-      } else {
-        playBtn.textContent = '▶ Play Sequence';
-        cancelAnimationFrame(animId);
-      }
-    });
-
-    container.querySelector('#btn-jfq-reset')?.addEventListener('click', () => {
-      update(Object.assign({}, DEFAULT_CONFIG), true);
-    });
-  }
 
   // Expose configuration & APIs globally
   window.JANI_FLASH_QUAD_CONFIG = DEFAULT_CONFIG;

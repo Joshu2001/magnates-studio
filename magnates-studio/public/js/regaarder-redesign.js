@@ -3771,7 +3771,7 @@
     }
     if (activeTplId === 'jani-flash-quad-sequence' && window.tplBuildJaniFlashQuadInspector) {
       const host = document.createElement('section');
-      host.className = 'rg-inspector-section';
+      host.className = 'rm-jfq-content';
       host.dataset.rmInspector = 'flash-quad';
       document.getElementById('tpl-modal-dynamic-controls')?.replaceChildren();
       panes.content.append(host);

@@ -804,3 +804,49 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 @supports (appearance: base-select) {
   #modal-top-template-customizer .rg-inspector-shell select { background-image:none !important; }
 }
+
+#modal-top-template-customizer .rm-jfq-content { min-width: 0; }
+#modal-top-template-customizer .rm-jfq-section:has(.rm-jfq-photos) {
+  padding: 12px;
+}
+#modal-top-template-customizer .rm-jfq-fields,
+#modal-top-template-customizer .rm-jfq-disclosure > div { display: grid; gap: 10px; min-width: 0; }
+#modal-top-template-customizer .rm-jfq-photos { display: grid; gap: 8px; }
+#modal-top-template-customizer .rm-jfq-photo {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+  padding: 7px;
+  border-radius: 8px;
+  border: 1px solid var(--rg-border,#30303d);
+}
+#modal-top-template-customizer .rm-jfq-photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16/7;
+  object-fit: cover;
+  border-radius: 5px;
+  background: var(--rg-bg-panel,#15151d);
+}
+#modal-top-template-customizer .rm-jfq-photo-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+#modal-top-template-customizer .rm-jfq-disclosure > summary {
+  cursor: pointer;
+  color: var(--rg-text-secondary,#c9c9d5);
+  font-size: 12px;
+  padding: 6px 0;
+}
+#modal-top-template-customizer .rm-jfq-disclosure[open] > div { padding-block: 5px; }
+#modal-top-template-customizer .rm-jfq-section .rm-property-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+#modal-top-template-customizer .rm-jfq-section .rg-input { width: 100%; box-sizing: border-box; }
+#modal-top-template-customizer .rm-jfq-section .rg-cp-panel { position: relative; inset: auto; width: 100%; box-sizing: border-box; }
