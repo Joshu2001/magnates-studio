@@ -5334,8 +5334,8 @@
               <input type="checkbox" class="ubg-fire-smoke" ${st.fireSmoke ? 'checked' : ''} style="accent-color:#f97316;cursor:pointer;" />
             </div>
             <div style="display:flex;gap:5px;padding-top:3px;">
-              <button type="button" class="ubg-dup-fire-btn" style="flex:1;padding:4px 6px;border-radius:6px;border:1px solid rgba(249,115,22,0.5);background:rgba(249,115,22,0.18);color:#fed7aa;font-size:9px;font-weight:700;cursor:pointer;">+ Duplicate Fire (${st.fireClones.length})</button>
-              ${st.fireClones.length ? `<button type="button" class="ubg-clear-clones-btn" style="padding:4px 7px;border-radius:6px;border:1px solid rgba(239,68,68,0.4);background:rgba(239,68,68,0.15);color:#fca5a5;font-size:9px;font-weight:700;cursor:pointer;">Clear</button>` : ''}
+              <button type="button" class="ubg-dup-fire-btn rm-editor-action rm-action-duplicate">Duplicate fire <span class="rm-action-count">${st.fireClones.length}</span></button>
+              ${st.fireClones.length ? `<button type="button" class="ubg-clear-clones-btn rm-editor-action">Clear copies</button>` : ''}
             </div>
           </div>
         ` : ''}
@@ -5724,9 +5724,9 @@
           <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
           <div style="display:flex;align-items:center;gap:4px;">
             ${(hasCustomMedia && data.bgMediaType !== 'video') ? `<button type="button" class="ubg-anim-upload-fire" style="font-size:9px;font-weight:800;padding:4px 7px;border-radius:5px;border:1px solid ${st.bgAnimateFire ? '#f97316' : 'rgba(249,115,22,0.45)'};background:${st.bgAnimateFire ? 'rgba(249,115,22,0.28)' : 'rgba(15,23,42,0.75)'};color:${st.bgAnimateFire ? '#fff' : '#fdba74'};cursor:pointer;white-space:nowrap;">${st.bgAnimateFire ? 'Fire Anim: ON' : 'Animate as Fire'}</button>` : ''}
-            <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: linear-gradient(135deg, #38bdf8, #818cf8); padding: 4px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
-              + Video / Image BG
-              <input type="file" class="ubg-file-input" accept="video/*,image/*" style="display: none;" />
+            <label class="rm-editor-action rm-action-upload">
+              Upload backdrop
+              <input type="file" class="ubg-file-input" accept="video/*,image/*" />
             </label>
           </div>
         </div>
@@ -16952,9 +16952,9 @@
               <span style="font-size: 10.5px; font-weight: 700; color: #fff;">Background Video / Image</span>
               <span style="font-size: 9px; color: #94a3b8;">${data.bgMedia ? 'Custom video/image active on stage' : 'Upload MP4/WebM video or photo backdrop'}</span>
             </div>
-            <label for="hz-upload-media" style="font-size: 10px; font-weight: 700; color: #0f172a; background: #facc15; padding: 5px 10px; border-radius: 6px; cursor: pointer;">
-              + Upload Video/Img
-              <input type="file" id="hz-upload-media" accept="video/*,image/*" style="display: none;" />
+            <label for="hz-upload-media" class="rm-editor-action rm-action-upload">
+              Upload backdrop
+              <input type="file" id="hz-upload-media" accept="video/*,image/*" />
             </label>
           </div>
 
@@ -17272,9 +17272,9 @@
           <div style="display: flex; align-items: center; justify-content: space-between;">
             <span style="font-size: 10px; font-weight: 700; color: #cbd5e1;">Interview Footage / Photo</span>
             <div style="display: flex; gap: 5px;">
-              <label style="font-size: 9.5px; font-weight: 800; color: #ffffff; background: #ef4444; padding: 5px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
-                + Upload Footage
-                <input type="file" id="interview-up-photo" accept="image/*,video/*" style="display:none;" />
+              <label class="rm-editor-action rm-action-upload">
+                Upload footage
+                <input type="file" id="interview-up-photo" accept="image/*,video/*" />
               </label>
             </div>
           </div>
@@ -17339,9 +17339,9 @@
               <span style="font-size: 8.5px; color: #94a3b8;">Upload any portrait \u2014 auto-cutout removes background</span>
             </div>
             <div style="display: flex; gap: 5px;">
-              <label style="font-size: 9.5px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 5px 9px; border-radius: 5px; cursor: pointer; white-space: nowrap;">
-                + Upload Photo
-                <input type="file" id="ceo-up-photo" accept="image/*" style="display:none;" />
+              <label class="rm-editor-action rm-action-upload">
+                Upload photo
+                <input type="file" id="ceo-up-photo" accept="image/*" />
               </label>
               <button type="button" id="ceo-btn-cutout" style="font-size: 9.5px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.4); padding: 5px 8px; border-radius: 5px; cursor: pointer; white-space: nowrap;" title="Run Subject Cutout Isolation">\u2702\ufe0f Auto-Cutout</button>
             </div>
@@ -18134,9 +18134,9 @@
           <div style="display: flex; flex-direction: column; gap: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Foreground Cutout Subject</span>
-              <label style="font-size: 8.5px; font-weight: 700; color: #38bdf8; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.4); padding: 2px 6px; border-radius: 3px; cursor: pointer;">
-                + Upload Cutout
-                <input type="file" id="zb-up-cutout" accept="image/*" style="display:none;" />
+              <label class="rm-editor-action rm-action-upload">
+                Upload cutout
+                <input type="file" id="zb-up-cutout" accept="image/*" />
               </label>
             </div>
             <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
@@ -18156,9 +18156,9 @@
           <div style="display: flex; flex-direction: column; gap: 4px;">
             <div style="display: flex; justify-content: space-between; align-items: center;">
               <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Background Scene (Radial Blur Pass)</span>
-              <label style="font-size: 8.5px; font-weight: 700; color: #fbbf24; background: rgba(245,158,11,0.15); border: 1px solid rgba(245,158,11,0.4); padding: 2px 6px; border-radius: 3px; cursor: pointer;">
-                + Upload Scene
-                <input type="file" id="zb-up-scene" accept="image/*" style="display:none;" />
+              <label class="rm-editor-action rm-action-upload">
+                Upload scene
+                <input type="file" id="zb-up-scene" accept="image/*" />
               </label>
             </div>
             <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px;">
@@ -21023,8 +21023,8 @@
               <span style="font-weight:700;color:#fed7aa;">Fire Animator</span>
               <div style="display:flex;gap:4px;">
                 ${(cur.bgMediaUrl && cur.bgMediaType !== 'video') ? `<button type="button" id="sbt-anim-up" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur.bgAnimateFire?'#f97316':'rgba(255,255,255,0.16)'};background:${cur.bgAnimateFire?'rgba(249,115,22,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">${cur.bgAnimateFire?'Uploaded: ON':'Animate Upload'}</button>` : ''}
-                <button type="button" id="sbt-fire-rep-tog" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur.fxFireReplica?'#f97316':'rgba(255,255,255,0.16)'};background:${cur.fxFireReplica?'rgba(249,115,22,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Replica</button>
-                <button type="button" id="sbt-fire-shd-tog" style="padding:3px 7px;border-radius:5px;border:1px solid ${cur.fxFire?'#f97316':'rgba(255,255,255,0.16)'};background:${cur.fxFire?'rgba(249,115,22,0.28)':'transparent'};color:#fff;font-size:9.5px;font-weight:700;cursor:pointer;">Shader</button>
+                <button type="button" id="sbt-fire-rep-tog" class="rm-editor-action rm-action-mode" aria-pressed="${cur.fxFireReplica}">Replica</button>
+                <button type="button" id="sbt-fire-shd-tog" class="rm-editor-action rm-action-mode" aria-pressed="${cur.fxFire}">Shader</button>
               </div>
             </div>
             <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
