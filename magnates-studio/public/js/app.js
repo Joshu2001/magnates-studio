@@ -27095,7 +27095,7 @@ const EFFECT_TEMPLATES_DATA = [
     origCategory: '3D Spatial',
     badge: 'REGAARDER MOTION 003',
     difficulty: 'Pro Suite',
-    timeToApply: '12 sec',
+    timeToApply: '19 sec',
     previewGradient: 'linear-gradient(135deg, rgba(11, 36, 48, 0.96), rgba(7, 9, 11, 0.98))',
     description: 'Archival crowd parting to reveal a 3D pedestal pull-back and rising silhouette.',
     tags: ['Archival', 'Crowd Parting', 'Pedestal Pull', 'Silhouette Rise', 'Documentary'],
@@ -31781,12 +31781,12 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (fxContainer && tplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine) {
     fxContainer.style.display = 'block';
     const data = window.tplGetContextualData?.(tplId);
-    window.ArchivalPedestalEngine.mountStage(fxContainer, data, 12);
-    const step = time => window.ArchivalPedestalEngine.stepStage(fxContainer, time, data, 12);
+    window.ArchivalPedestalEngine.mountStage(fxContainer, data, 19);
+    const step = time => window.ArchivalPedestalEngine.stepStage(fxContainer, time, data, 19);
     if (manual) return step;
     const start = performance.now();
     const animate = now => {
-      step(((now - start) / 1000) % 12);
+      step(((now - start) / 1000) % 19);
       activeHoverAnimFrame = requestAnimationFrame(animate);
     };
     activeHoverAnimFrame = requestAnimationFrame(animate);
@@ -39053,7 +39053,7 @@ function renderTopTemplatePreviewStage() {
     activeHoverAnimFrame = null;
     hoverBridgeActive = false;
     hoverExternalT = null;
-    window.ArchivalPedestalEngine.mountStage(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 12);
+    window.ArchivalPedestalEngine.mountStage(stage, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 19);
     return;
   }
   if (tplId === 'region-spotlight' && window.RegionSpotlightEngine) {
@@ -40577,7 +40577,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
   if (tplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine) {
     window.ArchivalPedestalEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),
-      localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 12);
+      localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 19);
   }
   if (tplId === 'region-spotlight' && window.RegionSpotlightEngine) {
     window.RegionSpotlightEngine.stepStage(document.getElementById('tpl-modal-preview-stage'),

@@ -164,13 +164,41 @@
     ctx.fillRect(0, 0, 960, 540);
   }
 
+  const GROUP_TRACK = {
+    scale: [-0.023076923076923096, 0.8236538461538464],
+    patchX: [0.2587412587412657, 306.7173659673659],
+    patchY: [0.9060939060939075, -17.284715284715315, 123.83872377622397],
+    sourcePatch: [550, 55, 705, 230]
+  };
+  const evalPoly = (v, x) => v.reduce((a, b) => a * x + b, 0);
+  function groupPose(t, amount = 1) {
+    const poseAt = (at) => {
+      const s = evalPoly(GROUP_TRACK.scale, at);
+      return {
+        scale: s,
+        x: evalPoly(GROUP_TRACK.patchX, at) - GROUP_TRACK.sourcePatch[0] * s,
+        y: evalPoly(GROUP_TRACK.patchY, at) - GROUP_TRACK.sourcePatch[1] * s
+      };
+    };
+    const start = poseAt(5.67);
+    const p = poseAt(clamp(t, 5.67, 11.25));
+    const q = clamp((t - 11.25) / 1.55, 0, 1);
+    p.y -= 24 * q * q * (3 - 2 * q);
+    return {
+      scale: start.scale + (p.scale - start.scale) * amount,
+      x: start.x + (p.x - start.x) * amount,
+      y: start.y + (p.y - start.y) * amount
+    };
+  }
+
   function renderFrame(ctx, canvasW, canvasH, rawCfg, tSec, totalDuration) {
     const cfg = getConfig(rawCfg);
-    const dur = Math.max(2, Number(totalDuration) || 12);
-    // Map 0..dur cleanly onto 0..25.8s (cuts right after the silhouette rises & freezes)
+    const dur = Math.max(2, Number(totalDuration) || 19);
     const mSpd = Math.max(0.3, Number(cfg.motionSpeed) || 1.0);
-    const norm = clamp((Number(tSec) || 0) / dur, 0, 1);
-    const t = clamp(norm * 25.8 * mSpd, 0, 25.8);
+    const rawT = clamp((Number(tSec) || 0) * mSpd, 0, dur);
+    const norm = clamp(rawT / dur, 0, 1);
+    // Natural 1:1 speed for archival (0..13s), then smooth room pull-back + silhouette freeze (13..19s -> 13..25.8s)
+    const t = rawT <= 13 ? rawT : (13 + ((rawT - 13) / Math.max(1, dur - 13)) * 12.8);
 
     ctx.save();
     ctx.scale(canvasW / 960, canvasH / 540);
@@ -225,68 +253,47 @@
 
         const grpIm = getImage('celebrationGroup', cfg);
         if (grpIm && grpIm.complete && (grpIm.naturalWidth || grpIm.width)) {
-          const poseScale = (1 + 0.04 * q) * 1.5;
+          const pose = groupPose(t, cfg.parallax ?? 1);
           ctx.save();
-          ctx.translate(480, 270);
-          ctx.scale(poseScale / 1.5, poseScale / 1.5);
+          ctx.translate(pose.x * 1.5, pose.y * 1.5);
+          ctx.scale(pose.scale * 1.5, pose.scale * 1.5);
+          ctx.translate(620, 620);
           ctx.rotate((q * 0.35 * Math.PI) / 180);
-          ctx.drawImage(grpIm, -480, -270, 960, 540);
+          ctx.translate(-620, -620);
+          ctx.drawImage(grpIm, 0, 0, 1200, 675);
           ctx.restore();
         }
       }
       drawParticles(ctx, t, cfg);
       drawVignette(ctx, 0.15);
     } else {
-      // Scene 2 & 3: Pedestal Retreat + Rear Silhouette Freeze
+      // Scene 2 & 3: Spotlight Room Retreat + Rear Silhouette Freeze (no pedestal, boot, money, or rocks)
       ctx.fillStyle = '#12394c';
       ctx.fillRect(0, 0, 960, 540);
 
       const elapsed = clamp(t - 13, 0, 9);
       const retreat = (1 - Math.exp(-elapsed * 0.5)) / (1 - Math.exp(-4.5));
-      const z = 1 + (1 - retreat) * 4 * ((cfg.cameraDolly ?? 0.42) / 0.42) * mInt;
+      const z = 1 + (1 - retreat) * 2.2 * ((cfg.cameraDolly ?? 0.42) / 0.42) * mInt;
 
-      const desat = progress(t, 23, 26.8) * 0.94;
-      const dim = progress(t, 23, 27) * 0.4;
-      coverPlate(ctx, getImage('showcase', cfg), 1.05 + (z - 1) * 0.08, 0, 0, {
+      const desat = progress(t, 20.5, 24.5) * 0.94;
+      const dim = progress(t, 20.5, 24.8) * 0.4;
+      coverPlate(ctx, getImage('showcase', cfg), 1.05 + (z - 1) * 0.14, 0, 0, {
         filter: `saturate(${1 - desat}) brightness(${1 - dim})`
       });
 
       ctx.save();
-      ctx.translate(480, lerp(300, 312, retreat));
-      ctx.scale(z, z);
-      ctx.translate(-480, -322);
-
-      const g = ctx.createRadialGradient(480, 310, 3, 480, 310, 160);
-      g.addColorStop(0, 'rgba(220,250,255,0.32)');
+      const g = ctx.createRadialGradient(480, 310, 3, 480, 310, 200);
+      g.addColorStop(0, 'rgba(220,250,255,0.28)');
       g.addColorStop(1, 'rgba(200,250,255,0)');
       ctx.fillStyle = g;
-      ctx.fillRect(300, 120, 360, 370);
-
-      if (cfg.showMoneyAndBanks) {
-        const enter = (key, start, x, y, w, opt = {}) => {
-          const q = progress(t, start, start + 1.2);
-          if (q <= 0) return;
-          drawLayer(ctx, key, cfg, x, y + (1 - q) * 120, w, 0, opt);
-        };
-        enter('moneyLeft', 14.8, 115, 332, 235, { shadow: 7, blur: 0.2 });
-        enter('moneyRight', 15.8, 845, 335, 220, { mirrorX: true, shadow: 7, blur: 0.2 });
-        enter('bankLeft', 16.4, 480, 460, 1500, { mirrorX: true });
-        enter('bankFront', 17.4, 480, 440, 1500);
-      }
-
-      drawLayer(ctx, 'pedestal', cfg, 480, 381, 380, 0, { shadow: (cfg.glow ?? 0.72) * 4, shadowColor: cfg.glowColor || '#21CAFF' });
-      ctx.fillStyle = 'rgba(0,6,20,0.28)';
-      ctx.beginPath();
-      ctx.ellipse(480, 343, 53, 3.5, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawLayer(ctx, 'boot', cfg, 480, 322, 105, 0, { aspect: 0.42, shadow: (cfg.glow ?? 0.72) * 8, shadowColor: cfg.glowColor || '#21CAFF' });
+      ctx.fillRect(260, 100, 440, 400);
       ctx.restore();
 
       // Beat 3: Silhouette rising & freezing
-      if (cfg.showSilhouette && t > 23) {
-        const q = progress(t, 23, 25.7);
-        const d = progress(t, 26.8, 28.8);
-        ctx.fillStyle = cfg.tintColor ? `${cfg.tintColor}28` : `rgba(100,0,8,${progress(t, 23.5, 27) * 0.16})`;
+      if (cfg.showSilhouette && t > 18.5) {
+        const q = progress(t, 18.5, 22.8);
+        const d = progress(t, 23.2, 25.4);
+        ctx.fillStyle = cfg.tintColor ? `${cfg.tintColor}28` : `rgba(100,0,8,${progress(t, 19.5, 24) * 0.16})`;
         ctx.fillRect(0, 0, 960, 540);
         drawLayer(ctx, 'observer', cfg, lerp(-140, 110, q) - d * 45, 360, 680 * (cfg.parallax || 1), 0, {
           opacity: q,
@@ -440,12 +447,12 @@
     // --- CONTENT TAB ---
     panes.content.innerHTML = `
       <div class="rg-inspector-section">
-        <div class="rg-inspector-label">Jump to Scene Beat (12s)</div>
+        <div class="rg-inspector-label">Jump to Scene Beat (19s)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
           ${[
-            { t: 1.2, lbl: '01 Archive' },
-            { t: 6.8, lbl: '02 Pedestal' },
-            { t: 11.0, lbl: '03 Silhouette' }
+            { t: 2.0, lbl: '01 Archive' },
+            { t: 9.0, lbl: '02 Crowd 2.5D' },
+            { t: 16.0, lbl: '03 Silhouette' }
           ].map((b) => `
             <button type="button" class="ap-beat-btn" data-t="${b.t}" style="padding:7px 6px;border-radius:9px;border:1px solid rgba(155,107,255,0.35);background:rgba(130,60,240,0.14);color:#e9d5ff;font-size:11px;font-weight:600;cursor:pointer;">${b.lbl}</button>
           `).join('')}
@@ -477,8 +484,8 @@
         <div style="display:flex;flex-direction:column;gap:8px;">
           ${[
             { key: 'trophy', name: 'Archival Photo', sub: 'Beat 1 · Establishing Plate' },
-            { key: 'celebrationGroup', name: 'Archival Crowd Cutout', sub: 'Beat 1 · Foreground Trio' },
-            { key: 'boot', name: 'Pedestal Product', sub: 'Beat 2 · Hero Shoe Cutout' },
+            { key: 'celebrationGroup', name: 'Archival Crowd Cutout', sub: 'Beat 1 · 2.5D Foreground Trio' },
+            { key: 'showcase', name: 'Spotlight Room', sub: 'Beat 2 · Room Backdrop' },
             { key: 'observer', name: 'Rising Silhouette', sub: 'Beat 3 · Rear Observer' }
           ].map((l) => {
             const thumbSrc = cfg.customUrls?.[l.key] || (ASSET_BASE + ASSET_FILES[l.key]);
@@ -507,10 +514,6 @@
           <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer;">
             <span>Crowd parting transition</span>
             <span class="rs-switch"><input id="ap-chk-occ" type="checkbox" ${cfg.occlusion ? 'checked' : ''} /><span class="rs-switch-track"></span></span>
-          </label>
-          <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer;">
-            <span>Money &amp; bank reveals</span>
-            <span class="rs-switch"><input id="ap-chk-money" type="checkbox" ${cfg.showMoneyAndBanks ? 'checked' : ''} /><span class="rs-switch-track"></span></span>
           </label>
           <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;cursor:pointer;">
             <span>Silhouette freeze rise</span>
