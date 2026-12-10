@@ -14,7 +14,6 @@
 
   const CHAPTER_TEMPLATE_IDS = [
     'regaarder-pele-pact-chapter',
-    'regaarder-minute16-chapter',
     'regaarder-minute17-chapter',
     'regaarder-final-chapter',
     'regaarder-full-documentary'

@@ -3761,6 +3761,10 @@
       window.tplBuildOriginsSlowRevealRegaarderPanes(panes, advDrawer, universalShellRefs);
       return;
     }
+    if (activeTplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine?.inspectorPanes) {
+      window.ArchivalPedestalEngine.inspectorPanes(panes);
+      return;
+    }
     if (window.REGAARDER_CHAPTER_TEMPLATE_IDS && window.REGAARDER_CHAPTER_TEMPLATE_IDS.includes(activeTplId) && typeof window.tplBuildRegaarderChapterRegaarderPanes === 'function') {
       const p = window.tplBuildRegaarderChapterRegaarderPanes(activeTplId);
       if (p) {
@@ -3813,10 +3817,6 @@
     }
     if (activeTplId === 'region-spotlight' && window.RegionSpotlightEngine?.inspectorPanes) {
       window.RegionSpotlightEngine.inspectorPanes(panes);
-      return;
-    }
-    if (activeTplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine?.inspectorPanes) {
-      window.ArchivalPedestalEngine.inspectorPanes(panes);
       return;
     }
     if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
