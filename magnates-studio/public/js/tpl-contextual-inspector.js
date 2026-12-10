@@ -112,6 +112,7 @@
 
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
+    'region-spotlight': Object.assign({ region: 'United States of America', scope: 'auto', label: '', eyebrow: 'SPOTLIGHT', lookPreset: 'cartographic', accentColor: '#E8543A' }, window.RegionSpotlightEngine?.DEFAULTS || {}),
     'blur-reveal': window.ImageReveal.defaults('blur-reveal'),
     'pixel-reveal': window.ImageReveal.defaults('pixel-reveal'),
     'cinematic-trailer-titles': { cards: [], solo: null },

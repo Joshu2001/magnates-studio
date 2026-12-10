@@ -3811,6 +3811,10 @@
       window.AureateChronicle3D.inspectorPanes(activeTplId, panes);
       return;
     }
+    if (activeTplId === 'region-spotlight' && window.RegionSpotlightEngine?.inspectorPanes) {
+      window.RegionSpotlightEngine.inspectorPanes(panes);
+      return;
+    }
     if (activeTplId === 'corporate-logo-wall' && window.CorporateLogoWall?.inspectorPanes) {
       window.CorporateLogoWall.inspectorPanes(panes,advDrawer);return;
     }
@@ -5285,6 +5289,10 @@
       }
       if (String(state.objectKey || '').startsWith('ac3d_') && typeof window.applyAureateChronicleToolbarAction === 'function') {
         window.applyAureateChronicleToolbarAction('color', state.objectKey, hex);
+        return;
+      }
+      if (String(state.objectKey || '').startsWith('rs_') && typeof window.applyRegionSpotlightToolbarAction === 'function') {
+        window.applyRegionSpotlightToolbarAction('color', state.objectKey, hex);
         return;
       }
 

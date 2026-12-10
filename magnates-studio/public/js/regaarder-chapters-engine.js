@@ -56,9 +56,9 @@
     },
     'regaarder-minute16-chapter': {
       key: 'minute16',
-      title: 'Minute 16 · Shipments & Warehouse',
-      subtitle: '16:00–17:00 · V123 Documentary Sequence',
-      duration: 60,
+      title: 'Shoe Pedestal & Cargo',
+      subtitle: '15s · V123 Documentary Sequence',
+      duration: 15,
       ready: false,
       loading: false,
       mod: null,
@@ -66,12 +66,12 @@
       config: null,
       defaults: null,
       scenes: [
-        { id: 'victory', start: 0, end: 13, label: '01 Archival Victory' },
-        { id: 'showcase', start: 13, end: 23, label: '02 Shoe Pedestal' },
-        { id: 'observer', start: 23, end: 29, label: '03 Rear Observer' },
-        { id: 'rivalry', start: 29, end: 44.4, label: '04 Rivalry Ships' },
-        { id: 'warehouse', start: 44.4, end: 56.7, label: '05 Warehouse Accusations' },
-        { id: 'confrontation', start: 56.7, end: 60, label: '06 Confrontation' }
+        { id: 'victory', start: 0, end: 3.25, label: '01 Archival Victory' },
+        { id: 'showcase', start: 3.25, end: 5.75, label: '02 Shoe Pedestal' },
+        { id: 'observer', start: 5.75, end: 7.25, label: '03 Rear Observer' },
+        { id: 'rivalry', start: 7.25, end: 11.1, label: '04 Rivalry Ships' },
+        { id: 'warehouse', start: 11.1, end: 14.1, label: '05 Warehouse Accusations' },
+        { id: 'confrontation', start: 14.1, end: 15, label: '06 Confrontation' }
       ],
       selectedLayer: 'boot',
       stageObjects: [
@@ -595,7 +595,7 @@
         if (templateId === 'regaarder-pele-pact-chapter') {
           trackedPaint(ctx,rt,()=>rt.mod.paintPele(ctx, t, rt.media, rt.config));
         } else if (templateId === 'regaarder-minute16-chapter') {
-          trackedPaint(ctx,rt,()=>rt.mod.paintMinute16(ctx, t, rt.media, rt.config));
+          trackedPaint(ctx,rt,()=>rt.mod.paintMinute16(ctx, t * 4, rt.media, rt.config));
         } else if (templateId === 'regaarder-minute17-chapter') {
           trackedPaint(ctx,rt,()=>rt.mod.paintMinute17(ctx, t, rt.media, rt.config));
         } else if (templateId === 'regaarder-final-chapter') {
@@ -1344,16 +1344,16 @@
         <div class="rg-section-body">
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Playback Pace</label><span class="rg-ctrl-val">${Number(cfg.speed ?? 1).toFixed(2)}×</span></div>
-            <input type="range" class="rg-range" min="0.2" max="2.5" step="0.05" value="${cfg.speed ?? 1}" data-ch-num="speed">
+            <input type="range" class="rs-pill-slider rg-range" min="0.2" max="2.5" step="0.05" value="${cfg.speed ?? 1}" data-ch-num="speed">
           </div>
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Parallax & Depth Motion</label><span class="rg-ctrl-val">${Number(cfg.parallax ?? cfg.travel ?? 1).toFixed(2)}</span></div>
-            <input type="range" class="rg-range" min="0" max="2" step="0.05" value="${cfg.parallax ?? cfg.travel ?? 1}" data-ch-num="${'parallax' in cfg ? 'parallax' : 'travel'}">
+            <input type="range" class="rs-pill-slider rg-range" min="0" max="2" step="0.05" value="${cfg.parallax ?? cfg.travel ?? 1}" data-ch-num="${'parallax' in cfg ? 'parallax' : 'travel'}">
           </div>
           <div class="rg-ctrl-row">
-            <label class="rg-ctrl-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input type="checkbox" data-ch-bool="reverse" ${cfg.reverse ? 'checked' : ''}>
+            <label class="rg-ctrl-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
               <span>Reverse Sequence Playback</span>
+              <span class="rs-switch"><input type="checkbox" data-ch-bool="reverse" ${cfg.reverse ? 'checked' : ''}><span class="rs-switch-track"></span></span>
             </label>
           </div>
         </div>
@@ -1364,29 +1364,29 @@
         <div class="rg-section-body">
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Offset X (px)</label><span class="rg-ctrl-val">${curLayer.x || 0}</span></div>
-            <input type="range" class="rg-range" min="-600" max="600" step="2" value="${curLayer.x || 0}" data-ch-layer-num="x">
+            <input type="range" class="rs-pill-slider rg-range" min="-600" max="600" step="2" value="${curLayer.x || 0}" data-ch-layer-num="x">
           </div>
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Offset Y (px)</label><span class="rg-ctrl-val">${curLayer.y || 0}</span></div>
-            <input type="range" class="rg-range" min="-450" max="450" step="2" value="${curLayer.y || 0}" data-ch-layer-num="y">
+            <input type="range" class="rs-pill-slider rg-range" min="-450" max="450" step="2" value="${curLayer.y || 0}" data-ch-layer-num="y">
           </div>
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Z Translation (2.5D)</label><span class="rg-ctrl-val">${Math.round(curLayer.zDepth || 0)}</span></div>
-            <input type="range" class="rg-range" min="-500" max="300" step="5" value="${curLayer.zDepth || 0}" data-ch-layer-num="zDepth">
+            <input type="range" class="rs-pill-slider rg-range" min="-500" max="300" step="5" value="${curLayer.zDepth || 0}" data-ch-layer-num="zDepth">
           </div>
           <div class="rg-ctrl-row">
-            <label class="rg-ctrl-label" style="display:flex;align-items:center;gap:8px;cursor:pointer;">
-              <input type="checkbox" data-ch-layer-bool="autoScale" ${curLayer.autoScale !== false ? 'checked' : ''}>
+            <label class="rg-ctrl-label" style="display:flex;align-items:center;justify-content:space-between;cursor:pointer;">
               <span>Auto-Fill Scale on Z-Depth</span>
+              <span class="rs-switch"><input type="checkbox" data-ch-layer-bool="autoScale" ${curLayer.autoScale !== false ? 'checked' : ''}><span class="rs-switch-track"></span></span>
             </label>
           </div>
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Scale Multiplier</label><span class="rg-ctrl-val">${Number(curLayer.scale ?? 1).toFixed(2)}×</span></div>
-            <input type="range" class="rg-range" min="0.15" max="3" step="0.02" value="${curLayer.scale ?? 1}" data-ch-layer-num="scale">
+            <input type="range" class="rs-pill-slider rg-range" min="0.15" max="3" step="0.02" value="${curLayer.scale ?? 1}" data-ch-layer-num="scale">
           </div>
           <div class="rg-ctrl-row">
             <div class="rg-ctrl-top"><label class="rg-ctrl-label">Rotation (°)</label><span class="rg-ctrl-val">${curLayer.rotation || 0}°</span></div>
-            <input type="range" class="rg-range" min="-180" max="180" step="1" value="${curLayer.rotation || 0}" data-ch-layer-num="rotation">
+            <input type="range" class="rs-pill-slider rg-range" min="-180" max="180" step="1" value="${curLayer.rotation || 0}" data-ch-layer-num="rotation">
           </div>
         </div>
       </div>
