@@ -1770,6 +1770,7 @@
     });
 
     // 5. Range Sliders Helper
+    const d = getData();
     const motionControls = document.createElement('div');
     motionControls.innerHTML = `<label>Beat movement <select>${['Directional','Rise','Drop','Diagonal','Orbit'].map(mode => '<option>'+mode+'</option>').join('')}</select></label>
       <label>Movement span <input data-motion-key="beatTravel" type="range" min="0" max="75" value="${d.beatTravel ?? 30}"></label>

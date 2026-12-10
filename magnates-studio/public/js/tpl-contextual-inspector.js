@@ -112,6 +112,8 @@
 
   // --- 1. DEFAULT DATA CONFIGURATIONS FOR ALL 50 EXTRACTED TEMPLATES ---
   const DEFAULTS = {
+    'anim-dark-spotlight': {spotSize:175,spotFeather:26,dimOpacity:.86},
+    'spotlight-lens-sweep': {spotSize:175,spotFeather:26,dimOpacity:.86},
     'regaarder-minute16-chapter': Object.assign({ cameraMotion: 'pedestal-retreat', motionSpeed: 1, motionIntensity: 1, cameraDolly: 0.42, parallax: 1, ambientStrength: 1, glow: 0.72, grain: 0.025, snow: 0.65, occlusion: true, showMoneyAndBanks: true, showSilhouette: true, vignette: 0.22 }, window.ArchivalPedestalEngine?.DEFAULTS || {}),
     'region-spotlight': Object.assign({ region: 'United States of America', scope: 'auto', label: '', eyebrow: 'SPOTLIGHT', lookPreset: 'cartographic', accentColor: '#E8543A' }, window.RegionSpotlightEngine?.DEFAULTS || {}),
     'blur-reveal': window.ImageReveal.defaults('blur-reveal'),
@@ -11976,7 +11978,8 @@
       return;
     }
     if (tplId === 'jani-flash-quad-sequence') {
-      const container = document.getElementById('tpl-modal-dynamic-controls');
+      const container = targetEl || document.querySelector('#modal-top-template-customizer [data-rm-inspector="flash-quad"]')
+        || document.getElementById('tpl-modal-dynamic-controls');
       const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
       const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
       const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
@@ -17626,17 +17629,19 @@
         const kf = kfs[selIdx];
         const canUndo = window.__spUndoStack.length > 0;
         const canRedo = window.__spRedoStack.length > 0;
-        const secEl = container.querySelector('.rg-custom-layer-inspector') || container;
+        const secEl = document.querySelector(`#modal-top-template-customizer .rg-tab-pane [data-spotlight-template="${tplId}"]`)
+          || container.querySelector('.rg-custom-layer-inspector') || container;
         const html = `
-        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-custom-layer-inspector rg-inspector-section" data-spotlight-template="${tplId}" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
           <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Spotlight Journey &amp; Keyframes</span>
+            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Spotlight path and keyframes</span>
             <div style="display:flex;gap:4px;">
               <button type="button" id="sp-undo" ${canUndo ? '' : 'disabled'} title="Undo Keyframe" style="padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:${canUndo ? '#fff' : '#64748b'};font-size:10px;font-weight:700;cursor:${canUndo ? 'pointer' : 'default'};">Undo</button>
               <button type="button" id="sp-redo" ${canRedo ? '' : 'disabled'} title="Redo Keyframe" style="padding:3px 7px;border-radius:5px;border:1px solid rgba(255,255,255,0.16);background:rgba(255,255,255,0.06);color:${canRedo ? '#fff' : '#64748b'};font-size:10px;font-weight:700;cursor:${canRedo ? 'pointer' : 'default'};">Redo</button>
               <button type="button" id="sp-add-kf" style="padding:3px 8px;border-radius:5px;border:1px solid rgba(168,85,247,0.6);background:rgba(130,60,240,0.28);color:#f3effe;font-size:10px;font-weight:800;cursor:pointer;">+ Add Keyframe</button>
             </div>
           </div>
+          <div data-spotlight-path-preview></div>
           <div style="display:flex;flex-wrap:wrap;gap:5px;">
             ${kfs.map((k, i) => {
               const lbl = i === 0 ? 'S' : (i === kfs.length - 1 ? 'E' : `K${i + 1}`);
@@ -17726,10 +17731,35 @@
           const nextNode = tmp.firstElementChild;
           secEl.replaceWith(nextNode);
           bindEvents(nextNode);
+          mountPathPreview(nextNode);
         } else {
           container.innerHTML = html;
           bindEvents(container);
+          mountPathPreview(container);
         }
+      };
+      const mountPathPreview = scope => {
+        const preview=scope.querySelector('[data-spotlight-path-preview]');
+        if(!preview)return;
+        window.tplMountInspectorSample?.(preview,(ctx,w,h,progress)=>{
+          const current=window.tplGetContextualData(tplId);
+          const frames=getKfs(current);
+          const time=progress*dur;
+          const nextIndex=frames.findIndex(frame=>frame.time>time);
+          const next=frames[nextIndex<0?frames.length-1:nextIndex];
+          const previous=frames[nextIndex<=0?(nextIndex<0?frames.length-1:0):nextIndex-1];
+          const blend=next.time===previous.time?0:(time-previous.time)/(next.time-previous.time);
+          const x=(Number(previous.x)+(Number(next.x)-Number(previous.x))*blend)*w/100;
+          const y=(Number(previous.y)+(Number(next.y)-Number(previous.y))*blend)*h/100;
+          const radius=(Number(previous.size||175)+(Number(next.size||175)-Number(previous.size||175))*blend)*w/1400;
+          const wash=ctx.createRadialGradient(x,y,Math.max(0,radius-8),x,y,radius+8);
+          wash.addColorStop(0,'#e2ded0');wash.addColorStop(1,'#171924');
+          ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
+          ctx.strokeStyle='#858799';
+          ctx.beginPath();
+          frames.forEach((point,i)=>ctx[i?'lineTo':'moveTo'](point.x*w/100,point.y*h/100));
+          ctx.stroke();
+        });
       };
       const commitKfs = (nextKfs, pushHistory = true) => {
         const curKfs = getKfs(window.tplGetContextualData(tplId));

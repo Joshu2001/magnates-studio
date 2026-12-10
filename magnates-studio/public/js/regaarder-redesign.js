@@ -3769,6 +3769,15 @@
       window.tplBuildGoogleSearchPillInspector(null,window.tplGetContextualData?.(activeTplId),panes);
       return;
     }
+    if (activeTplId === 'jani-flash-quad-sequence' && window.tplBuildJaniFlashQuadInspector) {
+      const host = document.createElement('section');
+      host.className = 'rg-inspector-section';
+      host.dataset.rmInspector = 'flash-quad';
+      document.getElementById('tpl-modal-dynamic-controls')?.replaceChildren();
+      panes.content.append(host);
+      window.tplBuildJaniFlashQuadInspector(host, window.tplGetContextualData?.(activeTplId), activeTplId);
+      return;
+    }
     if (activeTplId === 'vane-parallax-pushin' && typeof window.buildVaneParallaxInspector === 'function') {
       const p = window.buildVaneParallaxInspector();
       if (p) {
@@ -3800,7 +3809,6 @@
       if (p) {
         panes.content.innerHTML = p.content;
         panes.motion.innerHTML = p.motion;
-        panes.look.appendChild(createLookPresetsCard(() => document.getElementById('tpl-modal-preview-stage')));
         panes.look.insertAdjacentHTML('beforeend', p.look);
         panes.effects.innerHTML = p.effects;
         if (advDrawer) advDrawer.innerHTML = p.advanced;
@@ -3816,7 +3824,6 @@
       if (p) {
         panes.content.innerHTML = p.content;
         panes.motion.innerHTML = p.motion;
-        panes.look.appendChild(createLookPresetsCard(() => document.getElementById('tpl-modal-preview-stage')));
         panes.look.insertAdjacentHTML('beforeend', p.look);
         panes.effects.innerHTML = p.effects;
         if (advDrawer) advDrawer.innerHTML = p.advanced;
