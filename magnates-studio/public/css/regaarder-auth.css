@@ -110,13 +110,13 @@
   stroke: #aa64ff;
   stroke-width: 2;
   vector-effect: non-scaling-stroke;
-  stroke-dasharray: 9 91;
+  stroke-dasharray: 9 41 9 41;
   filter: drop-shadow(0 0 5px #a555ff);
   animation: rg-auth-glimmer 5s linear infinite;
 }
 #rg-auth-modal .rm-auth-glimmer rect + rect {
   stroke: #fff0ff;
-  stroke-dasharray: 2 98;
+  stroke-dasharray: 2 48 2 48;
   animation-delay: -.25s;
 }
 @keyframes rg-auth-glimmer { to { stroke-dashoffset: -100; } }

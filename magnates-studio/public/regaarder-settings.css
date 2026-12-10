@@ -5,11 +5,6 @@
 [data-rg-appearance] :is(body,button,input,select,textarea,.brand,.home-tpl-title,.rg-brand-group) { font-family: var(--rg-settings-font) !important; }
 [data-rg-appearance] :is(.home-tpl-title,.rg-section-title) { font-size: calc(14px + var(--rg-settings-size)) !important; }
 [data-rg-appearance] :is(.home-tpl-desc,.rg-field-label,.rail-label,.rm-rail-action-btn) { font-size: calc(12px + var(--rg-settings-size)) !important; }
-[data-rg-appearance] :is(.btn-primary,.rg-inspector-tab.is-active,.rg-settings-primary) {
-  background: var(--accent-primary) !important;
-  color: var(--rg-accent-ink) !important;
-}
-[data-rg-appearance] :is(.brand,.rg-brand-group) .rm-brand-accent { color: color-mix(in srgb,var(--accent-primary) 62%,#af80e4); }
 [data-rg-appearance] :focus-visible { outline-color: var(--accent-primary); }
 .rg-settings {
   position: fixed; inset: 0; margin: auto; width: min(540px,calc(100vw - 24px)); max-height: 88dvh;
@@ -39,3 +34,66 @@
 .rg-settings [data-confirm] button { margin-top: 10px; }
 .rg-settings .rg-settings-danger { background: #a92142; color: #fff; }
 .rg-settings-note { opacity: .77; }
+
+.rg-settings {
+  width: min(400px, calc(100vw - 24px));
+  border-radius: 18px;
+  background: linear-gradient(150deg, #222029, #18171d 64%);
+}
+.rm-theme-light .rg-settings {
+  background: linear-gradient(150deg, #fff, #f3edf9);
+}
+.rg-settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.rg-settings-actions [data-save] { margin-inline-start: auto; min-width: 78px; }
+.rg-settings [data-appearance-status]:empty { display: none; }
+.rg-settings [data-settings-colors] { display: grid; gap: 7px; }
+.rg-settings .rg-cp-trigger { border: 0; padding: 0; }
+.rg-settings .rg-cp-panel { position: relative; inset: auto; width: 100%; }
+.rg-settings select {
+  appearance: none;
+  padding-inline-end: 30px;
+  background: linear-gradient(45deg, transparent 50%, currentColor 50%) right 14px center / 5px 5px no-repeat,
+    linear-gradient(135deg, currentColor 50%, transparent 50%) right 9px center / 5px 5px no-repeat;
+}
+@supports (appearance: base-select) {
+  .rg-settings select, .rg-settings select::picker(select) { appearance: base-select; }
+  .rg-settings select { background: transparent; padding-inline-end: 10px; }
+  .rg-settings select::picker(select) {
+    color: inherit;
+    background: light-dark(#fbf9ff, #222029);
+    border: 1px solid #84769a;
+    border-radius: 10px;
+    padding: 4px;
+  }
+  .rg-settings option { border-radius: 6px; padding: 7px; }
+  .rg-settings option:checked { background: var(--rg-active-fill); color: var(--rg-accent-ink); }
+}
+:root[data-rg-appearance] {
+  --rg-active-fill: var(--accent-primary);
+  --rg-active-glow: none;
+}
+:root[data-rg-appearance="glow"] {
+  --rg-active-fill: linear-gradient(160deg, color-mix(in srgb, var(--accent-primary), white 14%), var(--accent-primary));
+  --rg-active-glow: 0 0 14px var(--accent-glow), inset 0 1px 0 #ffffff30;
+}
+html[data-rg-appearance] :is(.btn-primary, .rg-btn-primary, .rg-inspector-tab.is-active,
+  .rg-settings-primary, .rg-settings nav [aria-pressed=true], .rg-rail-btn.is-active,
+  #main-nav-rail .rail-btn.active, .rm-library-types button[aria-selected=true],
+  .rg-top-mode-pill.is-active) {
+  background: var(--rg-active-fill) !important;
+  border-color: var(--accent-primary) !important;
+  color: var(--rg-accent-ink) !important;
+  box-shadow: var(--rg-active-glow) !important;
+}
+html[data-rg-appearance] #main-nav-rail .rail-btn.active .rail-label { color: inherit !important; }
+html[data-rg-appearance] :is(.brand,.rg-brand-group) .rm-brand-accent { color: var(--rg-secondary) !important; }
+html[data-rg-appearance] :is(.rg-btn-secondary:hover,.rg-btn-more:hover,.rm-library-types button:hover) {
+  border-color: var(--rg-secondary) !important;
+}
+.rg-scene-toolbar [data-action="export-direct"] { display: none !important; }
+
+html[data-rg-appearance] :is(.rg-btn-secondary:hover,.rg-btn-more:hover) {
+  background: color-mix(in srgb, var(--rg-secondary) 17%, transparent);
+  color: light-dark(color-mix(in srgb, var(--rg-secondary), black 55%),
+    color-mix(in srgb, var(--rg-secondary), white 42%));
+}

@@ -1,6 +1,6 @@
 (() => {
   const key = 'regaarder_appearance_v1';
-  const defaults = {font:'nunito', size:'default', accent:'#8b5cf6'};
+  const defaults = {font:'nunito', size:'default', accent:'#8b5cf6', secondary:'#c084fc', finish:'glow'};
   const fonts = {nunito:'Nunito', dm:'DM Sans', manrope:'Manrope', system:'System'};
   const sizes = {compact:-1, default:0, large:2};
   const route = path => window.rgUrl ? window.rgUrl(path) : path;
@@ -11,12 +11,19 @@
   if(!Object.hasOwn(sizes,appearance.size))appearance.size=defaults.size;
   if(!/^#[0-9a-f]{6}$/i.test(appearance.accent))appearance.accent=defaults.accent;
 
+  if(!/^#[0-9a-f]{6}$/i.test(appearance.secondary))appearance.secondary=defaults.secondary;
+  if(!['glow','flat'].includes(appearance.finish))appearance.finish=defaults.finish;
+  let saved={...appearance};
+  const undo=[];
+  const redo=[];
+
   function paint(){
     const root=document.documentElement;
     const values=appearance.accent.match(/[a-f0-9]{2}/ig).map(hex=>parseInt(hex,16)/255);
     const luminance=values.map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4)
       .reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
-    root.dataset.rgAppearance='';
+    root.dataset.rgAppearance=appearance.finish;
+    root.style.setProperty('--rg-secondary',appearance.secondary);
     root.style.setProperty('--rg-settings-font',appearance.font==='system'?'system-ui':JSON.stringify(fonts[appearance.font])+', system-ui');
     root.style.setProperty('--rg-settings-size',sizes[appearance.size]+'px');
     root.style.setProperty('--accent-primary',appearance.accent);
@@ -41,6 +48,7 @@
     if(!modal)build();
     focusReturn=trigger||document.activeElement;
     syncControls();
+    modal.querySelector('[data-appearance-status]').textContent='';
     if(!modal.open)modal.showModal();
     show('appearance');
   }
@@ -55,22 +63,50 @@
   function syncControls(){
     modal.querySelector('[name=font]').value=appearance.font;
     modal.querySelector('[name=size]').value=appearance.size;
-    modal.querySelector('[name=accent]').value=appearance.accent;
-    modal.querySelector('[data-accent-value]').textContent=appearance.accent.toUpperCase();
+    modal.querySelector('[name=finish]').value=appearance.finish;
+    const colors=modal.querySelector('[data-settings-colors]');
+    colors.innerHTML=[
+      ['accent','Primary accent'],
+      ['secondary','Secondary accent']
+    ].map(([name,label])=>window.tplBuildColorSwatchHtml(name,label,appearance[name])).join('');
+    window.tplWireColorPickers(colors,(name,hex)=>update({...appearance,[name]:hex},false));
+    syncActions();
   }
+  function syncActions(){
+    modal.querySelector('[data-undo]').disabled=!undo.length;
+    modal.querySelector('[data-redo]').disabled=!redo.length;
+  }
+  let colorGesture=false;
+  function update(next,refresh=true){
+    if(!modal.open || Object.keys(defaults).every(name=>next[name]===appearance[name]))return;
+    if(refresh || !colorGesture)undo.push(appearance);
+    if(!refresh)colorGesture=true;
+    redo.length=0;
+    appearance=next;
+    paint();
+    if(refresh)syncControls();
+    else syncActions();
+    modal.querySelector('[data-appearance-status]').textContent='Unsaved changes';
+  }
+
   function build(){
     modal=document.createElement('dialog');
     modal.className='rg-settings';
     modal.setAttribute('aria-labelledby','rg-settings-title');
     modal.innerHTML=`
-      <header><h2 id="rg-settings-title">Settings</h2><button type="button" data-close aria-label="Close settings">×</button></header>
+      <header><h2 id="rg-settings-title">Settings</h2></header>
       <nav aria-label="Settings sections"><button type="button" data-settings-tab="appearance">Appearance</button><button type="button" data-settings-tab="data">Manage data</button></nav>
       <section data-settings-pane="appearance">
         <label>App font<select name="font"><option value="nunito">Nunito · Rounded</option><option value="dm">DM Sans</option><option value="manrope">Manrope</option><option value="system">System</option></select></label>
         <label>Interface text size<select name="size"><option value="compact">Compact</option><option value="default">Default</option><option value="large">Large</option></select></label>
-        <label>Accent color<span class="rg-settings-swatch"><input name="accent" type="color"><output data-accent-value></output></span></label>
-        <aside class="rg-settings-preview"><strong>Explore templates</strong><span class="rg-settings-primary">Selected category</span><p>Preview your font, size, and accent.</p></aside>
-        <button type="button" data-reset>Reset to defaults</button>
+        <div data-settings-colors></div>
+        <label>Accent style<select name="finish"><option value="glow">Glow</option><option value="flat">Flat</option></select></label>
+        <div class="rg-settings-actions">
+          <button type="button" data-reset>Reset</button>
+          <button type="button" data-undo>Undo</button>
+          <button type="button" data-redo>Redo</button>
+          <button type="button" class="rg-settings-primary" data-save>Save</button>
+        </div>
         <p role="status" data-appearance-status></p>
       </section>
       <section data-settings-pane="data" hidden>
@@ -87,21 +123,36 @@
         <p class="rg-settings-note">Shared uploads are not listed because the media library does not track ownership.</p>
       </section>`;
     document.body.append(modal);
-    modal.querySelector('[data-close]').onclick=()=>modal.close();
-    modal.addEventListener('close',()=>{dataRevision++;focusReturn?.focus();});
+    modal.addEventListener('close',()=>{dataRevision++;appearance={...saved};undo.length=0;redo.length=0;colorGesture=false;paint();focusReturn?.focus();});
     modal.addEventListener('click',event=>{if(event.target===modal)modal.close();});
     for(const button of modal.querySelectorAll('[data-settings-tab]'))button.onclick=()=>show(button.dataset.settingsTab);
-    const persist=()=>{
-      paint();syncControls();
-      const status=modal.querySelector('[data-appearance-status]');
-      try { localStorage.setItem(key,JSON.stringify(appearance));status.textContent='Saved on this device.'; }
-      catch (_) { status.textContent='Applied for this session. Browser storage is unavailable.'; }
+    const status=modal.querySelector('[data-appearance-status]');
+    const endGesture=()=>{colorGesture=false;};
+    window.addEventListener('mouseup',endGesture);
+    modal.addEventListener('change',endGesture);
+    for(const input of modal.querySelectorAll('select[name]')){
+      input.onchange=()=>update({...appearance,[input.name]:input.value});
+    }
+    function restore(from,to){
+      if(!from.length)return;
+      to.push(appearance);
+      appearance=from.pop();
+      paint();
+      syncControls();
+      status.textContent='Unsaved changes';
+    }
+    modal.querySelector('[data-undo]').onclick=()=>restore(undo,redo);
+    modal.querySelector('[data-redo]').onclick=()=>restore(redo,undo);
+    modal.querySelector('[data-reset]').onclick=()=>update({...defaults});
+    modal.querySelector('[data-save]').onclick=()=>{
+      try {
+        localStorage.setItem(key,JSON.stringify(appearance));
+        saved={...appearance};
+        modal.close();
+      } catch (_) {
+        status.textContent='Browser storage is unavailable. Settings could not be saved.';
+      }
     };
-    for(const input of modal.querySelectorAll('[name]'))input.oninput=()=>{
-      appearance[input.name]=input.value;
-      persist();
-    };
-    modal.querySelector('[data-reset]').onclick=()=>{appearance={...defaults};persist();};
   }
 
   async function renderData(message=''){
@@ -148,7 +199,7 @@
         },activeId()===project.id);
       }
       if(localStorage.getItem(key))item(local,'Appearance preferences','On this device',()=>{
-        localStorage.removeItem(key);appearance={...defaults};paint();syncControls();
+        localStorage.removeItem(key);saved={...defaults};appearance={...saved};undo.length=0;redo.length=0;paint();syncControls();
         modal.querySelector('[data-appearance-status]').textContent='';
       });
       if(localStorage.getItem('regaarder_export_history_v1')){
