@@ -76,12 +76,13 @@ class AuthStore {
     return emptyStore();
   }
 
-  _save() {
+  _save(throwOnFailure = false) {
     try {
       const dir = path.dirname(this.storePath);
       if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(this.storePath, JSON.stringify(this.store, null, 2), 'utf8');
     } catch (err) {
+      if (throwOnFailure) throw err;
       console.warn('[AuthStore] Failed to persist store:', err.message);
     }
   }
@@ -290,6 +291,20 @@ class AuthStore {
   getUserProject(userId, projectId) {
     if (!userId || !projectId) return null;
     return this.store.cloudProjects[userId]?.[projectId] || null;
+  }
+
+  deleteUserProject(userId, projectId) {
+    const projects = this.store.cloudProjects[userId];
+    if (!projects || !Object.hasOwn(projects, projectId)) return false;
+    const project = projects[projectId];
+    delete projects[projectId];
+    try {
+      this._save(true);
+    } catch (error) {
+      projects[projectId] = project;
+      throw error;
+    }
+    return true;
   }
 
   updateUserBilling(userId, patch = {}) {

@@ -622,6 +622,16 @@ app.get('/api/cloud/projects/:id', (req, res) => {
   res.json({ success: true, project });
 });
 
+app.delete('/api/cloud/projects/:id', (req, res) => {
+  if (!req.currentUser) {
+    return res.status(401).json({ success: false, error: 'Sign in required.' });
+  }
+  if (!authStore.deleteUserProject(req.currentUser.id, req.params.id)) {
+    return res.status(404).json({ success: false, error: 'Cloud project not found.' });
+  }
+  res.json({ success: true });
+});
+
 app.post('/api/cloud/projects/sync', (req, res) => {
   if (!req.currentUser) {
     return res.status(401).json({ success: false, error: 'Sign in required to sync projects to cloud.' });

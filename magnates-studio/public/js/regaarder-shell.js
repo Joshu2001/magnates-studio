@@ -208,7 +208,7 @@
      for(const tab of primaryOrder){if(byTab[tab])rail.appendChild(byTab[tab]);}
 
      const secondary=allBtns.filter(b=>!primarySet.has(b.dataset.railTab));
-     if(secondary.length){
+     {
        moreWrap=document.createElement('details');
        moreWrap.className='rm-rail-more';
        moreWrap.innerHTML='<summary class="rm-rail-action-btn rm-rail-more-btn" title="More tools &amp; layers"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/><circle cx="19" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg><span class="rail-label">More</span></summary><div class="rm-rail-more-menu" role="menu"></div>';
@@ -220,6 +220,15 @@
    if(moreWrap&&!moreWrap.dataset.rmWired){
      moreWrap.dataset.rmWired='1';
      const menu=moreWrap.querySelector('.rm-rail-more-menu');
+     const settings=document.createElement('button');
+     settings.type='button';
+     settings.className='rail-btn';
+     settings.innerHTML='<span aria-hidden="true">&#9881;</span><span class="rail-label">Settings</span>';
+     settings.addEventListener('click',()=>{
+       moreWrap.open=false;
+       window.RegaarderSettings?.open(moreWrap.querySelector('summary'));
+     });
+     menu.append(settings);
      moreWrap.addEventListener('toggle',()=>{if(moreWrap.open)positionRailFlyout(moreWrap.querySelector('summary'),menu);});
      moreWrap.querySelector('summary')?.addEventListener('click',e=>{e.stopPropagation();if(create)create.open=false;});
      document.addEventListener('click',e=>{
