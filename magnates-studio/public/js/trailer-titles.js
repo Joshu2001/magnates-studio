@@ -175,11 +175,11 @@
   };
   function textStyle(card,key){
     if(key==='title')return card;
-    return {...card,font:'Modern sans',weight:400,spacing:.05,material:'plain',...card.textStyles?.[key]};
+    return {...card,font:'Modern sans',weight:400,spacing:.05,material:'plain',motion:null,...card.textStyles?.[key]};
   }
   function titleLayout(card,index,t){
     const entrance=Math.max(0,t-.34);
-    const zoom=1+card.zoom*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
+    const zoom=1+(card.motion?0:card.zoom)*(.78*Math.exp(-23*entrance)+.22*Math.exp(-1.7*entrance));
     const size=card.size*1.75;
     const baseline=index>=7?.53:.57;
     const bottom=baseline+size*(.35*(zoom-1)+.13*zoom);
@@ -271,48 +271,79 @@
     }
     paintText(ctx,w,{...style,title:card[key]},w/2,h*baseline,h*(style.size||size),1,t);
   }
+  const transitions={none:'None',fade:'Fade',rise:'Rise',pullback:'Pullback'};
+  function withMotion(ctx,motion,t,duration,x,y,h,legacyAlpha,legacyZoom,paint){
+    ctx.save();
+    let zoom=legacyZoom;
+    ctx.globalAlpha*=legacyAlpha;
+    if(motion){
+      const start=Math.min(duration,Math.max(0,motion.start));
+      const end=Math.max(start,Math.min(duration,motion.end??duration));
+      if(t<start||t>=end){ctx.restore();return;}
+      const ease=value=>1-(1-Math.min(1,Math.max(0,value)))**3;
+      const span=end-start;
+      const entering=1-ease((t-start)/Math.max(.001,Math.min(span,motion.inTime)));
+      const leaving=1-ease((end-t)/Math.max(.001,Math.min(span,motion.outTime)));
+      ctx.globalAlpha=1;
+      zoom=1;
+      for(const [effect,amount,direction] of [[motion.enter,entering,1],[motion.exit,leaving,-1]]){
+        if(effect==='none')continue;
+        ctx.globalAlpha*=1-amount;
+        if(effect==='rise')ctx.translate(0,h*.12*amount*direction);
+        if(effect==='pullback')zoom*=1+amount*1.6;
+      }
+    }
+    ctx.translate(x,y);
+    ctx.scale(zoom,zoom);
+    ctx.translate(-x,-y);
+    paint();
+    ctx.restore();
+  }
   function draw(ctx,w,h,data,time,span=duration(data)){
     const {card,index,t}=frame(data,time,span);
     ctx.save();
     background(ctx,w,h,card,t);
     const cropEntrance=card.zoom>2;
-    ctx.globalAlpha=Math.min(1,(card.duration-t)/.65,Math.max(0,(t-(cropEntrance?.24:0))*(cropEntrance?25:4)));
+    const alpha=Math.min(1,(card.duration-t)/.65,Math.max(0,(t-(cropEntrance?.24:0))*(cropEntrance?25:4)));
     ctx.fillStyle=card.ink;
-    // The reference opens on oversized cropped letterforms, then eases them
-    // back into the centered title over roughly 1.4 seconds.
     const layout=titleLayout(card,index,t);
     const {zoom}=layout, size=h*layout.size, baseline=h*layout.baseline;
+    const animate=(motion,x,y,opacity,scale,paint)=>
+      withMotion(ctx,motion,t,card.duration,x,y,h,opacity,scale,paint);
     if(card.kicker){
-      ctx.save();
-      ctx.globalAlpha*=Math.min(1,Math.max(0,(t-.72)*2.8));
-      paintCaption(ctx,w,h,card,'kicker',layout.kicker,.037,t);
-      ctx.restore();
+      const opacity=alpha*Math.min(1,Math.max(0,(t-.72)*2.8));
+      animate(card.textStyles?.kicker?.motion,w/2,h*layout.kicker,opacity,1,
+        ()=>paintCaption(ctx,w,h,card,'kicker',layout.kicker,.037,t));
     }
-    paintText(ctx,w,card,w/2,baseline,size,zoom,t);
-    ctx.fillStyle=card.ink;
-    if(card.footer)paintCaption(ctx,w,h,card,'footer',layout.footer,layout.footerSize,t);
-    ctx.globalAlpha=1;
+    animate(card.motion,w/2,baseline-size*.35,alpha,zoom,
+      ()=>paintText(ctx,w,card,w/2,baseline,size,1,t));
+    if(card.footer){
+      animate(card.textStyles?.footer?.motion,w/2,h*layout.footer,alpha,1,
+        ()=>paintCaption(ctx,w,h,card,'footer',layout.footer,layout.footerSize,t));
+    }
     if(!card.media&&card.backgroundStyle==='cinematic-haze'){
       ctx.fillStyle='#030303';
       ctx.fillRect(0,0,w,h*.10);
       ctx.fillRect(0,h*.90,w,h*.10);
     }
     for(const layer of card.layers||[]){
-      if(layer.src){
-        if(!media.has(layer.src)){
-          const image=new Image();
-          image.src=layer.src;
-          media.set(layer.src,image);
+      animate(layer.motion,w*layer.x,h*layer.y,1,1,()=>{
+        if(layer.src){
+          if(!media.has(layer.src)){
+            const image=new Image();
+            image.src=layer.src;
+            media.set(layer.src,image);
+          }
+          const image=media.get(layer.src);
+          if(image.naturalWidth){
+            const width=w*layer.size;
+            const height=width*image.naturalHeight/image.naturalWidth;
+            ctx.drawImage(image,w*layer.x-width/2,h*layer.y-height/2,width,height);
+          }
+        }else{
+          paintText(ctx,w,{...card,...layer,title:layer.text},w*layer.x,h*layer.y,h*layer.size,1,t);
         }
-        const image=media.get(layer.src);
-        if(image.naturalWidth){
-          const width=w*layer.size;
-          const height=width*image.naturalHeight/image.naturalWidth;
-          ctx.drawImage(image,w*layer.x-width/2,h*layer.y-height/2,width,height);
-        }
-      }else{
-        paintText(ctx,w,{...card,...layer,title:layer.text},w*layer.x,h*layer.y,h*layer.size,1,t);
-      }
+      });
     }
     ctx.restore();
   }
@@ -368,6 +399,7 @@
     const placement=new AbortController();
     panel.dismiss=()=>{placement.abort();panel.remove();};
     panel.style.cssText='position:absolute;z-index:20;left:5%;right:5%;bottom:6%;padding:10px;background:#151520;border:1px solid #51446d;border-radius:8px;display:flex;flex-wrap:wrap;gap:8px;max-height:55%;overflow:auto';
+    let previewTime=Math.min(1.3,card.duration*.6);
     function apply(patch){
       const next=cards(current());
       const target=next[index];
@@ -383,7 +415,7 @@
         if(text!==undefined)target[key]=text;
       }
       window.tplSetContextualData(id,{cards:next,solo:index});
-      step(stage,1.3,current());
+      step(stage,previewTime,current());
     }
     function field(label,type,value,change,options){
       const wrapper=document.createElement('label');
@@ -453,6 +485,22 @@
         event.stopImmediatePropagation();
       },{capture:true,signal:placement.signal});
       panel.append(move);
+      for(const [offset,label] of [[-1,'Send backward'],[1,'Bring forward']]){
+        const reorder=document.createElement('button');
+        reorder.type='button';reorder.textContent=label;
+        reorder.disabled=key+offset<0||key+offset>=card.layers.length;
+        reorder.onclick=()=>{
+          const next=cards(current());
+          const layers=[...next[index].layers];
+          const destination=key+offset;
+          [layers[key],layers[destination]]=[layers[destination],layers[key]];
+          next[index].layers=layers;
+          window.tplSetContextualData(id,{cards:next,solo:index});
+          step(stage,previewTime,current());
+          editLayer(stage,index,destination);
+        };
+        panel.append(reorder);
+      }
       const remove=document.createElement('button');
       remove.type='button';remove.textContent='Remove layer';
       remove.onclick=()=>{
@@ -464,6 +512,46 @@
       };
       panel.append(remove);
     }
+    let motion=layer.motion??{enter:'fade',exit:'fade',start:0,end:null,inTime:.4,outTime:.4};
+    const timing=document.createElement('fieldset');
+    timing.style.cssText='display:flex;flex-wrap:wrap;gap:8px;width:100%;border:1px solid #51446d';
+    const legend=document.createElement('legend');
+    legend.textContent='Layer motion';
+    timing.append(legend);
+    panel.append(timing);
+    const timingField=(label,type,value,change,options)=>{
+      const input=field(label,type,value,change,options);
+      timing.append(input.parentElement);
+      return input;
+    };
+    const mode=timingField('Motion preset','',(layer.motion?'custom':'trailer'),value=>{
+      for(const input of custom)input.disabled=value!=='custom';
+      apply({motion:value==='custom'?motion:null});
+    },{trailer:extra?'Original layer motion':'Original trailer motion',custom:'Custom motion'});
+    const updateMotion=(key,value)=>{
+      motion={...motion,[key]:value};
+      apply({motion});
+    };
+    const custom=[
+      timingField('Entrance','',motion.enter,value=>updateMotion('enter',value),transitions),
+      timingField('Exit','',motion.exit,value=>updateMotion('exit',value),transitions)
+    ];
+    for(const [key,label] of [['start','Start (s)'],['inTime','Entrance duration (s)'],['end','End (s)'],['outTime','Exit duration (s)']]){
+      const input=timingField(label,'number',motion[key]??'',value=>{
+        if(value===''&&key!=='end')return;
+        updateMotion(key,value===''?null:Math.max(0,Math.min(card.duration,Number(value))));
+      });
+      input.min=0;input.max=card.duration;input.step=.1;
+      if(key==='end')input.placeholder='End of card';
+      custom.push(input);
+    }
+    for(const input of custom)input.disabled=mode.value!=='custom';
+    const scrub=timingField('Preview card time','range',previewTime,value=>{
+      previewTime=Math.min(card.duration-.001,Number(value));
+      window.tplSetContextualData(id,{solo:index});
+      step(stage,previewTime,current());
+    });
+    scrub.min=0;scrub.max=card.duration;scrub.step=.01;scrub.value=previewTime;
     function close(){
       panel.dismiss();
       const host=document.getElementById('tpl-modal-dynamic-controls');
@@ -520,6 +608,12 @@
     select.value=active;
     select.onchange=()=>{active=Number(select.value);commit({solo:active});inspector(host,window.tplGetContextualData(id));};
     field('Title card',select);
+    for(const [key,label] of [['kicker','Edit small title'],['title','Edit main title'],['footer','Edit bottom line']]){
+      const button=document.createElement('button');
+      button.type='button';button.className='rg-select';button.textContent=label;
+      button.onclick=()=>editLayer(document.getElementById('tpl-modal-preview-stage'),active,key);
+      section.append(button);
+    }
     function addLayer(layer,index){
       const next=cards(window.tplGetContextualData(id));
       const layers=[...(next[index].layers||[]),layer];
