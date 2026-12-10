@@ -7,7 +7,7 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenGlare: 22, scanlines: 22,
+    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22,
     screenUrl: '', screenType: 'image', roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
@@ -296,7 +296,7 @@
     ctx.fillStyle = '#100d12';
     ctx.fillRect(0, 0, W, H);
     if (data.move === 'through') {
-      const crossing = .64;
+      const crossing = Math.max(.25, Math.min(.85, (Number(data.screenCrossing) || 64) / 100));
       const crossingZoom = fillZoom;
       const crossingBox = projectedScreen(mount, roomCamera(mount, crossingZoom));
       if (progress < crossing) {
@@ -304,7 +304,7 @@
         room(ctx, data, time, 1 + (crossingZoom - 1) * Math.pow(approach, 2.4));
       } else {
         const travel = (progress - crossing) / (1 - crossing);
-        const settle = ease(travel / .38);
+        const settle = ease(travel / Math.max(.15, Math.min(.85, (Number(data.destinationSettle) || 38) / 100)));
         const box = {
           sx: mix(crossingBox.sx, 0, settle), sy: mix(crossingBox.sy, 0, settle),
           sw: mix(crossingBox.sw, W, settle), sh: mix(crossingBox.sh, H, settle)
@@ -375,7 +375,8 @@
       `<div class="wf-layer-card" data-device-layer="${key}">
         <div class="wf-thumb"></div><strong>${label}</strong>
         <div class="wf-layer-buttons"><button type="button" data-replace>Replace</button>
-        <button type="button" data-toggle>Remove</button><button type="button" data-reset>Reset</button></div>
+        <details class="rm-layer-actions"><summary aria-label="Actions for ${label}">⋯</summary>
+        <button type="button" data-toggle>Hide</button><button type="button" data-reset>Restore default</button></details></div>
         <input type="file" accept="${key === 'screenUrl' ? 'image/*,video/*' : 'image/*'}" hidden aria-label="Replace ${label}">
         <small role="status"></small>
       </div>`).join('');
@@ -384,7 +385,9 @@
         [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<div class="wf-grid">${layers}</div>`) +
       section('motion', 'Camera move', select('move', 'Move', [
         ['pull', 'Pull back to audience'], ['push', 'Push in to screen'], ['through', 'Fly through into destination']
-      ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165)) +
+      ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
+        `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
+        ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
       section('look', 'Screen', slider('screenGlare', 'Glass glare', 0, 100)) +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
     for (const field of container.querySelectorAll('[data-device-field]')) {
@@ -395,6 +398,11 @@
       reflect();
       field.addEventListener('input', () => {
         reflect();
+        if (key === 'move') {
+          const timing = container.querySelector('.rm-device-travel');
+          timing.hidden = field.value !== 'through';
+          timing.open = !timing.hidden;
+        }
         update({ [key]: output ? Number(field.value) : field.value });
       });
     }
@@ -406,7 +414,7 @@
       const current = () => config(window.tplGetContextualData(id));
       const reflect = () => {
         const live = current();
-        toggle.textContent = visible(live, key) ? 'Remove' : 'Show';
+        toggle.textContent = visible(live, key) ? 'Hide' : 'Show';
         const thumb = row.querySelector('.wf-thumb');
         thumb.replaceChildren();
         if (live[key] && (key !== 'screenUrl' || live.screenType !== 'video')) {

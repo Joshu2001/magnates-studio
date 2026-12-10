@@ -2400,16 +2400,16 @@
         const ch = cfg.chapters[idx] || cfg.chapters[0];
         refreshSelectedMotion();
         const opts = cfg.chapters.map((c, i) =>
-          `<option value="${i}" ${i === idx ? 'selected' : ''}>${escapeField(c.code)} — ${escapeField(c.title.replace(/\n/g, ' '))}</option>`
+          `<option value="${i}" ${i === idx ? 'selected' : ''}>${i+1}. ${escapeField(c.title.replace(/\s+/g, ' ').trim().toLowerCase().replace(/^./, char=>char.toUpperCase()))}</option>`
         ).join('');
         sec.innerHTML = `
-          <div class="rg-section-header"><span class="rg-section-title">Narrative Chapter</span></div>
+          <div class="rg-section-header"><span class="rg-section-title">Narrative chapter</span></div>
           <div class="rg-field-group">
-            <label class="rg-field-label">Active Chapter</label>
+            <label class="rg-field-label">Active chapter</label>
             <select class="rg-select" data-chap-sel="1">${opts}</select>
           </div>
           <div style="display:flex;gap:6px;">
-            <button type="button" data-add-ch="1" class="rg-action-pill-btn is-accent">+ Chapter</button>
+            <button type="button" data-add-ch="1" class="rg-action-pill-btn is-accent">Add chapter</button>
             <button type="button" data-del-ch="${idx}" class="rg-action-pill-btn" style="margin-left:auto;color:#fca5a5;">Delete</button>
           </div>
           <label class="rg-field-group"><span class="rg-field-label">Chapter image</span><input type="file" accept="image/*" data-chapter-image></label>

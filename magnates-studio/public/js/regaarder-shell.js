@@ -2438,7 +2438,7 @@
   const body=document.createElement('div');body.className='rm-task-body';
   for(const node of [...section.childNodes])body.appendChild(node);
   details.appendChild(body);section.appendChild(details);section.dataset.rmInspector='true';
-  const essential=section.dataset.rmAlwaysOpen==='true'||/^scene settings$|choose a scene|stage backdrop mode|shape & pose/i.test(title.textContent);
+  const essential=section.dataset.rmAlwaysOpen==='true'||/^scene settings$|choose a scene|stage backdrop mode|shape & pose|^narrative chapter$/i.test(title.textContent);
   details.open=disclosureState.has(key)?disclosureState.get(key):section.dataset.rmStartClosed!=='true'&&essential;
   summary.setAttribute('aria-expanded',String(details.open));
   details.addEventListener('toggle',()=>{disclosureState.set(key,details.open);summary.setAttribute('aria-expanded',String(details.open));});
@@ -2449,6 +2449,82 @@
     const label=row?.querySelector('label,.rg-slider-header>span,.rg-toggle-label')?.textContent.trim()||(field.previousElementSibling?.tagName==='LABEL'?field.previousElementSibling.textContent.trim():'');
     if(label)field.setAttribute('aria-label',label);
    }
+  }
+ }
+ function styleInspectorFields(shell){
+  if(!shell.closest('#modal-top-template-customizer'))return;
+  for(const field of shell.querySelectorAll('.rg-tab-pane input,.rg-advanced-drawer input')){
+   if(field.dataset.rmField || field.hidden || field.type==='hidden' || field.matches('.rs-hue-slider'))continue;
+   if(field.type==='range'){
+    field.classList.add('rs-pill-slider','rm-inspector-range');
+    const reflect=()=>{
+     const min=Number(field.min||0),max=Number(field.max||100);
+     field.style.setProperty('--rm-range-fill', (max>min?100*(field.valueAsNumber-min)/(max-min):0)+'%');
+    };
+    reflect();
+    field.addEventListener('input',reflect);
+   }else if(field.type==='checkbox' && field.closest('label') && !field.closest('.rs-switch')){
+    const holder=document.createElement('span');
+    holder.className='rs-switch';
+    const track=document.createElement('span');
+    track.className='rs-switch-track';
+    track.setAttribute('aria-hidden','true');
+    field.before(holder);
+    holder.append(field,track);
+    field.setAttribute('role','switch');
+    field.closest('label').classList.add('rm-inspector-toggle');
+   }else if(field.type==='file' && field.style.display!=='none'){
+    field.classList.add('rm-inspector-upload');
+   }else if(field.type==='color' && window.tplBuildColorSwatchHtml && window.tplWireColorPickers){
+    const label=field.labels?.[0];
+    const title=field.getAttribute('aria-label')||label?.textContent.trim()||'Color';
+    const host=document.createElement('div');
+    host.className='rm-inspector-color';
+    host.innerHTML=window.tplBuildColorSwatchHtml('inspector-color','',field.value);
+    host.querySelector('.rg-cp-label').textContent=title;
+    const trigger=host.querySelector('.rg-cp-trigger');
+    trigger.addEventListener('click',()=>{
+     for(const panel of shell.querySelectorAll('.rg-cp-panel.is-open')){
+      if(!host.contains(panel))panel.classList.remove('is-open');
+     }
+    });
+    (label?.contains(field)?label:field).after(host);
+    field.hidden=true;
+    if(label?.contains(field) && label.childElementCount===1)label.hidden=true;
+    window.tplWireColorPickers(host,(_,hex)=>{
+     field.value=hex;
+     field.dispatchEvent(new Event('input',{bubbles:true}));
+     field.dispatchEvent(new Event('change',{bubbles:true}));
+    });
+   }else continue;
+   field.dataset.rmField='true';
+  }
+ }
+ function stackInspectorPanes(shell){
+  if(!shell.closest('#modal-top-template-customizer'))return;
+  const panes=[...shell.querySelectorAll('.rg-tab-pane')];
+  if(!panes.length)return;
+  if(!shell.classList.contains('rm-inspector-stack')){
+   shell.classList.add('rm-inspector-stack');
+   shell.addEventListener('click',event=>{
+    const tab=event.target.closest('.rg-inspector-tab[data-tab]');
+    if(!tab)return;
+    const pane=[...shell.querySelectorAll('.rg-tab-pane')].find(node=>node.dataset.pane===tab.dataset.tab);
+    if(pane?.parentElement.matches('.rm-inspector-category'))pane.parentElement.open=true;
+   });
+  }
+  for(const pane of panes){
+   if(!pane.parentElement.matches('.rm-inspector-category')){
+    const category=document.createElement('details');
+    category.className='rm-inspector-category';
+    category.open=pane.dataset.pane==='content';
+    const heading=document.createElement('summary');
+    heading.textContent=({content:'Content',motion:'Motion',look:'Look',effects:'Effects'})[pane.dataset.pane];
+    pane.before(category);
+    category.append(heading,pane);
+   }
+   pane.parentElement.hidden=!!pane.querySelector('.rm-pane-empty') &&
+     ![...pane.children].some(child=>!child.hidden && !child.matches('.rm-pane-empty'));
   }
  }
  function enhance(shell){
@@ -2463,6 +2539,8 @@
    }else if(pane.querySelector('.rg-inspector-section'))pane.querySelector('.rm-pane-empty')?.remove();
   }
   shell.querySelectorAll('.rg-advanced-drawer > .rg-inspector-section').forEach(normalize);
+  stackInspectorPanes(shell);
+  styleInspectorFields(shell);
  }
  function syncContext(shell){
   const state=window.topCustomizerState,tid=getTemplate(shell);
@@ -2505,7 +2583,7 @@
  function schedule(){if(!queued){queued=true;queueMicrotask(refresh);}}
  // Watch only structural changes. Range dragging and animation frames do not rebuild the inspector.
  const observer=new MutationObserver(records=>{
-  if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.rg-inspector-shell,.rg-tab-pane,.rg-inspector-section')||n.querySelector('.rg-inspector-shell,.rg-tab-pane,.rg-inspector-section')))))schedule();
+  if(records.some(r=>[...r.addedNodes].some(n=>n.nodeType===1&&(n.matches('.rg-inspector-shell,.rg-tab-pane,.rg-inspector-section,input')||n.querySelector('.rg-inspector-shell,.rg-tab-pane,.rg-inspector-section,input')))))schedule();
  });
  observer.observe(document.body,{childList:true,subtree:true});
  window.RegaarderInspector={refresh:schedule};

@@ -459,11 +459,13 @@
           <div class="wf-thumb" aria-hidden="true"></div><strong>${label}</strong>
           <div class="wf-layer-buttons">
             <button type="button" data-wf-replace aria-label="Replace ${label}">Replace</button>
-            <button type="button" data-wf-remove aria-label="Remove ${label}">Remove</button>
-            <button type="button" data-wf-reset aria-label="Restore ${label}">Reset</button>
+            <details class="rm-layer-actions"><summary aria-label="Actions for ${label}">⋯</summary>
+              <button type="button" data-wf-remove aria-label="Hide or show ${label}">Hide</button>
+              <button type="button" data-wf-reset aria-label="Restore ${label}">Restore default</button>
+            </details>
           </div><input type="file" accept="image/*" hidden><small role="status"></small>
         </div>`).join('')}</div>`, true) +
-      section('content', 'Animated cloud presets', `<div class="wf-grid">${cloudStyles.map(([key, label]) => `
+      section('look', 'Animated cloud presets', `<div class="wf-grid">${cloudStyles.map(([key, label]) => `
         <button class="wf-preset" type="button" data-wf-cloud="${key}">
           <img src="/assets/cloud-${key}.png?v=1" alt=""><span>${label}</span>
         </button>`).join('')}</div>`, true) +
@@ -510,7 +512,7 @@
       const reflectLayer = () => {
         const next = currentConfig();
         const on = visible(next, key);
-        remove.textContent = on ? 'Remove' : 'Show';
+        remove.textContent = on ? 'Hide' : 'Show';
         remove.setAttribute('aria-label', (on ? 'Remove ' : 'Show ') + label);
         row.classList.toggle('wf-hidden-layer', !on);
         const thumb = row.querySelector('.wf-thumb');
