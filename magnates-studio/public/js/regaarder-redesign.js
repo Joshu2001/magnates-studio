@@ -461,12 +461,12 @@
         <div class="rg-custom-presets-wrap">
           <div class="rg-custom-presets-header">
             <span class="rg-section-title">Look Presets</span>
-            <button type="button" class="rg-save-preset-btn" data-action="save-look">+ Save Current Look</button>
+            <details class="rm-picker-actions"><summary aria-label="Look preset actions">⋯</summary><div><button type="button" data-action="save-look">Save current look</button></div></details>
           </div>
           <div class="rg-custom-preset-chips">
             ${presets.map((p) => `
-              <button type="button" class="rg-preset-chip ${p.id === activeId ? 'is-active' : ''}" data-preset-id="${p.id}" data-filter="${p.filter}">
-                <span class="rg-preset-swatch" style="background:${p.swatch};"></span>
+              <button type="button" class="rg-preset-chip ${p.id === activeId ? 'is-active' : ''}" data-preset-id="${p.id}" data-filter="${p.filter}" aria-pressed="${p.id === activeId}">
+                <span class="rm-visual-sample rm-look-sample" aria-hidden="true"></span>
                 <span>${p.name}</span>
               </button>
             `).join('')}
@@ -478,10 +478,16 @@
         </div>
       `;
 
-      card.querySelectorAll('.rg-preset-chip').forEach((chip) => {
+      const choices=[...card.querySelectorAll('.rg-preset-chip')];
+      for(const choice of choices){
+        choice.querySelector('.rm-look-sample').style.filter=choice.dataset.filter;
+      }
+      window.tplMountVisualPicker?.(card.querySelector('.rg-custom-preset-chips'),choices,{placeholder:'Choose a look'});
+      choices.forEach((chip) => {
         chip.addEventListener('click', () => {
           card.querySelectorAll('.rg-preset-chip').forEach((c) => c.classList.remove('is-active'));
           chip.classList.add('is-active');
+          for(const choice of choices) choice.setAttribute('aria-pressed',String(choice===chip));
           const filter = chip.getAttribute('data-filter');
           const stage = typeof stageElementGetter === 'function' ? stageElementGetter() : null;
           if (stage) stage.style.filter = filter;
@@ -494,6 +500,7 @@
       const confirmBtn = card.querySelector('[data-action="confirm-save-look"]');
 
       saveBtn.addEventListener('click', () => {
+        saveBtn.closest('details').open=false;
         saveForm.style.display = saveForm.style.display === 'none' ? 'grid' : 'none';
         if (saveForm.style.display !== 'none') nameInput.focus();
       });

@@ -412,13 +412,23 @@
       u3dHud.style.borderRadius = '10px';
       u3dHud.style.padding = '4px 8px';
       u3dHud.innerHTML = `
-        <span style="color:#a89ec4;font-size:10px;font-weight:600;">3D Motion</span>
-        <button type="button" id="u3d-hud-rec-btn" style="background:${isRec ? 'linear-gradient(180deg,#dc2626,#b91c1c)' : 'rgba(130,60,240,0.22)'};border:1px solid ${isRec ? '#f87171' : 'rgba(155,107,255,0.5)'};color:${isRec ? '#fff' : '#e9d5ff'};border-radius:7px;padding:3px 10px;font-size:10.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:5px;">
-          <span style="color:${isRec ? '#fff' : '#c084fc'};font-size:9px;">${isRec ? '\u25a0' : '\u25cf'}</span><span>${isRec ? 'Stop & Save' : 'Record 3D'}</span>
+        ${isRec ? '<span class="rm-rec-status"><i aria-hidden="true"></i><time></time></span>' : ''}
+        <button type="button" id="u3d-hud-rec-btn" class="rm-rec-button" data-recording="${isRec}">
+          <i aria-hidden="true"></i><span>${isRec ? 'Stop &amp; save' : 'Record 3D'}</span>
         </button>
         ${hasSaved && !isRec ? `<button type="button" id="u3d-hud-replay-btn" style="background:rgba(130,60,240,0.18);border:1px solid rgba(155,107,255,0.45);color:#e9d5ff;border-radius:7px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;">Replay (${saved.frames.length})</button>` : ''}
         ${hasSaved && !isRec ? `<button type="button" id="u3d-hud-clear-btn" title="Clear Recorded 3D Path" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#cbd5e1;border-radius:7px;padding:3px 7px;font-size:10px;font-weight:600;cursor:pointer;">&times;</button>` : ''}
       `;
+      const timer=u3dHud.querySelector('time');
+      if(timer){
+        const tick=()=>{
+          if(!timer.isConnected||!st.isRecording)return;
+          const elapsed=Math.max(0,Math.floor((performance.now()-st.startTime)/1000));
+          timer.textContent=Math.floor(elapsed/60)+':'+String(elapsed%60).padStart(2,'0');
+          setTimeout(tick,250);
+        };
+        tick();
+      }
       u3dHud.querySelector('#u3d-hud-rec-btn')?.addEventListener('click', (ev) => {
         ev.stopPropagation();
         window.tplToggleUniversal3DMotionRecord(tplId);

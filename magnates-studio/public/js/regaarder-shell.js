@@ -478,7 +478,7 @@
    grid.className='rm-visual-card-grid';
    grid.innerHTML=items.map(it=>`<button type="button" class="rm-visual-card ${sel.value===it.value?'is-active':''}" data-val="${it.value}" title="${it.label}"><div class="rm-visual-thumb" style="${it.bg}"></div><span>${it.label}</span></button>`).join('');
    sel.after(grid);
-   const sync=()=>{for(const b of grid.children)b.classList.toggle('is-active',b.dataset.val===sel.value);};
+   const sync=()=>{for(const b of grid.querySelectorAll('.rm-visual-card')){const active=b.dataset.val===sel.value;b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));}};
    grid.addEventListener('click',e=>{
      const btn=e.target.closest('.rm-visual-card');
      if(!btn)return;
@@ -487,6 +487,8 @@
      sync();
    });
    sel.addEventListener('change',sync);
+   sync();
+   window.tplMountVisualPicker?.(grid,[...grid.querySelectorAll('.rm-visual-card')],{placeholder:'Choose a backdrop'});
  }
  mountVisualSelectCards('stage-bg-mode-select',[
    {value:'cyber_grid',label:'Cyber Set',bg:'background:linear-gradient(180deg,#090d1a 0%,#141a33 60%,#1e1b4b 100%),repeating-linear-gradient(90deg,rgba(139,92,246,.22) 0 1px,transparent 1px 10px);'},
@@ -516,9 +518,10 @@
      const p=fs?!!fs.particles?.enabled:sel.value==='particles';
      const s=fs?!!fs.silhouette?.enabled:sel.value==='silhouette';
      const none=!g&&!p&&!s;
-     for(const b of grid.children){
+     for(const b of grid.querySelectorAll('.rm-visual-card')){
        const v=b.dataset.val;
-       b.classList.toggle('is-active',(v==='none'&&none)||(v==='grid'&&g)||(v==='particles'&&p)||(v==='silhouette'&&s));
+       const active=(v==='none'&&none)||(v==='grid'&&g)||(v==='particles'&&p)||(v==='silhouette'&&s);
+       b.classList.toggle('is-active',active);b.setAttribute('aria-pressed',String(active));
      }
    };
    window.syncStageFxVisualCards=sync;
@@ -536,6 +539,7 @@
    });
    sel.addEventListener('change',sync);
    sync();
+   window.tplMountVisualPicker?.(grid,[...grid.querySelectorAll('.rm-visual-card')],{multiple:true,animated:choice=>choice.dataset.val==='particles'});
  })();
 
  // Custom Live-Font Picker for #text-font
@@ -2452,8 +2456,9 @@
   }
  }
  function styleInspectorFields(shell){
-  if(!shell.closest('#modal-top-template-customizer'))return;
-  for(const field of shell.querySelectorAll('.rg-tab-pane input,.rg-advanced-drawer input')){
+  const floating=shell.id==='rg-sb-pop';
+  if(!floating&&!shell.closest('#modal-top-template-customizer'))return;
+  for(const field of shell.querySelectorAll(floating?'input':'.rg-tab-pane input,.rg-advanced-drawer input')){
    if(field.dataset.rmField || field.hidden || field.type==='hidden' || field.matches('.rs-hue-slider'))continue;
    if(field.type==='range'){
     field.classList.add('rs-pill-slider','rm-inspector-range');
@@ -2463,7 +2468,7 @@
     };
     reflect();
     field.addEventListener('input',reflect);
-   }else if(field.type==='checkbox' && field.closest('label') && !field.closest('.rs-switch')){
+   }else if(field.type==='checkbox' && (floating||field.closest('label')) && !field.closest('.rs-switch')){
     const holder=document.createElement('span');
     holder.className='rs-switch';
     const track=document.createElement('span');
@@ -2472,12 +2477,20 @@
     field.before(holder);
     holder.append(field,track);
     field.setAttribute('role','switch');
-    field.closest('label').classList.add('rm-inspector-toggle');
+    if(floating&&!field.closest('label')){
+     const row=holder.parentElement;
+     const caption=row.querySelector('span:not(.rs-switch):not(.rs-switch-track)');
+     field.setAttribute('aria-label',caption?.textContent.trim()||'Enable effect');
+     const label=document.createElement('label');
+     holder.before(label);
+     label.append(holder);
+    }
+    field.closest('label')?.classList.add('rm-inspector-toggle');
    }else if(field.type==='file' && field.style.display!=='none'){
     field.classList.add('rm-inspector-upload');
    }else if(field.type==='color' && window.tplBuildColorSwatchHtml && window.tplWireColorPickers){
     const label=field.labels?.[0];
-    const title=field.getAttribute('aria-label')||label?.textContent.trim()||'Color';
+    const title=field.getAttribute('aria-label')||label?.textContent.trim()||(floating&&field.previousElementSibling?.textContent.trim())||'Color';
     const host=document.createElement('div');
     host.className='rm-inspector-color';
     host.innerHTML=window.tplBuildColorSwatchHtml('inspector-color','',field.value);
@@ -2488,7 +2501,11 @@
       if(!host.contains(panel))panel.classList.remove('is-open');
      }
     });
-    (label?.contains(field)?label:field).after(host);
+    if(floating){
+     const row=field.parentElement;
+     row.hidden=true;
+     row.after(host);
+    }else (label?.contains(field)?label:field).after(host);
     field.hidden=true;
     if(label?.contains(field) && label.childElementCount===1)label.hidden=true;
     window.tplWireColorPickers(host,(_,hex)=>{
@@ -2500,6 +2517,7 @@
    field.dataset.rmField='true';
   }
  }
+ window.tplStyleInspectorFields=styleInspectorFields;
  function stackInspectorPanes(shell){
   if(!shell.closest('#modal-top-template-customizer'))return;
   const panes=[...shell.querySelectorAll('.rg-tab-pane')];

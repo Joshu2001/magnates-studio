@@ -5236,7 +5236,7 @@
           <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
             ${styles.map(s => {
               const active = !hasCustomMedia && st.style === s.id;
-              return `<button type="button" class="ubg-style-btn" data-bg-style="${s.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+              return `<button type="button" class="ubg-style-btn" aria-pressed="${active}" data-bg-style="${s.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
                 <span style="width:100%;height:20px;border-radius:4px;background:${s.bg};border:1px solid rgba(255,255,255,0.12);"></span>
                 <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${s.label}</span>
               </button>`;
@@ -5250,7 +5250,7 @@
             <span style="font-size: 8.5px; color: #94a3b8;">Multi-select</span>
           </div>
           <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
-            ${fxs.map(f => `<button type="button" class="ubg-fx-btn" data-bg-fx="${f.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${f.active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${f.active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${f.active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
+            ${fxs.map(f => `<button type="button" class="ubg-fx-btn" aria-pressed="${f.active}" data-bg-fx="${f.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${f.active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${f.active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${f.active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
                 <span style="width:100%;height:20px;border-radius:4px;background:${f.bg};border:1px solid rgba(255,255,255,0.12);"></span>
                 <span>${f.label}</span>
               </button>`).join('')}
@@ -5734,8 +5734,64 @@
     `;
   };
 
+  // Share the same disclosure and selected preview across stage controls.
+  window.tplMountVisualPicker = function(group, choices, options = {}) {
+    if (!group || group.classList.contains('rm-visual-picker') || !choices.length) return;
+    group.classList.add('rm-visual-picker');
+    const picker = document.createElement('details');
+    const heading = document.createElement('summary');
+    const list = document.createElement('div');
+    const preview = document.createElement('div');
+    const sync = button => {
+      const selected = button || choices.find(choice => choice.getAttribute('aria-pressed') === 'true');
+      heading.textContent = selected?.textContent.trim() || options.placeholder || 'Choose a preset';
+      preview.replaceChildren();
+      const sample = selected?.querySelector('.rm-visual-sample,.rm-visual-thumb,[style*="background"]');
+      if (sample) {
+        const visual = sample.cloneNode(true);
+        visual.classList.add('rm-visual-sample');
+        preview.append(visual);
+        if (options.animated?.(selected)) {
+          const play = document.createElement('button');
+          play.type = 'button';
+          play.className = 'rm-preset-play';
+          play.textContent = 'Play preview';
+          play.addEventListener('click',()=>{
+            visual.getAnimations().forEach(animation=>animation.cancel());
+            const key=selected.dataset.pk||selected.dataset.bgFx||selected.dataset.mot||'';
+            const drift=/rain|snow|dust|leaves|stars|embers/i.test(key);
+            visual.animate(drift
+              ? [{backgroundPosition:'0 0'},{backgroundPosition:'14px 24px'}]
+              : [{opacity:1},{opacity:.6,filter:'brightness(1.24)'},{opacity:1}],
+              {duration:drift?950:550,iterations:2});
+          });
+          preview.append(play);
+        }
+      }
+      if (options.multiple) {
+        const active = choices.filter(choice => choice.getAttribute('aria-pressed') === 'true');
+        heading.textContent = active.length ? active.map(choice => choice.textContent.trim()).join(', ') : 'Choose effects';
+      }
+    };
+    list.className = 'rm-visual-options';
+    preview.className = 'rm-visual-selection';
+    for (const choice of choices) {
+      list.append(choice);
+      choice.addEventListener('click', () => {
+        sync(choice);
+        if (!options.multiple) picker.open = false;
+      });
+    }
+    picker.append(heading,list);
+    group.prepend(picker,preview);
+    sync();
+  };
   window.tplWireUniversalBgControls = function(tplId, container) {
     if (!container) return;
+    for (const [selector,multiple] of [['.ubg-style-btn',false],['.ubg-fx-btn',true]]) {
+      const buttons = [...container.querySelectorAll(selector)];
+      window.tplMountVisualPicker(buttons[0]?.parentElement,buttons,{multiple,placeholder:'Choose a backdrop',animated:choice=>/fire|embers|dust|rain|fog|cloud|snow|stars|leaves|terrain|inferno|explosion/i.test(choice.dataset.bgFx||'')});
+    }
     const refreshHost = () => {
       if (tplId === 'tweet' && typeof window.tplMountTweetInspectorHost === 'function') {
         window.tplMountTweetInspectorHost(container.closest('.tw-inspector-host') || undefined);
@@ -20897,14 +20953,26 @@
         <button type="button" class="rg-sb-tab" data-tab="embers" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Embers</button>
         <button type="button" class="rg-sb-tab" data-tab="bg" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Background</button>
         <span style="width:1px;height:16px;background:#3B2A5F;margin:0 2px;"></span>
+        <details class="rm-picker-actions"><summary aria-label="Stage actions">⋯</summary><div>
         <button type="button" id="rg-sb-dup" title="Duplicate active fire or effect" style="padding:4px 8px;border-radius:7px;border:1px solid rgba(249,115,22,0.45);background:rgba(249,115,22,0.18);color:#fed7aa;font-weight:700;font-size:10.5px;cursor:pointer;">Duplicate</button>
         <button type="button" id="rg-sb-copy" title="Copy all active stage effects" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#e2e8f0;font-weight:700;font-size:10.5px;cursor:pointer;">Copy</button>
         <button type="button" id="rg-sb-paste" title="Paste copied stage effects" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(255,255,255,0.14);background:rgba(255,255,255,0.06);color:#e2e8f0;font-weight:700;font-size:10.5px;cursor:pointer;display:${window._rgCopiedStageFx?'inline-block':'none'};">Paste</button>
+        </div></details>
         <button type="button" id="rg-sb-close" title="Close" style="margin-left:2px;padding:2px 6px;border-radius:6px;border:none;background:transparent;color:#A89EC4;font-size:14px;cursor:pointer;">&times;</button>
         <div id="rg-sb-pop" style="position:absolute;top:calc(100% + 8px);left:0;min-width:290px;max-height:70vh;overflow-y:auto;background:#171722;border:1px solid #3B2A5F;border-radius:12px;padding:10px 12px;box-shadow:0 16px 38px rgba(0,0,0,0.78);display:flex;flex-direction:column;gap:8px;"></div>
       `;
       document.body.appendChild(bar);
       bar.querySelector('#rg-sb-close').onclick = removeToolbar;
+      const actions = bar.querySelector('.rm-picker-actions');
+      bar.addEventListener('contextmenu',event=>{
+        if(event.target.closest('input,textarea,select'))return;
+        event.preventDefault();
+        actions.open=true;
+        actions.querySelector('button').focus();
+      });
+      actions.addEventListener('click',event=>{
+        if(event.target.closest('button')) actions.open=false;
+      });
       let activeCloneIdx = 0;
       const syncInsp = () => {
         const host = document.querySelector('.ubg-backdrop-host');
@@ -21116,6 +21184,43 @@
           pop.querySelector('#sbt-tcol').oninput = (ev) => window.tplSetContextualData(tplId, { backdropStyle: 'color', backdropTintColor: ev.target.value });
           pop.querySelectorAll('.sbt-fog').forEach(b => b.onclick = () => { window.tplSetContextualData(tplId, { fogMode: b.dataset.fog }); renderTab('bg'); });
           pop.querySelector('#sbt-fogi').oninput = (ev) => { pop.querySelector('#sbt-fog-v').textContent = ev.target.value + '%'; window.tplSetContextualData(tplId, { fogMode: 'foggy', fogIntensity: Number(ev.target.value) / 100 }); };
+        }
+        window.tplStyleInspectorFields?.(pop);
+        const choices = [...pop.querySelectorAll('.sbt-bg,.sbt-fmot,.sbt-part')];
+        if (choices.length) {
+          for(const button of choices){
+            const key=button.dataset.bg||button.dataset.mot||button.dataset.pk;
+            const selected=button.dataset.bg ? cur.style===key : button.dataset.mot ? cur.fireMotionType===key : !!cur[key];
+            button.setAttribute('aria-pressed',String(selected));
+            const sample=document.createElement('span');
+            sample.className='rm-visual-sample rm-stage-sample';
+            sample.dataset.effect=key;
+            if(key==='color')sample.style.background=cur.tintColor;
+            button.prepend(sample);
+          }
+          if(tab==='embers'){
+            const ember=document.createElement('button');
+            ember.type='button';
+            ember.dataset.pk='fxEmbers';
+            ember.setAttribute('aria-pressed',String(cur.fxEmbers));
+            ember.textContent='Embers';
+            const sample=document.createElement('span');
+            sample.className='rm-visual-sample rm-stage-sample';
+            sample.dataset.effect='fxEmbers';
+            ember.prepend(sample);
+            ember.onclick=()=>{
+              window.tplSetContextualData(tplId,{fxEmbers:!cur.fxEmbers});
+              syncInsp();
+              renderTab('embers');
+            };
+            choices.unshift(ember);
+            choices[1].before(ember);
+          }
+          window.tplMountVisualPicker(choices[0].parentElement,choices,{
+            multiple:tab==='embers',
+            animated:()=>tab==='fire'||tab==='embers',
+            placeholder:tab==='fire'?'Choose fire motion':'Choose a backdrop'
+          });
         }
       };
       bar.querySelectorAll('.rg-sb-tab').forEach(b => b.onclick = () => renderTab(b.dataset.tab));
