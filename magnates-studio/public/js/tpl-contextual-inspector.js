@@ -5092,6 +5092,38 @@
     });
   };
 
+  window.tplMountInspectorSample = function(host,paint){
+    const canvas=document.createElement('canvas');
+    canvas.className='rm-preset-frame';
+    canvas.width=320;
+    canvas.height=180;
+    canvas.setAttribute('aria-hidden','true');
+    const ctx=canvas.getContext('2d');
+    if(!ctx)return;
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='rm-preset-play';
+    button.textContent='Play preview';
+    let frame=0;
+    const draw=progress=>{
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      paint(ctx,canvas.width,canvas.height,progress);
+    };
+    host.refreshSample=()=>{cancelAnimationFrame(frame);draw(.65);};
+    button.addEventListener('click',()=>{
+      cancelAnimationFrame(frame);
+      const start=performance.now();
+      const tick=now=>{
+        if(!host.isConnected)return;
+        const progress=Math.min(.99,(now-start)/2200);
+        draw(progress);
+        if(progress<.99)frame=requestAnimationFrame(tick);
+      };
+      frame=requestAnimationFrame(tick);
+    });
+    host.append(canvas,button);
+    host.refreshSample();
+  };
   const backdropMotions=['Static','Left to right','Right to left','Top to bottom','Bottom to top','Zoom in','Zoom out','Orbit'];
   window.tplBackdropMotionOptions = backdropMotions;
   window.tplBackdropPose = function(data,time) {
@@ -5126,9 +5158,9 @@
   window.tplBuildUniversalBgHtml = function(data, templateId) {
     const st = resolveStageBackdropState(data);
     const hasCustomMedia = !!(data && data.bgMediaUrl);
-    const motionControls=`<label>Backdrop motion <select class="ubg-stage-motion">${backdropMotions.map(name=>`<option ${name===(data?.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}</select></label>
-      <label>Travel / zoom <input class="ubg-stage-amount" type="range" min="0" max=".4" step=".01" value="${Number(data?.stageBackdropAmount ?? .16)}"></label>
-      <label>Motion speed <input class="ubg-stage-speed" type="range" min=".1" max="3" step=".1" value="${Number(data?.stageBackdropSpeed ?? 1)}"></label>`;
+    const motionControls=`<label class="rm-property"><span>Backdrop motion</span><select class="ubg-stage-motion">${backdropMotions.map(name=>`<option ${name===(data?.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}</select></label><div class="rm-backdrop-motion-sample"></div>
+      <label class="rm-property"><span>Travel / zoom <output></output></span><input class="ubg-stage-amount" type="range" min="0" max=".4" step=".01" value="${Number(data?.stageBackdropAmount ?? .16)}"></label>
+      <label class="rm-property"><span>Motion speed <output></output></span><input class="ubg-stage-speed" type="range" min=".1" max="3" step=".1" value="${Number(data?.stageBackdropSpeed ?? 1)}"></label>`;
     const styles = [
       { id: 'cyber_grid', label: 'Cyber Set', bg: 'linear-gradient(180deg,#090d1a 0%,#141a33 60%,#1e1b4b 100%)' },
       { id: 'solid_black', label: 'Solid Black', bg: '#050508' },
@@ -5805,7 +5837,39 @@
     };
     for(const [selector,key] of [['.ubg-stage-motion','stageBackdropMotion'],['.ubg-stage-amount','stageBackdropAmount'],['.ubg-stage-speed','stageBackdropSpeed']]) {
       const field=container.querySelector(selector);
-      if(field) field.onchange=()=>window.tplSetContextualData(tplId,{[key]:field.type==='range'?Number(field.value):field.value});
+      if(!field)continue;
+      const output=field.closest('label')?.querySelector('output');
+      const refresh=()=>{
+        if(output)output.textContent=key==='stageBackdropAmount'?Math.round(field.value*100)+'%':Number(field.value).toFixed(1)+'×';
+        container.querySelector('.rm-backdrop-motion-sample')?.refreshSample?.();
+      };
+      field.onchange=()=>{
+        window.tplSetContextualData(tplId,{[key]:field.type==='range'?field.valueAsNumber:field.value});
+        refresh();
+      };
+      if(output){field.addEventListener('input',refresh);refresh();}
+    }
+    const sample=container.querySelector('.rm-backdrop-motion-sample');
+    if(sample&&!sample.refreshSample){
+      window.tplMountInspectorSample(sample,(ctx,w,h,progress)=>{
+        const select=container.querySelector('.ubg-stage-motion');
+        const amount=container.querySelector('.ubg-stage-amount');
+        const speed=container.querySelector('.ubg-stage-speed');
+        const [x,y,scale]=window.tplBackdropPose({
+          stageBackdropMotion:select.value,stageBackdropAmount:amount.valueAsNumber,stageBackdropSpeed:speed.valueAsNumber
+        },progress*4);
+        ctx.fillStyle='#171924';
+        ctx.fillRect(0,0,w,h);
+        ctx.translate(w/2+x*w,h/2+y*h);
+        ctx.scale(scale,scale);
+        ctx.fillStyle='#434960';
+        ctx.fillRect(-w*.32,-h*.28,w*.64,h*.56);
+        ctx.strokeStyle='#a9aebe';
+        ctx.strokeRect(-w*.32,-h*.28,w*.64,h*.56);
+        ctx.fillStyle='#c2c6d4';
+        ctx.fillRect(-w*.17,-h*.13,w*.12,h*.12);
+        ctx.resetTransform();
+      });
     }
     container.querySelectorAll('.ubg-style-btn').forEach(btn => {
       btn.onclick = () => {

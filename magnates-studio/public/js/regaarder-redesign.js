@@ -3592,18 +3592,37 @@
         if (opt.selected) o.selected = true;
         sel.appendChild(o);
       });
-      const chev = document.createElement('span');
-      chev.className = 'rg-anim-select-chevron';
-      chev.innerHTML = LUCIDE_ICONS.chevronDown;
+      sel.setAttribute('aria-label',label);
       sel.addEventListener('change', () => {
         el.value = sel.value;
         el.dispatchEvent(new Event('change', { bubbles: true }));
         el.dispatchEvent(new Event('input', { bubbles: true }));
       });
       selWrap.appendChild(sel);
-      selWrap.appendChild(chev);
       wrap.appendChild(lbl);
       wrap.appendChild(selWrap);
+      if (/animation|transition|entrance|exit/i.test(label)) {
+        const sample=document.createElement('div');
+        sample.className='rm-animation-diagram';
+        wrap.append(sample);
+        window.tplMountInspectorSample?.(sample,(ctx,w,h,t)=>{
+          const mode=(sel.selectedOptions[0]?.textContent||'').toLowerCase();
+          ctx.fillStyle='#171924';
+          ctx.fillRect(0,0,w,h);
+          ctx.textAlign='center';
+          ctx.textBaseline='middle';
+          let x=w/2,y=h/2,scale=1;
+          if (/left|right|slide/.test(mode)) x+=(1-t)*w*.35*(mode.includes('right')?1:-1);
+          if (/rise|up|down|drop/.test(mode)) y+=(1-t)*h*.35*(mode.includes('down')?-1:1);
+          if (/pop|zoom|scale/.test(mode)) scale=.45+.55*t;
+          if (/fade|dissolve/.test(mode)) ctx.globalAlpha=t;
+          const text=/type|word/.test(mode)?'Sample text'.slice(0,Math.ceil(t*11)):'Sample text';
+          ctx.font='600 '+Math.round(25*scale)+'px sans-serif';
+          ctx.fillStyle='#e8e9f0';
+          ctx.fillText(text,x,y);
+        });
+        sel.addEventListener('change',()=>sample.refreshSample?.());
+      }
       return wrap;
     }
 
@@ -3746,6 +3765,10 @@
     panes.look.appendChild(createLookPresetsCard(() => document.getElementById('tpl-modal-preview-stage')));
 
     const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+    if(activeTplId==='google-search-pill' && window.tplBuildGoogleSearchPillInspector){
+      window.tplBuildGoogleSearchPillInspector(null,window.tplGetContextualData?.(activeTplId),panes);
+      return;
+    }
     if (activeTplId === 'vane-parallax-pushin' && typeof window.buildVaneParallaxInspector === 'function') {
       const p = window.buildVaneParallaxInspector();
       if (p) {
@@ -3841,7 +3864,7 @@
       ubgHost.className = 'ubg-backdrop-host';
       const sbData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData('stage-backdrop') : {};
       ubgHost.innerHTML = window.tplBuildUniversalBgHtml(sbData);
-      panes.content.appendChild(ubgHost);
+      ((activeTplId==='stage-backdrop')?panes.content:panes.look).appendChild(ubgHost);
       if (typeof window.tplWireUniversalBgControls === 'function') {
         window.tplWireUniversalBgControls('stage-backdrop', ubgHost);
       }
@@ -3992,13 +4015,13 @@
         distributedNodesLog.push({ node: backdrop, parent: backdrop.parentNode, nextSibling: backdrop.nextSibling });
         panes.look.prepend(backdrop);
       } else if (liveUbgSec) {
-        panes.content.appendChild(liveUbgSec);
+        ((activeTplId==='stage-backdrop')?panes.content:panes.look).appendChild(liveUbgSec);
       } else if (window.NON_FULLSCREEN_BG_TEMPLATES && window.NON_FULLSCREEN_BG_TEMPLATES.has(activeTplId) && typeof window.tplBuildUniversalBgHtml === 'function') {
         const ubgHost = document.createElement('div');
         ubgHost.className = 'ubg-backdrop-host';
         const ubgData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(activeTplId) : {};
         ubgHost.innerHTML = window.tplBuildUniversalBgHtml(ubgData);
-        panes.content.appendChild(ubgHost);
+        panes.look.appendChild(ubgHost);
         if (typeof window.tplWireUniversalBgControls === 'function') {
           window.tplWireUniversalBgControls(activeTplId, ubgHost);
         }
@@ -4036,46 +4059,10 @@
       appendBucketCard(panes.look, 'Color & Lighting Grade', 'Customize palette, backdrop contrast, and framing.', buckets.look);
     }
 
-    if (buckets.effects.length > 0) {
-      appendBucketCard(panes.effects, 'Optical & Atmosphere', 'Fine-tune glow, blur, grain, and lens optics.', buckets.effects);
-    } else {
-      const defaultFxCard = document.createElement('div');
-      defaultFxCard.className = 'rg-inspector-section';
-      defaultFxCard.innerHTML = `
-        <div class="rg-section-header">
-          <span class="rg-section-title">Optical & Atmosphere</span>
-          <span class="rg-section-subtitle">Adjust scene vignette and atmospheric bloom.</span>
-        </div>
-        <div class="rg-slider-row">
-          <div class="rg-slider-header">
-            <span>Atmospheric Glow</span>
-            <span class="rg-slider-val">85%</span>
-          </div>
-          <input type="range" class="rg-range" min="0" max="100" value="85">
-        </div>
-      `;
-      panes.effects.appendChild(defaultFxCard);
-    }
-
-    if (buckets.advanced.length > 0) {
-      appendBucketCard(advDrawer, 'Fine-Tuning & Layer Calibration', 'Additional scene-specific parameters.', buckets.advanced);
-    } else {
-      const cleanAdvFallback = document.createElement('div');
-      cleanAdvFallback.className = 'rg-inspector-section';
-      cleanAdvFallback.innerHTML = `
-        <div class="rg-section-header">
-          <span class="rg-section-title">Scene Calibration</span>
-          <span class="rg-section-subtitle">Fine-tune render depth and motion blur.</span>
-        </div>
-        <div class="rg-slider-row">
-          <div class="rg-slider-header">
-            <span>3D Parallax Intensity</span>
-            <span class="rg-slider-val">100%</span>
-          </div>
-          <input type="range" class="rg-range" min="0" max="150" value="100">
-        </div>
-      `;
-      advDrawer.appendChild(cleanAdvFallback);
+    appendBucketCard(panes.effects, 'Effects', '', buckets.effects);
+    appendBucketCard(advDrawer, 'Scene calibration', '', buckets.advanced);
+    for (const backdrop of [...panes.look.children].filter(node=>node.matches('.ubg-backdrop-host,.ubg-backdrop-section'))) {
+      panes.look.append(backdrop);
     }
   }
   function organizeUniversalTemplateControls() {

@@ -25,3 +25,11 @@ A structural observer normalizes newly mounted sections once. It does not rebuil
 `node tests/inspector-system.cjs` checks original node/handler preservation, specialized actions, scene promotion, idempotence, disclosure accessibility, empty states and actual generic category classification. It uses the app checkout's existing jsdom dependency. Existing precision-editing, merge and software-renderer checks remain required for this integration.
 
 Browser verification samples generic video, native3D, chapter, origins, master and blueprint builders. Shared coverage is not a claim that every frame or every specialized operation in all templates has been exhaustively tested.
+
+## Template authoring protocol
+
+- Open Content on first entry. Place editable text or the primary scene object first. Use Motion for movement and timing, Look for styling, and Effects for optional visual effects. Put stage backdrop settings after template controls. Stage Backdrop & Fire is the exception because the backdrop is the primary object.
+- Use one heading tier for section titles, 12 px sentence-case property labels, and muted helper text. Align slider values and units to the right of their label. Use shared sliders, switches, and round color swatches with inline pickers.
+- Put a full-width visual sample directly below a preset selector. Use existing artwork for images and actual renderer output where available for animation. Use a schematic for direction or motion concepts. Provide a Play preview button for motion and stop playback when the preview is removed.
+- Give text-led templates an editable text field. Expose object-level dimensions, color, timing, and effects where the renderer supports them. Persist settings with the template and retain defaults for existing projects. Keep the preview and canvas render paths connected to the same data.
+- Before shipping a template, check its initial inspector, disclosure sections, and primary media and text actions. Confirm every setting produces the intended renderer change.

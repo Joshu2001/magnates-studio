@@ -14,7 +14,10 @@
     textColor: '#202124',
     isGradientText: true,
     textAnimation: 'typing', // 'typing' | 'word' | 'fade' | 'instant'
-    speed: 1,
+    speed: 1, pillWidth: 540, pillHeight: 68, pillRadius: 34, shadow: 100,
+    textSize: 21, cursorColor: '#111111', logoColor: '#4285f4', logoStyle: 'Brand colors',
+    logoSize: 44, cursorSize: 36, clickTime: 24, expandTime: 16, clickDepth: 8,
+    showCursor: true, showRipple: true, rippleColor: '#5f6368', searchColor: '#202124',
     offsetX: 0,
     offsetY: 0
   };
@@ -40,17 +43,20 @@
     const introScale = 0.72 + 0.28 * pop;
     const introOpacity = pop;
 
-    const cursorMove = easeInOutCubic(clamp((t - 0.10) / 0.14, 0, 1));
-    const cursorOpacity = t < 0.10 ? 0 : t < 0.14 ? (t - 0.10) / 0.04 : t > 0.36 ? Math.max(0, 1 - (t - 0.36) / 0.08) : 1;
-    const clickPulse = (t >= 0.24 && t <= 0.32) ? Math.sin(((t - 0.24) / 0.08) * Math.PI) : 0;
-    const ripple = t >= 0.24 && t <= 0.38 ? clamp((t - 0.24) / 0.14, 0, 1) : 0;
+    const click = clamp(cfg.clickTime, 18, 48) / 100;
+    const expansion = clamp(cfg.expandTime, 6, 28) / 100;
+    const reveal = click + .04 + expansion;
+    const cursorMove = easeInOutCubic(clamp((t - 0.10) / (click - .10), 0, 1));
+    const cursorOpacity = t < 0.10 ? 0 : t < 0.14 ? (t - 0.10) / 0.04 : t > click + .12 ? Math.max(0, 1 - (t - click - .12) / 0.08) : 1;
+    const clickPulse = (t >= click && t <= click + .08) ? Math.sin(((t - click) / 0.08) * Math.PI) : 0;
+    const ripple = cfg.showRipple && t >= click && t <= click + .14 ? clamp((t - click) / 0.14, 0, 1) : 0;
 
-    const expand = easeInOutCubic(clamp((t - 0.28) / 0.16, 0, 1));
-    const logoOpacity = 1 - clamp((t - 0.28) / 0.08, 0, 1);
-    const searchIconOpacity = clamp((t - 0.34) / 0.08, 0, 1);
+    const expand = easeInOutCubic(clamp((t - click - .04) / expansion, 0, 1));
+    const logoOpacity = 1 - clamp((t - click - .04) / 0.08, 0, 1);
+    const searchIconOpacity = clamp((t - click - .10) / 0.08, 0, 1);
 
-    const typeProg = clamp((t - 0.44) / 0.38, 0, 1);
-    const query = String(cfg.query || DEFAULTS.query);
+    const typeProg = clamp((t - reveal) / Math.min(.38,1-reveal), 0, 1);
+    const query = String(cfg.query ?? DEFAULTS.query);
     let typed = query;
     let textOpacity = 1;
     const mode = cfg.textAnimation || 'typing';
@@ -61,12 +67,12 @@
       const count = Math.max(0, Math.round(typeProg * words.length));
       typed = words.slice(0, count).join(' ');
     } else if (mode === 'fade') {
-      typed = t >= 0.42 ? query : '';
-      textOpacity = clamp((t - 0.42) / 0.22, 0, 1);
+      typed = t >= reveal - .02 ? query : '';
+      textOpacity = clamp((t - reveal + .02) / 0.22, 0, 1);
     } else if (mode === 'instant') {
-      typed = t >= 0.42 ? query : '';
+      typed = t >= reveal - .02 ? query : '';
     }
-    const caretVisible = (mode === 'typing' || mode === 'word') && t >= 0.42 && (Math.floor(tRaw * 2.2) % 2 === 0 || t < 0.82);
+    const caretVisible = (mode === 'typing' || mode === 'word') && t >= reveal - .02 && (Math.floor(tRaw * 2.2) % 2 === 0 || t < 0.82);
 
     return {
       t, introScale, introOpacity, cursorMove, cursorOpacity,
@@ -83,11 +89,11 @@
     style.textContent = `
       .rg-gsp{position:absolute;inset:0;display:grid;place-items:center;overflow:hidden;background:var(--gsp-bg,#f8f8f8);font-family:Inter,-apple-system,BlinkMacSystemFont,Arial,sans-serif;isolation:isolate}
       .rg-gsp__wrap{position:relative;display:grid;place-items:center;transform:translate(var(--gsp-ox,0px),var(--gsp-oy,0px)) scale(var(--gsp-scale,1));opacity:var(--gsp-opacity,1)}
-      .rg-gsp__pill{position:relative;height:68px;width:var(--gsp-pill-w,68px);border-radius:999px;background:var(--gsp-pill-bg,#fff);box-shadow:0 4px 28px rgba(0,0,0,.13),0 1px 6px rgba(0,0,0,.07);display:flex;align-items:center;overflow:hidden;transform:scale(var(--gsp-click-scale,1))}
+      .rg-gsp__pill{position:relative;height:var(--gsp-height,68px);width:var(--gsp-pill-w,68px);border-radius:var(--gsp-radius,999px);background:var(--gsp-pill-bg,#fff);box-shadow:0 4px 28px rgb(0 0 0 / var(--gsp-shadow,.13));display:flex;align-items:center;overflow:hidden;transform:scale(var(--gsp-click-scale,1))}
       .rg-gsp__logo{position:absolute;left:50%;top:50%;width:44px;height:44px;transform:translate(-50%,-50%);display:grid;place-items:center;pointer-events:none}
       .rg-gsp__search{position:absolute;left:22px;top:50%;width:24px;height:24px;transform:translateY(-50%);display:grid;place-items:center;pointer-events:none}
       .rg-gsp__text-wrap{margin-left:60px;margin-right:24px;display:flex;align-items:center;min-width:0;overflow:hidden;white-space:nowrap}
-      .rg-gsp__text{font-size:21px;font-weight:500;letter-spacing:-.015em;line-height:1.2;color:var(--gsp-text-color,#202124);opacity:var(--gsp-text-opacity,1)}
+      .rg-gsp__text{font-size:var(--gsp-text-size,21px);font-weight:500;letter-spacing:-.015em;line-height:1.2;color:var(--gsp-text-color,#202124);opacity:var(--gsp-text-opacity,1)}
       .rg-gsp__text.is-gradient{background:linear-gradient(90deg,#4285f4 0%,#ea4335 35%,#fbbc05 65%,#34a853 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
       .rg-gsp__caret{width:2px;height:26px;background:var(--gsp-text-color,#202124);border-radius:1px;margin-left:2px;flex-shrink:0}
       .rg-gsp__ripple{position:absolute;width:68px;height:68px;border-radius:50%;border:2px solid #5f6368;pointer-events:none}
@@ -234,8 +240,16 @@
     const cfg = getConfig(data);
     const s = animState(time, cfg);
     const stageW = stage.clientWidth || 720;
-    const maxPillW = Math.min(540, Math.max(260, stageW * 0.78));
-    const pillW = 68 + (maxPillW - 68) * s.expand;
+    const size = Math.min(1, stageW / 520);
+    const pillH = cfg.pillHeight * size;
+    const maxPillW = Math.max(pillH,Math.min(cfg.pillWidth * size, stageW * .9));
+    const pillW = pillH + (maxPillW - pillH) * s.expand;
+    root.style.setProperty('--gsp-height',pillH+'px');
+    root.style.setProperty('--gsp-radius',cfg.pillRadius*size+'px');
+    root.style.setProperty('--gsp-shadow',cfg.shadow*.0013);
+    root.style.setProperty('--gsp-text-size',cfg.textSize*size+'px');
+    root.querySelector('.rg-gsp__text-wrap').style.marginLeft=pillH*.88+'px';
+    root.querySelector('[data-gsp-ripple]').style.borderColor=safeColor(cfg.rippleColor,DEFAULTS.rippleColor);
 
     root.style.setProperty('--gsp-bg', safeColor(cfg.backgroundColor, DEFAULTS.backgroundColor));
     root.style.setProperty('--gsp-pill-bg', safeColor(cfg.pillColor, DEFAULTS.pillColor));
@@ -246,12 +260,19 @@
     root.style.setProperty('--gsp-scale', s.introScale.toFixed(4));
     root.style.setProperty('--gsp-opacity', s.introOpacity.toFixed(4));
     root.style.setProperty('--gsp-pill-w', `${pillW.toFixed(1)}px`);
-    root.style.setProperty('--gsp-click-scale', (1 - s.clickPulse * 0.08).toFixed(4));
+    root.style.setProperty('--gsp-click-scale', (1 - s.clickPulse * cfg.clickDepth / 100).toFixed(4));
 
     const logo = root.querySelector('[data-gsp-logo]');
-    if (logo) logo.style.opacity = s.logoOpacity.toFixed(3);
+    if (logo) {
+      logo.style.opacity = cfg.logoStyle==='Hidden'?'0':s.logoOpacity.toFixed(3);
+      logo.querySelector('svg').style.width=cfg.logoSize*size+'px';
+      logo.querySelector('svg').style.height=cfg.logoSize*size+'px';
+      logo.querySelectorAll('path').forEach(path=>{
+        path.style.fill=cfg.logoStyle==='Single color'?safeColor(cfg.logoColor,DEFAULTS.logoColor):'';
+      });
+    }
     const search = root.querySelector('[data-gsp-search]');
-    if (search) search.style.opacity = s.searchIconOpacity.toFixed(3);
+    if (search) { search.style.opacity = s.searchIconOpacity.toFixed(3); search.style.color=safeColor(cfg.searchColor,DEFAULTS.searchColor); }
 
     const textEl = root.querySelector('[data-gsp-text]');
     if (textEl) {
@@ -270,51 +291,61 @@
     if (cursor) {
       const cx = (1 - s.cursorMove) * 110 + 6;
       const cy = (1 - s.cursorMove) * 85 + 8;
-      cursor.style.opacity = s.cursorOpacity.toFixed(3);
+      cursor.style.opacity = cfg.showCursor?s.cursorOpacity.toFixed(3):'0';
+      const svg=cursor.querySelector('svg');
+      svg.style.width=cfg.cursorSize*size+'px';
+      svg.style.height=cfg.cursorSize*size+'px';
+      svg.querySelector('path').style.fill=safeColor(cfg.cursorColor,DEFAULTS.cursorColor);
       cursor.style.transform = `translate(${cx.toFixed(1)}px, ${cy.toFixed(1)}px) scale(${(1 - s.clickPulse * 0.16).toFixed(3)})`;
     }
   }
 
-  function inspector(container, data) {
-    if (!container) return;
-    const cfg = getConfig(data);
-    container.innerHTML = `<style>
-      #tpl-modal-dynamic-controls .rg-gsp-panel{display:grid;gap:12px;padding:14px;border:1px solid rgba(255,255,255,.08);border-radius:12px;background:linear-gradient(180deg,rgba(24,24,32,.92),rgba(16,16,23,.96));color:#eceaf2;font:12px Inter,Arial,sans-serif}
-      #tpl-modal-dynamic-controls .rg-gsp-control{display:grid;gap:6px;color:#c9c6d2;font-size:11px}
-      #tpl-modal-dynamic-controls .rg-gsp-control input:not([type=range]):not([type=checkbox]),#tpl-modal-dynamic-controls .rg-gsp-control select{width:100%;box-sizing:border-box;padding:9px 10px;border-radius:8px;background:#0d0d13;border:1px solid #30303a;color:#f4f2f8;font:12px Inter,Arial,sans-serif}
-      #tpl-modal-dynamic-controls .rg-gsp-colors{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-      #tpl-modal-dynamic-controls .rg-gsp-toggle{display:flex;align-items:center;justify-content:space-between;padding:6px 0;color:#d8d5df;font-size:11px}
-      #tpl-modal-dynamic-controls .rg-gsp-range{display:flex;align-items:center;gap:9px}
-      #tpl-modal-dynamic-controls .rg-gsp-range input{flex:1;accent-color:#9353f5}
-    </style>
-    <section class="rg-gsp-panel">
-      <label class="rg-gsp-control"><span>Query</span><input data-gsp-field="query" type="text" value="${esc(cfg.query)}"></label>
-      <div class="rg-gsp-colors">
-        <label class="rg-gsp-control"><span>Background Color</span><input data-gsp-field="backgroundColor" type="color" value="${esc(safeColor(cfg.backgroundColor, DEFAULTS.backgroundColor))}" style="height:36px;padding:3px"></label>
-        <label class="rg-gsp-control"><span>Pill Color</span><input data-gsp-field="pillColor" type="color" value="${esc(safeColor(cfg.pillColor, DEFAULTS.pillColor))}" style="height:36px;padding:3px"></label>
-        <label class="rg-gsp-control"><span>Text Color</span><input data-gsp-field="textColor" type="color" value="${esc(safeColor(cfg.textColor, DEFAULTS.textColor))}" style="height:36px;padding:3px"></label>
-      </div>
-      <label class="rg-gsp-toggle">Is Gradient Text <input data-gsp-field="isGradientText" type="checkbox" ${cfg.isGradientText ? 'checked' : ''}></label>
-      <label class="rg-gsp-control"><span>Text Animation</span><select data-gsp-field="textAnimation"><option value="typing">Typewriter</option><option value="word">Word by Word</option><option value="fade">Smooth Fade</option><option value="instant">Instant Pop</option></select></label>
-      <label class="rg-gsp-control"><span>Speed</span><div class="rg-gsp-range"><input data-gsp-field="speed" type="range" min="0.25" max="4" step="0.25" value="${esc(cfg.speed)}"><output data-gsp-val="speed">${cfg.speed}x</output></div></label>
-    </section>`;
-
-    container.querySelectorAll('[data-gsp-field]').forEach(input => {
-      const key = input.dataset.gspField;
-      if (input.tagName === 'SELECT') input.value = cfg[key] || DEFAULTS[key];
-      const update = () => {
-        const val = input.type === 'checkbox' ? input.checked : (key === 'speed' ? Number(input.value) : input.value);
-        const out = container.querySelector(`[data-gsp-val="${key}"]`);
-        if (out) out.textContent = `${val}x`;
-        const stage = document.getElementById('tpl-modal-preview-stage');
-        if (stage) applyPatch(stage, { [key]: val });
-        else {
-          const merged = Object.assign({}, getConfig(window.tplGetContextualData?.(ID)), { [key]: val });
-          window.tplSetContextualData?.(ID, merged);
-        }
-      };
-      input.addEventListener('input', update);
-      input.addEventListener('change', update);
+  function inspector(container, data, panes) {
+    if (!container && !panes) return;
+    const cfg=getConfig(data);
+    const color=(key,label)=>window.tplBuildColorSwatchHtml?.(key,label,safeColor(cfg[key],DEFAULTS[key]))||'';
+    const range=(key,label,min,max,unit='')=>`<label class="rm-property"><span>${label}<output>${esc(cfg[key])}${unit}</output></span>
+      <input type="range" data-gsp-field="${key}" min="${min}" max="${max}" step="${key==='speed'?'.05':'1'}" value="${esc(cfg[key])}" data-unit="${unit}"></label>`;
+    const toggle=(key,label)=>`<label class="rm-property-toggle">${label}<input type="checkbox" data-gsp-field="${key}" ${cfg[key]?'checked':''}></label>`;
+    const select=(key,label,options)=>`<label class="rm-property"><span>${label}</span><select data-gsp-field="${key}">
+      ${options.map(([value,text])=>`<option value="${value}" ${cfg[key]===value?'selected':''}>${text}</option>`).join('')}</select></label>`;
+    const group=(title,body)=>`<section class="rg-inspector-section rm-gsp-controls" data-rm-preserve="true" data-rm-always-open="true"><div class="rg-section-header"><span class="rg-section-title">${title}</span></div>${body}</section>`;
+    const blocks={
+      content:group('Search text',`<label class="rm-property"><span>Search query</span><input class="rg-input" data-gsp-field="query" type="text" value="${esc(cfg.query)}"></label>`)+
+        group('Logo and cursor',select('logoStyle','Opening logo',[['Brand colors','Google colors'],['Single color','Single color'],['Hidden','Hidden']])+range('logoSize','Logo size',18,64,' px')+color('logoColor','Single logo color')+toggle('showCursor','Show cursor')+range('cursorSize','Cursor size',16,64,' px')+color('cursorColor','Cursor color')),
+      motion:group('Search animation',select('textAnimation','Text animation',[['typing','Typewriter'],['word','Word by word'],['fade','Smooth fade'],['instant','Instant']])+
+        '<div class="rm-gsp-preview"></div>'+range('speed','Playback speed',.25,4,'×')+range('clickTime','Click at',18,48,'%')+range('expandTime','Expansion duration',6,28,'%')+range('clickDepth','Click compression',0,22,'%')),
+      look:group('Search pill',range('pillWidth','Expanded width',180,900,' px')+range('pillHeight','Height',42,120,' px')+range('pillRadius','Corner radius',0,60,' px')+
+        range('textSize','Text size',12,44,' px')+color('pillColor','Pill color')+toggle('isGradientText','Use gradient text')+color('textColor','Solid text color')+color('searchColor','Search icon color')+color('backgroundColor','Background color')),
+      effects:group('Click and depth',toggle('showRipple','Show click ripple')+color('rippleColor','Ripple color')+range('shadow','Pill shadow',0,180,'%'))
+    };
+    if(container && !panes)container.innerHTML=Object.values(blocks).join('');
+    if(panes)for(const [key,html] of Object.entries(blocks))panes[key].insertAdjacentHTML('afterbegin',html);
+    const hosts=panes?Object.values(panes):[container];
+    const preview=hosts.find(host=>host.querySelector('.rm-gsp-preview'))?.querySelector('.rm-gsp-preview');
+    const patch=(key,value)=>{
+      cfg[key]=value;
+      applyPatch(document.getElementById('tpl-modal-preview-stage'),{[key]:value});
+    };
+    for(const host of hosts){
+      for(const input of host.querySelectorAll('[data-gsp-field]')){
+        input.addEventListener('input',()=>{
+          const value=input.type==='checkbox'?input.checked:input.type==='range'?input.valueAsNumber:input.value;
+          const output=input.closest('label')?.querySelector('output');
+          if(output)output.textContent=value+input.dataset.unit;
+          patch(input.dataset.gspField,value);
+          preview?.refreshSample?.();
+        });
+      }
+      for(const section of host.querySelectorAll('.rm-gsp-controls')){
+        window.tplWireColorPickers?.(section,(key,hex)=>{
+          patch(key,hex);
+          preview?.refreshSample?.();
+        });
+      }
+    }
+    if(preview)window.tplMountInspectorSample?.(preview,(ctx,w,h,progress)=>{
+      drawCanvas(ctx,w,h,cfg,progress*DURATION/clamp(cfg.speed,.25,4));
     });
   }
 
@@ -334,14 +365,17 @@
     ctx.translate(width / 2 + Number(cfg.offsetX || 0), height / 2 + Number(cfg.offsetY || 0));
     if (typeof ctx.scale === 'function') ctx.scale(s.introScale, s.introScale);
 
-    const pillH = Math.round(height * 0.082);
-    const maxPillW = Math.min(width * 0.78, height * 0.75);
+    const unit = Math.min(width / 720,height / 405);
+    const pillH = cfg.pillHeight * unit;
+    const maxPillW = Math.max(pillH,Math.min(width * .9,cfg.pillWidth * unit));
     const pillW = pillH + (maxPillW - pillH) * s.expand;
-    const r = pillH / 2;
+    const r = Math.min(cfg.pillRadius * unit,pillH / 2);
     const x = -pillW / 2;
     const y = -pillH / 2;
 
-    ctx.shadowColor = 'rgba(0,0,0,0.14)';
+    const compression=1-s.clickPulse*cfg.clickDepth/100;
+    ctx.scale(compression,compression);
+    ctx.shadowColor = 'rgba(0,0,0,'+cfg.shadow*.0013+')';
     ctx.shadowBlur = pillH * 0.35;
     ctx.shadowOffsetY = pillH * 0.06;
     ctx.fillStyle = pillBg;
@@ -354,7 +388,39 @@
     ctx.fill();
     ctx.shadowColor = 'transparent';
 
-    const fontSize = Math.round(pillH * 0.34);
+    if(s.ripple>0){
+      ctx.globalAlpha=s.introOpacity*(1-s.ripple);
+      ctx.strokeStyle=safeColor(cfg.rippleColor,DEFAULTS.rippleColor);
+      ctx.lineWidth=2*unit;
+      ctx.beginPath();
+      ctx.arc(0,0,pillH/2*(1+s.ripple*.65),0,Math.PI*2);
+      ctx.stroke();
+    }
+    if(cfg.logoStyle!=='Hidden' && s.logoOpacity>0 && typeof Path2D==='function'){
+      const size=cfg.logoSize*unit;
+      ctx.save();
+      ctx.globalAlpha=s.introOpacity*s.logoOpacity;
+      ctx.translate(-size/2,-size/2);
+      ctx.scale(size/48,size/48);
+      for(const [,color,path] of G_LOGO_SVG.matchAll(/fill="([^"]+)" d="([^"]+)"/g)){
+        ctx.fillStyle=cfg.logoStyle==='Single color'?safeColor(cfg.logoColor,DEFAULTS.logoColor):color;
+        ctx.fill(new Path2D(path));
+      }
+      ctx.restore();
+    }
+    if(s.searchIconOpacity>0){
+      const center=x+pillH*.48;
+      const radius=pillH*.10;
+      ctx.globalAlpha=s.introOpacity*s.searchIconOpacity;
+      ctx.strokeStyle=safeColor(cfg.searchColor,DEFAULTS.searchColor);
+      ctx.lineWidth=2*unit;
+      ctx.beginPath();
+      ctx.arc(center,-unit,radius,0,Math.PI*2);
+      ctx.moveTo(center+radius*.7,radius*.7-unit);
+      ctx.lineTo(center+radius*1.5,radius*1.5-unit);
+      ctx.stroke();
+    }
+    const fontSize = cfg.textSize * unit;
     ctx.font = `500 ${fontSize}px Inter, Arial, sans-serif`;
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
@@ -370,7 +436,26 @@
       ctx.fillStyle = textCol;
     }
     if (s.typed) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x+pillH*.85,y,Math.max(0,pillW-pillH*1.1),pillH);
+      ctx.clip();
       ctx.fillText(s.typed, x + pillH * 0.85, 0);
+      ctx.restore();
+    }
+    if(cfg.showCursor && s.cursorOpacity>0 && typeof Path2D==='function'){
+      ctx.save();
+      ctx.globalAlpha=s.cursorOpacity;
+      ctx.translate(((1-s.cursorMove)*110+6)*unit,((1-s.cursorMove)*85+8)*unit);
+      const scale=cfg.cursorSize*unit/32*(1-s.clickPulse*.16);
+      ctx.scale(scale,scale);
+      const path=new Path2D('M4 2 L4 22 L9.5 17 L14 28 L17 27 L12.5 16 L20 16 Z');
+      ctx.fillStyle=safeColor(cfg.cursorColor,DEFAULTS.cursorColor);
+      ctx.strokeStyle='#fff';
+      ctx.lineWidth=.9;
+      ctx.fill(path);
+      ctx.stroke(path);
+      ctx.restore();
     }
     ctx.restore();
   }

@@ -781,3 +781,26 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 .rm-action-upload {
   --rm-action-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='black' stroke-width='1.5'%3E%3Cpath d='M8 11V2m-3 3 3-3 3 3M2 10v4h12v-4'/%3E%3C/svg%3E");
 }
+
+#modal-top-template-customizer .rg-inspector-shell :is(.rm-property,.rm-property-toggle) {
+  color: var(--rg-text-secondary,#c9c9d5);
+  font-size:12px;
+  line-height:1.4;
+}
+#modal-top-template-customizer .rm-property { display:grid; gap:5px; }
+#modal-top-template-customizer .rm-property > span {
+  display:flex;
+  justify-content:space-between;
+  gap:8px;
+  font-weight:550;
+}
+#modal-top-template-customizer .rm-property output {
+  color:var(--rg-text-primary,#eeeef4);
+  font-variant-numeric:tabular-nums;
+}
+#modal-top-template-customizer .rm-property select { width:100%; }
+#modal-top-template-customizer .rm-gsp-controls .rg-input { width:100%; box-sizing:border-box; }
+#modal-top-template-customizer .rm-gsp-controls .rm-task-body { display:grid; gap:10px; }
+@supports (appearance: base-select) {
+  #modal-top-template-customizer .rg-inspector-shell select { background-image:none !important; }
+}

@@ -2442,7 +2442,7 @@
   const body=document.createElement('div');body.className='rm-task-body';
   for(const node of [...section.childNodes])body.appendChild(node);
   details.appendChild(body);section.appendChild(details);section.dataset.rmInspector='true';
-  const essential=section.dataset.rmAlwaysOpen==='true'||/^scene settings$|choose a scene|stage backdrop mode|shape & pose|^narrative chapter$/i.test(title.textContent);
+  const essential=section.dataset.rmAlwaysOpen==='true'||/^scene settings$|choose a scene|stage backdrop mode|shape & pose|^narrative chapter$|^text & captions$/i.test(title.textContent);
   details.open=disclosureState.has(key)?disclosureState.get(key):section.dataset.rmStartClosed!=='true'&&essential;
   summary.setAttribute('aria-expanded',String(details.open));
   details.addEventListener('toggle',()=>{disclosureState.set(key,details.open);summary.setAttribute('aria-expanded',String(details.open));});
@@ -2553,7 +2553,7 @@
   for(const pane of shell.querySelectorAll('.rg-tab-pane')){
    for(const section of [...pane.children])if(section.classList.contains('rg-inspector-section')&&!section.dataset.rmInspector)splitGeneric(section);
    const backdropSec=pane.querySelector('.ubg-backdrop-section');
-   if(backdropSec&&backdropSec.parentElement===pane&&pane.firstElementChild!==backdropSec)pane.prepend(backdropSec);
+   if(backdropSec&&getTemplate(shell)==='stage-backdrop'&&backdropSec.parentElement===pane&&pane.firstElementChild!==backdropSec)pane.prepend(backdropSec);
    [...pane.children].filter(n=>n.classList.contains('rg-inspector-section')).forEach(normalize);
    if(!pane.querySelector('.rg-inspector-section')&&!pane.querySelector('.rm-pane-empty')){
     const empty=document.createElement('p');empty.className='rm-pane-empty';empty.textContent='No '+(paneNames[pane.dataset.pane]||'additional controls').toLowerCase()+' settings for this template.';pane.appendChild(empty);
