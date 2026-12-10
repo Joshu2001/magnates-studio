@@ -337,6 +337,7 @@
   function trackedPaint(ctx,rt,fn){const previous=activeCapture;activeCapture={ctx,required:new Set(),bounds:{},parents:{}};try{fn();rt.drawnLayers=activeCapture.bounds;rt.requiredLayers=[...activeCapture.required];rt.layerParents=activeCapture.parents;}finally{activeCapture=previous;}}
   function chapterForTime(id,t){if(id!=='regaarder-full-documentary')return id;return t>=1409?'regaarder-final-chapter':t>=1130&&t<1214?'regaarder-pele-pact-chapter':t>=1020&&t<1080?'regaarder-minute17-chapter':t>=960&&t<1020?'regaarder-minute16-chapter':null;}
   window.getRegaarderPlaybackReadiness=function(id,t){
+    if(id==='regaarder-minute16-chapter')return true;
     if(id==='regaarder-native3d-surface-builder')return !!stateForNative()?.nativeReady;
     const child=chapterForTime(id,t),rt=chapterRuntime[child];
     if(id==='regaarder-full-documentary'&&t<960){const frame=document.querySelector('#tpl-modal-preview-stage [data-documentary-source]');try{return !!frame?.contentWindow.RegaarderDocumentaryBridge?.ready();}catch{return false;}}

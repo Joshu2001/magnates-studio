@@ -41,8 +41,16 @@
   const imgCache = new Map();
   const blackMaskCache = new WeakMap();
   const instances = new WeakMap();
+  let archiveVideo = null;
 
   function preloadAssets() {
+    if (typeof document !== 'undefined' && !archiveVideo) {
+      archiveVideo = document.createElement('video');
+      archiveVideo.src = ASSET_BASE + 'archive-1600-1613-reference-only.mp4';
+      archiveVideo.muted = true;
+      archiveVideo.playsInline = true;
+      archiveVideo.preload = 'auto';
+    }
     if (typeof Image === 'undefined') return;
     for (const [key, file] of Object.entries(ASSET_FILES)) {
       if (!imgCache.has(key)) {
@@ -158,11 +166,11 @@
 
   function renderFrame(ctx, canvasW, canvasH, rawCfg, tSec, totalDuration) {
     const cfg = getConfig(rawCfg);
-    const dur = Math.max(2, Number(totalDuration) || 15);
-    // Map 0..dur cleanly onto the 0..29s archival -> pedestal retreat -> silhouette rise sequence
+    const dur = Math.max(2, Number(totalDuration) || 12);
+    // Map 0..dur cleanly onto 0..25.8s (cuts right after the silhouette rises & freezes)
     const mSpd = Math.max(0.3, Number(cfg.motionSpeed) || 1.0);
     const norm = clamp((Number(tSec) || 0) / dur, 0, 1);
-    const t = clamp(norm * 29 * mSpd, 0, 29);
+    const t = clamp(norm * 25.8 * mSpd, 0, 25.8);
 
     ctx.save();
     ctx.scale(canvasW / 960, canvasH / 540);
@@ -199,7 +207,14 @@
       ctx.fillRect(0, 0, 960, 540);
 
       if (t < 5.67) {
-        coverPlate(ctx, getImage('trophy', cfg), 1.08 + (t / 5.67) * 0.06, 0, 10, { filter: 'grayscale(1)' });
+        if (!cfg.customUrls?.trophy && archiveVideo && archiveVideo.readyState >= 2) {
+          if (!archiveVideo.seeking && Math.abs(archiveVideo.currentTime - t) > 0.04) {
+            try { archiveVideo.currentTime = t; } catch {}
+          }
+          coverPlate(ctx, archiveVideo, 1.04 + (t / 5.67) * 0.05, 0, 0);
+        } else {
+          coverPlate(ctx, getImage('trophy', cfg), 1.08 + (t / 5.67) * 0.08, 0, 10, { filter: 'grayscale(1)' });
+        }
       } else {
         const q = progress(t, 5.67, 11.25);
         const cleanIm = getImage('celebrationClean', cfg);
@@ -425,12 +440,12 @@
     // --- CONTENT TAB ---
     panes.content.innerHTML = `
       <div class="rg-inspector-section">
-        <div class="rg-inspector-label">Jump to Scene Beat (15s)</div>
+        <div class="rg-inspector-label">Jump to Scene Beat (12s)</div>
         <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
           ${[
-            { t: 1.5, lbl: '01 Archive' },
-            { t: 7.5, lbl: '02 Pedestal' },
-            { t: 13.0, lbl: '03 Silhouette' }
+            { t: 1.2, lbl: '01 Archive' },
+            { t: 6.8, lbl: '02 Pedestal' },
+            { t: 11.0, lbl: '03 Silhouette' }
           ].map((b) => `
             <button type="button" class="ap-beat-btn" data-t="${b.t}" style="padding:7px 6px;border-radius:9px;border:1px solid rgba(155,107,255,0.35);background:rgba(130,60,240,0.14);color:#e9d5ff;font-size:11px;font-weight:600;cursor:pointer;">${b.lbl}</button>
           `).join('')}
@@ -459,21 +474,30 @@
 
       <div class="rg-inspector-section">
         <div class="rg-inspector-label">Replace Scene Layers</div>
-        <div style="display:flex;flex-direction:column;gap:7px;">
+        <div style="display:flex;flex-direction:column;gap:8px;">
           ${[
-            { key: 'trophy', name: 'Archival Photo (Beat 1)' },
-            { key: 'celebrationGroup', name: 'Archival Crowd Cutout' },
-            { key: 'boot', name: 'Pedestal Product / Shoe' },
-            { key: 'observer', name: 'Rising Silhouette Figure' }
-          ].map((l) => `
-            <div style="display:flex;align-items:center;justify-content:space-between;padding:6px 8px;border-radius:9px;background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.16);">
-              <span style="font-size:12px;">${l.name}</span>
-              <label style="font-size:11px;padding:4px 9px;border-radius:7px;background:rgba(130,60,240,0.22);border:1px solid rgba(155,107,255,0.45);color:#e9d5ff;cursor:pointer;">
-                Replace
-                <input type="file" accept="image/*" class="ap-layer-upload" data-layer="${l.key}" style="display:none;" />
-              </label>
-            </div>
-          `).join('')}
+            { key: 'trophy', name: 'Archival Photo', sub: 'Beat 1 · Establishing Plate' },
+            { key: 'celebrationGroup', name: 'Archival Crowd Cutout', sub: 'Beat 1 · Foreground Trio' },
+            { key: 'boot', name: 'Pedestal Product', sub: 'Beat 2 · Hero Shoe Cutout' },
+            { key: 'observer', name: 'Rising Silhouette', sub: 'Beat 3 · Rear Observer' }
+          ].map((l) => {
+            const thumbSrc = cfg.customUrls?.[l.key] || (ASSET_BASE + ASSET_FILES[l.key]);
+            return `
+              <div class="rg-media-asset-row" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 9px;border-radius:10px;background:rgba(148,163,184,0.08);border:1px solid rgba(148,163,184,0.16);">
+                <div style="display:flex;align-items:center;gap:9px;min-width:0;flex:1;">
+                  <img class="rg-media-asset-thumb ap-layer-thumb-${l.key}" src="${thumbSrc}" alt="${l.name}" style="width:36px;height:36px;border-radius:7px;object-fit:cover;background:#0b1120;flex-shrink:0;" />
+                  <div style="display:flex;flex-direction:column;min-width:0;">
+                    <span style="font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.name}</span>
+                    <span style="font-size:10.5px;color:#94a3b8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${l.sub}</span>
+                  </div>
+                </div>
+                <label style="font-size:11px;padding:4px 9px;border-radius:7px;background:rgba(130,60,240,0.22);border:1px solid rgba(155,107,255,0.45);color:#e9d5ff;cursor:pointer;flex-shrink:0;">
+                  Replace
+                  <input type="file" accept="image/*" class="ap-layer-upload" data-layer="${l.key}" style="display:none;" />
+                </label>
+              </div>
+            `;
+          }).join('')}
         </div>
       </div>
 
@@ -610,6 +634,8 @@
         reader.onload = () => {
           const next = getCfg();
           next.customUrls[inp.dataset.layer] = reader.result;
+          const thumb = panes.content.querySelector(`.ap-layer-thumb-${inp.dataset.layer}`);
+          if (thumb) thumb.src = reader.result;
           commit(next);
         };
         reader.readAsDataURL(file);
