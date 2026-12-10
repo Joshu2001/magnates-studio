@@ -47562,8 +47562,6 @@ function modalAddNextSceneAction() {
   const drawer = document.getElementById('modal-tpl-sidebar-drawer');
   if (drawer) {
     drawer.style.display = 'flex';
-    drawer.style.boxShadow = 'inset 0 0 20px rgba(168,85,247,0.4)';
-    setTimeout(() => { if (drawer) drawer.style.boxShadow = 'none'; }, 1500);
   }
   showTextTimingAlert('Tap any template on the left to append it as a new scene!', 'info');
   setTimeout(() => showTextTimingAlert(''), 2500);

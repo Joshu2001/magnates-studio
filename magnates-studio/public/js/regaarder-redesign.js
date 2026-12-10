@@ -2748,29 +2748,30 @@
       if (!drawerEl.dataset.rgUpgradedV2) {
         drawerEl.dataset.rgUpgradedV2 = '1';
         drawerEl.dataset.activeCat = 'All';
+        drawerEl.setAttribute('role','region');
+        drawerEl.setAttribute('aria-label','Templates');
         drawerEl.innerHTML = `
           <div class="rg-tpl-lib-header">
             <div class="rg-tpl-lib-header-left">
-              <span class="rg-tpl-lib-icon">${LUCIDE_ICONS.templatesTop}</span>
-              <span class="rg-tpl-lib-title-text">Templates Library</span>
+              <span class="rg-tpl-lib-icon" aria-hidden="true">${LUCIDE_ICONS.templatesTop}</span>
+              <span class="rg-tpl-lib-title-text">Templates</span>
             </div>
-            <button type="button" class="rg-tpl-lib-close" data-role="tpl-lib-close" title="Close templates library">&#x2715;</button>
+            <button type="button" class="rg-tpl-lib-close" data-role="tpl-lib-close" aria-label="Close templates library">&#x2715;</button>
           </div>
           <div class="rg-tpl-lib-search-row">
             <div class="rg-tpl-lib-search-wrap">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="text" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search templates..." />
+              <input type="search" aria-label="Search templates" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search templates..." />
             </div>
-            <button type="button" class="rg-tpl-lib-filter-btn" data-role="tpl-lib-filter-toggle" title="Filter templates by category">
-              ${LUCIDE_ICONS.sliders}
-            </button>
+
           </div>
-          <div class="rg-tpl-lib-cats" data-role="tpl-lib-cats">
+          <div class="rg-tpl-lib-cats" data-role="tpl-lib-cats" role="group" aria-label="Template categories">
             ${['All', 'Product', 'Cinematic', 'Text', 'Motion'].map((c) => `
-              <button type="button" class="rg-tpl-lib-cat-pill ${c === 'All' ? 'is-active' : ''}" data-cat="${c}">${c}</button>
+              <button type="button" class="rg-tpl-lib-cat-pill ${c === 'All' ? 'is-active' : ''}" data-cat="${c}" aria-pressed="${c === 'All'}">${c}</button>
             `).join('')}
           </div>
           <div class="rg-tpl-lib-grid" data-role="tpl-lib-grid"></div>
+          <p class="rg-tpl-lib-empty" role="status" hidden>No templates match your search.</p>
         `;
 
         const closeBtn = drawerEl.querySelector('[data-role="tpl-lib-close"]');
@@ -2780,15 +2781,11 @@
           });
         }
 
-        const filterToggleBtn = drawerEl.querySelector('[data-role="tpl-lib-filter-toggle"]');
-        const catsRow = drawerEl.querySelector('[data-role="tpl-lib-cats"]');
-        if (filterToggleBtn && catsRow) {
-          filterToggleBtn.addEventListener('click', () => {
-            filterToggleBtn.classList.toggle('is-active');
-            const searchInput = drawerEl.querySelector('[data-role="tpl-lib-search"]');
-            if (searchInput) searchInput.focus();
-          });
-        }
+        drawerEl.addEventListener('keydown', event => {
+          if (event.key !== 'Escape') return;
+          event.stopPropagation();
+          drawerEl.style.display = 'none';
+        });
 
         const applyFilters = () => {
           const searchInput = drawerEl.querySelector('[data-role="tpl-lib-search"]');
@@ -2797,14 +2794,18 @@
           const gridEl = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
           if (!gridEl) return;
 
+          let visible = 0;
           gridEl.querySelectorAll('.rg-tpl-lib-card').forEach((card) => {
             const cardCat = card.getAttribute('data-tpl-cat') || 'Cinematic';
             const hay = (card.getAttribute('data-tpl-search') || '').toLowerCase();
             const catMatch = (activeCat === 'All') || (cardCat.toLowerCase() === activeCat.toLowerCase());
             const qMatch = !q || hay.includes(q);
-            card.style.display = (catMatch && qMatch) ? 'flex' : 'none';
+            card.hidden = !(catMatch && qMatch);
+            if (!card.hidden) visible++;
           });
+          drawerEl.querySelector('.rg-tpl-lib-empty').hidden = visible > 0;
         };
+        drawerEl.addEventListener('rg:templates-rendered', applyFilters);
 
         const searchInput = drawerEl.querySelector('[data-role="tpl-lib-search"]');
         if (searchInput) {
@@ -2817,6 +2818,7 @@
             drawerEl.dataset.activeCat = cat;
             drawerEl.querySelectorAll('.rg-tpl-lib-cat-pill').forEach((p) => {
               p.classList.toggle('is-active', p === pill);
+              p.setAttribute('aria-pressed', String(p === pill));
             });
             applyFilters();
           });
@@ -2846,22 +2848,21 @@
         const searchHaystack = `${meta.shortTitle} ${meta.shortSub} ${t.title || ''} ${t.description || ''} ${t.badge || ''} ${(t.tags || []).join(' ')}`.replace(/"/g, '&quot;');
 
         return `
-          <div data-template-id="${t.id}"
+          <button type="button" data-template-id="${t.id}" aria-pressed="${isSelected}"
                data-tpl-cat="${meta.cat}"
                data-tpl-search="${searchHaystack}"
                title="${meta.shortTitle} — ${meta.shortSub}"
-               style="display:flex;flex-direction:column;height:146px;min-height:146px;max-height:146px;border-radius:12px;overflow:hidden;cursor:pointer;position:relative;box-sizing:border-box;"
                class="rg-tpl-lib-card ${isSelected ? 'is-selected active-tpl-card' : ''}">
-            <div class="rg-tpl-lib-thumb" style="width:100%;height:92px;min-height:92px;max-height:92px;position:relative;background:#090910;overflow:hidden;flex-shrink:0;">
-              <img id="bp-sidecard-thumb-${t.id}" src="${thumbSrc}" alt="${meta.shortTitle}" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.src='/jani_cinematic_letterbox_ref.png';" />
+            <div class="rg-tpl-lib-thumb">
+              <img id="bp-sidecard-thumb-${t.id}" src="${thumbSrc}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='/jani_cinematic_letterbox_ref.png';" />
               <div id="bp-sidecard-fx-${t.id}" style="display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none;"></div>
               ${isSelected ? `<div class="rg-tpl-lib-check">\u2713</div>` : ''}
             </div>
-            <div class="rg-tpl-lib-meta" style="height:51px;min-height:51px;padding:7px 9px 8px;display:flex;flex-direction:column;justify-content:center;gap:2px;min-width:0;box-sizing:border-box;">
+            <div class="rg-tpl-lib-meta">
               <span class="rg-tpl-lib-title">${meta.shortTitle}</span>
               <span class="rg-tpl-lib-sub">${meta.shortSub}</span>
             </div>
-          </div>
+          </button>
         `;
       }).join('');
 
@@ -2891,6 +2892,7 @@
         });
       });
 
+      drawerEl.dispatchEvent(new Event('rg:templates-rendered'));
       bindStealthRedScrollbars();
     }
 
@@ -3194,7 +3196,7 @@
         if (isHidden) {
           if (typeof window.rgRenderUnifiedTemplatesLibrary === 'function') {
             window.rgRenderUnifiedTemplatesLibrary(drawer, {
-              getActiveTemplateId: () => (window.activeTopTemplateObj && window.activeTopTemplateObj.id) || 'jani-cinematic-letterbox',
+              getActiveTemplateId: () => window.topCustomizerState?.currentTpl?.id,
               onSelectTemplate: (tplId, tpl) => {
                 if (typeof window.modalSelectTemplateCard === 'function') {
                   window.modalSelectTemplateCard(tplId);
@@ -6518,7 +6520,7 @@
       const drawer = document.getElementById('modal-tpl-sidebar-drawer');
       if (drawer && typeof window.rgRenderUnifiedTemplatesLibrary === 'function') {
         window.rgRenderUnifiedTemplatesLibrary(drawer, {
-          getActiveTemplateId: () => (window.activeTopTemplateObj && window.activeTopTemplateObj.id) || 'jani-cinematic-letterbox',
+          getActiveTemplateId: () => window.topCustomizerState?.currentTpl?.id,
           onSelectTemplate: (tplId, tpl) => {
             if (typeof window.modalSelectTemplateCard === 'function') {
               window.modalSelectTemplateCard(tplId);
