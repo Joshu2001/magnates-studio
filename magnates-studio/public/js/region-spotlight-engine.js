@@ -141,6 +141,10 @@
     motionIntensity: 1.0,
     motionOvershoot: 0.12,
     whipDistance: 36,
+    secondaryRegions: [],
+    keepPreviousLit: true,
+    cityPinStyle: 'beacon-ring', // 'beacon-ring' | 'teardrop-pin' | 'crosshair-target' | 'diamond-crest' | 'flag-beacon'
+    cityPinSize: 1.0,
     vignette: 0.08,
     borderWidth: 1.8,
     fillOpacity: 0.54,
@@ -520,6 +524,126 @@
     ctx.closePath();
   }
 
+  function drawCityPinMarker(ctx, cx, cy, w, h, accent, liftColor, fillP, borderP, t, style, sizeMul) {
+    const s = Math.max(0.5, Math.min(2.0, Number(sizeMul) || 1.0));
+    const baseR = Math.max(6, w * 0.0085) * s;
+    const haloR = Math.min(w, h) * 0.16 * s * (0.2 + 0.8 * fillP);
+
+    ctx.save();
+    const haloGrad = ctx.createRadialGradient(cx, cy, haloR * 0.05, cx, cy, haloR);
+    haloGrad.addColorStop(0, hexToRgba(accent, 0.52 * fillP));
+    haloGrad.addColorStop(0.55, hexToRgba(accent, 0.20 * fillP));
+    haloGrad.addColorStop(1, hexToRgba(accent, 0));
+    ctx.fillStyle = haloGrad;
+    ctx.beginPath();
+    ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (style === 'teardrop-pin') {
+      const pinH = baseR * 3.1;
+      const pinR = baseR * 1.15;
+      const tipY = cy;
+      const headY = cy - pinH * 0.65;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.38)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 4;
+      ctx.beginPath();
+      ctx.arc(cx, headY, pinR, Math.PI * 0.85, Math.PI * 2.15, false);
+      ctx.quadraticCurveTo(cx + pinR * 0.65, headY + pinR * 1.1, cx, tipY);
+      ctx.quadraticCurveTo(cx - pinR * 0.65, headY + pinR * 1.1, cx - pinR * Math.cos(Math.PI * 0.15), headY + pinR * Math.sin(Math.PI * 0.15));
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = liftColor;
+      ctx.stroke();
+      ctx.restore();
+
+      ctx.beginPath();
+      ctx.arc(cx, headY, pinR * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = liftColor;
+      ctx.fill();
+    } else if (style === 'crosshair-target') {
+      const r1 = baseR * 1.65;
+      const r2 = baseR * 2.45;
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = Math.max(1.8, 2.2 * s);
+      ctx.beginPath();
+      ctx.arc(cx, cy, r1, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx - r2, cy); ctx.lineTo(cx - r1 * 0.55, cy);
+      ctx.moveTo(cx + r1 * 0.55, cy); ctx.lineTo(cx + r2, cy);
+      ctx.moveTo(cx, cy - r2); ctx.lineTo(cx, cy - r1 * 0.55);
+      ctx.moveTo(cx, cy + r1 * 0.55); ctx.lineTo(cx, cy + r2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 0.45, 0, Math.PI * 2);
+      ctx.fillStyle = liftColor;
+      ctx.fill();
+      ctx.stroke();
+    } else if (style === 'diamond-crest') {
+      const d = baseR * 1.6;
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(Math.PI / 4);
+      ctx.shadowColor = hexToRgba(accent, 0.6);
+      ctx.shadowBlur = 12;
+      ctx.fillStyle = accent;
+      ctx.fillRect(-d, -d, d * 2, d * 2);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = liftColor;
+      ctx.strokeRect(-d, -d, d * 2, d * 2);
+      ctx.fillStyle = liftColor;
+      ctx.fillRect(-d * 0.38, -d * 0.38, d * 0.76, d * 0.76);
+      ctx.restore();
+    } else if (style === 'flag-beacon') {
+      const poleH = baseR * 3.4;
+      const flagW = baseR * 2.1;
+      const flagH = baseR * 1.25;
+      ctx.strokeStyle = liftColor;
+      ctx.lineWidth = Math.max(2, 2.4 * s);
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx, cy - poleH);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - poleH);
+      ctx.lineTo(cx + flagW, cy - poleH + flagH * 0.32);
+      ctx.lineTo(cx, cy - poleH + flagH);
+      ctx.closePath();
+      ctx.fillStyle = accent;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = liftColor;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR * 0.48, 0, Math.PI * 2);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    } else {
+      // 'beacon-ring'
+      const pulsePhase = (t * 0.9) % 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR + pulsePhase * Math.min(w, h) * 0.08 * s, 0, Math.PI * 2);
+      ctx.strokeStyle = hexToRgba(accent, (1 - pulsePhase) * 0.75 * borderP);
+      ctx.lineWidth = Math.max(1.5, w * 0.0022);
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(cx, cy, baseR, 0, Math.PI * 2);
+      ctx.fillStyle = liftColor;
+      ctx.shadowColor = hexToRgba(accent, 0.7);
+      ctx.shadowBlur = 14;
+      ctx.fill();
+      ctx.lineWidth = Math.max(2.5, w * 0.0032);
+      ctx.strokeStyle = accent;
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
   function renderFrame(ctx, w, h, rawCfg, t, totalDuration) {
     const cfg = getConfig(rawCfg);
     const preset = LOOK_PRESETS[cfg.lookPreset] || LOOK_PRESETS.cartographic;
@@ -568,7 +692,37 @@
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    const match = findFeature(cfg.region, cfg.scope);
+    const stops = [{ region: cfg.region, accent: cfg.accentColor || '#E8543A', label: cfg.label || '' }];
+    if (Array.isArray(cfg.secondaryRegions)) {
+      for (const sr of cfg.secondaryRegions) {
+        if (sr && sr.region) stops.push({ region: sr.region, accent: sr.accent || '#2563EB', label: sr.label || '' });
+      }
+    }
+
+    const segCount = stops.length;
+    const segDur = dur / segCount;
+    const activeIdx = segCount > 1 ? Math.min(segCount - 1, Math.floor((t / dur) * segCount)) : 0;
+    const segT = segCount > 1 ? Math.max(0, t - activeIdx * segDur) : t;
+    const activeStop = stops[activeIdx] || stops[0];
+    const activeAccent = activeStop.accent || accent;
+
+    const effRevealDur = segCount > 1
+      ? Math.max(0.8, Math.min(segDur * 0.85, revealDur))
+      : revealDur;
+    const pSeg = segCount > 1 ? Math.max(0, Math.min(1, segT / effRevealDur)) : p;
+    const isFollowStop = segCount > 1 && activeIdx > 0;
+    const segZoomP = isFollowStop
+      ? 1
+      : (cfg.zoomFromWorld ? Math.max(0, Math.min(1, (pSeg - 0.12) / 0.32)) : 1);
+    const segLiftP = easeOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.30 : 0.0)) / 0.22);
+    const segBorderP = easeInOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.42 : 0.10)) / 0.26);
+    const segFillP = easeOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.60 : 0.32)) / 0.24);
+    const segCardBoxP = easeOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.70 : 0.44)) / 0.14);
+    const segEyebrowP = easeOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.74 : 0.50)) / 0.14);
+    const segTitleP = easeOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.77 : 0.55)) / 0.14);
+    const segCoordsP = easeOutCubic((pSeg - (cfg.zoomFromWorld && !isFollowStop ? 0.83 : 0.63)) / 0.14);
+
+    const match = findFeature(activeStop.region, cfg.scope);
     if (!match) {
       ctx.fillStyle = cardTextColor;
       ctx.font = `600 ${Math.round(h * 0.032)}px Inter, system-ui, sans-serif`;
@@ -582,15 +736,41 @@
     const cityObj = match.city || null;
     const feature = match.feature || null;
     const scopeKey = match.scopeKey;
-    const props = feature ? (feature.properties || {}) : { name: cityObj?.name || cfg.region };
-    const bbox = isCity
+    const props = feature ? (feature.properties || {}) : { name: cityObj?.name || activeStop.region };
+    let bbox = isCity
       ? [cityObj.lon - 4.2, cityObj.lat - 2.8, cityObj.lon + 4.2, cityObj.lat + 2.8]
       : getFocusBBox(feature);
-    const centroid = isCity
+    let centroid = isCity
       ? [cityObj.lon, cityObj.lat]
       : (props.centroid || [(bbox[0] + bbox[2]) / 2, (bbox[1] + bbox[3]) / 2]);
 
-    const proj = computeProjection(bbox, centroid, w, h, cfg, globalP, zoomP);
+    // Smooth camera pan between sequential regions
+    if (isFollowStop) {
+      const prevMatch = findFeature(stops[activeIdx - 1].region, cfg.scope);
+      if (prevMatch) {
+        const pCity = prevMatch.city;
+        const pFeat = prevMatch.feature;
+        const pBBox = prevMatch.isCity
+          ? [pCity.lon - 4.2, pCity.lat - 2.8, pCity.lon + 4.2, pCity.lat + 2.8]
+          : getFocusBBox(pFeat);
+        const pCent = prevMatch.isCity
+          ? [pCity.lon, pCity.lat]
+          : (pFeat.properties?.centroid || [(pBBox[0] + pBBox[2]) / 2, (pBBox[1] + pBBox[3]) / 2]);
+        const flyT = easeInOutCubic(Math.min(1, segT / Math.min(1.1, segDur * 0.4)));
+        bbox = [
+          pBBox[0] + (bbox[0] - pBBox[0]) * flyT,
+          pBBox[1] + (bbox[1] - pBBox[1]) * flyT,
+          pBBox[2] + (bbox[2] - pBBox[2]) * flyT,
+          pBBox[3] + (bbox[3] - pBBox[3]) * flyT
+        ];
+        centroid = [
+          pCent[0] + (centroid[0] - pCent[0]) * flyT,
+          pCent[1] + (centroid[1] - pCent[1]) * flyT
+        ];
+      }
+    }
+
+    const proj = computeProjection(bbox, centroid, w, h, cfg, segT / Math.max(0.5, segDur), segZoomP);
     const [visMinLon, visMaxLat] = proj.unproject(0, 0);
     const [visMaxLon, visMinLat] = proj.unproject(w, h);
 
@@ -656,78 +836,72 @@
     const maxRadius = Math.hypot(regionW, regionH) * 0.72;
 
     // 3b. Concentric Target Ripple on World/Approach View (matches 0:00.2 -> 0:00.3)
-    if (cfg.showLocatorPing && zoomP < 0.78) {
-      const pingFade = Math.max(0, 1 - Math.max(0, zoomP - 0.25) / 0.53);
+    if (cfg.showLocatorPing && segZoomP < 0.78) {
+      const pingFade = Math.max(0, 1 - Math.max(0, segZoomP - 0.25) / 0.53);
       ctx.save();
       ctx.globalAlpha = pingFade;
-      // Two staggered expanding concentric ripple rings
       for (let rIdx = 0; rIdx < 2; rIdx++) {
         const phase = ((t * 1.15) + rIdx * 0.5) % 1;
         const ringR = Math.max(4, w * 0.0055) + phase * Math.min(w, h) * 0.065;
         ctx.beginPath();
         ctx.arc(cx, cy, ringR, 0, Math.PI * 2);
-        ctx.strokeStyle = hexToRgba(accent, (1 - phase) * 0.72);
+        ctx.strokeStyle = hexToRgba(activeAccent, (1 - phase) * 0.72);
         ctx.lineWidth = Math.max(1.4, w * 0.002);
         ctx.stroke();
       }
-      // Crisp center target ring
       ctx.beginPath();
       ctx.arc(cx, cy, Math.max(4, w * 0.006), 0, Math.PI * 2);
       ctx.fillStyle = liftColor;
       ctx.fill();
       ctx.lineWidth = Math.max(1.8, w * 0.0025);
-      ctx.strokeStyle = accent;
+      ctx.strokeStyle = activeAccent;
       ctx.stroke();
       ctx.restore();
     }
 
     // 3c. Surrounding Map Dimming (as camera zooms in & region lifts)
-    if (liftP > 0.01) {
+    if (segLiftP > 0.01) {
       ctx.save();
-      ctx.fillStyle = `rgba(10, 15, 28, ${0.14 * liftP})`;
+      ctx.fillStyle = `rgba(10, 15, 28, ${0.14 * segLiftP})`;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     }
 
-    // 4. Target Region / City Spotlight
-    if (isCity) {
-      if (liftP > 0.01) {
-        const haloR = Math.min(w, h) * 0.18 * (0.2 + 0.8 * fillP);
-        ctx.save();
-        const haloGrad = ctx.createRadialGradient(cx, cy, haloR * 0.05, cx, cy, haloR);
-        haloGrad.addColorStop(0, hexToRgba(accent, 0.55 * fillP));
-        haloGrad.addColorStop(0.55, hexToRgba(accent, 0.22 * fillP));
-        haloGrad.addColorStop(1, hexToRgba(accent, 0));
-        ctx.fillStyle = haloGrad;
-        ctx.beginPath();
-        ctx.arc(cx, cy, haloR, 0, Math.PI * 2);
-        ctx.fill();
-
-        const pulsePhase = (t * 0.9) % 1;
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(8, w * 0.008) + pulsePhase * Math.min(w, h) * 0.09, 0, Math.PI * 2);
-        ctx.strokeStyle = hexToRgba(accent, (1 - pulsePhase) * 0.75 * borderP);
-        ctx.lineWidth = Math.max(1.5, w * 0.0022);
-        ctx.stroke();
-
-        ctx.beginPath();
-        ctx.arc(cx, cy, Math.max(6, w * 0.0085), 0, Math.PI * 2);
-        ctx.fillStyle = liftColor;
-        ctx.shadowColor = hexToRgba(accent, 0.7);
-        ctx.shadowBlur = 14;
-        ctx.fill();
-        ctx.lineWidth = Math.max(2.5, w * 0.0032);
-        ctx.strokeStyle = accent;
-        ctx.stroke();
-        ctx.restore();
+    // 3d. Previously highlighted sequential regions (keepPreviousLit)
+    if (cfg.keepPreviousLit && activeIdx > 0) {
+      for (let prevI = 0; prevI < activeIdx; prevI++) {
+        const pStop = stops[prevI];
+        const pMatch = findFeature(pStop.region, cfg.scope);
+        if (!pMatch) continue;
+        if (pMatch.isCity && pMatch.city) {
+          const [px, py] = proj.project(pMatch.city.lon, pMatch.city.lat);
+          drawCityPinMarker(ctx, px, py, w, h, pStop.accent, liftColor, 0.75, 0.75, t, cfg.cityPinStyle, (cfg.cityPinSize || 1) * 0.85);
+        } else if (pMatch.feature) {
+          ctx.save();
+          ctx.beginPath();
+          traceGeometryPath(ctx, pMatch.feature.geometry, proj.project);
+          ctx.fillStyle = hexToRgba(pStop.accent, fillOpacity * 0.7);
+          ctx.fill();
+          ctx.strokeStyle = hexToRgba(pStop.accent, 0.8);
+          ctx.lineWidth = Math.max(1.0, borderWidth * (w / 1280) * 1.1);
+          ctx.stroke();
+          ctx.restore();
+        }
       }
-    } else if (liftP > 0.01) {
+    }
+
+    // 4. Active Target Region / City Spotlight
+    if (isCity) {
+      if (segLiftP > 0.01) {
+        drawCityPinMarker(ctx, cx, cy, w, h, activeAccent, liftColor, segFillP, segBorderP, t, cfg.cityPinStyle, cfg.cityPinSize);
+      }
+    } else if (segLiftP > 0.01) {
       // 4a. Drop shadow underneath elevated target region
       if (cfg.showShadow) {
         ctx.save();
         ctx.beginPath();
         traceGeometryPath(ctx, feature.geometry, proj.project);
-        ctx.shadowColor = `rgba(15, 23, 42, ${0.28 * liftP})`;
+        ctx.shadowColor = `rgba(15, 23, 42, ${0.28 * segLiftP})`;
         ctx.shadowBlur = Math.max(8, w * 0.016);
         ctx.shadowOffsetX = 0;
         ctx.shadowOffsetY = Math.max(3, h * 0.008);
@@ -742,31 +916,31 @@
       traceGeometryPath(ctx, feature.geometry, proj.project);
       ctx.clip();
 
-      ctx.globalAlpha = liftP;
+      ctx.globalAlpha = segLiftP;
       ctx.fillStyle = liftColor;
       ctx.fillRect(bMinX - 24, bMinY - 24, regionW + 48, regionH + 48);
 
-      if (fillP > 0.005) {
+      if (segFillP > 0.005) {
         ctx.globalAlpha = 1;
         if (cfg.revealStyle === 'radial') {
-          const rOuter = Math.max(4, maxRadius * (0.12 + 1.18 * fillP));
+          const rOuter = Math.max(4, maxRadius * (0.12 + 1.18 * segFillP));
           const radGrad = ctx.createRadialGradient(cx, cy, rOuter * 0.08, cx, cy, rOuter);
-          radGrad.addColorStop(0, hexToRgba(accent, fillOpacity * fillP));
-          radGrad.addColorStop(0.72, hexToRgba(accent, fillOpacity * 0.92 * fillP));
-          radGrad.addColorStop(1, hexToRgba(accent, 0));
+          radGrad.addColorStop(0, hexToRgba(activeAccent, fillOpacity * segFillP));
+          radGrad.addColorStop(0.72, hexToRgba(activeAccent, fillOpacity * 0.92 * segFillP));
+          radGrad.addColorStop(1, hexToRgba(activeAccent, 0));
           ctx.fillStyle = radGrad;
           ctx.fillRect(bMinX - 24, bMinY - 24, regionW + 48, regionH + 48);
         } else if (cfg.revealStyle === 'fade' || cfg.revealStyle === 'pulse') {
           const pulseMul = cfg.revealStyle === 'pulse' ? 0.85 + 0.15 * Math.sin(t * 5) : 1;
-          ctx.fillStyle = hexToRgba(accent, fillOpacity * fillP * pulseMul);
+          ctx.fillStyle = hexToRgba(activeAccent, fillOpacity * segFillP * pulseMul);
           ctx.fillRect(bMinX - 24, bMinY - 24, regionW + 48, regionH + 48);
         } else if (cfg.revealStyle === 'outline') {
-          ctx.fillStyle = hexToRgba(accent, fillOpacity * 0.55 * fillP);
+          ctx.fillStyle = hexToRgba(activeAccent, fillOpacity * 0.55 * segFillP);
           ctx.fillRect(bMinX - 24, bMinY - 24, regionW + 48, regionH + 48);
         }
 
         // Optional Country Shimmer Sweep after selection
-        if (cfg.shimmerEnabled && fillP > 0.5) {
+        if (cfg.shimmerEnabled && segFillP > 0.5) {
           ctx.save();
           ctx.globalCompositeOperation = 'lighter';
           const sSpeed = Math.max(0.25, Number(cfg.shimmerSpeed) || 1.0);
@@ -806,28 +980,28 @@
     }
 
     // 4c. Animated Perimeter Border Trace + Glow
-    if (!isCity && borderP > 0.01) {
+    if (!isCity && segBorderP > 0.01) {
       ctx.save();
       ctx.beginPath();
       const perim = traceGeometryPath(ctx, feature.geometry, proj.project);
-      if (borderP < 0.995 && perim > 0) {
-        const drawn = perim * borderP;
+      if (segBorderP < 0.995 && perim > 0) {
+        const drawn = perim * segBorderP;
         ctx.setLineDash([drawn, perim + 50]);
       }
       if (glowStrength > 0) {
-        ctx.shadowColor = hexToRgba(accent, 0.72 * borderP);
+        ctx.shadowColor = hexToRgba(activeAccent, 0.72 * segBorderP);
         ctx.shadowBlur = glowStrength * (w / 1280);
       }
-      ctx.strokeStyle = hexToRgba(accent, 0.96);
+      ctx.strokeStyle = hexToRgba(activeAccent, 0.96);
       ctx.lineWidth = Math.max(1.2, borderWidth * (w / 1280) * 1.45);
       ctx.lineJoin = 'round';
       ctx.lineCap = 'round';
       ctx.stroke();
 
-      if (preset.outlineStyle === 'glow' && borderP > 0.7) {
+      if (preset.outlineStyle === 'glow' && segBorderP > 0.7) {
         ctx.setLineDash([]);
         ctx.shadowBlur = 0;
-        ctx.strokeStyle = hexToRgba('#FFFFFF', 0.48 * Math.min(1, (borderP - 0.7) / 0.3));
+        ctx.strokeStyle = hexToRgba('#FFFFFF', 0.48 * Math.min(1, (segBorderP - 0.7) / 0.3));
         ctx.lineWidth = Math.max(0.7, (w / 1280) * 0.85);
         ctx.stroke();
       }
@@ -846,10 +1020,10 @@
 
     // 6. Floating Callout Card with Staggered Eyebrow Animation
     let cardRect = null;
-    if (cfg.showLabel && cardBoxP > 0.01) {
-      const rawName = props.name || cfg.region;
-      const displayName = (cfg.label && cfg.label.trim())
-        ? cfg.label.trim()
+    if (cfg.showLabel && segCardBoxP > 0.01) {
+      const rawName = props.name || activeStop.region;
+      const displayName = (activeStop.label && activeStop.label.trim())
+        ? activeStop.label.trim()
         : (SHORT_DISPLAY_NAMES[rawName] || rawName);
       const eyebrowText = (cfg.eyebrow && cfg.eyebrow.trim()) ? cfg.eyebrow.trim().toUpperCase() : 'SPOTLIGHT';
       const coordsText = formatCoords(centroid[0], centroid[1]);
@@ -888,9 +1062,9 @@
       }
       cardX += (Number(cfg.cardOffsetX) || 0) * (w / 100);
       cardY += (Number(cfg.cardOffsetY) || 0) * (h / 100);
-      cardY += (1 - cardBoxP) * (scaleUnit * 0.024);
+      cardY += (1 - segCardBoxP) * (scaleUnit * 0.024);
 
-      ctx.globalAlpha = cardBoxP;
+      ctx.globalAlpha = segCardBoxP;
       if (cfg.cardStyle !== 'minimal') {
         ctx.save();
         ctx.shadowColor = 'rgba(15, 23, 42, 0.16)';
@@ -910,14 +1084,14 @@
       // Eyebrow animation (clean fade-settle default matching original, plus dash-slide / typewriter)
       const textX = cardX + padX;
       let curY = cardY + padY + eyebrowSize * 0.85;
-      const eProg = cfg.eyebrowAnim === 'none' ? 1 : eyebrowP;
+      const eProg = cfg.eyebrowAnim === 'none' ? 1 : segEyebrowP;
       if (eProg > 0.01) {
         ctx.save();
         const dashFullW = Math.round(eyebrowSize * 1.1);
         const dashW = cfg.eyebrowAnim === 'dash-slide' ? dashFullW * eProg : dashFullW;
         const eyeY = curY + (cfg.eyebrowAnim === 'fade-settle' ? (1 - eProg) * 3 : 0);
-        ctx.globalAlpha = cardBoxP * eProg;
-        ctx.fillStyle = accent;
+        ctx.globalAlpha = segCardBoxP * eProg;
+        ctx.fillStyle = activeAccent;
         ctx.fillRect(textX, eyeY - eyebrowSize * 0.42, dashW, Math.max(2, eyebrowSize * 0.18));
 
         const shownEyebrow = cfg.eyebrowAnim === 'typewriter'
@@ -925,7 +1099,7 @@
           : eyebrowText;
         const eyeSlideX = cfg.eyebrowAnim === 'dash-slide' ? (1 - eProg) * 6 : 0;
         ctx.font = `700 ${eyebrowSize}px Inter, system-ui, sans-serif`;
-        ctx.fillStyle = accent;
+        ctx.fillStyle = activeAccent;
         ctx.textAlign = 'left';
         ctx.textBaseline = 'alphabetic';
         ctx.fillText(shownEyebrow, textX + dashFullW + Math.round(eyebrowSize * 0.5) + eyeSlideX, eyeY);
@@ -934,23 +1108,23 @@
 
       // Title reveal
       curY += lineGap + titleSize * 0.88;
-      if (titleP > 0.01) {
+      if (segTitleP > 0.01) {
         ctx.save();
-        ctx.globalAlpha = cardBoxP * titleP;
+        ctx.globalAlpha = segCardBoxP * segTitleP;
         ctx.font = `800 ${titleSize}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = cardTextColor;
-        ctx.fillText(displayName, textX, curY + (1 - titleP) * 4);
+        ctx.fillText(displayName, textX, curY + (1 - segTitleP) * 4);
         ctx.restore();
       }
 
       // Coordinates reveal
-      if (cfg.showCoords && coordsP > 0.01) {
+      if (cfg.showCoords && segCoordsP > 0.01) {
         curY += lineGap + coordsSize * 0.95;
         ctx.save();
-        ctx.globalAlpha = cardBoxP * coordsP;
+        ctx.globalAlpha = segCardBoxP * segCoordsP;
         ctx.font = `500 ${coordsSize}px Inter, system-ui, sans-serif`;
         ctx.fillStyle = cardSubColor;
-        ctx.fillText(coordsText, textX, curY + (1 - coordsP) * 3);
+        ctx.fillText(coordsText, textX, curY + (1 - segCoordsP) * 3);
         ctx.restore();
       }
 
@@ -1412,6 +1586,28 @@
       </div>
 
       <div class="rg-inspector-section">
+        <div class="rg-inspector-label" style="display:flex;align-items:center;justify-content:space-between;">
+          <span>Sequential Stops (Multi-Region)</span>
+          <button type="button" id="rs-btn-add-stop" style="font-size:11px;padding:3px 9px;border-radius:999px;border:1px solid rgba(155,107,255,0.45);background:rgba(130,60,240,0.18);color:#e9d5ff;cursor:pointer;">+ Add Stop</button>
+        </div>
+        <div id="rs-seq-stops-list" style="display:flex;flex-direction:column;gap:6px;margin-top:6px;">
+          ${(Array.isArray(cfg.secondaryRegions) ? cfg.secondaryRegions : []).map((sr, idx) => `
+            <div class="rs-seq-stop-row" data-idx="${idx}" style="display:flex;align-items:center;gap:6px;">
+              <input type="text" class="rg-input rs-stop-name" data-idx="${idx}" value="${String(sr.region || '').replace(/"/g, '&quot;')}" placeholder="Country, state, or city..." style="flex:1;min-width:0;padding:5px 8px;font-size:12px;" />
+              <button type="button" class="rs-color-pill-btn rs-stop-col" data-idx="${idx}" data-color="${sr.accent || '#2563EB'}" style="padding:4px;"><span class="rs-color-pill-dot" style="background:${sr.accent || '#2563EB'};width:14px;height:14px;"></span></button>
+              <button type="button" class="rs-stop-del" data-idx="${idx}" title="Remove" style="padding:4px 7px;border-radius:7px;border:1px solid rgba(248,113,113,0.35);background:rgba(248,113,113,0.12);color:#fca5a5;cursor:pointer;font-size:11px;">×</button>
+            </div>
+          `).join('')}
+        </div>
+        ${(Array.isArray(cfg.secondaryRegions) && cfg.secondaryRegions.length > 0) ? `
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:11.5px;margin-top:8px;cursor:pointer;">
+            <span>Keep previous regions lit</span>
+            <span class="rs-switch"><input id="rs-chk-keeplit" type="checkbox" ${cfg.keepPreviousLit ? 'checked' : ''} /><span class="rs-switch-track"></span></span>
+          </label>
+        ` : ''}
+      </div>
+
+      <div class="rg-inspector-section">
         <div class="rg-inspector-label">Scope</div>
         <select id="rs-sel-scope" class="rg-input">
           <option value="auto" ${cfg.scope === 'auto' ? 'selected' : ''}>Auto (All)</option>
@@ -1626,6 +1822,29 @@
       </div>
 
       <div class="rg-inspector-section">
+        <div class="rg-inspector-label">City Pin Marker Style</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:8px;">
+          ${[
+            { id: 'beacon-ring', lbl: 'Beacon', svg: '<circle cx="16" cy="16" r="9" fill="none" stroke="#9B6BFF" stroke-width="1.5" stroke-dasharray="3 2"/><circle cx="16" cy="16" r="4" fill="#fff" stroke="#E8543A" stroke-width="2"/>' },
+            { id: 'teardrop-pin', lbl: 'Pin', svg: '<path d="M16 5 C11 5 8 8.5 8 13 C8 19 16 27 16 27 C16 27 24 19 24 13 C24 8.5 21 5 16 5 Z" fill="#E8543A" stroke="#fff" stroke-width="1.4"/><circle cx="16" cy="13" r="3" fill="#fff"/>' },
+            { id: 'crosshair-target', lbl: 'Target', svg: '<circle cx="16" cy="16" r="7" fill="none" stroke="#E8543A" stroke-width="1.8"/><path d="M5 16 H11 M21 16 H27 M16 5 V11 M16 21 V27" stroke="#E8543A" stroke-width="1.8"/><circle cx="16" cy="16" r="2.2" fill="#fff"/>' },
+            { id: 'diamond-crest', lbl: 'Diamond', svg: '<rect x="10" y="10" width="12" height="12" transform="rotate(45 16 16)" fill="#E8543A" stroke="#fff" stroke-width="1.5"/><rect x="14" y="14" width="4" height="4" transform="rotate(45 16 16)" fill="#fff"/>' },
+            { id: 'flag-beacon', lbl: 'Flag', svg: '<path d="M11 26 V7" stroke="#fff" stroke-width="2" stroke-linecap="round"/><path d="M11 7 L23 11 L11 15 Z" fill="#E8543A" stroke="#fff" stroke-width="1"/><circle cx="11" cy="26" r="2.5" fill="#E8543A"/>' }
+          ].map((p) => `
+            <button type="button" class="rs-citypin-btn" data-pin="${p.id}" style="display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 4px;border-radius:9px;border:1.5px solid ${cfg.cityPinStyle === p.id ? '#823CF0' : 'rgba(148,163,184,0.22)'};background:${cfg.cityPinStyle === p.id ? 'rgba(130,60,240,0.16)' : 'rgba(148,163,184,0.06)'};color:inherit;cursor:pointer;">
+              <svg viewBox="0 0 32 32" style="width:24px;height:24px;display:block;">${p.svg}</svg>
+              <span style="font-size:10px;font-weight:600;">${p.lbl}</span>
+            </button>
+          `).join('')}
+        </div>
+        <div class="rg-inspector-label" style="display:flex;justify-content:space-between;">
+          <span>Pin Marker Size</span>
+          <span id="rs-val-pinsize">${Number(cfg.cityPinSize).toFixed(1)}×</span>
+        </div>
+        <input id="rs-rng-pinsize" class="rs-pill-slider" type="range" min="0.6" max="1.8" step="0.1" value="${cfg.cityPinSize}" />
+      </div>
+
+      <div class="rg-inspector-section">
         <div class="rg-inspector-label">Callout Card Position &amp; Style</div>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
           <select id="rs-sel-cardpos" class="rg-input">
@@ -1800,6 +2019,62 @@
     });
     regionInput?.addEventListener('blur', () => {
       setTimeout(() => { if (picker) picker.style.display = 'none'; }, 160);
+    });
+
+    // Sequential Stops (Multi-Region) wiring
+    panes.content.querySelector('#rs-btn-add-stop')?.addEventListener('click', () => {
+      const next = getCfg();
+      const list = Array.isArray(next.secondaryRegions) ? [...next.secondaryRegions] : [];
+      const fallbackColors = ['#2563EB', '#10B981', '#F59E0B', '#8B5CF6'];
+      const fallbackRegions = ['India', 'Japan', 'United Kingdom', 'France'];
+      list.push({
+        region: fallbackRegions[list.length % fallbackRegions.length],
+        accent: fallbackColors[list.length % fallbackColors.length]
+      });
+      next.secondaryRegions = list;
+      commit(next);
+      inspectorPanes(panes);
+    });
+    panes.content.querySelectorAll('.rs-stop-name').forEach((inp) => {
+      inp.addEventListener('change', (e) => {
+        const idx = Number(inp.dataset.idx);
+        const next = getCfg();
+        if (Array.isArray(next.secondaryRegions) && next.secondaryRegions[idx]) {
+          next.secondaryRegions[idx].region = e.target.value;
+          commit(next);
+        }
+      });
+    });
+    panes.content.querySelectorAll('.rs-stop-col').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        const cur = getCfg().secondaryRegions?.[idx]?.accent || '#2563EB';
+        openColorPopover(btn, cur, (hex) => {
+          const next = getCfg();
+          if (Array.isArray(next.secondaryRegions) && next.secondaryRegions[idx]) {
+            next.secondaryRegions[idx].accent = hex;
+            const dot = btn.querySelector('.rs-color-pill-dot');
+            if (dot) dot.style.background = hex;
+            commit(next);
+          }
+        });
+      });
+    });
+    panes.content.querySelectorAll('.rs-stop-del').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const idx = Number(btn.dataset.idx);
+        const next = getCfg();
+        if (Array.isArray(next.secondaryRegions)) {
+          next.secondaryRegions.splice(idx, 1);
+          commit(next);
+          inspectorPanes(panes);
+        }
+      });
+    });
+    panes.content.querySelector('#rs-chk-keeplit')?.addEventListener('change', (e) => {
+      const next = getCfg();
+      next.keepPreviousLit = e.target.checked;
+      commit(next);
     });
 
     panes.content.querySelectorAll('.rs-quick-region').forEach((btn) => {
@@ -2089,6 +2364,21 @@
           commit(next);
         });
       });
+    });
+    panes.look.querySelectorAll('.rs-citypin-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const next = getCfg();
+        next.cityPinStyle = btn.dataset.pin;
+        commit(next);
+        inspectorPanes(panes);
+      });
+    });
+    panes.look.querySelector('#rs-rng-pinsize')?.addEventListener('input', (e) => {
+      const next = getCfg();
+      next.cityPinSize = Number(e.target.value);
+      const lbl = panes.look.querySelector('#rs-val-pinsize');
+      if (lbl) lbl.textContent = `${next.cityPinSize.toFixed(1)}×`;
+      commit(next);
     });
     panes.look.querySelector('#rs-sel-cardpos')?.addEventListener('change', (e) => {
       const next = getCfg();
