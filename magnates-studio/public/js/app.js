@@ -42843,7 +42843,8 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       start: sceneStart,
       duration: scDur,
       tplId: scTpl.id,
-      thumb: sc.thumb || scTpl.defaultImage
+      thumb: sc.thumb || scTpl.defaultImage,
+      transitionOut: sc.transitionOut || ''
     });
 
     const ctxMe = (sIdx === activeStoryboardSceneIndex && typeof window.tplGetContextualData === 'function')
@@ -42907,9 +42908,19 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       if (window.tplFxPreload) window.tplFxPreload(fxClip);
     }
 
-    if (sc.transitionOut && focusClip) {
-      focusClip.transition = sc.transitionOut;
-      focusClip.transitionDuration = 0.65;
+    const join = scenesToCommit[sIdx - 1]?.transitionOut;
+    const transition = TRANSITION_TYPES[join];
+    if (focusClip && transition && join !== 'none') {
+      const meta = REGAARDER_TRANSITIONS.find(item => item.id === join);
+      focusClip.transition = join;
+      focusClip.transitionDuration = transition.duration;
+      focusClip.transitionDirection = meta?.direction || 'left';
+      focusClip.transitionSfx = transition.sfx || 'none';
+    }
+    const pacing = join === 'j-cut' ? join : sc.transitionOut === 'l-cut' && sIdx < scenesToCommit.length-1 ? 'l-cut' : null;
+    if (focusClip && pacing) {
+      focusClip.cutPacingMode = pacing;
+      focusClip.cutPacingOffset = REGAARDER_TRANSITIONS.find(item => item.id === pacing).duration;
     }
     if (!firstFocusClip && focusClip) firstFocusClip = focusClip;
     allNewImageClips = allNewImageClips.concat(imageClips);
@@ -43052,7 +43063,7 @@ function setupModalCustomizerAudio() {
       window._customizerAudioTrack = { url, name: file.name, file };
       if (label) {
         const shortAudio = file.name.length > 16 ? file.name.substring(0, 14) + '...' : file.name;
-        label.textContent = `\ud83c\udfb5 ${shortAudio}`;
+        label.textContent = shortAudio;
       }
       if (removeBtn) removeBtn.style.display = 'inline-block';
       showTextTimingAlert(`Attached audio: ${file.name}`, 'success');
@@ -43069,7 +43080,7 @@ function setupModalCustomizerAudio() {
       player.removeAttribute('src');
       window._customizerAudioTrack = null;
       fileInput.value = '';
-      if (label) label.textContent = 'Add Audio';
+      if (label) label.textContent = 'Add audio';
       removeBtn.style.display = 'none';
       showTextTimingAlert('Audio detached', 'info');
       setTimeout(() => showTextTimingAlert(''), 1500);
@@ -47274,14 +47285,6 @@ function populateModalScenesStoryboard() {
     projectScenes[0].duration = topCustomizerState.duration || 6;
   }
 
-  const TRANSITION_LABELS = {
-    fly_through: 'Fly',
-    directional_push: 'Push',
-    morph_cut: 'Morph',
-    mask_reveal: 'Wipe',
-    dissolve: 'Fade'
-  };
-
   let html = projectScenes.map((sc, idx) => {
     const isActive = (idx === activeStoryboardSceneIndex);
     const sceneTpl = EFFECT_TEMPLATES_DATA.find(t => t.id === sc.tplId);
@@ -47293,14 +47296,18 @@ function populateModalScenesStoryboard() {
     };
     const rc = sc.sectionRole ? roleColors[sc.sectionRole] : null;
     const roleTag = sc.sectionRole ? `<span style="font-size:8.5px;font-weight:800;letter-spacing:0.05em;color:${rc.text};background:${rc.bg};border:1px solid ${rc.border};border-radius:4px;padding:1px 5px;margin-right:4px;">${String(sc.sectionRole).toUpperCase()}</span>` : '';
-    const trLabel = sc.transitionOut ? (TRANSITION_LABELS[sc.transitionOut] || 'FX') : '+';
-    const trActive = Boolean(sc.transitionOut);
+    const trActive = Boolean(sc.transitionOut && sc.transitionOut !== 'none');
+    const trLabel = getStoryboardTransitions().find(item => item.id === sc.transitionOut)?.name;
     const trConnector = (idx < projectScenes.length - 1)
-      ? `<button type="button" onclick="event.stopPropagation(); modalOpenSceneTransitionPicker(${idx}, this)" title="${trActive ? 'Change transition (' + trLabel + ')' : 'Add transition to next scene'}" style="flex:0 0 auto;height:26px;min-width:26px;padding:0 ${trActive ? '8px' : '0'};border-radius:999px;background:${trActive ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.06)'};border:1px solid ${trActive ? '#8b5cf6' : 'rgba(255,255,255,0.16)'};color:${trActive ? '#ede9fe' : '#cbd5e1'};font-size:${trActive ? '10px' : '13px'};font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;align-self:center;">${trLabel}</button>`
+      ? `<button type="button" class="rg-sb-join" data-storyboard-join="${idx}" aria-haspopup="dialog"
+          aria-label="Transition between scenes ${idx + 1} and ${idx + 2}" title="${trLabel || 'Choose transition'}"
+          data-active="${trActive}" onclick="modalOpenSceneTransitionPicker(${idx}, this)">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zM21 5l-9 7 9 7z"/></svg>
+        </button>`
       : '';
 
     return `
-      <div onclick="modalSelectStoryboardScene(${idx})" style="flex: 0 0 176px; height: 54px; min-height: 54px; background: ${isActive ? 'rgba(139, 92, 246, 0.12)' : '#08090e'}; border: 1px solid ${isActive ? 'rgba(139, 92, 246, 0.45)' : (rc ? rc.border : 'rgba(255, 255, 255, 0.05)')}; box-shadow: ${isActive ? '0 0 12px rgba(139, 92, 246, 0.15)' : 'none'}; border-radius: 8px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; position: relative; cursor: pointer; transition: all 0.2s;" title="Scene ${idx + 1}">
+      <div class="rg-sb-scene" onclick="modalSelectStoryboardScene(${idx})" style="flex: 0 0 176px; height: 54px; min-height: 54px; background: ${isActive ? 'rgba(139, 92, 246, 0.12)' : '#08090e'}; border: 1px solid ${isActive ? 'rgba(139, 92, 246, 0.45)' : (rc ? rc.border : 'rgba(255, 255, 255, 0.05)')}; box-shadow: ${isActive ? '0 0 12px rgba(139, 92, 246, 0.15)' : 'none'}; border-radius: 8px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; position: relative; cursor: pointer; transition: all 0.2s;" title="Scene ${idx + 1}">
         <div style="width: 20px; height: 20px; border-radius: 50%; background: ${isActive ? '#8b5cf6' : 'rgba(255,255,255,0.08)'}; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
           ${idx + 1}
         </div>
@@ -47310,21 +47317,18 @@ function populateModalScenesStoryboard() {
           <div style="font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${sceneTpl ? (sceneTpl.title.split('(')[0].trim()) : 'Parallax'} · ${sc.duration || 6}s</div>
         </div>
         ${projectScenes.length > 1 ? `
-          <button type="button" onclick="event.stopPropagation(); modalRemoveStoryboardScene(${idx})" style="background: none; border: none; color: #64748b; font-size: 12px; cursor: pointer; padding: 2px 4px; border-radius: 4px; position: absolute; top: 2px; right: 3px; line-height: 1;" title="Remove Scene" onmouseover="this.style.color='#ef4444';" onmouseout="this.style.color='#64748b';">\u2715</button>
+          <button type="button" class="rg-sb-remove" onclick="event.stopPropagation(); modalRemoveStoryboardScene(${idx})" aria-label="Remove scene ${idx+1}" title="Remove scene">×</button>
         ` : ''}
       </div>
       ${trConnector}
     `;
   }).join('');
 
-  // Clean Add Scene Card matching Image 2
   html += `
-    <div onclick="modalAddNextSceneAction()" style="flex: 0 0 150px; height: 58px; min-height: 58px; border: 1px dashed rgba(255, 255, 255, 0.12); border-radius: 8px; background: #08090e; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 10px; cursor: pointer; transition: all 0.2s; user-select: none;" title="Add next template scene" onmouseover="this.style.background='#10131e'; this.style.borderColor='rgba(139, 92, 246, 0.4)';" onmouseout="this.style.background='#08090e'; this.style.borderColor='rgba(255, 255, 255, 0.12)';">
-      <div style="width: 18px; height: 18px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.3); display: flex; align-items: center; justify-content: center; color: #cbd5e1; font-size: 11px; font-weight: 600; line-height: 1;">+</div>
-      <span style="font-size: 10.5px; font-weight: 600; color: #cbd5e1; text-align: center; line-height: 1.1;">Add Scene</span>
-      <span style="font-size: 8px; color: #64748b; text-align: center; line-height: 1;">New template or shot</span>
-    </div>
-  `;
+    <button type="button" class="rm-editor-action rg-sb-add" onclick="modalAddNextSceneAction()">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6m-3-3h6"/></svg>
+      Add scene
+    </button>`;
 
   container.innerHTML = html;
 }
@@ -47415,41 +47419,141 @@ window.composeProjectFromBlueprint = function(blueprint) {
   if (typeof refreshTimelineScenesUI === 'function') refreshTimelineScenesUI();
 };
 
-function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
-  document.getElementById('rg-sb-trans-popover')?.remove();
-  if (!Array.isArray(projectScenes) || !projectScenes[sceneIdx]) return;
-  const cur = projectScenes[sceneIdx].transitionOut || '';
-  const options = [
-    { id: '', label: 'None (Hard Cut)' },
-    { id: 'fly_through', label: '3D Fly-Through' },
-    { id: 'directional_push', label: 'Directional Push' },
-    { id: 'morph_cut', label: 'Morph Cut' },
-    { id: 'mask_reveal', label: 'Foreground Reveal' },
-    { id: 'dissolve', label: 'Smooth Crossfade' }
+function getStoryboardTransitions() {
+  const previews = new Map(REGAARDER_TRANSITIONS.map(item => [item.id, item]));
+  return [
+    ...Object.entries(TRANSITION_TYPES).map(([id, definition]) => ({
+      id, name: definition.label, ...definition, ...previews.get(id)
+    })),
+    ...REGAARDER_TRANSITIONS.filter(item => item.isPacing)
   ];
-  const pop = document.createElement('div');
-  pop.id = 'rg-sb-trans-popover';
-  pop.style.cssText = 'position:fixed;z-index:10050;min-width:190px;padding:6px;border-radius:10px;background:#171722;border:1px solid #3B2A5F;box-shadow:0 14px 36px rgba(0,0,0,0.75);display:grid;gap:2px;';
-  pop.innerHTML = `<div style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;padding:4px 8px;">Scene ${sceneIdx + 1} Transition</div>` +
-    options.map(o => `<button type="button" data-sb-tr="${o.id}" style="text-align:left;padding:6px 9px;border-radius:6px;border:0;background:${cur === o.id ? 'rgba(139,92,246,0.28)' : 'transparent'};color:${cur === o.id ? '#fff' : '#cbd5e1'};font-size:12px;cursor:pointer;">${o.label}</button>`).join('');
-  document.body.appendChild(pop);
-  const r = anchorEl.getBoundingClientRect();
-  const pr = pop.getBoundingClientRect();
-  pop.style.left = Math.max(12, Math.min(window.innerWidth - pr.width - 12, r.left - pr.width / 2 + r.width / 2)) + 'px';
-  pop.style.top = Math.max(12, r.top - pr.height - 8) + 'px';
-  pop.querySelectorAll('[data-sb-tr]').forEach(btn => {
-    btn.addEventListener('click', (ev) => {
-      ev.stopPropagation();
-      projectScenes[sceneIdx].transitionOut = btn.dataset.sbTr;
-      pop.remove();
+}
+
+function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
+  const outgoing = projectScenes?.[sceneIdx];
+  const incoming = projectScenes?.[sceneIdx + 1];
+  if (!outgoing || !incoming) return;
+
+  document.getElementById('rg-sb-transition-dialog')?.close();
+  const dialog = document.createElement('dialog');
+  dialog.id = 'rg-sb-transition-dialog';
+  dialog.setAttribute('aria-labelledby', 'rg-sb-transition-heading');
+  dialog.innerHTML = `
+    <div class="rg-sb-dialog-header">
+      <div><h2 id="rg-sb-transition-heading">Between scenes</h2><p>Scene ${sceneIdx+1} to Scene ${sceneIdx+2}</p></div>
+      <button type="button" class="rg-sb-dialog-close" aria-label="Close transition picker">×</button>
+    </div>
+    <div class="rg-sb-dialog-filters">
+      <button type="button" data-library="transitions" aria-pressed="true">Transitions</button>
+      <button type="button" data-library="templates" aria-pressed="false">Animation templates</button>
+    </div>
+    <input type="search" aria-label="Search transitions and templates" placeholder="Search transitions and templates">
+    <div class="rg-sb-dialog-grid"></div>`;
+
+  const transitions = getStoryboardTransitions();
+  const templates = EFFECT_TEMPLATES_DATA.filter(template => /transition|animat|motion/i.test(template.category || ''));
+  const search = dialog.querySelector('input');
+  const grid = dialog.querySelector('.rg-sb-dialog-grid');
+  let library = 'transitions';
+  let repaint = false;
+
+  function render() {
+    const query = search.value.trim().toLowerCase();
+    const isTemplate = library === 'templates';
+    const choices = (isTemplate ? templates : transitions).filter(item =>
+      [item.title,item.name,item.category,item.desc,item.description].some(value => String(value || '').toLowerCase().includes(query))
+    );
+    grid.replaceChildren();
+    for (const item of choices) {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'rg-sb-option';
+      const title = document.createElement('strong');
+      title.textContent = isTemplate ? item.title : item.name;
+      const preview = document.createElement('div');
+      preview.className = 'rg-sb-option-preview';
+      if (isTemplate) {
+        const src = item.previewImage || item.defaultImage;
+        if (src) {
+          const image = new Image();
+          image.alt = '';
+          image.loading = 'lazy';
+          image.src = src;
+          preview.append(image);
+        }
+      } else {
+        if (item.previewHtml) preview.innerHTML = item.previewHtml;
+        else {
+          const stage = document.createElement('div');
+          stage.className = 'rg-sb-transition-sample';
+          stage.dataset.effect = item.id;
+          stage.append(document.createElement('span'),document.createElement('span'));
+          preview.append(stage);
+        }
+        button.setAttribute('aria-pressed', String((outgoing.transitionOut || 'none') === item.id));
+      }
+      if (preview.childElementCount) button.append(preview);
+      button.append(title);
+      const meta = document.createElement('small');
+      meta.textContent = isTemplate ? 'Insert as a scene' : item.duration ? `${item.duration}s` : 'Direct cut';
+      button.append(meta);
+
+      button.addEventListener('click', () => {
+        const index = projectScenes.indexOf(outgoing);
+        if (index < 0 || projectScenes[index+1] !== incoming) {
+          dialog.close();
+          return;
+        }
+        if (isTemplate) {
+          const selected = projectScenes[activeStoryboardSceneIndex];
+          const seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[item.id]?.duration) || parseFloat(item.duration || item.timeToApply) || 6);
+          projectScenes.splice(index+1,0,{
+            id:`scene-${Date.now()}-${index+1}`,title:item.title,tplId:item.id,duration:seconds,thumb:item.defaultImage
+          });
+          activeStoryboardSceneIndex = Math.max(0,projectScenes.indexOf(selected));
+          outgoing.transitionOut = '';
+          let offset = 0;
+          for (const scene of projectScenes) {
+            scene.start = offset;
+            offset += scene.duration || 6;
+          }
+        } else {
+          outgoing.transitionOut = item.id === 'none' ? '' : item.id;
+        }
+        repaint = true;
+        dialog.close();
+        showTextTimingAlert(isTemplate ? `Inserted ${item.title}` : `Transition: ${item.name}`, 'success');
+      });
+      grid.append(button);
+    }
+    if (!choices.length) {
+      const empty = document.createElement('p');
+      empty.textContent = 'No matches';
+      grid.append(empty);
+    }
+  }
+
+  dialog.querySelector('.rg-sb-dialog-close').onclick = () => dialog.close();
+  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
+  for (const button of dialog.querySelectorAll('[data-library]')) {
+    button.onclick = () => {
+      library = button.dataset.library;
+      for (const tab of dialog.querySelectorAll('[data-library]')) tab.setAttribute('aria-pressed',String(tab === button));
+      render();
+    };
+  }
+  search.addEventListener('input',render);
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (repaint) {
       populateModalScenesStoryboard();
-      showTextTimingAlert(btn.dataset.sbTr ? `Added ${btn.textContent} transition after Scene ${sceneIdx + 1}` : `Removed transition after Scene ${sceneIdx + 1}`, 'info');
-    });
-  });
-  setTimeout(() => {
-    const dismiss = (e) => { if (!pop.contains(e.target)) { pop.remove(); document.removeEventListener('mousedown', dismiss); } };
-    document.addEventListener('mousedown', dismiss);
-  }, 0);
+      document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus();
+    } else if (anchorEl?.isConnected) anchorEl.focus();
+  },{once:true});
+  document.body.append(dialog);
+  render();
+  dialog.showModal();
+  search.focus();
 }
 window.modalOpenSceneTransitionPicker = modalOpenSceneTransitionPicker;
 
