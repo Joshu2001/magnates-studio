@@ -1,6 +1,6 @@
 (() => {
   const key = 'regaarder_appearance_v1';
-  const defaults = {font:'nunito', size:'default', accent:'#7a3e7c', secondary:'#c084fc', finish:'solid', inspectorCustom:false, inspectorAccent:''};
+  const defaults = {font:'nunito', size:'default', accent:'#7a3e7c', secondary:'#c084fc', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'brush'};
   const fonts = {nunito:'Nunito', dm:'DM Sans', manrope:'Manrope', system:'System'};
   const sizes = {compact:-1, default:0, large:2};
   const route = path => window.rgUrl ? window.rgUrl(path) : path;
@@ -16,6 +16,8 @@
   if(!['glow','solid','tint','outline'].includes(appearance.finish))appearance.finish=defaults.finish;
   appearance.inspectorCustom=appearance.inspectorCustom===true;
   if(!/^#[0-9a-f]{6}$/i.test(appearance.inspectorAccent))appearance.inspectorAccent='';
+  const categoryStyles=['brush','swipe','underline','pill'];
+  if(!categoryStyles.includes(appearance.categoryHighlight))appearance.categoryHighlight=defaults.categoryHighlight;
   let saved={...appearance};
   const undo=[];
   const redo=[];
@@ -31,6 +33,7 @@
     const root=document.documentElement;
     const inspector=appearance.inspectorCustom && appearance.inspectorAccent || appearance.accent;
     root.dataset.rgAppearance=appearance.finish;
+    root.dataset.rgCategoryHighlight=appearance.categoryHighlight;
     root.style.setProperty('--rg-inspector-accent',inspector);
     root.style.setProperty('--rg-inspector-ink',contrastInk(inspector));
     root.style.setProperty('--rg-secondary',appearance.secondary);
@@ -74,6 +77,9 @@
     modal.querySelector('[name=font]').value=appearance.font;
     modal.querySelector('[name=size]').value=appearance.size;
     modal.querySelector('[name=finish]').value=appearance.finish;
+    for(const input of modal.querySelectorAll('[name=categoryHighlight]')){
+      input.checked=input.value===appearance.categoryHighlight;
+    }
     modal.querySelector('[name=inspectorCustom]').checked=appearance.inspectorCustom;
     const colors=[
       ['accent','Primary accent',appearance.accent],
@@ -130,6 +136,10 @@
         <label>Accent style<select name="finish"><option value="solid">Solid</option><option value="tint">Soft tint</option><option value="outline">Outline</option><option value="glow">Glow</option></select></label>
         <label class="rg-settings-toggle"><input name="inspectorCustom" type="checkbox"> Use a separate inspector accent</label>
         <div data-inspector-color hidden></div>
+        <fieldset class="rg-category-options">
+          <legend>Category highlight</legend>
+          ${categoryStyles.map((style,index)=>`<label><input type="radio" name="categoryHighlight" value="${style}"><span class="rg-category-sample" data-highlight="${style}">${['Sharp brush','Soft swipe','Underline','Pill'][index]}</span></label>`).join('')}
+        </fieldset>
         <div class="rg-settings-actions">
           <button type="button" data-reset>Reset</button>
           <button type="button" data-undo>Undo</button>
@@ -165,6 +175,9 @@
     modal.querySelector('[name=inspectorCustom]').onchange=event=>{
       update({...appearance,inspectorCustom:event.target.checked});
     };
+    for(const input of modal.querySelectorAll('[name=categoryHighlight]')){
+      input.onchange=()=>update({...appearance,categoryHighlight:input.value});
+    }
     function restore(from,to){
       if(!from.length)return;
       to.push(appearance);

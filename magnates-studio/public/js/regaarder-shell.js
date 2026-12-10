@@ -306,7 +306,7 @@
      <summary class="rm-help-fab" title="Help &amp; feedback"><span aria-hidden="true">?</span><span>Help &amp; feedback</span><svg class="rm-help-trace" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="138" height="38" rx="19" pathLength="100"/></svg></summary>
      <div class="rm-help-popover rm-support-card">
        <div class="rm-support-head">
-         <div><strong>Customer Support</strong><span>Send a ticket with files or screenshots</span></div>
+         <div><strong>Customer Support</strong><span>Send a ticket with files, screenshots, or a voice note</span></div>
          <button type="button" class="rm-support-close" data-support-close aria-label="Close">&times;</button>
        </div>
        <form class="rm-support-form" data-support-form novalidate>
@@ -318,10 +318,17 @@
          <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="3" placeholder="Tell us what happened or what you need…"></textarea></label>
          <div class="rm-support-dropzone" data-support-drop>
            <input type="file" id="rm-support-files" multiple accept="image/*,.pdf,.txt,.log,.json,.zip,.mp4,.mov" hidden>
-           <button type="button" class="rm-support-attach-btn" data-support-pick>+ Attach images or files</button>
+           <div class="rm-support-tools">
+             <button type="button" class="rm-support-attach-btn" data-support-pick><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13l6-6a3 3 0 0 1 4 4l-8 8a5 5 0 0 1-7-7l9-9m-5 12 8-8"/></svg> Attach files</button>
+             <button type="button" class="rm-support-attach-btn" data-support-record><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4m-3 0h6"/></svg> <span>Record voice note</span></button>
+           </div>
+           <div class="rm-support-voice" data-support-voice hidden>
+             <audio controls aria-label="Voice note playback"></audio>
+             <button type="button" class="rm-support-attach-btn" data-support-remove-voice>Remove recording</button>
+           </div>
            <div class="rm-support-files" data-support-file-list></div>
          </div>
-         <p class="rm-support-status" data-support-status hidden></p>
+         <p class="rm-support-status" data-support-status role="status" hidden></p>
          <button type="submit" class="rm-support-submit">Submit Ticket</button>
        </form>
      </div>`;
@@ -332,6 +339,80 @@
    const dropzone=helpWrap.querySelector('[data-support-drop]');
    const statusEl=helpWrap.querySelector('[data-support-status]');
    let supportFiles=[];
+   const recordButton=helpWrap.querySelector('[data-support-record]');
+   const voicePanel=helpWrap.querySelector('[data-support-voice]');
+   const playback=voicePanel.querySelector('audio');
+   let voiceFile, voiceUrl, recorder, recordTimer;
+   let recordingPending=false;
+   const setSupportStatus=(message,tone='')=>{
+     statusEl.textContent=message;
+     statusEl.className='rm-support-status '+tone;
+     statusEl.hidden=!message;
+   };
+   const clearVoice=()=>{
+     if(voiceUrl)URL.revokeObjectURL(voiceUrl);
+     voiceUrl=voiceFile=null;
+     playback.removeAttribute('src');
+     voicePanel.hidden=true;
+   };
+   helpWrap.querySelector('[data-support-remove-voice]').onclick=clearVoice;
+   recordButton.onclick=async ()=>{
+     if(recorder?.state==='recording'){
+       recorder.stop();
+       return;
+     }
+     if(recordingPending || recorder)return;
+     if(!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder){
+       setSupportStatus('Voice recording is unavailable in this browser.','is-err');
+       return;
+     }
+     recordingPending=true;
+     recordButton.disabled=true;
+     let stream;
+     try{
+       stream=await navigator.mediaDevices.getUserMedia({audio:true});
+       if(!helpWrap.open){
+         stream.getTracks().forEach(track=>track.stop());
+         return;
+       }
+       recorder=new MediaRecorder(stream);
+       const chunks=[];
+       recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+       recorder.onstop=()=>{
+         clearTimeout(recordTimer);
+         stream.getTracks().forEach(track=>track.stop());
+         const type=recorder.mimeType || chunks[0]?.type || 'audio/webm';
+         recorder=null;
+         recordButton.querySelector('span').textContent='Record voice note';
+         if(!chunks.length){
+           setSupportStatus('No audio was recorded. Please try again.','is-err');
+           return;
+         }
+         const extension=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';
+         clearVoice();
+         voiceFile=new File(chunks,'voice-note.'+extension,{type});
+         voiceUrl=URL.createObjectURL(voiceFile);
+         playback.src=voiceUrl;
+         voicePanel.hidden=false;
+         setSupportStatus('Voice note ready to review.');
+       };
+       recorder.start();
+       recordButton.querySelector('span').textContent='Stop recording';
+       setSupportStatus('Recording… up to two minutes.');
+       recordTimer=setTimeout(()=>{if(recorder?.state==='recording')recorder.stop();},120000);
+     }catch(_){
+       stream?.getTracks().forEach(track=>track.stop());
+       recorder=null;
+       setSupportStatus('Could not start recording. Check your microphone permissions.','is-err');
+     }finally{
+       recordingPending=false;
+       recordButton.disabled=false;
+     }
+   };
+   helpWrap.addEventListener('toggle',()=>{
+     if(!helpWrap.open && recorder?.state==='recording')recorder.stop();
+   });
+
    const renderFiles=()=>{
      if(!fileListEl)return;
      fileListEl.innerHTML=supportFiles.map((f,idx)=>{
@@ -355,18 +436,27 @@
      const email=helpWrap.querySelector('#rm-support-email')?.value.trim()||'';
      const message=helpWrap.querySelector('#rm-support-message')?.value.trim()||'';
      if(!title){statusEl.textContent='Please enter a title first.';statusEl.className='rm-support-status is-err';statusEl.hidden=false;return;}
+     if(recordingPending || recorder){
+       setSupportStatus('Finish recording before submitting.','is-err');
+       return;
+     }
+     if(voiceFile && supportFiles.length>=10){
+       setSupportStatus('Remove one file to include the voice note. Tickets allow up to 10 attachments.','is-err');
+       return;
+     }
      const submitBtn=form.querySelector('.rm-support-submit');
      submitBtn.disabled=true;submitBtn.textContent='Sending…';
      try{
        const fd=new FormData();
        fd.append('title',title);fd.append('category',category);fd.append('email',email);fd.append('message',message);
        supportFiles.forEach(f=>fd.append('attachments',f));
+       if(voiceFile)fd.append('attachments',voiceFile);
        const res=await fetch('/api/support/tickets',{method:'POST',body:fd});
        const data=await res.json();
        if(!res.ok||!data.ok)throw new Error(data.error||'Failed to submit ticket');
        statusEl.textContent=`Ticket ${data.ticket.id} sent! Live alert added.`;
        statusEl.className='rm-support-status is-ok';statusEl.hidden=false;
-       form.reset();supportFiles=[];renderFiles();
+       form.reset();supportFiles=[];clearVoice();renderFiles();
      }catch(err){
        statusEl.textContent=err.message||'Could not submit ticket.';
        statusEl.className='rm-support-status is-err';statusEl.hidden=false;
