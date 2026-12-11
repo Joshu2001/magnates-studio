@@ -4063,3 +4063,6 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   color: rgba(255, 255, 255, 0.58) !important;
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65) !important;
 }
+
+.rm-inspector-task > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }
+.rm-inspector-task[open] > summary::after { transform: rotate(45deg); }

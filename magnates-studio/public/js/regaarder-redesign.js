@@ -3602,7 +3602,8 @@
       selWrap.className = 'rg-anim-select-wrap';
       const sel = document.createElement('select');
       sel.className = 'rg-anim-select';
-      sel.style.paddingLeft = '12px';
+      sel.style.padding = '0 34px 0 12px';
+      sel.style.lineHeight = 'normal';
       Array.from(el.options).forEach((opt) => {
         const o = document.createElement('option');
         o.value = opt.value;
@@ -3617,6 +3618,7 @@
         el.dispatchEvent(new Event('input', { bubbles: true }));
       });
       selWrap.appendChild(sel);
+      selWrap.insertAdjacentHTML('beforeend', `<span class="rg-anim-select-chevron" aria-hidden="true">${LUCIDE_ICONS.chevronDown}</span>`);
       wrap.appendChild(lbl);
       wrap.appendChild(selWrap);
       if (!el.inspectorSample && /animation|transition|entrance|exit/i.test(label)) {
@@ -3701,7 +3703,7 @@
       const name = wrap.querySelector('.rg-media-asset-name');
       const adding = /add\s*(layer|media|image)/i.test(label);
       if (name && /^(replace|add layer)$/i.test(label.replace(/^\+\s*/, '').trim())) name.textContent = adding ? 'New media layer' : 'Scene media';
-      wrap.querySelector('.rg-asset-replace-btn span').textContent = adding ? 'Add media' : 'Replace';
+      wrap.querySelector('.rg-asset-replace-btn span').textContent = adding ? 'Upload media' : 'Change media';
       const mediaRoot = el.closest('#tpl-modal-wrap-primary,#tpl-modal-wrap-secondary,[data-layer-id],.layer-row,.media-row');
       const sourceImage = mediaRoot?.querySelector('img');
       const semanticName = mediaRoot?.querySelector('[id^="tpl-modal-label-"]')?.textContent;
@@ -4078,7 +4080,7 @@
           firstContentCard.appendChild(cloneBtn);
         }
       }
-      panes.content.appendChild(createFallbackQuickStyleCard());
+      if (activeTplId !== 'connection-web') panes.look.appendChild(createFallbackQuickStyleCard());
     }
 
     if (buckets.motion.length > 0) {

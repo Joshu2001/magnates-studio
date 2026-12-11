@@ -387,6 +387,10 @@
       } else if (el.x !== undefined && el.y !== undefined) {
         const pad = ((el.r || 0.07) * Math.min(w, h)) + 8;
         ctx.strokeRect(el.x * w - pad, el.y * h - pad, pad * 2, pad * 2);
+        if (['person', 'company', 'circle'].includes(el.kind)) {
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(el.x * w + pad - 4, el.y * h + pad - 4, 8, 8);
+        }
       }
       ctx.setLineDash([]);
     }
@@ -456,7 +460,7 @@
       <div data-cw-root style="position:relative;width:100%;height:100%;overflow:hidden;user-select:none;background:#06070d;">
         <canvas data-cw-canvas width="960" height="540" style="width:100%;height:100%;display:block;cursor:${isInteractive ? 'crosshair' : 'default'};"></canvas>
         ${isInteractive ? `
-        <button type="button" data-cw-toggle aria-label="Connection tools" aria-expanded="false" style="position:absolute;left:16px;top:16px;width:36px;height:36px;border-radius:50%;border:1px solid #70618e;background:#221937;color:#fff;font-size:22px;cursor:pointer;z-index:11;">+</button>
+        <button type="button" data-cw-toggle aria-label="Connection tools" aria-expanded="false" style="position:absolute;left:16px;top:16px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #454553;background:#20212b;color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;z-index:11;">Add element</button>
         <div data-cw-dock hidden style="position:absolute;left:16px;top:60px;align-content:start;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;background:rgba(12,15,26,0.88);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.22);box-shadow:0 8px 28px rgba(0,0,0,0.45);z-index:10;flex-wrap:wrap;max-width:94%;">
           ${[
             ['select', 'Select'],
@@ -465,16 +469,17 @@
             ['line', 'Line'],
             ['arrow', 'Arrow'],
             ['freehand', 'Draw'],
-            ['person', '+ Person'],
-            ['company', '+ Logo'],
-            ['text', '+ Text']
+            ['person', 'Person'],
+            ['company', 'Logo'],
+            ['text', 'Text']
           ].map(([id, lbl]) => `
-            <button type="button" data-cw-tool="${id}" style="padding:4px 8px;border-radius:7px;font-size:11px;font-weight:600;border:1px solid ${data.tool === id ? '#8b5cf6' : 'rgba(255,255,255,0.12)'};background:${data.tool === id ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)'};color:#f1f5f9;cursor:pointer;">${lbl}</button>
+            <button type="button" data-cw-tool="${id}" style="padding:4px 8px;border-radius:7px;font-size:11px;font-weight:600;border:1px solid ${data.tool === id ? '#8b5cf6' : 'rgba(255,255,255,0.12)'};background:${data.tool === id ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)'};color:#f1f5f9;cursor:pointer;"><span aria-hidden="true" style="display:block;font-size:20px;line-height:24px;">${({select:'↖',circle:'○',rect:'□',line:'╱',arrow:'↗',freehand:'∿',person:'',company:'',text:'T'})[id] || ''}${id === 'person' || id === 'company' ? `<canvas data-cw-tool-icon="${id}" width="24" height="24"></canvas>` : ''}</span>${lbl}</button>
           `).join('')}
           <span style="width:1px;height:18px;background:rgba(255,255,255,0.15);margin:0 2px;"></span>
-          ${PALETTE.map(col => `
-            <button type="button" data-cw-color="${col}" title="${col}" style="width:15px;height:15px;border-radius:50%;background:${col};border:2px solid ${data.activeColor === col ? '#fff' : 'transparent'};cursor:pointer;padding:0;"></button>
-          `).join('')}
+          <label style="display:grid;justify-items:center;font-size:11px;color:#e2e8f0;">Color
+            <input data-cw-color type="color" value="${data.activeColor}" style="width:36px;height:32px;cursor:pointer;">
+          </label>
+          <button type="button" data-cw-edit-label class="rm-preset-play">Edit label</button>
           <span style="width:1px;height:18px;background:rgba(255,255,255,0.15);margin:0 2px;"></span>
           <button type="button" data-cw-action="undo" style="padding:4px 7px;border-radius:7px;font-size:11px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#cbd5e1;cursor:pointer;">Undo</button>
           <button type="button" data-cw-action="clear" style="padding:4px 7px;border-radius:7px;font-size:11px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.14);color:#fca5a5;cursor:pointer;">Blank</button>
@@ -489,6 +494,9 @@
 
     const toolsButton=container.querySelector('[data-cw-toggle]');
     const dock=container.querySelector('[data-cw-dock]');
+    dock.querySelectorAll('[data-cw-tool-icon]').forEach(icon => {
+      drawPresetGlyph(icon.getContext('2d'), icon.dataset.cwToolIcon, 12, 12, 17, '#f1f5f9');
+    });
     dock.style.bottom='auto';
     dock.style.display='none';
     toolsButton.onclick=()=>{
@@ -538,9 +546,9 @@
     });
 
     container.querySelectorAll('[data-cw-color]').forEach(btn => {
-      btn.addEventListener('click', () => {
+      btn.addEventListener('input', () => {
         syncLive();
-        const activeColor = btn.dataset.cwColor;
+        const activeColor = btn.value;
         const els = cloneElements(live.elements);
         const sel = els.find(e => e.id === live.selectedId);
         if (sel) sel.color = activeColor;
@@ -571,6 +579,41 @@
       renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
     });
 
+    function editLabel() {
+      syncLive();
+      const item = live.elements.find(el => el.id === live.selectedId);
+      if (!item || item.x == null) return;
+      const editor = document.createElement('input');
+      editor.value = item.label || '';
+      editor.setAttribute('aria-label', 'Element label');
+      editor.style.cssText = 'position:absolute;z-index:12;transform:translateX(-50%);width:150px;padding:6px;background:#161722;color:white;border:1px solid #a78bfa;border-radius:6px;';
+      editor.style.left = Math.max(.12, Math.min(.88, item.x)) * 100 + '%';
+      editor.style.top = Math.min(.9, item.y + .1) * 100 + '%';
+      container.querySelector('[data-cw-root]').append(editor);
+      let cancelled = false;
+      editor.addEventListener('keydown', event => {
+        event.stopPropagation();
+        if (event.key === 'Escape') cancelled = true;
+        if (event.key === 'Escape' || event.key === 'Enter') editor.blur();
+      });
+      editor.addEventListener('blur', () => {
+        const elements = cloneElements(live.elements);
+        const element = elements.find(el => el.id === item.id);
+        if (!cancelled && element) {
+          element.label = editor.value;
+          live = { ...live, elements };
+          commitPatch('connection-web', { elements });
+          window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+          renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+        }
+        editor.remove();
+      }, { once: true });
+      editor.focus();
+      editor.select();
+    }
+    dock.querySelector('[data-cw-edit-label]').onclick = editLabel;
+    canvas.addEventListener('dblclick', editLabel);
+
     let dragState = null;
     const toNorm = evt => {
       const rect = canvas.getBoundingClientRect();
@@ -585,6 +628,14 @@
       const pt = toNorm(evt);
       canvas.setPointerCapture?.(evt.pointerId);
       if (live.tool === 'select') {
+        const selected = live.elements.find(el => el.id === live.selectedId);
+        if (selected && ['person', 'company', 'circle'].includes(selected.kind)) {
+          const pad = (selected.r || .07) * 540 + 8;
+          if (Math.hypot((pt.x - selected.x) * 960 - pad, (pt.y - selected.y) * 540 - pad) < 16) {
+            dragState = { mode: 'resize', id: selected.id };
+            return;
+          }
+        }
         const hit = [...live.elements].reverse().find(el => hitTestElement(el, pt.x, pt.y, 960, 540));
         if (hit) {
           live = { ...live, selectedId: hit.id };
@@ -622,7 +673,9 @@
       const el = els.find(item => item.id === dragState.id);
       if (!el) return;
 
-      if (dragState.mode === 'move') {
+      if (dragState.mode === 'resize') {
+        el.r = Math.max(.025, Math.min(.2, ((pt.x - el.x) * 960 + (pt.y - el.y) * 540 - 16) / 1080));
+      } else if (dragState.mode === 'move') {
         const dx = pt.x - dragState.startPt.x;
         const dy = pt.y - dragState.startPt.y;
         const o = dragState.orig;
