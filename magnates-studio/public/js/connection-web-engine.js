@@ -219,7 +219,7 @@
 
     ctx.save();
     if (isFuture && interactive) {
-      ctx.globalAlpha = isSelected ? 0.55 : 0.2;
+      ctx.globalAlpha = isSelected ? 0.75 : 0.4;
     } else {
       let alpha = 1;
       let scale = 1;
@@ -251,7 +251,7 @@
         : glowAmt;
 
     ctx.shadowColor = color;
-    ctx.shadowBlur = activeGlow * 18 * (w / 640);
+    ctx.shadowBlur = activeGlow * 9 * (w / 640);
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = sw;
@@ -334,7 +334,7 @@
         ctx.fillText(el.label, cx, cy + rad + 6);
       }
     } else if (el.kind === 'text') {
-      ctx.shadowBlur = activeGlow * 10;
+      ctx.shadowBlur = 0;
       ctx.fillStyle = color;
       ctx.font = `700 ${Math.max(12, Math.round(h * 0.042))}px Inter, sans-serif`;
       ctx.textAlign = 'center';
@@ -349,6 +349,7 @@
       ctx.fill();
       ctx.stroke();
 
+      ctx.shadowBlur = 0;
       const customImg = el.logoUrl ? getImg(el.logoUrl) : null;
       if (customImg && customImg.complete && customImg.naturalWidth > 0) {
         ctx.save();
@@ -395,8 +396,18 @@
     if (!canvas) return;
     const d = normalizeData(data);
     const ctx = canvas.getContext('2d');
-    const w = canvas.width || 960;
-    const h = canvas.height || 540;
+    const w = 960;
+    const h = 540;
+    if (interactive) {
+      const pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+      const density = Math.max(1, canvas.clientWidth * pixelRatio / w, canvas.clientHeight * pixelRatio / h);
+      const width = Math.ceil(w * density);
+      const height = Math.ceil(h * density);
+      if (canvas.width !== width) canvas.width = width;
+      if (canvas.height !== height) canvas.height = height;
+    }
+    ctx.setTransform(canvas.width / w, 0, 0, canvas.height / h, 0, 0);
+    ctx.clearRect(0, 0, w, h);
     const t = Number.isFinite(timeSec) ? timeSec : 3.2;
     const [x,y,scale]=window.tplBackdropPose?.(d,t) || [0,0,1];
     ctx.save();
@@ -573,7 +584,7 @@
       const pt = toNorm(evt);
       canvas.setPointerCapture?.(evt.pointerId);
       if (live.tool === 'select') {
-        const hit = [...live.elements].reverse().find(el => hitTestElement(el, pt.x, pt.y, canvas.width, canvas.height));
+        const hit = [...live.elements].reverse().find(el => hitTestElement(el, pt.x, pt.y, 960, 540));
         if (hit) {
           live = { ...live, selectedId: hit.id };
           commitPatch('connection-web', { selectedId: hit.id });
@@ -670,7 +681,7 @@
         </div>
 
         <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
-          Backdrop
+          <span>Backdrop</span>
           <select data-cw-global="bgStyle" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
             <option value="dark-grid" ${d.bgStyle === 'dark-grid' ? 'selected' : ''}>Dark Grid</option>
             <option value="deep-navy" ${d.bgStyle === 'deep-navy' ? 'selected' : ''}>Deep Navy</option>
@@ -679,12 +690,14 @@
           </select>
         </label>
 
-        <label>Backdrop motion <select data-cw-global="stageBackdropMotion">
+        <canvas data-cw-backdrop-preview class="rm-preset-frame" width="320" height="180" aria-hidden="true" style="width:100%;height:auto"></canvas>
+        <label><span>Backdrop motion</span> <select data-cw-global="stageBackdropMotion">
           ${(window.tplBackdropMotionOptions || ['Static']).map(name=>`<option ${name===(d.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}
         </select></label>
-        <label>Travel / zoom <input data-cw-global="stageBackdropAmount" type="range" min="0" max=".4" step=".01" value="${Number(d.stageBackdropAmount ?? .16)}"></label>
-        <label>Motion speed <input data-cw-global="stageBackdropSpeed" type="range" min=".1" max="3" step=".1" value="${Number(d.stageBackdropSpeed ?? 1)}"></label>
-        <label>Element glow <input data-cw-global="globalGlow" type="range" min="0" max="2" step=".05" value="${Number(d.globalGlow)}"></label>
+        <div data-cw-motion-preview></div>
+        <label><span>Travel / zoom</span> <input data-cw-global="stageBackdropAmount" type="range" min="0" max=".4" step=".01" value="${Number(d.stageBackdropAmount ?? .16)}"></label>
+        <label><span>Motion speed</span> <input data-cw-global="stageBackdropSpeed" type="range" min=".1" max="3" step=".1" value="${Number(d.stageBackdropSpeed ?? 1)}"></label>
+        <label><span>Element glow</span> <input data-cw-global="globalGlow" type="range" min="0" max="2" step=".05" value="${Number(d.globalGlow)}"></label>
 
         <div style="display:flex;flex-direction:column;gap:4px;">
           <div style="font-size:11px;color:#94a3b8;font-weight:600;">Elements (${d.elements.length})</div>
@@ -759,6 +772,27 @@
       refresh(next);
     });
 
+    const backdropPreview = container.querySelector('[data-cw-backdrop-preview]');
+    const motionPreview = container.querySelector('[data-cw-motion-preview]');
+    const refreshSamples = () => {
+      const ctx = backdropPreview.getContext('2d');
+      drawGridBackground(ctx, backdropPreview.width, backdropPreview.height, d.bgStyle);
+      motionPreview.refreshSample?.();
+    };
+    window.tplMountInspectorSample?.(motionPreview, (ctx, w, h, progress) => {
+      const [x, y, scale] = window.tplBackdropPose(d, progress * 8);
+      ctx.save();
+      ctx.translate(w * (.5 + x), h * (.5 + y));
+      ctx.scale(scale, scale);
+      ctx.translate(-w / 2, -h / 2);
+      drawGridBackground(ctx, w, h, 'dark-grid');
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(w * .34, h * .32, w * .32, h * .36);
+      ctx.restore();
+    });
+    refreshSamples();
+
     container.querySelectorAll('[data-cw-global]').forEach(field=>{
       field.addEventListener('change',()=>{
         const key=field.dataset.cwGlobal;
@@ -766,6 +800,7 @@
         d[key]=value;
         commitPatch('connection-web',{[key]:value});
         refresh(d);
+        refreshSamples();
       });
     });
 
