@@ -1024,7 +1024,7 @@
 
       panes.content.appendChild(productCard);
       panes.content.appendChild(quickStyleCard);
-      panes.content.appendChild(cardAnimSection);
+      panes.motion.appendChild(cardAnimSection);
       panes.content.appendChild(stageLayersCard);
       panes.content.appendChild(shapeBuilderCard);
 
@@ -1738,7 +1738,8 @@
         `;
         panes.content.appendChild(contentCard);
         panes.content.appendChild(createFallbackQuickStyleCard());
-        panes.content.appendChild(createFallbackSceneAnimationCard());
+
+        panes.motion.appendChild(createFallbackSceneAnimationCard());
 
         const motionCard = document.createElement('div');
         motionCard.className = 'rg-inspector-section';
@@ -3391,7 +3392,7 @@
       return 'content';
     }
     if (ctrlType === 'color') return 'look';
-    if (t.includes('speed') || t.includes('duration') || t.includes('delay') || t.includes('zoom') || t.includes('scale') || t.includes('pan') || t.includes('tilt') || t.includes('orbit') || t.includes('parallax') || t.includes('motion') || t.includes('camera') || t.includes('push') || t.includes('wipe') || t.includes('offset') || t.includes('position') || t.includes('gap') || t.includes('spacing') || t.includes('spring') || t.includes('velocity') || t.includes('cut frames') || t.includes('hold frames') || t.includes('page count')) {
+    if (/\banimation\b|\bappear at\b|\btransition\b/.test(t) || t.includes('speed') || t.includes('duration') || t.includes('delay') || t.includes('zoom') || t.includes('scale') || t.includes('pan') || t.includes('tilt') || t.includes('orbit') || t.includes('parallax') || t.includes('motion') || t.includes('camera') || t.includes('push') || t.includes('wipe') || t.includes('offset') || t.includes('position') || t.includes('gap') || t.includes('spacing') || t.includes('spring') || t.includes('velocity') || t.includes('cut frames') || t.includes('hold frames') || t.includes('page count')) {
       return 'motion';
     }
     if (t.includes('color') || t.includes('palette') || t.includes('grade') || t.includes('tint') || t.includes('backdrop') || t.includes('darkness') || t.includes('brightness') || t.includes('contrast') || t.includes('saturation') || t.includes('exposure') || t.includes('lighting') || t.includes('theme') || t.includes('matte') || t.includes('letterbox') || t.includes('font') || t.includes('page width') || t.includes('page height')) {
@@ -3415,7 +3416,11 @@
     }
     let cur = el.parentElement;
     for (let depth = 0; depth < 3 && cur && cur !== rootContainer; depth++) {
-      const lblEl = cur.querySelector('label, span, div');
+      if (cur.tagName === 'LABEL') {
+        const text = cleanInspectorLabelText([...cur.childNodes].filter(node => node.nodeType === 3).map(node => node.textContent).join(' '));
+        if (text) return text;
+      }
+      const lblEl = cur.querySelector(':scope > label, :scope > span, :scope > div');
       if (lblEl && !lblEl.contains(el)) {
         const txt = cleanInspectorLabelText(lblEl.textContent);
         if (txt && txt.length > 1 && txt.length < 48 && !/^[\d.%spx+-]+$/i.test(txt)) {
@@ -3499,6 +3504,8 @@
         </div>
         <div class="rg-speed-col">
           <span class="rg-speed-label">Speed</span>
+          <input class="rg-range" type="range" min=".25" max="2" step=".05" value="1" aria-label="Playback speed">
+          <output>1.00×</output>
           <div class="rg-speed-pills">
             <button type="button" class="rg-speed-pill" data-speed="0.7">Slow</button>
             <button type="button" class="rg-speed-pill is-active" data-speed="1.0">Normal</button>
@@ -3507,12 +3514,21 @@
         </div>
       </div>
     `;
+    const speed = card.querySelector('input[type="range"]');
+    const output = card.querySelector('output');
+    speed.addEventListener('input', () => {
+      const rate = Number(speed.value);
+      output.textContent = rate.toFixed(2) + '×';
+      card.querySelectorAll('.rg-speed-pill').forEach(button => {
+        button.classList.toggle('is-active', Number(button.dataset.speed) === rate);
+      });
+      const video = document.getElementById('tpl-modal-preview-video');
+      if (video) video.playbackRate = rate;
+    });
     card.querySelectorAll('.rg-speed-pill').forEach((btn) => {
       btn.addEventListener('click', () => {
-        card.querySelectorAll('.rg-speed-pill').forEach((b) => b.classList.remove('is-active'));
-        btn.classList.add('is-active');
-        const vid = document.getElementById('tpl-modal-preview-video');
-        if (vid) vid.playbackRate = parseFloat(btn.getAttribute('data-speed') || '1.0');
+        speed.value = btn.dataset.speed;
+        speed.dispatchEvent(new Event('input', { bubbles: true }));
       });
     });
     return card;
@@ -3603,7 +3619,7 @@
       selWrap.appendChild(sel);
       wrap.appendChild(lbl);
       wrap.appendChild(selWrap);
-      if (/animation|transition|entrance|exit/i.test(label)) {
+      if (!el.inspectorSample && /animation|transition|entrance|exit/i.test(label)) {
         const sample=document.createElement('div');
         sample.className='rm-animation-diagram';
         wrap.append(sample);
@@ -3988,6 +4004,14 @@
       list.forEach((desc) => {
         const dom = buildStandardizedControlDom(desc);
         if (dom) {
+          if (desc.el.inspectorSample) {
+            const sample = document.createElement('div');
+            sample.className = 'rm-animation-diagram';
+            dom.appendChild(sample);
+            window.tplMountInspectorSample?.(sample, desc.el.inspectorSample);
+            dom.addEventListener('input', () => sample.refreshSample?.());
+            dom.addEventListener('change', () => sample.refreshSample?.());
+          }
           dom.dataset.inspectorSource = desc.el.id || '';
           dom.dataset.inspectorKind = desc.type === 'file' ? 'media' : desc.type === 'text' ? 'text' : 'settings';
           card.appendChild(dom);
@@ -4055,12 +4079,11 @@
         }
       }
       panes.content.appendChild(createFallbackQuickStyleCard());
-      panes.content.appendChild(createFallbackSceneAnimationCard());
     }
 
     if (buckets.motion.length > 0) {
       appendBucketCard(panes.motion, 'Camera & Choreography', 'Adjust 3D camera motion, speed, and spatial depth.', buckets.motion);
-    } else {
+    } else if (activeTplId !== 'connection-web') {
       panes.motion.appendChild(createFallbackSceneAnimationCard());
     }
 

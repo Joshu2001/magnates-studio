@@ -2416,9 +2416,7 @@
   const pane=section.parentElement,groups=new Map();
   for(const node of controls){const key=node.dataset.inspectorKind;const name=key==='media'?'Scene media':key==='text'?'Text & captions':({motion:'Animation settings',look:'Appearance settings',effects:'Effects settings'}[pane.dataset.pane]||'Scene settings');if(!groups.has(name))groups.set(name,[]);groups.get(name).push(node);}
   for(const [name,nodes]of groups){
-   // Keep a short initial form. Remaining controls stay accessible in a named drawer.
-   if(nodes.length>5){pane.insertBefore(makeGroup(name,nodes.slice(0,4)),section);const more=makeGroup('More '+name.toLowerCase(),nodes.slice(4));more.dataset.rmStartClosed='true';pane.insertBefore(more,section);}
-   else pane.insertBefore(makeGroup(name,nodes),section);
+   pane.insertBefore(makeGroup(name,nodes),section);
   }
   section.remove();
  }

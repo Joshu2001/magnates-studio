@@ -219,7 +219,7 @@
 
     ctx.save();
     if (isFuture && interactive) {
-      ctx.globalAlpha = isSelected ? 0.75 : 0.4;
+      ctx.globalAlpha = (el.opacity ?? 1) * (isSelected ? 0.75 : 0.4);
     } else {
       let alpha = 1;
       let scale = 1;
@@ -235,7 +235,7 @@
         const pulse = p >= 1 ? 1 + 0.04 * Math.sin((t - startAt) * 5) : 1;
         scale = (0.8 + 0.2 * eased) * pulse;
       }
-      ctx.globalAlpha = alpha;
+      ctx.globalAlpha = alpha * (el.opacity ?? 1);
       if (scale !== 1 && (el.x !== undefined && el.y !== undefined)) {
         const cx = el.x * w, cy = el.y * h;
         ctx.translate(cx, cy);
@@ -251,7 +251,7 @@
         : glowAmt;
 
     ctx.shadowColor = color;
-    ctx.shadowBlur = activeGlow * 9 * (w / 640);
+    ctx.shadowBlur = activeGlow * 5 * (w / 640);
     ctx.strokeStyle = color;
     ctx.fillStyle = color;
     ctx.lineWidth = sw;
@@ -374,6 +374,7 @@
     }
 
     if (interactive && isSelected) {
+      ctx.globalAlpha = 1;
       ctx.shadowBlur = 0;
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.5;
@@ -682,7 +683,7 @@
 
         <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
           <span>Backdrop</span>
-          <select data-cw-global="bgStyle" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
+          <select data-cw-global="bgStyle" aria-label="Backdrop" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
             <option value="dark-grid" ${d.bgStyle === 'dark-grid' ? 'selected' : ''}>Dark Grid</option>
             <option value="deep-navy" ${d.bgStyle === 'deep-navy' ? 'selected' : ''}>Deep Navy</option>
             <option value="charcoal" ${d.bgStyle === 'charcoal' ? 'selected' : ''}>Charcoal</option>
@@ -691,12 +692,12 @@
         </label>
 
         <canvas data-cw-backdrop-preview class="rm-preset-frame" width="320" height="180" aria-hidden="true" style="width:100%;height:auto"></canvas>
-        <label><span>Backdrop motion</span> <select data-cw-global="stageBackdropMotion">
+        <label><span>Backdrop motion</span> <select data-cw-global="stageBackdropMotion" aria-label="Backdrop motion">
           ${(window.tplBackdropMotionOptions || ['Static']).map(name=>`<option ${name===(d.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}
         </select></label>
         <div data-cw-motion-preview></div>
-        <label><span>Travel / zoom</span> <input data-cw-global="stageBackdropAmount" type="range" min="0" max=".4" step=".01" value="${Number(d.stageBackdropAmount ?? .16)}"></label>
-        <label><span>Motion speed</span> <input data-cw-global="stageBackdropSpeed" type="range" min=".1" max="3" step=".1" value="${Number(d.stageBackdropSpeed ?? 1)}"></label>
+        <label><span>Travel / zoom</span> <input data-cw-global="stageBackdropAmount" aria-label="Backdrop travel / zoom" type="range" min="0" max=".4" step=".01" value="${Number(d.stageBackdropAmount ?? .16)}"></label>
+        <label><span>Motion speed</span> <input data-cw-global="stageBackdropSpeed" aria-label="Backdrop motion speed" type="range" min=".1" max="3" step=".1" value="${Number(d.stageBackdropSpeed ?? 1)}"></label>
         <label><span>Element glow</span> <input data-cw-global="globalGlow" type="range" min="0" max="2" step=".05" value="${Number(d.globalGlow)}"></label>
 
         <div style="display:flex;flex-direction:column;gap:4px;">
@@ -717,36 +718,38 @@
           ${['person', 'company', 'rect', 'circle', 'text'].includes(sel.kind) ? `
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             Label
-            <input type="text" data-cw-el="label" value="${(sel.label || '').replace(/"/g, '&quot;')}" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);" />
+            <input type="text" data-cw-el="label" aria-label="Element label" value="${(sel.label || '').replace(/"/g, '&quot;')}" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);" />
           </label>` : ''}
           ${['person', 'company'].includes(sel.kind) ? `
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             Logo / Icon
-            <select data-cw-el="logoPreset" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
+            <select data-cw-el="logoPreset" aria-label="Node icon" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
               ${Object.entries(LOGO_PRESETS).map(([k, v]) => `<option value="${k}" ${sel.logoPreset === k ? 'selected' : ''}>${v.label}</option>`).join('')}
             </select>
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             Custom Logo Image
-            <input type="file" accept="image/*" data-cw-logo-file style="font-size:11px;color:#94a3b8;" />
+            <input type="file" accept="image/*" data-cw-logo-file aria-label="Custom logo image" style="font-size:11px;color:#94a3b8;" />
           </label>` : ''}
+          <label><span>Opacity</span><input data-cw-el="opacity" aria-label="Element opacity" type="range" min="0" max="1" step=".01" value="${sel.opacity ?? 1}"></label>
+          ${['person', 'company', 'circle'].includes(sel.kind) ? `<label><span>Diameter</span><input data-cw-el="r" aria-label="Node diameter" type="range" min=".025" max=".2" step=".001" value="${sel.r ?? .068}"></label>` : ''}
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             Animation
-            <select data-cw-el="anim" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
+            <select data-cw-el="anim" aria-label="Element animation" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
               ${ANIM_OPTIONS.map(o => `<option value="${o.id}" ${sel.anim === o.id ? 'selected' : ''}>${o.label}</option>`).join('')}
             </select>
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             <span>Appear at: <b>${(Number(sel.startAt) || 0).toFixed(2)}s</b></span>
-            <input type="range" min="0" max="5" step="0.05" data-cw-el="startAt" value="${Number(sel.startAt) || 0}" />
+            <input type="range" min="0" max="5" step="0.05" data-cw-el="startAt" aria-label="Appear at (seconds)" value="${Number(sel.startAt) || 0}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             <span>Transition duration: <b>${(Number(sel.duration) || 0.6).toFixed(2)}s</b></span>
-            <input type="range" min="0.15" max="2.5" step="0.05" data-cw-el="duration" value="${Number(sel.duration) || 0.6}" />
+            <input type="range" min="0.15" max="2.5" step="0.05" data-cw-el="duration" aria-label="Transition duration (seconds)" value="${Number(sel.duration) || 0.6}" />
           </label>
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             <span>Glow intensity: <b>${Math.round((sel.glow ?? 0.8) * 100)}%</b></span>
-            <input type="range" min="0" max="1" step="0.05" data-cw-el="glow" value="${sel.glow ?? 0.8}" />
+            <input type="range" min="0" max="1" step="0.05" data-cw-el="glow" aria-label="Glow intensity" value="${sel.glow ?? 0.8}" />
           </label>
         </div>` : ''}
       </div>
@@ -772,6 +775,30 @@
       refresh(next);
     });
 
+    function attachSample(selector, paint) {
+      const field = container.querySelector(selector);
+      if (field) field.inspectorSample = (ctx, w, h, t) => paint(ctx, w, h, t, field.value);
+    }
+    attachSample('[data-cw-global="bgStyle"]', (ctx, w, h, t, style) => drawGridBackground(ctx, w, h, style));
+    attachSample('[data-cw-global="stageBackdropMotion"]', (ctx, w, h, t, mode) => {
+      const [x, y, scale] = window.tplBackdropPose({ ...d, stageBackdropMotion: mode }, t * 8);
+      ctx.save();
+      ctx.translate(w * (.5 + x), h * (.5 + y));
+      ctx.scale(scale, scale);
+      ctx.translate(-w / 2, -h / 2);
+      drawGridBackground(ctx, w, h, 'dark-grid');
+      ctx.strokeStyle = '#a78bfa';
+      ctx.strokeRect(w * .34, h * .32, w * .32, h * .36);
+      ctx.restore();
+    });
+    for (const key of ['anim', 'logoPreset', 'r', 'opacity']) {
+      attachSample('[data-cw-el="' + key + '"]', (ctx, w, h, t, value) => {
+        drawGridBackground(ctx, w, h, 'dark-grid');
+        const item = { ...d.elements.find(element => element.id === sel.id), startAt: 0, x: .5, y: .38, x1: .2, y1: .5, x2: .8, y2: .5 };
+        item[key] = key === 'r' || key === 'opacity' ? Number(value) : value;
+        renderElement(ctx, item, w, h, key === 'anim' ? t * 2.5 : 5, d.globalGlow, false, false);
+      });
+    }
     const backdropPreview = container.querySelector('[data-cw-backdrop-preview]');
     const motionPreview = container.querySelector('[data-cw-motion-preview]');
     const refreshSamples = () => {
@@ -833,7 +860,8 @@
         const item = els.find(x => x.id === sel.id);
         if (!item) return;
         const key = input.dataset.cwEl;
-        item[key] = ['startAt', 'duration', 'glow'].includes(key) ? parseFloat(input.value) : input.value;
+        item[key] = input.type === 'range' ? parseFloat(input.value) : input.value;
+        d.elements = els;
         const next = { ...d, elements: els };
         commitPatch('connection-web', { elements: els });
         if (input.type === 'range') {
@@ -853,6 +881,7 @@
         const item = els.find(x => x.id === sel.id);
         if (!item) return;
         item.logoUrl = String(reader.result || '');
+        d.elements = els;
         const next = { ...d, elements: els };
         commitPatch('connection-web', { elements: els });
         refresh(next);
