@@ -460,8 +460,10 @@
       <div data-cw-root style="position:relative;width:100%;height:100%;overflow:hidden;user-select:none;background:#06070d;">
         <canvas data-cw-canvas width="960" height="540" style="width:100%;height:100%;display:block;cursor:${isInteractive ? 'crosshair' : 'default'};"></canvas>
         ${isInteractive ? `
-        <button type="button" data-cw-toggle aria-label="Connection tools" aria-expanded="false" style="position:absolute;left:16px;top:16px;min-height:36px;padding:0 12px;border-radius:8px;border:1px solid #454553;background:#20212b;color:#fff;font:600 12px Inter,sans-serif;cursor:pointer;z-index:11;">Add element</button>
-        <div data-cw-dock hidden style="position:absolute;left:16px;top:60px;align-content:start;align-items:center;gap:4px;padding:6px 10px;border-radius:12px;background:rgba(12,15,26,0.88);backdrop-filter:blur(10px);border:1px solid rgba(148,163,184,0.22);box-shadow:0 8px 28px rgba(0,0,0,0.45);z-index:10;flex-wrap:wrap;max-width:94%;">
+        <div class="cw-toolbar">
+          <div class="cw-shapes">
+            <button type="button" data-cw-toggle aria-expanded="false">Shapes <span class="cw-chevron" aria-hidden="true"></span></button>
+            <div data-cw-dock hidden aria-label="Shape tools">
           ${[
             ['select', 'Select'],
             ['circle', 'Circle'],
@@ -475,14 +477,12 @@
           ].map(([id, lbl]) => `
             <button type="button" data-cw-tool="${id}" style="padding:4px 8px;border-radius:7px;font-size:11px;font-weight:600;border:1px solid ${data.tool === id ? '#8b5cf6' : 'rgba(255,255,255,0.12)'};background:${data.tool === id ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)'};color:#f1f5f9;cursor:pointer;"><span aria-hidden="true" style="display:block;font-size:20px;line-height:24px;">${({select:'↖',circle:'○',rect:'□',line:'╱',arrow:'↗',freehand:'∿',person:'',company:'',text:'T'})[id] || ''}${id === 'person' || id === 'company' ? `<canvas data-cw-tool-icon="${id}" width="24" height="24"></canvas>` : ''}</span>${lbl}</button>
           `).join('')}
-          <span style="width:1px;height:18px;background:rgba(255,255,255,0.15);margin:0 2px;"></span>
-          <label style="display:grid;justify-items:center;font-size:11px;color:#e2e8f0;">Color
-            <input data-cw-color type="color" value="${data.activeColor}" style="width:36px;height:32px;cursor:pointer;">
-          </label>
-          <button type="button" data-cw-edit-label class="rm-preset-play">Edit label</button>
-          <span style="width:1px;height:18px;background:rgba(255,255,255,0.15);margin:0 2px;"></span>
-          <button type="button" data-cw-action="undo" style="padding:4px 7px;border-radius:7px;font-size:11px;border:1px solid rgba(255,255,255,0.12);background:rgba(255,255,255,0.05);color:#cbd5e1;cursor:pointer;">Undo</button>
-          <button type="button" data-cw-action="clear" style="padding:4px 7px;border-radius:7px;font-size:11px;border:1px solid rgba(239,68,68,0.35);background:rgba(239,68,68,0.14);color:#fca5a5;cursor:pointer;">Blank</button>
+            </div>
+          </div>
+          <div class="cw-color">${window.tplBuildColorSwatchHtml?.('connectionColor', 'Color', data.activeColor) || ''}</div>
+          <button type="button" data-cw-edit-label>Edit label</button>
+          <button type="button" data-cw-action="undo">Undo</button>
+          <button type="button" data-cw-action="clear">Clear canvas</button>
         </div>` : ''}
       </div>
     `;
@@ -497,14 +497,16 @@
     dock.querySelectorAll('[data-cw-tool-icon]').forEach(icon => {
       drawPresetGlyph(icon.getContext('2d'), icon.dataset.cwToolIcon, 12, 12, 17, '#f1f5f9');
     });
-    dock.style.bottom='auto';
-    dock.style.display='none';
-    toolsButton.onclick=()=>{
-      const open=dock.hidden;
-      dock.hidden=!open;
-      dock.style.display=open?'flex':'none';
-      toolsButton.setAttribute('aria-expanded',String(open));
-    };
+    function setShapesOpen(open) {
+      dock.hidden = !open;
+      toolsButton.setAttribute('aria-expanded', String(open));
+    }
+    toolsButton.onclick = () => setShapesOpen(dock.hidden);
+    dock.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      setShapesOpen(false);
+      toolsButton.focus();
+    });
     let live = data;
     const syncLive = () => {
       live = normalizeData(window.tplGetContextualData?.('connection-web') || live);
@@ -516,15 +518,15 @@
         btn.style.borderColor = active ? '#8b5cf6' : 'rgba(255,255,255,0.12)';
         btn.style.background = active ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)';
       });
-      container.querySelectorAll('[data-cw-color]').forEach(btn => {
-        btn.style.borderColor = btn.dataset.cwColor === live.activeColor ? '#fff' : 'transparent';
-      });
+
     };
 
     container.querySelectorAll('[data-cw-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         syncLive();
         const tool = btn.dataset.cwTool;
+        setShapesOpen(false);
+        toolsButton.focus();
         if (tool === 'person' || tool === 'company' || tool === 'text') {
           const els = cloneElements(live.elements);
           const id = 'el_' + Date.now().toString(36);
@@ -545,18 +547,15 @@
       });
     });
 
-    container.querySelectorAll('[data-cw-color]').forEach(btn => {
-      btn.addEventListener('input', () => {
-        syncLive();
-        const activeColor = btn.value;
-        const els = cloneElements(live.elements);
+    window.tplWireColorPickers?.(container.querySelector('.cw-color'), (_key, activeColor) => {
+      syncLive();
+      const els = cloneElements(live.elements);
         const sel = els.find(e => e.id === live.selectedId);
         if (sel) sel.color = activeColor;
         live = { ...live, activeColor, elements: els };
         commitPatch('connection-web', { activeColor, elements: els });
         refreshDock();
         renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
-      });
     });
 
     container.querySelector('[data-cw-action="undo"]')?.addEventListener('click', () => {
@@ -611,7 +610,7 @@
       editor.focus();
       editor.select();
     }
-    dock.querySelector('[data-cw-edit-label]').onclick = editLabel;
+    container.querySelector('[data-cw-edit-label]').onclick = editLabel;
     canvas.addEventListener('dblclick', editLabel);
 
     let dragState = null;
@@ -624,6 +623,7 @@
     };
 
     canvas.addEventListener('pointerdown', evt => {
+      setShapesOpen(false);
       syncLive();
       const pt = toNorm(evt);
       canvas.setPointerCapture?.(evt.pointerId);
