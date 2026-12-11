@@ -288,6 +288,7 @@ const projectFile = path.join(__dirname, 'project_state.json');
 const { getPlanCatalog, getAssetPackCatalog, LICENSE_TYPES } = require('./lib/pricing-config');
 const { resolveUserEntitlements, evaluateProjectExportEntitlement } = require('./lib/entitlements');
 const { AuthStore } = require('./lib/auth-store');
+const { SupabaseStore } = require('./lib/supabase-store');
 const {
   isStripeConfigured,
   createCheckoutSession,
@@ -299,7 +300,9 @@ const {
   createCreemCheckoutSession,
   verifyCreemWebhookSignature
 } = require('./lib/creem-billing');
-const authStore = new AuthStore();
+const authStore = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_KEY
+  ? new SupabaseStore({ url: process.env.SUPABASE_URL, serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY })
+  : new AuthStore();
 
 function parseSessionToken(req) {
   const authHeader = req.headers.authorization || '';
@@ -320,10 +323,14 @@ function clearSessionCookie(res) {
   res.setHeader('Set-Cookie', 'rg_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
 }
 
-app.use((req, _res, next) => {
-  const token = parseSessionToken(req);
-  req.sessionToken = token;
-  req.currentUser = token ? authStore.getUserBySessionToken(token) : null;
+app.use(async (req, _res, next) => {
+  try {
+    const token = parseSessionToken(req);
+    req.sessionToken = token;
+    req.currentUser = token ? await authStore.getUserBySessionToken(token) : null;
+  } catch (_) {
+    req.currentUser = null;
+  }
   next();
 });
 
@@ -378,7 +385,7 @@ app.post('/api/webhooks/creem', (req, res) => {
   res.json({ received: true });
 });
 
-app.post('/api/billing/checkout/complete-test', (req, res) => {
+app.post('/api/billing/checkout/complete-test', async (req, res) => {
   if (isStripeConfigured()) {
     return res.status(403).json({ success: false, error: 'Test checkout completion is disabled when Stripe is live.' });
   }
@@ -386,12 +393,12 @@ app.post('/api/billing/checkout/complete-test', (req, res) => {
     return res.status(401).json({ success: false, error: 'Authentication required.' });
   }
   const { planId = null, packId = null } = req.body || {};
-  const updated = authStore.updateUserBilling(req.currentUser.id, {
+  const updated = await authStore.updateUserBilling(req.currentUser.id, {
     ...(planId ? { planId, subscriptionStatus: 'active' } : {}),
     ...(packId ? { addPackId: packId } : {})
   });
   if (!updated.ok) return res.status(updated.status || 400).json({ success: false, error: updated.error });
-  const usage = authStore.getUserUsage(updated.user.id);
+  const usage = await authStore.getUserUsage(updated.user.id);
   res.json({
     success: true,
     user: updated.user,
@@ -445,10 +452,10 @@ app.post('/api/webhooks/stripe', (req, res) => {
   res.json({ received: true });
 });
 
-app.post('/api/analytics/event', (req, res) => {
+app.post('/api/analytics/event', async (req, res) => {
   const { event, variant, sessionId, meta } = req.body || {};
   if (!event) return res.status(400).json({ success: false, error: 'Event name required' });
-  const recorded = authStore.recordFunnelEvent({
+  const recorded = await authStore.recordFunnelEvent({
     event,
     variant,
     sessionId,
@@ -458,12 +465,12 @@ app.post('/api/analytics/event', (req, res) => {
   res.json({ success: true, event: recorded });
 });
 
-app.get('/api/analytics/summary', (_req, res) => {
-  res.json({ success: true, summary: authStore.getFunnelSummary() });
+app.get('/api/analytics/summary', async (_req, res) => {
+  res.json({ success: true, summary: await authStore.getFunnelSummary() });
 });
 
-app.get('/api/entitlements', (req, res) => {
-  const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+app.get('/api/entitlements', async (req, res) => {
+  const usage = req.currentUser ? await authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
   res.json({
     success: true,
     user: req.currentUser,
@@ -471,17 +478,17 @@ app.get('/api/entitlements', (req, res) => {
   });
 });
 
-app.post('/api/entitlements/evaluate', (req, res) => {
-  const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+app.post('/api/entitlements/evaluate', async (req, res) => {
+  const usage = req.currentUser ? await authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
   const evaluation = evaluateProjectExportEntitlement(req.currentUser, usage, req.body || {});
   res.json({ success: true, ...evaluation });
 });
 
-app.post('/api/entitlements/record-export', (req, res) => {
+app.post('/api/entitlements/record-export', async (req, res) => {
   if (!req.currentUser) {
     return res.json({ success: true, recorded: false, anonymous: true });
   }
-  const usage = authStore.recordUserExport(req.currentUser.id, req.body || {});
+  const usage = await authStore.recordUserExport(req.currentUser.id, req.body || {});
   res.json({
     success: true,
     recorded: true,
@@ -490,8 +497,8 @@ app.post('/api/entitlements/record-export', (req, res) => {
   });
 });
 
-app.get('/api/auth/me', (req, res) => {
-  const usage = req.currentUser ? authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
+app.get('/api/auth/me', async (req, res) => {
+  const usage = req.currentUser ? await authStore.getUserUsage(req.currentUser.id) : { exportsThisMonth: 0, premiumAssetsThisMonth: 0 };
   res.json({
     success: true,
     authenticated: Boolean(req.currentUser),
@@ -500,11 +507,11 @@ app.get('/api/auth/me', (req, res) => {
   });
 });
 
-app.post('/api/auth/signup', (req, res) => {
-  const result = authStore.signupWithEmail(req.body || {});
+app.post('/api/auth/signup', async (req, res) => {
+  const result = await authStore.signupWithEmail(req.body || {});
   if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
   setSessionCookie(res, result.token);
-  const usage = authStore.getUserUsage(result.user.id);
+  const usage = await authStore.getUserUsage(result.user.id);
   res.json({
     success: true,
     user: result.user,
@@ -513,11 +520,11 @@ app.post('/api/auth/signup', (req, res) => {
   });
 });
 
-app.post('/api/auth/login', (req, res) => {
-  const result = authStore.loginWithEmail(req.body || {});
+app.post('/api/auth/login', async (req, res) => {
+  const result = await authStore.loginWithEmail(req.body || {});
   if (!result.ok) return res.status(result.status || 401).json({ success: false, error: result.error });
   setSessionCookie(res, result.token);
-  const usage = authStore.getUserUsage(result.user.id);
+  const usage = await authStore.getUserUsage(result.user.id);
   res.json({
     success: true,
     user: result.user,
@@ -526,8 +533,8 @@ app.post('/api/auth/login', (req, res) => {
   });
 });
 
-app.post('/api/auth/magic-link', (req, res) => {
-  const result = authStore.requestMagicLink(req.body || {});
+app.post('/api/auth/magic-link', async (req, res) => {
+  const result = await authStore.requestMagicLink(req.body || {});
   if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
   res.json({
     success: true,
@@ -537,11 +544,11 @@ app.post('/api/auth/magic-link', (req, res) => {
   });
 });
 
-app.post('/api/auth/magic-link/verify', (req, res) => {
-  const result = authStore.verifyMagicLink(req.body || {});
+app.post('/api/auth/magic-link/verify', async (req, res) => {
+  const result = await authStore.verifyMagicLink(req.body || {});
   if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
   setSessionCookie(res, result.token);
-  const usage = authStore.getUserUsage(result.user.id);
+  const usage = await authStore.getUserUsage(result.user.id);
   res.json({
     success: true,
     user: result.user,
@@ -550,11 +557,11 @@ app.post('/api/auth/magic-link/verify', (req, res) => {
   });
 });
 
-app.post('/api/auth/oauth', (req, res) => {
-  const result = authStore.loginWithOAuth(req.body || {});
+app.post('/api/auth/oauth', async (req, res) => {
+  const result = await authStore.loginWithOAuth(req.body || {});
   if (!result.ok) return res.status(result.status || 400).json({ success: false, error: result.error });
   setSessionCookie(res, result.token);
-  const usage = authStore.getUserUsage(result.user.id);
+  const usage = await authStore.getUserUsage(result.user.id);
   res.json({
     success: true,
     user: result.user,
@@ -563,8 +570,8 @@ app.post('/api/auth/oauth', (req, res) => {
   });
 });
 
-app.post('/api/auth/logout', (req, res) => {
-  authStore.logoutSession(req.sessionToken);
+app.post('/api/auth/logout', async (req, res) => {
+  await authStore.logoutSession(req.sessionToken);
   clearSessionCookie(res);
   res.json({
     success: true,
@@ -572,21 +579,21 @@ app.post('/api/auth/logout', (req, res) => {
   });
 });
 
-app.get('/api/auth/export-data', (req, res) => {
+app.get('/api/auth/export-data', async (req, res) => {
   if (!req.currentUser) {
     return res.status(401).json({ success: false, error: 'Authentication required to export account data.' });
   }
-  const bundle = authStore.exportUserData(req.currentUser.id);
+  const bundle = await authStore.exportUserData(req.currentUser.id);
   if (!bundle) return res.status(404).json({ success: false, error: 'Account not found.' });
   res.setHeader('Content-Disposition', `attachment; filename="regaarder-data-${req.currentUser.id}.json"`);
   res.json({ success: true, data: bundle });
 });
 
-app.delete('/api/auth/account', (req, res) => {
+app.delete('/api/auth/account', async (req, res) => {
   if (!req.currentUser) {
     return res.status(401).json({ success: false, error: 'Authentication required to delete account.' });
   }
-  const result = authStore.deleteUserAccount(req.currentUser.id);
+  const result = await authStore.deleteUserAccount(req.currentUser.id);
   if (!result.ok) {
     return res.status(result.status || 400).json({ success: false, error: result.error });
   }
