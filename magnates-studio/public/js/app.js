@@ -30505,14 +30505,11 @@ function renderHomepageTemplates() {
     const tier = t.tier || (isPro ? 'pro' : 'free');
     const tierLabel = t.packId ? 'Pack' : (t.tierLabel || (isPro ? 'Pro' : 'Free'));
     const tierBadgeClass = t.packId ? 'pack' : tier;
-    const shortLicenseNote = tier === 'free'
-      ? 'Free to edit · Watermarked on Free export'
-      : `Draft preview free · Clean export with ${tierLabel}`;
     const liked = !!likesMap[t.id];
     return `
       <div class="home-tpl-card" data-template-id="${t.id}" data-tier="${tier}">
         <div class="home-tpl-media" id="media-wrap-${t.id}">
-          <div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}" title="${t.rightsSummary || shortLicenseNote}">${tierLabel}</div>
+          <div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}">${tierLabel}</div>
           <img src="${(typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage}" alt="${t.title}" class="home-tpl-img" id="default-img-${t.id}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/boardroom_scene_hd_thumb.jpg';}" />
           <div class="home-tpl-overlay" style="background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.15) 60%, rgba(0,0,0,0.65) 100%);"></div>
           
@@ -30547,7 +30544,6 @@ function renderHomepageTemplates() {
             <div style="min-width:0; flex:1;">
               <h4 class="home-tpl-title">${formatConciseTemplateTitle(t.title).short}</h4>
               <p class="home-tpl-desc">${formatBeginnerDescription(t.description)}</p>
-              <div class="rm-tpl-license-note" title="${t.rightsSummary || shortLicenseNote}">${shortLicenseNote}</div>
             </div>
             <div style="display:flex; align-items:center; gap:2px; flex-shrink:0;">
               <button type="button" class="home-tpl-like-btn ${liked ? 'is-liked' : ''}" data-like-tpl-id="${t.id}" title="Star template">

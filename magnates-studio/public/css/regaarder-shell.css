@@ -3815,16 +3815,6 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   border: 1px solid rgba(251, 191, 36, 0.45);
 }
 
-.rm-tpl-license-note {
-  margin-top: 4px;
-  font-size: 10.5px;
-  line-height: 1.35;
-  color: #94a3b8;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 .rm-media-license-tag {
   display: inline-block;
   margin-left: 6px;

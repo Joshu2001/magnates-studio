@@ -132,8 +132,7 @@
      const content=document.createElement('div');content.className='home-tpl-content';
      const title=document.createElement('h4');title.className='home-tpl-title';title.textContent=tpl.title||tpl.name||'Untitled template';
      const description=document.createElement('p');description.className='home-tpl-desc';description.textContent=tpl.description||'Open this editable motion template.';
-     const licenseNote=document.createElement('div');licenseNote.className='rm-tpl-license-note';licenseNote.textContent=tier==='free'?'Free to edit · Watermarked on Free export':`Draft preview free · Clean export with ${tierLabel}`;
-     content.append(title,description,licenseNote);
+     content.append(title,description);
      const tags = window.buildHomepageTemplateTags?.(tpl);
      if (tags) content.appendChild(tags);
      card.append(media,content);
