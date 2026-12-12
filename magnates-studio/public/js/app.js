@@ -46836,6 +46836,88 @@ function hideModalStageContextMenu() {
    ========================================================= */
 let currentShareContext = { type: 'project', id: 'default' };
 
+function openCustomizerShare(trigger) {
+  const tplId = topCustomizerState?.currentTpl?.id;
+  const template = EFFECT_TEMPLATES_DATA.find(item => item.id === tplId && !item.hidden);
+  const project = getAllProjects().find(item => item.id === _currentProjectId);
+  const dialog = document.createElement('dialog');
+  dialog.id = 'rg-customizer-share';
+  dialog.setAttribute('aria-labelledby', 'rg-customizer-share-title');
+  dialog.innerHTML = `
+    <header><h2 id="rg-customizer-share-title">Share</h2>
+      <button type="button" data-close aria-label="Close share dialog">×</button></header>
+    <section data-preview>
+      <h3>Share a video preview</h3>
+      <p>Anyone with the link can watch the latest exported video.</p>
+      <button type="button" data-export>Open export</button>
+      <button type="button" data-copy-preview hidden>Copy preview link</button>
+    </section>
+    <section data-template hidden>
+      <h3>Invite someone to try this template</h3>
+      <p>They’ll start with their own copy of the original template.</p>
+      <button type="button" data-copy-template>Copy template link</button>
+    </section>
+    <p role="status" data-share-status></p>
+    <input aria-label="Share link" data-copy-fallback readonly hidden>
+  `;
+  const status = dialog.querySelector('[data-share-status]');
+  const fallback = dialog.querySelector('[data-copy-fallback]');
+  async function copy(url, message) {
+    fallback.hidden = true;
+    try {
+      await navigator.clipboard.writeText(url);
+      status.textContent = message;
+    } catch {
+      fallback.value = url;
+      fallback.hidden = false;
+      fallback.focus();
+      fallback.select();
+      status.textContent = 'Copy the selected link.';
+    }
+  }
+  const templateUrl = new URL('/', location.origin);
+  if (template) {
+    templateUrl.searchParams.set('template', template.id);
+    dialog.querySelector('[data-template]').hidden = false;
+    dialog.querySelector('[data-copy-template]').onclick = () => copy(templateUrl.href, 'Template link copied.');
+  }
+  const exportButton = dialog.querySelector('[data-export]');
+  exportButton.onclick = () => {
+    dialog.close();
+    openExportStudioModal();
+  };
+  dialog.querySelector('[data-close]').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (trigger?.isConnected) trigger.focus();
+  }, { once: true });
+  document.body.append(dialog);
+  dialog.showModal();
+
+  if (project?.watchVideoUrl) {
+    fetch('/api/watch/' + encodeURIComponent(project.id))
+      .then(response => response.ok ? response.json() : null)
+      .then(result => {
+        if (!dialog.open || !result?.video?.videoUrl) return;
+        const url = new URL(getWatchUrlForProject(project.id, project, true));
+        if (template) url.searchParams.set('template', template.id);
+        const button = dialog.querySelector('[data-copy-preview]');
+        exportButton.hidden = true;
+        button.hidden = false;
+        button.onclick = () => copy(url.href, 'Preview link copied.');
+      })
+      .catch(() => {});
+  }
+}
+window.openCustomizerShare = openCustomizerShare;
+
+window.addEventListener('load', () => {
+  const id = new URLSearchParams(location.search).get('template');
+  if (id && EFFECT_TEMPLATES_DATA.some(template => template.id === id && !template.hidden)) {
+    applySelectedHomepageTemplate(id);
+  }
+}, { once: true });
+
 function openGlobalShareModal(e) {
   if (e && e.stopPropagation) e.stopPropagation();
   const modal = document.getElementById('modal-global-share-project');

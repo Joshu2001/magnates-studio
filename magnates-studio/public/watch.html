@@ -225,7 +225,7 @@
       <div class="watch-actions">
         <button type="button" class="btn" id="btn-copy-watch-link">Copy Link</button>
         <a class="btn" id="btn-download-video" href="#" download style="display:none;">Download</a>
-        <a class="btn btn-primary" id="btn-open-studio" href="/">Open in Studio</a>
+        <a class="btn btn-primary" id="btn-open-studio" href="/">Make your own</a>
       </div>
     </header>
 
@@ -284,8 +284,9 @@
         titleEl.textContent = title;
         document.title = `${title} — Watch`;
 
-        if (info.projectId) {
-          const studioHref = `/?project=${encodeURIComponent(info.projectId)}`;
+        const templateId = new URLSearchParams(location.search).get('template');
+        if (templateId) {
+          const studioHref = '/?template=' + encodeURIComponent(templateId);
           openStudioBtn.href = studioHref;
           emptyOpenStudioBtn.href = studioHref;
         }

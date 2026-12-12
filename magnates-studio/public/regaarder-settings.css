@@ -1100,3 +1100,38 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 .rg-sb-option-preview > canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
 .cw-shades { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 8px; }
 .cw-shades button { width: 21px; height: 21px; border: 1px solid #ffffff40; border-radius: 50%; cursor: pointer; }
+
+#btn-customizer-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+#rg-customizer-share {
+  width: min(415px, calc(100vw - 32px));
+  box-sizing: border-box;
+  padding: 20px;
+  color: #f7f5fa;
+  background: #171721;
+  border: 1px solid #3d3a49;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px #0008;
+}
+#rg-customizer-share::backdrop { background: #08070cb0; }
+#rg-customizer-share header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+#rg-customizer-share h2, #rg-customizer-share h3 { margin: 0; }
+#rg-customizer-share h2 { font-size: 18px; }
+#rg-customizer-share h3 { font-size: 14px; }
+#rg-customizer-share section { margin-top: 14px; padding-top: 14px; border-top: 1px solid #353341; }
+#rg-customizer-share p { margin: 6px 0 10px; color: #bbb8c9; font-size: 13px; line-height: 1.45; }
+#rg-customizer-share button {
+  padding: 7px 11px;
+  color: inherit;
+  background: #282637;
+  border: 1px solid #454054;
+  border-radius: 7px;
+  cursor: pointer;
+}
+#rg-customizer-share button:hover { background: #383047; }
+#rg-customizer-share [data-share-status]:empty { display: none; }
+#rg-customizer-share input { width: 100%; box-sizing: border-box; }
