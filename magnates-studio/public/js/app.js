@@ -21014,7 +21014,9 @@ const TRANSITION_TYPES = {
   flash:            { label: 'Flash Cut',                 duration: 0.25 },
   dip_black:        { label: 'Dip to Black',              duration: 0.6 },
   paper_drop:       { label: 'Paper Drop',                duration: 0.7, sfx: 'paper' },
-  paper_tear:       { label: 'Paper Tear Reveal',         duration: 0.8, sfx: 'paper' }
+  paper_tear:       { label: 'Paper Tear Reveal',         duration: 0.8, sfx: 'paper' },
+  wave_swipe:       { label: 'Wave swipe',                duration: 0.65, sfx: 'whoosh' },
+  zigzag_wipe:      { label: 'Zigzag wipe',               duration: 0.55 }
 };
 
 let _transitionEditContext = null;
@@ -21707,6 +21709,12 @@ function applyTransitionEffect(ctx, w, h, transitionType, progress, nextClip) {
 
   ctx.save();
   switch(transitionType) {
+    case 'wave_swipe':
+    case 'zigzag_wipe':
+      drawDiagramTransition(ctx, w, h, progress, transitionType, nextClip?.transitionDirection,
+        offset => drawClipMedia(prevClip, 1, 1, offset),
+        (offset, alpha = 1) => drawClipMedia(nextClip, 1, alpha, offset));
+      break;
     case 'fly_through': {
       // 3D Camera Fly-Through / Seamless Zoom-Through (Magnates Media signature transition)
       // Outgoing image zooms forward towards viewer; incoming image emerges from depth before outgoing vanishes
@@ -42840,7 +42848,9 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       duration: scDur,
       tplId: scTpl.id,
       thumb: sc.thumb || scTpl.defaultImage,
-      transitionOut: sc.transitionOut || ''
+      transitionOut: sc.transitionOut || '',
+      transitionDuration: sc.transitionDuration,
+      transitionDirection: sc.transitionDirection
     });
 
     const ctxMe = (sIdx === activeStoryboardSceneIndex && typeof window.tplGetContextualData === 'function')
@@ -42909,8 +42919,8 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
     if (focusClip && transition && join !== 'none') {
       const meta = REGAARDER_TRANSITIONS.find(item => item.id === join);
       focusClip.transition = join;
-      focusClip.transitionDuration = transition.duration;
-      focusClip.transitionDirection = meta?.direction || 'left';
+      focusClip.transitionDuration = scenesToCommit[sIdx - 1]?.transitionDuration ?? transition.duration;
+      focusClip.transitionDirection = scenesToCommit[sIdx - 1]?.transitionDirection || meta?.direction || (join === 'slide_right' ? 'right' : 'left');
       focusClip.transitionSfx = transition.sfx || 'none';
     }
     const pacing = join === 'j-cut' ? join : sc.transitionOut === 'l-cut' && sIdx < scenesToCommit.length-1 ? 'l-cut' : null;
@@ -47415,6 +47425,36 @@ window.composeProjectFromBlueprint = function(blueprint) {
   if (typeof refreshTimelineScenesUI === 'function') refreshTimelineScenesUI();
 };
 
+function drawDiagramTransition(ctx, w, h, progress, kind, direction, outgoing, incoming) {
+  const p = Math.max(0, Math.min(1, progress));
+  if (p <= 0) { outgoing(0); return; }
+  if (p >= 1) { incoming(0); return; }
+  const eased = p * p * (3 - 2 * p);
+  const sign = direction === 'right' ? -1 : 1;
+  const wave = kind === 'wave_swipe';
+  const amplitude = Math.sin(Math.PI * p) * w * (wave ? .055 : .075);
+  outgoing(wave ? sign * eased * w * .14 : 0);
+  ctx.save();
+  ctx.beginPath();
+  const edge = eased * w;
+  ctx.moveTo(sign === 1 ? 0 : w, 0);
+  for (let index = 0; index <= 32; index++) {
+    const ridge = wave ? Math.sin(index * Math.PI / 8) : (index % 8 === 4 ? 1 : -1);
+    const x = Math.max(0, Math.min(w, edge + amplitude * ridge));
+    ctx.lineTo(sign === 1 ? x : w - x, index * h / 32);
+  }
+  ctx.lineTo(sign === 1 ? 0 : w, h);
+  ctx.closePath();
+  ctx.clip();
+  incoming(wave ? sign * (1 - eased) * w * .14 : 0);
+  if (wave && amplitude > 1) {
+    for (let sample = 1; sample <= 4; sample++) {
+      incoming(sign * ((1 - eased) * w * .14 + amplitude * sample / 8), .12);
+    }
+  }
+  ctx.restore();
+}
+
 function getStoryboardTransitions() {
   const previews = new Map(REGAARDER_TRANSITIONS.map(item => [item.id, item]));
   return [
@@ -47426,9 +47466,9 @@ function getStoryboardTransitions() {
 }
 
 function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
-  const outgoing = projectScenes?.[sceneIdx];
-  const incoming = projectScenes?.[sceneIdx + 1];
-  if (!outgoing || !incoming) return;
+  const outgoing = Number.isInteger(sceneIdx) ? projectScenes?.[sceneIdx] : null;
+  const incoming = outgoing ? projectScenes?.[sceneIdx + 1] : null;
+  const browseOnly = !outgoing || !incoming;
 
   document.getElementById('rg-sb-transition-dialog')?.close();
   const dialog = document.createElement('dialog');
@@ -47436,7 +47476,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   dialog.setAttribute('aria-labelledby', 'rg-sb-transition-heading');
   dialog.innerHTML = `
     <div class="rg-sb-dialog-header">
-      <div><h2 id="rg-sb-transition-heading">Between scenes</h2><p>Scene ${sceneIdx+1} to Scene ${sceneIdx+2}</p></div>
+      <div><h2 id="rg-sb-transition-heading">Transition library</h2><p>${browseOnly ? 'Choose a scene gap to apply a transition.' : `Scene ${sceneIdx+1} to Scene ${sceneIdx+2}`}</p></div>
       <button type="button" class="rg-sb-dialog-close" aria-label="Close transition picker">×</button>
     </div>
     <div class="rg-sb-dialog-filters">
@@ -47444,11 +47484,19 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       <button type="button" data-library="templates" aria-pressed="false">Animation templates</button>
     </div>
     <input type="search" aria-label="Search transitions and templates" placeholder="Search transitions and templates">
+    ${browseOnly ? '' : `<div class="rg-sb-dialog-filters">
+      <label>Duration <input type="number" data-transition-duration min=".1" max="5" step=".05" placeholder="Preset duration"></label>
+      <label>Direction <select data-transition-direction><option value="">Preset direction</option><option value="left">Left</option><option value="right">Right</option></select></label>
+    </div>`}
     <div class="rg-sb-dialog-grid"></div>`;
 
   const transitions = getStoryboardTransitions();
   const templates = EFFECT_TEMPLATES_DATA.filter(template => /transition|animat|motion/i.test(template.category || ''));
-  const search = dialog.querySelector('input');
+  const search = dialog.querySelector('input[type=search]');
+  const duration = dialog.querySelector('[data-transition-duration]');
+  const direction = dialog.querySelector('[data-transition-direction]');
+  if (duration) duration.value = outgoing.transitionDuration || '';
+  if (direction) direction.value = outgoing.transitionDirection || '';
   const grid = dialog.querySelector('.rg-sb-dialog-grid');
   let library = 'transitions';
   let repaint = false;
@@ -47478,7 +47526,27 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
           preview.append(image);
         }
       } else {
-        if (item.previewHtml) preview.innerHTML = item.previewHtml;
+        if (['wave_swipe','zigzag_wipe'].includes(item.id)) {
+          window.tplMountInspectorSample?.(preview, (ctx, w, h, t) => {
+            const paint = (background, foreground) => (offset, alpha = 1) => {
+              ctx.save();
+              ctx.globalAlpha = alpha;
+              ctx.fillStyle = background;
+              ctx.fillRect(0, 0, w, h);
+              ctx.fillStyle = foreground;
+              ctx.fillRect(w * .18 + offset, h * .42, w * .64, h * .16);
+              ctx.restore();
+            };
+            drawDiagramTransition(ctx, w, h, t, item.id, direction?.value,
+              paint('#212338','#9c78ff'), paint('#113132','#4ae0bf'));
+          });
+          // The option button itself plays the sample, so the preview stays free of nested buttons.
+          const play = preview.querySelector('button');
+          play?.remove();
+          button.addEventListener('pointerenter', () => play?.click());
+          button.addEventListener('focus', () => play?.click());
+          if (browseOnly) button.addEventListener('click', () => play?.click());
+        } else if (item.previewHtml) preview.innerHTML = item.previewHtml;
         else {
           const stage = document.createElement('div');
           stage.className = 'rg-sb-transition-sample';
@@ -47486,7 +47554,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
           stage.append(document.createElement('span'),document.createElement('span'));
           preview.append(stage);
         }
-        button.setAttribute('aria-pressed', String((outgoing.transitionOut || 'none') === item.id));
+        if (!browseOnly) button.setAttribute('aria-pressed', String((outgoing.transitionOut || 'none') === item.id));
       }
       if (preview.childElementCount) button.append(preview);
       button.append(title);
@@ -47495,6 +47563,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       button.append(meta);
 
       button.addEventListener('click', () => {
+        if (browseOnly) return;
         const index = projectScenes.indexOf(outgoing);
         if (index < 0 || projectScenes[index+1] !== incoming) {
           dialog.close();
@@ -47515,6 +47584,8 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
           }
         } else {
           outgoing.transitionOut = item.id === 'none' ? '' : item.id;
+          outgoing.transitionDuration = duration.value ? Math.max(.1, Math.min(5, Number(duration.value))) : null;
+          outgoing.transitionDirection = direction.value || null;
         }
         repaint = true;
         dialog.close();

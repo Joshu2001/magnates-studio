@@ -24,10 +24,11 @@
     { id: 'pop-in', label: 'Pop In' },
     { id: 'pulse-glow', label: 'Pulse Glow' },
     { id: 'fade-in', label: 'Fade In' },
+    { id: 'steps', label: 'Step reveal' },
+    { id: 'slide-in', label: 'Slide in' },
+    { id: 'instant', label: 'Cut in' },
     { id: 'none', label: 'Always Visible' }
   ];
-
-  const PALETTE = ['#8b5cf6', '#38bdf8', '#f59e0b', '#10b981', '#ec4899', '#ef4444', '#f8fafc'];
 
   function cloneElements(list) {
     return JSON.parse(JSON.stringify(list || []));
@@ -202,6 +203,19 @@
     ctx.restore();
   }
 
+  function connectorPoint(el, w, h, p) {
+    const x1 = el.x1 * w, y1 = el.y1 * h;
+    const x2 = el.x2 * w, y2 = el.y2 * h;
+    if (el.connectorPath === 'elbow') {
+      const middle = (x1 + x2) / 2;
+      if (p < .25) return [x1 + (middle - x1) * p * 4, y1];
+      if (p < .75) return [middle, y1 + (y2 - y1) * (p - .25) * 2];
+      return [middle + (x2 - middle) * (p - .75) * 4, y2];
+    }
+    const bend = el.connectorPath === 'curved' ? Math.sin(Math.PI * p) * .22 : 0;
+    return [x1 + (x2 - x1) * p - (y2 - y1) * bend, y1 + (y2 - y1) * p + (x2 - x1) * bend];
+  }
+
   function renderElement(ctx, el, w, h, t, globalGlow, interactive, isSelected) {
     const startAt = Number(el.startAt) || 0;
     const dur = Math.max(0.1, Number(el.duration) || 0.6);
@@ -210,6 +224,8 @@
     const isFuture = rawP < 0;
 
     if (isFuture && !interactive) return;
+    const exiting = el.exit && el.exit !== 'none';
+    const exitProgress = exiting ? clamp((t - (el.exitAt ?? 2.5)) / Math.max(.1, el.exitDuration ?? .5)) : 0;
 
     const p = anim === 'none' ? 1 : clamp(rawP);
     const eased = easeOut(p);
@@ -223,6 +239,9 @@
     } else {
       let alpha = 1;
       let scale = 1;
+      if (anim === 'steps') alpha = Math.floor(p * 4) / 4;
+      if (anim === 'slide-in') ctx.translate((eased - 1) * w * .15, 0);
+      if (el.exit === 'slide') ctx.translate(exitProgress * w * .18, 0);
       if (anim === 'fade-in') alpha = eased;
       else if (anim === 'glow-appear') {
         alpha = eased;
@@ -235,7 +254,7 @@
         const pulse = p >= 1 ? 1 + 0.04 * Math.sin((t - startAt) * 5) : 1;
         scale = (0.8 + 0.2 * eased) * pulse;
       }
-      ctx.globalAlpha = alpha * (el.opacity ?? 1);
+      ctx.globalAlpha = alpha * (el.opacity ?? 1) * (1 - exitProgress);
       if (scale !== 1 && (el.x !== undefined && el.y !== undefined)) {
         const cx = el.x * w, cy = el.y * h;
         ctx.translate(cx, cy);
@@ -258,17 +277,31 @@
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
 
+    if ((el.strokePattern ?? (el.dashed ? 'dashed' : 'solid')) === 'dashed') ctx.setLineDash([sw * 3, sw * 2]);
+    if (el.strokePattern === 'dotted') ctx.setLineDash([sw * .15, sw * 2.5]);
+    if (el.shimmer > 0 && !isFuture) {
+      const pulse = Math.pow(.5 + .5 * Math.cos((t - startAt) * Math.PI * 2 * (el.shimmerSpeed ?? 1)), 5);
+      ctx.shadowColor = el.shimmerColor || '#ffffff';
+      ctx.shadowBlur += pulse * el.shimmer * 18;
+      const phase = ((t - startAt) * (el.shimmerSpeed ?? 1)) % 1;
+      const reverse = el.shimmerDirection === 'left';
+      const edge = (reverse ? 1 - phase : phase) * 1.35 - .175;
+      const shimmer = ctx.createLinearGradient(w * (edge - .09), 0, w * (edge + .09), 0);
+      shimmer.addColorStop(0, color);
+      shimmer.addColorStop(.5, el.shimmerColor || '#ffffff');
+      shimmer.addColorStop(1, color);
+      ctx.strokeStyle = el.shimmer >= .5 ? shimmer : color;
+    }
+
     const traceFrac = (anim === 'draw-trace' && !isFuture) ? eased : 1;
 
     if (el.kind === 'line' || el.kind === 'arrow') {
-      const x1 = el.x1 * w, y1 = el.y1 * h;
-      const x2 = el.x2 * w, y2 = el.y2 * h;
-      const cx2 = x1 + (x2 - x1) * traceFrac;
-      const cy2 = y1 + (y2 - y1) * traceFrac;
-      if (el.dashed) ctx.setLineDash([6 * (w / 640), 5 * (w / 640)]);
+      const [cx2, cy2] = connectorPoint(el, w, h, traceFrac);
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(cx2, cy2);
+      ctx.moveTo(...connectorPoint(el, w, h, 0));
+      for (let point = 1; point <= 32; point++) {
+        ctx.lineTo(...connectorPoint(el, w, h, traceFrac * point / 32));
+      }
       ctx.stroke();
       ctx.setLineDash([]);
 
@@ -283,13 +316,19 @@
       }
 
       if (el.kind === 'arrow' && traceFrac > 0.15) {
-        const ang = Math.atan2(y2 - y1, x2 - x1);
+        const [tailX, tailY] = connectorPoint(el, w, h, Math.max(0, traceFrac - .01));
+        const ang = Math.atan2(cy2 - tailY, cx2 - tailX);
         const head = Math.max(8, sw * 3.8);
         ctx.beginPath();
         ctx.moveTo(cx2, cy2);
         ctx.lineTo(cx2 - head * Math.cos(ang - 0.42), cy2 - head * Math.sin(ang - 0.42));
-        ctx.moveTo(cx2, cy2);
+        if (el.arrowHead !== 'filled') ctx.moveTo(cx2, cy2);
         ctx.lineTo(cx2 - head * Math.cos(ang + 0.42), cy2 - head * Math.sin(ang + 0.42));
+        if (el.arrowHead === 'filled') {
+          ctx.closePath();
+          ctx.fillStyle = el.fillColor || color;
+          ctx.fill();
+        }
         ctx.stroke();
       }
     } else if (el.kind === 'freehand' && Array.isArray(el.points) && el.points.length > 1) {
@@ -300,15 +339,30 @@
         ctx.lineTo(el.points[i][0] * w, el.points[i][1] * h);
       }
       ctx.stroke();
-    } else if (el.kind === 'rect') {
+    } else if (['rect', 'diamond', 'triangle'].includes(el.kind)) {
       const rx = (el.x - (el.w || 0.14) / 2) * w;
       const ry = (el.y - (el.h || 0.12) / 2) * h;
       const rw = (el.w || 0.14) * w;
       const rh = (el.h || 0.12) * h;
       ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
       ctx.beginPath();
-      ctx.roundRect(rx, ry, rw, rh, 8 * (w / 640));
-      ctx.fill();
+      if (el.kind === 'rect') ctx.roundRect(rx, ry, rw, rh, 8 * (w / 640));
+      else {
+        ctx.moveTo(rx + rw / 2, ry);
+        if (el.kind === 'diamond') {
+          ctx.lineTo(rx + rw, ry + rh / 2);
+          ctx.lineTo(rx + rw / 2, ry + rh);
+          ctx.lineTo(rx, ry + rh / 2);
+        } else {
+          ctx.lineTo(rx + rw, ry + rh);
+          ctx.lineTo(rx, ry + rh);
+        }
+        ctx.closePath();
+      }
+      if (el.fillMode !== 'hollow') {
+        if (el.fillMode === 'solid') ctx.fillStyle = el.fillColor || color;
+        ctx.fill();
+      }
       ctx.stroke();
       if (el.label) {
         ctx.shadowBlur = 0;
@@ -318,12 +372,15 @@
         ctx.textBaseline = 'middle';
         ctx.fillText(el.label, el.x * w, el.y * h);
       }
-    } else if (el.kind === 'circle') {
+    } else if (el.kind === 'circle' && !el.logoUrl && !el.logoPreset) {
       const cx = el.x * w, cy = el.y * h, rad = (el.r || 0.065) * Math.min(w, h);
       ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
       ctx.beginPath();
       ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * traceFrac);
-      if (traceFrac >= 0.99) ctx.fill();
+      if (traceFrac >= 0.99 && el.fillMode !== 'hollow') {
+        if (el.fillMode === 'solid') ctx.fillStyle = el.fillColor || color;
+        ctx.fill();
+      }
       ctx.stroke();
       if (el.label) {
         ctx.shadowBlur = 0;
@@ -339,14 +396,17 @@
       ctx.font = `700 ${Math.max(12, Math.round(h * 0.042))}px Inter, sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText(el.label || 'Label', el.x * w, el.y * h);
+      ctx.fillText(el.label ?? 'Label', el.x * w, el.y * h);
     } else {
       // person or company logo node
       const cx = el.x * w, cy = el.y * h, rad = (el.r || 0.068) * Math.min(w, h);
       ctx.fillStyle = 'rgba(13, 18, 34, 0.9)';
       ctx.beginPath();
-      ctx.arc(cx, cy, rad, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(cx, cy, rad, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * traceFrac);
+      if (traceFrac >= .99 && el.fillMode !== 'hollow') {
+        if (el.fillMode === 'solid') ctx.fillStyle = el.fillColor || color;
+        ctx.fill();
+      }
       ctx.stroke();
 
       ctx.shadowBlur = 0;
@@ -357,10 +417,14 @@
         ctx.beginPath();
         ctx.arc(cx, cy, rad * 0.86, 0, Math.PI * 2);
         ctx.clip();
-        ctx.drawImage(customImg, cx - rad * 0.86, cy - rad * 0.86, rad * 1.72, rad * 1.72);
+        const ratio = customImg.naturalWidth / customImg.naturalHeight;
+        const size = rad * 1.72 * (el.logoScale ?? 1);
+        const iw = size * Math.min(1, ratio);
+        const ih = size * Math.min(1, 1 / ratio);
+        ctx.drawImage(customImg, cx - iw / 2 + rad * (el.logoX ?? 0), cy - ih / 2 + rad * (el.logoY ?? 0), iw, ih);
         ctx.restore();
       } else {
-        drawPresetGlyph(ctx, el.logoPreset || (el.kind === 'person' ? 'person' : 'company'), cx, cy, rad * 0.72, color);
+        if (el.logoPreset !== 'none') drawPresetGlyph(ctx, el.logoPreset || (el.kind === 'person' ? 'person' : 'company'), cx, cy, rad * 0.72, el.iconColor || color);
       }
 
       if (el.label) {
@@ -428,11 +492,11 @@
 
   function hitTestElement(el, nx, ny, w, h) {
     if (el.kind === 'line' || el.kind === 'arrow') {
-      const dx = el.x2 - el.x1, dy = el.y2 - el.y1;
-      const len2 = dx * dx + dy * dy || 1e-6;
-      const proj = clamp(((nx - el.x1) * dx + (ny - el.y1) * dy) / len2);
-      const px = el.x1 + proj * dx, py = el.y1 + proj * dy;
-      return Math.hypot((nx - px) * w, (ny - py) * h) < 16;
+      for (let point = 0; point <= 40; point++) {
+        const [x, y] = connectorPoint(el, w, h, point / 40);
+        if (Math.hypot(nx * w - x, ny * h - y) < 16) return true;
+      }
+      return false;
     }
     if (el.kind === 'freehand' && Array.isArray(el.points)) {
       return el.points.some(([px, py]) => Math.hypot((nx - px) * w, (ny - py) * h) < 16);
@@ -441,7 +505,16 @@
     return Math.hypot((nx - el.x) * w, (ny - el.y) * h) <= rad;
   }
 
+  let undoStack = [];
+  let restoring = false;
   function commitPatch(tplId, patch) {
+    if (patch.elements && !restoring) {
+      const previous = normalizeData(window.tplGetContextualData?.(tplId));
+      if (previous && JSON.stringify(previous.elements) !== JSON.stringify(patch.elements)) {
+        undoStack.push({ elements: cloneElements(previous.elements), selectedId: previous.selectedId });
+        if (undoStack.length > 80) undoStack.shift();
+      }
+    }
     window.tplSetContextualData?.(tplId, patch);
   }
 
@@ -449,6 +522,22 @@
     if (!elements.length) return 0;
     const last = elements[elements.length - 1];
     return Math.round(((Number(last.startAt) || 0) + 0.45) * 20) / 20;
+  }
+
+  const PRIMARY_TOOLS = [['select','Select','↖'], ['circle','Circle','○'], ['line','Line','╱'], ['arrow','Arrow','↗'], ['text','Text','T']];
+  const MORE_TOOLS = [['rect','Box','□'], ['diamond','Diamond','◇'], ['triangle','Triangle','△'], ['freehand','Draw','∿'], ['person','Person',''], ['company','Logo','']];
+  function renderTools(tools) {
+    return tools.map(([id, name, icon]) => `<button type="button" data-cw-tool="${id}" aria-pressed="false">
+      <span aria-hidden="true">${icon || `<canvas data-cw-tool-icon="${id}" width="24" height="24"></canvas>`}</span>
+      <span>${name}</span>
+    </button>`).join('');
+  }
+
+  function readLogo(file, onLoad) {
+    if (!file || !file.type.startsWith('image/')) return;
+    const reader = new FileReader();
+    reader.onload = () => onLoad(String(reader.result || ''));
+    reader.readAsDataURL(file);
   }
 
   function mount(container, rawData) {
@@ -461,26 +550,17 @@
         <canvas data-cw-canvas width="960" height="540" style="width:100%;height:100%;display:block;cursor:${isInteractive ? 'crosshair' : 'default'};"></canvas>
         ${isInteractive ? `
         <div class="cw-toolbar">
+          ${renderTools(PRIMARY_TOOLS)}
           <div class="cw-shapes">
-            <button type="button" data-cw-toggle aria-expanded="false">Shapes <span class="cw-chevron" aria-hidden="true"></span></button>
+            <button type="button" data-cw-toggle aria-expanded="false">More shapes <span class="cw-chevron" aria-hidden="true"></span></button>
             <div data-cw-dock hidden aria-label="Shape tools">
-          ${[
-            ['select', 'Select'],
-            ['circle', 'Circle'],
-            ['rect', 'Box'],
-            ['line', 'Line'],
-            ['arrow', 'Arrow'],
-            ['freehand', 'Draw'],
-            ['person', 'Person'],
-            ['company', 'Logo'],
-            ['text', 'Text']
-          ].map(([id, lbl]) => `
-            <button type="button" data-cw-tool="${id}" style="padding:4px 8px;border-radius:7px;font-size:11px;font-weight:600;border:1px solid ${data.tool === id ? '#8b5cf6' : 'rgba(255,255,255,0.12)'};background:${data.tool === id ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)'};color:#f1f5f9;cursor:pointer;"><span aria-hidden="true" style="display:block;font-size:20px;line-height:24px;">${({select:'↖',circle:'○',rect:'□',line:'╱',arrow:'↗',freehand:'∿',person:'',company:'',text:'T'})[id] || ''}${id === 'person' || id === 'company' ? `<canvas data-cw-tool-icon="${id}" width="24" height="24"></canvas>` : ''}</span>${lbl}</button>
-          `).join('')}
+          ${renderTools(MORE_TOOLS)}
             </div>
           </div>
           <div class="cw-color">${window.tplBuildColorSwatchHtml?.('connectionColor', 'Color', data.activeColor) || ''}</div>
           <button type="button" data-cw-edit-label>Edit label</button>
+          <button type="button" data-cw-add-logo hidden>Add logo</button>
+          <input type="file" data-cw-canvas-logo accept="image/*" hidden>
           <button type="button" data-cw-action="undo">Undo</button>
           <button type="button" data-cw-action="clear">Clear canvas</button>
         </div>` : ''}
@@ -491,7 +571,26 @@
     renderScene(canvas, data, isInteractive ? (window.topCustomizerState?.currentTime ?? 3.2) : 3.2, isInteractive);
 
     if (!isInteractive) return;
+    undoStack = [];
 
+    const logoInput = container.querySelector('[data-cw-canvas-logo]');
+    container.querySelector('[data-cw-add-logo]').onclick = () => logoInput.click();
+    logoInput.addEventListener('change', () => {
+      syncLive();
+      const id = live.selectedId;
+      readLogo(logoInput.files[0], logoUrl => {
+        syncLive();
+        const elements = cloneElements(live.elements);
+        const item = elements.find(el => el.id === id);
+        if (!item) return;
+        item.logoUrl = logoUrl;
+        live = { ...live, elements };
+        commitPatch('connection-web', { elements });
+        window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+        renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
+      });
+      logoInput.value = '';
+    });
     const toolsButton=container.querySelector('[data-cw-toggle]');
     const dock=container.querySelector('[data-cw-dock]');
     dock.querySelectorAll('[data-cw-tool-icon]').forEach(icon => {
@@ -515,18 +614,19 @@
     const refreshDock = () => {
       container.querySelectorAll('[data-cw-tool]').forEach(btn => {
         const active = btn.dataset.cwTool === live.tool;
-        btn.style.borderColor = active ? '#8b5cf6' : 'rgba(255,255,255,0.12)';
-        btn.style.background = active ? 'rgba(139,92,246,0.28)' : 'rgba(255,255,255,0.05)';
+        btn.setAttribute('aria-pressed', String(active));
       });
-
+      const item = live.elements.find(el => el.id === live.selectedId);
+      container.querySelector('[data-cw-add-logo]').hidden = !item || !['person','company','circle'].includes(item.kind);
     };
+    refreshDock();
 
     container.querySelectorAll('[data-cw-tool]').forEach(btn => {
       btn.addEventListener('click', () => {
         syncLive();
         const tool = btn.dataset.cwTool;
+        if (dock.contains(btn)) toolsButton.focus();
         setShapesOpen(false);
-        toolsButton.focus();
         if (tool === 'person' || tool === 'company' || tool === 'text') {
           const els = cloneElements(live.elements);
           const id = 'el_' + Date.now().toString(36);
@@ -547,7 +647,27 @@
       });
     });
 
-    window.tplWireColorPickers?.(container.querySelector('.cw-color'), (_key, activeColor) => {
+    const colorHost = container.querySelector('.cw-color');
+    const colorPanel = colorHost.querySelector('.rg-cp-panel');
+    if (colorPanel) {
+      const shades = document.createElement('div');
+      shades.className = 'cw-shades';
+      for (const color of ['#f8fafc','#94a3b8','#1e293b','#5b3aa7','#8b5cf6','#c4b5fd','#2563eb','#38bdf8','#0f766e','#34d399','#f59e0b','#ef4444']) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.style.backgroundColor = color;
+        button.setAttribute('aria-label', color);
+        button.onclick = () => {
+          const hex = colorHost.querySelector('.rg-cp-hex-inp');
+          if (!hex) return;
+          hex.value = color;
+          hex.dispatchEvent(new Event('input', { bubbles: true }));
+        };
+        shades.append(button);
+      }
+      colorPanel.append(shades);
+    }
+    window.tplWireColorPickers?.(colorHost, (_key, activeColor) => {
       syncLive();
       const els = cloneElements(live.elements);
         const sel = els.find(e => e.id === live.selectedId);
@@ -560,12 +680,13 @@
 
     container.querySelector('[data-cw-action="undo"]')?.addEventListener('click', () => {
       syncLive();
-      if (!live.elements.length) return;
-      const els = cloneElements(live.elements);
-      els.pop();
-      const selectedId = els.length ? els[els.length - 1].id : '';
-      live = { ...live, elements: els, selectedId };
-      commitPatch('connection-web', { elements: els, selectedId });
+      const previous = undoStack.pop();
+      if (!previous) return;
+      live = { ...live, ...previous };
+      restoring = true;
+      try { commitPatch('connection-web', previous); }
+      finally { restoring = false; }
+      refreshDock();
       window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
       renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
     });
@@ -579,15 +700,18 @@
     });
 
     function editLabel() {
+      if (container.querySelector('[data-cw-label-editor]')) return;
       syncLive();
       const item = live.elements.find(el => el.id === live.selectedId);
       if (!item || item.x == null) return;
       const editor = document.createElement('input');
+      editor.dataset.cwLabelEditor = '';
       editor.value = item.label || '';
       editor.setAttribute('aria-label', 'Element label');
       editor.style.cssText = 'position:absolute;z-index:12;transform:translateX(-50%);width:150px;padding:6px;background:#161722;color:white;border:1px solid #a78bfa;border-radius:6px;';
       editor.style.left = Math.max(.12, Math.min(.88, item.x)) * 100 + '%';
-      editor.style.top = Math.min(.9, item.y + .1) * 100 + '%';
+      const labelOffset = ['text','rect','diamond','triangle'].includes(item.kind) ? -.025 : (item.r ?? .068) + .012;
+      editor.style.top = Math.max(0, Math.min(.9, item.y + labelOffset)) * 100 + '%';
       container.querySelector('[data-cw-root]').append(editor);
       let cancelled = false;
       editor.addEventListener('keydown', event => {
@@ -636,11 +760,26 @@
             return;
           }
         }
+        const labelHit = [...live.elements].reverse().find(el => {
+          if (!el.label || el.x == null) return false;
+          const inside = ['text','rect','diamond','triangle'].includes(el.kind);
+          const y = el.y * 540 + (inside ? 0 : (el.r ?? .068) * 540 + 15);
+          const half = Math.max(16, el.label.length * (el.kind === 'text' ? 6 : 4.5));
+          return Math.abs(pt.x * 960 - el.x * 960) < half && Math.abs(pt.y * 540 - y) < 11;
+        });
+        if (labelHit) {
+          commitPatch('connection-web', { selectedId: labelHit.id });
+          syncLive();
+          refreshDock();
+          editLabel();
+          return;
+        }
         const hit = [...live.elements].reverse().find(el => hitTestElement(el, pt.x, pt.y, 960, 540));
         if (hit) {
           live = { ...live, selectedId: hit.id };
           commitPatch('connection-web', { selectedId: hit.id });
           window.tplBuildConnectionWebInspector?.(document.getElementById('tpl-modal-dynamic-controls'), live);
+          refreshDock();
           dragState = { mode: 'move', id: hit.id, startPt: pt, orig: cloneElements([hit])[0] };
         }
         renderScene(canvas, live, window.topCustomizerState?.currentTime ?? 3.2, true);
@@ -655,8 +794,8 @@
         newEl = { id, kind: live.tool, x1: pt.x, y1: pt.y, x2: pt.x, y2: pt.y, color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'draw-trace', startAt, duration: 0.7, glow: 0.85 };
       } else if (live.tool === 'freehand') {
         newEl = { id, kind: 'freehand', points: [[pt.x, pt.y]], color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'draw-trace', startAt, duration: 0.75, glow: 0.8 };
-      } else if (live.tool === 'rect') {
-        newEl = { id, kind: 'rect', x: pt.x, y: pt.y, w: 0.14, h: 0.12, label: 'Entity', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt, duration: 0.65, glow: 0.85 };
+      } else if (['rect', 'diamond', 'triangle'].includes(live.tool)) {
+        newEl = { id, kind: live.tool, x: pt.x, y: pt.y, w: 0.14, h: 0.12, label: 'Entity', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt, duration: 0.65, glow: 0.85 };
       } else {
         newEl = { id, kind: 'circle', x: pt.x, y: pt.y, r: 0.05, label: '', color: live.activeColor, strokeWidth: live.strokeWidth, anim: 'glow-appear', startAt, duration: 0.65, glow: 0.85 };
       }
@@ -692,7 +831,7 @@
           el.x2 = pt.x; el.y2 = pt.y;
         } else if (el.kind === 'freehand') {
           el.points.push([pt.x, pt.y]);
-        } else if (el.kind === 'rect') {
+        } else if (['rect', 'diamond', 'triangle'].includes(el.kind)) {
           el.w = Math.max(0.06, Math.abs(pt.x - dragState.startPt.x) * 2);
           el.h = Math.max(0.05, Math.abs(pt.y - dragState.startPt.y) * 2);
         } else {
@@ -722,10 +861,21 @@
     renderScene(canvas, rawData, timeSec, isInteractive);
   }
 
+  function escapeInspectorText(value) {
+    const entities = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+    return String(value ?? '').replace(/[&<>"]/g, char => entities[char]);
+  }
+
   function buildInspector(container, rawData) {
     if (!container) return;
     const d = normalizeData(rawData);
     const sel = d.elements.find(e => e.id === d.selectedId) || d.elements[0] || null;
+
+    const pick = (key, label, options, fallback) => `<label><span>${label}</span><select data-cw-el="${key}" aria-label="${label}">${options.map(([value, name]) => `<option value="${value}" ${(sel[key] ?? fallback) === value ? 'selected' : ''}>${name}</option>`).join('')}</select></label>`;
+    const range = (key, label, min, max, step, fallback) => `<label><span>${label}</span><input data-cw-el="${key}" aria-label="${label}" type="range" min="${min}" max="${max}" step="${step}" value="${sel[key] ?? fallback}"></label>`;
+    const colorField = (key, label, fallback) => `<label><span>${label}</span><input data-cw-el="${key}" aria-label="${label}" type="color" value="${/^#[0-9a-f]{6}$/i.test(sel[key]) ? sel[key] : fallback}"></label>`;
+    const isNode = sel && ['person', 'company', 'circle'].includes(sel.kind);
+    const isShape = sel && ['person', 'company', 'circle', 'rect', 'diamond', 'triangle'].includes(sel.kind);
 
     container.innerHTML = `
       <div style="display:flex;flex-direction:column;gap:12px;width:100%;">
@@ -758,7 +908,7 @@
           <div style="display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto;">
             ${d.elements.length ? d.elements.map((el, idx) => `
               <div data-cw-select="${el.id}" style="display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border-radius:7px;font-size:11px;cursor:pointer;border:1px solid ${sel && sel.id === el.id ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${sel && sel.id === el.id ? 'rgba(139,92,246,0.2)' : 'rgba(255,255,255,0.03)'};color:#f1f5f9;">
-                <span>${idx + 1}. ${el.label || el.kind} · ${(Number(el.startAt) || 0).toFixed(1)}s</span>
+                <span>${idx + 1}. ${escapeInspectorText(el.label || el.kind)} · ${(Number(el.startAt) || 0).toFixed(1)}s</span>
                 <button type="button" data-cw-del="${el.id}" style="border:none;background:none;color:#f87171;cursor:pointer;font-size:12px;">✕</button>
               </div>
             `).join('') : '<div style="font-size:11px;color:#64748b;padding:6px;">Blank canvas — use the + button to draw shapes or add logos.</div>'}
@@ -767,13 +917,13 @@
 
         ${sel ? `
         <div style="border-top:1px solid rgba(255,255,255,0.1);padding-top:10px;display:flex;flex-direction:column;gap:9px;">
-          <div style="font-size:11px;font-weight:700;color:#e2e8f0;">Selected: ${sel.label || sel.kind}</div>
-          ${['person', 'company', 'rect', 'circle', 'text'].includes(sel.kind) ? `
+          <div style="font-size:11px;font-weight:700;color:#e2e8f0;">Selected: ${escapeInspectorText(sel.label || sel.kind)}</div>
+          ${['person', 'company', 'rect', 'circle', 'diamond', 'triangle', 'text'].includes(sel.kind) ? `
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             Label
-            <input type="text" data-cw-el="label" aria-label="Element label" value="${(sel.label || '').replace(/"/g, '&quot;')}" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);" />
+            <input type="text" data-cw-el="label" aria-label="Element label" value="${escapeInspectorText(sel.label)}" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);" />
           </label>` : ''}
-          ${['person', 'company'].includes(sel.kind) ? `
+          ${isNode ? `
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
             Logo / Icon
             <select data-cw-el="logoPreset" aria-label="Node icon" style="padding:6px 8px;border-radius:8px;background:#121521;color:#f8fafc;border:1px solid rgba(255,255,255,0.14);">
@@ -784,6 +934,22 @@
             Custom Logo Image
             <input type="file" accept="image/*" data-cw-logo-file aria-label="Custom logo image" style="font-size:11px;color:#94a3b8;" />
           </label>` : ''}
+          ${colorField('color', 'Element color', '#8b5cf6')}
+          ${sel.kind !== 'text' ? pick('strokePattern', 'Stroke pattern', [['solid','Solid'],['dashed','Dashed'],['dotted','Dotted']], sel.dashed ? 'dashed' : 'solid') : ''}
+          ${sel.kind !== 'text' ? range('strokeWidth', 'Border width', .5, 12, .1, 2.5) : ''}
+          ${isShape ? pick('fillMode', 'Fill style', [['tinted','Tinted'],['hollow','Hollow'],['solid','Solid color']], 'tinted') : ''}
+          ${isShape || sel.kind === 'arrow' ? colorField('fillColor', 'Fill color', '#8b5cf6') : ''}
+          ${['line','arrow'].includes(sel.kind) ? pick('connectorPath', 'Connector path', [['straight','Straight'],['curved','Curved'],['elbow','Elbow']], 'straight') : ''}
+          ${sel.kind === 'arrow' ? pick('arrowHead', 'Arrow head', [['open','Outline'],['filled','Filled']], 'open') : ''}
+          ${isNode ? colorField('iconColor', 'Icon color', '#f1f5f9') : ''}
+          ${isNode && sel.logoUrl ? range('logoScale', 'Logo scale', .25, 3, .05, 1) + range('logoX','Logo horizontal position',-1,1,.025,0) + range('logoY','Logo vertical position',-1,1,.025,0) : ''}
+          ${pick('exit', 'Exit animation', [['none','None'],['fade','Fade out'],['slide','Slide out']], 'none')}
+          ${range('exitAt','Exit start time (seconds)',0,10,.05,2.5)}
+          ${range('exitDuration','Exit duration (seconds)',.1,3,.05,.5)}
+          ${range('shimmer','Shimmer intensity',0,1,.01,0)}
+          ${range('shimmerSpeed','Shimmer speed',.1,4,.05,1)}
+          ${pick('shimmerDirection','Shimmer direction',[['right','Left to right'],['left','Right to left']],'right')}
+          ${colorField('shimmerColor','Shimmer color','#ffffff')}
           <label><span>Opacity</span><input data-cw-el="opacity" aria-label="Element opacity" type="range" min="0" max="1" step=".01" value="${sel.opacity ?? 1}"></label>
           ${['person', 'company', 'circle'].includes(sel.kind) ? `<label><span>Diameter</span><input data-cw-el="r" aria-label="Node diameter" type="range" min=".025" max=".2" step=".001" value="${sel.r ?? .068}"></label>` : ''}
           <label style="display:flex;flex-direction:column;gap:4px;font-size:11px;color:#cbd5e1;">
@@ -844,12 +1010,12 @@
       ctx.strokeRect(w * .34, h * .32, w * .32, h * .36);
       ctx.restore();
     });
-    for (const key of ['anim', 'logoPreset', 'r', 'opacity']) {
+    for (const key of ['anim', 'exit', 'logoPreset', 'r', 'opacity', 'strokePattern', 'fillMode', 'arrowHead', 'connectorPath']) {
       attachSample('[data-cw-el="' + key + '"]', (ctx, w, h, t, value) => {
         drawGridBackground(ctx, w, h, 'dark-grid');
-        const item = { ...d.elements.find(element => element.id === sel.id), startAt: 0, x: .5, y: .38, x1: .2, y1: .5, x2: .8, y2: .5 };
+        const item = { ...d.elements.find(element => element.id === sel.id), startAt: 0, x: .5, y: .38, x1: .2, y1: .7, x2: .8, y2: .35 };
         item[key] = key === 'r' || key === 'opacity' ? Number(value) : value;
-        renderElement(ctx, item, w, h, key === 'anim' ? t * 2.5 : 5, d.globalGlow, false, false);
+        renderElement(ctx, item, w, h, key === 'anim' ? t * 2.5 : key === 'exit' ? (item.exitAt ?? 2.5) + t * (item.exitDuration ?? .5) : Math.min(2, item.exitAt ?? 2.5), d.globalGlow, false, false);
       });
     }
     const backdropPreview = container.querySelector('[data-cw-backdrop-preview]');
@@ -934,6 +1100,7 @@
         const item = els.find(x => x.id === sel.id);
         if (!item) return;
         item.logoUrl = String(reader.result || '');
+        d.elements = els;
         d.elements = els;
         const next = { ...d, elements: els };
         commitPatch('connection-web', { elements: els });

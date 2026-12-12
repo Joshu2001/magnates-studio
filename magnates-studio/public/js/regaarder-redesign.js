@@ -3386,6 +3386,8 @@
 
   function classifyControlCategory(label, ctrlType) {
     const t = (label || '').toLowerCase();
+    if (/^shimmer/.test(t)) return 'motion';
+    if (/^(stroke pattern|border width|fill style|connector path|arrow head|element opacity|node diameter)$/.test(t)) return 'look';
     if (/simulation|motes|smoke|rain|snow|dust|sparks|fog|fireworks/.test(t) && ctrlType !== 'file') return 'effects';
     if (ctrlType === 'file' || ctrlType === 'text') {
       if (t.includes('color') || t.includes('hex') || t.includes('tint')) return 'look';

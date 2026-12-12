@@ -1078,3 +1078,25 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 .cw-toolbar [data-cw-tool] { min-height: 53px; }
 .cw-toolbar [data-cw-tool-icon] { display: block; margin: auto; }
 .cw-toolbar .rg-cp-panel { position: absolute; inset: calc(100% + 8px) auto auto 0; width: 204px; z-index: 2; }
+.cw-toolbar [data-cw-tool] {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-height: 40px;
+  min-width: 40px;
+  padding: 3px 6px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: #f4f4f7;
+  font: 600 10px Inter, sans-serif;
+  cursor: pointer;
+}
+.cw-toolbar [data-cw-tool] > :first-child { font-size: 17px; line-height: 18px; }
+.cw-toolbar [data-cw-tool]:hover { background: #292936; }
+.cw-toolbar [data-cw-tool][aria-pressed="true"] { background: #30102f; border-color: #6b3868; }
+.cw-toolbar [data-cw-add-logo][hidden] { display: none; }
+.rg-sb-option-preview > canvas { display: block; width: 100%; height: 100%; object-fit: cover; }
+.cw-shades { display: grid; grid-template-columns: repeat(6, 1fr); gap: 5px; margin-top: 8px; }
+.cw-shades button { width: 21px; height: 21px; border: 1px solid #ffffff40; border-radius: 50%; cursor: pointer; }
