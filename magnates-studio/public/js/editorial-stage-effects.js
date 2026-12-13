@@ -406,8 +406,8 @@
     range('skyShadowX','Reader shadow horizontal offset',-40,40,6,1),
     range('skyShadowY','Reader shadow vertical offset',-40,40,6,1),
     ['skyShadowColor','Reader shadow color','#121628'],
-    range('skyReaderX','Reader horizontal position',0,1,.56),range('skyReaderY','Reader vertical position',0,1,.66),
-    range('skyReaderSize','Reader scale',.35,1.8,1.06), range('skyZoom','Newspaper camera punch',1,2.5,1.38),
+    range('skyReaderX','Reader horizontal position',0,1,.542),range('skyReaderY','Reader vertical position',0,1,.763),
+    range('skyReaderSize','Reader scale',.35,1.8,1.13), range('skyZoom','Newspaper camera punch',1,2.5,1.56),
     range('skySway','Paper sway',0,12,1.2,.2),
     range('skyPaperX','Headline position on paper X',0,1,.49), range('skyPaperY','Headline position on paper Y',0,1,.30),
     range('skyPaperSize','Newspaper text size',.015,.09,.027), range('skyPaperAngle','Newspaper text angle',-45,45,-16,1),
@@ -415,7 +415,7 @@
     ...skyMotionFields('skyIn','Reader entrance','Left',.173,.060,.85),
     range('skyInSpeed','Reader entrance speed',.4,3,1.35,.05),
     range('skyInStreak','Reader entrance streak length',0,2,1.15,.05),
-    ...skyMotionFields('skyOut','Reader exit','Down',.567,.032,.80),
+    ...skyMotionFields('skyOut','Reader exit','Down',.568,.040,.80),
     ...skyMotionFields('skyPaper','Newspaper text','None',.335,.055,.05),
     ...skyMotionFields('skyBarA','First bar entrance','Up',.506,.052,.25),
     ...skyMotionFields('skyBarB','Second bar entrance','Up',.510,.052,.25),
@@ -4191,13 +4191,14 @@
 
     // 4. Seated reader (wide settled shot 2.6s-3.7s -> snappy camera punch 3.7s-3.9s -> stays zoomed until 6.74s exit)
     if (readerIn.p && readerOut.p<1) {
-      const zoom = 1 + (c.skyZoom - 1) * punch;
+      const slowDrift = 1 + 0.06 * smooth(clamp((time - 0.35) / 0.21));
+      const zoom = (1 + (c.skyZoom - 1) * punch) * (punch > 0.5 ? slowDrift : 1);
       const size = h * c.skyReaderSize * zoom;
       const src = c.skyReader || '/assets/sky-drop/reader-neutral.webp';
       const asset = loadImage(src);
       const width = size * (asset?.naturalWidth / asset?.naturalHeight || 0.8087);
-      const readerCenterX = w * (c.skyReaderX - 0.015 * punch);
-      const readerCenterY = h * (c.skyReaderY - 0.03 * punch);
+      const readerCenterX = w * (c.skyReaderX - 0.077 * punch);
+      const readerCenterY = h * (c.skyReaderY + 0.055 * punch);
       const combined = { x: readerIn.x + readerOut.x, y: readerIn.y + readerOut.y, dx: readerIn.dx + readerOut.dx, dy: readerIn.dy + readerOut.dy, soft: readerIn.p < 1 };
       ctx.save();
       ctx.translate(readerCenterX, readerCenterY);
@@ -4222,13 +4223,13 @@
         if (newspaperLogo) {
           const logo = loadImage(newspaperLogo);
           if (logo?.naturalWidth && logo.naturalHeight) {
-            const scale = size*.062 / Math.max(logo.naturalWidth, logo.naturalHeight);
+            const scale = size*.068 / Math.max(logo.naturalWidth, logo.naturalHeight);
             layer.save();
             layer.translate((.438-.5)*width,(.325-.50)*size);
-            layer.rotate(-6.3*Math.PI/180);
-            layer.transform(1, -0.02, 0.14, 0.96, 0, 0);
+            layer.rotate(-7.5*Math.PI/180);
+            layer.transform(1, -0.02, 0.26, 0.94, 0, 0);
             layer.globalCompositeOperation = 'multiply';
-            layer.globalAlpha *= 0.92;
+            layer.globalAlpha *= 0.90;
             const logoWidth = logo.naturalWidth*scale;
             const logoHeight = logo.naturalHeight*scale;
             layer.drawImage(logo,-logoWidth/2,-logoHeight/2,logoWidth,logoHeight);
@@ -4245,8 +4246,8 @@
           layer.clip();
         }
         layer.translate((c.skyPaperX-.5-(c.skyReader?0:.135))*width,(c.skyPaperY-.50-(c.skyReader?0:.065))*size);
-        layer.rotate((c.skyPaperAngle+(c.skyReader?0:9.7))*Math.PI/180);
-        if (!c.skyReader) layer.transform(1, -0.02, 0.14, 0.96, 0, 0);
+        layer.rotate((c.skyPaperAngle+(c.skyReader?0:8.5))*Math.PI/180);
+        if (!c.skyReader) layer.transform(1, -0.02, 0.24, 0.94, 0, 0);
         const lines=c.skyPaperHeadline.split('|').map(line=>line.trim());
         const allWords = lines.map(l => l.split(/\s+/).filter(Boolean));
         const totalWords = allWords.reduce((a, b) => a + b.length, 0);
