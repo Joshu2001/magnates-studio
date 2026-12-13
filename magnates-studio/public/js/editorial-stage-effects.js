@@ -371,7 +371,58 @@
     'Records room':'/assets/cinematic-motion/desk.webp',
     'City at dawn':'/assets/documentary-previews/photo-city.webp'
   };
+  const skyDirections = ['Down', 'Up', 'Left', 'Right', 'Down left', 'Down right', 'Up left', 'Up right', 'None'];
+  const skyMotionFields = (key, label, direction, start, length, blur) => [
+    [key+'Direction',label+' direction',[direction,...skyDirections.filter(item=>item!==direction)]],
+    [key+'Curve',label+' motion',['Ease out','Linear','Ease in','Ease in and out']],
+    range(key+'Start',label+' starts',0,.98,start),
+    range(key+'Length',label+' duration',.03,1,length),
+    range(key+'Travel',label+' travel',0,2,1),
+    range(key+'Blur',label+' whip blur',0,1,blur)
+  ];
+  const skyParcels = [
+    [.21,.60,0,.53], [.36,.91,.06,.51], [.65,.71,.02,.55], [.8,.88,.13,.49]
+  ];
+  const skyDropFields = [
+    ['skyTitle','Opening headline','WHAT HAPPENED'], ['skyBrand','Brand line','TO TEMU?'],
+    ['skyPaperHeadline','Newspaper headline','THE MOST | DOWNLOADED APP | ON EARTH'],
+    ['skyCounterLabel','Counter label','MONTHLY USERS'],
+    range('skyCountFrom','Counter starting value',0,999999999,273522161,1),
+    range('skyCountTo','Counter final value',0,999999999,467000000,1),
+    ['skyTextColor','Headline and counter color','#ffffff'],
+    photo('skyBackdrop','Replace sky'), photo('skyReader','Replace seated reader'), photo('skyParcel','Replace parachute and parcel'),
+    photo('skyLogoA','Replace first company logo'), photo('skyLogoB','Replace second company logo'),
+    ['skyLabelA','First company','TEMU'], ['skyLabelB','Second company','Amazon'],
+    ['skyColorA','First bar color','#ff9000'], ['skyColorB','Second bar color','#10acd4'],
+    range('skyValueA','First bar height',0,100,81,1), range('skyValueB','Second bar height',0,100,37,1),
+    opacity('skyGrid','Sky grid opacity',.19), range('skyGridSize','Sky grid spacing',2,15,4,1),
+    range('skyDrift','Cloud drift',0,1,.25), range('skyFocus','Final background blur',0,12,3),
+    range('skyShadow','Reader shadow opacity',0,1,.6), range('skyShadowBlur','Reader shadow softness',0,40,16),
+    range('skyShadowX','Reader shadow horizontal offset',-40,40,11,1),
+    range('skyShadowY','Reader shadow vertical offset',-40,40,9,1),
+    ['skyShadowColor','Reader shadow color','#17152a'],
+    range('skyReaderX','Reader horizontal position',0,1,.58),range('skyReaderY','Reader vertical position',0,1,.62),
+    range('skyReaderSize','Reader scale',.35,1.8,.97), range('skyZoom','Newspaper camera punch',1,2.5,1.6),
+    range('skySway','Paper sway',0,12,2,1),
+    range('skyPaperX','Headline position on paper X',0,1,.49), range('skyPaperY','Headline position on paper Y',0,1,.30),
+    range('skyPaperSize','Newspaper text size',.015,.09,.027), range('skyPaperAngle','Newspaper text angle',-45,45,-16,1),
+    ...skyMotionFields('skyOpening','Opening text','None',.05,.26,.15),
+    ...skyMotionFields('skyIn','Reader entrance','Left',.31,.11,.82),
+    ...skyMotionFields('skyOut','Reader exit','Down',.71,.13,.85),
+    ...skyMotionFields('skyPaper','Newspaper text','None',.49,.19,.1),
+    ...skyMotionFields('skyBarA','First bar entrance','Up',.66,.16,.35),
+    ...skyMotionFields('skyBarB','Second bar entrance','Up',.72,.16,.35),
+    ...skyMotionFields('skyCounter','Counter reveal','Down',.81,.13,.3),
+    ...skyParcels.flatMap(([x,y,start,length],i) => {
+      const key = 'skyParcel'+i, label = 'Parcel '+(i+1);
+      return [range(key+'X',label+' horizontal position',0,1,x), range(key+'Y',label+' settle height',0,1,y),
+        range(key+'Size',label+' scale',.06,.4,[.16,.19,.20,.13][i]),
+        ...skyMotionFields(key,label,'Down',start,length,.65)];
+    })
+  ];
+
   const fields = {
+    'sky-drop-report': skyDropFields,
     'whoosh-slide': [
       photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
       ['direction','Direction',['Left','Right','Up','Down']], ['accent','Sweep color','#f66b3d'],
@@ -3852,6 +3903,174 @@
     ctx.restore();
   }
 
+  function skyProgress(key,c,time) {
+    return clamp((time-c[key+'Start'])/c[key+'Length']);
+  }
+
+  function skyMotion(key,c,time,w,h,exiting=false) {
+    const p=skyProgress(key,c,time);
+    const curve=c[key+'Curve'];
+    const eased=curve==='Linear'?p:curve==='Ease in'?p*p:curve==='Ease in and out'?smooth(p):1-(1-p)**3;
+    const direction=c[key+'Direction'];
+    const x=(Number(direction.includes('Right')||direction.includes('right'))-Number(direction.includes('Left')||direction.includes('left')))*w;
+    const y=(Number(direction.includes('Down'))-Number(direction.includes('Up')))*h;
+    const amount=(exiting?eased:eased-1)*c[key+'Travel'];
+    const blur=(exiting?smooth(p*1.7):1-eased)*c[key+'Blur'];
+    return {x:x*amount,y:y*amount,dx:x*blur*.095,dy:y*blur*.095,p};
+  }
+
+  function skyWhip(ctx,m,paint) {
+    ctx.save();
+    ctx.translate(m.x,m.y);
+    if (Math.hypot(m.dx,m.dy)>1) {
+      for (let i=6;i>=1;i--) {
+        ctx.save(); ctx.globalAlpha*=.12;
+        ctx.translate(-m.dx*i/6,-m.dy*i/6);
+        paint(ctx); ctx.restore();
+      }
+    }
+    paint(ctx);
+    ctx.restore();
+  }
+
+  function skyPicture(ctx,url,x,y,w,h) {
+    const plate=loadImage(url);
+    if (plate?.naturalWidth) ctx.drawImage(plate,x,y,w,h);
+  }
+
+  function skyTyped(text,p) {
+    return Array.from(text).slice(0,Math.ceil(Array.from(text).length*p)).join('');
+  }
+
+  function skyBadge(ctx,url,label,x,y,size,color) {
+    const plate=loadImage(url);
+    if (plate?.naturalWidth) {
+      ctx.drawImage(plate,x,y,size,size);
+      return;
+    }
+    ctx.fillStyle=color;
+    ctx.beginPath(); ctx.roundRect(x,y,size,size,size*.19); ctx.fill();
+    title(ctx,label,x+size/2,y+size*.53,size*.22,'#fff',size*.85);
+  }
+
+  function drawSkyDrop(ctx,w,h,c,seconds,time) {
+    const brand=c.skyLogoA || (c.skyLabelA==='TEMU'?'/temu_logo_cutout.png':'');
+    const readerIn=skyMotion('skyIn',c,time,w,h);
+    const readerOut=skyMotion('skyOut',c,time,w,h,true);
+    const counter=skyMotion('skyCounter',c,time,w,h);
+    const statsFocus=smooth(counter.p);
+    ctx.fillStyle='#215883'; ctx.fillRect(0,0,w,h);
+    ctx.save();
+    ctx.translate(0,-h*c.skyDrift*time*.18);
+    ctx.filter='saturate(1.3) blur('+(statsFocus*c.skyFocus*h/540)+'px)';
+    image(ctx,c.skyBackdrop || '/assets/cloud-cumulus.png',w,h,{scale:1.12+c.skyDrift*.16});
+    ctx.fillStyle='rgba(20,71,117,.19)'; ctx.fillRect(0,0,w,h*1.15);
+    ctx.restore();
+    if (c.skyGrid>0) {
+      ctx.strokeStyle='rgba(6,25,44,'+c.skyGrid*.45+')';
+      ctx.lineWidth=.55*h/540;
+      const gap=Math.max(2,c.skyGridSize*h/540);
+      ctx.beginPath();
+      for (let x=0;x<w;x+=gap) {ctx.moveTo(x,0);ctx.lineTo(x,h);}
+      for (let y=0;y<h;y+=gap) {ctx.moveTo(0,y);ctx.lineTo(w,y);}
+      ctx.stroke();
+    }
+
+    const opening=skyMotion('skyOpening',c,time,w,h);
+    const openingFade=1-smooth((readerIn.p-.38)/.62);
+    if (opening.p && openingFade) {
+      ctx.save(); ctx.globalAlpha=openingFade;
+      skyWhip(ctx,opening,layer=>{
+        title(layer,skyTyped(c.skyTitle,clamp(opening.p*1.65)),w*.5,h*.43,h*.14,c.skyTextColor,w*.89);
+        title(layer,skyTyped(c.skyBrand,clamp((opening.p-.45)/.55)),w*.5,h*.60,h*.21,c.skyTextColor,w*.88);
+      });
+      ctx.restore();
+    }
+    for (let i=0;i<skyParcels.length;i++) {
+      const key='skyParcel'+i;
+      const motion=skyMotion(key,c,time,w,h);
+      if (!motion.p || readerIn.p===1) continue;
+      const height=h*c[key+'Size']*1.85, width=height*.72;
+      ctx.save();
+      ctx.translate(w*c[key+'X'],h*c[key+'Y']-height*.45+smooth(readerIn.p)*h*.70);
+      ctx.rotate(Math.sin(seconds*3+i)*.065);
+      skyWhip(ctx,motion,layer=>{
+        skyPicture(layer,c.skyParcel || '/assets/sky-drop/parcel.webp',-width/2,-height/2,width,height);
+        if (c.skyLabelA) title(layer,c.skyLabelA,0,height*.35,height*.071,'#fff',width*.48);
+      });
+      ctx.restore();
+    }
+
+    if (readerIn.p && readerOut.p<1) {
+      const punch=smooth((time-(c.skyInStart+c.skyInLength))/.10);
+      const pullback=smooth((time-(c.skyPaperStart+c.skyPaperLength))/.12);
+      const zoom=1+(c.skyZoom-1)*punch*(1-.33*pullback);
+      const size=h*c.skyReaderSize*zoom;
+      const src=c.skyReader || '/assets/sky-drop/reader.webp';
+      const asset=loadImage(src);
+      const width=size*(asset?.naturalWidth/asset?.naturalHeight || .82);
+      const combined={x:readerIn.x+readerOut.x,y:readerIn.y+readerOut.y,dx:readerIn.dx+readerOut.dx,dy:readerIn.dy+readerOut.dy};
+      ctx.save();
+      ctx.translate(w*c.skyReaderX,h*c.skyReaderY);
+      skyWhip(ctx,combined,layer=>{
+        layer.save();
+        layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
+        layer.shadowColor=c.skyShadowColor;
+        layer.shadowBlur=c.skyShadowBlur*h/540;
+        layer.shadowOffsetX=c.skyShadowX*h/540;
+        layer.shadowOffsetY=c.skyShadowY*h/540;
+        layer.globalAlpha*=c.skyShadow;
+        if (c.skyShadow) skyPicture(layer,src,-width/2,-size*.51,width,size);
+        layer.restore();
+        layer.save();
+        layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
+        skyPicture(layer,src,-width/2,-size*.51,width,size);
+        const paper=skyMotion('skyPaper',c,time,w,h);
+        layer.translate((c.skyPaperX-.5)*width,(c.skyPaperY-.51)*size);
+        layer.rotate(c.skyPaperAngle*Math.PI/180);
+        if (c.skyLabelA) skyBadge(layer,brand,c.skyLabelA,width*.08,size*.083,size*.064,c.skyColorA);
+        skyWhip(layer,paper,ink=>{
+          ink.fillStyle='#25201a'; ink.font='900 '+size*c.skyPaperSize+'px Georgia, serif';
+          ink.textAlign='left'; ink.textBaseline='top';
+          skyTyped(c.skyPaperHeadline,paper.p).split('|').forEach((line,index)=>{
+            ink.fillText(line.trim(),0,index*size*c.skyPaperSize*1.05,width*.34);
+          });
+        });
+        layer.restore();
+      });
+      ctx.restore();
+    }
+
+    for (const [i, suffix] of ['A','B'].entries()) {
+      const motion=skyMotion('skyBar'+suffix,c,time,w,h);
+      if (!motion.p) continue;
+      const height=h*c['skyValue'+suffix]/100*smooth(motion.p);
+      const width=w*.115, x=w*(.06+.165*i), y=h-height;
+      ctx.save();
+      if (statsFocus) ctx.filter='blur('+(statsFocus*c.skyFocus*h/540)+'px)';
+      skyWhip(ctx,motion,layer=>{
+        layer.fillStyle=c['skyColor'+suffix]; layer.beginPath();
+        layer.roundRect(x,y,width,height,[w*.009,w*.009,0,0]); layer.fill();
+        const url=i===0?brand:c.skyLogoB || (c.skyLabelB==='Amazon'?'/assets/sky-drop/marketplace.webp':'');
+        const size=Math.min(width,h*.19);
+        skyBadge(layer,url,c['skyLabel'+suffix],x+(width-size)/2,y-size-h*.045,size,c['skyColor'+suffix]);
+      });
+      ctx.restore();
+    }
+    if (counter.p) {
+      const value=Math.round(c.skyCountFrom+(c.skyCountTo-c.skyCountFrom)*smooth(counter.p));
+      const shown=value.toLocaleString('en-US');
+      const rolling=counter.p<.9?shown.replace(/\d/g,(digit,index)=>String((Number(digit)+Math.floor(seconds*24)+index)%10)):shown;
+      ctx.save();
+      ctx.beginPath(); ctx.rect(0,0,w,h*(.16+.54*smooth(counter.p))); ctx.clip();
+      skyWhip(ctx,counter,layer=>{
+        title(layer,rolling,w*.57,h*.28,h*.16,c.skyTextColor,w*.71);
+        title(layer,skyTyped(c.skyCounterLabel,clamp((counter.p-.58)/.42)),w*.55,h*.43,h*.13,c.skyTextColor,w*.77);
+      });
+      ctx.restore();
+    }
+  }
+
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     if (isTypewriter(tpl.id) && tpl.id !== 'typewriter') tpl = {...tpl, id:'typewriter'};
     const time = clamp(seconds / Math.max(.01, duration));
@@ -3860,7 +4079,9 @@
     const stage = (src, alpha = 1, scale = 1) => {
       ctx.save(); ctx.globalAlpha = alpha; image(ctx, src, w,h,{scale}); ctx.restore();
     };
-    if (tpl.id === 'grunge-text') {
+    if (tpl.id === 'sky-drop-report') {
+      drawSkyDrop(ctx,w,h,c,seconds,time);
+    } else if (tpl.id === 'grunge-text') {
       drawGrungeText(ctx,w,h,c,seconds);
     } else if (tpl.id === 'heavy-elliptical-vignette') {
       drawFinancialThriller(ctx,w,h,c,seconds);

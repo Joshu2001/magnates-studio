@@ -1548,6 +1548,27 @@
       panel.addEventListener('input', showPath);
       showPath();
     }
+    const skySections = new Map();
+    if (id === 'sky-drop-report') {
+      heading.textContent = 'Sky Drop Report';
+      for (const name of ['Copy and media', 'Sky and shadow', 'Headline motion', 'Reader and paper motion', 'Parcel motion', 'Chart and counter motion']) {
+        const section = document.createElement('details');
+        const summary = document.createElement('summary');
+        summary.textContent = name;
+        section.open = name === 'Copy and media';
+        section.append(summary);
+        skySections.set(name, section);
+        panel.append(section);
+      }
+    }
+    const skySection = key => {
+      if (/^skyParcel\d/.test(key)) return 'Parcel motion';
+      if (/^sky(?:Grid|Drift|Focus|Shadow)/.test(key)) return 'Sky and shadow';
+      if (/^skyOpening/.test(key)) return 'Headline motion';
+      if (/^sky(?:Bar|Counter(?!Label))/.test(key)) return 'Chart and counter motion';
+      if (/^sky(?:In|Out|Paper(?!Headline)|Reader[XY]|ReaderSize|Zoom|Sway)/.test(key)) return 'Reader and paper motion';
+      return 'Copy and media';
+    };
     const current = settings(id);
     const paperUpload = document.createElement('details');
     const paperUploadHeading = document.createElement('summary');
@@ -1952,7 +1973,7 @@
         group.append(label);
         continue;
       }
-      (optionalPaperImage ? paperUpload : backdropControl ? atmosphere : panel).append(label);
+      (skySections.get(skySection(key)) || (optionalPaperImage ? paperUpload : backdropControl ? atmosphere : panel)).append(label);
     }
     const reset = document.createElement('button');
     reset.type = 'button';

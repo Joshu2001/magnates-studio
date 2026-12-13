@@ -18080,6 +18080,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
 const PREBUILT_CHART_TEMPLATES = [
   {
+    id: 'tpl-company-logo-comparison',
+    type: 'bar',
+    name: 'Company Logo Comparison',
+    badge: 'Comparison',
+    desc: 'Two rising bars with company badges and editable values.',
+    config: {
+      type: 'bar',
+      title: 'MONTHLY USERS',
+      labels: ['Temu', 'Amazon'],
+      values: [81, 37],
+      color: '#ff9000',
+      color2: '#10acd4',
+      logos: ['/temu_logo_cutout.png', '/assets/sky-drop/marketplace.webp'],
+      staggerDelay: .3,
+      drawDuration: 1.5,
+      glow: false,
+      peakIndex: -1
+    }
+  },
+  {
     id: 'tpl-cost-per-lead',
     type: 'area',
     name: 'Dual-Line & Area Spread',
@@ -18473,6 +18493,16 @@ function drawDynamicAreaChart(ctx, cfg, x, y, w, h, elapsed, progress, easeOut) 
 }
 
 // 2. Staggered Metric Bar Pop-Up Renderer
+const comparisonBadgeImages = new Map();
+function comparisonBadge(url) {
+  if (!url) return null;
+  if (!comparisonBadgeImages.has(url)) {
+    const badge = new Image();
+    badge.src = url;
+    comparisonBadgeImages.set(url, badge);
+  }
+  return comparisonBadgeImages.get(url);
+}
 function drawStaggeredBarChart(ctx, cfg, x, y, w, h, elapsed, progress) {
   const labels = cfg.labels || ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   const values = cfg.values || [12, 28, 25, 32, 60, 62, 40, 63, 72, 85, 52, 35];
@@ -18484,7 +18514,7 @@ function drawStaggeredBarChart(ctx, cfg, x, y, w, h, elapsed, progress) {
   const barSlotWidth = w / n;
   const barWidth = Math.max(14, barSlotWidth * 0.65);
   const baselineY = y + h - 20;
-  const maxHeight = h - 35;
+  const maxHeight = h - (cfg.logos ? 75 : 35);
 
   // Baseline line
   ctx.save();
@@ -18499,6 +18529,7 @@ function drawStaggeredBarChart(ctx, cfg, x, y, w, h, elapsed, progress) {
   const stagger = cfg.staggerDelay || 0.08;
 
   values.forEach((val, idx) => {
+    const fill = idx === 1 && cfg.logos ? (cfg.color2 || barColor) : barColor;
     const barStart = idx * stagger;
     const barElapsed = Math.max(0, elapsed - barStart);
     // If paused and at rest, show full preview (1.0)
@@ -18522,11 +18553,11 @@ function drawStaggeredBarChart(ctx, cfg, x, y, w, h, elapsed, progress) {
 
       // Glow on peak bar or when glowing is enabled
       if (isPeak || cfg.glow) {
-        ctx.shadowColor = barColor;
+        ctx.shadowColor = fill;
         ctx.shadowBlur = isPeak ? 22 : 8;
       }
 
-      ctx.fillStyle = barColor;
+      ctx.fillStyle = fill;
       ctx.beginPath();
       ctx.roundRect(barX, barY, barWidth, currentHeight, [3, 3, 0, 0]);
       ctx.fill();
@@ -18536,6 +18567,11 @@ function drawStaggeredBarChart(ctx, cfg, x, y, w, h, elapsed, progress) {
       ctx.globalAlpha = 0.45;
       ctx.fillRect(barX, barY, barWidth, 3);
       ctx.restore();
+      const badge = comparisonBadge(cfg.logos?.[idx]);
+      if (badge?.naturalWidth) {
+        const size = Math.min(52, barWidth * .65, h*.2);
+        ctx.drawImage(badge, barX+(barWidth-size)/2, barY-size-6, size, size);
+      }
     }
 
     // Month Label
@@ -27976,6 +28012,21 @@ const EFFECT_TEMPLATES_DATA = [
     description: 'Energetic headline words slide, scale, and bounce into place in sync with your pacing.',
     tags: ['Text & Titles', 'Kinetic Typography Stack', 'Creator Motion'],
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="kg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7c5cff"/><stop offset="100%" stop-color="#ff5c8a"/></linearGradient></defs><rect width="400" height="225" fill="#0a0a15"/><text x="40" y="65" fill="url(#kg1)" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="44" letter-spacing="-1">CREATE</text><text x="180" y="125" fill="#5cffdc" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="38" letter-spacing="-1">INSPIRE</text><text x="70" y="190" fill="#ffffff" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="52" letter-spacing="-2">DELIVER</text></svg>`)}`
+  },
+  {
+    id: 'sky-drop-report',
+    title: 'Sky Drop Report',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: 'Documentary',
+    difficulty: 'Editable',
+    timeToApply: '9 sec',
+    duration: 9,
+    previewDuration: 9,
+    description: 'Parachute parcels descend through clouds, a reader reveals a newspaper headline, and a logo comparison rises into a rolling statistic.',
+    tags: ['Sky', 'Parachute', 'Newspaper', 'Chart', 'Documentary'],
+    defaultImage: '/assets/sky-drop/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #194675, #6695ad)'
   },
   {
     id: 'split',
