@@ -172,8 +172,10 @@
         tplRoot.style.transformStyle = 'preserve-3d';
         stageInner.style.perspective = '1150px';
         let uOrbit = false, uSX = 0, uSY = 0;
-        let curRX = Number(topCustomizerState.univ3dRX) || 12;
-        let curRY = Number(topCustomizerState.univ3dRY) || -16;
+        const isPodcast = ['podcast-speaker-split', 'podcast-pip-factcheck'].includes(tplId);
+        let podcastRX = 0, podcastRY = 0;
+        let curRX = isPodcast ? podcastRX : (Number(topCustomizerState.univ3dRX) || 12);
+        let curRY = isPodcast ? podcastRY : (Number(topCustomizerState.univ3dRY) || -16);
         tplRoot.style.transform = `perspective(1150px) rotateX(${curRX}deg) rotateY(${curRY}deg)`;
         tplRoot.style.cursor = 'grab';
         tplRoot.addEventListener('pointerdown', (ev) => {
@@ -182,8 +184,8 @@
           uOrbit = true;
           uSX = ev.clientX;
           uSY = ev.clientY;
-          curRX = Number(topCustomizerState.univ3dRX) || 12;
-          curRY = Number(topCustomizerState.univ3dRY) || -16;
+          curRX = isPodcast ? podcastRX : (Number(topCustomizerState.univ3dRX) || 12);
+          curRY = isPodcast ? podcastRY : (Number(topCustomizerState.univ3dRY) || -16);
           tplRoot.style.cursor = 'grabbing';
           try { tplRoot.setPointerCapture(ev.pointerId); } catch (_) {}
         });
@@ -191,8 +193,8 @@
           if (!uOrbit || !topCustomizerState.is3DMode) return;
           const nRY = Math.max(-65, Math.min(65, Math.round(curRY + (ev.clientX - uSX) * 0.35)));
           const nRX = Math.max(-50, Math.min(50, Math.round(curRX - (ev.clientY - uSY) * 0.30)));
-          topCustomizerState.univ3dRX = nRX;
-          topCustomizerState.univ3dRY = nRY;
+          if (isPodcast) { podcastRX = nRX; podcastRY = nRY; }
+          else { topCustomizerState.univ3dRX = nRX; topCustomizerState.univ3dRY = nRY; }
           tplRoot.style.transform = `perspective(1150px) rotateX(${nRX}deg) rotateY(${nRY}deg)`;
         });
         const endUOrbit = () => {

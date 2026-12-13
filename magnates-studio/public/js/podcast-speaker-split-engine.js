@@ -62,7 +62,10 @@
     if (!speed || document.getElementById('pss-preview-volume')) return;
     const group = document.createElement('span');
     group.id = 'pss-preview-volume';
-    group.style.cssText = 'display:inline-flex;align-items:center;gap:4px';
+    group.style.cssText = 'display:inline-flex;align-items:center;gap:4px;position:relative';
+    const styles = document.createElement('style');
+    styles.textContent = '#pss-preview-volume button{border:0;background:none;color:inherit;display:grid;place-items:center;width:32px;height:30px;cursor:pointer;padding:5px} #pss-preview-volume svg{width:18px;height:18px} #pss-preview-volume input{width:0;opacity:0;margin:0;accent-color:#a77af7;transition:width .16s,opacity .16s} #pss-preview-volume:hover input,#pss-preview-volume:focus-within input{width:68px;opacity:1}';
+    group.append(styles);
     const button = document.createElement('button');
     button.type = 'button';
     const slider = document.createElement('input');
@@ -74,7 +77,11 @@
     slider.setAttribute('aria-label', 'Preview volume');
     const update = () => {
       slider.value = previewVolume;
-      button.textContent = previewVolume ? 'Volume' : 'Muted';
+      const indicator = previewVolume
+        ? '<path d="M16 9a4 4 0 0 1 0 6m2-9a8 8 0 0 1 0 12"/>'
+        : '<path d="m16 10 5 5m0-5-5 5"/>';
+      button.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9v6h4l5 4V5L7 9z"/>' + indicator + '</svg>';
+      button.title = previewVolume ? 'Mute' : 'Unmute';
       button.setAttribute('aria-pressed', String(!previewVolume));
       button.setAttribute('aria-label', previewVolume ? 'Mute preview' : 'Unmute preview');
       container.querySelectorAll('video[data-clip-volume]').forEach(syncPodcastVolume);
@@ -131,11 +138,12 @@
     const active = Math.min(words.length - 1, Math.floor(clampVolume(progress) * words.length));
     heading.innerHTML = words.map((word, index) => {
       const current = index === active;
-      const finalPhrase = progress >= .92 && index >= words.length - 2;
-      const style = finalPhrase ? 'background:' + cfg.highlightColor + ';color:white;border-radius:.15em'
-        : current ? 'text-decoration:underline;text-decoration-color:' + cfg.highlightColor + ';text-underline-offset:.16em'
-        : '';
-      return '<span style="visibility:' + (index <= active ? 'visible' : 'hidden') + ';' + style + '">' + escapeHtml(word) + '</span>' + (text === AUDIOGRAM_SAMPLE && [2, 4, 6].includes(index) ? '<br>' : '');
+      let style = '';
+      if (current && cfg.captionMotion === 'highlight') style = 'background:' + cfg.highlightColor + ';color:white;border-radius:.15em';
+      if (current && cfg.captionMotion === 'underline') style = 'text-decoration:underline;text-decoration-color:' + cfg.highlightColor + ';text-underline-offset:.16em';
+      if (current && cfg.captionMotion === 'color') style = 'color:' + cfg.highlightColor;
+      const visible = cfg.captionMotion !== 'reveal' || index <= active;
+      return '<span style="visibility:' + (visible ? 'visible' : 'hidden') + ';' + style + '">' + escapeHtml(word) + '</span>' + (text === AUDIOGRAM_SAMPLE && [2, 4, 6].includes(index) ? '<br>' : '');
     }).join(' ');
   }
 
@@ -481,6 +489,8 @@
     for (const [key, fallback] of Object.entries({textColor:'#fff7f2', highlightColor:merged.accentColor, waveColor:merged.accentColor, inactiveColor:'#141420'})) {
       merged[key] = /^#[0-9a-f]{6}$/i.test(appearance[key]) ? appearance[key] : fallback;
     }
+    const captionMotions = ['highlight', 'underline', 'color', 'reveal', 'none'];
+    merged.captionMotion = captionMotions.includes(appearance.captionMotion) ? appearance.captionMotion : 'highlight';
     merged.textEntrance = appearance.textEntrance ?? true;
     merged.textExit = appearance.textExit ?? false;
     const srcSpeakers = Array.isArray(cfg && cfg.speakers) && cfg.speakers.length ? cfg.speakers : base.speakers;
@@ -1436,6 +1446,11 @@
       <button type="button" class="rm-preset-play" id="pss-play-style">Play preview</button>
       ${Object.entries({textColor:'Text color', highlightColor:'Highlight color', waveColor:'Waveform color', inactiveColor:'Inactive speaker tint'}).map(([key, label]) =>
         `<label>${label} <input type="color" data-style-appearance="${key}" value="${cfg[key]}"></label>`).join('')}
+      ${['audiogram','transcript'].includes(cfg.podcastStyle) ? `<label>Caption motion
+        <select data-style-appearance="captionMotion">
+          ${Object.entries({highlight:'Moving highlight', underline:'Moving underline', color:'Moving text color', reveal:'Reveal word by word', none:'None'}).map(([key, label]) =>
+            `<option value="${key}" ${cfg.captionMotion === key ? 'selected' : ''}>${label}</option>`).join('')}
+        </select></label>` : ''}
       <label><input type="checkbox" data-style-appearance="textEntrance" ${cfg.textEntrance ? 'checked' : ''}> Text fade in</label>
       <label><input type="checkbox" data-style-appearance="textExit" ${cfg.textExit ? 'checked' : ''}> Text fade out</label>
       <label>Show name <input id="pss-show-name" value="${escapeHtml(cfg.showName)}"></label>
