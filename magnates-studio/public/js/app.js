@@ -27697,6 +27697,22 @@ const EFFECT_TEMPLATES_DATA = [
     secondaryImage: ''
   },
   {
+    id: 'stop-motion-collage',
+    title: 'Stop-Motion Paper & Tape Collage',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    libraryKind: 'scene',
+    badge: 'NEW • 12FPS STOP-MOTION',
+    difficulty: '1-Click',
+    timeToApply: '6 sec',
+    duration: 6.0,
+    previewGradient: 'linear-gradient(135deg, #242528 0%, #151618 100%)',
+    description: '12fps stop-motion paper collage with torn deckle-edge photo, masking tape strips, newspaper clippings, and animated ink/marker callouts.',
+    tags: ['Stop-Motion', 'Paper Collage', 'Masking Tape', '12fps', 'Documentary', 'Zine', '16:9', '9:16'],
+    defaultImage: '/stop_motion_collage_thumb.jpg',
+    secondaryImage: ''
+  },
+  {
     id: 'jani-spin-flash-glitch-reveal',
     title: 'Circular Spin',
     category: '3D Spatial',
@@ -31245,6 +31261,7 @@ BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
 BRIDGED_HOVER_TEMPLATE_IDS.add('vintage-film-burn');
 BRIDGED_HOVER_TEMPLATE_IDS.add('horizontal-scene-reveal');
 BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-speaker-split');
+BRIDGED_HOVER_TEMPLATE_IDS.add('stop-motion-collage');
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }
@@ -37909,6 +37926,15 @@ function openTopTemplateCustomizer(tpl) {
         const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
         if (stage) window.tplMountPodcastSpeakerSplitStage(stage, pssData);
       }
+    } else if (tpl.id === 'stop-motion-collage') {
+      topCustomizerState.primaryUrl = '/ceo_portrait_cutout.jpg';
+      topCustomizerState.secondaryUrl = '';
+      topCustomizerState.originalPhotoUrl = '/ceo_portrait_cutout.jpg';
+      if (typeof window.tplMountStopMotionCollageStage === 'function') {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const smcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
+        if (stage) window.tplMountStopMotionCollageStage(stage, smcData);
+      }
     } else if (tpl.id === 'jani-spin-flash-glitch-reveal') {
       topCustomizerState.primaryUrl = '/interview_cutin_cinematic.jpg';
       topCustomizerState.secondaryUrl = '/cinematic_split_scene.jpg';
@@ -39746,6 +39772,18 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Stop-Motion Paper & Tape Collage
+  if (tplId === 'stop-motion-collage') {
+    const smcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('stop-motion-collage') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountStopMotionCollageStage === 'function') {
+      window.tplMountStopMotionCollageStage(stage, smcData);
+    }
+    return;
+  }
+
   // 3D Object Templates (Aether3D Studio)
   if (tplId === '3d-object-templates') {
     const a3dData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('3d-object-templates') : {};
@@ -41202,6 +41240,14 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-speaker-split') : {};
       window.stepPodcastSpeakerSplitAnimation(stage, 'podcast-speaker-split', localSceneT, pssData);
+    }
+  }
+
+  if (tplId === 'stop-motion-collage') {
+    if (typeof window.stepStopMotionCollageAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const smcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('stop-motion-collage') : {};
+      window.stepStopMotionCollageAnimation(stage, 'stop-motion-collage', localSceneT, smcData);
     }
   }
 

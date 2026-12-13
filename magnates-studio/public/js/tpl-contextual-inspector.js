@@ -578,6 +578,10 @@
     'podcast-speaker-split': (typeof window !== 'undefined' && typeof window.getPodcastSpeakerSplitDefaultConfig === 'function')
       ? window.getPodcastSpeakerSplitDefaultConfig()
       : { type: 'podcast-speaker-split', aspectMode: '16:9', theme: 'dark-studio', speakerCount: 2, activeSpeakerIndex: 'auto', duration: 6.0 },
+    // 0a-2. Stop-Motion Paper & Tape Collage
+    'stop-motion-collage': (typeof window !== 'undefined' && typeof window.getStopMotionCollageDefaultConfig === 'function')
+      ? window.getStopMotionCollageDefaultConfig()
+      : { type: 'stop-motion-collage', aspectMode: '16:9', theme: 'charcoal-zine', fpsMode: 12, duration: 6.0 },
     // 0b. 3D Object Templates (Aether3D Studio)
     '3d-object-templates': (typeof window !== 'undefined' && typeof window.getAether3DObjectsDefaultConfig === 'function')
       ? window.getAether3DObjectsDefaultConfig()
@@ -1842,7 +1846,7 @@
     'money', 'glitch', 'wealth', 'ticker', 'candle', 'compound', 'bloom', 'inflation',
     'snowball', 'pie', 'countdown', 'redcircle', 'chart', 'comic', 'bearbull',
     'cryptowallet', 'realestate', 'creditscore', 'budget', 'crash', 'dividend',
-    'supplydemand', 'kinetic', 'headline-fly', 'newspaper-3d', 'podcast-speaker-split'
+    'supplydemand', 'kinetic', 'headline-fly', 'newspaper-3d', 'podcast-speaker-split', 'stop-motion-collage'
   ]);
   window.NON_FULLSCREEN_BG_TEMPLATES = NON_FULLSCREEN_BG_TEMPLATES;
 
@@ -9480,6 +9484,18 @@
       }
       return;
     }
+    if (tplId === 'stop-motion-collage') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (!stage.querySelector('#smc-stage-root') && typeof window.tplMountStopMotionCollageStage === 'function') {
+          window.tplMountStopMotionCollageStage(stage, data);
+        }
+        if (typeof window.stepStopMotionCollageAnimation === 'function') {
+          window.stepStopMotionCollageAnimation(stage, tplId, 1.9, data);
+        }
+      }
+      return;
+    }
     if (tplId === '3d-object-templates') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -12088,6 +12104,27 @@
         const data = window.tplGetContextualData(tplId);
         if (typeof window.tplBuildPodcastSpeakerSplitInspector === 'function') {
           window.tplBuildPodcastSpeakerSplitInspector(container, data);
+        }
+      }
+      return;
+    }
+    if (tplId === 'stop-motion-collage') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) {
+        container.style.display = 'flex';
+        if (stdLayers) stdLayers.style.display = 'none';
+        if (wrapPrim) wrapPrim.style.display = 'none';
+        if (wrapSec) wrapSec.style.display = 'none';
+        if (wrapText) wrapText.style.display = 'none';
+        const data = window.tplGetContextualData(tplId);
+        if (typeof window.tplBuildStopMotionCollageInspector === 'function') {
+          window.tplBuildStopMotionCollageInspector(container, data);
         }
       }
       return;
