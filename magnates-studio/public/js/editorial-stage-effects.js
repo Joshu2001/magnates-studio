@@ -383,7 +383,34 @@
   const skyParcels = [
     [.232,.342,0,.102], [.352,.769,.009,.098], [.646,.410,.005,.096], [.785,.739,0,.108]
   ];
+  const skyStoryAssets = '/assets/sky-drop/scenarios/';
+  const skyScenarios = {
+    'Sky Drop Report': {},
+    'The 6 A.M. Recall': {
+      skyBackdrop: skyStoryAssets+'fog.webp', skyReader: skyStoryAssets+'investigator.webp',
+      skyParcel: skyStoryAssets+'notice.webp', skyTitle:'THE 6 A.M.', skyBrand:'RECALL',
+      skyPaperHeadline:'SAFETY NOTICE | HALT SHIPMENTS', skyCounterLabel:'UNITS RECALLED',
+      skyCountFrom:0, skyCountTo:84000, skyLabelA:'RECALL', skyLabelB:'CLEARED',
+      skyColorA:'#d96b41', skyColorB:'#5d9697', skyValueA:68, skyValueB:32,
+      skyReaderX:.72, skyReaderY:.59, skyReaderSize:.86,
+      skyInDirection:'Right', skyOutDirection:'Left', skyInBlur:.75
+    },
+    'The Storage Breakthrough': {
+      skyBackdrop: skyStoryAssets+'lab.webp', skyReader: skyStoryAssets+'engineer.webp',
+      skyParcel: skyStoryAssets+'cell.webp', skyTitle:'THE STORAGE', skyBrand:'BREAKTHROUGH',
+      skyPaperHeadline:'FIELD TEST | CAPACITY DOUBLED', skyCounterLabel:'HOURS TESTED',
+      skyCountFrom:0, skyCountTo:12000, skyLabelA:'PROTOTYPE', skyLabelB:'BASELINE',
+      skyColorA:'#168cb9', skyColorB:'#657191', skyValueA:72, skyValueB:36,
+      skyReaderX:.72, skyReaderY:.64, skyReaderSize:.78,
+      skyInDirection:'Up', skyOutDirection:'Right', skyInBlur:.55
+    }
+  };
   const skyDropFields = [
+    ['skyScenario','Story scenario',Object.keys(skyScenarios)],
+    ['skyReaderLook','Character look',['Natural','Dark silhouette']],
+    ['skyPunchMode','Zoom punch',['Off','On']],
+    range('skyPunchStart','Zoom punch starts',0,.95,.306,.001),
+
     ['skyTitle','Opening headline','WHAT HAPPENED'], ['skyBrand','Brand line','TO TEMU?'],
     ['skyPaperHeadline','Newspaper headline','THE MOST | DOWNLOADED APP | ON EARTH'],
     ['skyCounterLabel','Counter label','MONTHLY USERS'],
@@ -393,7 +420,7 @@
     range('skyRevenueFrom','Revenue starting value',0,999,25,1),
     range('skyRevenueTo','Revenue final value',0,999,62,1),
     ['skyTextColor','Headline and counter color','#ffffff'],
-    photo('skyBackdrop','Replace sky'), photo('skyReader','Replace seated reader'), photo('skyParcel','Replace parachute and parcel'),
+    photo('skyBackdrop','Replace background'), photo('skyReader','Replace character'), photo('skyParcel','Replace falling prop'),
     photo('skyNewspaperLogo','Replace newspaper logo'),
     ['skyNewspaperBrand','Newspaper logo',['Default','Custom','Hidden']],
     photo('skyLogoA','Replace first company logo'), photo('skyLogoB','Replace second company logo'),
@@ -410,7 +437,7 @@
     range('skyReaderMotionBlur','Reader motion blur amount',0,2,1.0,.05),
     range('skyReaderX','Reader horizontal position',0,1,.542),range('skyReaderY','Reader vertical position',0,1,.763),
     range('skyReaderSize','Reader scale',.35,1.8,1.13), range('skyZoom','Newspaper camera punch',1,2.5,1.56),
-    range('skySway','Paper sway',0,12,1.2,.2),
+    range('skySway','Character sway',0,12,0,.2),
     range('skyPaperX','Headline position on paper X',0,1,.49), range('skyPaperY','Headline position on paper Y',0,1,.30),
     range('skyPaperSize','Newspaper text size',.015,.09,.027), range('skyPaperAngle','Newspaper text angle',-45,45,-16,1),
     ...skyMotionFields('skyOpening','Opening text','None',.02,.11,.10),
@@ -4070,7 +4097,7 @@
     const whipM = { x: 0, y: 0, dx: 0, dy: h * speedBlur * 0.11, soft: false };
     skyWhip(ctx, whipM, layer => {
       skyPicture(layer, c.skyParcel || '/assets/sky-drop/parcel.webp', -width / 2, -height / 2, width, height);
-      if (c.skyLabelA) title(layer, c.skyLabelA, 0, height * 0.35, height * 0.068, '#fff', width * 0.45);
+      if (!c.skyParcel && c.skyLabelA) title(layer, c.skyLabelA, 0, height * 0.35, height * 0.068, '#fff', width * 0.45);
     });
     ctx.restore();
   }
@@ -4101,7 +4128,8 @@
     const readerOut=skyMotion('skyOut',c,time,w,h,true);
     const counter=skyMotion('skyCounter',c,time,w,h);
     const statsFocus=smooth(clamp((time - 0.635) / 0.028));
-    const punch=smooth(clamp((time - 0.306) / 0.019));
+    const alternateStory = Boolean(c.skyScenario && c.skyScenario !== 'Sky Drop Report');
+    const punch = c.skyPunchMode === 'On' ? smooth(clamp((time - (c.skyPunchStart ?? .306)) / .009)) : 0;
     const skyWhipT=smooth(clamp((time - 0.562) / 0.058));
     const skyZoom = 1 + 0.14 * punch * (1 - skyWhipT);
 
@@ -4124,11 +4152,17 @@
     if (c.skyBackdrop) {
       const skyImg = loadImage(c.skyBackdrop);
       if (skyImg?.naturalWidth) {
+        if (alternateStory) {
+          const scale = Math.max(w / skyImg.naturalWidth, h / skyImg.naturalHeight) * 1.08;
+          const bw = skyImg.naturalWidth * scale, bh = skyImg.naturalHeight * scale;
+          ctx.drawImage(skyImg,(w-bw)/2,(h-bh)/2 + h*.025*skyWhipT,bw,bh);
+        } else {
         const tileH = w * (skyImg.naturalHeight / skyImg.naturalWidth);
         const scrollY = h * (c.skyDrift * time * 0.12 + skyWhipT * 0.78);
         const offY = ((scrollY % tileH) + tileH) % tileH;
         ctx.drawImage(skyImg, 0, offY - tileH, w, tileH);
         ctx.drawImage(skyImg, 0, offY, w, tileH);
+        }
       }
     } else {
       const layers = [
@@ -4198,8 +4232,7 @@
 
     // 4. Seated reader (wide settled shot 2.6s-3.7s -> snappy camera punch 3.7s-3.9s -> stays zoomed until 6.74s exit)
     if (readerIn.p && readerOut.p<1) {
-      const slowDrift = 1 + 0.06 * smooth(clamp((time - 0.35) / 0.21));
-      const zoom = (1 + (c.skyZoom - 1) * punch) * (punch > 0.5 ? slowDrift : 1);
+      const zoom = 1 + (c.skyZoom - 1) * punch;
       const size = h * c.skyReaderSize * zoom;
       const src = c.skyReader || '/assets/sky-drop/reader-neutral.webp';
       const asset = loadImage(src);
@@ -4213,6 +4246,7 @@
         layer.save();
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
         if (c.skyShadow && !isTrail) {
+          if (c.skyReaderLook === 'Dark silhouette') layer.filter = 'brightness(.045)';
           const spread = (c.skyShadowSpread ?? 12) * h / 540;
           const sx = c.skyShadowX * h / 540;
           const sy = c.skyShadowY * h / 540;
@@ -4231,7 +4265,16 @@
         layer.restore();
         layer.save();
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
+        layer.save();
+        if (c.skyReaderLook === 'Dark silhouette') {
+          layer.filter = (layer.filter === 'none' ? '' : layer.filter + ' ') + 'brightness(.045)';
+        }
         skyPicture(layer,src,-width/2,-size*.51,width,size);
+        layer.restore();
+        if (alternateStory) {
+          layer.restore();
+          return;
+        }
         const paper=skyMotion('skyPaper',c,time,w,h);
         const newspaperLogo = c.skyNewspaperBrand === 'Hidden' ? '' :
           c.skyNewspaperLogo || (c.skyNewspaperBrand === 'Custom' ? '' : brand);
@@ -4293,6 +4336,21 @@
       ctx.restore();
     }
 
+    if (alternateStory && readerIn.p > .98 && readerOut.p < .15) {
+      const reveal = skyMotion('skyPaper',c,time,w,h).p;
+      const lines = c.skyPaperHeadline.split('|');
+      ctx.save();
+      ctx.globalAlpha = smooth(clamp(reveal*3)) * (1-readerOut.p/.15);
+      ctx.fillStyle = 'rgba(8,14,22,.82)';
+      ctx.fillRect(w*.065,h*.36,w*.41,h*.25);
+      ctx.fillStyle = c.skyColorA;
+      ctx.fillRect(w*.065,h*.36,w*.008,h*.25);
+      lines.forEach((line,i) => {
+        skyWordsFade(ctx,line.trim(),w*.09,h*(.43+i*.105),h*.065,c.skyTextColor,w*.36,reveal,'left',false);
+      });
+      ctx.restore();
+    }
+
     // 5. Two-stage comparison bars (rise 6.2s-6.85s -> camera tilt pushes Amazon down 6.85s-7.4s -> settle & DOF blur 7.5s-7.85s)
     const camFollowIn = smooth(clamp((time - 0.568) / 0.032));
     const camFollowOut = smooth(clamp((time - 0.618) / 0.032));
@@ -4342,7 +4400,7 @@
       if (labelP > 0) {
         skyWordsFade(ctx, c.skyCounterLabel, w * 0.890, h * 0.405, h * 0.152, c.skyTextColor, w * 0.774, labelP, 'right', true);
       }
-      if (revP > 0) {
+      if (!alternateStory && revP > 0) {
         const revVal = Math.round((c.skyRevenueFrom ?? 25) + ((c.skyRevenueTo ?? 62) - (c.skyRevenueFrom ?? 25)) * smooth(revP));
         const revText = `$${revVal} ${c.skyRevenueLabel || 'BILLION+'}`;
         ctx.save();
@@ -4522,5 +4580,5 @@
     }
     ctx.restore();
   }
-  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming, sampleLight, lighthouseLight, lightAngle};
+  window.EditorialStage = {fields, draw, previewImage, isTypewriter, paperTiming, sampleLight, lighthouseLight, lightAngle, skyScenarios};
 })();

@@ -159,7 +159,8 @@
       draft = {...draft, travelMode:'Recorded path'};
     }
     const alternate = id==='subject-25d-parallax' && draft.scenario==='Testimony reveal'
-      ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'} : {};
+      ? {title:'THE PRICE',subtitle:'OF SILENCE',stamp:'DESPERATE'}
+      : id==='sky-drop-report' ? (window.EditorialStage.skyScenarios[draft.skyScenario] || {}) : {};
     return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
       [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)])),
     { flyLayers:draft.flyLayers, flyKeys:draft.flyKeys, viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
@@ -1670,6 +1671,16 @@
           reader.readAsDataURL(file);
           return;
         }
+        if (id === 'sky-drop-report' && key === 'skyScenario') {
+          window.tplSetContextualData(id, {motionEffect:{skyScenario:input.value}});
+          const replacement = document.createElement('div');
+          inspector(id, replacement);
+          panel.replaceWith(replacement.firstElementChild);
+          const stage = document.getElementById('tpl-modal-preview-stage');
+          step(stage,id,0);
+          window.replayCustomizerMotion?.();
+          return;
+        }
         current[key] = input.type === 'range' ? Number(input.value) : input.value;
         const patch = {[key]: current[key]};
         if (isFlythrough && key === 'travelMode') {
@@ -1728,12 +1739,13 @@
       });
       label.append(value, input);
       const isTrailPreview = id === 'onion-skin-motion-trail' && key === 'scene';
-      if (isTrailPreview || (id==='paper-cutout-transitions' && key==='paperMotion')) {
+      const isSkyPreview = id === 'sky-drop-report' && key === 'skyScenario';
+      if (isSkyPreview || isTrailPreview || (id==='paper-cutout-transitions' && key==='paperMotion')) {
         const preview=document.createElement('canvas');
         preview.width=256;
         preview.height=144;
         preview.style.cssText='display:block;width:100%;height:105px;object-fit:contain';
-        preview.setAttribute('aria-label', isTrailPreview ? 'Preview of the subject and ghost frames' : 'Animated preview of the selected cutout and motion');
+        preview.setAttribute('aria-label', isSkyPreview ? 'Selected story preview' : isTrailPreview ? 'Preview of the subject and ghost frames' : 'Animated preview of the selected cutout and motion');
         const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
         const ctx=preview.getContext('2d');
         let lastFrame=-Infinity;
@@ -1745,7 +1757,7 @@
             const stage = document.getElementById('tpl-modal-preview-stage');
             const effect = stage?.querySelector('.motion-template-effect');
             const duration = isTrailPreview && c.scene === 'Video footage'
-              ? Number(effect?.dataset.duration || 3) : sceneDuration(id,isTrailPreview ? 3 : 1);
+              ? Number(effect?.dataset.duration || 3) : sceneDuration(id,isSkyPreview ? 12 : isTrailPreview ? 3 : 1);
             const time = isTrailPreview && c.scene === 'Video footage'
               ? Number(effect?.dataset.time || 0)
               : reducedMotion.matches ? duration*.57 : Math.min(duration,(now/1000)%(duration+.45));
@@ -1900,7 +1912,8 @@
           caption.style.gridColumn = '1 / -1';
           input.style.cssText += ';min-width:0;width:100%';
         }
-        reset.hidden = !current[key];
+        reset.hidden = id === 'sky-drop-report'
+          ? !window.tplGetContextualData(id)?.motionEffect?.[key] : !current[key];
         input.addEventListener('change', () => { reset.hidden = !input.files?.length; });
         reset.addEventListener('click', () => {
           const draft = {...(window.tplGetContextualData(id)?.motionEffect || {})};
