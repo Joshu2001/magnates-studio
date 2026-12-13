@@ -94,71 +94,173 @@
     factcheck: 'Podcast PiP Fact-Check Cutaway'
   };
 
-  function applyPodcastStyle(root, cfg, time) {
+  const PODCAST_LAYOUTS = {
+    focus: {media: [[0, 0, 43, 100], [43, 0, 57, 100]], title: [52, 75, 43, 22]},
+    audiogram: {media: [[0, 0, 100, 100]], title: [49, 16, 46, 56], wave: [6, 79, 88, 12]},
+    quote: {media: [[0, 0, 54, 100]], title: [52, 15, 43, 72], serif: true},
+    context: {media: [[34, 0, 66, 100]], title: [6, 19, 40, 67]},
+    reaction: {media: [[0, 0, 100, 100], [72, 7, 23, 38]], accentFrame: true},
+    chapter: {media: [[0, 0, 100, 100]], title: [16, 13, 68, 74], centered: true, serif: true},
+    question: {media: [[0, 0, 50, 49], [50, 51, 50, 49]], title: [53, 3, 43, 44], secondary: [5, 54, 42, 42]},
+    guest: {media: [[0, 0, 100, 100]], title: [8, 63, 74, 30], serif: true},
+    takeaways: {media: [[0, 0, 46, 100]], title: [50, 10, 45, 80]},
+    transcript: {media: [[0, 0, 100, 100]], title: [8, 70, 84, 24], centered: true},
+    pullQuote: {media: [[0, 0, 58, 100]], title: [52, 12, 43, 77], serif: true},
+    teaser: {media: [[0, 0, 62, 100]], title: [54, 10, 41, 57], wave: [55, 74, 38, 12]},
+    remote: {media: [[2, 3, 61, 84], [73, 13, 17, 38]], title: [65, 55, 33, 25], wave: [70, 51, 24, 5]},
+    launch: {media: [[48, 0, 52, 100]], title: [6, 8, 53, 84], serif: true},
+    factcheck: {media: [[0, 0, 100, 100], [70, 7, 25, 37]], title: [7, 65, 62, 26], accentFrame: true}
+  };
+
+  function positionPodcastElement(element, box) {
+    const [left, top, width, height] = box;
+    Object.assign(element.style, {position:'absolute', left:left+'%', top:top+'%', width:width+'%', height:height+'%'});
+  }
+
+  function mountPodcastComposition(container, cfg, layout) {
+    const root = document.createElement('div');
+    root.id = 'pss-stage-root';
+    root.dataset.podcastComposition = cfg.podcastStyle;
+    root.style.cssText = 'position:absolute;inset:0;overflow:hidden;container-type:size;background:#110d17;color:#fff7f2;font-family:Inter,system-ui,sans-serif';
     const style = cfg.podcastStyle;
-    if (!style || style === 'split') return;
-    const columns = [...root.querySelectorAll('.pss-speaker-col')];
-    const first = columns[0];
-    if (!first) return;
-    const grid = first.parentElement;
-    const active = resolveActiveIndex(cfg, time);
-    const paired = ['focus', 'reaction', 'remote', 'question'].includes(style);
-    const inset = style === 'reaction' || style === 'factcheck';
-    const copy = {
-      quote: [cfg.captionText, cfg.speakers[1].handle],
-      context: [cfg.topicPillText, cfg.showName],
-      chapter: [cfg.topicPillText, cfg.episodeDetail],
-      question: [cfg.topicPillText, cfg.captionText],
-      guest: [cfg.speakers[1].handle, cfg.speakers[1].role],
-      takeaways: [cfg.topicPillText, cfg.captionText],
-      pullQuote: [cfg.captionText, cfg.showName + ' · ' + cfg.episodeDetail],
-      teaser: [cfg.captionText, cfg.showName],
-      launch: [cfg.topicPillText, cfg.showName + ' · ' + cfg.episodeDetail],
-      factcheck: [cfg.topicPillText, cfg.episodeDetail]
-    }[style];
-    const featured = ['guest', 'quote', 'pullQuote', 'launch'].includes(style) ? 1 : active;
-    grid.style.position = 'relative';
-    columns.forEach((column, index) => {
-      column.hidden = !(paired || (style === 'factcheck' && index < 2) || index === featured);
-      column.style.display = column.hidden ? 'none' : 'flex';
-      column.style.flex = style === 'focus' && index === active ? '1.6' : '1';
-      const pictureInPicture = inset && index !== (style === 'factcheck' ? 0 : active);
-      column.style.position = pictureInPicture ? 'absolute' : 'relative';
-      column.style.width = pictureInPicture ? '30%' : '';
-      column.style.right = pictureInPicture ? '2%' : '';
-      column.style.top = pictureInPicture ? '4%' : '';
-      column.style.zIndex = pictureInPicture ? '2' : '';
-      if (style === 'chapter') column.style.filter = 'blur(5px) brightness(.45)';
-    });
-    const pill = root.querySelector('#pss-topic-pill');
-    if (pill) pill.hidden = !!copy;
-    const caption = root.querySelector('#pss-captions');
-    if (caption) caption.hidden = !!copy;
-    if (!copy) return;
-    let panel = root.querySelector('[data-podcast-copy]');
-    if (!panel) {
-      panel = document.createElement('div');
-      panel.dataset.podcastCopy = '';
-      panel.style.cssText = 'position:absolute;z-index:8;pointer-events:none;color:white;display:grid;gap:.45em;padding:3%;overflow-wrap:anywhere;container-type:normal';
-      const title = document.createElement('strong');
-      title.style.cssText = 'font-size:clamp(11px,5cqw,62px);line-height:1.08';
-      const detail = document.createElement('span');
-      detail.style.cssText = 'font-size:clamp(8px,2.5cqw,24px);white-space:pre-line';
-      panel.append(title, detail);
-      root.style.containerType = 'inline-size';
-      root.append(panel);
+    const guestFirst = ['quote', 'pullQuote', 'launch', 'guest'].includes(style);
+    const preview = container.hasAttribute('data-podcast-preview');
+    if (style === 'remote') {
+      const card = document.createElement('div');
+      positionPodcastElement(card, [65, 6, 33, 80]);
+      card.style.cssText += ';border-radius:2cqw;border:1px solid #a679b680;background:linear-gradient(145deg,#21152c,#382424)';
+      root.append(card);
     }
-    const centered = style === 'chapter';
-    const lateral = ['quote', 'context', 'takeaways', 'pullQuote', 'launch'].includes(style);
-    panel.style.inset = centered ? '25% 10% auto' : lateral ? 'auto 5% 12% 45%' : 'auto 6% 8%';
-    panel.style.textAlign = centered ? 'center' : 'left';
-    panel.style.background = centered ? 'transparent' : 'rgba(13,11,23,.86)';
-    panel.style.borderInlineStart = centered ? 'none' : '3px solid ' + cfg.accentColor;
-    panel.firstChild.textContent = copy[0];
-    panel.lastChild.textContent = style === 'takeaways'
-      ? copy[1].split('|').slice(0, 1 + Math.floor(time / Math.max(.5, cfg.duration / 3))).map(line => '• ' + line.trim()).join('\n')
-      : copy[1];
-    panel.style.opacity = String(Math.min(1, .15 + time * 3));
+    const media = layout.media.map((box, index) => {
+      const speaker = cfg.speakers[guestFirst ? 1 : index];
+      const frame = document.createElement('div');
+      positionPodcastElement(frame, box);
+      frame.style.overflow = 'hidden';
+      if (index === 1 && layout.accentFrame) {
+        frame.style.border = '2px solid ' + cfg.accentColor;
+        frame.style.borderRadius = '8px';
+      }
+      const avatar = style === 'remote' && index === 1;
+      if (avatar) { frame.style.borderRadius = '50%'; frame.style.border = '2px solid ' + cfg.accentColor; }
+      const asset = document.createElement(speaker.mediaType === 'video' && !avatar ? 'video' : 'img');
+      asset.src = avatar && speaker.mediaType === 'video' ? '/assets/podcast-split/guest.jpg' : speaker.src;
+      asset.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
+      if (asset.tagName === 'VIDEO') {
+        asset.muted = preview || speaker.muted !== false;
+        asset.playsInline = true;
+        asset.preload = 'auto';
+      }
+      if (style === 'chapter') asset.style.filter = 'blur(4px) brightness(.49)';
+      frame.append(asset);
+      root.append(frame);
+      return frame;
+    });
+    const shade = document.createElement('div');
+    shade.style.cssText = 'position:absolute;inset:0;pointer-events:none';
+    const rightCopy = ['audiogram','quote','pullQuote','teaser','takeaways'].includes(style);
+    if (rightCopy) shade.style.background = 'linear-gradient(90deg,transparent 30%,#110d17 62%)';
+    if (['context','launch'].includes(style)) shade.style.background = 'linear-gradient(90deg,#110d17 35%,transparent 70%)';
+    if (['guest','transcript','focus','factcheck'].includes(style)) shade.style.background = 'linear-gradient(0deg,#110d17e8,transparent 50%)';
+    root.append(shade);
+    const addCopy = (box, kicker, title, detail) => {
+      const wrap = document.createElement('div');
+      positionPodcastElement(wrap, box);
+      wrap.style.cssText += ';display:flex;flex-direction:column;justify-content:center;gap:2cqh;overflow:hidden';
+      if (layout.centered) wrap.style.textAlign = 'center';
+      const heading = document.createElement('strong');
+      heading.style.cssText = 'font-size:4.65cqw;line-height:1.05;font-weight:750;overflow-wrap:anywhere';
+      if (layout.serif) heading.style.cssText += ';font-family:Georgia,serif;font-weight:500';
+      if (style === 'pullQuote' || style === 'teaser') heading.style.fontStyle = 'italic';
+      if (style === 'transcript') heading.style.fontSize = '3.8cqw';
+      const label = document.createElement('span');
+      label.style.cssText = 'font-size:1.55cqw;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e1bbff';
+      const footer = document.createElement('span');
+      footer.style.cssText = 'font-size:2cqw;line-height:1.2;white-space:pre-line';
+      label.textContent = kicker;
+      heading.textContent = title;
+      if (['pullQuote', 'teaser', 'launch'].includes(style)) {
+        const words = title.trim().split(/\s+/);
+        const emphasized = document.createElement('em');
+        emphasized.textContent = words.splice(-Math.min(words.length, style === 'pullQuote' ? 1 : 3)).join(' ');
+        emphasized.style.color = style === 'pullQuote' ? '#160b20' : '#ffc47d';
+        if (style === 'pullQuote') emphasized.style.background = '#bf7de5';
+        heading.replaceChildren(words.join(' ') + ' ', emphasized);
+      }
+      footer.textContent = detail;
+      if (kicker) wrap.append(label);
+      wrap.append(heading);
+      if (detail) wrap.append(footer);
+      root.append(wrap);
+      return heading;
+    };
+    const guest = cfg.speakers[1];
+    const copy = {
+      focus: ['', guest.handle, guest.role],
+      audiogram: [cfg.showName, cfg.captionText, cfg.episodeDetail],
+      quote: ['', '“' + cfg.captionText + '”', '— ' + guest.handle],
+      context: [cfg.showName, cfg.topicPillText, 'with ' + guest.handle],
+      chapter: [cfg.episodeDetail, cfg.topicPillText, ''],
+      question: ['Q', cfg.topicPillText, ''],
+      guest: ['', guest.handle, guest.role],
+      takeaways: ['Key takeaways', cfg.captionText, ''],
+      transcript: ['', cfg.captionText, ''],
+      pullQuote: ['', '“' + cfg.captionText + '”', cfg.showName + '\n' + cfg.episodeDetail],
+      teaser: ['', cfg.captionText, ''],
+      remote: ['Guest audio', guest.handle, cfg.showName],
+      launch: [cfg.showName + ' · New episode', cfg.topicPillText, cfg.episodeDetail],
+      factcheck: ['Fact check', cfg.topicPillText, cfg.episodeDetail]
+    };
+    const heading = layout.title ? addCopy(layout.title, ...copy[style]) : null;
+    if (style === 'remote') {
+      const footer = document.createElement('div');
+      footer.style.cssText = 'position:absolute;left:3%;bottom:4%;font-size:2cqw;font-weight:650;color:#f5e8ff';
+      footer.textContent = cfg.showName + '  ·  ' + cfg.episodeDetail;
+      root.append(footer);
+    }
+    if (layout.secondary) addCopy(layout.secondary, 'A', cfg.captionText, '');
+    const bars = [];
+    if (layout.wave) {
+      const wave = document.createElement('div');
+      positionPodcastElement(wave, layout.wave);
+      wave.style.cssText += ';display:flex;align-items:center;gap:2%';
+      for (let i = 0; i < 35; i++) {
+        const bar = document.createElement('i');
+        bar.style.cssText = 'flex:1;border-radius:5px;background:' + (i < 22 ? cfg.accentColor : '#f6b664');
+        wave.append(bar);
+        bars.push(bar);
+      }
+      root.append(wave);
+    }
+    root.stepPodcast = (time) => {
+      const active = resolveActiveIndex(cfg, time);
+      media.forEach((frame, index) => {
+        if (style === 'focus') frame.style.opacity = index === active ? '1' : '.65';
+        const video = frame.querySelector('video');
+        if (video?.readyState >= 2 && Number.isFinite(video.duration) && video.duration > 0) {
+          const target = time % video.duration;
+          if (Math.abs(video.currentTime - target) > .08) video.currentTime = target;
+        }
+      });
+      if (style === 'focus') heading.textContent = cfg.speakers[active].handle;
+      if (style === 'transcript') heading.innerHTML = buildCaptionHtml(cfg.captionText, time / Math.max(.5, cfg.duration), cfg.accentColor, '#fff7f2', 'word');
+      if (style === 'takeaways') {
+        heading.style.fontSize = '3.4cqw';
+        heading.style.whiteSpace = 'pre-line';
+        heading.textContent = cfg.captionText.split('|').slice(0, 1 + Math.floor(time * 1.5)).map(line => '• ' + line.trim()).join('\n');
+      }
+      bars.forEach((bar, i) => { bar.style.height = computeWaveBarHeight(i, bars.length, time, cfg.waveformSensitivity, null) + '%'; });
+    };
+    container.replaceChildren(root);
+    root.stepPodcast(0);
+    if (container.id !== 'tpl-modal-preview-stage' && !preview) {
+      const start = performance.now();
+      const tick = (now) => {
+        if (!root.isConnected) return;
+        root.stepPodcast(((now - start) / 1000) % Math.max(.5, cfg.duration));
+        requestAnimationFrame(tick);
+      };
+      requestAnimationFrame(tick);
+    }
   }
 
   function getDefaultConfig() {
@@ -396,6 +498,11 @@
   function tplMountPodcastSpeakerSplitStage(container, customData) {
     if (!container) return;
     const cfg = cloneConfig(customData || getLiveData());
+    const layout = PODCAST_LAYOUTS[cfg.podcastStyle];
+    if (layout) {
+      mountPodcastComposition(container, cfg, layout);
+      return;
+    }
     const theme = THEMES[cfg.theme] || THEMES['dark-studio'];
     const accent = cfg.accentColor || theme.defaultAccent;
     const isVertical = cfg.aspectMode === '9:16';
@@ -701,7 +808,7 @@
     }
 
     container.appendChild(root);
-    applyPodcastStyle(root, cfg, 0);
+
 
     // Live hover preview animation loop when mounted outside the modal editor
     if (!isModalStage && !isStylePreview && typeof window.requestAnimationFrame === 'function') {
@@ -829,6 +936,7 @@
     if (!stage) return;
     const root = stage.querySelector('#pss-stage-root');
     if (!root) return;
+    if (root.stepPodcast) { root.stepPodcast(t); return; }
 
     const cfg = cloneConfig(customData || getLiveData());
     const theme = THEMES[cfg.theme] || THEMES['dark-studio'];
@@ -1177,8 +1285,8 @@
       `<option value="${key}" ${cfg.podcastStyle === key ? 'selected' : ''}>${name}</option>`).join('');
     const styleBody = `
       <label>Podcast style <select id="pss-podcast-style">${styles}</select></label>
-      <div data-podcast-preview aria-hidden="true" style="position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:8px;background:#101017"></div>
-      <button type="button" id="pss-play-style">Play preview</button>
+      <div data-podcast-preview aria-hidden="true" style="position:relative;aspect-ratio:${cfg.aspectMode === '9:16' ? '9/16' : '16/9'};overflow:hidden;border-radius:8px;background:#101017"></div>
+      <button type="button" class="rm-preset-play" id="pss-play-style">Play preview</button>
       <label>Show name <input id="pss-show-name" value="${escapeHtml(cfg.showName)}"></label>
       <label>Episode details <input id="pss-episode-detail" value="${escapeHtml(cfg.episodeDetail)}"></label>
     `;
