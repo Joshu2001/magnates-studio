@@ -20064,8 +20064,11 @@ function getElementTemplates() {
     preview.width = 640;
     preview.height = 360;
     drawInfographicChart(preview.getContext('2d'), { chartConfig: chart.config, start: 0 }, 0, 0, 640, 360, 6);
-    return descriptor(chart.id, chart.name, chart.desc, ['Chart', 'Infographic', chart.badge], preview.toDataURL(),
-      time => addChartClipToTimeline(chart.config, time));
+    return {
+      ...descriptor(chart.id, chart.name, chart.desc, ['Chart', 'Infographic', chart.badge], preview.toDataURL(),
+        time => addChartClipToTimeline(chart.config, time)),
+      paint: (ctx, w, h, time) => drawInfographicChart(ctx, { chartConfig: chart.config, start: 0 }, 0, 0, w, h, time)
+    };
   });
   const icons = VECTOR_ICONS_LIBRARY.map(icon => descriptor(icon.id, icon.name, 'A vector sticker you can position, resize, and animate.',
     ['Icon', 'Sticker', 'Badge'], svgImage(`<g transform="translate(118 48) scale(3.5)" fill="${icon.color}"><path d="${icon.path}"/></g>`),
@@ -20081,100 +20084,112 @@ function getElementTemplates() {
   elementTemplateCatalog = [...charts, ...quotes, ...icons];
   return elementTemplateCatalog;
 }
-window.getElementTemplates = getElementTemplates;
+function getElementsLibraryTemplate() {
+  return {
+    id: 'elements',
+    title: 'Elements',
+    description: 'Add editable charts, quote cards, and vector icons to your scene.',
+    category: 'Elements',
+    libraryKind: 'element',
+    tier: 'free',
+    tierLabel: 'Free',
+    defaultImage: getElementTemplates()[0].defaultImage,
+    tags: ['Charts', 'Quotes', 'Icons']
+  };
+}
+window.getElementsLibraryTemplate = getElementsLibraryTemplate;
 
 function openElementTemplatePicker(trigger, initialId) {
+  document.getElementById('rg-elements-template')?.close();
   const dialog = document.createElement('dialog');
-  dialog.id = 'rg-sb-transition-dialog';
-  dialog.className = 'rg-element-picker';
-  dialog.setAttribute('aria-labelledby', 'rg-element-title');
+  dialog.id = 'rg-elements-template';
+  dialog.setAttribute('aria-labelledby', 'rg-elements-template-title');
   dialog.innerHTML = `
-    <div class="rg-sb-dialog-header">
-      <div><h2 id="rg-element-title">Element templates</h2><p>Add editable layers at the playhead.</p></div>
-      <button type="button" class="rg-sb-dialog-close" aria-label="Close element templates">×</button>
+    <header>
+      <h2 id="rg-elements-template-title">Elements</h2>
+      <button type="button" data-close aria-label="Close Elements">×</button>
+    </header>
+    <label for="rg-elements-choice">Element</label>
+    <select id="rg-elements-choice"></select>
+    <figure><img alt=""><canvas width="640" height="360" hidden></canvas></figure>
+    <p data-description></p>
+    <div class="rg-elements-actions">
+      <button type="button" class="btn btn-secondary" data-play hidden>Play preview</button>
+      <button type="button" class="btn btn-primary" data-add>Add to scene</button>
     </div>
-    <input type="search" aria-label="Search elements" placeholder="Search charts, quotes, and icons">
-    <div class="rg-sb-dialog-grid"></div>
-    <div class="rg-element-picker-footer">
-      <label><input type="checkbox" data-layered> Stack at the same time</label>
-      <button type="button" class="btn btn-primary" data-add-elements> Add elements </button>
-      <p role="status"></p>
-    </div>`;
+    <p role="status"></p>`;
   const catalog = getElementTemplates();
-  const picked = new Set(initialId && catalog.some(item => item.id === initialId) ? [initialId] : []);
-  const search = dialog.querySelector('input[type=search]');
-  const grid = dialog.querySelector('.rg-sb-dialog-grid');
-  const add = dialog.querySelector('[data-add-elements]');
-  const status = dialog.querySelector('[role=status]');
-  const updateAdd = () => {
-    add.disabled = !picked.size;
-    add.textContent = picked.size ? `Add ${picked.size} ${picked.size === 1 ? 'element' : 'elements'}` : 'Add elements';
-  };
-  function render() {
-    const query = search.value.trim().toLowerCase();
-    grid.replaceChildren();
-    for (const item of catalog) {
-      if (![item.title, item.description, ...item.tags].join(' ').toLowerCase().includes(query)) continue;
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'rg-sb-option';
-      button.setAttribute('aria-pressed', String(picked.has(item.id)));
-      const media = document.createElement('div');
-      media.className = 'rg-sb-option-preview';
-      const image = new Image();
-      image.alt = '';
-      image.src = item.defaultImage;
-      media.append(image);
-      const title = document.createElement('strong');
-      title.textContent = item.title;
-      const kind = document.createElement('small');
-      kind.textContent = item.tags[0];
-      button.append(media, title, kind);
-      button.onclick = () => {
-        if (picked.has(item.id)) picked.delete(item.id);
-        else picked.add(item.id);
-        button.setAttribute('aria-pressed', String(picked.has(item.id)));
-        updateAdd();
-      };
-      grid.append(button);
+  const select = dialog.querySelector('select');
+  for (const [kind, title] of [['Chart', 'Charts'], ['Quote', 'Quotes'], ['Icon', 'Icons']]) {
+    const group = document.createElement('optgroup');
+    group.label = title;
+    for (const item of catalog.filter(entry => entry.tags[0] === kind)) {
+      group.append(new Option(item.title, item.id));
     }
-    if (!grid.childElementCount) grid.textContent = 'No matching elements.';
-    updateAdd();
+    select.append(group);
   }
-  search.addEventListener('input', render);
-  dialog.querySelector('.rg-sb-dialog-close').onclick = () => dialog.close();
+  if (catalog.some(item => item.id === initialId)) select.value = initialId;
+  const image = dialog.querySelector('img');
+  const canvas = dialog.querySelector('canvas');
+  const ctx = canvas.getContext('2d');
+  const play = dialog.querySelector('[data-play]');
+  const add = dialog.querySelector('[data-add]');
+  const status = dialog.querySelector('[role=status]');
+  const selected = () => catalog.find(item => item.id === select.value);
+  let frame = 0;
+  function refresh() {
+    cancelAnimationFrame(frame);
+    const item = selected();
+    image.src = item.defaultImage;
+    image.hidden = false;
+    canvas.hidden = true;
+    play.hidden = !item.paint || !ctx;
+    dialog.querySelector('[data-description]').textContent = item.description;
+    status.textContent = '';
+  }
+  select.addEventListener('change', refresh);
+  play.onclick = () => {
+    cancelAnimationFrame(frame);
+    const item = selected();
+    const start = performance.now();
+    image.hidden = true;
+    canvas.hidden = false;
+    function tick(now) {
+      const seconds = Math.min(4, (now - start) / 1000);
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      item.paint(ctx, canvas.width, canvas.height, seconds);
+      if (seconds < 4) frame = requestAnimationFrame(tick);
+    }
+    frame = requestAnimationFrame(tick);
+  };
+  dialog.querySelector('[data-close]').onclick = () => dialog.close();
   dialog.addEventListener('close', () => {
+    cancelAnimationFrame(frame);
     dialog.remove();
-    if (trigger?.isConnected) trigger.focus();
+    if (trigger?.isConnected && trigger.getClientRects().length) trigger.focus();
   }, { once: true });
   add.onclick = async () => {
-    const submit = [...picked];
-    const stack = dialog.querySelector('[data-layered]').checked;
-    let time = currentTime;
-    if (document.getElementById('modal-top-template-customizer')?.style.display === 'flex') closeTopTemplateCustomizer();
-    switchStudioView('editor');
+    const item = selected();
     add.disabled = true;
-    search.disabled = true;
-    grid.inert = true;
+    select.disabled = true;
     try {
-      for (const id of submit) {
-        const clip = await catalog.find(item => item.id === id).insert(time);
-        picked.delete(id);
-        if (!stack && clip) time += clip.duration;
-      }
+      const customizer = document.getElementById('modal-top-template-customizer');
+      if (customizer?.getClientRects().length) closeTopTemplateCustomizer();
+      switchStudioView('editor');
+      await item.insert(currentTime);
       saveProjectState(false);
-      dialog.close();
+      status.textContent = `Added ${item.title}.`;
     } catch (error) {
       status.textContent = error.message;
-      search.disabled = false;
-      grid.inert = false;
-      render();
+    } finally {
+      add.disabled = false;
+      select.disabled = false;
     }
   };
   document.body.append(dialog);
-  render();
+  refresh();
   dialog.showModal();
-  search.focus();
+  select.focus();
 }
 window.openElementTemplatePicker = openElementTemplatePicker;
 
@@ -30510,7 +30525,7 @@ function renderHomepageTemplates() {
   // Merge user custom templates with built-in templates (deduplicated by id)
   const customTemplates = getCustomTemplates();
   const seenTplIds = new Set();
-  const allTemplates = [...customTemplates, ...EFFECT_TEMPLATES_DATA, ...getElementTemplates()].filter(t => {
+  const allTemplates = [...customTemplates, ...EFFECT_TEMPLATES_DATA, getElementsLibraryTemplate()].filter(t => {
     if (!t || t.hidden || seenTplIds.has(t.id)) return false;
     seenTplIds.add(t.id);
     return true;
@@ -30540,7 +30555,8 @@ function renderHomepageTemplates() {
     }
 
     const query = templateSearchQuery.toLowerCase().trim();
-    const searchScore = query ? scoreTemplateSearch(t, query) : 1;
+    const searchScore = query ? Math.max(scoreTemplateSearch(t, query), t.id === 'elements'
+      ? Math.max(0, ...getElementTemplates().map(item => scoreTemplateSearch(item, query))) : 0) : 1;
     t.__searchScore = searchScore;
     const matchesSearch = searchScore > 0;
 
@@ -36317,8 +36333,10 @@ function stopTemplateHoverVideo(cardEl, tpl) {
 }
 
 function applySelectedHomepageTemplate(templateId) {
-  if (templateId?.startsWith('element-') && getElementTemplates().some(item => item.id === templateId)) {
-    openElementTemplatePicker(document.activeElement, templateId);
+  if (templateId === 'elements' || getElementTemplates().some(item => item.id === templateId)) {
+    const query = templateSearchQuery.trim().toLowerCase();
+    const match = query && getElementTemplates().find(item => item.title.toLowerCase().includes(query));
+    openElementTemplatePicker(document.activeElement, templateId === 'elements' ? match?.id : templateId);
     return;
   }
   // Check if it is a user custom template
@@ -47037,7 +47055,7 @@ window.openCustomizerShare = openCustomizerShare;
 
 window.addEventListener('load', () => {
   const id = new URLSearchParams(location.search).get('template');
-  if (id && [...EFFECT_TEMPLATES_DATA, ...getElementTemplates()].some(template => template.id === id && !template.hidden)) {
+  if (id && (id === 'elements' || [...EFFECT_TEMPLATES_DATA, ...getElementTemplates()].some(template => template.id === id && !template.hidden))) {
     applySelectedHomepageTemplate(id);
   }
 }, { once: true });

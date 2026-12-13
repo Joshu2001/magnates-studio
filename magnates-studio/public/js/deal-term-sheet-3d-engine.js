@@ -1515,7 +1515,7 @@
     const color = function (id, label, val) { return '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">' + label + '</span><input type="color" id="' + id + '" value="' + val + '" style="width:26px;height:18px;border:none;background:transparent;cursor:pointer;"/></div>'; };
 
     // ---- camera
-    const camera = is3D ? sec('\ud83c\udfa5 3D Camera & Paper', '#e9d5ff',
+    const camera = is3D ? sec('3D Camera & Paper', '#e9d5ff',
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">' +
       [['Cinematic', 29, -13, 4], ['Face Camera', 58, 0, 0], ['Flat Lay', 0, 0, 0], ['Dramatic Low', 72, 28, -8], ['Dutch Tilt', 35, -20, -16], ['Iso Left', 45, -32, 0]].map(function (p) {
         return '<button type="button" class="ts-cam-preset" data-p="' + p[1] + '" data-y="' + p[2] + '" data-r="' + p[3] + '" style="' + BTN + '">' + p[0] + '</button>';
@@ -1524,10 +1524,10 @@
       range('ts-roll', 'ROLL / DUTCH CANT', -35, 35, 1, d.cameraRoll, '\u00b0') + range('ts-dist', 'CAMERA DISTANCE', 0.5, 2, 0.05, d.cameraDistance, 'x') +
       range('ts-curl', 'PAPER CURL / DOG-EAR', 0, 1.5, 0.05, d.paperCurl, '') +
       chk('ts-autopan', 'Cinematic auto-pan toward signature', d.autoPan !== false) + chk('ts-creases', 'Fold creases', d.foldCreases !== false) +
-      '<button type="button" id="ts-cam-reset" style="' + BTN + '">\u21ba Re-center camera (after dragging)</button>') : '';
+      '<button type="button" id="ts-cam-reset" style="' + BTN + '">Re-center camera (after dragging)</button>') : '';
 
     // ---- environment
-    const environment = sec('\ud83c\udf0c Environment & Depth', '#93c5fd',
+    const environment = sec('Environment & Depth', '#93c5fd',
       sel('ts-backdrop-preset','Backdrop image',[['Studio','Studio'],...Object.keys(backgrounds).map(name=>[name,name])],d.backdropPreset) +
       '<img id="ts-backdrop-preview" alt="" style="width:100%;max-height:90px;object-fit:cover;"' +
       (backgrounds[d.backdropPreset]?' src="'+backgrounds[d.backdropPreset]+'"':' hidden')+'>' +
@@ -1542,13 +1542,13 @@
       color('ts-dust-color','Particle color',d.dustColor) +
       range('ts-rays', 'GOD RAY INTENSITY', 0, 1.5, 0.05, d.godRayIntensity, '') + range('ts-light', 'KEY LIGHT', 0.3, 3, 0.1, d.lightIntensity, '') + color('ts-warmth', 'Key light colour', d.lightWarmth) +
       range('ts-vig', 'VIGNETTE', 0, 0.95, 0.05, d.vignette, '') +
-      '<div style="display:flex;gap:6px;align-items:center;"><label style="' + BTN + 'flex:1;text-align:center;">\ud83d\uddbc Upload parallax backdrop<input type="file" id="ts-backdrop-file" accept="image/*" style="display:none;"/></label>' +
+      '<div style="display:flex;gap:6px;align-items:center;"><label style="' + BTN + 'flex:1;text-align:center;">Upload parallax backdrop<input type="file" id="ts-backdrop-file" accept="image/*" style="display:none;"/></label>' +
       (d.backdropImage ? '<button type="button" id="ts-backdrop-clear" style="' + BTN + '">Remove</button>' : '') + '</div>' +
       (d.backdropImage ? range('ts-bd-op', 'BACKDROP OPACITY', 0.1, 1, 0.05, d.backdropOpacity, '') : ''));
 
     // ---- document
     const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper'],['newspaper','Folded newspaper (printed photo)']];
-    const doc = sec('\ud83d\udcf0 Document & Text', '#facc15',
+    const doc = sec('Document & Text', '#facc15',
       sel('ts-paper-display','Paper display',[['scene','Full scene'],['black','Black preview'],['overlay','Paper only']],d.paperDisplay) +
       '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
@@ -1571,7 +1571,7 @@
       sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock));
 
     // ---- key terms
-    const terms = sec('\ud83d\udcca Key Terms (own highlight each)', '#facc15',
+    const terms = sec('Key Terms (own highlight each)', '#facc15',
       field('ts-terms-heading', 'Section heading', d.termsHeading) +
       '<div id="ts-terms-list" style="display:flex;flex-direction:column;gap:6px;">' + d.dealTerms.map(function (t, i) {
         return '<div class="ts-term" data-i="' + i + '" style="background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-left:3px solid ' + (t.color || '#facc15') + ';border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;">' +
@@ -1581,7 +1581,7 @@
       }).join('') + '</div><button type="button" id="ts-term-add" style="' + BTN + '">+ Add term</button>');
 
     // ---- phrase highlights
-    const hl = sec('\ud83d\udd8d Phrase Highlights (any text, any colour)', '#4ade80',
+    const hl = sec('Phrase Highlights (any text, any colour)', '#4ade80',
       '<span style="font-size:8.5px;color:#94a3b8;">Type any phrase from the document. Every match is highlighted. Styles: marker, underline, redact bar.</span>' +
       '<div id="ts-hl-list" style="display:flex;flex-direction:column;gap:6px;">' + d.highlights.map(function (h, i) {
         return '<div class="ts-hl" data-i="' + i + '" style="background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-left:3px solid ' + (h.color || '#facc15') + ';border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;">' +
@@ -1602,7 +1602,7 @@
       (d.sigMode === 'preset' ? sel('ts-sigpreset', 'Cursive style', [['quill', 'Executive Quill'], ['loop', 'Modern CEO Loop'], ['flourish', 'Rapid Flourish'], ['initials', 'Initials + Strike']], d.sigPreset) : '') +
       (d.sigMode === 'draw' ? '<canvas id="ts-sig-pad" width="600" height="200" style="width:100%;height:90px;background:#f5f0e1;border-radius:6px;touch-action:none;cursor:crosshair;"></canvas>' +
         '<div style="display:flex;gap:6px;"><button type="button" id="ts-sig-clear" style="' + BTN + 'flex:1;">Clear pad</button><span style="font-size:8.5px;color:#94a3b8;align-self:center;">Sign above with mouse / pen</span></div>' : '') +
-      (d.sigMode === 'upload' ? '<label style="' + BTN + 'text-align:center;">\ud83d\udcc1 Upload signature PNG, GIF or WebP<input type="file" id="ts-sig-file" accept="image/*" style="display:none;"/></label>' +
+      (d.sigMode === 'upload' ? '<label style="' + BTN + 'text-align:center;">Upload signature PNG, GIF or WebP<input type="file" id="ts-sig-file" accept="image/*" style="display:none;"/></label>' +
         chk('ts-sig-ko', 'Remove white background on upload', true) + (d.sigImage ? '<span style="font-size:8.5px;color:#4ade80;">Signature image loaded</span>' : '<span style="font-size:8.5px;color:#94a3b8;">No image yet - choose the direction of the ink reveal.</span>') : '') +
       (d.sigMode === 'typed' ? field('ts-sigtyped', 'Typed signature text', d.sigTyped) : '') +
       sel('ts-sig-dir','Reveal direction',[['lr','Left to right'],['rl','Right to left'],['tb','Top to bottom'],['bt','Bottom to top']],d.sigDirection) +
@@ -1614,7 +1614,7 @@
       range('ts-sigscale', 'SCALE', 0.4, 2, 0.05, d.sigScale, 'x') + range('ts-sigrot', 'ROTATION', -25, 25, 1, d.sigRotation, '\u00b0') +
       range('ts-sigstart', 'START (% of clip)', 5, 80, 1, d.sigStart, '%') + range('ts-sigspan', 'WRITING TIME (% of clip)', 5, 50, 1, d.sigSpan, '%') +
       field('ts-signee', 'Signee name (caption)', d.signeeName) + field('ts-signee-title', 'Signee title', d.signeeTitle) + field('ts-siglabel', 'Caption label', d.signatureLabel);
-    const sig = sec('\u270d Signature Layer', '#60a5fa', sigBody);
+    const sig = sec('Signature Layer', '#60a5fa', sigBody);
 
     // ---- stamps
     const stamp = function (n) {
@@ -1623,16 +1623,16 @@
         field('ts-st' + n + '-text', 'Text', d['stamp' + n + 'Text']) + range('ts-st' + n + '-ang', 'ANGLE', -45, 45, 1, d['stamp' + n + 'Angle'], '\u00b0') +
         range('ts-st' + n + '-x', 'X', 0.1, 0.95, 0.01, d['stamp' + n + 'X'], '') + range('ts-st' + n + '-y', 'Y', 0.1, 0.95, 0.01, d['stamp' + n + 'Y'], '') + '</div>';
     };
-    const stamps = sec('\ud83d\udd34 Rubber Stamps', '#ef4444', stamp(1) + stamp(2), false);
+    const stamps = sec('Rubber Stamps', '#ef4444', stamp(1) + stamp(2), false);
 
     container.innerHTML =
       '<div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display:flex;flex-direction:column;gap:10px;padding:4px 0;">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:10.5px;font-weight:800;color:#facc15;text-transform:uppercase;letter-spacing:0.6px;">\ud83d\udcdc Doc-Drama Engine</span>' +
+      '<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12px;font-weight:700;color:#f4f1f8;">Document settings</span>' +
       '<div style="display:flex;gap:2px;background:rgba(18,19,28,0.9);padding:2px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);">' +
-      '<button type="button" id="btn-ts-mode-video" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (!is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (!is3D ? '#fff' : '#94a3b8') + ';">\u25b6 Video</button>' +
-      '<button type="button" id="btn-ts-mode-3d" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (is3D ? '#fff' : '#94a3b8') + ';">\u2b21 3D</button></div></div>' +
-      '<span style="font-size:9px;color:' + (is3D ? '#2effc6' : '#facc15') + ';font-weight:800;border:1px solid currentColor;padding:2px 6px;border-radius:4px;">' + (is3D ? '\u2b21 3D ACTIVE' : 'DOC-DRAMA') + '</span></div>' +
+      '<button type="button" id="btn-ts-mode-video" aria-pressed="' + (!is3D) + '" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (!is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (!is3D ? '#fff' : '#94a3b8') + ';">Video</button>' +
+      '<button type="button" id="btn-ts-mode-3d" aria-pressed="' + is3D + '" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (is3D ? '#fff' : '#94a3b8') + ';">3D</button></div></div>' +
+      '</div>' +
       doc + camera + environment + (window.tplBuildUniversalBgHtml?.(d) || '') + terms + hl + sig + stamps +
       '<button type="button" id="btn-ts-reset" style="' + BTN + 'padding:6px 12px;font-size:10px;">Reset everything to defaults</button></div>';
 
