@@ -407,7 +407,9 @@
     range('skyPaperX','Headline position on paper X',0,1,.49), range('skyPaperY','Headline position on paper Y',0,1,.30),
     range('skyPaperSize','Newspaper text size',.015,.09,.027), range('skyPaperAngle','Newspaper text angle',-45,45,-16,1),
     ...skyMotionFields('skyOpening','Opening text','None',.05,.26,.15),
-    ...skyMotionFields('skyIn','Reader entrance','Left',.31,.11,.82),
+    ...skyMotionFields('skyIn','Reader entrance','Left',.31,.11,.90),
+    range('skyInSpeed','Reader entrance speed',.4,3,1.45,.05),
+    range('skyInStreak','Reader entrance streak length',0,2,1.3,.05),
     ...skyMotionFields('skyOut','Reader exit','Down',.71,.13,.85),
     ...skyMotionFields('skyPaper','Newspaper text','None',.49,.19,.1),
     ...skyMotionFields('skyBarA','First bar entrance','Up',.66,.16,.35),
@@ -3904,7 +3906,8 @@
   }
 
   function skyProgress(key,c,time) {
-    return clamp((time-c[key+'Start'])/c[key+'Length']);
+    const speed = key === 'skyIn' ? c.skyInSpeed : 1;
+    return clamp((time-c[key+'Start'])*speed/c[key+'Length']);
   }
 
   function skyMotion(key,c,time,w,h,exiting=false) {
@@ -3915,14 +3918,29 @@
     const x=(Number(direction.includes('Right')||direction.includes('right'))-Number(direction.includes('Left')||direction.includes('left')))*w;
     const y=(Number(direction.includes('Down'))-Number(direction.includes('Up')))*h;
     const amount=(exiting?eased:eased-1)*c[key+'Travel'];
-    const blur=(exiting?smooth(p*1.7):1-eased)*c[key+'Blur'];
+    const speed = curve === 'Linear' ? 1 : curve === 'Ease in' ? 2*p : curve === 'Ease in and out' ? 6*p*(1-p) : 3*(1-p)**2;
+    const blur = key === 'skyIn'
+      ? (p > 0 && p < 1 ? Math.min(2.2,speed*c.skyInSpeed)*c.skyInStreak*c[key+'Travel'] : 0)*c[key+'Blur']
+      : (exiting?smooth(p*1.7):1-eased)*c[key+'Blur'];
     return {x:x*amount,y:y*amount,dx:x*blur*.095,dy:y*blur*.095,p};
   }
 
   function skyWhip(ctx,m,paint) {
     ctx.save();
     ctx.translate(m.x,m.y);
-    if (Math.hypot(m.dx,m.dy)>1) {
+    if (m.soft) {
+      const streak = Math.hypot(m.dx,m.dy);
+      if (streak > 1) {
+        for (let i=0;i<12;i++) {
+          ctx.save();
+          ctx.globalAlpha *= .13;
+          ctx.translate(-m.dx*i/11,-m.dy*i/11);
+          paint(ctx);
+          ctx.restore();
+        }
+        ctx.globalAlpha *= Math.max(.28,1-streak/120);
+      }
+    } else if (Math.hypot(m.dx,m.dy)>1) {
       for (let i=6;i>=1;i--) {
         ctx.save(); ctx.globalAlpha*=.12;
         ctx.translate(-m.dx*i/6,-m.dy*i/6);
@@ -4002,14 +4020,14 @@
     }
 
     if (readerIn.p && readerOut.p<1) {
-      const punch=smooth((time-(c.skyInStart+c.skyInLength))/.10);
+      const punch=smooth((time-(c.skyInStart+c.skyInLength/c.skyInSpeed))/.10);
       const pullback=smooth((time-(c.skyPaperStart+c.skyPaperLength))/.12);
       const zoom=1+(c.skyZoom-1)*punch*(1-.33*pullback);
       const size=h*c.skyReaderSize*zoom;
       const src=c.skyReader || '/assets/sky-drop/reader.webp';
       const asset=loadImage(src);
       const width=size*(asset?.naturalWidth/asset?.naturalHeight || .82);
-      const combined={x:readerIn.x+readerOut.x,y:readerIn.y+readerOut.y,dx:readerIn.dx+readerOut.dx,dy:readerIn.dy+readerOut.dy};
+      const combined={x:readerIn.x+readerOut.x,y:readerIn.y+readerOut.y,dx:readerIn.dx+readerOut.dx,dy:readerIn.dy+readerOut.dy,soft:readerIn.p<1};
       ctx.save();
       ctx.translate(w*c.skyReaderX,h*c.skyReaderY);
       skyWhip(ctx,combined,layer=>{
@@ -4026,15 +4044,36 @@
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
         skyPicture(layer,src,-width/2,-size*.51,width,size);
         const paper=skyMotion('skyPaper',c,time,w,h);
+        if (!c.skyReader) {
+          // The blank headline band is part of the shipped newspaper photo.
+          layer.beginPath();
+          [[.466,.293],[.753,.218],[.726,.495],[.461,.519]].forEach(([x,y],i)=>{
+            const px=(x-.5)*width, py=(y-.51)*size;
+            if (i===0) layer.moveTo(px,py); else layer.lineTo(px,py);
+          });
+          layer.closePath();
+          layer.clip();
+        }
         layer.translate((c.skyPaperX-.5)*width,(c.skyPaperY-.51)*size);
         layer.rotate(c.skyPaperAngle*Math.PI/180);
-        if (c.skyLabelA) skyBadge(layer,brand,c.skyLabelA,width*.08,size*.083,size*.064,c.skyColorA);
+        const lines=c.skyPaperHeadline.split('|').map(line=>line.trim());
+        const shown=skyTyped(lines.join('|'),paper.p).split('|');
+        const columnWidth=width*.217;
+        const headlineHeight=size*.061;
+        const fontSize=Math.min(size*c.skyPaperSize,headlineHeight/Math.max(1,lines.length)/1.09);
+        if (c.skyLabelA) skyBadge(layer,brand,c.skyLabelA,width*.075,headlineHeight+size*.014,size*.052,c.skyColorA);
+        layer.beginPath(); layer.rect(0,0,columnWidth,headlineHeight); layer.clip();
         skyWhip(layer,paper,ink=>{
-          ink.fillStyle='#25201a'; ink.font='900 '+size*c.skyPaperSize+'px Georgia, serif';
+          ink.fillStyle='#25201a'; ink.font='900 '+fontSize+'px Georgia, serif';
           ink.textAlign='left'; ink.textBaseline='top';
-          skyTyped(c.skyPaperHeadline,paper.p).split('|').forEach((line,index)=>{
-            ink.fillText(line.trim(),0,index*size*c.skyPaperSize*1.05,width*.34);
-          });
+          for (const [index,line] of shown.entries()) {
+            const fullWidth=ink.measureText(lines[index] || line).width;
+            ink.save();
+            ink.translate(0,index*fontSize*1.09);
+            ink.scale(Math.min(1,columnWidth/Math.max(1,fullWidth)),1);
+            ink.fillText(line,0,0);
+            ink.restore();
+          }
         });
         layer.restore();
       });

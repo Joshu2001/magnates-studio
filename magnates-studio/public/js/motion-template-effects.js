@@ -1893,7 +1893,13 @@
       if (imageInput) {
         const reset = document.createElement('button');
         reset.type = 'button';
-        reset.textContent = 'Use preset image';
+        reset.textContent = id === 'sky-drop-report' ? 'Remove' : 'Use preset image';
+        if (id === 'sky-drop-report') {
+          reset.setAttribute('aria-label', 'Remove custom image for ' + title.toLowerCase());
+          label.style.cssText += ';display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;align-items:center';
+          caption.style.gridColumn = '1 / -1';
+          input.style.cssText += ';min-width:0;width:100%';
+        }
         reset.hidden = !current[key];
         input.addEventListener('change', () => { reset.hidden = !input.files?.length; });
         reset.addEventListener('click', () => {
