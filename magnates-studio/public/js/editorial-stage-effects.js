@@ -402,11 +402,11 @@
     range('skyValueA','First bar height',0,100,64.5,.5), range('skyValueB','Second bar height',0,100,26.9,.5),
     opacity('skyGrid','Sky grid opacity',0), range('skyGridSize','Sky grid spacing',2,15,4,1),
     range('skyDrift','Cloud drift',0,1,.18), range('skyFocus','Final background blur',0,12,4.5),
-    range('skyShadow','Reader shadow opacity',0,1,.85), range('skyShadowBlur','Reader shadow softness',0,60,36),
-    range('skyShadowSpread','Reader contour shadow spread',0,40,14,1),
-    range('skyShadowX','Reader shadow horizontal offset',-60,60,18,1),
-    range('skyShadowY','Reader shadow vertical offset',-60,60,10,1),
-    ['skyShadowColor','Reader shadow color','#060a14'],
+    range('skyShadow','Reader shadow opacity',0,1,.92), range('skyShadowBlur','Reader shadow softness',0,100,54),
+    range('skyShadowSpread','Reader contour shadow spread',0,60,26,1),
+    range('skyShadowX','Reader shadow horizontal offset',-80,80,34,1),
+    range('skyShadowY','Reader shadow vertical offset',-80,80,16,1),
+    ['skyShadowColor','Reader shadow color','#050811'],
     range('skyReaderMotionBlur','Reader motion blur amount',0,2,1.0,.05),
     range('skyReaderX','Reader horizontal position',0,1,.542),range('skyReaderY','Reader vertical position',0,1,.763),
     range('skyReaderSize','Reader scale',.35,1.8,1.13), range('skyZoom','Newspaper camera punch',1,2.5,1.56),
@@ -417,7 +417,7 @@
     ...skyMotionFields('skyIn','Reader entrance','Left',.173,.060,.85),
     range('skyInSpeed','Reader entrance speed',.4,3,1.35,.05),
     range('skyInStreak','Reader entrance streak length',0,2,1.15,.05),
-    ...skyMotionFields('skyOut','Reader exit','Down',.573,.038,.80),
+    ...skyMotionFields('skyOut','Reader exit','Down',.576,.038,.80),
     ...skyMotionFields('skyPaper','Newspaper text','None',.335,.055,.05),
     ...skyMotionFields('skyBarA','First bar entrance','Up',.495,.054,.25),
     ...skyMotionFields('skyBarB','Second bar entrance','Up',.510,.052,.25),
@@ -4213,14 +4213,14 @@
         layer.save();
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
         if (c.skyShadow && !isTrail) {
-          const spread = (c.skyShadowSpread ?? 14) * h / 540;
+          const spread = (c.skyShadowSpread ?? 26) * h / 540;
           const sx = c.skyShadowX * h / 540;
           const sy = c.skyShadowY * h / 540;
           layer.shadowColor=c.skyShadowColor;
           layer.shadowBlur=c.skyShadowBlur*h/540;
           layer.globalAlpha*=c.skyShadow;
           const offsets = spread > 0
-            ? [[sx, sy], [sx + spread * 0.65, sy + spread * 0.35], [sx - spread * 0.45, sy - spread * 0.25], [sx + spread * 0.35, sy - spread * 0.45]]
+            ? [[sx, sy], [sx + spread, sy + spread * 0.4], [sx + spread * 0.5, sy - spread * 0.4], [sx - spread * 0.35, sy]]
             : [[sx, sy]];
           for (const [ox, oy] of offsets) {
             layer.shadowOffsetX = ox;
