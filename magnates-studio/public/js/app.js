@@ -43825,7 +43825,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
   });
 
   // Global duration adjustment
-  if (duration < runningOffset) {
+  if ((!isAppendScene && runningOffset > 0) || duration < runningOffset) {
     duration = runningOffset;
     const durBadge = document.getElementById('duration-badge');
     if (durBadge) durBadge.textContent = `00:00 / ${formatTime(duration)}`;
@@ -43851,9 +43851,9 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
     } else {
       timelineClips.image = allNewImageClips;
       timelineClips.text = allNewTextClips;
-      if (allNewVideoClips.length || topCustomizerState.currentTpl?.id === 'hp-full-6m30s-documentary') {
-        timelineClips.video = allNewVideoClips;
-      }
+      timelineClips.chart = [];
+      timelineClips.quote = [];
+      timelineClips.video = allNewVideoClips;
       currentTime = 0;
     }
 
