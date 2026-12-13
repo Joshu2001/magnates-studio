@@ -96,7 +96,7 @@
 
   const PODCAST_LAYOUTS = {
     focus: {media: [[0, 0, 43, 100], [43, 0, 57, 100]], title: [52, 75, 43, 22]},
-    audiogram: {media: [[0, 0, 100, 100]], title: [49, 16, 46, 56], wave: [6, 79, 88, 12]},
+    audiogram: {media: [[0, 0, 60, 100]], title: [49, 16, 46, 56], wave: [6, 79, 88, 12]},
     quote: {media: [[0, 0, 54, 100]], title: [52, 15, 43, 72], serif: true},
     context: {media: [[34, 0, 66, 100]], title: [6, 19, 40, 67]},
     reaction: {media: [[0, 0, 100, 100], [72, 7, 23, 38]], accentFrame: true},
@@ -123,7 +123,7 @@
     root.dataset.podcastComposition = cfg.podcastStyle;
     root.style.cssText = 'position:absolute;inset:0;overflow:hidden;container-type:size;background:#110d17;color:#fff7f2;font-family:Inter,system-ui,sans-serif';
     const style = cfg.podcastStyle;
-    const guestFirst = ['quote', 'pullQuote', 'launch', 'guest'].includes(style);
+    const guestFirst = ['audiogram', 'quote', 'pullQuote', 'launch', 'guest'].includes(style);
     const preview = container.hasAttribute('data-podcast-preview');
     if (style === 'remote') {
       const card = document.createElement('div');
@@ -146,6 +146,8 @@
       asset.src = avatar && speaker.mediaType === 'video' ? '/assets/podcast-split/guest.jpg' : speaker.src;
       asset.style.cssText = 'width:100%;height:100%;object-fit:cover;display:block';
       if (asset.tagName === 'VIDEO') {
+        asset.poster = speaker.src === '/assets/podcast-split/guest.mp4' ? '/assets/podcast-split/guest.jpg'
+          : speaker.src === '/assets/podcast-split/host.mp4' ? '/assets/podcast-split/host.jpg' : '';
         asset.muted = preview || speaker.muted !== false;
         asset.playsInline = true;
         asset.preload = 'auto';
@@ -241,7 +243,12 @@
           if (Math.abs(video.currentTime - target) > .08) video.currentTime = target;
         }
       });
-      if (style === 'focus') heading.textContent = cfg.speakers[active].handle;
+      if (style === 'focus') {
+        const speaker = cfg.speakers[Math.min(active, 1)];
+        heading.textContent = speaker.handle;
+        heading.nextElementSibling.textContent = speaker.role;
+        positionPodcastElement(heading.parentElement, active === 0 ? [5, 75, 36, 22] : layout.title);
+      }
       if (style === 'transcript') heading.innerHTML = buildCaptionHtml(cfg.captionText, time / Math.max(.5, cfg.duration), cfg.accentColor, '#fff7f2', 'word');
       if (style === 'takeaways') {
         heading.style.fontSize = '3.4cqw';
@@ -322,18 +329,18 @@
           name: 'Host Frame',
           role: 'HOST',
           handle: 'ALEX MERCER',
-          mediaType: 'image',
+          mediaType: 'video',
           muted: true,
-          src: '/assets/podcast-split/host.jpg'
+          src: '/assets/podcast-split/host.mp4'
         },
         {
           id: 'speaker-2',
           name: 'Guest Frame',
           role: 'GUEST',
           handle: 'ELENA ROSTOVA',
-          mediaType: 'image',
+          mediaType: 'video',
           muted: true,
-          src: '/assets/podcast-split/guest.jpg'
+          src: '/assets/podcast-split/guest.mp4'
         },
         {
           id: 'speaker-3',
@@ -353,6 +360,14 @@
     const merged = Object.assign({}, base, cfg || {});
     const srcSpeakers = Array.isArray(cfg && cfg.speakers) && cfg.speakers.length ? cfg.speakers : base.speakers;
     merged.speakers = base.speakers.map((defSpk, idx) => Object.assign({}, defSpk, srcSpeakers[idx] || {}));
+    // Upgrade the two shipped sample sources while preserving uploaded media.
+    merged.speakers.slice(0, 2).forEach((speaker, index) => {
+      const stem = index === 0 ? 'host' : 'guest';
+      if (speaker.src === '/assets/podcast-split/' + stem + '.jpg') {
+        speaker.src = base.speakers[index].src;
+        speaker.mediaType = 'video';
+      }
+    });
     return merged;
   }
 
