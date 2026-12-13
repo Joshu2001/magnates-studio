@@ -391,6 +391,8 @@
     range('skyCountTo','Counter final value',0,999999999,467000000,1),
     ['skyTextColor','Headline and counter color','#ffffff'],
     photo('skyBackdrop','Replace sky'), photo('skyReader','Replace seated reader'), photo('skyParcel','Replace parachute and parcel'),
+    photo('skyNewspaperLogo','Replace newspaper logo'),
+    ['skyNewspaperBrand','Newspaper logo',['Default','Custom','Hidden']],
     photo('skyLogoA','Replace first company logo'), photo('skyLogoB','Replace second company logo'),
     ['skyLabelA','First company','TEMU'], ['skyLabelB','Second company','Amazon'],
     ['skyColorA','First bar color','#ff9000'], ['skyColorB','Second bar color','#10acd4'],
@@ -4024,7 +4026,7 @@
       const pullback=smooth((time-(c.skyPaperStart+c.skyPaperLength))/.12);
       const zoom=1+(c.skyZoom-1)*punch*(1-.33*pullback);
       const size=h*c.skyReaderSize*zoom;
-      const src=c.skyReader || '/assets/sky-drop/reader-complete.webp';
+      const src=c.skyReader || '/assets/sky-drop/reader-neutral.webp';
       const asset=loadImage(src);
       const width=size*(asset?.naturalWidth/asset?.naturalHeight || .82);
       const combined={x:readerIn.x+readerOut.x,y:readerIn.y+readerOut.y,dx:readerIn.dx+readerOut.dx,dy:readerIn.dy+readerOut.dy,soft:readerIn.p<1};
@@ -4044,24 +4046,38 @@
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
         skyPicture(layer,src,-width/2,-size*.51,width,size);
         const paper=skyMotion('skyPaper',c,time,w,h);
+        const newspaperLogo = c.skyNewspaperBrand === 'Hidden' ? '' :
+          c.skyNewspaperLogo || (c.skyNewspaperBrand === 'Custom' ? '' : brand);
+        if (newspaperLogo) {
+          const logo = loadImage(newspaperLogo);
+          if (logo?.naturalWidth && logo.naturalHeight) {
+            const scale = size*.064 / Math.max(logo.naturalWidth, logo.naturalHeight);
+            layer.save();
+            layer.translate((.437-.5)*width,(.325-.51)*size);
+            layer.rotate(-6*Math.PI/180);
+            const logoWidth = logo.naturalWidth*scale;
+            const logoHeight = logo.naturalHeight*scale;
+            layer.drawImage(logo,-logoWidth/2,-logoHeight/2,logoWidth,logoHeight);
+            layer.restore();
+          }
+        }
         if (!c.skyReader) {
           // The blank headline band is part of the shipped newspaper photo.
           layer.beginPath();
-          [[.466,.293],[.753,.218],[.726,.495],[.461,.519]].forEach(([x,y],i)=>{
+          [[.33,.233],[.555,.211],[.585,.276],[.36,.286]].forEach(([x,y],i)=>{
             const px=(x-.5)*width, py=(y-.51)*size;
             if (i===0) layer.moveTo(px,py); else layer.lineTo(px,py);
           });
           layer.closePath();
           layer.clip();
         }
-        layer.translate((c.skyPaperX-.5)*width,(c.skyPaperY-.51)*size);
-        layer.rotate(c.skyPaperAngle*Math.PI/180);
+        layer.translate((c.skyPaperX-.5-(c.skyReader?0:.144))*width,(c.skyPaperY-.51-(c.skyReader?0:.062))*size);
+        layer.rotate((c.skyPaperAngle+(c.skyReader?0:10))*Math.PI/180);
         const lines=c.skyPaperHeadline.split('|').map(line=>line.trim());
         const shown=skyTyped(lines.join('|'),paper.p).split('|');
         const columnWidth=width*.217;
         const headlineHeight=size*.061;
         const fontSize=Math.min(size*c.skyPaperSize,headlineHeight/Math.max(1,lines.length)/1.09);
-        if (c.skyLabelA) skyBadge(layer,brand,c.skyLabelA,width*.075,headlineHeight+size*.014,size*.052,c.skyColorA);
         layer.beginPath(); layer.rect(0,0,columnWidth,headlineHeight); layer.clip();
         skyWhip(layer,paper,ink=>{
           ink.fillStyle='#25201a'; ink.font='900 '+fontSize+'px Georgia, serif';
