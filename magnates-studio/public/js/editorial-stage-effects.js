@@ -403,10 +403,26 @@
       skyColorA:'#168cb9', skyColorB:'#657191', skyValueA:72, skyValueB:36,
       skyReaderX:.72, skyReaderY:.64, skyReaderSize:.78,
       skyInDirection:'Up', skyOutDirection:'Right', skyInBlur:.55
+    },
+    'The Last Dance Hall': {
+      skyBackdrop:skyStoryAssets+'hall.webp', skyReader:skyStoryAssets+'accordionist.webp',
+      skyParcel:skyStoryAssets+'ticket.webp', skyTitle:'THE LAST', skyBrand:'DANCE HALL',
+      skyPaperHeadline:'ONE MORE NIGHT | THE MUSIC RETURNS', skyCounterLabel:'TICKETS SOLD',
+      skyCountFrom:0, skyCountTo:1240, skyLabelA:'THIS SEASON', skyLabelB:'LAST SEASON',
+      skyColorA:'#eaa95b', skyColorB:'#843e62', skyTextColor:'#fff2d7', skyValueA:68, skyValueB:40,
+      skyReaderX:.70, skyReaderY:.57, skyReaderSize:.83, skyPaperStart:.29, skyPaperLength:.10,
+      skyInDirection:'Up left', skyOutDirection:'Down right', skyInBlur:.44
     }
+  };
+  const skyPalettes = {
+    'Amber and burgundy': {skyColorA:'#eaa95b',skyColorB:'#843e62',skyTextColor:'#fff2d7', grade:'sepia(.28) saturate(1.15)'},
+    'Teal and copper': {skyColorA:'#f19664',skyColorB:'#42bcb2',skyTextColor:'#e9fffa', grade:'hue-rotate(12deg) saturate(.85)'},
+    'Violet and lime': {skyColorA:'#b792ff',skyColorB:'#b3dc6a',skyTextColor:'#f4efff', grade:'hue-rotate(28deg) saturate(.80)'},
+    'Silver and charcoal': {skyColorA:'#cbd5e1',skyColorB:'#62728a',skyTextColor:'#fafafa', grade:'grayscale(1)'}
   };
   const skyDropFields = [
     ['skyScenario','Story scenario',Object.keys(skyScenarios)],
+    ['skyPalette','Color palette',['Scenario colors',...Object.keys(skyPalettes)]],
     ['skyReaderLook','Character look',['Natural','Dark silhouette']],
     ['skyPunchMode','Zoom punch',['Off','On']],
     range('skyPunchStart','Zoom punch starts',0,.95,.306,.001),
@@ -4123,6 +4139,8 @@
   }
 
   function drawSkyDrop(ctx,w,h,c,seconds,time) {
+    const palette = skyPalettes[c.skyPalette];
+    if (palette) c = {...c,...palette};
     const brand=c.skyLogoA || (c.skyLabelA==='TEMU'?'/assets/sky-drop/temu-orange.webp':'');
     const readerIn=skyMotion('skyIn',c,time,w,h);
     const readerOut=skyMotion('skyOut',c,time,w,h,true);
@@ -4146,7 +4164,7 @@
     ctx.translate(-w / 2, -h / 2);
     const whipBlur = (skyWhipT > 0 && skyWhipT < 1) ? Math.sin(skyWhipT * Math.PI) * 4.5 * h / 540 : 0;
     const bgBlur = statsFocus * c.skyFocus * h / 540 + whipBlur;
-    const baseFilter = 'contrast(1.05) brightness(0.95) saturate(0.88)';
+    const baseFilter = 'contrast(1.05) brightness(0.95) saturate(0.88)' + (palette ? ' '+palette.grade : '');
     ctx.filter = bgBlur > 0.2 ? `${baseFilter} blur(${bgBlur.toFixed(1)}px)` : baseFilter;
 
     if (c.skyBackdrop) {
