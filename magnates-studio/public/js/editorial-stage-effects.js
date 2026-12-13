@@ -4036,7 +4036,13 @@
     const skyWhipT=smooth(clamp((time - 0.56) / 0.065));
     const skyZoom = 1 + 0.14 * punch * (1 - pullback);
 
-    ctx.fillStyle='#1c5686'; ctx.fillRect(0,0,w,h);
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
+    skyGrad.addColorStop(0, '#1e4b70');
+    skyGrad.addColorStop(0.55, '#2b618c');
+    skyGrad.addColorStop(1, '#1d486c');
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, w, h);
+
     ctx.save();
     const skyScrollY = h * (c.skyDrift * time * 0.12 + skyWhipT * 0.78);
     ctx.translate(w / 2, h / 2);
@@ -4044,15 +4050,33 @@
     ctx.translate(-w / 2, -h / 2);
     const whipBlur = (skyWhipT > 0 && skyWhipT < 1) ? Math.sin(skyWhipT * Math.PI) * 5 * h / 540 : 0;
     const bgBlur = statsFocus * c.skyFocus * h / 540 + whipBlur;
-    if (bgBlur > 0.2) ctx.filter = `saturate(1.18) blur(${bgBlur.toFixed(1)}px)`;
-    else ctx.filter = 'saturate(1.18)';
-    const skyUrl = c.skyBackdrop || '/assets/sky-drop/sky-clouds.webp';
-    const skyImg = loadImage(skyUrl);
-    if (skyImg?.naturalWidth) {
-      const tileH = w * (skyImg.naturalHeight / skyImg.naturalWidth);
-      const offY = ((skyScrollY % tileH) + tileH) % tileH;
-      ctx.drawImage(skyImg, 0, offY - tileH, w, tileH);
-      ctx.drawImage(skyImg, 0, offY, w, tileH);
+    if (bgBlur > 0.2) ctx.filter = `saturate(1.12) blur(${bgBlur.toFixed(1)}px)`;
+    else ctx.filter = 'saturate(1.12)';
+
+    const animCloud = (!c.skyBackdrop && typeof window !== 'undefined' && typeof window.tplRenderBackdropCloudFrame === 'function')
+      ? window.tplRenderBackdropCloudFrame({
+          cloudStyle: 'cumulus',
+          cloudMotion: 'billow',
+          cloudSpeed: 0.95 + (c.skyDrift || 0.18) * 1.4,
+          cloudScale: 1.05,
+          cloudOpacity: 0.86,
+          cloudTurbulence: 1.15,
+          cloudColor: '#cfdbe6'
+        }, seconds + skyWhipT * 3.8, Math.round(w), Math.round(h))
+      : null;
+
+    if (animCloud) {
+      const panY = Math.sin(skyWhipT * Math.PI) * h * 0.08;
+      ctx.drawImage(animCloud, -w * 0.04, -h * 0.04 + panY, w * 1.08, h * 1.08);
+    } else {
+      const skyUrl = c.skyBackdrop || '/assets/sky-drop/sky-clouds.webp';
+      const skyImg = loadImage(skyUrl);
+      if (skyImg?.naturalWidth) {
+        const tileH = w * (skyImg.naturalHeight / skyImg.naturalWidth);
+        const offY = ((skyScrollY % tileH) + tileH) % tileH;
+        ctx.drawImage(skyImg, 0, offY - tileH, w, tileH);
+        ctx.drawImage(skyImg, 0, offY, w, tileH);
+      }
     }
     ctx.restore();
     if (c.skyGrid>0) {
@@ -4070,8 +4094,8 @@
     const brandP = clamp((time - 0.085) / 0.045);
     if ((titleP > 0 || brandP > 0) && openingFade > 0) {
       ctx.save(); ctx.globalAlpha = openingFade;
-      skyWordsFade(ctx, c.skyTitle, w * 0.5, h * 0.435, h * 0.125, c.skyTextColor, w * 0.90, titleP, 'center');
-      skyWordsFade(ctx, c.skyBrand, w * 0.5, h * 0.57, h * 0.178, c.skyTextColor, w * 0.90, brandP, 'center');
+      skyWordsFade(ctx, c.skyTitle, w * 0.5, h * 0.425, h * 0.145, c.skyTextColor, w * 0.92, titleP, 'center');
+      skyWordsFade(ctx, c.skyBrand, w * 0.5, h * 0.585, h * 0.218, c.skyTextColor, w * 0.89, brandP, 'center');
       ctx.restore();
     }
     for (let i=0;i<skyParcels.length;i++) {
@@ -4208,16 +4232,16 @@
 
       ctx.save();
       ctx.globalAlpha = smooth(clamp(counter.p * 2.5));
-      skyDrawLine(ctx, shown, w * 0.252, h * 0.225, h * 0.158, c.skyTextColor, w * 0.72, 'left');
+      skyDrawLine(ctx, shown, w * 0.252, h * 0.225, h * 0.165, c.skyTextColor, w * 0.72, 'left');
       if (labelP > 0) {
-        skyWordsFade(ctx, c.skyCounterLabel, w * 0.252, h * 0.362, h * 0.128, c.skyTextColor, w * 0.72, labelP, 'left');
+        skyWordsFade(ctx, c.skyCounterLabel, w * 0.252, h * 0.365, h * 0.135, c.skyTextColor, w * 0.72, labelP, 'left');
       }
       if (revP > 0) {
         const revVal = Math.round((c.skyRevenueFrom ?? 25) + ((c.skyRevenueTo ?? 62) - (c.skyRevenueFrom ?? 25)) * smooth(revP));
         const revText = `$${revVal} ${c.skyRevenueLabel || 'BILLION+'}`;
         ctx.save();
         ctx.globalAlpha *= smooth(clamp(revP * 2.2));
-        skyDrawLine(ctx, revText, w * 0.252, h * 0.498, h * 0.135, c.skyTextColor, w * 0.72, 'left');
+        skyDrawLine(ctx, revText, w * 0.252, h * 0.505, h * 0.145, c.skyTextColor, w * 0.72, 'left');
         ctx.restore();
       }
       ctx.restore();
