@@ -4024,7 +4024,7 @@
       const pullback=smooth((time-(c.skyPaperStart+c.skyPaperLength))/.12);
       const zoom=1+(c.skyZoom-1)*punch*(1-.33*pullback);
       const size=h*c.skyReaderSize*zoom;
-      const src=c.skyReader || '/assets/sky-drop/reader.webp';
+      const src=c.skyReader || '/assets/sky-drop/reader-complete.webp';
       const asset=loadImage(src);
       const width=size*(asset?.naturalWidth/asset?.naturalHeight || .82);
       const combined={x:readerIn.x+readerOut.x,y:readerIn.y+readerOut.y,dx:readerIn.dx+readerOut.dx,dy:readerIn.dy+readerOut.dy,soft:readerIn.p<1};
