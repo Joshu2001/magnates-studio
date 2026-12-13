@@ -27631,6 +27631,22 @@ const EFFECT_TEMPLATES_DATA = [
     secondaryImage: ''
   },
   {
+    id: 'podcast-speaker-split',
+    title: 'Active-Speaker Podcast & Debate Split',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    libraryKind: 'scene',
+    badge: 'NEW • PODCAST & DEBATE',
+    difficulty: '1-Click',
+    timeToApply: '6 sec',
+    duration: 6.0,
+    previewGradient: 'linear-gradient(135deg, #171726 0%, #2a184a 52%, #0d0d14 100%)',
+    description: 'Multi-speaker split screen with active-speaker spotlight dimming, reactive audio waveform bar, topic pill, word-by-word kinetic captions, and 16:9 / 9:16 vertical reflow.',
+    tags: ['Podcast', 'Debate', 'Split Screen', 'Waveform', 'Captions', '16:9', '9:16', 'Documentary'],
+    defaultImage: '',
+    secondaryImage: ''
+  },
+  {
     id: 'jani-spin-flash-glitch-reveal',
     title: 'Circular Spin',
     category: '3D Spatial',
@@ -31178,6 +31194,7 @@ BRIDGED_HOVER_TEMPLATE_IDS.add('anim-punch-zoom');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
 BRIDGED_HOVER_TEMPLATE_IDS.add('vintage-film-burn');
 BRIDGED_HOVER_TEMPLATE_IDS.add('horizontal-scene-reveal');
+BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-speaker-split');
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }
@@ -37828,6 +37845,15 @@ function openTopTemplateCustomizer(tpl) {
         const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
         if (stage) window.tplMountThreeLayerCutoutStage(stage, tlcData);
       }
+    } else if (tpl.id === 'podcast-speaker-split') {
+      topCustomizerState.primaryUrl = '';
+      topCustomizerState.secondaryUrl = '';
+      topCustomizerState.originalPhotoUrl = '';
+      if (typeof window.tplMountPodcastSpeakerSplitStage === 'function') {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
+        if (stage) window.tplMountPodcastSpeakerSplitStage(stage, pssData);
+      }
     } else if (tpl.id === 'jani-spin-flash-glitch-reveal') {
       topCustomizerState.primaryUrl = '/interview_cutin_cinematic.jpg';
       topCustomizerState.secondaryUrl = '/cinematic_split_scene.jpg';
@@ -39645,6 +39671,18 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Active-Speaker Podcast & Debate Split
+  if (tplId === 'podcast-speaker-split') {
+    const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-speaker-split') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountPodcastSpeakerSplitStage === 'function') {
+      window.tplMountPodcastSpeakerSplitStage(stage, pssData);
+    }
+    return;
+  }
+
   // 3D Object Templates (Aether3D Studio)
   if (tplId === '3d-object-templates') {
     const a3dData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('3d-object-templates') : {};
@@ -41092,6 +41130,14 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
       window.stepThreeLayerCutoutAnimation(stage, 'three-layer-cutout', localSceneT, tlcData);
+    }
+  }
+
+  if (tplId === 'podcast-speaker-split') {
+    if (typeof window.stepPodcastSpeakerSplitAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-speaker-split') : {};
+      window.stepPodcastSpeakerSplitAnimation(stage, 'podcast-speaker-split', localSceneT, pssData);
     }
   }
 
