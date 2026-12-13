@@ -704,6 +704,7 @@
       range('hold','Settle hold',0,1,.45),range('grain','Digital noise',0,1,.35),['sound','Impact sound',['On','Off']]
     ],
     split: [
+      ['comparisonStyle','Comparison style',['Split Reveal','Side by side','Crossfade']],
       ['handle','Divider chevrons',['Off','On']], ['dragTarget','On-stage drag edits',['Start','End']],
       photo('left', 'First image'), photo('right', 'Second image'),
       ['direction','Divider direction',['Left to right','Right to left','Top to bottom','Bottom to top','Diagonal']],
@@ -971,34 +972,52 @@
   }
   function drawDocumentScene(ctx,w,h,tpl,c,seconds,time,stage) {
     if ((tpl.id === 'split' || tpl.id === 'split-reveal')) {
-      const src = c.right || '/cinematic_split_scene.jpg';
-      stage(src);
-      ctx.save(); ctx.filter = `contrast(${c.rightContrast})`; stage(src); ctx.restore();
+      const srcLeft = c.left || c.right || '/cinematic_split_scene.jpg';
+      const srcRight = c.right || c.left || '/cinematic_split_scene.jpg';
+      const comparisonStyle = c.comparisonStyle || 'Split Reveal';
       const angle = ({'Left to right':0,'Right to left':180,'Top to bottom':90,'Bottom to top':-90,Diagonal:c.angle})[c.direction] * Math.PI/180;
       const nx=Math.cos(angle), ny=Math.sin(angle), r=Math.hypot(w,h);
       const span=Math.abs(nx)*w+Math.abs(ny)*h;
       const p=c.start+(c.end-c.start)*smooth((time-c.delay)*c.speed*1.5);
       const x=w/2+(p-.5)*span*nx, y=h/2+(p-.5)*span*ny;
-      ctx.save(); ctx.beginPath();
-      ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r);
-      ctx.lineTo(x+ny*r-nx*r*2,y-nx*r-ny*r*2); ctx.lineTo(x-ny*r-nx*r*2,y+nx*r-ny*r*2);
-      ctx.closePath(); ctx.clip();
-      ctx.filter=`contrast(${c.leftContrast}) grayscale(${c.gray})`; stage(c.left || src);
-      ctx.restore();
-      if (c.line>0) {
-        ctx.strokeStyle=c.lineColor; ctx.lineWidth=c.line;
-        ctx.beginPath(); ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r); ctx.stroke();
-      }
-      if (c.handle === 'On') {
-        const r = h*.027;
-        ctx.beginPath(); ctx.arc(x,y,r,0,2*Math.PI); ctx.fillStyle='#17283e'; ctx.fill();
-        ctx.strokeStyle=c.lineColor; ctx.lineWidth=1.4; ctx.stroke();
-        ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
-        for (const sign of [-1,1]) {
-          ctx.beginPath(); ctx.moveTo(sign*r*.23,-r*.29); ctx.lineTo(sign*r*.51,0);
-          ctx.lineTo(sign*r*.23,r*.29); ctx.stroke();
-        }
+      if (comparisonStyle === 'Side by side') {
+        ctx.save(); ctx.beginPath(); ctx.rect(0,0,w/2,h); ctx.clip();
+        ctx.filter=`contrast(${c.leftContrast}) grayscale(${c.gray})`; image(ctx,srcLeft,w/2,h);
         ctx.restore();
+        ctx.save(); ctx.translate(w/2,0); ctx.beginPath(); ctx.rect(0,0,w/2,h); ctx.clip();
+        ctx.filter=`contrast(${c.rightContrast})`; image(ctx,srcRight,w/2,h);
+        ctx.restore();
+        if (c.line>0) {
+          ctx.strokeStyle=c.lineColor; ctx.lineWidth=c.line;
+          ctx.beginPath(); ctx.moveTo(w/2,0); ctx.lineTo(w/2,h); ctx.stroke();
+        }
+      } else if (comparisonStyle === 'Crossfade') {
+        ctx.save(); ctx.filter=`contrast(${c.leftContrast}) grayscale(${c.gray})`; stage(srcLeft); ctx.restore();
+        ctx.save(); ctx.globalAlpha=smooth((time-c.delay)*c.speed*1.5);
+        ctx.filter=`contrast(${c.rightContrast})`; stage(srcRight); ctx.restore();
+      } else {
+        ctx.save(); ctx.filter = `contrast(${c.rightContrast})`; stage(srcRight); ctx.restore();
+        ctx.save(); ctx.beginPath();
+        ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r);
+        ctx.lineTo(x+ny*r-nx*r*2,y-nx*r-ny*r*2); ctx.lineTo(x-ny*r-nx*r*2,y+nx*r-ny*r*2);
+        ctx.closePath(); ctx.clip();
+        ctx.filter=`contrast(${c.leftContrast}) grayscale(${c.gray})`; stage(srcLeft);
+        ctx.restore();
+        if (c.line>0) {
+          ctx.strokeStyle=c.lineColor; ctx.lineWidth=c.line;
+          ctx.beginPath(); ctx.moveTo(x-ny*r,y+nx*r); ctx.lineTo(x+ny*r,y-nx*r); ctx.stroke();
+        }
+        if (c.handle === 'On') {
+          const handleRadius = h*.027;
+          ctx.beginPath(); ctx.arc(x,y,handleRadius,0,2*Math.PI); ctx.fillStyle='#17283e'; ctx.fill();
+          ctx.strokeStyle=c.lineColor; ctx.lineWidth=1.4; ctx.stroke();
+          ctx.save(); ctx.translate(x,y); ctx.rotate(angle);
+          for (const sign of [-1,1]) {
+            ctx.beginPath(); ctx.moveTo(sign*handleRadius*.23,-handleRadius*.29); ctx.lineTo(sign*handleRadius*.51,0);
+            ctx.lineTo(sign*handleRadius*.23,handleRadius*.29); ctx.stroke();
+          }
+          ctx.restore();
+        }
       }
       const vignette=ctx.createRadialGradient(w/2,h/2,h*.14,w/2,h/2,w*.64);
       vignette.addColorStop(0,'transparent'); vignette.addColorStop(1,c.shadeColor);
