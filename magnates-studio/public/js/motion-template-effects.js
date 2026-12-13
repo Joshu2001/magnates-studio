@@ -1740,6 +1740,14 @@
       label.append(value, input);
       const isTrailPreview = id === 'onion-skin-motion-trail' && key === 'scene';
       const isSkyPreview = id === 'sky-drop-report' && key === 'skyScenario';
+      if (isSkyPreview) {
+        const note = window.EditorialStage.skyStoryNotes[current.skyScenario];
+        if (note) {
+          const description = document.createElement('small');
+          description.textContent = note;
+          label.append(description);
+        }
+      }
       if (isSkyPreview || isTrailPreview || (id==='paper-cutout-transitions' && key==='paperMotion')) {
         const preview=document.createElement('canvas');
         preview.width=256;
