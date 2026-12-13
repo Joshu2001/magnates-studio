@@ -48,6 +48,95 @@
     }
   }
 
+  let previewVolume = 1;
+  let lastPreviewVolume = 1;
+  const clampVolume = value => Math.max(0, Math.min(1, Number(value) || 0));
+
+  function syncPodcastVolume(video) {
+    video.volume = clampVolume(video.dataset.clipVolume ?? 1) * previewVolume;
+  }
+
+  function bindPreviewVolume(container) {
+    if (container.id !== 'tpl-modal-preview-stage') return;
+    const speed = document.getElementById('tpl-hud-speed-select');
+    if (!speed || document.getElementById('pss-preview-volume')) return;
+    const group = document.createElement('span');
+    group.id = 'pss-preview-volume';
+    group.style.cssText = 'display:inline-flex;align-items:center;gap:4px';
+    const button = document.createElement('button');
+    button.type = 'button';
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.min = '0';
+    slider.max = '1';
+    slider.step = '.01';
+    slider.style.width = '64px';
+    slider.setAttribute('aria-label', 'Preview volume');
+    const update = () => {
+      slider.value = previewVolume;
+      button.textContent = previewVolume ? 'Volume' : 'Muted';
+      button.setAttribute('aria-pressed', String(!previewVolume));
+      button.setAttribute('aria-label', previewVolume ? 'Mute preview' : 'Unmute preview');
+      container.querySelectorAll('video[data-clip-volume]').forEach(syncPodcastVolume);
+    };
+    button.onclick = () => {
+      if (previewVolume) { lastPreviewVolume = previewVolume; previewVolume = 0; }
+      else previewVolume = lastPreviewVolume;
+      update();
+    };
+    slider.oninput = () => { previewVolume = Number(slider.value); update(); };
+    group.append(button, slider);
+    speed.before(group);
+    update();
+    new MutationObserver((_, observer) => {
+      if (container.querySelector('#pss-stage-root')) return;
+      group.remove();
+      observer.disconnect();
+    }).observe(container, {childList:true});
+  }
+
+  const waveSamples = new Map();
+  function loadWaveSamples(src) {
+    if (waveSamples.has(src)) return;
+    waveSamples.set(src, null);
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio || !src) return;
+    const context = new Audio();
+    fetch(src).then(response => response.arrayBuffer())
+      .then(buffer => context.decodeAudioData(buffer))
+      .then(audio => {
+        const pcm = audio.getChannelData(0);
+        const block = Math.max(1, Math.round(audio.sampleRate / 50));
+        const values = [];
+        for (let start = 0; start < pcm.length; start += block) {
+          let energy = 0;
+          const end = Math.min(start + block, pcm.length);
+          for (let i = start; i < end; i++) energy += pcm[i] ** 2;
+          values.push(Math.sqrt(energy / (end - start)));
+        }
+        waveSamples.set(src, values);
+      }).catch(() => {}).finally(() => context.close().catch(() => {}));
+  }
+
+  function captionOpacity(cfg, time) {
+    const opening = cfg.textEntrance ? clampVolume(time / .32) : 1;
+    const closing = cfg.textExit ? clampVolume((cfg.duration - time) / .35) : 1;
+    return Math.min(opening, closing);
+  }
+
+  function revealCaption(heading, text, progress, cfg) {
+    const words = String(text).trim().split(/\s+/).filter(Boolean);
+    const active = Math.min(words.length - 1, Math.floor(clampVolume(progress) * words.length));
+    heading.innerHTML = words.map((word, index) => {
+      const current = index === active;
+      const finalPhrase = progress >= .92 && index >= words.length - 2;
+      const style = finalPhrase ? 'background:' + cfg.highlightColor + ';color:white;border-radius:.15em'
+        : current ? 'text-decoration:underline;text-decoration-color:' + cfg.highlightColor + ';text-underline-offset:.16em'
+        : '';
+      return '<span style="visibility:' + (index <= active ? 'visible' : 'hidden') + ';' + style + '">' + escapeHtml(word) + '</span>';
+    }).join(' ');
+  }
+
   const THEMES = {
     'dark-studio': {
       bg: '#0d0d14',
@@ -96,7 +185,7 @@
 
   const PODCAST_LAYOUTS = {
     focus: {media: [[0, 0, 43, 100], [43, 0, 57, 100]], title: [52, 75, 43, 22]},
-    audiogram: {media: [[0, 0, 60, 100]], title: [49, 16, 46, 56], wave: [6, 79, 88, 12]},
+    audiogram: {media: [[0, 0, 60, 100]], title: [49, 14, 45, 58], wave: [7, 80, 86, 13]},
     quote: {media: [[0, 0, 54, 100]], title: [52, 15, 43, 72], serif: true},
     context: {media: [[34, 0, 66, 100]], title: [6, 19, 40, 67]},
     reaction: {media: [[0, 0, 100, 100], [72, 7, 23, 38]], accentFrame: true},
@@ -123,6 +212,7 @@
     root.dataset.podcastComposition = cfg.podcastStyle;
     root.style.cssText = 'position:absolute;inset:0;overflow:hidden;container-type:size;background:#110d17;color:#fff7f2;font-family:Inter,system-ui,sans-serif';
     const style = cfg.podcastStyle;
+    root.style.color = cfg.textColor;
     const guestFirst = ['audiogram', 'quote', 'pullQuote', 'launch', 'guest'].includes(style);
     const preview = container.hasAttribute('data-podcast-preview');
     if (style === 'remote') {
@@ -148,7 +238,11 @@
       if (asset.tagName === 'VIDEO') {
         asset.poster = speaker.src === '/assets/podcast-split/guest.mp4' ? '/assets/podcast-split/guest.jpg'
           : speaker.src === '/assets/podcast-split/host.mp4' ? '/assets/podcast-split/host.jpg' : '';
+        asset.dataset.speakerVolumeIndex = guestFirst ? 1 : index;
+        asset.dataset.clipVolume = speaker.volume ?? 1;
+        syncPodcastVolume(asset);
         asset.muted = preview || speaker.muted !== false;
+        if (style === 'audiogram') loadWaveSamples(speaker.src);
         asset.playsInline = true;
         asset.preload = 'auto';
       }
@@ -173,6 +267,7 @@
       heading.style.cssText = 'font-size:4.65cqw;line-height:1.05;font-weight:750;overflow-wrap:anywhere';
       if (layout.serif) heading.style.cssText += ';font-family:Georgia,serif;font-weight:500';
       if (style === 'pullQuote' || style === 'teaser') heading.style.fontStyle = 'italic';
+      if (style === 'audiogram') heading.style.cssText += ';font-size:4.4cqw;line-height:1.12;font-weight:700';
       if (style === 'transcript') heading.style.fontSize = '3.8cqw';
       const label = document.createElement('span');
       label.style.cssText = 'font-size:1.55cqw;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#e1bbff';
@@ -184,8 +279,8 @@
         const words = title.trim().split(/\s+/);
         const emphasized = document.createElement('em');
         emphasized.textContent = words.splice(-Math.min(words.length, style === 'pullQuote' ? 1 : 3)).join(' ');
-        emphasized.style.color = style === 'pullQuote' ? '#160b20' : '#ffc47d';
-        if (style === 'pullQuote') emphasized.style.background = '#bf7de5';
+        emphasized.style.color = style === 'pullQuote' ? '#160b20' : cfg.highlightColor;
+        if (style === 'pullQuote') emphasized.style.background = cfg.highlightColor;
         heading.replaceChildren(words.join(' ') + ' ', emphasized);
       }
       footer.textContent = detail;
@@ -198,7 +293,8 @@
     const guest = cfg.speakers[1];
     const copy = {
       focus: ['', guest.handle, guest.role],
-      audiogram: [cfg.showName, cfg.captionText, cfg.episodeDetail],
+      audiogram: ['', cfg.captionText === 'THEY NEVER CHECKED THE LEDGER.'
+        ? 'It’s not about working more. It’s about working smarter.' : cfg.captionText, ''],
       quote: ['', '“' + cfg.captionText + '”', '— ' + guest.handle],
       context: [cfg.showName, cfg.topicPillText, 'with ' + guest.handle],
       chapter: [cfg.episodeDetail, cfg.topicPillText, ''],
@@ -220,14 +316,15 @@
       root.append(footer);
     }
     if (layout.secondary) addCopy(layout.secondary, 'A', cfg.captionText, '');
+    const audiogramText = style === 'audiogram' ? heading.textContent : '';
     const bars = [];
     if (layout.wave) {
       const wave = document.createElement('div');
       positionPodcastElement(wave, layout.wave);
-      wave.style.cssText += ';display:flex;align-items:center;gap:2%';
-      for (let i = 0; i < 35; i++) {
+      wave.style.cssText += ';display:flex;align-items:center;gap:.55%';
+      for (let i = 0; i < (style === 'audiogram' ? 64 : 35); i++) {
         const bar = document.createElement('i');
-        bar.style.cssText = 'flex:1;border-radius:5px;background:' + (i < 22 ? cfg.accentColor : '#f6b664');
+        bar.style.cssText = 'flex:1;border-radius:5px;background:' + cfg.waveColor;
         wave.append(bar);
         bars.push(bar);
       }
@@ -236,28 +333,47 @@
     root.stepPodcast = (time) => {
       const active = resolveActiveIndex(cfg, time);
       media.forEach((frame, index) => {
-        if (style === 'focus') frame.style.opacity = index === active ? '1' : '.65';
+        if (style === 'focus') {
+          frame.style.background = cfg.inactiveColor;
+          frame.firstElementChild.style.opacity = index === active ? '1' : String(cfg.inactiveDim);
+        }
         const video = frame.querySelector('video');
         if (video?.readyState >= 2 && Number.isFinite(video.duration) && video.duration > 0) {
           const target = time % video.duration;
-          if (Math.abs(video.currentTime - target) > .08) video.currentTime = target;
+          const playing = !preview && container.id === 'tpl-modal-preview-stage' && window.topCustomizerState?.isPlaying;
+          const audible = media.length === 1 || index === active;
+          video.muted = preview || !audible || cfg.speakers[guestFirst ? 1 : index].muted !== false;
+          if (playing && video.paused) video.play().catch(() => {});
+          if (!playing && !video.paused) video.pause();
+          if (Math.abs(video.currentTime - target) > (playing ? .24 : .04)) video.currentTime = target;
         }
       });
       if (style === 'focus') {
         const speaker = cfg.speakers[Math.min(active, 1)];
         heading.textContent = speaker.handle;
-        heading.nextElementSibling.textContent = speaker.role;
+        if (heading.nextElementSibling) heading.nextElementSibling.textContent = speaker.role;
         positionPodcastElement(heading.parentElement, active === 0 ? [5, 75, 36, 22] : layout.title);
       }
-      if (style === 'transcript') heading.innerHTML = buildCaptionHtml(cfg.captionText, time / Math.max(.5, cfg.duration), cfg.accentColor, '#fff7f2', 'word');
+      if (style === 'audiogram') revealCaption(heading, audiogramText, time / Math.max(.5, cfg.duration - .7), cfg);
+      if (style === 'transcript') revealCaption(heading, cfg.captionText, time / Math.max(.5, cfg.duration - .5), cfg);
+      if (heading) heading.parentElement.style.opacity = captionOpacity(cfg, time);
       if (style === 'takeaways') {
         heading.style.fontSize = '3.4cqw';
         heading.style.whiteSpace = 'pre-line';
         heading.textContent = cfg.captionText.split('|').slice(0, 1 + Math.floor(time * 1.5)).map(line => '• ' + line.trim()).join('\n');
       }
-      bars.forEach((bar, i) => { bar.style.height = computeWaveBarHeight(i, bars.length, time, cfg.waveformSensitivity, null) + '%'; });
+      const samples = style === 'audiogram' ? waveSamples.get(guest.src) : null;
+      const video = media[0]?.querySelector('video');
+      const waveTime = video?.duration ? time % video.duration : time;
+      bars.forEach((bar, i) => {
+        const sample = samples?.[Math.round(waveTime * 50) + i - Math.floor(bars.length / 2)] ?? 0;
+        const height = samples ? Math.max(4, Math.min(100, sample * 370 * cfg.waveformSensitivity))
+          : computeWaveBarHeight(i, bars.length, time, cfg.waveformSensitivity, null);
+        bar.style.height = height + '%';
+      });
     };
     container.replaceChildren(root);
+    bindPreviewVolume(container);
     root.stepPodcast(0);
     if (container.id !== 'tpl-modal-preview-stage' && !preview) {
       const start = performance.now();
@@ -274,6 +390,7 @@
     return {
       type: TEMPLATE_ID,
       podcastStyle: 'split',
+      styleAppearance: {},
       showName: 'The Insight Podcast',
       episodeDetail: 'Episode 42',
       aspectMode: '16:9',
@@ -358,6 +475,12 @@
   function cloneConfig(cfg) {
     const base = getDefaultConfig();
     const merged = Object.assign({}, base, cfg || {});
+    const appearance = cfg?.styleAppearance?.[merged.podcastStyle] || {};
+    for (const [key, fallback] of Object.entries({textColor:'#fff7f2', highlightColor:merged.accentColor, waveColor:merged.accentColor, inactiveColor:'#141420'})) {
+      merged[key] = /^#[0-9a-f]{6}$/i.test(appearance[key]) ? appearance[key] : fallback;
+    }
+    merged.textEntrance = appearance.textEntrance ?? true;
+    merged.textExit = appearance.textExit ?? false;
     const srcSpeakers = Array.isArray(cfg && cfg.speakers) && cfg.speakers.length ? cfg.speakers : base.speakers;
     merged.speakers = base.speakers.map((defSpk, idx) => Object.assign({}, defSpk, srcSpeakers[idx] || {}));
     // Upgrade the two shipped sample sources while preserving uploaded media.
@@ -440,7 +563,7 @@
       const isCurrent = highlightMode === 'word' ? idx === activeWordIdx : idx >= climaxStart;
       const color = isCurrent ? accentColor : textColor;
       const shadow = isCurrent ? `0 0 18px ${accentColor}88` : '0 2px 10px rgba(0,0,0,0.72)';
-      return `<span style="color:${color}; text-shadow:${shadow}; transition:color 0.12s ease;">${escapeHtml(w)}</span>`;
+      return `<span style="color:${color}; text-shadow:${shadow}; transition:color 0.12s ease; ${isCurrent && highlightMode === 'word' ? 'text-decoration:underline;text-underline-offset:.16em' : ''}">${escapeHtml(w)}</span>`;
     }).join(' ');
   }
 
@@ -709,7 +832,10 @@
         const vid = document.createElement('video');
         vid.className = 'pss-speaker-video';
         vid.src = spk.src;
-        vid.muted = spk.muted !== false;
+        vid.dataset.speakerVolumeIndex = i;
+        vid.dataset.clipVolume = spk.volume ?? 1;
+        syncPodcastVolume(vid);
+        vid.muted = isStylePreview || spk.muted !== false;
         vid.loop = true;
         vid.autoplay = !isStylePreview;
         vid.playsInline = true;
@@ -770,7 +896,7 @@
           padding: 2px 6px;
           outline: ${waveSelected ? '2px solid #9B6BFF' : 'none'};
         `;
-        waveWrap.innerHTML = buildWaveformMarkup(cfg, accent, isActive, 0.8);
+        waveWrap.innerHTML = buildWaveformMarkup(cfg, cfg.waveColor, isActive, 0.8);
         col.appendChild(waveWrap);
       }
 
@@ -802,7 +928,7 @@
         cursor: ${isModalStage ? 'grab' : 'default'};
         max-width: 92%;
       `;
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, accent, theme.textColor, cfg.captionHighlightMode || 'climax');
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, cfg.highlightColor, cfg.textColor, cfg.captionHighlightMode || 'climax');
       bottomZone.appendChild(cap);
     }
     viewport.appendChild(bottomZone);
@@ -823,6 +949,7 @@
     }
 
     container.appendChild(root);
+    bindPreviewVolume(container);
 
 
     // Live hover preview animation loop when mounted outside the modal editor
@@ -980,6 +1107,7 @@
         ? `0 0 34px ${accent}${glowAlpha}, 0 18px 42px rgba(0,0,0,0.62)`
         : '0 10px 26px rgba(0,0,0,0.42)';
 
+      card.style.backgroundColor = isActive ? '' : cfg.inactiveColor;
       const mediaInner = card.querySelector('.pss-speaker-media');
       if (mediaInner) {
         mediaInner.style.opacity = isActive ? '1' : String(cfg.inactiveDim);
@@ -1031,7 +1159,8 @@
     if (cap && (cfg.showCaptions || cfg.podcastStyle === 'transcript') && !cap.isContentEditable) {
       const dur = Math.max(0.5, Number(cfg.duration) || 6.0);
       const progress = (t % dur) / dur;
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, accent, theme.textColor, cfg.podcastStyle === 'transcript' ? 'word' : (cfg.captionHighlightMode || 'climax'));
+      cap.style.opacity = captionOpacity(cfg, t);
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, cfg.highlightColor, cfg.textColor, cfg.podcastStyle === 'transcript' ? 'word' : (cfg.captionHighlightMode || 'climax'));
     }
   }
 
@@ -1069,6 +1198,7 @@
               </label>
             </div>
           </div>
+          ${isVid ? `<label>Clip volume <input class="pss-clip-volume" data-idx="${i}" type="range" min="0" max="1" step=".01" value="${clampVolume(spk.volume ?? 1)}"></label>` : ''}
           <input type="text" class="pss-speaker-handle" data-idx="${i}" value="${escapeHtml(spk.handle)}" placeholder="Speaker Name"
             style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:6px 9px; color:#f8fafc; font-size:12px;" />
         </div>
@@ -1302,6 +1432,10 @@
       <label>Podcast style <select id="pss-podcast-style">${styles}</select></label>
       <div data-podcast-preview aria-hidden="true" style="position:relative;aspect-ratio:${cfg.aspectMode === '9:16' ? '9/16' : '16/9'};overflow:hidden;border-radius:8px;background:#101017"></div>
       <button type="button" class="rm-preset-play" id="pss-play-style">Play preview</button>
+      ${Object.entries({textColor:'Text color', highlightColor:'Highlight color', waveColor:'Waveform color', inactiveColor:'Inactive speaker tint'}).map(([key, label]) =>
+        `<label>${label} <input type="color" data-style-appearance="${key}" value="${cfg[key]}"></label>`).join('')}
+      <label><input type="checkbox" data-style-appearance="textEntrance" ${cfg.textEntrance ? 'checked' : ''}> Text fade in</label>
+      <label><input type="checkbox" data-style-appearance="textExit" ${cfg.textExit ? 'checked' : ''}> Text fade out</label>
       <label>Show name <input id="pss-show-name" value="${escapeHtml(cfg.showName)}"></label>
       <label>Episode details <input id="pss-episode-detail" value="${escapeHtml(cfg.episodeDetail)}"></label>
     `;
@@ -1333,8 +1467,7 @@
       return values;
     }
     bind('#pss-podcast-style', 'onchange', event => {
-      commitData({podcastStyle: event.target.value});
-      refreshStylePreview();
+      commitData({podcastStyle: event.target.value}, {rebuildInspector:true});
     });
     for (const [selector, key] of [['#pss-show-name', 'showName'], ['#pss-episode-detail', 'episodeDetail']]) {
       bind(selector, 'oninput', event => {
@@ -1342,6 +1475,30 @@
         refreshStylePreview();
       });
     }
+    container.querySelectorAll('[data-style-appearance]').forEach(input => {
+      input.oninput = () => {
+        const {podcastStyle, styleAppearance} = getLiveData();
+        commitData({styleAppearance: {...styleAppearance, [podcastStyle]: {
+          ...styleAppearance[podcastStyle], [input.dataset.styleAppearance]:
+            input.type === 'checkbox' ? input.checked : input.value
+        }}});
+        refreshStylePreview();
+      };
+    });
+    container.querySelectorAll('.pss-clip-volume').forEach(input => {
+      input.oninput = () => {
+        const {speakers} = getLiveData();
+        const index = Number(input.dataset.idx);
+        speakers[index].volume = clampVolume(input.value);
+        window.tplSetContextualData(TEMPLATE_ID, {speakers});
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        stage?.querySelectorAll(`video[data-speaker-volume-index="${index}"]`).forEach(video => {
+          video.dataset.clipVolume = input.value;
+          syncPodcastVolume(video);
+        });
+      };
+      input.onchange = () => commitData({speakers:getLiveData().speakers});
+    });
     bind('#pss-play-style', 'onclick', () => {
       const values = refreshStylePreview();
       const start = performance.now();

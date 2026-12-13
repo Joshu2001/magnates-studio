@@ -21,15 +21,16 @@ def main():
     parser.add_argument('--browser', default='/usr/bin/chromium')
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
-    photos = {name: asset(name) for name in ('host.jpg', 'guest.jpg')}
+    media = {name: asset(name) for name in ('host.jpg', 'guest.jpg', 'host.mp4', 'guest.mp4')}
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=args.browser, args=['--no-sandbox'])
         page = browser.new_page(viewport={'width': 1280, 'height': 900})
         page.route('http://podcast-review.test/**', lambda route: route.fulfill(
-            body=photos[route.request.url.rsplit('/', 1)[-1]], content_type='image/jpeg'
-        ) if route.request.url.endswith('.jpg') else route.fulfill(content_type='text/html', body='''
+            body=media[route.request.url.rsplit('/', 1)[-1]],
+            content_type='video/mp4' if route.request.url.endswith('.mp4') else 'image/jpeg'
+        ) if route.request.url.endswith(('.jpg', '.mp4')) else route.fulfill(content_type='text/html', body='''
             <body style="background:#111018;color:white;display:flex;gap:24px;padding:20px">
-              <main id="tpl-modal-preview-stage" style="position:relative;width:854px;height:480px"></main>
+              <section><main id="tpl-modal-preview-stage" style="position:relative;width:854px;height:480px"></main><select id="tpl-hud-speed-select"><option>1×</option></select></section>
               <aside id="tpl-modal-dynamic-controls" style="width:320px;height:800px;overflow:auto"></aside>
             </body>
         '''))
@@ -51,8 +52,14 @@ def main():
         picker = page.locator('#pss-podcast-style')
         for style in picker.locator('option').evaluate_all('(options) => options.map(option => option.value)'):
             picker.select_option(style)
+            page.wait_for_function("Array.from(document.querySelectorAll('main video, [data-podcast-preview] video')).every(video => video.readyState >= 2)")
+            if style == 'split':
+                page.get_by_role('button', name='Mute preview', exact=True).click()
+                assert page.locator('main video').first.evaluate('(video) => video.volume') == 0
+                page.get_by_role('button', name='Unmute preview', exact=True).click()
             for time in (0.5, 2, 4.5):
                 page.evaluate('(time) => window.reviewStep(time)', time)
+                page.wait_for_function("Array.from(document.querySelectorAll('main video, [data-podcast-preview] video')).every(video => !video.seeking)")
                 for name, selector in [('stage', 'main'), ('sidebar', '[data-podcast-preview]')]:
                     surface = page.locator(selector)
                     surface.locator('img').evaluate_all('(images) => Promise.all(images.map(image => image.decode()))')
