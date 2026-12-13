@@ -20108,49 +20108,57 @@ function elementFade(clip, time) {
   return Math.min(entrance, exit);
 }
 
-function openElementsWorkspace(initialId) {
+let elementsEditor;
+
+function createElementsEditor(initialId, draft) {
   const catalog = getElementTemplates();
   const initialTime = currentTime;
   const videoAtPlayhead = timelineClips.video.find(clip => initialTime >= clip.start && initialTime < clip.start + clip.duration);
   let videoFilter;
-  const dialog = document.createElement('dialog');
-  dialog.className = 'rg-elements-workspace';
-  dialog.setAttribute('aria-labelledby', 'rg-elements-workspace-title');
-  dialog.innerHTML = `
-    <header><h2 id="rg-elements-workspace-title">Elements</h2>
-      <button type="button" class="btn btn-primary" data-apply>Apply to Timeline</button>
-      <button type="button" data-close aria-label="Close Elements">×</button></header>
-    <div class="rg-elements-workspace-body">
-      <main><div class="rg-elements-preview-tools">
-        <button type="button" data-play>Play</button>
-        <label>Time <input type="range" data-time min="0" max="6" step=".01" value="0"></label>
-        <label>Zoom <select data-zoom><option value="1">Fit</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
-      </div><div class="rg-elements-stage"><canvas width="1920" height="1080" aria-label="Scene preview"></canvas></div></main>
-      <aside><details open><summary>Content</summary>
-        <label>Element <select data-library></select></label>
-        <img data-preview alt="">
-        <button type="button" data-add>Add layer</button>
-        <div data-layers aria-label="Layers"></div>
-        <div data-content></div>
-      </details><details open><summary>Motion</summary><div data-motion></div></details>
-      <details open><summary>Look</summary><div data-look></div>
-        <label>Apply look to <select data-scope><option value="selected">Selected layer</option><option value="checked">Checked layers</option><option value="all">Whole scene</option>${videoAtPlayhead ? '<option value="video">Video at the playhead</option>' : ''}</select></label>
-        <label>Filter <select data-filter><option value="none">Original</option><option value="positive">Positive</option><option value="negative">Negative</option><option value="bright">Bright</option><option value="vivid">Vivid</option><option value="warm_kodak">Warm film</option></select></label>
-        <button type="button" data-filter-apply>Apply look</button>
-      </details><details><summary>Effects</summary><div data-effects></div></details></aside>
-    </div><p role="status" data-status></p>`;
-  const find = selector => dialog.querySelector(selector);
-  const view = find('canvas');
+  const controls = document.createElement('div');
+  controls.innerHTML = `
+    <section class="rg-inspector-section rm-elements-section" data-pane-card="content" data-rm-always-open="true">
+      <div class="rg-section-header"><span class="rg-section-title">Element</span></div>
+      <label class="rg-field-group"><span class="rg-field-label">Element type</span><select data-library class="rg-input"></select></label>
+      <img class="rm-elements-sample" data-preview alt="">
+      <button type="button" class="btn btn-secondary btn-sm" data-add>Add layer</button>
+    </section>
+    <section class="rg-inspector-section rm-elements-section" data-pane-card="content" data-rm-always-open="true">
+      <div class="rg-section-header"><span class="rg-section-title">Layers</span></div>
+      <div class="rm-elements-layers" data-layers aria-label="Layers"></div>
+      <div data-content></div>
+    </section>
+    <section class="rg-inspector-section rm-elements-section" data-pane-card="motion">
+      <div class="rg-section-header"><span class="rg-section-title">Layer timing</span></div>
+      <div data-motion></div>
+    </section>
+    <section class="rg-inspector-section rm-elements-section" data-pane-card="look">
+      <div class="rg-section-header"><span class="rg-section-title">Layer appearance</span></div>
+      <div data-look></div>
+      <label class="rg-field-group">Preview zoom <select class="rg-input" data-zoom><option value="1">Fit</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+      <label class="rg-field-group">Apply look to <select class="rg-input" data-scope><option value="selected">Selected layer</option><option value="checked">Checked layers</option><option value="all">Whole scene</option>${videoAtPlayhead ? '<option value="video">Video at the playhead</option>' : ''}</select></label>
+      <label class="rg-field-group">Filter <select class="rg-input" data-filter><option value="none">Original</option><option value="positive">Positive</option><option value="negative">Negative</option><option value="bright">Bright</option><option value="vivid">Vivid</option><option value="warm_kodak">Warm film</option></select></label>
+      <button type="button" class="btn btn-secondary btn-sm" data-filter-apply>Apply look</button>
+    </section>
+    <section class="rg-inspector-section rm-elements-section" data-pane-card="effects">
+      <div class="rg-section-header"><span class="rg-section-title">Layer effects</span></div>
+      <div data-effects></div>
+    </section>
+    <p role="status" class="rm-elements-status" data-status></p>`;
+  const cards = [...controls.querySelectorAll('[data-pane-card]')];
+  const entries = [...controls.querySelectorAll('*')];
+  const find = selector => entries.find(node => node.matches(selector));
+  const view = document.createElement('canvas');
+  view.className = 'rm-elements-canvas';
+  view.width = 1920;
+  view.height = 1080;
+  view.setAttribute('aria-label', 'Elements scene preview');
   const paint = view.getContext('2d');
   const layerList = find('[data-layers]');
   const picker = find('[data-library]');
-  const scrub = find('[data-time]');
-  const play = find('[data-play]');
   const layers = [];
   let active = null;
   let time = 0;
-  let frame = 0;
-  let playing = false;
   let bounds = [];
   let sceneFilter = 'none';
   for (const kind of ['Chart', 'Quote', 'Icon']) {
@@ -20186,7 +20194,7 @@ function openElementsWorkspace(initialId) {
       paint.restore();
       bounds.push({ layer, x, y, w, h });
     }
-    if (!playing) {
+    if (!topCustomizerState.isPlaying) {
       const hit = bounds.find(rect => rect.layer === active);
       if (hit) {
         paint.strokeStyle = '#bb9af7';
@@ -20197,19 +20205,24 @@ function openElementsWorkspace(initialId) {
   }
   function field(host, name, value, update, options = {}) {
     const label = document.createElement('label');
-    label.textContent = name;
+    label.className = 'rg-field-group';
+    const caption = document.createElement('span');
+    caption.className = 'rg-field-label';
+    caption.textContent = name;
+    label.append(caption);
     const input = document.createElement(options.values ? 'select' : 'input');
     if (options.values) options.values.forEach(([key, title]) => input.add(new Option(title, key)));
     else {
       input.type = options.type || 'text';
       for (const key of ['min', 'max', 'step']) if (key in options) input[key] = options[key];
     }
+    input.className = 'rg-input';
     input.value = value;
     input.addEventListener('input', () => {
       const next = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
       if (Number.isNaN(next) || (input.type === 'number' && !input.validity.valid)) return;
       update(next);
-      scrub.max = Math.max(6, ...layers.map(layer => layer.clip.start + layer.clip.duration));
+      syncDuration();
       draw();
     });
     label.append(input);
@@ -20226,11 +20239,13 @@ function openElementsWorkspace(initialId) {
       check.onchange = () => { layer.checked = check.checked; };
       const selectLayer = document.createElement('button');
       selectLayer.type = 'button';
-      selectLayer.textContent = layer.item.title;
+      selectLayer.className = 'btn btn-secondary btn-sm';
+    selectLayer.textContent = layer.clip.chartConfig?.title || layer.item.title;
       selectLayer.setAttribute('aria-pressed', String(layer === active));
       selectLayer.onclick = () => { active = layer; updateInspector(); draw(); };
       const remove = document.createElement('button');
       remove.type = 'button';
+      remove.className = 'btn btn-secondary btn-sm';
       remove.textContent = '×';
       remove.setAttribute('aria-label', 'Remove ' + layer.item.title);
       remove.onclick = () => {
@@ -20244,8 +20259,7 @@ function openElementsWorkspace(initialId) {
     }
     const content = find('[data-content]'), motion = find('[data-motion]'), look = find('[data-look]'), effects = find('[data-effects]');
     for (const host of [content, motion, look, effects]) host.replaceChildren();
-    const apply = find('[data-apply]');
-    apply.disabled = !layers.length;
+    syncDuration();
     if (!active) return;
     const layer = active;
     const { clip, item } = layer;
@@ -20280,6 +20294,13 @@ function openElementsWorkspace(initialId) {
     } else field(look, 'Icon color', layer.color, value => { layer.color = value; }, { type: 'color' });
     find('[data-filter]').value = clip.filter || 'none';
   }
+  function syncDuration() {
+    if (topCustomizerState.currentTpl?.id !== 'elements') return;
+    const duration = Math.max(6, ...layers.map(layer => layer.clip.start + layer.clip.duration));
+    topCustomizerState.duration = duration;
+    const scene = projectScenes[activeStoryboardSceneIndex];
+    if (scene?.tplId === 'elements') scene.duration = duration;
+  }
   function addLayer() {
     const item = itemFor(picker.value);
     const clip = item.cardStyle ? makeQuoteCard(0, item.cardStyle) : { start: 0, duration: 6, x: 0, y: 0 };
@@ -20292,7 +20313,7 @@ function openElementsWorkspace(initialId) {
     Object.assign(clip, { filter: sceneFilter, opacity: 1, elementFadeIn: 0, elementFadeOut: 0, brightness: 100, contrast: 100 });
     active = { item, clip, color: item.icon?.color, path: item.icon && new Path2D(item.icon.path), checked: false };
     layers.push(active);
-    scrub.max = Math.max(Number(scrub.max), clip.start + clip.duration);
+    syncDuration();
     updateInspector();
     draw();
   }
@@ -20313,7 +20334,7 @@ function openElementsWorkspace(initialId) {
     }
     draw();
   };
-  find('[data-zoom]').onchange = event => { view.style.width = Number(event.target.value) * 100 + '%'; };
+  find('[data-zoom]').onchange = event => { view.style.transform = `scale(${Number(event.target.value)})`; };
   view.onclick = event => {
     const rect = view.getBoundingClientRect();
     const x = (event.clientX - rect.left) / rect.width * view.width;
@@ -20321,31 +20342,19 @@ function openElementsWorkspace(initialId) {
     const hit = [...bounds].reverse().find(hit => x >= hit.x && x <= hit.x + hit.w && y >= hit.y && y <= hit.y + hit.h);
     if (hit) { active = hit.layer; updateInspector(); draw(); }
   };
-  function stop() { cancelAnimationFrame(frame); playing = false; play.textContent = 'Play'; }
-  scrub.oninput = () => { stop(); time = Number(scrub.value); draw(); };
-  play.onclick = () => {
-    if (playing) { stop(); draw(); return; }
-    playing = true;
-    play.textContent = 'Pause';
-    const start = performance.now() - (time >= Number(scrub.max) ? 0 : time * 1000);
-    const tick = now => {
-      time = Math.min(Number(scrub.max), (now - start) / 1000);
-      scrub.value = time;
-      draw();
-      if (time < Number(scrub.max)) frame = requestAnimationFrame(tick);
-      else stop();
-    };
-    frame = requestAnimationFrame(tick);
-  };
-  find('[data-close]').onclick = () => dialog.close();
-  dialog.addEventListener('close', () => { stop(); dialog.remove(); }, { once: true });
-  find('[data-apply]').onclick = async () => {
-    const apply = find('[data-apply]');
-    apply.disabled = true;
+  let applying = false;
+  const appliedLayers = new Set();
+  async function applyToTimeline() {
+    if (applying || !layers.length) return;
+    applying = true;
+    const apply = document.getElementById('btn-apply-top-tpl-timeline');
+    if (apply) apply.disabled = true;
     const at = initialTime;
     switchStudioView('editor');
     try {
-      for (const { item, clip, color } of layers) {
+      for (const layer of layers) {
+        if (appliedLayers.has(layer)) continue;
+        const { item, clip, color } = layer;
         const start = at + clip.start;
         const { duration, scale, x, y, filter, opacity, brightness, contrast, elementFadeIn, elementFadeOut } = clip;
         const placement = { start, duration, scale, x, y, filter, opacity, brightness, contrast, elementFadeIn, elementFadeOut };
@@ -20354,6 +20363,7 @@ function openElementsWorkspace(initialId) {
           const { id, ...quote } = clip;
           createNewQuoteCardAtTime(start, item.cardStyle, { ...quote, ...placement });
         } else await addIconStickerToTimeline({ ...item.icon, color }, start, placement);
+        appliedLayers.add(layer);
       }
       if (videoFilter !== undefined && timelineClips.video.includes(videoAtPlayhead)) {
         videoAtPlayhead.filter = videoFilter;
@@ -20361,18 +20371,52 @@ function openElementsWorkspace(initialId) {
         recordState('Apply video look');
       }
       saveProjectState(false);
-      dialog.close();
+      closeTopTemplateCustomizer();
     } catch (error) {
       find('[data-status]').textContent = error.message;
-      apply.disabled = false;
+    } finally {
+      applying = false;
+      if (apply) apply.disabled = false;
     }
+  }
+  if (draft?.length) {
+    for (const data of draft) {
+      const item = itemFor(data.id);
+      if (item) layers.push({ item, clip: structuredClone(data.clip), color: data.color,
+        path: item.icon && new Path2D(item.icon.path), checked: false });
+    }
+    active = layers[0];
+  }
+  if (!layers.length) addLayer();
+  else updateInspector();
+  return {
+    mount(stage) {
+      if (view.parentNode !== stage) stage.replaceChildren(view);
+      draw();
+    },
+    step(seconds) { time = seconds; if (view.isConnected) draw(); },
+    inspector(panes) {
+      panes.look.replaceChildren();
+      for (const card of cards) panes[card.dataset.paneCard].append(card);
+      panes.content.append(find('[data-status]'));
+    },
+    snapshot() {
+      return layers.map(({ item, clip, color }) => ({ id: item.id, clip: structuredClone(clip), color }));
+    },
+    syncDuration,
+    applyToTimeline
   };
-  document.body.append(dialog);
-  addLayer();
-  dialog.showModal();
-  play.click();
 }
 
+function openElementsWorkspace(initialId, draft, title) {
+  elementsEditor = createElementsEditor(initialId, draft);
+  const template = getElementsLibraryTemplate();
+  if (title) template.title = title;
+  window.openTopTemplateCustomizer(template);
+  elementsEditor.syncDuration();
+}
+
+window.tplBuildElementsInspector = panes => elementsEditor?.inspector(panes);
 window.openElementsWorkspace = openElementsWorkspace;
 
 function getElementsLibraryTemplate() {
@@ -25932,7 +25976,12 @@ async function handleConfirmSaveAsTemplate() {
   let rawState = null;
   let customDuration = duration || 15;
 
-  if (_isTemplateModalFromCustomizer && topCustomizerState && topCustomizerState.currentTpl) {
+  const elementDraft = _isTemplateModalFromCustomizer && topCustomizerState.currentTpl?.id === 'elements'
+    ? elementsEditor?.snapshot() : undefined;
+  if (elementDraft) {
+    rawState = { text: [], image: [], video: [], chart: [], quote: [] };
+    customDuration = topCustomizerState.duration;
+  } else if (_isTemplateModalFromCustomizer && topCustomizerState && topCustomizerState.currentTpl) {
     // Generate serializable clips for the customizer scenes
     const scenesToCommit = (Array.isArray(projectScenes) && projectScenes.length > 0)
       ? [...projectScenes]
@@ -26060,6 +26109,7 @@ async function handleConfirmSaveAsTemplate() {
     slots: slots.length > 0 ? slots : [
       { id: 'slot-1', type: 'image', label: 'Primary Subject Slot', duration: 5 }
     ],
+    ...(elementDraft ? { elementDraft } : {}),
     state: rawState
   };
 
@@ -36659,6 +36709,10 @@ function applySelectedHomepageTemplate(templateId) {
   // Check if it is a user custom template
   const customTemplates = getCustomTemplates();
   const customTpl = customTemplates.find(t => t.id === templateId);
+  if (customTpl?.elementDraft) {
+    openElementsWorkspace(null, customTpl.elementDraft, customTpl.title);
+    return;
+  }
   if (customTpl) {
     applyTemplateToWorkspace(templateId);
     switchStudioView('editor');
@@ -37695,6 +37749,7 @@ window.openNative3DWorkshop = async function () {
 function openTopTemplateCustomizer(tpl) {
   if (!tpl) return;
   topCustomizerState.currentTpl = tpl;
+  document.getElementById('modal-top-template-customizer')?.toggleAttribute('data-elements-template', tpl.id === 'elements');
   if (tpl.id === 'aura-match-cut') {
     const matchDefaults = { auraMode: true };
     topCustomizerState.customData ||= {};
@@ -38945,7 +39000,8 @@ function openTopTemplateCustomizer(tpl) {
   populateModalScenesStoryboard();
 
   // 7. Start live stage animation
-  renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
+  renderTopTemplatePreviewStage();
+  if (tpl.id !== 'elements' && typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
   startTopCustomizerLoop();
 }
 
@@ -39471,6 +39527,13 @@ function renderTopTemplatePreviewStage() {
   const stage = document.getElementById('tpl-modal-preview-stage');
   if (!stage || !topCustomizerState.currentTpl) return;
   const tplId = topCustomizerState.currentTpl.id;
+  if (tplId === 'elements') {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null;
+    hoverBridgeActive = false;
+    elementsEditor?.mount(stage);
+    return;
+  }
   if (window.TrailerTitles?.has(tplId)) {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
@@ -41023,6 +41086,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
 
   const tplId = topCustomizerState.currentTpl?.id;
+  if (tplId === 'elements') { elementsEditor?.step(localSceneT); return; }
   const depthFactor = (topCustomizerState.depth || 65) / 100;
 
   if (tplId === 'boardroom-zoom') {
@@ -43286,6 +43350,7 @@ transition: 'fly_through',
 }
 
 function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = {}) {
+  if (topCustomizerState.currentTpl?.id === 'elements') return elementsEditor?.applyToTimeline();
   const keepPreviewOpen = !!(options && options.keepPreviewOpen);
   if (!keepPreviewOpen) {
     closeTopTemplateCustomizer();

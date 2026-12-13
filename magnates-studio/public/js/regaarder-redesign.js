@@ -3809,6 +3809,10 @@
       }
       return;
     }
+    if (activeTplId === 'elements' && window.tplBuildElementsInspector) {
+      window.tplBuildElementsInspector(panes);
+      return;
+    }
     if(activeTplId==='google-search-pill' && window.tplBuildGoogleSearchPillInspector){
       window.tplBuildGoogleSearchPillInspector(null,window.tplGetContextualData?.(activeTplId),panes);
       return;
