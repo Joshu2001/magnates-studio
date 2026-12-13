@@ -124,6 +124,8 @@
     return Math.min(opening, closing);
   }
 
+  const AUDIOGRAM_SAMPLE = 'It’s not about working more, it’s about working smarter.';
+
   function revealCaption(heading, text, progress, cfg) {
     const words = String(text).trim().split(/\s+/).filter(Boolean);
     const active = Math.min(words.length - 1, Math.floor(clampVolume(progress) * words.length));
@@ -133,7 +135,7 @@
       const style = finalPhrase ? 'background:' + cfg.highlightColor + ';color:white;border-radius:.15em'
         : current ? 'text-decoration:underline;text-decoration-color:' + cfg.highlightColor + ';text-underline-offset:.16em'
         : '';
-      return '<span style="visibility:' + (index <= active ? 'visible' : 'hidden') + ';' + style + '">' + escapeHtml(word) + '</span>';
+      return '<span style="visibility:' + (index <= active ? 'visible' : 'hidden') + ';' + style + '">' + escapeHtml(word) + '</span>' + (text === AUDIOGRAM_SAMPLE && [2, 4, 6].includes(index) ? '<br>' : '');
     }).join(' ');
   }
 
@@ -185,7 +187,7 @@
 
   const PODCAST_LAYOUTS = {
     focus: {media: [[0, 0, 43, 100], [43, 0, 57, 100]], title: [52, 75, 43, 22]},
-    audiogram: {media: [[0, 0, 60, 100]], title: [49, 14, 45, 58], wave: [7, 80, 86, 13]},
+    audiogram: {media: [[0, 0, 60, 100]], title: [49, 12, 45, 62], wave: [7, 80, 86, 13]},
     quote: {media: [[0, 0, 54, 100]], title: [52, 15, 43, 72], serif: true},
     context: {media: [[34, 0, 66, 100]], title: [6, 19, 40, 67]},
     reaction: {media: [[0, 0, 100, 100], [72, 7, 23, 38]], accentFrame: true},
@@ -294,7 +296,7 @@
     const copy = {
       focus: ['', guest.handle, guest.role],
       audiogram: ['', cfg.captionText === 'THEY NEVER CHECKED THE LEDGER.'
-        ? 'It’s not about working more. It’s about working smarter.' : cfg.captionText, ''],
+        ? AUDIOGRAM_SAMPLE : cfg.captionText, ''],
       quote: ['', '“' + cfg.captionText + '”', '— ' + guest.handle],
       context: [cfg.showName, cfg.topicPillText, 'with ' + guest.handle],
       chapter: [cfg.episodeDetail, cfg.topicPillText, ''],
