@@ -27643,7 +27643,7 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(135deg, #171726 0%, #2a184a 52%, #0d0d14 100%)',
     description: 'Multi-speaker split screen with active-speaker spotlight dimming, reactive audio waveform bar, topic pill, word-by-word kinetic captions, and 16:9 / 9:16 vertical reflow.',
     tags: ['Podcast', 'Debate', 'Split Screen', 'Waveform', 'Captions', '16:9', '9:16', 'Documentary'],
-    defaultImage: '',
+    defaultImage: '/assets/podcast-split/preview.jpg',
     secondaryImage: ''
   },
   {

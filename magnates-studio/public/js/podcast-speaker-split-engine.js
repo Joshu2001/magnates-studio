@@ -75,9 +75,13 @@
       waveformBars: 44,
       waveformHeight: 34,
       waveformSensitivity: 1.0,
-      // Universal Stage Backdrop defaults (reuses studio grid)
+      // Universal Stage Backdrop defaults (reuses studio flat-grid backdrop)
       bgPreset: 'default',
+      backdropStyle: 'solid_black',
       fxGrid: true,
+      gridStyle: 'flat-grid',
+      gridColor: '#3b82f6',
+      gridOpacity: 0.28,
       vignetteStrength: 0.35,
       editingEnabled: true,
       selectedObjectKey: null,
@@ -405,15 +409,13 @@
         border: ${borderW}px solid ${isSelected ? '#9B6BFF' : (isActive ? accent : 'rgba(255,255,255,0.14)')};
         box-shadow: ${isActive ? `0 0 34px ${accent}${glowAlpha}, 0 18px 42px rgba(0,0,0,0.62)` : '0 10px 26px rgba(0,0,0,0.42)'};
         transform: scale(${isActive ? 1.03 : 0.96});
-        opacity: ${isActive ? 1 : cfg.inactiveDim};
-        filter: ${isActive ? 'none' : `saturate(${1 - (cfg.inactiveDesaturate ?? 0.55)}) brightness(0.8)`};
-        transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease, filter 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease;
+        transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), border-color 0.25s ease, box-shadow 0.25s ease;
         cursor: ${isModalStage ? 'pointer' : 'default'};
       `;
 
       const mediaInner = document.createElement('div');
       mediaInner.className = 'pss-speaker-media';
-      mediaInner.style.cssText = 'width:100%; height:100%; transform-origin:center center; will-change:transform;';
+      mediaInner.style.cssText = `width:100%; height:100%; transform-origin:center center; will-change:transform; opacity:${isActive ? 1 : cfg.inactiveDim}; filter:${isActive ? 'none' : `saturate(${1 - (cfg.inactiveDesaturate ?? 0.55)}) brightness(0.75)`}; transition: opacity 0.28s ease, filter 0.28s ease;`;
 
       if (spk.mediaType === 'video') {
         const vid = document.createElement('video');
@@ -476,8 +478,9 @@
           opacity: ${isActive ? 1 : 0};
           transition: opacity 0.25s ease;
           cursor: ${isModalStage ? 'pointer' : 'default'};
-          border-radius: 8px;
-          padding: 2px 6px;
+          background: ${isActive ? 'rgba(9, 10, 18, 0.55)' : 'transparent'};
+          border-radius: 999px;
+          padding: 3px 10px;
           outline: ${waveSelected ? '2px solid #9B6BFF' : 'none'};
         `;
         waveWrap.innerHTML = buildWaveformMarkup(cfg, accent, isActive, 0.8);
@@ -533,6 +536,18 @@
     }
 
     container.appendChild(root);
+
+    // Live hover preview animation loop when mounted outside the modal editor
+    if (!isModalStage && typeof window.requestAnimationFrame === 'function') {
+      const startMs = performance.now();
+      const tickHover = (now) => {
+        if (!root.isConnected) return;
+        const elapsed = ((now - startMs) / 1000) % (cfg.duration || 6.0);
+        stepPodcastSpeakerSplitAnimation(container, TEMPLATE_ID, elapsed, cfg);
+        window.requestAnimationFrame(tickHover);
+      };
+      window.requestAnimationFrame(tickHover);
+    }
 
     // Stage selection, caption drag, & direct inline text editing
     if (isModalStage && cfg.editingEnabled) {
@@ -671,8 +686,6 @@
       const isActive = idx === activeIdx;
       const isSelected = cfg.selectedObjectKey === card.dataset.objectKey;
       card.style.transform = `scale(${isActive ? 1.03 : 0.96})`;
-      card.style.opacity = isActive ? '1' : String(cfg.inactiveDim);
-      card.style.filter = isActive ? 'none' : `saturate(${1 - (cfg.inactiveDesaturate ?? 0.55)}) brightness(0.8)`;
       card.style.borderColor = isSelected ? '#9B6BFF' : (isActive ? accent : 'rgba(255,255,255,0.14)');
       card.style.boxShadow = isActive
         ? `0 0 34px ${accent}${glowAlpha}, 0 18px 42px rgba(0,0,0,0.62)`
@@ -680,6 +693,8 @@
 
       const mediaInner = card.querySelector('.pss-speaker-media');
       if (mediaInner) {
+        mediaInner.style.opacity = isActive ? '1' : String(cfg.inactiveDim);
+        mediaInner.style.filter = isActive ? 'none' : `saturate(${1 - (cfg.inactiveDesaturate ?? 0.55)}) brightness(0.75)`;
         if (motionMode === 'breathing') {
           const z = isActive ? (1.0 + motionAmp * (0.5 + 0.5 * Math.sin(t * 1.4))) : 1.0;
           const yShift = isActive ? Math.sin(t * 0.9) * -2 : 0;
