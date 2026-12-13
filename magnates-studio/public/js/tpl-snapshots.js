@@ -90,6 +90,24 @@
         <text x="200" y="204" fill="#94a3b8" font-family="sans-serif" font-size="10" font-weight="600" text-anchor="middle">Humanoid · Table · Building · Rifle · Jet · Sculpt</text>
       </svg>
     `)}`,
+    'chronicle-timeline': `data:image/svg+xml;utf8,${encodeURIComponent(`
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
+        <rect width="400" height="225" fill="#060a11"/>
+        <line x1="28" y1="138" x2="372" y2="168" stroke="#38bdf8" stroke-width="2" opacity="0.65"/>
+        <line x1="205" y1="154" x2="340" y2="165" stroke="#f59e0b" stroke-width="2.5" opacity="0.8"/>
+        <rect x="44" y="84" width="52" height="30" rx="6" fill="#121b2b" stroke="rgba(148,163,184,0.35)"/>
+        <text x="70" y="103" fill="#cbd5e1" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle">2012</text>
+        <rect x="106" y="92" width="52" height="30" rx="6" fill="#121b2b" stroke="rgba(148,163,184,0.35)"/>
+        <text x="132" y="111" fill="#cbd5e1" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle">2016</text>
+        <rect x="158" y="42" width="118" height="78" rx="10" fill="#131e30" stroke="#38bdf8" stroke-width="1.5"/>
+        <text x="172" y="60" fill="#38bdf8" font-family="sans-serif" font-size="9" font-weight="700">2020</text>
+        <text x="172" y="76" fill="#f8fafc" font-family="sans-serif" font-size="11" font-weight="800">SERIES B • $120M</text>
+        <rect x="172" y="84" width="42" height="26" rx="3" fill="#1e3a5f"/>
+        <circle cx="205" cy="154" r="5" fill="#ffffff"/>
+        <rect x="304" y="106" width="56" height="32" rx="6" fill="#121b2b" stroke="rgba(148,163,184,0.35)"/>
+        <text x="332" y="126" fill="#cbd5e1" font-family="sans-serif" font-size="10" font-weight="700" text-anchor="middle">2024</text>
+      </svg>
+    `)}`,
     'three-layer-cutout': '/assets/template-previews/three-layer-cutout.webp',
     'text-texturing-grunge': `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><radialGradient id="gt-snap" cx="50%" cy="48%" r="72%"><stop offset="0%" stop-color="#e5d5b5"/><stop offset="68%" stop-color="#c4aa7e"/><stop offset="100%" stop-color="#4a3822"/></radialGradient></defs><rect width="400" height="225" fill="url(#gt-snap)"/><text x="200" y="108" fill="#5c3d1e" font-family="Georgia, serif" font-weight="900" font-size="22" letter-spacing="3" text-anchor="middle">“POWER &amp; GREED”</text><text x="200" y="132" fill="#7c5630" font-family="Georgia, serif" font-weight="700" font-size="10" letter-spacing="2" text-anchor="middle">CHAPTER IV: THE MANIPULATION</text></svg>`)}`,
     'power-meeting': '/power-meeting/beige-boardroom-thumb.webp',

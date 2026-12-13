@@ -27742,6 +27742,38 @@ const EFFECT_TEMPLATES_DATA = [
     secondaryImage: ''
   },
   {
+    id: 'podcast-pip-factcheck',
+    title: 'Podcast PiP Fact-Check Cutaway',
+    category: 'Documentary',
+    origCategory: 'Documentary',
+    libraryKind: 'scene',
+    badge: 'NEW • PODCAST FACT-CHECK',
+    difficulty: '1-Click',
+    timeToApply: '6 sec',
+    duration: 6.0,
+    previewGradient: 'linear-gradient(135deg, #0d1017 0%, #1d2638 55%, #2a184a 100%)',
+    description: 'Picture-in-Picture host cam with active-speaker glow & live waveform, paired with a glassmorphic evidence card, highlighted headline, and animated growth chart.',
+    tags: ['Podcast', 'PiP', 'Fact-Check', 'Chart', 'Waveform', 'B-Roll', '16:9', '9:16', 'Documentary'],
+    defaultImage: '',
+    secondaryImage: ''
+  },
+  {
+    id: 'chronicle-timeline',
+    title: '3D Chronicle Timeline',
+    category: '3D Spatial',
+    origCategory: '3D Spatial',
+    libraryKind: 'scene',
+    badge: 'NEW • 3D TIMELINE',
+    difficulty: '1-Click',
+    timeToApply: '8 sec',
+    duration: 8.0,
+    previewGradient: 'linear-gradient(135deg, #060a11 0%, #0f233a 55%, #121b2b 100%)',
+    description: '3D perspective timeline with glowing dual-tone playhead track, perspective floor grid, glassmorphic milestone cards, and depth-of-field focus.',
+    tags: ['Timeline', 'Chronicle', '3D Spatial', 'Milestones', 'Documentary', 'Glow', '16:9', '9:16'],
+    defaultImage: '',
+    secondaryImage: ''
+  },
+  {
     id: 'stop-motion-collage',
     title: 'Stop-Motion Paper & Tape Collage',
     category: 'Documentary',
@@ -31306,7 +31338,9 @@ BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
 BRIDGED_HOVER_TEMPLATE_IDS.add('vintage-film-burn');
 BRIDGED_HOVER_TEMPLATE_IDS.add('horizontal-scene-reveal');
 BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-speaker-split');
+BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-pip-factcheck');
 BRIDGED_HOVER_TEMPLATE_IDS.add('stop-motion-collage');
+BRIDGED_HOVER_TEMPLATE_IDS.add('chronicle-timeline');
 if (typeof window !== 'undefined' && Array.isArray(window.NEW_TESTER_TEMPLATES)) {
   window.NEW_TESTER_TEMPLATES.forEach(item => BRIDGED_HOVER_TEMPLATE_IDS.add(item.id));
 }
@@ -37971,6 +38005,15 @@ function openTopTemplateCustomizer(tpl) {
         const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
         if (stage) window.tplMountPodcastSpeakerSplitStage(stage, pssData);
       }
+    } else if (tpl.id === 'podcast-pip-factcheck') {
+      topCustomizerState.primaryUrl = '';
+      topCustomizerState.secondaryUrl = '';
+      topCustomizerState.originalPhotoUrl = '';
+      if (typeof window.tplMountPodcastPipFactcheckStage === 'function') {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const ppfData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
+        if (stage) window.tplMountPodcastPipFactcheckStage(stage, ppfData);
+      }
     } else if (tpl.id === 'stop-motion-collage') {
       topCustomizerState.primaryUrl = '/ceo_portrait_cutout.jpg';
       topCustomizerState.secondaryUrl = '';
@@ -37979,6 +38022,15 @@ function openTopTemplateCustomizer(tpl) {
         const stage = document.getElementById('tpl-modal-preview-stage');
         const smcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
         if (stage) window.tplMountStopMotionCollageStage(stage, smcData);
+      }
+    } else if (tpl.id === 'chronicle-timeline') {
+      topCustomizerState.primaryUrl = '';
+      topCustomizerState.secondaryUrl = '';
+      topCustomizerState.originalPhotoUrl = '';
+      if (typeof window.tplMountChronicleTimelineStage === 'function') {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const ctData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tpl.id) : {};
+        if (stage) window.tplMountChronicleTimelineStage(stage, ctData);
       }
     } else if (tpl.id === 'jani-spin-flash-glitch-reveal') {
       topCustomizerState.primaryUrl = '/interview_cutin_cinematic.jpg';
@@ -39817,6 +39869,18 @@ function renderTopTemplatePreviewStage() {
     return;
   }
 
+  // Podcast PiP "Pull That Up" Fact-Check Cutaway
+  if (tplId === 'podcast-pip-factcheck') {
+    const ppfData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-pip-factcheck') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountPodcastPipFactcheckStage === 'function') {
+      window.tplMountPodcastPipFactcheckStage(stage, ppfData);
+    }
+    return;
+  }
+
   // Stop-Motion Paper & Tape Collage
   if (tplId === 'stop-motion-collage') {
     const smcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('stop-motion-collage') : {};
@@ -39825,6 +39889,18 @@ function renderTopTemplatePreviewStage() {
     hoverExternalT = null;
     if (typeof window.tplMountStopMotionCollageStage === 'function') {
       window.tplMountStopMotionCollageStage(stage, smcData);
+    }
+    return;
+  }
+
+  // 3D Chronicle Timeline
+  if (tplId === 'chronicle-timeline') {
+    const ctData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('chronicle-timeline') : {};
+    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
+    hoverBridgeActive = false;
+    hoverExternalT = null;
+    if (typeof window.tplMountChronicleTimelineStage === 'function') {
+      window.tplMountChronicleTimelineStage(stage, ctData);
     }
     return;
   }
@@ -41288,11 +41364,27 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     }
   }
 
+  if (tplId === 'podcast-pip-factcheck') {
+    if (typeof window.stepPodcastPipFactcheckAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const ppfData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-pip-factcheck') : {};
+      window.stepPodcastPipFactcheckAnimation(stage, 'podcast-pip-factcheck', localSceneT, ppfData);
+    }
+  }
+
   if (tplId === 'stop-motion-collage') {
     if (typeof window.stepStopMotionCollageAnimation === 'function') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const smcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('stop-motion-collage') : {};
       window.stepStopMotionCollageAnimation(stage, 'stop-motion-collage', localSceneT, smcData);
+    }
+  }
+
+  if (tplId === 'chronicle-timeline') {
+    if (typeof window.stepChronicleTimelineAnimation === 'function') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      const ctData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('chronicle-timeline') : {};
+      window.stepChronicleTimelineAnimation(stage, 'chronicle-timeline', localSceneT, ctData);
     }
   }
 
