@@ -2,9 +2,13 @@
  * Active-Speaker Podcast & Debate Split Engine
  * Template ID: 'podcast-speaker-split'
  *
- * Multi-speaker split-screen template with active-speaker spotlight dimming,
- * reactive audio waveform bars, topic pill, word-by-word kinetic captions,
- * 16:9 / 9:16 aspect reflow, and Universal Contextual Toolbar integration.
+ * - Real photorealistic studio portraits & full <video> playback/scrub support
+ * - Animated portrait motion (Breathing Zoom, Subtle Pan, Static)
+ * - Mirrored center-axis audiogram waveform placed cleanly underneath the active card
+ * - Selectable & customizable frame shapes (Rounded, Rectangle, Square, Circle, Star) + hairline/border thickness
+ * - Whole-caption drag-to-move + double-click inline editing on stage
+ * - Reuses Regaarder's Universal Stage Backdrop (tplSyncUniversalBgStageLayer)
+ * - 4-Tab Inspector buckets (Content, Motion, Look, Effects) with colored section headers
  */
 (function () {
   'use strict';
@@ -14,82 +18,29 @@
   const THEMES = {
     'dark-studio': {
       bg: '#0d0d14',
-      gridColor: 'rgba(130, 60, 240, 0.08)',
-      cardBg: '#161622',
-      pillBg: 'rgba(23, 23, 34, 0.86)',
-      pillBorder: 'rgba(255, 255, 255, 0.14)',
+      cardBg: '#141420',
+      pillBg: 'rgba(20, 20, 32, 0.88)',
+      pillBorder: 'rgba(255, 255, 255, 0.16)',
       textColor: '#f8fafc',
-      mutedText: '#94a3b8',
       defaultAccent: '#823CF0'
     },
     'editorial-paper': {
       bg: '#f2ede2',
-      gridColor: 'rgba(24, 24, 27, 0.06)',
       cardBg: '#ffffff',
       pillBg: 'rgba(24, 24, 27, 0.92)',
-      pillBorder: 'rgba(24, 24, 27, 0.2)',
+      pillBorder: 'rgba(24, 24, 27, 0.22)',
       textColor: '#18181b',
-      mutedText: '#52525b',
       defaultAccent: '#d97706'
     },
     'crimson-debate': {
       bg: '#11080c',
-      gridColor: 'rgba(239, 68, 68, 0.08)',
-      cardBg: '#1c1015',
+      cardBg: '#1a0e13',
       pillBg: 'rgba(28, 16, 21, 0.88)',
-      pillBorder: 'rgba(239, 68, 68, 0.25)',
+      pillBorder: 'rgba(239, 68, 68, 0.28)',
       textColor: '#fef2f2',
-      mutedText: '#fda4af',
       defaultAccent: '#ef4444'
     }
   };
-
-  function svgToDataUri(svg) {
-    return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg.trim());
-  }
-
-  function buildSpeakerPlaceholder(name, bgTop, bgBottom, shirtColor, skinColor, hairColor) {
-    return svgToDataUri(`
-      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 480" width="640" height="480">
-        <defs>
-          <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stop-color="${bgTop}"/>
-            <stop offset="100%" stop-color="${bgBottom}"/>
-          </linearGradient>
-          <radialGradient id="rim" cx="50%" cy="35%" r="55%">
-            <stop offset="0%" stop-color="rgba(155,107,255,0.28)"/>
-            <stop offset="100%" stop-color="rgba(0,0,0,0)"/>
-          </radialGradient>
-        </defs>
-        <rect width="640" height="480" fill="url(#bg)"/>
-        <rect width="640" height="480" fill="url(#rim)"/>
-        <!-- Studio acoustic panels -->
-        <g opacity="0.18" stroke="#94a3b8" stroke-width="2">
-          <line x1="80" y1="0" x2="80" y2="480"/>
-          <line x1="160" y1="0" x2="160" y2="480"/>
-          <line x1="480" y1="0" x2="480" y2="480"/>
-          <line x1="560" y1="0" x2="560" y2="480"/>
-        </g>
-        <!-- Shoulders / Torso -->
-        <path d="M160 480 C168 370 230 330 320 330 C410 330 472 370 480 480 Z" fill="${shirtColor}"/>
-        <!-- Neck -->
-        <rect x="292" y="275" width="56" height="65" rx="22" fill="${skinColor}"/>
-        <!-- Head -->
-        <ellipse cx="320" cy="215" rx="68" ry="82" fill="${skinColor}"/>
-        <!-- Hair -->
-        <path d="M250 198 C250 125 390 125 390 198 C375 162 265 162 250 198 Z" fill="${hairColor}"/>
-        <!-- Headphones -->
-        <path d="M242 215 C242 135 398 135 398 215" fill="none" stroke="#1e293b" stroke-width="12" stroke-linecap="round"/>
-        <rect x="230" y="192" width="24" height="54" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2"/>
-        <rect x="386" y="192" width="24" height="54" rx="10" fill="#0f172a" stroke="#475569" stroke-width="2"/>
-        <!-- Studio Mic Boom -->
-        <path d="M110 480 L235 348" stroke="#334155" stroke-width="10" stroke-linecap="round"/>
-        <rect x="224" y="316" width="34" height="54" rx="16" transform="rotate(28 241 343)" fill="#1e293b" stroke="#64748b" stroke-width="2"/>
-        <!-- Subtle name watermark -->
-        <text x="24" y="454" fill="rgba(255,255,255,0.45)" font-family="system-ui, sans-serif" font-size="16" font-weight="700" letter-spacing="2">${name}</text>
-      </svg>
-    `);
-  }
 
   function getDefaultConfig() {
     return {
@@ -101,12 +52,33 @@
       switchIntervalSec: 3.0,
       accentColor: '#823CF0',
       inactiveDim: 0.56,
+      inactiveDesaturate: 0.55,
+      // Frame shape & border
+      frameShape: 'rounded', // 'rounded' | 'rectangle' | 'square' | 'circle' | 'star'
+      borderWidth: 2,        // 0 to 8 px
+      borderRadius: 16,      // 0 to 36 px
+      glowIntensity: 0.45,
+      // Portrait motion
+      portraitMotion: 'breathing', // 'breathing' | 'pan' | 'static'
+      motionStrength: 0.05,
+      // Topic pill & captions
       showTopicPill: true,
       topicPillText: '02 • THE $4B QUESTION',
       showCaptions: true,
       captionText: 'THEY NEVER CHECKED THE LEDGER.',
+      captionFontSize: 22,
+      captionX: 0,
+      captionY: 0,
+      // Waveform
       showWaveform: true,
-      vignetteStrength: 0.42,
+      waveformStyle: 'mirrored', // 'mirrored' | 'bars' | 'dots'
+      waveformBars: 44,
+      waveformHeight: 34,
+      waveformSensitivity: 1.0,
+      // Universal Stage Backdrop defaults (reuses studio grid)
+      bgPreset: 'default',
+      fxGrid: true,
+      vignetteStrength: 0.35,
       editingEnabled: true,
       selectedObjectKey: null,
       duration: 6.0,
@@ -117,7 +89,8 @@
           role: 'HOST',
           handle: 'ALEX MERCER',
           mediaType: 'image',
-          src: buildSpeakerPlaceholder('HOST', '#171726', '#0b0c14', '#1e293b', '#e2b89b', '#1e1b2e')
+          muted: true,
+          src: '/assets/podcast-split/host.jpg'
         },
         {
           id: 'speaker-2',
@@ -125,7 +98,8 @@
           role: 'GUEST',
           handle: 'ELENA ROSTOVA',
           mediaType: 'image',
-          src: buildSpeakerPlaceholder('GUEST', '#131b26', '#090d14', '#312e81', '#f1c7ad', '#3f2318')
+          muted: true,
+          src: '/assets/podcast-split/guest.jpg'
         },
         {
           id: 'speaker-3',
@@ -133,7 +107,8 @@
           role: 'ANALYST',
           handle: 'MARCUS VANCE',
           mediaType: 'image',
-          src: buildSpeakerPlaceholder('ANALYST', '#1b1626', '#0b0a12', '#0f172a', '#c89270', '#0f172a')
+          muted: true,
+          src: '/assets/podcast-split/host.jpg'
         }
       ]
     };
@@ -166,6 +141,9 @@
     if (opts && opts.rebuildInspector && typeof window.tplBuildPodcastSpeakerSplitInspector === 'function') {
       const dyn = document.getElementById('tpl-modal-dynamic-controls');
       if (dyn) window.tplBuildPodcastSpeakerSplitInspector(dyn, next);
+      if (typeof window.organizeUniversalTemplateControls === 'function') {
+        window.organizeUniversalTemplateControls();
+      }
     }
   }
 
@@ -196,6 +174,14 @@
     }
   }
 
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
   function buildCaptionHtml(text, progress, accentColor, textColor) {
     const words = String(text || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return '';
@@ -203,17 +189,62 @@
     return words.map((w, idx) => {
       const isCurrent = idx === activeWordIdx;
       const color = isCurrent ? accentColor : textColor;
-      const shadow = isCurrent ? `0 0 18px ${accentColor}88` : '0 2px 10px rgba(0,0,0,0.65)';
+      const shadow = isCurrent ? `0 0 18px ${accentColor}88` : '0 2px 10px rgba(0,0,0,0.72)';
       return `<span style="color:${color}; text-shadow:${shadow}; transition:color 0.12s ease;">${escapeHtml(w)}</span>`;
     }).join(' ');
   }
 
-  function escapeHtml(str) {
-    return String(str || '')
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+  function getShapeStyles(cfg) {
+    const shape = cfg.frameShape || 'rounded';
+    const r = Number(cfg.borderRadius ?? 16);
+    if (shape === 'rectangle') {
+      return { radius: '0px', aspect: '', clip: '' };
+    }
+    if (shape === 'square') {
+      return { radius: `${Math.min(18, r)}px`, aspect: '1 / 1', clip: '' };
+    }
+    if (shape === 'circle') {
+      return { radius: '9999px', aspect: '1 / 1', clip: '' };
+    }
+    if (shape === 'star') {
+      // Soft rounded 8-point badge star clip-path
+      return {
+        radius: '0px',
+        aspect: '1 / 1',
+        clip: 'polygon(50% 2%, 63% 18%, 84% 16%, 82% 37%, 98% 50%, 82% 63%, 84% 84%, 63% 82%, 50% 98%, 37% 82%, 16% 84%, 18% 63%, 2% 50%, 18% 37%, 16% 16%, 37% 18%)'
+      };
+    }
+    return { radius: `${r}px`, aspect: '', clip: '' };
+  }
+
+  function computeWaveBarHeight(bIdx, totalBars, t, sensitivity) {
+    const norm = totalBars > 1 ? bIdx / (totalBars - 1) : 0.5;
+    // Smooth tapered Hanning-like envelope so edges fade naturally like a real audiogram
+    const envelope = Math.pow(Math.sin(Math.PI * norm), 1.35);
+    const harmonic1 = Math.abs(Math.sin(t * 7.2 + bIdx * 0.48));
+    const harmonic2 = Math.abs(Math.cos(t * 11.8 - bIdx * 0.31));
+    const harmonic3 = Math.abs(Math.sin(t * 4.1 + bIdx * 0.85));
+    const energy = (harmonic1 * 0.5 + harmonic2 * 0.32 + harmonic3 * 0.18) * (Number(sensitivity) || 1.0);
+    const pct = Math.min(100, Math.max(8, Math.round((0.12 + envelope * energy * 0.88) * 100)));
+    return pct;
+  }
+
+  function buildWaveformMarkup(cfg, accent, isActive, t) {
+    const count = Math.max(16, Math.min(64, Number(cfg.waveformBars) || 44));
+    const style = cfg.waveformStyle || 'mirrored';
+    let html = '';
+    for (let b = 0; b < count; b++) {
+      const pct = isActive ? computeWaveBarHeight(b, count, t, cfg.waveformSensitivity) : 10;
+      if (style === 'dots') {
+        html += `<div class="pss-wave-bar" style="flex:0 0 3px; height:${Math.max(14, pct)}%; border-radius:999px; background:${accent}; opacity:${isActive ? 0.92 : 0.25};"></div>`;
+      } else if (style === 'bars') {
+        html += `<div class="pss-wave-bar" style="flex:1; max-width:3px; height:${pct}%; align-self:flex-end; border-radius:999px; background:${accent}; opacity:${isActive ? 0.95 : 0.25};"></div>`;
+      } else {
+        // Mirrored center-axis audiogram (default)
+        html += `<div class="pss-wave-bar" style="flex:1; max-width:2.5px; height:${pct}%; align-self:center; border-radius:999px; background:linear-gradient(180deg, ${accent}cc 0%, ${accent} 50%, ${accent}cc 100%); box-shadow:0 0 6px ${accent}55; opacity:${isActive ? 0.95 : 0.2};"></div>`;
+      }
+    }
+    return html;
   }
 
   function tplMountPodcastSpeakerSplitStage(container, customData) {
@@ -225,6 +256,8 @@
     const count = Math.max(2, Math.min(3, Number(cfg.speakerCount) || 2));
     const activeIdx = resolveActiveIndex(cfg, 0);
     const isModalStage = container.id === 'tpl-modal-preview-stage';
+    const shapeInfo = getShapeStyles(cfg);
+    const borderW = Math.max(0, Math.min(8, Number(cfg.borderWidth ?? 2)));
 
     container.innerHTML = '';
 
@@ -236,10 +269,6 @@
       height: 100%;
       overflow: hidden;
       background: ${theme.bg};
-      background-image:
-        linear-gradient(${theme.gridColor} 1px, transparent 1px),
-        linear-gradient(90deg, ${theme.gridColor} 1px, transparent 1px);
-      background-size: 36px 36px;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -247,19 +276,25 @@
       user-select: none;
     `;
 
-    // Ambient radial glow behind active speaker
+    // Reuse Regaarder's Universal Stage Backdrop (grid, particles, lighting, custom bg)
+    if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
+      window.tplSyncUniversalBgStageLayer(root, cfg);
+    }
+
+    // Subtle ambient radial glow behind active speaker
     const glow = document.createElement('div');
     glow.id = 'pss-ambient-glow';
     glow.style.cssText = `
       position: absolute;
       inset: 0;
       pointer-events: none;
-      background: radial-gradient(circle at 35% 48%, ${accent}2e 0%, transparent 58%);
+      z-index: 1;
+      background: radial-gradient(circle at ${count === 2 ? (activeIdx === 0 ? 30 : 70) : 50}% 46%, ${accent}2b 0%, transparent 56%);
       transition: background 0.35s ease;
     `;
     root.appendChild(glow);
 
-    // Viewport frame (full 16:9 or centered 9:16 card)
+    // Viewport frame (16:9 full or centered 9:16 card)
     const viewport = document.createElement('div');
     viewport.id = 'pss-viewport';
     viewport.style.cssText = isVertical ? `
@@ -269,14 +304,15 @@
       max-width: 92%;
       border-radius: 18px;
       overflow: hidden;
-      background: ${theme.bg};
+      background: rgba(13,13,20,0.45);
       border: 1px solid ${theme.pillBorder};
       box-shadow: 0 24px 60px rgba(0,0,0,0.65);
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 18px 14px;
+      padding: 18px 14px 28px;
       box-sizing: border-box;
+      z-index: 2;
     ` : `
       position: relative;
       width: 100%;
@@ -284,8 +320,9 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 22px 34px 20px;
+      padding: 20px 36px 36px;
       box-sizing: border-box;
+      z-index: 2;
     `;
 
     // Top Topic Pill
@@ -297,12 +334,12 @@
       pill.dataset.objectKey = 'topic-pill';
       const isSelected = isModalStage && cfg.selectedObjectKey === 'topic-pill';
       pill.style.cssText = `
-        padding: 7px 16px;
+        padding: 7px 18px;
         border-radius: 999px;
         background: ${theme.pillBg};
         border: 1px solid ${isSelected ? '#9B6BFF' : theme.pillBorder};
-        box-shadow: ${isSelected ? '0 0 0 2px rgba(155,107,255,0.45)' : '0 8px 24px rgba(0,0,0,0.35)'};
-        backdrop-filter: blur(10px);
+        box-shadow: ${isSelected ? '0 0 0 2px rgba(155,107,255,0.5)' : '0 8px 24px rgba(0,0,0,0.4)'};
+        backdrop-filter: blur(12px);
         color: #f8fafc;
         font-size: ${isVertical ? '11px' : '12px'};
         font-weight: 700;
@@ -315,7 +352,7 @@
     }
     viewport.appendChild(topZone);
 
-    // Speaker Grid
+    // Speaker Grid (each column holds Speaker Card + External Waveform Slot underneath)
     const grid = document.createElement('div');
     grid.id = 'pss-speaker-grid';
     grid.style.cssText = `
@@ -323,12 +360,12 @@
       flex-direction: ${isVertical ? 'column' : 'row'};
       align-items: center;
       justify-content: center;
-      gap: ${isVertical ? '12px' : (count === 3 ? '16px' : '24px')};
+      gap: ${isVertical ? '10px' : (count === 3 ? '18px' : '28px')};
       flex: 1;
       width: 100%;
       min-height: 0;
       z-index: 3;
-      padding: 8px 0;
+      padding: 6px 0;
     `;
 
     for (let i = 0; i < count; i++) {
@@ -336,124 +373,146 @@
       const isActive = i === activeIdx;
       const isSelected = isModalStage && cfg.selectedObjectKey === spk.id;
 
+      const col = document.createElement('div');
+      col.className = 'pss-speaker-col';
+      col.style.cssText = `
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        flex: 1;
+        width: ${isVertical ? '100%' : 'auto'};
+        height: ${isVertical ? '100%' : '100%'};
+        max-width: ${isVertical ? '100%' : (count === 3 ? '32%' : '46%')};
+        min-height: 0;
+        gap: 10px;
+      `;
+
       const cardWrap = document.createElement('div');
       cardWrap.className = 'pss-speaker-card';
       cardWrap.dataset.speakerIndex = String(i);
       cardWrap.dataset.objectKey = spk.id;
+      const glowAlpha = Math.round(Math.min(1, Math.max(0, Number(cfg.glowIntensity ?? 0.45))) * 255).toString(16).padStart(2, '0');
       cardWrap.style.cssText = `
         position: relative;
-        flex: 1;
-        width: ${isVertical ? '100%' : 'auto'};
-        height: ${isVertical ? '100%' : (count === 3 ? '74%' : '82%')};
-        max-width: ${isVertical ? '100%' : (count === 3 ? '32%' : '46%')};
-        border-radius: 16px;
+        width: ${shapeInfo.aspect ? 'auto' : '100%'};
+        height: ${isVertical ? '78%' : (count === 3 ? '68%' : '76%')};
+        ${shapeInfo.aspect ? `aspect-ratio: ${shapeInfo.aspect}; max-width: 100%;` : ''}
+        border-radius: ${shapeInfo.radius};
+        ${shapeInfo.clip ? `clip-path: ${shapeInfo.clip};` : ''}
         overflow: hidden;
         background: ${theme.cardBg};
-        border: 2px solid ${isSelected ? '#9B6BFF' : (isActive ? accent : 'rgba(255,255,255,0.08)')};
-        box-shadow: ${isActive ? `0 0 32px ${accent}55, 0 18px 40px rgba(0,0,0,0.6)` : '0 10px 28px rgba(0,0,0,0.4)'};
-        transform: scale(${isActive ? 1.03 : 0.97});
+        border: ${borderW}px solid ${isSelected ? '#9B6BFF' : (isActive ? accent : 'rgba(255,255,255,0.14)')};
+        box-shadow: ${isActive ? `0 0 34px ${accent}${glowAlpha}, 0 18px 42px rgba(0,0,0,0.62)` : '0 10px 26px rgba(0,0,0,0.42)'};
+        transform: scale(${isActive ? 1.03 : 0.96});
         opacity: ${isActive ? 1 : cfg.inactiveDim};
-        filter: ${isActive ? 'none' : 'saturate(0.45) brightness(0.78)'};
+        filter: ${isActive ? 'none' : `saturate(${1 - (cfg.inactiveDesaturate ?? 0.55)}) brightness(0.8)`};
         transition: transform 0.28s cubic-bezier(0.22,1,0.36,1), opacity 0.28s ease, filter 0.28s ease, border-color 0.25s ease, box-shadow 0.25s ease;
         cursor: ${isModalStage ? 'pointer' : 'default'};
       `;
 
+      const mediaInner = document.createElement('div');
+      mediaInner.className = 'pss-speaker-media';
+      mediaInner.style.cssText = 'width:100%; height:100%; transform-origin:center center; will-change:transform;';
+
       if (spk.mediaType === 'video') {
         const vid = document.createElement('video');
+        vid.className = 'pss-speaker-video';
         vid.src = spk.src;
-        vid.muted = true;
+        vid.muted = spk.muted !== false;
         vid.loop = true;
         vid.autoplay = true;
         vid.playsInline = true;
         vid.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block; pointer-events:none;';
-        cardWrap.appendChild(vid);
+        mediaInner.appendChild(vid);
       } else {
         const img = document.createElement('img');
         img.src = spk.src;
         img.alt = spk.name || `Speaker ${i + 1}`;
         img.draggable = false;
         img.style.cssText = 'width:100%; height:100%; object-fit:cover; display:block; pointer-events:none;';
-        cardWrap.appendChild(img);
+        mediaInner.appendChild(img);
       }
+      cardWrap.appendChild(mediaInner);
 
-      // Speaker Handle Badge
-      const badge = document.createElement('div');
-      badge.style.cssText = `
-        position: absolute;
-        left: 12px;
-        bottom: ${cfg.showWaveform ? '34px' : '12px'};
-        padding: 4px 10px;
-        border-radius: 8px;
-        background: rgba(10, 10, 18, 0.78);
-        border: 1px solid rgba(255,255,255,0.12);
-        color: #f8fafc;
-        font-size: 10px;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        pointer-events: none;
-      `;
-      badge.textContent = spk.handle || spk.role;
-      cardWrap.appendChild(badge);
-
-      // Reactive Waveform Bar inside bottom of card
-      if (cfg.showWaveform) {
-        const wave = document.createElement('div');
-        wave.className = 'pss-waveform';
-        wave.dataset.speakerIndex = String(i);
-        wave.style.cssText = `
+      // Clean Speaker Handle Pill (never collides with waveform)
+      if (spk.handle && shapeInfo.clip === '') {
+        const badge = document.createElement('div');
+        badge.style.cssText = `
           position: absolute;
           left: 12px;
-          right: 12px;
           bottom: 10px;
-          height: 18px;
-          display: flex;
-          align-items: flex-end;
-          gap: 3px;
-          opacity: ${isActive ? 1 : 0.18};
+          padding: 4px 10px;
+          border-radius: 7px;
+          background: rgba(10, 10, 18, 0.76);
+          border: 1px solid rgba(255,255,255,0.12);
+          color: #f8fafc;
+          font-size: 10px;
+          font-weight: 700;
+          letter-spacing: 0.08em;
           pointer-events: none;
-          transition: opacity 0.25s ease;
         `;
-        const barCount = isVertical ? 18 : 24;
-        for (let b = 0; b < barCount; b++) {
-          const bar = document.createElement('div');
-          bar.className = 'pss-wave-bar';
-          const h = isActive ? (30 + ((b * 37) % 65)) : 20;
-          bar.style.cssText = `
-            flex: 1;
-            height: ${h}%;
-            border-radius: 999px;
-            background: ${isActive ? accent : 'rgba(255,255,255,0.45)'};
-          `;
-          wave.appendChild(bar);
-        }
-        cardWrap.appendChild(wave);
+        badge.textContent = spk.handle;
+        cardWrap.appendChild(badge);
       }
 
-      grid.appendChild(cardWrap);
+      col.appendChild(cardWrap);
+
+      // External Mirrored Waveform underneath the card (selectable as 'shape')
+      if (cfg.showWaveform) {
+        const waveWrap = document.createElement('div');
+        waveWrap.className = 'pss-waveform';
+        waveWrap.dataset.speakerIndex = String(i);
+        waveWrap.dataset.objectKey = 'waveform';
+        const waveSelected = isModalStage && cfg.selectedObjectKey === 'waveform';
+        const waveH = Math.max(16, Math.min(60, Number(cfg.waveformHeight) || 34));
+        waveWrap.style.cssText = `
+          width: 88%;
+          height: ${waveH}px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 3px;
+          opacity: ${isActive ? 1 : 0};
+          transition: opacity 0.25s ease;
+          cursor: ${isModalStage ? 'pointer' : 'default'};
+          border-radius: 8px;
+          padding: 2px 6px;
+          outline: ${waveSelected ? '2px solid #9B6BFF' : 'none'};
+        `;
+        waveWrap.innerHTML = buildWaveformMarkup(cfg, accent, isActive, 0.8);
+        col.appendChild(waveWrap);
+      }
+
+      grid.appendChild(col);
     }
 
     viewport.appendChild(grid);
 
-    // Bottom Kinetic Captions
+    // Bottom Kinetic Captions (draggable as a whole + double-click to edit inline)
     const bottomZone = document.createElement('div');
-    bottomZone.style.cssText = 'display:flex; justify-content:center; align-items:center; z-index:4; min-height: 36px; text-align:center;';
+    bottomZone.style.cssText = 'position:relative; display:flex; justify-content:center; align-items:center; z-index:5; min-height: 40px; text-align:center;';
     if (cfg.showCaptions) {
       const cap = document.createElement('div');
       cap.id = 'pss-captions';
       cap.dataset.objectKey = 'captions';
       const isSelected = isModalStage && cfg.selectedObjectKey === 'captions';
+      const fontSize = isVertical ? Math.max(13, Math.round((cfg.captionFontSize || 22) * 0.75)) : (cfg.captionFontSize || 22);
       cap.style.cssText = `
-        padding: 4px 12px;
+        position: relative;
+        transform: translate(${cfg.captionX || 0}px, ${cfg.captionY || 0}px);
+        padding: 5px 14px;
         border-radius: 8px;
-        font-size: ${isVertical ? '16px' : '22px'};
+        font-size: ${fontSize}px;
         font-weight: 900;
         letter-spacing: 0.04em;
         line-height: 1.2;
         text-transform: uppercase;
         outline: ${isSelected ? '2px solid #9B6BFF' : 'none'};
-        cursor: ${isModalStage ? 'pointer' : 'default'};
+        cursor: ${isModalStage ? 'grab' : 'default'};
+        max-width: 92%;
       `;
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.25, accent, theme.textColor);
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, accent, theme.textColor);
       bottomZone.appendChild(cap);
     }
     viewport.appendChild(bottomZone);
@@ -475,13 +534,44 @@
 
     container.appendChild(root);
 
-    // Stage selection + Universal Contextual Toolbar wiring
+    // Stage selection, caption drag, & direct inline text editing
     if (isModalStage && cfg.editingEnabled) {
-      root.addEventListener('pointerdown', (e) => {
-        const spkEl = e.target.closest('.pss-speaker-card');
-        const pillEl = e.target.closest('#pss-topic-pill');
-        const capEl = e.target.closest('#pss-captions');
+      let dragCap = null;
 
+      root.addEventListener('pointerdown', (e) => {
+        if (e.target && e.target.isContentEditable) return;
+        const capEl = e.target.closest('#pss-captions');
+        const pillEl = e.target.closest('#pss-topic-pill');
+        const waveEl = e.target.closest('.pss-waveform');
+        const spkEl = e.target.closest('.pss-speaker-card');
+
+        if (capEl) {
+          const live = getLiveData();
+          dragCap = {
+            startX: e.clientX,
+            startY: e.clientY,
+            origX: live.captionX || 0,
+            origY: live.captionY || 0,
+            moved: false
+          };
+          capEl.style.cursor = 'grabbing';
+          if (live.selectedObjectKey !== 'captions') {
+            commitData({ selectedObjectKey: 'captions' });
+          }
+          const nextCap = document.getElementById('pss-captions');
+          syncToolbar(nextCap, 'captions', 'Captions', 'text');
+          return;
+        }
+        if (pillEl) {
+          commitData({ selectedObjectKey: 'topic-pill' });
+          syncToolbar(document.getElementById('pss-topic-pill'), 'topic-pill', 'Topic Pill', 'text');
+          return;
+        }
+        if (waveEl) {
+          commitData({ selectedObjectKey: 'waveform' });
+          syncToolbar(document.querySelector('#pss-stage-root .pss-waveform[data-speaker-index="' + waveEl.dataset.speakerIndex + '"]'), 'waveform', 'Audio Waveform', 'shape');
+          return;
+        }
         if (spkEl) {
           const idx = Number(spkEl.dataset.speakerIndex) || 0;
           const spk = cfg.speakers[idx];
@@ -490,22 +580,66 @@
           syncToolbar(nextEl, spk.id, spk.name, 'media');
           return;
         }
-        if (pillEl) {
-          commitData({ selectedObjectKey: 'topic-pill' });
-          const nextEl = document.getElementById('pss-topic-pill');
-          syncToolbar(nextEl, 'topic-pill', 'Topic Pill', 'text');
-          return;
-        }
-        if (capEl) {
-          commitData({ selectedObjectKey: 'captions' });
-          const nextEl = document.getElementById('pss-captions');
-          syncToolbar(nextEl, 'captions', 'Captions', 'text');
-          return;
-        }
         if (cfg.selectedObjectKey) {
           commitData({ selectedObjectKey: null });
         }
         syncToolbar(null, null, null, null);
+      });
+
+      window.addEventListener('pointermove', (e) => {
+        if (!dragCap) return;
+        const dx = e.clientX - dragCap.startX;
+        const dy = e.clientY - dragCap.startY;
+        if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragCap.moved = true;
+        const capEl = document.getElementById('pss-captions');
+        if (capEl) {
+          capEl.style.transform = `translate(${dragCap.origX + dx}px, ${dragCap.origY + dy}px)`;
+        }
+      });
+
+      window.addEventListener('pointerup', (e) => {
+        if (!dragCap) return;
+        const dx = e.clientX - dragCap.startX;
+        const dy = e.clientY - dragCap.startY;
+        const wasMoved = dragCap.moved;
+        const origX = dragCap.origX;
+        const origY = dragCap.origY;
+        dragCap = null;
+        if (wasMoved) {
+          commitData({ captionX: Math.round(origX + dx), captionY: Math.round(origY + dy) });
+        }
+      });
+
+      // Double-click direct inline editing for Captions and Topic Pill
+      root.addEventListener('dblclick', (e) => {
+        const capEl = e.target.closest('#pss-captions');
+        const pillEl = e.target.closest('#pss-topic-pill');
+        const target = capEl || pillEl;
+        if (!target) return;
+        const isCap = Boolean(capEl);
+        const live = getLiveData();
+        target.contentEditable = 'true';
+        target.textContent = isCap ? live.captionText : live.topicPillText;
+        target.style.outline = '2px solid #9B6BFF';
+        target.style.background = 'rgba(13, 13, 20, 0.85)';
+        target.focus();
+
+        const finishEdit = () => {
+          target.contentEditable = 'false';
+          const val = target.textContent.trim();
+          if (isCap) {
+            commitData({ captionText: val || live.captionText }, { rebuildInspector: true });
+          } else {
+            commitData({ topicPillText: val || live.topicPillText }, { rebuildInspector: true });
+          }
+        };
+        target.addEventListener('blur', finishEdit, { once: true });
+        target.addEventListener('keydown', (ke) => {
+          if (ke.key === 'Enter') {
+            ke.preventDefault();
+            target.blur();
+          }
+        });
       });
     }
   }
@@ -520,54 +654,84 @@
     const accent = cfg.accentColor || theme.defaultAccent;
     const count = Math.max(2, Math.min(3, Number(cfg.speakerCount) || 2));
     const activeIdx = resolveActiveIndex(cfg, t);
+    const glowAlpha = Math.round(Math.min(1, Math.max(0, Number(cfg.glowIntensity ?? 0.45))) * 255).toString(16).padStart(2, '0');
+    const motionMode = cfg.portraitMotion || 'breathing';
+    const motionAmp = Number(cfg.motionStrength ?? 0.05);
 
-    // Update ambient glow position toward active speaker
+    // Update ambient glow toward active speaker
     const glow = root.querySelector('#pss-ambient-glow');
     if (glow) {
       const xPct = count === 2 ? (activeIdx === 0 ? 30 : 70) : (activeIdx === 0 ? 22 : activeIdx === 1 ? 50 : 78);
-      glow.style.background = `radial-gradient(circle at ${xPct}% 48%, ${accent}33 0%, transparent 58%)`;
+      glow.style.background = `radial-gradient(circle at ${xPct}% 46%, ${accent}33 0%, transparent 56%)`;
     }
 
-    // Update speaker spotlight states
+    // Update speaker spotlight & animate portrait/video inside each frame
     root.querySelectorAll('.pss-speaker-card').forEach((card) => {
       const idx = Number(card.dataset.speakerIndex) || 0;
       const isActive = idx === activeIdx;
       const isSelected = cfg.selectedObjectKey === card.dataset.objectKey;
-      card.style.transform = `scale(${isActive ? 1.03 : 0.97})`;
+      card.style.transform = `scale(${isActive ? 1.03 : 0.96})`;
       card.style.opacity = isActive ? '1' : String(cfg.inactiveDim);
-      card.style.filter = isActive ? 'none' : 'saturate(0.45) brightness(0.78)';
-      card.style.borderColor = isSelected ? '#9B6BFF' : (isActive ? accent : 'rgba(255,255,255,0.08)');
+      card.style.filter = isActive ? 'none' : `saturate(${1 - (cfg.inactiveDesaturate ?? 0.55)}) brightness(0.8)`;
+      card.style.borderColor = isSelected ? '#9B6BFF' : (isActive ? accent : 'rgba(255,255,255,0.14)');
       card.style.boxShadow = isActive
-        ? `0 0 32px ${accent}55, 0 18px 40px rgba(0,0,0,0.6)`
-        : '0 10px 28px rgba(0,0,0,0.4)';
+        ? `0 0 34px ${accent}${glowAlpha}, 0 18px 42px rgba(0,0,0,0.62)`
+        : '0 10px 26px rgba(0,0,0,0.42)';
+
+      const mediaInner = card.querySelector('.pss-speaker-media');
+      if (mediaInner) {
+        if (motionMode === 'breathing') {
+          const z = isActive ? (1.0 + motionAmp * (0.5 + 0.5 * Math.sin(t * 1.4))) : 1.0;
+          const yShift = isActive ? Math.sin(t * 0.9) * -2 : 0;
+          mediaInner.style.transform = `scale(${z.toFixed(4)}) translateY(${yShift.toFixed(2)}px)`;
+        } else if (motionMode === 'pan') {
+          const xShift = isActive ? Math.sin(t * 0.85) * (motionAmp * 40) : 0;
+          mediaInner.style.transform = `scale(${(1 + motionAmp).toFixed(3)}) translateX(${xShift.toFixed(2)}px)`;
+        } else {
+          mediaInner.style.transform = 'scale(1)';
+        }
+      }
+
+      const vid = card.querySelector('.pss-speaker-video');
+      if (vid && vid.paused && vid.readyState >= 2 && Number.isFinite(vid.duration) && vid.duration > 0) {
+        vid.currentTime = t % vid.duration;
+      }
     });
 
-    // Animate waveform bars deterministically with t
+    // Update mirrored waveform underneath active speaker
     root.querySelectorAll('.pss-waveform').forEach((wave) => {
       const idx = Number(wave.dataset.speakerIndex) || 0;
       const isActive = idx === activeIdx;
-      wave.style.opacity = isActive ? '1' : '0.16';
+      wave.style.opacity = isActive ? '1' : '0';
+      if (!isActive) return;
       const bars = wave.querySelectorAll('.pss-wave-bar');
+      const total = bars.length;
       bars.forEach((bar, bIdx) => {
-        if (!isActive) {
-          bar.style.height = '18%';
-          bar.style.background = 'rgba(255,255,255,0.35)';
-          return;
-        }
-        const waveVal = Math.abs(Math.sin(t * 7.5 + bIdx * 0.65) * 0.65 + Math.cos(t * 11.2 - bIdx * 0.4) * 0.35);
-        const pct = Math.round(22 + waveVal * 78);
+        const pct = computeWaveBarHeight(bIdx, total, t, cfg.waveformSensitivity);
         bar.style.height = `${pct}%`;
-        bar.style.background = accent;
       });
     });
 
     // Update word-by-word caption highlight
     const cap = root.querySelector('#pss-captions');
-    if (cap && cfg.showCaptions) {
+    if (cap && cfg.showCaptions && !cap.isContentEditable) {
       const dur = Math.max(0.5, Number(cfg.duration) || 6.0);
       const progress = (t % dur) / dur;
       cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, accent, theme.textColor);
     }
+  }
+
+  function makeSection(bucket, title, colorHex, bodyHtml) {
+    return `
+      <details class="pss-sec" data-pss-bucket="${bucket}" open style="background:rgba(19,17,28,0.88); border:1px solid rgba(59,42,95,0.72); border-radius:12px; padding:10px 12px; margin-bottom:10px;">
+        <summary style="cursor:pointer; list-style:none; font-size:11px; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:${colorHex}; display:flex; align-items:center; gap:6px; user-select:none;">
+          <span>▾</span><span>${title}</span>
+        </summary>
+        <div style="margin-top:10px; display:flex; flex-direction:column; gap:10px;">
+          ${bodyHtml}
+        </div>
+      </details>
+    `;
   }
 
   function tplBuildPodcastSpeakerSplitInspector(container, data) {
@@ -578,112 +742,238 @@
     let speakersHtml = '';
     for (let i = 0; i < count; i++) {
       const spk = cfg.speakers[i];
+      const isVid = spk.mediaType === 'video';
       speakersHtml += `
-        <div style="background:rgba(20,20,32,0.85); border:1px solid rgba(59,42,95,0.8); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
-          <div style="display:flex; justify-content:space-between; align-items:center;">
-            <span style="font-size:12px; font-weight:700; color:#f3effe;">${escapeHtml(spk.name)}</span>
-            <label style="font-size:11px; color:#c4b5fd; cursor:pointer; background:rgba(130,60,240,0.2); border:1px solid rgba(155,107,255,0.4); padding:3px 8px; border-radius:6px;">
-              Replace Media
-              <input type="file" accept="image/*,video/*" class="pss-speaker-file" data-idx="${i}" style="display:none;" />
-            </label>
+        <div style="background:rgba(13,13,20,0.85); border:1px solid rgba(130,60,240,0.32); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
+            <span style="font-size:12px; font-weight:700; color:#f3effe;">${escapeHtml(spk.name)} ${isVid ? '<span style="font-size:10px;color:#c084fc;">• VIDEO</span>' : ''}</span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              ${isVid ? `<button type="button" class="pss-speaker-mute" data-idx="${i}" style="font-size:10px; padding:4px 8px; border-radius:6px; border:1px solid rgba(155,107,255,0.35); background:rgba(38,28,61,0.8); color:#e9d5ff; cursor:pointer;">${spk.muted !== false ? 'Muted' : 'Audio On'}</button>` : ''}
+              <label style="font-size:11px; font-weight:600; color:#f5f0ff; cursor:pointer; background:linear-gradient(135deg,#823cf0,#6d28d9); border:1px solid rgba(167,139,250,0.55); box-shadow:0 0 12px rgba(130,60,240,0.35); padding:5px 10px; border-radius:8px;">
+                Replace Media
+                <input type="file" accept="image/*,video/*" class="pss-speaker-file" data-idx="${i}" style="display:none;" />
+              </label>
+            </div>
           </div>
           <input type="text" class="pss-speaker-handle" data-idx="${i}" value="${escapeHtml(spk.handle)}" placeholder="Speaker Name"
-            style="width:100%; box-sizing:border-box; background:#0d0d14; border:1px solid #3b2a5f; border-radius:6px; padding:6px 8px; color:#f8fafc; font-size:12px;" />
+            style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:6px 9px; color:#f8fafc; font-size:12px;" />
         </div>
       `;
     }
 
-    container.innerHTML = `
-      <div class="rg-custom-layer-inspector" style="display:flex; flex-direction:column; gap:12px; width:100%; color:#f3effe;">
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div>
-            <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Layout Aspect</label>
-            <select id="pss-aspect" style="width:100%; background:#0d0d14; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
-              <option value="16:9" ${cfg.aspectMode === '16:9' ? 'selected' : ''}>16:9 Widescreen</option>
-              <option value="9:16" ${cfg.aspectMode === '9:16' ? 'selected' : ''}>9:16 Vertical</option>
-            </select>
-          </div>
-          <div>
-            <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Theme Preset</label>
-            <select id="pss-theme" style="width:100%; background:#0d0d14; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
-              <option value="dark-studio" ${cfg.theme === 'dark-studio' ? 'selected' : ''}>Dark Studio</option>
-              <option value="editorial-paper" ${cfg.theme === 'editorial-paper' ? 'selected' : ''}>Editorial Paper</option>
-              <option value="crimson-debate" ${cfg.theme === 'crimson-debate' ? 'selected' : ''}>Crimson Debate</option>
-            </select>
-          </div>
+    const contentBody = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Speakers</label>
+          <select id="pss-speaker-count" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="2" ${count === 2 ? 'selected' : ''}>2 Speakers (Split)</option>
+            <option value="3" ${count === 3 ? 'selected' : ''}>3 Speakers (Panel)</option>
+          </select>
         </div>
-
-        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-          <div>
-            <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Speakers</label>
-            <select id="pss-speaker-count" style="width:100%; background:#0d0d14; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
-              <option value="2" ${count === 2 ? 'selected' : ''}>2 Speakers (Split)</option>
-              <option value="3" ${count === 3 ? 'selected' : ''}>3 Speakers (Panel)</option>
-            </select>
-          </div>
-          <div>
-            <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Active Spotlight</label>
-            <select id="pss-active-speaker" style="width:100%; background:#0d0d14; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
-              <option value="auto" ${cfg.activeSpeakerIndex === 'auto' ? 'selected' : ''}>Auto-Switch</option>
-              <option value="0" ${String(cfg.activeSpeakerIndex) === '0' ? 'selected' : ''}>Speaker 1</option>
-              <option value="1" ${String(cfg.activeSpeakerIndex) === '1' ? 'selected' : ''}>Speaker 2</option>
-              ${count === 3 ? `<option value="2" ${String(cfg.activeSpeakerIndex) === '2' ? 'selected' : ''}>Speaker 3</option>` : ''}
-            </select>
-          </div>
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Active Spotlight</label>
+          <select id="pss-active-speaker" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="auto" ${cfg.activeSpeakerIndex === 'auto' ? 'selected' : ''}>Auto-Switch</option>
+            <option value="0" ${String(cfg.activeSpeakerIndex) === '0' ? 'selected' : ''}>Speaker 1</option>
+            <option value="1" ${String(cfg.activeSpeakerIndex) === '1' ? 'selected' : ''}>Speaker 2</option>
+            ${count === 3 ? `<option value="2" ${String(cfg.activeSpeakerIndex) === '2' ? 'selected' : ''}>Speaker 3</option>` : ''}
+          </select>
         </div>
+      </div>
+      ${speakersHtml}
+    `;
 
+    const captionsBody = `
+      <div>
+        <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+          <span>Topic Pill (double-click stage to edit)</span>
+          <input type="checkbox" id="pss-show-pill" ${cfg.showTopicPill ? 'checked' : ''} />
+        </label>
+        <input type="text" id="pss-topic-text" value="${escapeHtml(cfg.topicPillText)}"
+          style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px 9px; color:#f8fafc; font-size:12px;" />
+      </div>
+      <div>
+        <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+          <span>Captions (drag or double-click on stage)</span>
+          <input type="checkbox" id="pss-show-captions" ${cfg.showCaptions ? 'checked' : ''} />
+        </label>
+        <input type="text" id="pss-caption-text" value="${escapeHtml(cfg.captionText)}"
+          style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px 9px; color:#f8fafc; font-size:12px;" />
+      </div>
+      <div>
+        <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+          <span>Caption Size</span><span>${cfg.captionFontSize || 22}px</span>
+        </label>
+        <input type="range" id="pss-caption-size" min="14" max="36" step="1" value="${cfg.captionFontSize || 22}" style="width:100%;" />
+      </div>
+    `;
+
+    const motionBody = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Portrait Motion</label>
+          <select id="pss-portrait-motion" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="breathing" ${cfg.portraitMotion === 'breathing' ? 'selected' : ''}>Breathing Zoom</option>
+            <option value="pan" ${cfg.portraitMotion === 'pan' ? 'selected' : ''}>Subtle Pan</option>
+            <option value="static" ${cfg.portraitMotion === 'static' ? 'selected' : ''}>Static</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Switch Interval (s)</label>
+          <input type="number" id="pss-switch-interval" min="0.8" max="15" step="0.2" value="${cfg.switchIntervalSec || 3.0}"
+            style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;" />
+        </div>
+      </div>
+      <div>
+        <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+          <span>Portrait Motion Strength</span><span>${Math.round((cfg.motionStrength ?? 0.05) * 100)}%</span>
+        </label>
+        <input type="range" id="pss-motion-strength" min="0" max="0.14" step="0.01" value="${cfg.motionStrength ?? 0.05}" style="width:100%;" />
+      </div>
+    `;
+
+    const lookBody = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Layout Aspect</label>
+          <select id="pss-aspect" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="16:9" ${cfg.aspectMode === '16:9' ? 'selected' : ''}>16:9 Widescreen</option>
+            <option value="9:16" ${cfg.aspectMode === '9:16' ? 'selected' : ''}>9:16 Vertical</option>
+          </select>
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Theme Preset</label>
+          <select id="pss-theme" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="dark-studio" ${cfg.theme === 'dark-studio' ? 'selected' : ''}>Dark Studio</option>
+            <option value="editorial-paper" ${cfg.theme === 'editorial-paper' ? 'selected' : ''}>Editorial Paper</option>
+            <option value="crimson-debate" ${cfg.theme === 'crimson-debate' ? 'selected' : ''}>Crimson Debate</option>
+          </select>
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Frame Shape</label>
+          <select id="pss-frame-shape" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="rounded" ${cfg.frameShape === 'rounded' ? 'selected' : ''}>Rounded</option>
+            <option value="rectangle" ${cfg.frameShape === 'rectangle' ? 'selected' : ''}>Rectangle</option>
+            <option value="square" ${cfg.frameShape === 'square' ? 'selected' : ''}>Square</option>
+            <option value="circle" ${cfg.frameShape === 'circle' ? 'selected' : ''}>Circle</option>
+            <option value="star" ${cfg.frameShape === 'star' ? 'selected' : ''}>Rounded Star</option>
+          </select>
+        </div>
+        <div style="display:flex; align-items:flex-end; justify-content:space-between; padding-bottom:4px;">
+          <label style="font-size:11px; color:#a89ec4;">Accent Color</label>
+          <input type="color" id="pss-accent" value="${cfg.accentColor}" style="width:34px; height:26px; border:none; background:none; cursor:pointer;" />
+        </div>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
           <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
-            <span>Topic Pill</span>
-            <input type="checkbox" id="pss-show-pill" ${cfg.showTopicPill ? 'checked' : ''} />
+            <span>Border Thickness</span><span>${cfg.borderWidth ?? 2}px</span>
           </label>
-          <input type="text" id="pss-topic-text" value="${escapeHtml(cfg.topicPillText)}"
-            style="width:100%; box-sizing:border-box; background:#0d0d14; border:1px solid #3b2a5f; border-radius:8px; padding:7px 9px; color:#f8fafc; font-size:12px;" />
+          <input type="range" id="pss-border-width" min="0" max="8" step="0.5" value="${cfg.borderWidth ?? 2}" style="width:100%;" />
         </div>
-
         <div>
           <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
-            <span>Kinetic Captions</span>
-            <input type="checkbox" id="pss-show-captions" ${cfg.showCaptions ? 'checked' : ''} />
+            <span>Corner Radius</span><span>${cfg.borderRadius ?? 16}px</span>
           </label>
-          <input type="text" id="pss-caption-text" value="${escapeHtml(cfg.captionText)}"
-            style="width:100%; box-sizing:border-box; background:#0d0d14; border:1px solid #3b2a5f; border-radius:8px; padding:7px 9px; color:#f8fafc; font-size:12px;" />
+          <input type="range" id="pss-border-radius" min="0" max="36" step="1" value="${cfg.borderRadius ?? 16}" style="width:100%;" />
         </div>
-
-        <div style="display:flex; align-items:center; justify-content:space-between; gap:10px;">
-          <label style="font-size:11px; color:#a89ec4; display:flex; align-items:center; gap:6px;">
-            <input type="checkbox" id="pss-show-wave" ${cfg.showWaveform ? 'checked' : ''} />
-            Waveform Bar
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Inactive Dim</span><span>${Math.round((cfg.inactiveDim ?? 0.56) * 100)}%</span>
           </label>
-          <label style="font-size:11px; color:#a89ec4; display:flex; align-items:center; gap:6px;">
-            Accent
-            <input type="color" id="pss-accent" value="${cfg.accentColor}" style="width:28px; height:22px; border:none; background:none; cursor:pointer;" />
-          </label>
+          <input type="range" id="pss-inactive-dim" min="0.2" max="1" step="0.02" value="${cfg.inactiveDim ?? 0.56}" style="width:100%;" />
         </div>
-
-        <div style="display:flex; flex-direction:column; gap:8px;">
-          ${speakersHtml}
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Active Glow</span><span>${Math.round((cfg.glowIntensity ?? 0.45) * 100)}%</span>
+          </label>
+          <input type="range" id="pss-glow-intensity" min="0" max="1" step="0.05" value="${cfg.glowIntensity ?? 0.45}" style="width:100%;" />
         </div>
       </div>
     `;
 
-    container.querySelector('#pss-aspect').onchange = (e) => commitData({ aspectMode: e.target.value });
-    container.querySelector('#pss-theme').onchange = (e) => {
-      const nextTheme = e.target.value;
-      const preset = THEMES[nextTheme] || THEMES['dark-studio'];
-      commitData({ theme: nextTheme, accentColor: preset.defaultAccent }, { rebuildInspector: true });
+    const effectsBody = `
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <label style="font-size:11px; color:#a89ec4; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="pss-show-wave" ${cfg.showWaveform ? 'checked' : ''} />
+          Waveform Bar
+        </label>
+        <select id="pss-wave-style" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:6px; color:#f8fafc; font-size:12px;">
+          <option value="mirrored" ${cfg.waveformStyle === 'mirrored' ? 'selected' : ''}>Mirrored Audiogram</option>
+          <option value="bars" ${cfg.waveformStyle === 'bars' ? 'selected' : ''}>Classic Bars</option>
+          <option value="dots" ${cfg.waveformStyle === 'dots' ? 'selected' : ''}>Pulse Dots</option>
+        </select>
+      </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Bar Count</span><span>${cfg.waveformBars || 44}</span>
+          </label>
+          <input type="range" id="pss-wave-bars" min="16" max="64" step="2" value="${cfg.waveformBars || 44}" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Wave Height</span><span>${cfg.waveformHeight || 34}px</span>
+          </label>
+          <input type="range" id="pss-wave-height" min="16" max="60" step="2" value="${cfg.waveformHeight || 34}" style="width:100%;" />
+        </div>
+      </div>
+      <div>
+        <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+          <span>Vignette</span><span>${Math.round((cfg.vignetteStrength ?? 0.35) * 100)}%</span>
+        </label>
+        <input type="range" id="pss-vignette" min="0" max="0.85" step="0.05" value="${cfg.vignetteStrength ?? 0.35}" style="width:100%;" />
+      </div>
+    `;
+
+    container.innerHTML = `
+      <div class="rg-pss-inspector-root" style="display:flex; flex-direction:column; width:100%; color:#f3effe;">
+        ${makeSection('content', 'SPEAKERS & MEDIA', '#facc15', contentBody)}
+        ${makeSection('content', 'TOPIC PILL & CAPTIONS', '#38bdf8', captionsBody)}
+        ${makeSection('motion', 'PORTRAIT & CAMERA MOTION', '#c084fc', motionBody)}
+        ${makeSection('look', 'FRAME SHAPE & STYLING', '#34d399', lookBody)}
+        ${makeSection('effects', 'WAVEFORM & AUDIO', '#fb923c', effectsBody)}
+      </div>
+    `;
+
+    const bind = (id, ev, fn) => {
+      const el = container.querySelector(id);
+      if (el) el[ev] = fn;
     };
-    container.querySelector('#pss-speaker-count').onchange = (e) => commitData({ speakerCount: Number(e.target.value) }, { rebuildInspector: true });
-    container.querySelector('#pss-active-speaker').onchange = (e) => {
-      const v = e.target.value;
-      commitData({ activeSpeakerIndex: v === 'auto' ? 'auto' : Number(v) });
-    };
-    container.querySelector('#pss-show-pill').onchange = (e) => commitData({ showTopicPill: e.target.checked });
-    container.querySelector('#pss-topic-text').oninput = (e) => commitData({ topicPillText: e.target.value });
-    container.querySelector('#pss-show-captions').onchange = (e) => commitData({ showCaptions: e.target.checked });
-    container.querySelector('#pss-caption-text').oninput = (e) => commitData({ captionText: e.target.value });
-    container.querySelector('#pss-show-wave').onchange = (e) => commitData({ showWaveform: e.target.checked });
-    container.querySelector('#pss-accent').oninput = (e) => commitData({ accentColor: e.target.value });
+
+    bind('#pss-speaker-count', 'onchange', (e) => commitData({ speakerCount: Number(e.target.value) }, { rebuildInspector: true }));
+    bind('#pss-active-speaker', 'onchange', (e) => commitData({ activeSpeakerIndex: e.target.value === 'auto' ? 'auto' : Number(e.target.value) }));
+    bind('#pss-show-pill', 'onchange', (e) => commitData({ showTopicPill: e.target.checked }));
+    bind('#pss-topic-text', 'oninput', (e) => commitData({ topicPillText: e.target.value }));
+    bind('#pss-show-captions', 'onchange', (e) => commitData({ showCaptions: e.target.checked }));
+    bind('#pss-caption-text', 'oninput', (e) => commitData({ captionText: e.target.value }));
+    bind('#pss-caption-size', 'oninput', (e) => commitData({ captionFontSize: Number(e.target.value) }));
+
+    bind('#pss-portrait-motion', 'onchange', (e) => commitData({ portraitMotion: e.target.value }));
+    bind('#pss-switch-interval', 'onchange', (e) => commitData({ switchIntervalSec: Number(e.target.value) || 3.0 }));
+    bind('#pss-motion-strength', 'oninput', (e) => commitData({ motionStrength: Number(e.target.value) }));
+
+    bind('#pss-aspect', 'onchange', (e) => commitData({ aspectMode: e.target.value }));
+    bind('#pss-theme', 'onchange', (e) => {
+      const preset = THEMES[e.target.value] || THEMES['dark-studio'];
+      commitData({ theme: e.target.value, accentColor: preset.defaultAccent }, { rebuildInspector: true });
+    });
+    bind('#pss-frame-shape', 'onchange', (e) => commitData({ frameShape: e.target.value }));
+    bind('#pss-accent', 'oninput', (e) => commitData({ accentColor: e.target.value }));
+    bind('#pss-border-width', 'oninput', (e) => commitData({ borderWidth: Number(e.target.value) }));
+    bind('#pss-border-radius', 'oninput', (e) => commitData({ borderRadius: Number(e.target.value) }));
+    bind('#pss-inactive-dim', 'oninput', (e) => commitData({ inactiveDim: Number(e.target.value) }));
+    bind('#pss-glow-intensity', 'oninput', (e) => commitData({ glowIntensity: Number(e.target.value) }));
+
+    bind('#pss-show-wave', 'onchange', (e) => commitData({ showWaveform: e.target.checked }));
+    bind('#pss-wave-style', 'onchange', (e) => commitData({ waveformStyle: e.target.value }));
+    bind('#pss-wave-bars', 'oninput', (e) => commitData({ waveformBars: Number(e.target.value) }));
+    bind('#pss-wave-height', 'oninput', (e) => commitData({ waveformHeight: Number(e.target.value) }));
+    bind('#pss-vignette', 'oninput', (e) => commitData({ vignetteStrength: Number(e.target.value) }));
 
     container.querySelectorAll('.pss-speaker-handle').forEach((inp) => {
       inp.oninput = () => {
@@ -691,6 +981,15 @@
         const latest = getLiveData();
         latest.speakers[idx].handle = inp.value;
         commitData({ speakers: latest.speakers });
+      };
+    });
+
+    container.querySelectorAll('.pss-speaker-mute').forEach((btn) => {
+      btn.onclick = () => {
+        const idx = Number(btn.dataset.idx);
+        const latest = getLiveData();
+        latest.speakers[idx].muted = latest.speakers[idx].muted === false ? true : false;
+        commitData({ speakers: latest.speakers }, { rebuildInspector: true });
       };
     });
 
@@ -702,7 +1001,7 @@
         const latest = getLiveData();
         latest.speakers[idx].src = URL.createObjectURL(file);
         latest.speakers[idx].mediaType = file.type && file.type.startsWith('video/') ? 'video' : 'image';
-        commitData({ speakers: latest.speakers });
+        commitData({ speakers: latest.speakers }, { rebuildInspector: true });
       };
     });
   }

@@ -1842,7 +1842,7 @@
     'money', 'glitch', 'wealth', 'ticker', 'candle', 'compound', 'bloom', 'inflation',
     'snowball', 'pie', 'countdown', 'redcircle', 'chart', 'comic', 'bearbull',
     'cryptowallet', 'realestate', 'creditscore', 'budget', 'crash', 'dividend',
-    'supplydemand', 'kinetic', 'headline-fly', 'newspaper-3d'
+    'supplydemand', 'kinetic', 'headline-fly', 'newspaper-3d', 'podcast-speaker-split'
   ]);
   window.NON_FULLSCREEN_BG_TEMPLATES = NON_FULLSCREEN_BG_TEMPLATES;
 

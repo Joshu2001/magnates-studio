@@ -4025,7 +4025,7 @@
     };
 
     const liveDyn = document.getElementById('tpl-modal-dynamic-controls');
-    if (liveDyn && (activeTplId === 'parallax' || activeTplId === 'three-layer-cutout' || activeTplId === 'podcast-speaker-split' || activeTplId === '3d-object-templates' || activeTplId === 'whip-pan' || activeTplId === 'black-cut' || activeTplId === 'quote-reveal' || activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep' || activeTplId === 'headline-fly' || activeTplId === 'newspaper-3d' || activeTplId === 'deal-term-sheet' || activeTplId === 'security-camera' || activeTplId === 'power-meeting' || activeTplId === 'jani-cross-section-reveal') && !liveDyn.querySelector('.rg-custom-layer-inspector') && !panes.content.querySelector('.rg-custom-layer-inspector') && typeof window.tplRenderContextualInspector === 'function') {
+    if (liveDyn && (activeTplId === 'parallax' || activeTplId === 'three-layer-cutout' || activeTplId === 'podcast-speaker-split' || activeTplId === '3d-object-templates' || activeTplId === 'whip-pan' || activeTplId === 'black-cut' || activeTplId === 'quote-reveal' || activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep' || activeTplId === 'headline-fly' || activeTplId === 'newspaper-3d' || activeTplId === 'deal-term-sheet' || activeTplId === 'security-camera' || activeTplId === 'power-meeting' || activeTplId === 'jani-cross-section-reveal') && !liveDyn.querySelector('.rg-custom-layer-inspector') && !liveDyn.querySelector('.rg-pss-inspector-root') && !panes.content.querySelector('.rg-custom-layer-inspector') && !panes.content.querySelector('.pss-sec') && typeof window.tplRenderContextualInspector === 'function') {
       window.tplRenderContextualInspector(activeTplId);
     }
     if (liveDyn && window.MotionTemplateEffects?.supports(activeTplId)) {
@@ -4038,12 +4038,31 @@
       controlsPane.prepend(exposedControls);
     }
     const liveCustomLayerRoot = liveDyn ? liveDyn.querySelector('.rg-custom-layer-inspector') : null;
+    const livePssRoot = liveDyn ? liveDyn.querySelector('.rg-pss-inspector-root') : null;
     const liveUbgSec = liveDyn ? liveDyn.querySelector('.ubg-backdrop-section') : null;
 
     if (liveTweetRoot) {
       // Tweet / Social Proof: text is edited directly on tap on the card;
       // show Stage Backdrop Mode & Card/Animation controls open without collapsed text clutter.
       panes.content.appendChild(liveTweetRoot);
+    } else if (livePssRoot) {
+      livePssRoot.querySelectorAll('[data-pss-bucket]').forEach((sec) => {
+        const b = sec.getAttribute('data-pss-bucket');
+        if (b === 'motion') panes.motion.appendChild(sec);
+        else if (b === 'look') panes.look.appendChild(sec);
+        else if (b === 'effects') panes.effects.appendChild(sec);
+        else panes.content.appendChild(sec);
+      });
+      if (typeof window.tplBuildUniversalBgHtml === 'function') {
+        const ubgHost = document.createElement('div');
+        ubgHost.className = 'ubg-backdrop-host';
+        const ubgData = typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(activeTplId) : {};
+        ubgHost.innerHTML = window.tplBuildUniversalBgHtml(ubgData);
+        panes.look.appendChild(ubgHost);
+        if (typeof window.tplWireUniversalBgControls === 'function') {
+          window.tplWireUniversalBgControls(activeTplId, ubgHost);
+        }
+      }
     } else if (liveCustomLayerRoot) {
       panes.content.appendChild(liveCustomLayerRoot);
     } else {
@@ -4087,7 +4106,7 @@
 
     if (buckets.motion.length > 0) {
       appendBucketCard(panes.motion, 'Camera & Choreography', 'Adjust 3D camera motion, speed, and spatial depth.', buckets.motion);
-    } else if (activeTplId !== 'connection-web') {
+    } else if (activeTplId !== 'connection-web' && !livePssRoot) {
       panes.motion.appendChild(createFallbackSceneAnimationCard());
     }
 
