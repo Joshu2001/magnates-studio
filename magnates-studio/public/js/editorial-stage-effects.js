@@ -381,7 +381,7 @@
     range(key+'Blur',label+' whip blur',0,1,blur)
   ];
   const skyParcels = [
-    [.19,.30,0,.065], [.33,.73,.008,.072], [.65,.38,.004,.068], [.81,.66,.012,.068]
+    [.232,.342,0,.102], [.352,.769,.009,.098], [.646,.410,.005,.096], [.785,.739,0,.108]
   ];
   const skyDropFields = [
     ['skyTitle','Opening headline','WHAT HAPPENED'], ['skyBrand','Brand line','TO TEMU?'],
@@ -398,32 +398,32 @@
     ['skyNewspaperBrand','Newspaper logo',['Default','Custom','Hidden']],
     photo('skyLogoA','Replace first company logo'), photo('skyLogoB','Replace second company logo'),
     ['skyLabelA','First company','TEMU'], ['skyLabelB','Second company','Amazon'],
-    ['skyColorA','First bar color','#ff9000'], ['skyColorB','Second bar color','#10acd4'],
-    range('skyValueA','First bar height',0,100,82,1), range('skyValueB','Second bar height',0,100,20,1),
+    ['skyColorA','First bar color','#eb8a05'], ['skyColorB','Second bar color','#10acd4'],
+    range('skyValueA','First bar height',0,100,63.5,.5), range('skyValueB','Second bar height',0,100,26.9,.5),
     opacity('skyGrid','Sky grid opacity',0), range('skyGridSize','Sky grid spacing',2,15,4,1),
-    range('skyDrift','Cloud drift',0,1,.18), range('skyFocus','Final background blur',0,12,3.5),
+    range('skyDrift','Cloud drift',0,1,.18), range('skyFocus','Final background blur',0,12,4.5),
     range('skyShadow','Reader shadow opacity',0,1,.32), range('skyShadowBlur','Reader shadow softness',0,40,12),
     range('skyShadowX','Reader shadow horizontal offset',-40,40,6,1),
     range('skyShadowY','Reader shadow vertical offset',-40,40,6,1),
     ['skyShadowColor','Reader shadow color','#121628'],
-    range('skyReaderX','Reader horizontal position',0,1,.55),range('skyReaderY','Reader vertical position',0,1,.65),
-    range('skyReaderSize','Reader scale',.35,1.8,1.24), range('skyZoom','Newspaper camera punch',1,2.5,1.38),
-    range('skySway','Paper sway',0,12,1.5,1),
+    range('skyReaderX','Reader horizontal position',0,1,.54),range('skyReaderY','Reader vertical position',0,1,.70),
+    range('skyReaderSize','Reader scale',.35,1.8,.98), range('skyZoom','Newspaper camera punch',1,2.5,1.72),
+    range('skySway','Paper sway',0,12,1.2,.2),
     range('skyPaperX','Headline position on paper X',0,1,.49), range('skyPaperY','Headline position on paper Y',0,1,.30),
     range('skyPaperSize','Newspaper text size',.015,.09,.027), range('skyPaperAngle','Newspaper text angle',-45,45,-16,1),
     ...skyMotionFields('skyOpening','Opening text','None',.02,.11,.10),
-    ...skyMotionFields('skyIn','Reader entrance','Left',.18,.06,.85),
+    ...skyMotionFields('skyIn','Reader entrance','Left',.173,.060,.85),
     range('skyInSpeed','Reader entrance speed',.4,3,1.35,.05),
     range('skyInStreak','Reader entrance streak length',0,2,1.15,.05),
-    ...skyMotionFields('skyOut','Reader exit','Down',.562,.062,.80),
-    ...skyMotionFields('skyPaper','Newspaper text','None',.32,.06,.05),
-    ...skyMotionFields('skyBarA','First bar entrance','Up',.50,.06,.25),
-    ...skyMotionFields('skyBarB','Second bar entrance','Up',.51,.06,.25),
-    ...skyMotionFields('skyCounter','Counter reveal','Down',.625,.115,.15),
+    ...skyMotionFields('skyOut','Reader exit','Down',.562,.046,.80),
+    ...skyMotionFields('skyPaper','Newspaper text','None',.323,.035,.05),
+    ...skyMotionFields('skyBarA','First bar entrance','Up',.506,.052,.25),
+    ...skyMotionFields('skyBarB','Second bar entrance','Up',.510,.052,.25),
+    ...skyMotionFields('skyCounter','Counter reveal','Down',.635,.11,.15),
     ...skyParcels.flatMap(([x,y,start,length],i) => {
       const key = 'skyParcel'+i, label = 'Parcel '+(i+1);
       return [range(key+'X',label+' horizontal position',0,1,x), range(key+'Y',label+' settle height',0,1,y),
-        range(key+'Size',label+' scale',.06,.4,[.155,.175,.17,.105][i]),
+        range(key+'Size',label+' scale',.06,.4,[.171,.189,.203,.129][i]),
         ...skyMotionFields(key,label,'Down',start,length,.55)];
     })
   ];
@@ -3976,23 +3976,24 @@
     title(ctx,label,x+size/2,y+size*.53,size*.22,'#fff',size*.85);
   }
 
-  function skyWordsFade(ctx, text, cx, cy, size, color, maxWidth, p, align = 'center') {
+  function skyWordsFade(ctx, text, anchorX, cy, size, color, targetWidth, p, align = 'center', fitExact = false) {
     const words = String(text || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length || p <= 0) return;
     ctx.save();
     ctx.font = `900 ${size}px "Montserrat", "Inter", sans-serif`;
     ctx.textBaseline = 'middle';
-    const spaceW = ctx.measureText(' ').width;
+    const spaceW = ctx.measureText(' ').width * 0.95;
     const widths = words.map(w => ctx.measureText(w).width);
     const totalW = widths.reduce((a, b) => a + b, 0) + spaceW * Math.max(0, words.length - 1);
-    const scaleX = maxWidth ? Math.min(1, maxWidth / Math.max(1, totalW)) : 1;
-    ctx.translate(cx, cy);
+    const ratio = targetWidth ? (targetWidth / Math.max(1, totalW)) : 1;
+    const scaleX = fitExact ? clamp(ratio, 0.72, 1.30) : Math.min(1, ratio);
+    ctx.translate(anchorX, cy);
     ctx.scale(scaleX, 1);
-    let x = align === 'left' ? 0 : -totalW / 2;
+    let x = align === 'left' ? 0 : align === 'right' ? -totalW : -totalW / 2;
     ctx.textAlign = 'left';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = size * 0.14;
-    ctx.shadowOffsetY = size * 0.04;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+    ctx.shadowBlur = size * 0.13;
+    ctx.shadowOffsetY = size * 0.035;
     ctx.fillStyle = color;
     const span = 1 / Math.max(1, words.length);
     for (let i = 0; i < words.length; i++) {
@@ -4008,33 +4009,74 @@
     ctx.restore();
   }
 
-  function skyDrawLine(ctx, text, x, y, size, color, maxWidth, align = 'left') {
+  function skyDrawLine(ctx, text, anchorX, y, size, color, targetWidth, align = 'left', fitExact = false) {
     ctx.save();
     ctx.font = `900 ${size}px "Montserrat", "Inter", sans-serif`;
-    const w = ctx.measureText(text).width;
-    const scaleX = maxWidth ? Math.min(1, maxWidth / Math.max(1, w)) : 1;
-    ctx.translate(x, y);
+    const tw = ctx.measureText(text).width;
+    const ratio = targetWidth ? (targetWidth / Math.max(1, tw)) : 1;
+    const scaleX = fitExact ? clamp(ratio, 0.72, 1.30) : Math.min(1, ratio);
+    ctx.translate(anchorX, y);
     ctx.scale(scaleX, 1);
     ctx.fillStyle = color;
     ctx.textAlign = align;
     ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = size * 0.14;
-    ctx.shadowOffsetY = size * 0.04;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.34)';
+    ctx.shadowBlur = size * 0.13;
+    ctx.shadowOffsetY = size * 0.035;
     ctx.fillText(text, 0, 0);
     ctx.restore();
   }
 
+  function drawSkyParcelItem(ctx, w, h, c, seconds, time, i, isForeground) {
+    const key = 'skyParcel' + i;
+    const startT = [0.000, 0.009, 0.005, 0.000][i];
+    const durT = [0.102, 0.098, 0.096, 0.108][i];
+    const pIn = clamp((time - startT) / durT);
+    if (pIn <= 0) return;
+    const exitStart = [0.178, 0.170, 0.158, 0.166][i];
+    const exitDur = [0.055, 0.062, 0.068, 0.056][i];
+    const pOut = clamp((time - exitStart) / exitDur);
+    if (pOut >= 1) return;
+
+    const easedIn = 1 - Math.pow(1 - pIn, 2.5);
+    const startY = [-0.22, -0.16, -0.24, -0.14][i];
+    const settleY = c[key + 'Y'];
+    const driftY = Math.sin(seconds * 1.9 + i * 1.4) * 0.006 + (pIn >= 1 ? (time - startT - durT) * (isForeground ? 0.045 : 0.022) : 0);
+    const curY = startY + (settleY - startY) * easedIn + driftY + Math.pow(pOut, 2.1) * 0.72;
+
+    const height = h * c[key + 'Size'] * 1.85;
+    const width = height * 0.7714;
+    const speedBlur = (pIn < 1 ? Math.pow(1 - pIn, 1.7) * 0.42 : 0) + (pOut > 0 ? smooth(pOut * 1.4) * 0.48 : 0);
+
+    ctx.save();
+    ctx.translate(w * c[key + 'X'], h * curY);
+    ctx.rotate(Math.sin(seconds * 2.6 + i * 1.3) * (isForeground ? 0.055 : 0.038));
+    if (!isForeground) {
+      ctx.globalAlpha *= 0.94;
+      const dBlur = 0.65 * h / 540;
+      if (dBlur > 0.25) ctx.filter = `blur(${dBlur.toFixed(2)}px)`;
+    } else {
+      ctx.shadowColor = 'rgba(8, 18, 34, 0.34)';
+      ctx.shadowBlur = 10 * h / 540;
+      ctx.shadowOffsetY = 4 * h / 540;
+    }
+    const whipM = { x: 0, y: 0, dx: 0, dy: h * speedBlur * 0.11, soft: false };
+    skyWhip(ctx, whipM, layer => {
+      skyPicture(layer, c.skyParcel || '/assets/sky-drop/parcel.webp', -width / 2, -height / 2, width, height);
+      if (c.skyLabelA) title(layer, c.skyLabelA, 0, height * 0.35, height * 0.068, '#fff', width * 0.45);
+    });
+    ctx.restore();
+  }
+
   function drawSkyDrop(ctx,w,h,c,seconds,time) {
-    const brand=c.skyLogoA || (c.skyLabelA==='TEMU'?'/temu_logo_cutout.png':'');
+    const brand=c.skyLogoA || (c.skyLabelA==='TEMU'?'/assets/sky-drop/temu-orange.webp':'');
     const readerIn=skyMotion('skyIn',c,time,w,h);
     const readerOut=skyMotion('skyOut',c,time,w,h,true);
     const counter=skyMotion('skyCounter',c,time,w,h);
-    const statsFocus=smooth(clamp((time - 0.62) / 0.05));
-    const punch=smooth((time - 0.31) / 0.015);
-    const pullback=smooth((time - 0.55) / 0.04);
-    const skyWhipT=smooth(clamp((time - 0.56) / 0.065));
-    const skyZoom = 1 + 0.14 * punch * (1 - pullback);
+    const statsFocus=smooth(clamp((time - 0.635) / 0.028));
+    const punch=smooth(clamp((time - 0.306) / 0.019));
+    const skyWhipT=smooth(clamp((time - 0.562) / 0.058));
+    const skyZoom = 1 + 0.14 * punch * (1 - skyWhipT);
 
     const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
     skyGrad.addColorStop(0, '#1e4b70');
@@ -4089,40 +4131,37 @@
       ctx.stroke();
     }
 
-    const openingFade = 1 - smooth(clamp((time - 0.20) / 0.04));
-    const titleP = clamp((time - 0.015) / 0.045);
-    const brandP = clamp((time - 0.085) / 0.045);
+    // 1. Background parachutes (Parcel 0 behind 'WHAT', Parcel 3 behind 'ED' and '?')
+    drawSkyParcelItem(ctx, w, h, c, seconds, time, 0, false);
+    drawSkyParcelItem(ctx, w, h, c, seconds, time, 3, false);
+
+    // 2. Midground opening text ('WHAT HAPPENED' / 'TO TEMU?')
+    const openingFade = 1 - smooth(clamp((time - 0.20) / 0.038));
+    const titleP = clamp((time - 0.015) / 0.042);
+    const brandP = clamp((time - 0.086) / 0.042);
     if ((titleP > 0 || brandP > 0) && openingFade > 0) {
       ctx.save(); ctx.globalAlpha = openingFade;
-      skyWordsFade(ctx, c.skyTitle, w * 0.5, h * 0.425, h * 0.145, c.skyTextColor, w * 0.92, titleP, 'center');
-      skyWordsFade(ctx, c.skyBrand, w * 0.5, h * 0.585, h * 0.218, c.skyTextColor, w * 0.89, brandP, 'center');
-      ctx.restore();
-    }
-    for (let i=0;i<skyParcels.length;i++) {
-      const key='skyParcel'+i;
-      const motion=skyMotion(key,c,time,w,h);
-      const dropOut = smooth(clamp((time - 0.18) / 0.055));
-      if (!motion.p || dropOut >= 1) continue;
-      const height=h*c[key+'Size']*1.85, width=height*.72;
-      ctx.save();
-      ctx.translate(w*c[key+'X'], h*c[key+'Y'] + dropOut*h*.82);
-      ctx.rotate(Math.sin(seconds*3+i)*.055);
-      skyWhip(ctx,motion,layer=>{
-        skyPicture(layer,c.skyParcel || '/assets/sky-drop/parcel.webp',-width/2,-height/2,width,height);
-        if (c.skyLabelA) title(layer,c.skyLabelA,0,height*.35,height*.071,'#fff',width*.48);
-      });
+      skyWordsFade(ctx, c.skyTitle, w * 0.500, h * 0.436, h * 0.186, c.skyTextColor, w * 0.818, titleP, 'center', true);
+      skyWordsFade(ctx, c.skyBrand, w * 0.498, h * 0.596, h * 0.232, c.skyTextColor, w * 0.694, brandP, 'center', true);
       ctx.restore();
     }
 
+    // 3. Foreground parachutes (Parcel 1 in front of 'WHAT'/'TO', Parcel 2 in front of 'HAPPENED'/'TEMU?')
+    drawSkyParcelItem(ctx, w, h, c, seconds, time, 1, true);
+    drawSkyParcelItem(ctx, w, h, c, seconds, time, 2, true);
+
+    // 4. Seated reader (wide settled shot 2.6s-3.7s -> snappy camera punch 3.7s-3.9s -> stays zoomed until 6.72s exit)
     if (readerIn.p && readerOut.p<1) {
-      const zoom=1+(c.skyZoom-1)*punch*(1-.33*pullback);
-      const size=h*c.skyReaderSize*zoom;
-      const src=c.skyReader || '/assets/sky-drop/reader-neutral.webp';
-      const asset=loadImage(src);
-      const width=size*(asset?.naturalWidth/asset?.naturalHeight || .82);
-      const combined={x:readerIn.x+readerOut.x,y:readerIn.y+readerOut.y,dx:readerIn.dx+readerOut.dx,dy:readerIn.dy+readerOut.dy,soft:readerIn.p<1};
+      const zoom = 1 + (c.skyZoom - 1) * punch;
+      const size = h * c.skyReaderSize * zoom;
+      const src = c.skyReader || '/assets/sky-drop/reader-neutral.webp';
+      const asset = loadImage(src);
+      const width = size * (asset?.naturalWidth / asset?.naturalHeight || 0.8087);
+      const readerCenterX = w * (c.skyReaderX - 0.045 * punch);
+      const readerCenterY = h * (c.skyReaderY + 0.095 * punch);
+      const combined = { x: readerIn.x + readerOut.x * 1.12, y: readerIn.y + readerOut.y * 1.12, dx: readerIn.dx + readerOut.dx, dy: readerIn.dy + readerOut.dy, soft: readerIn.p < 1 };
       ctx.save();
-      ctx.translate(w*c.skyReaderX,h*c.skyReaderY);
+      ctx.translate(readerCenterX, readerCenterY);
       skyWhip(ctx,combined,layer=>{
         layer.save();
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
@@ -4156,7 +4195,7 @@
         }
         if (!c.skyReader) {
           layer.beginPath();
-          [[.33,.233],[.555,.211],[.585,.276],[.36,.286]].forEach(([x,y],i)=>{
+          [[.33,.233],[.565,.208],[.595,.302],[.36,.312]].forEach(([x,y],i)=>{
             const px=(x-.5)*width, py=(y-.51)*size;
             if (i===0) layer.moveTo(px,py); else layer.lineTo(px,py);
           });
@@ -4170,8 +4209,8 @@
         const totalWords = allWords.reduce((a, b) => a + b.length, 0);
         const wordsToShow = Math.ceil(totalWords * paper.p);
         const columnWidth=width*.217;
-        const headlineHeight=size*.061;
-        const fontSize=Math.min(size*c.skyPaperSize,headlineHeight/Math.max(1,lines.length)/1.09);
+        const headlineHeight=size*.074;
+        const fontSize=Math.min(size*c.skyPaperSize,headlineHeight/Math.max(1,lines.length)/1.12);
         layer.beginPath(); layer.rect(0,0,columnWidth,headlineHeight); layer.clip();
         skyWhip(layer,paper,ink=>{
           ink.fillStyle='#25201a'; ink.font='900 '+fontSize+'px Georgia, serif';
@@ -4195,32 +4234,40 @@
       ctx.restore();
     }
 
+    // 5. Two-stage comparison bars (rise 6.2s-6.85s -> camera tilt pushes Amazon down 6.85s-7.4s -> settle & DOF blur 7.5s-7.85s)
+    const camFollowIn = smooth(clamp((time - 0.568) / 0.032));
+    const camFollowOut = smooth(clamp((time - 0.618) / 0.032));
+    const camDip = camFollowIn * (1 - camFollowOut);
+
     for (const [i, suffix] of ['A','B'].entries()) {
       const motion=skyMotion('skyBar'+suffix,c,time,w,h);
       if (!motion.p) continue;
-      const height=h*c['skyValue'+suffix]/100*smooth(motion.p);
-      const width=w*.088, x=w*(.028+.116*i), y=h-height;
+      const baseH = h * (c['skyValue' + suffix] / 100) * smooth(motion.p);
+      const dipOffset = i === 0 ? -h * 0.018 * camDip : h * 0.268 * camDip;
+      const height = Math.max(0, baseH - dipOffset);
+      const width = i === 0 ? w * 0.114 : w * 0.098;
+      const x = i === 0 ? w * 0.058 : w * 0.222;
+      const y = h - height;
+      const badgeSize = i === 0 ? h * 0.193 : h * 0.194;
+      const badgeGap = h * 0.046;
+
       ctx.save();
+      const barBlur = statsFocus * c.skyFocus * 1.15 * h / 540;
+      if (barBlur > 0.25) ctx.filter = `blur(${barBlur.toFixed(1)}px)`;
       skyWhip(ctx,motion,layer=>{
         const url=i===0?brand:c.skyLogoB || (c.skyLabelB==='Amazon'?'/assets/sky-drop/marketplace.webp':'');
-        if (i===0) {
+        if (height > 1) {
           layer.fillStyle=c['skyColor'+suffix];
           layer.beginPath();
-          layer.roundRect(x,y,width,height,[w*.008,w*.008,0,0]);
+          layer.roundRect(x,y,width,height,[w*.007,w*.007,0,0]);
           layer.fill();
-          skyBadge(layer,url,c['skyLabel'+suffix],x,y,width,c['skyColor'+suffix]);
-        } else {
-          const badgeSize=width*.92;
-          const barTop = y;
-          layer.fillStyle=c['skyColor'+suffix];
-          layer.beginPath();
-          layer.roundRect(x,barTop,width,height,[w*.006,w*.006,0,0]);
-          layer.fill();
-          skyBadge(layer,url,c['skyLabel'+suffix],x+(width-badgeSize)/2,barTop-badgeSize+2,badgeSize,c['skyColor'+suffix]);
         }
+        skyBadge(layer,url,c['skyLabel'+suffix],x+(width-badgeSize)/2,y-badgeSize-badgeGap,badgeSize,c['skyColor'+suffix]);
       });
       ctx.restore();
     }
+
+    // 6. Sharp foreground right-aligned stats column overlapping blurred bars (x_right = 0.889 * w)
     if (counter.p) {
       const rawP = clamp((time - 0.625) / 0.114);
       const countP = 1 - Math.pow(1 - rawP, 3);
@@ -4232,16 +4279,16 @@
 
       ctx.save();
       ctx.globalAlpha = smooth(clamp(counter.p * 2.5));
-      skyDrawLine(ctx, shown, w * 0.252, h * 0.225, h * 0.165, c.skyTextColor, w * 0.72, 'left');
+      skyDrawLine(ctx, shown, w * 0.889, h * 0.270, h * 0.148, c.skyTextColor, w * 0.674, 'right', true);
       if (labelP > 0) {
-        skyWordsFade(ctx, c.skyCounterLabel, w * 0.252, h * 0.365, h * 0.135, c.skyTextColor, w * 0.72, labelP, 'left');
+        skyWordsFade(ctx, c.skyCounterLabel, w * 0.890, h * 0.405, h * 0.152, c.skyTextColor, w * 0.774, labelP, 'right', true);
       }
       if (revP > 0) {
         const revVal = Math.round((c.skyRevenueFrom ?? 25) + ((c.skyRevenueTo ?? 62) - (c.skyRevenueFrom ?? 25)) * smooth(revP));
         const revText = `$${revVal} ${c.skyRevenueLabel || 'BILLION+'}`;
         ctx.save();
         ctx.globalAlpha *= smooth(clamp(revP * 2.2));
-        skyDrawLine(ctx, revText, w * 0.252, h * 0.505, h * 0.145, c.skyTextColor, w * 0.72, 'left');
+        skyDrawLine(ctx, revText, w * 0.889, h * 0.550, h * 0.174, c.skyTextColor, w * 0.717, 'right', true);
         ctx.restore();
       }
       ctx.restore();
