@@ -28014,6 +28014,21 @@ const EFFECT_TEMPLATES_DATA = [
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="kg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7c5cff"/><stop offset="100%" stop-color="#ff5c8a"/></linearGradient></defs><rect width="400" height="225" fill="#0a0a15"/><text x="40" y="65" fill="url(#kg1)" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="44" letter-spacing="-1">CREATE</text><text x="180" y="125" fill="#5cffdc" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="38" letter-spacing="-1">INSPIRE</text><text x="70" y="190" fill="#ffffff" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="52" letter-spacing="-2">DELIVER</text></svg>`)}`
   },
   {
+    id: 'freak-show-circus-25d',
+    title: 'Freak Show Circus 2.5D',
+    category: 'Cinematic',
+    origCategory: 'Cinematic',
+    badge: '2.5D Cutout',
+    difficulty: 'Editable',
+    timeToApply: '12 sec',
+    duration: 12,
+    previewDuration: 12,
+    description: '2.5D circus stage reveal with parting velvet curtains, cheering crowd silhouettes, fire burn-away transition, and sinister showman cut-in.',
+    tags: ['Circus', '2.5D', 'Cutout', 'Stop Motion', 'Fire', 'Documentary'],
+    defaultImage: '/assets/freak-show/stage-backdrop.webp',
+    previewGradient: 'linear-gradient(130deg, #3b0d0c, #b45309)'
+  },
+  {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
     category: 'Intro',

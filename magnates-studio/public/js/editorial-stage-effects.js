@@ -552,8 +552,25 @@
     })
   ];
 
+  const freakShowFields = [
+    ['freakTitle','Impact word','LIES'],
+    ['freakTextColor','Impact word color','#f5f0e6'],
+    photo('freakStageBackdrop','Replace circus stage backdrop'),
+    photo('freakShowman','Replace ringmaster cutout'),
+    photo('freakDarkBackdrop','Replace sinister circus backdrop'),
+    photo('freakDarkShowman','Replace dark showman cutout'),
+    photo('freakCrowd','Replace cheering crowd cutout'),
+    photo('freakCurtain','Replace velvet curtain'),
+    range('freakDepth','2.5D parallax depth',0,2,1.25,.05),
+    range('freakStopMotionFps','Stop-motion step FPS (0=smooth)',0,24,15,1),
+    range('freakBurnIntensity','Stage burn & fire intensity',0,1.5,1.0,.05),
+    range('freakLights','String lights & spotlight glow',0,1.5,1.0,.05),
+    range('freakEmbers','Floating embers',0,1.5,1.0,.05)
+  ];
+
   const fields = {
     'sky-drop-report': skyDropFields,
+    'freak-show-circus-25d': freakShowFields,
     'whoosh-slide': [
       photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
       ['direction','Direction',['Left','Right','Up','Down']], ['accent','Sweep color','#f66b3d'],
@@ -4606,6 +4623,254 @@
     }
   }
 
+  function drawFreakShow(ctx, w, h, c, seconds, time) {
+    const stepFps = Number(c.freakStopMotionFps ?? 15);
+    const sTime = stepFps > 0 ? Math.floor(seconds * stepFps) / stepFps : seconds;
+    const t = clamp(sTime / Math.max(0.01, (seconds > 0 ? seconds / Math.max(0.0001, time) : 12)));
+    const depth = Number(c.freakDepth ?? 1.25);
+    const burnMul = Number(c.freakBurnIntensity ?? 1.0);
+    const lightMul = Number(c.freakLights ?? 1.0);
+    const emberMul = Number(c.freakEmbers ?? 1.0);
+
+    const stageUrl = c.freakStageBackdrop || '/assets/freak-show/stage-backdrop.webp';
+    const showmanUrl = c.freakShowman || '/assets/freak-show/showman-welcome.webp';
+    const darkBgUrl = c.freakDarkBackdrop || '/assets/freak-show/sinister-circus.webp';
+    const darkManUrl = c.freakDarkShowman || '/assets/freak-show/showman-dark.webp';
+    const crowdUrl = c.freakCrowd || '/assets/freak-show/crowd-silhouette.webp';
+    const curtainUrl = c.freakCurtain || '/assets/freak-show/velvet-curtain.webp';
+
+    ctx.fillStyle = '#070506';
+    ctx.fillRect(0, 0, w, h);
+
+    const wipeT = smooth(clamp((t - 0.715) / 0.065)); // 8.58s -> 9.36s curtain wipe
+
+    // --- SCENE 1 (0.0s - 9.0s): Circus Stage, Showman, Burn-into-Fire ---
+    if (wipeT < 1) {
+      const push1 = smooth(clamp((t - 0.06) / 0.30)); // 0.7s -> 4.3s
+      const push2 = smooth(clamp((t - 0.36) / 0.20)); // 4.3s -> 6.7s
+      const lightsUp = smooth(clamp((t - 0.02) / 0.12)); // 0.24s -> 1.68s
+      const burnP = smooth(clamp((t - 0.52) / 0.20)); // 6.24s -> 8.64s
+      const fullFire = smooth(clamp((t - 0.66) / 0.07)); // 7.92s -> 8.76s
+
+      // Plane 0: Deep Circus Stage Backdrop (2.5D push)
+      const bgScale = 1.04 + (0.20 * push1 + 0.18 * push2) * depth;
+      ctx.save();
+      ctx.globalAlpha = 0.04 + 0.96 * lightsUp;
+      image(ctx, stageUrl, w, h, { scale: bgScale });
+      ctx.restore();
+
+      // Warm central golden spotlight glow
+      if (lightMul > 0) {
+        ctx.save();
+        const sg = ctx.createRadialGradient(w * 0.5, h * 0.28, w * 0.02, w * 0.5, h * 0.42, w * 0.52);
+        sg.addColorStop(0, `rgba(255, 208, 120, ${(0.38 * lightsUp * lightMul).toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(215, 110, 35, ${(0.14 * lightsUp * lightMul).toFixed(3)})`);
+        sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = sg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
+
+      // Plane 1: Stage Burn-Away & Roaring Fire Tongues (6.2s - 8.7s)
+      if (burnP > 0 && burnMul > 0) {
+        ctx.save();
+        ctx.globalAlpha = clamp(burnP * 1.15 * burnMul);
+        const fg = ctx.createLinearGradient(0, h, 0, h * (1 - burnP * 1.05));
+        fg.addColorStop(0, 'rgba(255, 110, 12, 0.96)');
+        fg.addColorStop(0.45, 'rgba(185, 42, 8, 0.85)');
+        fg.addColorStop(1, 'rgba(12, 5, 4, 0.94)');
+        ctx.fillStyle = fg;
+        ctx.fillRect(0, 0, w, h);
+
+        // Wavy rising flame tongues instead of circles
+        ctx.globalCompositeOperation = 'screen';
+        for (let b = 0; b < 16; b++) {
+          const bx = w * (0.04 + (b / 15) * 0.92 + Math.sin(sTime * 4 + b) * 0.02);
+          const fh = h * (0.28 + 0.58 * burnP) * (0.72 + 0.35 * Math.sin(sTime * 7 + b * 1.7));
+          const fw = w * (0.045 + 0.03 * Math.sin(b * 2.3));
+          const tipX = bx + Math.sin(sTime * 8 + b * 2.1) * fw * 0.7;
+          const flG = ctx.createLinearGradient(bx, h, tipX, h - fh);
+          flG.addColorStop(0, 'rgba(255, 220, 110, 0.85)');
+          flG.addColorStop(0.45, 'rgba(255, 95, 15, 0.72)');
+          flG.addColorStop(1, 'rgba(180, 25, 0, 0)');
+          ctx.fillStyle = flG;
+          ctx.beginPath();
+          ctx.moveTo(bx - fw, h);
+          ctx.quadraticCurveTo(bx - fw * 0.6, h - fh * 0.55, tipX, h - fh);
+          ctx.quadraticCurveTo(bx + fw * 0.6, h - fh * 0.45, bx + fw, h);
+          ctx.closePath();
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      // Plane 2: Welcoming Showman Cutout (faster 2.5D parallax scale)
+      const manFade = 1 - fullFire;
+      if (manFade > 0.01) {
+        const manAsset = loadImage(showmanUrl);
+        const manH = h * (0.50 + (0.28 * push1 + 0.52 * push2) * depth);
+        const manW = manH * (manAsset?.naturalWidth / manAsset?.naturalHeight || 0.88);
+        const manX = w * 0.5;
+        const manY = h * (0.58 + 0.10 * push1 + 0.24 * push2);
+        ctx.save();
+        ctx.globalAlpha = (0.06 + 0.94 * lightsUp) * manFade;
+        if (burnP > 0.2) ctx.filter = `brightness(${(1 - 0.45 * burnP).toFixed(2)})`;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
+        ctx.shadowBlur = 22 * h / 540;
+        ctx.shadowOffsetY = 8 * h / 540;
+        if (manAsset?.naturalWidth) {
+          ctx.drawImage(manAsset, manX - manW / 2, manY - manH * 0.52, manW, manH);
+        }
+        ctx.restore();
+      }
+
+      // Plane 3: Parting Foreground Red Velvet Curtains (0.55s - 2.1s)
+      const partP = smooth(clamp((t - 0.045) / 0.135));
+      if (partP < 1) {
+        const cImg = loadImage(curtainUrl);
+        const cw = w * 0.56;
+        const offset = cw * partP * 1.05;
+        ctx.save();
+        ctx.globalAlpha = 0.05 + 0.95 * lightsUp;
+        if (cImg?.naturalWidth) {
+          ctx.drawImage(cImg, -offset, 0, cw, h);
+          ctx.save();
+          ctx.translate(w + offset, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(cImg, 0, 0, cw, h);
+          ctx.restore();
+        }
+        ctx.restore();
+      }
+
+      // Plane 4: Foreground Cheering Crowd Silhouettes (faster 2.5D parallax + stop-motion bob)
+      const crowdDrop = smooth(clamp((t - 0.33) / 0.10));
+      if (crowdDrop < 1) {
+        const crImg = loadImage(crowdUrl);
+        const crScale = 1.0 + (0.28 * push1) * depth;
+        const crW = w * crScale;
+        const crH = h * 0.40 * crScale;
+        const bob = Math.sin(sTime * 7.5) * h * 0.008;
+        ctx.save();
+        ctx.globalAlpha = (0.25 + 0.75 * lightsUp) * (1 - crowdDrop);
+        if (crImg?.naturalWidth) {
+          ctx.drawImage(crImg, (w - crW) / 2, h - crH * 0.88 + bob + crowdDrop * h * 0.42, crW, crH);
+        }
+        ctx.restore();
+      }
+
+      // Top Glowing String Lights (lift out of frame during push-in)
+      if (lightMul > 0 && push1 < 0.85) {
+        const liftY = -h * 0.22 * push1;
+        ctx.save();
+        ctx.globalAlpha = (1 - push1) * lightMul;
+        ctx.strokeStyle = 'rgba(40, 22, 10, 0.85)';
+        ctx.lineWidth = 2.5 * h / 540;
+        ctx.beginPath();
+        for (let x = 0; x <= w; x += w / 24) {
+          const sag = Math.sin((x / w) * Math.PI) * h * 0.085;
+          if (x === 0) ctx.moveTo(x, h * 0.02 + sag + liftY);
+          else ctx.lineTo(x, h * 0.02 + sag + liftY);
+        }
+        ctx.stroke();
+        for (let i = 1; i < 20; i++) {
+          const lx = w * (i / 20);
+          const ly = h * 0.02 + Math.sin((i / 20) * Math.PI) * h * 0.085 + liftY;
+          const flicker = 0.78 + 0.22 * Math.sin(sTime * 9 + i * 2.1);
+          const bg = ctx.createRadialGradient(lx, ly, 1, lx, ly, h * 0.032);
+          bg.addColorStop(0, `rgba(255, 245, 195, ${flicker.toFixed(2)})`);
+          bg.addColorStop(0.35, `rgba(255, 175, 55, ${(0.65 * flicker).toFixed(2)})`);
+          bg.addColorStop(1, 'rgba(255, 120, 20, 0)');
+          ctx.fillStyle = bg;
+          ctx.beginPath();
+          ctx.arc(lx, ly, h * 0.032, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+    }
+
+    // --- SCENE 2 (8.6s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
+    if (wipeT > 0) {
+      const s2P = smooth(clamp((t - 0.72) / 0.28));
+      const clipX = w * (1 - wipeT);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(clipX, 0, w - clipX, h);
+      ctx.clip();
+
+      // Plane 0: Sinister Circus Backdrop (2.5D push-in)
+      image(ctx, darkBgUrl, w, h, { scale: 1.02 + 0.14 * s2P * depth });
+
+      // Subtle atmospheric dark vignette
+      const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
+      vig.addColorStop(0, 'rgba(0,0,0,0)');
+      vig.addColorStop(1, 'rgba(5,3,4,0.62)');
+      ctx.fillStyle = vig;
+      ctx.fillRect(0, 0, w, h);
+
+      // Plane 1: Dark Sinister Showman Cutout (close-up + faster 2.5D parallax push-in)
+      const dAsset = loadImage(darkManUrl);
+      const dH = h * (1.28 + 0.22 * s2P * depth);
+      const dW = dH * (dAsset?.naturalWidth / dAsset?.naturalHeight || 0.55);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.shadowBlur = 28 * h / 540;
+      ctx.shadowOffsetY = 6 * h / 540;
+      if (dAsset?.naturalWidth) {
+        ctx.drawImage(dAsset, w * 0.5 - dW / 2, h * 0.66 - dH * 0.46, dW, dH);
+      }
+      ctx.restore();
+
+      // Impact Text "LIES" (11.3s - 12.0s)
+      const liesP = smooth(clamp((t - 0.94) / 0.045));
+      if (liesP > 0 && c.freakTitle) {
+        ctx.save();
+        ctx.globalAlpha = liesP;
+        const txtScale = 0.86 + 0.14 * liesP;
+        ctx.translate(w * 0.27, h * 0.79);
+        ctx.scale(txtScale, txtScale);
+        ctx.font = `900 ${Math.round(h * 0.135)}px Georgia, "Times New Roman", serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+        ctx.shadowBlur = 18 * h / 540;
+        ctx.fillStyle = c.freakTextColor || '#f5f0e6';
+        ctx.fillText(c.freakTitle, 0, 0);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      // Leading edge of wiping red velvet curtain
+      if (wipeT > 0.02 && wipeT < 0.98) {
+        const cImg = loadImage(curtainUrl);
+        if (cImg?.naturalWidth) {
+          ctx.save();
+          ctx.shadowColor = 'rgba(0,0,0,0.85)';
+          ctx.shadowBlur = 28 * h / 540;
+          ctx.drawImage(cImg, clipX - w * 0.18, 0, w * 0.24, h);
+          ctx.restore();
+        }
+      }
+    }
+
+    // Floating Golden Embers across both scenes
+    if (emberMul > 0) {
+      ctx.save();
+      for (let e = 0; e < 22; e++) {
+        const ex = w * (((e * 0.173 + sTime * (0.02 + (e % 3) * 0.01)) % 1 + 1) % 1);
+        const ey = h * (((1 - (e * 0.231 + sTime * (0.05 + (e % 4) * 0.02))) % 1 + 1) % 1);
+        const er = (1.5 + (e % 3) * 1.2) * h / 540;
+        ctx.fillStyle = `rgba(255, 195, 90, ${(0.35 + 0.45 * Math.sin(sTime * 5 + e)) * Math.min(1, emberMul)})`;
+        ctx.beginPath();
+        ctx.arc(ex, ey, er, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
+
   function draw(ctx, w, h, tpl, c, seconds, duration) {
     if (isTypewriter(tpl.id) && tpl.id !== 'typewriter') tpl = {...tpl, id:'typewriter'};
     const time = clamp(seconds / Math.max(.01, duration));
@@ -4616,6 +4881,8 @@
     };
     if (tpl.id === 'sky-drop-report') {
       drawSkyDrop(ctx,w,h,c,seconds,time);
+    } else if (tpl.id === 'freak-show-circus-25d') {
+      drawFreakShow(ctx,w,h,c,seconds,time);
     } else if (tpl.id === 'grunge-text') {
       drawGrungeText(ctx,w,h,c,seconds);
     } else if (tpl.id === 'heavy-elliptical-vignette') {
