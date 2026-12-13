@@ -501,7 +501,7 @@
     ['skyColorA','First bar color','#eb8a05'], ['skyColorB','Second bar color','#10acd4'],
     range('skyValueA','First bar height',0,100,64.5,.5), range('skyValueB','Second bar height',0,100,26.9,.5),
     opacity('skyGrid','Sky grid opacity',0), range('skyGridSize','Sky grid spacing',2,15,4,1),
-    range('skyDrift','Cloud drift',0,1,.18), range('skyFocus','Final background blur',0,12,4.5),
+    range('skyDrift','Background drift',0,1,.18), range('skyFocus','Final background blur',0,12,4.5),
     range('skyShadow','Reader shadow opacity',0,1,.52), range('skyShadowBlur','Reader shadow softness',0,100,32),
     range('skyShadowSpread','Reader contour shadow spread',0,60,12,1),
     range('skyShadowX','Reader shadow horizontal offset',-80,80,18,1),
@@ -4270,10 +4270,18 @@
       const skyImg = loadImage(c.skyBackdrop);
       if (skyImg?.naturalWidth) {
         if (alternateStory) {
-          const scale = Math.max(w / skyImg.naturalWidth, h / skyImg.naturalHeight) * 1.08;
+          const drift = clamp(c.skyDrift ?? .18);
+          const direction = c.skyOpeningProp === 'Vehicle pass' && c.skyVehicleDirection === 'Left' ? 1 : -1;
+          const panX = direction * w * drift * .32 * (time - .5);
+          const panY = h * (drift * .13 * (.5 - time) + .025 * skyWhipT);
+          // Cover the drift and blur margins without tiling the location image.
+          const margin = bgBlur * 2 + 2;
+          const scale = Math.max(
+            (w + 2 * (w * drift * .16 + margin)) / skyImg.naturalWidth,
+            (h + 2 * (h * (drift * .065 + .025) + margin)) / skyImg.naturalHeight
+          );
           const bw = skyImg.naturalWidth * scale, bh = skyImg.naturalHeight * scale;
-          const pan = c.skyOpeningProp === 'Vehicle pass' ? w*.025*clamp(time/.22) : 0;
-          ctx.drawImage(skyImg,(w-bw)/2-pan,(h-bh)/2 + h*.025*skyWhipT,bw,bh);
+          ctx.drawImage(skyImg,(w-bw)/2+panX,(h-bh)/2+panY,bw,bh);
         } else {
         const tileH = w * (skyImg.naturalHeight / skyImg.naturalWidth);
         const scrollY = h * (c.skyDrift * time * 0.12 + skyWhipT * 0.78);
@@ -4490,8 +4498,9 @@
       if (counter.p && c.skyEndCard) {
         ctx.save();
         ctx.globalAlpha = smooth(counter.p);
-        ctx.fillStyle = 'rgba(8,14,22,.65)';
-        ctx.fillRect(0,h*.34,w,h*.32);
+        ctx.shadowColor = 'rgba(0,0,0,.8)';
+        ctx.shadowBlur = h*.018;
+        ctx.shadowOffsetY = h*.004;
         drawSkyTypedLine(ctx,c.skyEndCard,w*.5,h*.50,h*.13,c.skyTextColor,w*.85,counter.p);
         ctx.restore();
       }
