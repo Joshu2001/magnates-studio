@@ -326,7 +326,13 @@
 
       const cornerHtml = `
         <div class="rm-stage-watermark-corner">
-          <span>Made with Regaarder Motion</span>
+          <svg viewBox="0 8 268 100" fill="none" aria-hidden="true">
+            <path d="M 112 13 C 127 13 134 26 145 50 C 156 77 158 92 171 95 C 157 104 146 105 138 92 C 125 74 119 38 105 17 Z" fill="currentColor" opacity="0.45"/>
+            <path d="M 216 13 C 232 14 238 33 246 56 L 264 103 L 238 103 C 225 89 217 54 206 19 Z" fill="currentColor" opacity="0.45"/>
+            <path d="M 4 103 C 25 100 35 79 47 56 C 64 23 68 13 94 13 L 119 13 C 106 17 96 41 84 66 C 69 96 60 103 36 103 Z" fill="currentColor"/>
+            <path d="M 132 103 C 152 101 160 79 174 50 C 188 20 192 13 217 13 L 232 13 C 219 18 212 41 199 69 C 187 94 176 103 153 103 Z" fill="currentColor"/>
+          </svg>
+          <span>Regaarder</span>
         </div>
       `;
 

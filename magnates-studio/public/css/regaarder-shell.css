@@ -3863,29 +3863,26 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 .rm-stage-watermark-corner {
   position: absolute;
   right: 20px;
-  bottom: 20px;
+  bottom: 18px;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
-  border-radius: 8px;
-  background: rgba(15, 23, 42, 0.38);
-  backdrop-filter: blur(4px);
-  color: rgba(255, 255, 255, 0.62);
-  font-family: 'Space Grotesk', 'Inter', sans-serif;
-  font-size: 12px;
+  gap: 6px;
+  color: rgba(255, 255, 255, 0.42);
+  font-family: 'Inter', 'Space Grotesk', sans-serif;
+  font-size: 16px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65);
+  letter-spacing: -0.015em;
+  line-height: 1;
+  filter: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.28));
   user-select: none;
 }
 
+.rm-stage-watermark-corner svg,
 .rm-stage-watermark-corner img {
-  width: 20px;
-  height: 12px;
-  opacity: 0.78;
-  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.6));
+  width: 24px;
+  height: 11px;
+  display: block;
+  flex-shrink: 0;
 }
 
 .rm-stage-draft-pill {
@@ -4003,65 +4000,10 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   color: rgba(255, 255, 255, 0.12) !important;
 }
 
-.rm-stage-watermark-corner {
-  left: 20px !important;
-  right: auto !important;
-  bottom: 20px !important;
-  padding: 7px 13px !important;
-  border-radius: 9px !important;
-  background: rgba(15, 23, 42, 0.56) !important;
-  backdrop-filter: blur(8px) !important;
-  border: 1px solid rgba(255, 255, 255, 0.16) !important;
-  color: rgba(255, 255, 255, 0.84) !important;
-  font-family: 'Montserrat', 'Space Grotesk', 'Inter', sans-serif !important;
-  font-size: 13.5px !important;
-  font-weight: 700 !important;
-}
-
-.rm-stage-watermark-corner img {
-  width: 22px !important;
-  height: 13px !important;
-  opacity: 0.92 !important;
-}
-
 @media (max-width: 780px) {
   .rm-plan-modal-grid {
     grid-template-columns: 1fr !important;
   }
-}
-
-
-/* Clean text-only corner watermark override */
-.rm-stage-watermark-corner {
-  background: transparent !important;
-  backdrop-filter: none !important;
-  border: 0 !important;
-  padding: 0 !important;
-  border-radius: 0 !important;
-  text-transform: none !important;
-  font-size: 14px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.02em !important;
-  color: rgba(255, 255, 255, 0.86) !important;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.82) !important;
-}
-
-
-/* Restrained single-corner watermark (55% opacity + subtle dark backing) */
-.rm-stage-watermark-corner {
-  left: 20px !important;
-  right: auto !important;
-  bottom: 20px !important;
-  background: rgba(15, 23, 42, 0.36) !important;
-  backdrop-filter: blur(4px) !important;
-  border: 0 !important;
-  padding: 5px 10px !important;
-  border-radius: 6px !important;
-  font-size: 12.5px !important;
-  font-weight: 600 !important;
-  letter-spacing: 0.02em !important;
-  color: rgba(255, 255, 255, 0.58) !important;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.65) !important;
 }
 
 .rm-inspector-task > summary::after { content: ""; width: 7px; height: 7px; border: solid currentColor; border-width: 0 1.5px 1.5px 0; transform: rotate(-45deg); }

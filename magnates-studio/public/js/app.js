@@ -15306,34 +15306,78 @@ function drawExportWatermark(targetCtx, w, h) {
   targetCtx.save();
 
   const scale = Math.max(0.75, h / 1080);
-  const padX = Math.round(24 * scale);
-  const padY = Math.round(22 * scale);
-  const fontSize = Math.round(16 * scale);
-  const text = 'Made with Regaarder Motion';
-  targetCtx.font = `600 ${fontSize}px "Montserrat", "Space Grotesk", Inter, sans-serif`;
-  const textW = targetCtx.measureText ? targetCtx.measureText(text).width : Math.round(210 * scale);
-  const boxPadX = Math.round(11 * scale);
-  const boxH = Math.round(28 * scale);
-  const boxW = Math.round(textW + boxPadX * 2);
-  const x = padX;
-  const y = h - padY - boxH;
+  const padX = Math.round(28 * scale);
+  const padY = Math.round(24 * scale);
+  const fontSize = Math.round(24 * scale);
+  const gap = Math.round(8 * scale);
+  const iconH = Math.round(16 * scale);
+  const iconW = Math.round(iconH * (268 / 100));
 
-  targetCtx.fillStyle = 'rgba(15, 23, 42, 0.36)';
-  targetCtx.beginPath();
-  if (typeof targetCtx.roundRect === 'function') {
-    targetCtx.roundRect(x, y, boxW, boxH, Math.round(6 * scale));
-  } else {
-    targetCtx.rect(x, y, boxW, boxH);
+  targetCtx.font = `600 ${fontSize}px Inter, "Space Grotesk", sans-serif`;
+  const textWidth = typeof targetCtx.measureText === 'function'
+    ? targetCtx.measureText('Regaarder').width
+    : fontSize * 5.2;
+
+  const totalW = iconW + gap + textWidth;
+  const startX = w - padX - totalW;
+  const centerY = h - padY - fontSize / 2;
+
+  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.28)';
+  targetCtx.shadowBlur = 3 * scale;
+  targetCtx.shadowOffsetY = 1 * scale;
+
+  if (typeof targetCtx.bezierCurveTo === 'function' && typeof targetCtx.scale === 'function') {
+    targetCtx.save();
+    targetCtx.translate(startX, centerY - iconH / 2);
+    targetCtx.scale(iconW / 268, iconH / 100);
+    targetCtx.translate(0, -8);
+
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.19)';
+    targetCtx.beginPath();
+    targetCtx.moveTo(112, 13);
+    targetCtx.bezierCurveTo(127, 13, 134, 26, 145, 50);
+    targetCtx.bezierCurveTo(156, 77, 158, 92, 171, 95);
+    targetCtx.bezierCurveTo(157, 104, 146, 105, 138, 92);
+    targetCtx.bezierCurveTo(125, 74, 119, 38, 105, 17);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(216, 13);
+    targetCtx.bezierCurveTo(232, 14, 238, 33, 246, 56);
+    targetCtx.lineTo(264, 103);
+    targetCtx.lineTo(238, 103);
+    targetCtx.bezierCurveTo(225, 89, 217, 54, 206, 19);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.fillStyle = 'rgba(255, 255, 255, 0.42)';
+    targetCtx.beginPath();
+    targetCtx.moveTo(4, 103);
+    targetCtx.bezierCurveTo(25, 100, 35, 79, 47, 56);
+    targetCtx.bezierCurveTo(64, 23, 68, 13, 94, 13);
+    targetCtx.lineTo(119, 13);
+    targetCtx.bezierCurveTo(106, 17, 96, 41, 84, 66);
+    targetCtx.bezierCurveTo(69, 96, 60, 103, 36, 103);
+    targetCtx.closePath();
+    targetCtx.fill();
+
+    targetCtx.beginPath();
+    targetCtx.moveTo(132, 103);
+    targetCtx.bezierCurveTo(152, 101, 160, 79, 174, 50);
+    targetCtx.bezierCurveTo(188, 20, 192, 13, 217, 13);
+    targetCtx.lineTo(232, 13);
+    targetCtx.bezierCurveTo(219, 18, 212, 41, 199, 69);
+    targetCtx.bezierCurveTo(187, 94, 176, 103, 153, 103);
+    targetCtx.closePath();
+    targetCtx.fill();
+    targetCtx.restore();
   }
-  targetCtx.fill();
 
-  targetCtx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-  targetCtx.shadowBlur = 4;
-  targetCtx.shadowOffsetY = 1;
-  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.58)';
+  targetCtx.fillStyle = 'rgba(255, 255, 255, 0.42)';
   targetCtx.textAlign = 'left';
   targetCtx.textBaseline = 'middle';
-  targetCtx.fillText(text, x + boxPadX, y + boxH / 2 + 1);
+  targetCtx.fillText('Regaarder', startX + iconW + gap, centerY);
   targetCtx.restore();
 }
 

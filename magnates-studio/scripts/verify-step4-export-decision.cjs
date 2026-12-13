@@ -30,7 +30,7 @@ const mockCtx = {
   fillText: (txt) => drawnTexts.push(txt)
 };
 drawWatermark(mockCtx, 1280, 720);
-assert(drawnTexts.includes('Made with Regaarder Motion'), 'Expected Made with Regaarder Motion corner watermark text');
+assert(drawnTexts.includes('Regaarder'), 'Expected Regaarder corner watermark text');
 
 // 2. Test RegaarderExportDecision in minimal DOM stub
 const store = {};
