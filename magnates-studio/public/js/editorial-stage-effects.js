@@ -464,9 +464,22 @@
       skyInDirection:'None', skyInBlur:0, skyInLength:.13, skyOutDirection:'None', skyOutBlur:0, skyOutLength:.10
     }
   });
-  for (const [name, story] of Object.entries(skyScenarios)) {
-    if (name === 'Sky Drop Report') continue;
-    story.skyZoom ??= name === 'The Quiet Interview' ? 1.19 : 1.30;
+  // Target coordinates are normalized within each character cutout.
+  const skyCameraBeats = {
+    'The 6 A.M. Recall':        [.50,.45,.29,.014,1.36,.315], // Clipboard
+    'The Storage Breakthrough':[.50,.76,.31,.012,1.34,.335], // Battery
+    'The Last Dance Hall':      [.50,.34,.28,.010,1.38,.305], // Accordion keys and bellows
+    'The Midnight Call':        [.67,.13,.26,.009,1.38,.305], // Face and handset
+    'Market Before Dawn':       [.66,.59,.34,.016,1.33,.365], // Hands over the fruit crate
+    'The Dinner Rush':          [.50,.48,.27,.009,1.32,.300], // Hands at the chopping board
+    'The Empty Platform':       [.54,.33,.34,.013,1.40,.370], // The traveler’s wrist
+    'The Quiet Interview':      [.49,.45,.40,.019,1.24,.435]  // Clasped hands
+  };
+  for (const [name,[x,y,start,length,zoom,captionStart]] of Object.entries(skyCameraBeats)) {
+    Object.assign(skyScenarios[name],{
+      skyFocusX:x, skyFocusY:y, skyPunchStart:start, skyPunchLength:length,
+      skyZoom:zoom, skyPaperStart:captionStart
+    });
   }
   const skyPalettes = {
     'Amber and burgundy': {skyColorA:'#eaa95b',skyColorB:'#843e62',skyTextColor:'#fff2d7', grade:'sepia(.28) saturate(1.15)'},
@@ -489,6 +502,9 @@
     ['skyReaderLook','Character look',['Natural','Dark silhouette']],
     ['skyPunchMode','Zoom punch',['On','Off']],
     range('skyPunchStart','Zoom punch starts',0,.95,.306,.001),
+    range('skyPunchLength','Zoom punch duration',.004,.12,.009,.001),
+    range('skyFocusX','Story zoom target X',0,1,.5,.01),
+    range('skyFocusY','Story zoom target Y',0,1,.5,.01),
 
     ['skyTitle','Opening headline','WHAT HAPPENED'], ['skyBrand','Brand line','TO TEMU?'],
     ['skyPaperHeadline','Newspaper headline','THE MOST | DOWNLOADED APP | ON EARTH'],
@@ -4254,9 +4270,21 @@
       (c.skyEndMode !== 'Comparison chart' && Boolean(c.skyEndCard));
     const platformWipe = c.skyScenario === 'The Empty Platform' && c.skyOpeningProp === 'Vehicle pass';
     const fadeCharacter = c.skyScenario === 'The Quiet Interview' || c.skyScenario === 'The Empty Platform';
-    const punch = c.skyPunchMode !== 'Off' ? smooth(clamp((time - (c.skyPunchStart ?? .306)) / .009)) : 0;
+    const punch = c.skyPunchMode !== 'Off'
+      ? smooth(clamp((time - (c.skyPunchStart ?? .306)) / (c.skyPunchLength ?? .009))) : 0;
+    const src = c.skyReader || '/assets/sky-drop/reader-neutral.webp';
+    const asset = loadImage(src);
+    const aspect = asset?.naturalWidth ? asset.naturalWidth / asset.naturalHeight : .8087;
+    const readerHeight = h*c.skyReaderSize;
+    const focusX = w*c.skyReaderX + (c.skyFocusX ?? .5)*readerHeight*aspect - readerHeight*aspect/2;
+    const focusY = h*c.skyReaderY + ((c.skyFocusY ?? .5)-.51)*readerHeight;
+    const zoom = 1 + (c.skyZoom - 1)*punch;
     const skyWhipT=smooth(clamp((time - 0.562) / 0.058));
-    const skyZoom = 1 + 0.14 * punch * (1 - skyWhipT);
+    const skyZoom = alternateStory
+      ? 1 + (zoom-1)*(1-skyWhipT)
+      : 1 + .14*punch*(1-skyWhipT);
+    const skyPivotX = alternateStory ? Math.max(0,Math.min(w,focusX)) : w/2;
+    const skyPivotY = alternateStory ? Math.max(0,Math.min(h,focusY)) : h/2;
 
     const skyGrad = ctx.createLinearGradient(0, 0, 0, h);
     skyGrad.addColorStop(0, '#1e4b70');
@@ -4266,9 +4294,9 @@
     ctx.fillRect(0, 0, w, h);
 
     ctx.save();
-    ctx.translate(w / 2, h / 2);
-    ctx.scale(skyZoom, skyZoom);
-    ctx.translate(-w / 2, -h / 2);
+    ctx.translate(skyPivotX,skyPivotY);
+    ctx.scale(skyZoom,skyZoom);
+    ctx.translate(-skyPivotX,-skyPivotY);
     const whipBlur = (skyWhipT > 0 && skyWhipT < 1) ? Math.sin(skyWhipT * Math.PI) * 4.5 * h / 540 : 0;
     const bgBlur = statsFocus * c.skyFocus * h / 540 + whipBlur;
     const baseFilter = 'contrast(1.05) brightness(0.95) saturate(0.88)' + (palette ? ' '+palette.grade : '');
@@ -4377,13 +4405,12 @@
 
     // 4. Seated reader (wide settled shot 2.6s-3.7s -> snappy camera punch 3.7s-3.9s -> stays zoomed until 6.74s exit)
     if (readerIn.p && readerOut.p<1) {
-      const zoom = 1 + (c.skyZoom - 1) * punch;
-      const size = h * c.skyReaderSize * zoom;
-      const src = c.skyReader || '/assets/sky-drop/reader-neutral.webp';
-      const asset = loadImage(src);
-      const width = size * (asset?.naturalWidth / asset?.naturalHeight || 0.8087);
-      const readerCenterX = w * (c.skyReaderX - 0.077 * punch);
-      const readerCenterY = h * (c.skyReaderY + 0.055 * punch);
+      const size = readerHeight*zoom;
+      const width = size*aspect;
+      const readerCenterX = alternateStory
+        ? focusX + (w*c.skyReaderX-focusX)*zoom : w*(c.skyReaderX-.077*punch);
+      const readerCenterY = alternateStory
+        ? focusY + (h*c.skyReaderY-focusY)*zoom : h*(c.skyReaderY+.055*punch);
       const combined = { x: readerIn.x + readerOut.x, y: readerIn.y + readerOut.y, dx: readerIn.dx + readerOut.dx, dy: readerIn.dy + readerOut.dy, soft: readerIn.p < 1 };
       ctx.save();
       ctx.translate(readerCenterX, readerCenterY);
