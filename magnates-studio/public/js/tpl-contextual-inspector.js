@@ -578,6 +578,10 @@
     'podcast-speaker-split': (typeof window !== 'undefined' && typeof window.getPodcastSpeakerSplitDefaultConfig === 'function')
       ? window.getPodcastSpeakerSplitDefaultConfig()
       : { type: 'podcast-speaker-split', aspectMode: '16:9', theme: 'dark-studio', speakerCount: 2, activeSpeakerIndex: 'auto', duration: 6.0 },
+    // 0a-1b. Podcast PiP "Pull That Up" Fact-Check Cutaway
+    'podcast-pip-factcheck': (typeof window !== 'undefined' && typeof window.getPodcastPipFactcheckDefaultConfig === 'function')
+      ? window.getPodcastPipFactcheckDefaultConfig()
+      : { type: 'podcast-pip-factcheck', aspectMode: '16:9', theme: 'dark-studio', evidenceMode: 'article-chart', duration: 6.0 },
     // 0a-2. Stop-Motion Paper & Tape Collage
     'stop-motion-collage': (typeof window !== 'undefined' && typeof window.getStopMotionCollageDefaultConfig === 'function')
       ? window.getStopMotionCollageDefaultConfig()
@@ -9487,6 +9491,18 @@
       }
       return;
     }
+    if (tplId === 'podcast-pip-factcheck') {
+      const stage = document.getElementById('tpl-modal-preview-stage');
+      if (stage) {
+        if (!stage.querySelector('#ppf-stage-root') && typeof window.tplMountPodcastPipFactcheckStage === 'function') {
+          window.tplMountPodcastPipFactcheckStage(stage, data);
+        }
+        if (typeof window.stepPodcastPipFactcheckAnimation === 'function') {
+          window.stepPodcastPipFactcheckAnimation(stage, tplId, 2.4, data);
+        }
+      }
+      return;
+    }
     if (tplId === 'stop-motion-collage') {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
@@ -12119,6 +12135,27 @@
         const data = window.tplGetContextualData(tplId);
         if (typeof window.tplBuildPodcastSpeakerSplitInspector === 'function') {
           window.tplBuildPodcastSpeakerSplitInspector(container, data);
+        }
+      }
+      return;
+    }
+    if (tplId === 'podcast-pip-factcheck') {
+      const container = document.getElementById('tpl-modal-dynamic-controls');
+      const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) {
+        container.style.display = 'flex';
+        if (stdLayers) stdLayers.style.display = 'none';
+        if (wrapPrim) wrapPrim.style.display = 'none';
+        if (wrapSec) wrapSec.style.display = 'none';
+        if (wrapText) wrapText.style.display = 'none';
+        const data = window.tplGetContextualData(tplId);
+        if (typeof window.tplBuildPodcastPipFactcheckInspector === 'function') {
+          window.tplBuildPodcastPipFactcheckInspector(container, data);
         }
       }
       return;
