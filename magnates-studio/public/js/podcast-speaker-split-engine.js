@@ -15,6 +15,39 @@
 
   const TEMPLATE_ID = 'podcast-speaker-split';
 
+  // Web Audio API analyser cache per <video> element for real-time voice reactivity
+  const videoAnalyserMap = new WeakMap();
+  let sharedAudioCtx = null;
+
+  function getAudioAnalyserForVideo(vid) {
+    if (!vid || typeof window === 'undefined') return null;
+    if (videoAnalyserMap.has(vid)) {
+      const entry = videoAnalyserMap.get(vid);
+      if (entry && entry.ctx && entry.ctx.state === 'suspended') {
+        entry.ctx.resume().catch(() => {});
+      }
+      return entry;
+    }
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return null;
+    try {
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      const source = sharedAudioCtx.createMediaElementSource(vid);
+      const analyser = sharedAudioCtx.createAnalyser();
+      analyser.fftSize = 128;
+      analyser.smoothingTimeConstant = 0.65;
+      source.connect(analyser);
+      analyser.connect(sharedAudioCtx.destination);
+      const data = new Uint8Array(analyser.frequencyBinCount);
+      const entry = { ctx: sharedAudioCtx, analyser, data };
+      videoAnalyserMap.set(vid, entry);
+      return entry;
+    } catch (_err) {
+      videoAnalyserMap.set(vid, null);
+      return null;
+    }
+  }
+
   const THEMES = {
     'dark-studio': {
       bg: '#0d0d14',
@@ -225,31 +258,44 @@
     return { radius: `${r}px`, aspect: '', clip: '' };
   }
 
-  function computeWaveBarHeight(bIdx, totalBars, t, sensitivity) {
+  function computeWaveBarHeight(bIdx, totalBars, t, sensitivity, audioEntry) {
     const norm = totalBars > 1 ? bIdx / (totalBars - 1) : 0.5;
-    // Smooth tapered Hanning-like envelope so edges fade naturally like a real audiogram
-    const envelope = Math.pow(Math.sin(Math.PI * norm), 1.35);
-    const harmonic1 = Math.abs(Math.sin(t * 7.2 + bIdx * 0.48));
-    const harmonic2 = Math.abs(Math.cos(t * 11.8 - bIdx * 0.31));
-    const harmonic3 = Math.abs(Math.sin(t * 4.1 + bIdx * 0.85));
-    const energy = (harmonic1 * 0.5 + harmonic2 * 0.32 + harmonic3 * 0.18) * (Number(sensitivity) || 1.0);
-    const pct = Math.min(100, Math.max(8, Math.round((0.12 + envelope * energy * 0.88) * 100)));
-    return pct;
+    const edgeTaper = Math.pow(Math.sin(Math.PI * norm), 0.55);
+    const sens = Number(sensitivity) || 1.0;
+
+    // Real audio intensity when an unmuted <video> is playing
+    if (audioEntry && audioEntry.analyser && audioEntry.data) {
+      const bins = audioEntry.data;
+      const binIdx = Math.min(bins.length - 1, Math.max(1, Math.floor(norm * (bins.length * 0.65))));
+      const raw = (bins[binIdx] || 0) / 255;
+      const boosted = Math.pow(raw, 0.85) * sens;
+      return Math.min(100, Math.max(8, Math.round((0.08 + edgeTaper * boosted * 0.95) * 100)));
+    }
+
+    // Multi-burst speech envelope fallback for static images / muted clips
+    const burst1 = Math.exp(-Math.pow((norm - 0.24) / 0.11, 2));
+    const burst2 = Math.exp(-Math.pow((norm - 0.50) / 0.13, 2));
+    const burst3 = Math.exp(-Math.pow((norm - 0.77) / 0.10, 2));
+    const speechClusters = 0.22 + 0.78 * Math.max(burst1 * 0.85, burst2 * 1.0, burst3 * 0.7);
+    const cadence = 0.35 + 0.65 * Math.abs(Math.sin(t * 5.4 + norm * 4.2));
+    const fine = 0.45 + 0.55 * Math.abs(Math.sin(t * 9.8 + bIdx * 0.75) * Math.cos(t * 6.3 - bIdx * 0.42));
+    const energy = Math.pow(speechClusters * cadence * fine, 0.9) * sens;
+    return Math.min(100, Math.max(8, Math.round((0.08 + edgeTaper * energy * 0.96) * 100)));
   }
 
-  function buildWaveformMarkup(cfg, accent, isActive, t) {
+  function buildWaveformMarkup(cfg, accent, isActive, t, audioEntry) {
     const count = Math.max(16, Math.min(64, Number(cfg.waveformBars) || 44));
     const style = cfg.waveformStyle || 'mirrored';
     let html = '';
     for (let b = 0; b < count; b++) {
-      const pct = isActive ? computeWaveBarHeight(b, count, t, cfg.waveformSensitivity) : 10;
+      const pct = isActive ? computeWaveBarHeight(b, count, t, cfg.waveformSensitivity, audioEntry) : 10;
       if (style === 'dots') {
-        html += `<div class="pss-wave-bar" style="flex:0 0 3px; height:${Math.max(14, pct)}%; border-radius:999px; background:${accent}; opacity:${isActive ? 0.92 : 0.25};"></div>`;
+        html += `<div class="pss-wave-bar" style="flex:0 0 3px; height:${Math.max(14, pct)}%; border-radius:999px; background:${accent}; opacity:${isActive ? 0.95 : 0.25};"></div>`;
       } else if (style === 'bars') {
         html += `<div class="pss-wave-bar" style="flex:1; max-width:3px; height:${pct}%; align-self:flex-end; border-radius:999px; background:${accent}; opacity:${isActive ? 0.95 : 0.25};"></div>`;
       } else {
         // Mirrored center-axis audiogram (default)
-        html += `<div class="pss-wave-bar" style="flex:1; max-width:2.5px; height:${pct}%; align-self:center; border-radius:999px; background:linear-gradient(180deg, ${accent}cc 0%, ${accent} 50%, ${accent}cc 100%); box-shadow:0 0 6px ${accent}55; opacity:${isActive ? 0.95 : 0.2};"></div>`;
+        html += `<div class="pss-wave-bar" style="flex:1; max-width:2.5px; height:${pct}%; align-self:center; border-radius:999px; background:linear-gradient(180deg, ${accent}dd 0%, #c084fc 50%, ${accent}dd 100%); box-shadow:0 0 8px ${accent}77; opacity:${isActive ? 1 : 0.2};"></div>`;
       }
     }
     return html;
@@ -318,7 +364,7 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 18px 14px 28px;
+      padding: 18px 14px 36px;
       box-sizing: border-box;
       z-index: 2;
     ` : `
@@ -328,34 +374,43 @@
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      padding: 20px 36px 36px;
+      padding: 20px 36px 48px;
       box-sizing: border-box;
       z-index: 2;
     `;
 
-    // Top Topic Pill
+    // Top Topic Pill (squarish rounded-rectangle badge matching target)
     const topZone = document.createElement('div');
-    topZone.style.cssText = 'display:flex; justify-content:center; align-items:center; z-index:4; min-height: 32px;';
+    topZone.style.cssText = 'display:flex; justify-content:center; align-items:center; z-index:4; min-height: 36px;';
     if (cfg.showTopicPill) {
       const pill = document.createElement('div');
       pill.id = 'pss-topic-pill';
       pill.dataset.objectKey = 'topic-pill';
       const isSelected = isModalStage && cfg.selectedObjectKey === 'topic-pill';
       pill.style.cssText = `
-        padding: 7px 18px;
-        border-radius: 999px;
-        background: ${theme.pillBg};
-        border: 1px solid ${isSelected ? '#9B6BFF' : theme.pillBorder};
-        box-shadow: ${isSelected ? '0 0 0 2px rgba(155,107,255,0.5)' : '0 8px 24px rgba(0,0,0,0.4)'};
+        padding: ${isVertical ? '6px 14px' : '8px 20px'};
+        border-radius: 9px;
+        background: rgba(34, 34, 48, 0.88);
+        border: 1px solid ${isSelected ? '#9B6BFF' : 'rgba(255, 255, 255, 0.16)'};
+        box-shadow: ${isSelected ? '0 0 0 2px rgba(155,107,255,0.5)' : '0 10px 28px rgba(0,0,0,0.48), inset 0 1px 0 rgba(255,255,255,0.08)'};
         backdrop-filter: blur(12px);
         color: #f8fafc;
-        font-size: ${isVertical ? '11px' : '12px'};
+        font-size: ${isVertical ? '11px' : '13px'};
         font-weight: 700;
-        letter-spacing: 0.1em;
+        letter-spacing: 0.08em;
         text-transform: uppercase;
         cursor: ${isModalStage ? 'pointer' : 'default'};
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
       `;
-      pill.textContent = cfg.topicPillText || '02 • THE $4B QUESTION';
+      const rawPill = cfg.topicPillText || '02 • THE $4B QUESTION';
+      if (rawPill.includes('•')) {
+        const [left, ...rest] = rawPill.split('•');
+        pill.innerHTML = `<span>${escapeHtml(left.trim())}</span><span style="color:rgba(255,255,255,0.38); font-size:10px;">•</span><span>${escapeHtml(rest.join('•').trim())}</span>`;
+      } else {
+        pill.textContent = rawPill;
+      }
       topZone.appendChild(pill);
     }
     viewport.appendChild(topZone);
@@ -716,7 +771,17 @@
       }
     });
 
-    // Update mirrored waveform underneath active speaker
+    // Update mirrored waveform underneath active speaker (real Web Audio intensity when unmuted video plays)
+    const activeCard = root.querySelector(`.pss-speaker-card[data-speaker-index="${activeIdx}"]`);
+    const activeVid = activeCard ? activeCard.querySelector('.pss-speaker-video') : null;
+    let activeAudioEntry = null;
+    if (activeVid && !activeVid.muted && !activeVid.paused) {
+      activeAudioEntry = getAudioAnalyserForVideo(activeVid);
+      if (activeAudioEntry && activeAudioEntry.analyser) {
+        activeAudioEntry.analyser.getByteFrequencyData(activeAudioEntry.data);
+      }
+    }
+
     root.querySelectorAll('.pss-waveform').forEach((wave) => {
       const idx = Number(wave.dataset.speakerIndex) || 0;
       const isActive = idx === activeIdx;
@@ -725,7 +790,7 @@
       const bars = wave.querySelectorAll('.pss-wave-bar');
       const total = bars.length;
       bars.forEach((bar, bIdx) => {
-        const pct = computeWaveBarHeight(bIdx, total, t, cfg.waveformSensitivity);
+        const pct = computeWaveBarHeight(bIdx, total, t, cfg.waveformSensitivity, activeAudioEntry);
         bar.style.height = `${pct}%`;
       });
     });
