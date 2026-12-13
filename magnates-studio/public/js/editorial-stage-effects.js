@@ -402,11 +402,11 @@
     range('skyValueA','First bar height',0,100,64.5,.5), range('skyValueB','Second bar height',0,100,26.9,.5),
     opacity('skyGrid','Sky grid opacity',0), range('skyGridSize','Sky grid spacing',2,15,4,1),
     range('skyDrift','Cloud drift',0,1,.18), range('skyFocus','Final background blur',0,12,4.5),
-    range('skyShadow','Reader shadow opacity',0,1,.92), range('skyShadowBlur','Reader shadow softness',0,100,54),
-    range('skyShadowSpread','Reader contour shadow spread',0,60,26,1),
-    range('skyShadowX','Reader shadow horizontal offset',-80,80,34,1),
-    range('skyShadowY','Reader shadow vertical offset',-80,80,16,1),
-    ['skyShadowColor','Reader shadow color','#050811'],
+    range('skyShadow','Reader shadow opacity',0,1,.52), range('skyShadowBlur','Reader shadow softness',0,100,32),
+    range('skyShadowSpread','Reader contour shadow spread',0,60,12,1),
+    range('skyShadowX','Reader shadow horizontal offset',-80,80,18,1),
+    range('skyShadowY','Reader shadow vertical offset',-80,80,10,1),
+    ['skyShadowColor','Reader shadow color','#0c1322'],
     range('skyReaderMotionBlur','Reader motion blur amount',0,2,1.0,.05),
     range('skyReaderX','Reader horizontal position',0,1,.542),range('skyReaderY','Reader vertical position',0,1,.763),
     range('skyReaderSize','Reader scale',.35,1.8,1.13), range('skyZoom','Newspaper camera punch',1,2.5,1.56),
@@ -417,11 +417,11 @@
     ...skyMotionFields('skyIn','Reader entrance','Left',.173,.060,.85),
     range('skyInSpeed','Reader entrance speed',.4,3,1.35,.05),
     range('skyInStreak','Reader entrance streak length',0,2,1.15,.05),
-    ...skyMotionFields('skyOut','Reader exit','Down',.576,.038,.80),
+    ...skyMotionFields('skyOut','Reader exit','Down',.558,.040,.80),
     ...skyMotionFields('skyPaper','Newspaper text','None',.335,.055,.05),
-    ...skyMotionFields('skyBarA','First bar entrance','Up',.495,.054,.25),
-    ...skyMotionFields('skyBarB','Second bar entrance','Up',.510,.052,.25),
-    ...skyMotionFields('skyCounter','Counter reveal','Down',.635,.11,.15),
+    ...skyMotionFields('skyBarA','First bar entrance','Up',.520,.045,.25),
+    ...skyMotionFields('skyBarB','Second bar entrance','Up',.524,.045,.25),
+    ...skyMotionFields('skyCounter','Counter reveal','Down',.625,.117,.15),
     ...skyParcels.flatMap(([x,y,start,length],i) => {
       const key = 'skyParcel'+i, label = 'Parcel '+(i+1);
       return [range(key+'X',label+' horizontal position',0,1,x), range(key+'Y',label+' settle height',0,1,y),
@@ -4132,9 +4132,9 @@
       }
     } else {
       const layers = [
-        ['/assets/sky-drop/cloud-layer-back.webp',  0.012, 0.008, 0.45, 0.85],
-        ['/assets/sky-drop/cloud-layer-mid.webp',  0.026, 0.016, 0.72, 0.95],
-        ['/assets/sky-drop/cloud-layer-front.webp', 0.044, 0.024, 0.95, 0.88]
+        ['/assets/sky-drop/cloud-layer-back.webp',  0.012, 0.008, 0.55, 0.85],
+        ['/assets/sky-drop/cloud-layer-mid.webp',  0.026, 0.016, 0.88, 0.95],
+        ['/assets/sky-drop/cloud-layer-front.webp', 0.044, 0.024, 1.18, 0.88]
       ];
       for (const [idx, [url, sx, sy, whipMul, alpha]] of layers.entries()) {
         const im = loadImage(url);
@@ -4213,14 +4213,14 @@
         layer.save();
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
         if (c.skyShadow && !isTrail) {
-          const spread = (c.skyShadowSpread ?? 26) * h / 540;
+          const spread = (c.skyShadowSpread ?? 12) * h / 540;
           const sx = c.skyShadowX * h / 540;
           const sy = c.skyShadowY * h / 540;
           layer.shadowColor=c.skyShadowColor;
           layer.shadowBlur=c.skyShadowBlur*h/540;
           layer.globalAlpha*=c.skyShadow;
           const offsets = spread > 0
-            ? [[sx, sy], [sx + spread, sy + spread * 0.4], [sx + spread * 0.5, sy - spread * 0.4], [sx - spread * 0.35, sy]]
+            ? [[sx, sy], [sx + spread * 0.55, sy]]
             : [[sx, sy]];
           for (const [ox, oy] of offsets) {
             layer.shadowOffsetX = ox;
@@ -4328,7 +4328,7 @@
 
     // 6. Sharp foreground right-aligned stats column overlapping blurred bars (x_right = 0.889 * w)
     if (counter.p) {
-      const rawP = clamp((time - 0.625) / 0.114);
+      const rawP = clamp((time - 0.625) / 0.117);
       const countP = 1 - Math.pow(1 - rawP, 3);
       const value=Math.round(c.skyCountFrom+(c.skyCountTo-c.skyCountFrom)*countP);
       const shown=value.toLocaleString('en-US');
@@ -4337,7 +4337,7 @@
       const revP = clamp((time - revStart) / 0.032);
 
       ctx.save();
-      ctx.globalAlpha = smooth(clamp(counter.p * 2.5));
+      ctx.globalAlpha = smooth(clamp((time - 0.625) / 0.018));
       skyDrawLine(ctx, shown, w * 0.889, h * 0.270, h * 0.148, c.skyTextColor, w * 0.674, 'right', true);
       if (labelP > 0) {
         skyWordsFade(ctx, c.skyCounterLabel, w * 0.890, h * 0.405, h * 0.152, c.skyTextColor, w * 0.774, labelP, 'right', true);
