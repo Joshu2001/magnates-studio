@@ -28016,8 +28016,8 @@ const EFFECT_TEMPLATES_DATA = [
   {
     id: 'sky-drop-report',
     title: 'Sky Drop Report',
-    category: 'Cinematic',
-    origCategory: 'Cinematic',
+    category: 'Intro',
+    origCategory: 'Intro',
     badge: 'Documentary',
     difficulty: 'Editable',
     timeToApply: '12 sec',
@@ -29757,6 +29757,7 @@ const TEMPLATE_CATEGORIES = [
   'All',
   '\u2605 My Templates',
   'Regaarder Motion',
+  'Intro',
   'Documentary',
   'Business Storytelling',
   'Motion & FX',

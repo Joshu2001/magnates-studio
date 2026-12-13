@@ -418,7 +418,7 @@
     'The Midnight Call':'A car establishes the location before the caller delivers the story beat.',
     'Market Before Dawn':'Tumbling fruit connects the opening motion to the grocer preparing for market.',
     'The Dinner Rush':'A clear opening gives the chef’s prep pose room, then a sharp punch focuses on the action.',
-    'The Empty Platform':'The train travels across the foreground before the waiting traveler takes focus.',
+    'The Empty Platform':'The train wipes across the frame to reveal the seated traveler, then the camera punches in.',
     'The Quiet Interview':'An empty opening and a slow character reveal leave room for the quote.'
   };
   Object.assign(skyScenarios, {
@@ -451,7 +451,9 @@
       skyVehicleDirection:'Left', skyTitle:'THE EMPTY', skyBrand:'PLATFORM',
       skyPaperHeadline:'LAST TRAIN | 11:58 P.M.', skyEndCard:'THE WAIT CONTINUES',
       skyTextColor:'#eef5ff', skyAccentText:'#a8caff', skyColorA:'#84a2d1',
-      skyReaderX:.73, skyReaderY:.63, skyReaderSize:.77, skyInDirection:'Down right', skyOutDirection:'Right'
+      skyReaderX:.73, skyReaderY:.63, skyReaderSize:.77, skyInDirection:'None', skyOutDirection:'None',
+      skyInStart:.13, skyInLength:.10, skyInSpeed:1, skyInBlur:0, skyOutBlur:0, skyOutLength:.08,
+      skyZoom:1.24, skyPunchStart:.32
     },
     'The Quiet Interview': {
       skyBackdrop:skyStoryAssets+'interviewbg.webp', skyReader:skyStoryAssets+'interview.webp',
@@ -462,6 +464,10 @@
       skyInDirection:'None', skyInBlur:0, skyInLength:.13, skyOutDirection:'None', skyOutBlur:0, skyOutLength:.10
     }
   });
+  for (const [name, story] of Object.entries(skyScenarios)) {
+    if (name === 'Sky Drop Report') continue;
+    story.skyZoom ??= name === 'The Quiet Interview' ? 1.19 : 1.30;
+  }
   const skyPalettes = {
     'Amber and burgundy': {skyColorA:'#eaa95b',skyColorB:'#843e62',skyTextColor:'#fff2d7', grade:'sepia(.28) saturate(1.15)'},
     'Teal and copper': {skyColorA:'#f19664',skyColorB:'#42bcb2',skyTextColor:'#e9fffa', grade:'hue-rotate(12deg) saturate(.85)'},
@@ -481,7 +487,7 @@
     ['skyAccentText','Opening accent color','#ffffff'],
     ['skyPalette','Color palette',['Scenario colors',...Object.keys(skyPalettes)]],
     ['skyReaderLook','Character look',['Natural','Dark silhouette']],
-    ['skyPunchMode','Zoom punch',['Off','On']],
+    ['skyPunchMode','Zoom punch',['On','Off']],
     range('skyPunchStart','Zoom punch starts',0,.95,.306,.001),
 
     ['skyTitle','Opening headline','WHAT HAPPENED'], ['skyBrand','Brand line','TO TEMU?'],
@@ -4246,7 +4252,9 @@
     const narrativeStory = Object.hasOwn(skyStoryNotes,c.skyScenario);
     const textEnding = c.skyEndMode === 'Closing text' ||
       (c.skyEndMode !== 'Comparison chart' && Boolean(c.skyEndCard));
-    const punch = c.skyPunchMode === 'On' ? smooth(clamp((time - (c.skyPunchStart ?? .306)) / .009)) : 0;
+    const platformWipe = c.skyScenario === 'The Empty Platform' && c.skyOpeningProp === 'Vehicle pass';
+    const fadeCharacter = c.skyScenario === 'The Quiet Interview' || c.skyScenario === 'The Empty Platform';
+    const punch = c.skyPunchMode !== 'Off' ? smooth(clamp((time - (c.skyPunchStart ?? .306)) / .009)) : 0;
     const skyWhipT=smooth(clamp((time - 0.562) / 0.058));
     const skyZoom = 1 + 0.14 * punch * (1 - skyWhipT);
 
@@ -4341,7 +4349,7 @@
     drawSkyParcelItem(ctx, w, h, c, seconds, time, 0, false);
     drawSkyParcelItem(ctx, w, h, c, seconds, time, 3, false);
 
-    drawSkyVehicle(ctx,w,h,c,time);
+    if (!platformWipe) drawSkyVehicle(ctx,w,h,c,time);
 
     // 2. Midground opening text ('WHAT HAPPENED' / 'TO TEMU?')
     const openingFade = 1 - smooth(clamp((time - 0.20) / 0.038));
@@ -4381,7 +4389,7 @@
       ctx.translate(readerCenterX, readerCenterY);
       skyWhip(ctx,combined,(layer, isTrail)=>{
         layer.save();
-        if (c.skyScenario === 'The Quiet Interview') {
+        if (fadeCharacter) {
           layer.globalAlpha *= smooth(readerIn.p) * (1-smooth(readerOut.p));
         }
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
@@ -4404,7 +4412,7 @@
         }
         layer.restore();
         layer.save();
-        if (c.skyScenario === 'The Quiet Interview') {
+        if (fadeCharacter) {
           layer.globalAlpha *= smooth(readerIn.p) * (1-smooth(readerOut.p));
         }
         layer.rotate(Math.sin(seconds*2.15)*c.skySway*Math.PI/180);
@@ -4479,15 +4487,18 @@
       ctx.restore();
     }
 
+    if (platformWipe) drawSkyVehicle(ctx,w,h,c,time);
+
     if (alternateStory && readerIn.p > .98 && readerOut.p < .15) {
       const reveal = skyMotion('skyPaper',c,time,w,h).p;
       const lines = c.skyPaperHeadline.split('|');
       ctx.save();
       ctx.globalAlpha = smooth(clamp(reveal*3)) * (1-readerOut.p/.15);
-      ctx.fillStyle = 'rgba(8,14,22,.82)';
-      ctx.fillRect(w*.065,h*.36,w*.41,h*.25);
       ctx.fillStyle = c.skyColorA;
-      ctx.fillRect(w*.065,h*.36,w*.008,h*.25);
+      ctx.fillRect(w*.09,h*.36,w*.055,h*.007);
+      ctx.shadowColor = 'rgba(0,0,0,.9)';
+      ctx.shadowBlur = h*.024;
+      ctx.shadowOffsetY = h*.005;
       lines.forEach((line,i) => {
         skyWordsFade(ctx,line.trim(),w*.09,h*(.43+i*.105),h*.065,c.skyTextColor,w*.36,reveal,'left',false);
       });
