@@ -88,12 +88,15 @@
       inactiveDesaturate: 0.55,
       // Frame shape & border
       frameShape: 'rounded', // 'rounded' | 'rectangle' | 'square' | 'circle' | 'star'
-      borderWidth: 2,        // 0 to 8 px
+      borderWidth: 1.5,      // 0 to 8 px
       borderRadius: 16,      // 0 to 36 px
       glowIntensity: 0.45,
+      colorGrade: 'pure',    // 'pure' | 'obsidian' | 'warm' | 'cyber'
       // Portrait motion
       portraitMotion: 'breathing', // 'breathing' | 'pan' | 'static'
       motionStrength: 0.05,
+      gridAnimate: false,
+      gridSpeed: 1.0,
       // Topic pill & captions
       showTopicPill: true,
       topicPillText: '02 • THE $4B QUESTION',
@@ -110,14 +113,14 @@
       waveformBars: 44,
       waveformHeight: 34,
       waveformSensitivity: 1.0,
-      // Universal Stage Backdrop defaults (subtle neutral flat-grid like target)
+      // Universal Stage Backdrop defaults (subtle neutral flat-grid hairline)
       bgPreset: 'default',
       backdropStyle: 'solid_black',
       fxGrid: true,
       gridStyle: 'flat-grid',
       gridColor: '#94a3b8',
-      gridOpacity: 0.11,
-      gridThickness: 1,
+      gridOpacity: 0.09,
+      gridThickness: 0.75,
       vignetteStrength: 0.35,
       editingEnabled: true,
       selectedObjectKey: null,
@@ -315,6 +318,14 @@
 
     container.innerHTML = '';
 
+    const gradeFilter = cfg.colorGrade === 'obsidian'
+      ? 'contrast(1.08) saturate(0.85) brightness(0.92)'
+      : cfg.colorGrade === 'warm'
+        ? 'sepia(0.14) saturate(1.12) contrast(1.04)'
+        : cfg.colorGrade === 'cyber'
+          ? 'saturate(1.22) contrast(1.08) hue-rotate(-6deg)'
+          : 'none';
+
     const root = document.createElement('div');
     root.id = 'pss-stage-root';
     root.style.cssText = `
@@ -328,6 +339,7 @@
       justify-content: center;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
       user-select: none;
+      filter: ${gradeFilter};
     `;
 
     // Reuse Regaarder's Universal Stage Backdrop (grid, particles, lighting, custom bg)
@@ -926,6 +938,18 @@
         </label>
         <input type="range" id="pss-motion-strength" min="0" max="0.14" step="0.01" value="${cfg.motionStrength ?? 0.05}" style="width:100%;" />
       </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; align-items:center;">
+        <label style="font-size:11px; color:#a89ec4; display:flex; align-items:center; gap:6px;">
+          <input type="checkbox" id="pss-grid-animate" ${cfg.gridAnimate ? 'checked' : ''} />
+          Animate Backdrop Grid
+        </label>
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:2px;">
+            <span>Backdrop Speed</span><span>${(cfg.gridSpeed ?? 1.0).toFixed(1)}x</span>
+          </label>
+          <input type="range" id="pss-grid-speed" min="0.2" max="3" step="0.2" value="${cfg.gridSpeed ?? 1.0}" style="width:100%;" />
+        </div>
+      </div>
     `;
 
     const lookBody = `
@@ -948,6 +972,15 @@
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Color Grade</label>
+          <select id="pss-color-grade" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
+            <option value="pure" ${(cfg.colorGrade || 'pure') === 'pure' ? 'selected' : ''}>Pure Studio</option>
+            <option value="obsidian" ${cfg.colorGrade === 'obsidian' ? 'selected' : ''}>Obsidian Noir</option>
+            <option value="warm" ${cfg.colorGrade === 'warm' ? 'selected' : ''}>Warm Editorial</option>
+            <option value="cyber" ${cfg.colorGrade === 'cyber' ? 'selected' : ''}>Cyber Violet</option>
+          </select>
+        </div>
+        <div>
           <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Frame Shape</label>
           <select id="pss-frame-shape" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px; color:#f8fafc; font-size:12px;">
             <option value="rounded" ${cfg.frameShape === 'rounded' ? 'selected' : ''}>Rounded</option>
@@ -957,10 +990,10 @@
             <option value="star" ${cfg.frameShape === 'star' ? 'selected' : ''}>Rounded Star</option>
           </select>
         </div>
-        <div style="display:flex; align-items:flex-end; justify-content:space-between; padding-bottom:4px;">
-          <label style="font-size:11px; color:#a89ec4;">Accent Color</label>
-          <input type="color" id="pss-accent" value="${cfg.accentColor}" style="width:34px; height:26px; border:none; background:none; cursor:pointer;" />
-        </div>
+      </div>
+      <div style="display:flex; align-items:center; justify-content:space-between;">
+        <label style="font-size:11px; color:#a89ec4;">Active Accent Color</label>
+        <input type="color" id="pss-accent" value="${cfg.accentColor}" style="width:34px; height:26px; border:none; background:none; cursor:pointer;" />
       </div>
       <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
         <div>
@@ -1003,9 +1036,9 @@
         </div>
         <div>
           <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
-            <span>Grid Line</span><span>${cfg.gridThickness ?? 1}px</span>
+            <span>Grid Line</span><span>${cfg.gridThickness ?? 0.75}px</span>
           </label>
-          <input type="range" id="pss-grid-thickness" min="0.5" max="4" step="0.5" value="${cfg.gridThickness ?? 1}" style="width:100%;" />
+          <input type="range" id="pss-grid-thickness" min="0" max="4" step="0.25" value="${cfg.gridThickness ?? 0.75}" style="width:100%;" />
         </div>
       </div>
     `;
@@ -1072,12 +1105,15 @@
     bind('#pss-portrait-motion', 'onchange', (e) => commitData({ portraitMotion: e.target.value }));
     bind('#pss-switch-interval', 'onchange', (e) => commitData({ switchIntervalSec: Number(e.target.value) || 3.0 }));
     bind('#pss-motion-strength', 'oninput', (e) => commitData({ motionStrength: Number(e.target.value) }));
+    bind('#pss-grid-animate', 'onchange', (e) => commitData({ fxGrid: true, gridAnimate: e.target.checked }));
+    bind('#pss-grid-speed', 'oninput', (e) => commitData({ fxGrid: true, gridSpeed: Number(e.target.value) }));
 
     bind('#pss-aspect', 'onchange', (e) => commitData({ aspectMode: e.target.value }));
     bind('#pss-theme', 'onchange', (e) => {
       const preset = THEMES[e.target.value] || THEMES['dark-studio'];
       commitData({ theme: e.target.value, accentColor: preset.defaultAccent }, { rebuildInspector: true });
     });
+    bind('#pss-color-grade', 'onchange', (e) => commitData({ colorGrade: e.target.value }));
     bind('#pss-frame-shape', 'onchange', (e) => commitData({ frameShape: e.target.value }));
     bind('#pss-accent', 'oninput', (e) => commitData({ accentColor: e.target.value }));
     bind('#pss-border-width', 'oninput', (e) => commitData({ borderWidth: Number(e.target.value) }));
@@ -1086,7 +1122,10 @@
     bind('#pss-glow-intensity', 'oninput', (e) => commitData({ glowIntensity: Number(e.target.value) }));
     bind('#pss-grid-color', 'oninput', (e) => commitData({ fxGrid: true, gridColor: e.target.value }));
     bind('#pss-grid-opacity', 'oninput', (e) => commitData({ fxGrid: true, gridOpacity: Number(e.target.value) }));
-    bind('#pss-grid-thickness', 'oninput', (e) => commitData({ fxGrid: true, gridThickness: Number(e.target.value) }));
+    bind('#pss-grid-thickness', 'oninput', (e) => {
+      const val = Number(e.target.value);
+      commitData({ fxGrid: val > 0, gridThickness: val });
+    });
 
     bind('#pss-show-wave', 'onchange', (e) => commitData({ showWaveform: e.target.checked }));
     bind('#pss-wave-style', 'onchange', (e) => commitData({ waveformStyle: e.target.value }));
