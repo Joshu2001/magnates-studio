@@ -18179,11 +18179,11 @@ const PREBUILT_CHART_TEMPLATES = [
 ];
 
 // Master Chart Drawing Function invoked within drawMediaLayer
-function drawInfographicChart(ctx, clip, dx, dy, w, h) {
+function drawInfographicChart(ctx, clip, dx, dy, w, h, time = currentTime) {
   const cfg = clip.chartConfig;
   if (!cfg) return;
 
-  const elapsed = Math.max(0, currentTime - clip.start);
+  const elapsed = Math.max(0, time - clip.start);
   const animDuration = cfg.drawDuration || 1.8;
   const progress = Math.min(1.0, elapsed / animDuration);
 
@@ -19043,7 +19043,7 @@ function addChartClipToTimeline(chartConfig, startSec = currentTime, durationSec
   }
 
   const newClip = {
-    id: `clip-chart-${Date.now()}`,
+    id: `clip-chart-${crypto.randomUUID()}`,
     track: 'chart',
     name: chartConfig.title || 'Animated Infographic',
     start: Math.max(0, startSec),
@@ -20050,6 +20050,134 @@ const VECTOR_ICONS_LIBRARY = [
   { id: 'icon-skull', name: 'Scam / Danger', color: '#ff334b', path: 'M12 2C7.58 2 4 5.58 4 10c0 2.21.9 4.21 2.34 5.66L6 20h3v-2h2v2h2v-2h2v2h3l-.34-4.34C19.1 14.21 20 12.21 20 10c0-4.42-3.58-8-8-8zm-3 9c-.83 0-1.5-.67-1.5-1.5S8.17 8 9 8s1.5.67 1.5 1.5S9.83 11 9 11zm6 0c-.83 0-1.5-.67-1.5-1.5S14.17 8 15 8s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z' }
 ];
 
+let elementTemplateCatalog;
+function getElementTemplates() {
+  if (elementTemplateCatalog) return elementTemplateCatalog;
+  const descriptor = (id, title, description, tags, defaultImage, insert) => ({
+    id: 'element-' + id, title, description, tags, defaultImage, insert,
+    category: 'Elements', libraryKind: 'element', tier: 'free', tierLabel: 'Free'
+  });
+  const svgImage = (markup) => 'data:image/svg+xml;charset=utf-8,' +
+    encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><rect width="320" height="180" fill="#141621"/>${markup}</svg>`);
+  const charts = PREBUILT_CHART_TEMPLATES.map(chart => {
+    const preview = document.createElement('canvas');
+    preview.width = 640;
+    preview.height = 360;
+    drawInfographicChart(preview.getContext('2d'), { chartConfig: chart.config, start: 0 }, 0, 0, 640, 360, 6);
+    return descriptor(chart.id, chart.name, chart.desc, ['Chart', 'Infographic', chart.badge], preview.toDataURL(),
+      time => addChartClipToTimeline(chart.config, time));
+  });
+  const icons = VECTOR_ICONS_LIBRARY.map(icon => descriptor(icon.id, icon.name, 'A vector sticker you can position, resize, and animate.',
+    ['Icon', 'Sticker', 'Badge'], svgImage(`<g transform="translate(118 48) scale(3.5)" fill="${icon.color}"><path d="${icon.path}"/></g>`),
+    time => addIconStickerToTimeline(icon, time)));
+  const quotes = [
+    ['statement', 'Statement / Quote Card', 'executive', 'Add a speaker, portrait, and animated statement.'],
+    ['chat-quote', 'Chat Bubble Quote Card', 'chat_bubble', 'Present a quote as a message with editable text and speaker details.']
+  ].map(([id, title, style, description]) => descriptor(id, title, description, ['Quote', 'Text', 'Statement'], svgImage(
+    `<rect x="30" y="42" width="260" height="96" rx="${style === 'chat_bubble' ? 22 : 9}" fill="#30344a"/>
+    <circle cx="64" cy="73" r="12" fill="#ae90fb"/>
+    <path d="M88 69h87 M88 82h59 M52 107h200 M52 120h157" stroke="#dad8e6" stroke-width="4" stroke-linecap="round"/>`
+  ), time => createNewQuoteCardAtTime(time, style)));
+  elementTemplateCatalog = [...charts, ...quotes, ...icons];
+  return elementTemplateCatalog;
+}
+window.getElementTemplates = getElementTemplates;
+
+function openElementTemplatePicker(trigger, initialId) {
+  const dialog = document.createElement('dialog');
+  dialog.id = 'rg-sb-transition-dialog';
+  dialog.className = 'rg-element-picker';
+  dialog.setAttribute('aria-labelledby', 'rg-element-title');
+  dialog.innerHTML = `
+    <div class="rg-sb-dialog-header">
+      <div><h2 id="rg-element-title">Element templates</h2><p>Add editable layers at the playhead.</p></div>
+      <button type="button" class="rg-sb-dialog-close" aria-label="Close element templates">×</button>
+    </div>
+    <input type="search" aria-label="Search elements" placeholder="Search charts, quotes, and icons">
+    <div class="rg-sb-dialog-grid"></div>
+    <div class="rg-element-picker-footer">
+      <label><input type="checkbox" data-layered> Stack at the same time</label>
+      <button type="button" class="btn btn-primary" data-add-elements> Add elements </button>
+      <p role="status"></p>
+    </div>`;
+  const catalog = getElementTemplates();
+  const picked = new Set(initialId && catalog.some(item => item.id === initialId) ? [initialId] : []);
+  const search = dialog.querySelector('input[type=search]');
+  const grid = dialog.querySelector('.rg-sb-dialog-grid');
+  const add = dialog.querySelector('[data-add-elements]');
+  const status = dialog.querySelector('[role=status]');
+  const updateAdd = () => {
+    add.disabled = !picked.size;
+    add.textContent = picked.size ? `Add ${picked.size} ${picked.size === 1 ? 'element' : 'elements'}` : 'Add elements';
+  };
+  function render() {
+    const query = search.value.trim().toLowerCase();
+    grid.replaceChildren();
+    for (const item of catalog) {
+      if (![item.title, item.description, ...item.tags].join(' ').toLowerCase().includes(query)) continue;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'rg-sb-option';
+      button.setAttribute('aria-pressed', String(picked.has(item.id)));
+      const media = document.createElement('div');
+      media.className = 'rg-sb-option-preview';
+      const image = new Image();
+      image.alt = '';
+      image.src = item.defaultImage;
+      media.append(image);
+      const title = document.createElement('strong');
+      title.textContent = item.title;
+      const kind = document.createElement('small');
+      kind.textContent = item.tags[0];
+      button.append(media, title, kind);
+      button.onclick = () => {
+        if (picked.has(item.id)) picked.delete(item.id);
+        else picked.add(item.id);
+        button.setAttribute('aria-pressed', String(picked.has(item.id)));
+        updateAdd();
+      };
+      grid.append(button);
+    }
+    if (!grid.childElementCount) grid.textContent = 'No matching elements.';
+    updateAdd();
+  }
+  search.addEventListener('input', render);
+  dialog.querySelector('.rg-sb-dialog-close').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => {
+    dialog.remove();
+    if (trigger?.isConnected) trigger.focus();
+  }, { once: true });
+  add.onclick = async () => {
+    const submit = [...picked];
+    const stack = dialog.querySelector('[data-layered]').checked;
+    let time = currentTime;
+    if (document.getElementById('modal-top-template-customizer')?.style.display === 'flex') closeTopTemplateCustomizer();
+    switchStudioView('editor');
+    add.disabled = true;
+    search.disabled = true;
+    grid.inert = true;
+    try {
+      for (const id of submit) {
+        const clip = await catalog.find(item => item.id === id).insert(time);
+        picked.delete(id);
+        if (!stack && clip) time += clip.duration;
+      }
+      saveProjectState(false);
+      dialog.close();
+    } catch (error) {
+      status.textContent = error.message;
+      search.disabled = false;
+      grid.inert = false;
+      render();
+    }
+  };
+  document.body.append(dialog);
+  render();
+  dialog.showModal();
+  search.focus();
+}
+window.openElementTemplatePicker = openElementTemplatePicker;
+
 function renderIconsLibraryPanel(filterText = '') {
   const container = document.getElementById('icons-grid-container');
   if (!container) return;
@@ -20071,24 +20199,25 @@ function renderIconsLibraryPanel(filterText = '') {
     `;
 
     card.addEventListener('click', () => {
-      addIconStickerToTimeline(icon);
+      addIconStickerToTimeline(icon).catch(error => showTextTimingAlert(error.message, 'error'));
     });
 
     container.appendChild(card);
   });
 }
 
-function addIconStickerToTimeline(iconDef) {
+function addIconStickerToTimeline(iconDef, startSec = currentTime) {
   // Generate clean SVG Data URI
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="${iconDef.color}"><path d="${iconDef.path}"/></svg>`;
-  const blob = new Blob([svgMarkup], { type: 'image/svg+xml' });
-  const url = URL.createObjectURL(blob);
-  const img = new Image();
-  img.onload = () => {
+  const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.onerror = () => reject(new Error("The icon could not be loaded."));
+    img.onload = () => {
     const newClip = {
-      id: `clip-icon-${Date.now()}`,
+      id: `clip-icon-${crypto.randomUUID()}`,
       name: `${iconDef.name} Icon`,
-      start: currentTime,
+      start: Math.max(0, startSec),
       duration: 5.0,
       scale: 0.65,
       x: 0,
@@ -20108,8 +20237,10 @@ function addIconStickerToTimeline(iconDef) {
     playSFX('whoosh', 0.5);
     showTextTimingAlert(`Added "${iconDef.name}" sticker to canvas! Drag on screen to position or scale.`, 'success');
     setTimeout(() => showTextTimingAlert(''), 3000);
+    resolve(newClip);
   };
-  img.src = url;
+    img.src = url;
+  });
 }
 
 function initVectorIconsEngine() {
@@ -23176,7 +23307,7 @@ function getCachedQuoteImage(url) {
 }
 
 // 1. Create a new Statement / Quote Card Clip
-function createNewQuoteCardAtTime(startSec) {
+function createNewQuoteCardAtTime(startSec, cardStyle = 'executive') {
   const atTime = typeof startSec === 'number' ? Math.max(0, startSec) : currentTime;
   const quoteId = `clip-quote-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   
@@ -23185,7 +23316,8 @@ function createNewQuoteCardAtTime(startSec) {
     id: quoteId,
     track: 'quote',
     isQuoteCard: true,
-    name: 'Executive Statement Card',
+    name: cardStyle === 'chat_bubble' ? 'Chat Bubble Quote Card' : 'Executive Statement Card',
+    cardStyle,
     start: atTime,
     duration: 7.0,
     zIndex: 28,
@@ -23196,7 +23328,7 @@ function createNewQuoteCardAtTime(startSec) {
 
     // Speaker / Avatar Shape Frame
     speakerTitle: 'Enter Name Here',
-    speakerSubtitle: 'Enter Title / Subtitle...',
+    speakerSubtitle: cardStyle === 'chat_bubble' ? 'Online' : 'Enter Title / Subtitle...',
     avatarShape: 'circle', // 'circle', 'rounded', 'hexagon', 'square'
     avatarSize: 110,
     avatarBorderColor: '#ffffff',
@@ -24138,16 +24270,10 @@ function initQuoteCardListeners() {
 
   // Wire up Top Toolbar / Dropdown / Canvas Overlay Buttons
   document.getElementById('tool-add-quote')?.addEventListener('click', () => {
-    const q = createNewQuoteCardAtTime(currentTime);
-    q.cardStyle = 'executive';
-    selectClip(q, 'quote');
+    createNewQuoteCardAtTime(currentTime, 'executive');
   });
   document.getElementById('tool-add-chat-quote')?.addEventListener('click', () => {
-    const q = createNewQuoteCardAtTime(currentTime);
-    q.cardStyle = 'chat_bubble';
-    q.speakerTitle = 'Enter Name Here';
-    q.speakerSubtitle = 'Online';
-    selectClip(q, 'quote');
+    createNewQuoteCardAtTime(currentTime, 'chat_bubble');
     showTextTimingAlert('Chat Bubble Quote Card Created!', 'success');
     setTimeout(() => showTextTimingAlert(''), 2000);
   });
@@ -24938,19 +25064,13 @@ function showCanvasBackgroundContextMenu(x, y) {
   menu.querySelector('#ctx-action-new-quote')?.addEventListener('click', (e) => {
     e.stopPropagation();
     hideStudioContextMenu();
-    const q = createNewQuoteCardAtTime(currentTime);
-    q.cardStyle = 'executive';
-    selectClip(q, 'quote');
+    createNewQuoteCardAtTime(currentTime, 'executive');
   });
 
   menu.querySelector('#ctx-action-chat-quote')?.addEventListener('click', (e) => {
     e.stopPropagation();
     hideStudioContextMenu();
-    const q = createNewQuoteCardAtTime(currentTime);
-    q.cardStyle = 'chat_bubble';
-    q.speakerTitle = 'Enter Name Here';
-    q.speakerSubtitle = 'Online';
-    selectClip(q, 'quote');
+    createNewQuoteCardAtTime(currentTime, 'chat_bubble');
     showTextTimingAlert('Chat Bubble Quote Card Created!', 'success');
     setTimeout(() => showTextTimingAlert(''), 2000);
   });
@@ -30390,7 +30510,7 @@ function renderHomepageTemplates() {
   // Merge user custom templates with built-in templates (deduplicated by id)
   const customTemplates = getCustomTemplates();
   const seenTplIds = new Set();
-  const allTemplates = [...customTemplates, ...EFFECT_TEMPLATES_DATA].filter(t => {
+  const allTemplates = [...customTemplates, ...EFFECT_TEMPLATES_DATA, ...getElementTemplates()].filter(t => {
     if (!t || t.hidden || seenTplIds.has(t.id)) return false;
     seenTplIds.add(t.id);
     return true;
@@ -36197,6 +36317,10 @@ function stopTemplateHoverVideo(cardEl, tpl) {
 }
 
 function applySelectedHomepageTemplate(templateId) {
+  if (templateId?.startsWith('element-') && getElementTemplates().some(item => item.id === templateId)) {
+    openElementTemplatePicker(document.activeElement, templateId);
+    return;
+  }
   // Check if it is a user custom template
   const customTemplates = getCustomTemplates();
   const customTpl = customTemplates.find(t => t.id === templateId);
@@ -46913,7 +47037,7 @@ window.openCustomizerShare = openCustomizerShare;
 
 window.addEventListener('load', () => {
   const id = new URLSearchParams(location.search).get('template');
-  if (id && EFFECT_TEMPLATES_DATA.some(template => template.id === id && !template.hidden)) {
+  if (id && [...EFFECT_TEMPLATES_DATA, ...getElementTemplates()].some(template => template.id === id && !template.hidden)) {
     applySelectedHomepageTemplate(id);
   }
 }, { once: true });

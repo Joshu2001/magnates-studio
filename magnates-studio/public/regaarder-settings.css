@@ -1135,3 +1135,14 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 #rg-customizer-share button:hover { background: #383047; }
 #rg-customizer-share [data-share-status]:empty { display: none; }
 #rg-customizer-share input { width: 100%; box-sizing: border-box; }
+
+.rg-element-picker .rg-element-picker-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.rg-element-picker [role="status"]:empty { display: none; }
+.rg-element-picker .rg-sb-option-preview img { object-fit: contain; }

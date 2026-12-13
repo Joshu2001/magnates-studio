@@ -606,6 +606,7 @@
                 <span>Elements &#x25BE;</span>
               </button>
               <div class="tool-dropdown-menu" id="menu-tool-elements">
+                <button type="button" class="tool-menu-item" onclick="openElementTemplatePicker(this)">Browse element templates</button>
                 <button type="button" class="tool-menu-item" id="tool-add-quote">
                   <svg class="ui-icon" viewBox="0 0 24 24" style="color: #ff334b;"><path fill="currentColor" d="M6 17h3l2-4V7H5v6h3zm8 0h3l2-4V7h-6v6h3z"/></svg>
                   <span>Statement / Quote Card</span>
@@ -3590,6 +3591,7 @@
           <button type="button" role="tab" data-library-kind="effect" id="rm-library-tab-effect" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Effects &amp; Layers</button>
           <button type="button" role="tab" data-library-kind="overlay" id="rm-library-tab-overlay" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Overlays</button>
           <button type="button" role="tab" data-library-kind="combo" id="rm-library-tab-combo" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Combos</button>
+          <button type="button" role="tab" data-library-kind="element" id="rm-library-tab-element" aria-controls="home-templates-grid" aria-selected="false" tabindex="-1">Elements</button>
         </div>
         <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
           <details class="rm-filter-menu rm-sort-menu" id="rm-sort-menu">
@@ -7396,6 +7398,7 @@
           </div>
 
           <button type="button" class="rm-preset-play" onclick="modalOpenSceneTransitionPicker(null, this)">Browse transitions</button>
+          <button type="button" class="rm-preset-play" onclick="openElementTemplatePicker(this)">Browse elements</button>
 
           <!-- Search Input -->
           <div style="padding: 10px 12px 8px; flex-shrink: 0;">
@@ -13562,7 +13565,7 @@
   <script defer src="js/window-flythrough-engine.js?v=7"></script>
   <script defer src="js/parallax-water-shader.js?v=1"></script>
   <script defer src="js/image-reveal.js?v=3"></script>
-  <script defer src="js/app.js?v=461"></script>
+  <script defer src="js/app.js?v=462"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=13"></script>
   <script defer src="js/tpl-3d-inspector.js?v=30"></script>
@@ -13629,9 +13632,9 @@
   <script defer src="js/regaarder-draft-watermark.js?v=4"></script>
   <script defer src="js/regaarder-export-decision.js?v=1"></script>
   <script defer src="js/regaarder-analytics.js?v=1"></script>
-  <link rel="stylesheet" href="regaarder-settings.css?v=18">
+  <link rel="stylesheet" href="regaarder-settings.css?v=19">
   <script defer src="js/regaarder-settings.js?v=4"></script>
-  <script defer src="js/regaarder-shell.js?v=27"></script>
+  <script defer src="js/regaarder-shell.js?v=28"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>
