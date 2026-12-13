@@ -1566,7 +1566,7 @@
       if (/^sky(?:Grid|Drift|Focus|Shadow)/.test(key)) return 'Sky and shadow';
       if (/^skyOpening/.test(key)) return 'Headline motion';
       if (/^sky(?:Bar|Counter(?!Label))/.test(key)) return 'Chart and counter motion';
-      if (/^sky(?:In|Out|Paper(?!Headline)|Reader[XY]|ReaderSize|Zoom|Sway)/.test(key)) return 'Reader and paper motion';
+      if (/^sky(?:In|Out|Paper(?!Headline)|Reader[XY]|ReaderSize|ReaderMotionBlur|Zoom|Sway)/.test(key)) return 'Reader and paper motion';
       return 'Copy and media';
     };
     const current = settings(id);
