@@ -2787,7 +2787,7 @@ function drawMediaLayer(specificClip) {
   let kfRot = getClipInterpolatedProp(targetClip, 'rotation', clipElapsed, (targetClip && targetClip.rotation !== undefined) ? targetClip.rotation : 0);
   let kfPosX = getClipInterpolatedProp(targetClip, 'x', clipElapsed, (targetClip && targetClip.x !== undefined) ? targetClip.x : 0);
   let kfPosY = getClipInterpolatedProp(targetClip, 'y', clipElapsed, (targetClip && targetClip.y !== undefined) ? targetClip.y : 0);
-  const kfOpacity = getClipInterpolatedProp(targetClip, 'opacity', clipElapsed, (targetClip && targetClip.opacity !== undefined) ? targetClip.opacity : 1.0);
+  const kfOpacity = getClipInterpolatedProp(targetClip, 'opacity', clipElapsed, (targetClip && targetClip.opacity !== undefined) ? targetClip.opacity : 1.0) * (targetClip ? elementFade(targetClip, currentTime) : 1);
 
   // Template Rig Motion Simulation (Individual Layer Push/Pull Direction Support)
   if (targetClip?.parallaxRig === 'bg' || targetClip?.parallaxLayer === 'background') {
@@ -15014,6 +15014,12 @@ function getSerializableClips() {
       matchCutConfig: c.matchCutConfig ? JSON.parse(JSON.stringify(c.matchCutConfig)) : undefined,
       isIconSticker: c.isIconSticker,
       iconType: c.iconType,
+      filter: c.filter,
+      filterIntensity: c.filterIntensity,
+      elementFadeIn: c.elementFadeIn,
+      elementFadeOut: c.elementFadeOut,
+      brightness: c.brightness,
+      contrast: c.contrast,
       transition: c.transition,
       transitionSfx: c.transitionSfx,
       transitionDuration: c.transitionDuration,
@@ -18191,6 +18197,7 @@ function drawInfographicChart(ctx, clip, dx, dy, w, h, time = currentTime) {
   const easeOut = 1 - Math.pow(1 - progress, 3);
 
   ctx.save();
+  if (clip.filter || clip.brightness != null || clip.contrast != null) ctx.filter = buildClipColorFilter(clip);
 
   // Bounding background card container
   ctx.fillStyle = 'rgba(10, 12, 18, 0.94)';
@@ -19034,7 +19041,7 @@ function renderChartsTemplatesPanel() {
 }
 
 // Add an Animated Chart as an interactive Timeline Clip
-function addChartClipToTimeline(chartConfig, startSec = currentTime, durationSec = 6.0) {
+function addChartClipToTimeline(chartConfig, startSec = currentTime, durationSec = 6.0, overrides = {}) {
   if (!timelineClips.chart) timelineClips.chart = [];
 
   // 1. Auto-pause playback so user doesn't lose position
@@ -19058,7 +19065,8 @@ function addChartClipToTimeline(chartConfig, startSec = currentTime, durationSec
       name: `${chartConfig.title || 'Chart'}.chart`,
       isImage: true,
       url: ''
-    }
+    },
+    ...overrides
   };
 
   timelineClips.chart.push(newClip);
@@ -20067,12 +20075,14 @@ function getElementTemplates() {
     return {
       ...descriptor(chart.id, chart.name, chart.desc, ['Chart', 'Infographic', chart.badge], preview.toDataURL(),
         time => addChartClipToTimeline(chart.config, time)),
+      chartConfig: chart.config,
       paint: (ctx, w, h, time) => drawInfographicChart(ctx, { chartConfig: chart.config, start: 0 }, 0, 0, w, h, time)
     };
   });
   const icons = VECTOR_ICONS_LIBRARY.map(icon => descriptor(icon.id, icon.name, 'A vector sticker you can position, resize, and animate.',
     ['Icon', 'Sticker', 'Badge'], svgImage(`<g transform="translate(118 48) scale(3.5)" fill="${icon.color}"><path d="${icon.path}"/></g>`),
     time => addIconStickerToTimeline(icon, time)));
+  icons.forEach((item, index) => { item.icon = VECTOR_ICONS_LIBRARY[index]; });
   const quotes = [
     ['statement', 'Statement / Quote Card', 'executive', 'Add a speaker, portrait, and animated statement.'],
     ['chat-quote', 'Chat Bubble Quote Card', 'chat_bubble', 'Present a quote as a message with editable text and speaker details.']
@@ -20081,9 +20091,290 @@ function getElementTemplates() {
     <circle cx="64" cy="73" r="12" fill="#ae90fb"/>
     <path d="M88 69h87 M88 82h59 M52 107h200 M52 120h157" stroke="#dad8e6" stroke-width="4" stroke-linecap="round"/>`
   ), time => createNewQuoteCardAtTime(time, style)));
+  quotes.forEach((item, index) => { item.cardStyle = index ? 'chat_bubble' : 'executive'; });
   elementTemplateCatalog = [...charts, ...quotes, ...icons];
   return elementTemplateCatalog;
 }
+function elementSearchMatches(item, query) {
+  const tokens = query.toLowerCase().match(/[a-z0-9]+/g) || [];
+  const words = [item.title, ...item.tags].join(' ').toLowerCase().match(/[a-z0-9]+/g) || [];
+  return tokens.length > 0 && tokens.every(token => words.some(word => word.startsWith(token) || token === word + 's'));
+}
+
+function elementFade(clip, time) {
+  const elapsed = time - clip.start;
+  const entrance = clip.elementFadeIn ? Math.max(0, Math.min(1, elapsed / clip.elementFadeIn)) : 1;
+  const exit = clip.elementFadeOut ? Math.max(0, Math.min(1, (clip.duration - elapsed) / clip.elementFadeOut)) : 1;
+  return Math.min(entrance, exit);
+}
+
+function openElementsWorkspace(initialId) {
+  const catalog = getElementTemplates();
+  const initialTime = currentTime;
+  const videoAtPlayhead = timelineClips.video.find(clip => initialTime >= clip.start && initialTime < clip.start + clip.duration);
+  let videoFilter;
+  const dialog = document.createElement('dialog');
+  dialog.className = 'rg-elements-workspace';
+  dialog.setAttribute('aria-labelledby', 'rg-elements-workspace-title');
+  dialog.innerHTML = `
+    <header><h2 id="rg-elements-workspace-title">Elements</h2>
+      <button type="button" class="btn btn-primary" data-apply>Apply to Timeline</button>
+      <button type="button" data-close aria-label="Close Elements">×</button></header>
+    <div class="rg-elements-workspace-body">
+      <main><div class="rg-elements-preview-tools">
+        <button type="button" data-play>Play</button>
+        <label>Time <input type="range" data-time min="0" max="6" step=".01" value="0"></label>
+        <label>Zoom <select data-zoom><option value="1">Fit</option><option value="1.25">125%</option><option value="1.5">150%</option><option value="2">200%</option></select></label>
+      </div><div class="rg-elements-stage"><canvas width="1920" height="1080" aria-label="Scene preview"></canvas></div></main>
+      <aside><details open><summary>Content</summary>
+        <label>Element <select data-library></select></label>
+        <img data-preview alt="">
+        <button type="button" data-add>Add layer</button>
+        <div data-layers aria-label="Layers"></div>
+        <div data-content></div>
+      </details><details open><summary>Motion</summary><div data-motion></div></details>
+      <details open><summary>Look</summary><div data-look></div>
+        <label>Apply look to <select data-scope><option value="selected">Selected layer</option><option value="checked">Checked layers</option><option value="all">Whole scene</option>${videoAtPlayhead ? '<option value="video">Video at the playhead</option>' : ''}</select></label>
+        <label>Filter <select data-filter><option value="none">Original</option><option value="positive">Positive</option><option value="negative">Negative</option><option value="bright">Bright</option><option value="vivid">Vivid</option><option value="warm_kodak">Warm film</option></select></label>
+        <button type="button" data-filter-apply>Apply look</button>
+      </details><details><summary>Effects</summary><div data-effects></div></details></aside>
+    </div><p role="status" data-status></p>`;
+  const find = selector => dialog.querySelector(selector);
+  const view = find('canvas');
+  const paint = view.getContext('2d');
+  const layerList = find('[data-layers]');
+  const picker = find('[data-library]');
+  const scrub = find('[data-time]');
+  const play = find('[data-play]');
+  const layers = [];
+  let active = null;
+  let time = 0;
+  let frame = 0;
+  let playing = false;
+  let bounds = [];
+  let sceneFilter = 'none';
+  for (const kind of ['Chart', 'Quote', 'Icon']) {
+    const group = document.createElement('optgroup');
+    group.label = kind + 's';
+    catalog.filter(item => item.tags[0] === kind).forEach(item => group.append(new Option(item.title, item.id)));
+    picker.append(group);
+  }
+  if (catalog.some(item => item.id === initialId)) picker.value = initialId;
+  const itemFor = id => catalog.find(item => item.id === id);
+  function draw() {
+    paint.clearRect(0, 0, view.width, view.height);
+    bounds = [];
+    for (const layer of layers) {
+      const { item, clip } = layer;
+      if (time < clip.start || time > clip.start + clip.duration) continue;
+      const w = view.width * clip.scale * (item.chartConfig ? .84 : 1);
+      const h = view.height * clip.scale * (item.chartConfig ? .8 : 1);
+      const x = (view.width - w) / 2 + clip.x;
+      const y = (view.height - h) / 2 + clip.y;
+      paint.save();
+      if (!item.cardStyle) paint.globalAlpha *= (clip.opacity ?? 1) * elementFade(clip, time);
+      if (item.chartConfig) drawInfographicChart(paint, clip, x, y, w, h, time);
+      else if (item.cardStyle) drawQuoteCardLayer(clip, paint, view, time);
+      else {
+        paint.filter = buildClipColorFilter(clip);
+        const size = Math.min(w, h);
+        paint.translate((view.width - size) / 2 + clip.x, (view.height - size) / 2 + clip.y);
+        paint.scale(size / 24, size / 24);
+        paint.fillStyle = layer.color;
+        paint.fill(layer.path);
+      }
+      paint.restore();
+      bounds.push({ layer, x, y, w, h });
+    }
+    if (!playing) {
+      const hit = bounds.find(rect => rect.layer === active);
+      if (hit) {
+        paint.strokeStyle = '#bb9af7';
+        paint.lineWidth = 3;
+        paint.strokeRect(hit.x + 2, hit.y + 2, hit.w - 4, hit.h - 4);
+      }
+    }
+  }
+  function field(host, name, value, update, options = {}) {
+    const label = document.createElement('label');
+    label.textContent = name;
+    const input = document.createElement(options.values ? 'select' : 'input');
+    if (options.values) options.values.forEach(([key, title]) => input.add(new Option(title, key)));
+    else {
+      input.type = options.type || 'text';
+      for (const key of ['min', 'max', 'step']) if (key in options) input[key] = options[key];
+    }
+    input.value = value;
+    input.addEventListener('input', () => {
+      const next = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
+      if (Number.isNaN(next) || (input.type === 'number' && !input.validity.valid)) return;
+      update(next);
+      scrub.max = Math.max(6, ...layers.map(layer => layer.clip.start + layer.clip.duration));
+      draw();
+    });
+    label.append(input);
+    host.append(label);
+  }
+  function updateInspector() {
+    layerList.replaceChildren();
+    for (const layer of layers) {
+      const row = document.createElement('div');
+      const check = document.createElement('input');
+      check.type = 'checkbox';
+      check.checked = layer.checked;
+      check.setAttribute('aria-label', 'Include ' + layer.item.title + ' in a look');
+      check.onchange = () => { layer.checked = check.checked; };
+      const selectLayer = document.createElement('button');
+      selectLayer.type = 'button';
+      selectLayer.textContent = layer.item.title;
+      selectLayer.setAttribute('aria-pressed', String(layer === active));
+      selectLayer.onclick = () => { active = layer; updateInspector(); draw(); };
+      const remove = document.createElement('button');
+      remove.type = 'button';
+      remove.textContent = '×';
+      remove.setAttribute('aria-label', 'Remove ' + layer.item.title);
+      remove.onclick = () => {
+        layers.splice(layers.indexOf(layer), 1);
+        if (active === layer) active = layers.at(-1);
+        updateInspector();
+        draw();
+      };
+      row.append(check, selectLayer, remove);
+      layerList.append(row);
+    }
+    const content = find('[data-content]'), motion = find('[data-motion]'), look = find('[data-look]'), effects = find('[data-effects]');
+    for (const host of [content, motion, look, effects]) host.replaceChildren();
+    const apply = find('[data-apply]');
+    apply.disabled = !layers.length;
+    if (!active) return;
+    const layer = active;
+    const { clip, item } = layer;
+    const number = (host, key, label, min, max, step) => field(host, label, clip[key], value => { clip[key] = value; }, { type: 'number', min, max, step });
+    number(content, 'x', 'Horizontal position', -1920, 1920, 1);
+    number(content, 'y', 'Vertical position', -1080, 1080, 1);
+    number(content, 'scale', 'Scale', .05, 2, .01);
+    number(motion, 'start', 'Start (seconds)', 0, 60, .01);
+    number(motion, 'duration', 'Duration (seconds)', .1, 60, .01);
+    number(motion, 'elementFadeIn', 'Fade in (seconds)', 0, 10, .05);
+    number(motion, 'elementFadeOut', 'Fade out (seconds)', 0, 10, .05);
+    number(look, 'brightness', 'Brightness (%)', 0, 200, 1);
+    number(look, 'contrast', 'Contrast (%)', 0, 200, 1);
+    number(effects, 'opacity', 'Layer opacity', 0, 1, .01);
+    if (item.chartConfig) {
+      const chart = clip.chartConfig;
+      field(content, 'Chart title', chart.title, value => { chart.title = value; });
+      for (const [key, name] of [['series1','Values'], ['series2','Comparison values'], ['values','Values']]) {
+        if (!Array.isArray(chart[key]) || chart[key].some(value => typeof value !== 'number')) continue;
+        field(content, name, chart[key].join(', '), value => {
+          const numbers = value.split(',').map(entry => Number(entry.trim()));
+          if (numbers.every(Number.isFinite)) chart[key] = numbers;
+        });
+      }
+      field(motion, 'Draw duration', chart.drawDuration ?? 1.8, value => { chart.drawDuration = value; }, { type: 'number', min: .1, max: 10, step: .1 });
+      field(look, 'Accent color', chart.color || '#ffffff', value => { chart.color = value; }, { type: 'color' });
+    } else if (item.cardStyle) {
+      field(content, 'Quote', clip.quoteText, value => { clip.quoteText = value; });
+      field(content, 'Speaker', clip.speakerTitle, value => { clip.speakerTitle = value; });
+      field(motion, 'Entrance', clip.quoteEffect, value => { clip.quoteEffect = value; }, { values: [['none','Instant'],['typewriter','Typewriter'],['fade','Fade'],['slide_up','Slide up'],['pop','Pop']] });
+      field(look, 'Text color', clip.textColor, value => { clip.textColor = value; }, { type: 'color' });
+    } else field(look, 'Icon color', layer.color, value => { layer.color = value; }, { type: 'color' });
+    find('[data-filter]').value = clip.filter || 'none';
+  }
+  function addLayer() {
+    const item = itemFor(picker.value);
+    const clip = item.cardStyle ? makeQuoteCard(0, item.cardStyle) : { start: 0, duration: 6, x: 0, y: 0 };
+    clip.scale = item.icon ? .2 : .8;
+    if (layers.length) {
+      clip.x = (layers.length % 3 - 1) * 155;
+      clip.y = Math.min(230, layers.length * 45);
+    }
+    if (item.chartConfig) clip.chartConfig = structuredClone(item.chartConfig);
+    Object.assign(clip, { filter: sceneFilter, opacity: 1, elementFadeIn: 0, elementFadeOut: 0, brightness: 100, contrast: 100 });
+    active = { item, clip, color: item.icon?.color, path: item.icon && new Path2D(item.icon.path), checked: false };
+    layers.push(active);
+    scrub.max = Math.max(Number(scrub.max), clip.start + clip.duration);
+    updateInspector();
+    draw();
+  }
+  picker.onchange = () => { find('[data-preview]').src = itemFor(picker.value).defaultImage; };
+  picker.onchange();
+  find('[data-add]').onclick = addLayer;
+  find('[data-filter-apply]').onclick = () => {
+    const scope = find('[data-scope]').value;
+    const filter = find('[data-filter]').value;
+    if (scope === 'video') {
+      videoFilter = filter;
+      find('[data-status]').textContent = 'The video look will be applied with the template.';
+      return;
+    }
+    if (scope === 'all') sceneFilter = filter;
+    for (const layer of layers) {
+      if (scope === 'all' || (scope === 'checked' && layer.checked) || (scope === 'selected' && layer === active)) layer.clip.filter = filter;
+    }
+    draw();
+  };
+  find('[data-zoom]').onchange = event => { view.style.width = Number(event.target.value) * 100 + '%'; };
+  view.onclick = event => {
+    const rect = view.getBoundingClientRect();
+    const x = (event.clientX - rect.left) / rect.width * view.width;
+    const y = (event.clientY - rect.top) / rect.height * view.height;
+    const hit = [...bounds].reverse().find(hit => x >= hit.x && x <= hit.x + hit.w && y >= hit.y && y <= hit.y + hit.h);
+    if (hit) { active = hit.layer; updateInspector(); draw(); }
+  };
+  function stop() { cancelAnimationFrame(frame); playing = false; play.textContent = 'Play'; }
+  scrub.oninput = () => { stop(); time = Number(scrub.value); draw(); };
+  play.onclick = () => {
+    if (playing) { stop(); draw(); return; }
+    playing = true;
+    play.textContent = 'Pause';
+    const start = performance.now() - (time >= Number(scrub.max) ? 0 : time * 1000);
+    const tick = now => {
+      time = Math.min(Number(scrub.max), (now - start) / 1000);
+      scrub.value = time;
+      draw();
+      if (time < Number(scrub.max)) frame = requestAnimationFrame(tick);
+      else stop();
+    };
+    frame = requestAnimationFrame(tick);
+  };
+  find('[data-close]').onclick = () => dialog.close();
+  dialog.addEventListener('close', () => { stop(); dialog.remove(); }, { once: true });
+  find('[data-apply]').onclick = async () => {
+    const apply = find('[data-apply]');
+    apply.disabled = true;
+    const at = initialTime;
+    switchStudioView('editor');
+    try {
+      for (const { item, clip, color } of layers) {
+        const start = at + clip.start;
+        const { duration, scale, x, y, filter, opacity, brightness, contrast, elementFadeIn, elementFadeOut } = clip;
+        const placement = { start, duration, scale, x, y, filter, opacity, brightness, contrast, elementFadeIn, elementFadeOut };
+        if (item.chartConfig) addChartClipToTimeline(clip.chartConfig, start, clip.duration, placement);
+        else if (item.cardStyle) {
+          const { id, ...quote } = clip;
+          createNewQuoteCardAtTime(start, item.cardStyle, { ...quote, ...placement });
+        } else await addIconStickerToTimeline({ ...item.icon, color }, start, placement);
+      }
+      if (videoFilter !== undefined && timelineClips.video.includes(videoAtPlayhead)) {
+        videoAtPlayhead.filter = videoFilter;
+        videoAtPlayhead.filterIntensity = 100;
+        recordState('Apply video look');
+      }
+      saveProjectState(false);
+      dialog.close();
+    } catch (error) {
+      find('[data-status]').textContent = error.message;
+      apply.disabled = false;
+    }
+  };
+  document.body.append(dialog);
+  addLayer();
+  dialog.showModal();
+  play.click();
+}
+
+window.openElementsWorkspace = openElementsWorkspace;
+
 function getElementsLibraryTemplate() {
   return {
     id: 'elements',
@@ -20221,7 +20512,7 @@ function renderIconsLibraryPanel(filterText = '') {
   });
 }
 
-function addIconStickerToTimeline(iconDef, startSec = currentTime) {
+function addIconStickerToTimeline(iconDef, startSec = currentTime, overrides = {}) {
   // Generate clean SVG Data URI
   const svgMarkup = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="240" height="240" fill="${iconDef.color}"><path d="${iconDef.path}"/></svg>`;
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgMarkup);
@@ -20242,7 +20533,8 @@ function addIconStickerToTimeline(iconDef, startSec = currentTime) {
       isIconSticker: true,
       iconType: iconDef.id,
       img: img,
-      file: { name: `${iconDef.name}.svg`, url, isImage: true }
+      file: { name: `${iconDef.name}.svg`, url, isImage: true },
+      ...overrides
     };
 
     timelineClips.image.push(newClip);
@@ -23322,12 +23614,12 @@ function getCachedQuoteImage(url) {
 }
 
 // 1. Create a new Statement / Quote Card Clip
-function createNewQuoteCardAtTime(startSec, cardStyle = 'executive') {
+function makeQuoteCard(startSec, cardStyle = 'executive') {
   const atTime = typeof startSec === 'number' ? Math.max(0, startSec) : currentTime;
   const quoteId = `clip-quote-${Date.now()}-${Math.floor(Math.random() * 1000)}`;
   
   // Default quote clip matching user reference image (Micha Kaufman, Fiverr CEO)
-  const quoteClip = {
+  return {
     id: quoteId,
     track: 'quote',
     isQuoteCard: true,
@@ -23370,6 +23662,11 @@ function createNewQuoteCardAtTime(startSec, cardStyle = 'executive') {
     bgDim: 45 // 0-100%
   };
 
+}
+
+function createNewQuoteCardAtTime(startSec, cardStyle = 'executive', overrides = {}) {
+  const quoteClip = { ...makeQuoteCard(startSec, cardStyle), ...overrides };
+  const atTime = quoteClip.start;
   if (!timelineClips.quote) timelineClips.quote = [];
   timelineClips.quote.push(quoteClip);
 
@@ -23386,15 +23683,17 @@ function createNewQuoteCardAtTime(startSec, cardStyle = 'executive') {
 }
 
 // 2. Draw Statement / Quote Card on Canvas Layer
-function drawQuoteCardLayer(clip) {
+function drawQuoteCardLayer(clip, target = ctx, surface = canvas, time = currentTime) {
   if (!clip) return;
-  const elapsed = currentTime - clip.start;
+  const elapsed = time - clip.start;
   if (elapsed < 0 || elapsed > clip.duration) return;
 
-  const w = canvas.width;  // 1920
-  const h = canvas.height; // 1080
+  const w = surface.width;  // 1920
+  const h = surface.height; // 1080
 
-  ctx.save();
+  target.save();
+  target.globalAlpha *= (clip.opacity ?? 1) * elementFade(clip, time);
+  if (clip.filter || clip.brightness != null || clip.contrast != null) target.filter = buildClipColorFilter(clip);
 
   // Apply clip transform (pan / zoom)
   const scale = clip.scale !== undefined ? clip.scale : 1.0;
@@ -23402,23 +23701,23 @@ function drawQuoteCardLayer(clip) {
   const posY = clip.y || 0;
 
   if (scale !== 1.0 || posX !== 0 || posY !== 0) {
-    ctx.translate(w / 2 + posX, h / 2 + posY);
-    ctx.scale(scale, scale);
-    ctx.translate(-w / 2, -h / 2);
+    target.translate(w / 2 + posX, h / 2 + posY);
+    target.scale(scale, scale);
+    target.translate(-w / 2, -h / 2);
   }
 
   // --- Background Layer Rendering ---
   const bgMode = clip.bgMode || 'gradient';
   if (bgMode === 'gradient') {
     // Cinematic Vignette Radial Gradient
-    const radGrad = ctx.createRadialGradient(w * 0.45, h * 0.42, 100, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
+    const radGrad = target.createRadialGradient(w * 0.45, h * 0.42, 100, w * 0.5, h * 0.5, Math.max(w, h) * 0.75);
     radGrad.addColorStop(0, clip.bgColor1 || '#262933');
     radGrad.addColorStop(1, clip.bgColor2 || '#090a0d');
-    ctx.fillStyle = radGrad;
-    ctx.fillRect(0, 0, w, h);
+    target.fillStyle = radGrad;
+    target.fillRect(0, 0, w, h);
   } else if (bgMode === 'solid') {
-    ctx.fillStyle = clip.bgColor1 || '#111319';
-    ctx.fillRect(0, 0, w, h);
+    target.fillStyle = clip.bgColor1 || '#111319';
+    target.fillRect(0, 0, w, h);
   } else if (bgMode === 'image' && clip.bgImageFile?.url) {
     const bgImg = getCachedQuoteImage(clip.bgImageFile.url);
     if (bgImg && bgImg.complete && bgImg.naturalWidth) {
@@ -23436,17 +23735,17 @@ function drawQuoteCardLayer(clip) {
         sh = bgImg.naturalWidth / aspectCanvas;
         sy = (bgImg.naturalHeight - sh) / 2;
       }
-      ctx.drawImage(bgImg, sx, sy, sw, sh, 0, 0, w, h);
+      target.drawImage(bgImg, sx, sy, sw, sh, 0, 0, w, h);
     } else {
-      ctx.fillStyle = '#0f1015';
-      ctx.fillRect(0, 0, w, h);
+      target.fillStyle = '#0f1015';
+      target.fillRect(0, 0, w, h);
     }
 
     // Apply Dimming Vignette over background image so statement text remains crisp & readable
     const dimAlpha = (clip.bgDim !== undefined ? clip.bgDim : 45) / 100;
     if (dimAlpha > 0) {
-      ctx.fillStyle = `rgba(0, 0, 0, ${dimAlpha})`;
-      ctx.fillRect(0, 0, w, h);
+      target.fillStyle = `rgba(0, 0, 0, ${dimAlpha})`;
+      target.fillRect(0, 0, w, h);
     }
   }
 
@@ -23462,49 +23761,49 @@ function drawQuoteCardLayer(clip) {
 
   const glassOn = clip.glassEnabled !== false && (bgMode === 'glass' || bgMode === 'image' || clip.glassEnabled);
   if (glassOn) {
-    ctx.save();
+    target.save();
     const opVal = (clip.glassOpacity !== undefined ? clip.glassOpacity : 60) / 100;
 
     // Draw frosted glass plate with rounded corners
     const cr = 28;
-    ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardW, cardH, cr);
+    target.beginPath();
+    target.roundRect(cardX, cardY, cardW, cardH, cr);
 
     // If card style is Chat Bubble, attach speech bubble pointer tail
     if (clip.cardStyle === 'chat_bubble') {
       const tailX = cardX + 160;
       const tailY = cardY + cardH;
-      ctx.moveTo(tailX - 25, tailY);
-      ctx.lineTo(tailX - 45, tailY + 35);
-      ctx.lineTo(tailX + 15, tailY);
+      target.moveTo(tailX - 25, tailY);
+      target.lineTo(tailX - 45, tailY + 35);
+      target.lineTo(tailX + 15, tailY);
     }
 
     // Subtle dark translucent background with specular top-edge sheen
-    ctx.fillStyle = `rgba(18, 22, 33, ${opVal})`;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.7)';
-    ctx.shadowBlur = 45;
-    ctx.shadowOffsetY = 15;
-    ctx.fill();
+    target.fillStyle = `rgba(18, 22, 33, ${opVal})`;
+    target.shadowColor = 'rgba(0, 0, 0, 0.7)';
+    target.shadowBlur = 45;
+    target.shadowOffsetY = 15;
+    target.fill();
 
     // Luminescent border stroke
-    ctx.shadowBlur = 0;
-    ctx.lineWidth = 1.5;
-    const borderGrad = ctx.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
+    target.shadowBlur = 0;
+    target.lineWidth = 1.5;
+    const borderGrad = target.createLinearGradient(cardX, cardY, cardX + cardW, cardY + cardH);
     borderGrad.addColorStop(0, 'rgba(255, 255, 255, 0.25)');
     borderGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.08)');
     borderGrad.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
-    ctx.strokeStyle = borderGrad;
-    ctx.stroke();
+    target.strokeStyle = borderGrad;
+    target.stroke();
 
     // Top subtle white glass glare line
-    ctx.beginPath();
-    ctx.moveTo(cardX + cr, cardY + 1.5);
-    ctx.lineTo(cardX + cardW - cr, cardY + 1.5);
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    target.beginPath();
+    target.moveTo(cardX + cr, cardY + 1.5);
+    target.lineTo(cardX + cardW - cr, cardY + 1.5);
+    target.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    target.lineWidth = 2;
+    target.stroke();
 
-    ctx.restore();
+    target.restore();
   }
 
   // --- Speaker Avatar Shape Frame & Image ---
@@ -23513,39 +23812,39 @@ function drawQuoteCardLayer(clip) {
   const avatarCenterY = cardY + 170;
   const shape = clip.avatarShape || 'circle';
 
-  ctx.save();
+  target.save();
 
   // Shadow / Glow behind shape
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.65)';
-  ctx.shadowBlur = 30;
-  ctx.shadowOffsetY = 8;
+  target.shadowColor = 'rgba(0, 0, 0, 0.65)';
+  target.shadowBlur = 30;
+  target.shadowOffsetY = 8;
 
   // Clip Path for the shape
-  ctx.beginPath();
+  target.beginPath();
   if (shape === 'rounded') {
     const sSize = avatarRadius * 2;
-    ctx.roundRect(avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, sSize, sSize, 22);
+    target.roundRect(avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, sSize, sSize, 22);
   } else if (shape === 'hexagon') {
     for (let i = 0; i < 6; i++) {
       const angle = (i * Math.PI) / 3 - Math.PI / 6;
       const hx = avatarCenterX + avatarRadius * Math.cos(angle);
       const hy = avatarCenterY + avatarRadius * Math.sin(angle);
-      if (i === 0) ctx.moveTo(hx, hy);
-      else ctx.lineTo(hx, hy);
+      if (i === 0) target.moveTo(hx, hy);
+      else target.lineTo(hx, hy);
     }
-    ctx.closePath();
+    target.closePath();
   } else if (shape === 'square') {
     const sSize = avatarRadius * 2;
-    ctx.rect(avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, sSize, sSize);
+    target.rect(avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, sSize, sSize);
   } else {
     // Circle default
-    ctx.arc(avatarCenterX, avatarCenterY, avatarRadius, 0, Math.PI * 2);
+    target.arc(avatarCenterX, avatarCenterY, avatarRadius, 0, Math.PI * 2);
   }
-  ctx.fillStyle = '#1c2130';
-  ctx.fill();
+  target.fillStyle = '#1c2130';
+  target.fill();
 
-  ctx.save();
-  ctx.clip();
+  target.save();
+  target.clip();
 
   // Draw Avatar Picture if uploaded or chosen
   let avatarDrawn = false;
@@ -23553,7 +23852,7 @@ function drawQuoteCardLayer(clip) {
     const avImg = getCachedQuoteImage(clip.avatarFile.url);
     if (avImg && avImg.complete && avImg.naturalWidth) {
       const s = avatarRadius * 2;
-      ctx.drawImage(avImg, avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, s, s);
+      target.drawImage(avImg, avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, s, s);
       avatarDrawn = true;
     }
   }
@@ -23561,30 +23860,30 @@ function drawQuoteCardLayer(clip) {
   // Default avatar icon placeholder if no picture attached
   if (!avatarDrawn) {
     // Elegant silhouette speaker placeholder
-    ctx.fillStyle = '#2b334a';
-    ctx.fillRect(avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, avatarRadius * 2, avatarRadius * 2);
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.65)';
-    ctx.beginPath();
-    ctx.arc(avatarCenterX, avatarCenterY - avatarRadius * 0.15, avatarRadius * 0.42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(avatarCenterX, avatarCenterY + avatarRadius * 0.85, avatarRadius * 0.72, Math.PI, Math.PI * 2);
-    ctx.fill();
+    target.fillStyle = '#2b334a';
+    target.fillRect(avatarCenterX - avatarRadius, avatarCenterY - avatarRadius, avatarRadius * 2, avatarRadius * 2);
+    target.fillStyle = 'rgba(255, 255, 255, 0.65)';
+    target.beginPath();
+    target.arc(avatarCenterX, avatarCenterY - avatarRadius * 0.15, avatarRadius * 0.42, 0, Math.PI * 2);
+    target.fill();
+    target.beginPath();
+    target.arc(avatarCenterX, avatarCenterY + avatarRadius * 0.85, avatarRadius * 0.72, Math.PI, Math.PI * 2);
+    target.fill();
   }
 
-  ctx.restore(); // end clip
+  target.restore(); // end clip
 
   // Frame Outline Border & Outer Ring Glow
   const bWidth = clip.avatarBorderWidth !== undefined ? clip.avatarBorderWidth : 3;
   if (bWidth > 0) {
-    ctx.lineWidth = bWidth;
-    ctx.strokeStyle = clip.avatarBorderColor || '#ffffff';
-    ctx.shadowColor = 'rgba(255, 255, 255, 0.4)';
-    ctx.shadowBlur = 14;
-    ctx.stroke();
+    target.lineWidth = bWidth;
+    target.strokeStyle = clip.avatarBorderColor || '#ffffff';
+    target.shadowColor = 'rgba(255, 255, 255, 0.4)';
+    target.shadowBlur = 14;
+    target.stroke();
   }
 
-  ctx.restore();
+  target.restore();
 
   // --- Speaker Name Title & Role Subtitle (per-field styling) ---
   const qs = (f, d) => ({
@@ -23606,24 +23905,24 @@ function drawQuoteCardLayer(clip) {
   const nameText = clip.speakerTitle || 'Alex Vance';
   const roleText = clip.speakerSubtitle || 'Founder & CEO, Apex Global';
 
-  ctx.save();
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'middle';
-  ctx.shadowColor = 'rgba(0, 0, 0, 0.6)';
-  ctx.shadowBlur = 10;
-  ctx.font = fontStr(nameSt);
-  const nameW = ctx.measureText(nameText).width;
+  target.save();
+  target.textAlign = 'left';
+  target.textBaseline = 'middle';
+  target.shadowColor = 'rgba(0, 0, 0, 0.6)';
+  target.shadowBlur = 10;
+  target.font = fontStr(nameSt);
+  const nameW = target.measureText(nameText).width;
   if (clip._editingField !== 'name') {
-    ctx.fillStyle = nameSt.color;
-    ctx.fillText(nameText, headerTextX, nameY);
+    target.fillStyle = nameSt.color;
+    target.fillText(nameText, headerTextX, nameY);
   }
-  ctx.font = fontStr(roleSt, true);
-  const roleW = ctx.measureText(roleText).width;
+  target.font = fontStr(roleSt, true);
+  const roleW = target.measureText(roleText).width;
   if (clip._editingField !== 'role') {
-    ctx.fillStyle = roleSt.color;
-    ctx.fillText(roleText, headerTextX, roleY);
+    target.fillStyle = roleSt.color;
+    target.fillText(roleText, headerTextX, roleY);
   }
-  ctx.restore();
+  target.restore();
 
   // --- Body Statement / Quote Text With Dynamic Effects ---
   const quoteFontSize = quoteSt.size;
@@ -23634,10 +23933,10 @@ function drawQuoteCardLayer(clip) {
   const lineSpacing = quoteFontSize * 1.5;
   const quoteColor = quoteSt.color;
 
-  ctx.save();
-  ctx.font = fontStr(quoteSt, true);
-  ctx.textAlign = 'left';
-  ctx.textBaseline = 'top';
+  target.save();
+  target.font = fontStr(quoteSt, true);
+  target.textAlign = 'left';
+  target.textBaseline = 'top';
 
   const userQuote = (clip.quoteText || '').trim();
   const editingQuote = clip._editingField === 'quote';
@@ -23660,7 +23959,7 @@ function drawQuoteCardLayer(clip) {
 
   words.forEach(w => {
     const testLine = curLine ? `${curLine} ${w}` : w;
-    const testW = ctx.measureText(testLine).width;
+    const testW = target.measureText(testLine).width;
     if (testW > actualQuoteMaxW && curLine) {
       lines.push(curLine);
       curLine = w;
@@ -23674,7 +23973,7 @@ function drawQuoteCardLayer(clip) {
   // Calculate actual text dimensions for dynamic chat bubble sizing based on FULL text
   let maxLineWidth = 120;
   lines.forEach(l => {
-    const lw = ctx.measureText(l).width;
+    const lw = target.measureText(l).width;
     if (lw > maxLineWidth) maxLineWidth = lw;
   });
 
@@ -23685,13 +23984,13 @@ function drawQuoteCardLayer(clip) {
 
   if (showQuoteMarks) {
     // Opening quotation mark before text
-    ctx.save();
-    ctx.font = '700 64px Georgia, serif';
-    ctx.fillStyle = markColor;
-    ctx.shadowColor = markColor;
-    ctx.shadowBlur = 12;
-    ctx.fillText('\u201c', quoteStartX, quoteStartY - 10);
-    ctx.restore();
+    target.save();
+    target.font = '700 64px Georgia, serif';
+    target.fillStyle = markColor;
+    target.shadowColor = markColor;
+    target.shadowBlur = 12;
+    target.fillText('\u201c', quoteStartX, quoteStartY - 10);
+    target.restore();
   } else if (isChatBubble) {
     // Dynamic Bubble Sizing based on text content width & lines count
     const bubbleW = Math.min(quoteMaxW, maxLineWidth + 60);
@@ -23700,47 +23999,47 @@ function drawQuoteCardLayer(clip) {
     const by = quoteStartY - 8;
     const br = 20;
 
-    ctx.save();
-    ctx.fillStyle = bubbleBg;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.35)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 5;
+    target.save();
+    target.fillStyle = bubbleBg;
+    target.shadowColor = 'rgba(0, 0, 0, 0.35)';
+    target.shadowBlur = 18;
+    target.shadowOffsetY = 5;
 
     // Unified continuous vector path for speech bubble with seamless integrated tail
     const r = 18; // Corner radius
-    ctx.beginPath();
+    target.beginPath();
     
     // Top-left corner
-    ctx.moveTo(bx + r, by);
+    target.moveTo(bx + r, by);
     // Top side & top-right corner
-    ctx.lineTo(bx + bubbleW - r, by);
-    ctx.quadraticCurveTo(bx + bubbleW, by, bx + bubbleW, by + r);
+    target.lineTo(bx + bubbleW - r, by);
+    target.quadraticCurveTo(bx + bubbleW, by, bx + bubbleW, by + r);
 
     if (!isReceived) {
       // Sent (Right tail integrated into bottom-right)
-      ctx.lineTo(bx + bubbleW, by + bubbleH - r);
-      ctx.quadraticCurveTo(bx + bubbleW, by + bubbleH, bx + bubbleW - 4, by + bubbleH);
-      ctx.quadraticCurveTo(bx + bubbleW + 12, by + bubbleH + 10, bx + bubbleW + 14, by + bubbleH + 12);
-      ctx.quadraticCurveTo(bx + bubbleW + 4, by + bubbleH - 2, bx + bubbleW - 14, by + bubbleH);
-      ctx.lineTo(bx + r, by + bubbleH);
-      ctx.quadraticCurveTo(bx, by + bubbleH, bx, by + bubbleH - r);
-      ctx.lineTo(bx, by + r);
-      ctx.quadraticCurveTo(bx, by, bx + r, by);
+      target.lineTo(bx + bubbleW, by + bubbleH - r);
+      target.quadraticCurveTo(bx + bubbleW, by + bubbleH, bx + bubbleW - 4, by + bubbleH);
+      target.quadraticCurveTo(bx + bubbleW + 12, by + bubbleH + 10, bx + bubbleW + 14, by + bubbleH + 12);
+      target.quadraticCurveTo(bx + bubbleW + 4, by + bubbleH - 2, bx + bubbleW - 14, by + bubbleH);
+      target.lineTo(bx + r, by + bubbleH);
+      target.quadraticCurveTo(bx, by + bubbleH, bx, by + bubbleH - r);
+      target.lineTo(bx, by + r);
+      target.quadraticCurveTo(bx, by, bx + r, by);
     } else {
       // Received (Left tail integrated into bottom-left)
-      ctx.lineTo(bx + bubbleW, by + bubbleH - r);
-      ctx.quadraticCurveTo(bx + bubbleW, by + bubbleH, bx + bubbleW - r, by + bubbleH);
-      ctx.lineTo(bx + 14, by + bubbleH);
-      ctx.quadraticCurveTo(bx - 4, by + bubbleH - 2, bx - 14, by + bubbleH + 12);
-      ctx.quadraticCurveTo(bx - 12, by + bubbleH + 10, bx - 4, by + bubbleH);
-      ctx.quadraticCurveTo(bx, by + bubbleH, bx, by + bubbleH - r);
-      ctx.lineTo(bx, by + r);
-      ctx.quadraticCurveTo(bx, by, bx + r, by);
+      target.lineTo(bx + bubbleW, by + bubbleH - r);
+      target.quadraticCurveTo(bx + bubbleW, by + bubbleH, bx + bubbleW - r, by + bubbleH);
+      target.lineTo(bx + 14, by + bubbleH);
+      target.quadraticCurveTo(bx - 4, by + bubbleH - 2, bx - 14, by + bubbleH + 12);
+      target.quadraticCurveTo(bx - 12, by + bubbleH + 10, bx - 4, by + bubbleH);
+      target.quadraticCurveTo(bx, by + bubbleH, bx, by + bubbleH - r);
+      target.lineTo(bx, by + r);
+      target.quadraticCurveTo(bx, by, bx + r, by);
     }
 
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
+    target.closePath();
+    target.fill();
+    target.restore();
   }
 
   // Total character count across all lines
@@ -23749,11 +24048,11 @@ function drawQuoteCardLayer(clip) {
   // When actively editing inline, hide canvas text to prevent duplicate overlapping text
   if (!editingQuote) {
     if (!isPlaying || effect === 'none') {
-      ctx.fillStyle = actualQuoteColor;
-      ctx.shadowColor = isChatBubble ? 'transparent' : 'rgba(0, 0, 0, 0.85)';
-      ctx.shadowBlur = isChatBubble ? 0 : 14;
+      target.fillStyle = actualQuoteColor;
+      target.shadowColor = isChatBubble ? 'transparent' : 'rgba(0, 0, 0, 0.85)';
+      target.shadowBlur = isChatBubble ? 0 : 14;
       lines.forEach((line, lIdx) => {
-        ctx.fillText(line, actualQuoteX, quoteStartY + lIdx * lineSpacing);
+        target.fillText(line, actualQuoteX, quoteStartY + lIdx * lineSpacing);
       });
     } else if (effect === 'typewriter') {
     // Typewriter: Keystroke by keystroke reveal with speed control
@@ -23768,18 +24067,18 @@ function drawQuoteCardLayer(clip) {
       const remainingAllowed = charsToShow - charCursor;
       const subLine = line.slice(0, remainingAllowed);
 
-      ctx.fillStyle = actualQuoteColor;
-      ctx.shadowColor = isChatBubble ? 'transparent' : 'rgba(0, 0, 0, 0.85)';
-      ctx.shadowBlur = isChatBubble ? 0 : 14;
-      ctx.fillText(subLine, actualQuoteX, lineY);
+      target.fillStyle = actualQuoteColor;
+      target.shadowColor = isChatBubble ? 'transparent' : 'rgba(0, 0, 0, 0.85)';
+      target.shadowBlur = isChatBubble ? 0 : 14;
+      target.fillText(subLine, actualQuoteX, lineY);
 
       // Blinking typing block cursor at current typing position
       if (remainingAllowed <= line.length && charsToShow < totalChars) {
-        const subW = ctx.measureText(subLine).width;
-        const blink = Math.sin(currentTime * 10) > 0;
+        const subW = target.measureText(subLine).width;
+        const blink = Math.sin(time * 10) > 0;
         if (blink) {
-          ctx.fillStyle = '#ff334b';
-          ctx.fillRect(quoteStartX + subW + 4, lineY + 4, 3, quoteFontSize * 0.9);
+          target.fillStyle = '#ff334b';
+          target.fillRect(quoteStartX + subW + 4, lineY + 4, 3, quoteFontSize * 0.9);
         }
       }
 
@@ -23812,15 +24111,15 @@ function drawQuoteCardLayer(clip) {
         const dropY = (1 - p) * -85;
         const alpha = Math.min(1.0, t * 2.8);
 
-        ctx.save();
-        ctx.globalAlpha = alpha;
-        ctx.fillStyle = quoteColor;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-        ctx.shadowBlur = 14;
-        ctx.fillText(char, lineX, lineY + dropY);
-        ctx.restore();
+        target.save();
+        target.globalAlpha = alpha;
+        target.fillStyle = quoteColor;
+        target.shadowColor = 'rgba(0, 0, 0, 0.85)';
+        target.shadowBlur = 14;
+        target.fillText(char, lineX, lineY + dropY);
+        target.restore();
 
-        lineX += ctx.measureText(char).width;
+        lineX += target.measureText(char).width;
       }
     });
   } else if (effect === 'pop') {
@@ -23837,44 +24136,44 @@ function drawQuoteCardLayer(clip) {
 
         if (elapsed < wordStart) return;
 
-        ctx.save();
-        ctx.fillStyle = quoteColor;
+        target.save();
+        target.fillStyle = quoteColor;
         if (elapsed >= wordStart && elapsed <= wordStart + 0.35) {
-          ctx.shadowColor = '#ff334b';
-          ctx.shadowBlur = 32;
+          target.shadowColor = '#ff334b';
+          target.shadowBlur = 32;
         } else {
-          ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
-          ctx.shadowBlur = 12;
+          target.shadowColor = 'rgba(0, 0, 0, 0.85)';
+          target.shadowBlur = 12;
         }
-        ctx.fillText(w, lineX, lineY);
-        ctx.restore();
+        target.fillText(w, lineX, lineY);
+        target.restore();
 
-        lineX += ctx.measureText(w + ' ').width;
+        lineX += target.measureText(w + ' ').width;
       });
     });
   } else if (effect === 'fade') {
     // Cinematic Fade
     const fadeProg = Math.min(1.0, elapsed / (1.2 / speedMult));
-    ctx.globalAlpha = fadeProg;
-    ctx.fillStyle = quoteColor;
+    target.globalAlpha = fadeProg;
+    target.fillStyle = quoteColor;
     lines.forEach((line, lIdx) => {
-      ctx.fillText(line, quoteStartX, quoteStartY + lIdx * lineSpacing);
+      target.fillText(line, quoteStartX, quoteStartY + lIdx * lineSpacing);
     });
   } else if (effect === 'slide_up') {
     // Slide Up Ease
     const t = Math.min(1.0, elapsed / (0.8 / speedMult));
     const ease = 1 - Math.pow(1 - t, 3);
     const offset = (1 - ease) * 60;
-    ctx.globalAlpha = Math.min(1.0, t * 2.0);
-    ctx.fillStyle = quoteColor;
+    target.globalAlpha = Math.min(1.0, t * 2.0);
+    target.fillStyle = quoteColor;
     lines.forEach((line, lIdx) => {
-      ctx.fillText(line, quoteStartX, quoteStartY + lIdx * lineSpacing + offset);
+      target.fillText(line, quoteStartX, quoteStartY + lIdx * lineSpacing + offset);
     });
   } else {
     // Static / Instant
-    ctx.fillStyle = quoteColor;
+    target.fillStyle = quoteColor;
     lines.forEach((line, lIdx) => {
-      ctx.fillText(line, actualQuoteX, quoteStartY + lIdx * lineSpacing);
+      target.fillText(line, actualQuoteX, quoteStartY + lIdx * lineSpacing);
     });
   }
 }
@@ -23884,20 +24183,20 @@ function drawQuoteCardLayer(clip) {
     const lastLineIdx = lines.length - 1;
     const lastLineText = lines[lastLineIdx];
     const lastLineY = quoteStartY + lastLineIdx * lineSpacing;
-    const lastLineW = ctx.measureText(lastLineText).width;
+    const lastLineW = target.measureText(lastLineText).width;
     const closingX = Math.min(quoteStartX + quoteMaxW - 30, actualQuoteX + lastLineW + 10);
 
-    ctx.save();
-    ctx.font = '700 64px Georgia, serif';
-    ctx.fillStyle = markColor;
-    ctx.shadowColor = markColor;
-    ctx.shadowBlur = 12;
-    ctx.fillText('\u201d', closingX, lastLineY - 10);
-    ctx.restore();
+    target.save();
+    target.font = '700 64px Georgia, serif';
+    target.fillStyle = markColor;
+    target.shadowColor = markColor;
+    target.shadowBlur = 12;
+    target.fillText('\u201d', closingX, lastLineY - 10);
+    target.restore();
   }
 
 
-  ctx.restore();
+  target.restore();
 
   // Store interactive render bounds for selection, dragging & transform
   clip._renderBounds = {
@@ -23927,7 +24226,7 @@ function drawQuoteCardLayer(clip) {
     drawTransformHandles(cardX, cardY, cardW, cardH);
   }
 
-  ctx.restore();
+  target.restore();
 }
 
 // 3. Populate Quote Card Inspector Sidebar Controls
@@ -30555,8 +30854,9 @@ function renderHomepageTemplates() {
     }
 
     const query = templateSearchQuery.toLowerCase().trim();
-    const searchScore = query ? Math.max(scoreTemplateSearch(t, query), t.id === 'elements'
-      ? Math.max(0, ...getElementTemplates().map(item => scoreTemplateSearch(item, query))) : 0) : 1;
+    const searchScore = !query ? 1 : t.id === 'elements'
+      ? (elementSearchMatches(t, query) || getElementTemplates().some(item => elementSearchMatches(item, query)) ? 80 : 0)
+      : scoreTemplateSearch(t, query);
     t.__searchScore = searchScore;
     const matchesSearch = searchScore > 0;
 
@@ -36335,8 +36635,8 @@ function stopTemplateHoverVideo(cardEl, tpl) {
 function applySelectedHomepageTemplate(templateId) {
   if (templateId === 'elements' || getElementTemplates().some(item => item.id === templateId)) {
     const query = templateSearchQuery.trim().toLowerCase();
-    const match = query && getElementTemplates().find(item => item.title.toLowerCase().includes(query));
-    openElementTemplatePicker(document.activeElement, templateId === 'elements' ? match?.id : templateId);
+    const match = query && getElementTemplates().find(item => elementSearchMatches(item, query));
+    openElementsWorkspace(templateId === 'elements' ? match?.id : templateId);
     return;
   }
   // Check if it is a user custom template

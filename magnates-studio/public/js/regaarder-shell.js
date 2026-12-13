@@ -2431,6 +2431,7 @@
   const key=[getTemplate(section.closest('.rg-inspector-shell')),pane,originalTitle,index].join(':');
   const details=document.createElement('details');details.className='rm-inspector-task';
   const summary=document.createElement('summary');
+  if (/^(document|paper|signature|key terms|phrase highlights)\b/i.test(originalTitle)) summary.classList.add('rm-document-accent');
   const icon=document.createElement('span');icon.className='rm-task-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="'+(taskIcons[pane]||taskIcons.effects)+'"/></svg>';
   const help=header.querySelector('.rg-section-subtitle')?.textContent.trim();if(help){summary.title=help;summary.setAttribute('aria-description',help);}
   summary.setAttribute('role','button');summary.appendChild(icon);

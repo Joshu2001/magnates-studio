@@ -1548,7 +1548,7 @@
 
     // ---- document
     const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper'],['newspaper','Folded newspaper (printed photo)']];
-    const doc = sec('Document & Text', '#facc15',
+    const doc = sec('Document & Text', '#edc580',
       sel('ts-paper-display','Paper display',[['scene','Full scene'],['black','Black preview'],['overlay','Paper only']],d.paperDisplay) +
       '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
@@ -1571,7 +1571,7 @@
       sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock));
 
     // ---- key terms
-    const terms = sec('Key Terms (own highlight each)', '#facc15',
+    const terms = sec('Key Terms (own highlight each)', '#edc580',
       field('ts-terms-heading', 'Section heading', d.termsHeading) +
       '<div id="ts-terms-list" style="display:flex;flex-direction:column;gap:6px;">' + d.dealTerms.map(function (t, i) {
         return '<div class="ts-term" data-i="' + i + '" style="background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-left:3px solid ' + (t.color || '#facc15') + ';border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;">' +
