@@ -406,8 +406,8 @@
     range('skyShadowX','Reader shadow horizontal offset',-40,40,6,1),
     range('skyShadowY','Reader shadow vertical offset',-40,40,6,1),
     ['skyShadowColor','Reader shadow color','#121628'],
-    range('skyReaderX','Reader horizontal position',0,1,.54),range('skyReaderY','Reader vertical position',0,1,.70),
-    range('skyReaderSize','Reader scale',.35,1.8,.98), range('skyZoom','Newspaper camera punch',1,2.5,1.72),
+    range('skyReaderX','Reader horizontal position',0,1,.56),range('skyReaderY','Reader vertical position',0,1,.66),
+    range('skyReaderSize','Reader scale',.35,1.8,1.06), range('skyZoom','Newspaper camera punch',1,2.5,1.38),
     range('skySway','Paper sway',0,12,1.2,.2),
     range('skyPaperX','Headline position on paper X',0,1,.49), range('skyPaperY','Headline position on paper Y',0,1,.30),
     range('skyPaperSize','Newspaper text size',.015,.09,.027), range('skyPaperAngle','Newspaper text angle',-45,45,-16,1),
@@ -415,8 +415,8 @@
     ...skyMotionFields('skyIn','Reader entrance','Left',.173,.060,.85),
     range('skyInSpeed','Reader entrance speed',.4,3,1.35,.05),
     range('skyInStreak','Reader entrance streak length',0,2,1.15,.05),
-    ...skyMotionFields('skyOut','Reader exit','Down',.562,.046,.80),
-    ...skyMotionFields('skyPaper','Newspaper text','None',.323,.035,.05),
+    ...skyMotionFields('skyOut','Reader exit','Down',.567,.032,.80),
+    ...skyMotionFields('skyPaper','Newspaper text','None',.335,.055,.05),
     ...skyMotionFields('skyBarA','First bar entrance','Up',.506,.052,.25),
     ...skyMotionFields('skyBarB','Second bar entrance','Up',.510,.052,.25),
     ...skyMotionFields('skyCounter','Counter reveal','Down',.635,.11,.15),
@@ -4068,6 +4068,26 @@
     ctx.restore();
   }
 
+  let _skyGrainPattern = null;
+  function getSkyGrainPattern(ctx) {
+    if (_skyGrainPattern) return _skyGrainPattern;
+    if (typeof document === 'undefined') return null;
+    const gc = document.createElement('canvas');
+    gc.width = 128; gc.height = 128;
+    const gctx = gc.getContext('2d');
+    const img = gctx.createImageData(128, 128);
+    let seed = 1337;
+    for (let i = 0; i < img.data.length; i += 4) {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      const v = (seed >>> 24) & 255;
+      img.data[i] = v; img.data[i + 1] = v; img.data[i + 2] = v;
+      img.data[i + 3] = 16;
+    }
+    gctx.putImageData(img, 0, 0);
+    _skyGrainPattern = ctx.createPattern(gc, 'repeat');
+    return _skyGrainPattern;
+  }
+
   function drawSkyDrop(ctx,w,h,c,seconds,time) {
     const brand=c.skyLogoA || (c.skyLabelA==='TEMU'?'/assets/sky-drop/temu-orange.webp':'');
     const readerIn=skyMotion('skyIn',c,time,w,h);
@@ -4086,39 +4106,58 @@
     ctx.fillRect(0, 0, w, h);
 
     ctx.save();
-    const skyScrollY = h * (c.skyDrift * time * 0.12 + skyWhipT * 0.78);
     ctx.translate(w / 2, h / 2);
     ctx.scale(skyZoom, skyZoom);
     ctx.translate(-w / 2, -h / 2);
-    const whipBlur = (skyWhipT > 0 && skyWhipT < 1) ? Math.sin(skyWhipT * Math.PI) * 5 * h / 540 : 0;
+    const whipBlur = (skyWhipT > 0 && skyWhipT < 1) ? Math.sin(skyWhipT * Math.PI) * 4.5 * h / 540 : 0;
     const bgBlur = statsFocus * c.skyFocus * h / 540 + whipBlur;
-    if (bgBlur > 0.2) ctx.filter = `saturate(1.12) blur(${bgBlur.toFixed(1)}px)`;
-    else ctx.filter = 'saturate(1.12)';
+    const baseFilter = 'contrast(1.05) brightness(0.95) saturate(0.88)';
+    ctx.filter = bgBlur > 0.2 ? `${baseFilter} blur(${bgBlur.toFixed(1)}px)` : baseFilter;
 
-    const animCloud = (!c.skyBackdrop && typeof window !== 'undefined' && typeof window.tplRenderBackdropCloudFrame === 'function')
-      ? window.tplRenderBackdropCloudFrame({
-          cloudStyle: 'cumulus',
-          cloudMotion: 'billow',
-          cloudSpeed: 0.95 + (c.skyDrift || 0.18) * 1.4,
-          cloudScale: 1.05,
-          cloudOpacity: 0.86,
-          cloudTurbulence: 1.15,
-          cloudColor: '#cfdbe6'
-        }, seconds + skyWhipT * 3.8, Math.round(w), Math.round(h))
-      : null;
-
-    if (animCloud) {
-      const panY = Math.sin(skyWhipT * Math.PI) * h * 0.08;
-      ctx.drawImage(animCloud, -w * 0.04, -h * 0.04 + panY, w * 1.08, h * 1.08);
-    } else {
-      const skyUrl = c.skyBackdrop || '/assets/sky-drop/sky-clouds.webp';
-      const skyImg = loadImage(skyUrl);
+    if (c.skyBackdrop) {
+      const skyImg = loadImage(c.skyBackdrop);
       if (skyImg?.naturalWidth) {
         const tileH = w * (skyImg.naturalHeight / skyImg.naturalWidth);
-        const offY = ((skyScrollY % tileH) + tileH) % tileH;
+        const scrollY = h * (c.skyDrift * time * 0.12 + skyWhipT * 0.78);
+        const offY = ((scrollY % tileH) + tileH) % tileH;
         ctx.drawImage(skyImg, 0, offY - tileH, w, tileH);
         ctx.drawImage(skyImg, 0, offY, w, tileH);
       }
+    } else {
+      const layers = [
+        ['/assets/sky-drop/cloud-layer-back.webp',  0.012, 0.008, 0.45, 0.85],
+        ['/assets/sky-drop/cloud-layer-mid.webp',  0.026, 0.016, 0.72, 0.95],
+        ['/assets/sky-drop/cloud-layer-front.webp', 0.044, 0.024, 0.95, 0.88]
+      ];
+      for (const [idx, [url, sx, sy, whipMul, alpha]] of layers.entries()) {
+        const im = loadImage(url);
+        if (!im?.naturalWidth) continue;
+        const breathe = 1.04 + 0.025 * Math.sin(seconds * 0.35 + idx * 1.7);
+        const lw = w * breathe, lh = h * breathe;
+        const dx = (((seconds * sx * (0.7 + c.skyDrift * 2.2) + idx * 0.31) % 1) + 1) % 1;
+        const dy = (((seconds * sy + skyWhipT * whipMul) % 1) + 1) % 1;
+        ctx.save();
+        ctx.globalAlpha *= alpha;
+        for (const ox of [-lw, 0, lw]) {
+          for (const oy of [-lh, 0, lh]) {
+            const px = dx * lw + ox - (lw - w) * 0.5;
+            const py = dy * lh + oy - (lh - h) * 0.5;
+            if (px < w && px + lw > 0 && py < h && py + lh > 0) {
+              ctx.drawImage(im, px, py, lw, lh);
+            }
+          }
+        }
+        ctx.restore();
+      }
+    }
+    const grain = getSkyGrainPattern(ctx);
+    if (grain) {
+      ctx.save();
+      ctx.filter = 'none';
+      ctx.globalCompositeOperation = 'overlay';
+      ctx.fillStyle = grain;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
     }
     ctx.restore();
     if (c.skyGrid>0) {
@@ -4150,16 +4189,16 @@
     drawSkyParcelItem(ctx, w, h, c, seconds, time, 1, true);
     drawSkyParcelItem(ctx, w, h, c, seconds, time, 2, true);
 
-    // 4. Seated reader (wide settled shot 2.6s-3.7s -> snappy camera punch 3.7s-3.9s -> stays zoomed until 6.72s exit)
+    // 4. Seated reader (wide settled shot 2.6s-3.7s -> snappy camera punch 3.7s-3.9s -> stays zoomed until 6.74s exit)
     if (readerIn.p && readerOut.p<1) {
       const zoom = 1 + (c.skyZoom - 1) * punch;
       const size = h * c.skyReaderSize * zoom;
       const src = c.skyReader || '/assets/sky-drop/reader-neutral.webp';
       const asset = loadImage(src);
       const width = size * (asset?.naturalWidth / asset?.naturalHeight || 0.8087);
-      const readerCenterX = w * (c.skyReaderX - 0.045 * punch);
-      const readerCenterY = h * (c.skyReaderY + 0.095 * punch);
-      const combined = { x: readerIn.x + readerOut.x * 1.12, y: readerIn.y + readerOut.y * 1.12, dx: readerIn.dx + readerOut.dx, dy: readerIn.dy + readerOut.dy, soft: readerIn.p < 1 };
+      const readerCenterX = w * (c.skyReaderX - 0.015 * punch);
+      const readerCenterY = h * (c.skyReaderY - 0.03 * punch);
+      const combined = { x: readerIn.x + readerOut.x, y: readerIn.y + readerOut.y, dx: readerIn.dx + readerOut.dx, dy: readerIn.dy + readerOut.dy, soft: readerIn.p < 1 };
       ctx.save();
       ctx.translate(readerCenterX, readerCenterY);
       skyWhip(ctx,combined,layer=>{
@@ -4183,10 +4222,13 @@
         if (newspaperLogo) {
           const logo = loadImage(newspaperLogo);
           if (logo?.naturalWidth && logo.naturalHeight) {
-            const scale = size*.064 / Math.max(logo.naturalWidth, logo.naturalHeight);
+            const scale = size*.062 / Math.max(logo.naturalWidth, logo.naturalHeight);
             layer.save();
-            layer.translate((.437-.5)*width,(.325-.51)*size);
-            layer.rotate(-6*Math.PI/180);
+            layer.translate((.438-.5)*width,(.325-.50)*size);
+            layer.rotate(-6.3*Math.PI/180);
+            layer.transform(1, -0.02, 0.14, 0.96, 0, 0);
+            layer.globalCompositeOperation = 'multiply';
+            layer.globalAlpha *= 0.92;
             const logoWidth = logo.naturalWidth*scale;
             const logoHeight = logo.naturalHeight*scale;
             layer.drawImage(logo,-logoWidth/2,-logoHeight/2,logoWidth,logoHeight);
@@ -4195,22 +4237,23 @@
         }
         if (!c.skyReader) {
           layer.beginPath();
-          [[.33,.233],[.565,.208],[.595,.302],[.36,.312]].forEach(([x,y],i)=>{
-            const px=(x-.5)*width, py=(y-.51)*size;
+          [[.32,.225],[.575,.202],[.605,.308],[.35,.318]].forEach(([x,y],i)=>{
+            const px=(x-.5)*width, py=(y-.50)*size;
             if (i===0) layer.moveTo(px,py); else layer.lineTo(px,py);
           });
           layer.closePath();
           layer.clip();
         }
-        layer.translate((c.skyPaperX-.5-(c.skyReader?0:.144))*width,(c.skyPaperY-.51-(c.skyReader?0:.062))*size);
-        layer.rotate((c.skyPaperAngle+(c.skyReader?0:10))*Math.PI/180);
+        layer.translate((c.skyPaperX-.5-(c.skyReader?0:.135))*width,(c.skyPaperY-.50-(c.skyReader?0:.065))*size);
+        layer.rotate((c.skyPaperAngle+(c.skyReader?0:9.7))*Math.PI/180);
+        if (!c.skyReader) layer.transform(1, -0.02, 0.14, 0.96, 0, 0);
         const lines=c.skyPaperHeadline.split('|').map(line=>line.trim());
         const allWords = lines.map(l => l.split(/\s+/).filter(Boolean));
         const totalWords = allWords.reduce((a, b) => a + b.length, 0);
         const wordsToShow = Math.ceil(totalWords * paper.p);
-        const columnWidth=width*.217;
-        const headlineHeight=size*.074;
-        const fontSize=Math.min(size*c.skyPaperSize,headlineHeight/Math.max(1,lines.length)/1.12);
+        const columnWidth=width*.215;
+        const headlineHeight=size*.086;
+        const fontSize=Math.min(size*c.skyPaperSize*.86,headlineHeight/Math.max(1,lines.length)/1.12);
         layer.beginPath(); layer.rect(0,0,columnWidth,headlineHeight); layer.clip();
         skyWhip(layer,paper,ink=>{
           ink.fillStyle='#25201a'; ink.font='900 '+fontSize+'px Georgia, serif';
