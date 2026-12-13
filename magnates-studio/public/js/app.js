@@ -20218,6 +20218,23 @@ function createElementsEditor(initialId, draft) {
     }
     input.className = 'rg-input';
     input.value = value;
+    if (options.type === 'range') {
+      input.classList.add('rm-inspector-range');
+      input.setAttribute('aria-label', name);
+      const output = document.createElement('output');
+      output.className = 'rg-slider-val';
+      const updateValue = () => {
+        const current = input.valueAsNumber;
+        output.textContent = options.format?.(current) ?? String(current);
+        input.setAttribute('aria-valuetext', output.textContent);
+        input.style.setProperty('--rm-range-fill', `${100 * (current - options.min) / (options.max - options.min)}%`);
+      };
+      caption.style.display = 'flex';
+      caption.style.justifyContent = 'space-between';
+      caption.append(output);
+      input.addEventListener('input', updateValue);
+      updateValue();
+    }
     input.addEventListener('input', () => {
       const next = input.type === 'number' || input.type === 'range' ? input.valueAsNumber : input.value;
       if (Number.isNaN(next) || (input.type === 'number' && !input.validity.valid)) return;
@@ -20263,7 +20280,16 @@ function createElementsEditor(initialId, draft) {
     if (!active) return;
     const layer = active;
     const { clip, item } = layer;
-    const number = (host, key, label, min, max, step) => field(host, label, clip[key], value => { clip[key] = value; }, { type: 'number', min, max, step });
+    picker.value = item.id;
+    updatePickerPreview();
+    const format = {
+      x: value => `${value} px`, y: value => `${value} px`,
+      scale: value => `${Math.round(value * 100)}%`, opacity: value => `${Math.round(value * 100)}%`,
+      brightness: value => `${value}%`, contrast: value => `${value}%`
+    };
+    const number = (host, key, label, min, max, step) => field(host, label, clip[key], value => { clip[key] = value; }, {
+      type: 'range', min, max, step, format: format[key] || (value => `${value.toFixed(2)} s`)
+    });
     number(content, 'x', 'Horizontal position', -1920, 1920, 1);
     number(content, 'y', 'Vertical position', -1080, 1080, 1);
     number(content, 'scale', 'Scale', .05, 2, .01);
@@ -20284,7 +20310,7 @@ function createElementsEditor(initialId, draft) {
           if (numbers.every(Number.isFinite)) chart[key] = numbers;
         });
       }
-      field(motion, 'Draw duration', chart.drawDuration ?? 1.8, value => { chart.drawDuration = value; }, { type: 'number', min: .1, max: 10, step: .1 });
+      field(motion, 'Draw duration', chart.drawDuration ?? 1.8, value => { chart.drawDuration = value; }, { type: 'range', min: .1, max: 10, step: .1, format: value => `${value.toFixed(1)} s` });
       field(look, 'Accent color', chart.color || '#ffffff', value => { chart.color = value; }, { type: 'color' });
     } else if (item.cardStyle) {
       field(content, 'Quote', clip.quoteText, value => { clip.quoteText = value; });
@@ -20301,8 +20327,7 @@ function createElementsEditor(initialId, draft) {
     const scene = projectScenes[activeStoryboardSceneIndex];
     if (scene?.tplId === 'elements') scene.duration = duration;
   }
-  function addLayer() {
-    const item = itemFor(picker.value);
+  function makeLayer(item) {
     const clip = item.cardStyle ? makeQuoteCard(0, item.cardStyle) : { start: 0, duration: 6, x: 0, y: 0 };
     clip.scale = item.icon ? .2 : .8;
     if (layers.length) {
@@ -20311,14 +20336,34 @@ function createElementsEditor(initialId, draft) {
     }
     if (item.chartConfig) clip.chartConfig = structuredClone(item.chartConfig);
     Object.assign(clip, { filter: sceneFilter, opacity: 1, elementFadeIn: 0, elementFadeOut: 0, brightness: 100, contrast: 100 });
-    active = { item, clip, color: item.icon?.color, path: item.icon && new Path2D(item.icon.path), checked: false };
+    return { item, clip, color: item.icon?.color, path: item.icon && new Path2D(item.icon.path), checked: false };
+  }
+  function addLayer() {
+    active = makeLayer(itemFor(picker.value));
     layers.push(active);
     syncDuration();
     updateInspector();
     draw();
   }
-  picker.onchange = () => { find('[data-preview]').src = itemFor(picker.value).defaultImage; };
-  picker.onchange();
+  function updatePickerPreview() {
+    find('[data-preview]').src = itemFor(picker.value).defaultImage;
+  }
+  picker.onchange = () => {
+    const item = itemFor(picker.value);
+    if (!active) { addLayer(); return; }
+    if (item === active.item) return;
+    const replacement = makeLayer(item);
+    const { x, y, start, duration, filter, opacity, brightness, contrast, elementFadeIn, elementFadeOut } = active.clip;
+    Object.assign(replacement.clip, { x, y, start, duration, filter, opacity, brightness, contrast, elementFadeIn, elementFadeOut });
+    if (Boolean(item.icon) === Boolean(active.item.icon)) replacement.clip.scale = active.clip.scale;
+    replacement.checked = active.checked;
+    layers[layers.indexOf(active)] = replacement;
+    active = replacement;
+    updateInspector();
+    if (time < start || time >= start + duration) renderCustomizerFrameAtTime(start, { seek: true });
+    else draw();
+  };
+  updatePickerPreview();
   find('[data-add]').onclick = addLayer;
   find('[data-filter-apply]').onclick = () => {
     const scope = find('[data-scope]').value;
