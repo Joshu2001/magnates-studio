@@ -64,8 +64,10 @@
       // Topic pill & captions
       showTopicPill: true,
       topicPillText: '02 • THE $4B QUESTION',
+      showSpeakerBadges: true,
       showCaptions: true,
       captionText: 'THEY NEVER CHECKED THE LEDGER.',
+      captionHighlightMode: 'climax', // 'climax' | 'word'
       captionFontSize: 22,
       captionX: 0,
       captionY: 0,
@@ -75,13 +77,14 @@
       waveformBars: 44,
       waveformHeight: 34,
       waveformSensitivity: 1.0,
-      // Universal Stage Backdrop defaults (reuses studio flat-grid backdrop)
+      // Universal Stage Backdrop defaults (subtle neutral flat-grid like target)
       bgPreset: 'default',
       backdropStyle: 'solid_black',
       fxGrid: true,
       gridStyle: 'flat-grid',
-      gridColor: '#3b82f6',
-      gridOpacity: 0.28,
+      gridColor: '#94a3b8',
+      gridOpacity: 0.11,
+      gridThickness: 1,
       vignetteStrength: 0.35,
       editingEnabled: true,
       selectedObjectKey: null,
@@ -186,12 +189,13 @@
       .replace(/"/g, '&quot;');
   }
 
-  function buildCaptionHtml(text, progress, accentColor, textColor) {
+  function buildCaptionHtml(text, progress, accentColor, textColor, highlightMode) {
     const words = String(text || '').trim().split(/\s+/).filter(Boolean);
     if (!words.length) return '';
+    const climaxStart = Math.max(0, words.length - Math.min(2, Math.max(1, Math.floor(words.length / 2))));
     const activeWordIdx = Math.min(words.length - 1, Math.floor(Math.max(0, Math.min(0.999, progress)) * words.length));
     return words.map((w, idx) => {
-      const isCurrent = idx === activeWordIdx;
+      const isCurrent = highlightMode === 'word' ? idx === activeWordIdx : idx >= climaxStart;
       const color = isCurrent ? accentColor : textColor;
       const shadow = isCurrent ? `0 0 18px ${accentColor}88` : '0 2px 10px rgba(0,0,0,0.72)';
       return `<span style="color:${color}; text-shadow:${shadow}; transition:color 0.12s ease;">${escapeHtml(w)}</span>`;
@@ -437,8 +441,8 @@
       }
       cardWrap.appendChild(mediaInner);
 
-      // Clean Speaker Handle Pill (never collides with waveform)
-      if (spk.handle && shapeInfo.clip === '') {
+      // Clean Speaker Handle Pill (optional, never collides with waveform)
+      if (cfg.showSpeakerBadges !== false && spk.handle && shapeInfo.clip === '') {
         const badge = document.createElement('div');
         badge.style.cssText = `
           position: absolute;
@@ -478,9 +482,8 @@
           opacity: ${isActive ? 1 : 0};
           transition: opacity 0.25s ease;
           cursor: ${isModalStage ? 'pointer' : 'default'};
-          background: ${isActive ? 'rgba(9, 10, 18, 0.55)' : 'transparent'};
-          border-radius: 999px;
-          padding: 3px 10px;
+          border-radius: 8px;
+          padding: 2px 6px;
           outline: ${waveSelected ? '2px solid #9B6BFF' : 'none'};
         `;
         waveWrap.innerHTML = buildWaveformMarkup(cfg, accent, isActive, 0.8);
@@ -515,7 +518,7 @@
         cursor: ${isModalStage ? 'grab' : 'default'};
         max-width: 92%;
       `;
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, accent, theme.textColor);
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, accent, theme.textColor, cfg.captionHighlightMode || 'climax');
       bottomZone.appendChild(cap);
     }
     viewport.appendChild(bottomZone);
@@ -727,12 +730,12 @@
       });
     });
 
-    // Update word-by-word caption highlight
+    // Update caption highlight
     const cap = root.querySelector('#pss-captions');
     if (cap && cfg.showCaptions && !cap.isContentEditable) {
       const dur = Math.max(0.5, Number(cfg.duration) || 6.0);
       const progress = (t % dur) / dur;
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, accent, theme.textColor);
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, accent, theme.textColor, cfg.captionHighlightMode || 'climax');
     }
   }
 
@@ -815,12 +818,25 @@
         <input type="text" id="pss-caption-text" value="${escapeHtml(cfg.captionText)}"
           style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:7px 9px; color:#f8fafc; font-size:12px;" />
       </div>
-      <div>
-        <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
-          <span>Caption Size</span><span>${cfg.captionFontSize || 22}px</span>
-        </label>
-        <input type="range" id="pss-caption-size" min="14" max="36" step="1" value="${cfg.captionFontSize || 22}" style="width:100%;" />
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Caption Size</span><span>${cfg.captionFontSize || 22}px</span>
+          </label>
+          <input type="range" id="pss-caption-size" min="14" max="36" step="1" value="${cfg.captionFontSize || 22}" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Highlight Style</label>
+          <select id="pss-caption-highlight" style="width:100%; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:6px; color:#f8fafc; font-size:12px;">
+            <option value="climax" ${(cfg.captionHighlightMode || 'climax') === 'climax' ? 'selected' : ''}>Climax Phrase</option>
+            <option value="word" ${cfg.captionHighlightMode === 'word' ? 'selected' : ''}>Word-by-Word</option>
+          </select>
+        </div>
       </div>
+      <label style="font-size:11px; color:#a89ec4; display:flex; align-items:center; gap:6px;">
+        <input type="checkbox" id="pss-show-badges" ${cfg.showSpeakerBadges !== false ? 'checked' : ''} />
+        Show Speaker Name Badges
+      </label>
     `;
 
     const motionBody = `
@@ -909,6 +925,24 @@
           <input type="range" id="pss-glow-intensity" min="0" max="1" step="0.05" value="${cfg.glowIntensity ?? 0.45}" style="width:100%;" />
         </div>
       </div>
+      <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; align-items:end;">
+        <div>
+          <label style="display:block; font-size:11px; color:#a89ec4; margin-bottom:4px;">Grid Color</label>
+          <input type="color" id="pss-grid-color" value="${cfg.gridColor || '#94a3b8'}" style="width:100%; height:26px; border:none; background:none; cursor:pointer;" />
+        </div>
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Grid Opacity</span><span>${Math.round((cfg.gridOpacity ?? 0.11) * 100)}%</span>
+          </label>
+          <input type="range" id="pss-grid-opacity" min="0" max="0.6" step="0.02" value="${cfg.gridOpacity ?? 0.11}" style="width:100%;" />
+        </div>
+        <div>
+          <label style="display:flex; justify-content:space-between; font-size:11px; color:#a89ec4; margin-bottom:4px;">
+            <span>Grid Line</span><span>${cfg.gridThickness ?? 1}px</span>
+          </label>
+          <input type="range" id="pss-grid-thickness" min="0.5" max="4" step="0.5" value="${cfg.gridThickness ?? 1}" style="width:100%;" />
+        </div>
+      </div>
     `;
 
     const effectsBody = `
@@ -967,6 +1001,8 @@
     bind('#pss-show-captions', 'onchange', (e) => commitData({ showCaptions: e.target.checked }));
     bind('#pss-caption-text', 'oninput', (e) => commitData({ captionText: e.target.value }));
     bind('#pss-caption-size', 'oninput', (e) => commitData({ captionFontSize: Number(e.target.value) }));
+    bind('#pss-caption-highlight', 'onchange', (e) => commitData({ captionHighlightMode: e.target.value }));
+    bind('#pss-show-badges', 'onchange', (e) => commitData({ showSpeakerBadges: e.target.checked }));
 
     bind('#pss-portrait-motion', 'onchange', (e) => commitData({ portraitMotion: e.target.value }));
     bind('#pss-switch-interval', 'onchange', (e) => commitData({ switchIntervalSec: Number(e.target.value) || 3.0 }));
@@ -983,6 +1019,9 @@
     bind('#pss-border-radius', 'oninput', (e) => commitData({ borderRadius: Number(e.target.value) }));
     bind('#pss-inactive-dim', 'oninput', (e) => commitData({ inactiveDim: Number(e.target.value) }));
     bind('#pss-glow-intensity', 'oninput', (e) => commitData({ glowIntensity: Number(e.target.value) }));
+    bind('#pss-grid-color', 'oninput', (e) => commitData({ fxGrid: true, gridColor: e.target.value }));
+    bind('#pss-grid-opacity', 'oninput', (e) => commitData({ fxGrid: true, gridOpacity: Number(e.target.value) }));
+    bind('#pss-grid-thickness', 'oninput', (e) => commitData({ fxGrid: true, gridThickness: Number(e.target.value) }));
 
     bind('#pss-show-wave', 'onchange', (e) => commitData({ showWaveform: e.target.checked }));
     bind('#pss-wave-style', 'onchange', (e) => commitData({ waveformStyle: e.target.value }));
