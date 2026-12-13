@@ -167,6 +167,9 @@
       duration: 8.0,
       scrubSpeed: 1.0,
       dwellRatio: 0.45,
+      bgZoomAmount: 0.06,
+      showParticles: true,
+      showFloorReflections: true,
       editingEnabled: true,
       selectedObjectKey: null,
       milestones: [
@@ -274,16 +277,19 @@
     return slot + easeInOutCubic(clamp(moveT, 0, 1));
   }
 
-  function getTrackPoint(w, h, u, tiltDeg, isVertical) {
+  function getTrackPoint(w, h, u, tiltDeg, isVertical, camPanU, zoomScale) {
     // u in [0, 1] along the 3D-angled horizontal timeline track edge-to-edge
+    const pan = Number(camPanU) || 0;
+    const zoom = Number(zoomScale) || 1.0;
+    const shiftedU = 0.5 + (u + pan - 0.5) * zoom;
     const xStart = isVertical ? w * 0.04 : 0;
     const xEnd = isVertical ? w * 0.96 : w;
-    const x = xStart + (xEnd - xStart) * u;
+    const x = xStart + (xEnd - xStart) * shiftedU;
     const centerY = isVertical ? h * 0.65 : h * 0.655;
-    const rad = (Number(tiltDeg) || 10.8) * (Math.PI / 180);
-    const dy = (u - 0.5) * (xEnd - xStart) * Math.tan(rad) * 0.96;
-    const y = centerY + dy;
-    const perspScale = 0.76 + 0.42 * u;
+    const rad = (Number(tiltDeg) || 11.4) * (Math.PI / 180);
+    const dy = (shiftedU - 0.5) * (xEnd - xStart) * Math.tan(rad) * 0.96;
+    const y = centerY + dy * zoom;
+    const perspScale = (0.76 + 0.42 * u) * zoom;
     return { x, y, perspScale };
   }
 
@@ -293,7 +299,7 @@
     return Array.from({ length: n }, (_, idx) => 0.12 + Math.pow(idx / (n - 1), 1.18) * 0.72);
   }
 
-  function renderCanvasLayer(canvas, cfg, activeFloatIdx) {
+  function renderCanvasLayer(canvas, cfg, activeFloatIdx, animTime) {
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const dpr = Math.min(2, window.devicePixelRatio || 1);
@@ -312,23 +318,29 @@
     const glowMul = clamp(Number(cfg.glowIntensity) || 1.0, 0, 2.5);
     const cPrimary = cfg.primaryGlowColor || '#38bdf8';
     const cSecondary = cfg.secondaryGlowColor || '#f59e0b';
+    const tSec = Number(animTime) || 0;
+    const zoomAmt = clamp(Number(cfg.bgZoomAmount) != null ? Number(cfg.bgZoomAmount) : 0.06, 0, 0.25);
+    const zoomScale = 1.0 + zoomAmt * (0.5 - 0.5 * Math.cos(tSec * 0.75));
 
-    // 1. Deep obsidian radial background
+    // 1. Deep obsidian radial background with subtle slow breathing zoom
     ctx.fillStyle = cfg.bgColor || '#060a11';
     ctx.fillRect(0, 0, w, h);
 
-    const bgGrad = ctx.createRadialGradient(w * 0.48, h * 0.42, w * 0.04, w * 0.48, h * 0.46, w * 0.65);
-    bgGrad.addColorStop(0, hexToRgba(cfg.bgGlowColor || '#0f233a', clamp(cfg.bgGlowOpacity, 0, 1) * 0.9));
-    bgGrad.addColorStop(0.55, hexToRgba(cfg.bgGlowColor || '#0f233a', clamp(cfg.bgGlowOpacity, 0, 1) * 0.28));
+    const bgGrad = ctx.createRadialGradient(
+      w * 0.48, h * 0.42, w * 0.04 * zoomScale,
+      w * 0.48, h * 0.46, w * 0.68 * zoomScale
+    );
+    bgGrad.addColorStop(0, hexToRgba(cfg.bgGlowColor || '#0f233a', clamp(cfg.bgGlowOpacity, 0, 1) * 0.92));
+    bgGrad.addColorStop(0.55, hexToRgba(cfg.bgGlowColor || '#0f233a', clamp(cfg.bgGlowOpacity, 0, 1) * 0.30));
     bgGrad.addColorStop(1, 'rgba(0,0,0,0)');
     ctx.fillStyle = bgGrad;
     ctx.fillRect(0, 0, w, h);
 
-    // 2. Perspective 3D Floor Grid
+    // 2. Perspective 3D Floor Grid (slowly zooming in depth)
     if (cfg.showGrid !== false) {
       const horizonY = h * 0.46;
       const vpX = w * 0.44;
-      const gOpacity = clamp(Number(cfg.gridOpacity) || 0.16, 0, 0.6);
+      const gOpacity = clamp(Number(cfg.gridOpacity) || 0.22, 0, 0.6);
       const gColor = cfg.gridColor || '#7ea8d8';
 
       ctx.save();
@@ -336,10 +348,16 @@
       ctx.rect(0, horizonY, w, h - horizonY);
       ctx.clip();
 
-      // Radial grid lines from vanishing point
+      // Atmospheric horizon mist for stronger 3D depth separation
+      const mist = ctx.createLinearGradient(0, horizonY, 0, horizonY + h * 0.14);
+      mist.addColorStop(0, hexToRgba(cfg.bgGlowColor || '#0f233a', 0.35));
+      mist.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = mist;
+      ctx.fillRect(0, horizonY, w, h * 0.14);
+
       const numRays = 20;
       for (let i = -numRays; i <= numRays; i++) {
-        const bx = vpX + i * (w * 0.14);
+        const bx = vpX + i * (w * 0.14) * zoomScale;
         const grad = ctx.createLinearGradient(vpX, horizonY, bx, h);
         grad.addColorStop(0, hexToRgba(gColor, 0));
         grad.addColorStop(0.25, hexToRgba(gColor, gOpacity * 0.45));
@@ -352,12 +370,13 @@
         ctx.stroke();
       }
 
-      // Horizontal perspective rings
       const rows = 11;
+      const rowPhase = (tSec * 0.12) % 1;
       for (let r = 1; r <= rows; r++) {
-        const p = Math.pow(r / rows, 1.85);
+        const p = Math.pow((r + rowPhase * 0.35) / rows, 1.85);
+        if (p > 1.05) continue;
         const ry = horizonY + p * (h - horizonY);
-        ctx.strokeStyle = hexToRgba(gColor, gOpacity * (0.15 + 0.8 * p));
+        ctx.strokeStyle = hexToRgba(gColor, gOpacity * (0.14 + 0.82 * p));
         ctx.lineWidth = 1;
         ctx.beginPath();
         ctx.moveTo(0, ry);
@@ -367,7 +386,24 @@
       ctx.restore();
     }
 
-    // 3. Timeline Track Baseline & Ruler Ticks
+    // Floating 3D atmospheric dust particles
+    if (cfg.showParticles !== false) {
+      ctx.save();
+      for (let i = 0; i < 22; i++) {
+        const seed = i * 137.508;
+        const px = ((seed * 19.3 + tSec * (8 + (i % 5) * 3)) % (w + 40)) - 20;
+        const py = ((seed * 7.7 + Math.sin(tSec * 0.6 + i) * 18) % (h * 0.72)) + h * 0.08;
+        const pr = 0.8 + (i % 3) * 0.65;
+        const pAlpha = 0.14 + 0.22 * (0.5 + 0.5 * Math.sin(tSec * 1.4 + i));
+        ctx.fillStyle = hexToRgba(i % 4 === 0 ? cSecondary : cPrimary, pAlpha);
+        ctx.beginPath();
+        ctx.arc(px, py, pr, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
+    // 3. Timeline Track Baseline & Ruler Ticks with gentle camera pan so edge cards never clip
     const n = cfg.milestones.length;
     const msUs = getMilestoneUs(n);
 
@@ -375,12 +411,12 @@
     const activeIdxCeil = Math.min(n - 1, activeIdxFloor + 1);
     const frac = activeFloatIdx - activeIdxFloor;
     const playheadU = msUs[activeIdxFloor] + (msUs[activeIdxCeil] - msUs[activeIdxFloor]) * frac;
+    const camPanU = (0.50 - playheadU) * 0.24;
 
-    const pStart = getTrackPoint(w, h, 0.0, cfg.trackTiltDeg, isVertical);
-    const pEnd = getTrackPoint(w, h, 1.0, cfg.trackTiltDeg, isVertical);
-    const pPlay = getTrackPoint(w, h, playheadU, cfg.trackTiltDeg, isVertical);
+    const pStart = getTrackPoint(w, h, -0.15, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
+    const pEnd = getTrackPoint(w, h, 1.15, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
+    const pPlay = getTrackPoint(w, h, playheadU, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
 
-    // Subtle track base line
     ctx.save();
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
     ctx.lineWidth = 1.6;
@@ -389,12 +425,11 @@
     ctx.lineTo(pEnd.x, pEnd.y);
     ctx.stroke();
 
-    // Ruler ticks along the track
     if (cfg.showRulerTicks !== false) {
-      const tickCount = isVertical ? 64 : 120;
+      const tickCount = isVertical ? 64 : 130;
       for (let i = 0; i <= tickCount; i++) {
-        const u = i / tickCount;
-        const pt = getTrackPoint(w, h, u, cfg.trackTiltDeg, isVertical);
+        const u = -0.08 + (i / tickCount) * 1.16;
+        const pt = getTrackPoint(w, h, u, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
         const dist = Math.abs(u - playheadU);
         const nearBoost = Math.max(0, 1 - dist / 0.16);
         const isMajor = i % 5 === 0;
@@ -408,12 +443,11 @@
       }
     }
 
-    // 4. Dual-Tone Track Glow Beam (Cyan left -> Playhead -> Amber right)
+    // 4. Dual-Tone Track Glow Beam
     if (glowMul > 0.02) {
       ctx.globalCompositeOperation = 'lighter';
-      // Left cyan beam
-      const leftStartU = Math.max(0, playheadU - 0.30);
-      const pLeftGlow = getTrackPoint(w, h, leftStartU, cfg.trackTiltDeg, isVertical);
+      const leftStartU = playheadU - 0.32;
+      const pLeftGlow = getTrackPoint(w, h, leftStartU, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
       const cyanBeam = ctx.createLinearGradient(pLeftGlow.x, pLeftGlow.y, pPlay.x, pPlay.y);
       cyanBeam.addColorStop(0, 'rgba(0,0,0,0)');
       cyanBeam.addColorStop(0.5, hexToRgba(cPrimary, 0.55 * glowMul));
@@ -425,9 +459,8 @@
       ctx.lineTo(pPlay.x, pPlay.y);
       ctx.stroke();
 
-      // Right amber beam
-      const rightEndU = Math.min(1, playheadU + 0.32);
-      const pRightGlow = getTrackPoint(w, h, rightEndU, cfg.trackTiltDeg, isVertical);
+      const rightEndU = playheadU + 0.32;
+      const pRightGlow = getTrackPoint(w, h, rightEndU, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
       const amberBeam = ctx.createLinearGradient(pPlay.x, pPlay.y, pRightGlow.x, pRightGlow.y);
       amberBeam.addColorStop(0, hexToRgba(cSecondary, 0.98 * glowMul));
       amberBeam.addColorStop(0.48, hexToRgba(cSecondary, 0.50 * glowMul));
@@ -439,15 +472,25 @@
       ctx.lineTo(pRightGlow.x, pRightGlow.y);
       ctx.stroke();
 
-      // Floor reflection bloom under active playhead (soft radial, no hard oval)
-      const floorBloom = ctx.createRadialGradient(pPlay.x, pPlay.y + 14, 2, pPlay.x, pPlay.y + 14, 150);
-      floorBloom.addColorStop(0, hexToRgba(cPrimary, 0.28 * glowMul));
-      floorBloom.addColorStop(0.38, hexToRgba(cSecondary, 0.12 * glowMul));
+      const floorBloom = ctx.createRadialGradient(pPlay.x, pPlay.y + 18, 2, pPlay.x, pPlay.y + 18, 165);
+      floorBloom.addColorStop(0, hexToRgba(cPrimary, 0.32 * glowMul));
+      floorBloom.addColorStop(0.38, hexToRgba(cSecondary, 0.14 * glowMul));
       floorBloom.addColorStop(1, 'rgba(0,0,0,0)');
       ctx.fillStyle = floorBloom;
-      ctx.fillRect(pPlay.x - 160, pPlay.y - 60, 320, 200);
+      ctx.fillRect(pPlay.x - 180, pPlay.y - 60, 360, 220);
 
-      // Vertical playhead light beam shooting up to active card
+      // Glossy floor light-streak reflection directly under active playhead
+      if (cfg.showFloorReflections !== false) {
+        const streakGrad = ctx.createLinearGradient(pPlay.x, pPlay.y + 6, pPlay.x, pPlay.y + 115);
+        streakGrad.addColorStop(0, hexToRgba(cPrimary, 0.34 * glowMul));
+        streakGrad.addColorStop(0.5, hexToRgba(cSecondary, 0.12 * glowMul));
+        streakGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = streakGrad;
+        ctx.beginPath();
+        ctx.ellipse(pPlay.x, pPlay.y + 62, 22, 54, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
       const beamTopY = pPlay.y - (isVertical ? 64 : 74);
       const vBeam = ctx.createLinearGradient(pPlay.x, pPlay.y, pPlay.x, beamTopY);
       vBeam.addColorStop(0, hexToRgba('#ffffff', 0.9 * glowMul));
@@ -463,15 +506,14 @@
       ctx.globalCompositeOperation = 'source-over';
     }
 
-    // 5. Milestone Nodes & Stem Lines on the Track
+    // 5. Milestone Nodes, Stem Lines & Glossy Floor Reflections
     cfg.milestones.forEach((ms, idx) => {
       const u = msUs[idx];
-      const pt = getTrackPoint(w, h, u, cfg.trackTiltDeg, isVertical);
+      const pt = getTrackPoint(w, h, u, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
       const dist = Math.abs(idx - activeFloatIdx);
       const isFocused = dist < 0.35;
       const stemH = isFocused ? (isVertical ? 52 : 56) : (56 * pt.perspScale);
 
-      // Stem line from node up to card
       ctx.strokeStyle = isFocused
         ? hexToRgba(cPrimary, 0.75)
         : 'rgba(148, 163, 184, 0.38)';
@@ -481,7 +523,6 @@
       ctx.lineTo(pt.x, pt.y - stemH);
       ctx.stroke();
 
-      // Node glow dot
       const nodeColor = isFocused ? '#ffffff' : (ms.dotColor || cPrimary);
       const glowR = isFocused ? 22 : 13;
       const nGlow = ctx.createRadialGradient(pt.x, pt.y, 1, pt.x, pt.y, glowR);
@@ -498,8 +539,8 @@
       ctx.arc(pt.x, pt.y, isFocused ? 5.2 : 3.2, 0, Math.PI * 2);
       ctx.fill();
 
-      // Year label below track
       const yrFontSize = Math.round((isFocused ? 27 : 19) * pt.perspScale * (isVertical ? 0.85 : 1));
+      const yrY = pt.y + (isFocused ? 25 : 20);
       ctx.font = `800 ${yrFontSize}px ${cfg.fontFamily || 'Inter, sans-serif'}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'top';
@@ -511,8 +552,19 @@
         ctx.shadowBlur = 0;
         ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
       }
-      ctx.fillText(ms.year || '', pt.x, pt.y + (isFocused ? 25 : 20));
+      ctx.fillText(ms.year || '', pt.x, yrY);
       ctx.shadowBlur = 0;
+
+      // Mirrored glossy floor reflection of the year label
+      if (cfg.showFloorReflections !== false) {
+        ctx.save();
+        ctx.translate(pt.x, yrY + yrFontSize * 1.38);
+        ctx.scale(1, -0.52);
+        ctx.globalAlpha = isFocused ? 0.24 : 0.13;
+        ctx.fillStyle = isFocused ? cPrimary : '#94a3b8';
+        ctx.fillText(ms.year || '', 0, 0);
+        ctx.restore();
+      }
     });
 
     // 6. Active Playhead Reticle Bracket [ ]
@@ -521,20 +573,16 @@
       const arm = 5;
       ctx.strokeStyle = 'rgba(224, 242, 254, 0.88)';
       ctx.lineWidth = 1.5;
-      // Top-left
       ctx.beginPath();
       ctx.moveTo(pPlay.x - rSize, pPlay.y - rSize + arm);
       ctx.lineTo(pPlay.x - rSize, pPlay.y - rSize);
       ctx.lineTo(pPlay.x - rSize + arm, pPlay.y - rSize);
-      // Top-right
       ctx.moveTo(pPlay.x + rSize - arm, pPlay.y - rSize);
       ctx.lineTo(pPlay.x + rSize, pPlay.y - rSize);
       ctx.lineTo(pPlay.x + rSize, pPlay.y - rSize + arm);
-      // Bottom-left
       ctx.moveTo(pPlay.x - rSize, pPlay.y + rSize - arm);
       ctx.lineTo(pPlay.x - rSize, pPlay.y + rSize);
       ctx.lineTo(pPlay.x - rSize + arm, pPlay.y + rSize);
-      // Bottom-right
       ctx.moveTo(pPlay.x + rSize - arm, pPlay.y + rSize);
       ctx.lineTo(pPlay.x + rSize, pPlay.y + rSize);
       ctx.lineTo(pPlay.x + rSize, pPlay.y + rSize - arm);
@@ -542,7 +590,7 @@
     }
 
     // 7. Cinematic Vignette
-    const vig = clamp(Number(cfg.vignetteStrength) || 0.58, 0, 1);
+    const vig = clamp(Number(cfg.vignetteStrength) || 0.56, 0, 1);
     if (vig > 0.01) {
       const vigGrad = ctx.createRadialGradient(w * 0.5, h * 0.48, w * 0.25, w * 0.5, h * 0.5, w * 0.72);
       vigGrad.addColorStop(0, 'rgba(0,0,0,0)');
@@ -552,12 +600,12 @@
     }
 
     ctx.restore();
-    return { w, h, msUs, isVertical };
+    return { w, h, msUs, isVertical, camPanU, zoomScale };
   }
 
   function updateDomCards(stageRoot, cfg, activeFloatIdx, metrics) {
     if (!stageRoot || !metrics) return;
-    const { w, h, msUs, isVertical } = metrics;
+    const { w, h, msUs, isVertical, camPanU, zoomScale } = metrics;
     const cardsLayer = stageRoot.querySelector('.ct-cards-layer');
     if (!cardsLayer) return;
 
@@ -573,7 +621,7 @@
       if (!cardEl) return;
 
       const u = msUs[idx];
-      const pt = getTrackPoint(w, h, u, cfg.trackTiltDeg, isVertical);
+      const pt = getTrackPoint(w, h, u, cfg.trackTiltDeg, isVertical, camPanU, zoomScale);
       const dist = Math.abs(idx - activeFloatIdx);
       const focusWeight = clamp(1 - dist * 1.15, 0, 1); // 1 when active, 0 when inactive
 
@@ -584,7 +632,7 @@
       const ch = baseH * pt.perspScale * cardScale;
 
       const stemH = focusWeight > 0.5 ? (isVertical ? 52 : 56) : (56 * pt.perspScale);
-      const left = pt.x - cw * 0.5;
+      const left = clamp(pt.x - cw * 0.5, 14, Math.max(14, w - cw - 14));
       const top = pt.y - stemH - ch;
 
       const blurPx = (1 - focusWeight) * dofMax * (dist > 1.2 ? 1.0 : 0.45);
@@ -665,17 +713,48 @@
               if (fileInput) fileInput.click();
             },
             onColorChange: (hex) => {
-              if (typeof window.tplUpdateContextualData === 'function') {
+              if (typeof window.tplSetContextualData === 'function') {
                 const live = mergeConfig(window.tplGetContextualData(TEMPLATE_ID));
                 live.primaryGlowColor = hex;
                 live.yearColor = hex;
-                window.tplUpdateContextualData(TEMPLATE_ID, live);
+                window.tplSetContextualData(TEMPLATE_ID, live);
               }
             }
           });
         }
       });
     });
+  }
+
+  let livePreviewRafId = null;
+  let lastExternalStepMs = 0;
+
+  function startLivePreviewLoop(stage) {
+    if (livePreviewRafId) {
+      cancelAnimationFrame(livePreviewRafId);
+      livePreviewRafId = null;
+    }
+    const startMs = performance.now();
+    function tick(now) {
+      const root = stage && stage.querySelector('#ct-stage-root');
+      if (!root || !document.body.contains(root)) {
+        livePreviewRafId = null;
+        return;
+      }
+      // Yield to external timeline playback if it stepped within the last 120ms
+      if (now - lastExternalStepMs > 120) {
+        const liveCfg = (typeof window.tplGetContextualData === 'function')
+          ? mergeConfig(window.tplGetContextualData(TEMPLATE_ID))
+          : (root.__ctConfig || getDefaultConfig());
+        const elapsedSec = (now - startMs) / 1000;
+        const activeFloatIdx = computeActiveFloatIndex(liveCfg, elapsedSec);
+        const canvas = root.querySelector('.ct-bg-canvas');
+        const metrics = renderCanvasLayer(canvas, liveCfg, activeFloatIdx, elapsedSec);
+        updateDomCards(root, liveCfg, activeFloatIdx, metrics);
+      }
+      livePreviewRafId = requestAnimationFrame(tick);
+    }
+    livePreviewRafId = requestAnimationFrame(tick);
   }
 
   function tplMountChronicleTimelineStage(stage, rawData) {
@@ -754,7 +833,11 @@
     stage.appendChild(root);
 
     bindToolbarSelection(root, cfg);
-    stepChronicleTimelineAnimation(stage, TEMPLATE_ID, 4.1, cfg);
+    root.__ctConfig = cfg;
+    const activeFloatIdx = computeActiveFloatIndex(cfg, 4.1);
+    const metrics = renderCanvasLayer(canvas, cfg, activeFloatIdx, 0);
+    updateDomCards(root, cfg, activeFloatIdx, metrics);
+    startLivePreviewLoop(stage);
   }
 
   function stepChronicleTimelineAnimation(stage, tplId, localSceneT, rawData) {
@@ -764,10 +847,12 @@
       tplMountChronicleTimelineStage(stage, rawData);
       return;
     }
+    lastExternalStepMs = performance.now();
     const cfg = mergeConfig(rawData);
+    root.__ctConfig = cfg;
     const canvas = root.querySelector('.ct-bg-canvas');
     const activeFloatIdx = computeActiveFloatIndex(cfg, localSceneT);
-    const metrics = renderCanvasLayer(canvas, cfg, activeFloatIdx);
+    const metrics = renderCanvasLayer(canvas, cfg, activeFloatIdx, localSceneT);
     updateDomCards(root, cfg, activeFloatIdx, metrics);
   }
 
@@ -784,19 +869,38 @@
 
     function commitData(patch, opts) {
       const next = Object.assign(getLiveData(), patch || {});
-      if (typeof window.tplUpdateContextualData === 'function') {
-        window.tplUpdateContextualData(TEMPLATE_ID, next);
+      if (typeof window.tplSetContextualData === 'function') {
+        window.tplSetContextualData(TEMPLATE_ID, next);
       }
+      // Sync visible controls in-place (even if shell moved inspector into panes.content)
+      const rootScope = container.closest('.rg-inspector-shell') || document;
+      const syncVal = (sel, val) => {
+        const el = rootScope.querySelector(sel);
+        if (el && val !== undefined) el.value = val;
+      };
+      syncVal('#ct-glow-primary', next.primaryGlowColor);
+      syncVal('#ct-glow-secondary', next.secondaryGlowColor);
+      syncVal('#ct-bg-color', next.bgColor);
+      syncVal('#ct-grid-color', next.gridColor);
+      syncVal('#ct-card-bg', next.cardBgColor);
+      syncVal('#ct-headline-color', next.headlineColor);
+
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
         if (opts && opts.remount) {
           tplMountChronicleTimelineStage(stage, next);
         } else {
           const previewT = next.motionMode === 'focus-milestone' ? 0 : 4.1;
-          stepChronicleTimelineAnimation(stage, TEMPLATE_ID, previewT, next);
+          const root = stage.querySelector('#ct-stage-root');
+          if (root) {
+            const canvas = root.querySelector('.ct-bg-canvas');
+            const activeFloatIdx = computeActiveFloatIndex(next, previewT);
+            const metrics = renderCanvasLayer(canvas, next, activeFloatIdx, previewT);
+            updateDomCards(root, next, activeFloatIdx, metrics);
+          }
         }
       }
-      if (opts && opts.rebuildInspector) {
+      if (opts && opts.rebuildInspector && container.isConnected && container.querySelector('#ct-theme')) {
         tplBuildChronicleTimelineInspector(container, next);
       }
     }
