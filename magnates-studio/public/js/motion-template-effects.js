@@ -202,8 +202,8 @@
     if (host && getComputedStyle(host).position === 'static') host.style.position='relative';
     const launcher = document.createElement('button');
     launcher.type='button';
-    launcher.className='rg-ctx-tool-btn editorial-framing-launcher';
-    launcher.textContent='◎';
+    launcher.className='editorial-framing-launcher';
+    launcher.innerHTML='<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Framing</span>';
     launcher.title='Framing tools';
     launcher.setAttribute('aria-label',launcher.title);
     const panel=document.createElement('div');
@@ -376,8 +376,8 @@
   if (previewStage) {
     const fallback = document.createElement('button');
     fallback.type = 'button';
-    fallback.className = 'rg-ctx-tool-btn editorial-framing-launcher';
-    fallback.textContent = '◎';
+    fallback.className = 'editorial-framing-launcher';
+    fallback.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5" fill="currentColor"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg><span>Framing</span>';
     fallback.title = 'Framing tools';
     fallback.setAttribute('aria-label', fallback.title);
     fallback.hidden = true;

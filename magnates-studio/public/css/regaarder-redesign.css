@@ -1033,6 +1033,40 @@
   color: #f8fafc;
 }
 
+.editorial-framing-launcher {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  z-index: 25;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: rgba(17, 19, 28, 0.88);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #f8fafc;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
+}
+.editorial-framing-launcher[hidden] {
+  display: none !important;
+}
+.editorial-framing-launcher svg {
+  color: #c084fc;
+  flex-shrink: 0;
+}
+.editorial-framing-launcher:hover {
+  background: rgba(30, 32, 48, 0.95);
+  border-color: rgba(192, 132, 252, 0.55);
+  transform: translateY(-1px);
+}
+
 /* KEEP THE HOVER PLAYER HUD OVER THE PREVIEW STAGE */
 #magnates-bp-player-hud,
 #tpl-modal-player-hud,
