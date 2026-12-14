@@ -1555,6 +1555,7 @@
       '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;"' +
       (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '"' : ' hidden') + '>' +
       sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
+      '<div id="ts-paper-motion-preview"></div>' +
       range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
       range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
       range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +
@@ -1708,6 +1709,123 @@
     bindSel('#ts-paper-motion','paperMotion');
     bindRange('#ts-paper-speed','paperMotionSpeed',''); bindRange('#ts-paper-strength','paperMotionStrength','');
     bindRange('#ts-paper-delay','paperMotionDelay',''); bindRange('#ts-paper-duration','paperMotionDuration','');
+    const motionPreview = $('#ts-paper-motion-preview');
+    if (motionPreview && typeof window.tplMountInspectorSample === 'function') {
+      window.tplMountInspectorSample(motionPreview, function (ctx, w, h, progress) {
+        const cur = normalizeConfig(typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : d);
+        const bg = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.05, w * 0.5, h * 0.5, w * 0.78);
+        bg.addColorStop(0, '#111526');
+        bg.addColorStop(1, '#06070d');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, w, h);
+        ctx.save();
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.07)';
+        ctx.lineWidth = 1;
+        const step = Math.max(24, Math.round(w / 24));
+        for (let gx = step; gx < w; gx += step) { ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, h); ctx.stroke(); }
+        for (let gy = step; gy < h; gy += step) { ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(w, gy); ctx.stroke(); }
+        ctx.restore();
+
+        const pose = paperPose(cur, progress * cur.duration);
+        const [mx, my, mr] = sheetMotion(['hover', 'tumble', 'descend'].includes(pose.mode) ? pose.mode : 'still', pose.clock);
+        const pw = w * 0.24, ph = h * 0.56;
+        const cx = w * 0.5 + mx * w * 0.14;
+        const cy = h * 0.5 + my * h * 0.18;
+
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(mr * 0.28 * (pose.mode === 'still' || pose.mode === 'static' ? 0 : Math.max(0.25, pose.strength)));
+        if (pose.mode === 'tumble') {
+          ctx.scale(1, 0.72 + 0.28 * Math.cos(pose.clock * 1.4));
+        }
+
+        ctx.strokeStyle = '#a78bfa';
+        ctx.fillStyle = 'rgba(167, 139, 250, 0.08)';
+        ctx.lineWidth = 2;
+
+        if (pose.mode === 'unroll') {
+          const topY = -ph * 0.5;
+          const visibleH = ph * (1 - 0.68 * pose.remaining * clamp01(pose.strength));
+          ctx.beginPath();
+          ctx.rect(-pw * 0.5, topY, pw, visibleH);
+          ctx.fill();
+          ctx.stroke();
+          if (pose.remaining > 0.02) {
+            ctx.beginPath();
+            ctx.ellipse(0, topY + visibleH, pw * 0.5, 4 + 5 * pose.remaining, 0, 0, Math.PI * 2);
+            ctx.fillStyle = 'rgba(167, 139, 250, 0.18)';
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else if (pose.mode === 'bow' || pose.mode === 'ripple' || pose.mode === 'hinge') {
+          const steps = 16;
+          const xAt = function (u, v) {
+            let dx = 0;
+            if (pose.mode === 'bow') dx = Math.sin(Math.PI * v) * (4 + 6 * Math.sin(pose.clock * 2)) * pose.strength * (u === 0 ? -1 : 1);
+            if (pose.mode === 'ripple') dx = Math.sin(v * 8 - pose.clock * 5) * 6 * pose.strength;
+            if (pose.mode === 'hinge') dx = v * v * Math.sin(pose.clock * 3) * 14 * pose.strength;
+            return (u - 0.5) * pw + dx;
+          };
+          ctx.beginPath();
+          for (let i = 0; i <= steps; i++) {
+            const v = i / steps, px = xAt(0, v), py = (v - 0.5) * ph;
+            if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+          }
+          for (let i = steps; i >= 0; i--) {
+            const v = i / steps, px = xAt(1, v), py = (v - 0.5) * ph;
+            ctx.lineTo(px, py);
+          }
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        } else if (pose.mode === 'uncurl') {
+          const curlAmt = clamp01(pose.remaining * pose.strength * Math.max(0.3, cur.paperCurl)) * 20;
+          const x0 = -pw * 0.5, y0 = -ph * 0.5, x1 = pw * 0.5, y1 = ph * 0.5;
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.lineTo(x1, y0);
+          ctx.lineTo(x1, y1 - curlAmt);
+          ctx.quadraticCurveTo(x1 - curlAmt * 0.35, y1 - curlAmt * 0.35, x1 - curlAmt, y1);
+          ctx.lineTo(x0, y1);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+          if (curlAmt > 1) {
+            ctx.beginPath();
+            ctx.moveTo(x1, y1 - curlAmt);
+            ctx.lineTo(x1 - curlAmt * 0.85, y1 - curlAmt * 0.85);
+            ctx.lineTo(x1 - curlAmt, y1);
+            ctx.closePath();
+            ctx.fillStyle = 'rgba(167, 139, 250, 0.24)';
+            ctx.fill();
+            ctx.stroke();
+          }
+        } else {
+          ctx.beginPath();
+          ctx.rect(-pw * 0.5, -ph * 0.5, pw, ph);
+          ctx.fill();
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = 'rgba(167, 139, 250, 0.35)';
+        ctx.lineWidth = 1.25;
+        for (let li = 0; li < 3; li++) {
+          const ly = -ph * 0.24 + li * ph * 0.18;
+          if (pose.mode === 'unroll' && ly > -ph * 0.5 + ph * (1 - 0.68 * pose.remaining * clamp01(pose.strength)) - 6) continue;
+          ctx.beginPath();
+          ctx.moveTo(-pw * 0.3, ly);
+          ctx.lineTo(pw * (li === 2 ? 0.1 : 0.3), ly);
+          ctx.stroke();
+        }
+        ctx.restore();
+      });
+      const refreshMotionPreview = function () { motionPreview.refreshSample?.(); };
+      $('#ts-paper-motion')?.addEventListener('change', refreshMotionPreview);
+      $('#ts-foreground-paper')?.addEventListener('change', refreshMotionPreview);
+      ['#ts-paper-speed', '#ts-paper-strength', '#ts-paper-delay', '#ts-paper-duration', '#ts-curl'].forEach(function (selId) {
+        $(selId)?.addEventListener('input', refreshMotionPreview);
+      });
+    }
     bindSel('#ts-float-sheet','floatingPaper');
     bindRange('#ts-float-opacity','floatingOpacity',''); bindRange('#ts-float-blur','floatingBlur','');
     bindRange('#ts-dust-opacity','dustOpacity',''); bindRange('#ts-dust-size','dustSize','');
