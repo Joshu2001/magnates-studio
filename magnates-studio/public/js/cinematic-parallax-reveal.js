@@ -23,10 +23,10 @@
     ['cprBgBlur', 'Workshop depth blur', 0, 10, .25, 3.25],
     ['cprFog', 'Workshop warm fog', 0, 1.5, .02, .72],
     ['cprRightShadow', 'Right-side dark fog', 0, 1.5, .02, .92],
-    ['cprSubjectStartY', 'Subject start Y', 0, 90, 1, 50],
+    ['cprSubjectStartY', 'Subject start Y', 0, 95, 1, 76],
     ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 3],
     ['cprSubjectScale', 'Subject scale', .7, 1.6, .02, 1.02],
-    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 2.2, .05, 1.58],
+    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 3.0, .05, 2.45],
     ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
     // Procedural Clocks (Trim Paths + Rotating Hands)
     ['cprClockOn', 'Procedural clocks', ['On', 'Off']],
@@ -38,8 +38,9 @@
     ['cprClockSpeed', 'Clock hand speed', .2, 3, .05, 1.15],
     ['cprExtraClocks', 'Depth-blurred edge clocks', 0, 4, 1, 4],
     // Transition & Scene 2: Mountain Parallax
-    ['cprTransStart', 'Vertical transition start', 4.2, 6.8, .05, 5.20],
-    ['cprMatteFeather', 'Black matte feathering', 0, 1.5, .05, .90],
+    ['cprTransStart', 'Vertical transition start', 4.2, 6.8, .05, 5.15],
+    ['cprMatteColor', 'Transition matte color', '#16120d'],
+    ['cprMatteFeather', 'Black matte feathering', 0, 1.5, .05, 1.05],
     ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
     ['cprManScale', 'Summit man scale', .7, 1.5, .02, .94],
     ['cprManY', 'Summit man Y offset', -25, 25, 1, -4],
@@ -49,6 +50,9 @@
     ['cprFlareColor', 'Anamorphic flare color', '#38e8ff'],
     ['cprChromatic', 'Chromatic aberration', 0, 1.5, .02, .55],
     ['cprLightLeak', 'End light leak intensity', 0, 1.5, .02, 1.05],
+    ['cprLeakColor', 'Flame / light leak color', '#ffdf1a'],
+    ['cprLeakGlowColor', 'Flame outer glow color', '#ff8c00'],
+    ['cprLeakContrast', 'Light leak contrast', .6, 2.2, .05, 1.35],
     ['cprLightLeakStart', 'Light leak start time', 6.5, 8.6, .05, 7.25],
     ['cprVignette', 'Vignette strength', 0, 1, .02, .62]
   ];
@@ -117,10 +121,10 @@
     ctx.fillStyle = '#040404';
     ctx.fillRect(0, 0, w, h);
 
-    const transStart = c.cprTransStart ?? 5.20;
-    const transProg = phase(transStart, transStart + 0.80);
-    const scene1PanY = h * 1.15 * transProg;
-    const scene2PanY = -h * 1.05 * (1 - phase(transStart + 0.95, transStart + 1.45));
+    const transStart = c.cprTransStart ?? 5.15;
+    const transProg = phase(transStart, transStart + 0.85);
+    const scene1PanY = h * 0.42 * transProg;
+    const scene2PanY = -h * 1.05 * (1 - phase(transStart + 0.85, transStart + 1.35));
 
     // =========================================================
     // SCENE 1: Workshop Pullback + Subject Rise + Clocks (0s..6.0s)
@@ -132,16 +136,16 @@
       const openDur = c.cprDarkOpen ?? 1.15;
       const reveal = phase(0.08, 0.08 + openDur);
       const pullProg = phase(0.15, transStart + 0.15);
-      const bgZoom = mix(c.cprBgStartZoom ?? 1.42, c.cprBgEndZoom ?? 1.04, pullProg);
+      const bgZoom = mix(c.cprBgStartZoom ?? 1.44, c.cprBgEndZoom ?? 1.04, pullProg);
       const bgDx = mix(-w * 0.04, w * 0.01, pullProg);
       const bgDy = mix(h * 0.02, 0, pullProg);
 
-      // 1. Background workshop (shallow DOF blur + warm dusty amber grade)
+      // 1. Background workshop (shallow DOF blur + warm dusty amber grade, oversized slightly so pan never clips top)
       const bgBlur = (c.cprBgBlur ?? 3.25) * (h / 720);
       ctx.save();
       ctx.globalAlpha = reveal;
       ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(90%) contrast(104%) saturate(92%)`;
-      drawCover(ctx, images.workshop, w, h, bgZoom, bgDx, bgDy);
+      drawCover(ctx, images.workshop, w, h, Math.max(bgZoom, 1.0 + 0.25 * transProg), bgDx, bgDy - scene1PanY * 0.35);
       ctx.restore();
 
       // Warm dusty golden-amber atmospheric fog in upper-left/center workshop window
@@ -189,16 +193,17 @@
         }
       }
 
-      // 3. Foreground Inventor at Desk (enters close-up & large at bottom-left, then rises/recedes into desk!)
-      const subRise = phase(0.70, 2.15);
+      // 3. Foreground Inventor at Desk (enters close-up head-only at bottom-left, then settles & exits downward before 5.5s!)
+      const subRise = phase(0.85, 2.30);
       const subDepth = c.cprSubjectDepth ?? 1.0;
-      const entryScale = c.cprSubjectEntryScale ?? 1.58;
+      const entryScale = c.cprSubjectEntryScale ?? 2.45;
       const subScale = (c.cprSubjectScale ?? 1.02) * mix(entryScale, 1.00, subRise);
-      const subY = h * mix((c.cprSubjectStartY ?? 50) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
-        + h * 0.03 * (1 - pullProg) * subDepth;
-      const subX = mix(-w * 0.09, 0, subRise);
+      const subExit = h * 0.95 * phase(transStart, transStart + 0.42);
+      const subY = h * mix((c.cprSubjectStartY ?? 76) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
+        + h * 0.03 * (1 - pullProg) * subDepth + subExit;
+      const subX = mix(-w * 0.12, 0, subRise);
       ctx.save();
-      ctx.globalAlpha = phase(0.62, 1.08);
+      ctx.globalAlpha = phase(0.72, 1.06) * (1 - phase(transStart + 0.10, transStart + 0.42));
       ctx.filter = 'brightness(88%) contrast(106%)';
       drawCover(ctx, images['inventor-desk'], w, h, subScale, subX, subY);
       ctx.restore();
@@ -218,17 +223,26 @@
     }
 
     // =========================================================
-    // FEATHERED BLACK MATTE TRANSITION (t = 5.15s..6.25s)
+    // SMOOTH FEATHERED FOGGY MATTE TRANSITION (t = 5.15s..6.25s)
     // =========================================================
-    const mattePeak = Math.sin(phase(transStart + 0.10, transStart + 1.20) * Math.PI);
-    const feather = c.cprMatteFeather ?? 0.90;
+    const matteColor = c.cprMatteColor || '#16120d';
+    const mR = parseInt(matteColor.slice(1, 3), 16) || 22;
+    const mG = parseInt(matteColor.slice(3, 5), 16) || 18;
+    const mB = parseInt(matteColor.slice(5, 7), 16) || 13;
+    const matteIn = phase(transStart, transStart + 0.72);
+    const matteOut = 1 - phase(transStart + 0.92, transStart + 1.30);
+    const mattePeak = matteIn * matteOut;
+    const feather = c.cprMatteFeather ?? 1.05;
     if (mattePeak > 0.01) {
       ctx.save();
+      // Smooth foggy feathered gradient from top down (no hard horizontal edge!)
       const grad = ctx.createLinearGradient(0, 0, 0, h);
-      const mid = clamp(0.48 + (0.5 - transProg) * 0.25);
-      grad.addColorStop(0, `rgba(6,5,5,${(mattePeak * 0.98).toFixed(3)})`);
-      grad.addColorStop(mid, `rgba(8,7,6,${(mattePeak * (0.88 + 0.12 * feather)).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(6,5,5,${(mattePeak * 0.98).toFixed(3)})`);
+      const topOp = clamp(mattePeak * 1.15);
+      const midOp = clamp(mattePeak * (0.45 + 0.55 * matteIn) * feather);
+      const botOp = clamp(mattePeak * matteIn * 0.92);
+      grad.addColorStop(0, `rgba(${mR},${mG},${mB},${topOp.toFixed(3)})`);
+      grad.addColorStop(0.45, `rgba(${mR},${mG},${mB},${midOp.toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${mR},${mG},${mB},${botOp.toFixed(3)})`);
       ctx.fillStyle = grad;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
@@ -332,9 +346,15 @@
     const leakStart = c.cprLightLeakStart ?? 7.25;
     const leakAmt = (c.cprLightLeak ?? 1.05) * phase(leakStart, leakStart + 0.45);
     if (leakAmt > 0.01) {
+      const fCol = c.cprLeakColor || '#ffdf1a';
+      const gCol = c.cprLeakGlowColor || '#ff8c00';
+      const fCon = c.cprLeakContrast ?? 1.35;
+      const parseHex = hex => [parseInt(hex.slice(1,3),16)||255, parseInt(hex.slice(3,5),16)||220, parseInt(hex.slice(5,7),16)||26];
+      const [fr, fg, fb] = parseHex(fCol);
+      const [gr, gg, gb] = parseHex(gCol);
+
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
-      // Multicolored warm pink/cyan/gold edge light leak -> blinding white-gold flash at t=8.0s (ORIG 36.5s)
       const multi = phase(leakStart, leakStart + 0.40) * (1 - phase(leakStart + 0.45, leakStart + 0.85));
       if (multi > 0.01) {
         const lg = ctx.createLinearGradient(0, 0, w, h);
@@ -345,12 +365,22 @@
         ctx.fillRect(0, 0, w, h);
       }
       const flashPeak = phase(leakStart + 0.35, leakStart + 0.72);
-      const goldWash = phase(leakStart + 0.90, 9.0);
+      const goldWash = phase(leakStart + 0.85, 9.0);
       if (flashPeak > 0.01) {
-        const r = Math.round(mix(255, 250, goldWash));
-        const g = Math.round(mix(252, 232, goldWash));
-        const b = Math.round(mix(242, 118, goldWash));
+        const r = Math.round(mix(255, fr, goldWash));
+        const g = Math.round(mix(252, fg, goldWash));
+        const b = Math.round(mix(242, fb, goldWash));
         ctx.fillStyle = `rgba(${r},${g},${b},${clamp(flashPeak * leakAmt).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+      // Vivid golden-orange flame aura around center at 8.5s..9.0s
+      if (goldWash > 0.02) {
+        ctx.globalCompositeOperation = 'lighter';
+        const aura = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.05, w * 0.5, h * 0.48, w * 0.65);
+        aura.addColorStop(0, `rgba(255, 255, 190, ${clamp(0.65 * goldWash * fCon).toFixed(3)})`);
+        aura.addColorStop(0.45, `rgba(${fr}, ${fg}, ${fb}, ${clamp(0.48 * goldWash * fCon).toFixed(3)})`);
+        aura.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, ${clamp(0.42 * goldWash * fCon).toFixed(3)})`);
+        ctx.fillStyle = aura;
         ctx.fillRect(0, 0, w, h);
       }
       ctx.restore();

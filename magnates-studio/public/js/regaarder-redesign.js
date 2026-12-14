@@ -3976,6 +3976,10 @@
     const look = section(panes.look, 'Color & Matte');
     control(look, 'cprClockColor');
     control(look, 'cprFlareColor');
+    control(look, 'cprMatteColor');
+    control(look, 'cprLeakColor');
+    control(look, 'cprLeakGlowColor');
+    control(look, 'cprLeakContrast', '×');
     control(look, 'cprRightShadow', '');
     control(look, 'cprMatteFeather', '');
     control(look, 'cprVignette', '');
