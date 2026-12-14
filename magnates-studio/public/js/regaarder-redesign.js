@@ -3846,6 +3846,7 @@
     control(heroSec,'archiveHeroEndY','%');
     control(heroSec,'archiveTitleStartY','%');
     control(heroSec,'archiveTitleEndY','%');
+    control(heroSec,'archiveTitleCondense','×');
     control(heroSec,'archiveTitleZ','');
 
     const crowd = section(panes.motion,'Spectators (Depth, Z & Timing)');
@@ -3866,16 +3867,19 @@
     crowd.append(layerDetails);
     showLayer(archive.spectators[0][0]);
     const cards = section(panes.motion,'Prints and wipe');
+    control(cards,'archiveFrameStyle');
+    control(cards,'archiveFrameWidth','×');
+    control(cards,'archiveFrameCurve','');
     control(cards,'archiveTilt','°');
     control(cards,'archiveSpacing','');
     control(cards,'archiveWipe',' s');
 
     const look = section(panes.look,'Color and paper');
-    for (const key of ['archiveTitleColor','archivePaperColor','archivePaperShadow','archiveGrade','archiveAudienceCool','archiveVignette']) control(look,key,'');
+    for (const key of ['archiveSceneryPale','archiveBottomShadow','archiveStageContrast','archiveGrade','archiveAudienceCool','archiveVignette','archiveTitleColor','archiveFrameStyle','archivePaperColor','archivePaperShadow']) control(look,key,'');
     const effects = section(panes.effects,'Atmosphere');
-    for (const key of ['archiveLensBlur','archiveFog','archiveFogSpeed','archiveDust']) control(effects,key,'');
+    for (const key of ['archiveHalation','archiveLensBlur','archiveFog','archiveFogSpeed','archiveRain','archiveRainSpeed','archiveRainAngle','archiveDust']) control(effects,key,'');
     const streaks = section(panes.effects,'Light streaks');
-    for (const key of ['archiveStreaks','archiveStreakColor','archiveStreakSpeed','archiveStreakWidth','archiveStreakBloom','archiveStreakHeight']) {
+    for (const key of ['archiveTitleFlare','archiveStreaks','archiveStreakColor','archiveStreakSpeed','archiveStreakWidth','archiveStreakBloom','archiveStreakHeight']) {
       control(streaks,key);
     }
     const eyes = section(panes.effects,'Iris color');

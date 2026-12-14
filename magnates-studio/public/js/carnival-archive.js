@@ -15,6 +15,7 @@
     'bearded-man': 'Bearded man photograph',
     'aged-161': 'Aged 161 Years photograph',
     table: 'Wooden table',
+    frame: 'Custom photo frame',
     'face-cool': 'Cool-eyed portrait',
     'iris-left': 'Left iris cutout',
     'iris-right': 'Right iris cutout'
@@ -22,14 +23,14 @@
   // [id, label, assetKey, endX, endTopY, endHeight, start, duration, startX, startTopY, mirror, entryScale, depth, zIndex, exitStart, exitDuration]
   // Coupled 3D perspective projection: startTopY & entryScale place only the close-up shoulder/head at the extreme camera edge on entry!
   const spectators = [
-    ['left-hat',     'Left hat',      'spectator-hat',   .335, .445, .51, 4.65, 2.30, -.04, .27, false, 3.10, .45, 10, 18.0, .60],
-    ['right-hat',    'Right hat',     'spectator-hat',   .670, .450, .50, 4.72, 2.25,  .99, .26, true,  3.15, .45, 20, 18.0, .60],
-    ['distant',      'Distant woman', 'spectator-small', .420, .500, .54, 4.82, 2.60,  .06, .29, false, 7.35, .40, 30, 18.0, .60],
-    ['left-middle',  'Left middle',   'spectator-1',     .215, .375, .74, 6.22, 1.50, -.04, .27, false, 2.35, .55, 40, 18.0, .60],
-    ['right-middle', 'Right middle',  'spectator-3',     .815, .400, .66, 6.82, 1.40,  .96, .28, true,  1.85, .60, 50, 18.0, .60],
-    ['near-woman',   'Near woman',    'spectator-2',     .600, .400, .74, 6.50, 1.95,  .88, .01, false, 3.35, .40, 60, 18.0, .60],
-    ['left-edge',    'Left edge',     'spectator-1',     .075, .240, 1.00, 7.32, 1.15, -.10, .14, true,  1.75, .80, 70, 18.0, .60],
-    ['right-edge',   'Right edge',    'spectator-3',     .930, .225, 1.12, 7.46, 1.05, 1.08, .12, false, 1.95, .80, 80, 18.0, .60]
+    ['left-hat',     'Left hat',      'spectator-hat',   .300, .440, .51, 4.68, 2.20, -.04, .27, false, 3.15, .45, 10, 18.0, .60],
+    ['right-hat',    'Right hat',     'spectator-hat',   .695, .445, .50, 4.74, 2.20,  .99, .26, true,  3.20, .45, 20, 18.0, .60],
+    ['distant',      'Distant woman', 'spectator-small', .385, .490, .56, 4.90, 2.65, -.02, .30, false, 8.40, .38, 30, 18.0, .60],
+    ['left-middle',  'Left middle',   'spectator-1',     .195, .365, .76, 6.38, 1.45, -.08, .26, false, 2.35, .55, 40, 18.0, .60],
+    ['right-middle', 'Right middle',  'spectator-3',     .825, .395, .67, 6.78, 1.38,  .96, .27, true,  1.85, .60, 50, 18.0, .60],
+    ['near-woman',   'Near woman',    'spectator-2',     .605, .385, .76, 6.46, 1.88,  .87, .01, false, 3.45, .38, 60, 18.0, .60],
+    ['left-edge',    'Left edge',     'spectator-1',     .065, .235, 1.02, 7.28, 1.12, -.10, .14, true,  1.75, .80, 70, 18.0, .60],
+    ['right-edge',   'Right edge',    'spectator-3',     .935, .215, 1.14, 7.56, 1.05, 1.12, .12, false, 1.95, .80, 80, 18.0, .60]
   ];
   const layerKey = (id, property) => `archive-layer-${id}-${property}`;
   const layerFields = ([id, , , endX, endTopY, size, start, duration, startX, startTopY, , entry, depth, zIndex, exitStart, exitDuration]) => [
@@ -50,8 +51,8 @@
   const mediaSource = (key, c) => c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp');
   const matches = (id, settings) => id === 'carnival-archive-reveal'
     || (id === 'freak-show-circus-25d' && settings?.freakScene === scene);
-  const paperReveal = 8.68;
-  const settledAudience = 8.68;
+  const paperReveal = 8.62;
+  const settledAudience = 8.62;
   const coolLayers = new WeakMap();
 
   function coolArtwork(image, amount) {
@@ -85,39 +86,51 @@
 
   const fields = [
     ['archiveTitle', 'Headline', 'LIES AND EXPLOITATION'],
-    ['archiveTitleColor', 'Headline color', '#e7d7b9'],
+    ['archiveTitleColor', 'Headline color', '#f1ebe2'],
     ['archiveTitleZ', 'Headline Z-index', -20, 200, 1, 5],
+    ['archiveTitleCondense', 'Headline condense', .65, 1.15, .01, .86],
+    ['archiveTitleFlare', 'Headline light streak', 0, 1.5, .02, .95],
     ...spectators.flatMap(layerFields),
     ...Object.entries(media).map(([key, label]) => ['archive-' + key, 'Replace ' + label, 'image', null, null, '']),
     ['archivePush', 'Push strength', 0, 1.4, .01, .23],
-    ['archiveOpenZoom', 'Opening zoom', 1.65, 2.85, .01, 2.18],
-    ['archivePeakZoom', 'Peak zoom', 2.22, 3.85, .01, 3.05],
+    ['archiveOpenZoom', 'Opening zoom', 1.65, 3.10, .01, 2.46],
+    ['archivePeakZoom', 'Peak zoom', 2.22, 4.10, .01, 3.32],
     ['archiveFocusX', 'Peak focus X', 38, 62, 1, 50],
-    ['archiveFocusY', 'Peak focus Y', 28, 48, 1, 35],
-    ['archivePushEnd', 'Push duration', 1.5, 6.2, .01, 5.00],
-    ['archivePullStart', 'Pullback start', 4.5, 7.0, .01, 5.10],
-    ['archiveHeroEndScale', 'Ringmaster height', 25, 80, 1, 45],
-    ['archiveHeroEndY', 'Ringmaster top Y', 10, 55, 1, 28],
-    ['archiveTitleStartY', 'Headline start Y', 30, 80, 1, 55],
-    ['archiveTitleEndY', 'Headline end Y', 35, 85, 1, 61],
+    ['archiveFocusY', 'Peak focus Y', 26, 48, 1, 34],
+    ['archivePushEnd', 'Push duration', 1.5, 6.2, .01, 4.45],
+    ['archivePullStart', 'Pullback start', 4.0, 7.0, .01, 4.45],
+    ['archiveHeroEndScale', 'Ringmaster height', 25, 80, 1, 49],
+    ['archiveHeroEndY', 'Ringmaster top Y', 10, 55, 1, 25],
+    ['archiveTitleStartY', 'Headline start Y', 30, 80, 1, 54],
+    ['archiveTitleEndY', 'Headline end Y', 35, 85, 1, 60],
     ['archiveDepth', 'Audience parallax', 0, 2, .05, 1],
     ['archiveStagger', 'Audience arrival spacing', .15, 1.2, .05, .6],
     ['archiveLensBlur', 'Foreground lens defocus', 0, 16, .5, 4.0],
     ['archiveFog', 'Moving haze opacity', 0, 1, .02, .22],
     ['archiveFogSpeed', 'Haze speed and direction', -2, 2, .05, .66],
-    ['archiveStreaks', 'Blue streak intensity', 0, 1, .02, .52],
+    ['archiveStreaks', 'Blue streak intensity', 0, 1, .02, .56],
     ['archiveDust', 'Film dust intensity', 0, 1, .02, .28],
+    ['archiveRain', 'Rain intensity', 0, 1, .02, .42],
+    ['archiveRainSpeed', 'Rain fall speed', .2, 3, .05, 1.35],
+    ['archiveRainAngle', 'Rain slant angle', -25, 25, 1, 7],
+    ['archiveHalation', 'Atmospheric halation', 0, 1, .02, .32],
     ['archiveStreakColor', 'Streak color', '#41aaff'],
     ['archiveStreakSpeed', 'Streak speed and direction', -2,2,.05,.65],
     ['archiveStreakWidth', 'Streak thickness', .25,3,.05,1.35],
-    ['archiveStreakBloom', 'Streak glow', 0,1,.02,.74],
+    ['archiveStreakBloom', 'Streak glow', 0,1,.02,.76],
     ['archiveStreakHeight', 'Streak offset Y', -26,26,1,0],
-    ['archiveLift', 'Pullback lift', -15,15,1,3],
-    ['archiveVignette', 'Vignette strength', 0, 1, .02, .42],
-    ['archiveGrade', 'Stage warmth', 0, 1, .02, .14],
-    ['archiveAudienceCool', 'Audience cooling', 0, 1, .02, .78],
+    ['archiveLift', 'Pullback lift', -15,15,1,2],
+    ['archiveVignette', 'Vignette strength', 0, 1, .02, .44],
+    ['archiveBottomShadow', 'Bottom shadow darkness', 0, 1, .02, .54],
+    ['archiveSceneryPale', 'Scenery paleness (desaturate)', 0, 1, .02, .46],
+    ['archiveStageContrast', 'Stage contrast', .7, 1.5, .02, 1.08],
+    ['archiveGrade', 'Stage warmth', 0, 1, .02, .08],
+    ['archiveAudienceCool', 'Audience cooling', 0, 1, .02, .80],
     ['archivePaperColor', 'Paper border color', '#dcd2c2'],
     ['archivePaperShadow', 'Paper shadow', 0, 1, .02, .74],
+    ['archiveFrameStyle', 'Photo frame style', ['Curved Archive Frame', 'Vintage Polaroid (Chromatic)', 'Dark Cinema Matte', 'Torn Deckle Print', 'Borderless Full Bleed', 'Custom Frame Image']],
+    ['archiveFrameWidth', 'Frame border thickness', 0, 2, .05, 1],
+    ['archiveFrameCurve', 'Frame edge curvature', 0, 1, .02, .45],
     ['archiveTilt', 'First print tilt', -20, 20, 1, -2],
     ['archiveSpacing', 'Photo spread', .14, .4, .01, .28],
     ['archiveWipe', 'Table wipe duration', .3, 2, .05, 1.05],
@@ -221,33 +234,39 @@
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
-      const pullStart = c.archivePullStart ?? 5.10;
-      const travel = clamp((at - pullStart) / Math.max(.4, 7.65 - pullStart));
+      const pullStart = c.archivePullStart ?? 4.45;
+      const travel = clamp((at - pullStart) / Math.max(.4, 7.75 - pullStart));
       const eased = ease(travel);
-      const pull = Math.pow(eased, 0.72);
-      const cooling = c.archiveAudienceCool ?? .78;
-      const push = shot(0, c.archivePushEnd ?? 5.00);
-      const openingZoom = c.archiveOpenZoom ?? 2.18;
-      const peakZoom = (c.archivePeakZoom ?? 3.05) + (c.archivePush ?? .23) - .23;
+      const pull = Math.pow(eased, 0.58);
+      const cooling = c.archiveAudienceCool ?? .80;
+      const pale = c.archiveSceneryPale ?? .46;
+      const push = shot(0, c.archivePushEnd ?? 4.45);
+      const openingZoom = c.archiveOpenZoom ?? 2.46;
+      const peakZoom = (c.archivePeakZoom ?? 3.32) + (c.archivePush ?? .23) - .23;
       const zoom = mix(mix(openingZoom, peakZoom, push), 1, pull);
       const screenX = mix(mix(.50, (c.archiveFocusX ?? 50) / 100, push), .5, pull);
-      const screenY = mix(mix(.34, (c.archiveFocusY ?? 35) / 100, push), .5, pull)
-        + Math.sin(pull * Math.PI) * (c.archiveLift ?? 3) / 100;
+      const screenY = mix(mix(.34, (c.archiveFocusY ?? 34) / 100, push), .5, pull)
+        + Math.sin(pull * Math.PI) * (c.archiveLift ?? 2) / 100;
 
-      // Helper to draw stage world layers
+      // Helper to draw stage world layers with controllable paleness/desaturation & contrast
       ctx.save();
+      const stageSat = Math.round((1 - pale * 0.62) * 100);
+      const stageCon = Math.round((c.archiveStageContrast ?? 1.08) * 100);
+      const stageBri = Math.round((1.18 - pale * 0.04) * 100);
+      ctx.filter = `saturate(${stageSat}%) contrast(${stageCon}%) brightness(${stageBri}%)`;
       ctx.translate(w * screenX, h * screenY);
       ctx.scale(zoom, zoom);
-      ctx.translate(-w * .5, -h * mix(.40, .5, pull));
+      ctx.translate(-w * .5, -h * mix(.395, .5, pull));
       place('crowd-depth', 0, 0, w, h, cooling);
-      place('facade', w * .245, h * .255, w * .51, h * .49);
-      alpha(c.archiveGrade ?? .14, () => fill('#8c521b', w * .245, h * .255, w * .51, h * .49));
+      place('facade', w * .245, h * .255, w * .51, h * .49, pale * .28);
+      alpha(c.archiveGrade ?? .08, () => fill('#8c521b', w * .245, h * .255, w * .51, h * .49));
       const hero = images.ringmaster;
       if (hero?.naturalWidth) {
-        const height = h * ((c.archiveHeroEndScale ?? 44) / 100);
+        const height = h * ((c.archiveHeroEndScale ?? 49) / 100);
         const width = height * hero.naturalWidth / hero.naturalHeight;
-        place('ringmaster', w * .5 - width / 2, h * ((c.archiveHeroEndY ?? 28) / 100), width, height);
+        place('ringmaster', w * .5 - width / 2, h * ((c.archiveHeroEndY ?? 25) / 100), width, height, pale * .48);
       }
+      ctx.filter = 'none';
       for (let i = 0; i < 4; i++) {
         const x = w * ((((at * (c.archiveFogSpeed ?? .66) * .11 + i * .37) % 1.6) + 1.6) % 1.6 - .3);
         const y = h * (.45 + i * .075);
@@ -263,6 +282,18 @@
       }
       ctx.restore();
 
+      // Mood & bottom-shadow darkness gradient concentrated at the lower edge during opening close-up
+      const botDark = (c.archiveBottomShadow ?? .54) * mix(1.0, .25, pull);
+      if (botDark > 0.01) {
+        alpha(botDark, () => {
+          const bGrad = ctx.createLinearGradient(0, h * .64, 0, h);
+          bGrad.addColorStop(0, 'rgba(6,5,5,0)');
+          bGrad.addColorStop(.55, 'rgba(6,5,5,.48)');
+          bGrad.addColorStop(1, 'rgba(4,3,3,.95)');
+          fill(bGrad, 0, h * .64, w, h * .36);
+        });
+      }
+
       // Build Z-sorted render queue of Headline + Active Spectators so Z-index controls real occlusion order!
       const renderQueue = [];
       const titleZ = c.archiveTitleZ ?? 5;
@@ -275,21 +306,64 @@
             ctx.save();
             ctx.translate(w * screenX, h * screenY);
             ctx.scale(zoom, zoom);
-            ctx.translate(-w * .5, -h * mix(.40, .5, pull));
+            ctx.translate(-w * .5, -h * mix(.395, .5, pull));
             const title = (c.archiveTitle ?? 'LIES AND EXPLOITATION').trim();
             const words = title.split(/\s+/u);
             const visible = at < 2.20 ? 1 : at < 2.62 ? 2 : words.length;
+            const condense = c.archiveTitleCondense ?? .86;
+            const ty = h * mix((c.archiveTitleStartY ?? 54) / 100, (c.archiveTitleEndY ?? 60) / 100, pull);
             alpha(titleAlpha, () => {
-              ctx.font = `900 ${h * .038}px "Times New Roman", serif`;
+              ctx.save();
+              ctx.translate(w * .5, ty);
+              ctx.scale(condense, 1.08);
+              ctx.font = `900 ${h * .040}px "Times New Roman", Georgia, serif`;
               ctx.textBaseline = 'middle';
               ctx.textAlign = 'left';
-              const maxWidth = w * .34;
+              const maxWidth = w * .42;
               const fullWidth = Math.min(maxWidth, ctx.measureText(title).width);
               const shown = words.slice(0, visible).join(' ');
-              const ty = h * mix((c.archiveTitleStartY ?? 53) / 100, (c.archiveTitleEndY ?? 61) / 100, pull);
-              for (const [shift, color] of [[.0035, '#050303'], [-.0014, '#22656d'], [0, c.archiveTitleColor || '#e7d7b9']]) {
+              ctx.shadowColor = 'rgba(18, 4, 4, 0.85)';
+              ctx.shadowBlur = h * .014;
+              for (const [sx, sy, color] of [
+                [.004, .002, '#050303'],
+                [.0024, .001, '#7a1916'],
+                [-.0018, 0, '#297a88'],
+                [0, 0, c.archiveTitleColor || '#f1ebe2']
+              ]) {
                 ctx.fillStyle = color;
-                ctx.fillText(shown, w * (.5 + shift) - fullWidth / 2, ty, maxWidth);
+                ctx.fillText(shown, w * sx - fullWidth / 2, h * sy, maxWidth);
+              }
+              ctx.shadowColor = 'transparent';
+              ctx.restore();
+
+              // Anamorphic light streak positioned along the TOP edge of the headline + brow streak above eyes
+              const flareStrength = (c.archiveTitleFlare ?? .95) * shot(2.15, 2.85) * (1 - shot(6.4, 7.6));
+              if (flareStrength > 0.01) {
+                const flareColor = c.archiveStreakColor || '#41aaff';
+                const topFlareY = ty - h * .018;
+                alpha(flareStrength, () => {
+                  const glow = ctx.createRadialGradient(w * .5, topFlareY, 0, w * .5, topFlareY, w * .28);
+                  glow.addColorStop(0, '#ffffffdd');
+                  glow.addColorStop(.20, flareColor + 'aa');
+                  glow.addColorStop(.55, flareColor + '32');
+                  glow.addColorStop(1, flareColor + '00');
+                  ctx.save();
+                  ctx.translate(w * .5, topFlareY);
+                  ctx.scale(1, .06);
+                  fill(glow, -w * .28, -w * .28, w * .56, w * .56);
+                  ctx.restore();
+
+                  const beam = ctx.createLinearGradient(w * .10, 0, w * .90, 0);
+                  beam.addColorStop(0, flareColor + '00');
+                  beam.addColorStop(.25, flareColor + 'bb');
+                  beam.addColorStop(.5, '#ffffff');
+                  beam.addColorStop(.75, flareColor + 'bb');
+                  beam.addColorStop(1, flareColor + '00');
+                  fill(beam, w * .10, topFlareY - h * .0024, w * .80, h * .0048);
+
+                  // Brow-level anamorphic streak above eyes
+                  alpha(.58, () => fill(beam, w * .15, h * .285, w * .70, h * .0030));
+                });
               }
             });
             ctx.restore();
@@ -326,31 +400,85 @@
       for (const item of renderQueue) item.paint();
     }
 
-    function print(key, x, y, width, height, angle, edge) {
+    function print(key, x, y, width, height, angle, edge, chromatic=0) {
       ctx.save();
       ctx.translate(w * x, h * y);
       ctx.rotate(angle * Math.PI / 180);
-      const dw = w * width, dh = h * height, border = h * edge;
+      const style = c.archiveFrameStyle || 'Curved Archive Frame';
+      const fw = c.archiveFrameWidth ?? 1;
+      const curve = style === 'Curved Archive Frame' ? (c.archiveFrameCurve ?? .45) : 0;
+      const effEdge = style === 'Borderless Full Bleed' ? 0 : edge * fw;
+      const dw = w * width, dh = h * height, border = h * effEdge;
+      const bx = -dw / 2 - border, by = -dh / 2 - border, bw = dw + border * 2, bh = dh + border * 2.1;
+
       ctx.shadowColor = `rgba(8,5,2,${c.archivePaperShadow ?? .74})`;
       ctx.shadowBlur = h * .028;
       ctx.shadowOffsetY = h * .018;
-      fill(c.archivePaperColor || '#dcd2c2', -dw / 2 - border, -dh / 2 - border, dw + border * 2, dh + border * 2.1);
+
+      const traceFramePath = (ox = 0, oy = 0, pad = 0) => {
+        const x0 = bx + ox - pad, y0 = by + oy - pad, w0 = bw + pad * 2, h0 = bh + pad * 2;
+        const bowY = h0 * curve * 0.045;
+        const bowX = w0 * curve * 0.018;
+        ctx.beginPath();
+        if (style === 'Torn Deckle Print') {
+          const steps = 14;
+          ctx.moveTo(x0, y0);
+          for (let i = 1; i <= steps; i++) ctx.lineTo(x0 + (w0 * i) / steps, y0 + ((i % 2 ? 1 : -1) * h * .0035));
+          for (let i = 1; i <= steps; i++) ctx.lineTo(x0 + w0 + ((i % 2 ? 1 : -1) * h * .0035), y0 + (h0 * i) / steps);
+          for (let i = 1; i <= steps; i++) ctx.lineTo(x0 + w0 - (w0 * i) / steps, y0 + h0 + ((i % 2 ? 1 : -1) * h * .0035));
+          for (let i = 1; i <= steps; i++) ctx.lineTo(x0 + ((i % 2 ? 1 : -1) * h * .0035), y0 + h0 - (h0 * i) / steps);
+          ctx.closePath();
+        } else if (curve > 0.01) {
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(x0 + w0 / 2, y0 + bowY, x0 + w0, y0);
+          ctx.quadraticCurveTo(x0 + w0 - bowX, y0 + h0 / 2, x0 + w0, y0 + h0);
+          ctx.quadraticCurveTo(x0 + w0 / 2, y0 + h0 - bowY, x0, y0 + h0);
+          ctx.quadraticCurveTo(x0 + bowX, y0 + h0 / 2, x0, y0);
+          ctx.closePath();
+        } else {
+          ctx.rect(x0, y0, w0, h0);
+        }
+      };
+
+      if (effEdge > 0 && style !== 'Custom Frame Image') {
+        const chromAmt = Math.max(chromatic, style === 'Curved Archive Frame' ? .55 : 0);
+        if (chromAmt > 0.02) {
+          ctx.strokeStyle = `rgba(60, 225, 235, ${chromAmt * 0.72})`;
+          ctx.lineWidth = Math.max(2, h * .007);
+          traceFramePath(-w * .0025, 0); ctx.stroke();
+          ctx.strokeStyle = `rgba(235, 70, 55, ${chromAmt * 0.55})`;
+          traceFramePath(w * .0025, 0); ctx.stroke();
+        }
+        ctx.fillStyle = style === 'Dark Cinema Matte' ? '#141210' : (c.archivePaperColor || '#dcd2c2');
+        traceFramePath();
+        ctx.fill();
+        if (style === 'Dark Cinema Matte') {
+          ctx.strokeStyle = 'rgba(205, 168, 108, 0.55)';
+          ctx.lineWidth = Math.max(1, h * .0025);
+          ctx.strokeRect(-dw / 2 - border * .2, -dh / 2 - border * .2, dw + border * .4, dh + border * .4);
+        }
+      }
       ctx.shadowColor = 'transparent';
       if (key !== 'crowd' || c['archive-crowd']) {
         place(key, -dw / 2, -dh / 2, dw, dh);
       } else {
+        ctx.save();
         ctx.translate(-dw / 2, -dh / 2);
         ctx.scale(dw / w, dh / h);
         ctx.beginPath();
         ctx.rect(0, 0, w, h);
         ctx.clip();
         audience(settledAudience);
+        ctx.restore();
+      }
+      if (style === 'Custom Frame Image' && images.frame?.naturalWidth) {
+        place('frame', bx, by, bw, bh);
       }
       ctx.restore();
     }
 
     function portrait() {
-      const rise = phase(15.25, 16.45);
+      const rise = phase(15.62, 16.72);
       const irisStart = c.archiveEyeTime ?? 16.55;
       const red = phase(irisStart, Math.max(irisStart + .15, 17.85));
       const y = h * .65 * (1 - rise);
@@ -427,7 +555,7 @@
         ctx.save();
         ctx.translate(0, -h * 1.18 * wipe);
         const border = phase(paperReveal, paperReveal + .18);
-        const shrink = phase(8.80, 9.72);
+        const shrink = phase(8.68, 9.68);
         // Warm wooden tabletop surface behind shrinking photo!
         alpha(phase(paperReveal + .06, 9.18), () => {
           fill('#3e2615', 0, 0, w, h);
@@ -445,24 +573,25 @@
           mix(.95, .50, shrink),
           mix(.91, .51, shrink),
           (c.archiveTilt ?? -2) * shrink,
-          .038 * border
+          .038 * border,
+          border * (1 - shrink)
         ));
         const spacing = c.archiveSpacing ?? .28;
         // Cards enter large from bottom, then settle/fan onto the table matching reference 19.7s..25.0s
         const cards = [
           // [key, start, settleStart, endX, endY, startW, startH, endW, endH, angle]
-          ['mermaid',     9.72,  10.22, .5 - spacing, .59, .54, .58, .35, .40, -1.6],
-          ['bearded-man', 10.42, 11.45, .5 + spacing, .58, .66, .74, .37, .48,  1.2],
-          ['aged-161',    11.88, 12.25, .5,           .51, .56, .66, .37, .48, -0.5]
+          ['mermaid',     9.72,  10.22, .5 - spacing, .59, .58, .62, .35, .40, -1.6],
+          ['bearded-man', 10.42, 11.48, .5 + spacing, .58, .88, .90, .37, .48,  1.2],
+          ['aged-161',    11.72, 12.18, .5,           .51, .70, .78, .37, .48, -0.5]
         ];
-        // Upward slide of cards at 14.5s..15.4s right before the tabletop wipes up at 15.05s..16.1s
-        ctx.translate(0, -h * .30 * phase(14.50, 15.35));
+        // Upward slide of cards at 14.45s..15.30s right before the tabletop wipes up at 15.05s..16.1s
+        ctx.translate(0, -h * .30 * phase(14.45, 15.30));
         for (const [key, start, settleStart, endX, endY, startW, startH, endW, endH, angle] of cards) {
           if (t < start) continue;
           const enter = phase(start, start + .44);
           const settle = phase(settleStart, settleStart + .95);
           const cx = mix(.49, endX, settle);
-          const cy = mix(1.36, mix(.55, endY, settle), enter);
+          const cy = mix(1.36, mix(.565, endY, settle), enter);
           const cw = mix(startW, endW, settle);
           const ch = mix(startH, endH, settle);
           print(key, cx, cy, cw, ch, angle * enter, .030);
@@ -470,13 +599,60 @@
         ctx.restore();
       }
     }
-    alpha(c.archiveVignette ?? .42, () => {
+    // Soft atmospheric halation bloom over stage/text highlights
+    const halation = (c.archiveHalation ?? .32) * (t < paperReveal ? 1.0 : .35);
+    if (halation > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      const glow = ctx.createRadialGradient(w * .5, h * .44, h * .05, w * .5, h * .44, w * .46);
+      glow.addColorStop(0, `rgba(255, 224, 185, ${(halation * 0.24).toFixed(3)})`);
+      glow.addColorStop(.55, `rgba(180, 145, 115, ${(halation * 0.10).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(0,0,0,0)');
+      fill(glow, 0, 0, w, h);
+      ctx.restore();
+    }
+    alpha(c.archiveVignette ?? .44, () => {
       const shade = ctx.createRadialGradient(w * .5, h * .48, h * .21, w * .5, h * .48, w * .59);
       shade.addColorStop(0, '#0000');
       shade.addColorStop(.52, '#0002');
       shade.addColorStop(1, '#000');
       fill(shade, 0, 0, w, h);
     });
+    // Multi-depth procedural rain streaks (active over outdoor crowd 5.4s..8.68s and closing dark portrait 15.2s..18.0s)
+    const rainPresence = t < paperReveal ? phase(5.4, 6.3) : phase(15.2, 16.0);
+    const rainAmt = (c.archiveRain ?? .42) * rainPresence;
+    if (rainAmt > 0.01) {
+      const fallSpeed = c.archiveRainSpeed ?? 1.35;
+      const slantRad = ((c.archiveRainAngle ?? 7) * Math.PI) / 180;
+      const dxDrop = Math.sin(slantRad);
+      const dyDrop = Math.cos(slantRad);
+      ctx.save();
+      ctx.lineCap = 'round';
+      for (let i = 1; i <= 78; i++) {
+        const layer = i % 3; // 0: distant fine mist-rain, 1: midground streaks, 2: close crisp streaks
+        const seedX = noise(i * 3.17) % 1;
+        const seedY = noise(i * 7.91) % 1;
+        const spd = (0.65 + layer * 0.35 + (noise(i * 1.3) % 0.45)) * fallSpeed;
+        const prog = (seedY + t * spd) % 1.18 - 0.12;
+        const x0 = w * ((seedX + prog * dxDrop * 0.35 + 1) % 1);
+        const y0 = h * prog;
+        const len = h * (0.028 + layer * 0.025 + (noise(i * 2.1) % 0.032));
+        const op = rainAmt * (0.10 + layer * 0.11 + (noise(i * 5.3) % 0.14));
+        const x1 = x0 + dxDrop * len;
+        const y1 = y0 + dyDrop * len;
+        const grad = ctx.createLinearGradient(x0, y0, x1, y1);
+        grad.addColorStop(0, 'rgba(205, 222, 238, 0)');
+        grad.addColorStop(.55, `rgba(205, 224, 242, ${(op * 0.85).toFixed(3)})`);
+        grad.addColorStop(1, `rgba(235, 245, 255, ${op.toFixed(3)})`);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = Math.max(0.65, w * (0.00055 + layer * 0.00042));
+        ctx.beginPath();
+        ctx.moveTo(x0, y0);
+        ctx.lineTo(x1, y1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
     alpha(c.archiveDust ?? .28, () => {
       for (let i = 1; i <= 28; i++) {
         const x = w * ((noise(i) + t * .021) % 1), y = h * ((noise(i + 32) + t * .015) % 1);
@@ -487,7 +663,12 @@
 
   function hitTest(c, progress, nx, ny) {
     const t = clamp(progress) * 18;
-    if (t >= paperReveal) return null;
+    if (t >= paperReveal) {
+      if (t < 15.2 && nx >= 0.06 && nx <= 0.94 && ny >= 0.08 && ny <= 0.92) {
+        return { kind: 'frame' };
+      }
+      return null;
+    }
     const active = spectators
       .map((spec, idx) => ({ proj: projectSpectator(spec, c, t), idx }))
       .filter(item => item.proj && item.proj.opacity > 0.05)

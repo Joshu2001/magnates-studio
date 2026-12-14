@@ -660,6 +660,14 @@
             const prog = clamp(Number(root.dataset.time || 0) / Math.max(0.01, dur));
             const hit = window.CarnivalArchive.hitTest?.(cur, prog, nx, ny);
             if (!hit) return;
+            if (hit.kind === 'frame') {
+              const frameSel = document.querySelector('[aria-label="Photo frame style"]');
+              if (frameSel) {
+                frameSel.closest('.rg-inspector-pane')?.scrollIntoView?.({ block: 'nearest' });
+                frameSel.focus();
+              }
+              return;
+            }
             dragTarget = hit; lastX = nx; lastY = ny;
             canvas.setPointerCapture?.(ev.pointerId);
             ev.stopPropagation();
