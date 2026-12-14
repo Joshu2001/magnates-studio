@@ -25,15 +25,15 @@
   );
   const matches = id => id === 'cinematic-parallax-reveal';
 
-  const foregroundModes = ['Separate layers', 'Original cutout', 'Wide connected cutout', 'Wider connected cutout'];
+  const foregroundModes = ['Original cutout', 'Wide connected cutout', 'Wider connected cutout', 'Separate layers'];
   const foregroundMode = c => foregroundModes.includes(c.cprForegroundMode)
     ? c.cprForegroundMode
-    : c['cpr-inventor-desk'] ? 'Original cutout' : 'Separate layers';
+    : 'Original cutout';
   const foregroundPreview = mode => root + ({
-    'Original cutout': 'preview-original.webp?v=2',
-    'Wide connected cutout': 'preview-wide.webp?v=3',
-    'Wider connected cutout': 'preview-wide-first.webp'
-  }[mode] || 'preview-layered.webp?v=2');
+    'Original cutout': 'preview-original.webp?v=4',
+    'Wide connected cutout': 'preview-wide.webp?v=4',
+    'Wider connected cutout': 'preview-wide-first.webp?v=4'
+  }[mode] || 'preview-layered.webp?v=4');
 
   const workshopLayers = [
     { key: 'desk', label: 'Workbench', x: 52, y: 77, height: 85, depth: .58, order: 20 },
@@ -50,17 +50,18 @@
   ];
   const connectedLayers = [
     { key: 'inventor-desk', label: 'Original cutout', x: 50, y: 54, height: 100, depth: 1, order: 30 },
-    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, depth: 1, order: 30 },
-    { key: 'inventor-wide-first', label: 'Wider cutout', x: 50, y: 55, height: 84, depth: 1, order: 30 }
+    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, width: 124, depth: 1, order: 30 },
+    { key: 'inventor-wide-first', label: 'Wider cutout', x: 50, y: 54, height: 75, depth: 1, order: 30 }
   ];
   const foregroundLayers = mode => {
-    const index = foregroundModes.indexOf(mode) - 1;
-    return index < 0 ? workshopLayers : [connectedLayers[index]];
+    const layer = connectedLayers[foregroundModes.indexOf(mode)];
+    return layer ? [layer] : workshopLayers;
   };
-  const layerFields = [...workshopLayers, ...connectedLayers].flatMap(({ key, label, x, y, height, depth, order }) => [
+  const layerFields = [...workshopLayers, ...connectedLayers].flatMap(({ key, label, x, y, height, width, depth, order }) => [
     [key+'X', label+' X', -50, 150, .5, x],
     [key+'Y', label+' Y', -50, 150, .5, y],
     [key+'Height', label+' height', 5, 150, .5, height],
+    [key+'Width', label+' width stretch (%)', 60, 150, 1, width ?? 100],
     [key+'Depth', label+' depth', 0, 2, .05, depth],
     [key+'Order', label+' stacking order', 0, 60, 1, order],
     [key+'Opacity', label+' opacity', 0, 1, .02, 1],
@@ -109,6 +110,10 @@
     ['cprWorkshopGradeColor', 'Workshop shadow tint', '#100c10'],
     ['cprVignetteColor', 'Vignette tint', '#070505'],
     ['cprVignetteSize', 'Vignette clear center (%)', 5, 55, 1, 25],
+    ['cprGroundFog', 'Ground haze density', 0, 1, .02, .78],
+    ['cprGroundFogColor', 'Ground haze tint', '#100b09'],
+    ['cprGroundFogHeight', 'Ground haze start (%)', 30, 95, 1, 65],
+    ['cprGroundFogFeather', 'Ground haze falloff (%)', 2, 65, 1, 28],
     ['cprRightShadow', 'Right-side shadow fog', 0, 1.5, .02, .92],
     ['cprSubjectStartY', 'Subject start Y', -20, 120, 1, 96],
     ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 4],
@@ -146,7 +151,10 @@
     ['cprLeakColor', 'Explosion core color', '#ffdf1a'],
     ['cprLeakGlowColor', 'Explosion flame color', '#ff7b00'],
     ['cprLeakContrast', 'Explosion contrast', .6, 2.2, .05, 1.38],
-    ['cprLightLeakStart', 'Explosion start time', 6.5, 8.6, .05, 7.38],
+    ['cprLightLeakStart', 'Explosion start time', 0, 8.95, .05, 7.38],
+    ['cprFireDuration', 'Explosion duration', .2, 9, .05, 1.62],
+    ['cprFireScale', 'Fire size', .25, 2, .05, 1],
+    ['cprFireFlash', 'Collision flash', 0, 1.5, .05, 1],
     ['cprVignette', 'Vignette strength', 0, 1, .02, .60]
   ];
 
@@ -373,6 +381,19 @@
         ctx.fillRect(w * 0.54, 0, w * 0.46, h);
       }
 
+      const groundDensity = (c.cprGroundFog ?? .78) * reveal;
+      if (groundDensity > .01) {
+        const [r, g, b] = parseHex(c.cprGroundFogColor || '#100b09');
+        const start = h * (c.cprGroundFogHeight ?? 65) / 100 + bgDy;
+        const end = start + h * (c.cprGroundFogFeather ?? 28) / 100;
+        const ground = ctx.createLinearGradient(0, start, 0, end);
+        ground.addColorStop(0, `rgba(${r},${g},${b},0)`);
+        ground.addColorStop(.45, `rgba(${r},${g},${b},${groundDensity * .47})`);
+        ground.addColorStop(1, `rgba(${r},${g},${b},${groundDensity})`);
+        ctx.fillStyle = ground;
+        ctx.fillRect(0, start, w, Math.max(0, h - start));
+      }
+
       const travel = (c.cprWhipTravel ?? 108) * h / 100;
       const whipDuration = c.cprWhipDuration ?? .52;
       const fall = (depth, delay = 0) =>
@@ -410,7 +431,7 @@
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
       const mode = foregroundMode(c);
-      const original = mode === 'Original cutout';
+      const connected = mode !== 'Separate layers';
       const foreground = foregroundLayers(mode);
       for (const layer of foreground) {
         const value = key => c['cprLayer-'+layer.key+key[0].toUpperCase()+key.slice(1)] ?? layer[key];
@@ -421,10 +442,10 @@
           const approach = camMode === 'Direct Optical Push-In'
             ? mix(.96, 1.18, pullProg) : mix(1, zoom, depth);
           const height = h * value('height') / 100 * framing * approach;
-          const fit = original
+          const fit = connected
             ? Math.max(h, w * image.naturalHeight / image.naturalWidth) * value('height') / 100 * framing * approach
             : height;
-          const width = fit * image.naturalWidth / image.naturalHeight;
+          const width = fit * image.naturalWidth / image.naturalHeight * (value('width') ?? 100) / 100;
           const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.08, -.06, pullProg) : -.14*(1-settle);
           const x = w * (value('x')/100 + enterX*depth);
           const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04;
@@ -635,7 +656,10 @@
     // PHOTOREALISTIC DUAL-SIDE MERGING FIREBALL EXPLOSION (t = 7.38s..9.00s)
     // =========================================================
     const leakStart = c.cprLightLeakStart ?? 7.38;
-    const leakAmt = (c.cprLightLeak ?? 1.12) * phase(leakStart, leakStart + 0.25);
+    const fireDuration = c.cprFireDuration ?? 1.62;
+    const firePhase = (start, end) => phase(leakStart + start * fireDuration / 1.62, leakStart + end * fireDuration / 1.62);
+    const fireFade = 1 - phase(leakStart + fireDuration, leakStart + fireDuration + .18);
+    const leakAmt = (c.cprLightLeak ?? 1.12) * firePhase(0, .25) * fireFade;
     if (leakAmt > 0.01) {
       const fCol = c.cprLeakColor || '#ffdf1a';
       const gCol = c.cprLeakGlowColor || '#ff7b00';
@@ -644,9 +668,9 @@
       const [fr, fg, fb] = parseHex(fCol, [255, 223, 26]);
       const [gr, gg, gb] = parseHex(gCol, [255, 123, 0]);
 
-      const mergeProg = phase(leakStart, leakStart + 0.60);
-      const flashPeak = phase(leakStart + 0.36, leakStart + 0.60) * (1 - phase(leakStart + 0.72, leakStart + 1.05));
-      const billowProg = phase(leakStart + 0.64, 9.0);
+      const mergeProg = firePhase(0, 0.60);
+      const flashPeak = firePhase(0.36, 0.60) * (1 - firePhase(0.72, 1.05));
+      const billowProg = firePhase(.64, 1.62);
 
       const fireSprite = getFeatheredFire(images.fire, gr, gg, gb);
 
@@ -657,7 +681,8 @@
         ctx.globalAlpha = clamp(alphaVal);
         ctx.translate(cx, cy);
         ctx.rotate(rot);
-        ctx.scale(sx, sy);
+        const size = c.cprFireScale ?? 1;
+        ctx.scale(sx * size, sy * size);
 
         // Soft outer radial heat bloom (fillRect generously exceeds gradient radius so NEVER clips!)
         const rOuter = w * 0.38;
@@ -690,7 +715,7 @@
       paintFireball(w * (0.5 + offsetNorm), h * riseY, -pScale, pScale, 0.22 * (1 - mergeProg), leakAmt * 0.96);
 
       // Brief optical prismatic shockwave right as fireballs enter (t = 7.45s..7.75s)
-      const multi = phase(leakStart, leakStart + 0.28) * (1 - phase(leakStart + 0.32, leakStart + 0.58));
+      const multi = firePhase(0, 0.28) * (1 - firePhase(0.32, 0.58));
       if (multi > 0.01) {
         drawOpticalEllipse(ctx, w * 0.22, h * 0.72, w * 0.35, h * 0.28, '#ff78a8', multi * 0.52, 0.3);
         drawOpticalEllipse(ctx, w * 0.78, h * 0.72, w * 0.35, h * 0.28, '#48f0c8', multi * 0.52, 0.3);
@@ -700,7 +725,7 @@
       if (flashPeak > 0.01) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
-        ctx.fillStyle = `rgba(255, 253, 244, ${clamp(flashPeak * 1.15 * leakAmt).toFixed(3)})`;
+        ctx.fillStyle = `rgba(255, 253, 244, ${clamp(flashPeak * 1.15 * leakAmt * (c.cprFireFlash ?? 1)).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }

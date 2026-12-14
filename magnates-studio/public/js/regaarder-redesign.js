@@ -3915,7 +3915,13 @@
     const artwork = section(panes.content, 'Scene Artwork');
     const modeControl = get('cprForegroundMode');
     const current = window.tplGetContextualData(id)?.motionEffect || {};
-    if (modeControl) modeControl.value = cpr.foregroundMode(current);
+    if (modeControl) {
+      const selected = cpr.foregroundMode(current);
+      if (selected !== 'Separate layers') {
+        Array.from(modeControl.options).find(option => option.value === 'Separate layers')?.remove();
+      }
+      modeControl.value = selected;
+    }
     control(artwork, 'cprForegroundMode');
     const foregroundPreview = document.createElement('img');
     foregroundPreview.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:6px 0 12px;';
@@ -4111,7 +4117,7 @@
     control(transSec, 'cprManScale', '×');
     control(transSec, 'cprManY', '%');
 
-    const expSec = section(panes.motion, 'Fire Explosion Motion');
+    const expSec = section(panes.effects, 'Fire Explosion');
     control(expSec, 'cprExplosionDir');
     attachVisualPreview(expSec, 'cprExplosionDir', mode => {
       const map = {
@@ -4131,6 +4137,9 @@
       return map[mode] || map['Inward Merge'];
     });
     control(expSec, 'cprLightLeakStart', ' s');
+    control(expSec, 'cprFireDuration', ' s');
+    control(expSec, 'cprFireScale', '×');
+    control(expSec, 'cprFireFlash', '×');
 
     const lookDark = section(panes.look, 'Darkness, Fog & Contrast');
     control(lookDark, 'cprDarkColor');
@@ -4148,6 +4157,12 @@
     }
     lookDark.append(lightingDetails);
 
+    const floor = section(panes.look, 'Ground Haze');
+    control(floor, 'cprGroundFog', '×');
+    control(floor, 'cprGroundFogColor');
+    control(floor, 'cprGroundFogHeight', '%');
+    control(floor, 'cprGroundFogFeather', '%');
+
     const lookTrans = section(panes.look, 'Transition & Mountain Tone');
     control(lookTrans, 'cprMatteColor');
     control(lookTrans, 'cprMatteIntensity', '×');
@@ -4164,11 +4179,10 @@
     control(fxFlare, 'cprFlareGhostColor');
     control(fxFlare, 'cprChromatic', '');
 
-    const fxFire = section(panes.effects, 'Fire Explosion Grading');
-    control(fxFire, 'cprLightLeak', '×');
-    control(fxFire, 'cprLeakColor');
-    control(fxFire, 'cprLeakGlowColor');
-    control(fxFire, 'cprLeakContrast', '×');
+    control(expSec, 'cprLightLeak', '×');
+    control(expSec, 'cprLeakColor');
+    control(expSec, 'cprLeakGlowColor');
+    control(expSec, 'cprLeakContrast', '×');
 
     const adv = section(advanced, 'Layer Z-Order');
     control(adv, 'zIndex', '');
