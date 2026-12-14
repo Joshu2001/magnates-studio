@@ -167,6 +167,7 @@
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
+    if (id === 'freak-show-circus-25d') return settings(id).freakScene === window.CarnivalArchive.scene ? 18 : 12;
     if (id === 'mask-reveal') return Number(settings(id).irisDuration);
     if (id === 'paper-cutout-transitions') return base * window.EditorialStage.paperTiming(settings(id)).scale;
     if (id === 'tension-text') {
@@ -182,7 +183,7 @@
     return c.reveal === 'Left slide' ? Math.max(base, 2 * c.revealAt + c.revealTime + .25) : base;
   }
   function syncDuration(id, root) {
-    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal'].includes(id)) return;
+    if (!root || ![punch, 'tension-text', 'flash-frame', 'paper-cutout-transitions', 'mask-reveal', 'freak-show-circus-25d'].includes(id)) return;
     const duration = sceneDuration(id, id === 'paper-cutout-transitions' ? 1 : id === 'tension-text' ? 3 : 2);
     root.dataset.duration = duration;
     if (window.topCustomizerState) window.topCustomizerState.duration = duration;
@@ -610,7 +611,9 @@
     root.className = 'motion-template-effect';
     root.dataset.effect = tpl.id;
     root.dataset.duration = String(tpl.previewDuration || parseFloat(tpl.timeToApply) || 2);
-    if (tpl.id==='paper-cutout-transitions') root.dataset.duration=sceneDuration(tpl.id,Number(root.dataset.duration));
+    if (['paper-cutout-transitions', 'freak-show-circus-25d'].includes(tpl.id)) {
+      root.dataset.duration = sceneDuration(tpl.id, Number(root.dataset.duration));
+    }
     const media = [punch, mono].includes(tpl.id) ? tpl.defaultImage : tpl.secondaryImage || tpl.defaultImage;
     if (usesPlates(tpl.id)) {
       const canvas = document.createElement('canvas');
@@ -1582,6 +1585,10 @@
     atmosphereHeading.textContent = 'Backdrop and particles';
     atmosphere.append(atmosphereHeading);
     for (const [key, title, spec, max, increment] of fields[id]) {
+      if (id === 'freak-show-circus-25d' && key !== 'freakScene' && key !== 'zIndex') {
+        const archiveSelected = current.freakScene === window.CarnivalArchive.scene;
+        if (archiveSelected !== key.startsWith('archive')) continue;
+      }
       const label = document.createElement('label');
       label.setAttribute('data-field-key', key);
       const caption = document.createElement('span');
@@ -1669,6 +1676,18 @@
             step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
           };
           reader.readAsDataURL(file);
+          return;
+        }
+        if (key === 'freakScene') {
+          const motionEffect = window.tplGetContextualData(id)?.motionEffect || {};
+          window.tplSetContextualData(id, {motionEffect: {...motionEffect, freakScene: input.value}});
+          const replacement = document.createElement('div');
+          inspector(id, replacement);
+          panel.replaceWith(replacement.firstElementChild);
+          const stage = document.getElementById('tpl-modal-preview-stage');
+          syncDuration(id, stage?.querySelector('.motion-template-effect'));
+          step(stage, id, 0);
+          window.replayCustomizerMotion?.();
           return;
         }
         if (id === 'sky-drop-report' && key === 'skyScenario') {

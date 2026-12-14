@@ -552,7 +552,9 @@
     })
   ];
 
+  const archive = window.CarnivalArchive;
   const freakShowFields = [
+    ['freakScene', 'Scene', ['Circus Stage', archive.scene]],
     ['freakTitle','Impact word','LIES'],
     ['freakTextColor','Impact word color','#f5f0e6'],
     photo('freakStageBackdrop','Replace circus stage backdrop'),
@@ -570,7 +572,8 @@
 
   const fields = {
     'sky-drop-report': skyDropFields,
-    'freak-show-circus-25d': freakShowFields,
+    'freak-show-circus-25d': [...freakShowFields, ...archive.fields],
+    'carnival-archive-reveal': [...archive.fields],
     'whoosh-slide': [
       photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
       ['direction','Direction',['Left','Right','Up','Down']], ['accent','Sweep color','#f66b3d'],
@@ -4881,6 +4884,8 @@
     };
     if (tpl.id === 'sky-drop-report') {
       drawSkyDrop(ctx,w,h,c,seconds,time);
+    } else if (tpl.id === 'carnival-archive-reveal' || (tpl.id === 'freak-show-circus-25d' && c.freakScene === archive.scene)) {
+      archive.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'freak-show-circus-25d') {
       drawFreakShow(ctx,w,h,c,seconds,time);
     } else if (tpl.id === 'grunge-text') {

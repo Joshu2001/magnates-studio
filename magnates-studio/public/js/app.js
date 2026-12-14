@@ -28014,6 +28014,21 @@ const EFFECT_TEMPLATES_DATA = [
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225"><defs><linearGradient id="kg1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#7c5cff"/><stop offset="100%" stop-color="#ff5c8a"/></linearGradient></defs><rect width="400" height="225" fill="#0a0a15"/><text x="40" y="65" fill="url(#kg1)" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="44" letter-spacing="-1">CREATE</text><text x="180" y="125" fill="#5cffdc" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="38" letter-spacing="-1">INSPIRE</text><text x="70" y="190" fill="#ffffff" font-family="'Space Grotesk', sans-serif" font-weight="900" font-size="52" letter-spacing="-2">DELIVER</text></svg>`)}`
   },
   {
+    id: 'carnival-archive-reveal',
+    title: 'Carnival Archive Reveal',
+    category: 'Intro',
+    origCategory: 'Intro',
+    badge: '2.5D Cutout',
+    difficulty: 'Editable',
+    timeToApply: '18 sec',
+    duration: 18,
+    previewDuration: 18,
+    description: 'A carnival crowd recedes into a printed photograph. Archival cards tilt onto a tabletop that wipes to a full-screen stare.',
+    tags: ['Circus', '2.5D', 'Parallax', 'Photo Reveal', 'Documentary'],
+    defaultImage: '/assets/carnival-archive/preview.webp',
+    previewGradient: 'linear-gradient(130deg, #160c0a, #9b5734)'
+  },
+  {
     id: 'freak-show-circus-25d',
     title: 'Freak Show Circus 2.5D',
     category: 'Cinematic',
