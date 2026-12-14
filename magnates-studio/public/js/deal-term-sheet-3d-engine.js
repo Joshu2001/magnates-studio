@@ -1551,24 +1551,43 @@
     // ---- paper & motion + document copy
     const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper'],['newspaper','Folded newspaper (printed photo)']];
     const subGroup = function (label, inner) {
-      return '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;display:flex;flex-direction:column;gap:12px;">' +
-        '<span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">' + label + '</span>' + inner + '</div>';
+      return '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:16px;display:flex;flex-direction:column;gap:12px;">' +
+        '<span style="font-size:11px;font-weight:600;color:#AEABB8;letter-spacing:0.4px;">' + label + '</span>' + inner + '</div>';
     };
-    const displayModes = [['scene','Full scene'],['black','Black'],['overlay','Paper only']];
-    const displayPills = '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">Paper display</span>' +
-      '<div id="ts-paper-display-pills" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;border-radius:8px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);">' +
+    const LB_PM = 'font-size:12px;font-weight:500;color:#AEABB8;';
+    const IN_PM = 'background:#1B1921;border:1px solid rgba(255,255,255,0.08);color:#F3EFFE;border-radius:8px;padding:8px 10px;font-size:12px;outline:none;width:100%;box-sizing:border-box;cursor:pointer;';
+    const displayModes = [
+      ['scene', 'Full scene', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'],
+      ['black', 'Black', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>'],
+      ['overlay', 'Paper only', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>']
+    ];
+    const displayPills = '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB_PM + '">Paper display</span>' +
+      '<div id="ts-paper-display-pills" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">' +
       displayModes.map(function (m) {
         const active = (d.paperDisplay || 'scene') === m[0];
-        return '<button type="button" class="ts-paper-disp-pill" data-val="' + m[0] + '" style="padding:5px 6px;font-size:10.5px;font-weight:600;border-radius:6px;border:none;cursor:pointer;background:' + (active ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (active ? '#fff' : '#94a3b8') + ';">' + m[1] + '</button>';
+        return '<button type="button" class="ts-paper-disp-pill" data-val="' + m[0] + '" style="min-height:54px;padding:8px 6px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid ' + (active ? '#9863E5' : 'transparent') + ';cursor:pointer;background:' + (active ? '#35234E' : 'transparent') + ';color:' + (active ? '#E1CEFF' : '#AEABB8') + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:background 0.15s,border-color 0.15s,color 0.15s;">' + m[2] + '<span>' + m[1] + '</span></button>';
       }).join('') + '</div></div>';
-    const doc = sec('Paper & Motion', '#edc580',
+    const selPM = function (id, label, opts, cur) {
+      return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB_PM + '">' + label + '</span><select id="' + id + '" style="' + IN_PM + '">' +
+        opts.map(function (o) { return '<option value="' + o[0] + '" ' + (String(o[0]) === String(cur) ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+    };
+    const doc = '<details open style="background:#101014;border:none;border-radius:10px;padding:16px;">' +
+      '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:#F3EFFE;">' +
+      '<span>Paper &amp; Motion</span>' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>' +
+      '</summary>' +
+      '<div style="display:flex;flex-direction:column;gap:20px;margin-top:16px;">' +
       displayPills +
-      '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
-      sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
+      '<button type="button" id="ts-copy-paper" style="width:100%;height:36px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid rgba(255,255,255,0.10);background:#1B1921;color:#E2E8F0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
+      '<span>Copy paper overlay</span></button>' +
+      '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:20px;display:flex;flex-direction:column;gap:16px;">' +
+      selPM('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
       '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;border-radius:6px;"' +
       (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '?v=3"' : ' hidden') + '>' +
-      sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
+      selPM('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
       '<div id="ts-paper-motion-preview"></div>' +
+      '</div>' +
       subGroup('Motion Timing',
         range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
         range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
@@ -1576,7 +1595,8 @@
         range('ts-paper-duration','Flattening duration',.1,1,.01,d.paperMotionDuration,'')) +
       subGroup('Highlight Timing',
         range('ts-hl-start','Highlight start',0,.9,.01,d.highlightStart,'') +
-        range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,''))) +
+        range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,'')) +
+      '</div></details>' +
       sec('Document Copy & Text', '#edc580',
       sel('ts-doctype', 'Document type (loads that type\'s sample text)', Object.keys(PRESETS).map(function (k) { return [k, PRESETS[k].label]; }), d.docType) +
       sel('ts-document-font','Text font',[['Original','Original'],['Serif','Serif'],['Sans','Sans serif'],['Mono','Monospace']],d.documentFont) +
