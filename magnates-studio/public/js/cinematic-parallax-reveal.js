@@ -13,6 +13,9 @@
     'summit-rocks': 'Foreground summit rocks',
     'summit-man': 'Summit silhouette man',
     fire: 'Explosion fireball texture',
+    parcel: 'Parachute parcel',
+    'overlay-image': 'Custom overlay image',
+    'backdrop-image': 'Custom backdrop layer',
     clouds: 'Transition cloud texture',
     cathedral: 'Cathedral layer (optional)',
     'mountain-composite': 'Mountain composite (preview)'
@@ -20,6 +23,8 @@
 
   const mediaSource = (key, c) => c['cpr-' + key] || (
     key === 'fire' ? '/assets/fire-explosion.jpg'
+    : key === 'parcel' ? '/assets/sky-drop/parcel.webp'
+    : key === 'overlay-image' || key === 'backdrop-image' ? ''
     : key === 'clouds' ? '/assets/sky-drop/cloud-layer-front.webp'
     : root + key + '.webp'
   );
@@ -32,7 +37,7 @@
   const foregroundPreview = mode => root + ({
     'Original cutout': 'preview-original.webp?v=4',
     'Wide connected cutout': 'preview-wide.webp?v=4',
-    'Wider connected cutout': 'preview-wide-first.webp?v=4'
+    'Wider connected cutout': 'preview-wide-first.webp?v=5'
   }[mode] || 'preview-layered.webp?v=4');
 
   const workshopLayers = [
@@ -51,7 +56,7 @@
   const connectedLayers = [
     { key: 'inventor-desk', label: 'Original cutout', x: 50, y: 54, height: 100, depth: 1, order: 30 },
     { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, width: 124, depth: 1, order: 30 },
-    { key: 'inventor-wide-first', label: 'Wider cutout', x: 50, y: 54, height: 75, depth: 1, order: 30 }
+    { key: 'inventor-wide-first', label: 'Wider cutout', x: 50, y: 55, height: 84, depth: 1, order: 30 }
   ];
   const foregroundLayers = mode => {
     const layer = connectedLayers[foregroundModes.indexOf(mode)];
@@ -121,6 +126,31 @@
     ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 4.0, .05, 1.90],
     ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
     // Scene Overlay Graphics (generalized from Procedural Clocks)
+    ['cprObject', 'Scene element', ['Off', 'Parachute parcels', 'Balls', 'Custom shape', 'Imported image']],
+    ['cprObjectShape', 'Custom shape', ['Circle', 'Rectangle', 'Diamond']],
+    ['cprObjectColor', 'Element color', '#ff723b'],
+    ['cprObjectX', 'Element X', 0, 100, 1, 50],
+    ['cprObjectY', 'Element Y', 0, 100, 1, 45],
+    ['cprObjectSize', 'Element size', 2, 65, 1, 14],
+    ['cprObjectCount', 'Element count', 1, 9, 1, 3],
+    ['cprObjectMotion', 'Element motion', ['Fall', 'Rise', 'Drift', 'Hold']],
+    ['cprObjectStart', 'Element start', 0, 9, .05, 0],
+    ['cprObjectDuration', 'Element duration', .2, 9, .05, 5],
+    ['cprObjectPlane', 'Element stacking', ['In front of subject', 'Behind subject']],
+    ['cprText', 'Scene text', ''],
+    ['cprTextColor', 'Text color', '#fff4dd'],
+    ['cprTextX', 'Text X', 5, 95, 1, 50],
+    ['cprTextY', 'Text Y', 5, 95, 1, 20],
+    ['cprTextSize', 'Text size', 2, 20, .5, 7],
+    ['cprTextStart', 'Text start', 0, 9, .05, 0],
+    ['cprTextDuration', 'Text duration', .2, 9, .05, 5],
+    ['cprBackdrop', 'Backdrop layer', ['Off', 'Fog', 'Clouds', 'Fire', 'Imported image']],
+    ['cprBackdropOpacity', 'Backdrop opacity', 0, 1, .02, .35],
+    ['cprBackdropColor', 'Fog tint', '#675447'],
+    ['cprLiftLight', 'Summit light intensity', 0, 2, .02, .85],
+    ['cprLiftLightColor', 'Summit light color', '#ff9e34'],
+    ['cprLiftLightStart', 'Summit light start', 5, 9, .05, 6.5],
+    ['cprLiftLightY', 'Summit light height', 0, 100, 1, 42],
     ['cprClockOn', 'Overlay graphic style', ['Chronometer Rings', 'Astrolabe Compass', 'Pulse Radials', 'Off']],
     ['cprClockColor', 'Overlay glow color', '#ff3b14'],
     ['cprClockX', 'Main overlay X', 15, 85, 1, 50],
@@ -130,7 +160,7 @@
     ['cprClockSpeed', 'Overlay animation speed', .2, 3, .05, 1.15],
     ['cprExtraClocks', 'Depth-blurred edge overlays', 0, 6, 1, 6],
     // Transition Layer & Scene 2: Mountain Parallax
-    ['cprTransStyle', 'Transition layer style', ['Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe']],
+    ['cprTransStyle', 'Transition layer style', ['Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe', 'Fire']],
     ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 5.15],
     ['cprMatteColor', 'Transition fog color', '#16120d'],
     ['cprMatteIntensity', 'Transition fog density', .2, 1.5, .02, 1.0],
@@ -306,7 +336,7 @@
   function draw(ctx, w, h, c, progress, loadImage) {
     const t = clamp(progress) * 9.0; // 9.0s scene: ORIG 28.50s .. 37.50s
     const phase = (a, b) => ease((t - a) / Math.max(0.01, b - a));
-    const images = Object.fromEntries(Object.keys(media).map(k => [k, loadImage(mediaSource(k, c))]));
+    const images = Object.fromEntries(Object.keys(media).map(k => [k, mediaSource(k, c) ? loadImage(mediaSource(k, c)) : null]));
 
     const [dkR, dkG, dkB] = parseHex(c.cprDarkColor || '#070505', [7, 5, 5]);
     ctx.fillStyle = `rgb(${dkR},${dkG},${dkB})`;
@@ -316,6 +346,62 @@
     const spd = c.cprMotionSpeed ?? 1.0;
     const transStart = c.cprTransStart ?? 5.15;
     const transProg = phase(transStart, transStart + 0.92);
+    const objectPhase = (t - (c.cprObjectStart ?? 0)) / (c.cprObjectDuration ?? 5);
+    const drawObjects = () => {
+      const kind = c.cprObject;
+      if (!kind || kind === 'Off' || objectPhase < 0 || objectPhase > 1) return;
+      const motion = c.cprObjectMotion || 'Fall';
+      const count = c.cprObjectCount ?? 3;
+      const size = h * (c.cprObjectSize ?? 14) / 100;
+      const image = kind === 'Parachute parcels' ? images.parcel : images['overlay-image'];
+      ctx.save();
+      ctx.globalAlpha = clamp(objectPhase * 12) * clamp((1-objectPhase) * 12);
+      ctx.fillStyle = c.cprObjectColor || '#ff723b';
+      for (let index = 0; index < count; index++) {
+        const spread = (index - (count - 1) / 2) * size * 1.25;
+        const path = objectPhase - .5;
+        const x = w * (c.cprObjectX ?? 50) / 100 + spread + (motion === 'Drift' ? w * path : 0);
+        const y = h * (c.cprObjectY ?? 45) / 100 + Math.sin(index * 2.4) * size * .5 +
+          (motion === 'Fall' ? h * path : motion === 'Rise' ? -h * path : 0);
+        if (kind === 'Parachute parcels' || kind === 'Imported image') {
+          if (!image?.naturalWidth) continue;
+          const width = size * image.naturalWidth / image.naturalHeight;
+          ctx.drawImage(image, x-width/2, y-size/2, width, size);
+        } else {
+          ctx.save();
+          ctx.translate(x, y);
+          if (kind === 'Custom shape' && c.cprObjectShape === 'Diamond') ctx.rotate(Math.PI / 4);
+          if (kind === 'Balls' || !c.cprObjectShape || c.cprObjectShape === 'Circle') {
+            ctx.beginPath();
+            ctx.arc(0, 0, size/2, 0, Math.PI*2);
+            ctx.fill();
+          } else ctx.fillRect(-size/2, -size/2, size, size);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    };
+
+    const drawBackdrop = () => {
+      const kind = c.cprBackdrop || 'Off';
+      if (kind === 'Off') return;
+      ctx.save();
+      ctx.globalAlpha = clamp(c.cprBackdropOpacity ?? .35);
+      if (kind === 'Fog') {
+        const [r, g, b] = parseHex(c.cprBackdropColor || '#675447');
+        const fog = ctx.createLinearGradient(0, h*.35, 0, h);
+        fog.addColorStop(0, `rgba(${r},${g},${b},0)`);
+        fog.addColorStop(1, `rgb(${r},${g},${b})`);
+        ctx.fillStyle = fog;
+        ctx.fillRect(0, 0, w, h);
+      } else {
+        if (kind === 'Fire' || kind === 'Clouds') ctx.globalCompositeOperation = 'screen';
+        const image = kind === 'Fire' ? images.fire : kind === 'Clouds' ? images.clouds : images['backdrop-image'];
+        drawCover(ctx, image, w, h, 1.12, w*.045*Math.sin(t*.7));
+      }
+      ctx.restore();
+    };
+
     const sceneCon = Math.round((c.cprSceneContrast ?? 1.06) * 100);
 
     // =========================================================
@@ -340,10 +426,10 @@
         bgZoom = mix(1.02, 1.34, punch) * mix(1.0, 0.94, pullProg);
       } else if (camMode === 'Cinematic Lateral Drift') {
         bgZoom = 1.16;
-        bgDx = mix(-w * 0.07, w * 0.07, pullProg);
+        bgDx = mix(-w * .16, w * .16, pullProg);
       } else if (camMode === 'Vertical Crane Reveal') {
         bgZoom = mix(1.26, 1.06, pullProg);
-        bgDy = mix(-h * 0.10, h * 0.05, pullProg) + h * 0.28 * transProg;
+        bgDy = mix(-h * .19, h * .14, pullProg) + h * 0.28 * transProg;
       } else if (camMode === 'Static Framed') {
         bgZoom = c.cprBgEndZoom ?? 1.04;
         bgDx = 0;
@@ -381,14 +467,15 @@
         ctx.fillRect(w * 0.54, 0, w * 0.46, h);
       }
 
-      const groundDensity = (c.cprGroundFog ?? .78) * reveal;
+      drawBackdrop();
+      const groundDensity = clamp(c.cprGroundFog ?? .78) * reveal;
       if (groundDensity > .01) {
         const [r, g, b] = parseHex(c.cprGroundFogColor || '#100b09');
         const start = h * (c.cprGroundFogHeight ?? 65) / 100 + bgDy;
         const end = start + h * (c.cprGroundFogFeather ?? 28) / 100;
         const ground = ctx.createLinearGradient(0, start, 0, end);
         ground.addColorStop(0, `rgba(${r},${g},${b},0)`);
-        ground.addColorStop(.45, `rgba(${r},${g},${b},${groundDensity * .47})`);
+        ground.addColorStop(.45, `rgba(${r},${g},${b},${groundDensity * .72})`);
         ground.addColorStop(1, `rgba(${r},${g},${b},${groundDensity})`);
         ctx.fillStyle = ground;
         ctx.fillRect(0, start, w, Math.max(0, h - start));
@@ -398,7 +485,7 @@
       const whipDuration = c.cprWhipDuration ?? .52;
       const fall = (depth, delay = 0) =>
         travel * depth * phase(transStart + delay, transStart + delay + whipDuration);
-      const stack = [];
+      const stack = [{ order: c.cprObjectPlane === 'Behind subject' ? 8 : 55, draw: drawObjects }];
       const style = c.cprClockOn || 'Chronometer Rings';
       const color = c.cprClockColor || '#ff3b14';
       const clockStart = c.cprClockStart ?? 2.25;
@@ -423,11 +510,14 @@
         });
       }
 
-      const staticCamera = camMode === 'Static Framed';
-      const settle = staticCamera ? 1 : phase(.90, 4.25);
-      const rise = staticCamera ? 1 : phase(.95, 2.25 / Math.max(.5, spd));
-      const zoom = mix(staticCamera ? 1 : c.cprSubjectEntryScale ?? 1.90, 1, settle);
-      const alpha = staticCamera ? reveal : phase(.75, 1.05);
+      const pullingBack = camMode === 'Pullback + Subject Rise';
+      const settle = phase(.90, 4.25);
+      const rise = pullingBack ? phase(.95, 2.25 / Math.max(.5, spd)) : 1;
+      const zoom = pullingBack ? mix(c.cprSubjectEntryScale ?? 1.90, 1, settle)
+        : camMode === 'Direct Optical Push-In' ? mix(.8, 1.34, pullProg)
+        : camMode === 'Zoom Punch + Settle' ? mix(1, 1.48, phase(.55, .82)) - .48 * phase(.82, 1.67)
+        : camMode === 'Vertical Crane Reveal' ? mix(1.12, 1, pullProg) : 1;
+      const alpha = pullingBack ? phase(.75, 1.05) : reveal;
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
       const mode = foregroundMode(c);
@@ -439,16 +529,16 @@
           const image = images[layer.key];
           if (!image?.naturalWidth) return;
           const depth = value('depth') * (c.cprSubjectDepth ?? 1);
-          const approach = camMode === 'Direct Optical Push-In'
-            ? mix(.96, 1.18, pullProg) : mix(1, zoom, depth);
+          const approach = mix(1, zoom, depth);
           const height = h * value('height') / 100 * framing * approach;
           const fit = connected
             ? Math.max(h, w * image.naturalHeight / image.naturalWidth) * value('height') / 100 * framing * approach
             : height;
           const width = fit * image.naturalWidth / image.naturalHeight * (value('width') ?? 100) / 100;
-          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.08, -.06, pullProg) : -.14*(1-settle);
+          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.24, -.24, pullProg) : pullingBack ? -.14*(1-settle) : 0;
           const x = w * (value('x')/100 + enterX*depth);
-          const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04;
+          const craneY = camMode === 'Vertical Crane Reveal' ? mix(.29, -.09, pullProg) : 0;
+          const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04 + craneY;
           const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.82, 1, depth), -.04);
           ctx.save();
           ctx.globalAlpha = alpha * value('opacity');
@@ -491,6 +581,21 @@
       ctx.filter = `sepia(34%) saturate(112%) brightness(${mBri}%) contrast(${sceneCon}%)`;
       drawCover(ctx, images['mountain-background'], w, h, mix(1.00, 1.08 + 0.04 * mPar, mProg), 0, scene2PanY * 0.55 + mix(-h * 0.02, h * 0.02, mProg));
       ctx.restore();
+
+      drawBackdrop();
+      const lift = phase(c.cprLiftLightStart ?? 6.5, (c.cprLiftLightStart ?? 6.5) + .28) * (c.cprLiftLight ?? .85);
+      if (lift > .01) {
+        const [r, g, b] = parseHex(c.cprLiftLightColor || '#ff9e34');
+        const y = h * (c.cprLiftLightY ?? 42) / 100;
+        const glow = ctx.createRadialGradient(w*.53, y, 0, w*.53, y, w*.47);
+        glow.addColorStop(0, `rgba(${r},${g},${b},${clamp(lift*.78)})`);
+        glow.addColorStop(1, `rgba(${r},${g},${b},0)`);
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = glow;
+        ctx.fillRect(0, 0, w, h);
+        ctx.restore();
+      }
 
       // 2. Warm Golden Backlighting Sun Bloom
       const backAmt = (c.cprBacklight ?? 1.15) * enterProg;
@@ -582,7 +687,12 @@
       if (mCon !== 1) ctx.filter = `contrast(${Math.round(mCon * 100)}%)`;
 
       // Top-down billowing radial fog bank: covers upper edge at 5.5s-5.6s while glowing workshop & dropping clock stay visible below, full cover at 5.95s!
-      const frontY = mix(-h * 0.52, h * 0.78, matteIn);
+      const frontY = mix(-h * .15, h * 1.1, matteIn);
+      const edge = ctx.createLinearGradient(0, frontY - h*.24*softness, 0, frontY + h*.12*softness);
+      edge.addColorStop(0, `rgba(${mR},${mG},${mB},${clamp(matteDensity*matteOut)})`);
+      edge.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
+      ctx.fillStyle = edge;
+      ctx.fillRect(0, 0, w, h);
       const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.48 + 0.20 * softness));
       const coreOp = clamp(matteOut * matteDensity * mix(0.75, 1.02, matteIn));
       veil.addColorStop(0, `rgba(${mR},${mG},${mB},${coreOp.toFixed(3)})`);
@@ -623,9 +733,7 @@
         ctx.save();
         ctx.globalAlpha = clamp(mattePeak * matteDensity * 0.85);
         drawCover(ctx, images.clouds, w, h, mix(1.08, 1.24, matteIn), (t - transStart) * w * 0.03, mix(-h * 0.18, h * 0.12, matteIn));
-        ctx.globalCompositeOperation = 'source-atop';
-        ctx.fillStyle = `rgba(${mR},${mG},${mB},0.78)`;
-        ctx.fillRect(0, 0, w, h);
+
         ctx.restore();
       }
 
@@ -655,7 +763,8 @@
     // =========================================================
     // PHOTOREALISTIC DUAL-SIDE MERGING FIREBALL EXPLOSION (t = 7.38s..9.00s)
     // =========================================================
-    const leakStart = c.cprLightLeakStart ?? 7.38;
+    const fireTransition = c.cprTransStyle === 'Fire';
+    const leakStart = fireTransition ? transStart + .1 : c.cprLightLeakStart ?? 7.38;
     const fireDuration = c.cprFireDuration ?? 1.62;
     const firePhase = (start, end) => phase(leakStart + start * fireDuration / 1.62, leakStart + end * fireDuration / 1.62);
     const fireFade = 1 - phase(leakStart + fireDuration, leakStart + fireDuration + .18);
@@ -717,8 +826,8 @@
       // Brief optical prismatic shockwave right as fireballs enter (t = 7.45s..7.75s)
       const multi = firePhase(0, 0.28) * (1 - firePhase(0.32, 0.58));
       if (multi > 0.01) {
-        drawOpticalEllipse(ctx, w * 0.22, h * 0.72, w * 0.35, h * 0.28, '#ff78a8', multi * 0.52, 0.3);
-        drawOpticalEllipse(ctx, w * 0.78, h * 0.72, w * 0.35, h * 0.28, '#48f0c8', multi * 0.52, 0.3);
+        drawOpticalEllipse(ctx, w * 0.22, h * 0.72, w * 0.35, h * 0.28, '#ff78a8', multi * 0.52 * leakAmt, 0.3);
+        drawOpticalEllipse(ctx, w * 0.78, h * 0.72, w * 0.35, h * 0.28, '#48f0c8', multi * 0.52 * leakAmt, 0.3);
       }
 
       // Blinding white-hot collision flash (t = 7.85s..8.20s)
@@ -739,12 +848,27 @@
         ctx.globalCompositeOperation = 'screen';
         const fireWash = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.04, w * 0.5, h * 0.48, w * 0.72);
         fireWash.addColorStop(0, `rgba(255, 255, 205, ${clamp(0.82 * billowProg * leakAmt).toFixed(3)})`);
-        fireWash.addColorStop(0.45, `rgba(${fr}, ${fg}, ${fb}, ${clamp(0.76 * billowProg * fCon).toFixed(3)})`);
-        fireWash.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, ${clamp(0.68 * billowProg * fCon).toFixed(3)})`);
+        fireWash.addColorStop(0.45, `rgba(${fr}, ${fg}, ${fb}, ${clamp(0.76 * billowProg * fCon * leakAmt).toFixed(3)})`);
+        fireWash.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, ${clamp(0.68 * billowProg * fCon * leakAmt).toFixed(3)})`);
         ctx.fillStyle = fireWash;
         ctx.fillRect(0, 0, w, h);
         ctx.restore();
       }
+    }
+    if (transProg >= .995) drawObjects();
+    const text = String(c.cprText || '').trim();
+    const textPhase = (t - (c.cprTextStart ?? 0)) / (c.cprTextDuration ?? 5);
+    if (text && textPhase >= 0 && textPhase <= 1) {
+      ctx.save();
+      ctx.globalAlpha = clamp(textPhase * 10) * clamp((1-textPhase) * 10);
+      ctx.font = `700 ${h * (c.cprTextSize ?? 7) / 100}px system-ui`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillStyle = c.cprTextColor || '#fff4dd';
+      ctx.shadowColor = '#000';
+      ctx.shadowBlur = h*.015;
+      ctx.fillText(text, w * (c.cprTextX ?? 50) / 100, h * (c.cprTextY ?? 20) / 100, w*.94);
+      ctx.restore();
     }
   }
 

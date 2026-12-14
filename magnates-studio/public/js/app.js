@@ -15621,6 +15621,10 @@ async function startStudioExport() {
       .map(clip => clip.motionTemplateEffect)
       .filter(effect => window.CarnivalArchive?.matches(effect?.template?.id, effect?.settings));
     await Promise.all(archiveClips.map(effect => window.EditorialStage.prepareArchive(effect.settings || {})));
+    const workshopClips = (timelineClips.image || [])
+      .map(clip => clip.motionTemplateEffect)
+      .filter(effect => window.CinematicParallaxReveal?.matches(effect?.template?.id));
+    await Promise.all(workshopClips.map(effect => window.EditorialStage.prepareCinematicParallax(effect.settings || {})));
     seekToTime(0);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 

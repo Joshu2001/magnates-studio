@@ -3911,6 +3911,14 @@
       if (row) parent.append(row);
       return row;
     };
+    const disclosure = (parent, title) => {
+      const details = document.createElement('details');
+      const summary = document.createElement('summary');
+      summary.textContent = title;
+      details.append(summary);
+      parent.append(details);
+      return details;
+    };
 
     const artwork = section(panes.content, 'Scene Artwork');
     const modeControl = get('cprForegroundMode');
@@ -4044,7 +4052,23 @@
     control(s1, 'cprSubjectScale', '×');
     control(s1, 'cprSubjectDepth', '×');
 
-    const overlays = section(panes.motion, 'Scene Overlay Graphics');
+    const objectSection = section(panes.effects, 'Scene Elements');
+    control(objectSection, 'cprObject');
+    const objectDetails = disclosure(objectSection, 'Artwork, placement and motion');
+    for (const key of ['cpr-overlay-image', 'cprObjectShape', 'cprObjectColor', 'cprObjectMotion',
+      'cprObjectPlane', 'cprObjectCount', 'cprObjectSize', 'cprObjectX', 'cprObjectY', 'cprObjectStart', 'cprObjectDuration']) {
+      control(objectDetails, key);
+    }
+
+    const titleSection = section(panes.content, 'Scene Text');
+    control(titleSection, 'cprText');
+    const textDetails = disclosure(titleSection, 'Text placement and timing');
+    for (const key of ['cprTextColor', 'cprTextSize', 'cprTextX', 'cprTextY', 'cprTextStart', 'cprTextDuration']) {
+      control(textDetails, key);
+    }
+
+    const clockSection = section(panes.effects, 'Clock Overlay');
+    const overlays = disclosure(clockSection, 'Clock style, placement and timing');
     control(overlays, 'cprClockOn');
     attachVisualPreview(overlays, 'cprClockOn', mode => {
       const map = {
@@ -4105,6 +4129,7 @@
           caption: 'Translucent Drifting Smoke',
           svg: '<ellipse cx="58" cy="35" rx="42" ry="16" fill="rgba(148,163,184,0.22)" stroke="rgba(155,107,255,0.45)" stroke-dasharray="3 2"/>'
         },
+        Fire: {caption: 'Fire crosses the scene at the transition start', svg: '<path d="M58 9 Q84 34 66 61 Q39 66 39 46 Q42 35 58 9Z" fill="#ff762a"/>'},
         'Cinema Wipe': {
           caption: 'Soft Gradient Cinema Curtain',
           svg: '<rect x="16" y="14" width="84" height="42" rx="4" fill="rgba(130,60,240,0.22)" stroke="#9B6BFF" stroke-width="1.4"/>'
@@ -4118,8 +4143,11 @@
     control(transSec, 'cprManY', '%');
 
     const expSec = section(panes.effects, 'Fire Explosion');
-    control(expSec, 'cprExplosionDir');
-    attachVisualPreview(expSec, 'cprExplosionDir', mode => {
+    control(expSec, 'cprLightLeak', '×');
+    control(expSec, 'cprLightLeakStart', ' s');
+    const fireDetails = disclosure(expSec, 'Fire shape, color and timing');
+    control(fireDetails, 'cprExplosionDir');
+    attachVisualPreview(fireDetails, 'cprExplosionDir', mode => {
       const map = {
         'Inward Merge': {
           caption: 'Dual Fireballs Converge & Collide',
@@ -4136,10 +4164,9 @@
       };
       return map[mode] || map['Inward Merge'];
     });
-    control(expSec, 'cprLightLeakStart', ' s');
-    control(expSec, 'cprFireDuration', ' s');
-    control(expSec, 'cprFireScale', '×');
-    control(expSec, 'cprFireFlash', '×');
+    control(fireDetails, 'cprFireDuration', ' s');
+    control(fireDetails, 'cprFireScale', '×');
+    control(fireDetails, 'cprFireFlash', '×');
 
     const lookDark = section(panes.look, 'Darkness, Fog & Contrast');
     control(lookDark, 'cprDarkColor');
@@ -4159,9 +4186,23 @@
 
     const floor = section(panes.look, 'Ground Haze');
     control(floor, 'cprGroundFog', '×');
-    control(floor, 'cprGroundFogColor');
-    control(floor, 'cprGroundFogHeight', '%');
-    control(floor, 'cprGroundFogFeather', '%');
+    const floorDetails = disclosure(floor, 'Haze tint, height and softness');
+    control(floorDetails, 'cprGroundFogColor');
+    control(floorDetails, 'cprGroundFogHeight', '%');
+    control(floorDetails, 'cprGroundFogFeather', '%');
+
+    const backdrop = section(panes.look, 'Backdrop Layer');
+    control(backdrop, 'cprBackdrop');
+    control(backdrop, 'cprBackdropOpacity', '×');
+    const backdropDetails = disclosure(backdrop, 'Backdrop tint and artwork');
+    for (const key of ['cprBackdropColor', 'cpr-backdrop-image', 'cpr-clouds']) control(backdropDetails, key);
+
+    const summit = section(panes.look, 'Summit Light');
+    control(summit, 'cprLiftLight', '×');
+    control(summit, 'cprLiftLightColor');
+    const summitDetails = disclosure(summit, 'Light position and timing');
+    control(summitDetails, 'cprLiftLightY', '%');
+    control(summitDetails, 'cprLiftLightStart', ' s');
 
     const lookTrans = section(panes.look, 'Transition & Mountain Tone');
     control(lookTrans, 'cprMatteColor');
@@ -4179,10 +4220,10 @@
     control(fxFlare, 'cprFlareGhostColor');
     control(fxFlare, 'cprChromatic', '');
 
-    control(expSec, 'cprLightLeak', '×');
-    control(expSec, 'cprLeakColor');
-    control(expSec, 'cprLeakGlowColor');
-    control(expSec, 'cprLeakContrast', '×');
+    control(fireDetails, 'cpr-fire');
+    control(fireDetails, 'cprLeakColor');
+    control(fireDetails, 'cprLeakGlowColor');
+    control(fireDetails, 'cprLeakContrast', '×');
 
     const adv = section(advanced, 'Layer Z-Order');
     control(adv, 'zIndex', '');
