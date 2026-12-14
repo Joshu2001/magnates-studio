@@ -3838,12 +3838,13 @@
     control(camera,'archivePushEnd',' s');
     control(camera,'archiveFocusX','%');
     control(camera,'archiveFocusY','%');
+    control(camera,'archiveLift','%');
 
     const crowd = section(panes.motion,'Spectator');
     const layerDetails = document.createElement('div');
     const showLayer = id => {
       layerDetails.replaceChildren();
-      for (const [property,unit] of [['x','%'],['y','%'],['size','%'],['start',' s'],['duration',' s'],['dx','%'],['dy','%']]) {
+      for (const [property,unit] of [['x','%'],['y','%'],['size','%'],['start',' s'],['duration',' s'],['dx','%'],['dy','%'],['entry','×'],['depth','']]) {
         control(layerDetails,`archive-layer-${id}-${property}`,unit);
       }
     };
@@ -3858,7 +3859,11 @@
     const look = section(panes.look,'Color and paper');
     for (const key of ['archiveTitleColor','archivePaperColor','archivePaperShadow','archiveGrade','archiveVignette']) control(look,key,'');
     const effects = section(panes.effects,'Atmosphere');
-    for (const key of ['archiveFog','archiveFogSpeed','archiveStreaks','archiveDust']) control(effects,key,'');
+    for (const key of ['archiveFog','archiveFogSpeed','archiveDust']) control(effects,key,'');
+    const streaks = section(panes.effects,'Light streaks');
+    for (const key of ['archiveStreaks','archiveStreakColor','archiveStreakSpeed','archiveStreakWidth','archiveStreakBloom','archiveStreakHeight']) {
+      control(streaks,key);
+    }
     const eyes = section(panes.effects,'Iris color');
     control(eyes,'archiveEyeTime',' s');
     control(eyes,'archiveEyeTint');

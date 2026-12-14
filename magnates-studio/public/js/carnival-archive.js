@@ -19,25 +19,28 @@
     'iris-left': 'Left iris cutout',
     'iris-right': 'Right iris cutout'
   };
+  // Back to front. Scale at entry is relative to each layer’s settled height.
   const spectators = [
-    ['left-edge','Left edge','spectator-1',.02,1.19,.97,4.64,.83,-.065,.01,true],
-    ['right-edge','Right edge','spectator-3',.98,1.16,.92,4.62,.86,.065,.01,false],
-    ['left-hat','Left hat','spectator-hat',.32,1.04,.55,5.07,.65,-.09,.02,false],
-    ['right-hat','Right hat','spectator-hat',.71,1.04,.55,5.10,.68,.10,.02,true],
-    ['distant','Distant woman','spectator-small',.43,.98,.49,5.45,.65,-.03,.04,false],
-    ['left-middle','Left middle','spectator-1',.18,1.15,.82,5.79,.72,-.23,.04,false],
-    ['right-middle','Right middle','spectator-3',.81,1.12,.79,5.92,.78,.22,.04,true],
-    ['near-woman','Near woman','spectator-2',.62,1.21,.84,5.04,2.05,-.31,.02,false]
+    ['left-hat','Left hat','spectator-hat',.34,.99,.48,4.76,1.18,-.27,.03,false,1.22,.28],
+    ['right-hat','Right hat','spectator-hat',.69,1.01,.49,4.68,1.24,.30,.02,true,1.23,.30],
+    ['distant','Distant woman','spectator-small',.43,1.065,.61,4.81,1.67,-.43,.18,false,1.45,.50],
+    ['left-middle','Left middle','spectator-1',.22,1.19,.95,6.27,1.38,-.33,-.08,false,1.34,.58],
+    ['right-middle','Right middle','spectator-3',.82,1.20,.91,6.58,1.24,.37,-.03,true,1.30,.58],
+    ['near-woman','Near woman','spectator-2',.62,1.24,.89,6.47,1.79,.53,-.36,false,1.83,1],
+    ['left-edge','Left edge','spectator-1',.015,1.25,1.16,7.54,.87,-.28,-.10,true,1.29,1.1],
+    ['right-edge','Right edge','spectator-3',.99,1.26,1.13,7.65,.80,.32,-.09,false,1.30,1.1]
   ];
   const layerKey = (id, property) => `archive-layer-${id}-${property}`;
-  const layerFields = ([id, , , x, y, size, start, duration, dx, dy]) => [
+  const layerFields = ([id, , , x, y, size, start, duration, dx, dy, , entry, depth]) => [
     [layerKey(id,'x'),'Position X',-60,160,1,Math.round(x*100)],
     [layerKey(id,'y'),'Bottom position',0,180,1,Math.round(y*100)],
     [layerKey(id,'size'),'Height',10,180,1,Math.round(size*100)],
     [layerKey(id,'start'),'Start time',3.5,8.4,.01,start],
     [layerKey(id,'duration'),'Travel duration',.1,3,.01,duration],
     [layerKey(id,'dx'),'Start offset X',-70,70,1,Math.round(dx*100)],
-    [layerKey(id,'dy'),'Start offset Y',-40,80,1,Math.round(dy*100)]
+    [layerKey(id,'dy'),'Start offset Y',-60,80,1,Math.round(dy*100)],
+    [layerKey(id,'entry'),'Entry scale',.6,2.8,.01,entry],
+    [layerKey(id,'depth'),'Depth',0,1.5,.01,depth]
   ];
   const mediaSource = (key, c) => c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp');
   const matches = (id, settings) => id === 'carnival-archive-reveal'
@@ -59,6 +62,12 @@
     ['archiveFogSpeed', 'Haze speed and direction', -2, 2, .05, .66],
     ['archiveStreaks', 'Blue streak intensity', 0, 1, .02, .48],
     ['archiveDust', 'Film dust intensity', 0, 1, .02, .28],
+    ['archiveStreakColor', 'Streak color', '#41aaff'],
+    ['archiveStreakSpeed', 'Streak speed and direction', -2,2,.05,.65],
+    ['archiveStreakWidth', 'Streak thickness', .25,3,.05,1],
+    ['archiveStreakBloom', 'Streak glow', 0,1,.02,.58],
+    ['archiveStreakHeight', 'Streak offset Y', -26,26,1,0],
+    ['archiveLift', 'Pullback lift', -15,15,1,4],
     ['archiveVignette', 'Vignette strength', 0, 1, .02, .38],
     ['archiveGrade', 'Warmth', 0, 1, .02, .13],
     ['archivePaperColor', 'Paper border color', '#d4c4a9'],
@@ -102,13 +111,15 @@
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
-      const pull = .67*shot(4.64,6.17) + .33*shot(6.08,8.5);
+      const travel = clamp((at-4.59)/3.91);
+      const pull = ease(travel)*(1.65-.65*ease(travel));
       const push = shot(0,c.archivePushEnd ?? 4.34);
       const openingZoom = c.archiveOpenZoom ?? 1.94;
       const peakZoom = (c.archivePeakZoom ?? 2.84) + (c.archivePush ?? .23) - .23;
       const zoom = mix(mix(openingZoom,peakZoom,push),1,pull);
       const screenX = mix(mix(.51,(c.archiveFocusX ?? 51)/100,push),.5,pull);
-      const screenY = mix(mix(.34,(c.archiveFocusY ?? 40)/100,push),.5,pull);
+      const screenY = mix(mix(.34,(c.archiveFocusY ?? 40)/100,push),.5,pull)
+        + Math.sin(pull*Math.PI)*(c.archiveLift ?? 4)/100;
       ctx.save();
       ctx.translate(w*screenX,h*screenY);
       ctx.scale(zoom,zoom);
@@ -154,21 +165,29 @@
 
       const depth = c.archiveDepth ?? 1;
       const spacing = c.archiveStagger ?? .6;
-      for (const [id, ,key,cx,bottom,scale,start,duration,dx,dy,mirror] of spectators) {
+      for (const [id, ,key,cx,bottom,scale,start,duration,dx,dy,mirror,entry,plane] of spectators) {
         const value = (property, fallback) => c[layerKey(id,property)] ?? fallback;
         const startTime = value('start',start) + (spacing-.6);
         const arrive = shot(startTime,startTime+value('duration',duration));
         if (at < startTime) continue;
         const person = images[key];
         if (!person?.naturalWidth) continue;
-        const height = h*value('size',scale*100)/100;
+        // Camera depth affects the rate of change, while the entrance can still be staged per layer.
+        const proximity = value('depth',plane)*depth;
+        const startPull = clamp((startTime-4.59)/3.91);
+        const retreat = clamp((travel-startPull)/Math.max(.12,1-startPull));
+        const perspective = 1 + (value('entry',entry)-1) * (1-retreat) ** (1+proximity*1.4);
+        const settledHeight = value('size',scale*100)/100;
+        const height = h*settledHeight*perspective;
         const width = height*person.naturalWidth/person.naturalHeight;
-        const x = w*(value('x',cx*100)/100+(1-arrive)*value('dx',dx*100)/100*depth);
-        const y = h*(value('y',bottom*100)/100+(1-arrive)*value('dy',dy*100)/100*depth)-height;
+        const x = w*(value('x',cx*100)/100+(1-arrive)*value('dx',dx*100)/100);
+        const anchor = value('y',bottom*100)/100;
+        const y = h*(anchor+(anchor-.74)*(perspective-1)*.3
+          +(1-arrive)*value('dy',dy*100)/100)-height;
         ctx.save();
         ctx.translate(x,y);
         if (mirror) ctx.scale(-1,1);
-        place(key,-width/2,0,width,height);
+        alpha(shot(startTime,startTime+.18),()=>place(key,-width/2,0,width,height));
         ctx.restore();
       }
     }
@@ -236,14 +255,33 @@
     fill('#0a0808',0,0,w,h);
     if (t < 8.5) {
       audience(t);
-      alpha((c.archiveStreaks ?? .48) * phase(.92,1.6) * (1-phase(7.42,8.51)),()=>{
-        for (const [i,y] of [.27,.73].entries()) {
-          const x = w*((t*.28+i*.43)%1.35-.34);
-          const streak = ctx.createLinearGradient(x,0,x+w*.76,0);
-          streak.addColorStop(0,'#2e9aff00');
-          streak.addColorStop(.58,'#4fb7ed');
-          streak.addColorStop(1,'#6aaaff00');
-          fill(streak,x,h*y,w*.76,Math.max(1,h*.0028));
+      alpha((c.archiveStreaks ?? .48)*phase(.92,1.6)*(1-phase(8.15,8.51)),()=>{
+        const color = c.archiveStreakColor || '#41aaff';
+        const speed = c.archiveStreakSpeed ?? .65;
+        const thickness = c.archiveStreakWidth ?? 1;
+        const bloom = c.archiveStreakBloom ?? .58;
+        const offset = (c.archiveStreakHeight ?? 0)/100;
+        const bands = [[.26,.17,.64],[.39,.71,.74],[.64,.30,.67],[.80,.95,.43]];
+        for (const [y,seed,strength] of bands) {
+          const position = t*speed*.42+seed;
+          const x = w*((position-Math.floor(position))*1.86-.43);
+          const cy = h*(y+offset);
+          alpha(strength*bloom,()=>{
+            ctx.save();
+            ctx.translate(x,cy);
+            ctx.scale(w*.47,h*.025*thickness);
+            const glow = ctx.createRadialGradient(0,0,0,0,0,1);
+            glow.addColorStop(0,color);
+            glow.addColorStop(.35,color+'8c');
+            glow.addColorStop(1,color+'00');
+            fill(glow,-1,-1,2,2);
+            ctx.restore();
+          });
+          const core = ctx.createLinearGradient(x-w*.38,0,x+w*.38,0);
+          core.addColorStop(0,color+'00');
+          core.addColorStop(.46,color);
+          core.addColorStop(1,color+'00');
+          alpha(strength,()=>fill(core,x-w*.38,cy,w*.76,Math.max(1,h*.0026*thickness)));
         }
       });
     } else {
