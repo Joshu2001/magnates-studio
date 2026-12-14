@@ -340,7 +340,7 @@
     const news = P.layout === 'news';
     const photo = loadPaper(d.foregroundPaper);
     if (photo?.naturalWidth) {
-      ctx.drawImage(getCleanCutoutPaper(d.foregroundPaper, photo) || photo, 0, 0, W, H);
+      ctx.drawImage(photo, 0, 0, W, H);
     } else paintPaper(ctx, stock, news, d.foldCreases !== false);
 
     const words = [], termWords = [];
@@ -745,11 +745,10 @@
     });
     const stock = loadPaper(d.foregroundPaper);
     if (stock?.naturalWidth) {
-      const cleanStock = getCleanCutoutPaper(d.foregroundPaper, stock) || stock;
       ctx.save();
       ctx.globalCompositeOperation = 'destination-in';
       ctx.globalAlpha = 1;
-      ctx.drawImage(cleanStock,0,0,W,H);
+      ctx.drawImage(stock, 0, 0, W, H);
       ctx.restore();
     }
     return frameCv;
@@ -820,50 +819,15 @@
     pin: 'paper-clip.webp', wave: 'paper-wave.webp', letter: 'paper-stationery.webp', holes:'paper-holes.webp', folds:'paper-folds.webp', newspaper:'../newspaper-clippings/folded-edition.webp'
   };
   const paperAssets = new Map();
-  const cleanPaperCache = new Map();
   function loadPaper(style) {
     const file = paperPhotos[style];
     if (!file) return null;
     if (!paperAssets.has(file)) {
       const img = new Image();
-      img.src = '/assets/editorial-motion/' + file + '?v=2';
+      img.src = '/assets/editorial-motion/' + file + '?v=3';
       paperAssets.set(file, img);
     }
     return paperAssets.get(file);
-  }
-  function getCleanCutoutPaper(style, img) {
-    if (!img || !img.naturalWidth) return img;
-    if (cleanPaperCache.has(style)) return cleanPaperCache.get(style);
-    try {
-      const c = document.createElement('canvas');
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      c.naturalWidth = c.width;
-      c.naturalHeight = c.height;
-      const g = c.getContext('2d');
-      g.drawImage(img, 0, 0);
-      const id = g.getImageData(0, 0, c.width, c.height);
-      const px = id.data;
-      // Remove baked-in exterior drop-shadow fringe (alpha <= 218) across ALL modes
-      for (let i = 3; i < px.length; i += 4) {
-        const a = px[i];
-        if (a < 248) {
-          if (a <= 218) {
-            px[i] = 0;
-          } else {
-            px[i] = Math.round(((a - 218) / 30) * 255);
-            px[i - 3] = Math.min(245, px[i - 3] + 30);
-            px[i - 2] = Math.min(245, px[i - 2] + 30);
-            px[i - 1] = Math.min(245, px[i - 1] + 30);
-          }
-        }
-      }
-      g.putImageData(id, 0, 0);
-      cleanPaperCache.set(style, c);
-      return c;
-    } catch (_) {
-      return img;
-    }
   }
   function floatingMotion(style, index) {
     return ({curl:'hover', bow:'hover', scroll:'descend', pin:'hover', wave:'tumble', letter:'descend'})[style]
@@ -1602,7 +1566,7 @@
       '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
       '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;border-radius:6px;"' +
-      (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '?v=2"' : ' hidden') + '>' +
+      (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '?v=3"' : ' hidden') + '>' +
       sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
       '<div id="ts-paper-motion-preview"></div>' +
       subGroup('Motion Timing',
