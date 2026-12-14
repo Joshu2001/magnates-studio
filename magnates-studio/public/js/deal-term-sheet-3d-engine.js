@@ -1663,12 +1663,16 @@
     const stamps = sec('Rubber Stamps', '#ef4444', stamp(1) + stamp(2), false);
 
     container.innerHTML =
-      '<div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display:flex;flex-direction:column;gap:10px;padding:4px 0;">' +
-      '<div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:8px;">' +
-      '<div style="display:flex;align-items:center;gap:8px;"><span style="font-size:12px;font-weight:700;color:#f4f1f8;">Document settings</span>' +
-      '<div style="display:flex;gap:2px;background:rgba(18,19,28,0.9);padding:2px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);">' +
-      '<button type="button" id="btn-ts-mode-video" aria-pressed="' + (!is3D) + '" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (!is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (!is3D ? '#fff' : '#94a3b8') + ';">Video</button>' +
-      '<button type="button" id="btn-ts-mode-3d" aria-pressed="' + is3D + '" style="padding:2.5px 9px;font-size:10px;font-weight:700;border-radius:6px;border:none;cursor:pointer;background:' + (is3D ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (is3D ? '#fff' : '#94a3b8') + ';">3D</button></div></div>' +
+      '<div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display:flex;flex-direction:column;gap:0;padding:0;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">' +
+      '<span style="font-size:12px;font-weight:500;color:#AEABB8;">Document mode</span>' +
+      '<div style="display:flex;align-items:center;gap:4px;background:#1B1921;padding:3px;border-radius:9px;">' +
+      '<button type="button" id="btn-ts-mode-video" aria-pressed="' + (!is3D) + '" style="height:28px;padding:0 12px;font-size:12px;font-weight:500;border-radius:7px;border:1px solid ' + (!is3D ? '#9863E5' : 'transparent') + ';cursor:pointer;background:' + (!is3D ? '#35234E' : 'transparent') + ';color:' + (!is3D ? '#E1CEFF' : '#AEABB8') + ';display:flex;align-items:center;gap:6px;">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>' +
+      '<span>Video</span></button>' +
+      '<button type="button" id="btn-ts-mode-3d" aria-pressed="' + is3D + '" style="height:28px;padding:0 12px;font-size:12px;font-weight:500;border-radius:7px;border:1px solid ' + (is3D ? '#9863E5' : 'transparent') + ';cursor:pointer;background:' + (is3D ? '#35234E' : 'transparent') + ';color:' + (is3D ? '#E1CEFF' : '#AEABB8') + ';display:flex;align-items:center;gap:6px;">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>' +
+      '<span>3D</span></button></div>' +
       '</div>' +
       doc + camera + environment + (window.tplBuildUniversalBgHtml?.(d) || '') + terms + hl + sig + stamps +
       '<button type="button" id="btn-ts-reset" style="' + BTN + 'padding:6px 12px;font-size:10px;">Reset everything to defaults</button></div>';

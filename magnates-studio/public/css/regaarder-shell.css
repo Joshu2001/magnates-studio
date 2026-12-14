@@ -4181,12 +4181,22 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   margin-bottom: 2px !important;
 }
 #modal-top-template-customizer .rm-inspector-category > summary {
-  padding: 10px 4px !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  color: #f8fafc !important;
+  padding: 14px 16px !important;
+  font-size: 16px !important;
+  font-weight: 600 !important;
+  color: #F3EFFE !important;
   background: transparent !important;
   border: none !important;
+  display: flex !important;
+  align-items: center !important;
+  gap: 10px !important;
+}
+#modal-top-template-customizer .rm-inspector-category > summary svg {
+  width: 18px !important;
+  height: 18px !important;
+  color: #B794F4 !important;
+  stroke: #B794F4 !important;
+  flex-shrink: 0 !important;
 }
 #modal-top-template-customizer .rg-inspector-shell .rg-inspector-section[data-rm-inspector] {
   padding: 0 !important;
