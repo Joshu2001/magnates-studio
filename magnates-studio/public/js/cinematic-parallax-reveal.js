@@ -3,7 +3,9 @@
   const root = '/assets/cinematic-parallax-reveal/';
   const media = {
     workshop: 'Workshop background',
-    'inventor-desk': 'Foreground subject (desk)',
+    'inventor': 'Seated inventor',
+    'chair': 'Chair',
+    'desk': 'Workbench and tools',
     'mountain-background': 'Mountain sky & valley',
     'summit-rocks': 'Foreground summit rocks',
     'summit-man': 'Summit silhouette man',
@@ -20,8 +22,46 @@
   );
   const matches = id => id === 'cinematic-parallax-reveal';
 
+  const workshopLayers = [
+    { key: 'desk', label: 'Workbench', x: 52, y: 77, height: 85, depth: .58, order: 20 },
+    { key: 'inventor', label: 'Inventor', x: 40, y: 56, height: 81, depth: 1, order: 30 },
+    { key: 'chair', label: 'Chair', x: 39, y: 94, height: 42, depth: 1, order: 40 }
+  ];
+  const edgeClocks = [
+    { x: 26, y: 10, radius: 23, delay: 1.55, blur: 2, depth: .95, order: 35 },
+    { x: 11, y: 29, radius: 7, delay: .65, blur: 2, depth: .44, order: 5 },
+    { x: 6, y: 96, radius: 13, delay: .35, blur: 2, depth: 1.4, order: 50 },
+    { x: 95, y: 101, radius: 23, delay: 1.1, blur: 3, depth: 1.55, order: 50 },
+    { x: 96, y: 31, radius: 12, delay: .95, blur: 3, depth: .56, order: 5 },
+    { x: 81, y: 13, radius: 5, delay: .75, blur: 3, depth: .4, order: 5 }
+  ];
+  const layerFields = workshopLayers.flatMap(({ key, label, x, y, height, depth, order }) => [
+    [key+'X', label+' X', -50, 150, .5, x],
+    [key+'Y', label+' Y', -50, 150, .5, y],
+    [key+'Height', label+' height', 5, 150, .5, height],
+    [key+'Depth', label+' depth', 0, 2, .05, depth],
+    [key+'Order', label+' stacking order', 0, 60, 1, order],
+    [key+'Opacity', label+' opacity', 0, 1, .02, 1],
+    [key+'Blur', label+' blur', 0, 15, .25, 0],
+    [key+'Brightness', label+' brightness', 30, 160, 1, 88]
+  ].map(([suffix, ...field]) => ['cprLayer-'+suffix, ...field]));
+  const clockFields = edgeClocks.flatMap((clock, index) => [
+    ['x', 'X', -25, 125, .5], ['y', 'Y', -25, 125, .5],
+    ['radius', 'radius', 1, 40, .5], ['delay', 'delay (s)', 0, 4, .05],
+    ['blur', 'blur', 0, 12, .25], ['depth', 'depth', 0, 2, .05],
+    ['order', 'stacking order', 0, 60, 1]
+  ].map(([key, label, ...range]) => ['cprRing-'+index+'-'+key,
+    'Clock '+(index+2)+' '+label, ...range, clock[key]]));
+
   const fields = [
     ...Object.entries(media).map(([key, label]) => ['cpr-' + key, 'Replace ' + label, 'image', null, null, '']),
+    ...layerFields,
+    ...clockFields,
+    ['cprWhipTravel', 'Whip travel (% of frame)', 0, 180, 1, 108],
+    ['cprWhipDuration', 'Whip duration (s)', .15, .85, .02, .52],
+    ['cprFogDelay', 'Fog delay after whip starts (s)', 0, .55, .02, .24],
+    ['cprMainClockDepth', 'Main clock depth', .2, 1.5, .05, .88],
+    ['cprMainClockBlur', 'Main clock blur', 0, 12, .25, .6],
     // Camera Movement Preset (with visual preview in Inspector)
     ['cprCameraMotion', 'Camera movement', [
       'Pullback + Subject Rise',
@@ -260,7 +300,7 @@
 
       let bgZoom = mix(c.cprBgStartZoom ?? 1.44, c.cprBgEndZoom ?? 1.04, pullProg);
       let bgDx = mix(-w * 0.04, w * 0.01, pullProg);
-      let bgDy = mix(h * 0.02, 0, pullProg) + h * 0.11 * transProg;
+      let bgDy = mix(h * 0.02, 0, pullProg) + h * 0.23 * transProg;
 
       if (camMode === 'Direct Optical Push-In') {
         bgZoom = mix(c.cprBgEndZoom ?? 1.04, c.cprBgStartZoom ?? 1.44, pullProg);
@@ -310,70 +350,78 @@
         ctx.fillRect(w * 0.54, 0, w * 0.46, h);
       }
 
-      // 2. Scene Overlay Graphics (2 clocks behind subject + depth-blurred edge clocks matching ORIG)
-      const overlayStyle = c.cprClockOn || 'Chronometer Rings';
-      if (overlayStyle !== 'Off') {
-        const cStart = c.cprClockStart ?? 2.25;
-        const cColor = c.cprClockColor || '#ff3b14';
-        const cSpd = c.cprClockSpeed ?? 1.15;
-        const mainP = clamp((t - cStart) / 0.72);
-        const angleT = Math.max(0, t - cStart) * 0.28 * cSpd;
-        const clockPanY = h * 0.52 * phase(transStart - 0.15, transStart + 0.55);
-
-        // Main clock behind his head/right shoulder
-        drawOverlayGraphic(
-          ctx,
-          overlayStyle,
-          w * ((c.cprClockX ?? 50) / 100),
-          h * ((c.cprClockY ?? 22.5) / 100) + clockPanY,
-          h * ((c.cprClockSize ?? 19.0) / 100),
-          mainP,
-          angleT,
-          cColor,
-          0.6,
-          reveal * (1 - transProg * 0.35)
-        );
-
-        const extraCount = Math.round(c.cprExtraClocks ?? 6);
-        const extras = [
-          // Second depth clock behind his left shoulder (gives 3D depth separation!)
-          [0.27, 0.04, 0.175, cStart + 1.85, 2.4, 0.85],
-          // Mid-left & lower-left depth clocks
-          [0.145, 0.365, 0.065, cStart + 0.65, 2.0, 0.45],
-          [0.155, 0.745, 0.068, cStart + 0.35, 1.8, 0.45],
-          // Bottom-right large blurred foreground clock & mid-right clock
-          [0.92, 0.96, 0.225, cStart + 1.10, 3.0, 0.65],
-          [0.89, 0.46, 0.085, cStart + 0.95, 2.2, 0.50],
-          // Lower-center-right small clock
-          [0.70, 0.80, 0.125, cStart + 0.75, 2.4, 0.55]
-        ];
-        for (let i = 0; i < Math.min(extraCount, extras.length); i++) {
-          const [ex, ey, er, es, eblur, panMul] = extras[i];
-          const ep = clamp((t - es) / 0.65);
-          drawOverlayGraphic(ctx, overlayStyle, w * ex, h * ey + clockPanY * panMul, h * er, ep, angleT * (1.1 + i * 0.15), cColor, eblur, reveal * 0.90);
-        }
+      const travel = (c.cprWhipTravel ?? 108) * h / 100;
+      const whipDuration = c.cprWhipDuration ?? .52;
+      const fall = (depth, delay = 0) =>
+        travel * depth * phase(transStart + delay, transStart + delay + whipDuration);
+      const stack = [];
+      const style = c.cprClockOn || 'Chronometer Rings';
+      const color = c.cprClockColor || '#ff3b14';
+      const clockStart = c.cprClockStart ?? 2.25;
+      const angle = Math.max(0, t - clockStart) * .28 * (c.cprClockSpeed ?? 1.15);
+      if (style !== 'Off') {
+        stack.push({ order: 10, draw: () => {
+          drawOverlayGraphic(ctx, style, w*(c.cprClockX ?? 50)/100,
+            h*(c.cprClockY ?? 22.5)/100 + fall(c.cprMainClockDepth ?? .88, .07),
+            h*(c.cprClockSize ?? 19)/100, clamp((t-clockStart)/.72), angle,
+            color, c.cprMainClockBlur ?? .6, reveal);
+        }});
+        edgeClocks.slice(0, Math.round(c.cprExtraClocks ?? 6)).forEach((defaults, index) => {
+          const value = key => c['cprRing-'+index+'-'+key] ?? defaults[key];
+          stack.push({ order: value('order'), draw: () => {
+            const progress = clamp((t-clockStart-value('delay'))/.65);
+            const smallDrift = (1 - pullProg) * (value('x') - 50) * .18 * value('depth');
+            drawOverlayGraphic(ctx, style, w*(value('x')+smallDrift)/100,
+              h*value('y')/100 + fall(.99 + .24 * value('depth'), -.06),
+              h*value('radius')/100, progress, angle*(1.1+index*.15),
+              color, value('blur'), reveal*.90);
+          }});
+        });
       }
 
-      // 3. Foreground Inventor at Desk: continuous smooth pullback + rightward drift so table items glide in from the right!
-      const subRise = camMode === 'Static Framed' ? 1 : phase(0.95, 2.25 / Math.max(0.5, spd));
-      const subSettle = camMode === 'Static Framed' ? 1 : phase(0.90, 4.25);
-      const subDepth = c.cprSubjectDepth ?? 1.0;
-      const entryScale = camMode === 'Static Framed' ? 1.0 : (c.cprSubjectEntryScale ?? 1.90);
-      let subScale = (c.cprSubjectScale ?? 0.78) * mix(entryScale, 1.00, ease(subSettle));
-      if (camMode === 'Direct Optical Push-In') subScale = (c.cprSubjectScale ?? 0.78) * mix(0.96, 1.18, pullProg);
-      // Fast downward drop during transition (4.83s..5.40s) while background workshop stays up for true layered occlusion!
-      const subExit = h * 0.85 * phase(transStart - 0.32, transStart + 0.25);
-      let subY = h * mix((c.cprSubjectStartY ?? 96) / 100, (c.cprSubjectEndY ?? 4) / 100, subRise)
-        + h * 0.02 * (1 - pullProg) * subDepth + subExit;
-      let subX = camMode === 'Cinematic Lateral Drift'
-        ? mix(w * 0.08, -w * 0.06, pullProg)
-        : mix(-w * 0.14, w * 0.055, ease(subSettle));
+      const staticCamera = camMode === 'Static Framed';
+      const settle = staticCamera ? 1 : phase(.90, 4.25);
+      const rise = staticCamera ? 1 : phase(.95, 2.25 / Math.max(.5, spd));
+      const zoom = mix(staticCamera ? 1 : c.cprSubjectEntryScale ?? 1.90, 1, settle);
+      const alpha = staticCamera ? reveal : phase(.75, 1.05);
+      const framing = (c.cprSubjectScale ?? .78) / .78;
 
-      ctx.save();
-      ctx.globalAlpha = (camMode === 'Static Framed' ? reveal : phase(0.75, 1.05)) * (1 - phase(transStart + 0.35, transStart + 0.55));
-      ctx.filter = `brightness(88%) contrast(${sceneCon}%)`;
-      drawCover(ctx, images['inventor-desk'], w, h, subScale, subX, subY);
-      ctx.restore();
+      for (const layer of workshopLayers) {
+        const value = key => c['cprLayer-'+layer.key+key[0].toUpperCase()+key.slice(1)] ?? layer[key];
+        stack.push({ order: value('order'), draw: () => {
+          const image = images[layer.key];
+          if (!image?.naturalWidth) return;
+          const depth = value('depth') * (c.cprSubjectDepth ?? 1);
+          const approach = camMode === 'Direct Optical Push-In'
+            ? mix(.96, 1.18, pullProg) : mix(1, zoom, depth);
+          const height = h * value('height') / 100 * framing * approach;
+          const width = height * image.naturalWidth / image.naturalHeight;
+          const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.08, -.06, pullProg) : -.14*(1-settle);
+          const x = w * (value('x')/100 + enterX*depth);
+          const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04;
+          const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.82, 1, depth), -.04);
+          ctx.save();
+          ctx.globalAlpha = alpha * value('opacity');
+          ctx.filter = `brightness(${value('brightness')}%) contrast(${sceneCon}%) blur(${value('blur')*h/720}px)`;
+          ctx.drawImage(image, x-width/2, y-height/2, width, height);
+          ctx.restore();
+        }});
+      }
+
+      // Preserve artwork overrides in projects made with the single cutout.
+      if (c['cpr-inventor-desk'] && !workshopLayers.some(layer => c['cpr-'+layer.key])) {
+        const image = loadImage(c['cpr-inventor-desk']);
+        stack.splice(stack.length-workshopLayers.length, workshopLayers.length, {order: 30, draw: () => {
+          if (!image?.naturalWidth) return;
+          const height = h * framing * zoom;
+          const width = height * image.naturalWidth / image.naturalHeight;
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(image, (w-width)/2, (h-height)/2+h*(1-rise)+fall(1), width, height);
+          ctx.restore();
+        }});
+      }
+      stack.sort((a, b) => a.order-b.order).forEach(layer => layer.draw());
 
       ctx.restore();
     }
@@ -472,7 +520,7 @@
     // =========================================================
     // VOLUMETRIC FOG / CLOUD TRANSITION LAYER (t = 5.45s..6.50s — sweeps softly top-down, leaving workshop & dropping clock visible at 5.5s-5.6s!)
     // =========================================================
-    const matteIn = phase(transStart + 0.14, transStart + 0.78);
+    const matteIn = phase(transStart + (c.cprFogDelay ?? .24), transStart + .78);
     const matteOut = 1 - phase(transStart + 0.94, transStart + 1.38);
     const mattePeak = clamp(matteIn * 1.12) * matteOut;
     const matteDensity = c.cprMatteIntensity ?? 1.0;
@@ -486,7 +534,7 @@
       if (mCon !== 1) ctx.filter = `contrast(${Math.round(mCon * 100)}%)`;
 
       // Top-down billowing radial fog bank: covers upper edge at 5.5s-5.6s while glowing workshop & dropping clock stay visible below, full cover at 5.95s!
-      const frontY = mix(-h * 0.52, h * 0.68, matteIn);
+      const frontY = mix(-h * 0.52, h * 0.78, matteIn);
       const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.48 + 0.20 * softness));
       const coreOp = clamp(matteOut * matteDensity * mix(0.75, 1.02, matteIn));
       veil.addColorStop(0, `rgba(${mR},${mG},${mB},${coreOp.toFixed(3)})`);

@@ -3814,16 +3814,6 @@
         row.querySelector('.rg-media-asset-icon,.rg-media-asset-thumb')?.replaceWith(thumb);
       }
       assetDetails.append(row);
-      const reset = el.closest('[data-field-key]')?.querySelector('button');
-      if (reset && !reset.hidden) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.className = 'rg-quick-btn';
-        button.textContent = 'Restore preset artwork';
-        button.onclick = () => reset?.click();
-        assetDetails.append(button);
-      }
-      assetDetails.dataset.asset = key;
     };
     picker(artwork,'Artwork layer',assets,showAsset);
     artwork.append(assetDetails);
@@ -3943,6 +3933,19 @@
         row.querySelector('.rg-media-asset-icon,.rg-media-asset-thumb')?.replaceWith(thumb);
       }
       assetDetails.append(row);
+      for (const [field] of cpr.fields.filter(([id]) => id.startsWith('cprLayer-'+key))) {
+        control(assetDetails, field);
+      }
+      const reset = el.closest('[data-field-key]')?.querySelector('button');
+      if (reset && !reset.hidden) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rg-quick-btn';
+        button.textContent = 'Restore preset artwork';
+        button.onclick = () => reset?.click();
+        assetDetails.append(button);
+      }
+      assetDetails.dataset.asset = key;
     };
     picker.addEventListener('change', () => showAsset(picker.value));
     artwork.append(pickerRow, assetDetails);
@@ -4041,9 +4044,24 @@
     control(overlays, 'cprClockStart', ' s');
     control(overlays, 'cprClockSpeed', '×');
     control(overlays, 'cprExtraClocks', '');
+    control(overlays, 'cprMainClockDepth');
+    control(overlays, 'cprMainClockBlur');
+    for (let index = 0; index < 6; index++) {
+      const clock = document.createElement('details');
+      const title = document.createElement('summary');
+      title.textContent = 'Clock ' + (index + 2);
+      clock.append(title);
+      for (const [field] of cpr.fields.filter(([id]) => id.startsWith('cprRing-'+index+'-'))) {
+        control(clock, field);
+      }
+      overlays.append(clock);
+    }
 
     const transSec = section(panes.motion, 'Transition & Mountain Scene');
     control(transSec, 'cprTransStyle');
+    control(transSec, 'cprWhipTravel', '%');
+    control(transSec, 'cprWhipDuration', ' s');
+    control(transSec, 'cprFogDelay', ' s');
     attachVisualPreview(transSec, 'cprTransStyle', mode => {
       const map = {
         'Soft Volumetric Fog': {
