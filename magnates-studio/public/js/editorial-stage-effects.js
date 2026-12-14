@@ -574,6 +574,7 @@
     'sky-drop-report': skyDropFields,
     'freak-show-circus-25d': [...freakShowFields, ...archive.fields],
     'carnival-archive-reveal': [...archive.fields],
+    'cinematic-parallax-reveal': [...(window.CinematicParallaxReveal?.fields || [])],
     'whoosh-slide': [
       photo('subject','Subject cutout'),photo('outgoing','Outgoing scene'),photo('incoming','Incoming scene'),
       ['direction','Direction',['Left','Right','Up','Down']], ['accent','Sweep color','#f66b3d'],
@@ -4886,6 +4887,8 @@
       drawSkyDrop(ctx,w,h,c,seconds,time);
     } else if (tpl.id === 'carnival-archive-reveal' || (tpl.id === 'freak-show-circus-25d' && c.freakScene === archive.scene)) {
       archive.draw(ctx, w, h, c, time, loadImage);
+    } else if (tpl.id === 'cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
+      window.CinematicParallaxReveal.draw(ctx, w, h, c, time, loadImage);
     } else if (tpl.id === 'freak-show-circus-25d') {
       drawFreakShow(ctx,w,h,c,seconds,time);
     } else if (tpl.id === 'grunge-text') {

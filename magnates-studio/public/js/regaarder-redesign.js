@@ -3895,6 +3895,101 @@
     return true;
   }
 
+  function buildCinematicParallaxInspector(id, panes, advanced, source) {
+    const cpr = window.CinematicParallaxReveal;
+    if (!source || !cpr?.matches(id)) return false;
+    window.MotionTemplateEffects.inspector(id, source);
+
+    const get = key => source.querySelector(`[data-field-key="${key}"] input, [data-field-key="${key}"] select`);
+    const section = (parent, title) => {
+      const card = document.createElement('section');
+      card.className = 'rg-inspector-section';
+      const heading = document.createElement('div');
+      heading.className = 'rg-section-title';
+      heading.textContent = title;
+      card.append(heading);
+      parent.append(card);
+      return card;
+    };
+    const control = (parent, key, unit) => {
+      const el = get(key);
+      if (!el) return;
+      const label = el.getAttribute('aria-label');
+      const row = buildStandardizedControlDom({ el, label, unit, type: el.tagName === 'SELECT' ? 'select' : el.type });
+      const input = row?.querySelector('input,select');
+      if (input) input.setAttribute('aria-label', label);
+      if (row) parent.append(row);
+      return row;
+    };
+
+    const artwork = section(panes.content, 'Scene Artwork');
+    const assets = Object.entries(cpr.media);
+    const picker = document.createElement('select');
+    for (const [key, name] of assets) picker.add(new Option(name, key));
+    const pickerRow = buildStandardizedControlDom({ el: picker, label: 'Layer asset', type: 'select' });
+    const assetDetails = document.createElement('div');
+    const showAsset = key => {
+      assetDetails.replaceChildren();
+      const el = get('cpr-' + key);
+      if (!el) return;
+      const row = buildStandardizedControlDom({ el, label: cpr.media[key], type: 'file' });
+      const cur = window.tplGetContextualData(id)?.motionEffect || {};
+      const src = cpr.mediaSource(key, cur);
+      if (src) {
+        const thumb = document.createElement('img');
+        thumb.className = 'rg-media-asset-thumb';
+        thumb.src = src;
+        thumb.alt = '';
+        row.querySelector('.rg-media-asset-icon,.rg-media-asset-thumb')?.replaceWith(thumb);
+      }
+      assetDetails.append(row);
+    };
+    picker.addEventListener('change', () => showAsset(picker.value));
+    artwork.append(pickerRow, assetDetails);
+    showAsset(assets[0][0]);
+
+    const s1 = section(panes.motion, 'Scene 1 — Workshop & Subject');
+    control(s1, 'cprDarkOpen', ' s');
+    control(s1, 'cprBgStartZoom', '×');
+    control(s1, 'cprBgEndZoom', '×');
+    control(s1, 'cprSubjectStartY', '%');
+    control(s1, 'cprSubjectEndY', '%');
+    control(s1, 'cprSubjectScale', '×');
+    control(s1, 'cprSubjectDepth', '×');
+
+    const clocks = section(panes.motion, 'Procedural Clocks');
+    control(clocks, 'cprClockOn');
+    control(clocks, 'cprClockX', '%');
+    control(clocks, 'cprClockY', '%');
+    control(clocks, 'cprClockSize', '%');
+    control(clocks, 'cprClockStart', ' s');
+    control(clocks, 'cprClockSpeed', '×');
+    control(clocks, 'cprExtraClocks', '');
+
+    const s2 = section(panes.motion, 'Scene 2 — Mountain Transition');
+    control(s2, 'cprTransStart', ' s');
+    control(s2, 'cprMtnParallax', '×');
+    control(s2, 'cprManScale', '×');
+    control(s2, 'cprManY', '%');
+
+    const look = section(panes.look, 'Color & Matte');
+    control(look, 'cprClockColor');
+    control(look, 'cprFlareColor');
+    control(look, 'cprMatteFeather', '');
+    control(look, 'cprVignette', '');
+
+    const fx = section(panes.effects, 'Lighting, Flares & Leaks');
+    control(fx, 'cprBacklight', '');
+    control(fx, 'cprFlareIntensity', '');
+    control(fx, 'cprChromatic', '');
+    control(fx, 'cprLightLeak', '');
+    control(fx, 'cprLightLeakStart', ' s');
+
+    const adv = section(advanced, 'Layer Z-Order');
+    control(adv, 'zIndex', '');
+    return true;
+  }
+
   function organizeUniversalTemplateControlsCore() {
     if (!universalShellRefs) mountUniversalTemplateCustomizerShell();
     if (!universalShellRefs) return;
@@ -3924,6 +4019,7 @@
 
     const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
     if (buildCarnivalInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
+    if (buildCinematicParallaxInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
     if (activeTplId === 'podcast-speaker-split' && typeof window.tplBuildPodcastSpeakerSplitInspector === 'function') {
       panes.look.innerHTML = '';
       if (typeof window.tplBuildUniversalBgHtml === 'function') {

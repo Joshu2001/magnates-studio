@@ -1,55 +1,354 @@
-/* Cinematic Parallax Reveal — reusable two-scene 2.5D renderer. */
-(function(){
-'use strict';
-const ID='regaarder-cinematic-parallax-reveal',D=8,W=1280,H=720,root='assets/cinematic-parallax-reveal/';
-const assets={workshop:['workshop.webp','room_empty_plate.png','Workshop'],inventor:['inventor-desk.webp','room_guy_laptop.png','Man, chair & desk'],mountain:['mountain-background.webp','clean_mountain_backdrop.png','Distant landscape'],rocks:['summit-rocks.webp','parallax_foreground_ledge_cutout.png','Summit rocks'],hero:['summit-man.webp','parallax_hiker_cutout.png','Raised-arms figure'],cathedral:['cathedral.webp','capitol_dome_cutout.png','Cathedral']};
-const defaults={scene:'Both',speed:1,reverse:false,ease:'Smooth',camera:'Pull back',camera2:'Push in',pull:.28,push:.10,parallax:1,panX:0,panY:0,entry:'Up',entryDistance:.85,entryScale:1.08,entryEnd:1.7,cut:3.9,transitionLength:1,transition:'Up',feather:.18,hold:.14,matte:'#181411',clockCount:8,clockStart:1.7,clockDraw:.65,clockSize:1,clockOpacity:.85,clockColor:'#ff350d',clockColor2:'#ff9c13',clockSpeed:1.4,clockReverse:false,clockDepth:true,clockStroke:1,clockDrift:.18,clockX:0,clockY:0,clockGlow:.16,exposure:.84,exposure2:1.08,contrast:1.06,saturation:.85,sepia:.12,hue:0,blur:3,subjectBlur:.35,motionBlur:2.5,vignette:.42,fog:.22,fogColor:'#bd9460',fogSpeed:.35,light:.24,light2:.65,lightColor:'#ffda94',lightX:.5,lightY:.32,flare:.55,flareColor:'#18c9ee',flareColor2:'#7fce39',flareY:.37,flareWidth:.75,leak:.34,leakColor:'#ffa447',grain:.12,aberration:0,rays:0,raySpread:.55,rayAngle:0,bloom:.12};
-for(const k in assets)Object.assign(defaults,{[k+'Src']:'',[k+'X']:0,[k+'Y']:0,[k+'Scale']:1,[k+'Rotation']:0,[k+'Opacity']:1,[k+'Visible']:true,[k+'Depth']:1});
-Object.assign(defaults,{workshopDepth:.25,mountainDepth:.18,rocksDepth:.75,cathedralDepth:.38,cathedralScale:.28,cathedralX:.26,cathedralY:.05,cathedralVisible:false});
-const cache=new Map(), surfaces=new Set();
-const clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), mix=(a,b,p)=>a+(b-a)*p;
-const smooth=x=>{x=clamp(x);return x*x*(3-2*x)},ease=(x,s)=>s==='Linear'?clamp(x):s==='Punch'?1-Math.pow(1-clamp(x),4):smooth(x);
-const resolve=p=>new URL(p,document.baseURI).href;
-let local={};
-const read=()=>({...defaults,...local,...(window.tplGetContextualData?.(ID)?.motionEffect||{})});
-function store(p){const v={...read(),...p};local=v;window.tplSetContextualData?.(ID,{motionEffect:v});for(const r of surfaces)r.cfg=null;refresh();}
-function refresh(){for(const r of surfaces){if(!r.isConnected){surfaces.delete(r);continue;}paint(r.querySelector('canvas').getContext('2d'),W,H,r.cfg||read(),+r.dataset.time||0,+r.dataset.duration||D);} }
-function image(k,c){const custom=c[k+'Src'],path=custom||resolve(root+assets[k][0]),key=k+'|'+path;if(!cache.has(key)){const e={im:new Image(),ready:false,fallback:false};cache.set(key,e);e.im.onload=()=>{e.ready=true;refresh();};e.im.onerror=()=>{if(!custom&&!e.fallback){e.fallback=true;e.im.src=resolve(assets[k][1]);}else{e.ready=false;console.warn('[Cinematic Parallax] asset unavailable',k);}};e.im.src=path;}const e=cache.get(key);return e.ready?e.im:null;}
-function layer(ctx,k,c,s=1,x=0,y=0,blur=0,full=false,num=1){if(!c[k+'Visible']||c[k+'Opacity']<=0)return;const im=image(k,c);if(!im)return;ctx.save();ctx.globalAlpha=clamp(c[k+'Opacity']);ctx.filter='brightness('+Math.max(.05,num===1?c.exposure:c.exposure2)+') contrast('+c.contrast+') saturate('+c.saturation+') sepia('+c.sepia+') hue-rotate('+c.hue+'deg) blur('+Math.max(0,blur)+'px)';const cover=full?Math.max(W/im.naturalWidth,H/im.naturalHeight):W/im.naturalWidth;let z=s*c[k+'Scale'];x+=c[k+'X']*W;y+=c[k+'Y']*H;if(full)z=Math.max(z,1+2*Math.max(Math.abs(x)/W,Math.abs(y)/H)+blur/180)*(1+.9*Math.abs(Math.sin(c[k+'Rotation']*Math.PI/180)));ctx.translate(W/2+x,H/2+y);ctx.rotate(c[k+'Rotation']*Math.PI/180);ctx.scale(cover*z,cover*z);ctx.drawImage(im,-im.naturalWidth/2,-im.naturalHeight/2);ctx.restore();}
-function dir(n){return n==='Down'?[0,1]:n==='Left'?[-1,0]:n==='Right'?[1,0]:[0,-1]}
-function cam(n,a,p){return n==='Static'?1:n==='Push in'?1+a*p:1+a*(1-p)}
-function rgba(hex,a){const n=parseInt(String(hex).slice(1),16)||0;return 'rgba('+[(n>>16)&255,(n>>8)&255,n&255,clamp(a)].join(',')+')';}
-function glow(ctx,x,y,r,color,opacity){if(opacity<=0)return;const g=ctx.createRadialGradient(x,y,0,x,y,Math.max(1,r));g.addColorStop(0,rgba(color,opacity));g.addColorStop(1,rgba(color,0));ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}
-const layout=[[.50,.25,.20,0],[.20,.13,.20,1],[.08,.31,.071,0],[.78,.08,.09,0],[.99,.35,.14,1],[.05,.92,.13,1],[.96,.99,.18,1],[.30,.65,.17,1],[.75,.74,.08,0],[.12,.05,.06,0],[.84,.46,.09,0],[.44,.92,.12,1]];
-function clocks(ctx,c,t,front,p){for(let i=0;i<clamp(Math.round(c.clockCount),0,layout.length);i++){const [nx,ny,rad,z]=layout[i];if(c.clockDepth?!!z!==front:!front)continue;const q=t-c.clockStart-i*.075;if(q<=0)continue;const rev=c.clockReverse?-1:1,reveal=clamp(q/Math.max(.05,c.clockDraw)),d=c.clockDrift*(z?1:.4)*p,x=(nx+c.clockX+d*(nx-.5))*W,y=(ny+c.clockY+d*(ny-.5))*H,r=rad*H*c.clockSize;ctx.save();ctx.globalAlpha=c.clockOpacity*(i===0?1:z?.72:.5)*Math.min(1,q/.2);const g=ctx.createLinearGradient(x-r,y,x+r,y);g.addColorStop(0,c.clockColor2);g.addColorStop(1,c.clockColor);ctx.strokeStyle=g;ctx.lineWidth=Math.max(1,r*.065*c.clockStroke);ctx.lineCap='round';ctx.shadowColor=c.clockColor;ctx.shadowBlur=20*c.clockGlow;ctx.beginPath();ctx.arc(x,y,r,-Math.PI/2,-Math.PI/2+rev*2*Math.PI*reveal,rev<0);ctx.stroke();if(reveal>.35){const a=rev*(q*c.clockSpeed*5+i*.8)-Math.PI/2,b=rev*(q*c.clockSpeed*.65+i*.4)-Math.PI/2;ctx.beginPath();ctx.moveTo(x+Math.cos(a)*r*.61,y+Math.sin(a)*r*.61);ctx.lineTo(x,y);ctx.lineTo(x+Math.cos(b)*r*.39,y+Math.sin(b)*r*.39);ctx.stroke();}ctx.restore();}}
-function atmosphere(ctx,c,t,n){ctx.save();ctx.globalCompositeOperation='screen';glow(ctx,W*c.lightX,H*c.lightY,H*.32,c.lightColor,c.bloom*(n===2?1:.4));if(c.rays>0){for(let i=0;i<7;i++){const a=(c.rayAngle+(i-3)*c.raySpread*28)*Math.PI/180;ctx.save();ctx.translate(W*c.lightX,H*c.lightY);ctx.rotate(a);const g=ctx.createLinearGradient(0,0,0,H*1.3);g.addColorStop(0,rgba(c.lightColor,c.rays*.15));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-W*.05,H*1.3);ctx.lineTo(W*.05,H*1.3);ctx.closePath();ctx.fill();ctx.restore();}}glow(ctx,W*c.lightX,H*c.lightY,n===1?H*.72:H*1.05,c.lightColor,n===1?c.light:c.light2);for(let i=0;i<4;i++)glow(ctx,W*(.18+i*.23+.1*Math.sin(t*c.fogSpeed+i)),H*(.35+.17*Math.cos(i*2+t*c.fogSpeed*.4)),H*.43,c.fogColor,c.fog*.18);if(n===2&&c.flare>0){for(let i=0;i<3;i++){ctx.save();ctx.translate(W*c.lightX,H*(c.flareY+i*.16));ctx.scale(Math.max(1,W*c.flareWidth),H*(i===0?.017:.009));const g=ctx.createRadialGradient(0,0,0,0,0,1),color=i===1?c.flareColor2:c.flareColor;g.addColorStop(0,rgba(color,c.flare));g.addColorStop(.25,rgba(color,c.flare*.6));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(-1,-1,2,2);ctx.restore();}}if(n===2){const a=smooth((t-1.8)/1.5)*c.leak;glow(ctx,0,H*.1,W*.6,c.leakColor,a);glow(ctx,W,H*.82,W*.45,c.flareColor2,a*.6);}ctx.restore();const v=ctx.createRadialGradient(W*.5,H*.48,H*.2,W*.5,H*.5,W*.6);v.addColorStop(0,'transparent');v.addColorStop(1,rgba('#000000',c.vignette));ctx.fillStyle=v;ctx.fillRect(0,0,W,H);if(c.grain>0){ctx.save();ctx.globalAlpha=c.grain*.3;for(let i=0;i<280;i++){const x=Math.sin(i*78.233+Math.floor(t*24)*3.31)*43758.5453,y=Math.sin(i*14.19)*16231.12;ctx.fillStyle=i%2?'#fff':'#000';ctx.fillRect((x-Math.floor(x))*W,(y-Math.floor(y))*H,1.2,1.2);}ctx.restore();}}
-function scene(ctx,c,t,n){ctx.fillStyle=c.matte;ctx.fillRect(0,0,W,H);if(n===1){const p=ease(t/Math.max(.1,c.entryEnd),c.ease),v=cam(c.camera,c.pull,p),d=dir(c.entry),dx=c.panX*W*p,dy=c.panY*H*p,mb=4*p*(1-p)*c.motionBlur;layer(ctx,'workshop',c,1+(v-1)*c.workshopDepth*c.parallax,dx*c.workshopDepth,dy*c.workshopDepth,c.blur+mb,true);clocks(ctx,c,t,false,p);layer(ctx,'inventor',c,(1+(v-1)*c.inventorDepth*c.parallax)*mix(c.entryScale,1,p),-d[0]*W*c.entryDistance*(1-p)+dx*c.inventorDepth,-d[1]*H*c.entryDistance*(1-p)+dy*c.inventorDepth,c.subjectBlur+mb);clocks(ctx,c,t,true,p);}else{const p=ease(t/3,c.ease),v=cam(c.camera2,c.push,p);for(const k of ['mountain','cathedral','rocks','hero'])layer(ctx,k,c,1+(v-1)*c[k+'Depth']*c.parallax,c.panX*W*p*c[k+'Depth'],c.panY*H*p*c[k+'Depth'],k==='mountain'?c.blur*.45:c.subjectBlur,k==='mountain',2);}atmosphere(ctx,c,t,n);}
-const scratch=[document.createElement('canvas'),document.createElement('canvas'),document.createElement('canvas'),document.createElement('canvas')];for(const x of scratch){x.width=W;x.height=H;}
-function fringe(ctx,w,h,amount){if(amount<=0)return;const src=scratch[2],channel=scratch[3],s=src.getContext('2d'),cc=channel.getContext('2d');s.clearRect(0,0,W,H);s.drawImage(ctx.canvas,0,0,W,H);ctx.save();ctx.globalAlpha=.45*amount;ctx.globalCompositeOperation='screen';for(const [color,offset] of [['#ff0000',-1],['#00ffff',1]]){cc.clearRect(0,0,W,H);cc.globalCompositeOperation='source-over';cc.drawImage(src,0,0);cc.globalCompositeOperation='multiply';cc.fillStyle=color;cc.fillRect(0,0,W,H);ctx.drawImage(channel,offset*amount*8,0,w,h);}ctx.restore();}
-function paint(ctx,w,h,config,time,duration=D){const c={...defaults,...config};let t=clamp(time/Math.max(.01,duration)*D*c.speed,0,D);if(c.reverse)t=D-t;ctx.save();ctx.scale(w/W,h/H);ctx.fillStyle=c.matte;ctx.fillRect(0,0,W,H);if(c.scene==='Workshop only')scene(ctx,c,t,1);else if(c.scene==='Summit only')scene(ctx,c,t,2);else{const cut=clamp(c.cut,.1,D-.1),len=Math.max(.05,Math.min(c.transitionLength,D-cut)),end=cut+len;if(t<cut)scene(ctx,c,t,1);else if(t>=end)scene(ctx,c,t-end,2);else{const p=clamp((t-cut)/len),hold=clamp(c.hold,0,.6),half=(1-hold)/2,a=ease(p/half,c.ease),b=ease((p-(1+hold)/2)/half,c.ease),[dx,dy]=dir(c.transition);if(a<1){scene(scratch[0].getContext('2d'),c,t,1);ctx.drawImage(scratch[0],-dx*W*a,-dy*H*a);}if(b>0){scene(scratch[1].getContext('2d'),c,0,2);ctx.drawImage(scratch[1],dx*W*(1-b),dy*H*(1-b));}const q=a<1?a:b>0?1-b:1;const feather=clamp(c.feather,.01,.5);if(q>0){const g=ctx.createLinearGradient(dx<0?W:0,dy<0?H:0,dx>0?W:0,dy>0?H:0);g.addColorStop(0,rgba(c.matte,Math.min(1,q/feather)));g.addColorStop(feather,rgba(c.matte,q*.35));g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);}}}ctx.restore();fringe(ctx,w,h,c.aberration);}
-function mount(host,tpl){if(!host)return;host.replaceChildren();const r=document.createElement('div');r.className='motion-template-effect rg-cinematic-parallax';r.dataset.effect=ID;r.dataset.duration=String(tpl?.previewDuration||D);r.dataset.time='0';r.style.cssText='position:absolute;inset:0;overflow:hidden;background:#181411';const c=document.createElement('canvas');c.width=W;c.height=H;c.style.cssText='width:100%;height:100%;display:block;object-fit:contain';c.setAttribute('aria-label','Cinematic Parallax Reveal');r.append(c);host.append(r);surfaces.add(r);for(const k in assets)image(k,read());step(host,ID,0);}
-function step(host,id,t,loop=false,config){const r=host?.querySelector('.rg-cinematic-parallax');if(!r)return;const d=+r.dataset.duration||D;t=loop?((t%d)+d)%d:clamp(t,0,d);r.dataset.time=String(t);r.cfg=config||null;paint(r.querySelector('canvas').getContext('2d'),W,H,config||read(),t,d);}
-function section(host,title){const s=document.createElement('section');s.className='rg-inspector-section';const h=document.createElement('div');h.className='rg-section-header';const l=document.createElement('span');l.className='rg-section-title';l.textContent=title;h.append(l);const b=document.createElement('div');b.className='rg-section-body';s.append(h,b);host.append(s);return b;}
-function control(host,key,label,spec){const row=document.createElement('div');row.className='rg-ctrl-row';const top=document.createElement('div');top.className='rg-ctrl-top';const l=document.createElement('label');l.className='rg-ctrl-label';l.textContent=label;top.append(l);row.append(top);const val=read()[key];let inp;if(Array.isArray(spec)&&typeof spec[0]==='string'){inp=document.createElement('select');for(const v of spec){const o=document.createElement('option');o.value=v;o.textContent=v;inp.append(o);}inp.value=val;}else{inp=document.createElement('input');if(spec==='bool'){inp.type='checkbox';inp.checked=!!val;}else if(spec==='color'){inp.type='color';inp.value=val;}else{inp.type='range';inp.className='rg-range';[inp.min,inp.max,inp.step]=spec;inp.value=val;}}inp.setAttribute('aria-label',label);inp.dataset.cprControl=key;const out=document.createElement('span');out.className='rg-ctrl-val';out.textContent=inp.type==='range'?String(val):'';top.append(out);inp.addEventListener(inp.type==='range'||inp.type==='color'?'input':'change',()=>{const v=inp.type==='checkbox'?inp.checked:inp.type==='range'?Number(inp.value):inp.value;out.textContent=inp.type==='range'?String(v):'';store({[key]:v});});row.append(inp);host.append(row);}
-function group(host,title,fields){const b=section(host,title);for(const [key,label,spec] of fields)control(b,key,label,spec);return b;}
-const unit=[0,1,.01],signed=[-.9,.9,.01],zoom=[.25,3,.01],dirs=['Up','Down','Left','Right'],modes=['Pull back','Push in','Static'];
-function button(host,label,fn){const b=document.createElement('button');b.type='button';b.className='rg-btn-secondary';b.textContent=label;b.onclick=fn;host.append(b);return b;}
-function upload(host,k){const file=document.createElement('input');file.type='file';file.accept='image/*';file.hidden=true;const b=button(host,'Replace '+assets[k][2],()=>file.click());file.onchange=()=>{const f=file.files?.[0];if(!f)return;const r=new FileReader();r.onload=()=>{store({[k+'Src']:r.result});b.textContent='Replace '+assets[k][2]+' ✓';};r.readAsDataURL(f);};host.append(file);button(host,'Restore default',()=>{store({[k+'Src']:''});b.textContent='Replace '+assets[k][2];});}
-function panes(p,adv){const c=section(p.content,'Scene assets');const hint=document.createElement('p');hint.textContent='Install matching image files in public/assets/cinematic-parallax-reveal/ or replace them individually. Until then, existing Studio images serve as placeholders. The man, chair and table are one block.';c.append(hint);control(c,'scene','Scene selection',['Both','Workshop only','Summit only']);for(const k in assets){const b=section(p.content,assets[k][2]);upload(b,k);control(b,k+'Visible','Visible','bool');control(b,k+'X','Horizontal position',signed);control(b,k+'Y','Vertical position',signed);control(b,k+'Scale','Scale',zoom);control(b,k+'Rotation','Rotation',[-180,180,1]);control(b,k+'Opacity','Opacity',unit);}
-group(p.motion,'Playback',[['speed','Speed',[.01,3,.01]],['reverse','Reverse sequence','bool'],['ease','Easing',['Smooth','Linear','Punch']]]);
-group(p.motion,'Camera & parallax',[['camera','Workshop camera',modes],['pull','Workshop travel',[0,1.5,.01]],['camera2','Summit camera',modes],['push','Summit travel',[0,1.5,.01]],['parallax','Depth separation',[0,2,.01]],['panX','Camera X travel',signed],['panY','Camera Y travel',signed],['entry','Foreground entrance',dirs],['entryDistance','Entrance distance',[0,2,.01]],['entryScale','Entrance scale',zoom],['entryEnd','Entrance duration (s)',[.1,4,.05]]]);
-group(p.motion,'Scene handoff',[['transition','Direction',dirs],['cut','Start (s)',[.2,7,.05]],['transitionLength','Duration (s)',[.1,3,.05]],['hold','Dark interval',[0,.6,.01]],['feather','Edge feather',[.01,.5,.01]],['matte','Matte color','color']]);
-group(p.look,'Color & optics',[['exposure','Workshop exposure',[.1,2,.01]],['exposure2','Summit exposure',[.1,2,.01]],['contrast','Contrast',[.4,2,.01]],['saturation','Saturation',[0,2,.01]],['sepia','Sepia',unit],['hue','Hue',[-180,180,1]],['blur','Background blur',[0,20,.1]],['subjectBlur','Foreground blur',[0,12,.1]],['vignette','Vignette',unit],['grain','Film grain',unit],['aberration','Chromatic aberration',unit]]);
-group(p.look,'Lighting',[['light','Workshop light',unit],['light2','Summit light',unit],['lightColor','Light color','color'],['lightX','Light X',unit],['lightY','Light Y',unit],['bloom','Bloom',unit],['rays','Light rays',unit],['rayAngle','Ray direction',[-180,180,1]],['raySpread','Ray spread',unit]]);
-group(p.effects,'Clock graphics',[['clockCount','Count',[0,12,1]],['clockStart','Reveal start (s)',[0,6,.05]],['clockDraw','Ring draw duration',[.1,2,.05]],['clockSize','Size',[.1,2,.01]],['clockOpacity','Opacity',unit],['clockColor','Ring color','color'],['clockColor2','Gradient color','color'],['clockStroke','Thickness',[.2,3,.05]],['clockGlow','Glow',unit],['clockSpeed','Hand speed',[0,6,.05]],['clockReverse','Reverse rotation','bool'],['clockDepth','Layered occlusion','bool'],['clockDrift','Depth drift',[0,1,.01]],['clockX','Group X',signed],['clockY','Group Y',signed]]);
-group(p.effects,'Atmosphere',[['fog','Fog intensity',unit],['fogColor','Fog color','color'],['fogSpeed','Fog drift',[0,3,.05]],['motionBlur','Motion blur',[0,15,.1]],['flare','Lens flare',unit],['flareColor','Flare color','color'],['flareColor2','Second flare color','color'],['flareY','Flare position',unit],['flareWidth','Flare width',[.1,1.5,.01]],['leak','Light leak',unit],['leakColor','Leak color','color']]);
-const a=section(adv||p.motion,'Advanced per-layer depth');for(const k in assets)control(a,k+'Depth',assets[k][2]+' depth',[0,2,.01]);button(a,'Reset controls',()=>{store({...defaults});for(const x of [p.content,p.motion,p.look,p.effects])x.replaceChildren();a.remove();panes(p,adv);});}
-const api=window.MotionTemplateEffects;if(!api){console.warn('[Cinematic Parallax] motion API missing');return;}const original={...api};
-api.supports=id=>id===ID||original.supports(id);api.supportsEditorial=id=>id===ID||original.supportsEditorial(id);api.sceneDuration=(id,base)=>id===ID?D:original.sceneDuration(id,base);
-api.mount=(host,tpl)=>tpl?.id===ID?mount(host,tpl):original.mount(host,tpl);api.step=(host,id,t,loop,c)=>id===ID?step(host,id,t,loop,c):original.step(host,id,t,loop,c);api.stepEditorTimeline=(host,id,t,seek)=>id===ID?step(host,id,t):original.stepEditorTimeline(host,id,t,seek);api.draw=(ctx,w,h,c,t,d)=>c?.template?.id===ID?paint(ctx,w,h,c.settings,t,d):original.draw(ctx,w,h,c,t,d);
-api.clip=(tpl,start,duration,opts)=>{if(tpl?.id!==ID)return original.clip(tpl,start,duration,opts);const cfg=read(),url=cfg.workshopSrc||resolve(assets.workshop[1]);return {id:'cpr-'+crypto.randomUUID(),name:tpl.title,url,file:{name:tpl.title,url,isImage:true},start,duration,opacity:1,scale:1,zIndex:20,motionTemplateEffect:{template:{id:ID,defaultImage:url},settings:cfg}};};
-api.inspector=(id,host)=>{if(id!==ID)return original.inspector(id,host);return true;};
-window.CinematicParallaxReveal={id:ID,defaults,read,paint,mount,step,panes};
-const tpl={id:ID,title:'Cinematic Parallax Reveal',category:'Documentary',origCategory:'Documentary',badge:'REGAARDER MOTION',difficulty:'Editable Scene',timeToApply:'8 sec',previewDuration:D,description:'Layered workshop pullback, animated clocks and a directional summit reveal.',tags:['Regaarder Motion','Parallax','Clock','Camera Pullback','Documentary'],defaultImage:'/room_empty_plate.png',secondaryImage:'/clean_mountain_backdrop.png',featured:true,previewGradient:'linear-gradient(135deg,#392518,#16140f)'};
-if(Array.isArray(window.EFFECT_TEMPLATES_DATA)&&!window.EFFECT_TEMPLATES_DATA.some(t=>t.id===ID))window.EFFECT_TEMPLATES_DATA.push(tpl);window.renderHomepageTemplates?.();
+(() => {
+  const scene = 'Cinematic Parallax Reveal';
+  const root = '/assets/cinematic-parallax-reveal/';
+  const media = {
+    workshop: 'Workshop background',
+    'inventor-desk': 'Foreground subject (desk)',
+    'mountain-background': 'Mountain sky & valley',
+    'summit-rocks': 'Foreground summit rocks',
+    'summit-man': 'Summit silhouette man',
+    cathedral: 'Cathedral layer (optional)',
+    'mountain-composite': 'Mountain composite (preview)'
+  };
+
+  const mediaSource = (key, c) => c['cpr-' + key] || (root + key + '.webp');
+  const matches = id => id === 'cinematic-parallax-reveal';
+
+  const fields = [
+    ...Object.entries(media).map(([key, label]) => ['cpr-' + key, 'Replace ' + label, 'image', null, null, '']),
+    // Scene 1: Darkness Opening, Workshop Pullback & Subject Rise
+    ['cprDarkOpen', 'Darkness open duration', .3, 2.5, .05, 1.15],
+    ['cprBgStartZoom', 'Workshop start zoom', 1.0, 2.0, .02, 1.42],
+    ['cprBgEndZoom', 'Workshop end zoom', .9, 1.5, .02, 1.04],
+    ['cprSubjectStartY', 'Subject start Y', 0, 90, 1, 58],
+    ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 3],
+    ['cprSubjectScale', 'Subject scale', .7, 1.4, .02, 1.02],
+    ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
+    // Procedural Clocks (Trim Paths + Rotating Hands)
+    ['cprClockOn', 'Procedural clocks', ['On', 'Off']],
+    ['cprClockColor', 'Clock glow color', '#ff4d1a'],
+    ['cprClockX', 'Main clock X', 15, 85, 1, 54],
+    ['cprClockY', 'Main clock Y', 10, 75, 1, 25],
+    ['cprClockSize', 'Main clock radius', 5, 28, .5, 14.5],
+    ['cprClockStart', 'Clocks start time', 1.5, 4.5, .05, 2.25],
+    ['cprClockSpeed', 'Clock hand speed', .2, 3, .05, 1.15],
+    ['cprExtraClocks', 'Depth-blurred edge clocks', 0, 4, 1, 4],
+    // Transition & Scene 2: Mountain Parallax
+    ['cprTransStart', 'Vertical transition start', 4.2, 6.8, .05, 5.20],
+    ['cprMatteFeather', 'Black matte feathering', 0, 1.5, .05, .90],
+    ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
+    ['cprManScale', 'Summit man scale', .7, 1.5, .02, .94],
+    ['cprManY', 'Summit man Y offset', -25, 25, 1, -4],
+    // Look & Effects
+    ['cprBacklight', 'Backlight bloom', 0, 1.5, .02, 1.05],
+    ['cprFlareIntensity', 'Anamorphic flare intensity', 0, 1.5, .02, .85],
+    ['cprFlareColor', 'Anamorphic flare color', '#38e8ff'],
+    ['cprChromatic', 'Chromatic aberration', 0, 1.5, .02, .55],
+    ['cprLightLeak', 'End light leak intensity', 0, 1.5, .02, 1.05],
+    ['cprLightLeakStart', 'Light leak start time', 6.5, 8.6, .05, 7.25],
+    ['cprVignette', 'Vignette strength', 0, 1, .02, .62]
+  ];
+
+  const clamp = x => Math.max(0, Math.min(1, x));
+  const ease = x => {
+    const p = clamp(x);
+    return p * p * (3 - 2 * p);
+  };
+  const mix = (a, b, p) => a + (b - a) * p;
+
+  function drawCover(ctx, img, w, h, scale = 1, dx = 0, dy = 0) {
+    if (!img?.naturalWidth) return;
+    const fit = Math.max(w / img.naturalWidth, h / img.naturalHeight) * scale;
+    const dw = img.naturalWidth * fit;
+    const dh = img.naturalHeight * fit;
+    ctx.drawImage(img, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
+  }
+
+  function drawClock(ctx, cx, cy, r, drawProg, angleNorm, color, blurPx, alphaVal) {
+    if (drawProg <= 0.01 || alphaVal <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= clamp(alphaVal);
+    if (blurPx > 0.3) ctx.filter = `blur(${blurPx.toFixed(1)}px)`;
+    ctx.strokeStyle = color;
+    ctx.lineCap = 'round';
+    ctx.shadowColor = color;
+    ctx.shadowBlur = r * 0.28;
+
+    // Outer ring (Trim Paths clockwise from 12 o'clock)
+    ctx.lineWidth = Math.max(2, r * 0.095);
+    ctx.beginPath();
+    const startA = -Math.PI / 2;
+    ctx.arc(cx, cy, r, startA, startA + Math.PI * 2 * ease(drawProg));
+    ctx.stroke();
+
+    // Inner faint rim
+    ctx.lineWidth = Math.max(1, r * 0.035);
+    ctx.globalAlpha *= 0.45;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r * 0.86, startA, startA + Math.PI * 2 * ease(drawProg));
+    ctx.stroke();
+
+    // Rotating minute & hour hands
+    const handProg = clamp((drawProg - 0.25) / 0.75);
+    if (handProg > 0.01) {
+      ctx.globalAlpha /= 0.45;
+      ctx.lineWidth = Math.max(2, r * 0.085);
+      const minAng = startA + angleNorm * Math.PI * 2 * 1.65;
+      const hrAng = startA + angleNorm * Math.PI * 0.6 + 0.85;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(minAng) * r * 0.64 * handProg, cy + Math.sin(minAng) * r * 0.64 * handProg);
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + Math.cos(hrAng) * r * 0.44 * handProg, cy + Math.sin(hrAng) * r * 0.44 * handProg);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  function draw(ctx, w, h, c, progress, loadImage) {
+    const t = clamp(progress) * 9.0; // 9.0s scene: ORIG 28.50s .. 37.50s
+    const phase = (a, b) => ease((t - a) / Math.max(0.01, b - a));
+    const images = Object.fromEntries(Object.keys(media).map(k => [k, loadImage(mediaSource(k, c))]));
+
+    ctx.fillStyle = '#040404';
+    ctx.fillRect(0, 0, w, h);
+
+    const transStart = c.cprTransStart ?? 5.20;
+    const transProg = phase(transStart, transStart + 0.80);
+    const scene1PanY = h * 1.15 * transProg;
+    const scene2PanY = -h * 1.05 * (1 - phase(transStart + 0.95, transStart + 1.45));
+
+    // =========================================================
+    // SCENE 1: Workshop Pullback + Subject Rise + Clocks (0s..6.0s)
+    // =========================================================
+    if (transProg < 0.995) {
+      ctx.save();
+      ctx.translate(0, scene1PanY);
+
+      const openDur = c.cprDarkOpen ?? 1.15;
+      const reveal = phase(0.08, 0.08 + openDur);
+      const pullProg = phase(0.15, transStart + 0.15);
+      const bgZoom = mix(c.cprBgStartZoom ?? 1.42, c.cprBgEndZoom ?? 1.04, pullProg);
+      const bgDx = mix(-w * 0.04, w * 0.01, pullProg);
+      const bgDy = mix(h * 0.02, 0, pullProg);
+
+      // 1. Background workshop (warm moody amber grade)
+      ctx.save();
+      ctx.globalAlpha = reveal;
+      ctx.filter = 'brightness(94%) contrast(106%) saturate(95%)';
+      drawCover(ctx, images.workshop, w, h, bgZoom, bgDx, bgDy);
+      ctx.restore();
+
+      // Subtle warm amber workshop bounce
+      if (reveal > 0.01) {
+        const amb = ctx.createRadialGradient(w * 0.62, h * 0.48, 0, w * 0.62, h * 0.48, w * 0.55);
+        amb.addColorStop(0, `rgba(255, 190, 110, ${(0.12 * reveal).toFixed(3)})`);
+        amb.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = amb;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 2. Procedural Clocks (drawn behind foreground subject so subject naturally occludes lower-left arc)
+      if ((c.cprClockOn || 'On') === 'On') {
+        const cStart = c.cprClockStart ?? 2.35;
+        const cColor = c.cprClockColor || '#ff521c';
+        const cSpd = c.cprClockSpeed ?? 1.15;
+        const mainP = clamp((t - cStart) / 0.72);
+        const angleT = Math.max(0, t - cStart) * 0.28 * cSpd;
+        const driftX = mix(w * 0.015, 0, pullProg);
+        drawClock(
+          ctx,
+          w * ((c.cprClockX ?? 54) / 100) + driftX,
+          h * ((c.cprClockY ?? 26) / 100),
+          h * ((c.cprClockSize ?? 13.5) / 100),
+          mainP,
+          angleT,
+          cColor,
+          0.6,
+          reveal * (1 - transProg * 0.4)
+        );
+
+        const extraCount = Math.round(c.cprExtraClocks ?? 4);
+        const extras = [
+          [0.90, 0.94, 0.21, cStart + 0.85, 3.2],
+          [0.04, 0.96, 0.09, cStart + 1.15, 1.8],
+          [0.12, 0.03, 0.13, cStart + 1.00, 2.4],
+          [0.97, 0.43, 0.08, cStart + 1.35, 2.0]
+        ];
+        for (let i = 0; i < Math.min(extraCount, extras.length); i++) {
+          const [ex, ey, er, es, eblur] = extras[i];
+          const ep = clamp((t - es) / 0.65);
+          drawClock(ctx, w * ex, h * ey, h * er, ep, angleT * (1.1 + i * 0.15), cColor, eblur, reveal * 0.85);
+        }
+      }
+
+      // 3. Foreground Inventor at Desk (rises independently from bottom!)
+      const subRise = phase(0.75, 2.15);
+      const subDepth = c.cprSubjectDepth ?? 1.0;
+      const subScale = (c.cprSubjectScale ?? 1.02) * mix(1.16, 1.00, pullProg * 0.85);
+      const subY = h * mix((c.cprSubjectStartY ?? 58) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
+        + h * 0.035 * (1 - pullProg) * subDepth;
+      const subX = mix(-w * 0.03, 0, subRise);
+      ctx.save();
+      ctx.globalAlpha = phase(0.62, 1.18);
+      ctx.filter = 'brightness(88%) contrast(106%)';
+      drawCover(ctx, images['inventor-desk'], w, h, subScale, subX, subY);
+      ctx.restore();
+
+      ctx.restore();
+    }
+
+    // =========================================================
+    // FEATHERED BLACK MATTE TRANSITION (t = 5.15s..6.25s)
+    // =========================================================
+    const mattePeak = Math.sin(phase(transStart + 0.10, transStart + 1.20) * Math.PI);
+    const feather = c.cprMatteFeather ?? 0.90;
+    if (mattePeak > 0.01) {
+      ctx.save();
+      const grad = ctx.createLinearGradient(0, 0, 0, h);
+      const mid = clamp(0.48 + (0.5 - transProg) * 0.25);
+      grad.addColorStop(0, `rgba(6,5,5,${(mattePeak * 0.98).toFixed(3)})`);
+      grad.addColorStop(mid, `rgba(8,7,6,${(mattePeak * (0.88 + 0.12 * feather)).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(6,5,5,${(mattePeak * 0.98).toFixed(3)})`);
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    // =========================================================
+    // SCENE 2: Man Standing on Mountain (2.5D Parallax + Golden Backlight + Flare)
+    // =========================================================
+    if (t >= transStart + 0.95) {
+      ctx.save();
+      ctx.translate(0, scene2PanY);
+      const mProg = phase(transStart + 0.95, 8.20);
+      const mPar = c.cprMtnParallax ?? 1.0;
+
+      // 1. Mountain Sky & Valley Background (warm golden atmospheric grade)
+      ctx.save();
+      ctx.filter = 'sepia(36%) saturate(118%) brightness(112%)';
+      drawCover(ctx, images['mountain-background'], w, h, mix(1.00, 1.08 + 0.04 * mPar, mProg), 0, mix(-h * 0.02, h * 0.02, mProg));
+      ctx.restore();
+
+      // 2. Strong Warm Golden Backlighting Sun Bloom behind silhouette man
+      const backAmt = c.cprBacklight ?? 1.05;
+      if (backAmt > 0.01) {
+        const sun = ctx.createRadialGradient(w * 0.5, h * 0.34, 0, w * 0.5, h * 0.34, w * 0.62);
+        sun.addColorStop(0, `rgba(255, 250, 230, ${clamp(0.78 * backAmt).toFixed(3)})`);
+        sun.addColorStop(0.28, `rgba(255, 228, 175, ${clamp(0.52 * backAmt).toFixed(3)})`);
+        sun.addColorStop(0.68, `rgba(218, 172, 112, ${clamp(0.24 * backAmt).toFixed(3)})`);
+        sun.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = sun;
+        ctx.fillRect(0, 0, w, h);
+      }
+
+      // 3. Foreground Rocks + Silhouette Man with subtle Chromatic Aberration
+      const rockScale = mix(1.03, 1.18 + 0.08 * mPar, mProg);
+      const rockDy = mix(h * 0.02, h * 0.06, mProg);
+      const manScale = (c.cprManScale ?? 0.94) * mix(1.00, 1.22 + 0.08 * mPar, mProg);
+      const manDy = h * ((c.cprManY ?? -4) / 100) + mix(h * 0.01, h * 0.045, mProg);
+
+      const chrom = (c.cprChromatic ?? 0.55) * phase(transStart + 1.05, 7.6);
+      if (chrom > 0.04) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = 0.22 * chrom;
+        drawCover(ctx, images['summit-rocks'], w, h, rockScale, -w * 0.003 * chrom, rockDy);
+        drawCover(ctx, images['summit-man'], w, h, manScale, w * 0.003 * chrom, manDy);
+        ctx.restore();
+      }
+      ctx.save();
+      ctx.filter = 'sepia(24%) brightness(92%) contrast(112%)';
+      drawCover(ctx, images['summit-rocks'], w, h, rockScale, 0, rockDy);
+      ctx.restore();
+      drawCover(ctx, images['summit-man'], w, h, manScale, 0, manDy);
+
+      // 4. Anamorphic Lens Flare streaks across silhouette man
+      const flareAmt = (c.cprFlareIntensity ?? 0.85) * phase(transStart + 0.75, transStart + 1.15);
+      if (flareAmt > 0.01) {
+        const fCol = c.cprFlareColor || '#38e8ff';
+        for (const [fy, fw, fop] of [[0.79, 0.54, 0.95], [0.62, 0.42, 0.55], [0.36, 0.36, 0.65]]) {
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          ctx.globalAlpha = flareAmt * fop;
+          const beam = ctx.createLinearGradient(w * (0.5 - fw / 2), 0, w * (0.5 + fw / 2), 0);
+          beam.addColorStop(0, fCol + '00');
+          beam.addColorStop(0.32, fCol + 'aa');
+          beam.addColorStop(0.5, '#e8fff8');
+          beam.addColorStop(0.68, fCol + 'aa');
+          beam.addColorStop(1, fCol + '00');
+          ctx.fillStyle = beam;
+          ctx.fillRect(w * (0.5 - fw / 2), h * fy - h * 0.007, w * fw, h * 0.014);
+
+          const orb = ctx.createRadialGradient(w * 0.5, h * fy, 0, w * 0.5, h * fy, w * fw * 0.38);
+          orb.addColorStop(0, fCol + '88');
+          orb.addColorStop(1, fCol + '00');
+          ctx.fillStyle = orb;
+          ctx.fillRect(w * (0.5 - fw * 0.4), h * fy - h * 0.04, w * fw * 0.8, h * 0.08);
+          ctx.restore();
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================
+    // OPENING DARKNESS & END LIGHT LEAK / FLASH (7.65s..9.00s)
+    // =========================================================
+    const startBlack = 1 - phase(0.05, 0.85);
+    if (startBlack > 0.01) {
+      ctx.fillStyle = `rgba(3,3,3,${startBlack.toFixed(3)})`;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const vig = c.cprVignette ?? 0.62;
+    if (vig > 0.01) {
+      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.25, w * 0.5, h * 0.5, w * 0.65);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, `rgba(0,0,0,${(vig * 0.85).toFixed(3)})`);
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+    }
+
+    const leakStart = c.cprLightLeakStart ?? 7.25;
+    const leakAmt = (c.cprLightLeak ?? 1.05) * phase(leakStart, leakStart + 0.45);
+    if (leakAmt > 0.01) {
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      // Multicolored warm pink/cyan/gold edge light leak -> blinding white-gold flash at t=8.0s (ORIG 36.5s)
+      const multi = phase(leakStart, leakStart + 0.40) * (1 - phase(leakStart + 0.45, leakStart + 0.85));
+      if (multi > 0.01) {
+        const lg = ctx.createLinearGradient(0, 0, w, h);
+        lg.addColorStop(0, `rgba(255, 130, 175, ${(0.55 * multi).toFixed(3)})`);
+        lg.addColorStop(0.5, `rgba(255, 235, 195, ${(0.75 * multi).toFixed(3)})`);
+        lg.addColorStop(1, `rgba(125, 225, 255, ${(0.55 * multi).toFixed(3)})`);
+        ctx.fillStyle = lg;
+        ctx.fillRect(0, 0, w, h);
+      }
+      const flashPeak = phase(leakStart + 0.35, leakStart + 0.72);
+      const goldWash = phase(leakStart + 0.90, 9.0);
+      if (flashPeak > 0.01) {
+        const r = Math.round(mix(255, 250, goldWash));
+        const g = Math.round(mix(252, 232, goldWash));
+        const b = Math.round(mix(242, 118, goldWash));
+        ctx.fillStyle = `rgba(${r},${g},${b},${clamp(flashPeak * leakAmt).toFixed(3)})`;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+  }
+
+  function hitTest(c, progress, nx, ny) {
+    const t = clamp(progress) * 9.0;
+    const transStart = c.cprTransStart ?? 5.25;
+    if (t < transStart) {
+      const cx = (c.cprClockX ?? 54) / 100;
+      const cy = (c.cprClockY ?? 26) / 100;
+      if (Math.hypot(nx - cx, ny - cy) < 0.16) return { kind: 'clock' };
+      return { kind: 'subject' };
+    }
+    return { kind: 'mountain' };
+  }
+
+  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches };
 })();

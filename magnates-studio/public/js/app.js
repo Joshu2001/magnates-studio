@@ -28035,6 +28035,21 @@ const EFFECT_TEMPLATES_DATA = [
     previewGradient: 'linear-gradient(130deg, #160c0a, #9b5734)'
   },
   {
+    id: 'cinematic-parallax-reveal',
+    title: 'Cinematic Parallax Reveal',
+    category: 'Intro',
+    origCategory: 'Intro',
+    badge: '2.5D Parallax',
+    difficulty: 'Editable',
+    timeToApply: '9 sec',
+    duration: 9,
+    previewDuration: 9,
+    description: 'Workshop darkness opens into 2.5D parallax depth with procedural glowing clocks, then tilts up through a black matte to a backlit mountain summit and light leak.',
+    tags: ['2.5D', 'Parallax', 'Clock', 'Mountain', 'Light Leak', 'Documentary'],
+    defaultImage: '/assets/cinematic-parallax-reveal/mountain-composite.webp',
+    previewGradient: 'linear-gradient(130deg, #1b120b, #4c3621)'
+  },
+  {
     id: 'freak-show-circus-25d',
     title: 'Freak Show Circus 2.5D',
     category: 'Cinematic',
