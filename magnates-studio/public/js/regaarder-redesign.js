@@ -68,7 +68,8 @@
     cube3d: '<svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.29 7 12 12 20.71 7"/><line x1="12" x2="12" y1="22" y2="12"/></svg>',
     shapeSquare: '<svg viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="3"/></svg>',
     boldIcon: '<svg viewBox="0 0 24 24"><path d="M6 12h9a4 4 0 0 1 0 8H7a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h7a4 4 0 0 1 0 8"/></svg>',
-    plus: '<svg viewBox="0 0 24 24"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>'
+    plus: '<svg viewBox="0 0 24 24"><line x1="12" x2="12" y1="5" y2="19"/><line x1="5" x2="19" y1="12" y2="12"/></svg>',
+    userPlus: '<svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" x2="19" y1="8" y2="14"/><line x1="22" x2="16" y1="11" y2="11"/></svg>'
   };
 
   /* --------------------------------------------------------------------------
@@ -298,6 +299,10 @@
         </div>
       </div>
       <div class="rg-scene-toolbar-right">
+        <button type="button" class="rg-btn-secondary" data-action="invite-access" title="Invite collaborators & manage access">
+          ${LUCIDE_ICONS.userPlus}
+          <span>Invite</span>
+        </button>
         <button type="button" class="rg-btn-secondary" data-action="turn-into-template">
           ${LUCIDE_ICONS.starOutline}
           <span>Turn into Template</span>
@@ -324,6 +329,14 @@
     if (nextBtn && options && typeof options.onNextScene === 'function') {
       nextBtn.addEventListener('click', options.onNextScene);
     }
+
+    toolbar.querySelector('[data-action="invite-access"]')?.addEventListener('click', (e) => {
+      if (options && typeof options.onInvite === 'function') {
+        options.onInvite(e);
+      } else if (typeof window.openGlobalShareModal === 'function') {
+        window.openGlobalShareModal(e);
+      }
+    });
 
     toolbar.querySelector('[data-action="turn-into-template"]').addEventListener('click', () => {
       if (options && typeof options.onTurnIntoTemplate === 'function') {

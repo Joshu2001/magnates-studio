@@ -683,6 +683,101 @@ app.post('/api/project/state', (req, res) => {
   }
 });
 
+// Project access & collaborator synchronization endpoints
+const projectAccessFile = path.join(__dirname, 'project_access_state.json');
+const VALID_GENERAL_ACCESS = new Set(['private', 'view', 'preview', 'comment', 'edit']);
+const VALID_MEMBER_ROLES = new Set(['owner', 'edit', 'comment', 'preview', 'view']);
+
+function readProjectAccessStore() {
+  try {
+    if (fs.existsSync(projectAccessFile)) {
+      const parsed = JSON.parse(fs.readFileSync(projectAccessFile, 'utf8'));
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    }
+  } catch (_) {}
+  return {};
+}
+
+function writeProjectAccessStore(store) {
+  fs.writeFileSync(projectAccessFile, JSON.stringify(store, null, 2), 'utf8');
+}
+
+app.get('/api/projects/:id/access', (req, res) => {
+  try {
+    const projectId = String(req.params.id || 'default').slice(0, 120);
+    const store = readProjectAccessStore();
+    const record = store[projectId] || {
+      projectId,
+      accessLevel: 'private',
+      collaborators: [],
+      updatedAt: 0,
+      version: 1
+    };
+    res.json({ success: true, ...record });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
+app.put('/api/projects/:id/access', (req, res) => {
+  try {
+    const projectId = String(req.params.id || 'default').slice(0, 120);
+    const body = req.body && typeof req.body === 'object' ? req.body : {};
+    const store = readProjectAccessStore();
+    const existing = store[projectId] || {
+      projectId,
+      accessLevel: 'private',
+      collaborators: [],
+      updatedAt: 0,
+      version: 0
+    };
+
+    const clientUpdatedAt = Number(body.clientUpdatedAt) || Date.now();
+    // Preserve newer server state if an older offline payload arrives, unless forceSync is set
+    if (!body.forceSync && existing.updatedAt && clientUpdatedAt < existing.updatedAt) {
+      return res.json({
+        success: true,
+        ...existing,
+        mergedFromServer: true,
+        syncedAt: Date.now()
+      });
+    }
+
+    const accessLevel = VALID_GENERAL_ACCESS.has(body.accessLevel) ? body.accessLevel : existing.accessLevel;
+    const rawCollabs = Array.isArray(body.collaborators) ? body.collaborators : existing.collaborators;
+    const seen = new Set();
+    const collaborators = [];
+    for (const item of rawCollabs) {
+      if (!item || typeof item !== 'object') continue;
+      const identifier = String(item.email || item.name || '').trim().slice(0, 140);
+      if (!identifier) continue;
+      const key = identifier.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      collaborators.push({
+        id: String(item.id || key).slice(0, 80),
+        name: String(item.name || identifier).trim().slice(0, 80),
+        email: String(item.email || identifier).trim().slice(0, 140),
+        role: VALID_MEMBER_ROLES.has(item.role) ? item.role : 'view',
+        addedAt: Number(item.addedAt) || Date.now()
+      });
+    }
+
+    const updated = {
+      projectId,
+      accessLevel,
+      collaborators,
+      updatedAt: Math.max(clientUpdatedAt, Date.now()),
+      version: (existing.version || 0) + 1
+    };
+    store[projectId] = updated;
+    writeProjectAccessStore(store);
+    res.json({ success: true, ...updated, syncedAt: Date.now() });
+  } catch (err) {
+    res.status(500).json({ success: false, error: err.message });
+  }
+});
+
 // Templates persistence endpoints
 const templatesFile = path.join(__dirname, 'templates_state.json');
 

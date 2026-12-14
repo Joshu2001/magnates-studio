@@ -672,34 +672,96 @@
      });
    }
 
-   // Unified Canva-style flat Share Popover (#modal-global-share-project)
+   // Unified Canva-style flat Share Popover (#modal-global-share-project) with Access Levels & Online/Offline Sync
    const shareModal=document.getElementById('modal-global-share-project');
    const shareBox=shareModal?.querySelector('.vector-modal-box');
    if(shareModal&&shareBox&&!shareModal.dataset.rmCanvaShare){
      shareModal.dataset.rmCanvaShare='true';
      const hiddenLink=document.getElementById('input-global-share-link');
      if(hiddenLink)hiddenLink.style.display='none';
-     let accessPublic=false;
+
+     const ACCESS_LEVELS=[
+       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
+     const STORAGE_PREFIX='rg_project_access_v1:';
+     const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
+     const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+
+     const readLocalAccess=(pid)=>{
+       try{
+         const raw=localStorage.getItem(getStorageKey(pid));
+         if(raw){
+           const p=JSON.parse(raw);
+           if(p&&typeof p==='object'){
+             return {
+               projectId:pid,
+               accessLevel:p.accessLevel||'private',
+               collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
+               updatedAt:Number(p.updatedAt)||0,
+               pendingSync:Boolean(p.pendingSync)
+             };
+           }
+         }
+       }catch(_){}
+       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+     };
+
+     const writeLocalAccess=(state)=>{
+       try{localStorage.setItem(getStorageKey(state.projectId),JSON.stringify(state));}catch(_){}
+     };
+
+     let state=readLocalAccess(getProjectId());
+     let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+
      shareBox.innerHTML=`
        <div class="rm-share-header">
-         <h4>People with access</h4>
+         <div style="display:flex;align-items:center;gap:8px;">
+           <h4>People with access</h4>
+           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rm-share-sync-dot"></span>
+             <span id="rm-share-sync-text">Synced</span>
+           </button>
+         </div>
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
          <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
+         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
+           <option value="view">View</option>
+           <option value="preview">Preview</option>
+           <option value="comment">Comment</option>
+           <option value="edit" selected>Collaborate</option>
+         </select>
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
        </div>
-       <div class="rm-share-avatars">
+       <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
        </div>
+       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <button type="button" class="rm-share-access-row" id="rm-share-access-toggle">
-         <span class="rm-share-access-left">
-           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-           <span id="rm-share-access-label">Only you can access</span>
-         </span>
-         <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
-       </button>
+       <div class="rm-share-access-wrap">
+         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
+           <span class="rm-share-access-left">
+             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
+             <span id="rm-share-access-label">Only you can access</span>
+           </span>
+           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         </button>
+         <div class="rm-share-access-menu" id="rm-share-access-menu">
+           ${ACCESS_LEVELS.map(opt=>`
+             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
+               <strong>${opt.label}</strong>
+               <span>${opt.desc}</span>
+             </button>
+           `).join('')}
+         </div>
+       </div>
        <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
          <span>Copy link</span>
@@ -740,12 +802,238 @@
          </button>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
-     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
-     shareBox.querySelector('#rm-share-access-toggle')?.addEventListener('click',()=>{
-       accessPublic=!accessPublic;
+
+     const updateSyncBadge=()=>{
+       const pill=shareBox.querySelector('#rm-share-sync-pill');
+       const txt=shareBox.querySelector('#rm-share-sync-text');
+       if(!pill||!txt)return;
+       pill.classList.remove('is-offline','is-pending','is-syncing');
+       if(!navigator.onLine){
+         syncStatus='offline';
+         pill.classList.add('is-offline');
+         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+       }else if(syncStatus==='syncing'){
+         pill.classList.add('is-syncing');
+         txt.textContent='Syncing...';
+       }else if(state.pendingSync){
+         pill.classList.add('is-pending');
+         txt.textContent='Pending sync';
+       }else{
+         syncStatus='synced';
+         txt.textContent='Synced';
+       }
+     };
+
+     const renderAccessUI=()=>{
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=accessPublic?'Anyone with the link':'Only you can access';
+       if(lbl)lbl.textContent=current.label;
+       shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+         opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
+       });
+
+       if(hiddenLink){
+         const origin=window.location.origin||'https://magnates.studio';
+         hiddenLink.value=`${origin}/?project=${encodeURIComponent(state.projectId)}&access=${encodeURIComponent(current.id)}`;
+       }
+
+       const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
+       if(avatarsBar){
+         const collabAvatars=state.collaborators.slice(0,5).map(c=>{
+           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+           const roleText=ROLE_LABELS[c.role]||c.role;
+           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+         }).join('');
+         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+           shareBox.querySelector('#rm-share-invite-input')?.focus();
+         });
+       }
+
+       const listEl=shareBox.querySelector('#rm-share-collab-list');
+       if(listEl){
+         if(!state.collaborators.length){
+           listEl.innerHTML='';
+         }else{
+           listEl.innerHTML=state.collaborators.map((c,idx)=>{
+             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
+               <div class="rm-share-collab-info">
+                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
+                 <div class="rm-share-collab-meta">
+                   <span class="rm-share-collab-name">${c.email}</span>
+                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+                 </div>
+               </div>
+               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
+                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
+                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
+                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
+                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
+                 <option value="remove">Remove</option>
+               </select>
+             </div>`;
+           }).join('');
+           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
+             sel.addEventListener('change',()=>{
+               const idx=Number(sel.dataset.collabRole);
+               if(sel.value==='remove'){
+                 state.collaborators.splice(idx,1);
+               }else if(state.collaborators[idx]){
+                 state.collaborators[idx].role=sel.value;
+               }
+               commitAccessChange();
+             });
+           });
+         }
+       }
+       updateSyncBadge();
+     };
+
+     const pushAccessToServer=async(forceSync=false)=>{
+       if(!navigator.onLine){
+         updateSyncBadge();
+         return;
+       }
+       syncStatus='syncing';
+       updateSyncBadge();
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(state.projectId)}/access`,{
+           method:'PUT',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({
+             accessLevel:state.accessLevel,
+             collaborators:state.collaborators,
+             clientUpdatedAt:state.updatedAt||Date.now(),
+             forceSync
+           })
+         });
+         if(!res.ok)throw new Error(`HTTP ${res.status}`);
+         const data=await res.json();
+         if(data&&data.success){
+           state={
+             projectId:state.projectId,
+             accessLevel:data.accessLevel||state.accessLevel,
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:state.collaborators,
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           syncStatus='synced';
+           renderAccessUI();
+         }
+       }catch(_){
+         state.pendingSync=true;
+         writeLocalAccess(state);
+         syncStatus=navigator.onLine?'pending':'offline';
+         updateSyncBadge();
+       }
+     };
+
+     const pullAccessFromServer=async()=>{
+       const pid=getProjectId();
+       state=readLocalAccess(pid);
+       renderAccessUI();
+       if(!navigator.onLine)return;
+       if(state.pendingSync){
+         await pushAccessToServer(false);
+         return;
+       }
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(pid)}/access`);
+         if(!res.ok)return;
+         const data=await res.json();
+         if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
+           state={
+             projectId:pid,
+             accessLevel:data.accessLevel||'private',
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           renderAccessUI();
+         }
+       }catch(_){
+         updateSyncBadge();
+       }
+     };
+
+     const commitAccessChange=()=>{
+       state.updatedAt=Date.now();
+       state.pendingSync=true;
+       writeLocalAccess(state);
+       renderAccessUI();
+       void pushAccessToServer(true);
+     };
+
+     const addCollaboratorFromInput=()=>{
+       const inp=shareBox.querySelector('#rm-share-invite-input');
+       const roleSel=shareBox.querySelector('#rm-share-invite-role');
+       const val=(inp?.value||'').trim();
+       if(!val)return;
+       const role=roleSel?.value||'edit';
+       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
+       if(existing){
+         existing.role=role;
+       }else{
+         state.collaborators.push({
+           id:'col_'+Date.now().toString(36),
+           name:val.split('@')[0]||val,
+           email:val,
+           role,
+           addedAt:Date.now()
+         });
+       }
+       if(inp)inp.value='';
+       commitAccessChange();
+     };
+
+     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
+     shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
+     shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
+     shareBox.querySelector('#rm-share-invite-input')?.addEventListener('keydown',(e)=>{
+       if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
+
+     const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
+     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
+     accessToggleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!accessMenu?.classList.contains('is-open');
+       accessMenu?.classList.toggle('is-open',open);
+       accessToggleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         state.accessLevel=opt.dataset.accessLevel||'private';
+         accessMenu?.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+         commitAccessChange();
+       });
+     });
+
+     window.addEventListener('online',()=>{
+       updateSyncBadge();
+       if(state.pendingSync)void pushAccessToServer(true);
+       else void pullAccessFromServer();
+     });
+     window.addEventListener('offline',()=>updateSyncBadge());
+     window.addEventListener('storage',(e)=>{
+       const pid=getProjectId();
+       if(e.key===getStorageKey(pid)&&e.newValue){
+         state=readLocalAccess(pid);
+         renderAccessUI();
+       }
+     });
+
+     // Sync when modal opens
+     const obs=new MutationObserver(()=>{
+       if(shareModal.style.display!=='none')void pullAccessFromServer();
+     });
+     obs.observe(shareModal,{attributes:true,attributeFilter:['style']});
+     renderAccessUI();
+
      shareBox.querySelector('#btn-copy-share-link')?.addEventListener('click',()=>{
        window.copyShareLinkToClipboard?.();
        const span=shareBox.querySelector('#btn-copy-share-link span');
@@ -758,6 +1046,10 @@
            window.closeGlobalShareModal?.();
            window.openExportStudioModal?.();
          }else if(act==='public'){
+           if(state.accessLevel==='private'){
+             state.accessLevel='view';
+             commitAccessChange();
+           }
            shareBox.querySelector('#btn-copy-share-link')?.click();
          }else if(act==='embed'){
            window.quickShareOption?.('copy_embed');
@@ -773,6 +1065,10 @@
        });
      });
      shareModal.addEventListener('click',e=>{
+       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
+         accessMenu.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+       }
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }
@@ -906,34 +1202,96 @@
      });
    }
 
-   // Unified Canva-style flat Share Popover (#modal-global-share-project)
+   // Unified Canva-style flat Share Popover (#modal-global-share-project) with Access Levels & Online/Offline Sync
    const shareModal=document.getElementById('modal-global-share-project');
    const shareBox=shareModal?.querySelector('.vector-modal-box');
    if(shareModal&&shareBox&&!shareModal.dataset.rmCanvaShare){
      shareModal.dataset.rmCanvaShare='true';
      const hiddenLink=document.getElementById('input-global-share-link');
      if(hiddenLink)hiddenLink.style.display='none';
-     let accessPublic=false;
+
+     const ACCESS_LEVELS=[
+       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
+     const STORAGE_PREFIX='rg_project_access_v1:';
+     const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
+     const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+
+     const readLocalAccess=(pid)=>{
+       try{
+         const raw=localStorage.getItem(getStorageKey(pid));
+         if(raw){
+           const p=JSON.parse(raw);
+           if(p&&typeof p==='object'){
+             return {
+               projectId:pid,
+               accessLevel:p.accessLevel||'private',
+               collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
+               updatedAt:Number(p.updatedAt)||0,
+               pendingSync:Boolean(p.pendingSync)
+             };
+           }
+         }
+       }catch(_){}
+       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+     };
+
+     const writeLocalAccess=(state)=>{
+       try{localStorage.setItem(getStorageKey(state.projectId),JSON.stringify(state));}catch(_){}
+     };
+
+     let state=readLocalAccess(getProjectId());
+     let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+
      shareBox.innerHTML=`
        <div class="rm-share-header">
-         <h4>People with access</h4>
+         <div style="display:flex;align-items:center;gap:8px;">
+           <h4>People with access</h4>
+           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rm-share-sync-dot"></span>
+             <span id="rm-share-sync-text">Synced</span>
+           </button>
+         </div>
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
          <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
+         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
+           <option value="view">View</option>
+           <option value="preview">Preview</option>
+           <option value="comment">Comment</option>
+           <option value="edit" selected>Collaborate</option>
+         </select>
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
        </div>
-       <div class="rm-share-avatars">
+       <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
        </div>
+       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <button type="button" class="rm-share-access-row" id="rm-share-access-toggle">
-         <span class="rm-share-access-left">
-           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-           <span id="rm-share-access-label">Only you can access</span>
-         </span>
-         <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
-       </button>
+       <div class="rm-share-access-wrap">
+         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
+           <span class="rm-share-access-left">
+             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
+             <span id="rm-share-access-label">Only you can access</span>
+           </span>
+           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         </button>
+         <div class="rm-share-access-menu" id="rm-share-access-menu">
+           ${ACCESS_LEVELS.map(opt=>`
+             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
+               <strong>${opt.label}</strong>
+               <span>${opt.desc}</span>
+             </button>
+           `).join('')}
+         </div>
+       </div>
        <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
          <span>Copy link</span>
@@ -974,12 +1332,238 @@
          </button>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
-     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
-     shareBox.querySelector('#rm-share-access-toggle')?.addEventListener('click',()=>{
-       accessPublic=!accessPublic;
+
+     const updateSyncBadge=()=>{
+       const pill=shareBox.querySelector('#rm-share-sync-pill');
+       const txt=shareBox.querySelector('#rm-share-sync-text');
+       if(!pill||!txt)return;
+       pill.classList.remove('is-offline','is-pending','is-syncing');
+       if(!navigator.onLine){
+         syncStatus='offline';
+         pill.classList.add('is-offline');
+         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+       }else if(syncStatus==='syncing'){
+         pill.classList.add('is-syncing');
+         txt.textContent='Syncing...';
+       }else if(state.pendingSync){
+         pill.classList.add('is-pending');
+         txt.textContent='Pending sync';
+       }else{
+         syncStatus='synced';
+         txt.textContent='Synced';
+       }
+     };
+
+     const renderAccessUI=()=>{
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=accessPublic?'Anyone with the link':'Only you can access';
+       if(lbl)lbl.textContent=current.label;
+       shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+         opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
+       });
+
+       if(hiddenLink){
+         const origin=window.location.origin||'https://magnates.studio';
+         hiddenLink.value=`${origin}/?project=${encodeURIComponent(state.projectId)}&access=${encodeURIComponent(current.id)}`;
+       }
+
+       const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
+       if(avatarsBar){
+         const collabAvatars=state.collaborators.slice(0,5).map(c=>{
+           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+           const roleText=ROLE_LABELS[c.role]||c.role;
+           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+         }).join('');
+         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+           shareBox.querySelector('#rm-share-invite-input')?.focus();
+         });
+       }
+
+       const listEl=shareBox.querySelector('#rm-share-collab-list');
+       if(listEl){
+         if(!state.collaborators.length){
+           listEl.innerHTML='';
+         }else{
+           listEl.innerHTML=state.collaborators.map((c,idx)=>{
+             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
+               <div class="rm-share-collab-info">
+                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
+                 <div class="rm-share-collab-meta">
+                   <span class="rm-share-collab-name">${c.email}</span>
+                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+                 </div>
+               </div>
+               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
+                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
+                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
+                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
+                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
+                 <option value="remove">Remove</option>
+               </select>
+             </div>`;
+           }).join('');
+           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
+             sel.addEventListener('change',()=>{
+               const idx=Number(sel.dataset.collabRole);
+               if(sel.value==='remove'){
+                 state.collaborators.splice(idx,1);
+               }else if(state.collaborators[idx]){
+                 state.collaborators[idx].role=sel.value;
+               }
+               commitAccessChange();
+             });
+           });
+         }
+       }
+       updateSyncBadge();
+     };
+
+     const pushAccessToServer=async(forceSync=false)=>{
+       if(!navigator.onLine){
+         updateSyncBadge();
+         return;
+       }
+       syncStatus='syncing';
+       updateSyncBadge();
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(state.projectId)}/access`,{
+           method:'PUT',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({
+             accessLevel:state.accessLevel,
+             collaborators:state.collaborators,
+             clientUpdatedAt:state.updatedAt||Date.now(),
+             forceSync
+           })
+         });
+         if(!res.ok)throw new Error(`HTTP ${res.status}`);
+         const data=await res.json();
+         if(data&&data.success){
+           state={
+             projectId:state.projectId,
+             accessLevel:data.accessLevel||state.accessLevel,
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:state.collaborators,
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           syncStatus='synced';
+           renderAccessUI();
+         }
+       }catch(_){
+         state.pendingSync=true;
+         writeLocalAccess(state);
+         syncStatus=navigator.onLine?'pending':'offline';
+         updateSyncBadge();
+       }
+     };
+
+     const pullAccessFromServer=async()=>{
+       const pid=getProjectId();
+       state=readLocalAccess(pid);
+       renderAccessUI();
+       if(!navigator.onLine)return;
+       if(state.pendingSync){
+         await pushAccessToServer(false);
+         return;
+       }
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(pid)}/access`);
+         if(!res.ok)return;
+         const data=await res.json();
+         if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
+           state={
+             projectId:pid,
+             accessLevel:data.accessLevel||'private',
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           renderAccessUI();
+         }
+       }catch(_){
+         updateSyncBadge();
+       }
+     };
+
+     const commitAccessChange=()=>{
+       state.updatedAt=Date.now();
+       state.pendingSync=true;
+       writeLocalAccess(state);
+       renderAccessUI();
+       void pushAccessToServer(true);
+     };
+
+     const addCollaboratorFromInput=()=>{
+       const inp=shareBox.querySelector('#rm-share-invite-input');
+       const roleSel=shareBox.querySelector('#rm-share-invite-role');
+       const val=(inp?.value||'').trim();
+       if(!val)return;
+       const role=roleSel?.value||'edit';
+       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
+       if(existing){
+         existing.role=role;
+       }else{
+         state.collaborators.push({
+           id:'col_'+Date.now().toString(36),
+           name:val.split('@')[0]||val,
+           email:val,
+           role,
+           addedAt:Date.now()
+         });
+       }
+       if(inp)inp.value='';
+       commitAccessChange();
+     };
+
+     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
+     shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
+     shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
+     shareBox.querySelector('#rm-share-invite-input')?.addEventListener('keydown',(e)=>{
+       if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
+
+     const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
+     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
+     accessToggleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!accessMenu?.classList.contains('is-open');
+       accessMenu?.classList.toggle('is-open',open);
+       accessToggleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         state.accessLevel=opt.dataset.accessLevel||'private';
+         accessMenu?.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+         commitAccessChange();
+       });
+     });
+
+     window.addEventListener('online',()=>{
+       updateSyncBadge();
+       if(state.pendingSync)void pushAccessToServer(true);
+       else void pullAccessFromServer();
+     });
+     window.addEventListener('offline',()=>updateSyncBadge());
+     window.addEventListener('storage',(e)=>{
+       const pid=getProjectId();
+       if(e.key===getStorageKey(pid)&&e.newValue){
+         state=readLocalAccess(pid);
+         renderAccessUI();
+       }
+     });
+
+     // Sync when modal opens
+     const obs=new MutationObserver(()=>{
+       if(shareModal.style.display!=='none')void pullAccessFromServer();
+     });
+     obs.observe(shareModal,{attributes:true,attributeFilter:['style']});
+     renderAccessUI();
+
      shareBox.querySelector('#btn-copy-share-link')?.addEventListener('click',()=>{
        window.copyShareLinkToClipboard?.();
        const span=shareBox.querySelector('#btn-copy-share-link span');
@@ -992,6 +1576,10 @@
            window.closeGlobalShareModal?.();
            window.openExportStudioModal?.();
          }else if(act==='public'){
+           if(state.accessLevel==='private'){
+             state.accessLevel='view';
+             commitAccessChange();
+           }
            shareBox.querySelector('#btn-copy-share-link')?.click();
          }else if(act==='embed'){
            window.quickShareOption?.('copy_embed');
@@ -1007,6 +1595,10 @@
        });
      });
      shareModal.addEventListener('click',e=>{
+       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
+         accessMenu.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+       }
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }
@@ -1125,34 +1717,96 @@
      });
    }
 
-   // Unified Canva-style flat Share Popover (#modal-global-share-project)
+   // Unified Canva-style flat Share Popover (#modal-global-share-project) with Access Levels & Online/Offline Sync
    const shareModal=document.getElementById('modal-global-share-project');
    const shareBox=shareModal?.querySelector('.vector-modal-box');
    if(shareModal&&shareBox&&!shareModal.dataset.rmCanvaShare){
      shareModal.dataset.rmCanvaShare='true';
      const hiddenLink=document.getElementById('input-global-share-link');
      if(hiddenLink)hiddenLink.style.display='none';
-     let accessPublic=false;
+
+     const ACCESS_LEVELS=[
+       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
+     const STORAGE_PREFIX='rg_project_access_v1:';
+     const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
+     const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+
+     const readLocalAccess=(pid)=>{
+       try{
+         const raw=localStorage.getItem(getStorageKey(pid));
+         if(raw){
+           const p=JSON.parse(raw);
+           if(p&&typeof p==='object'){
+             return {
+               projectId:pid,
+               accessLevel:p.accessLevel||'private',
+               collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
+               updatedAt:Number(p.updatedAt)||0,
+               pendingSync:Boolean(p.pendingSync)
+             };
+           }
+         }
+       }catch(_){}
+       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+     };
+
+     const writeLocalAccess=(state)=>{
+       try{localStorage.setItem(getStorageKey(state.projectId),JSON.stringify(state));}catch(_){}
+     };
+
+     let state=readLocalAccess(getProjectId());
+     let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+
      shareBox.innerHTML=`
        <div class="rm-share-header">
-         <h4>People with access</h4>
+         <div style="display:flex;align-items:center;gap:8px;">
+           <h4>People with access</h4>
+           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rm-share-sync-dot"></span>
+             <span id="rm-share-sync-text">Synced</span>
+           </button>
+         </div>
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
          <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
+         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
+           <option value="view">View</option>
+           <option value="preview">Preview</option>
+           <option value="comment">Comment</option>
+           <option value="edit" selected>Collaborate</option>
+         </select>
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
        </div>
-       <div class="rm-share-avatars">
+       <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
        </div>
+       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <button type="button" class="rm-share-access-row" id="rm-share-access-toggle">
-         <span class="rm-share-access-left">
-           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-           <span id="rm-share-access-label">Only you can access</span>
-         </span>
-         <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
-       </button>
+       <div class="rm-share-access-wrap">
+         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
+           <span class="rm-share-access-left">
+             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
+             <span id="rm-share-access-label">Only you can access</span>
+           </span>
+           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         </button>
+         <div class="rm-share-access-menu" id="rm-share-access-menu">
+           ${ACCESS_LEVELS.map(opt=>`
+             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
+               <strong>${opt.label}</strong>
+               <span>${opt.desc}</span>
+             </button>
+           `).join('')}
+         </div>
+       </div>
        <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
          <span>Copy link</span>
@@ -1193,12 +1847,238 @@
          </button>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
-     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
-     shareBox.querySelector('#rm-share-access-toggle')?.addEventListener('click',()=>{
-       accessPublic=!accessPublic;
+
+     const updateSyncBadge=()=>{
+       const pill=shareBox.querySelector('#rm-share-sync-pill');
+       const txt=shareBox.querySelector('#rm-share-sync-text');
+       if(!pill||!txt)return;
+       pill.classList.remove('is-offline','is-pending','is-syncing');
+       if(!navigator.onLine){
+         syncStatus='offline';
+         pill.classList.add('is-offline');
+         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+       }else if(syncStatus==='syncing'){
+         pill.classList.add('is-syncing');
+         txt.textContent='Syncing...';
+       }else if(state.pendingSync){
+         pill.classList.add('is-pending');
+         txt.textContent='Pending sync';
+       }else{
+         syncStatus='synced';
+         txt.textContent='Synced';
+       }
+     };
+
+     const renderAccessUI=()=>{
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=accessPublic?'Anyone with the link':'Only you can access';
+       if(lbl)lbl.textContent=current.label;
+       shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+         opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
+       });
+
+       if(hiddenLink){
+         const origin=window.location.origin||'https://magnates.studio';
+         hiddenLink.value=`${origin}/?project=${encodeURIComponent(state.projectId)}&access=${encodeURIComponent(current.id)}`;
+       }
+
+       const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
+       if(avatarsBar){
+         const collabAvatars=state.collaborators.slice(0,5).map(c=>{
+           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+           const roleText=ROLE_LABELS[c.role]||c.role;
+           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+         }).join('');
+         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+           shareBox.querySelector('#rm-share-invite-input')?.focus();
+         });
+       }
+
+       const listEl=shareBox.querySelector('#rm-share-collab-list');
+       if(listEl){
+         if(!state.collaborators.length){
+           listEl.innerHTML='';
+         }else{
+           listEl.innerHTML=state.collaborators.map((c,idx)=>{
+             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
+               <div class="rm-share-collab-info">
+                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
+                 <div class="rm-share-collab-meta">
+                   <span class="rm-share-collab-name">${c.email}</span>
+                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+                 </div>
+               </div>
+               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
+                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
+                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
+                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
+                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
+                 <option value="remove">Remove</option>
+               </select>
+             </div>`;
+           }).join('');
+           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
+             sel.addEventListener('change',()=>{
+               const idx=Number(sel.dataset.collabRole);
+               if(sel.value==='remove'){
+                 state.collaborators.splice(idx,1);
+               }else if(state.collaborators[idx]){
+                 state.collaborators[idx].role=sel.value;
+               }
+               commitAccessChange();
+             });
+           });
+         }
+       }
+       updateSyncBadge();
+     };
+
+     const pushAccessToServer=async(forceSync=false)=>{
+       if(!navigator.onLine){
+         updateSyncBadge();
+         return;
+       }
+       syncStatus='syncing';
+       updateSyncBadge();
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(state.projectId)}/access`,{
+           method:'PUT',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({
+             accessLevel:state.accessLevel,
+             collaborators:state.collaborators,
+             clientUpdatedAt:state.updatedAt||Date.now(),
+             forceSync
+           })
+         });
+         if(!res.ok)throw new Error(`HTTP ${res.status}`);
+         const data=await res.json();
+         if(data&&data.success){
+           state={
+             projectId:state.projectId,
+             accessLevel:data.accessLevel||state.accessLevel,
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:state.collaborators,
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           syncStatus='synced';
+           renderAccessUI();
+         }
+       }catch(_){
+         state.pendingSync=true;
+         writeLocalAccess(state);
+         syncStatus=navigator.onLine?'pending':'offline';
+         updateSyncBadge();
+       }
+     };
+
+     const pullAccessFromServer=async()=>{
+       const pid=getProjectId();
+       state=readLocalAccess(pid);
+       renderAccessUI();
+       if(!navigator.onLine)return;
+       if(state.pendingSync){
+         await pushAccessToServer(false);
+         return;
+       }
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(pid)}/access`);
+         if(!res.ok)return;
+         const data=await res.json();
+         if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
+           state={
+             projectId:pid,
+             accessLevel:data.accessLevel||'private',
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           renderAccessUI();
+         }
+       }catch(_){
+         updateSyncBadge();
+       }
+     };
+
+     const commitAccessChange=()=>{
+       state.updatedAt=Date.now();
+       state.pendingSync=true;
+       writeLocalAccess(state);
+       renderAccessUI();
+       void pushAccessToServer(true);
+     };
+
+     const addCollaboratorFromInput=()=>{
+       const inp=shareBox.querySelector('#rm-share-invite-input');
+       const roleSel=shareBox.querySelector('#rm-share-invite-role');
+       const val=(inp?.value||'').trim();
+       if(!val)return;
+       const role=roleSel?.value||'edit';
+       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
+       if(existing){
+         existing.role=role;
+       }else{
+         state.collaborators.push({
+           id:'col_'+Date.now().toString(36),
+           name:val.split('@')[0]||val,
+           email:val,
+           role,
+           addedAt:Date.now()
+         });
+       }
+       if(inp)inp.value='';
+       commitAccessChange();
+     };
+
+     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
+     shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
+     shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
+     shareBox.querySelector('#rm-share-invite-input')?.addEventListener('keydown',(e)=>{
+       if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
+
+     const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
+     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
+     accessToggleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!accessMenu?.classList.contains('is-open');
+       accessMenu?.classList.toggle('is-open',open);
+       accessToggleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         state.accessLevel=opt.dataset.accessLevel||'private';
+         accessMenu?.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+         commitAccessChange();
+       });
+     });
+
+     window.addEventListener('online',()=>{
+       updateSyncBadge();
+       if(state.pendingSync)void pushAccessToServer(true);
+       else void pullAccessFromServer();
+     });
+     window.addEventListener('offline',()=>updateSyncBadge());
+     window.addEventListener('storage',(e)=>{
+       const pid=getProjectId();
+       if(e.key===getStorageKey(pid)&&e.newValue){
+         state=readLocalAccess(pid);
+         renderAccessUI();
+       }
+     });
+
+     // Sync when modal opens
+     const obs=new MutationObserver(()=>{
+       if(shareModal.style.display!=='none')void pullAccessFromServer();
+     });
+     obs.observe(shareModal,{attributes:true,attributeFilter:['style']});
+     renderAccessUI();
+
      shareBox.querySelector('#btn-copy-share-link')?.addEventListener('click',()=>{
        window.copyShareLinkToClipboard?.();
        const span=shareBox.querySelector('#btn-copy-share-link span');
@@ -1211,6 +2091,10 @@
            window.closeGlobalShareModal?.();
            window.openExportStudioModal?.();
          }else if(act==='public'){
+           if(state.accessLevel==='private'){
+             state.accessLevel='view';
+             commitAccessChange();
+           }
            shareBox.querySelector('#btn-copy-share-link')?.click();
          }else if(act==='embed'){
            window.quickShareOption?.('copy_embed');
@@ -1226,6 +2110,10 @@
        });
      });
      shareModal.addEventListener('click',e=>{
+       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
+         accessMenu.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+       }
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }
@@ -1376,34 +2264,96 @@
      });
    }
 
-   // Unified Canva-style flat Share Popover (#modal-global-share-project)
+   // Unified Canva-style flat Share Popover (#modal-global-share-project) with Access Levels & Online/Offline Sync
    const shareModal=document.getElementById('modal-global-share-project');
    const shareBox=shareModal?.querySelector('.vector-modal-box');
    if(shareModal&&shareBox&&!shareModal.dataset.rmCanvaShare){
      shareModal.dataset.rmCanvaShare='true';
      const hiddenLink=document.getElementById('input-global-share-link');
      if(hiddenLink)hiddenLink.style.display='none';
-     let accessPublic=false;
+
+     const ACCESS_LEVELS=[
+       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
+     const STORAGE_PREFIX='rg_project_access_v1:';
+     const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
+     const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+
+     const readLocalAccess=(pid)=>{
+       try{
+         const raw=localStorage.getItem(getStorageKey(pid));
+         if(raw){
+           const p=JSON.parse(raw);
+           if(p&&typeof p==='object'){
+             return {
+               projectId:pid,
+               accessLevel:p.accessLevel||'private',
+               collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
+               updatedAt:Number(p.updatedAt)||0,
+               pendingSync:Boolean(p.pendingSync)
+             };
+           }
+         }
+       }catch(_){}
+       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+     };
+
+     const writeLocalAccess=(state)=>{
+       try{localStorage.setItem(getStorageKey(state.projectId),JSON.stringify(state));}catch(_){}
+     };
+
+     let state=readLocalAccess(getProjectId());
+     let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+
      shareBox.innerHTML=`
        <div class="rm-share-header">
-         <h4>People with access</h4>
+         <div style="display:flex;align-items:center;gap:8px;">
+           <h4>People with access</h4>
+           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rm-share-sync-dot"></span>
+             <span id="rm-share-sync-text">Synced</span>
+           </button>
+         </div>
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
          <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
+         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
+           <option value="view">View</option>
+           <option value="preview">Preview</option>
+           <option value="comment">Comment</option>
+           <option value="edit" selected>Collaborate</option>
+         </select>
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
        </div>
-       <div class="rm-share-avatars">
+       <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
        </div>
+       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <button type="button" class="rm-share-access-row" id="rm-share-access-toggle">
-         <span class="rm-share-access-left">
-           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-           <span id="rm-share-access-label">Only you can access</span>
-         </span>
-         <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
-       </button>
+       <div class="rm-share-access-wrap">
+         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
+           <span class="rm-share-access-left">
+             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
+             <span id="rm-share-access-label">Only you can access</span>
+           </span>
+           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         </button>
+         <div class="rm-share-access-menu" id="rm-share-access-menu">
+           ${ACCESS_LEVELS.map(opt=>`
+             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
+               <strong>${opt.label}</strong>
+               <span>${opt.desc}</span>
+             </button>
+           `).join('')}
+         </div>
+       </div>
        <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
          <span>Copy link</span>
@@ -1444,12 +2394,238 @@
          </button>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
-     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
-     shareBox.querySelector('#rm-share-access-toggle')?.addEventListener('click',()=>{
-       accessPublic=!accessPublic;
+
+     const updateSyncBadge=()=>{
+       const pill=shareBox.querySelector('#rm-share-sync-pill');
+       const txt=shareBox.querySelector('#rm-share-sync-text');
+       if(!pill||!txt)return;
+       pill.classList.remove('is-offline','is-pending','is-syncing');
+       if(!navigator.onLine){
+         syncStatus='offline';
+         pill.classList.add('is-offline');
+         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+       }else if(syncStatus==='syncing'){
+         pill.classList.add('is-syncing');
+         txt.textContent='Syncing...';
+       }else if(state.pendingSync){
+         pill.classList.add('is-pending');
+         txt.textContent='Pending sync';
+       }else{
+         syncStatus='synced';
+         txt.textContent='Synced';
+       }
+     };
+
+     const renderAccessUI=()=>{
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=accessPublic?'Anyone with the link':'Only you can access';
+       if(lbl)lbl.textContent=current.label;
+       shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+         opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
+       });
+
+       if(hiddenLink){
+         const origin=window.location.origin||'https://magnates.studio';
+         hiddenLink.value=`${origin}/?project=${encodeURIComponent(state.projectId)}&access=${encodeURIComponent(current.id)}`;
+       }
+
+       const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
+       if(avatarsBar){
+         const collabAvatars=state.collaborators.slice(0,5).map(c=>{
+           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+           const roleText=ROLE_LABELS[c.role]||c.role;
+           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+         }).join('');
+         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+           shareBox.querySelector('#rm-share-invite-input')?.focus();
+         });
+       }
+
+       const listEl=shareBox.querySelector('#rm-share-collab-list');
+       if(listEl){
+         if(!state.collaborators.length){
+           listEl.innerHTML='';
+         }else{
+           listEl.innerHTML=state.collaborators.map((c,idx)=>{
+             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
+               <div class="rm-share-collab-info">
+                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
+                 <div class="rm-share-collab-meta">
+                   <span class="rm-share-collab-name">${c.email}</span>
+                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+                 </div>
+               </div>
+               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
+                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
+                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
+                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
+                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
+                 <option value="remove">Remove</option>
+               </select>
+             </div>`;
+           }).join('');
+           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
+             sel.addEventListener('change',()=>{
+               const idx=Number(sel.dataset.collabRole);
+               if(sel.value==='remove'){
+                 state.collaborators.splice(idx,1);
+               }else if(state.collaborators[idx]){
+                 state.collaborators[idx].role=sel.value;
+               }
+               commitAccessChange();
+             });
+           });
+         }
+       }
+       updateSyncBadge();
+     };
+
+     const pushAccessToServer=async(forceSync=false)=>{
+       if(!navigator.onLine){
+         updateSyncBadge();
+         return;
+       }
+       syncStatus='syncing';
+       updateSyncBadge();
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(state.projectId)}/access`,{
+           method:'PUT',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({
+             accessLevel:state.accessLevel,
+             collaborators:state.collaborators,
+             clientUpdatedAt:state.updatedAt||Date.now(),
+             forceSync
+           })
+         });
+         if(!res.ok)throw new Error(`HTTP ${res.status}`);
+         const data=await res.json();
+         if(data&&data.success){
+           state={
+             projectId:state.projectId,
+             accessLevel:data.accessLevel||state.accessLevel,
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:state.collaborators,
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           syncStatus='synced';
+           renderAccessUI();
+         }
+       }catch(_){
+         state.pendingSync=true;
+         writeLocalAccess(state);
+         syncStatus=navigator.onLine?'pending':'offline';
+         updateSyncBadge();
+       }
+     };
+
+     const pullAccessFromServer=async()=>{
+       const pid=getProjectId();
+       state=readLocalAccess(pid);
+       renderAccessUI();
+       if(!navigator.onLine)return;
+       if(state.pendingSync){
+         await pushAccessToServer(false);
+         return;
+       }
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(pid)}/access`);
+         if(!res.ok)return;
+         const data=await res.json();
+         if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
+           state={
+             projectId:pid,
+             accessLevel:data.accessLevel||'private',
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           renderAccessUI();
+         }
+       }catch(_){
+         updateSyncBadge();
+       }
+     };
+
+     const commitAccessChange=()=>{
+       state.updatedAt=Date.now();
+       state.pendingSync=true;
+       writeLocalAccess(state);
+       renderAccessUI();
+       void pushAccessToServer(true);
+     };
+
+     const addCollaboratorFromInput=()=>{
+       const inp=shareBox.querySelector('#rm-share-invite-input');
+       const roleSel=shareBox.querySelector('#rm-share-invite-role');
+       const val=(inp?.value||'').trim();
+       if(!val)return;
+       const role=roleSel?.value||'edit';
+       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
+       if(existing){
+         existing.role=role;
+       }else{
+         state.collaborators.push({
+           id:'col_'+Date.now().toString(36),
+           name:val.split('@')[0]||val,
+           email:val,
+           role,
+           addedAt:Date.now()
+         });
+       }
+       if(inp)inp.value='';
+       commitAccessChange();
+     };
+
+     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
+     shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
+     shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
+     shareBox.querySelector('#rm-share-invite-input')?.addEventListener('keydown',(e)=>{
+       if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
+
+     const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
+     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
+     accessToggleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!accessMenu?.classList.contains('is-open');
+       accessMenu?.classList.toggle('is-open',open);
+       accessToggleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         state.accessLevel=opt.dataset.accessLevel||'private';
+         accessMenu?.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+         commitAccessChange();
+       });
+     });
+
+     window.addEventListener('online',()=>{
+       updateSyncBadge();
+       if(state.pendingSync)void pushAccessToServer(true);
+       else void pullAccessFromServer();
+     });
+     window.addEventListener('offline',()=>updateSyncBadge());
+     window.addEventListener('storage',(e)=>{
+       const pid=getProjectId();
+       if(e.key===getStorageKey(pid)&&e.newValue){
+         state=readLocalAccess(pid);
+         renderAccessUI();
+       }
+     });
+
+     // Sync when modal opens
+     const obs=new MutationObserver(()=>{
+       if(shareModal.style.display!=='none')void pullAccessFromServer();
+     });
+     obs.observe(shareModal,{attributes:true,attributeFilter:['style']});
+     renderAccessUI();
+
      shareBox.querySelector('#btn-copy-share-link')?.addEventListener('click',()=>{
        window.copyShareLinkToClipboard?.();
        const span=shareBox.querySelector('#btn-copy-share-link span');
@@ -1462,6 +2638,10 @@
            window.closeGlobalShareModal?.();
            window.openExportStudioModal?.();
          }else if(act==='public'){
+           if(state.accessLevel==='private'){
+             state.accessLevel='view';
+             commitAccessChange();
+           }
            shareBox.querySelector('#btn-copy-share-link')?.click();
          }else if(act==='embed'){
            window.quickShareOption?.('copy_embed');
@@ -1477,6 +2657,10 @@
        });
      });
      shareModal.addEventListener('click',e=>{
+       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
+         accessMenu.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+       }
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }
@@ -1633,34 +2817,96 @@
      });
    }
 
-   // Unified Canva-style flat Share Popover (#modal-global-share-project)
+   // Unified Canva-style flat Share Popover (#modal-global-share-project) with Access Levels & Online/Offline Sync
    const shareModal=document.getElementById('modal-global-share-project');
    const shareBox=shareModal?.querySelector('.vector-modal-box');
    if(shareModal&&shareBox&&!shareModal.dataset.rmCanvaShare){
      shareModal.dataset.rmCanvaShare='true';
      const hiddenLink=document.getElementById('input-global-share-link');
      if(hiddenLink)hiddenLink.style.display='none';
-     let accessPublic=false;
+
+     const ACCESS_LEVELS=[
+       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
+     const STORAGE_PREFIX='rg_project_access_v1:';
+     const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
+     const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+
+     const readLocalAccess=(pid)=>{
+       try{
+         const raw=localStorage.getItem(getStorageKey(pid));
+         if(raw){
+           const p=JSON.parse(raw);
+           if(p&&typeof p==='object'){
+             return {
+               projectId:pid,
+               accessLevel:p.accessLevel||'private',
+               collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
+               updatedAt:Number(p.updatedAt)||0,
+               pendingSync:Boolean(p.pendingSync)
+             };
+           }
+         }
+       }catch(_){}
+       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+     };
+
+     const writeLocalAccess=(state)=>{
+       try{localStorage.setItem(getStorageKey(state.projectId),JSON.stringify(state));}catch(_){}
+     };
+
+     let state=readLocalAccess(getProjectId());
+     let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+
      shareBox.innerHTML=`
        <div class="rm-share-header">
-         <h4>People with access</h4>
+         <div style="display:flex;align-items:center;gap:8px;">
+           <h4>People with access</h4>
+           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rm-share-sync-dot"></span>
+             <span id="rm-share-sync-text">Synced</span>
+           </button>
+         </div>
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
          <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
+         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
+           <option value="view">View</option>
+           <option value="preview">Preview</option>
+           <option value="comment">Comment</option>
+           <option value="edit" selected>Collaborate</option>
+         </select>
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
        </div>
-       <div class="rm-share-avatars">
+       <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
        </div>
+       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <button type="button" class="rm-share-access-row" id="rm-share-access-toggle">
-         <span class="rm-share-access-left">
-           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-           <span id="rm-share-access-label">Only you can access</span>
-         </span>
-         <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
-       </button>
+       <div class="rm-share-access-wrap">
+         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
+           <span class="rm-share-access-left">
+             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
+             <span id="rm-share-access-label">Only you can access</span>
+           </span>
+           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         </button>
+         <div class="rm-share-access-menu" id="rm-share-access-menu">
+           ${ACCESS_LEVELS.map(opt=>`
+             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
+               <strong>${opt.label}</strong>
+               <span>${opt.desc}</span>
+             </button>
+           `).join('')}
+         </div>
+       </div>
        <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
          <span>Copy link</span>
@@ -1701,12 +2947,238 @@
          </button>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
-     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
-     shareBox.querySelector('#rm-share-access-toggle')?.addEventListener('click',()=>{
-       accessPublic=!accessPublic;
+
+     const updateSyncBadge=()=>{
+       const pill=shareBox.querySelector('#rm-share-sync-pill');
+       const txt=shareBox.querySelector('#rm-share-sync-text');
+       if(!pill||!txt)return;
+       pill.classList.remove('is-offline','is-pending','is-syncing');
+       if(!navigator.onLine){
+         syncStatus='offline';
+         pill.classList.add('is-offline');
+         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+       }else if(syncStatus==='syncing'){
+         pill.classList.add('is-syncing');
+         txt.textContent='Syncing...';
+       }else if(state.pendingSync){
+         pill.classList.add('is-pending');
+         txt.textContent='Pending sync';
+       }else{
+         syncStatus='synced';
+         txt.textContent='Synced';
+       }
+     };
+
+     const renderAccessUI=()=>{
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=accessPublic?'Anyone with the link':'Only you can access';
+       if(lbl)lbl.textContent=current.label;
+       shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+         opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
+       });
+
+       if(hiddenLink){
+         const origin=window.location.origin||'https://magnates.studio';
+         hiddenLink.value=`${origin}/?project=${encodeURIComponent(state.projectId)}&access=${encodeURIComponent(current.id)}`;
+       }
+
+       const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
+       if(avatarsBar){
+         const collabAvatars=state.collaborators.slice(0,5).map(c=>{
+           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+           const roleText=ROLE_LABELS[c.role]||c.role;
+           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+         }).join('');
+         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+           shareBox.querySelector('#rm-share-invite-input')?.focus();
+         });
+       }
+
+       const listEl=shareBox.querySelector('#rm-share-collab-list');
+       if(listEl){
+         if(!state.collaborators.length){
+           listEl.innerHTML='';
+         }else{
+           listEl.innerHTML=state.collaborators.map((c,idx)=>{
+             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
+               <div class="rm-share-collab-info">
+                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
+                 <div class="rm-share-collab-meta">
+                   <span class="rm-share-collab-name">${c.email}</span>
+                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+                 </div>
+               </div>
+               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
+                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
+                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
+                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
+                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
+                 <option value="remove">Remove</option>
+               </select>
+             </div>`;
+           }).join('');
+           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
+             sel.addEventListener('change',()=>{
+               const idx=Number(sel.dataset.collabRole);
+               if(sel.value==='remove'){
+                 state.collaborators.splice(idx,1);
+               }else if(state.collaborators[idx]){
+                 state.collaborators[idx].role=sel.value;
+               }
+               commitAccessChange();
+             });
+           });
+         }
+       }
+       updateSyncBadge();
+     };
+
+     const pushAccessToServer=async(forceSync=false)=>{
+       if(!navigator.onLine){
+         updateSyncBadge();
+         return;
+       }
+       syncStatus='syncing';
+       updateSyncBadge();
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(state.projectId)}/access`,{
+           method:'PUT',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({
+             accessLevel:state.accessLevel,
+             collaborators:state.collaborators,
+             clientUpdatedAt:state.updatedAt||Date.now(),
+             forceSync
+           })
+         });
+         if(!res.ok)throw new Error(`HTTP ${res.status}`);
+         const data=await res.json();
+         if(data&&data.success){
+           state={
+             projectId:state.projectId,
+             accessLevel:data.accessLevel||state.accessLevel,
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:state.collaborators,
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           syncStatus='synced';
+           renderAccessUI();
+         }
+       }catch(_){
+         state.pendingSync=true;
+         writeLocalAccess(state);
+         syncStatus=navigator.onLine?'pending':'offline';
+         updateSyncBadge();
+       }
+     };
+
+     const pullAccessFromServer=async()=>{
+       const pid=getProjectId();
+       state=readLocalAccess(pid);
+       renderAccessUI();
+       if(!navigator.onLine)return;
+       if(state.pendingSync){
+         await pushAccessToServer(false);
+         return;
+       }
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(pid)}/access`);
+         if(!res.ok)return;
+         const data=await res.json();
+         if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
+           state={
+             projectId:pid,
+             accessLevel:data.accessLevel||'private',
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           renderAccessUI();
+         }
+       }catch(_){
+         updateSyncBadge();
+       }
+     };
+
+     const commitAccessChange=()=>{
+       state.updatedAt=Date.now();
+       state.pendingSync=true;
+       writeLocalAccess(state);
+       renderAccessUI();
+       void pushAccessToServer(true);
+     };
+
+     const addCollaboratorFromInput=()=>{
+       const inp=shareBox.querySelector('#rm-share-invite-input');
+       const roleSel=shareBox.querySelector('#rm-share-invite-role');
+       const val=(inp?.value||'').trim();
+       if(!val)return;
+       const role=roleSel?.value||'edit';
+       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
+       if(existing){
+         existing.role=role;
+       }else{
+         state.collaborators.push({
+           id:'col_'+Date.now().toString(36),
+           name:val.split('@')[0]||val,
+           email:val,
+           role,
+           addedAt:Date.now()
+         });
+       }
+       if(inp)inp.value='';
+       commitAccessChange();
+     };
+
+     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
+     shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
+     shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
+     shareBox.querySelector('#rm-share-invite-input')?.addEventListener('keydown',(e)=>{
+       if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
+
+     const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
+     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
+     accessToggleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!accessMenu?.classList.contains('is-open');
+       accessMenu?.classList.toggle('is-open',open);
+       accessToggleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         state.accessLevel=opt.dataset.accessLevel||'private';
+         accessMenu?.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+         commitAccessChange();
+       });
+     });
+
+     window.addEventListener('online',()=>{
+       updateSyncBadge();
+       if(state.pendingSync)void pushAccessToServer(true);
+       else void pullAccessFromServer();
+     });
+     window.addEventListener('offline',()=>updateSyncBadge());
+     window.addEventListener('storage',(e)=>{
+       const pid=getProjectId();
+       if(e.key===getStorageKey(pid)&&e.newValue){
+         state=readLocalAccess(pid);
+         renderAccessUI();
+       }
+     });
+
+     // Sync when modal opens
+     const obs=new MutationObserver(()=>{
+       if(shareModal.style.display!=='none')void pullAccessFromServer();
+     });
+     obs.observe(shareModal,{attributes:true,attributeFilter:['style']});
+     renderAccessUI();
+
      shareBox.querySelector('#btn-copy-share-link')?.addEventListener('click',()=>{
        window.copyShareLinkToClipboard?.();
        const span=shareBox.querySelector('#btn-copy-share-link span');
@@ -1719,6 +3191,10 @@
            window.closeGlobalShareModal?.();
            window.openExportStudioModal?.();
          }else if(act==='public'){
+           if(state.accessLevel==='private'){
+             state.accessLevel='view';
+             commitAccessChange();
+           }
            shareBox.querySelector('#btn-copy-share-link')?.click();
          }else if(act==='embed'){
            window.quickShareOption?.('copy_embed');
@@ -1734,6 +3210,10 @@
        });
      });
      shareModal.addEventListener('click',e=>{
+       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
+         accessMenu.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+       }
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }
@@ -1902,34 +3382,96 @@
      });
    }
 
-   // Unified Canva-style flat Share Popover (#modal-global-share-project)
+   // Unified Canva-style flat Share Popover (#modal-global-share-project) with Access Levels & Online/Offline Sync
    const shareModal=document.getElementById('modal-global-share-project');
    const shareBox=shareModal?.querySelector('.vector-modal-box');
    if(shareModal&&shareBox&&!shareModal.dataset.rmCanvaShare){
      shareModal.dataset.rmCanvaShare='true';
      const hiddenLink=document.getElementById('input-global-share-link');
      if(hiddenLink)hiddenLink.style.display='none';
-     let accessPublic=false;
+
+     const ACCESS_LEVELS=[
+       {id:'private',label:'Only you can access',desc:'Restricted to invited collaborators',locked:true},
+       {id:'view',label:'Can view',desc:'Anyone with the link can view renders',locked:false},
+       {id:'preview',label:'Can preview',desc:'Anyone with the link can preview playback',locked:false},
+       {id:'comment',label:'Can review & comment',desc:'Preview and leave timeline notes',locked:false},
+       {id:'edit',label:'Can collaborate & edit',desc:'Full editing access to scenes & layers',locked:false}
+     ];
+     const ROLE_LABELS={view:'Can view',preview:'Can preview',comment:'Can comment',edit:'Can edit'};
+     const STORAGE_PREFIX='rg_project_access_v1:';
+     const getProjectId=()=>String(window._currentProjectId||new URLSearchParams(window.location.search).get('project')||'default_project');
+     const getStorageKey=(pid)=>STORAGE_PREFIX+pid;
+
+     const readLocalAccess=(pid)=>{
+       try{
+         const raw=localStorage.getItem(getStorageKey(pid));
+         if(raw){
+           const p=JSON.parse(raw);
+           if(p&&typeof p==='object'){
+             return {
+               projectId:pid,
+               accessLevel:p.accessLevel||'private',
+               collaborators:Array.isArray(p.collaborators)?p.collaborators:[],
+               updatedAt:Number(p.updatedAt)||0,
+               pendingSync:Boolean(p.pendingSync)
+             };
+           }
+         }
+       }catch(_){}
+       return {projectId:pid,accessLevel:'private',collaborators:[],updatedAt:0,pendingSync:false};
+     };
+
+     const writeLocalAccess=(state)=>{
+       try{localStorage.setItem(getStorageKey(state.projectId),JSON.stringify(state));}catch(_){}
+     };
+
+     let state=readLocalAccess(getProjectId());
+     let syncStatus=navigator.onLine?(state.pendingSync?'pending':'synced'):'offline';
+
      shareBox.innerHTML=`
        <div class="rm-share-header">
-         <h4>People with access</h4>
+         <div style="display:flex;align-items:center;gap:8px;">
+           <h4>People with access</h4>
+           <button type="button" class="rm-share-sync-pill" id="rm-share-sync-pill" title="Click to sync access settings">
+             <span class="rm-share-sync-dot"></span>
+             <span id="rm-share-sync-text">Synced</span>
+           </button>
+         </div>
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
          <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
+         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
+           <option value="view">View</option>
+           <option value="preview">Preview</option>
+           <option value="comment">Comment</option>
+           <option value="edit" selected>Collaborate</option>
+         </select>
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
        </div>
-       <div class="rm-share-avatars">
+       <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
        </div>
+       <div class="rm-share-collab-list" id="rm-share-collab-list"></div>
        <div style="font-size:11px;font-weight:600;color:#94a3b8;margin-top:2px;">Access level</div>
-       <button type="button" class="rm-share-access-row" id="rm-share-access-toggle">
-         <span class="rm-share-access-left">
-           <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
-           <span id="rm-share-access-label">Only you can access</span>
-         </span>
-         <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
-       </button>
+       <div class="rm-share-access-wrap">
+         <button type="button" class="rm-share-access-row" id="rm-share-access-toggle" aria-expanded="false">
+           <span class="rm-share-access-left">
+             <svg id="rm-share-access-icon" viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M8 1a3.5 3.5 0 0 0-3.5 3.5V6H4a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 4 14h8a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 12 6h-.5V4.5A3.5 3.5 0 0 0 8 1Zm2 5V4.5a2 2 0 1 0-4 0V6h4Z"/></svg>
+             <span id="rm-share-access-label">Only you can access</span>
+           </span>
+           <svg viewBox="0 0 16 16" width="13" height="13" fill="currentColor"><path d="M4.2 6.2a.75.75 0 0 1 1.06 0L8 8.94l2.74-2.74a.75.75 0 1 1 1.06 1.06l-3.27 3.27a.75.75 0 0 1-1.06 0L4.2 7.26a.75.75 0 0 1 0-1.06Z"/></svg>
+         </button>
+         <div class="rm-share-access-menu" id="rm-share-access-menu">
+           ${ACCESS_LEVELS.map(opt=>`
+             <button type="button" class="rm-share-access-option" data-access-level="${opt.id}">
+               <strong>${opt.label}</strong>
+               <span>${opt.desc}</span>
+             </button>
+           `).join('')}
+         </div>
+       </div>
        <button type="button" class="rm-share-copy-btn" id="btn-copy-share-link">
          <svg viewBox="0 0 16 16" width="14" height="14" fill="currentColor"><path d="M6.354 5.5H4a3 3 0 0 0 0 6h3a3 3 0 0 0 2.83-4H9c-.086 0-.17.01-.25.031A2 2 0 0 1 7 10.5H4a2 2 0 1 1 0-4h1.535c.218-.376.495-.714.82-1Z"/><path d="M9 5.5a3 3 0 0 0-2.83 4h1.098A2 2 0 0 1 9 6.5h3a2 2 0 1 1 0 4h-1.535a4.02 4.02 0 0 1-.82 1H12a3 3 0 1 0 0-6H9Z"/></svg>
          <span>Copy link</span>
@@ -1970,12 +3512,238 @@
          </button>
        </div>`;
      if(hiddenLink)shareBox.appendChild(hiddenLink);
-     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
-     shareBox.querySelector('#rm-share-access-toggle')?.addEventListener('click',()=>{
-       accessPublic=!accessPublic;
+
+     const updateSyncBadge=()=>{
+       const pill=shareBox.querySelector('#rm-share-sync-pill');
+       const txt=shareBox.querySelector('#rm-share-sync-text');
+       if(!pill||!txt)return;
+       pill.classList.remove('is-offline','is-pending','is-syncing');
+       if(!navigator.onLine){
+         syncStatus='offline';
+         pill.classList.add('is-offline');
+         txt.textContent=state.pendingSync?'Offline · Pending sync':'Offline · Saved';
+       }else if(syncStatus==='syncing'){
+         pill.classList.add('is-syncing');
+         txt.textContent='Syncing...';
+       }else if(state.pendingSync){
+         pill.classList.add('is-pending');
+         txt.textContent='Pending sync';
+       }else{
+         syncStatus='synced';
+         txt.textContent='Synced';
+       }
+     };
+
+     const renderAccessUI=()=>{
+       const current=ACCESS_LEVELS.find(a=>a.id===state.accessLevel)||ACCESS_LEVELS[0];
        const lbl=shareBox.querySelector('#rm-share-access-label');
-       if(lbl)lbl.textContent=accessPublic?'Anyone with the link':'Only you can access';
+       if(lbl)lbl.textContent=current.label;
+       shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+         opt.classList.toggle('is-active',opt.dataset.accessLevel===current.id);
+       });
+
+       if(hiddenLink){
+         const origin=window.location.origin||'https://magnates.studio';
+         hiddenLink.value=`${origin}/?project=${encodeURIComponent(state.projectId)}&access=${encodeURIComponent(current.id)}`;
+       }
+
+       const avatarsBar=shareBox.querySelector('#rm-share-avatars-bar');
+       if(avatarsBar){
+         const collabAvatars=state.collaborators.slice(0,5).map(c=>{
+           const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+           const roleText=ROLE_LABELS[c.role]||c.role;
+           return `<div class="rm-share-avatar" style="background:rgba(59,130,246,0.28);border:1px solid rgba(96,165,250,0.45);" title="${c.email} (${roleText})">${ch}</div>`;
+         }).join('');
+         avatarsBar.innerHTML=`<div class="rm-share-avatar" title="You (Owner)">R</div>${collabAvatars}<button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>`;
+         avatarsBar.querySelector('.rm-share-avatar-add')?.addEventListener('click',()=>{
+           shareBox.querySelector('#rm-share-invite-input')?.focus();
+         });
+       }
+
+       const listEl=shareBox.querySelector('#rm-share-collab-list');
+       if(listEl){
+         if(!state.collaborators.length){
+           listEl.innerHTML='';
+         }else{
+           listEl.innerHTML=state.collaborators.map((c,idx)=>{
+             const ch=(c.name||c.email||'?').trim().charAt(0).toUpperCase()||'?';
+             return `<div class="rm-share-collab-row" data-collab-idx="${idx}">
+               <div class="rm-share-collab-info">
+                 <div class="rm-share-avatar" style="width:24px;height:24px;font-size:10px;background:rgba(59,130,246,0.25);">${ch}</div>
+                 <div class="rm-share-collab-meta">
+                   <span class="rm-share-collab-name">${c.email}</span>
+                   <span class="rm-share-collab-sub">${state.pendingSync&&!navigator.onLine?'Queued offline':'Collaborator'}</span>
+                 </div>
+               </div>
+               <select class="rm-share-role-select" data-collab-role="${idx}" aria-label="Access level for ${c.email}">
+                 <option value="view" ${c.role==='view'?'selected':''}>Can view</option>
+                 <option value="preview" ${c.role==='preview'?'selected':''}>Can preview</option>
+                 <option value="comment" ${c.role==='comment'?'selected':''}>Can comment</option>
+                 <option value="edit" ${c.role==='edit'?'selected':''}>Can edit</option>
+                 <option value="remove">Remove</option>
+               </select>
+             </div>`;
+           }).join('');
+           listEl.querySelectorAll('[data-collab-role]').forEach(sel=>{
+             sel.addEventListener('change',()=>{
+               const idx=Number(sel.dataset.collabRole);
+               if(sel.value==='remove'){
+                 state.collaborators.splice(idx,1);
+               }else if(state.collaborators[idx]){
+                 state.collaborators[idx].role=sel.value;
+               }
+               commitAccessChange();
+             });
+           });
+         }
+       }
+       updateSyncBadge();
+     };
+
+     const pushAccessToServer=async(forceSync=false)=>{
+       if(!navigator.onLine){
+         updateSyncBadge();
+         return;
+       }
+       syncStatus='syncing';
+       updateSyncBadge();
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(state.projectId)}/access`,{
+           method:'PUT',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({
+             accessLevel:state.accessLevel,
+             collaborators:state.collaborators,
+             clientUpdatedAt:state.updatedAt||Date.now(),
+             forceSync
+           })
+         });
+         if(!res.ok)throw new Error(`HTTP ${res.status}`);
+         const data=await res.json();
+         if(data&&data.success){
+           state={
+             projectId:state.projectId,
+             accessLevel:data.accessLevel||state.accessLevel,
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:state.collaborators,
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           syncStatus='synced';
+           renderAccessUI();
+         }
+       }catch(_){
+         state.pendingSync=true;
+         writeLocalAccess(state);
+         syncStatus=navigator.onLine?'pending':'offline';
+         updateSyncBadge();
+       }
+     };
+
+     const pullAccessFromServer=async()=>{
+       const pid=getProjectId();
+       state=readLocalAccess(pid);
+       renderAccessUI();
+       if(!navigator.onLine)return;
+       if(state.pendingSync){
+         await pushAccessToServer(false);
+         return;
+       }
+       try{
+         const res=await fetch(`/api/projects/${encodeURIComponent(pid)}/access`);
+         if(!res.ok)return;
+         const data=await res.json();
+         if(data&&data.success&&Number(data.updatedAt)>state.updatedAt){
+           state={
+             projectId:pid,
+             accessLevel:data.accessLevel||'private',
+             collaborators:Array.isArray(data.collaborators)?data.collaborators:[],
+             updatedAt:Number(data.updatedAt)||Date.now(),
+             pendingSync:false
+           };
+           writeLocalAccess(state);
+           renderAccessUI();
+         }
+       }catch(_){
+         updateSyncBadge();
+       }
+     };
+
+     const commitAccessChange=()=>{
+       state.updatedAt=Date.now();
+       state.pendingSync=true;
+       writeLocalAccess(state);
+       renderAccessUI();
+       void pushAccessToServer(true);
+     };
+
+     const addCollaboratorFromInput=()=>{
+       const inp=shareBox.querySelector('#rm-share-invite-input');
+       const roleSel=shareBox.querySelector('#rm-share-invite-role');
+       const val=(inp?.value||'').trim();
+       if(!val)return;
+       const role=roleSel?.value||'edit';
+       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
+       if(existing){
+         existing.role=role;
+       }else{
+         state.collaborators.push({
+           id:'col_'+Date.now().toString(36),
+           name:val.split('@')[0]||val,
+           email:val,
+           role,
+           addedAt:Date.now()
+         });
+       }
+       if(inp)inp.value='';
+       commitAccessChange();
+     };
+
+     shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
+     shareBox.querySelector('#rm-share-sync-pill')?.addEventListener('click',()=>void pushAccessToServer(true));
+     shareBox.querySelector('#rm-share-invite-submit')?.addEventListener('click',addCollaboratorFromInput);
+     shareBox.querySelector('#rm-share-invite-input')?.addEventListener('keydown',(e)=>{
+       if(e.key==='Enter'){e.preventDefault();addCollaboratorFromInput();}
      });
+
+     const accessToggleBtn=shareBox.querySelector('#rm-share-access-toggle');
+     const accessMenu=shareBox.querySelector('#rm-share-access-menu');
+     accessToggleBtn?.addEventListener('click',(e)=>{
+       e.stopPropagation();
+       const open=!accessMenu?.classList.contains('is-open');
+       accessMenu?.classList.toggle('is-open',open);
+       accessToggleBtn.setAttribute('aria-expanded',String(open));
+     });
+     shareBox.querySelectorAll('.rm-share-access-option').forEach(opt=>{
+       opt.addEventListener('click',()=>{
+         state.accessLevel=opt.dataset.accessLevel||'private';
+         accessMenu?.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+         commitAccessChange();
+       });
+     });
+
+     window.addEventListener('online',()=>{
+       updateSyncBadge();
+       if(state.pendingSync)void pushAccessToServer(true);
+       else void pullAccessFromServer();
+     });
+     window.addEventListener('offline',()=>updateSyncBadge());
+     window.addEventListener('storage',(e)=>{
+       const pid=getProjectId();
+       if(e.key===getStorageKey(pid)&&e.newValue){
+         state=readLocalAccess(pid);
+         renderAccessUI();
+       }
+     });
+
+     // Sync when modal opens
+     const obs=new MutationObserver(()=>{
+       if(shareModal.style.display!=='none')void pullAccessFromServer();
+     });
+     obs.observe(shareModal,{attributes:true,attributeFilter:['style']});
+     renderAccessUI();
+
      shareBox.querySelector('#btn-copy-share-link')?.addEventListener('click',()=>{
        window.copyShareLinkToClipboard?.();
        const span=shareBox.querySelector('#btn-copy-share-link span');
@@ -1988,6 +3756,10 @@
            window.closeGlobalShareModal?.();
            window.openExportStudioModal?.();
          }else if(act==='public'){
+           if(state.accessLevel==='private'){
+             state.accessLevel='view';
+             commitAccessChange();
+           }
            shareBox.querySelector('#btn-copy-share-link')?.click();
          }else if(act==='embed'){
            window.quickShareOption?.('copy_embed');
@@ -2003,6 +3775,10 @@
        });
      });
      shareModal.addEventListener('click',e=>{
+       if(accessMenu&&!accessMenu.contains(e.target)&&!accessToggleBtn?.contains(e.target)){
+         accessMenu.classList.remove('is-open');
+         accessToggleBtn?.setAttribute('aria-expanded','false');
+       }
        if(e.target===shareModal)window.closeGlobalShareModal?.();
      });
    }
