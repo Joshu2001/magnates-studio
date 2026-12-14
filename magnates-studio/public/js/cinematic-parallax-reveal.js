@@ -30,7 +30,7 @@
     : c['cpr-inventor-desk'] ? 'Original cutout' : 'Separate layers';
   const foregroundPreview = mode => root + ({
     'Original cutout': 'preview-original.webp',
-    'Wide connected cutout': 'preview-wide.webp'
+    'Wide connected cutout': 'preview-wide.webp?v=2'
   }[mode] || 'preview-layered.webp');
 
   const workshopLayers = [
@@ -48,7 +48,7 @@
   ];
   const connectedLayers = [
     { key: 'inventor-desk', label: 'Original cutout', x: 50, y: 54, height: 100, depth: 1, order: 30 },
-    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 55, height: 84, depth: 1, order: 30 }
+    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, depth: 1, order: 30 }
   ];
   const layerFields = [...workshopLayers, ...connectedLayers].flatMap(({ key, label, x, y, height, depth, order }) => [
     [key+'X', label+' X', -50, 150, .5, x],
