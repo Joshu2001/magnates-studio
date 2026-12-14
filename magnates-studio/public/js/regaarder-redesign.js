@@ -3964,6 +3964,11 @@
       window.tplBuildJaniFlashQuadInspector(host, window.tplGetContextualData?.(activeTplId), activeTplId);
       return;
     }
+    if (activeTplId === 'regaarder-cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
+      document.getElementById('tpl-modal-dynamic-controls')?.replaceChildren();
+      window.CinematicParallaxReveal.panes(panes, advDrawer);
+      return;
+    }
     if (activeTplId === 'vane-parallax-pushin' && typeof window.buildVaneParallaxInspector === 'function') {
       const p = window.buildVaneParallaxInspector();
       if (p) {

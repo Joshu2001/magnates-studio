@@ -39808,6 +39808,13 @@ function renderTopTemplatePreviewStage() {
   const stage = document.getElementById('tpl-modal-preview-stage');
   if (!stage || !topCustomizerState.currentTpl) return;
   const tplId = topCustomizerState.currentTpl.id;
+  if (tplId === 'regaarder-cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
+    if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
+    activeHoverAnimFrame = null; hoverBridgeActive = false; hoverExternalT = null;
+    window.CinematicParallaxReveal.mount(stage, {...topCustomizerState.currentTpl, previewDuration:topCustomizerState.duration});
+    window.CinematicParallaxReveal.step(stage,tplId,topCustomizerState.currentTime || 0);
+    return;
+  }
   if (tplId === 'elements') {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
@@ -41415,6 +41422,10 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
 
   const tplId = topCustomizerState.currentTpl?.id;
+  if (tplId === 'regaarder-cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
+    window.CinematicParallaxReveal.step(document.getElementById('tpl-modal-preview-stage'),tplId,localSceneT);
+    return;
+  }
   if (tplId === 'elements') { elementsEditor?.step(localSceneT); return; }
   const depthFactor = (topCustomizerState.depth || 65) / 100;
 
