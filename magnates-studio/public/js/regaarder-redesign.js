@@ -3948,52 +3948,179 @@
     artwork.append(pickerRow, assetDetails);
     showAsset(assets[0][0]);
 
-    const s1 = section(panes.motion, 'Scene 1 — Workshop & Subject');
-    control(s1, 'cprDarkOpen', ' s');
-    control(s1, 'cprBgStartZoom', '×');
-    control(s1, 'cprBgEndZoom', '×');
+    const attachVisualPreview = (parent, selectKey, renderSvg) => {
+      const box = document.createElement('div');
+      box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px;';
+      const sel = get(selectKey);
+      const update = () => {
+        const val = sel?.value || '';
+        const { svg, caption } = renderSvg(val);
+        box.innerHTML = `
+          <div style="width:116px;height:70px;border-radius:10px;background:#110f1b;border:1.5px solid rgba(155,107,255,0.45);overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,0.35);">
+            <svg viewBox="0 0 116 70" style="width:100%;height:100%;display:block;">${svg}</svg>
+          </div>
+          <span style="font-size:10.5px;color:#94a3b8;">${caption}</span>
+        `;
+      };
+      sel?.addEventListener('change', update);
+      parent.querySelector(`[data-control-for="${sel?.id || ''}"] select, select`)?.addEventListener('change', update);
+      parent.addEventListener('change', update);
+      update();
+      parent.append(box);
+    };
+
+    const camSec = section(panes.motion, 'Camera Movement');
+    control(camSec, 'cprCameraMotion');
+    attachVisualPreview(camSec, 'cprCameraMotion', mode => {
+      const map = {
+        'Pullback + Subject Rise': {
+          caption: '2.5D Pullback + Foreground Rise',
+          svg: '<rect x="14" y="10" width="88" height="50" rx="4" fill="none" stroke="rgba(155,107,255,0.45)" stroke-dasharray="3 2"/><rect x="34" y="16" width="48" height="28" rx="3" fill="rgba(130,60,240,0.18)" stroke="#9B6BFF" stroke-width="1.5"/><path d="M34,16 L16,11 M82,16 L100,11 M34,44 L16,58 M82,44 L100,58" stroke="#9B6BFF" stroke-width="1.3" stroke-linecap="round"/><circle cx="58" cy="48" r="8" fill="rgba(232,84,58,0.28)" stroke="#E8543A" stroke-width="1.5"/><path d="M58,58 L58,41 M54,45 L58,40 L62,45" fill="none" stroke="#E8543A" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>'
+        },
+        'Direct Optical Push-In': {
+          caption: 'Straight Optical Push-In',
+          svg: '<rect x="14" y="10" width="88" height="50" rx="4" fill="none" stroke="rgba(155,107,255,0.45)" stroke-dasharray="3 2"/><rect x="36" y="21" width="44" height="28" rx="3" fill="rgba(130,60,240,0.24)" stroke="#9B6BFF" stroke-width="1.6"/><path d="M18,14 L35,21 M98,14 L81,21 M18,56 L35,49 M98,56 L81,49" stroke="#9B6BFF" stroke-width="1.3" stroke-linecap="round"/>'
+        },
+        'Zoom Punch + Settle': {
+          caption: 'Fast Snappy Punch + Settle',
+          svg: '<rect x="12" y="9" width="92" height="52" rx="4" fill="none" stroke="rgba(232,84,58,0.38)" stroke-dasharray="2 2"/><rect x="32" y="19" width="52" height="32" rx="4" fill="rgba(232,84,58,0.25)" stroke="#E8543A" stroke-width="1.9"/><path d="M18,14 L32,19 M98,14 L84,19 M18,56 L32,51 M98,56 L84,51" stroke="#E8543A" stroke-width="1.7" stroke-linecap="round"/>'
+        },
+        'Cinematic Lateral Drift': {
+          caption: 'Counter-Parallax Lateral Glide',
+          svg: '<rect x="14" y="18" width="40" height="32" rx="3" fill="none" stroke="rgba(155,107,255,0.38)" stroke-dasharray="3 2"/><rect x="58" y="18" width="44" height="32" rx="3" fill="rgba(130,60,240,0.25)" stroke="#9B6BFF" stroke-width="1.7"/><path d="M28,34 L54,34 M49,29 L55,34 L49,39" fill="none" stroke="#9B6BFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        },
+        'Vertical Crane Reveal': {
+          caption: 'Vertical Crane Tilt + Depth',
+          svg: '<rect x="33" y="8" width="50" height="22" rx="3" fill="none" stroke="rgba(155,107,255,0.38)" stroke-dasharray="3 2"/><rect x="33" y="36" width="50" height="26" rx="3" fill="rgba(130,60,240,0.25)" stroke="#9B6BFF" stroke-width="1.7"/><path d="M58,18 L58,33 M53,28 L58,34 L63,28" fill="none" stroke="#9B6BFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        },
+        'Static Framed': {
+          caption: 'Locked Composition Frame',
+          svg: '<rect x="26" y="15" width="64" height="40" rx="4" fill="rgba(130,60,240,0.16)" stroke="#9B6BFF" stroke-width="1.6"/>'
+        }
+      };
+      return map[mode] || map['Pullback + Subject Rise'];
+    });
+    control(camSec, 'cprMotionSpeed', '×');
+    control(camSec, 'cprDarkOpen', ' s');
+    control(camSec, 'cprBgStartZoom', '×');
+    control(camSec, 'cprBgEndZoom', '×');
+
+    const s1 = section(panes.motion, 'Foreground Subject Framing');
     control(s1, 'cprSubjectEntryScale', '×');
     control(s1, 'cprSubjectStartY', '%');
     control(s1, 'cprSubjectEndY', '%');
     control(s1, 'cprSubjectScale', '×');
     control(s1, 'cprSubjectDepth', '×');
 
-    const clocks = section(panes.motion, 'Procedural Clocks');
-    control(clocks, 'cprClockOn');
-    control(clocks, 'cprClockX', '%');
-    control(clocks, 'cprClockY', '%');
-    control(clocks, 'cprClockSize', '%');
-    control(clocks, 'cprClockStart', ' s');
-    control(clocks, 'cprClockSpeed', '×');
-    control(clocks, 'cprExtraClocks', '');
+    const overlays = section(panes.motion, 'Scene Overlay Graphics');
+    control(overlays, 'cprClockOn');
+    attachVisualPreview(overlays, 'cprClockOn', mode => {
+      const map = {
+        'Chronometer Rings': {
+          caption: 'Trim-Path Rings + Sweep Hands',
+          svg: '<circle cx="58" cy="35" r="20" fill="none" stroke="#ff4d1a" stroke-width="2.2"/><circle cx="58" cy="35" r="15" fill="none" stroke="rgba(255,77,26,0.4)" stroke-width="1"/><path d="M58,35 L58,21 M58,35 L68,40" stroke="#ff4d1a" stroke-width="2.2" stroke-linecap="round"/>'
+        },
+        'Astrolabe Compass': {
+          caption: '4-Axis Astrolabe Reticle',
+          svg: '<circle cx="58" cy="35" r="20" fill="none" stroke="#ff4d1a" stroke-width="2"/><path d="M58,12 L58,24 M58,46 L58,58 M35,35 L47,35 M69,35 L81,35" stroke="#ff4d1a" stroke-width="1.8" stroke-linecap="round"/>'
+        },
+        'Pulse Radials': {
+          caption: 'Expanding Concentric Pulses',
+          svg: '<circle cx="58" cy="35" r="8" fill="none" stroke="#ff4d1a" stroke-width="2"/><circle cx="58" cy="35" r="15" fill="none" stroke="rgba(255,77,26,0.65)" stroke-width="1.5"/><circle cx="58" cy="35" r="22" fill="none" stroke="rgba(255,77,26,0.3)" stroke-width="1.2"/>'
+        },
+        'Off': {
+          caption: 'No Overlay Graphics',
+          svg: '<line x1="38" y1="20" x2="78" y2="50" stroke="#64748b" stroke-width="1.8" stroke-linecap="round"/>'
+        }
+      };
+      return map[mode] || map['Chronometer Rings'];
+    });
+    control(overlays, 'cprClockX', '%');
+    control(overlays, 'cprClockY', '%');
+    control(overlays, 'cprClockSize', '%');
+    control(overlays, 'cprClockStart', ' s');
+    control(overlays, 'cprClockSpeed', '×');
+    control(overlays, 'cprExtraClocks', '');
 
-    const s2 = section(panes.motion, 'Scene 2 — Mountain & Explosion');
-    control(s2, 'cprTransStart', ' s');
-    control(s2, 'cprMtnParallax', '×');
-    control(s2, 'cprManScale', '×');
-    control(s2, 'cprManY', '%');
-    control(s2, 'cprExplosionDir');
-    control(s2, 'cprLightLeakStart', ' s');
+    const transSec = section(panes.motion, 'Transition & Mountain Scene');
+    control(transSec, 'cprTransStyle');
+    attachVisualPreview(transSec, 'cprTransStyle', mode => {
+      const map = {
+        'Soft Volumetric Fog': {
+          caption: 'Organic Multi-Puff Fog Veil',
+          svg: '<ellipse cx="36" cy="36" rx="28" ry="18" fill="rgba(155,107,255,0.22)"/><ellipse cx="64" cy="32" rx="32" ry="20" fill="rgba(155,107,255,0.28)"/><ellipse cx="82" cy="40" rx="24" ry="16" fill="rgba(155,107,255,0.2)"/>'
+        },
+        'Billowing Clouds': {
+          caption: 'Textured Cloud Bank Sweep',
+          svg: '<path d="M22,46 Q24,30 40,32 Q48,18 66,24 Q84,20 90,36 Q98,46 84,50 L26,50 Z" fill="rgba(130,60,240,0.28)" stroke="#9B6BFF" stroke-width="1.5"/>'
+        },
+        'Atmospheric Smoke': {
+          caption: 'Translucent Drifting Smoke',
+          svg: '<ellipse cx="58" cy="35" rx="42" ry="16" fill="rgba(148,163,184,0.22)" stroke="rgba(155,107,255,0.45)" stroke-dasharray="3 2"/>'
+        },
+        'Cinema Wipe': {
+          caption: 'Soft Gradient Cinema Curtain',
+          svg: '<rect x="16" y="14" width="84" height="42" rx="4" fill="rgba(130,60,240,0.22)" stroke="#9B6BFF" stroke-width="1.4"/>'
+        }
+      };
+      return map[mode] || map['Soft Volumetric Fog'];
+    });
+    control(transSec, 'cprTransStart', ' s');
+    control(transSec, 'cprMtnParallax', '×');
+    control(transSec, 'cprManScale', '×');
+    control(transSec, 'cprManY', '%');
 
-    const look = section(panes.look, 'Color & Matte');
-    control(look, 'cprMtnBrightness', '×');
-    control(look, 'cprClockColor');
-    control(look, 'cprFlareColor');
-    control(look, 'cprMatteColor');
-    control(look, 'cprLeakColor');
-    control(look, 'cprLeakGlowColor');
-    control(look, 'cprLeakContrast', '×');
-    control(look, 'cprRightShadow', '');
-    control(look, 'cprMatteFeather', '');
-    control(look, 'cprVignette', '');
+    const expSec = section(panes.motion, 'Fire Explosion Motion');
+    control(expSec, 'cprExplosionDir');
+    attachVisualPreview(expSec, 'cprExplosionDir', mode => {
+      const map = {
+        'Inward Merge': {
+          caption: 'Dual Fireballs Converge & Collide',
+          svg: '<circle cx="26" cy="36" r="13" fill="rgba(255,123,0,0.35)" stroke="#ff8c00" stroke-width="1.5"/><circle cx="90" cy="36" r="13" fill="rgba(255,123,0,0.35)" stroke="#ff8c00" stroke-width="1.5"/><path d="M38,36 L52,36 M48,32 L53,36 L48,40 M78,36 L64,36 M68,32 L63,36 L68,40" fill="none" stroke="#ffdf1a" stroke-width="1.8" stroke-linecap="round"/>'
+        },
+        'Outward Burst': {
+          caption: 'Center Detonation Shockwave',
+          svg: '<circle cx="58" cy="35" r="12" fill="rgba(255,223,26,0.35)" stroke="#ffdf1a" stroke-width="1.6"/><path d="M44,35 L24,35 M29,31 L23,35 L29,39 M72,35 L92,35 M87,31 L93,35 L87,39" fill="none" stroke="#ff8c00" stroke-width="1.8" stroke-linecap="round"/>'
+        },
+        'Upward Rise': {
+          caption: 'Rising Inferno Column',
+          svg: '<ellipse cx="58" cy="48" rx="28" ry="12" fill="rgba(255,123,0,0.35)" stroke="#ff8c00" stroke-width="1.5"/><path d="M58,48 L58,18 M52,24 L58,17 L64,24" fill="none" stroke="#ffdf1a" stroke-width="1.9" stroke-linecap="round"/>'
+        }
+      };
+      return map[mode] || map['Inward Merge'];
+    });
+    control(expSec, 'cprLightLeakStart', ' s');
 
-    const fx = section(panes.effects, 'Lighting, Flares & Explosion');
-    control(fx, 'cprBgBlur', 'px');
-    control(fx, 'cprFog', '');
-    control(fx, 'cprBacklight', '');
-    control(fx, 'cprFlareIntensity', '');
-    control(fx, 'cprChromatic', '');
-    control(fx, 'cprLightLeak', '');
+    const lookDark = section(panes.look, 'Darkness, Fog & Contrast');
+    control(lookDark, 'cprDarkColor');
+    control(lookDark, 'cprDarkIntensity', '×');
+    control(lookDark, 'cprSceneContrast', '×');
+    control(lookDark, 'cprFogColor');
+    control(lookDark, 'cprFog', '');
+    control(lookDark, 'cprRightShadow', '');
+    control(lookDark, 'cprVignette', '');
+
+    const lookTrans = section(panes.look, 'Transition & Mountain Tone');
+    control(lookTrans, 'cprMatteColor');
+    control(lookTrans, 'cprMatteIntensity', '×');
+    control(lookTrans, 'cprMatteContrast', '×');
+    control(lookTrans, 'cprMatteFeather', '');
+    control(lookTrans, 'cprMtnBrightness', '×');
+    control(lookTrans, 'cprClockColor');
+
+    const fxFlare = section(panes.effects, 'Optical Flares & Backlight');
+    control(fxFlare, 'cprBgBlur', 'px');
+    control(fxFlare, 'cprBacklight', '');
+    control(fxFlare, 'cprFlareIntensity', '');
+    control(fxFlare, 'cprFlareColor');
+    control(fxFlare, 'cprFlareGhostColor');
+    control(fxFlare, 'cprChromatic', '');
+
+    const fxFire = section(panes.effects, 'Fire Explosion Grading');
+    control(fxFire, 'cprLightLeak', '×');
+    control(fxFire, 'cprLeakColor');
+    control(fxFire, 'cprLeakGlowColor');
+    control(fxFire, 'cprLeakContrast', '×');
 
     const adv = section(advanced, 'Layer Z-Order');
     control(adv, 'zIndex', '');
