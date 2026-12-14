@@ -4627,6 +4627,95 @@
     }
   }
 
+  const fireVideos = new Map();
+  function loadFireVideo(url) {
+    if (!url || typeof document === 'undefined') return null;
+    if (!fireVideos.has(url)) {
+      const vid = document.createElement('video');
+      vid.src = url;
+      vid.muted = true;
+      vid.loop = true;
+      vid.playsInline = true;
+      vid.preload = 'auto';
+      vid.addEventListener('loadeddata', () => { try { vid.play().catch(() => {}); } catch (_) {} }, { once: true });
+      fireVideos.set(url, vid);
+    }
+    const v = fireVideos.get(url);
+    if (v && v.paused && v.readyState >= 2) { try { v.play().catch(() => {}); } catch (_) {} }
+    return v;
+  }
+
+  function drawRealFireLayer(ctx, w, h, sTime, burnP, burnMul, frontPass = false) {
+    if (burnP <= 0 || burnMul <= 0) return;
+    const vidAmber = loadFireVideo('/assets/final-chapter/realFlameAmber.mp4');
+    const vidRed = loadFireVideo('/assets/final-chapter/realFlameRed.mp4');
+    const texInferno = loadImage('/assets/fire-inferno.jpg?v=2');
+    const texFlameA = loadImage('/assets/fire-flames-a.jpg?v=3');
+    const texFlameB = loadImage('/assets/fire-flames-b.jpg?v=3');
+
+    // Dark charred smoke / burn holes consuming the backdrop behind the showman
+    if (!frontPass) {
+      ctx.save();
+      ctx.globalAlpha = clamp(burnP * 0.92 * burnMul);
+      const smoke = ctx.createRadialGradient(w * 0.5, h * 0.52, w * 0.08, w * 0.5, h * 0.5, w * 0.68);
+      smoke.addColorStop(0, 'rgba(18, 8, 5, 0.42)');
+      smoke.addColorStop(0.55, 'rgba(12, 6, 4, 0.86)');
+      smoke.addColorStop(1, 'rgba(6, 3, 2, 0.96)');
+      ctx.fillStyle = smoke;
+      ctx.fillRect(0, 0, w, h);
+
+      // Organic charred burn-through pockets on left & right of stage
+      const pockets = [
+        [0.14, 0.42, 0.24], [0.86, 0.40, 0.25], [0.28, 0.22, 0.20],
+        [0.72, 0.24, 0.22], [0.18, 0.72, 0.22], [0.82, 0.70, 0.24]
+      ];
+      for (let i = 0; i < pockets.length; i++) {
+        const [px, py, pr] = pockets[i];
+        const rx = w * (px + Math.sin(sTime * 2.2 + i) * 0.025);
+        const ry = h * (py - burnP * 0.08 + Math.cos(sTime * 1.9 + i) * 0.02);
+        const rad = w * pr * (0.55 + 0.75 * burnP);
+        const pg = ctx.createRadialGradient(rx, ry, 0, rx, ry, rad);
+        pg.addColorStop(0, 'rgba(6, 3, 2, 0.94)');
+        pg.addColorStop(0.6, 'rgba(32, 10, 4, 0.72)');
+        pg.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = pg;
+        ctx.fillRect(0, 0, w, h);
+      }
+      ctx.restore();
+    }
+
+    // Real photographic / video fire layer (zero polygon triangles)
+    ctx.save();
+    ctx.globalCompositeOperation = 'screen';
+    const baseOp = frontPass ? clamp((burnP - 0.65) / 0.35) * 0.92 : clamp(burnP * 1.05);
+    ctx.globalAlpha = clamp(baseOp * burnMul);
+    const scrollY = (sTime * 0.22) % 1;
+    const drawTex = (asset, alpha, scaleX, scaleY, xOff, yOff) => {
+      if (!asset) return;
+      const aw = asset.videoWidth || asset.naturalWidth;
+      const ah = asset.videoHeight || asset.naturalHeight;
+      if (!aw || !ah) return;
+      const fit = Math.max(w / aw, h / ah);
+      const dw = aw * fit * scaleX;
+      const dh = ah * fit * scaleY;
+      ctx.save();
+      ctx.globalAlpha = clamp(alpha * baseOp * burnMul);
+      ctx.drawImage(asset, (w - dw) / 2 + xOff, h - dh + yOff, dw, dh);
+      ctx.restore();
+    };
+
+    if (vidAmber && vidAmber.readyState >= 2) {
+      drawTex(vidAmber, 0.95, 1.08, 1.08, 0, 0);
+      if (vidRed && vidRed.readyState >= 2) drawTex(vidRed, 0.65, 1.15, 1.12, Math.sin(sTime * 2) * w * 0.03, 0);
+    } else {
+      // Synchronous real fire photo textures for instant scrub/export parity
+      drawTex(texInferno, 0.88, 1.06, 1.14, Math.sin(sTime * 1.8) * w * 0.02, h * (0.18 * (1 - burnP) - scrollY * 0.06));
+      drawTex(texFlameA, 0.72, 1.12, 1.18, -w * 0.04 + Math.cos(sTime * 2.4) * w * 0.02, h * (0.12 * (1 - burnP)));
+      drawTex(texFlameB, 0.58, 1.18, 1.16, w * 0.05, h * (0.14 * (1 - burnP)));
+    }
+    ctx.restore();
+  }
+
   function drawFreakShow(ctx, w, h, c, seconds, time) {
     const stepFps = Number(c.freakStopMotionFps ?? 15);
     const sTime = stepFps > 0 ? Math.floor(seconds * stepFps) / stepFps : seconds;
@@ -4646,29 +4735,38 @@
     ctx.fillStyle = '#070506';
     ctx.fillRect(0, 0, w, h);
 
-    const wipeT = smooth(clamp((t - 0.715) / 0.065)); // 8.58s -> 9.36s curtain wipe
+    const wipeT = smooth(clamp((t - 0.720) / 0.060)); // 8.64s -> 9.36s dark curtain wipe
 
-    // --- SCENE 1 (0.0s - 9.0s): Circus Stage, Showman, Burn-into-Fire ---
+    // --- SCENE 1 (0.0s - 9.0s): 2.5D/3D Circus Stage, Crowd Fly-Over, Showman Push-In, Real Fire ---
     if (wipeT < 1) {
-      const push1 = smooth(clamp((t - 0.06) / 0.30)); // 0.7s -> 4.3s
-      const push2 = smooth(clamp((t - 0.36) / 0.20)); // 4.3s -> 6.7s
-      const lightsUp = smooth(clamp((t - 0.02) / 0.12)); // 0.24s -> 1.68s
-      const burnP = smooth(clamp((t - 0.52) / 0.20)); // 6.24s -> 8.64s
-      const fullFire = smooth(clamp((t - 0.66) / 0.07)); // 7.92s -> 8.76s
+      const push1 = smooth(clamp((t - 0.06) / 0.30)); // 0.72s -> 4.32s
+      const push2 = smooth(clamp((t - 0.34) / 0.24)); // 4.08s -> 6.96s
+      const lightsUp = smooth(clamp((t - 0.02) / 0.11)); // 0.24s -> 1.56s
+      const burnP = smooth(clamp((t - 0.50) / 0.23)); // 6.00s -> 8.76s
+      const fullFire = smooth(clamp((t - 0.67) / 0.07)); // 8.04s -> 8.88s
 
-      // Plane 0: Deep Circus Stage Backdrop (2.5D push)
-      const bgScale = 1.04 + (0.20 * push1 + 0.18 * push2) * depth;
+      // Plane 0: Deep Circus Stage Backdrop with 2.5D/3D perspective push & depth-of-field blur
+      const bgScale = 1.02 + (0.28 * push1 + 0.36 * push2) * depth;
+      const bgY = -h * (0.025 * push1 + 0.045 * push2);
+      const bgBlur = (0.5 + 3.8 * push2) * (h / 720);
       ctx.save();
-      ctx.globalAlpha = 0.04 + 0.96 * lightsUp;
-      image(ctx, stageUrl, w, h, { scale: bgScale });
+      ctx.globalAlpha = 0.03 + 0.97 * lightsUp;
+      if (bgBlur > 0.4) ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(${(1 - 0.25 * burnP).toFixed(2)})`;
+      const stAsset = loadImage(stageUrl);
+      if (stAsset?.naturalWidth) {
+        const fit = Math.max(w / stAsset.naturalWidth, h / stAsset.naturalHeight) * bgScale;
+        const dw = stAsset.naturalWidth * fit;
+        const dh = stAsset.naturalHeight * fit;
+        ctx.drawImage(stAsset, (w - dw) / 2, (h - dh) / 2 + bgY, dw, dh);
+      }
       ctx.restore();
 
       // Warm central golden spotlight glow
       if (lightMul > 0) {
         ctx.save();
-        const sg = ctx.createRadialGradient(w * 0.5, h * 0.28, w * 0.02, w * 0.5, h * 0.42, w * 0.52);
-        sg.addColorStop(0, `rgba(255, 208, 120, ${(0.38 * lightsUp * lightMul).toFixed(3)})`);
-        sg.addColorStop(0.55, `rgba(215, 110, 35, ${(0.14 * lightsUp * lightMul).toFixed(3)})`);
+        const sg = ctx.createRadialGradient(w * 0.5, h * 0.26, w * 0.02, w * 0.5, h * 0.42, w * 0.54);
+        sg.addColorStop(0, `rgba(255, 208, 120, ${(0.42 * lightsUp * lightMul).toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(215, 110, 35, ${(0.16 * lightsUp * lightMul).toFixed(3)})`);
         sg.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.globalCompositeOperation = 'screen';
         ctx.fillStyle = sg;
@@ -4676,52 +4774,22 @@
         ctx.restore();
       }
 
-      // Plane 1: Stage Burn-Away & Roaring Fire Tongues (6.2s - 8.7s)
-      if (burnP > 0 && burnMul > 0) {
-        ctx.save();
-        ctx.globalAlpha = clamp(burnP * 1.15 * burnMul);
-        const fg = ctx.createLinearGradient(0, h, 0, h * (1 - burnP * 1.05));
-        fg.addColorStop(0, 'rgba(255, 110, 12, 0.96)');
-        fg.addColorStop(0.45, 'rgba(185, 42, 8, 0.85)');
-        fg.addColorStop(1, 'rgba(12, 5, 4, 0.94)');
-        ctx.fillStyle = fg;
-        ctx.fillRect(0, 0, w, h);
+      // Plane 1: Real Fire Burn-Through Behind Showman (5.8s - 8.6s)
+      drawRealFireLayer(ctx, w, h, sTime, smooth(clamp((t - 0.46) / 0.24)), burnMul, false);
 
-        // Wavy rising flame tongues instead of circles
-        ctx.globalCompositeOperation = 'screen';
-        for (let b = 0; b < 16; b++) {
-          const bx = w * (0.04 + (b / 15) * 0.92 + Math.sin(sTime * 4 + b) * 0.02);
-          const fh = h * (0.28 + 0.58 * burnP) * (0.72 + 0.35 * Math.sin(sTime * 7 + b * 1.7));
-          const fw = w * (0.045 + 0.03 * Math.sin(b * 2.3));
-          const tipX = bx + Math.sin(sTime * 8 + b * 2.1) * fw * 0.7;
-          const flG = ctx.createLinearGradient(bx, h, tipX, h - fh);
-          flG.addColorStop(0, 'rgba(255, 220, 110, 0.85)');
-          flG.addColorStop(0.45, 'rgba(255, 95, 15, 0.72)');
-          flG.addColorStop(1, 'rgba(180, 25, 0, 0)');
-          ctx.fillStyle = flG;
-          ctx.beginPath();
-          ctx.moveTo(bx - fw, h);
-          ctx.quadraticCurveTo(bx - fw * 0.6, h - fh * 0.55, tipX, h - fh);
-          ctx.quadraticCurveTo(bx + fw * 0.6, h - fh * 0.45, bx + fw, h);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-      }
-
-      // Plane 2: Welcoming Showman Cutout (faster 2.5D parallax scale)
-      const manFade = 1 - fullFire;
+      // Plane 2: Welcoming Showman Cutout (matches ORIG close-up chest/face scale at 5.0s-8.0s)
+      const manFade = 1 - fullFire * 0.92;
       if (manFade > 0.01) {
         const manAsset = loadImage(showmanUrl);
-        const manH = h * (0.50 + (0.28 * push1 + 0.52 * push2) * depth);
+        const manH = h * (0.42 + (0.52 * push1 + 0.88 * push2) * depth);
         const manW = manH * (manAsset?.naturalWidth / manAsset?.naturalHeight || 0.88);
         const manX = w * 0.5;
-        const manY = h * (0.58 + 0.10 * push1 + 0.24 * push2);
+        const manY = h * (0.54 + 0.16 * push1 + 0.36 * push2);
         ctx.save();
-        ctx.globalAlpha = (0.06 + 0.94 * lightsUp) * manFade;
-        if (burnP > 0.2) ctx.filter = `brightness(${(1 - 0.45 * burnP).toFixed(2)})`;
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.78)';
-        ctx.shadowBlur = 22 * h / 540;
+        ctx.globalAlpha = (0.04 + 0.96 * lightsUp) * manFade;
+        if (burnP > 0.15) ctx.filter = `contrast(${(1 + 0.18 * burnP).toFixed(2)}) brightness(${(1 - 0.26 * burnP).toFixed(2)})`;
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.82)';
+        ctx.shadowBlur = 24 * h / 540;
         ctx.shadowOffsetY = 8 * h / 540;
         if (manAsset?.naturalWidth) {
           ctx.drawImage(manAsset, manX - manW / 2, manY - manH * 0.52, manW, manH);
@@ -4729,44 +4797,52 @@
         ctx.restore();
       }
 
-      // Plane 3: Parting Foreground Red Velvet Curtains (0.55s - 2.1s)
-      const partP = smooth(clamp((t - 0.045) / 0.135));
+      // Foreground fire sweep overtaking showman at 8.3s - 8.75s
+      if (burnP > 0.78) {
+        drawRealFireLayer(ctx, w, h, sTime, burnP, burnMul, true);
+      }
+
+      // Plane 3: 3D Perspective Parting Foreground Red Velvet Curtains (0.4s - 2.3s)
+      const partP = smooth(clamp((t - 0.035) / 0.15));
       if (partP < 1) {
         const cImg = loadImage(curtainUrl);
-        const cw = w * 0.56;
-        const offset = cw * partP * 1.05;
+        const cScale = 1.0 + 0.35 * partP * depth;
+        const cw = w * 0.58 * cScale;
+        const ch = h * cScale;
+        const offset = cw * partP * 1.15;
         ctx.save();
-        ctx.globalAlpha = 0.05 + 0.95 * lightsUp;
+        ctx.globalAlpha = (0.05 + 0.95 * lightsUp) * (1 - smooth(clamp((partP - 0.72) / 0.28)));
         if (cImg?.naturalWidth) {
-          ctx.drawImage(cImg, -offset, 0, cw, h);
+          ctx.drawImage(cImg, -offset, (h - ch) * 0.5, cw, ch);
           ctx.save();
-          ctx.translate(w + offset, 0);
+          ctx.translate(w + offset, (h - ch) * 0.5);
           ctx.scale(-1, 1);
-          ctx.drawImage(cImg, 0, 0, cw, h);
+          ctx.drawImage(cImg, 0, 0, cw, ch);
           ctx.restore();
         }
         ctx.restore();
       }
 
-      // Plane 4: Foreground Cheering Crowd Silhouettes (faster 2.5D parallax + stop-motion bob)
-      const crowdDrop = smooth(clamp((t - 0.33) / 0.10));
+      // Plane 4: Foreground Cheering Crowd Silhouettes (fills lower ~42% with 3D fly-past)
+      const crowdDrop = smooth(clamp((t - 0.29) / 0.11));
       if (crowdDrop < 1) {
         const crImg = loadImage(crowdUrl);
-        const crScale = 1.0 + (0.28 * push1) * depth;
+        const crScale = 1.06 + (0.62 * push1) * depth;
         const crW = w * crScale;
-        const crH = h * 0.40 * crScale;
-        const bob = Math.sin(sTime * 7.5) * h * 0.008;
+        const crH = h * 0.46 * crScale;
+        const bob = Math.sin(sTime * 7.5) * h * 0.009;
         ctx.save();
-        ctx.globalAlpha = (0.25 + 0.75 * lightsUp) * (1 - crowdDrop);
+        ctx.globalAlpha = (0.20 + 0.80 * lightsUp) * (1 - crowdDrop);
+        ctx.filter = `blur(${(1.2 * (h / 720)).toFixed(1)}px)`;
         if (crImg?.naturalWidth) {
-          ctx.drawImage(crImg, (w - crW) / 2, h - crH * 0.88 + bob + crowdDrop * h * 0.42, crW, crH);
+          ctx.drawImage(crImg, (w - crW) / 2, h - crH * 0.82 + bob + crowdDrop * h * 0.48, crW, crH);
         }
         ctx.restore();
       }
 
-      // Top Glowing String Lights (lift out of frame during push-in)
-      if (lightMul > 0 && push1 < 0.85) {
-        const liftY = -h * 0.22 * push1;
+      // Top Glowing String Lights (already lit at t=0.0s like ORIG, lift out during push-in)
+      if (lightMul > 0 && push1 < 0.88) {
+        const liftY = -h * 0.24 * push1;
         ctx.save();
         ctx.globalAlpha = (1 - push1) * lightMul;
         ctx.strokeStyle = 'rgba(40, 22, 10, 0.85)';
@@ -4781,64 +4857,68 @@
         for (let i = 1; i < 20; i++) {
           const lx = w * (i / 20);
           const ly = h * 0.02 + Math.sin((i / 20) * Math.PI) * h * 0.085 + liftY;
-          const flicker = 0.78 + 0.22 * Math.sin(sTime * 9 + i * 2.1);
-          const bg = ctx.createRadialGradient(lx, ly, 1, lx, ly, h * 0.032);
+          const flicker = 0.86 + 0.14 * Math.sin(sTime * 9 + i * 2.1);
+          const bg = ctx.createRadialGradient(lx, ly, 1, lx, ly, h * 0.052);
           bg.addColorStop(0, `rgba(255, 245, 195, ${flicker.toFixed(2)})`);
-          bg.addColorStop(0.35, `rgba(255, 175, 55, ${(0.65 * flicker).toFixed(2)})`);
+          bg.addColorStop(0.32, `rgba(255, 175, 55, ${(0.82 * flicker).toFixed(2)})`);
           bg.addColorStop(1, 'rgba(255, 120, 20, 0)');
           ctx.fillStyle = bg;
           ctx.beginPath();
-          ctx.arc(lx, ly, h * 0.032, 0, Math.PI * 2);
+          ctx.arc(lx, ly, h * 0.052, 0, Math.PI * 2);
           ctx.fill();
         }
         ctx.restore();
       }
     }
 
-    // --- SCENE 2 (8.6s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
+    // --- SCENE 2 (8.7s - 12.0s): Sinister Circus + Dark Showman + "LIES" ---
     if (wipeT > 0) {
-      const s2P = smooth(clamp((t - 0.72) / 0.28));
+      const s2P = smooth(clamp((t - 0.725) / 0.275));
       const clipX = w * (1 - wipeT);
       ctx.save();
       ctx.beginPath();
       ctx.rect(clipX, 0, w - clipX, h);
       ctx.clip();
 
-      // Plane 0: Sinister Circus Backdrop (2.5D push-in)
-      image(ctx, darkBgUrl, w, h, { scale: 1.02 + 0.14 * s2P * depth });
+      // Plane 0: Sinister Circus Backdrop (warmer amber tint + 2.5D push-in + DOF)
+      ctx.save();
+      ctx.filter = `sepia(28%) contrast(114%) brightness(90%) blur(${(1.6 * (h / 720)).toFixed(1)}px)`;
+      image(ctx, darkBgUrl, w, h, { scale: 1.04 + 0.16 * s2P * depth });
+      ctx.restore();
 
       // Subtle atmospheric dark vignette
       const vig = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.18, w * 0.5, h * 0.5, w * 0.72);
       vig.addColorStop(0, 'rgba(0,0,0,0)');
-      vig.addColorStop(1, 'rgba(5,3,4,0.62)');
+      vig.addColorStop(1, 'rgba(5,3,4,0.68)');
       ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
 
-      // Plane 1: Dark Sinister Showman Cutout (close-up + faster 2.5D parallax push-in)
+      // Plane 1: Dark Sinister Showman Cutout (warm amber rim-graded close-up + 2.5D push-in)
       const dAsset = loadImage(darkManUrl);
-      const dH = h * (1.28 + 0.22 * s2P * depth);
+      const dH = h * (1.42 + 0.22 * s2P * depth);
       const dW = dH * (dAsset?.naturalWidth / dAsset?.naturalHeight || 0.55);
       ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+      ctx.filter = 'sepia(34%) contrast(124%) brightness(78%)';
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.90)';
       ctx.shadowBlur = 28 * h / 540;
       ctx.shadowOffsetY = 6 * h / 540;
       if (dAsset?.naturalWidth) {
-        ctx.drawImage(dAsset, w * 0.5 - dW / 2, h * 0.66 - dH * 0.46, dW, dH);
+        ctx.drawImage(dAsset, w * 0.5 - dW / 2, h * 0.65 - dH * 0.46, dW, dH);
       }
       ctx.restore();
 
-      // Impact Text "LIES" (11.3s - 12.0s)
-      const liesP = smooth(clamp((t - 0.94) / 0.045));
+      // Impact Text "LIES" (11.2s - 12.0s)
+      const liesP = smooth(clamp((t - 0.93) / 0.045));
       if (liesP > 0 && c.freakTitle) {
         ctx.save();
         ctx.globalAlpha = liesP;
-        const txtScale = 0.86 + 0.14 * liesP;
-        ctx.translate(w * 0.27, h * 0.79);
+        const txtScale = 0.88 + 0.12 * liesP;
+        ctx.translate(w * 0.19, h * 0.79);
         ctx.scale(txtScale, txtScale);
-        ctx.font = `900 ${Math.round(h * 0.135)}px Georgia, "Times New Roman", serif`;
+        ctx.font = `900 ${Math.round(h * 0.125)}px Georgia, "Times New Roman", serif`;
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.92)';
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.94)';
         ctx.shadowBlur = 18 * h / 540;
         ctx.fillStyle = c.freakTextColor || '#f5f0e6';
         ctx.fillText(c.freakTitle, 0, 0);
@@ -4846,16 +4926,19 @@
       }
       ctx.restore();
 
-      // Leading edge of wiping red velvet curtain
+      // Leading edge of dark-lit wiping velvet curtain (with dark shadow backing on left)
       if (wipeT > 0.02 && wipeT < 0.98) {
         const cImg = loadImage(curtainUrl);
+        ctx.save();
+        ctx.fillStyle = 'rgba(8, 3, 4, 0.92)';
+        ctx.fillRect(0, 0, clipX, h);
         if (cImg?.naturalWidth) {
-          ctx.save();
-          ctx.shadowColor = 'rgba(0,0,0,0.85)';
-          ctx.shadowBlur = 28 * h / 540;
-          ctx.drawImage(cImg, clipX - w * 0.18, 0, w * 0.24, h);
-          ctx.restore();
+          ctx.filter = 'brightness(36%) contrast(120%)';
+          ctx.shadowColor = 'rgba(0,0,0,0.92)';
+          ctx.shadowBlur = 32 * h / 540;
+          ctx.drawImage(cImg, clipX - w * 0.22, 0, w * 0.26, h);
         }
+        ctx.restore();
       }
     }
 
