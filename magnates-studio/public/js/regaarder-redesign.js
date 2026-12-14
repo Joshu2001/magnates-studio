@@ -3836,6 +3836,7 @@
     control(camera,'archiveOpenZoom','×');
     control(camera,'archivePeakZoom','×');
     control(camera,'archivePushEnd',' s');
+    control(camera,'archivePullStart',' s');
     control(camera,'archiveFocusX','%');
     control(camera,'archiveFocusY','%');
     control(camera,'archiveLift','%');
@@ -3845,12 +3846,19 @@
     control(heroSec,'archiveHeroEndY','%');
     control(heroSec,'archiveTitleStartY','%');
     control(heroSec,'archiveTitleEndY','%');
+    control(heroSec,'archiveTitleZ','');
 
-    const crowd = section(panes.motion,'Spectator (Start & End)');
+    const crowd = section(panes.motion,'Spectators (Depth, Z & Timing)');
     const layerDetails = document.createElement('div');
     const showLayer = id => {
       layerDetails.replaceChildren();
-      for (const [property,unit] of [['dx','%'],['dy','%'],['entry','×'],['x','%'],['y','%'],['size','%'],['start',' s'],['duration',' s'],['depth','']]) {
+      for (const [property,unit] of [
+        ['z',''],['depth','×'],
+        ['start',' s'],['delay',' s'],['duration',' s'],
+        ['exit',' s'],['exitDuration',' s'],
+        ['dx','%'],['dy','%'],['entry','×'],
+        ['x','%'],['y','%'],['size','%']
+      ]) {
         control(layerDetails,`archive-layer-${id}-${property}`,unit);
       }
     };
@@ -3865,7 +3873,7 @@
     const look = section(panes.look,'Color and paper');
     for (const key of ['archiveTitleColor','archivePaperColor','archivePaperShadow','archiveGrade','archiveAudienceCool','archiveVignette']) control(look,key,'');
     const effects = section(panes.effects,'Atmosphere');
-    for (const key of ['archiveFog','archiveFogSpeed','archiveDust']) control(effects,key,'');
+    for (const key of ['archiveLensBlur','archiveFog','archiveFogSpeed','archiveDust']) control(effects,key,'');
     const streaks = section(panes.effects,'Light streaks');
     for (const key of ['archiveStreaks','archiveStreakColor','archiveStreakSpeed','archiveStreakWidth','archiveStreakBloom','archiveStreakHeight']) {
       control(streaks,key);
