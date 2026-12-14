@@ -154,8 +154,29 @@
     });
   }
 
+  const FX_VISUAL_SVGS = {
+    'pan-zoom': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="26" y="14" width="68" height="36" rx="3" stroke="#7C788A" stroke-dasharray="3 3" stroke-width="1.2"/><rect x="40" y="20" width="40" height="24" rx="2" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="1.4"/><line x1="26" y1="14" x2="94" y2="50" stroke="#AEABB8" stroke-dasharray="2 2" stroke-width="1"/></svg>',
+    'punch-zoom': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="26" y="12" width="68" height="40" rx="3" stroke="#4E4A5C" stroke-width="1.2"/><rect x="44" y="22" width="32" height="20" rx="3" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.4"/><path d="M22 10l12 9M98 10l-12 9M22 54l12-9M98 54l-12-9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>',
+    'fly-through': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="22" y="10" width="76" height="44" rx="3" stroke="#4E4A5C" stroke-width="1.1"/><rect x="34" y="16" width="52" height="32" rx="3" stroke="#7C788A" stroke-width="1.2"/><rect x="46" y="22" width="28" height="20" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.4"/><path d="M60 40V26m0 0-5 5m5-5 5 5" stroke="#E1CEFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'directional-push': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="20" y="14" width="38" height="36" rx="3" fill="currentColor" fill-opacity="0.14" stroke="#7C788A" stroke-width="1.2"/><rect x="62" y="14" width="38" height="36" rx="3" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.4"/><path d="M40 32h38m0 0-6-6m6 6-6 6" stroke="#E1CEFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    'morph-cut': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="22" y="16" width="32" height="32" rx="4" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.3"/><circle cx="60" cy="32" r="16" fill="currentColor" fill-opacity="0.28"/><circle cx="84" cy="32" r="16" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.3"/><line x1="38" y1="32" x2="72" y2="32" stroke="#E1CEFF" stroke-dasharray="3 2" stroke-width="1.3"/></svg>',
+    'foreground-reveal': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="28" y="14" width="64" height="36" rx="2" stroke="#7C788A" stroke-width="1.2"/><polygon points="56,14 68,14 62,50 50,50" fill="currentColor" fill-opacity="0.45"/><line x1="36" y1="32" x2="50" y2="32" stroke="#E1CEFF" stroke-width="1.5"/><line x1="70" y1="32" x2="84" y2="32" stroke="#E1CEFF" stroke-width="1.5"/></svg>',
+    'parallax-25d': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><polygon points="30,36 74,24 92,40 48,52" fill="currentColor" fill-opacity="0.16" stroke="#6E6B7B" stroke-width="1.1"/><polygon points="30,28 74,16 92,32 48,44" fill="currentColor" fill-opacity="0.28" stroke="#9863E5" stroke-width="1.2"/><polygon points="30,20 74,8 92,24 48,36" fill="currentColor" fill-opacity="0.52" stroke="#E1CEFF" stroke-width="1.3"/></svg>'
+  };
+
   function renderChip(item, state) {
     const isActive = state.transition === item.id || state.effect === item.id;
+    const svg = FX_VISUAL_SVGS[item.id];
+    if (svg) {
+      return `<button type="button" class="rg-studio-fx-chip ${isActive ? 'is-active' : ''}" data-fx-id="${item.id}" aria-pressed="${isActive}" style="position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:8px;border-radius:10px;border:1px solid ${isActive ? '#9863E5' : '#36333F'};background:${isActive ? '#35234E' : '#1C1B23'};color:${isActive ? '#E1CEFF' : '#EDEBF2'};cursor:pointer;text-align:left;">
+        ${isActive ? '<span style="position:absolute;top:6px;right:6px;width:16px;height:16px;border-radius:50%;background:#9863E5;color:#fff;font-size:10px;display:flex;align-items:center;justify-content:center;">✓</span>' : ''}
+        <span style="width:100%;border-radius:6px;background:#14151E;color:${isActive ? '#9863E5' : '#8E8AA0'};overflow:hidden;display:block;">${svg}</span>
+        <span style="display:flex;flex-direction:column;gap:1px;">
+          <span style="font-size:12px;font-weight:600;color:${isActive ? '#E1CEFF' : '#EDEBF2'};">${item.label.replace(/^Add /, '').replace(/ \(.*\)$/, '')}</span>
+          <span style="font-size:11px;color:#AEABB8;">${item.badge}</span>
+        </span>
+      </button>`;
+    }
     return `<button type="button" class="rg-studio-fx-chip ${isActive ? 'is-active' : ''}" data-fx-id="${item.id}" aria-pressed="${isActive}">
       <span class="rg-studio-fx-name">${item.label.replace(/^Add /, '')}</span>
       <span class="rg-studio-fx-badge">${isActive ? 'Active' : item.badge}</span>
@@ -171,20 +192,30 @@
     card.className = 'rg-inspector-section rg-studio-fx-card';
     card.dataset.fxGroup = groupFilter || 'all';
     const isMotionOnly = groupFilter === 'transition';
+    const cameraItems = isMotionOnly ? items.filter(it => it.id !== 'parallax-25d') : items;
+    const depthItems = isMotionOnly ? items.filter(it => it.id === 'parallax-25d') : [];
     card.innerHTML = `
       <div class="rg-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
         <div>
-          <span class="rg-section-title">${isMotionOnly ? 'Camera & Transitions' : 'Studio Effects'}</span>
-          <span class="rg-section-subtitle">${isMotionOnly ? 'One-click pan, zoom, and transition motion.' : 'Apply Studio transitions, zoom, spotlight, or blur.'}</span>
+          <span class="rg-section-title" style="font-size:13px;font-weight:600;color:#EDEBF2;">${isMotionOnly ? 'Camera & transitions' : 'Studio effects'}</span>
         </div>
         ${!isMotionOnly ? '<button type="button" class="rg-studio-fx-clear">Reset</button>' : ''}
       </div>
-      <div class="rg-studio-fx-grid">
-        ${items.map(it => renderChip(it, state)).join('')}
+      ${isMotionOnly ? '<span style="font-size:12px;font-weight:500;color:#AEABB8;margin-top:4px;display:block;">Camera moves</span>' : ''}
+      <div class="rg-studio-fx-grid" style="${isMotionOnly ? 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;' : ''}">
+        ${cameraItems.map(it => renderChip(it, state)).join('')}
       </div>
+      ${depthItems.length ? `
+        <div style="border-top:1px solid rgba(255,255,255,0.06);margin-top:16px;padding-top:14px;">
+          <span style="font-size:12px;font-weight:500;color:#AEABB8;display:block;margin-bottom:8px;">Depth effects</span>
+          <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
+            ${depthItems.map(it => renderChip(it, state)).join('')}
+          </div>
+        </div>
+      ` : ''}
       ${!isMotionOnly ? `<div class="rg-slider-row" style="margin-top:10px;">
         <div class="rg-slider-header">
-          <span>Effect Intensity</span>
+          <span>Effect intensity</span>
           <span class="rg-slider-val" data-fx-intensity-val>${Math.round(state.intensity * 100)}%</span>
         </div>
         <input type="range" class="rg-range" data-fx-intensity min="35" max="150" step="5" value="${Math.round(state.intensity * 100)}">

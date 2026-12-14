@@ -468,11 +468,12 @@
 
     function renderChips(activeId) {
       const presets = loadSavedLookPresets();
+      const activePreset = presets.find((p) => p.id === activeId) || presets[0] || { name: 'Pure Studio', filter: 'none' };
       card.innerHTML = `
-        <div class="rg-custom-presets-wrap">
-          <div class="rg-custom-presets-header">
-            <span class="rg-section-title">Look Presets</span>
-            <details class="rm-picker-actions"><summary aria-label="Look preset actions">⋯</summary><div><button type="button" data-action="save-look">Save current look</button></div></details>
+        <div class="rg-custom-presets-wrap rg-look-presets-flat">
+          <div class="rg-custom-presets-header" style="margin-bottom:8px;">
+            <span class="rg-section-title" style="font-size:13px;font-weight:600;color:#EDEBF2;letter-spacing:0;">Look presets</span>
+            <details class="rm-picker-actions"><summary aria-label="Look preset actions" style="background:transparent;border:none;color:#AEABB8;">⋯</summary><div><button type="button" data-action="save-look">Save current look</button></div></details>
           </div>
           <div class="rg-custom-preset-chips">
             ${presets.map((p) => `
@@ -481,6 +482,24 @@
                 <span>${p.name}</span>
               </button>
             `).join('')}
+          </div>
+          <div class="rg-look-object-preview" data-role="look-style-preview">
+            <div class="rg-look-object-stage" style="filter:${activePreset.filter || 'none'};">
+              <div class="rg-look-object-shadow"></div>
+              <div class="rg-look-object-doc">
+                <div class="rg-look-object-doc-title">TERM SHEET</div>
+                <div class="rg-look-object-doc-lines">
+                  <span></span><span></span><span></span><span></span>
+                </div>
+                <svg class="rg-look-object-doc-sig" viewBox="0 0 64 16" fill="none" aria-hidden="true">
+                  <path d="M2 12C8 4 12 13 18 7C23 2 27 12 34 8C40 4 46 11 58 6" stroke="#2D4A9E" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+              </div>
+            </div>
+            <div class="rg-look-object-footer">
+              <span>Style preview</span>
+              <span class="rg-look-object-expand" aria-hidden="true">⤢</span>
+            </div>
           </div>
           <div class="rg-field-row-2" data-role="save-look-form" style="display:none; margin-top:4px;">
             <input type="text" class="rg-input" data-role="look-name-input" placeholder="Preset name (e.g. Neon Film)">
@@ -493,13 +512,15 @@
       for(const choice of choices){
         choice.querySelector('.rm-look-sample').style.filter=choice.dataset.filter;
       }
-      window.tplMountVisualPicker?.(card.querySelector('.rg-custom-preset-chips'),choices,{placeholder:'Choose a look'});
+      window.tplMountVisualPicker?.(card.querySelector('.rg-custom-preset-chips'),choices,{placeholder:'Choose a look',subtitle:'Look preset'});
+      const previewStage = card.querySelector('.rg-look-object-stage');
       choices.forEach((chip) => {
         chip.addEventListener('click', () => {
           card.querySelectorAll('.rg-preset-chip').forEach((c) => c.classList.remove('is-active'));
           chip.classList.add('is-active');
           for(const choice of choices) choice.setAttribute('aria-pressed',String(choice===chip));
           const filter = chip.getAttribute('data-filter');
+          if (previewStage) previewStage.style.filter = filter || 'none';
           const stage = typeof stageElementGetter === 'function' ? stageElementGetter() : null;
           if (stage) stage.style.filter = filter;
         });
@@ -3481,7 +3502,7 @@
       <div class="rg-section-header">
         <div class="rg-section-title-row">
           <span class="rg-section-caret">${LUCIDE_ICONS.chevronRight}</span>
-          <span class="rg-section-title">Quick Style</span>
+          <span class="rg-section-title" style="font-size:13px;font-weight:600;color:#EDEBF2;">Quick style</span>
         </div>
       </div>
       <div class="rg-style-cards-grid">
@@ -3491,7 +3512,7 @@
           { id: 'glow', label: 'Glow', cls: 'is-glow', filter: 'contrast(1.12) saturate(1.22)' },
           { id: 'outline', label: 'Outline', cls: 'is-outline', filter: 'contrast(1.18) brightness(0.96)' }
         ].map((st, idx) => `
-          <button type="button" class="rg-style-card ${idx === 0 ? 'is-active' : ''}" data-filter="${st.filter}">
+          <button type="button" class="rg-style-card ${idx === 0 ? 'is-active' : ''}" data-filter="${st.filter}" data-style-name="${st.label}">
             <span class="rg-style-card-check">${LUCIDE_ICONS.check}</span>
             <div class="rg-style-card-preview ${st.cls}">
               <div class="rg-mini-card"></div>
@@ -3500,11 +3521,17 @@
           </button>
         `).join('')}
       </div>
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12px;">
+        <span style="color:#AEABB8;">Selected style</span>
+        <span class="rg-selected-style-name" style="color:#B794F4;font-weight:500;">Clean</span>
+      </div>
     `;
     card.querySelectorAll('.rg-style-card').forEach((btn) => {
       btn.addEventListener('click', () => {
         card.querySelectorAll('.rg-style-card').forEach((b) => b.classList.remove('is-active'));
         btn.classList.add('is-active');
+        const nameEl = card.querySelector('.rg-selected-style-name');
+        if (nameEl) nameEl.textContent = btn.dataset.styleName || 'Clean';
         const stage = document.getElementById('tpl-modal-preview-stage');
         if (stage) stage.style.filter = btn.getAttribute('data-filter') || 'none';
       });
@@ -3519,31 +3546,35 @@
       <div class="rg-section-header">
         <div class="rg-section-title-row">
           <span class="rg-section-caret">${LUCIDE_ICONS.chevronRight}</span>
-          <span class="rg-section-title">Card Animation</span>
+          <span class="rg-section-title" style="font-size:13px;font-weight:600;color:#EDEBF2;">Card animation</span>
         </div>
-        <span class="rg-section-subtitle">How the card appears and moves.</span>
       </div>
-      <div class="rg-card-anim-row">
-        <div class="rg-anim-select-wrap">
-          <span class="rg-anim-select-icon">${LUCIDE_ICONS.wand}</span>
-          <select class="rg-anim-select">
-            <option value="smooth_reveal" selected>Smooth Reveal</option>
-            <option value="spring_pop">Dynamic Spring</option>
-            <option value="cinematic_push">Cinematic Push</option>
-            <option value="editorial_snap">Editorial Snap</option>
-            <option value="whip_pan">Whip Pan</option>
-          </select>
-          <span class="rg-anim-select-chevron">${LUCIDE_ICONS.chevronDown}</span>
-        </div>
-        <div class="rg-speed-col">
-          <span class="rg-speed-label">Speed</span>
-          <input class="rg-range" type="range" min=".25" max="2" step=".05" value="1" aria-label="Playback speed">
-          <output>1.00×</output>
-          <div class="rg-speed-pills">
-            <button type="button" class="rg-speed-pill" data-speed="0.7">Slow</button>
-            <button type="button" class="rg-speed-pill is-active" data-speed="1.0">Normal</button>
-            <button type="button" class="rg-speed-pill" data-speed="1.4">Fast</button>
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <span style="font-size:12px;font-weight:500;color:#AEABB8;">Animation style</span>
+          <div class="rg-anim-select-wrap" style="width:100%;height:40px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;">
+            <span class="rg-anim-select-icon" style="color:#B794F4;">${LUCIDE_ICONS.wand}</span>
+            <select class="rg-anim-select" style="color:#EDEBF2;font-size:12.5px;">
+              <option value="smooth_reveal" selected>Smooth Reveal</option>
+              <option value="spring_pop">Dynamic Spring</option>
+              <option value="cinematic_push">Cinematic Push</option>
+              <option value="editorial_snap">Editorial Snap</option>
+              <option value="whip_pan">Whip Pan</option>
+            </select>
+            <span class="rg-anim-select-chevron">${LUCIDE_ICONS.chevronDown}</span>
           </div>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div style="display:flex;align-items:center;justify-content:space-between;">
+            <span style="font-size:12px;font-weight:500;color:#AEABB8;">Speed</span>
+            <output style="min-width:52px;height:26px;background:#1C1B23;border:1px solid #36333F;border-radius:6px;color:#EDEBF2;font-size:11.5px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;padding:0 8px;">1.00×</output>
+          </div>
+          <div class="rg-speed-pills" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">
+            <button type="button" class="rg-speed-pill" data-speed="0.7" style="height:30px;border-radius:7px;font-size:12px;font-weight:500;">Slow</button>
+            <button type="button" class="rg-speed-pill is-active" data-speed="1.0" style="height:30px;border-radius:7px;font-size:12px;font-weight:500;">Normal</button>
+            <button type="button" class="rg-speed-pill" data-speed="1.4" style="height:30px;border-radius:7px;font-size:12px;font-weight:500;">Fast</button>
+          </div>
+          <input class="rg-range" type="range" min=".25" max="2" step=".05" value="1" aria-label="Playback speed" style="width:100%;">
         </div>
       </div>
     `;
