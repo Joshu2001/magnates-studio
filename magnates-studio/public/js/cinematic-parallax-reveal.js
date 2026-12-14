@@ -43,20 +43,20 @@
     ['cprFogColor', 'Workshop fog color', '#d89e5c'],
     ['cprFog', 'Workshop fog intensity', 0, 1.5, .02, .72],
     ['cprRightShadow', 'Right-side shadow fog', 0, 1.5, .02, .92],
-    ['cprSubjectStartY', 'Subject start Y', 0, 120, 1, 104],
-    ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 3],
-    ['cprSubjectScale', 'Subject scale', .7, 1.6, .02, 1.02],
-    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 4.0, .05, 3.10],
+    ['cprSubjectStartY', 'Subject start Y', -20, 120, 1, 96],
+    ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 4],
+    ['cprSubjectScale', 'Subject scale', .6, 1.6, .02, .78],
+    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 4.0, .05, 1.90],
     ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
     // Scene Overlay Graphics (generalized from Procedural Clocks)
     ['cprClockOn', 'Overlay graphic style', ['Chronometer Rings', 'Astrolabe Compass', 'Pulse Radials', 'Off']],
     ['cprClockColor', 'Overlay glow color', '#ff3b14'],
-    ['cprClockX', 'Main overlay X', 15, 85, 1, 53],
-    ['cprClockY', 'Main overlay Y', 10, 75, 1, 25],
-    ['cprClockSize', 'Main overlay radius', 5, 28, .5, 14.5],
-    ['cprClockStart', 'Overlay start time', 1.2, 4.5, .05, 2.05],
+    ['cprClockX', 'Main overlay X', 15, 85, 1, 50],
+    ['cprClockY', 'Main overlay Y', 10, 75, 1, 22.5],
+    ['cprClockSize', 'Main overlay radius', 5, 28, .5, 19.0],
+    ['cprClockStart', 'Overlay start time', 1.2, 4.5, .05, 2.25],
     ['cprClockSpeed', 'Overlay animation speed', .2, 3, .05, 1.15],
-    ['cprExtraClocks', 'Depth-blurred edge overlays', 0, 4, 1, 4],
+    ['cprExtraClocks', 'Depth-blurred edge overlays', 0, 6, 1, 6],
     // Transition Layer & Scene 2: Mountain Parallax
     ['cprTransStyle', 'Transition layer style', ['Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe']],
     ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 5.15],
@@ -66,8 +66,8 @@
     ['cprMatteFeather', 'Transition softness', .2, 1.8, .05, 1.25],
     ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
     ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.38],
-    ['cprManScale', 'Summit man scale', .7, 1.5, .02, .94],
-    ['cprManY', 'Summit man Y offset', -25, 25, 1, -4],
+    ['cprManScale', 'Summit man scale', .7, 1.5, .02, .86],
+    ['cprManY', 'Summit man Y offset', -25, 25, 1, -1],
     // Optical Flares & Real Fire Explosion
     ['cprBacklight', 'Backlight sun bloom', 0, 1.5, .02, 1.15],
     ['cprFlareIntensity', 'Optical flare intensity', 0, 1.5, .02, .88],
@@ -260,7 +260,7 @@
 
       let bgZoom = mix(c.cprBgStartZoom ?? 1.44, c.cprBgEndZoom ?? 1.04, pullProg);
       let bgDx = mix(-w * 0.04, w * 0.01, pullProg);
-      let bgDy = mix(h * 0.02, 0, pullProg) + h * 0.28 * transProg;
+      let bgDy = mix(h * 0.02, 0, pullProg) + h * 0.11 * transProg;
 
       if (camMode === 'Direct Optical Push-In') {
         bgZoom = mix(c.cprBgEndZoom ?? 1.04, c.cprBgStartZoom ?? 1.44, pullProg);
@@ -310,23 +310,23 @@
         ctx.fillRect(w * 0.54, 0, w * 0.46, h);
       }
 
-      // 2. Scene Overlay Graphics (Chronometer Rings / Astrolabe / Pulse Radials)
+      // 2. Scene Overlay Graphics (2 clocks behind subject + depth-blurred edge clocks matching ORIG)
       const overlayStyle = c.cprClockOn || 'Chronometer Rings';
       if (overlayStyle !== 'Off') {
-        const cStart = c.cprClockStart ?? 2.05;
+        const cStart = c.cprClockStart ?? 2.25;
         const cColor = c.cprClockColor || '#ff3b14';
         const cSpd = c.cprClockSpeed ?? 1.15;
         const mainP = clamp((t - cStart) / 0.72);
         const angleT = Math.max(0, t - cStart) * 0.28 * cSpd;
-        const driftX = mix(w * 0.015, 0, pullProg);
-        const clockPanY = h * 0.42 * transProg;
+        const clockPanY = h * 0.52 * phase(transStart - 0.15, transStart + 0.55);
 
+        // Main clock behind his head/right shoulder
         drawOverlayGraphic(
           ctx,
           overlayStyle,
-          w * ((c.cprClockX ?? 53) / 100) + driftX,
-          h * ((c.cprClockY ?? 25) / 100) + clockPanY,
-          h * ((c.cprClockSize ?? 14.5) / 100),
+          w * ((c.cprClockX ?? 50) / 100),
+          h * ((c.cprClockY ?? 22.5) / 100) + clockPanY,
+          h * ((c.cprClockSize ?? 19.0) / 100),
           mainP,
           angleT,
           cColor,
@@ -334,35 +334,43 @@
           reveal * (1 - transProg * 0.35)
         );
 
-        const extraCount = Math.round(c.cprExtraClocks ?? 4);
+        const extraCount = Math.round(c.cprExtraClocks ?? 6);
         const extras = [
-          [0.92, 0.94, 0.20, cStart + 0.55, 2.8],
-          [0.04, 0.96, 0.09, cStart + 0.75, 1.8],
-          [0.12, 0.03, 0.13, cStart + 0.70, 2.2],
-          [0.95, 0.44, 0.13, cStart + 0.50, 2.0]
+          // Second depth clock behind his left shoulder (gives 3D depth separation!)
+          [0.27, 0.04, 0.175, cStart + 1.85, 2.4, 0.85],
+          // Mid-left & lower-left depth clocks
+          [0.145, 0.365, 0.065, cStart + 0.65, 2.0, 0.45],
+          [0.155, 0.745, 0.068, cStart + 0.35, 1.8, 0.45],
+          // Bottom-right large blurred foreground clock & mid-right clock
+          [0.92, 0.96, 0.225, cStart + 1.10, 3.0, 0.65],
+          [0.89, 0.46, 0.085, cStart + 0.95, 2.2, 0.50],
+          // Lower-center-right small clock
+          [0.70, 0.80, 0.125, cStart + 0.75, 2.4, 0.55]
         ];
         for (let i = 0; i < Math.min(extraCount, extras.length); i++) {
-          const [ex, ey, er, es, eblur] = extras[i];
+          const [ex, ey, er, es, eblur, panMul] = extras[i];
           const ep = clamp((t - es) / 0.65);
-          drawOverlayGraphic(ctx, overlayStyle, w * ex, h * ey + clockPanY * 0.85, h * er, ep, angleT * (1.1 + i * 0.15), cColor, eblur, reveal * 0.92);
+          drawOverlayGraphic(ctx, overlayStyle, w * ex, h * ey + clockPanY * panMul, h * er, ep, angleT * (1.1 + i * 0.15), cColor, eblur, reveal * 0.90);
         }
       }
 
-      // 3. Foreground Inventor at Desk
-      const subRise = camMode === 'Static Framed' ? 1 : phase(0.88, 2.15 / Math.max(0.5, spd));
+      // 3. Foreground Inventor at Desk: continuous smooth pullback + rightward drift so table items glide in from the right!
+      const subRise = camMode === 'Static Framed' ? 1 : phase(0.95, 2.25 / Math.max(0.5, spd));
+      const subSettle = camMode === 'Static Framed' ? 1 : phase(0.90, 4.25);
       const subDepth = c.cprSubjectDepth ?? 1.0;
-      const entryScale = camMode === 'Static Framed' ? 1.0 : (c.cprSubjectEntryScale ?? 3.10);
-      let subScale = (c.cprSubjectScale ?? 1.02) * mix(entryScale, 1.00, subRise);
-      if (camMode === 'Direct Optical Push-In') subScale = (c.cprSubjectScale ?? 1.02) * mix(0.96, 1.18, pullProg);
-      const subExit = h * 0.95 * phase(transStart, transStart + 0.42);
-      let subY = h * mix((c.cprSubjectStartY ?? 104) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
-        + h * 0.03 * (1 - pullProg) * subDepth + subExit;
+      const entryScale = camMode === 'Static Framed' ? 1.0 : (c.cprSubjectEntryScale ?? 1.90);
+      let subScale = (c.cprSubjectScale ?? 0.78) * mix(entryScale, 1.00, ease(subSettle));
+      if (camMode === 'Direct Optical Push-In') subScale = (c.cprSubjectScale ?? 0.78) * mix(0.96, 1.18, pullProg);
+      // Fast downward drop during transition (4.83s..5.40s) while background workshop stays up for true layered occlusion!
+      const subExit = h * 0.85 * phase(transStart - 0.32, transStart + 0.25);
+      let subY = h * mix((c.cprSubjectStartY ?? 96) / 100, (c.cprSubjectEndY ?? 4) / 100, subRise)
+        + h * 0.02 * (1 - pullProg) * subDepth + subExit;
       let subX = camMode === 'Cinematic Lateral Drift'
         ? mix(w * 0.08, -w * 0.06, pullProg)
-        : mix(-w * 0.16, 0, subRise);
+        : mix(-w * 0.14, w * 0.055, ease(subSettle));
 
       ctx.save();
-      ctx.globalAlpha = (camMode === 'Static Framed' ? reveal : phase(0.75, 1.05)) * (1 - phase(transStart + 0.10, transStart + 0.42));
+      ctx.globalAlpha = (camMode === 'Static Framed' ? reveal : phase(0.75, 1.05)) * (1 - phase(transStart + 0.35, transStart + 0.55));
       ctx.filter = `brightness(88%) contrast(${sceneCon}%)`;
       drawCover(ctx, images['inventor-desk'], w, h, subScale, subX, subY);
       ctx.restore();
@@ -403,8 +411,8 @@
       // 3. Foreground Rocks + Silhouette Man with subtle Chromatic Aberration (clipped cleanly inside rock/man alpha)
       const rockScale = mix(1.03, 1.18 + 0.08 * mPar, mProg);
       const rockDy = scene2PanY * 0.85 + mix(h * 0.02, h * 0.06, mProg);
-      const manScale = (c.cprManScale ?? 0.94) * mix(1.00, 1.22 + 0.08 * mPar, mProg);
-      const manDy = scene2PanY + h * ((c.cprManY ?? -4) / 100) + mix(h * 0.01, h * 0.045, mProg);
+      const manScale = (c.cprManScale ?? 0.86) * mix(1.00, 1.22 + 0.08 * mPar, mProg);
+      const manDy = scene2PanY + h * ((c.cprManY ?? -1) / 100) + mix(h * 0.01, h * 0.045, mProg);
 
       ctx.save();
       ctx.globalAlpha = enterProg;
@@ -462,10 +470,10 @@
     }
 
     // =========================================================
-    // VOLUMETRIC FOG / CLOUD TRANSITION LAYER (t = 5.20s..6.40s — sweeps softly top-down, leaving lower glow at 5.5s-5.6s!)
+    // VOLUMETRIC FOG / CLOUD TRANSITION LAYER (t = 5.45s..6.50s — sweeps softly top-down, leaving workshop & dropping clock visible at 5.5s-5.6s!)
     // =========================================================
-    const matteIn = phase(transStart + 0.05, transStart + 0.82);
-    const matteOut = 1 - phase(transStart + 0.92, transStart + 1.36);
+    const matteIn = phase(transStart + 0.14, transStart + 0.78);
+    const matteOut = 1 - phase(transStart + 0.94, transStart + 1.38);
     const mattePeak = clamp(matteIn * 1.12) * matteOut;
     const matteDensity = c.cprMatteIntensity ?? 1.0;
     if (mattePeak > 0.005 && matteDensity > 0.01) {
@@ -477,19 +485,19 @@
       ctx.save();
       if (mCon !== 1) ctx.filter = `contrast(${Math.round(mCon * 100)}%)`;
 
-      // Top-down billowing radial fog bank: covers upper half at 5.5s-5.6s while glowing workshop peeks below, full cover at 5.95s!
-      const frontY = mix(-h * 0.25, h * 0.72, matteIn);
-      const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.62 + 0.28 * softness));
-      const coreOp = clamp(matteOut * matteDensity * mix(0.85, 1.05, matteIn));
+      // Top-down billowing radial fog bank: covers upper edge at 5.5s-5.6s while glowing workshop & dropping clock stay visible below, full cover at 5.95s!
+      const frontY = mix(-h * 0.52, h * 0.68, matteIn);
+      const veil = ctx.createRadialGradient(w * 0.5, frontY - h * 0.18, h * 0.05, w * 0.5, frontY - h * 0.10, w * (0.48 + 0.20 * softness));
+      const coreOp = clamp(matteOut * matteDensity * mix(0.75, 1.02, matteIn));
       veil.addColorStop(0, `rgba(${mR},${mG},${mB},${coreOp.toFixed(3)})`);
-      veil.addColorStop(0.52, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.90).toFixed(3)})`);
-      veil.addColorStop(0.80, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.42).toFixed(3)})`);
+      veil.addColorStop(0.52, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.85).toFixed(3)})`);
+      veil.addColorStop(0.82, `rgba(${mR},${mG},${mB},${clamp(coreOp * 0.36).toFixed(3)})`);
       veil.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
       ctx.fillStyle = veil;
       ctx.fillRect(0, 0, w, h);
 
-      // Full-frame deep settle right at the transition midpoint (5.85s..6.10s)
-      const fullCover = phase(transStart + 0.62, transStart + 0.84) * matteOut;
+      // Full-frame deep settle right at the transition midpoint (5.83s..6.05s)
+      const fullCover = phase(transStart + 0.68, transStart + 0.90) * matteOut;
       if (fullCover > 0.01) {
         ctx.fillStyle = `rgba(${mR},${mG},${mB},${clamp(fullCover * matteDensity).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
@@ -497,19 +505,19 @@
 
       // Organic billowing fog/smoke puffs along the descending cloud front so the leading edge is curved & foggy!
       const puffs = [
-        [0.12, -0.10, 0.40], [0.34, 0.02, 0.44], [0.56, -0.06, 0.42],
-        [0.82, 0.00, 0.42], [0.22, 0.16, 0.38], [0.74, 0.14, 0.40], [0.48, 0.18, 0.42]
+        [0.12, -0.10, 0.36], [0.34, 0.02, 0.40], [0.56, -0.06, 0.38],
+        [0.82, 0.00, 0.38], [0.22, 0.14, 0.34], [0.74, 0.12, 0.36], [0.48, 0.16, 0.38]
       ];
       for (let i = 0; i < puffs.length; i++) {
         const [px, pyOff, pr] = puffs[i];
         const drift = (t - transStart) * (i % 2 ? 0.04 : -0.04);
         const cx = w * (px + drift);
         const cy = frontY + h * pyOff;
-        const rad = w * pr * (0.78 + 0.22 * softness);
+        const rad = w * pr * (0.58 + 0.16 * softness);
         const pg = ctx.createRadialGradient(cx, cy, 0, cx, cy, rad);
-        const pOp = clamp(coreOp * (transStyle === 'Atmospheric Smoke' ? 0.78 : 0.94));
+        const pOp = clamp(coreOp * (transStyle === 'Atmospheric Smoke' ? 0.34 : 0.42));
         pg.addColorStop(0, `rgba(${mR},${mG},${mB},${pOp.toFixed(3)})`);
-        pg.addColorStop(0.50, `rgba(${mR},${mG},${mB},${(pOp * 0.58).toFixed(3)})`);
+        pg.addColorStop(0.50, `rgba(${mR},${mG},${mB},${(pOp * 0.52).toFixed(3)})`);
         pg.addColorStop(1, `rgba(${mR},${mG},${mB},0)`);
         ctx.fillStyle = pg;
         ctx.fillRect(0, 0, w, h);
