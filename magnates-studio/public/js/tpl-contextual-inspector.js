@@ -5174,11 +5174,100 @@
   }
 
   window.tplBuildUniversalBgHtml = function(data, templateId) {
+    if (typeof document !== 'undefined' && !document.getElementById('ubg-unified-styles')) {
+      const stEl = document.createElement('style');
+      stEl.id = 'ubg-unified-styles';
+      stEl.textContent = `
+        .ubg-backdrop-section { background: #111116 !important; border: none !important; border-top: 1px solid rgba(255,255,255,0.06) !important; border-radius: 0 !important; padding: 16px !important; }
+        .ubg-backdrop-section input[type="range"] {
+          -webkit-appearance: none !important; appearance: none !important;
+          width: 100% !important; height: 4px !important; min-height: 4px !important;
+          border-radius: 999px !important; outline: none !important; cursor: pointer !important;
+          padding: 0 !important; margin: 4px 0 !important; border: none !important;
+          background: #262430 !important;
+        }
+        .ubg-backdrop-section input[type="range"]::-webkit-slider-thumb {
+          -webkit-appearance: none !important; appearance: none !important;
+          width: 12px !important; height: 12px !important; border-radius: 50% !important;
+          background: #E1CEFF !important; border: 2px solid #9863E5 !important; cursor: pointer !important;
+        }
+        .ubg-backdrop-section input[type="checkbox"].ubg-uni-switch {
+          position: relative !important; width: 34px !important; min-width: 34px !important;
+          height: 18px !important; min-height: 18px !important; appearance: none !important;
+          -webkit-appearance: none !important; padding: 0 !important;
+          background: #262430 !important; border: 1px solid #36333F !important;
+          border-radius: 999px !important; cursor: pointer !important; flex-shrink: 0 !important;
+        }
+        .ubg-backdrop-section input[type="checkbox"].ubg-uni-switch::after {
+          content: '' !important; position: absolute !important; top: 2px !important; left: 2px !important;
+          width: 12px !important; height: 12px !important; border-radius: 50% !important;
+          background: #AEABB8 !important; transition: transform 0.15s, background 0.15s !important;
+        }
+        .ubg-backdrop-section input[type="checkbox"].ubg-uni-switch:checked {
+          background: #9863E5 !important; border-color: #9863E5 !important;
+        }
+        .ubg-backdrop-section input[type="checkbox"].ubg-uni-switch:checked::after {
+          transform: translateX(16px) !important; background: #FFFFFF !important;
+        }
+        .ubg-backdrop-section .ubg-num-pill {
+          min-width: 44px; height: 26px; background: #1C1B23; border: 1px solid #36333F;
+          border-radius: 6px; color: #EDEBF2; font-size: 11.5px; font-weight: 500;
+          display: inline-flex; align-items: center; justify-content: center; padding: 0 8px;
+        }
+        .ubg-backdrop-section .rg-cp-wrap { width: 100%; }
+        .ubg-backdrop-section .rg-cp-trigger {
+          width: 100% !important; display: flex !important; align-items: center !important;
+          justify-content: space-between !important; background: transparent !important;
+          border: none !important; padding: 2px 0 !important; cursor: pointer !important;
+        }
+        .ubg-backdrop-section .rg-cp-label { order: -1; font-size: 12px !important; font-weight: 500 !important; color: #AEABB8 !important; }
+        .ubg-backdrop-section .rg-cp-dot {
+          width: 22px !important; height: 22px !important; border-radius: 6px !important;
+          border: 1px solid rgba(255,255,255,0.18) !important; flex-shrink: 0 !important;
+        }
+        .ubg-backdrop-section .rg-cp-wrap:not(.is-open) .rg-cp-panel { display: none !important; }
+        .ubg-backdrop-section .ubg-fx-card {
+          border: 1px solid #36333F; border-radius: 10px; overflow: hidden; background: #111116;
+        }
+        .ubg-backdrop-section .ubg-fx-card-bar {
+          display: flex; align-items: center; justify-content: space-between;
+          padding: 8px 12px; border-top: 1px solid rgba(255,255,255,0.06); background: #16151D;
+        }
+        .ubg-backdrop-section .rm-backdrop-motion-sample {
+          display: flex !important; flex-direction: column !important;
+          border: 1px solid #36333F !important; border-radius: 10px !important;
+          overflow: hidden !important; background: #111116 !important; padding: 0 !important;
+        }
+        .ubg-backdrop-section .rm-backdrop-motion-sample .rm-preset-frame {
+          width: 100% !important; height: 140px !important; display: block !important;
+        }
+        .ubg-backdrop-section .rm-backdrop-motion-sample .rm-preset-play {
+          width: 100% !important; height: 34px !important; margin: 0 !important; padding: 0 12px !important;
+          border: none !important; border-top: 1px solid rgba(255,255,255,0.06) !important;
+          background: #16151D !important; color: #EDEBF2 !important; font-size: 12px !important;
+          display: flex !important; align-items: center !important; justify-content: space-between !important;
+          cursor: pointer !important;
+        }
+      `;
+      document.head.appendChild(stEl);
+    }
     const st = resolveStageBackdropState(data);
     const hasCustomMedia = !!(data && data.bgMediaUrl);
-    const motionControls=`<label class="rm-property"><span>Backdrop motion</span><select class="ubg-stage-motion">${backdropMotions.map(name=>`<option ${name===(data?.stageBackdropMotion || 'Static')?'selected':''}>${name}</option>`).join('')}</select></label><div class="rm-backdrop-motion-sample"></div>
-      <label class="rm-property"><span>Travel / zoom <output></output></span><input class="ubg-stage-amount" type="range" min="0" max=".4" step=".01" value="${Number(data?.stageBackdropAmount ?? .16)}"></label>
-      <label class="rm-property"><span>Motion speed <output></output></span><input class="ubg-stage-speed" type="range" min=".1" max="3" step=".1" value="${Number(data?.stageBackdropSpeed ?? 1)}"></label>`;
+    const curMotionName = data?.stageBackdropMotion || 'Static';
+    const isStaticMotion = curMotionName === 'Static';
+    const motionControls = `<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:18px;display:flex;flex-direction:column;gap:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:13px;font-weight:600;color:#EDEBF2;">Backdrop motion</span>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8"><polyline points="18 15 12 9 6 15"/></svg>
+      </div>
+      <select class="ubg-stage-motion" style="width:100%;height:40px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;color:#EDEBF2;padding:0 12px;font-size:12.5px;font-weight:500;cursor:pointer;">${backdropMotions.map(name=>`<option ${name===curMotionName?'selected':''}>${name}</option>`).join('')}</select>
+      <div class="rm-backdrop-motion-sample"></div>
+      ${isStaticMotion
+        ? `<p style="margin:0;font-size:11.5px;line-height:1.45;color:#AEABB8;">Motion controls appear when an animated backdrop is selected.</p>`
+        : `<label class="rm-property" style="display:flex;flex-direction:column;gap:8px;"><span style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#AEABB8;"><span>Travel / zoom</span><output class="ubg-num-pill"></output></span><input class="ubg-stage-amount" type="range" min="0" max=".4" step=".01" value="${Number(data?.stageBackdropAmount ?? .16)}"></label>
+           <label class="rm-property" style="display:flex;flex-direction:column;gap:8px;"><span style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#AEABB8;"><span>Motion speed</span><output class="ubg-num-pill"></output></span><input class="ubg-stage-speed" type="range" min=".1" max="3" step=".1" value="${Number(data?.stageBackdropSpeed ?? 1)}"></label>`
+      }
+    </div>`;
     const styles = [
       { id: 'cyber_grid', label: 'Cyber Set', bg: 'linear-gradient(180deg,#090d1a 0%,#141a33 60%,#1e1b4b 100%)' },
       { id: 'solid_black', label: 'Solid Black', bg: '#050508' },
@@ -5212,7 +5301,7 @@
       { id: 'grid-green', label: 'Green Horizon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'green-horizon', bg: 'linear-gradient(180deg,rgba(34,197,94,0.45) 0%,#020a02 48%,#020a02 52%,rgba(34,197,94,0.45) 100%)' },
       { id: 'grid-canyon', label: 'Wire Canyon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'mountain-valley', bg: 'linear-gradient(180deg,#000 45%,rgba(226,232,240,0.45) 100%)' },
       { id: 'grid-winding', label: 'Winding Valley', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'winding-canyon', bg: 'linear-gradient(180deg,#0b0e14 40%,rgba(108,146,214,0.5) 100%)' },
-      { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: 'radial-gradient(circle at 30% 60%,#f97316 0%,transparent 35%),radial-gradient(circle at 70% 35%,#fb923c 0%,transparent 30%),#120c0a' },
+      { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: `url('data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120"><defs><radialGradient id="fg" cx="50%" cy="100%" r="72%"><stop offset="0%" stop-color="#ea580c" stop-opacity="0.72"/><stop offset="60%" stop-color="#7c2d12" stop-opacity="0.25"/><stop offset="100%" stop-color="#0d0907" stop-opacity="0"/></radialGradient></defs><rect width="320" height="120" fill="#0d0907"/><rect width="320" height="120" fill="url(#fg)"/><g fill="#fb923c"><circle cx="28" cy="92" r="1.5" opacity=".85"/><circle cx="56" cy="68" r="1.2" opacity=".65"/><circle cx="84" cy="84" r="1.8" opacity=".95"/><circle cx="112" cy="46" r="1.3" opacity=".75"/><circle cx="138" cy="74" r="2.0" opacity=".95"/><circle cx="168" cy="32" r="1.4" opacity=".7"/><circle cx="194" cy="88" r="1.6" opacity=".9"/><circle cx="224" cy="58" r="1.2" opacity=".75"/><circle cx="254" cy="78" r="1.9" opacity=".95"/><circle cx="288" cy="42" r="1.3" opacity=".65"/><circle cx="70" cy="28" r="1.1" opacity=".55"/><circle cx="152" cy="102" r="2.2" fill="#fed7aa" opacity=".95"/><circle cx="210" cy="22" r="1.1" opacity=".6"/><circle cx="272" cy="98" r="1.6" fill="#fdba74" opacity=".85"/><circle cx="42" cy="44" r="1.0" opacity=".5"/><circle cx="182" cy="64" r="1.4" opacity=".8"/></g></svg>')}') center/cover no-repeat,#0d0907` },
       { id: 'fire', label: 'Fire Shader', active: !hasCustomMedia && st.fxFire, bg: 'radial-gradient(ellipse at 50% 85%,#fef08a 0%,#f97316 32%,#991b1b 60%,#050304 90%)' },
       { id: 'fire-replica', label: 'Fire Replica', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'bonfire', bg: 'url(/assets/fire-replica.jpg?v=3) center/cover no-repeat,#050304' },
       { id: 'coal-bed', label: 'Coal Bed', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'coal-bed', bg: 'url(/assets/fire-coalbed.jpg?v=2) center/cover no-repeat,#050304' },
@@ -5258,58 +5347,88 @@
       { id: 'cash-ribbon', label: 'Cash Ribbon', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-ribbon', bg: 'url(/assets/cash/cash_set5_01.png?v=1) center/contain no-repeat,#0e1b13' },
       { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
-    const ubgSlider = (key, label, min, max, step, rawVal, unit, accent = '#38bdf8') => {
+    const ubgSlider = (key, label, min, max, step, rawVal, unit, _accent) => {
       const disp = unit === 'x' ? `${Number(rawVal).toFixed(1)}x` : (unit === '°' ? `${Math.round(rawVal)}°` : (unit === '%' ? `${Math.round(rawVal)}%` : `${Math.round(rawVal)}`));
       const inpVal = (unit === '%' || unit === 'x') ? Math.round(rawVal * 100) : Math.round(rawVal);
-      return `<label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>${label}</span><strong data-ubg-out="${key}">${disp}</strong></span><input data-ubg-key="${key}" data-ubg-unit="${unit}" type="range" min="${min}" max="${max}" step="${step}" value="${inpVal}" style="width:100%;accent-color:${accent}"></label>`;
+      return `<label style="font-size:12px;font-weight:500;color:#AEABB8;display:flex;flex-direction:column;gap:8px;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>${label}</span><strong class="ubg-num-pill" data-ubg-out="${key}">${disp}</strong></span><input data-ubg-key="${key}" data-ubg-unit="${unit}" type="range" min="${min}" max="${max}" step="${step}" value="${inpVal}" style="width:100%;"></label>`;
     };
+    const activeStyleObj = styles.find(s => !hasCustomMedia && st.style === s.id) || styles[0];
+    const activeFxs = fxs.filter(f => f.active && f.id !== 'clean');
     return `
-      <div class="rg-inspector-section ubg-backdrop-section" data-rm-always-open="true" style="background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px 10px; display: flex; flex-direction: column; gap: 9px;">
-        <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0; gap: 6px;">
-          <span class="rg-section-title" style="font-size: 10px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.05em;">Stage Backdrop Mode</span>
-          <div style="display:flex;align-items:center;gap:4px;">
-            <button type="button" class="ubg-copy-fx-btn" title="Copy active effects (Ctrl+C)" style="background:rgba(139,92,246,0.16);border:1px solid rgba(139,92,246,0.4);color:#ddd6fe;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;">Copy FX</button>
-            <button type="button" class="ubg-paste-fx-btn" title="Paste copied effects (Ctrl+V)" style="background:rgba(56,189,248,0.16);border:1px solid rgba(56,189,248,0.4);color:#bae6fd;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;display:${window._rgCopiedStageFx ? 'inline-block' : 'none'};">Paste FX</button>
-            ${hasCustomMedia ? `<button type="button" class="ubg-clear-media" style="background:rgba(239,68,68,0.18);border:1px solid rgba(239,68,68,0.4);color:#fca5a5;font-size:9px;font-weight:700;padding:2px 6px;border-radius:4px;cursor:pointer;">Clear Media</button>` : ''}
+      <div class="rg-inspector-section ubg-backdrop-section" data-rm-always-open="true" style="background: #111116; border: none; padding: 16px; display: flex; flex-direction: column; gap: 18px;">
+        <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0; gap: 8px;">
+          <span class="rg-section-title" style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Stage backdrop</span>
+          <div style="display:flex;align-items:center;gap:6px;">
+            <button type="button" class="ubg-copy-fx-btn" title="Copy active effects (Ctrl+C)" style="background:#1C1B23;border:1px solid #36333F;color:#EDEBF2;font-size:11.5px;font-weight:500;padding:5px 10px;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg><span>Copy FX</span></button>
+            <button type="button" class="ubg-paste-fx-btn" title="Paste copied effects (Ctrl+V)" style="background:#1C1B23;border:1px solid #36333F;color:#E1CEFF;font-size:11.5px;font-weight:500;padding:5px 10px;border-radius:8px;cursor:pointer;display:${window._rgCopiedStageFx ? 'inline-flex' : 'none'};">Paste FX</button>
+            ${hasCustomMedia ? `<button type="button" class="ubg-clear-media" style="background:rgba(239,68,68,0.16);border:1px solid rgba(239,68,68,0.35);color:#fca5a5;font-size:11px;font-weight:500;padding:5px 10px;border-radius:8px;cursor:pointer;">Clear</button>` : ''}
           </div>
         </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:rgba(15,23,42,0.55);border:1px solid rgba(255,255,255,0.07);border-radius:7px;padding:5px 8px;">
-          <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">FX Layer Order</span>
-          <select class="ubg-fx-zindex" style="background:#1B1628;color:#F3EFFE;border:1px solid #3B2A5F;border-radius:5px;padding:3px 6px;font-size:9.5px;font-weight:600;cursor:pointer;">
-            <option value="0" ${(data && Number(data.fxZIndex) === 0) || data?.fxZIndex === undefined ? 'selected' : ''}>Behind Background (Back)</option>
-            <option value="3" ${data && Number(data.fxZIndex) === 3 ? 'selected' : ''}>Between Layers (Mid)</option>
-            <option value="8" ${data && Number(data.fxZIndex) >= 8 ? 'selected' : ''}>In Front of Subject (Front)</option>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <span style="font-size:12px;font-weight:500;color:#AEABB8;">FX layer order</span>
+          <select class="ubg-fx-zindex" style="width:100%;height:40px;background:#1C1B23;color:#EDEBF2;border:1px solid #36333F;border-radius:8px;padding:0 12px;font-size:12.5px;font-weight:500;cursor:pointer;">
+            <option value="0" ${(data && Number(data.fxZIndex) === 0) || data?.fxZIndex === undefined ? 'selected' : ''}>Behind background</option>
+            <option value="3" ${data && Number(data.fxZIndex) === 3 ? 'selected' : ''}>Between layers</option>
+            <option value="8" ${data && Number(data.fxZIndex) >= 8 ? 'selected' : ''}>In front of subject</option>
           </select>
         </div>
-        <div style="display: flex; flex-direction: column; gap: 5px;">
-          <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1;">Backdrop Style</span>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
-            ${styles.map(s => {
-              const active = !hasCustomMedia && st.style === s.id;
-              return `<button type="button" class="ubg-style-btn" aria-pressed="${active}" data-bg-style="${s.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
-                <span style="width:100%;height:20px;border-radius:4px;background:${s.bg};border:1px solid rgba(255,255,255,0.12);"></span>
-                <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${s.label}</span>
-              </button>`;
-            }).join('')}
-          </div>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <span style="font-size: 12px; font-weight: 500; color: #AEABB8;">Backdrop style</span>
+          <details class="ubg-style-picker" style="position:relative;">
+            <summary style="list-style:none;cursor:pointer;min-height:52px;padding:8px 12px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;">
+              <span style="display:flex;align-items:center;gap:10px;min-width:0;">
+                <span style="width:44px;height:30px;border-radius:6px;background:${activeStyleObj.bg};border:1px solid rgba(255,255,255,0.12);flex-shrink:0;"></span>
+                <span style="display:flex;flex-direction:column;gap:1px;min-width:0;">
+                  <span style="font-size:12.5px;font-weight:600;color:#EDEBF2;">${activeStyleObj.label}</span>
+                  <span style="font-size:11px;color:#AEABB8;">Gradient backdrop</span>
+                </span>
+              </span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+            </summary>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 8px; padding: 8px; background: #1C1B23; border: 1px solid #36333F; border-radius: 8px;">
+              ${styles.map(s => {
+                const active = !hasCustomMedia && st.style === s.id;
+                return `<button type="button" class="ubg-style-btn" aria-pressed="${active}" data-bg-style="${s.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border-radius:7px;border:1px solid ${active ? '#9863E5' : '#36333F'};background:${active ? '#35234E' : '#111116'};color:${active ? '#E1CEFF' : '#AEABB8'};font-size:10.5px;font-weight:500;cursor:pointer;">
+                  <span style="width:100%;height:22px;border-radius:4px;background:${s.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${s.label}</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </details>
           ${st.style === 'color' ? window.tplBuildColorSwatchHtml('backdropTintColor', 'Studio Tint Color', st.tintColor) : ''}
         </div>
-        <div style="display: flex; flex-direction: column; gap: 5px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 7px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size: 9.5px; font-weight: 700; color: #cbd5e1;">Stage Overlay Effect</span>
-            <span style="font-size: 8.5px; color: #94a3b8;">Multi-select</span>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px;">
-            ${fxs.map(f => `<button type="button" class="ubg-fx-btn" aria-pressed="${f.active}" data-bg-fx="${f.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:5px 4px;border-radius:7px;border:1.5px solid ${f.active ? '#8b5cf6' : 'rgba(255,255,255,0.09)'};background:${f.active ? 'rgba(139,92,246,0.16)' : 'rgba(15,23,42,0.65)'};color:${f.active ? '#ffffff' : '#cbd5e1'};font-size:9px;font-weight:700;cursor:pointer;">
-                <span style="width:100%;height:20px;border-radius:4px;background:${f.bg};border:1px solid rgba(255,255,255,0.12);"></span>
-                <span>${f.label}</span>
-              </button>`).join('')}
-            ${st.fxGrain ? [
+        <div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 16px;">
+          <details class="ubg-fx-picker">
+            <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;">
+              <span style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Overlay effects</span>
+              <span style="font-size: 12px; font-weight: 500; color: #B794F4;">+ Add effect</span>
+            </summary>
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding: 8px; background: #1C1B23; border: 1px solid #36333F; border-radius: 8px;">
+              ${fxs.map(f => `<button type="button" class="ubg-fx-btn" aria-pressed="${f.active}" data-bg-fx="${f.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border-radius:7px;border:1px solid ${f.active ? '#9863E5' : '#36333F'};background:${f.active ? '#35234E' : '#111116'};color:${f.active ? '#E1CEFF' : '#AEABB8'};font-size:10.5px;font-weight:500;cursor:pointer;">
+                  <span style="width:100%;height:22px;border-radius:4px;background:${f.bg};border:1px solid rgba(255,255,255,0.12);"></span>
+                  <span>${f.label}</span>
+                </button>`).join('')}
+            </div>
+          </details>
+          ${activeFxs.length ? activeFxs.map(af => `
+            <div class="ubg-fx-card">
+              <div style="width:100%;height:92px;background:${af.bg};"></div>
+              <div class="ubg-fx-card-bar">
+                <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#EDEBF2;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+                  <span>${af.label}</span>
+                </span>
+                <span style="display:flex;align-items:center;gap:8px;color:#AEABB8;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
+                </span>
+              </div>
+            </div>
+          `).join('') : ''}
+          ${st.fxGrain ? [
             ubgSlider('grainStrength', 'Grain strength', 0, 100, 1, st.grainStrength, '%'),
             ubgSlider('grainSize', 'Grain size', 25, 300, 5, st.grainSize, 'x'),
             ubgSlider('grainRate', 'Grain frames per second', 0, 48, 1, st.grainRate, '')
           ].join('') : ''}
-        </div>
         </div>
         ${st.fxGrid ? `
           <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
@@ -5322,15 +5441,15 @@
             <label style="font-size:9.5px;color:#cbd5e1;">Grid Opacity <input class="ubg-grid-opacity" type="range" min="5" max="100" value="${Math.round(st.gridOpacity*100)}" style="width:100%;accent-color:#8b5cf6"></label>
           </div>
         ` : ''}
-        <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+        <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
           <div style="display:flex;align-items:center;justify-content:space-between;">
-            <span style="font-size:9.5px;font-weight:700;color:#cbd5e1;">Background Atmosphere</span>
-            <div style="display:flex;gap:4px;">
-              <button type="button" class="ubg-fog-btn" data-fog="clean" style="padding:3px 8px;border-radius:5px;border:1px solid ${st.fogMode!=='foggy'?'#8b5cf6':'rgba(255,255,255,0.12)'};background:${st.fogMode!=='foggy'?'rgba(139,92,246,0.22)':'rgba(15,23,42,0.6)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">Clean</button>
-              <button type="button" class="ubg-fog-btn" data-fog="foggy" style="padding:3px 8px;border-radius:5px;border:1px solid ${st.fogMode==='foggy'?'#8b5cf6':'rgba(255,255,255,0.12)'};background:${st.fogMode==='foggy'?'rgba(139,92,246,0.22)':'rgba(15,23,42,0.6)'};color:#fff;font-size:9px;font-weight:700;cursor:pointer;">Foggy</button>
+            <span style="font-size:12px;font-weight:500;color:#AEABB8;">Atmosphere</span>
+            <div style="display:flex;gap:4px;background:#1B1921;padding:3px;border-radius:8px;">
+              <button type="button" class="ubg-fog-btn" data-fog="clean" style="height:26px;padding:0 12px;border-radius:6px;border:1px solid ${st.fogMode!=='foggy'?'#9863E5':'transparent'};background:${st.fogMode!=='foggy'?'#35234E':'transparent'};color:${st.fogMode!=='foggy'?'#E1CEFF':'#AEABB8'};font-size:11.5px;font-weight:500;cursor:pointer;">Clean</button>
+              <button type="button" class="ubg-fog-btn" data-fog="foggy" style="height:26px;padding:0 12px;border-radius:6px;border:1px solid ${st.fogMode==='foggy'?'#9863E5':'transparent'};background:${st.fogMode==='foggy'?'#35234E':'transparent'};color:${st.fogMode==='foggy'?'#E1CEFF':'#AEABB8'};font-size:11.5px;font-weight:500;cursor:pointer;">Foggy</button>
             </div>
           </div>
-          ${st.fogMode==='foggy' ? `<label style="font-size:9.5px;color:#cbd5e1;">Fog Depth <input class="ubg-fog-intensity" type="range" min="15" max="100" value="${Math.round(st.fogIntensity*100)}" style="width:100%;accent-color:#8b5cf6"></label>` : ''}
+          ${st.fogMode==='foggy' ? `<label style="font-size:12px;color:#AEABB8;display:flex;flex-direction:column;gap:6px;"><span>Fog Depth</span><input class="ubg-fog-intensity" type="range" min="15" max="100" value="${Math.round(st.fogIntensity*100)}" style="width:100%;"></label>` : ''}
         </div>
         ${st.fxFireReplica ? `
           <div style="display:flex;flex-direction:column;gap:5px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
@@ -5728,16 +5847,16 @@
           </div>
         ` : ''}
         ${st.fxEmbers ? `
-          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
-            <div style="display:flex;align-items:center;justify-content:space-between;font-size:9.5px;color:#cbd5e1;">
-              <span>Ember Count</span><strong>${st.emberCount}</strong>
+          <div style="display:flex;flex-direction:column;gap:12px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#AEABB8;">
+              <span>Ember count</span><strong class="ubg-num-pill">${st.emberCount}</strong>
             </div>
-            <input type="range" class="ubg-ember-count" min="10" max="120" value="${st.emberCount}" style="width:100%;accent-color:#8b5cf6;" />
+            <input type="range" class="ubg-ember-count" min="10" max="120" value="${st.emberCount}" style="width:100%;" />
             <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:9.5px;color:#cbd5e1;">Bottom Fire Glow</span>
-              <input type="checkbox" class="ubg-fire-glow-chk" ${st.bottomFireGlow ? 'checked' : ''} style="accent-color:#ef4444;cursor:pointer;" />
+              <span style="font-size:12px;font-weight:500;color:#AEABB8;">Bottom fire glow</span>
+              <input type="checkbox" class="ubg-fire-glow-chk ubg-uni-switch" ${st.bottomFireGlow ? 'checked' : ''} />
             </div>
-            ${window.tplBuildColorSwatchHtml('emberColor', 'Fire & Ember Color', st.emberColor)}
+            ${window.tplBuildColorSwatchHtml('emberColor', 'Fire & ember color', st.emberColor)}
           </div>
         ` : ''}
         ${st.fxClouds ? `
@@ -5770,15 +5889,14 @@
           </div>
         ` : ''}
         ${motionControls}
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding-top: 4px; border-top: 1px dashed rgba(255,255,255,0.08);">
-          <span style="font-size: 9px; color: #94a3b8;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom video (.mp4/.webm) or image'}</span>
-          <div style="display:flex;align-items:center;gap:4px;">
-            ${(hasCustomMedia && data.bgMediaType !== 'video') ? `<button type="button" class="ubg-anim-upload-fire" style="font-size:9px;font-weight:800;padding:4px 7px;border-radius:5px;border:1px solid ${st.bgAnimateFire ? '#f97316' : 'rgba(249,115,22,0.45)'};background:${st.bgAnimateFire ? 'rgba(249,115,22,0.28)' : 'rgba(15,23,42,0.75)'};color:${st.bgAnimateFire ? '#fff' : '#fdba74'};cursor:pointer;white-space:nowrap;">${st.bgAnimateFire ? 'Fire Anim: ON' : 'Animate as Fire'}</button>` : ''}
-            <label class="rm-editor-action rm-action-upload">
-              Upload backdrop
-              <input type="file" class="ubg-file-input" accept="video/*,image/*" />
-            </label>
-          </div>
+        <div style="display:flex;flex-direction:column;gap:8px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);">
+          ${(hasCustomMedia && data.bgMediaType !== 'video') ? `<button type="button" class="ubg-anim-upload-fire" style="height:34px;font-size:12px;font-weight:500;padding:0 12px;border-radius:8px;border:1px solid ${st.bgAnimateFire ? '#9863E5' : '#36333F'};background:${st.bgAnimateFire ? '#35234E' : '#1C1B23'};color:${st.bgAnimateFire ? '#E1CEFF' : '#EDEBF2'};cursor:pointer;">${st.bgAnimateFire ? 'Fire Anim: ON' : 'Animate as Fire'}</button>` : ''}
+          <label style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:16px 12px;border-radius:10px;border:1px solid #36333F;background:#1C1B23;cursor:pointer;text-align:center;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+            <span style="font-size:12.5px;font-weight:600;color:#EDEBF2;">${hasCustomMedia ? (data.bgMediaType === 'video' ? 'Custom Video BG Active' : 'Custom Image BG Active') : 'Upload custom backdrop'}</span>
+            <span style="font-size:11px;color:#AEABB8;">Image, MP4 or WebM</span>
+            <input type="file" class="ubg-file-input" accept="video/*,image/*" style="display:none;" />
+          </label>
         </div>
       </div>
     `;
@@ -5838,10 +5956,6 @@
   };
   window.tplWireUniversalBgControls = function(tplId, container) {
     if (!container) return;
-    for (const [selector,multiple] of [['.ubg-style-btn',false],['.ubg-fx-btn',true]]) {
-      const buttons = [...container.querySelectorAll(selector)];
-      window.tplMountVisualPicker(buttons[0]?.parentElement,buttons,{multiple,placeholder:'Choose a backdrop',animated:choice=>/fire|embers|dust|rain|fog|cloud|snow|stars|leaves|terrain|inferno|explosion/i.test(choice.dataset.bgFx||'')});
-    }
     const refreshHost = () => {
       if (tplId === 'tweet' && typeof window.tplMountTweetInspectorHost === 'function') {
         window.tplMountTweetInspectorHost(container.closest('.tw-inspector-host') || undefined);
@@ -5863,6 +5977,7 @@
       };
       field.onchange=()=>{
         window.tplSetContextualData(tplId,{[key]:field.type==='range'?field.valueAsNumber:field.value});
+        if (key === 'stageBackdropMotion') { refreshHost(); return; }
         refresh();
       };
       if(output){field.addEventListener('input',refresh);refresh();}
@@ -5874,20 +5989,33 @@
         const amount=container.querySelector('.ubg-stage-amount');
         const speed=container.querySelector('.ubg-stage-speed');
         const [x,y,scale]=window.tplBackdropPose({
-          stageBackdropMotion:select.value,stageBackdropAmount:amount.valueAsNumber,stageBackdropSpeed:speed.valueAsNumber
+          stageBackdropMotion:select?select.value:'Static',
+          stageBackdropAmount:amount?amount.valueAsNumber:0.16,
+          stageBackdropSpeed:speed?speed.valueAsNumber:1
         },progress*4);
-        ctx.fillStyle='#171924';
+        ctx.fillStyle='#14151E';
         ctx.fillRect(0,0,w,h);
+        ctx.strokeStyle='rgba(148,163,184,0.06)';
+        ctx.lineWidth=1;
+        for(let gx=20;gx<w;gx+=20){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,h);ctx.stroke();}
+        for(let gy=20;gy<h;gy+=20){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(w,gy);ctx.stroke();}
         ctx.translate(w/2+x*w,h/2+y*h);
         ctx.scale(scale,scale);
-        ctx.fillStyle='#434960';
-        ctx.fillRect(-w*.32,-h*.28,w*.64,h*.56);
-        ctx.strokeStyle='#a9aebe';
-        ctx.strokeRect(-w*.32,-h*.28,w*.64,h*.56);
-        ctx.fillStyle='#c2c6d4';
-        ctx.fillRect(-w*.17,-h*.13,w*.12,h*.12);
+        ctx.fillStyle='rgba(152,99,229,0.14)';
+        ctx.fillRect(-w*.26,-h*.32,w*.52,h*.64);
+        ctx.strokeStyle='rgba(174,171,184,0.35)';
+        ctx.strokeRect(-w*.26,-h*.32,w*.52,h*.64);
+        ctx.fillStyle='#C4B5FD';
+        ctx.fillRect(-w*.08,-h*.11,w*.16,h*.22);
         ctx.resetTransform();
       });
+      const mBtn = sample.querySelector('.rm-preset-play');
+      const curMot = container.querySelector('.ubg-stage-motion')?.value || 'Static';
+      if (mBtn) {
+        mBtn.innerHTML = curMot === 'Static'
+          ? '<span style="display:flex;align-items:center;gap:8px;color:#AEABB8;"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="3"/></svg><span>Static backdrop</span></span><span style="font-size:11px;color:#7C788A;">Static</span>'
+          : '<span style="display:flex;align-items:center;gap:8px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#B794F4" stroke="none"/></svg><span>Preview motion</span></span><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
+      }
     }
     container.querySelectorAll('.ubg-style-btn').forEach(btn => {
       btn.onclick = () => {
