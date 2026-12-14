@@ -3913,9 +3913,15 @@
     };
 
     const artwork = section(panes.content, 'Scene Artwork');
+    const modeControl = get('cprForegroundMode');
+    const current = window.tplGetContextualData(id)?.motionEffect || {};
+    if (modeControl) modeControl.value = cpr.foregroundMode(current);
+    control(artwork, 'cprForegroundMode');
+    const foregroundPreview = document.createElement('img');
+    foregroundPreview.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:6px 0 12px;';
+    artwork.append(foregroundPreview);
     const assets = Object.entries(cpr.media);
     const picker = document.createElement('select');
-    for (const [key, name] of assets) picker.add(new Option(name, key));
     const pickerRow = buildStandardizedControlDom({ el: picker, label: 'Layer asset', type: 'select' });
     const assetDetails = document.createElement('div');
     const showAsset = key => {
@@ -3949,7 +3955,25 @@
     };
     picker.addEventListener('change', () => showAsset(picker.value));
     artwork.append(pickerRow, assetDetails);
-    showAsset(assets[0][0]);
+    const applyForeground = () => {
+      const mode = modeControl?.value || cpr.foregroundMode(current);
+      const active = mode === 'Original cutout' ? ['inventor-desk']
+        : mode === 'Wide connected cutout' ? ['inventor-wide'] : ['inventor', 'chair', 'desk'];
+      foregroundPreview.src = cpr.foregroundPreview(mode);
+      foregroundPreview.alt = mode + ' workshop preview';
+      picker.replaceChildren();
+      const visible = assets.filter(([key]) => !['inventor-desk', 'inventor-wide', 'inventor', 'chair', 'desk'].includes(key) || active.includes(key));
+      const displayedPicker = pickerRow.querySelector('select');
+      displayedPicker.replaceChildren();
+      for (const [key, label] of visible) {
+        picker.add(new Option(label, key));
+        displayedPicker.add(new Option(label, key));
+      }
+      picker.value = displayedPicker.value = active[0];
+      showAsset(active[0]);
+    };
+    modeControl?.addEventListener('change', applyForeground);
+    applyForeground();
 
     const attachVisualPreview = (parent, selectKey, renderSvg) => {
       const box = document.createElement('div');

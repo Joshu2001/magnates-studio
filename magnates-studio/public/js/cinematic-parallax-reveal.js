@@ -3,6 +3,8 @@
   const root = '/assets/cinematic-parallax-reveal/';
   const media = {
     workshop: 'Workshop background',
+    'inventor-desk': 'Original connected cutout',
+    'inventor-wide': 'Wide connected cutout',
     'inventor': 'Seated inventor',
     'chair': 'Chair',
     'desk': 'Workbench and tools',
@@ -22,6 +24,15 @@
   );
   const matches = id => id === 'cinematic-parallax-reveal';
 
+  const foregroundModes = ['Separate layers', 'Original cutout', 'Wide connected cutout'];
+  const foregroundMode = c => foregroundModes.includes(c.cprForegroundMode)
+    ? c.cprForegroundMode
+    : c['cpr-inventor-desk'] ? 'Original cutout' : 'Separate layers';
+  const foregroundPreview = mode => root + ({
+    'Original cutout': 'preview-original.webp',
+    'Wide connected cutout': 'preview-wide.webp'
+  }[mode] || 'preview-layered.webp');
+
   const workshopLayers = [
     { key: 'desk', label: 'Workbench', x: 52, y: 77, height: 85, depth: .58, order: 20 },
     { key: 'inventor', label: 'Inventor', x: 40, y: 56, height: 81, depth: 1, order: 30 },
@@ -35,7 +46,11 @@
     { x: 96, y: 31, radius: 12, delay: .95, blur: 3, depth: .56, order: 5 },
     { x: 81, y: 13, radius: 5, delay: .75, blur: 3, depth: .4, order: 5 }
   ];
-  const layerFields = workshopLayers.flatMap(({ key, label, x, y, height, depth, order }) => [
+  const connectedLayers = [
+    { key: 'inventor-desk', label: 'Original cutout', x: 50, y: 54, height: 100, depth: 1, order: 30 },
+    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 55, height: 84, depth: 1, order: 30 }
+  ];
+  const layerFields = [...workshopLayers, ...connectedLayers].flatMap(({ key, label, x, y, height, depth, order }) => [
     [key+'X', label+' X', -50, 150, .5, x],
     [key+'Y', label+' Y', -50, 150, .5, y],
     [key+'Height', label+' height', 5, 150, .5, height],
@@ -55,6 +70,7 @@
 
   const fields = [
     ...Object.entries(media).map(([key, label]) => ['cpr-' + key, 'Replace ' + label, 'image', null, null, '']),
+    ['cprForegroundMode', 'Workshop foreground', foregroundModes],
     ...layerFields,
     ...clockFields,
     ['cprWhipTravel', 'Whip travel (% of frame)', 0, 180, 1, 108],
@@ -386,41 +402,35 @@
       const alpha = staticCamera ? reveal : phase(.75, 1.05);
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
-      for (const layer of workshopLayers) {
+      const mode = foregroundMode(c);
+      const wide = mode === 'Wide connected cutout';
+      const original = mode === 'Original cutout';
+      const foreground = wide ? [connectedLayers[1]] : original ? [connectedLayers[0]] : workshopLayers;
+      for (const layer of foreground) {
         const value = key => c['cprLayer-'+layer.key+key[0].toUpperCase()+key.slice(1)] ?? layer[key];
         stack.push({ order: value('order'), draw: () => {
           const image = images[layer.key];
           if (!image?.naturalWidth) return;
           const depth = value('depth') * (c.cprSubjectDepth ?? 1);
-          const approach = camMode === 'Direct Optical Push-In'
+          const approach = wide ? mix(1.035, 1, pullProg) : camMode === 'Direct Optical Push-In'
             ? mix(.96, 1.18, pullProg) : mix(1, zoom, depth);
           const height = h * value('height') / 100 * framing * approach;
-          const width = height * image.naturalWidth / image.naturalHeight;
+          const fit = original
+            ? Math.max(h, w * image.naturalHeight / image.naturalWidth) * value('height') / 100 * framing * approach
+            : height;
+          const width = fit * image.naturalWidth / image.naturalHeight;
           const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.08, -.06, pullProg) : -.14*(1-settle);
-          const x = w * (value('x')/100 + enterX*depth);
+          const x = w * (value('x')/100 + (wide ? 0 : enterX*depth));
           const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04;
-          const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.82, 1, depth), -.04);
+          const y = h * (value('y')/100 + (wide ? 0 : yOffset*depth)) + fall(mix(.82, 1, depth), -.04);
           ctx.save();
-          ctx.globalAlpha = alpha * value('opacity');
+          ctx.globalAlpha = (wide ? reveal : alpha) * value('opacity');
           ctx.filter = `brightness(${value('brightness')}%) contrast(${sceneCon}%) blur(${value('blur')*h/720}px)`;
-          ctx.drawImage(image, x-width/2, y-height/2, width, height);
+          ctx.drawImage(image, x-width/2, y-fit/2, width, fit);
           ctx.restore();
         }});
       }
 
-      // Preserve artwork overrides in projects made with the single cutout.
-      if (c['cpr-inventor-desk'] && !workshopLayers.some(layer => c['cpr-'+layer.key])) {
-        const image = loadImage(c['cpr-inventor-desk']);
-        stack.splice(stack.length-workshopLayers.length, workshopLayers.length, {order: 30, draw: () => {
-          if (!image?.naturalWidth) return;
-          const height = h * framing * zoom;
-          const width = height * image.naturalWidth / image.naturalHeight;
-          ctx.save();
-          ctx.globalAlpha = alpha;
-          ctx.drawImage(image, (w-width)/2, (h-height)/2+h*(1-rise)+fall(1), width, height);
-          ctx.restore();
-        }});
-      }
       stack.sort((a, b) => a.order-b.order).forEach(layer => layer.draw());
 
       ctx.restore();
@@ -706,5 +716,5 @@
     return { kind: 'mountain' };
   }
 
-  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches };
+  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview };
 })();
