@@ -4,7 +4,8 @@
   const media = {
     workshop: 'Workshop background',
     'inventor-desk': 'Original connected cutout',
-    'inventor-wide': 'Wide connected cutout',
+    'inventor-wide': 'Connected cutout · reference framing',
+    'inventor-wide-first': 'Connected cutout · wider view',
     'inventor': 'Seated inventor',
     'chair': 'Chair',
     'desk': 'Workbench and tools',
@@ -24,14 +25,15 @@
   );
   const matches = id => id === 'cinematic-parallax-reveal';
 
-  const foregroundModes = ['Separate layers', 'Original cutout', 'Wide connected cutout'];
+  const foregroundModes = ['Separate layers', 'Original cutout', 'Wide connected cutout', 'Wider connected cutout'];
   const foregroundMode = c => foregroundModes.includes(c.cprForegroundMode)
     ? c.cprForegroundMode
     : c['cpr-inventor-desk'] ? 'Original cutout' : 'Separate layers';
   const foregroundPreview = mode => root + ({
-    'Original cutout': 'preview-original.webp',
-    'Wide connected cutout': 'preview-wide.webp?v=2'
-  }[mode] || 'preview-layered.webp');
+    'Original cutout': 'preview-original.webp?v=2',
+    'Wide connected cutout': 'preview-wide.webp?v=3',
+    'Wider connected cutout': 'preview-wide-first.webp'
+  }[mode] || 'preview-layered.webp?v=2');
 
   const workshopLayers = [
     { key: 'desk', label: 'Workbench', x: 52, y: 77, height: 85, depth: .58, order: 20 },
@@ -48,8 +50,13 @@
   ];
   const connectedLayers = [
     { key: 'inventor-desk', label: 'Original cutout', x: 50, y: 54, height: 100, depth: 1, order: 30 },
-    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, depth: 1, order: 30 }
+    { key: 'inventor-wide', label: 'Wide cutout', x: 50, y: 59, height: 86, depth: 1, order: 30 },
+    { key: 'inventor-wide-first', label: 'Wider cutout', x: 50, y: 55, height: 84, depth: 1, order: 30 }
   ];
+  const foregroundLayers = mode => {
+    const index = foregroundModes.indexOf(mode) - 1;
+    return index < 0 ? workshopLayers : [connectedLayers[index]];
+  };
   const layerFields = [...workshopLayers, ...connectedLayers].flatMap(({ key, label, x, y, height, depth, order }) => [
     [key+'X', label+' X', -50, 150, .5, x],
     [key+'Y', label+' Y', -50, 150, .5, y],
@@ -98,6 +105,10 @@
     ['cprBgBlur', 'Workshop depth blur', 0, 10, .25, 3.25],
     ['cprFogColor', 'Workshop fog color', '#d89e5c'],
     ['cprFog', 'Workshop fog intensity', 0, 1.5, .02, .72],
+    ['cprWorkshopGrade', 'Workshop shadow grade', 0, 1, .02, .30],
+    ['cprWorkshopGradeColor', 'Workshop shadow tint', '#100c10'],
+    ['cprVignetteColor', 'Vignette tint', '#070505'],
+    ['cprVignetteSize', 'Vignette clear center (%)', 5, 55, 1, 25],
     ['cprRightShadow', 'Right-side shadow fog', 0, 1.5, .02, .92],
     ['cprSubjectStartY', 'Subject start Y', -20, 120, 1, 96],
     ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 4],
@@ -146,12 +157,8 @@
   };
   const mix = (a, b, p) => a + (b - a) * p;
   const parseHex = (hex, fb = [22, 18, 13]) => {
-    if (typeof hex !== 'string' || !hex.startsWith('#') || hex.length < 7) return fb;
-    return [
-      parseInt(hex.slice(1, 3), 16) || fb[0],
-      parseInt(hex.slice(3, 5), 16) || fb[1],
-      parseInt(hex.slice(5, 7), 16) || fb[2]
-    ];
+    if (typeof hex !== 'string' || !/^#[0-9a-f]{6}$/i.test(hex)) return fb;
+    return [1, 3, 5].map(offset => parseInt(hex.slice(offset, offset + 2), 16));
   };
 
   // Cache radially-feathered fire sprite so rotated fireballs never show a rectangular image border!
@@ -403,16 +410,15 @@
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
       const mode = foregroundMode(c);
-      const wide = mode === 'Wide connected cutout';
       const original = mode === 'Original cutout';
-      const foreground = wide ? [connectedLayers[1]] : original ? [connectedLayers[0]] : workshopLayers;
+      const foreground = foregroundLayers(mode);
       for (const layer of foreground) {
         const value = key => c['cprLayer-'+layer.key+key[0].toUpperCase()+key.slice(1)] ?? layer[key];
         stack.push({ order: value('order'), draw: () => {
           const image = images[layer.key];
           if (!image?.naturalWidth) return;
           const depth = value('depth') * (c.cprSubjectDepth ?? 1);
-          const approach = wide ? mix(1.035, 1, pullProg) : camMode === 'Direct Optical Push-In'
+          const approach = camMode === 'Direct Optical Push-In'
             ? mix(.96, 1.18, pullProg) : mix(1, zoom, depth);
           const height = h * value('height') / 100 * framing * approach;
           const fit = original
@@ -420,11 +426,11 @@
             : height;
           const width = fit * image.naturalWidth / image.naturalHeight;
           const enterX = camMode === 'Cinematic Lateral Drift' ? mix(.08, -.06, pullProg) : -.14*(1-settle);
-          const x = w * (value('x')/100 + (wide ? 0 : enterX*depth));
+          const x = w * (value('x')/100 + enterX*depth);
           const yOffset = mix((c.cprSubjectStartY ?? 96)/100, (c.cprSubjectEndY ?? 4)/100, rise) - .04;
-          const y = h * (value('y')/100 + (wide ? 0 : yOffset*depth)) + fall(mix(.82, 1, depth), -.04);
+          const y = h * (value('y')/100 + yOffset*depth) + fall(mix(.82, 1, depth), -.04);
           ctx.save();
-          ctx.globalAlpha = (wide ? reveal : alpha) * value('opacity');
+          ctx.globalAlpha = alpha * value('opacity');
           ctx.filter = `brightness(${value('brightness')}%) contrast(${sceneCon}%) blur(${value('blur')*h/720}px)`;
           ctx.drawImage(image, x-width/2, y-fit/2, width, fit);
           ctx.restore();
@@ -432,6 +438,17 @@
       }
 
       stack.sort((a, b) => a.order-b.order).forEach(layer => layer.draw());
+
+      const grade = (c.cprWorkshopGrade ?? .30) * reveal;
+      if (grade > .01) {
+        const [r, g, b] = parseHex(c.cprWorkshopGradeColor || '#100c10');
+        const shade = ctx.createLinearGradient(0, 0, 0, h);
+        shade.addColorStop(0, `rgba(${r},${g},${b},${grade * .45})`);
+        shade.addColorStop(.48, `rgba(${r},${g},${b},0)`);
+        shade.addColorStop(1, `rgba(${r},${g},${b},${grade})`);
+        ctx.fillStyle = shade;
+        ctx.fillRect(0, 0, w, h);
+      }
 
       ctx.restore();
     }
@@ -605,9 +622,11 @@
 
     const vig = c.cprVignette ?? 0.60;
     if (vig > 0.01) {
-      const vg = ctx.createRadialGradient(w * 0.5, h * 0.5, h * 0.25, w * 0.5, h * 0.5, w * 0.65);
-      vg.addColorStop(0, `rgba(${dkR},${dkG},${dkB},0)`);
-      vg.addColorStop(1, `rgba(${dkR},${dkG},${dkB},${clamp(vig * 0.85).toFixed(3)})`);
+      const [vR, vG, vB] = parseHex(c.cprVignetteColor || c.cprDarkColor || '#070505');
+      const radius = Math.min(h * (c.cprVignetteSize ?? 25) / 100, w * .60);
+      const vg = ctx.createRadialGradient(w * .5, h * .5, radius, w * .5, h * .5, w * .65);
+      vg.addColorStop(0, `rgba(${vR},${vG},${vB},0)`);
+      vg.addColorStop(1, `rgba(${vR},${vG},${vB},${clamp(vig * 0.85).toFixed(3)})`);
       ctx.fillStyle = vg;
       ctx.fillRect(0, 0, w, h);
     }
@@ -716,5 +735,5 @@
     return { kind: 'mountain' };
   }
 
-  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview };
+  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview, foregroundLayers };
 })();

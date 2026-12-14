@@ -3957,12 +3957,11 @@
     artwork.append(pickerRow, assetDetails);
     const applyForeground = () => {
       const mode = modeControl?.value || cpr.foregroundMode(current);
-      const active = mode === 'Original cutout' ? ['inventor-desk']
-        : mode === 'Wide connected cutout' ? ['inventor-wide'] : ['inventor', 'chair', 'desk'];
+      const active = cpr.foregroundLayers(mode).map(layer => layer.key);
       foregroundPreview.src = cpr.foregroundPreview(mode);
       foregroundPreview.alt = mode + ' workshop preview';
       picker.replaceChildren();
-      const visible = assets.filter(([key]) => !['inventor-desk', 'inventor-wide', 'inventor', 'chair', 'desk'].includes(key) || active.includes(key));
+      const visible = assets.filter(([key]) => !['inventor-desk', 'inventor-wide', 'inventor-wide-first', 'inventor', 'chair', 'desk'].includes(key) || active.includes(key));
       const displayedPicker = pickerRow.querySelector('select');
       displayedPicker.replaceChildren();
       for (const [key, label] of visible) {
@@ -4137,10 +4136,17 @@
     control(lookDark, 'cprDarkColor');
     control(lookDark, 'cprDarkIntensity', '×');
     control(lookDark, 'cprSceneContrast', '×');
-    control(lookDark, 'cprFogColor');
+    control(lookDark, 'cprWorkshopGrade', '');
     control(lookDark, 'cprFog', '');
-    control(lookDark, 'cprRightShadow', '');
     control(lookDark, 'cprVignette', '');
+    const lightingDetails = document.createElement('details');
+    const lightingSummary = document.createElement('summary');
+    lightingSummary.textContent = 'Fine-tune shadows, haze and vignette';
+    lightingDetails.append(lightingSummary);
+    for (const key of ['cprWorkshopGradeColor', 'cprFogColor', 'cprRightShadow', 'cprVignetteColor', 'cprVignetteSize']) {
+      control(lightingDetails, key);
+    }
+    lookDark.append(lightingDetails);
 
     const lookTrans = section(panes.look, 'Transition & Mountain Tone');
     control(lookTrans, 'cprMatteColor');
