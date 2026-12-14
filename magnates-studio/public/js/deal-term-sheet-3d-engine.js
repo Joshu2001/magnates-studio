@@ -1786,60 +1786,129 @@
       (P.layout === 'news' ? sel('ts-cols', 'Body columns', [[1, '1 column'], [2, '2 columns'], [3, '3 columns']], d.columns) + chk('ts-photo', 'Halftone photo block', d.photoBlock) : '') +
       sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock), false);
 
-    // ---- key terms
-    const terms = sec('Key Terms (own highlight each)', '#edc580',
+    // ---- key terms (compact accordion list)
+    const LIST_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>';
+    const HL_SWATCHES = ['#FACC15', '#4ADE80', '#38BDF8', '#F43F5E', '#9863E5'];
+    const TRASH_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
+    const expandedTermIdx = typeof window._tsExpandedTermIdx === 'number' ? window._tsExpandedTermIdx : 0;
+    const terms = sec('Key terms <span style="font-size:11.5px;font-weight:500;color:#AEABB8;margin-left:4px;">' + d.dealTerms.length + ' terms</span>', LIST_ICON,
       field('ts-terms-heading', 'Section heading', d.termsHeading) +
-      '<div id="ts-terms-list" style="display:flex;flex-direction:column;gap:6px;">' + d.dealTerms.map(function (t, i) {
-        return '<div class="ts-term" data-i="' + i + '" style="background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-left:3px solid ' + (t.color || '#facc15') + ';border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;">' +
-          '<div style="display:flex;align-items:center;justify-content:space-between;"><label style="display:flex;align-items:center;gap:5px;font-size:9.5px;color:#e2e8f0;cursor:pointer;"><input type="checkbox" class="ts-t-hl" ' + (t.highlighted ? 'checked' : '') + ' style="accent-color:' + (t.color || '#facc15') + ';"/>Highlight</label>' +
-          '<span style="display:flex;align-items:center;gap:6px;"><input type="color" class="ts-t-col" value="' + (t.color || '#facc15') + '" style="width:22px;height:16px;border:none;background:transparent;cursor:pointer;"/><button type="button" class="ts-t-del" style="background:none;border:none;color:#f87171;font-weight:800;cursor:pointer;">\u2715</button></span></div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1.6fr;gap:5px;"><input type="text" class="ts-t-label" value="' + esc(t.label) + '" style="' + IN + '"/><input type="text" class="ts-t-val" value="' + esc(t.value) + '" style="' + IN + '"/></div></div>';
-      }).join('') + '</div><button type="button" id="ts-term-add" style="' + BTN + '">+ Add term</button>');
+      '<div id="ts-terms-list" style="display:flex;flex-direction:column;gap:0;">' + d.dealTerms.map(function (t, i) {
+        const isOpen = expandedTermIdx === i;
+        const col = t.color || '#FACC15';
+        const hlOn = !!t.highlighted;
+        return '<details class="ts-term" data-i="' + i + '" ' + (isOpen ? 'open' : '') + ' style="border-top:1px solid rgba(255,255,255,0.06);padding:10px 0;' + (isOpen ? 'background:#16151D;border-radius:10px;padding:12px;margin:4px 0;border:1px solid rgba(255,255,255,0.06);' : '') + '">' +
+          '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
+          '<span style="display:flex;flex-direction:column;gap:2px;min-width:0;">' +
+          '<span style="font-size:12.5px;font-weight:600;color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(String(t.label || '').replace(/:$/, '')) + '</span>' +
+          '<span style="font-size:11.5px;color:#AEABB8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(t.value) + '</span>' +
+          '</span>' +
+          '<span style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+          '<span style="width:14px;height:14px;border-radius:4px;background:' + col + ';display:inline-block;"></span>' +
+          '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="' + (hlOn ? '#B794F4' : '#6E6B7B') + '" stroke-width="1.8"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>' +
+          CHEV_16 + '</span></summary>' +
+          '<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">' +
+          '<div style="display:flex;flex-direction:column;gap:6px;"><span style="' + LB + '">Term label</span><input type="text" class="ts-t-label" value="' + esc(t.label) + '" style="' + IN + '"/></div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;"><span style="' + LB + '">Value</span><input type="text" class="ts-t-val" value="' + esc(t.value) + '" style="' + IN + '"/></div>' +
+          '<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:#AEABB8;cursor:pointer;"><span>Highlight</span><input type="checkbox" class="ts-t-hl ts-uni-switch" ' + (hlOn ? 'checked' : '') + '/></label>' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="' + LB + '">Highlight color</span>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+          HL_SWATCHES.map(function (sw) {
+            const act = col.toLowerCase() === sw.toLowerCase();
+            return '<button type="button" class="ts-t-swatch" data-col="' + sw + '" style="width:22px;height:22px;border-radius:6px;border:1.5px solid ' + (act ? '#FFFFFF' : 'transparent') + ';background:' + sw + ';cursor:pointer;display:flex;align-items:center;justify-content:center;color:#111116;font-size:11px;font-weight:800;">' + (act ? '\u2713' : '') + '</button>';
+          }).join('') +
+          '<input type="color" class="ts-t-col" value="' + col + '" title="Custom color" style="width:22px;height:22px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;padding:0;"/>' +
+          '</div></div>' +
+          (d.dealTerms.length > 1 ? '<button type="button" class="ts-t-del" style="background:none;border:none;color:#F87171;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 0;">' + TRASH_ICON + '<span>Remove term</span></button>' : '') +
+          '</div></details>';
+      }).join('') + '</div><button type="button" id="ts-term-add" style="' + BTN + 'width:100%;">+ Add term</button>');
 
-    // ---- phrase highlights
-    const hl = sec('Phrase Highlights (any text, any colour)', '#4ade80',
-      '<span style="font-size:8.5px;color:#94a3b8;">Type any phrase from the document. Every match is highlighted. Styles: marker, underline, redact bar.</span>' +
-      '<div id="ts-hl-list" style="display:flex;flex-direction:column;gap:6px;">' + d.highlights.map(function (h, i) {
-        return '<div class="ts-hl" data-i="' + i + '" style="background:rgba(15,23,42,0.65);border:1px solid rgba(255,255,255,0.08);border-left:3px solid ' + (h.color || '#facc15') + ';border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;">' +
-          '<div style="display:flex;align-items:center;gap:6px;"><input type="checkbox" class="ts-h-on" ' + (h.enabled !== false ? 'checked' : '') + '/>' +
-          '<input type="text" class="ts-h-text" value="' + esc(h.text) + '" placeholder="phrase to highlight..." style="' + IN + '"/>' +
-          '<button type="button" class="ts-h-del" style="background:none;border:none;color:#f87171;font-weight:800;cursor:pointer;">\u2715</button></div>' +
-          '<div style="display:flex;gap:6px;align-items:center;"><select class="ts-h-style" style="' + IN + '"><option value="marker" ' + (h.style === 'marker' || !h.style ? 'selected' : '') + '>Marker</option><option value="underline" ' + (h.style === 'underline' ? 'selected' : '') + '>Underline</option><option value="redact" ' + (h.style === 'redact' ? 'selected' : '') + '>Redact bar</option></select>' +
-          '<input type="color" class="ts-h-col" value="' + (h.color || '#facc15') + '" style="width:26px;height:18px;border:none;background:transparent;cursor:pointer;"/></div></div>';
-      }).join('') + '</div><button type="button" id="ts-hl-add" style="' + BTN + '">+ Add highlight</button>');
+    // ---- phrase highlights (empty state + visual Marker / Underline / Redact cards)
+    const hlBody = d.highlights.length === 0
+      ? '<div style="background:#16151D;border:1px solid rgba(255,255,255,0.06);border-radius:10px;padding:22px 16px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;">' +
+        '<div style="width:36px;height:36px;border-radius:10px;background:#241D35;display:flex;align-items:center;justify-content:center;color:#B794F4;">' + PEN_ICON + '</div>' +
+        '<div style="font-size:13px;font-weight:600;color:#EDEBF2;">Emphasize important text</div>' +
+        '<div style="font-size:11.5px;color:#AEABB8;line-height:1.4;">Highlight matching phrases anywhere in the document.</div>' +
+        '<button type="button" id="ts-hl-add" style="height:34px;padding:0 16px;border-radius:8px;border:1px solid #9863E5;background:#35234E;color:#E1CEFF;font-size:12px;font-weight:500;cursor:pointer;margin-top:4px;">+ Add highlight</button>' +
+        '</div>'
+      : '<div id="ts-hl-list" style="display:flex;flex-direction:column;gap:14px;">' + d.highlights.map(function (h, i) {
+          const hStyle = h.style || 'marker';
+          const hCol = h.color || '#FFCE16';
+          const styleCards = [
+            ['marker', 'Marker', '<span style="background:' + hCol + ';color:#111116;font-weight:700;font-size:13px;padding:3px 10px;border-radius:4px;">Abc</span>'],
+            ['underline', 'Underline', '<span style="color:#EDEBF2;font-weight:600;font-size:13px;border-bottom:2.5px solid ' + hCol + ';padding-bottom:2px;">Abc</span>'],
+            ['redact', 'Redact', '<span style="width:42px;height:18px;border-radius:3px;background:#7C788A;display:inline-block;"></span>']
+          ];
+          return '<div class="ts-hl" data-i="' + i + '" style="display:flex;flex-direction:column;gap:12px;' + (i > 0 ? 'border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;' : '') + '">' +
+            '<div style="display:flex;flex-direction:column;gap:8px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="' + LB + '">Phrase</span>' +
+            '<div style="display:flex;align-items:center;gap:8px;"><input type="checkbox" class="ts-h-on ts-uni-switch" ' + (h.enabled !== false ? 'checked' : '') + '/>' +
+            '<button type="button" class="ts-h-del" title="Remove highlight" style="background:none;border:none;color:#F87171;cursor:pointer;padding:2px;">' + TRASH_ICON + '</button></div></div>' +
+            '<input type="text" class="ts-h-text" value="' + esc(h.text) + '" placeholder="Series A financing" style="' + IN + '"/></div>' +
+            '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">Highlight style</span>' +
+            '<select class="ts-h-style" style="display:none;"><option value="marker" ' + (hStyle === 'marker' ? 'selected' : '') + '>Marker</option><option value="underline" ' + (hStyle === 'underline' ? 'selected' : '') + '>Underline</option><option value="redact" ' + (hStyle === 'redact' ? 'selected' : '') + '>Redact</option></select>' +
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
+            styleCards.map(function (sc) {
+              const act = hStyle === sc[0];
+              return '<button type="button" class="ts-h-style-card" data-style="' + sc[0] + '" style="padding:10px 6px;border-radius:8px;border:1px solid ' + (act ? '#9863E5' : '#36333F') + ';background:' + (act ? '#35234E' : '#1C1B23') + ';color:' + (act ? '#E1CEFF' : '#AEABB8') + ';cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:8px;">' +
+                '<span style="height:26px;display:flex;align-items:center;justify-content:center;">' + sc[2] + '</span>' +
+                '<span style="font-size:11px;font-weight:500;">' + sc[1] + '</span></button>';
+            }).join('') + '</div></div>' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">Color</span>' +
+            '<label style="display:flex;align-items:center;gap:8px;cursor:pointer;"><input type="color" class="ts-h-col" value="' + hCol + '" style="width:20px;height:20px;border:1px solid #36333F;border-radius:5px;background:#1C1B23;cursor:pointer;padding:0;"/><span style="font-size:12px;font-weight:500;color:#EDEBF2;font-family:monospace;">' + hCol.toUpperCase() + '</span></label></div>' +
+            '</div>';
+        }).join('') + '</div><button type="button" id="ts-hl-add" style="background:none;border:none;border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;color:#B794F4;font-size:12px;font-weight:500;cursor:pointer;width:100%;text-align:center;">+ Add highlight</button>';
 
-    // ---- signature layer
-    const sigModes = [['preset', 'Preset'], ['draw', 'Draw'], ['upload', 'Upload'], ['typed', 'Typed']];
+    const hl = sec('Phrase highlights' + (d.highlights.length ? ' <span style="font-size:11.5px;font-weight:500;color:#AEABB8;margin-left:4px;">' + d.highlights.length + '</span>' : ''), PEN_ICON, hlBody);
+
+    // ---- signature (source segmented bar + live cursive preview + progressive disclosure)
+    const SIG_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 20h20"/><path d="m4 16 4-10 4 6 4-4 4 8"/></svg>';
+    const sigModes = [
+      ['preset', 'Preset', '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>'],
+      ['draw', 'Draw', '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/></svg>'],
+      ['upload', 'Upload', '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>'],
+      ['typed', 'Typed', '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>']
+    ];
     const sigBody =
-      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">' + sigModes.map(function (m) {
+      '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">Signature source</span>' +
+      '<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">' + sigModes.map(function (m) {
         const on = d.sigMode === m[0];
-        return '<button type="button" class="ts-sig-mode" data-m="' + m[0] + '" style="' + BTN + (on ? 'background:rgba(168,85,247,0.4);color:#fff;' : '') + '">' + m[1] + '</button>';
-      }).join('') + '</div>' +
-      (d.sigMode === 'preset' ? sel('ts-sigpreset', 'Cursive style', [['quill', 'Executive Quill'], ['loop', 'Modern CEO Loop'], ['flourish', 'Rapid Flourish'], ['initials', 'Initials + Strike']], d.sigPreset) : '') +
-      (d.sigMode === 'draw' ? '<canvas id="ts-sig-pad" width="600" height="200" style="width:100%;height:90px;background:#f5f0e1;border-radius:6px;touch-action:none;cursor:crosshair;"></canvas>' +
-        '<div style="display:flex;gap:6px;"><button type="button" id="ts-sig-clear" style="' + BTN + 'flex:1;">Clear pad</button><span style="font-size:8.5px;color:#94a3b8;align-self:center;">Sign above with mouse / pen</span></div>' : '') +
-      (d.sigMode === 'upload' ? '<label style="' + BTN + 'text-align:center;">Upload signature PNG, GIF or WebP<input type="file" id="ts-sig-file" accept="image/*" style="display:none;"/></label>' +
-        chk('ts-sig-ko', 'Remove white background on upload', true) + (d.sigImage ? '<span style="font-size:8.5px;color:#4ade80;">Signature image loaded</span>' : '<span style="font-size:8.5px;color:#94a3b8;">No image yet - choose the direction of the ink reveal.</span>') : '') +
+        return '<button type="button" class="ts-sig-mode" data-m="' + m[0] + '" style="min-height:52px;padding:6px 4px;border-radius:8px;border:1px solid ' + (on ? '#9863E5' : 'transparent') + ';background:' + (on ? '#35234E' : 'transparent') + ';color:' + (on ? '#E1CEFF' : '#AEABB8') + ';font-size:11.5px;font-weight:500;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;">' + m[2] + '<span>' + m[1] + '</span></button>';
+      }).join('') + '</div></div>' +
+      (d.sigMode === 'preset'
+        ? sel('ts-sigpreset', 'Signature style', [['quill', 'Executive Quill'], ['loop', 'Modern CEO Loop'], ['flourish', 'Rapid Flourish'], ['initials', 'Initials + Strike']], d.sigPreset) +
+          '<div id="ts-sig-preview-card" style="border:1px solid #36333F;border-radius:10px;overflow:hidden;background:#EAE5DA;">' +
+          '<canvas id="ts-sig-sample-canvas" width="320" height="96" style="width:100%;height:96px;display:block;"></canvas>' +
+          '<button type="button" id="ts-sig-preview-play" style="width:100%;height:34px;padding:0 12px;border:none;border-top:1px solid rgba(255,255,255,0.06);background:#16151D;color:#EDEBF2;font-size:12px;font-weight:500;display:flex;align-items:center;justify-content:space-between;cursor:pointer;">' +
+          '<span style="display:flex;align-items:center;gap:8px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#B794F4" stroke="none"/></svg><span>Preview signature</span></span>' +
+          RESET_ICON + '</button></div>'
+        : '') +
+      (d.sigMode === 'draw' ? '<canvas id="ts-sig-pad" width="600" height="200" style="width:100%;height:96px;background:#EAE5DA;border-radius:8px;touch-action:none;cursor:crosshair;"></canvas>' +
+        '<div style="display:flex;gap:8px;align-items:center;"><button type="button" id="ts-sig-clear" style="' + BTN + 'flex:1;">Clear pad</button><span style="font-size:11px;color:#AEABB8;">Sign above</span></div>' : '') +
+      (d.sigMode === 'upload' ? '<label style="' + BTN + 'width:100%;"><input type="file" id="ts-sig-file" accept="image/*" style="display:none;"/>Upload signature PNG, GIF or WebP</label>' +
+        chk('ts-sig-ko', 'Remove white background on upload', true) + (d.sigImage ? '<span style="font-size:11px;color:#4ade80;">Signature image loaded</span>' : '<span style="font-size:11px;color:#AEABB8;">Choose reveal direction below.</span>') +
+        sel('ts-sig-animation','Uploaded animation',[['reveal','Directional reveal'],['source','Play uploaded frames']],d.sigAnimation) : '') +
       (d.sigMode === 'typed' ? field('ts-sigtyped', 'Typed signature text', d.sigTyped) : '') +
+      '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:16px;display:flex;flex-direction:column;gap:14px;">' +
+      '<span style="font-size:13px;font-weight:600;color:#EDEBF2;">Signature animation</span>' +
       sel('ts-sig-dir','Reveal direction',[['lr','Left to right'],['rl','Right to left'],['tb','Top to bottom'],['bt','Bottom to top']],d.sigDirection) +
       sel('ts-sig-timing','Stroke timing',[['recorded','Recorded hand motion'],['uniform','Uniform reveal']],d.sigTiming) +
-      sel('ts-sig-animation','Uploaded animation',[['reveal','Directional reveal'],['source','Play uploaded frames']],d.sigAnimation) +
       chk('ts-sigshow', 'Show signature layer', d.sigShow !== false) + chk('ts-sigline', 'Show signature rule', d.sigLine !== false) +
       color('ts-sigcol', 'Ink colour', d.sigColor) +
-      range('ts-sigx', 'POSITION X', 0, 0.8, 0.01, d.sigX, '') + range('ts-sigy', 'POSITION Y', 0.3, 0.97, 0.01, d.sigY, '') +
-      range('ts-sigscale', 'SCALE', 0.4, 2, 0.05, d.sigScale, 'x') + range('ts-sigrot', 'ROTATION', -25, 25, 1, d.sigRotation, '\u00b0') +
-      range('ts-sigstart', 'START (% of clip)', 5, 80, 1, d.sigStart, '%') + range('ts-sigspan', 'WRITING TIME (% of clip)', 5, 50, 1, d.sigSpan, '%') +
-      field('ts-signee', 'Signee name (caption)', d.signeeName) + field('ts-signee-title', 'Signee title', d.signeeTitle) + field('ts-siglabel', 'Caption label', d.signatureLabel);
-    const sig = sec('Signature Layer', '#60a5fa', sigBody);
+      range('ts-sigx', 'Position X', 0, 0.8, 0.01, d.sigX, '') + range('ts-sigy', 'Position Y', 0.3, 0.97, 0.01, d.sigY, '') +
+      range('ts-sigscale', 'Scale', 0.4, 2, 0.05, d.sigScale, '\u00d7') + range('ts-sigrot', 'Rotation', -25, 25, 1, d.sigRotation, '\u00b0') +
+      range('ts-sigstart', 'Start (% of clip)', 5, 80, 1, d.sigStart, '%') + range('ts-sigspan', 'Writing time (% of clip)', 5, 50, 1, d.sigSpan, '%') +
+      field('ts-signee', 'Signee name', d.signeeName) + field('ts-signee-title', 'Signee title', d.signeeTitle) + field('ts-siglabel', 'Caption label', d.signatureLabel) +
+      '</div>';
+    const sig = sec('Signature', SIG_ICON, sigBody);
 
     // ---- stamps
     const stamp = function (n) {
-      return '<div style="background:rgba(15,23,42,0.6);border:1px solid rgba(239,68,68,0.25);border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:5px;">' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;">' + chk('ts-st' + n + '-on', 'Stamp ' + n, d['showStamp' + n] !== false) + '<input type="color" id="ts-st' + n + '-col" value="' + d['stamp' + n + 'Color'] + '" style="width:24px;height:16px;border:none;background:transparent;cursor:pointer;"/></div>' +
-        field('ts-st' + n + '-text', 'Text', d['stamp' + n + 'Text']) + range('ts-st' + n + '-ang', 'ANGLE', -45, 45, 1, d['stamp' + n + 'Angle'], '\u00b0') +
+      return '<div style="background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' + chk('ts-st' + n + '-on', 'Stamp ' + n, d['showStamp' + n] !== false) + '<input type="color" id="ts-st' + n + '-col" value="' + d['stamp' + n + 'Color'] + '" style="width:24px;height:20px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"/></div>' +
+        field('ts-st' + n + '-text', 'Text', d['stamp' + n + 'Text']) + range('ts-st' + n + '-ang', 'Angle', -45, 45, 1, d['stamp' + n + 'Angle'], '\u00b0') +
         range('ts-st' + n + '-x', 'X', 0.1, 0.95, 0.01, d['stamp' + n + 'X'], '') + range('ts-st' + n + '-y', 'Y', 0.1, 0.95, 0.01, d['stamp' + n + 'Y'], '') + '</div>';
     };
-    const stamps = sec('Rubber Stamps', '#ef4444', stamp(1) + stamp(2), false);
+    const stamps = sec('Rubber stamps', DOC_ICON, stamp(1) + stamp(2), false);
 
     container.innerHTML =
       '<div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display:flex;flex-direction:column;gap:0;padding:0;">' +
@@ -2132,31 +2201,98 @@
     const readTerms = function () { return normalizeConfig(window.tplGetContextualData(tplId)).dealTerms.map(function (t) { return Object.assign({}, t); }); };
     container.querySelectorAll('.ts-term').forEach(function (card) {
       const i = +card.dataset.i;
+      card.addEventListener('toggle', function () {
+        if (card.open) {
+          window._tsExpandedTermIdx = i;
+          container.querySelectorAll('.ts-term').forEach(function (other) {
+            if (other !== card && other.open) other.open = false;
+          });
+        }
+      });
       const upd = function (patch, rr) { const a = readTerms(); if (a[i]) { Object.assign(a[i], patch); updateData({ dealTerms: a }, rr); } };
-      card.querySelector('.ts-t-hl').addEventListener('change', function (e) { upd({ highlighted: e.target.checked }); });
-      card.querySelector('.ts-t-col').addEventListener('input', function (e) { upd({ color: e.target.value }); });
-      card.querySelector('.ts-t-label').addEventListener('input', function (e) { upd({ label: e.target.value }); });
-      card.querySelector('.ts-t-val').addEventListener('input', function (e) { upd({ value: e.target.value }); });
-      card.querySelector('.ts-t-del').addEventListener('click', function () { const a = readTerms(); a.splice(i, 1); updateData({ dealTerms: a }, true); });
+      card.querySelector('.ts-t-hl')?.addEventListener('change', function (e) { upd({ highlighted: e.target.checked }, true); });
+      card.querySelector('.ts-t-col')?.addEventListener('input', function (e) { upd({ color: e.target.value }, true); });
+      card.querySelectorAll('.ts-t-swatch').forEach(function (sw) {
+        sw.addEventListener('click', function () { upd({ color: sw.dataset.col }, true); });
+      });
+      card.querySelector('.ts-t-label')?.addEventListener('input', function (e) { upd({ label: e.target.value }); });
+      card.querySelector('.ts-t-val')?.addEventListener('input', function (e) { upd({ value: e.target.value }); });
+      card.querySelector('.ts-t-del')?.addEventListener('click', function () { const a = readTerms(); a.splice(i, 1); window._tsExpandedTermIdx = 0; updateData({ dealTerms: a }, true); });
     });
-    $('#ts-term-add').addEventListener('click', function () {
-      const a = readTerms(); a.push({ label: 'New Term:', value: 'Value', highlighted: false, color: '#facc15' }); updateData({ dealTerms: a }, true);
+    $('#ts-term-add')?.addEventListener('click', function () {
+      const a = readTerms(); a.push({ label: 'New Term:', value: 'Value', highlighted: false, color: '#FACC15' });
+      window._tsExpandedTermIdx = a.length - 1;
+      updateData({ dealTerms: a }, true);
     });
 
     // highlights
     const readHl = function () { return normalizeConfig(window.tplGetContextualData(tplId)).highlights.map(function (h) { return Object.assign({}, h); }); };
     container.querySelectorAll('.ts-hl').forEach(function (card) {
       const i = +card.dataset.i;
-      const upd = function (patch) { const a = readHl(); if (a[i]) { Object.assign(a[i], patch); updateData({ highlights: a }); } };
-      card.querySelector('.ts-h-on').addEventListener('change', function (e) { upd({ enabled: e.target.checked }); });
-      card.querySelector('.ts-h-text').addEventListener('input', function (e) { upd({ text: e.target.value }); });
-      card.querySelector('.ts-h-style').addEventListener('change', function (e) { upd({ style: e.target.value }); });
-      card.querySelector('.ts-h-col').addEventListener('input', function (e) { upd({ color: e.target.value }); });
-      card.querySelector('.ts-h-del').addEventListener('click', function () { const a = readHl(); a.splice(i, 1); updateData({ highlights: a }, true); });
+      const upd = function (patch, rr) { const a = readHl(); if (a[i]) { Object.assign(a[i], patch); updateData({ highlights: a }, rr); } };
+      card.querySelector('.ts-h-on')?.addEventListener('change', function (e) { upd({ enabled: e.target.checked }); });
+      card.querySelector('.ts-h-text')?.addEventListener('input', function (e) { upd({ text: e.target.value }); });
+      card.querySelector('.ts-h-style')?.addEventListener('change', function (e) { upd({ style: e.target.value }); });
+      card.querySelectorAll('.ts-h-style-card').forEach(function (sc) {
+        sc.addEventListener('click', function () { upd({ style: sc.dataset.style }, true); });
+      });
+      card.querySelector('.ts-h-col')?.addEventListener('input', function (e) { upd({ color: e.target.value }, true); });
+      card.querySelector('.ts-h-del')?.addEventListener('click', function () { const a = readHl(); a.splice(i, 1); updateData({ highlights: a }, true); });
     });
-    $('#ts-hl-add').addEventListener('click', function () {
-      const a = readHl(); a.push({ text: '', color: '#facc15', style: 'marker', enabled: true }); updateData({ highlights: a }, true);
+    $('#ts-hl-add')?.addEventListener('click', function () {
+      const a = readHl(); a.push({ text: '', color: '#FFCE16', style: 'marker', enabled: true }); updateData({ highlights: a }, true);
     });
+
+    // signature live cursive preview
+    const sigSampleCv = $('#ts-sig-sample-canvas');
+    if (sigSampleCv) {
+      const drawSigSample = function (prog) {
+        const sctx = sigSampleCv.getContext('2d');
+        const sw = sigSampleCv.width, sh = sigSampleCv.height;
+        sctx.clearRect(0, 0, sw, sh);
+        sctx.fillStyle = '#EAE5DA';
+        sctx.fillRect(0, 0, sw, sh);
+        sctx.strokeStyle = 'rgba(15,23,42,0.22)';
+        sctx.lineWidth = 1;
+        sctx.beginPath(); sctx.moveTo(24, 72); sctx.lineTo(sw - 24, 72); sctx.stroke();
+        sctx.fillStyle = 'rgba(71,85,105,0.75)';
+        sctx.font = '600 9px Inter, sans-serif';
+        sctx.textAlign = 'center';
+        sctx.fillText('SIGNATURE PREVIEW', sw * 0.5, 86);
+        const cur = normalizeConfig(typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(tplId) : d);
+        const strokes = (typeof getPresetStrokes === 'function') ? getPresetStrokes(cur.sigPreset || 'quill') : [[[0.18,0.68],[0.32,0.22],[0.40,0.65],[0.52,0.45],[0.62,0.58],[0.78,0.44]]];
+        sctx.save();
+        sctx.strokeStyle = cur.sigColor || '#1e3a8a';
+        sctx.lineWidth = 2.6;
+        sctx.lineCap = 'round';
+        sctx.lineJoin = 'round';
+        const totalPts = strokes.reduce(function (acc, st) { return acc + st.length; }, 0);
+        let drawn = 0, maxPts = Math.max(2, Math.floor(totalPts * prog));
+        strokes.forEach(function (st) {
+          if (drawn >= maxPts) return;
+          sctx.beginPath();
+          for (let k = 0; k < st.length && drawn < maxPts; k++, drawn++) {
+            const pt = st[k];
+            const px = 44 + pt[0] * (sw - 88);
+            const py = 14 + pt[1] * 56;
+            if (k === 0) sctx.moveTo(px, py); else sctx.lineTo(px, py);
+          }
+          sctx.stroke();
+        });
+        sctx.restore();
+      };
+      drawSigSample(1);
+      $('#ts-sig-preview-play')?.addEventListener('click', function () {
+        const start = performance.now();
+        const anim = function (now) {
+          const p = Math.min(1, (now - start) / 1100);
+          drawSigSample(p);
+          if (p < 1) requestAnimationFrame(anim);
+        };
+        requestAnimationFrame(anim);
+      });
+      $('#ts-sigpreset')?.addEventListener('change', function () { setTimeout(function () { drawSigSample(1); }, 0); });
+    }
 
     // signature layer
     container.querySelectorAll('.ts-sig-mode').forEach(function (b) { b.addEventListener('click', function () { updateData({ sigMode: b.dataset.m }, true); }); });
