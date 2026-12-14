@@ -166,7 +166,7 @@
     const rail = document.createElement('aside');
     rail.className = 'rg-left-rail';
 
-    const items = [
+    const topItems = [
       { id: 'home', label: 'Home', icon: LUCIDE_ICONS.home },
       { id: 'studio', label: 'Edit', icon: LUCIDE_ICONS.studio, active: true },
       { id: 'assets', label: 'Apps & Templates', icon: LUCIDE_ICONS.assets },
@@ -174,17 +174,18 @@
       { id: 'text', label: 'Typography', icon: LUCIDE_ICONS.text },
       { id: 'layers', label: 'Scene Layers', icon: LUCIDE_ICONS.layers },
       { id: 'effects', label: 'AI & Visual Effects', icon: LUCIDE_ICONS.effects },
-      { id: 'settings', label: 'Controls & Settings', icon: LUCIDE_ICONS.settings },
       ...(options?.showBackdrops ? [{ id: 'backdrops', label: 'Backdrops', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="16" cy="8" r="1.5"/></svg>' }] : []),
       { id: 'ai', label: 'AI Director Chat', icon: LUCIDE_ICONS.aiDirector, isAI: true },
       { id: 'storyboard', label: 'Storyboard Mode', icon: LUCIDE_ICONS.storyboard, isStoryboard: true }
     ];
+    const settingsItem = { id: 'settings', label: 'Controls & Settings', icon: LUCIDE_ICONS.settings, isBottom: true };
+    const items = [...topItems, settingsItem];
 
     let html = '';
     items.forEach((item) => {
       if (item.isAI) html += '<div class="rg-rail-divider" aria-hidden="true"></div>';
       html += `
-        <button type="button" class="rg-rail-btn ${item.active ? 'is-active' : ''} ${item.isAI ? 'rg-rail-btn-ai' : ''} ${item.isStoryboard ? 'rg-rail-btn-storyboard' : ''}" data-rail="${item.id}" data-tooltip="${item.label}" aria-label="${item.label}">
+        <button type="button" class="rg-rail-btn ${item.active ? 'is-active' : ''} ${item.isAI ? 'rg-rail-btn-ai' : ''} ${item.isStoryboard ? 'rg-rail-btn-storyboard' : ''} ${item.isBottom ? 'rg-rail-btn-bottom' : ''}" data-rail="${item.id}" data-tooltip="${item.label}" aria-label="${item.label}">
           ${item.icon}
         </button>
       `;
@@ -288,6 +289,7 @@
     toolbar.className = 'rg-scene-toolbar';
     toolbar.innerHTML = `
       <div class="rg-scene-toolbar-left">
+        <span class="rg-scene-title-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg></span>
         <h2 class="rg-scene-title">${(options && options.title) || 'Scene Editor'}</h2>
       </div>
       <div class="rg-scene-toolbar-center" ${options && options.hidePager ? 'style="display:none;"' : ''}>
@@ -313,9 +315,6 @@
         <button type="button" class="rg-btn-primary" data-action="apply-to-timeline">
           ${LUCIDE_ICONS.wand}
           <span>Apply to Timeline</span>
-        </button>
-        <button type="button" class="rg-btn-more" data-action="more" title="More Options">
-          ${LUCIDE_ICONS.moreHorizontal}
         </button>
       </div>
     `;
@@ -354,7 +353,7 @@
       else if (typeof window.exportTopCustomizerDirectly === 'function') window.exportTopCustomizerDirectly();
     });
 
-    toolbar.querySelector('[data-action="more"]').addEventListener('click', () => {
+    toolbar.querySelector('[data-action="more"]')?.addEventListener('click', () => {
       if (options && typeof options.onMore === 'function') options.onMore();
     });
 
@@ -2983,11 +2982,11 @@
     studioMain.className = 'rg-studio-main';
 
     modalBox.insertBefore(topbar, modalBox.firstChild);
-    modalBox.insertBefore(studioBody, topbar.nextSibling);
+    modalBox.insertBefore(sceneToolbar, topbar.nextSibling);
+    modalBox.insertBefore(studioBody, sceneToolbar.nextSibling);
 
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
-    studioMain.appendChild(sceneToolbar);
     if (workspaceRow) studioMain.appendChild(workspaceRow);
 
     // Build 4-Tab Contextual Inspector with Stacked SVG Icon + Label + Inline Advanced Controls Card
@@ -3268,12 +3267,32 @@
     studioMain.className = 'rg-studio-main';
 
     outerWrapper.insertBefore(topbar, outerWrapper.firstChild);
-    outerWrapper.insertBefore(studioBody, topbar.nextSibling);
+    outerWrapper.insertBefore(sceneToolbar, topbar.nextSibling);
+    outerWrapper.insertBefore(studioBody, sceneToolbar.nextSibling);
 
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
-    studioMain.appendChild(sceneToolbar);
     if (workspaceSplit) studioMain.appendChild(workspaceSplit);
+
+    // Wire preview zoom controls inside #tpl-modal-stage-toolbar
+    const zoomStageEl = outerWrapper.querySelector('#tpl-modal-preview-stage');
+    const zoomOutBtn = outerWrapper.querySelector('#btn-tpl-stage-zoom-out');
+    const zoomResetBtn = outerWrapper.querySelector('#btn-tpl-stage-zoom-reset');
+    const zoomInBtn = outerWrapper.querySelector('#btn-tpl-stage-zoom-in');
+    if (zoomStageEl && zoomOutBtn && zoomResetBtn && zoomInBtn && !zoomResetBtn.dataset.rgZoomBound) {
+      zoomResetBtn.dataset.rgZoomBound = '1';
+      let stageZoom = 1;
+      const applyStageZoom = (next) => {
+        stageZoom = Math.min(2, Math.max(0.5, Math.round(next * 100) / 100));
+        zoomStageEl.style.transformOrigin = 'center center';
+        zoomStageEl.style.transition = 'transform 0.18s ease';
+        zoomStageEl.style.transform = stageZoom === 1 ? '' : `scale(${stageZoom})`;
+        zoomResetBtn.textContent = `${Math.round(stageZoom * 100)}%`;
+      };
+      zoomOutBtn.addEventListener('click', () => applyStageZoom(stageZoom - 0.15));
+      zoomInBtn.addEventListener('click', () => applyStageZoom(stageZoom + 0.15));
+      zoomResetBtn.addEventListener('click', () => applyStageZoom(1));
+    }
 
     // Keep all original #tpl-modal-layers-panel children in a hidden headless staging pool so app.js can always read/write them cleanly
     const stagingPool = document.createElement('div');
@@ -4738,10 +4757,10 @@
     studioMain.className = 'rg-studio-main';
 
     box.insertBefore(topbar, box.firstChild);
-    box.insertBefore(studioBody, topbar.nextSibling);
+    box.insertBefore(sceneToolbar, topbar.nextSibling);
+    box.insertBefore(studioBody, sceneToolbar.nextSibling);
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
-    studioMain.appendChild(sceneToolbar);
     if (contentArea) {
       contentArea.style.flex = '1';
       contentArea.style.minHeight = '0';

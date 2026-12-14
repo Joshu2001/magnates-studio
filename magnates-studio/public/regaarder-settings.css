@@ -602,6 +602,35 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 #modal-top-template-customizer .rm-inspector-category[open] > summary > svg { color: inherit; }
 #modal-top-template-customizer .rm-inspector-category > summary > svg[fill]:not([fill="none"]) { fill: currentColor; }
 #modal-top-template-customizer .rm-preset-frame { width: 100%; }
+#modal-top-template-customizer input[type="range"].ts-thin-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 2px;
+  border-radius: 999px;
+  background: rgba(168, 85, 247, 0.25);
+  outline: none;
+  cursor: pointer;
+  margin: 2px 0;
+}
+#modal-top-template-customizer input[type="range"].ts-thin-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a855f7;
+  border: 1.5px solid #e9d5ff;
+  cursor: pointer;
+}
+#modal-top-template-customizer input[type="range"].ts-thin-slider::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #a855f7;
+  border: 1.5px solid #e9d5ff;
+  cursor: pointer;
+}
 .rm-visual-picker { display: grid !important; grid-template-columns: minmax(0,1fr) !important; gap: 8px !important; }
 .rm-visual-picker > details > summary,
 .rm-picker-actions > summary {

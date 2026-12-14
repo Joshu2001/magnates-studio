@@ -1492,24 +1492,24 @@
     const d = normalizeConfig(rawData);
     const is3D = d.is3DMode !== false;
     const P = PRESETS[d.docType];
-    const IN = 'background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);color:#e2e8f0;border-radius:5px;padding:4px 6px;font-size:10px;outline:none;width:100%;box-sizing:border-box;';
-    const LB = 'font-size:8.5px;color:#94a3b8;';
-    const BTN = 'padding:4px 5px;font-size:9px;font-weight:700;border-radius:5px;border:1px solid rgba(255,255,255,0.12);background:rgba(0,0,0,0.4);color:#cbd5e1;cursor:pointer;';
+    const IN = 'background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);color:#e2e8f0;border-radius:6px;padding:6px 8px;font-size:11px;outline:none;width:100%;box-sizing:border-box;';
+    const LB = 'font-size:11px;color:#cbd5e1;font-weight:500;';
+    const BTN = 'padding:5px 8px;font-size:10.5px;font-weight:600;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(0,0,0,0.4);color:#cbd5e1;cursor:pointer;';
 
     const sec = function (title, color, inner, open) {
-      return '<details ' + (open === false ? '' : 'open') + ' style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:8px 10px;">' +
-        '<summary style="cursor:pointer;font-size:9.5px;font-weight:800;color:' + color + ';text-transform:uppercase;letter-spacing:0.5px;">' + title + '</summary>' +
-        '<div style="display:flex;flex-direction:column;gap:7px;margin-top:8px;">' + inner + '</div></details>';
+      return '<details ' + (open === false ? '' : 'open') + ' style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 12px;">' +
+        '<summary style="cursor:pointer;font-size:10.5px;font-weight:700;color:' + color + ';text-transform:uppercase;letter-spacing:0.6px;">' + title + '</summary>' +
+        '<div style="display:flex;flex-direction:column;gap:12px;margin-top:10px;">' + inner + '</div></details>';
     };
-    const field = function (id, label, val) { return '<div style="display:flex;flex-direction:column;gap:2px;"><span style="' + LB + '">' + label + '</span><input type="text" id="' + id + '" value="' + esc(val) + '" style="' + IN + '"/></div>'; };
-    const area = function (id, label, val, rows) { return '<div style="display:flex;flex-direction:column;gap:2px;"><span style="' + LB + '">' + label + '</span><textarea id="' + id + '" rows="' + rows + '" style="' + IN + 'font-family:monospace;resize:vertical;">' + esc(val) + '</textarea></div>'; };
+    const field = function (id, label, val) { return '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">' + label + '</span><input type="text" id="' + id + '" value="' + esc(val) + '" style="' + IN + '"/></div>'; };
+    const area = function (id, label, val, rows) { return '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">' + label + '</span><textarea id="' + id + '" rows="' + rows + '" style="' + IN + 'font-family:monospace;resize:vertical;">' + esc(val) + '</textarea></div>'; };
     const range = function (id, label, min, max, step, val, unit) {
-      return '<div style="display:flex;flex-direction:column;gap:1px;"><div style="display:flex;justify-content:space-between;' + LB + '"><span>' + label + '</span><span id="' + id + '-v" style="font-family:monospace;color:#2effc6;font-weight:700;">' + val + (unit || '') + '</span></div>' +
-        '<input type="range" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="accent-color:#a855f7;height:3px;cursor:pointer;"/></div>';
+      return '<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;align-items:center;' + LB + '"><span>' + label + '</span><span id="' + id + '-v" style="font-family:monospace;font-size:11px;color:#2effc6;font-weight:700;">' + val + (unit || '') + '</span></div>' +
+        '<input type="range" class="ts-thin-slider" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"/></div>';
     };
-    const chk = function (id, label, on) { return '<label style="display:flex;align-items:center;gap:5px;font-size:9.5px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="' + id + '" ' + (on ? 'checked' : '') + ' style="accent-color:#a855f7;"/>' + label + '</label>'; };
+    const chk = function (id, label, on) { return '<label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="' + id + '" ' + (on ? 'checked' : '') + ' style="accent-color:#a855f7;"/>' + label + '</label>'; };
     const sel = function (id, label, opts, cur) {
-      return '<div style="display:flex;flex-direction:column;gap:2px;"><span style="' + LB + '">' + label + '</span><select id="' + id + '" style="' + IN + 'cursor:pointer;">' +
+      return '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">' + label + '</span><select id="' + id + '" style="' + IN + 'cursor:pointer;">' +
         opts.map(function (o) { return '<option value="' + o[0] + '" ' + (String(o[0]) === String(cur) ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
     };
     const color = function (id, label, val) { return '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">' + label + '</span><input type="color" id="' + id + '" value="' + val + '" style="width:26px;height:18px;border:none;background:transparent;cursor:pointer;"/></div>'; };
@@ -1546,22 +1546,36 @@
       (d.backdropImage ? '<button type="button" id="ts-backdrop-clear" style="' + BTN + '">Remove</button>' : '') + '</div>' +
       (d.backdropImage ? range('ts-bd-op', 'BACKDROP OPACITY', 0.1, 1, 0.05, d.backdropOpacity, '') : ''));
 
-    // ---- document
+    // ---- paper & motion + document copy
     const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper'],['newspaper','Folded newspaper (printed photo)']];
-    const doc = sec('Document & Text', '#edc580',
-      sel('ts-paper-display','Paper display',[['scene','Full scene'],['black','Black preview'],['overlay','Paper only']],d.paperDisplay) +
+    const subGroup = function (label, inner) {
+      return '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;display:flex;flex-direction:column;gap:12px;">' +
+        '<span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">' + label + '</span>' + inner + '</div>';
+    };
+    const displayModes = [['scene','Full scene'],['black','Black'],['overlay','Paper only']];
+    const displayPills = '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">Paper display</span>' +
+      '<div id="ts-paper-display-pills" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;border-radius:8px;background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.08);">' +
+      displayModes.map(function (m) {
+        const active = (d.paperDisplay || 'scene') === m[0];
+        return '<button type="button" class="ts-paper-disp-pill" data-val="' + m[0] + '" style="padding:5px 6px;font-size:10.5px;font-weight:600;border-radius:6px;border:none;cursor:pointer;background:' + (active ? 'rgba(168,85,247,0.35)' : 'transparent') + ';color:' + (active ? '#fff' : '#94a3b8') + ';">' + m[1] + '</button>';
+      }).join('') + '</div></div>';
+    const doc = sec('Paper & Motion', '#edc580',
+      displayPills +
       '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
-      '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;"' +
+      '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;border-radius:6px;"' +
       (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '"' : ' hidden') + '>' +
       sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
       '<div id="ts-paper-motion-preview"></div>' +
-      range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
-      range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
-      range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +
-      range('ts-paper-duration','Flattening duration',.1,1,.01,d.paperMotionDuration,'') +
-      range('ts-hl-start','Highlight start',0,.9,.01,d.highlightStart,'') +
-      range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,'') +
+      subGroup('Motion Timing',
+        range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
+        range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
+        range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +
+        range('ts-paper-duration','Flattening duration',.1,1,.01,d.paperMotionDuration,'')) +
+      subGroup('Highlight Timing',
+        range('ts-hl-start','Highlight start',0,.9,.01,d.highlightStart,'') +
+        range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,''))) +
+      sec('Document Copy & Text', '#edc580',
       sel('ts-doctype', 'Document type (loads that type\'s sample text)', Object.keys(PRESETS).map(function (k) { return [k, PRESETS[k].label]; }), d.docType) +
       sel('ts-document-font','Text font',[['Original','Original'],['Serif','Serif'],['Sans','Sans serif'],['Mono','Monospace']],d.documentFont) +
       color('ts-document-ink','Text ink color',d.documentInk || P.ink) +
@@ -1569,7 +1583,7 @@
       field('ts-title', 'Headline / title', d.title) + field('ts-subtitle', 'Subtitle / dateline / parties', d.subtitle) +
       area('ts-preamble', 'Deck / preamble', d.preamble, 2) + area('ts-body', 'BODY TEXT (blank line = new paragraph)', d.bodyText, 9) +
       (P.layout === 'news' ? sel('ts-cols', 'Body columns', [[1, '1 column'], [2, '2 columns'], [3, '3 columns']], d.columns) + chk('ts-photo', 'Halftone photo block', d.photoBlock) : '') +
-      sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock));
+      sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock), false);
 
     // ---- key terms
     const terms = sec('Key Terms (own highlight each)', '#edc580',
@@ -1705,6 +1719,9 @@
     bindChk('#ts-bokeh', 'bokeh'); bindChk('#ts-dust', 'dust'); bindChk('#ts-godrays', 'godRays');
     bindRange('#ts-rays', 'godRayIntensity', ''); bindRange('#ts-light', 'lightIntensity', ''); bindColor('#ts-warmth', 'lightWarmth'); bindRange('#ts-vig', 'vignette', '');
     bindSel('#ts-foreground-paper','foregroundPaper');
+    container.querySelectorAll('.ts-paper-disp-pill').forEach(function (btn) {
+      btn.addEventListener('click', function () { updateData({ paperDisplay: btn.dataset.val }, true); });
+    });
     bindRange('#ts-hl-start','highlightStart',''); bindRange('#ts-hl-span','highlightSpan','');
     bindSel('#ts-paper-motion','paperMotion');
     bindRange('#ts-paper-speed','paperMotionSpeed',''); bindRange('#ts-paper-strength','paperMotionStrength','');
