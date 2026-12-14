@@ -7,14 +7,15 @@
     'crowd-depth': 'Audience backdrop',
     'spectator-1': 'Left spectator',
     'spectator-2': 'Center spectator',
-    'spectator-3': 'Right spectator',
+    'spectator-3': 'Right foreground spectator',
+    'spectator-small': 'Distant spectator',
+    'spectator-hat': 'Top hat spectator',
     crowd: 'Carnival photograph',
     mermaid: 'Mermaid photograph',
     'bearded-man': 'Bearded man photograph',
     'aged-161': 'Aged 161 Years photograph',
     table: 'Wooden table',
     'face-cool': 'Cool-eyed portrait',
-    'face-warm': 'Red-eyed portrait',
     'iris-left': 'Left iris cutout',
     'iris-right': 'Right iris cutout'
   };
@@ -29,6 +30,10 @@
     ['archiveFogSpeed', 'Haze speed and direction', -2, 2, .05, .66],
     ['archiveStreaks', 'Blue streak intensity', 0, 1, .02, .48],
     ['archiveDust', 'Film dust intensity', 0, 1, .02, .28],
+    ['archiveVignette', 'Vignette strength', 0, 1, .02, .38],
+    ['archiveGrade', 'Warmth', 0, 1, .02, .13],
+    ['archivePaperColor', 'Paper border color', '#d4c4a9'],
+    ['archivePaperShadow', 'Paper shadow', 0, 1, .02, .72],
     ['archiveTilt', 'First print tilt', -20, 20, 1, -3],
     ['archiveSpacing', 'Photo spread', .14, .4, .01, .29],
     ['archiveWipe', 'Table wipe duration', .3, 2, .05, 1.35],
@@ -49,7 +54,7 @@
     const t = clamp(progress) * 18;
     const phase = (a,b) => ease((t-a)/(b-a));
     const images = Object.fromEntries(Object.keys(media).map(key =>
-      [key, loadImage(c['archive-' + key] || root + key + '.webp')]));
+      [key, loadImage(c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp'))]));
     const fill = (color, x, y, width, height) => {
       ctx.fillStyle = color;
       ctx.fillRect(x,y,width,height);
@@ -66,16 +71,26 @@
       ctx.restore();
     };
 
-    function opening() {
-      const push = phase(0,4.5) * (c.archivePush ?? .23);
-      const pull = phase(4.6,7.9);
-      const fac = 1 + push - pull * .43;
-      const foreground = 1 + push * 1.04 - pull * .51;
-      place('facade',w*(1-fac)/2,h*(1-fac)/2,w*fac,h*fac);
-      place('ringmaster',w*(1-foreground)/2,h*(1-foreground)*.36,w*foreground,h*foreground);
+    function audience(at) {
+      const shot = (start,end) => ease((at-start)/(end-start));
+      const pull = shot(4.55,8.5);
+      const zoom = mix(1.97 + shot(0,4.4)*(c.archivePush ?? .23),1,pull);
+      ctx.save();
+      ctx.translate(w*.5,h*mix(.48,.5,pull));
+      ctx.scale(zoom,zoom);
+      ctx.translate(-w*.5,-h*.5);
+      place('crowd-depth',0,0,w,h);
+      // The opening image occupies the stage opening throughout the camera move.
+      place('facade',w*.245,h*.255,w*.51,h*.49);
+      const hero = images.ringmaster;
+      if (hero?.naturalWidth) {
+        const height = h*.445;
+        const width = height*hero.naturalWidth/hero.naturalHeight;
+        place('ringmaster',w*.5-width/2,h*.288,width,height);
+      }
       for (let i=0;i<4;i++) {
-        const x = w * ((((t * (c.archiveFogSpeed ?? .66) * .11 + i * .37) % 1.6) + 1.6) % 1.6 - .3);
-        const y = h * (.55 + i*.097);
+        const x = w * ((((at * (c.archiveFogSpeed ?? .66) * .11 + i * .37) % 1.6) + 1.6) % 1.6 - .3);
+        const y = h * (.45 + i*.075);
         ctx.save();
         ctx.globalAlpha = (c.archiveFog ?? .22) * .35;
         ctx.translate(x,y);
@@ -88,38 +103,48 @@
       }
       const title = (c.archiveTitle ?? 'LIES AND EXPLOITATION').trim();
       const words = title.split(/\s+/u);
-      const visible = t < 2.25 ? 1 : t < 2.68 ? 2 : words.length;
-      alpha(phase(1.45,2) * (1-phase(5.65,6.5)), () => {
-        ctx.font = `900 ${h*.105}px "Times New Roman", serif`;
+      const visible = at < 2.25 ? 1 : at < 2.68 ? 2 : words.length;
+      alpha(shot(1.45,2) * (1-shot(7.3,8.6)), () => {
+        ctx.font = `900 ${h*.044}px "Times New Roman", serif`;
         ctx.textBaseline = 'middle';
         ctx.textAlign = 'left';
-        const maxWidth = w*.72;
+        const maxWidth = w*.40;
         const fullWidth = Math.min(maxWidth, ctx.measureText(title).width);
         const shown = words.slice(0,visible).join(' ');
         for (const [shift, color] of [[.004,'#050303'],[-.0015,'#22656d'],[0,c.archiveTitleColor || '#e7d7b9']]) {
           ctx.fillStyle = color;
-          ctx.fillText(shown,w*(.5+shift)-fullWidth/2,h*.77,maxWidth);
+          ctx.fillText(shown,w*(.5+shift)-fullWidth/2,h*.635,maxWidth);
         }
       });
-    }
+      ctx.restore();
 
-    function audience() {
-      opening();
-      const spread = c.archiveDepth ?? 1;
-      alpha(phase(5.05,5.88), () => {
-        const zoom = 1 + (1-phase(5.2,7.8))*.23*spread;
-        place('crowd-depth', w*(1-zoom)/2,h*(1-zoom)*.43,w*zoom,h*zoom);
-      });
-      for (const [index,key] of ['spectator-1','spectator-3','spectator-2'].entries()) {
-        const start = 4.98+index*(c.archiveStagger ?? .6);
-        const arrive = phase(start,start+.85);
-        const scale = 1+(1-phase(5.9,7.8)) * (.2+index*.04) * spread;
-        const x = w*((1-scale)/2 + (1-arrive)*spread*(index===0 ? -.25 : index===1 ? .24 : 0));
-        const y = h*((1-scale)*.45 +(1-arrive)*.24*spread);
-        alpha(phase(start,start+.28),()=>place(key,x,y,w*scale,h*scale));
+      const depth = c.archiveDepth ?? 1;
+      const spacing = c.archiveStagger ?? .6;
+      const people = [
+        ['spectator-hat', .32,.93,.52,4.65,-.33,false],
+        ['spectator-hat', .70,.95,.52,4.69,.32,true],
+        ['spectator-small', .43,1.02,.60,4.8,-.07,false],
+        ['spectator-1', .19,1.22,.92,5.62+spacing,-.46,false],
+        ['spectator-1', .83,1.18,.90,5.74+spacing,.42,true],
+        ['spectator-2', .61,1.16,.79,6.1+spacing*.7,.28,false],
+        ['spectator-1', -.02,1.32,1.06,5.79+spacing,-.57,true],
+        ['spectator-3', 1.03,1.22,1.05,6.08+spacing,.61,false]
+      ];
+      for(const [key,cx,bottom,scale,start,drift,mirror] of people) {
+        const arrive = shot(start,start+.93);
+        if (!arrive) continue;
+        const person = images[key];
+        if (!person?.naturalWidth) continue;
+        const height = h*scale;
+        const width = height*person.naturalWidth/person.naturalHeight;
+        const x = w*(cx + (1-arrive)*drift*depth);
+        const y = h*(bottom + (1-arrive)*.61*depth)-height;
+        ctx.save();
+        ctx.translate(x,y);
+        if (mirror) ctx.scale(-1,1);
+        place(key,-width/2,0,width,height);
+        ctx.restore();
       }
-      // Rejoin the exact photo plate at the end of the parallax move.
-      alpha(phase(7.8,8.52),()=>place('crowd',0,0,w,h));
     }
 
     function print(key, x,y,width,height, angle, edge) {
@@ -127,46 +152,64 @@
       ctx.translate(w*x,h*y);
       ctx.rotate(angle*Math.PI/180);
       const dw=w*width, dh=h*height, border=h*edge;
-      ctx.shadowColor = '#080502b0';
+      ctx.shadowColor = `rgba(8,5,2,${c.archivePaperShadow ?? .72})`;
       ctx.shadowBlur = h*.025;
       ctx.shadowOffsetY = h*.017;
-      fill('#d4c4a9',-dw/2-border,-dh/2-border,dw+border*2,dh+border*2.1);
+      fill(c.archivePaperColor || '#d4c4a9',-dw/2-border,-dh/2-border,dw+border*2,dh+border*2.1);
       ctx.shadowColor='transparent';
-      place(key,-dw/2,-dh/2,dw,dh);
+      if (key !== 'crowd' || c['archive-crowd']) {
+        place(key,-dw/2,-dh/2,dw,dh);
+      } else {
+        ctx.translate(-dw/2,-dh/2);
+        ctx.scale(dw/w,dh/h);
+        ctx.beginPath();
+        ctx.rect(0,0,w,h);
+        ctx.clip();
+        audience(8.5);
+      }
       ctx.restore();
     }
 
     function portrait() {
-      const rise = phase(15.08,16.65);
+      const rise = phase(15.52,17.03);
       const irisStart = c.archiveEyeTime ?? 16.85;
       const red = phase(irisStart,Math.max(irisStart+.15,17.88));
-      place('face-cool',0,h*(.61*(1-rise)-red*.15),w,h*(1+red*.15));
-      alpha(red,()=>place('face-warm',0,h*(1-rise)*.6,w,h));
-      if (c.archiveEyeTint !== 'Custom tint' || red === 0) return;
-      eyes ||= document.createElement('canvas');
-      if (eyes.width!==Math.ceil(w) || eyes.height!==Math.ceil(h)) {
-        eyes.width=Math.ceil(w);
-        eyes.height=Math.ceil(h);
-      }
-      const layer=eyes.getContext('2d');
-      layer.clearRect(0,0,w,h);
-      layer.globalCompositeOperation='source-over';
-      for (const key of ['iris-left','iris-right']) {
-        if (images[key]?.naturalWidth) layer.drawImage(images[key],0,0,w,h);
-      }
-      layer.globalCompositeOperation='source-in';
-      layer.fillStyle=c.archiveEyeColor || '#df291a';
-      layer.fillRect(0,0,w,h);
+      const y = h*.59*(1-rise);
+      const zoom = mix(.94,1,phase(16.1,17.65));
       ctx.save();
-      ctx.globalCompositeOperation='color';
-      ctx.globalAlpha=red;
-      ctx.drawImage(eyes,0,0);
+      ctx.translate(w*(1-zoom)/2,y);
+      ctx.scale(zoom,zoom);
+      place('face-cool',0,0,w,h);
+      if (c.archiveEyeTint !== 'Custom tint') {
+        alpha(red,()=>{
+          place('iris-left',0,0,w,h);
+          place('iris-right',0,0,w,h);
+        });
+      } else if(red > 0) {
+        eyes ||= document.createElement('canvas');
+        if (eyes.width!==Math.ceil(w) || eyes.height!==Math.ceil(h)) {
+          eyes.width=Math.ceil(w);
+          eyes.height=Math.ceil(h);
+        }
+        const layer=eyes.getContext('2d');
+        layer.clearRect(0,0,w,h);
+        layer.globalCompositeOperation='source-over';
+        for (const key of ['iris-left','iris-right']) {
+          if (images[key]?.naturalWidth) layer.drawImage(images[key],0,0,w,h);
+        }
+        layer.globalCompositeOperation='source-in';
+        layer.fillStyle=c.archiveEyeColor || '#df291a';
+        layer.fillRect(0,0,w,h);
+        ctx.globalCompositeOperation='color';
+        ctx.globalAlpha=red;
+        ctx.drawImage(eyes,0,0);
+      }
       ctx.restore();
     }
 
     fill('#0a0808',0,0,w,h);
-    if (t < 8.52) {
-      audience();
+    if (t < 8.5) {
+      audience(t);
       alpha((c.archiveStreaks ?? .48) * phase(.92,1.6) * (1-phase(7.42,8.51)),()=>{
         for (const [i,y] of [.27,.73].entries()) {
           const x = w*((t*.28+i*.43)%1.35-.34);
@@ -178,34 +221,43 @@
         }
       });
     } else {
-      const wipe = phase(15.03,15.03+(c.archiveWipe ?? 1.35));
-      if(t>=15) portrait();
+      const wipe = phase(15.08,15.08+(c.archiveWipe ?? 1.35)*1.18);
+      if(t>=14.67) portrait();
       if(wipe<1) {
         ctx.save();
-        ctx.translate(0,-h*1.15*wipe);
-        const border = phase(8.52,8.89);
-        const tilt = phase(8.84,9.65);
-        alpha(phase(8.57,9.2),()=>{
+        ctx.translate(0,-h*1.48*wipe);
+        const border = phase(8.5,8.79);
+        const tilt = phase(8.51,9.38);
+        alpha(phase(8.52,9.1),()=>{
           place('table',0,h*.21,w,h*.83);
           fill('#17100f',0,h*1.01,w,h*.075);
         });
-        alpha(1-phase(10.7,12.18),()=>print('crowd',.5,mix(.5,.61,tilt),mix(1,.66,tilt),
-          mix(1,.65,tilt),(c.archiveTilt ?? -3)*tilt,.04*border));
+        alpha(1-phase(10.7,12.18),()=>print('crowd',.5,mix(.5,.53,tilt),mix(1,.68,tilt),
+          mix(1,.61,tilt),(c.archiveTilt ?? -3)*tilt,.04*border));
+        ctx.translate(0,-h*.86*phase(14.73,15.73));
         const spacing = c.archiveSpacing ?? .29;
         const cards = [
           ['mermaid',.5-spacing,.67,9.84,-1.6,.46,.47],
           ['bearded-man',.5+spacing,.62,10.94,1.1,.46,.52],
-          ['aged-161',.5,.53,12.17,-.5,.43,.64]
+          ['aged-161',.5,.51,11.9,-.5,.43,.57]
         ];
         for (const [key,x,y,start,angle,width,height] of cards) {
           if(t<start) continue;
-          const enter=phase(start,start+.83);
+          const enter=phase(start,start+.60);
           const fan=key==='aged-161' ? 1 : phase(start+.6,start+2.28);
           print(key,mix(.5,x,fan),mix(1.44,y,enter),width,height,angle*enter,.033);
         }
         ctx.restore();
       }
     }
+    alpha(c.archiveGrade ?? .13,()=>fill('#8c521b',0,0,w,h));
+    alpha(c.archiveVignette ?? .38,()=>{
+      const shade=ctx.createRadialGradient(w*.5,h*.48,h*.21,w*.5,h*.48,w*.59);
+      shade.addColorStop(0,'#0000');
+      shade.addColorStop(.52,'#0002');
+      shade.addColorStop(1,'#000');
+      fill(shade,0,0,w,h);
+    });
     alpha(c.archiveDust ?? .28,()=>{
       for(let i=1;i<=28;i++){
         const x=w*((noise(i)+t*.021)%1), y=h*((noise(i+32)+t*.015)%1);
