@@ -3967,13 +3967,16 @@
     control(clocks, 'cprClockSpeed', '×');
     control(clocks, 'cprExtraClocks', '');
 
-    const s2 = section(panes.motion, 'Scene 2 — Mountain Transition');
+    const s2 = section(panes.motion, 'Scene 2 — Mountain & Explosion');
     control(s2, 'cprTransStart', ' s');
     control(s2, 'cprMtnParallax', '×');
     control(s2, 'cprManScale', '×');
     control(s2, 'cprManY', '%');
+    control(s2, 'cprExplosionDir');
+    control(s2, 'cprLightLeakStart', ' s');
 
     const look = section(panes.look, 'Color & Matte');
+    control(look, 'cprMtnBrightness', '×');
     control(look, 'cprClockColor');
     control(look, 'cprFlareColor');
     control(look, 'cprMatteColor');
@@ -3984,14 +3987,13 @@
     control(look, 'cprMatteFeather', '');
     control(look, 'cprVignette', '');
 
-    const fx = section(panes.effects, 'Lighting, Flares & Leaks');
+    const fx = section(panes.effects, 'Lighting, Flares & Explosion');
     control(fx, 'cprBgBlur', 'px');
     control(fx, 'cprFog', '');
     control(fx, 'cprBacklight', '');
     control(fx, 'cprFlareIntensity', '');
     control(fx, 'cprChromatic', '');
     control(fx, 'cprLightLeak', '');
-    control(fx, 'cprLightLeakStart', ' s');
 
     const adv = section(advanced, 'Layer Z-Order');
     control(adv, 'zIndex', '');

@@ -8,10 +8,12 @@
     'summit-rocks': 'Foreground summit rocks',
     'summit-man': 'Summit silhouette man',
     cathedral: 'Cathedral layer (optional)',
-    'mountain-composite': 'Mountain composite (preview)'
+    'mountain-composite': 'Mountain composite (preview)',
+    fire: 'Explosion fire texture'
   };
 
-  const mediaSource = (key, c) => c['cpr-' + key] || (root + key + '.webp');
+  const mediaSource = (key, c) => c['cpr-' + key]
+    || (key === 'fire' ? '/assets/final-chapter/fire.png' : root + key + '.webp');
   const matches = id => id === 'cinematic-parallax-reveal';
 
   const fields = [
@@ -23,10 +25,10 @@
     ['cprBgBlur', 'Workshop depth blur', 0, 10, .25, 3.25],
     ['cprFog', 'Workshop warm fog', 0, 1.5, .02, .72],
     ['cprRightShadow', 'Right-side dark fog', 0, 1.5, .02, .92],
-    ['cprSubjectStartY', 'Subject start Y', 0, 95, 1, 76],
+    ['cprSubjectStartY', 'Subject start Y', 0, 120, 1, 104],
     ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 3],
     ['cprSubjectScale', 'Subject scale', .7, 1.6, .02, 1.02],
-    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 3.0, .05, 2.45],
+    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 4.0, .05, 3.10],
     ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
     // Procedural Clocks (Trim Paths + Rotating Hands)
     ['cprClockOn', 'Procedural clocks', ['On', 'Off']],
@@ -42,18 +44,20 @@
     ['cprMatteColor', 'Transition matte color', '#16120d'],
     ['cprMatteFeather', 'Black matte feathering', 0, 1.5, .05, 1.05],
     ['cprMtnParallax', '2.5D mountain parallax', 0, 2, .05, 1.0],
+    ['cprMtnBrightness', 'Mountain brightness', .7, 2.0, .02, 1.38],
     ['cprManScale', 'Summit man scale', .7, 1.5, .02, .94],
     ['cprManY', 'Summit man Y offset', -25, 25, 1, -4],
     // Look & Effects
-    ['cprBacklight', 'Backlight bloom', 0, 1.5, .02, 1.05],
-    ['cprFlareIntensity', 'Anamorphic flare intensity', 0, 1.5, .02, .85],
+    ['cprBacklight', 'Backlight bloom', 0, 1.5, .02, 1.15],
+    ['cprFlareIntensity', 'Anamorphic flare intensity', 0, 1.5, .02, .95],
     ['cprFlareColor', 'Anamorphic flare color', '#38e8ff'],
     ['cprChromatic', 'Chromatic aberration', 0, 1.5, .02, .55],
-    ['cprLightLeak', 'End light leak intensity', 0, 1.5, .02, 1.05],
-    ['cprLeakColor', 'Flame / light leak color', '#ffdf1a'],
-    ['cprLeakGlowColor', 'Flame outer glow color', '#ff8c00'],
-    ['cprLeakContrast', 'Light leak contrast', .6, 2.2, .05, 1.35],
-    ['cprLightLeakStart', 'Light leak start time', 6.5, 8.6, .05, 7.25],
+    ['cprLightLeak', 'Explosion intensity', 0, 1.5, .02, 1.10],
+    ['cprExplosionDir', 'Explosion direction', ['Inward Merge', 'Outward Burst', 'Upward Rise']],
+    ['cprLeakColor', 'Explosion fire color', '#ffdf1a'],
+    ['cprLeakGlowColor', 'Explosion outer glow', '#ff8c00'],
+    ['cprLeakContrast', 'Explosion contrast', .6, 2.2, .05, 1.40],
+    ['cprLightLeakStart', 'Explosion start time', 6.5, 8.6, .05, 7.35],
     ['cprVignette', 'Vignette strength', 0, 1, .02, .62]
   ];
 
@@ -159,7 +163,18 @@
         ctx.fillRect(0, 0, w, h);
       }
 
-      // 2. Procedural Clocks (drawn behind foreground subject so subject naturally occludes lower-left arc)
+      // Right-side dark fog / shadow curtain drawn BEFORE clocks so glowing orange clocks shine on top!
+      const rightDark = (c.cprRightShadow ?? 0.92) * mix(1.0, 0.68, phase(1.5, 4.0));
+      if (rightDark > 0.01) {
+        const rGrad = ctx.createLinearGradient(w * 0.56, 0, w, 0);
+        rGrad.addColorStop(0, 'rgba(6,5,4,0)');
+        rGrad.addColorStop(0.55, `rgba(6,5,4,${(0.58 * rightDark).toFixed(3)})`);
+        rGrad.addColorStop(1, `rgba(4,3,3,${(0.95 * rightDark).toFixed(3)})`);
+        ctx.fillStyle = rGrad;
+        ctx.fillRect(w * 0.56, 0, w * 0.44, h);
+      }
+
+      // 2. Procedural Clocks (drawn behind foreground subject, over dark fog, so edge clocks shine clearly!)
       if ((c.cprClockOn || 'On') === 'On') {
         const cStart = c.cprClockStart ?? 2.05;
         const cColor = c.cprClockColor || '#ff3b14';
@@ -181,43 +196,32 @@
 
         const extraCount = Math.round(c.cprExtraClocks ?? 4);
         const extras = [
-          [0.90, 0.94, 0.21, cStart + 0.85, 3.2],
-          [0.04, 0.96, 0.09, cStart + 1.15, 1.8],
-          [0.12, 0.03, 0.13, cStart + 1.00, 2.4],
-          [0.97, 0.43, 0.08, cStart + 1.35, 2.0]
+          [0.92, 0.94, 0.20, cStart + 0.55, 2.8],
+          [0.04, 0.96, 0.09, cStart + 0.75, 1.8],
+          [0.12, 0.03, 0.13, cStart + 0.70, 2.2],
+          [0.95, 0.44, 0.13, cStart + 0.50, 2.0]
         ];
         for (let i = 0; i < Math.min(extraCount, extras.length); i++) {
           const [ex, ey, er, es, eblur] = extras[i];
           const ep = clamp((t - es) / 0.65);
-          drawClock(ctx, w * ex, h * ey, h * er, ep, angleT * (1.1 + i * 0.15), cColor, eblur, reveal * 0.85);
+          drawClock(ctx, w * ex, h * ey, h * er, ep, angleT * (1.1 + i * 0.15), cColor, eblur, reveal * 0.92);
         }
       }
 
-      // 3. Foreground Inventor at Desk (enters close-up head-only at bottom-left, then settles & exits downward before 5.5s!)
-      const subRise = phase(0.85, 2.30);
+      // 3. Foreground Inventor at Desk (enters tightly zoomed on head-only at bottom-left, then settles & exits before 5.5s!)
+      const subRise = phase(0.88, 2.15);
       const subDepth = c.cprSubjectDepth ?? 1.0;
-      const entryScale = c.cprSubjectEntryScale ?? 2.45;
+      const entryScale = c.cprSubjectEntryScale ?? 3.10;
       const subScale = (c.cprSubjectScale ?? 1.02) * mix(entryScale, 1.00, subRise);
       const subExit = h * 0.95 * phase(transStart, transStart + 0.42);
-      const subY = h * mix((c.cprSubjectStartY ?? 76) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
+      const subY = h * mix((c.cprSubjectStartY ?? 104) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
         + h * 0.03 * (1 - pullProg) * subDepth + subExit;
-      const subX = mix(-w * 0.12, 0, subRise);
+      const subX = mix(-w * 0.16, 0, subRise);
       ctx.save();
-      ctx.globalAlpha = phase(0.72, 1.06) * (1 - phase(transStart + 0.10, transStart + 0.42));
+      ctx.globalAlpha = phase(0.75, 1.05) * (1 - phase(transStart + 0.10, transStart + 0.42));
       ctx.filter = 'brightness(88%) contrast(106%)';
       drawCover(ctx, images['inventor-desk'], w, h, subScale, subX, subY);
       ctx.restore();
-
-      // Right-side dark fog / shadow curtain (strong at t=0.5s..2.5s, easing slightly as clocks & desk settle)
-      const rightDark = (c.cprRightShadow ?? 0.92) * mix(1.0, 0.68, phase(1.5, 4.0));
-      if (rightDark > 0.01) {
-        const rGrad = ctx.createLinearGradient(w * 0.56, 0, w, 0);
-        rGrad.addColorStop(0, 'rgba(6,5,4,0)');
-        rGrad.addColorStop(0.55, `rgba(6,5,4,${(0.58 * rightDark).toFixed(3)})`);
-        rGrad.addColorStop(1, `rgba(4,3,3,${(0.95 * rightDark).toFixed(3)})`);
-        ctx.fillStyle = rGrad;
-        ctx.fillRect(w * 0.56, 0, w * 0.44, h);
-      }
 
       ctx.restore();
     }
@@ -257,9 +261,10 @@
       const mProg = phase(transStart + 0.95, 8.20);
       const mPar = c.cprMtnParallax ?? 1.0;
 
-      // 1. Mountain Sky & Valley Background (warm golden atmospheric grade)
+      // 1. Mountain Sky & Valley Background (warm golden atmospheric grade with controllable brightness)
+      const mBri = Math.round((c.cprMtnBrightness ?? 1.38) * 100);
       ctx.save();
-      ctx.filter = 'sepia(36%) saturate(118%) brightness(112%)';
+      ctx.filter = `sepia(34%) saturate(112%) brightness(${mBri}%) contrast(106%)`;
       drawCover(ctx, images['mountain-background'], w, h, mix(1.00, 1.08 + 0.04 * mPar, mProg), 0, mix(-h * 0.02, h * 0.02, mProg));
       ctx.restore();
 
@@ -296,26 +301,32 @@
       ctx.restore();
       drawCover(ctx, images['summit-man'], w, h, manScale, 0, manDy);
 
-      // 4. Anamorphic Lens Flare streaks across silhouette man
-      const flareAmt = (c.cprFlareIntensity ?? 0.85) * phase(transStart + 0.75, transStart + 1.15);
+      // 4. Anamorphic Lens Flare + Green/Cyan Spine "U" Flare on Silhouette Man
+      const flareAmt = (c.cprFlareIntensity ?? 0.95) * phase(transStart + 0.70, transStart + 1.10);
       if (flareAmt > 0.01) {
         const fCol = c.cprFlareColor || '#38e8ff';
-        for (const [fy, fw, fop] of [[0.79, 0.54, 0.95], [0.62, 0.42, 0.55], [0.36, 0.36, 0.65]]) {
+        for (const [fy, fw, fop, col] of [
+          [0.79, 0.56, 0.98, fCol],
+          [0.62, 0.30, 0.65, fCol],
+          [0.52, 0.16, 0.72, '#34ff8a'],
+          [0.44, 0.14, 0.62, '#34ff8a'],
+          [0.36, 0.34, 0.78, fCol]
+        ]) {
           ctx.save();
           ctx.globalCompositeOperation = 'screen';
           ctx.globalAlpha = flareAmt * fop;
           const beam = ctx.createLinearGradient(w * (0.5 - fw / 2), 0, w * (0.5 + fw / 2), 0);
-          beam.addColorStop(0, fCol + '00');
-          beam.addColorStop(0.32, fCol + 'aa');
-          beam.addColorStop(0.5, '#e8fff8');
-          beam.addColorStop(0.68, fCol + 'aa');
-          beam.addColorStop(1, fCol + '00');
+          beam.addColorStop(0, col + '00');
+          beam.addColorStop(0.32, col + 'bb');
+          beam.addColorStop(0.5, '#f0fff8');
+          beam.addColorStop(0.68, col + 'bb');
+          beam.addColorStop(1, col + '00');
           ctx.fillStyle = beam;
-          ctx.fillRect(w * (0.5 - fw / 2), h * fy - h * 0.007, w * fw, h * 0.014);
+          ctx.fillRect(w * (0.5 - fw / 2), h * fy - h * 0.008, w * fw, h * 0.016);
 
           const orb = ctx.createRadialGradient(w * 0.5, h * fy, 0, w * 0.5, h * fy, w * fw * 0.38);
-          orb.addColorStop(0, fCol + '88');
-          orb.addColorStop(1, fCol + '00');
+          orb.addColorStop(0, col + '99');
+          orb.addColorStop(1, col + '00');
           ctx.fillStyle = orb;
           ctx.fillRect(w * (0.5 - fw * 0.4), h * fy - h * 0.04, w * fw * 0.8, h * 0.08);
           ctx.restore();
@@ -343,47 +354,90 @@
       ctx.fillRect(0, 0, w, h);
     }
 
-    const leakStart = c.cprLightLeakStart ?? 7.25;
-    const leakAmt = (c.cprLightLeak ?? 1.05) * phase(leakStart, leakStart + 0.45);
+    // =========================================================
+    // DUAL-SIDE CONVERGING FIRE EXPLOSION (t = 7.45s..9.00s)
+    // =========================================================
+    const leakStart = c.cprLightLeakStart ?? 7.35;
+    const leakAmt = (c.cprLightLeak ?? 1.10) * phase(leakStart, leakStart + 0.30);
     if (leakAmt > 0.01) {
       const fCol = c.cprLeakColor || '#ffdf1a';
       const gCol = c.cprLeakGlowColor || '#ff8c00';
-      const fCon = c.cprLeakContrast ?? 1.35;
+      const fCon = c.cprLeakContrast ?? 1.40;
+      const dirMode = c.cprExplosionDir || 'Inward Merge';
       const parseHex = hex => [parseInt(hex.slice(1,3),16)||255, parseInt(hex.slice(3,5),16)||220, parseInt(hex.slice(5,7),16)||26];
       const [fr, fg, fb] = parseHex(fCol);
       const [gr, gg, gb] = parseHex(gCol);
 
-      ctx.save();
-      ctx.globalCompositeOperation = 'screen';
-      const multi = phase(leakStart, leakStart + 0.40) * (1 - phase(leakStart + 0.45, leakStart + 0.85));
+      const mergeProg = phase(leakStart, leakStart + 0.65);
+      const flashPeak = phase(leakStart + 0.38, leakStart + 0.65) * (1 - phase(leakStart + 0.85, 9.0));
+      const billowProg = phase(leakStart + 0.72, 9.0);
+
+      const paintPlume = (cx, cy, scaleX, scaleY, angleRad, alphaVal) => {
+        if (alphaVal <= 0.01) return;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.globalAlpha = clamp(alphaVal);
+        ctx.translate(cx, cy);
+        ctx.rotate(angleRad);
+        ctx.scale(scaleX, scaleY);
+        if (images.fire?.naturalWidth) {
+          ctx.filter = `contrast(${Math.round(fCon * 100)}%) saturate(135%) brightness(125%)`;
+          ctx.drawImage(images.fire, -w * 0.35, -h * 0.45, w * 0.70, h * 0.90);
+          ctx.filter = 'none';
+        }
+        const grad = ctx.createRadialGradient(0, 0, h * 0.02, 0, 0, w * 0.34);
+        grad.addColorStop(0, `rgba(255, 255, 225, 0.95)`);
+        grad.addColorStop(0.32, `rgba(${fr}, ${fg}, ${fb}, 0.85)`);
+        grad.addColorStop(0.68, `rgba(${gr}, ${gg}, ${gb}, 0.55)`);
+        grad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = grad;
+        ctx.fillRect(-w * 0.38, -h * 0.45, w * 0.76, h * 0.90);
+        ctx.restore();
+      };
+
+      const offsetNorm = dirMode === 'Outward Burst'
+        ? mix(0.05, 0.44, mergeProg)
+        : dirMode === 'Upward Rise'
+          ? 0.22
+          : mix(0.46, 0.08, mergeProg);
+      const riseY = dirMode === 'Upward Rise' ? mix(0.85, 0.28, mergeProg) : mix(0.62, 0.46, billowProg);
+
+      const pScale = mix(0.85, 1.45, mergeProg) * mix(1.0, 1.25, billowProg);
+      paintPlume(w * (0.5 - offsetNorm), h * riseY, pScale, pScale, -0.35 * (1 - mergeProg), leakAmt * 0.92);
+      paintPlume(w * (0.5 + offsetNorm), h * riseY, -pScale, pScale, 0.35 * (1 - mergeProg), leakAmt * 0.92);
+
+      const multi = phase(leakStart, leakStart + 0.30) * (1 - phase(leakStart + 0.35, leakStart + 0.62));
       if (multi > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
         const lg = ctx.createLinearGradient(0, 0, w, h);
-        lg.addColorStop(0, `rgba(255, 130, 175, ${(0.55 * multi).toFixed(3)})`);
-        lg.addColorStop(0.5, `rgba(255, 235, 195, ${(0.75 * multi).toFixed(3)})`);
-        lg.addColorStop(1, `rgba(125, 225, 255, ${(0.55 * multi).toFixed(3)})`);
+        lg.addColorStop(0, `rgba(255, 120, 165, ${(0.55 * multi).toFixed(3)})`);
+        lg.addColorStop(0.5, `rgba(255, 238, 195, ${(0.72 * multi).toFixed(3)})`);
+        lg.addColorStop(1, `rgba(95, 235, 195, ${(0.55 * multi).toFixed(3)})`);
         ctx.fillStyle = lg;
         ctx.fillRect(0, 0, w, h);
+        ctx.restore();
       }
-      const flashPeak = phase(leakStart + 0.35, leakStart + 0.72);
-      const goldWash = phase(leakStart + 0.85, 9.0);
+
       if (flashPeak > 0.01) {
-        const r = Math.round(mix(255, fr, goldWash));
-        const g = Math.round(mix(252, fg, goldWash));
-        const b = Math.round(mix(242, fb, goldWash));
-        ctx.fillStyle = `rgba(${r},${g},${b},${clamp(flashPeak * leakAmt).toFixed(3)})`;
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        ctx.fillStyle = `rgba(255, 253, 244, ${clamp(flashPeak * 1.15 * leakAmt).toFixed(3)})`;
         ctx.fillRect(0, 0, w, h);
+        ctx.restore();
       }
-      // Vivid golden-orange flame aura around center at 8.5s..9.0s
-      if (goldWash > 0.02) {
-        ctx.globalCompositeOperation = 'lighter';
-        const aura = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.05, w * 0.5, h * 0.48, w * 0.65);
-        aura.addColorStop(0, `rgba(255, 255, 190, ${clamp(0.65 * goldWash * fCon).toFixed(3)})`);
-        aura.addColorStop(0.45, `rgba(${fr}, ${fg}, ${fb}, ${clamp(0.48 * goldWash * fCon).toFixed(3)})`);
-        aura.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, ${clamp(0.42 * goldWash * fCon).toFixed(3)})`);
-        ctx.fillStyle = aura;
+
+      if (billowProg > 0.01) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        const fireWash = ctx.createRadialGradient(w * 0.5, h * 0.48, h * 0.04, w * 0.5, h * 0.48, w * 0.68);
+        fireWash.addColorStop(0, `rgba(255, 255, 200, ${clamp(0.82 * billowProg * leakAmt).toFixed(3)})`);
+        fireWash.addColorStop(0.45, `rgba(${fr}, ${fg}, ${fb}, ${clamp(0.76 * billowProg * fCon).toFixed(3)})`);
+        fireWash.addColorStop(1, `rgba(${gr}, ${gg}, ${gb}, ${clamp(0.68 * billowProg * fCon).toFixed(3)})`);
+        ctx.fillStyle = fireWash;
         ctx.fillRect(0, 0, w, h);
+        ctx.restore();
       }
-      ctx.restore();
     }
   }
 
