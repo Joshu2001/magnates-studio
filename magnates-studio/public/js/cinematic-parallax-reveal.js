@@ -18,19 +18,23 @@
     ...Object.entries(media).map(([key, label]) => ['cpr-' + key, 'Replace ' + label, 'image', null, null, '']),
     // Scene 1: Darkness Opening, Workshop Pullback & Subject Rise
     ['cprDarkOpen', 'Darkness open duration', .3, 2.5, .05, 1.15],
-    ['cprBgStartZoom', 'Workshop start zoom', 1.0, 2.0, .02, 1.42],
+    ['cprBgStartZoom', 'Workshop start zoom', 1.0, 2.0, .02, 1.44],
     ['cprBgEndZoom', 'Workshop end zoom', .9, 1.5, .02, 1.04],
-    ['cprSubjectStartY', 'Subject start Y', 0, 90, 1, 58],
+    ['cprBgBlur', 'Workshop depth blur', 0, 10, .25, 3.25],
+    ['cprFog', 'Workshop warm fog', 0, 1.5, .02, .72],
+    ['cprRightShadow', 'Right-side dark fog', 0, 1.5, .02, .92],
+    ['cprSubjectStartY', 'Subject start Y', 0, 90, 1, 50],
     ['cprSubjectEndY', 'Subject end Y', -20, 40, 1, 3],
-    ['cprSubjectScale', 'Subject scale', .7, 1.4, .02, 1.02],
+    ['cprSubjectScale', 'Subject scale', .7, 1.6, .02, 1.02],
+    ['cprSubjectEntryScale', 'Subject close-up entry scale', 1.0, 2.2, .05, 1.58],
     ['cprSubjectDepth', 'Subject parallax depth', 0, 2, .05, 1.0],
     // Procedural Clocks (Trim Paths + Rotating Hands)
     ['cprClockOn', 'Procedural clocks', ['On', 'Off']],
-    ['cprClockColor', 'Clock glow color', '#ff4d1a'],
-    ['cprClockX', 'Main clock X', 15, 85, 1, 54],
+    ['cprClockColor', 'Clock glow color', '#ff3b14'],
+    ['cprClockX', 'Main clock X', 15, 85, 1, 53],
     ['cprClockY', 'Main clock Y', 10, 75, 1, 25],
     ['cprClockSize', 'Main clock radius', 5, 28, .5, 14.5],
-    ['cprClockStart', 'Clocks start time', 1.5, 4.5, .05, 2.25],
+    ['cprClockStart', 'Clocks start time', 1.2, 4.5, .05, 2.05],
     ['cprClockSpeed', 'Clock hand speed', .2, 3, .05, 1.15],
     ['cprExtraClocks', 'Depth-blurred edge clocks', 0, 4, 1, 4],
     // Transition & Scene 2: Mountain Parallax
@@ -132,35 +136,38 @@
       const bgDx = mix(-w * 0.04, w * 0.01, pullProg);
       const bgDy = mix(h * 0.02, 0, pullProg);
 
-      // 1. Background workshop (warm moody amber grade)
+      // 1. Background workshop (shallow DOF blur + warm dusty amber grade)
+      const bgBlur = (c.cprBgBlur ?? 3.25) * (h / 720);
       ctx.save();
       ctx.globalAlpha = reveal;
-      ctx.filter = 'brightness(94%) contrast(106%) saturate(95%)';
+      ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(90%) contrast(104%) saturate(92%)`;
       drawCover(ctx, images.workshop, w, h, bgZoom, bgDx, bgDy);
       ctx.restore();
 
-      // Subtle warm amber workshop bounce
-      if (reveal > 0.01) {
-        const amb = ctx.createRadialGradient(w * 0.62, h * 0.48, 0, w * 0.62, h * 0.48, w * 0.55);
-        amb.addColorStop(0, `rgba(255, 190, 110, ${(0.12 * reveal).toFixed(3)})`);
-        amb.addColorStop(1, 'rgba(0,0,0,0)');
-        ctx.fillStyle = amb;
+      // Warm dusty golden-amber atmospheric fog in upper-left/center workshop window
+      const fogAmt = (c.cprFog ?? 0.72) * reveal;
+      if (fogAmt > 0.01) {
+        const fogGrad = ctx.createRadialGradient(w * 0.44, h * 0.28, 0, w * 0.44, h * 0.28, w * 0.56);
+        fogGrad.addColorStop(0, `rgba(255, 205, 138, ${(0.34 * fogAmt).toFixed(3)})`);
+        fogGrad.addColorStop(0.45, `rgba(185, 135, 82, ${(0.22 * fogAmt).toFixed(3)})`);
+        fogGrad.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = fogGrad;
         ctx.fillRect(0, 0, w, h);
       }
 
       // 2. Procedural Clocks (drawn behind foreground subject so subject naturally occludes lower-left arc)
       if ((c.cprClockOn || 'On') === 'On') {
-        const cStart = c.cprClockStart ?? 2.35;
-        const cColor = c.cprClockColor || '#ff521c';
+        const cStart = c.cprClockStart ?? 2.05;
+        const cColor = c.cprClockColor || '#ff3b14';
         const cSpd = c.cprClockSpeed ?? 1.15;
         const mainP = clamp((t - cStart) / 0.72);
         const angleT = Math.max(0, t - cStart) * 0.28 * cSpd;
         const driftX = mix(w * 0.015, 0, pullProg);
         drawClock(
           ctx,
-          w * ((c.cprClockX ?? 54) / 100) + driftX,
-          h * ((c.cprClockY ?? 26) / 100),
-          h * ((c.cprClockSize ?? 13.5) / 100),
+          w * ((c.cprClockX ?? 53) / 100) + driftX,
+          h * ((c.cprClockY ?? 25) / 100),
+          h * ((c.cprClockSize ?? 14.5) / 100),
           mainP,
           angleT,
           cColor,
@@ -182,18 +189,30 @@
         }
       }
 
-      // 3. Foreground Inventor at Desk (rises independently from bottom!)
-      const subRise = phase(0.75, 2.15);
+      // 3. Foreground Inventor at Desk (enters close-up & large at bottom-left, then rises/recedes into desk!)
+      const subRise = phase(0.70, 2.15);
       const subDepth = c.cprSubjectDepth ?? 1.0;
-      const subScale = (c.cprSubjectScale ?? 1.02) * mix(1.16, 1.00, pullProg * 0.85);
-      const subY = h * mix((c.cprSubjectStartY ?? 58) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
-        + h * 0.035 * (1 - pullProg) * subDepth;
-      const subX = mix(-w * 0.03, 0, subRise);
+      const entryScale = c.cprSubjectEntryScale ?? 1.58;
+      const subScale = (c.cprSubjectScale ?? 1.02) * mix(entryScale, 1.00, subRise);
+      const subY = h * mix((c.cprSubjectStartY ?? 50) / 100, (c.cprSubjectEndY ?? 3) / 100, subRise)
+        + h * 0.03 * (1 - pullProg) * subDepth;
+      const subX = mix(-w * 0.09, 0, subRise);
       ctx.save();
-      ctx.globalAlpha = phase(0.62, 1.18);
+      ctx.globalAlpha = phase(0.62, 1.08);
       ctx.filter = 'brightness(88%) contrast(106%)';
       drawCover(ctx, images['inventor-desk'], w, h, subScale, subX, subY);
       ctx.restore();
+
+      // Right-side dark fog / shadow curtain (strong at t=0.5s..2.5s, easing slightly as clocks & desk settle)
+      const rightDark = (c.cprRightShadow ?? 0.92) * mix(1.0, 0.68, phase(1.5, 4.0));
+      if (rightDark > 0.01) {
+        const rGrad = ctx.createLinearGradient(w * 0.56, 0, w, 0);
+        rGrad.addColorStop(0, 'rgba(6,5,4,0)');
+        rGrad.addColorStop(0.55, `rgba(6,5,4,${(0.58 * rightDark).toFixed(3)})`);
+        rGrad.addColorStop(1, `rgba(4,3,3,${(0.95 * rightDark).toFixed(3)})`);
+        ctx.fillStyle = rGrad;
+        ctx.fillRect(w * 0.56, 0, w * 0.44, h);
+      }
 
       ctx.restore();
     }

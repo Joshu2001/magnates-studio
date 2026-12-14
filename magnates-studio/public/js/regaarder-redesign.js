@@ -3952,6 +3952,7 @@
     control(s1, 'cprDarkOpen', ' s');
     control(s1, 'cprBgStartZoom', '×');
     control(s1, 'cprBgEndZoom', '×');
+    control(s1, 'cprSubjectEntryScale', '×');
     control(s1, 'cprSubjectStartY', '%');
     control(s1, 'cprSubjectEndY', '%');
     control(s1, 'cprSubjectScale', '×');
@@ -3975,10 +3976,13 @@
     const look = section(panes.look, 'Color & Matte');
     control(look, 'cprClockColor');
     control(look, 'cprFlareColor');
+    control(look, 'cprRightShadow', '');
     control(look, 'cprMatteFeather', '');
     control(look, 'cprVignette', '');
 
     const fx = section(panes.effects, 'Lighting, Flares & Leaks');
+    control(fx, 'cprBgBlur', 'px');
+    control(fx, 'cprFog', '');
     control(fx, 'cprBacklight', '');
     control(fx, 'cprFlareIntensity', '');
     control(fx, 'cprChromatic', '');
