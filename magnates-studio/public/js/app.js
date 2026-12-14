@@ -4138,7 +4138,7 @@ function drawSortedVisualLayers() {
 // Master Render Loop
 let lastFrameTime = performance.now();
 
-function render(now) {
+function render(now, scheduleNext = true) {
   const delta = (now - lastFrameTime) / 1000;
   lastFrameTime = now;
 
@@ -4338,7 +4338,7 @@ function render(now) {
     console.error('[Magnates Render Error]', err);
   }
 
-  requestAnimationFrame(render);
+  if (scheduleNext) requestAnimationFrame(render);
 }
 
 
@@ -15514,6 +15514,67 @@ function initExportStudioUI() {
 }
 
 // Master Render Pipeline with FFmpeg Hardware Transcode
+// Encode silent workshop frames at timeline timestamps rather than recording
+// the time the browser happens to spend painting them.
+async function encodeWorkshopFrames(seconds, fps, bitrate, reportProgress) {
+  if (!window.VideoEncoder || !window.VideoFrame) return null;
+  const config = { codec: 'vp8', width: canvas.width, height: canvas.height, framerate: fps, bitrate };
+  const support = await VideoEncoder.isConfigSupported(config).catch(() => null);
+  if (!support?.supported) return null;
+
+  const frameCount = Math.ceil(seconds * fps);
+  const header = new ArrayBuffer(32);
+  const view = new DataView(header);
+  // IVF stores the encoded VP8 frame payloads and their integer frame timestamps.
+  view.setUint32(0, 0x444b4946);
+  view.setUint16(6, 32, true);
+  view.setUint32(8, 0x56503830);
+  view.setUint16(12, canvas.width, true);
+  view.setUint16(14, canvas.height, true);
+  view.setUint32(16, fps, true);
+  view.setUint32(20, 1, true);
+  view.setUint32(24, frameCount, true);
+  const parts = [header];
+  let failure;
+  const encoder = new VideoEncoder({
+    error: error => { failure = error; },
+    output: chunk => {
+      const packet = new Uint8Array(12 + chunk.byteLength);
+      const packetHeader = new DataView(packet.buffer);
+      packetHeader.setUint32(0, chunk.byteLength, true);
+      packetHeader.setBigUint64(4, BigInt(Math.round(chunk.timestamp * fps / 1e6)), true);
+      chunk.copyTo(packet.subarray(12));
+      parts.push(packet);
+    }
+  });
+  try {
+    encoder.configure(config);
+    for (let index = 0; index < frameCount; index++) {
+      if (exportCancelRequested) throw new Error('Export canceled by user.');
+      if (failure) throw failure;
+      currentTime = index / fps;
+      render(performance.now(), false);
+      const frame = new VideoFrame(canvas, {timestamp: Math.round(index * 1e6 / fps)});
+      try {
+        encoder.encode(frame, {keyFrame: index % (fps * 2) === 0});
+      } finally {
+        frame.close();
+      }
+      if (index % 8 === 7) {
+        await encoder.flush();
+        reportProgress((index + 1) / frameCount);
+        await new Promise(resolve => setTimeout(resolve, 0));
+      }
+    }
+    await encoder.flush();
+    if (failure) throw failure;
+    if (parts.length !== frameCount + 1) throw new Error('The workshop encoder did not return every frame.');
+    return new Blob(parts, {type: 'video/x-ivf'});
+  } finally {
+    if (encoder.state !== 'closed') encoder.close();
+  }
+}
+
 async function startStudioExport() {
   if (isExporting) return;
 
@@ -15628,95 +15689,110 @@ async function startStudioExport() {
     seekToTime(0);
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
-    // 2. Video Stream with target FPS
-    const canvasStream = canvas.captureStream ? canvas.captureStream(exportStudioConfig.fps) : canvas.mozCaptureStream(exportStudioConfig.fps);
-    const combinedTracks = [...canvasStream.getVideoTracks()];
-    if (audioStream && audioStream.getAudioTracks().length > 0) {
-      combinedTracks.push(...audioStream.getAudioTracks());
-    }
-    const combinedStream = new MediaStream(combinedTracks);
-
-    // Pick client capture codec
-    let mimeType = 'video/webm;codecs=vp9';
-    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8';
-    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
-    if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = '';
-
-    exportChunks = [];
-    const bitsPerSec = exportStudioConfig.bitrate * 1000000;
-    exportRecorder = new MediaRecorder(combinedStream, mimeType ? { mimeType, videoBitsPerSecond: bitsPerSec } : { videoBitsPerSecond: bitsPerSec });
-
-    exportRecorder.ondataavailable = (e) => {
-      if (e.data && e.data.size > 0) {
-        exportChunks.push(e.data);
+    const useWorkshopEncoder = workshopClips.length > 0
+      && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length
+      && !timelineClips.text.some(clip => clip.sfx && clip.sfx !== 'none')
+      && !audioPlayer.getAttribute('src') && !bgmPlayer.getAttribute('src');
+    let capturedBlob = useWorkshopEncoder
+      ? await encodeWorkshopFrames(totalExportDuration, Number(exportStudioConfig.fps), exportStudioConfig.bitrate * 1e6, progress => {
+        const percentage = Math.round(progress * 100);
+        if (statusEl) statusEl.textContent = 'Rendering workshop frames…';
+        if (barEl) barEl.style.width = `${percentage}%`;
+        if (pctEl) pctEl.textContent = `${percentage}%`;
+      })
+      : null;
+    if (!capturedBlob) {
+      // 2. Video Stream with target FPS
+      const canvasStream = canvas.captureStream ? canvas.captureStream(exportStudioConfig.fps) : canvas.mozCaptureStream(exportStudioConfig.fps);
+      const combinedTracks = [...canvasStream.getVideoTracks()];
+      if (audioStream && audioStream.getAudioTracks().length > 0) {
+        combinedTracks.push(...audioStream.getAudioTracks());
       }
-    };
+      const combinedStream = new MediaStream(combinedTracks);
 
-    // 3. Playback timeline capture
-    await new Promise((resolve, reject) => {
-      exportRecorder.onstart = resolve;
-      exportRecorder.onerror = event => reject(event.error || new Error('Video capture could not start.'));
-      exportRecorder.start(250);
-    });
-    canvasStream.getVideoTracks()[0]?.requestFrame?.();
-    lastFrameTime = performance.now();
-    isPlaying = true;
-    if (audioPlayer.src) audioPlayer.play().catch(() => {});
-    if (bgmPlayer.src) bgmPlayer.play().catch(() => {});
+      // Pick client capture codec
+      let mimeType = 'video/webm;codecs=vp9';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm;codecs=vp8';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = 'video/webm';
+      if (!MediaRecorder.isTypeSupported(mimeType)) mimeType = '';
 
-    await new Promise((resolve, reject) => {
-      const checkInterval = setInterval(() => {
-        if (exportCancelRequested) {
-          clearInterval(checkInterval);
-          if (exportRecorder && exportRecorder.state === 'recording') exportRecorder.stop();
-          isPlaying = false;
-          if (audioPlayer) audioPlayer.pause();
-          if (bgmPlayer) bgmPlayer.pause();
-          reject(new Error('Export canceled by user.'));
-          return;
+      exportChunks = [];
+      const bitsPerSec = exportStudioConfig.bitrate * 1000000;
+      exportRecorder = new MediaRecorder(combinedStream, mimeType ? { mimeType, videoBitsPerSecond: bitsPerSec } : { videoBitsPerSecond: bitsPerSec });
+
+      exportRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          exportChunks.push(e.data);
         }
+      };
 
-        if (exportRecorder && exportRecorder.state === 'recording') {
-          try { exportRecorder.requestData(); } catch(e) {}
-        }
+      // 3. Playback timeline capture
+      await new Promise((resolve, reject) => {
+        exportRecorder.onstart = resolve;
+        exportRecorder.onerror = event => reject(event.error || new Error('Video capture could not start.'));
+        exportRecorder.start(250);
+      });
+      canvasStream.getVideoTracks()[0]?.requestFrame?.();
+      lastFrameTime = performance.now();
+      isPlaying = true;
+      if (audioPlayer.src) audioPlayer.play().catch(() => {});
+      if (bgmPlayer.src) bgmPlayer.play().catch(() => {});
 
-        const elapsedSec = Math.max(1, (performance.now() - startTimeMs) / 1000);
-        const progressRatio = Math.min(1.0, currentTime / totalExportDuration);
-        const pct = Math.round(progressRatio * 100);
+      await new Promise((resolve, reject) => {
+        const checkInterval = setInterval(() => {
+          if (exportCancelRequested) {
+            clearInterval(checkInterval);
+            if (exportRecorder && exportRecorder.state === 'recording') exportRecorder.stop();
+            isPlaying = false;
+            if (audioPlayer) audioPlayer.pause();
+            if (bgmPlayer) bgmPlayer.pause();
+            reject(new Error('Export canceled by user.'));
+            return;
+          }
 
-        if (statusEl) statusEl.textContent = `Capturing frames (${exportStudioConfig.aspectRatio} ${targetW}x${targetH})...`;
-        if (pctEl) pctEl.textContent = `${pct}%`;
-        if (barEl) barEl.style.width = `${pct}%`;
-        if (elapsedEl) elapsedEl.textContent = `Elapsed: ${Math.round(elapsedSec)}s`;
+          if (exportRecorder && exportRecorder.state === 'recording') {
+            try { exportRecorder.requestData(); } catch(e) {}
+          }
 
-        const totalEstSec = elapsedSec / Math.max(0.05, progressRatio);
-        const remainingSec = Math.max(0, Math.round(totalEstSec - elapsedSec));
-        if (etaEl) etaEl.textContent = `ETA: ~${remainingSec}s`;
+          const elapsedSec = Math.max(1, (performance.now() - startTimeMs) / 1000);
+          const progressRatio = Math.min(1.0, currentTime / totalExportDuration);
+          const pct = Math.round(progressRatio * 100);
 
-        if (currentTime >= totalExportDuration) {
-          clearInterval(checkInterval);
-          isPlaying = false;
-          if (audioPlayer) audioPlayer.pause();
-          if (bgmPlayer) bgmPlayer.pause();
+          if (statusEl) statusEl.textContent = `Capturing frames (${exportStudioConfig.aspectRatio} ${targetW}x${targetH})...`;
+          if (pctEl) pctEl.textContent = `${pct}%`;
+          if (barEl) barEl.style.width = `${pct}%`;
+          if (elapsedEl) elapsedEl.textContent = `Elapsed: ${Math.round(elapsedSec)}s`;
 
-          exportRecorder.onstop = () => resolve();
-          // Let the final render reach captureStream before stopping.
-          requestAnimationFrame(() => {
-            canvasStream.getVideoTracks()[0]?.requestFrame?.();
-            setTimeout(() => {
-              if (exportRecorder?.state === 'recording') exportRecorder.stop();
-              else resolve();
-            }, 250);
-          });
-        }
-      }, 40);
-    });
+          const totalEstSec = elapsedSec / Math.max(0.05, progressRatio);
+          const remainingSec = Math.max(0, Math.round(totalEstSec - elapsedSec));
+          if (etaEl) etaEl.textContent = `ETA: ~${remainingSec}s`;
 
-    // 4. Server-Side Universal FFmpeg Transcode or Direct Browser Fallback
+          if (currentTime >= totalExportDuration) {
+            clearInterval(checkInterval);
+            isPlaying = false;
+            if (audioPlayer) audioPlayer.pause();
+            if (bgmPlayer) bgmPlayer.pause();
+
+            exportRecorder.onstop = () => resolve();
+            // Let the final render reach captureStream before stopping.
+            requestAnimationFrame(() => {
+              canvasStream.getVideoTracks()[0]?.requestFrame?.();
+              setTimeout(() => {
+                if (exportRecorder?.state === 'recording') exportRecorder.stop();
+                else resolve();
+              }, 250);
+            });
+          }
+        }, 40);
+      });
+
+      capturedBlob = new Blob(exportChunks, { type: mimeType || 'video/webm' });
+    }
+
+    // Encode the final file in the chosen format.
     if (statusEl) statusEl.textContent = `Encoding ${exportStudioConfig.format.toUpperCase()} via FFmpeg...`;
     if (barEl) barEl.style.width = '100%';
 
-    const capturedBlob = new Blob(exportChunks, { type: mimeType || 'video/webm' });
     const projectName = (document.getElementById('current-project')?.textContent || 'Magnates_Project').replace(/[^a-zA-Z0-9_-]/g, '_');
 
     let finalDownloadUrl = null;
@@ -15724,12 +15800,12 @@ async function startStudioExport() {
 
     try {
       const formData = new FormData();
-      formData.append('video', capturedBlob, 'captured.webm');
+      formData.append('video', capturedBlob, capturedBlob.type === 'video/x-ivf' ? 'captured.ivf' : 'captured.webm');
       formData.append('aspectRatio', exportStudioConfig.aspectRatio);
       formData.append('width', targetW);
       formData.append('height', targetH);
       formData.append('fps', exportStudioConfig.fps);
-      formData.append('timelineDuration', String(totalExportDuration));
+      if (capturedBlob.type !== 'video/x-ivf') formData.append('timelineDuration', String(totalExportDuration));
       formData.append('bitrate', `${exportStudioConfig.bitrate}M`);
       formData.append('format', exportStudioConfig.format);
       formData.append('projectName', projectName);
@@ -15761,6 +15837,7 @@ async function startStudioExport() {
 
     // Direct fallback if server transcode wasn't used
     if (!finalDownloadUrl) {
+      if (capturedBlob.type === 'video/x-ivf') throw new Error('Studio could not encode the workshop frames into the selected format.');
       finalDownloadUrl = URL.createObjectURL(capturedBlob);
       finalFilename = `${projectName}_${exportStudioConfig.aspectRatio.replace(':', 'x')}_${targetW}x${targetH}.${capturedBlob.type.includes('mp4') ? 'mp4' : 'webm'}`;
     }
@@ -15817,7 +15894,7 @@ async function startStudioExport() {
     selectedClip = prevSelectedClip;
     closeExportStudioModal();
     seekToTime(0);
-    render(performance.now());
+    render(performance.now(), false);
   }
 }
 
