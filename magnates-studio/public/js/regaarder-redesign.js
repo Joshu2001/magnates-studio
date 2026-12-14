@@ -3952,7 +3952,11 @@
     };
 
     const artwork = section(panes.content, 'Scene Artwork');
+    const storyControl = get('cprStory');
+    const rigControl = get('cprStoryRig');
     const modeControl = get('cprForegroundMode');
+    control(artwork, 'cprStory');
+    const rigRow = control(artwork, 'cprStoryRig');
     const current = window.tplGetContextualData(id)?.motionEffect || {};
     if (modeControl) {
       const selected = cpr.foregroundMode(current);
@@ -3961,11 +3965,10 @@
       }
       modeControl.value = selected;
     }
-    control(artwork, 'cprForegroundMode');
+    const modeRow = control(artwork, 'cprForegroundMode');
     const foregroundPreview = document.createElement('img');
     foregroundPreview.style.cssText = 'display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:8px;margin:6px 0 12px;';
     artwork.append(foregroundPreview);
-    const assets = Object.entries(cpr.media);
     const picker = document.createElement('select');
     const pickerRow = buildStandardizedControlDom({ el: picker, label: 'Layer asset', type: 'select' });
     const assetDetails = document.createElement('div');
@@ -4001,22 +4004,33 @@
     picker.addEventListener('change', () => showAsset(picker.value));
     artwork.append(pickerRow, assetDetails);
     const applyForeground = () => {
-      const mode = modeControl?.value || cpr.foregroundMode(current);
-      const active = cpr.foregroundLayers(mode).map(layer => layer.key);
-      foregroundPreview.src = cpr.foregroundPreview(mode);
-      foregroundPreview.alt = mode + ' workshop preview';
+      const config = {
+        ...current, cprStory: storyControl?.value, cprStoryRig: rigControl?.value,
+        cprForegroundMode: modeControl?.value
+      };
+      const story = cpr.storyFor(config);
+      const mode = cpr.foregroundMode(config);
+      const layers = cpr.storyLayers(config) || cpr.foregroundLayers(mode);
+      const selectedAsset = layers.at(-1).key;
+      const layered = story?.layered && config.cprStoryRig === 'Separate person and settee';
+      if (rigRow) rigRow.style.display = story?.layered ? '' : 'none';
+      if (modeRow) modeRow.style.display = story ? 'none' : '';
+      foregroundPreview.src = story
+        ? '/assets/cinematic-parallax-reveal/' + (layered ? 'parlor-layered-preview' : story.preview) + '.webp'
+        : cpr.foregroundPreview(mode);
+      foregroundPreview.alt = (story ? config.cprStory : mode) + ' preview';
       picker.replaceChildren();
-      const visible = assets.filter(([key]) => !['inventor-desk', 'inventor-wide', 'inventor-wide-first', 'inventor', 'chair', 'desk'].includes(key) || active.includes(key));
+      const visible = cpr.activeMedia(config).map(key => [key, cpr.media[key]]);
       const displayedPicker = pickerRow.querySelector('select');
       displayedPicker.replaceChildren();
       for (const [key, label] of visible) {
         picker.add(new Option(label, key));
         displayedPicker.add(new Option(label, key));
       }
-      picker.value = displayedPicker.value = active[0];
-      showAsset(active[0]);
+      picker.value = displayedPicker.value = selectedAsset;
+      showAsset(selectedAsset);
     };
-    modeControl?.addEventListener('change', applyForeground);
+    for (const input of [modeControl, storyControl, rigControl]) input?.addEventListener('change', applyForeground);
     applyForeground();
 
     const attachVisualPreview = (parent, selectKey, renderSvg) => {
@@ -4024,7 +4038,15 @@
       box.style.cssText = 'display:flex;flex-direction:column;align-items:center;gap:4px;margin:6px 0 10px;';
       const sel = get(selectKey);
       const update = () => {
-        const val = sel?.value || '';
+        let val = sel?.value || '';
+        if (val === 'Story default') {
+          const story = cpr.storyFor({cprStory: storyControl?.value});
+          val = {
+            cprCameraMotion: story?.camera || 'Pullback + Subject Rise',
+            cprTransStyle: story?.transition || 'Soft Volumetric Fog',
+            cprClockOn: story ? 'Off' : 'Chronometer Rings'
+          }[selectKey] || val;
+        }
         const { svg, caption } = renderSvg(val);
         box.innerHTML = `
           <div style="width:116px;height:70px;border-radius:10px;background:#110f1b;border:1.5px solid rgba(155,107,255,0.45);overflow:hidden;box-shadow:0 6px 16px rgba(0,0,0,0.35);">
@@ -4034,6 +4056,7 @@
         `;
       };
       sel?.addEventListener('change', update);
+      storyControl?.addEventListener('change', update);
       parent.querySelector(`[data-control-for="${sel?.id || ''}"] select, select`)?.addEventListener('change', update);
       parent.addEventListener('change', update);
       update();
@@ -4174,6 +4197,7 @@
     control(transSec, 'cprManY', '%');
 
     const expSec = section(panes.effects, 'Fire Explosion');
+    control(expSec, 'cprStoryFire');
     control(expSec, 'cprLightLeak', '×');
     control(expSec, 'cprLightLeakStart', ' s');
     const fireDetails = disclosure(expSec, 'Fire shape, color and timing');

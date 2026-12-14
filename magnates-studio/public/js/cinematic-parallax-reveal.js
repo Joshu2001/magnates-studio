@@ -1,7 +1,39 @@
 (() => {
   const scene = 'Cinematic Parallax Reveal';
   const root = '/assets/cinematic-parallax-reveal/';
+  const stories = {
+    'Workshop': null,
+    'The Unsent Letter': {
+      background: 'parlor', ending: 'parlor-end', preview: 'parlor-preview',
+      camera: 'Pullback + Subject Rise', transition: 'Soft Volumetric Fog',
+      connected: [{ key: 'woman', label: 'Seated woman and settee', x: 49, y: 63, height: 69, depth: 1, order: 30 }],
+      layered: [
+        { key: 'settee', label: 'Velvet settee', x: 49, y: 70.5, height: 54.5, depth: 1, order: 20 },
+        { key: 'woman-separate', label: 'Seated woman', x: 55, y: 63, height: 68, depth: 1, order: 30 }
+      ]
+    },
+    'Last Dispatch': {
+      background: 'station', ending: 'station-end', preview: 'station-preview',
+      camera: 'Vertical Crane Reveal', transition: 'Fire',
+      connected: [{ key: 'operator', label: 'Telegraph operator and counter', x: 45, y: 57, height: 83, depth: 1, order: 30 }]
+    },
+    'Courier at First Light': {
+      background: 'ridge', ending: 'ridge-end', preview: 'ridge-preview',
+      camera: 'Cinematic Lateral Drift', transition: 'Billowing Clouds',
+      connected: [{ key: 'courier', label: 'Mounted courier', x: 48, y: 61, height: 75, depth: 1, order: 30 }]
+    }
+  };
+  const storyFor = c => stories[c.cprStory] || null;
+  const storyLayers = c => {
+    const story = storyFor(c);
+    return story ? (c.cprStoryRig === 'Separate person and settee' && story.layered || story.connected) : null;
+  };
+  const storyArtwork = Object.values(stories).filter(Boolean).flatMap(story => [
+    [story.background, 'Opening background'], [story.ending, 'Closing background'],
+    ...[...story.connected, ...(story.layered || [])].map(({ key, label }) => [key, label])
+  ]);
   const media = {
+    ...Object.fromEntries(storyArtwork),
     workshop: 'Workshop background',
     'inventor-desk': 'Original connected cutout',
     'inventor-wide': 'Connected cutout · reference framing',
@@ -62,7 +94,7 @@
     const layer = connectedLayers[foregroundModes.indexOf(mode)];
     return layer ? [layer] : workshopLayers;
   };
-  const layerFields = [...workshopLayers, ...connectedLayers].flatMap(({ key, label, x, y, height, width, depth, order }) => [
+  const layerFields = [...workshopLayers, ...connectedLayers, ...Object.values(stories).filter(Boolean).flatMap(story => [...story.connected, ...(story.layered || [])])].flatMap(({ key, label, x, y, height, width, depth, order }) => [
     [key+'X', label+' X', -50, 150, .5, x],
     [key+'Y', label+' Y', -50, 150, .5, y],
     [key+'Height', label+' height', 5, 150, .5, height],
@@ -83,6 +115,8 @@
 
   const fields = [
     ...Object.entries(media).map(([key, label]) => ['cpr-' + key, 'Replace ' + label, 'image', null, null, '']),
+    ['cprStory', 'Story preset', Object.keys(stories)],
+    ['cprStoryRig', 'Seated foreground', ['Connected cutout', 'Separate person and settee']],
     ['cprForegroundMode', 'Workshop foreground', foregroundModes],
     ...layerFields,
     ...clockFields,
@@ -93,6 +127,7 @@
     ['cprMainClockBlur', 'Main clock blur', 0, 12, .25, .6],
     // Camera Movement Preset (with visual preview in Inspector)
     ['cprCameraMotion', 'Camera movement', [
+      'Story default',
       'Pullback + Subject Rise',
       'Direct Optical Push-In',
       'Zoom Punch + Settle',
@@ -151,7 +186,7 @@
     ['cprLiftLightColor', 'Summit light color', '#ff9e34'],
     ['cprLiftLightStart', 'Summit light start', 5, 9, .05, 6.5],
     ['cprLiftLightY', 'Summit light height', 0, 100, 1, 42],
-    ['cprClockOn', 'Overlay graphic style', ['Chronometer Rings', 'Astrolabe Compass', 'Pulse Radials', 'Off']],
+    ['cprClockOn', 'Overlay graphic style', ['Story default', 'Chronometer Rings', 'Astrolabe Compass', 'Pulse Radials', 'Off']],
     ['cprClockColor', 'Overlay glow color', '#ff3b14'],
     ['cprClockX', 'Main overlay X', 15, 85, 1, 50],
     ['cprClockY', 'Main overlay Y', 10, 75, 1, 22.5],
@@ -160,7 +195,7 @@
     ['cprClockSpeed', 'Overlay animation speed', .2, 3, .05, 1.15],
     ['cprExtraClocks', 'Depth-blurred edge overlays', 0, 6, 1, 6],
     // Transition Layer & Scene 2: Mountain Parallax
-    ['cprTransStyle', 'Transition layer style', ['Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe', 'Fire']],
+    ['cprTransStyle', 'Transition layer style', ['Story default', 'Soft Volumetric Fog', 'Billowing Clouds', 'Atmospheric Smoke', 'Cinema Wipe', 'Fire']],
     ['cprTransStart', 'Transition start time', 4.2, 6.8, .05, 5.15],
     ['cprMatteColor', 'Transition fog color', '#16120d'],
     ['cprMatteIntensity', 'Transition fog density', .2, 1.5, .02, 1.0],
@@ -176,6 +211,7 @@
     ['cprFlareColor', 'Anamorphic streak color', '#38e8ff'],
     ['cprFlareGhostColor', 'Lens ghost U-tint', '#36eb96'],
     ['cprChromatic', 'Chromatic aberration', 0, 1.5, .02, .45],
+    ['cprStoryFire', 'Fire cue', ['Story default', 'On', 'Off']],
     ['cprLightLeak', 'Fire explosion intensity', 0, 1.5, .02, 1.12],
     ['cprExplosionDir', 'Explosion direction', ['Inward Merge', 'Outward Burst', 'Upward Rise']],
     ['cprLeakColor', 'Explosion core color', '#ffdf1a'],
@@ -333,16 +369,34 @@
     ctx.restore();
   }
 
+  const activeMedia = c => {
+    const story = storyFor(c);
+    const storyKeys = story ? [story.background, story.ending, ...storyLayers(c).map(layer => layer.key)] : [];
+    const workshopKeys = ['workshop', 'mountain-background', 'summit-rocks', 'summit-man', 'cathedral', 'mountain-composite',
+      ...workshopLayers.map(layer => layer.key), ...connectedLayers.map(layer => layer.key)];
+    const variantKeys = new Set(storyArtwork.map(([key]) => key));
+    const shared = Object.keys(media).filter(key => !variantKeys.has(key) && !workshopKeys.includes(key));
+    const selectedWorkshop = [...workshopKeys.slice(0, 6), ...foregroundLayers(foregroundMode(c)).map(layer => layer.key)];
+    return [...shared, ...(story ? storyKeys : selectedWorkshop)];
+  };
+
   function draw(ctx, w, h, c, progress, loadImage) {
     const t = clamp(progress) * 9.0; // 9.0s scene: ORIG 28.50s .. 37.50s
     const phase = (a, b) => ease((t - a) / Math.max(0.01, b - a));
-    const images = Object.fromEntries(Object.keys(media).map(k => [k, mediaSource(k, c) ? loadImage(mediaSource(k, c)) : null]));
+    const story = storyFor(c);
+    const layers = storyLayers(c);
+    const images = Object.fromEntries(activeMedia(c).map(key => {
+      const source = mediaSource(key, c);
+      return [key, source ? loadImage(source) : null];
+    }));
 
     const [dkR, dkG, dkB] = parseHex(c.cprDarkColor || '#070505', [7, 5, 5]);
     ctx.fillStyle = `rgb(${dkR},${dkG},${dkB})`;
     ctx.fillRect(0, 0, w, h);
 
-    const camMode = c.cprCameraMotion || 'Pullback + Subject Rise';
+    const choice = (value, fallback) => !value || value === 'Story default' ? fallback : value;
+    const camMode = choice(c.cprCameraMotion, story?.camera || 'Pullback + Subject Rise');
+    const transitionStyle = choice(c.cprTransStyle, story?.transition || 'Soft Volumetric Fog');
     const spd = c.cprMotionSpeed ?? 1.0;
     const transStart = c.cprTransStart ?? 5.15;
     const transProg = phase(transStart, transStart + 0.92);
@@ -441,7 +495,7 @@
       ctx.save();
       ctx.globalAlpha = reveal;
       ctx.filter = `blur(${bgBlur.toFixed(2)}px) brightness(90%) contrast(${sceneCon}%) saturate(92%)`;
-      drawCover(ctx, images.workshop, w, h, bgZoom, bgDx, bgDy);
+      drawCover(ctx, images[story?.background || 'workshop'], w, h, bgZoom, bgDx, bgDy);
       ctx.restore();
 
       //Controllable Workshop Atmospheric Fog (color + intensity)
@@ -486,7 +540,7 @@
       const fall = (depth, delay = 0) =>
         travel * depth * phase(transStart + delay, transStart + delay + whipDuration);
       const stack = [{ order: c.cprObjectPlane === 'Behind subject' ? 8 : 55, draw: drawObjects }];
-      const style = c.cprClockOn || 'Chronometer Rings';
+      const style = choice(c.cprClockOn, story ? 'Off' : 'Chronometer Rings');
       const color = c.cprClockColor || '#ff3b14';
       const clockStart = c.cprClockStart ?? 2.25;
       const angle = Math.max(0, t - clockStart) * .28 * (c.cprClockSpeed ?? 1.15);
@@ -521,8 +575,8 @@
       const framing = (c.cprSubjectScale ?? .78) / .78;
 
       const mode = foregroundMode(c);
-      const connected = mode !== 'Separate layers';
-      const foreground = foregroundLayers(mode);
+      const connected = !story && mode !== 'Separate layers';
+      const foreground = layers || foregroundLayers(mode);
       for (const layer of foreground) {
         const value = key => c['cprLayer-'+layer.key+key[0].toUpperCase()+key.slice(1)] ?? layer[key];
         stack.push({ order: value('order'), draw: () => {
@@ -567,7 +621,16 @@
     // =========================================================
     // SCENE 2: Man Standing on Mountain (drawn under transition fog during crossfade so zero hard cut!)
     // =========================================================
-    if (t >= transStart + 0.62) {
+    if (story && t >= transStart + .62) {
+      ctx.save();
+      const entrance = phase(transStart + .62, transStart + 1.16);
+      ctx.globalAlpha = entrance;
+      drawCover(ctx, images[story.ending], w, h, mix(1.12, 1.035, phase(transStart + .62, 9)),
+        0, -h * .18 * (1 - entrance));
+      ctx.restore();
+      drawBackdrop();
+    }
+    if (!story && t >= transStart + 0.62) {
       ctx.save();
       const enterProg = phase(transStart + 0.62, transStart + 1.15);
       const scene2PanY = -h * 0.55 * (1 - enterProg);
@@ -679,7 +742,7 @@
     const matteDensity = c.cprMatteIntensity ?? 1.0;
     if (mattePeak > 0.005 && matteDensity > 0.01) {
       const [mR, mG, mB] = parseHex(c.cprMatteColor || '#16120d', [22, 18, 13]);
-      const transStyle = c.cprTransStyle || 'Soft Volumetric Fog';
+      const transStyle = transitionStyle;
       const softness = c.cprMatteFeather ?? 1.25;
       const mCon = c.cprMatteContrast ?? 1.08;
 
@@ -763,12 +826,13 @@
     // =========================================================
     // PHOTOREALISTIC DUAL-SIDE MERGING FIREBALL EXPLOSION (t = 7.38s..9.00s)
     // =========================================================
-    const fireTransition = c.cprTransStyle === 'Fire';
+    const fireTransition = transitionStyle === 'Fire';
     const leakStart = fireTransition ? transStart + .1 : c.cprLightLeakStart ?? 7.38;
     const fireDuration = c.cprFireDuration ?? 1.62;
     const firePhase = (start, end) => phase(leakStart + start * fireDuration / 1.62, leakStart + end * fireDuration / 1.62);
     const fireFade = 1 - phase(leakStart + fireDuration, leakStart + fireDuration + .18);
-    const leakAmt = (c.cprLightLeak ?? 1.12) * firePhase(0, .25) * fireFade;
+    const fireEnabled = c.cprStoryFire === 'On' || (c.cprStoryFire !== 'Off' && (!story || fireTransition));
+    const leakAmt = fireEnabled ? (c.cprLightLeak ?? 1.12) * firePhase(0, .25) * fireFade : 0;
     if (leakAmt > 0.01) {
       const fCol = c.cprLeakColor || '#ffdf1a';
       const gCol = c.cprLeakGlowColor || '#ff7b00';
@@ -884,5 +948,5 @@
     return { kind: 'mountain' };
   }
 
-  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview, foregroundLayers };
+  window.CinematicParallaxReveal = { scene, fields, draw, hitTest, media, mediaSource, matches, foregroundMode, foregroundPreview, foregroundLayers, storyFor, storyLayers, activeMedia };
 })();

@@ -5140,7 +5140,7 @@
   async function prepareCinematicParallax(settings) {
     const template = window.CinematicParallaxReveal;
     if (!template) return;
-    const urls = Object.keys(template.media).map(key => template.mediaSource(key, settings)).filter(Boolean);
+    const urls = template.activeMedia(settings).map(key => template.mediaSource(key, settings)).filter(Boolean);
     await Promise.allSettled(urls.map(url => loadImage(url).decode()));
   }
 
