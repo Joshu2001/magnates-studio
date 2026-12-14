@@ -340,8 +340,7 @@
     const news = P.layout === 'news';
     const photo = loadPaper(d.foregroundPaper);
     if (photo?.naturalWidth) {
-      const cleanPhoto = d.paperDisplay !== 'scene' ? getCleanCutoutPaper(d.foregroundPaper, photo) : photo;
-      ctx.drawImage(cleanPhoto || photo, 0, 0, W, H);
+      ctx.drawImage(getCleanCutoutPaper(d.foregroundPaper, photo) || photo, 0, 0, W, H);
     } else paintPaper(ctx, stock, news, d.foldCreases !== false);
 
     const words = [], termWords = [];
@@ -746,10 +745,11 @@
     });
     const stock = loadPaper(d.foregroundPaper);
     if (stock?.naturalWidth) {
+      const cleanStock = getCleanCutoutPaper(d.foregroundPaper, stock) || stock;
       ctx.save();
       ctx.globalCompositeOperation = 'destination-in';
       ctx.globalAlpha = 1;
-      ctx.drawImage(stock,0,0,W,H);
+      ctx.drawImage(cleanStock,0,0,W,H);
       ctx.restore();
     }
     return frameCv;
@@ -826,7 +826,7 @@
     if (!file) return null;
     if (!paperAssets.has(file)) {
       const img = new Image();
-      img.src = '/assets/editorial-motion/' + file;
+      img.src = '/assets/editorial-motion/' + file + '?v=2';
       paperAssets.set(file, img);
     }
     return paperAssets.get(file);
@@ -838,15 +838,24 @@
       const c = document.createElement('canvas');
       c.width = img.naturalWidth;
       c.height = img.naturalHeight;
+      c.naturalWidth = c.width;
+      c.naturalHeight = c.height;
       const g = c.getContext('2d');
       g.drawImage(img, 0, 0);
       const id = g.getImageData(0, 0, c.width, c.height);
       const px = id.data;
-      // Remove baked-in exterior drop-shadow fringe (alpha < 195) with smooth AA feathering
+      // Remove baked-in exterior drop-shadow fringe (alpha <= 218) across ALL modes
       for (let i = 3; i < px.length; i += 4) {
         const a = px[i];
-        if (a < 235) {
-          px[i] = a <= 185 ? 0 : Math.round(((a - 185) / 50) * 255);
+        if (a < 248) {
+          if (a <= 218) {
+            px[i] = 0;
+          } else {
+            px[i] = Math.round(((a - 218) / 30) * 255);
+            px[i - 3] = Math.min(245, px[i - 3] + 30);
+            px[i - 2] = Math.min(245, px[i - 2] + 30);
+            px[i - 1] = Math.min(245, px[i - 1] + 30);
+          }
         }
       }
       g.putImageData(id, 0, 0);
@@ -1593,7 +1602,7 @@
       '<button type="button" id="ts-copy-paper" style="' + BTN + '">Copy paper overlay</button>' +
       sel('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
       '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;border-radius:6px;"' +
-      (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '"' : ' hidden') + '>' +
+      (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '?v=2"' : ' hidden') + '>' +
       sel('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
       '<div id="ts-paper-motion-preview"></div>' +
       subGroup('Motion Timing',
