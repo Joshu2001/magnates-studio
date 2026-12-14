@@ -339,8 +339,10 @@
     const ctx = cv.getContext('2d');
     const news = P.layout === 'news';
     const photo = loadPaper(d.foregroundPaper);
-    if (photo?.naturalWidth) ctx.drawImage(photo,0,0,W,H);
-    else paintPaper(ctx, stock, news, d.foldCreases !== false);
+    if (photo?.naturalWidth) {
+      const cleanPhoto = d.paperDisplay !== 'scene' ? getCleanCutoutPaper(d.foregroundPaper, photo) : photo;
+      ctx.drawImage(cleanPhoto || photo, 0, 0, W, H);
+    } else paintPaper(ctx, stock, news, d.foldCreases !== false);
 
     const words = [], termWords = [];
     const mx = news ? 105 : 125, cw = W - mx * 2;
@@ -818,6 +820,7 @@
     pin: 'paper-clip.webp', wave: 'paper-wave.webp', letter: 'paper-stationery.webp', holes:'paper-holes.webp', folds:'paper-folds.webp', newspaper:'../newspaper-clippings/folded-edition.webp'
   };
   const paperAssets = new Map();
+  const cleanPaperCache = new Map();
   function loadPaper(style) {
     const file = paperPhotos[style];
     if (!file) return null;
@@ -827,6 +830,31 @@
       paperAssets.set(file, img);
     }
     return paperAssets.get(file);
+  }
+  function getCleanCutoutPaper(style, img) {
+    if (!img || !img.naturalWidth) return img;
+    if (cleanPaperCache.has(style)) return cleanPaperCache.get(style);
+    try {
+      const c = document.createElement('canvas');
+      c.width = img.naturalWidth;
+      c.height = img.naturalHeight;
+      const g = c.getContext('2d');
+      g.drawImage(img, 0, 0);
+      const id = g.getImageData(0, 0, c.width, c.height);
+      const px = id.data;
+      // Remove baked-in exterior drop-shadow fringe (alpha < 195) with smooth AA feathering
+      for (let i = 3; i < px.length; i += 4) {
+        const a = px[i];
+        if (a < 235) {
+          px[i] = a <= 185 ? 0 : Math.round(((a - 185) / 50) * 255);
+        }
+      }
+      g.putImageData(id, 0, 0);
+      cleanPaperCache.set(style, c);
+      return c;
+    } catch (_) {
+      return img;
+    }
   }
   function floatingMotion(style, index) {
     return ({curl:'hover', bow:'hover', scroll:'descend', pin:'hover', wave:'tumble', letter:'descend'})[style]
@@ -973,7 +1001,7 @@
 
   }
 
-  const stockMotion = {curl:'uncurl',bow:'bow',scroll:'unroll',pin:'hinge',wave:'ripple',letter:'descend',holes:'hinge',folds:'ripple',newspaper:'bow'};
+  const stockMotion = {curl:'hover',bow:'bow',scroll:'unroll',pin:'hinge',wave:'ripple',letter:'descend',holes:'hinge',folds:'ripple',newspaper:'bow'};
   function paperPose(d, t) {
     const mode = d.paperMotion==='auto' ? stockMotion[d.foregroundPaper] || 'uncurl' : d.paperMotion;
     const clock = Math.max(0,t-d.paperMotionDelay*d.duration)*d.paperMotionSpeed;
@@ -983,12 +1011,13 @@
 
   function deformPaper(geometry, d, pose) {
     const pos = geometry.attributes.position, uv = geometry.attributes.uv;
+    const isPhotoCurl = d.foregroundPaper === 'curl';
     for (let i=0; i<pos.count; i++) {
       const u=uv.getX(i), v=uv.getY(i);
       const corner = Math.max(0,u+(1-v)-1.37)/.63;
       let y=(v-.5)*PAPER_H;
-      let z=pose.mode==='static' ? 0 : d.paperCurl*corner*corner*14;
-      if (pose.mode==='uncurl') z=corner*corner*(4+58*pose.remaining*pose.strength)*d.paperCurl;
+      let z=(pose.mode==='static' || isPhotoCurl) ? 0 : d.paperCurl*corner*corner*14;
+      if (pose.mode==='uncurl' && !isPhotoCurl) z=corner*corner*(4+58*pose.remaining*pose.strength)*d.paperCurl;
       if (pose.mode==='unroll') {
         const bend=(1-v)*pose.remaining*1.95*pose.strength;
         y+=PAPER_H*.24*(bend-Math.sin(bend));
@@ -1018,7 +1047,7 @@
     paperTex.anisotropy = 8; setSRGB(paperTex);
     const geo = new THREE.PlaneGeometry(PAPER_W,PAPER_H,44,54);
     deformPaper(geo,d,paperPose(d,0));
-    paperFront = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.85, metalness: 0.0, transparent:true, alphaTest:.09, side: d.foregroundPaper==='off'?THREE.FrontSide:THREE.DoubleSide }));
+    paperFront = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: paperTex, roughness: 0.85, metalness: 0.0, transparent:true, alphaTest: d.paperDisplay === 'scene' ? 0.02 : 0.01, side: d.foregroundPaper==='off'?THREE.FrontSide:THREE.DoubleSide }));
     paperFront.rotation.x = -Math.PI / 2; paperFront.castShadow = true; paperFront.receiveShadow = true;
     paperBack = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xe9e2cf, roughness: 0.9, side: THREE.BackSide }));
     paperBack.rotation.x = -Math.PI / 2; paperBack.castShadow = true;
@@ -1052,7 +1081,7 @@
     liveSig = sig; liveData = d;
     if (tsScene) {
       if (!prev || envSig(prev) !== envSig(d)) buildEnvironment(d);
-      if (!prev || prev.paperCurl !== d.paperCurl || prev.foregroundPaper !== d.foregroundPaper) buildTermSheetAssembly(d);
+      if (!prev || prev.paperCurl !== d.paperCurl || prev.foregroundPaper !== d.foregroundPaper || prev.paperDisplay !== d.paperDisplay) buildTermSheetAssembly(d);
       applyGroupRotation(d); applyLights(d); applyVignette(d);
       if (prev && (prev.cameraDistance !== d.cameraDistance || prev.autoPan !== d.autoPan)) userOrbited = false;
     }
