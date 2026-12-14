@@ -4235,14 +4235,41 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   border: none !important;
   padding: 0 !important;
 }
+#modal-top-template-customizer input[type="range"],
+#modal-top-template-customizer .rg-range,
+#modal-top-template-customizer .rm-inspector-task input[type="range"] {
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 18px !important;
+  background: #1C1B23 !important;
+  border: 1px solid #2A2833 !important;
+  border-radius: 999px !important;
+  padding: 0 2px !important;
+  cursor: pointer !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+#modal-top-template-customizer input[type="range"]::-webkit-slider-runnable-track,
+#modal-top-template-customizer .rg-range::-webkit-slider-runnable-track,
+#modal-top-template-customizer .rm-inspector-task input[type="range"]::-webkit-slider-runnable-track {
+  height: 16px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 999px !important;
+}
+#modal-top-template-customizer input[type="range"]::-webkit-slider-thumb,
+#modal-top-template-customizer .rg-range::-webkit-slider-thumb,
 #modal-top-template-customizer .rm-inspector-task input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   appearance: none !important;
-  width: 12px !important;
-  height: 12px !important;
+  width: 14px !important;
+  height: 14px !important;
+  margin-top: 1px !important;
   border-radius: 50% !important;
-  background: #E1CEFF !important;
-  border: 2px solid #9863E5 !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45) !important;
   cursor: pointer !important;
 }
 #modal-top-template-customizer .rm-inspector-task .rg-ctrl-label,
@@ -4301,15 +4328,20 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   box-shadow: none !important;
 }
 #modal-top-template-customizer .rg-look-presets-flat .rm-picker-preview,
-#modal-top-template-customizer .rg-look-presets-flat .rm-visual-picker-preview {
+#modal-top-template-customizer .rg-look-presets-flat .rm-visual-picker-preview,
+#modal-top-template-customizer .rg-look-presets-flat .rm-visual-selection {
   display: none !important;
 }
+#modal-top-template-customizer .rg-look-presets-flat .rm-visual-picker > details > summary,
 #modal-top-template-customizer .rg-look-presets-flat .rm-visual-picker-trigger {
-  min-height: 52px !important;
+  min-height: 48px !important;
   background: #1C1B23 !important;
   border: 1px solid #36333F !important;
   border-radius: 10px !important;
   padding: 8px 12px !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
 }
 #modal-top-template-customizer .rg-look-object-preview {
   margin-top: 10px;
@@ -4389,7 +4421,9 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   color: #8E8B99;
 }
 #modal-top-template-customizer .rm-inspector-task .rg-slider-header > span:last-child,
-#modal-top-template-customizer .rm-inspector-task .rg-slider-value {
+#modal-top-template-customizer .rm-inspector-task .rg-slider-value,
+#modal-top-template-customizer .rg-slider-val,
+#modal-top-template-customizer .rg-slider-value {
   background: #1C1B23 !important;
   border: 1px solid #36333F !important;
   border-radius: 6px !important;

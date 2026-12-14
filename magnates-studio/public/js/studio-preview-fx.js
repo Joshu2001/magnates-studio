@@ -161,7 +161,12 @@
     'directional-push': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="20" y="14" width="38" height="36" rx="3" fill="currentColor" fill-opacity="0.14" stroke="#7C788A" stroke-width="1.2"/><rect x="62" y="14" width="38" height="36" rx="3" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="1.4"/><path d="M40 32h38m0 0-6-6m6 6-6 6" stroke="#E1CEFF" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     'morph-cut': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="22" y="16" width="32" height="32" rx="4" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="1.3"/><circle cx="60" cy="32" r="16" fill="currentColor" fill-opacity="0.28"/><circle cx="84" cy="32" r="16" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.3"/><line x1="38" y1="32" x2="72" y2="32" stroke="#E1CEFF" stroke-dasharray="3 2" stroke-width="1.3"/></svg>',
     'foreground-reveal': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="28" y="14" width="64" height="36" rx="2" stroke="#7C788A" stroke-width="1.2"/><polygon points="56,14 68,14 62,50 50,50" fill="currentColor" fill-opacity="0.45"/><line x1="36" y1="32" x2="50" y2="32" stroke="#E1CEFF" stroke-width="1.5"/><line x1="70" y1="32" x2="84" y2="32" stroke="#E1CEFF" stroke-width="1.5"/></svg>',
-    'parallax-25d': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><polygon points="30,36 74,24 92,40 48,52" fill="currentColor" fill-opacity="0.16" stroke="#6E6B7B" stroke-width="1.1"/><polygon points="30,28 74,16 92,32 48,44" fill="currentColor" fill-opacity="0.28" stroke="#9863E5" stroke-width="1.2"/><polygon points="30,20 74,8 92,24 48,36" fill="currentColor" fill-opacity="0.52" stroke="#E1CEFF" stroke-width="1.3"/></svg>'
+    'parallax-25d': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><polygon points="30,36 74,24 92,40 48,52" fill="currentColor" fill-opacity="0.16" stroke="#6E6B7B" stroke-width="1.1"/><polygon points="30,28 74,16 92,32 48,44" fill="currentColor" fill-opacity="0.28" stroke="#9863E5" stroke-width="1.2"/><polygon points="30,20 74,8 92,24 48,36" fill="currentColor" fill-opacity="0.52" stroke="#E1CEFF" stroke-width="1.3"/></svg>',
+    'loupe': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="24" y="14" width="72" height="36" rx="3" stroke="#4E4A5C" stroke-width="1.2"/><line x1="32" y1="24" x2="64" y2="24" stroke="#5A5668" stroke-width="2" stroke-linecap="round"/><line x1="32" y1="32" x2="56" y2="32" stroke="#5A5668" stroke-width="2" stroke-linecap="round"/><circle cx="72" cy="30" r="14" fill="currentColor" fill-opacity="0.22" stroke="#E1CEFF" stroke-width="1.6"/><line x1="82" y1="40" x2="92" y2="50" stroke="#E1CEFF" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    'dark-spotlight': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="24" y="12" width="72" height="40" rx="3" fill="#0D0D12" stroke="#4E4A5C" stroke-width="1.2"/><circle cx="60" cy="32" r="18" fill="currentColor" fill-opacity="0.18"/><circle cx="60" cy="32" r="11" fill="currentColor" fill-opacity="0.45" stroke="#E1CEFF" stroke-width="1.2"/></svg>',
+    'whiteout': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="24" y="12" width="72" height="40" rx="3" fill="currentColor" fill-opacity="0.16" stroke="#7C788A" stroke-width="1.2"/><rect x="34" y="18" width="52" height="28" rx="3" fill="#EDEBF2" fill-opacity="0.35"/><rect x="44" y="23" width="32" height="18" rx="2" fill="#FFFFFF" fill-opacity="0.65"/></svg>',
+    'highlighter': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="24" y="12" width="72" height="40" rx="3" stroke="#4E4A5C" stroke-width="1.2"/><line x1="34" y1="23" x2="86" y2="23" stroke="#5A5668" stroke-width="2.2" stroke-linecap="round"/><rect x="32" y="28" width="56" height="8" rx="2" fill="currentColor" fill-opacity="0.48" stroke="#E1CEFF" stroke-width="1"/><line x1="34" y1="42" x2="72" y2="42" stroke="#5A5668" stroke-width="2.2" stroke-linecap="round"/></svg>',
+    'motion-blur': '<svg viewBox="0 0 120 64" width="100%" height="58" fill="none"><rect x="28" y="20" width="36" height="24" rx="3" fill="currentColor" fill-opacity="0.14"/><rect x="40" y="20" width="36" height="24" rx="3" fill="currentColor" fill-opacity="0.28"/><rect x="52" y="20" width="38" height="24" rx="3" fill="currentColor" fill-opacity="0.5" stroke="#E1CEFF" stroke-width="1.3"/><line x1="20" y1="26" x2="36" y2="26" stroke="#AEABB8" stroke-width="1.3" stroke-linecap="round"/><line x1="18" y1="38" x2="34" y2="38" stroke="#AEABB8" stroke-width="1.3" stroke-linecap="round"/></svg>'
   };
 
   function renderChip(item, state) {
@@ -192,19 +197,22 @@
     card.className = 'rg-inspector-section rg-studio-fx-card';
     card.dataset.fxGroup = groupFilter || 'all';
     const isMotionOnly = groupFilter === 'transition';
-    const cameraItems = isMotionOnly ? items.filter(it => it.id !== 'parallax-25d') : items;
-    const depthItems = isMotionOnly ? items.filter(it => it.id === 'parallax-25d') : [];
+    const cameraItems = items.filter(it => it.group === 'transition' && it.id !== 'parallax-25d');
+    const depthItems = items.filter(it => it.id === 'parallax-25d');
+    const opticalItems = isMotionOnly ? [] : items.filter(it => it.group === 'effect');
     card.innerHTML = `
-      <div class="rg-section-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+      <div class="rg-section-header" style="display:flex !important;flex-direction:row !important;align-items:center;justify-content:space-between;gap:8px;width:100%;">
         <div>
           <span class="rg-section-title" style="font-size:13px;font-weight:600;color:#EDEBF2;">${isMotionOnly ? 'Camera & transitions' : 'Studio effects'}</span>
         </div>
-        ${!isMotionOnly ? '<button type="button" class="rg-studio-fx-clear">Reset</button>' : ''}
+        ${!isMotionOnly ? '<button type="button" class="rg-studio-fx-clear" style="background:transparent;border:none;color:#AEABB8;font-size:12px;cursor:pointer;padding:2px 6px;">Reset</button>' : ''}
       </div>
-      ${isMotionOnly ? '<span style="font-size:12px;font-weight:500;color:#AEABB8;margin-top:4px;display:block;">Camera moves</span>' : ''}
-      <div class="rg-studio-fx-grid" style="${isMotionOnly ? 'display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;' : ''}">
-        ${cameraItems.map(it => renderChip(it, state)).join('')}
-      </div>
+      ${cameraItems.length ? `
+        <span style="font-size:12px;font-weight:500;color:#AEABB8;margin-top:4px;display:block;">Camera moves</span>
+        <div class="rg-studio-fx-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px;">
+          ${cameraItems.map(it => renderChip(it, state)).join('')}
+        </div>
+      ` : ''}
       ${depthItems.length ? `
         <div style="border-top:1px solid rgba(255,255,255,0.06);margin-top:16px;padding-top:14px;">
           <span style="font-size:12px;font-weight:500;color:#AEABB8;display:block;margin-bottom:8px;">Depth effects</span>
@@ -213,9 +221,17 @@
           </div>
         </div>
       ` : ''}
-      ${!isMotionOnly ? `<div class="rg-slider-row" style="margin-top:10px;">
+      ${opticalItems.length ? `
+        <div style="border-top:1px solid rgba(255,255,255,0.06);margin-top:16px;padding-top:14px;">
+          <span style="font-size:12px;font-weight:500;color:#AEABB8;display:block;margin-bottom:8px;">Optical &amp; highlight effects</span>
+          <div class="rg-studio-fx-grid" style="display:grid;grid-template-columns:repeat(2,1fr);gap:8px;">
+            ${opticalItems.map(it => renderChip(it, state)).join('')}
+          </div>
+        </div>
+      ` : ''}
+      ${!isMotionOnly ? `<div class="rg-slider-row" style="margin-top:14px;">
         <div class="rg-slider-header">
-          <span>Effect intensity</span>
+          <span style="font-size:12px;font-weight:500;color:#AEABB8;">Effect intensity</span>
           <span class="rg-slider-val" data-fx-intensity-val>${Math.round(state.intensity * 100)}%</span>
         </div>
         <input type="range" class="rg-range" data-fx-intensity min="35" max="150" step="5" value="${Math.round(state.intensity * 100)}">

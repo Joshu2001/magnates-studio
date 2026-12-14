@@ -4584,9 +4584,9 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 .rg-studio-fx-grid {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: repeat(2, 1fr);
   gap: 8px;
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .rg-studio-fx-chip {
   display: flex;
