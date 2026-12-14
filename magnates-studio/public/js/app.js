@@ -4109,8 +4109,9 @@ function drawSortedVisualLayers() {
     } else if (item.type === 'archivalPedestal') {
       window.ArchivalPedestalEngine?.drawTimeline(ctx, canvas.width, canvas.height, item.clip.archivalPedestal, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'windowFlythrough') {
-      window.WindowFlythrough?.draw(ctx, canvas.width, canvas.height,
-        item.clip.windowFlythrough, currentTime - item.clip.start, item.clip.duration);
+      const config = item.clip.windowFlythrough;
+      const draw = config.type === 'through-the-canopy' ? window.drawThroughCanopy : window.WindowFlythrough?.draw;
+      draw?.(ctx, canvas.width, canvas.height, config, currentTime - item.clip.start, item.clip.duration);
     } else if (item.type === 'deviceFlythrough') {
       window.DeviceScreenMockup?.draw(ctx, canvas.width, canvas.height, item.clip.deviceFlythrough,
         currentTime - item.clip.start, item.clip.duration);
@@ -15575,6 +15576,8 @@ async function startStudioExport() {
   const startTimeMs = performance.now();
 
   try {
+    const canopyClips = timelineClips.image.filter(clip => clip.windowFlythrough?.type === 'through-the-canopy');
+    await Promise.all(canopyClips.map(clip => window.prepareThroughCanopy(clip.windowFlythrough)));
     // 1. Audio mixing stream
     let audioStream = null;
     try {
@@ -27797,6 +27800,18 @@ const EFFECT_TEMPLATES_DATA = [
     tags: ['3D', '3D Animations', 'Sculpting', 'PBR', 'Humanoid', 'Building', 'Airplane', 'Rifle', 'Table', 'OBJ', 'GLTF']
   },
   {
+    id: 'through-the-canopy',
+    duration: 8,
+    title: 'Through the Canopy',
+    timeToApply: '8 sec',
+    category: 'Parallax',
+    origCategory: 'Parallax',
+    libraryKind: 'effect',
+    description: 'Glide through foreground oak branches toward a farmhouse at dusk, or reverse the camera move.',
+    tags: ['Cinematic', 'Camera Move', 'Parallax', 'Intro'],
+    defaultImage: '/assets/through-the-canopy/poster.webp'
+  },
+  {
     id: 'three-layer-cutout',
     title: '3-Layer Cutout Scene',
     category: 'Parallax',
@@ -32579,6 +32594,20 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     const data = window.tplGetContextualData?.(tplId);
     window.AureateChronicle3D.mountStage(fxContainer, acMode, data, 8);
     const step = time => window.AureateChronicle3D.stepStage(fxContainer, acMode, time, data, 8);
+    if (manual) return step;
+    const start = performance.now();
+    const animate = now => {
+      step(((now - start) / 1000) % 8);
+      activeHoverAnimFrame = requestAnimationFrame(animate);
+    };
+    activeHoverAnimFrame = requestAnimationFrame(animate);
+    return;
+  }
+  if (fxContainer && tplId === 'through-the-canopy') {
+    fxContainer.style.display = 'block';
+    const data = window.tplGetContextualData?.(tplId) || window.getThroughCanopyConfig();
+    window.tplMountThreeLayerCutoutStage(fxContainer, data);
+    const step = time => window.stepThreeLayerCutoutAnimation(fxContainer, tplId, time, data);
     if (manual) return step;
     const start = performance.now();
     const animate = now => {
@@ -38151,7 +38180,8 @@ function openTopTemplateCustomizer(tpl) {
         const stage = document.getElementById('tpl-modal-preview-stage');
         if (stage) window.renderRegaarderNative3DStage(stage, tpl.id, false);
       }
-    } else if (tpl.id === 'three-layer-cutout') {
+    } else if (['three-layer-cutout', 'through-the-canopy'].includes(tpl.id)) {
+      if (tpl.id === 'through-the-canopy') topCustomizerState.duration = 8;
       topCustomizerState.primaryUrl = '';
       topCustomizerState.secondaryUrl = '';
       topCustomizerState.originalPhotoUrl = '';
@@ -40026,8 +40056,8 @@ function renderTopTemplatePreviewStage() {
   }
 
   // Three-Layer Cutout Template (Static-first, procedural editable layers)
-  if (tplId === 'three-layer-cutout') {
-    const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
+  if (['three-layer-cutout', 'through-the-canopy'].includes(tplId)) {
+    const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
@@ -41544,11 +41574,11 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     }
   }
 
-  if (tplId === 'three-layer-cutout') {
+  if (['three-layer-cutout', 'through-the-canopy'].includes(tplId)) {
     if (typeof window.stepThreeLayerCutoutAnimation === 'function') {
       const stage = document.getElementById('tpl-modal-preview-stage');
-      const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('three-layer-cutout') : {};
-      window.stepThreeLayerCutoutAnimation(stage, 'three-layer-cutout', localSceneT, tlcData);
+      const tlcData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
+      window.stepThreeLayerCutoutAnimation(stage, tplId, localSceneT, tlcData);
     }
   }
 
@@ -42990,8 +43020,9 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     };
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
-  if (tpl.id === 'window-flythrough') {
-    const config = { ...window.WindowFlythrough.defaults, ...(opts.customData || window.tplGetContextualData?.(tpl.id)) };
+  if (['window-flythrough', 'through-the-canopy'].includes(tpl.id)) {
+    const defaults = tpl.id === 'through-the-canopy' ? window.getThroughCanopyConfig() : window.WindowFlythrough.defaults;
+    const config = { ...defaults, ...(opts.customData || window.tplGetContextualData?.(tpl.id)) };
     const clip = {
       id: `window-flythrough-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
       name: tpl.title, url: tpl.defaultImage,

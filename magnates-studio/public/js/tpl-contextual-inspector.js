@@ -571,6 +571,7 @@
       duration: 5.0
     }),
     // 0. Three-Layer Cutout Template (Static-first, procedural editable layers)
+    'through-the-canopy': window.getThroughCanopyConfig?.() || { type: 'through-the-canopy' },
     'three-layer-cutout': (typeof window !== 'undefined' && typeof window.getThreeLayerCutoutDefaultConfig === 'function')
       ? window.getThreeLayerCutoutDefaultConfig()
       : { type: 'three-layer-cutout', motionMode: 'static', editingEnabled: true, layers: [] },
@@ -9467,7 +9468,7 @@
       }
       return;
     }
-    if (tplId === 'three-layer-cutout') {
+    if (['three-layer-cutout', 'through-the-canopy'].includes(tplId)) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (stage) {
         if (!stage.querySelector('#tlc-stage-root') && typeof window.tplMountThreeLayerCutoutStage === 'function') {
@@ -12097,7 +12098,7 @@
       }
       return;
     }
-    if (tplId === 'three-layer-cutout') {
+    if (['three-layer-cutout', 'through-the-canopy'].includes(tplId)) {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       const stdLayers = document.getElementById('tpl-modal-standard-layers-section');
       const wrapPrim = document.getElementById('tpl-modal-wrap-primary');

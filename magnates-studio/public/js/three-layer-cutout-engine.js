@@ -84,8 +84,82 @@
     };
   }
 
+  const CANOPY = 'through-the-canopy';
+
+  function getCanopyConfig() {
+    const folder = '/assets/through-the-canopy/';
+    const layer = (id, name, role, src, depthFactor) => ({
+      id, name, role, src: folder + src, depthFactor, x: 0, y: 0,
+      scale: 1, widthPct: 100, heightPct: 100, opacity: 1, visible: true
+    });
+    return {
+      ...getDefaultConfig(), type: CANOPY, editingEnabled: false, motionMode: 'dolly',
+      cameraStart: .35, cameraEnd: 7.45, cameraZoom: 2.2,
+      cameraTargetX: 62, cameraTargetY: 48, cameraReverse: false, cameraEase: 'smooth',
+      selectedLayerId: 'branches',
+      layers: [
+        layer('branches', 'Oak branches', 'foreground', 'branches.webp', 2.7),
+        { ...layer('mist', 'Drifting mist', 'midground', 'mist.webp', .45), opacity: .45 },
+        layer('house', 'Farmhouse and landscape', 'background', 'house.webp', 1)
+      ]
+    };
+  }
+
+  function cameraFrame(cfg, time, depth) {
+    if (cfg.motionMode !== 'dolly') return { scale: 1, x: 0, y: 0 };
+    const start = cfg.cameraStart;
+    const end = Math.max(start + .05, cfg.cameraEnd);
+    let p = Math.max(0, Math.min(1, (time - start) / (end - start)));
+    if (cfg.cameraReverse) p = 1 - p;
+    if (cfg.cameraEase === 'smooth') p = p * p * p * (10 + p * (-15 + 6 * p));
+    const growth = (cfg.cameraZoom - 1) * depth * p;
+    const scale = 1 + growth;
+    const pan = target => Math.max(-growth * 50, Math.min(growth * 50, (50 - target) * scale * p));
+    return { scale, x: pan(cfg.cameraTargetX), y: pan(cfg.cameraTargetY) };
+  }
+
+  const canopyImages = new Map();
+  function canopyImage(src) {
+    if (!canopyImages.has(src)) {
+      const image = new Image();
+      image.src = src;
+      canopyImages.set(src, image);
+    }
+    return canopyImages.get(src);
+  }
+
+  async function prepareCanopy(data) {
+    const cfg = cloneConfig({ ...data, type: CANOPY });
+    await Promise.all(cfg.layers.filter(layer => layer.visible && layer.src)
+      .map(layer => canopyImage(layer.src).decode()));
+  }
+
+  function drawCanopy(ctx, width, height, data, time) {
+    const cfg = cloneConfig({ ...data, type: CANOPY });
+    ctx.save();
+    ctx.fillStyle = cfg.stageBg;
+    ctx.fillRect(0, 0, width, height);
+    for (const layer of [...cfg.layers].reverse()) {
+      if (!layer.visible || !layer.src) continue;
+      const image = canopyImage(layer.src);
+      if (!image.naturalWidth) continue;
+      const move = cameraFrame(cfg, time, layer.depthFactor);
+      const boxW = width * layer.widthPct / 100;
+      const boxH = height * layer.heightPct / 100;
+      const fit = layer.role === 'background' ? Math.max : Math.min;
+      const scale = fit(boxW / image.width, boxH / image.height) * layer.scale * move.scale;
+      const w = image.width * scale;
+      const h = image.height * scale;
+      ctx.globalAlpha = layer.opacity;
+      const drift = layer.id === 'mist' ? 2 * Math.sin(time * .6) : 0;
+      ctx.drawImage(image, width / 2 + boxW * (layer.x + move.x + drift) / 100 - w / 2,
+        height / 2 + boxH * (layer.y + move.y) / 100 - h / 2, w, h);
+    }
+    ctx.restore();
+  }
+
   function cloneConfig(data) {
-    const base = getDefaultConfig();
+    const base = data?.type === CANOPY ? getCanopyConfig() : getDefaultConfig();
     const merged = Object.assign({}, base, data || {});
     if (Array.isArray(data && data.layers) && data.layers.length > 0) {
       merged.layers = data.layers.map((l, idx) => Object.assign({
@@ -112,14 +186,18 @@
         }
       }
     } else {
-      merged.layers = createDefaultLayers();
+      merged.layers = base.layers;
     }
     return merged;
   }
 
+  function editingTemplateId() {
+    return document.querySelector('#tpl-modal-dynamic-controls .rg-custom-layer-inspector, .rg-inspector-pane .rg-custom-layer-inspector')?.dataset.tpl || TEMPLATE_ID;
+  }
+
   function getLiveData() {
     if (typeof window.tplGetContextualData === 'function') {
-      return cloneConfig(window.tplGetContextualData(TEMPLATE_ID));
+      return cloneConfig(window.tplGetContextualData(editingTemplateId()));
     }
     return cloneConfig(null);
   }
@@ -129,7 +207,7 @@
     const current = getLiveData();
     const next = Object.assign({}, current, patch || {});
     if (typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData(TEMPLATE_ID, next);
+      window.tplSetContextualData(next.type, next);
     }
     if (!options.skipStageRender) {
       const stage = document.getElementById('tpl-modal-preview-stage');
@@ -224,7 +302,7 @@
 
         cur.layers[idx] = updated;
         if (typeof window.tplSetContextualData === 'function') {
-          window.tplSetContextualData(TEMPLATE_ID, cur);
+          window.tplSetContextualData(cur.type, cur);
         }
 
         const node = root.querySelector(`.tlc-layer-node[data-layer-id="${layerId}"]`);
@@ -252,7 +330,7 @@
 
   function tplMountThreeLayerCutoutStage(container, customData) {
     if (!container) return;
-    const cfg = cloneConfig(customData || (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(TEMPLATE_ID) : null));
+    const cfg = cloneConfig(customData || (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(editingTemplateId()) : null));
     const isModalStage = container.id === 'tpl-modal-preview-stage';
 
     container.innerHTML = '';
@@ -360,6 +438,7 @@
     }
 
     container.appendChild(root);
+    if (cfg.type === CANOPY) stepThreeLayerCutoutAnimation(container, CANOPY, 0, cfg);
 
     if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
       const hasAnyFx = Boolean(cfg.fxGrid || cfg.fxEmbers || cfg.fxFire || cfg.fxFireReplica || cfg.fxBirds || cfg.fxCash || cfg.fxRain || cfg.fxSnow || cfg.fxStars || cfg.fxGroundFog || cfg.fxHaze || cfg.fxClouds || cfg.fxDust || cfg.fxWaterDrops || cfg.fxLightning || cfg.fxLeaves || cfg.fxSilhouette || cfg.bgMediaUrl);
@@ -382,9 +461,19 @@
 
   function stepThreeLayerCutoutAnimation(stage, tplId, localTime, customData) {
     if (!stage) return;
-    const cfg = cloneConfig(customData || (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(TEMPLATE_ID) : null));
+    const cfg = cloneConfig(customData || (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(editingTemplateId()) : null));
     const root = stage.querySelector('#tlc-stage-root');
     if (!root) return;
+
+    if (cfg.type === CANOPY && cfg.motionMode === 'dolly') {
+      root.querySelectorAll('.tlc-layer-node').forEach(node => {
+        const { depthFactor, baseX, baseY, baseScale, layerId } = node.dataset;
+        const move = cameraFrame(cfg, localTime, Number(depthFactor));
+        const drift = layerId === 'mist' ? 2 * Math.sin(localTime * .6) : 0;
+        node.style.transform = `translate(calc(-50% + ${Number(baseX) + move.x + drift}%), calc(-50% + ${Number(baseY) + move.y}%)) scale(${Number(baseScale) * move.scale})`;
+      });
+      return;
+    }
 
     // Static by default — only animate if user explicitly enables Parallax motion afterwards
     if (cfg.motionMode !== 'parallax') {
@@ -413,7 +502,7 @@
     let dragSourceIndex = null;
 
     container.innerHTML = `
-      <div class="rg-inspector-shell rg-custom-layer-inspector" data-tpl="${TEMPLATE_ID}" style="display:flex; flex-direction:column; gap:12px; color:#e2e8f0; font-family:Inter,sans-serif; font-size:12px;">
+      <div class="rg-inspector-shell rg-custom-layer-inspector" data-tpl="${cfg.type}" style="display:flex; flex-direction:column; gap:12px; color:#e2e8f0; font-family:Inter,sans-serif; font-size:12px;">
         <div style="display:flex; align-items:center; justify-content:space-between; padding:10px 12px; border-radius:10px; background:rgba(27,22,40,0.85); border:1px solid #3B2A5F;">
           <div>
             <div style="font-weight:700; color:#F3EFFE; font-size:12.5px;">Cutout Layer Stack</div>
@@ -517,6 +606,9 @@
                       </div>
                       <input type="range" class="tlc-rng-opacity" data-layer-id="${layer.id}" min="0" max="1" step="0.02" value="${typeof layer.opacity === 'number' ? layer.opacity : 1}" style="width:100%; accent-color:#9B6BFF;" />
                     </div>
+                    ${cfg.type === CANOPY ? `
+                      <label>Camera depth <input type="number" class="tlc-camera-depth" data-layer-id="${layer.id}" min="0" max="6" step=".05" value="${Number(layer.depthFactor)}"></label>
+                    ` : ''}
                   </div>
                 `}
               </div>
@@ -527,9 +619,23 @@
         <details style="border-radius:10px; background:rgba(20,18,32,0.82); border:1px solid #3B2A5F; padding:10px 12px;">
           <summary style="cursor:pointer; font-weight:600; color:#F3EFFE; font-size:11.5px;">Motion &amp; Depth Settings (Optional Parallax)</summary>
           <div style="margin-top:10px; display:flex; flex-direction:column; gap:8px;">
+            ${cfg.type === CANOPY ? `
+              <label><input type="checkbox" data-camera="cameraReverse" ${cfg.cameraReverse ? 'checked' : ''}> Reverse camera move</label>
+              <label>Easing <select data-camera="cameraEase"><option value="smooth" ${cfg.cameraEase === 'smooth' ? 'selected' : ''}>Ease in and out</option><option value="linear" ${cfg.cameraEase === 'linear' ? 'selected' : ''}>Linear</option></select></label>
+              ${[
+                ['cameraStart', 'Start (s)', 0, 60, .05],
+                ['cameraEnd', 'End (s)', .05, 60, .05],
+                ['cameraZoom', 'End zoom', 1, 8, .05],
+                ['cameraTargetX', 'Target X (%)', 0, 100, .5],
+                ['cameraTargetY', 'Target Y (%)', 0, 100, .5]
+              ].map(([key, label, min, max, step]) =>
+                `<label>${label} <input type="number" data-camera="${key}" min="${min}" max="${max}" step="${step}" value="${Number(cfg[key])}"></label>`
+              ).join('')}
+            ` : ''}
             <div style="display:flex; align-items:center; justify-content:space-between;">
               <span style="color:#A89EC4; font-size:11px;">Motion Mode</span>
               <select id="tlc-motion-mode" style="background:#1B1628; color:#F3EFFE; border:1px solid #3B2A5F; border-radius:6px; padding:4px 8px; font-size:11px;">
+                ${cfg.type === CANOPY ? `<option value="dolly" ${cfg.motionMode === 'dolly' ? 'selected' : ''}>Camera push</option>` : ''}
                 <option value="static" ${cfg.motionMode === 'static' ? 'selected' : ''}>Static (Default)</option>
                 <option value="parallax" ${cfg.motionMode === 'parallax' ? 'selected' : ''}>2.5D Depth Parallax</option>
               </select>
@@ -560,7 +666,7 @@
 
     const ubgHost = container.querySelector('.ubg-backdrop-host');
     if (ubgHost && typeof window.tplWireUniversalBgControls === 'function') {
-      window.tplWireUniversalBgControls(TEMPLATE_ID, ubgHost);
+      window.tplWireUniversalBgControls(cfg.type, ubgHost);
     }
 
     const toggleEdit = container.querySelector('#tlc-toggle-editing');
@@ -598,6 +704,15 @@
       };
     }
 
+    container.querySelectorAll('[data-camera]').forEach(input => {
+      input.onchange = () => {
+        const value = input.type === 'checkbox' ? input.checked :
+          input.type === 'number' ? Math.max(Number(input.min), Math.min(Number(input.max), input.valueAsNumber)) : input.value;
+        if (Number.isNaN(value)) return;
+        if (input.type === 'number') input.value = value;
+        commitData({ [input.dataset.camera]: value });
+      };
+    });
     const motionSel = container.querySelector('#tlc-motion-mode');
     if (motionSel) {
       motionSel.onchange = (e) => {
@@ -729,11 +844,22 @@
     container.querySelectorAll('.tlc-rng-y').forEach((rng) => {
       rng.oninput = () => updateLayerField(rng.dataset.layerId, { y: parseFloat(rng.value) }, false);
     });
+    container.querySelectorAll('.tlc-camera-depth').forEach(input => {
+      input.onchange = () => {
+        if (!Number.isFinite(input.valueAsNumber)) return;
+        const depthFactor = Math.min(6, Math.max(0, input.valueAsNumber));
+        input.value = depthFactor;
+        updateLayerField(input.dataset.layerId, { depthFactor }, false);
+      };
+    });
     container.querySelectorAll('.tlc-rng-opacity').forEach((rng) => {
       rng.oninput = () => updateLayerField(rng.dataset.layerId, { opacity: parseFloat(rng.value) }, false);
     });
   }
 
+  window.getThroughCanopyConfig = getCanopyConfig;
+  window.drawThroughCanopy = drawCanopy;
+  window.prepareThroughCanopy = prepareCanopy;
   window.getThreeLayerCutoutDefaultConfig = getDefaultConfig;
   window.tplMountThreeLayerCutoutStage = tplMountThreeLayerCutoutStage;
   window.stepThreeLayerCutoutAnimation = stepThreeLayerCutoutAnimation;
