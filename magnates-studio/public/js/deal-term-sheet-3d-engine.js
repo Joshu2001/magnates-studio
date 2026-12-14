@@ -1489,49 +1489,146 @@
     fr.readAsDataURL(file);
   }
 
+  function ensureUnifiedInspectorStyles() {
+    if (document.getElementById('ts-unified-inspector-styles')) return;
+    const st = document.createElement('style');
+    st.id = 'ts-unified-inspector-styles';
+    st.textContent = `
+      .ts-uni-slider {
+        -webkit-appearance: none; appearance: none;
+        width: 100%; height: 4px; border-radius: 999px; outline: none; cursor: pointer;
+        background: linear-gradient(90deg, #9863E5 var(--ts-pct, 50%), #262430 var(--ts-pct, 50%));
+      }
+      .ts-uni-slider::-webkit-slider-thumb {
+        -webkit-appearance: none; appearance: none;
+        width: 12px; height: 12px; border-radius: 50%;
+        background: #E1CEFF; border: 2px solid #9863E5; cursor: pointer;
+        box-shadow: 0 0 0 2px rgba(17,17,22,0.7);
+      }
+      .ts-uni-slider::-moz-range-thumb {
+        width: 12px; height: 12px; border-radius: 50%;
+        background: #E1CEFF; border: 2px solid #9863E5; cursor: pointer;
+      }
+      .ts-uni-num {
+        width: 56px; height: 26px; background: #1C1B23; border: 1px solid #36333F;
+        border-radius: 6px; color: #EDEBF2; font-size: 11.5px; font-weight: 500;
+        text-align: center; outline: none; padding: 0 4px; box-sizing: border-box;
+      }
+      .ts-uni-num:focus { border-color: #9863E5; }
+      .ts-uni-switch {
+        position: relative; width: 34px; height: 18px; appearance: none; -webkit-appearance: none;
+        background: #262430; border: 1px solid #36333F; border-radius: 999px; cursor: pointer;
+        transition: background 0.15s, border-color 0.15s; flex-shrink: 0;
+      }
+      .ts-uni-switch::after {
+        content: ''; position: absolute; top: 2px; left: 2px; width: 12px; height: 12px;
+        border-radius: 50%; background: #AEABB8; transition: transform 0.15s, background 0.15s;
+      }
+      .ts-uni-switch:checked { background: #9863E5; border-color: #9863E5; }
+      .ts-uni-switch:checked::after { transform: translateX(16px); background: #FFFFFF; }
+      .ts-uni-dd-wrap { position: relative; width: 100%; }
+      .ts-uni-dd-menu {
+        position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 60;
+        background: #1C1B23; border: 1px solid #36333F; border-radius: 8px;
+        padding: 4px; max-height: 240px; overflow-y: auto;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.65); display: none; flex-direction: column; gap: 2px;
+      }
+      .ts-uni-dd-menu.is-open { display: flex; }
+      .ts-uni-dd-item {
+        display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px;
+        border: 1px solid transparent; border-radius: 6px; background: transparent;
+        color: #EDEBF2; font-size: 12px; text-align: left; cursor: pointer;
+      }
+      .ts-uni-dd-item:hover { background: rgba(152,99,229,0.14); }
+      .ts-uni-dd-item.is-selected { background: #35234E; border-color: #9863E5; color: #E1CEFF; }
+    `;
+    document.head.appendChild(st);
+  }
+
   window.tplBuildDealTermSheetInspector = function (container, rawData, tplId) {
     if (!container) return;
+    ensureUnifiedInspectorStyles();
     const d = normalizeConfig(rawData);
     const is3D = d.is3DMode !== false;
     const P = PRESETS[d.docType];
-    const IN = 'background:rgba(0,0,0,0.4);border:1px solid rgba(255,255,255,0.1);color:#e2e8f0;border-radius:6px;padding:6px 8px;font-size:11px;outline:none;width:100%;box-sizing:border-box;';
-    const LB = 'font-size:11px;color:#cbd5e1;font-weight:500;';
-    const BTN = 'padding:5px 8px;font-size:10.5px;font-weight:600;border-radius:6px;border:1px solid rgba(255,255,255,0.12);background:rgba(0,0,0,0.4);color:#cbd5e1;cursor:pointer;';
+    const IN = 'background:#1C1B23;border:1px solid #36333F;color:#EDEBF2;border-radius:8px;padding:8px 10px;font-size:12px;outline:none;width:100%;box-sizing:border-box;';
+    const LB = 'font-size:12px;color:#AEABB8;font-weight:500;';
+    const BTN = 'height:34px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #36333F;background:#1C1B23;color:#EDEBF2;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:6px;';
+    const CHEV_16 = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+    const RESET_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>';
 
-    const sec = function (title, color, inner, open) {
-      return '<details ' + (open === false ? '' : 'open') + ' style="background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.08);border-radius:10px;padding:10px 12px;">' +
-        '<summary style="cursor:pointer;font-size:10.5px;font-weight:700;color:' + color + ';text-transform:uppercase;letter-spacing:0.6px;">' + title + '</summary>' +
-        '<div style="display:flex;flex-direction:column;gap:12px;margin-top:10px;">' + inner + '</div></details>';
+    const sec = function (title, _colorOrIcon, inner, open) {
+      const iconSvg = (typeof _colorOrIcon === 'string' && _colorOrIcon.trim().startsWith('<')) ? _colorOrIcon : '';
+      return '<details ' + (open === false ? '' : 'open') + ' style="background:#111116;border:none;border-top:1px solid rgba(255,255,255,0.06);padding:16px;">' +
+        '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:#EDEBF2;">' +
+        '<span style="display:flex;align-items:center;gap:8px;">' + iconSvg + '<span>' + title + '</span></span>' + CHEV_16 + '</summary>' +
+        '<div style="display:flex;flex-direction:column;gap:14px;margin-top:16px;">' + inner + '</div></details>';
     };
-    const field = function (id, label, val) { return '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">' + label + '</span><input type="text" id="' + id + '" value="' + esc(val) + '" style="' + IN + '"/></div>'; };
-    const area = function (id, label, val, rows) { return '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">' + label + '</span><textarea id="' + id + '" rows="' + rows + '" style="' + IN + 'font-family:monospace;resize:vertical;">' + esc(val) + '</textarea></div>'; };
+    const field = function (id, label, val) { return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">' + label + '</span><input type="text" id="' + id + '" value="' + esc(val) + '" style="' + IN + '"/></div>'; };
+    const area = function (id, label, val, rows) { return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">' + label + '</span><textarea id="' + id + '" rows="' + rows + '" style="' + IN + 'font-family:monospace;resize:vertical;">' + esc(val) + '</textarea></div>'; };
     const range = function (id, label, min, max, step, val, unit) {
-      return '<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;align-items:center;' + LB + '"><span>' + label + '</span><span id="' + id + '-v" style="font-family:monospace;font-size:11px;color:#2effc6;font-weight:700;">' + val + (unit || '') + '</span></div>' +
-        '<input type="range" class="ts-thin-slider" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '"/></div>';
+      const pct = Math.max(0, Math.min(100, ((Number(val) - min) / Math.max(1e-6, max - min)) * 100));
+      const disp = (step < 1 ? Number(val).toFixed(2) : val) + (unit || '');
+      return '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;">' +
+        '<span style="' + LB + '">' + label + '</span>' +
+        '<input type="text" id="' + id + '-v" class="ts-uni-num" data-min="' + min + '" data-max="' + max + '" data-unit="' + (unit || '') + '" value="' + disp + '" />' +
+        '</div>' +
+        '<input type="range" class="ts-uni-slider" id="' + id + '" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" style="--ts-pct:' + pct.toFixed(1) + '%;"/></div>';
     };
-    const chk = function (id, label, on) { return '<label style="display:flex;align-items:center;gap:6px;font-size:11px;color:#cbd5e1;cursor:pointer;"><input type="checkbox" id="' + id + '" ' + (on ? 'checked' : '') + ' style="accent-color:#a855f7;"/>' + label + '</label>'; };
+    const chk = function (id, label, on) {
+      return '<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:500;color:#EDEBF2;cursor:pointer;padding:2px 0;">' +
+        '<span style="color:#AEABB8;">' + label + '</span>' +
+        '<input type="checkbox" class="ts-uni-switch" id="' + id + '" ' + (on ? 'checked' : '') + ' /></label>';
+    };
     const sel = function (id, label, opts, cur) {
-      return '<div style="display:flex;flex-direction:column;gap:5px;"><span style="' + LB + '">' + label + '</span><select id="' + id + '" style="' + IN + 'cursor:pointer;">' +
+      return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">' + label + '</span><select id="' + id + '" style="' + IN + 'height:38px;cursor:pointer;">' +
         opts.map(function (o) { return '<option value="' + o[0] + '" ' + (String(o[0]) === String(cur) ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
     };
-    const color = function (id, label, val) { return '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">' + label + '</span><input type="color" id="' + id + '" value="' + val + '" style="width:26px;height:18px;border:none;background:transparent;cursor:pointer;"/></div>'; };
+    const color = function (id, label, val) { return '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">' + label + '</span><input type="color" id="' + id + '" value="' + val + '" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"/></div>'; };
 
-    // ---- camera
-    const camera = is3D ? sec('3D Camera & Paper', '#e9d5ff',
-      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;">' +
-      [['Cinematic', 29, -13, 4], ['Face Camera', 58, 0, 0], ['Flat Lay', 0, 0, 0], ['Dramatic Low', 72, 28, -8], ['Dutch Tilt', 35, -20, -16], ['Iso Left', 45, -32, 0]].map(function (p) {
-        return '<button type="button" class="ts-cam-preset" data-p="' + p[1] + '" data-y="' + p[2] + '" data-r="' + p[3] + '" style="' + BTN + '">' + p[0] + '</button>';
-      }).join('') + '</div>' +
-      range('ts-pitch', 'TILT PITCH', -30, 90, 1, d.cameraPitch, '\u00b0') + range('ts-yaw', 'ROTATION YAW', -75, 75, 1, d.cameraYaw, '\u00b0') +
-      range('ts-roll', 'ROLL / DUTCH CANT', -35, 35, 1, d.cameraRoll, '\u00b0') + range('ts-dist', 'CAMERA DISTANCE', 0.5, 2, 0.05, d.cameraDistance, 'x') +
-      range('ts-curl', 'PAPER CURL / DOG-EAR', 0, 1.5, 0.05, d.paperCurl, '') +
-      chk('ts-autopan', 'Cinematic auto-pan toward signature', d.autoPan !== false) + chk('ts-creases', 'Fold creases', d.foldCreases !== false) +
-      '<button type="button" id="ts-cam-reset" style="' + BTN + '">Re-center camera (after dragging)</button>') : '';
+    // ---- camera (visual presets + orientation + paper geometry)
+    const camPresets = [
+      ['Cinematic', 29, -13, 4, '<polygon points="15,10 49,14 54,44 10,40" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="20" y1="20" x2="42" y2="22" stroke="currentColor" stroke-width="1.3"/><line x1="20" y1="27" x2="36" y2="29" stroke="currentColor" stroke-width="1.3"/>'],
+      ['Face camera', 58, 0, 0, '<rect x="17" y="9" width="30" height="36" rx="2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="23" y1="19" x2="41" y2="19" stroke="currentColor" stroke-width="1.3"/><line x1="23" y1="26" x2="36" y2="26" stroke="currentColor" stroke-width="1.3"/>'],
+      ['Flat lay', 0, 0, 0, '<rect x="11" y="14" width="42" height="26" rx="2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="18" y1="23" x2="46" y2="23" stroke="currentColor" stroke-width="1.3"/><line x1="18" y1="29" x2="38" y2="29" stroke="currentColor" stroke-width="1.3"/>'],
+      ['Dramatic low', 72, 28, -8, '<polygon points="20,14 44,14 54,41 10,41" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="23" y1="23" x2="41" y2="23" stroke="currentColor" stroke-width="1.3"/><line x1="21" y1="30" x2="43" y2="30" stroke="currentColor" stroke-width="1.3"/>'],
+      ['Dutch tilt', 35, -20, -16, '<polygon points="22,8 50,18 40,46 12,36" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="24" y1="18" x2="42" y2="25" stroke="currentColor" stroke-width="1.3"/><line x1="21" y1="25" x2="35" y2="30" stroke="currentColor" stroke-width="1.3"/>'],
+      ['Iso left', 45, -32, 0, '<polygon points="10,16 36,10 54,36 28,44" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="19" y1="22" x2="37" y2="18" stroke="currentColor" stroke-width="1.3"/><line x1="23" y1="29" x2="39" y2="25" stroke="currentColor" stroke-width="1.3"/>']
+    ];
+    const CUBE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
+    const camera = is3D ? sec('3D Camera & Paper', CUBE_ICON,
+      '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">Camera angle</span>' +
+      '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
+      camPresets.map(function (p) {
+        const active = Math.abs(Number(d.cameraPitch) - p[1]) < 1 && Math.abs(Number(d.cameraYaw) - p[2]) < 1 && Math.abs(Number(d.cameraRoll) - p[3]) < 1;
+        return '<button type="button" class="ts-cam-preset" data-p="' + p[1] + '" data-y="' + p[2] + '" data-r="' + p[3] + '" style="padding:10px 6px;border-radius:8px;border:1px solid ' + (active ? '#9863E5' : '#36333F') + ';background:' + (active ? '#35234E' : '#1C1B23') + ';color:' + (active ? '#E1CEFF' : '#AEABB8') + ';cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">' +
+          '<svg width="64" height="52" viewBox="0 0 64 52" fill="none" style="color:' + (active ? '#9863E5' : '#7C788A') + ';">' + p[4] + '</svg>' +
+          '<span style="font-size:11px;font-weight:500;">' + p[0] + '</span></button>';
+      }).join('') + '</div></div>' +
+      '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:18px;margin-top:6px;display:flex;flex-direction:column;gap:14px;">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:13px;font-weight:600;color:#EDEBF2;">Camera orientation</span>' +
+      '<button type="button" id="ts-reset-cam-orient" title="Reset camera orientation" style="background:none;border:none;color:#AEABB8;cursor:pointer;padding:2px;">' + RESET_ICON + '</button></div>' +
+      range('ts-pitch', 'Pitch', -30, 90, 1, d.cameraPitch, '\u00b0') +
+      range('ts-yaw', 'Yaw', -75, 75, 1, d.cameraYaw, '\u00b0') +
+      range('ts-roll', 'Roll', -35, 35, 1, d.cameraRoll, '\u00b0') +
+      range('ts-dist', 'Distance', 0.5, 2, 0.05, d.cameraDistance, '\u00d7') +
+      chk('ts-autopan', 'Auto-pan toward signature', d.autoPan !== false) +
+      '<button type="button" id="ts-cam-reset" style="' + BTN + 'width:100%;">' +
+      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2M17 3h2a2 2 0 0 1 2 2v2M21 17v2a2 2 0 0 1-2 2h-2M7 21H5a2 2 0 0 1-2-2v-2"/></svg>' +
+      '<span>Re-center camera</span></button>' +
+      '</div>' +
+      '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:18px;margin-top:6px;display:flex;flex-direction:column;gap:14px;">' +
+      '<span style="font-size:13px;font-weight:600;color:#EDEBF2;">Paper geometry</span>' +
+      range('ts-curl', 'Corner curl', 0, 1.5, 0.05, d.paperCurl, '') +
+      chk('ts-creases', 'Fold creases', d.foldCreases !== false) +
+      '</div>') : '';
 
     // ---- environment
-    const environment = sec('Environment & Depth', '#93c5fd',
+    const ENV_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/></svg>';
+    const environment = sec('Environment & Depth', ENV_ICON,
       sel('ts-backdrop-preset','Backdrop image',[['Studio','Studio'],...Object.keys(backgrounds).map(name=>[name,name])],d.backdropPreset) +
-      '<img id="ts-backdrop-preview" alt="" style="width:100%;max-height:90px;object-fit:cover;"' +
+      '<img id="ts-backdrop-preview" alt="" style="width:100%;max-height:90px;object-fit:cover;border-radius:8px;"' +
       (backgrounds[d.backdropPreset]?' src="'+backgrounds[d.backdropPreset]+'"':' hidden')+'>' +
       sel('ts-env', 'Background', [['void_studio', 'Floating Void Studio (max depth)'], [CLASSIC_STUDIO, 'Classic Video Studio · Colored Bokeh'], ['mahogany', 'Mahogany Floor (far below)'], ['leather', 'Leather Floor (far below)'], ['noir_slate', 'Noir Slate Floor (far below)']], d.environment) +
       chk('ts-bokeh', 'Parallax bokeh lights', d.bokeh !== false) + chk('ts-dust', 'Floating dust motes', d.dust !== false) + chk('ts-godrays', 'Volumetric god rays', d.godRays !== false) +
@@ -1542,20 +1639,23 @@
       range('ts-dust-size','Particle size',.5,12,.1,d.dustSize,'') +
       range('ts-dust-speed','Particle speed',0,5,.1,d.dustSpeed,'') +
       color('ts-dust-color','Particle color',d.dustColor) +
-      range('ts-rays', 'GOD RAY INTENSITY', 0, 1.5, 0.05, d.godRayIntensity, '') + range('ts-light', 'KEY LIGHT', 0.3, 3, 0.1, d.lightIntensity, '') + color('ts-warmth', 'Key light colour', d.lightWarmth) +
-      range('ts-vig', 'VIGNETTE', 0, 0.95, 0.05, d.vignette, '') +
-      '<div style="display:flex;gap:6px;align-items:center;"><label style="' + BTN + 'flex:1;text-align:center;">Upload parallax backdrop<input type="file" id="ts-backdrop-file" accept="image/*" style="display:none;"/></label>' +
+      range('ts-rays', 'God ray intensity', 0, 1.5, 0.05, d.godRayIntensity, '') + range('ts-light', 'Key light', 0.3, 3, 0.1, d.lightIntensity, '') + color('ts-warmth', 'Key light colour', d.lightWarmth) +
+      range('ts-vig', 'Vignette', 0, 0.95, 0.05, d.vignette, '') +
+      '<div style="display:flex;gap:6px;align-items:center;"><label style="' + BTN + 'flex:1;">Upload parallax backdrop<input type="file" id="ts-backdrop-file" accept="image/*" style="display:none;"/></label>' +
       (d.backdropImage ? '<button type="button" id="ts-backdrop-clear" style="' + BTN + '">Remove</button>' : '') + '</div>' +
-      (d.backdropImage ? range('ts-bd-op', 'BACKDROP OPACITY', 0.1, 1, 0.05, d.backdropOpacity, '') : ''));
+      (d.backdropImage ? range('ts-bd-op', 'Backdrop opacity', 0.1, 1, 0.05, d.backdropOpacity, '') : ''), false);
 
     // ---- paper & motion + document copy
     const doctypeStyles = [['off','Procedural sheet'],['curl','Corner curl photo'],['bow','Bowed sheet photo'],['scroll','Parchment scroll photo'],['pin','Paperclip photo'],['wave','Wave photo'],['letter','Stationery photo'],['holes','Punched binder paper'],['folds','Fabric fold paper'],['newspaper','Folded newspaper (printed photo)']];
-    const subGroup = function (label, inner) {
-      return '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:16px;display:flex;flex-direction:column;gap:12px;">' +
-        '<span style="font-size:11px;font-weight:600;color:#AEABB8;letter-spacing:0.4px;">' + label + '</span>' + inner + '</div>';
+    const motionOpts = [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']];
+    const subGroup = function (label, iconSvg, resetId, inner) {
+      return '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:18px;display:flex;flex-direction:column;gap:14px;">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;">' +
+        '<span style="display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#EDEBF2;">' + (iconSvg || '') + '<span>' + label + '</span></span>' +
+        (resetId ? '<button type="button" id="' + resetId + '" title="Reset ' + label + '" style="background:none;border:none;color:#AEABB8;cursor:pointer;padding:2px;">' + RESET_ICON + '</button>' : '') +
+        '</div>' + inner + '</div>';
     };
     const LB_PM = 'font-size:12px;font-weight:500;color:#AEABB8;';
-    const IN_PM = 'background:#1B1921;border:1px solid rgba(255,255,255,0.08);color:#F3EFFE;border-radius:8px;padding:8px 10px;font-size:12px;outline:none;width:100%;box-sizing:border-box;cursor:pointer;';
     const displayModes = [
       ['scene', 'Full scene', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'],
       ['black', 'Black', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>'],
@@ -1567,43 +1667,73 @@
         const active = (d.paperDisplay || 'scene') === m[0];
         return '<button type="button" class="ts-paper-disp-pill" data-val="' + m[0] + '" style="min-height:54px;padding:8px 6px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid ' + (active ? '#9863E5' : 'transparent') + ';cursor:pointer;background:' + (active ? '#35234E' : 'transparent') + ';color:' + (active ? '#E1CEFF' : '#AEABB8') + ';display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:background 0.15s,border-color 0.15s,color 0.15s;">' + m[2] + '<span>' + m[1] + '</span></button>';
       }).join('') + '</div></div>';
-    const selPM = function (id, label, opts, cur) {
-      return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB_PM + '">' + label + '</span><select id="' + id + '" style="' + IN_PM + '">' +
-        opts.map(function (o) { return '<option value="' + o[0] + '" ' + (String(o[0]) === String(cur) ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
-    };
-    const doc = '<details open style="background:#101014;border:none;border-radius:10px;padding:16px;">' +
-      '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:#F3EFFE;">' +
-      '<span>Paper &amp; Motion</span>' +
-      '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="18 15 12 9 6 15"/></svg>' +
-      '</summary>' +
+
+    const curPaperLabel = (doctypeStyles.find(function (o) { return o[0] === d.foregroundPaper; }) || doctypeStyles[0])[1];
+    const curPaperThumb = paperPhotos[d.foregroundPaper] ? '/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '?v=3' : '';
+    const fgPaperPicker = '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB_PM + '">Foreground paper</span>' +
+      '<div class="ts-uni-dd-wrap" id="ts-fg-dd-wrap">' +
+      '<select id="ts-foreground-paper" style="display:none;">' + doctypeStyles.map(function (o) { return '<option value="' + o[0] + '" ' + (o[0] === d.foregroundPaper ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<button type="button" id="ts-fg-dd-btn" style="width:100%;min-height:52px;padding:8px 12px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left;">' +
+      '<span style="display:flex;align-items:center;gap:10px;min-width:0;">' +
+      (curPaperThumb ? '<img src="' + curPaperThumb + '" alt="" style="width:28px;height:34px;object-fit:contain;border-radius:4px;background:#111116;flex-shrink:0;" />' : '<span style="width:28px;height:34px;border-radius:4px;background:#262430;display:flex;align-items:center;justify-content:center;flex-shrink:0;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/></svg></span>') +
+      '<span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-size:12.5px;font-weight:600;color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + curPaperLabel + '</span><span style="font-size:11px;color:#AEABB8;">Paper style</span></span>' +
+      '</span>' + CHEV_16 + '</button>' +
+      '<div class="ts-uni-dd-menu" id="ts-fg-dd-menu">' +
+      doctypeStyles.map(function (o) {
+        const th = paperPhotos[o[0]] ? '/assets/editorial-motion/' + paperPhotos[o[0]] + '?v=3' : '';
+        return '<button type="button" class="ts-uni-dd-item ' + (o[0] === d.foregroundPaper ? 'is-selected' : '') + '" data-val="' + o[0] + '">' +
+          (th ? '<img src="' + th + '" alt="" style="width:22px;height:26px;object-fit:contain;border-radius:3px;flex-shrink:0;" />' : '<span style="width:22px;height:26px;border-radius:3px;background:#262430;flex-shrink:0;"></span>') +
+          '<span>' + o[1] + '</span></button>';
+      }).join('') +
+      '</div></div></div>';
+
+    const curMotionLabel = (motionOpts.find(function (o) { return o[0] === d.paperMotion; }) || motionOpts[0])[1];
+    const WAND_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.2 1.2 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/></svg>';
+    const motionPicker = '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB_PM + '">Paper motion</span>' +
+      '<div class="ts-uni-dd-wrap" id="ts-pm-dd-wrap">' +
+      '<select id="ts-paper-motion" style="display:none;">' + motionOpts.map(function (o) { return '<option value="' + o[0] + '" ' + (o[0] === d.paperMotion ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select>' +
+      '<button type="button" id="ts-pm-dd-btn" style="width:100%;height:40px;padding:0 12px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left;">' +
+      '<span style="display:flex;align-items:center;gap:8px;min-width:0;">' + WAND_ICON + '<span style="font-size:12.5px;font-weight:500;color:#EDEBF2;">' + curMotionLabel + '</span></span>' +
+      CHEV_16 + '</button>' +
+      '<div class="ts-uni-dd-menu" id="ts-pm-dd-menu">' +
+      motionOpts.map(function (o) {
+        return '<button type="button" class="ts-uni-dd-item ' + (o[0] === d.paperMotion ? 'is-selected' : '') + '" data-val="' + o[0] + '"><span>' + o[1] + '</span></button>';
+      }).join('') +
+      '</div></div></div>';
+
+    const TIMER_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M12 5V2"/></svg>';
+    const PEN_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>';
+    const DOC_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>';
+
+    const doc = '<details open style="background:#111116;border:none;padding:16px;">' +
+      '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:#EDEBF2;">' +
+      '<span>Paper &amp; Motion</span>' + CHEV_16 + '</summary>' +
       '<div style="display:flex;flex-direction:column;gap:20px;margin-top:16px;">' +
       displayPills +
-      '<button type="button" id="ts-copy-paper" style="width:100%;height:36px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid rgba(255,255,255,0.10);background:#1B1921;color:#E2E8F0;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">' +
+      '<button type="button" id="ts-copy-paper" style="width:100%;height:36px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #36333F;background:#1C1B23;color:#EDEBF2;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">' +
       '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>' +
       '<span>Copy paper overlay</span></button>' +
       '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:20px;display:flex;flex-direction:column;gap:16px;">' +
-      selPM('ts-foreground-paper','Foreground paper',doctypeStyles,d.foregroundPaper) +
-      '<img id="ts-paper-preview" alt="" style="width:72px;max-height:85px;object-fit:contain;align-self:center;border-radius:6px;"' +
-      (paperPhotos[d.foregroundPaper] ? ' src="/assets/editorial-motion/' + paperPhotos[d.foregroundPaper] + '?v=3"' : ' hidden') + '>' +
-      selPM('ts-paper-motion','Paper motion', [['auto','Match paper style'],['static','Static'],['uncurl','Corner curl to flat'],['unroll','Unroll'],['bow','Bow and relax'],['ripple','Wind ripple'],['hinge','Hinged flutter'],['hover','Hover'],['tumble','Tumble'],['descend','Descend'],['still','Still']],d.paperMotion) +
+      fgPaperPicker +
+      motionPicker +
       '<div id="ts-paper-motion-preview"></div>' +
       '</div>' +
-      subGroup('Motion Timing',
-        range('ts-paper-speed','Motion speed',0,3,.05,d.paperMotionSpeed,'') +
-        range('ts-paper-strength','Motion strength',0,2,.05,d.paperMotionStrength,'') +
-        range('ts-paper-delay','Motion delay',0,.85,.01,d.paperMotionDelay,'') +
+      subGroup('Motion timing', TIMER_ICON, 'ts-reset-motion-timing',
+        range('ts-paper-speed','Speed',0,3,.05,d.paperMotionSpeed,'\u00d7') +
+        range('ts-paper-strength','Strength',0,2,.05,d.paperMotionStrength,'') +
+        range('ts-paper-delay','Delay',0,.85,.01,d.paperMotionDelay,'') +
         range('ts-paper-duration','Flattening duration',.1,1,.01,d.paperMotionDuration,'')) +
-      subGroup('Highlight Timing',
-        range('ts-hl-start','Highlight start',0,.9,.01,d.highlightStart,'') +
-        range('ts-hl-span','Highlight duration',.04,1,.01,d.highlightSpan,'')) +
+      subGroup('Highlight timing', PEN_ICON, 'ts-reset-highlight-timing',
+        range('ts-hl-start','Start',0,.9,.01,d.highlightStart,'') +
+        range('ts-hl-span','Duration',.04,1,.01,d.highlightSpan,'')) +
       '</div></details>' +
-      sec('Document Copy & Text', '#edc580',
+      sec('Document copy & text', DOC_ICON,
       sel('ts-doctype', 'Document type (loads that type\'s sample text)', Object.keys(PRESETS).map(function (k) { return [k, PRESETS[k].label]; }), d.docType) +
       sel('ts-document-font','Text font',[['Original','Original'],['Serif','Serif'],['Sans','Sans serif'],['Mono','Monospace']],d.documentFont) +
       color('ts-document-ink','Text ink color',d.documentInk || P.ink) +
       field('ts-masthead', 'Masthead / classification line', d.masthead) + field('ts-badge', 'Banner tag', d.confidentialBadge) +
       field('ts-title', 'Headline / title', d.title) + field('ts-subtitle', 'Subtitle / dateline / parties', d.subtitle) +
-      area('ts-preamble', 'Deck / preamble', d.preamble, 2) + area('ts-body', 'BODY TEXT (blank line = new paragraph)', d.bodyText, 9) +
+      area('ts-preamble', 'Deck / preamble', d.preamble, 2) + area('ts-body', 'Body text (blank line = new paragraph)', d.bodyText, 9) +
       (P.layout === 'news' ? sel('ts-cols', 'Body columns', [[1, '1 column'], [2, '2 columns'], [3, '3 columns']], d.columns) + chk('ts-photo', 'Halftone photo block', d.photoBlock) : '') +
       sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock), false);
 
@@ -1693,11 +1823,64 @@
     const bindColor = function (id, key) { const e = $(id); if (e) e.addEventListener('input', function () { updateData({ [key]: e.value }); }); };
     const bindRange = function (id, key, unit) {
       const e = $(id); if (!e) return;
+      const numEl = $(id + '-v');
+      const syncPct = function (val) {
+        const mn = parseFloat(e.min), mx = parseFloat(e.max);
+        const pct = Math.max(0, Math.min(100, ((val - mn) / Math.max(1e-6, mx - mn)) * 100));
+        e.style.setProperty('--ts-pct', pct.toFixed(1) + '%');
+      };
       e.addEventListener('input', function () {
-        const v = parseFloat(e.value); const lab = $(id + '-v'); if (lab) lab.textContent = v + (unit || '');
+        const v = parseFloat(e.value);
+        syncPct(v);
+        if (numEl) numEl.value = (parseFloat(e.step) < 1 ? v.toFixed(2) : v) + (unit || '');
         updateData({ [key]: v });
       });
+      if (numEl) {
+        const commitNum = function () {
+          const raw = parseFloat(String(numEl.value).replace(/[^\d.-]/g, ''));
+          if (isNaN(raw)) { numEl.value = e.value + (unit || ''); return; }
+          const mn = parseFloat(e.min), mx = parseFloat(e.max);
+          const clamped = Math.max(mn, Math.min(mx, raw));
+          e.value = clamped;
+          syncPct(clamped);
+          numEl.value = (parseFloat(e.step) < 1 ? clamped.toFixed(2) : clamped) + (unit || '');
+          updateData({ [key]: clamped });
+        };
+        numEl.addEventListener('change', commitNum);
+        numEl.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { commitNum(); numEl.blur(); } });
+      }
     };
+    const wireDropdown = function (wrapId, btnId, menuId, selectId) {
+      const wrap = $(wrapId), btn = $(btnId), menu = $(menuId), selEl = $(selectId);
+      if (!wrap || !btn || !menu || !selEl) return;
+      btn.addEventListener('click', function (ev) {
+        ev.stopPropagation();
+        const wasOpen = menu.classList.contains('is-open');
+        container.querySelectorAll('.ts-uni-dd-menu.is-open').forEach(function (m) { m.classList.remove('is-open'); });
+        if (!wasOpen) menu.classList.add('is-open');
+      });
+      menu.querySelectorAll('.ts-uni-dd-item').forEach(function (item) {
+        item.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          selEl.value = item.dataset.val;
+          menu.classList.remove('is-open');
+          selEl.dispatchEvent(new Event('change', { bubbles: true }));
+        });
+      });
+      document.addEventListener('click', function () { menu.classList.remove('is-open'); });
+    };
+    wireDropdown('#ts-fg-dd-wrap', '#ts-fg-dd-btn', '#ts-fg-dd-menu', '#ts-foreground-paper');
+    wireDropdown('#ts-pm-dd-wrap', '#ts-pm-dd-btn', '#ts-pm-dd-menu', '#ts-paper-motion');
+    $('#ts-reset-motion-timing')?.addEventListener('click', function () {
+      updateData({ paperMotionSpeed: 1, paperMotionStrength: 1, paperMotionDelay: 0, paperMotionDuration: 0.65 }, true);
+    });
+    $('#ts-reset-highlight-timing')?.addEventListener('click', function () {
+      updateData({ highlightStart: 0.12, highlightSpan: 0.32 }, true);
+    });
+    $('#ts-reset-cam-orient')?.addEventListener('click', function () {
+      userOrbited = false;
+      updateData({ cameraPitch: 29, cameraYaw: -13, cameraRoll: 4, cameraDistance: 1 }, true);
+    });
     const bindSel = function (id, key, num, rerender) { const e = $(id); if (e) e.addEventListener('change', function () { updateData({ [key]: num ? parseInt(e.value, 10) : e.value }, rerender); }); };
 
     const setMode = function (m3) {
@@ -1744,12 +1927,12 @@
     });
     bindChk('#ts-bokeh', 'bokeh'); bindChk('#ts-dust', 'dust'); bindChk('#ts-godrays', 'godRays');
     bindRange('#ts-rays', 'godRayIntensity', ''); bindRange('#ts-light', 'lightIntensity', ''); bindColor('#ts-warmth', 'lightWarmth'); bindRange('#ts-vig', 'vignette', '');
-    bindSel('#ts-foreground-paper','foregroundPaper');
+    bindSel('#ts-foreground-paper','foregroundPaper', false, true);
     container.querySelectorAll('.ts-paper-disp-pill').forEach(function (btn) {
       btn.addEventListener('click', function () { updateData({ paperDisplay: btn.dataset.val }, true); });
     });
     bindRange('#ts-hl-start','highlightStart',''); bindRange('#ts-hl-span','highlightSpan','');
-    bindSel('#ts-paper-motion','paperMotion');
+    bindSel('#ts-paper-motion','paperMotion', false, true);
     bindRange('#ts-paper-speed','paperMotionSpeed',''); bindRange('#ts-paper-strength','paperMotionStrength','');
     bindRange('#ts-paper-delay','paperMotionDelay',''); bindRange('#ts-paper-duration','paperMotionDuration','');
     const motionPreview = $('#ts-paper-motion-preview');
