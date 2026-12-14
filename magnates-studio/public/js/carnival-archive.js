@@ -45,6 +45,39 @@
   const mediaSource = (key, c) => c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp');
   const matches = (id, settings) => id === 'carnival-archive-reveal'
     || (id === 'freak-show-circus-25d' && settings?.freakScene === scene);
+  const paperReveal = 8.08;
+  const settledAudience = 8.5;
+  const coolLayers = new WeakMap();
+
+  function coolArtwork(image, amount) {
+    if (!image?.complete || !image.naturalWidth || amount === 0) return image;
+    const cached = coolLayers.get(image);
+    if (cached?.amount === amount) return cached.canvas;
+    const canvas = document.createElement('canvas');
+    canvas.width = image.naturalWidth;
+    canvas.height = image.naturalHeight;
+    const layer = canvas.getContext('2d',{willReadFrequently:true});
+    layer.drawImage(image,0,0);
+    let pixels;
+    try {
+      pixels = layer.getImageData(0,0,canvas.width,canvas.height);
+    } catch {
+      return image;
+    }
+    const data = pixels.data;
+    const saturation = 1-amount*.68;
+    const tint = amount*.19;
+    for (let i=0;i<data.length;i+=4) {
+      const gray = data[i]*.2126+data[i+1]*.7152+data[i+2]*.0722;
+      data[i] = mix(mix(gray,data[i],saturation),35,tint);
+      data[i+1] = mix(mix(gray,data[i+1],saturation),68,tint);
+      data[i+2] = mix(mix(gray,data[i+2],saturation),98,tint);
+    }
+    layer.putImageData(pixels,0,0);
+    coolLayers.set(image,{amount,canvas});
+    return canvas;
+  }
+
   const fields = [
     ['archiveTitle', 'Headline', 'LIES AND EXPLOITATION'],
     ['archiveTitleColor', 'Headline color', '#e7d7b9'],
@@ -64,12 +97,13 @@
     ['archiveDust', 'Film dust intensity', 0, 1, .02, .28],
     ['archiveStreakColor', 'Streak color', '#41aaff'],
     ['archiveStreakSpeed', 'Streak speed and direction', -2,2,.05,.65],
-    ['archiveStreakWidth', 'Streak thickness', .25,3,.05,1],
-    ['archiveStreakBloom', 'Streak glow', 0,1,.02,.58],
+    ['archiveStreakWidth', 'Streak thickness', .25,3,.05,1.35],
+    ['archiveStreakBloom', 'Streak glow', 0,1,.02,.72],
     ['archiveStreakHeight', 'Streak offset Y', -26,26,1,0],
     ['archiveLift', 'Pullback lift', -15,15,1,4],
     ['archiveVignette', 'Vignette strength', 0, 1, .02, .38],
-    ['archiveGrade', 'Warmth', 0, 1, .02, .13],
+    ['archiveGrade', 'Stage warmth', 0, 1, .02, .13],
+    ['archiveAudienceCool', 'Audience cooling', 0, 1, .02, .76],
     ['archivePaperColor', 'Paper border color', '#d4c4a9'],
     ['archivePaperShadow', 'Paper shadow', 0, 1, .02, .72],
     ['archiveTilt', 'First print tilt', -20, 20, 1, -3],
@@ -97,9 +131,9 @@
       ctx.fillStyle = color;
       ctx.fillRect(x,y,width,height);
     };
-    const place = (key,x,y,width,height) => {
+    const place = (key,x,y,width,height,cooling=0) => {
       const img = images[key];
-      if (img?.naturalWidth) ctx.drawImage(img,x,y,width,height);
+      if (img?.naturalWidth) ctx.drawImage(coolArtwork(img,cooling),x,y,width,height);
     };
     const alpha = (amount, paint) => {
       if (amount <= 0) return;
@@ -111,8 +145,10 @@
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
-      const travel = clamp((at-4.59)/3.91);
-      const pull = ease(travel)*(1.65-.65*ease(travel));
+      const travel = clamp((at-4.48)/4.02);
+      const eased = ease(travel);
+      const pull = eased*(1.9-.9*eased);
+      const cooling = c.archiveAudienceCool ?? .76;
       const push = shot(0,c.archivePushEnd ?? 4.34);
       const openingZoom = c.archiveOpenZoom ?? 1.94;
       const peakZoom = (c.archivePeakZoom ?? 2.84) + (c.archivePush ?? .23) - .23;
@@ -124,9 +160,10 @@
       ctx.translate(w*screenX,h*screenY);
       ctx.scale(zoom,zoom);
       ctx.translate(-w*.5,-h*mix(.405,.5,pull));
-      place('crowd-depth',0,0,w,h);
+      place('crowd-depth',0,0,w,h,cooling);
       // The opening image occupies the stage opening throughout the camera move.
       place('facade',w*.245,h*.255,w*.51,h*.49);
+      alpha(c.archiveGrade ?? .13,()=>fill('#8c521b',w*.245,h*.255,w*.51,h*.49));
       const hero = images.ringmaster;
       if (hero?.naturalWidth) {
         const height = h*.445;
@@ -174,7 +211,7 @@
         if (!person?.naturalWidth) continue;
         // Camera depth affects the rate of change, while the entrance can still be staged per layer.
         const proximity = value('depth',plane)*depth;
-        const startPull = clamp((startTime-4.59)/3.91);
+        const startPull = clamp((startTime-4.48)/4.02);
         const retreat = clamp((travel-startPull)/Math.max(.12,1-startPull));
         const perspective = 1 + (value('entry',entry)-1) * (1-retreat) ** (1+proximity*1.4);
         const settledHeight = value('size',scale*100)/100;
@@ -187,7 +224,7 @@
         ctx.save();
         ctx.translate(x,y);
         if (mirror) ctx.scale(-1,1);
-        alpha(shot(startTime,startTime+.18),()=>place(key,-width/2,0,width,height));
+        alpha(shot(startTime,startTime+.18),()=>place(key,-width/2,0,width,height,cooling));
         ctx.restore();
       }
     }
@@ -210,7 +247,7 @@
         ctx.beginPath();
         ctx.rect(0,0,w,h);
         ctx.clip();
-        audience(8.5);
+        audience(settledAudience);
       }
       ctx.restore();
     }
@@ -253,13 +290,13 @@
     }
 
     fill('#0a0808',0,0,w,h);
-    if (t < 8.5) {
-      audience(t);
-      alpha((c.archiveStreaks ?? .48)*phase(.92,1.6)*(1-phase(8.15,8.51)),()=>{
+    if (t < paperReveal) {
+      audience(t*settledAudience/paperReveal);
+      alpha((c.archiveStreaks ?? .48)*phase(.92,1.6)*(1-phase(paperReveal-.32,paperReveal)),()=>{
         const color = c.archiveStreakColor || '#41aaff';
         const speed = c.archiveStreakSpeed ?? .65;
-        const thickness = c.archiveStreakWidth ?? 1;
-        const bloom = c.archiveStreakBloom ?? .58;
+        const thickness = c.archiveStreakWidth ?? 1.35;
+        const bloom = c.archiveStreakBloom ?? .72;
         const offset = (c.archiveStreakHeight ?? 0)/100;
         const bands = [[.26,.17,.64],[.39,.71,.74],[.64,.30,.67],[.80,.95,.43]];
         for (const [y,seed,strength] of bands) {
@@ -272,7 +309,8 @@
             ctx.scale(w*.47,h*.025*thickness);
             const glow = ctx.createRadialGradient(0,0,0,0,0,1);
             glow.addColorStop(0,color);
-            glow.addColorStop(.35,color+'8c');
+            glow.addColorStop(.22,color+'96');
+            glow.addColorStop(.56,color+'35');
             glow.addColorStop(1,color+'00');
             fill(glow,-1,-1,2,2);
             ctx.restore();
@@ -290,9 +328,9 @@
       if(wipe<1) {
         ctx.save();
         ctx.translate(0,-h*1.48*wipe);
-        const border = phase(8.5,8.79);
-        const tilt = phase(8.51,9.38);
-        alpha(phase(8.52,9.1),()=>{
+        const border = phase(paperReveal,paperReveal+.20);
+        const tilt = phase(paperReveal,9.10);
+        alpha(phase(paperReveal,8.84),()=>{
           place('table',0,h*.21,w,h*.83);
           fill('#17100f',0,h*1.01,w,h*.075);
         });
@@ -314,7 +352,6 @@
         ctx.restore();
       }
     }
-    alpha(c.archiveGrade ?? .13,()=>fill('#8c521b',0,0,w,h));
     alpha(c.archiveVignette ?? .38,()=>{
       const shade=ctx.createRadialGradient(w*.5,h*.48,h*.21,w*.5,h*.48,w*.59);
       shade.addColorStop(0,'#0000');

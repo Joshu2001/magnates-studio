@@ -3857,7 +3857,7 @@
     control(cards,'archiveWipe',' s');
 
     const look = section(panes.look,'Color and paper');
-    for (const key of ['archiveTitleColor','archivePaperColor','archivePaperShadow','archiveGrade','archiveVignette']) control(look,key,'');
+    for (const key of ['archiveTitleColor','archivePaperColor','archivePaperShadow','archiveGrade','archiveAudienceCool','archiveVignette']) control(look,key,'');
     const effects = section(panes.effects,'Atmosphere');
     for (const key of ['archiveFog','archiveFogSpeed','archiveDust']) control(effects,key,'');
     const streaks = section(panes.effects,'Light streaks');
