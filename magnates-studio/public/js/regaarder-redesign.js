@@ -3568,13 +3568,13 @@
       const step = el.step !== '' ? el.step : '1';
       const curVal = el.value !== '' ? el.value : '50';
       const lowLbl = label.toLowerCase();
-      const unit = lowLbl.includes('count')
+      const unit = descriptor.unit ?? (lowLbl.includes('count')
         ? ''
         : lowLbl.includes('thickness')
           ? 'mm'
           : (parseFloat(max) <= 3 && parseFloat(step) < 1)
             ? 'x'
-            : (lowLbl.includes('duration') || lowLbl.includes('delay') ? 's' : '%');
+            : (lowLbl.includes('duration') || lowLbl.includes('delay') ? 's' : '%'));
 
       wrap.innerHTML = `
         <div class="rg-slider-header">
@@ -3759,6 +3759,119 @@
     return null;
   }
 
+  function buildCarnivalInspector(id, panes, advanced, source) {
+    const archive = window.CarnivalArchive;
+    const read = () => window.tplGetContextualData(id)?.motionEffect || {};
+    if (!source || !archive?.matches(id, read())) return false;
+    window.MotionTemplateEffects.inspector(id, source);
+
+    const get = key => source.querySelector(`[data-field-key="${key}"] input, [data-field-key="${key}"] select`);
+    const section = (parent, title) => {
+      const card = document.createElement('section');
+      card.className = 'rg-inspector-section';
+      const heading = document.createElement('div');
+      heading.className = 'rg-section-title';
+      heading.textContent = title;
+      card.append(heading);
+      parent.append(card);
+      return card;
+    };
+    const control = (parent, key, unit) => {
+      const el = get(key);
+      if (!el) return;
+      const label = el.getAttribute('aria-label');
+      const row = buildStandardizedControlDom({el, label, unit, type: el.tagName === 'SELECT' ? 'select' : el.type});
+      const input = row?.querySelector('input,select');
+      if (input) input.setAttribute('aria-label',label);
+      if (row) parent.append(row);
+      return row;
+    };
+
+    const story = section(panes.content,'Scene');
+    control(story,'freakScene');
+    control(story,'archiveTitle');
+    const artwork = section(panes.content,'Artwork');
+    const assets = Object.entries(archive.media);
+    const picker = (parent, label, choices, onSelect) => {
+      const el = document.createElement('select');
+      for (const [key,name] of choices) el.add(new Option(name,key));
+      const row = buildStandardizedControlDom({el,label,type:'select'});
+      el.addEventListener('change',()=>onSelect(el.value));
+      parent.append(row);
+    };
+    const assetDetails = document.createElement('div');
+    const showAsset = key => {
+      assetDetails.replaceChildren();
+      const el = get('archive-'+key);
+      if (!el) return;
+      const row = buildStandardizedControlDom({el,label:archive.media[key],type:'file'});
+      const src = archive.mediaSource(key,read());
+      if (src) {
+        const thumb = document.createElement('img');
+        thumb.className = 'rg-media-asset-thumb';
+        thumb.src = src;
+        thumb.alt = '';
+        row.querySelector('.rg-media-asset-icon,.rg-media-asset-thumb')?.replaceWith(thumb);
+      }
+      assetDetails.append(row);
+      const reset = el.closest('[data-field-key]')?.querySelector('button');
+      if (reset && !reset.hidden) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'rg-quick-btn';
+        button.textContent = 'Restore preset artwork';
+        button.onclick = () => reset?.click();
+        assetDetails.append(button);
+      }
+      assetDetails.dataset.asset = key;
+    };
+    picker(artwork,'Artwork layer',assets,showAsset);
+    artwork.append(assetDetails);
+    showAsset(assets[0][0]);
+    source.querySelector('.motion-effect-controls')?.addEventListener('archive-media-change',()=>{
+      showAsset(assetDetails.dataset.asset);
+    });
+
+    const camera = section(panes.motion,'Camera');
+    control(camera,'archiveOpenZoom','×');
+    control(camera,'archivePeakZoom','×');
+    control(camera,'archivePushEnd',' s');
+    control(camera,'archiveFocusX','%');
+    control(camera,'archiveFocusY','%');
+
+    const crowd = section(panes.motion,'Spectator');
+    const layerDetails = document.createElement('div');
+    const showLayer = id => {
+      layerDetails.replaceChildren();
+      for (const [property,unit] of [['x','%'],['y','%'],['size','%'],['start',' s'],['duration',' s'],['dx','%'],['dy','%']]) {
+        control(layerDetails,`archive-layer-${id}-${property}`,unit);
+      }
+    };
+    picker(crowd,'Spectator layer',archive.spectators.map(([key,name])=>[key,name]),showLayer);
+    crowd.append(layerDetails);
+    showLayer(archive.spectators[0][0]);
+    const cards = section(panes.motion,'Prints and wipe');
+    control(cards,'archiveTilt','°');
+    control(cards,'archiveSpacing','');
+    control(cards,'archiveWipe',' s');
+
+    const look = section(panes.look,'Color and paper');
+    for (const key of ['archiveTitleColor','archivePaperColor','archivePaperShadow','archiveGrade','archiveVignette']) control(look,key,'');
+    const effects = section(panes.effects,'Atmosphere');
+    for (const key of ['archiveFog','archiveFogSpeed','archiveStreaks','archiveDust']) control(effects,key,'');
+    const eyes = section(panes.effects,'Iris color');
+    control(eyes,'archiveEyeTime',' s');
+    control(eyes,'archiveEyeTint');
+    control(eyes,'archiveEyeColor');
+
+    const calibration = section(advanced,'Scene calibration');
+    control(calibration,'archivePush','×');
+    control(calibration,'archiveDepth','×');
+    control(calibration,'archiveStagger',' s');
+    control(calibration,'zIndex','');
+    return true;
+  }
+
   function organizeUniversalTemplateControlsCore() {
     if (!universalShellRefs) mountUniversalTemplateCustomizerShell();
     if (!universalShellRefs) return;
@@ -3787,6 +3900,7 @@
     panes.look.appendChild(createLookPresetsCard(() => document.getElementById('tpl-modal-preview-stage')));
 
     const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
+    if (buildCarnivalInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
     if (activeTplId === 'podcast-speaker-split' && typeof window.tplBuildPodcastSpeakerSplitInspector === 'function') {
       panes.look.innerHTML = '';
       if (typeof window.tplBuildUniversalBgHtml === 'function') {

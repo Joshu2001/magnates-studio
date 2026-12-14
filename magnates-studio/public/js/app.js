@@ -15613,6 +15613,14 @@ async function startStudioExport() {
       console.warn('Audio mixing skipped:', aErr);
     }
 
+    // Load layered artwork and paint the initial timeline frame before capture.
+    const archiveClips = (timelineClips.image || [])
+      .map(clip => clip.motionTemplateEffect)
+      .filter(effect => window.CarnivalArchive?.matches(effect?.template?.id, effect?.settings));
+    await Promise.all(archiveClips.map(effect => window.EditorialStage.prepareArchive(effect.settings || {})));
+    seekToTime(0);
+    await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
     // 2. Video Stream with target FPS
     const canvasStream = canvas.captureStream ? canvas.captureStream(exportStudioConfig.fps) : canvas.mozCaptureStream(exportStudioConfig.fps);
     const combinedTracks = [...canvasStream.getVideoTracks()];
@@ -15638,8 +15646,6 @@ async function startStudioExport() {
     };
 
     // 3. Playback timeline capture
-    seekToTime(0);
-    await new Promise(resolve => requestAnimationFrame(resolve));
     await new Promise((resolve, reject) => {
       exportRecorder.onstart = resolve;
       exportRecorder.onerror = event => reject(event.error || new Error('Video capture could not start.'));

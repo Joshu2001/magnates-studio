@@ -1665,6 +1665,7 @@
               if (backdrop) backdrop.value = 'Image';
             }
             window.tplSetContextualData(id, {motionEffect: settings});
+            if (key.startsWith('archive-')) panel.dispatchEvent(new Event('archive-media-change'));
             const primaryPhotoKeys = ['image', 'thrillerImage', 'impactBackground', 'quoteBackdrop', 'roomImage', 'paperImage', 'grungeBackgroundImage', 'plate', 'firstBackground', 'outgoing', 'subjectImage', 'portraitImage', 'device'];
             if (primaryPhotoKeys.includes(key) && window.topCustomizerState?.currentTpl?.id === id) {
               window.topCustomizerState.primaryUrl = reader.result;
@@ -1688,6 +1689,7 @@
           syncDuration(id, stage?.querySelector('.motion-template-effect'));
           step(stage, id, 0);
           window.replayCustomizerMotion?.();
+          window.organizeUniversalTemplateControls?.();
           return;
         }
         if (id === 'sky-drop-report' && key === 'skyScenario') {
@@ -1947,6 +1949,7 @@
           delete draft[key];
           window.tplSetContextualData(id, {motionEffect: draft});
           input.value = ''; reset.hidden = true;
+          if (key.startsWith('archive-')) panel.dispatchEvent(new Event('archive-media-change'));
           const stage = document.getElementById('tpl-modal-preview-stage');
           step(stage, id, Number(stage?.querySelector('.motion-template-effect')?.dataset.time || 0));
         });

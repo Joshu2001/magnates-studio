@@ -19,11 +19,40 @@
     'iris-left': 'Left iris cutout',
     'iris-right': 'Right iris cutout'
   };
+  const spectators = [
+    ['left-edge','Left edge','spectator-1',.02,1.19,.97,4.64,.83,-.065,.01,true],
+    ['right-edge','Right edge','spectator-3',.98,1.16,.92,4.62,.86,.065,.01,false],
+    ['left-hat','Left hat','spectator-hat',.32,1.04,.55,5.07,.65,-.09,.02,false],
+    ['right-hat','Right hat','spectator-hat',.71,1.04,.55,5.10,.68,.10,.02,true],
+    ['distant','Distant woman','spectator-small',.43,.98,.49,5.45,.65,-.03,.04,false],
+    ['left-middle','Left middle','spectator-1',.18,1.15,.82,5.79,.72,-.23,.04,false],
+    ['right-middle','Right middle','spectator-3',.81,1.12,.79,5.92,.78,.22,.04,true],
+    ['near-woman','Near woman','spectator-2',.62,1.21,.84,5.04,2.05,-.31,.02,false]
+  ];
+  const layerKey = (id, property) => `archive-layer-${id}-${property}`;
+  const layerFields = ([id, , , x, y, size, start, duration, dx, dy]) => [
+    [layerKey(id,'x'),'Position X',-60,160,1,Math.round(x*100)],
+    [layerKey(id,'y'),'Bottom position',0,180,1,Math.round(y*100)],
+    [layerKey(id,'size'),'Height',10,180,1,Math.round(size*100)],
+    [layerKey(id,'start'),'Start time',3.5,8.4,.01,start],
+    [layerKey(id,'duration'),'Travel duration',.1,3,.01,duration],
+    [layerKey(id,'dx'),'Start offset X',-70,70,1,Math.round(dx*100)],
+    [layerKey(id,'dy'),'Start offset Y',-40,80,1,Math.round(dy*100)]
+  ];
+  const mediaSource = (key, c) => c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp');
+  const matches = (id, settings) => id === 'carnival-archive-reveal'
+    || (id === 'freak-show-circus-25d' && settings?.freakScene === scene);
   const fields = [
     ['archiveTitle', 'Headline', 'LIES AND EXPLOITATION'],
     ['archiveTitleColor', 'Headline color', '#e7d7b9'],
+    ...spectators.flatMap(layerFields),
     ...Object.entries(media).map(([key, label]) => ['archive-' + key, 'Replace ' + label, 'image', null, null, '']),
-    ['archivePush', 'Opening camera push', 0, .45, .01, .23],
+    ['archivePush', 'Push strength', 0, 1.4, .01, .23],
+    ['archiveOpenZoom', 'Opening zoom', 1.65, 2.35, .01, 1.94],
+    ['archivePeakZoom', 'Peak zoom', 2.22, 3.48, .01, 2.84],
+    ['archiveFocusX', 'Peak focus X', 38, 62, 1, 51],
+    ['archiveFocusY', 'Peak focus Y', 33, 48, 1, 40],
+    ['archivePushEnd', 'Push duration', 1.5, 4.55, .01, 4.34],
     ['archiveDepth', 'Audience parallax', 0, 2, .05, 1],
     ['archiveStagger', 'Audience arrival spacing', .15, 1.2, .05, .6],
     ['archiveFog', 'Moving haze opacity', 0, 1, .02, .22],
@@ -54,7 +83,7 @@
     const t = clamp(progress) * 18;
     const phase = (a,b) => ease((t-a)/(b-a));
     const images = Object.fromEntries(Object.keys(media).map(key =>
-      [key, loadImage(c['archive-' + key] || (key === 'crowd' ? '' : root + key + '.webp'))]));
+      [key, loadImage(mediaSource(key,c))]));
     const fill = (color, x, y, width, height) => {
       ctx.fillStyle = color;
       ctx.fillRect(x,y,width,height);
@@ -73,12 +102,17 @@
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
-      const pull = shot(4.55,8.5);
-      const zoom = mix(1.97 + shot(0,4.4)*(c.archivePush ?? .23),1,pull);
+      const pull = .67*shot(4.64,6.17) + .33*shot(6.08,8.5);
+      const push = shot(0,c.archivePushEnd ?? 4.34);
+      const openingZoom = c.archiveOpenZoom ?? 1.94;
+      const peakZoom = (c.archivePeakZoom ?? 2.84) + (c.archivePush ?? .23) - .23;
+      const zoom = mix(mix(openingZoom,peakZoom,push),1,pull);
+      const screenX = mix(mix(.51,(c.archiveFocusX ?? 51)/100,push),.5,pull);
+      const screenY = mix(mix(.34,(c.archiveFocusY ?? 40)/100,push),.5,pull);
       ctx.save();
-      ctx.translate(w*.5,h*mix(.48,.5,pull));
+      ctx.translate(w*screenX,h*screenY);
       ctx.scale(zoom,zoom);
-      ctx.translate(-w*.5,-h*.5);
+      ctx.translate(-w*.5,-h*mix(.405,.5,pull));
       place('crowd-depth',0,0,w,h);
       // The opening image occupies the stage opening throughout the camera move.
       place('facade',w*.245,h*.255,w*.51,h*.49);
@@ -113,32 +147,24 @@
         const shown = words.slice(0,visible).join(' ');
         for (const [shift, color] of [[.004,'#050303'],[-.0015,'#22656d'],[0,c.archiveTitleColor || '#e7d7b9']]) {
           ctx.fillStyle = color;
-          ctx.fillText(shown,w*(.5+shift)-fullWidth/2,h*.635,maxWidth);
+          ctx.fillText(shown,w*(.5+shift)-fullWidth/2,h*mix(.541,.635,pull),maxWidth);
         }
       });
       ctx.restore();
 
       const depth = c.archiveDepth ?? 1;
       const spacing = c.archiveStagger ?? .6;
-      const people = [
-        ['spectator-hat', .32,.93,.52,4.65,-.33,false],
-        ['spectator-hat', .70,.95,.52,4.69,.32,true],
-        ['spectator-small', .43,1.02,.60,4.8,-.07,false],
-        ['spectator-1', .19,1.22,.92,5.62+spacing,-.46,false],
-        ['spectator-1', .83,1.18,.90,5.74+spacing,.42,true],
-        ['spectator-2', .61,1.16,.79,6.1+spacing*.7,.28,false],
-        ['spectator-1', -.02,1.32,1.06,5.79+spacing,-.57,true],
-        ['spectator-3', 1.03,1.22,1.05,6.08+spacing,.61,false]
-      ];
-      for(const [key,cx,bottom,scale,start,drift,mirror] of people) {
-        const arrive = shot(start,start+.93);
-        if (!arrive) continue;
+      for (const [id, ,key,cx,bottom,scale,start,duration,dx,dy,mirror] of spectators) {
+        const value = (property, fallback) => c[layerKey(id,property)] ?? fallback;
+        const startTime = value('start',start) + (spacing-.6);
+        const arrive = shot(startTime,startTime+value('duration',duration));
+        if (at < startTime) continue;
         const person = images[key];
         if (!person?.naturalWidth) continue;
-        const height = h*scale;
+        const height = h*value('size',scale*100)/100;
         const width = height*person.naturalWidth/person.naturalHeight;
-        const x = w*(cx + (1-arrive)*drift*depth);
-        const y = h*(bottom + (1-arrive)*.61*depth)-height;
+        const x = w*(value('x',cx*100)/100+(1-arrive)*value('dx',dx*100)/100*depth);
+        const y = h*(value('y',bottom*100)/100+(1-arrive)*value('dy',dy*100)/100*depth)-height;
         ctx.save();
         ctx.translate(x,y);
         if (mirror) ctx.scale(-1,1);
@@ -266,5 +292,5 @@
     });
   }
 
-  window.CarnivalArchive = { scene, fields, draw };
+  window.CarnivalArchive = { scene, fields, draw, spectators, media, mediaSource, matches };
 })();
