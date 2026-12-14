@@ -3840,11 +3840,17 @@
     control(camera,'archiveFocusY','%');
     control(camera,'archiveLift','%');
 
-    const crowd = section(panes.motion,'Spectator');
+    const heroSec = section(panes.motion,'Ringmaster & Headline');
+    control(heroSec,'archiveHeroEndScale','%');
+    control(heroSec,'archiveHeroEndY','%');
+    control(heroSec,'archiveTitleStartY','%');
+    control(heroSec,'archiveTitleEndY','%');
+
+    const crowd = section(panes.motion,'Spectator (Start & End)');
     const layerDetails = document.createElement('div');
     const showLayer = id => {
       layerDetails.replaceChildren();
-      for (const [property,unit] of [['x','%'],['y','%'],['size','%'],['start',' s'],['duration',' s'],['dx','%'],['dy','%'],['entry','×'],['depth','']]) {
+      for (const [property,unit] of [['dx','%'],['dy','%'],['entry','×'],['x','%'],['y','%'],['size','%'],['start',' s'],['duration',' s'],['depth','']]) {
         control(layerDetails,`archive-layer-${id}-${property}`,unit);
       }
     };

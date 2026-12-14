@@ -646,6 +646,56 @@
             console.warn('Paper WebGL preview unavailable', error);
           });
         }
+        if (tpl.id === 'carnival-archive-reveal' || tpl.id === 'freak-show-circus-25d') {
+          let dragTarget = null;
+          let lastX = 0, lastY = 0;
+          canvas.addEventListener('pointerdown', ev => {
+            if (!window.topCustomizerState?.is3DMode) return;
+            const cur = settings(tpl.id);
+            if (!window.CarnivalArchive?.matches(tpl.id, cur)) return;
+            const r = canvas.getBoundingClientRect();
+            const nx = (ev.clientX - r.left) / r.width;
+            const ny = (ev.clientY - r.top) / r.height;
+            const dur = Number(root.dataset.duration || 18);
+            const prog = clamp(Number(root.dataset.time || 0) / Math.max(0.01, dur));
+            const hit = window.CarnivalArchive.hitTest?.(cur, prog, nx, ny);
+            if (!hit) return;
+            dragTarget = hit; lastX = nx; lastY = ny;
+            canvas.setPointerCapture?.(ev.pointerId);
+            ev.stopPropagation();
+          });
+          canvas.addEventListener('pointermove', ev => {
+            if (!dragTarget) return;
+            const r = canvas.getBoundingClientRect();
+            const nx = (ev.clientX - r.left) / r.width;
+            const ny = (ev.clientY - r.top) / r.height;
+            const ddx = Math.round((nx - lastX) * 100);
+            const ddy = Math.round((ny - lastY) * 100);
+            if (!ddx && !ddy) return;
+            lastX = nx; lastY = ny;
+            const draft = window.tplGetContextualData(tpl.id)?.motionEffect || {};
+            const cur = settings(tpl.id);
+            const patch = {};
+            if (dragTarget.kind === 'spectator') {
+              const kx = `archive-layer-${dragTarget.id}-${dragTarget.mode === 'start' ? 'dx' : 'x'}`;
+              const ky = `archive-layer-${dragTarget.id}-${dragTarget.mode === 'start' ? 'dy' : 'y'}`;
+              patch[kx] = (cur[kx] ?? 0) + ddx;
+              patch[ky] = (cur[ky] ?? 0) + ddy;
+            } else if (dragTarget.kind === 'headline') {
+              const ky = dragTarget.mode === 'start' ? 'archiveTitleStartY' : 'archiveTitleEndY';
+              patch[ky] = clamp((cur[ky] ?? 55) + ddy, 25, 90);
+            }
+            window.tplSetContextualData(tpl.id, { motionEffect: { ...draft, ...patch } });
+            for (const [k, v] of Object.entries(patch)) {
+              const inp = document.getElementById('motion-effect-' + k);
+              if (inp) inp.value = v;
+            }
+            step(host, tpl.id, Number(root.dataset.time || 0));
+          });
+          const endDrag = () => { dragTarget = null; };
+          canvas.addEventListener('pointerup', endDrag);
+          canvas.addEventListener('pointercancel', endDrag);
+        }
       });
       if (tpl.id==='speaker-quote-card') canvas.addEventListener('click',event=>{
         if (!canvas.closest('#tpl-modal-preview-stage')) return;

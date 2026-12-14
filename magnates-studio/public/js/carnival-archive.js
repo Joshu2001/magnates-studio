@@ -19,16 +19,16 @@
     'iris-left': 'Left iris cutout',
     'iris-right': 'Right iris cutout'
   };
-  // Back to front. Scale at entry is relative to each layer’s settled height.
+  // Back to front. Positive dy offsets keep every spectator shoulders-first from bottom/side edges on entry.
   const spectators = [
-    ['left-hat','Left hat','spectator-hat',.34,.99,.48,4.76,1.18,-.27,.03,false,1.22,.28],
-    ['right-hat','Right hat','spectator-hat',.69,1.01,.49,4.68,1.24,.30,.02,true,1.23,.30],
-    ['distant','Distant woman','spectator-small',.43,1.065,.61,4.81,1.67,-.43,.18,false,1.45,.50],
-    ['left-middle','Left middle','spectator-1',.22,1.19,.95,6.27,1.38,-.33,-.08,false,1.34,.58],
-    ['right-middle','Right middle','spectator-3',.82,1.20,.91,6.58,1.24,.37,-.03,true,1.30,.58],
-    ['near-woman','Near woman','spectator-2',.62,1.24,.89,6.47,1.79,.53,-.36,false,1.83,1],
-    ['left-edge','Left edge','spectator-1',.015,1.25,1.16,7.54,.87,-.28,-.10,true,1.29,1.1],
-    ['right-edge','Right edge','spectator-3',.99,1.26,1.13,7.65,.80,.32,-.09,false,1.30,1.1]
+    ['left-hat','Left hat','spectator-hat',.34,1.00,.48,5.10,1.25,-.24,.48,false,1.75,.40],
+    ['right-hat','Right hat','spectator-hat',.69,1.01,.49,5.15,1.25,.28,.48,true,1.75,.40],
+    ['distant','Distant woman','spectator-small',.43,1.065,.60,4.65,1.75,-.38,.68,false,2.05,.65],
+    ['left-middle','Left middle','spectator-1',.22,1.20,.95,6.15,1.35,-.28,.75,false,1.65,.70],
+    ['right-middle','Right middle','spectator-3',.82,1.20,.91,6.35,1.25,.30,.70,true,1.60,.70],
+    ['near-woman','Near woman','spectator-2',.62,1.24,.89,6.25,1.80,.36,.82,false,1.95,1.05],
+    ['left-edge','Left edge','spectator-1',.015,1.26,1.16,7.35,.95,-.22,.65,true,1.45,1.1],
+    ['right-edge','Right edge','spectator-3',.985,1.26,1.13,7.45,.95,.24,.65,false,1.45,1.1]
   ];
   const layerKey = (id, property) => `archive-layer-${id}-${property}`;
   const layerFields = ([id, , , x, y, size, start, duration, dx, dy, , entry, depth]) => [
@@ -37,8 +37,8 @@
     [layerKey(id,'size'),'Height',10,180,1,Math.round(size*100)],
     [layerKey(id,'start'),'Start time',3.5,8.4,.01,start],
     [layerKey(id,'duration'),'Travel duration',.1,3,.01,duration],
-    [layerKey(id,'dx'),'Start offset X',-70,70,1,Math.round(dx*100)],
-    [layerKey(id,'dy'),'Start offset Y',-60,80,1,Math.round(dy*100)],
+    [layerKey(id,'dx'),'Start offset X',-80,80,1,Math.round(dx*100)],
+    [layerKey(id,'dy'),'Start offset Y',-60,120,1,Math.round(dy*100)],
     [layerKey(id,'entry'),'Entry scale',.6,2.8,.01,entry],
     [layerKey(id,'depth'),'Depth',0,1.5,.01,depth]
   ];
@@ -84,11 +84,15 @@
     ...spectators.flatMap(layerFields),
     ...Object.entries(media).map(([key, label]) => ['archive-' + key, 'Replace ' + label, 'image', null, null, '']),
     ['archivePush', 'Push strength', 0, 1.4, .01, .23],
-    ['archiveOpenZoom', 'Opening zoom', 1.65, 2.35, .01, 1.94],
-    ['archivePeakZoom', 'Peak zoom', 2.22, 3.48, .01, 2.84],
-    ['archiveFocusX', 'Peak focus X', 38, 62, 1, 51],
-    ['archiveFocusY', 'Peak focus Y', 33, 48, 1, 40],
-    ['archivePushEnd', 'Push duration', 1.5, 4.55, .01, 4.34],
+    ['archiveOpenZoom', 'Opening zoom', 1.65, 2.85, .01, 2.28],
+    ['archivePeakZoom', 'Peak zoom', 2.22, 3.85, .01, 3.15],
+    ['archiveFocusX', 'Peak focus X', 38, 62, 1, 50],
+    ['archiveFocusY', 'Peak focus Y', 30, 48, 1, 38],
+    ['archivePushEnd', 'Push duration', 1.5, 5.5, .01, 4.65],
+    ['archiveHeroEndScale', 'Ringmaster height', 25, 80, 1, 46],
+    ['archiveHeroEndY', 'Ringmaster top Y', 10, 55, 1, 28],
+    ['archiveTitleStartY', 'Headline start Y', 30, 80, 1, 52],
+    ['archiveTitleEndY', 'Headline end Y', 35, 85, 1, 63],
     ['archiveDepth', 'Audience parallax', 0, 2, .05, 1],
     ['archiveStagger', 'Audience arrival spacing', .15, 1.2, .05, .6],
     ['archiveFog', 'Moving haze opacity', 0, 1, .02, .22],
@@ -145,16 +149,16 @@
 
     function audience(at) {
       const shot = (start,end) => ease((at-start)/(end-start));
-      const travel = clamp((at-4.48)/4.02);
+      const travel = clamp((at-5.15)/3.35);
       const eased = ease(travel);
-      const pull = eased*(1.9-.9*eased);
+      const pull = eased*(1.75-.75*eased);
       const cooling = c.archiveAudienceCool ?? .76;
-      const push = shot(0,c.archivePushEnd ?? 4.34);
-      const openingZoom = c.archiveOpenZoom ?? 1.94;
-      const peakZoom = (c.archivePeakZoom ?? 2.84) + (c.archivePush ?? .23) - .23;
+      const push = shot(0,c.archivePushEnd ?? 4.65);
+      const openingZoom = c.archiveOpenZoom ?? 2.28;
+      const peakZoom = (c.archivePeakZoom ?? 3.15) + (c.archivePush ?? .23) - .23;
       const zoom = mix(mix(openingZoom,peakZoom,push),1,pull);
-      const screenX = mix(mix(.51,(c.archiveFocusX ?? 51)/100,push),.5,pull);
-      const screenY = mix(mix(.34,(c.archiveFocusY ?? 40)/100,push),.5,pull)
+      const screenX = mix(mix(.50,(c.archiveFocusX ?? 50)/100,push),.5,pull);
+      const screenY = mix(mix(.34,(c.archiveFocusY ?? 38)/100,push),.5,pull)
         + Math.sin(pull*Math.PI)*(c.archiveLift ?? 4)/100;
       ctx.save();
       ctx.translate(w*screenX,h*screenY);
@@ -166,9 +170,9 @@
       alpha(c.archiveGrade ?? .13,()=>fill('#8c521b',w*.245,h*.255,w*.51,h*.49));
       const hero = images.ringmaster;
       if (hero?.naturalWidth) {
-        const height = h*.445;
+        const height = h * ((c.archiveHeroEndScale ?? 46) / 100);
         const width = height*hero.naturalWidth/hero.naturalHeight;
-        place('ringmaster',w*.5-width/2,h*.288,width,height);
+        place('ringmaster',w*.5-width/2,h*((c.archiveHeroEndY ?? 28)/100),width,height);
       }
       for (let i=0;i<4;i++) {
         const x = w * ((((at * (c.archiveFogSpeed ?? .66) * .11 + i * .37) % 1.6) + 1.6) % 1.6 - .3);
@@ -195,7 +199,7 @@
         const shown = words.slice(0,visible).join(' ');
         for (const [shift, color] of [[.004,'#050303'],[-.0015,'#22656d'],[0,c.archiveTitleColor || '#e7d7b9']]) {
           ctx.fillStyle = color;
-          ctx.fillText(shown,w*(.5+shift)-fullWidth/2,h*mix(.541,.635,pull),maxWidth);
+          ctx.fillText(shown,w*(.5+shift)-fullWidth/2,h*mix((c.archiveTitleStartY ?? 52)/100,(c.archiveTitleEndY ?? 63)/100,pull),maxWidth);
         }
       });
       ctx.restore();
@@ -211,7 +215,7 @@
         if (!person?.naturalWidth) continue;
         // Camera depth affects the rate of change, while the entrance can still be staged per layer.
         const proximity = value('depth',plane)*depth;
-        const startPull = clamp((startTime-4.48)/4.02);
+        const startPull = clamp((startTime-5.15)/3.35);
         const retreat = clamp((travel-startPull)/Math.max(.12,1-startPull));
         const perspective = 1 + (value('entry',entry)-1) * (1-retreat) ** (1+proximity*1.4);
         const settledHeight = value('size',scale*100)/100;
@@ -253,7 +257,7 @@
     }
 
     function portrait() {
-      const rise = phase(15.52,17.03);
+      const rise = phase(15.05,16.55);
       const irisStart = c.archiveEyeTime ?? 16.85;
       const red = phase(irisStart,Math.max(irisStart+.15,17.88));
       const y = h*.59*(1-rise);
@@ -330,18 +334,19 @@
         ctx.translate(0,-h*1.48*wipe);
         const border = phase(paperReveal,paperReveal+.20);
         const tilt = phase(paperReveal,9.10);
+        const shrink = phase(8.80,10.20);
         alpha(phase(paperReveal,8.84),()=>{
           place('table',0,h*.21,w,h*.83);
           fill('#17100f',0,h*1.01,w,h*.075);
         });
-        alpha(1-phase(10.7,12.18),()=>print('crowd',.5,mix(.5,.53,tilt),mix(1,.68,tilt),
-          mix(1,.61,tilt),(c.archiveTilt ?? -3)*tilt,.04*border));
+        alpha(1-phase(10.7,12.18),()=>print('crowd',.5,mix(.5,.53,tilt),mix(.96,.72,shrink),
+          mix(.96,.66,shrink),(c.archiveTilt ?? -3)*tilt,.04*border));
         ctx.translate(0,-h*.86*phase(14.73,15.73));
         const spacing = c.archiveSpacing ?? .29;
         const cards = [
-          ['mermaid',.5-spacing,.67,9.84,-1.6,.46,.47],
-          ['bearded-man',.5+spacing,.62,10.94,1.1,.46,.52],
-          ['aged-161',.5,.51,11.9,-.5,.43,.57]
+          ['mermaid',.5-spacing,.62,9.75,-1.6,.50,.66],
+          ['bearded-man',.5+spacing,.56,10.85,1.1,.46,.70],
+          ['aged-161',.5,.51,11.85,-.5,.46,.63]
         ];
         for (const [key,x,y,start,angle,width,height] of cards) {
           if(t<start) continue;
@@ -367,5 +372,40 @@
     });
   }
 
-  window.CarnivalArchive = { scene, fields, draw, spectators, media, mediaSource, matches };
+  function hitTest(c, progress, nx, ny) {
+    const t = clamp(progress) * 18;
+    const at = t * settledAudience / paperReveal;
+    if (t >= paperReveal) return null;
+    const spacing = c.archiveStagger ?? .6;
+    const depth = c.archiveDepth ?? 1;
+    const travel = clamp((at - 5.15) / 3.35);
+    // Check front-to-back spectators
+    for (let idx = spectators.length - 1; idx >= 0; idx--) {
+      const [id, , , cx, bottom, scale, start, dur, dx, dy, , entry, plane] = spectators[idx];
+      const val = (p, fb) => c[layerKey(id, p)] ?? fb;
+      const startTime = val('start', start) + (spacing - .6);
+      if (at < startTime) continue;
+      const arrive = ease((at - startTime) / val('duration', dur));
+      const proximity = val('depth', plane) * depth;
+      const startPull = clamp((startTime - 5.15) / 3.35);
+      const retreat = clamp((travel - startPull) / Math.max(.12, 1 - startPull));
+      const perspective = 1 + (val('entry', entry) - 1) * (1 - retreat) ** (1 + proximity * 1.4);
+      const hNorm = (val('size', scale * 100) / 100) * perspective;
+      const wNorm = hNorm * 0.36;
+      const xCenter = val('x', cx * 100) / 100 + (1 - arrive) * val('dx', dx * 100) / 100;
+      const anchor = val('y', bottom * 100) / 100;
+      const yTop = anchor + (anchor - .74) * (perspective - 1) * .3 + (1 - arrive) * val('dy', dy * 100) / 100 - hNorm;
+      if (nx >= xCenter - wNorm / 2 && nx <= xCenter + wNorm / 2 && ny >= yTop && ny <= yTop + hNorm) {
+        return { kind: 'spectator', id, mode: arrive < 0.5 ? 'start' : 'end' };
+      }
+    }
+    const pull = ease(travel) * (1.75 - .75 * ease(travel));
+    const titleY = mix((c.archiveTitleStartY ?? 52) / 100, (c.archiveTitleEndY ?? 63) / 100, pull);
+    if (at >= 1.45 && Math.abs(ny - titleY) < 0.08 && nx > 0.15 && nx < 0.85) {
+      return { kind: 'headline', mode: pull < 0.5 ? 'start' : 'end' };
+    }
+    return null;
+  }
+
+  window.CarnivalArchive = { scene, fields, draw, hitTest, spectators, media, mediaSource, matches };
 })();
