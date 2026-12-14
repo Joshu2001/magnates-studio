@@ -1894,21 +1894,25 @@
       sel('ts-sig-timing','Stroke timing',[['recorded','Recorded hand motion'],['uniform','Uniform reveal']],d.sigTiming) +
       chk('ts-sigshow', 'Show signature layer', d.sigShow !== false) + chk('ts-sigline', 'Show signature rule', d.sigLine !== false) +
       color('ts-sigcol', 'Ink colour', d.sigColor) +
+      '<details style="border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;">' +
+      '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:600;color:#EDEBF2;"><span>Placement &amp; caption</span>' + CHEV_16 + '</summary>' +
+      '<div style="display:flex;flex-direction:column;gap:14px;margin-top:14px;">' +
       range('ts-sigx', 'Position X', 0, 0.8, 0.01, d.sigX, '') + range('ts-sigy', 'Position Y', 0.3, 0.97, 0.01, d.sigY, '') +
       range('ts-sigscale', 'Scale', 0.4, 2, 0.05, d.sigScale, '\u00d7') + range('ts-sigrot', 'Rotation', -25, 25, 1, d.sigRotation, '\u00b0') +
       range('ts-sigstart', 'Start (% of clip)', 5, 80, 1, d.sigStart, '%') + range('ts-sigspan', 'Writing time (% of clip)', 5, 50, 1, d.sigSpan, '%') +
       field('ts-signee', 'Signee name', d.signeeName) + field('ts-signee-title', 'Signee title', d.signeeTitle) + field('ts-siglabel', 'Caption label', d.signatureLabel) +
-      '</div>';
+      '</div></details></div>';
     const sig = sec('Signature', SIG_ICON, sigBody);
 
     // ---- stamps
+    const STAMP_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 22h14"/><path d="M19.27 13.73A2.5 2.5 0 0 0 17.5 13h-11A2.5 2.5 0 0 0 4 15.5V17a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-1.5c0-.66-.26-1.3-.73-1.77Z"/><path d="M14 13V8.5C14 7 15 7 15 5a3 3 0 0 0-3-3c-1.66 0-3 1-3 3s1 2 1 3.5V13"/></svg>';
     const stamp = function (n) {
       return '<div style="background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">' +
         '<div style="display:flex;justify-content:space-between;align-items:center;">' + chk('ts-st' + n + '-on', 'Stamp ' + n, d['showStamp' + n] !== false) + '<input type="color" id="ts-st' + n + '-col" value="' + d['stamp' + n + 'Color'] + '" style="width:24px;height:20px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"/></div>' +
         field('ts-st' + n + '-text', 'Text', d['stamp' + n + 'Text']) + range('ts-st' + n + '-ang', 'Angle', -45, 45, 1, d['stamp' + n + 'Angle'], '\u00b0') +
         range('ts-st' + n + '-x', 'X', 0.1, 0.95, 0.01, d['stamp' + n + 'X'], '') + range('ts-st' + n + '-y', 'Y', 0.1, 0.95, 0.01, d['stamp' + n + 'Y'], '') + '</div>';
     };
-    const stamps = sec('Rubber stamps', DOC_ICON, stamp(1) + stamp(2), false);
+    const stamps = sec('Rubber stamps', STAMP_ICON, stamp(1) + stamp(2), false);
 
     container.innerHTML =
       '<div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display:flex;flex-direction:column;gap:0;padding:0;">' +
@@ -1923,7 +1927,8 @@
       '<span>3D</span></button></div>' +
       '</div>' +
       doc + camera + environment + (window.tplBuildUniversalBgHtml?.(d) || '') + terms + hl + sig + stamps +
-      '<button type="button" id="btn-ts-reset" style="' + BTN + 'padding:6px 12px;font-size:10px;">Reset everything to defaults</button></div>';
+      '<div style="padding:12px 16px 16px;border-top:1px solid rgba(255,255,255,0.06);">' +
+      '<button type="button" id="btn-ts-reset" style="' + BTN + 'width:100%;height:36px;font-size:12px;">Reset everything to defaults</button></div></div>';
 
     // ---- wiring
     const $ = function (s) { return container.querySelector(s); };
