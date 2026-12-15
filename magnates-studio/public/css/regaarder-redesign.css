@@ -6278,3 +6278,19 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-gsearch-results::-webkit-scrollbar-track,
 .rg-gsearch-results::-webkit-scrollbar-track-piece { background: transparent !important; }
 .rg-gsearch-results::-webkit-scrollbar-thumb { border: 3px solid #19181f; }
+
+/* AI Director and Sketch controls share the editor's restrained surfaces. */
+.rg-ai-composer-shell { min-height: 116px; padding: 12px; box-sizing: border-box; background: #1c1b23; border-color: #403b49; }
+.rg-inspector-shell .rg-ai-director-input { min-height: 54px; max-height: 160px; font-size: 13px; }
+.rg-ai-composer-shell:focus-within { border-color: #9472bd; box-shadow: 0 0 0 1px #9472bd44; }
+.rg-inspector-shell :is(.rg-ai-model-select,.rg-ai-perm-select) { appearance: auto; padding-right: 18px !important; font-size: 12px !important; }
+.rg-layer-add { position: relative; }
+.rg-layer-add summary { list-style: none; cursor: pointer; padding: 5px 8px; border: 1px solid #403b49; border-radius: 6px; color: #e6e1ed; }
+.rg-layer-add summary::after { content: '⌄'; margin-left: 6px; }
+.rg-layer-add-menu { position: absolute; right: 0; z-index: 50; display: grid; min-width: 120px; padding: 5px; background: #222129; border: 1px solid #403b49; border-radius: 8px; }
+.rg-style-pill { display: inline-flex; flex-direction: column; align-items: center; gap: 6px; }
+.rg-stroke-sample { display: block; width: 26px; border-top: 2px solid currentColor; }
+.rg-stroke-sample.dashed { border-top-style: dashed; }
+.rg-stroke-sample.dotted { border-top-style: dotted; }
+.rg-layer-row:not(.active) > div:not(:first-child) { display: none !important; }
+.rg-layer-row.active::before { height: 18px !important; top: 10px !important; bottom: auto !important; }

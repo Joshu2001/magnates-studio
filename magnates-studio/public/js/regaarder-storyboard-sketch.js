@@ -752,17 +752,17 @@
           <input type="number" id="rg-ed-size-num" min="1" max="40" value="${brushSize}" class="rg-hex-input" style="width:46px; flex:none; text-align:center;" />
         </div>
         <div class="rg-style-pills">
-          ${['solid', 'dashed', 'dotted', 'straight'].map((st) => `<button type="button" class="rg-style-pill ${strokeStyle === st ? 'active' : ''}" data-stroke-style="${st}">${st[0].toUpperCase() + st.slice(1)}</button>`).join('')}
+          ${['solid', 'dashed', 'dotted', 'straight'].map((st) => `<button type="button" class="rg-style-pill ${strokeStyle === st ? 'active' : ''}" data-stroke-style="${st}"><span class="rg-stroke-sample ${st}" aria-hidden="true"></span>${st[0].toUpperCase() + st.slice(1)}</button>`).join('')}
         </div>
       </div>
       <div class="rg-side-box rg-inspector-section">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:12px;">Layers</strong>
-          <div style="display:flex; gap:4px;">
+          <details class="rg-layer-add"><summary>+ Add layer</summary><div class="rg-layer-add-menu">
             <button type="button" class="rg-sb-btn" id="rg-add-sketch-layer" style="padding:4px 7px;font-size:11px;">+ Sketch</button>
             <button type="button" class="rg-sb-btn" id="rg-add-img-layer" style="padding:4px 7px;font-size:11px;">+ Image</button>
             <button type="button" class="rg-sb-btn" id="rg-use-tpl-layer" style="padding:4px 7px;font-size:11px;" title="Insert Saved Sketch Template">+ Tpl</button>
-          </div>
+          </div></details>
         </div>
         <div id="rg-layer-list" style="display:flex; flex-direction:column; gap:6px;"></div>
       </div>
