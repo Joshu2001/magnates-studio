@@ -4838,28 +4838,34 @@ body.rg-cutout-editor-active #stage-tf-box {
   }
 
   #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column {
-    padding-top: 8px !important;
-    gap: 8px !important;
+    padding-top: 0 !important;
+    gap: 4px !important;
   }
 
   #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-canvas-box {
-    /* Keep the storyboard visible below a centered 16:9 stage. */
-    width: min(100%, max(160px, calc((100dvh - 199px - var(--rg-template-layout-footer, 0px) - var(--rg-template-storyboard, 110px)) * var(--rg-template-aspect, 1.77778)))) !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+
+  #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-stage-container {
+    /* Keep the storyboard visible below a centered 16:9 stage while toolbar spans full workspace. */
+    width: min(100%, max(160px, calc((100dvh - 205px - var(--rg-template-layout-footer, 0px) - var(--rg-template-storyboard, 110px)) * var(--rg-template-aspect, 1.77778)))) !important;
   }
 }
 
 
-/* Overlay 3D controls without changing the canvas footprint. */
+/* Auto-hide 3D controls in the exact same workspace-relative slot without shifting the preview. */
 #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-  position: absolute;
-  inset: 6px 6px auto;
-  width: auto !important;
+  position: relative;
+  inset: auto;
+  width: 100% !important;
   z-index: 30;
   opacity: 0;
   pointer-events: none;
   transition: opacity 160ms ease;
 }
 
+#modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:hover:not(:has(#tpl-modal-preview-canvas-box[data-stage-touch])) #tpl-modal-stage-toolbar,
 #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-canvas-box:is(:hover:not([data-stage-touch]), [data-stage-controls-open], :has(#tpl-modal-stage-toolbar :focus-visible), :has(#tpl-modal-aspect-menu[style*="block"])) > #tpl-modal-stage-toolbar {
   opacity: 1;
   pointer-events: auto;
@@ -4876,49 +4882,64 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #modal-top-template-customizer.is-3d-stage #rg-template-preview-mode {
+  position: absolute;
+  top: 13px;
+  left: 16px;
+  z-index: 20;
   display: inline-flex;
-  align-self: flex-start;
   align-items: center;
   min-height: 18px;
   padding: 0 4px;
   border: 0;
   border-radius: 4px;
   background: transparent;
-  color: #aaa6b7;
+  color: #9993A3;
   cursor: pointer;
   font-family: inherit;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 500;
   line-height: 1.4;
+  transition: opacity 160ms ease;
+}
+
+#modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:is(:hover:not(:has(#tpl-modal-preview-canvas-box[data-stage-touch])), :has(#tpl-modal-stage-toolbar :focus-visible), :has(#tpl-modal-aspect-menu[style*="block"])) #rg-template-preview-mode,
+#modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:has(#tpl-modal-preview-canvas-box[data-stage-controls-open]) #rg-template-preview-mode {
+  opacity: 0;
+  pointer-events: none;
 }
 
 #modal-top-template-customizer #rg-template-preview-mode:is(:hover, :focus-visible) {
-  color: #e9d9ff;
-  background: #35234e;
+  color: #E2DEE9;
+  background: #292335;
 }
 
-#modal-top-template-customizer.is-3d-stage #tpl-modal-storyboard-container {
+#modal-top-template-customizer.is-3d-stage:not(.is-stage-theater) #tpl-modal-storyboard-container {
   display: flex !important;
   opacity: 1 !important;
   visibility: visible !important;
   pointer-events: auto !important;
 }
 
+#modal-top-template-customizer.is-stage-theater :is(#tpl-modal-storyboard-container, #tpl-modal-layers-panel, .rg-template-divider-vertical, .rg-template-divider-horizontal, .rg-template-inspector-toggle) {
+  display: none !important;
+}
+
 #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-  min-height: 40px;
+  height: 44px;
+  min-height: 44px;
   margin-bottom: 0;
   gap: 8px;
-  padding: 5px 9px;
-  background: #121217;
-  border: 1px solid #26242e;
+  padding: 0 10px;
+  background: #18181E;
+  border: 1px solid #36333F;
   box-shadow: none;
 }
 
 #tpl-modal-stage-toolbar #paper-rip-mode-switcher,
 #tpl-modal-stage-toolbar .rg-stage-zoom-group {
   background: transparent !important;
-  border: 1px solid transparent !important;
-  border-radius: 6px;
+  border: none !important;
+  border-radius: 0;
 }
 
 #tpl-modal-stage-toolbar .rg-stage-bar-group,
@@ -4933,45 +4954,26 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 #tpl-modal-stage-toolbar :is(button, #tpl-modal-timer-badge) {
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 #tpl-modal-stage-toolbar .rg-stage-bar-group {
-  gap: 8px !important;
-}
-
-#tpl-modal-stage-toolbar #tpl-modal-btn-aspect {
-  border-radius: 5px !important;
-  background: transparent !important;
+  gap: 6px !important;
+  flex-shrink: 0;
 }
 
 #tpl-modal-stage-toolbar #paper-rip-mode-switcher button[aria-pressed="true"] {
-  background: #35234e !important;
-  color: #e0c7ff !important;
-  box-shadow: inset 0 0 0 1px #9863e5 !important;
-}
-
-#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
-  background: #35234e !important;
-  border-color: #9863e5 !important;
-  color: #e0c7ff !important;
-}
-
-#tpl-modal-stage-toolbar #paper-rip-mode-switcher button[aria-pressed="true"] {
-  background: #35234e !important;
-  box-shadow: inset 0 0 0 1px #9863e5;
-  color: #f3eaff !important;
-}
-
-#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode {
-  background: transparent !important;
-  border-color: transparent !important;
+  background: #292335 !important;
+  border-color: #9472BD !important;
+  color: #E2DEE9 !important;
   box-shadow: none !important;
 }
 
-#tpl-modal-stage-toolbar #tpl-modal-btn-aspect {
-  border: 0 !important;
-  border-radius: 5px !important;
-  padding-inline: 4px !important;
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode,
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
 }
 
 #modal-tpl-outer-wrapper .rg-scene-toolbar-right [data-action="turn-into-template"] {
@@ -5131,8 +5133,9 @@ body.rg-cutout-editor-active #stage-tf-box {
   }
 
   #modal-top-template-customizer:not(.is-3d-stage) .rg-template-layout #tpl-modal-stage-toolbar {
-    width: min(100%, 640px) !important;
-    align-self: center;
+    width: 100% !important;
+    max-width: 100% !important;
+    align-self: stretch !important;
   }
 
   #modal-top-template-customizer:not(.is-3d-stage) .rg-template-layout #tpl-modal-preview-stage-container {
@@ -5173,16 +5176,9 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 @media (min-width: 1024px) {
   #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-    gap: 4px;
-    padding-inline: 5px;
+    gap: 8px;
+    padding-inline: 10px;
     justify-content: space-between;
-  }
-
-  #tpl-modal-stage-toolbar .rg-stage-bar-group { gap: 3px; }
-  #tpl-modal-stage-toolbar #paper-rip-mode-switcher { margin-left: 0 !important; }
-  #tpl-modal-stage-toolbar #paper-rip-mode-switcher button { padding-inline: 6px !important; }
-  #tpl-modal-stage-toolbar :is(#btn-tpl-modal-theater, #btn-tpl-modal-fullscreen, #btn-toggle-3d-interactive-mode, #tpl-modal-timer-badge) {
-    padding-inline: 4px !important;
   }
 }
 
@@ -5233,8 +5229,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 #rg-storyboard-toggle[aria-expanded="false"]::after { transform: rotate(-45deg); }
 
-#rg-storyboard-toggle svg,
-#tpl-modal-storyboard-container .rg-sb-add svg {
+#rg-storyboard-toggle svg {
   width: 14px;
   height: 14px;
   fill: none;
@@ -5242,6 +5237,17 @@ body.rg-cutout-editor-active #stage-tf-box {
   stroke-width: 1.8;
   stroke-linecap: round;
   stroke-linejoin: round;
+}
+
+#tpl-modal-storyboard-container .rg-sb-add svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #C8C3D4;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
 }
 
 #rg-storyboard-summary {
@@ -5316,33 +5322,42 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-weight: 600;
 }
 
-#modal-top-template-customizer #tpl-modal-storyboard-container :is(.rg-sb-add, .rg-sb-audio) {
-  background: #1c1b23 !important;
-  border: 1px solid #36333f !important;
-  border-radius: 8px !important;
-  box-shadow: none !important;
-  color: #edebf2 !important;
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  box-sizing: border-box;
+  min-width: 146px;
+  height: 64px;
+  padding: 0 18px !important;
+  background: linear-gradient(165deg, #252330 0%, #17161E 100%) !important;
+  border: 1px solid #36333F !important;
+  border-radius: 10px !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: #E2DEE9 !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
 }
 
-#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add {
-  display: flex;
-  flex: 0 0 78px;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  box-sizing: border-box;
-  height: 64px;
-  padding: 5px !important;
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add:hover {
+  background: linear-gradient(165deg, #2C293A 0%, #1D1B27 100%) !important;
+  border-color: #9472BD !important;
 }
 
 #modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-audio {
   min-height: 26px;
   padding: 4px 8px !important;
   background: transparent !important;
-  border-color: transparent !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+  box-shadow: none !important;
+  color: #edebf2 !important;
 }
 
-#modal-top-template-customizer #tpl-modal-storyboard-container :is(.rg-sb-add, .rg-sb-audio):hover {
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-audio:hover {
   background: #26232f !important;
 }
 
@@ -5444,16 +5459,8 @@ body.rg-cutout-editor-active #stage-tf-box {
 @media (min-width: 1024px) {
   #modal-top-template-customizer.is-3d-stage .rg-template-layout #tpl-modal-stage-toolbar {
     flex-wrap: nowrap !important;
-    gap: 6px !important;
+    gap: 8px !important;
     justify-content: space-between !important;
-  }
-
-  #tpl-modal-stage-toolbar .rg-stage-bar-group { gap: 6px !important; }
-  #tpl-modal-stage-toolbar #paper-rip-mode-switcher { margin-left: 0 !important; }
-  #tpl-modal-stage-toolbar #paper-rip-mode-switcher button { padding-inline: 7px !important; }
-
-  #tpl-modal-stage-toolbar :is(#btn-tpl-modal-theater, #btn-tpl-modal-fullscreen, #btn-toggle-3d-interactive-mode, #tpl-modal-timer-badge) {
-    padding-inline: 6px !important;
   }
 }
 
@@ -5576,10 +5583,10 @@ body.rg-cutout-editor-active #stage-tf-box {
   }
 
   #modal-top-template-customizer.is-3d-stage.rg-template-layout #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-    position: absolute !important;
-    inset: 6px 6px auto !important;
-    width: auto !important;
-    align-self: auto !important;
+    position: relative !important;
+    inset: auto !important;
+    width: 100% !important;
+    align-self: stretch !important;
   }
 
   #modal-top-template-customizer.is-3d-stage.rg-template-layout #tpl-modal-preview-canvas-box {

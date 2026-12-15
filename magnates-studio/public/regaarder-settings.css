@@ -211,13 +211,16 @@ html[data-rg-appearance] .rg-top-mode-pill.is-active {
   box-shadow: none !important;
 }
 #btn-toggle-3d-interactive-mode::before,
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode::before,
 html[data-rg-appearance] #btn-toggle-3d-interactive-mode::before,
 html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"]::before {
   content: none !important;
   display: none !important;
 }
 #btn-toggle-3d-interactive-mode,
-html[data-rg-appearance] #btn-toggle-3d-interactive-mode {
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode,
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode,
+html[data-rg-appearance] #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode {
   background: transparent !important;
   border: 1px solid transparent !important;
   box-shadow: none !important;
@@ -225,12 +228,16 @@ html[data-rg-appearance] #btn-toggle-3d-interactive-mode {
   border-radius: 7px !important;
 }
 #btn-toggle-3d-interactive-mode:hover,
-html[data-rg-appearance] #btn-toggle-3d-interactive-mode:hover {
-  background: rgba(255, 255, 255, 0.06) !important;
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode:hover,
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode:hover,
+html[data-rg-appearance] #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode:hover {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: transparent !important;
   color: #E2DEE9 !important;
 }
 #btn-toggle-3d-interactive-mode > span:first-child,
-#btn-toggle-3d-interactive-mode #pill-3d-dot {
+#btn-toggle-3d-interactive-mode #pill-3d-dot,
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode #pill-3d-dot {
   display: inline-block !important;
   visibility: visible !important;
   width: 7px !important;
@@ -238,14 +245,23 @@ html[data-rg-appearance] #btn-toggle-3d-interactive-mode:hover {
   flex: 0 0 7px;
   border-radius: 50%;
   background: #6B6675 !important;
-  box-shadow: none !important;
+  box-shadow: 0 0 0 3px rgba(107, 102, 117, 0.18) !important;
 }
 #btn-toggle-3d-interactive-mode[aria-pressed="true"],
 #btn-toggle-3d-interactive-mode.active,
-html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"],
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode.active,
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"],
+html[data-rg-appearance] #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
   background: transparent !important;
   border-color: transparent !important;
   box-shadow: none !important;
+  color: #8BD4AD !important;
+}
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"]:hover,
+html[data-rg-appearance] #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"]:hover {
+  background: rgba(115, 203, 160, 0.08) !important;
+  border-color: transparent !important;
   color: #8BD4AD !important;
 }
 .rm-theme-light #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
@@ -253,18 +269,27 @@ html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
 }
 #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child,
 #btn-toggle-3d-interactive-mode.active > span:first-child,
-html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child {
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] #pill-3d-dot,
+html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child,
+html[data-rg-appearance] #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] #pill-3d-dot {
   background: #73CBA0 !important;
-  box-shadow: 0 0 0 3px rgba(115, 203, 160, 0.22) !important;
-  animation: rg-edit-indicator 2.2s ease-in-out infinite;
+  box-shadow: 0 0 0 3.5px rgba(115, 203, 160, 0.22) !important;
+  animation: none;
+}
+#btn-toggle-3d-interactive-mode.is-entering-edit[aria-pressed="true"] > span:first-child,
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode.is-entering-edit[aria-pressed="true"] #pill-3d-dot,
+html[data-rg-appearance] #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode.is-entering-edit[aria-pressed="true"] #pill-3d-dot {
+  animation: rg-edit-indicator 0.9s ease-out 2;
 }
 @keyframes rg-edit-indicator {
-  0%, 100% { opacity: 1; box-shadow: 0 0 0 3px rgba(115, 203, 160, 0.22); }
-  50% { opacity: 0.65; box-shadow: 0 0 0 5px rgba(115, 203, 160, 0.08); }
+  0% { transform: scale(1); box-shadow: 0 0 0 2px rgba(115, 203, 160, 0.36); }
+  60% { transform: scale(1.08); box-shadow: 0 0 0 6px rgba(115, 203, 160, 0.08); }
+  100% { transform: scale(1); box-shadow: 0 0 0 3.5px rgba(115, 203, 160, 0.22); }
 }
 @media (prefers-reduced-motion: reduce) {
   #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child,
   #btn-toggle-3d-interactive-mode.active > span:first-child,
+  #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode.is-entering-edit[aria-pressed="true"] #pill-3d-dot,
   html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] > span:first-child {
     animation: none !important;
   }
@@ -924,28 +949,30 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 #modal-top-template-customizer .rm-jfq-section .rg-cp-panel { position: relative; inset: auto; width: 100%; box-sizing: border-box; }
 
 /* Storyboard actions and the scene join library. */
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add,
 #modal-scenes-storyboard-row .rg-sb-add {
-  flex: 0 0 auto;
-  min-width: 132px;
-  height: 54px;
-  min-height: 54px;
-  padding: 0 16px;
-  display: inline-flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  border-radius: 10px;
-  border: 1px solid #36333F;
-  background: linear-gradient(180deg, #24232E 0%, #191821 100%);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  color: #E2DEE9;
-  font-size: 12.5px;
-  font-weight: 550;
+  flex: 0 0 auto !important;
+  min-width: 146px;
+  height: 64px;
+  min-height: 64px;
+  padding: 0 18px !important;
+  display: inline-flex !important;
+  flex-direction: row !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 9px !important;
+  border-radius: 10px !important;
+  border: 1px solid #36333F !important;
+  background: linear-gradient(165deg, #252330 0%, #17161E 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+  color: #E2DEE9 !important;
+  font-size: 13px !important;
+  font-weight: 550 !important;
 }
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add:hover,
 #modal-scenes-storyboard-row .rg-sb-add:hover {
-  border-color: #9472BD;
-  background: linear-gradient(180deg, #2A2736 0%, #1E1C28 100%);
+  border-color: #9472BD !important;
+  background: linear-gradient(165deg, #2C293A 0%, #1D1B27 100%) !important;
   filter: none;
 }
 .rg-sb-add svg,.rg-sb-audio svg,.rg-sb-join svg { width: 16px; height: 16px; flex: none; }
@@ -1074,11 +1101,13 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 #tpl-modal-aspect-menu .aspect-menu-section-title { padding-top: 4px; font: 600 11px/1.4 Inter,system-ui,sans-serif; text-transform: none; letter-spacing: normal; }
 #tpl-modal-aspect-menu .aspect-fit-btn { min-height: 30px; font-size: 11px; }
 /* Workspace-width single-row stage toolbar */
+#modal-top-template-customizer #tpl-modal-preview-canvas-box,
 #tpl-modal-preview-canvas-box {
   width: 100% !important;
   max-width: 100% !important;
   align-items: stretch !important;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar,
 #tpl-modal-stage-toolbar {
   width: 100% !important;
   max-width: 100% !important;
@@ -1089,27 +1118,30 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
   flex-wrap: nowrap !important;
   align-items: center !important;
   justify-content: space-between !important;
-  gap: 8px !important;
+  gap: 10px !important;
   background: #18181E !important;
   border: 1px solid #36333F !important;
   border-radius: 10px !important;
   box-shadow: none !important;
   box-sizing: border-box !important;
+  align-self: stretch !important;
 }
 #tpl-modal-stage-toolbar .rg-stage-bar-group {
   display: inline-flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
-  gap: 4px !important;
-  min-width: 0;
+  gap: 6px !important;
+  flex-shrink: 0 !important;
 }
 #tpl-modal-stage-toolbar .rg-stage-bar-right {
   margin-left: auto !important;
-  flex-shrink: 0;
+  flex-shrink: 0 !important;
+  gap: 8px !important;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar #tpl-modal-btn-aspect,
 #tpl-modal-stage-toolbar #tpl-modal-btn-aspect {
   height: 30px !important;
-  padding: 0 10px !important;
+  padding: 0 11px !important;
   border-radius: 999px !important;
   border: 1px solid #36333F !important;
   background: transparent !important;
@@ -1118,54 +1150,78 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
   font-weight: 500 !important;
   gap: 6px !important;
   white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
 #tpl-modal-stage-toolbar #tpl-modal-btn-aspect:hover {
   background: rgba(255, 255, 255, 0.06) !important;
+  border-color: #4A4656 !important;
 }
-#tpl-modal-stage-toolbar .rg-aspect-icon {
+#tpl-modal-stage-toolbar .rg-aspect-icon,
+#tpl-modal-stage-toolbar .aspect-caret {
   color: #9993A3;
   flex-shrink: 0;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar #paper-rip-mode-switcher,
 #tpl-modal-stage-toolbar #paper-rip-mode-switcher {
   border-left: 1px solid #36333F !important;
-  padding-left: 8px !important;
+  padding: 0 0 0 10px !important;
   margin-left: 4px !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 4px !important;
   height: 22px;
+  flex-shrink: 0 !important;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-paper-rip-mode-video,
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-paper-rip-mode-3d,
 #tpl-modal-stage-toolbar #btn-paper-rip-mode-video,
 #tpl-modal-stage-toolbar #btn-paper-rip-mode-3d {
   height: 30px !important;
-  padding: 0 10px !important;
+  padding: 0 11px !important;
   border-radius: 7px !important;
   border: 1px solid transparent !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
   color: #9993A3 !important;
   background: transparent !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
   white-space: nowrap !important;
+  flex-shrink: 0 !important;
+  box-shadow: none !important;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-paper-rip-mode-video:hover,
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-paper-rip-mode-3d:hover {
+  color: #E2DEE9 !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+}
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-paper-rip-mode-video[aria-pressed="true"],
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-paper-rip-mode-3d[aria-pressed="true"],
 #tpl-modal-stage-toolbar #btn-paper-rip-mode-video[aria-pressed="true"],
 #tpl-modal-stage-toolbar #btn-paper-rip-mode-3d[aria-pressed="true"] {
   background: #292335 !important;
   border-color: #9472BD !important;
   color: #E2DEE9 !important;
+  box-shadow: none !important;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode,
 #tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode {
   margin-inline-start: 4px !important;
   height: 30px !important;
-  padding: 0 8px !important;
+  padding: 0 10px !important;
   font-size: 12.5px !important;
   font-weight: 500 !important;
+  gap: 7px !important;
   white-space: nowrap !important;
+  flex-shrink: 0 !important;
 }
+#modal-top-template-customizer #tpl-modal-stage-toolbar #tpl-modal-timer-badge,
 #tpl-modal-stage-toolbar #tpl-modal-timer-badge {
-  border-left: 1px solid #36333F !important;
-  padding-left: 10px !important;
-  margin-left: 2px !important;
-  height: 18px !important;
+  border-left: none !important;
+  padding: 0 6px 0 0 !important;
+  margin: 0 !important;
+  height: 20px !important;
   display: inline-flex !important;
   align-items: center !important;
   gap: 3px !important;
@@ -1174,7 +1230,7 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
   line-height: 1 !important;
   font-variant-numeric: tabular-nums !important;
   white-space: nowrap !important;
-  flex-shrink: 0;
+  flex-shrink: 0 !important;
 }
 #tpl-modal-stage-toolbar #tpl-modal-timer-badge .rg-timer-elapsed {
   color: #E2DEE9;

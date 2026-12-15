@@ -37977,7 +37977,8 @@ window.syncUniversal3DStageMode = function (is3D) {
   if (playbackBar) playbackBar.style.display = is3D ? 'none' : 'flex';
 
   const storyboardContainer = document.getElementById('tpl-modal-storyboard-container');
-  if (storyboardContainer) storyboardContainer.style.display = is3D ? 'none' : 'flex';
+  const isTheaterMode = typeof window.tplIsStageTheater === 'function' && window.tplIsStageTheater();
+  if (storyboardContainer) storyboardContainer.style.display = isTheaterMode ? 'none' : 'flex';
 
   const tplHud = document.getElementById('tpl-modal-player-hud');
   if (tplHud) {
@@ -38043,8 +38044,16 @@ window.syncUniversal3DStageMode = function (is3D) {
   ];
   toggleBtns.forEach((btn) => {
     if (!btn) return;
+    const wasPressed = btn.getAttribute('aria-pressed') === 'true';
     btn.setAttribute('aria-pressed', String(is3D));
     btn.classList.toggle('active', is3D);
+    if (is3D && !wasPressed) {
+      btn.classList.remove('is-entering-edit');
+      void btn.offsetWidth;
+      btn.classList.add('is-entering-edit');
+    } else if (!is3D) {
+      btn.classList.remove('is-entering-edit');
+    }
     if (!btn.closest('.rg-stage-toolbar')) {
       btn.style.background = is3D ? 'rgba(46,255,198,0.25)' : 'rgba(168,85,247,0.15)';
       btn.style.borderColor = is3D ? '#2effc6' : 'rgba(168,85,247,0.5)';
@@ -38057,7 +38066,7 @@ window.syncUniversal3DStageMode = function (is3D) {
     }
     const lbl = btn.querySelector('#label-3d-mode, #magnates-bp-edit-mode-label, #magnates-bp-hud-preset');
     if (lbl) {
-      lbl.textContent = is3D ? 'Edit mode' : 'Edit objects';
+      lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
     }
   });
 };
@@ -38701,10 +38710,18 @@ function openTopTemplateCustomizer(tpl) {
   if (globalBtnToggle3D) {
     const syncGlobalEditBtn = () => {
       const isEdit = !!topCustomizerState.is3DMode;
+      const wasPressed = globalBtnToggle3D.getAttribute('aria-pressed') === 'true';
       globalBtnToggle3D.setAttribute('aria-pressed', String(isEdit));
       globalBtnToggle3D.classList.toggle('active', isEdit);
+      if (isEdit && !wasPressed) {
+        globalBtnToggle3D.classList.remove('is-entering-edit');
+        void globalBtnToggle3D.offsetWidth;
+        globalBtnToggle3D.classList.add('is-entering-edit');
+      } else if (!isEdit) {
+        globalBtnToggle3D.classList.remove('is-entering-edit');
+      }
       const lbl = document.getElementById('label-3d-mode');
-      if (lbl) lbl.textContent = isEdit ? 'Edit mode' : 'Edit objects';
+      if (lbl) lbl.textContent = isEdit ? 'Edit mode' : 'Enable editing';
     };
     window._syncGlobalEditModeBtn = syncGlobalEditBtn;
     syncGlobalEditBtn();
@@ -39434,7 +39451,7 @@ function syncTopTemplateDocHighlighterUI() {
     playbackBar.style.display = (is3D || isTheater) ? 'none' : 'flex';
   }
   if (storyboardContainer) {
-    storyboardContainer.style.display = (is3D || isTheater) ? 'none' : 'flex';
+    storyboardContainer.style.display = isTheater ? 'none' : 'flex';
   }
   if (stageBox) {
     if (is3D) {

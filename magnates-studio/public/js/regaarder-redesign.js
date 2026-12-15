@@ -3536,7 +3536,7 @@
       if (typeof ResizeObserver === 'function') {
         const ro = new ResizeObserver((entries) => {
           for (const entry of entries) {
-            const narrow = entry.contentRect.width > 0 && entry.contentRect.width < 580;
+            const narrow = entry.contentRect.width > 0 && entry.contentRect.width < 550;
             stageToolbarEl.classList.toggle('is-narrow', narrow);
             if (!narrow && overflowMenu && !overflowMenu.hidden) {
               overflowMenu.hidden = true;

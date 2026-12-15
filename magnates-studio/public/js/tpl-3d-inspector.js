@@ -2178,7 +2178,6 @@
       if (e.mode !== '3d') {
         e.mode = '3d';
         s._is3DStageActive = true;
-        stageTheaterActive = true;
         if (typeof topCustomizerState !== 'undefined') topCustomizerState.is3DMode = true;
         updateTheaterButtonUI();
         applyModeLayout(true);
@@ -2625,7 +2624,6 @@
           }
         }
       }
-      stageTheaterActive = is3D;
       if (typeof topCustomizerState !== 'undefined') topCustomizerState.is3DMode = is3D;
       updateTheaterButtonUI();
       applyModeLayout(is3D);
@@ -2764,7 +2762,6 @@
   function mount3D(stage, tplId) {
     const e = entry(tplId);
     const is3DMode = e.mode === '3d';
-    stageTheaterActive = is3DMode;
     updateTheaterButtonUI();
     applyModeLayout(is3DMode);
     const k = kindOf(tplId), cid = k === 'spatial' ? 'spatial-threejs-container' : 'doc-threejs-container';
@@ -2909,7 +2906,6 @@
               s.handDetourY = 0;
               s.handDetourZ = 0;
             }
-            stageTheaterActive = true;
             updateTheaterButtonUI();
             applyModeLayout(true);
             if (typeof window.updateSpatialTopZoomHUD === 'function') window.updateSpatialTopZoomHUD();
@@ -3168,7 +3164,9 @@ function collectVideoNodes(stage, tplId) {
     const aspectBtn = document.getElementById('tpl-modal-btn-aspect');
     const timerBadge = document.getElementById('tpl-modal-timer-badge');
 
-    const isTheater = (typeof stageTheaterActive !== 'undefined' && !!stageTheaterActive) || !!is3D;
+    const modalEl = document.getElementById('modal-top-template-customizer');
+    const isTheater = typeof stageTheaterActive !== 'undefined' && !!stageTheaterActive;
+    if (modalEl) modalEl.classList.toggle('is-stage-theater', isTheater);
 
     if (isTheater) {
       if (sb) sb.style.display = 'none';
@@ -3196,8 +3194,8 @@ function collectVideoNodes(stage, tplId) {
       }
     } else {
       if (sb) sb.style.display = '';
-      if (pb) pb.style.display = '';
-      if (hud) hud.style.display = '';
+      if (pb) pb.style.display = is3D ? 'none' : '';
+      if (hud) hud.style.display = is3D ? 'none' : '';
       if (box) {
         box.style.padding = '';
         box.style.border = '';
@@ -3237,10 +3235,7 @@ function collectVideoNodes(stage, tplId) {
     const k = kindOf(tplId);
     if (!k) return;
     const isDom3DActive = (k === 'dom3d' && entry(tplId).mode === '3d');
-    if (isDom3DActive) {
-      stageTheaterActive = true;
-      updateTheaterButtonUI();
-    }
+    updateTheaterButtonUI();
     applyModeLayout(isDom3DActive);
     if (k === 'dom3d') attachDom3DInteractiveRig(stage, tplId);
     const before = Object.keys(videoNodes[tplId] || {}).length;
