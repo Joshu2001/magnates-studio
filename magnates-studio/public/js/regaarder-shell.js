@@ -730,15 +730,10 @@
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
-         <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
-         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
-           <option value="view">View</option>
-           <option value="preview">Preview</option>
-           <option value="comment">Comment</option>
-           <option value="edit" selected>Collaborate</option>
-         </select>
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
+         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
        </div>
+       <div id="rm-share-copy-status" role="status"></div>
        <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
@@ -967,26 +962,30 @@
        void pushAccessToServer(true);
      };
 
-     const addCollaboratorFromInput=()=>{
-       const inp=shareBox.querySelector('#rm-share-invite-input');
-       const roleSel=shareBox.querySelector('#rm-share-invite-role');
-       const val=(inp?.value||'').trim();
-       if(!val)return;
-       const role=roleSel?.value||'edit';
-       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
-       if(existing){
-         existing.role=role;
-       }else{
-         state.collaborators.push({
-           id:'col_'+Date.now().toString(36),
-           name:val.split('@')[0]||val,
-           email:val,
-           role,
-           addedAt:Date.now()
+     const addCollaboratorFromInput=async()=>{
+       const input=shareBox.querySelector('#rm-share-invite-input');
+       const button=shareBox.querySelector('#rm-share-invite-submit');
+       const status=shareBox.querySelector('#rm-share-copy-status');
+       if(button.disabled || !input.reportValidity())return;
+       button.disabled=true;
+       status.textContent='Sharing copy…';
+       try{
+         const snapshot=getSerializableClips();
+         snapshot.projectName=getCurrentProjectName();
+         const response=await fetch('/api/cloud/projects/share-copy',{
+           method:'POST',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({email:input.value,snapshot})
          });
+         const result=await response.json();
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         input.value='';
+         status.textContent='Copy saved to the recipient’s cloud projects.';
+       }catch(error){
+         status.textContent=error.message;
+       }finally{
+         button.disabled=false;
        }
-       if(inp)inp.value='';
-       commitAccessChange();
      };
 
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
@@ -1260,15 +1259,10 @@
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
-         <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
-         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
-           <option value="view">View</option>
-           <option value="preview">Preview</option>
-           <option value="comment">Comment</option>
-           <option value="edit" selected>Collaborate</option>
-         </select>
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
+         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
        </div>
+       <div id="rm-share-copy-status" role="status"></div>
        <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
@@ -1497,26 +1491,30 @@
        void pushAccessToServer(true);
      };
 
-     const addCollaboratorFromInput=()=>{
-       const inp=shareBox.querySelector('#rm-share-invite-input');
-       const roleSel=shareBox.querySelector('#rm-share-invite-role');
-       const val=(inp?.value||'').trim();
-       if(!val)return;
-       const role=roleSel?.value||'edit';
-       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
-       if(existing){
-         existing.role=role;
-       }else{
-         state.collaborators.push({
-           id:'col_'+Date.now().toString(36),
-           name:val.split('@')[0]||val,
-           email:val,
-           role,
-           addedAt:Date.now()
+     const addCollaboratorFromInput=async()=>{
+       const input=shareBox.querySelector('#rm-share-invite-input');
+       const button=shareBox.querySelector('#rm-share-invite-submit');
+       const status=shareBox.querySelector('#rm-share-copy-status');
+       if(button.disabled || !input.reportValidity())return;
+       button.disabled=true;
+       status.textContent='Sharing copy…';
+       try{
+         const snapshot=getSerializableClips();
+         snapshot.projectName=getCurrentProjectName();
+         const response=await fetch('/api/cloud/projects/share-copy',{
+           method:'POST',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({email:input.value,snapshot})
          });
+         const result=await response.json();
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         input.value='';
+         status.textContent='Copy saved to the recipient’s cloud projects.';
+       }catch(error){
+         status.textContent=error.message;
+       }finally{
+         button.disabled=false;
        }
-       if(inp)inp.value='';
-       commitAccessChange();
      };
 
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
@@ -1775,15 +1773,10 @@
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
-         <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
-         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
-           <option value="view">View</option>
-           <option value="preview">Preview</option>
-           <option value="comment">Comment</option>
-           <option value="edit" selected>Collaborate</option>
-         </select>
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
+         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
        </div>
+       <div id="rm-share-copy-status" role="status"></div>
        <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
@@ -2012,26 +2005,30 @@
        void pushAccessToServer(true);
      };
 
-     const addCollaboratorFromInput=()=>{
-       const inp=shareBox.querySelector('#rm-share-invite-input');
-       const roleSel=shareBox.querySelector('#rm-share-invite-role');
-       const val=(inp?.value||'').trim();
-       if(!val)return;
-       const role=roleSel?.value||'edit';
-       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
-       if(existing){
-         existing.role=role;
-       }else{
-         state.collaborators.push({
-           id:'col_'+Date.now().toString(36),
-           name:val.split('@')[0]||val,
-           email:val,
-           role,
-           addedAt:Date.now()
+     const addCollaboratorFromInput=async()=>{
+       const input=shareBox.querySelector('#rm-share-invite-input');
+       const button=shareBox.querySelector('#rm-share-invite-submit');
+       const status=shareBox.querySelector('#rm-share-copy-status');
+       if(button.disabled || !input.reportValidity())return;
+       button.disabled=true;
+       status.textContent='Sharing copy…';
+       try{
+         const snapshot=getSerializableClips();
+         snapshot.projectName=getCurrentProjectName();
+         const response=await fetch('/api/cloud/projects/share-copy',{
+           method:'POST',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({email:input.value,snapshot})
          });
+         const result=await response.json();
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         input.value='';
+         status.textContent='Copy saved to the recipient’s cloud projects.';
+       }catch(error){
+         status.textContent=error.message;
+       }finally{
+         button.disabled=false;
        }
-       if(inp)inp.value='';
-       commitAccessChange();
      };
 
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
@@ -2322,15 +2319,10 @@
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
-         <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
-         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
-           <option value="view">View</option>
-           <option value="preview">Preview</option>
-           <option value="comment">Comment</option>
-           <option value="edit" selected>Collaborate</option>
-         </select>
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
+         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
        </div>
+       <div id="rm-share-copy-status" role="status"></div>
        <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
@@ -2559,26 +2551,30 @@
        void pushAccessToServer(true);
      };
 
-     const addCollaboratorFromInput=()=>{
-       const inp=shareBox.querySelector('#rm-share-invite-input');
-       const roleSel=shareBox.querySelector('#rm-share-invite-role');
-       const val=(inp?.value||'').trim();
-       if(!val)return;
-       const role=roleSel?.value||'edit';
-       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
-       if(existing){
-         existing.role=role;
-       }else{
-         state.collaborators.push({
-           id:'col_'+Date.now().toString(36),
-           name:val.split('@')[0]||val,
-           email:val,
-           role,
-           addedAt:Date.now()
+     const addCollaboratorFromInput=async()=>{
+       const input=shareBox.querySelector('#rm-share-invite-input');
+       const button=shareBox.querySelector('#rm-share-invite-submit');
+       const status=shareBox.querySelector('#rm-share-copy-status');
+       if(button.disabled || !input.reportValidity())return;
+       button.disabled=true;
+       status.textContent='Sharing copy…';
+       try{
+         const snapshot=getSerializableClips();
+         snapshot.projectName=getCurrentProjectName();
+         const response=await fetch('/api/cloud/projects/share-copy',{
+           method:'POST',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({email:input.value,snapshot})
          });
+         const result=await response.json();
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         input.value='';
+         status.textContent='Copy saved to the recipient’s cloud projects.';
+       }catch(error){
+         status.textContent=error.message;
+       }finally{
+         button.disabled=false;
        }
-       if(inp)inp.value='';
-       commitAccessChange();
      };
 
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
@@ -2875,15 +2871,10 @@
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
-         <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
-         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
-           <option value="view">View</option>
-           <option value="preview">Preview</option>
-           <option value="comment">Comment</option>
-           <option value="edit" selected>Collaborate</option>
-         </select>
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
+         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
        </div>
+       <div id="rm-share-copy-status" role="status"></div>
        <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
@@ -3112,26 +3103,30 @@
        void pushAccessToServer(true);
      };
 
-     const addCollaboratorFromInput=()=>{
-       const inp=shareBox.querySelector('#rm-share-invite-input');
-       const roleSel=shareBox.querySelector('#rm-share-invite-role');
-       const val=(inp?.value||'').trim();
-       if(!val)return;
-       const role=roleSel?.value||'edit';
-       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
-       if(existing){
-         existing.role=role;
-       }else{
-         state.collaborators.push({
-           id:'col_'+Date.now().toString(36),
-           name:val.split('@')[0]||val,
-           email:val,
-           role,
-           addedAt:Date.now()
+     const addCollaboratorFromInput=async()=>{
+       const input=shareBox.querySelector('#rm-share-invite-input');
+       const button=shareBox.querySelector('#rm-share-invite-submit');
+       const status=shareBox.querySelector('#rm-share-copy-status');
+       if(button.disabled || !input.reportValidity())return;
+       button.disabled=true;
+       status.textContent='Sharing copy…';
+       try{
+         const snapshot=getSerializableClips();
+         snapshot.projectName=getCurrentProjectName();
+         const response=await fetch('/api/cloud/projects/share-copy',{
+           method:'POST',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({email:input.value,snapshot})
          });
+         const result=await response.json();
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         input.value='';
+         status.textContent='Copy saved to the recipient’s cloud projects.';
+       }catch(error){
+         status.textContent=error.message;
+       }finally{
+         button.disabled=false;
        }
-       if(inp)inp.value='';
-       commitAccessChange();
      };
 
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());
@@ -3440,15 +3435,10 @@
          <button type="button" class="rm-share-close" aria-label="Close">&#x2715;</button>
        </div>
        <div class="rm-share-search">
-         <input type="text" id="rm-share-invite-input" placeholder="Add people, emails, or teams...">
-         <select id="rm-share-invite-role" class="rm-share-role-select" title="Invite access level">
-           <option value="view">View</option>
-           <option value="preview">Preview</option>
-           <option value="comment">Comment</option>
-           <option value="edit" selected>Collaborate</option>
-         </select>
-         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Invite</button>
+         <input type="email" required id="rm-share-invite-input" aria-label="Recipient email" placeholder="Regaarder account email">
+         <button type="button" class="rm-share-invite-btn" id="rm-share-invite-submit">Share copy</button>
        </div>
+       <div id="rm-share-copy-status" role="status"></div>
        <div class="rm-share-avatars" id="rm-share-avatars-bar">
          <div class="rm-share-avatar" title="You (Owner)">R</div>
          <button type="button" class="rm-share-avatar-add" title="Invite collaborator">+</button>
@@ -3677,26 +3667,30 @@
        void pushAccessToServer(true);
      };
 
-     const addCollaboratorFromInput=()=>{
-       const inp=shareBox.querySelector('#rm-share-invite-input');
-       const roleSel=shareBox.querySelector('#rm-share-invite-role');
-       const val=(inp?.value||'').trim();
-       if(!val)return;
-       const role=roleSel?.value||'edit';
-       const existing=state.collaborators.find(c=>c.email.toLowerCase()===val.toLowerCase());
-       if(existing){
-         existing.role=role;
-       }else{
-         state.collaborators.push({
-           id:'col_'+Date.now().toString(36),
-           name:val.split('@')[0]||val,
-           email:val,
-           role,
-           addedAt:Date.now()
+     const addCollaboratorFromInput=async()=>{
+       const input=shareBox.querySelector('#rm-share-invite-input');
+       const button=shareBox.querySelector('#rm-share-invite-submit');
+       const status=shareBox.querySelector('#rm-share-copy-status');
+       if(button.disabled || !input.reportValidity())return;
+       button.disabled=true;
+       status.textContent='Sharing copy…';
+       try{
+         const snapshot=getSerializableClips();
+         snapshot.projectName=getCurrentProjectName();
+         const response=await fetch('/api/cloud/projects/share-copy',{
+           method:'POST',
+           headers:{'Content-Type':'application/json'},
+           body:JSON.stringify({email:input.value,snapshot})
          });
+         const result=await response.json();
+         if(!response.ok || !result.success)throw new Error(result.error || 'Could not share the project.');
+         input.value='';
+         status.textContent='Copy saved to the recipient’s cloud projects.';
+       }catch(error){
+         status.textContent=error.message;
+       }finally{
+         button.disabled=false;
        }
-       if(inp)inp.value='';
-       commitAccessChange();
      };
 
      shareBox.querySelector('.rm-share-close')?.addEventListener('click',()=>window.closeGlobalShareModal?.());

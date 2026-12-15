@@ -612,6 +612,24 @@ for (const page of ['pricing', 'terms', 'privacy', 'refunds', 'licensing']) {
   });
 }
 
+app.post('/api/cloud/projects/share-copy', (req, res) => {
+  if (!req.currentUser) return res.status(401).json({ error: 'Sign in to share a project.' });
+  const { email, snapshot } = req.body || {};
+  const address = typeof email === 'string' ? email.trim().toLowerCase() : '';
+  if (address.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) ||
+      !snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) {
+    return res.status(400).json({ error: 'Enter a valid email and open a project to share.' });
+  }
+  try {
+    if (!authStore.shareProjectCopy(req.currentUser.id, address, snapshot)) {
+      return res.status(400).json({ error: 'Use the email of another existing Regaarder account.' });
+    }
+    return res.json({ success: true });
+  } catch (_) {
+    return res.status(500).json({ error: 'Could not save the shared copy. Please try again.' });
+  }
+});
+
 app.get('/api/cloud/projects', (req, res) => {
   if (!req.currentUser) {
     return res.status(401).json({ success: false, error: 'Sign in required to access cloud projects.' });

@@ -282,6 +282,27 @@ class AuthStore {
     return { ok: true, project: record };
   }
 
+  shareProjectCopy(senderId, email, snapshot) {
+    if (!Object.hasOwn(this.store.usersByEmail, email)) return false;
+    const recipientId = this.store.usersByEmail[email];
+    if (recipientId === senderId || !this.store.users[recipientId]) return false;
+    const previous = this.store.cloudProjects[recipientId];
+    const projectId = 'proj_' + crypto.randomUUID();
+    const now = Date.now();
+    this.store.cloudProjects[recipientId] = {
+      ...previous,
+      [projectId]: { ...snapshot, projectId, ownerId: recipientId, syncedAt: now, savedAt: now }
+    };
+    try {
+      this._save(true);
+    } catch (error) {
+      if (previous) this.store.cloudProjects[recipientId] = previous;
+      else delete this.store.cloudProjects[recipientId];
+      throw error;
+    }
+    return true;
+  }
+
   listUserProjects(userId) {
     if (!userId) return [];
     const map = this.store.cloudProjects[userId] || {};
