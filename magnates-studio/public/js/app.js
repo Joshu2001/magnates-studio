@@ -31414,7 +31414,7 @@ function renderHomepageTemplates() {
     return `
       <div class="home-tpl-card" data-template-id="${t.id}" data-tier="${tier}">
         <div class="home-tpl-media" id="media-wrap-${t.id}">
-          <div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}">${tierLabel}</div>
+          ${t.packId ? `<div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}">${tierLabel}</div>` : ''}
           <img src="${(typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage}" alt="${t.title}" class="home-tpl-img" id="default-img-${t.id}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/boardroom_scene_hd_thumb.jpg';}" />
           <div class="home-tpl-overlay" style="background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.15) 60%, rgba(0,0,0,0.65) 100%);"></div>
           
@@ -31435,7 +31435,6 @@ function renderHomepageTemplates() {
             return raw;
           })()}</div>
           <div class="home-tpl-time">${t.timeToApply || '6s'}</div>
-          ${isPro ? `<div class="home-tpl-pro-crown" title="Pro Template" aria-label="Pro Template"><svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><path d="M5 16L3 6l5.5 4L12 4l3.5 6L21 6l-2 10H5zm1 2h12v2H6v-2z"/></svg><span class="home-tpl-pro-label">Pro</span></div>` : ''}
 
           <div class="home-tpl-play-hover" id="play-hover-${t.id}">
             <div class="home-tpl-play-circle">
