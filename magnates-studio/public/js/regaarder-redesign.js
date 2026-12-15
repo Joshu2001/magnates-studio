@@ -3126,6 +3126,12 @@
         drawerEl.addEventListener('keydown', event => {
           if (event.key !== 'Escape') return;
           event.stopPropagation();
+          if (!viewMenu.hidden) {
+            viewMenu.hidden = true;
+            viewTrigger.setAttribute('aria-expanded', 'false');
+            viewTrigger.focus();
+            return;
+          }
           if (switcherMenu && !switcherMenu.hidden) {
             closeMenu();
             return;
@@ -3224,8 +3230,8 @@
                title="${meta.shortTitle} — ${meta.shortSub}"
                class="rg-tpl-lib-card ${isSelected ? 'is-selected active-tpl-card' : ''}">
             <div class="rg-tpl-lib-thumb">
-              <img id="bp-sidecard-thumb-${t.id}" src="${thumbSrc}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='/jani_cinematic_letterbox_ref.png';" />
-              <div id="bp-sidecard-fx-${t.id}" style="display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none;"></div>
+              <img id="sidecard-thumb-${t.id}" src="${thumbSrc}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='/jani_cinematic_letterbox_ref.png';" />
+              <div id="sidecard-fx-${t.id}" style="display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none;"></div>
               <span class="rg-tpl-lib-play" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>
               ${isSelected ? `<div class="rg-tpl-lib-check">\u2713</div>` : ''}
             </div>
@@ -3262,7 +3268,13 @@
             const active = item === card;
             item.classList.toggle('is-selected', active);
             item.setAttribute('aria-pressed', String(active));
+            item.querySelector('.rg-tpl-lib-check')?.remove();
           });
+          const check = document.createElement('span');
+          check.className = 'rg-tpl-lib-check';
+          check.setAttribute('aria-hidden', 'true');
+          check.textContent = '✓';
+          card.querySelector('.rg-tpl-lib-thumb').append(check);
           drawerEl.dataset.selectedTemplateId = tplId;
           footerStatusEl.textContent = `Selected: ${getCleanTemplateCardMeta(tpl).shortTitle}`;
           footerApplyEl.classList.add('is-ready');
