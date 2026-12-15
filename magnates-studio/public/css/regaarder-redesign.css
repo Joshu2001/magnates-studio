@@ -1061,7 +1061,7 @@
 }
 
 #tpl-modal-preview-canvas-box:hover > #tpl-modal-stage-toolbar,
-#tpl-modal-preview-canvas-box:focus-within > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:has(#tpl-modal-stage-toolbar :focus-visible) > #tpl-modal-stage-toolbar,
 #tpl-modal-preview-canvas-box:has(#tpl-modal-aspect-menu[style*="block"]) > #tpl-modal-stage-toolbar {
   opacity: 1;
   pointer-events: auto;
@@ -4856,7 +4856,6 @@ body.rg-cutout-editor-active #stage-tf-box {
   transition: opacity 160ms ease;
 }
 
-#modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:hover:not(:has(#tpl-modal-preview-canvas-box[data-stage-touch])) #tpl-modal-stage-toolbar,
 #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-canvas-box:is(:hover:not([data-stage-touch]), [data-stage-controls-open], :has(#tpl-modal-stage-toolbar :focus-visible), :has(#tpl-modal-aspect-menu[style*="block"])) > #tpl-modal-stage-toolbar {
   opacity: 1;
   pointer-events: auto;
@@ -4893,7 +4892,7 @@ body.rg-cutout-editor-active #stage-tf-box {
   transition: opacity 160ms ease;
 }
 
-#modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:is(:hover:not(:has(#tpl-modal-preview-canvas-box[data-stage-touch])), :has(#tpl-modal-stage-toolbar :focus-visible), :has(#tpl-modal-aspect-menu[style*="block"])) #rg-template-preview-mode,
+#modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:is(:has(#tpl-modal-preview-canvas-box:hover:not([data-stage-touch])), :has(#tpl-modal-stage-toolbar :focus-visible), :has(#tpl-modal-aspect-menu[style*="block"])) #rg-template-preview-mode,
 #modal-top-template-customizer.is-3d-stage #tpl-modal-preview-column:has(#tpl-modal-preview-canvas-box[data-stage-controls-open]) #rg-template-preview-mode {
   opacity: 0;
   pointer-events: none;
@@ -5659,3 +5658,23 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #tpl-modal-stage-toolbar .rg-stage-bar-right { margin-inline-start: 0 !important; }
+
+/* FINAL toolbar visibility contract (Video + 3D identical):
+   visible only while the pointer is inside the preview canvas box (video, side gaps, toolbar itself);
+   hidden over header, storyboard, inspector, rail. Mouse-click focus does not pin it open. */
+#modal-top-template-customizer #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
+  opacity: 0 !important;
+  pointer-events: none !important;
+  transition: opacity 160ms ease;
+}
+#modal-top-template-customizer #tpl-modal-preview-canvas-box:is(
+  :hover:not([data-stage-touch]),
+  [data-stage-controls-open],
+  :has(#tpl-modal-stage-toolbar :focus-visible),
+  :has(#tpl-modal-aspect-menu[style*="block"]),
+  :has(#btn-tpl-stage-overflow[aria-expanded="true"]),
+  :has(#u3d-hud-rec-btn[data-recording="true"])
+) > #tpl-modal-stage-toolbar {
+  opacity: 1 !important;
+  pointer-events: auto !important;
+}
