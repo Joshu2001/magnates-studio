@@ -153,7 +153,9 @@
     const searchBtn = bar.querySelector('[data-action="search"]');
     if (searchBtn) {
       searchBtn.addEventListener('click', () => {
-        if (options && typeof options.onOpenTemplates === 'function') {
+        if (typeof window.openRegaarderGlobalSearch === 'function') {
+          window.openRegaarderGlobalSearch();
+        } else if (options && typeof options.onOpenTemplates === 'function') {
           options.onOpenTemplates();
         }
       });
@@ -2787,33 +2789,138 @@
         drawerEl.dataset.activeCat = 'All';
         drawerEl.setAttribute('role','region');
         drawerEl.setAttribute('aria-label','Templates');
+        const LIBRARY_MODES = [
+          { id: 'templates', title: 'Templates', sub: 'Ready-made animated scenes', icon: LUCIDE_ICONS.templatesTop, cols: 2 },
+          { id: 'filters', title: 'Filters & Looks', sub: 'Color grading and visual styles', icon: '<svg viewBox="0 0 24 24"><circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"></path></svg>', cols: 3 },
+          { id: 'transitions', title: 'Transitions', sub: 'Movement between scenes', icon: '<svg viewBox="0 0 24 24"><path d="m17 2 4 4-4 4"></path><path d="M3 11v-1a4 4 0 0 1 4-4h14"></path><path d="m7 22-4-4 4-4"></path><path d="M21 13v1a4 4 0 0 1-4 4H3"></path></svg>', cols: 3 },
+          { id: 'effects', title: 'Effects', sub: 'Overlays and visual effects', icon: '<svg viewBox="0 0 24 24"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"></path></svg>', cols: 3 },
+          { id: 'assets', title: 'Assets', sub: 'Images, videos and objects', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"></rect><circle cx="9" cy="9" r="2"></circle><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"></path></svg>', cols: 2 },
+          { id: 'audio', title: 'Audio', sub: 'Music and sound effects', icon: '<svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>', cols: 2 }
+        ];
+        drawerEl.dataset.activeLib = drawerEl.dataset.activeLib || 'templates';
         drawerEl.innerHTML = `
           <div class="rg-tpl-lib-header">
             <div class="rg-tpl-lib-header-left">
-              <span class="rg-tpl-lib-icon" aria-hidden="true">${LUCIDE_ICONS.templatesTop}</span>
-              <span class="rg-tpl-lib-title-text">Templates</span>
+              <button type="button" class="rg-tpl-lib-switcher-btn" data-role="tpl-lib-switcher" aria-expanded="false" aria-haspopup="menu">
+                <span class="rg-tpl-lib-icon" aria-hidden="true">${LUCIDE_ICONS.templatesTop}</span>
+                <span class="rg-tpl-lib-title-text" data-role="tpl-lib-heading">Templates</span>
+                <span class="rg-tpl-lib-chevron" aria-hidden="true">
+                  <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"></path></svg>
+                </span>
+              </button>
             </div>
-            <button type="button" class="rg-tpl-lib-close" data-role="tpl-lib-close" aria-label="Close templates library">&#x2715;</button>
+            <div class="rg-tpl-lib-header-actions">
+              <button type="button" class="rg-tpl-lib-expand" data-role="tpl-lib-expand" aria-label="Expand library width" title="Expand / collapse width">
+                <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
+              </button>
+              <button type="button" class="rg-tpl-lib-close" data-role="tpl-lib-close" aria-label="Close library">&#x2715;</button>
+            </div>
+            <div class="rg-tpl-lib-menu" data-role="tpl-lib-menu" role="menu" hidden>
+              <div class="rg-tpl-lib-menu-label">Browse library</div>
+              ${LIBRARY_MODES.map((m) => `
+                <button type="button" class="rg-tpl-lib-menu-item ${m.id === 'templates' ? 'is-active' : ''}" data-lib-id="${m.id}" role="menuitem">
+                  <span class="rg-tpl-lib-menu-item-icon" aria-hidden="true">${m.icon}</span>
+                  <span class="rg-tpl-lib-menu-item-copy">
+                    <span class="rg-tpl-lib-menu-item-title">${m.title}</span>
+                    <span class="rg-tpl-lib-menu-item-sub">${m.sub}</span>
+                  </span>
+                  <span class="rg-tpl-lib-menu-item-check" aria-hidden="true">&#x2713;</span>
+                </button>
+              `).join('')}
+            </div>
           </div>
           <div class="rg-tpl-lib-search-row">
             <div class="rg-tpl-lib-search-wrap">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
               <input type="search" aria-label="Search templates" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search templates..." />
             </div>
-
           </div>
           <div class="rg-tpl-lib-cats" data-role="tpl-lib-cats" role="group" aria-label="Template categories">
             ${['All', 'Product', 'Cinematic', 'Text', 'Motion'].map((c) => `
               <button type="button" class="rg-tpl-lib-cat-pill ${c === 'All' ? 'is-active' : ''}" data-cat="${c}" aria-pressed="${c === 'All'}">${c}</button>
             `).join('')}
           </div>
+          <div class="rg-tpl-lib-count" data-role="tpl-lib-count">Templates</div>
           <div class="rg-tpl-lib-grid" data-role="tpl-lib-grid"></div>
           <p class="rg-tpl-lib-empty" role="status" hidden>No templates match your search.</p>
+          <div class="rg-tpl-lib-footer" data-role="tpl-lib-footer">
+            <span class="rg-tpl-lib-footer-status" data-role="tpl-lib-footer-status">Select an item</span>
+            <button type="button" class="rg-tpl-lib-footer-btn" data-role="tpl-lib-footer-apply">Use template</button>
+          </div>
         `;
 
+        const switcherBtn = drawerEl.querySelector('[data-role="tpl-lib-switcher"]');
+        const switcherMenu = drawerEl.querySelector('[data-role="tpl-lib-menu"]');
+        const expandBtn = drawerEl.querySelector('[data-role="tpl-lib-expand"]');
         const closeBtn = drawerEl.querySelector('[data-role="tpl-lib-close"]');
+        const closeMenu = () => {
+          if (switcherMenu) switcherMenu.hidden = true;
+          if (switcherBtn) switcherBtn.setAttribute('aria-expanded', 'false');
+        };
+        if (switcherBtn && switcherMenu) {
+          switcherBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const nextOpen = switcherMenu.hidden;
+            switcherMenu.hidden = !nextOpen;
+            switcherBtn.setAttribute('aria-expanded', String(nextOpen));
+          });
+          document.addEventListener('click', (e) => {
+            if (!switcherMenu.hidden && !drawerEl.contains(e.target)) closeMenu();
+          });
+          switcherMenu.querySelectorAll('.rg-tpl-lib-menu-item').forEach((item) => {
+            item.addEventListener('click', () => {
+              const libId = item.getAttribute('data-lib-id') || 'templates';
+              closeMenu();
+              if (libId === 'filters') {
+                drawerEl.style.display = 'none';
+                const filterBtn = document.getElementById('btn-cbar-filters') || document.getElementById('btn-rail-filters');
+                const filterModal = document.getElementById('cbar-filter-modal');
+                if (filterBtn) filterBtn.click();
+                else if (filterModal) filterModal.style.display = 'flex';
+                return;
+              }
+              if (libId === 'assets' || libId === 'audio') {
+                const railTarget = document.getElementById(libId === 'assets' ? 'btn-rail-assets' : 'btn-rail-audio')
+                  || document.querySelector(`[data-rail-tab="${libId}"]`);
+                if (railTarget) {
+                  drawerEl.style.display = 'none';
+                  railTarget.click();
+                  return;
+                }
+              }
+              const mode = LIBRARY_MODES.find((m) => m.id === libId) || LIBRARY_MODES[0];
+              drawerEl.dataset.activeLib = libId;
+              switcherMenu.querySelectorAll('.rg-tpl-lib-menu-item').forEach((el) => {
+                el.classList.toggle('is-active', el === item);
+              });
+              const headingEl = drawerEl.querySelector('[data-role="tpl-lib-heading"]');
+              const iconEl = switcherBtn.querySelector('.rg-tpl-lib-icon');
+              const searchEl = drawerEl.querySelector('[data-role="tpl-lib-search"]');
+              const gridEl = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
+              if (headingEl) headingEl.textContent = mode.title;
+              if (iconEl) iconEl.innerHTML = mode.icon;
+              if (searchEl) searchEl.placeholder = `Search ${mode.title.toLowerCase()}...`;
+              if (gridEl) gridEl.classList.toggle('is-3col', mode.cols === 3);
+              const catMap = { templates: 'All', transitions: 'Motion', effects: 'Cinematic', assets: 'Product', audio: 'All' };
+              const targetCat = catMap[libId] || 'All';
+              drawerEl.dataset.activeCat = targetCat;
+              drawerEl.querySelectorAll('.rg-tpl-lib-cat-pill').forEach((p) => {
+                const isTarget = (p.getAttribute('data-cat') || 'All') === targetCat;
+                p.classList.toggle('is-active', isTarget);
+                p.setAttribute('aria-pressed', String(isTarget));
+              });
+              drawerEl.dispatchEvent(new Event('rg:templates-rendered'));
+            });
+          });
+        }
+        if (expandBtn) {
+          expandBtn.addEventListener('click', () => {
+            drawerEl.classList.toggle('is-expanded');
+          });
+        }
         if (closeBtn) {
           closeBtn.addEventListener('click', () => {
+            closeMenu();
             drawerEl.style.display = 'none';
           });
         }
@@ -2821,6 +2928,10 @@
         drawerEl.addEventListener('keydown', event => {
           if (event.key !== 'Escape') return;
           event.stopPropagation();
+          if (switcherMenu && !switcherMenu.hidden) {
+            closeMenu();
+            return;
+          }
           drawerEl.style.display = 'none';
         });
 
@@ -2829,6 +2940,7 @@
           const q = ((searchInput && searchInput.value) || '').toLowerCase().trim();
           const activeCat = drawerEl.dataset.activeCat || 'All';
           const gridEl = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
+          const countEl = drawerEl.querySelector('[data-role="tpl-lib-count"]');
           if (!gridEl) return;
 
           let visible = 0;
@@ -2840,6 +2952,10 @@
             card.hidden = !(catMatch && qMatch);
             if (!card.hidden) visible++;
           });
+          if (countEl) {
+            const libLabel = (drawerEl.querySelector('[data-role="tpl-lib-heading"]')?.textContent || 'templates').toLowerCase();
+            countEl.textContent = `${visible} ${libLabel}`;
+          }
           drawerEl.querySelector('.rg-tpl-lib-empty').hidden = visible > 0;
         };
         drawerEl.addEventListener('rg:templates-rendered', applyFilters);
@@ -2860,6 +2976,14 @@
             applyFilters();
           });
         });
+
+        const footerApply = drawerEl.querySelector('[data-role="tpl-lib-footer-apply"]');
+        if (footerApply) {
+          footerApply.addEventListener('click', () => {
+            const selected = drawerEl.querySelector('.rg-tpl-lib-card.is-selected');
+            if (selected) selected.click();
+          });
+        }
       }
 
       const gridContainer = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
@@ -2878,9 +3002,11 @@
           return (ma.priority || 100) - (mb.priority || 100);
         });
 
+      let selectedTitle = '';
       gridContainer.innerHTML = sortedTemplates.map((t) => {
         const isSelected = (t.id === currentTplId);
         const meta = getCleanTemplateCardMeta(t);
+        if (isSelected) selectedTitle = meta.shortTitle;
         const thumbSrc = meta.thumb || (typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage || '/jani_cinematic_letterbox_ref.png';
         const searchHaystack = `${meta.shortTitle} ${meta.shortSub} ${t.title || ''} ${t.description || ''} ${t.badge || ''} ${(t.tags || []).join(' ')}`.replace(/"/g, '&quot;');
 
@@ -2893,6 +3019,7 @@
             <div class="rg-tpl-lib-thumb">
               <img id="bp-sidecard-thumb-${t.id}" src="${thumbSrc}" alt="" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block;" onerror="this.onerror=null;this.src='/jani_cinematic_letterbox_ref.png';" />
               <div id="bp-sidecard-fx-${t.id}" style="display: none; position: absolute; inset: 0; overflow: hidden; pointer-events: none;"></div>
+              <span class="rg-tpl-lib-play" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg></span>
               ${isSelected ? `<div class="rg-tpl-lib-check">\u2713</div>` : ''}
             </div>
             <div class="rg-tpl-lib-meta">
@@ -2902,6 +3029,15 @@
           </button>
         `;
       }).join('');
+
+      const footerStatusEl = drawerEl.querySelector('[data-role="tpl-lib-footer-status"]');
+      const footerApplyEl = drawerEl.querySelector('[data-role="tpl-lib-footer-apply"]');
+      if (footerStatusEl) {
+        footerStatusEl.textContent = selectedTitle ? `Selected: ${selectedTitle}` : 'Select an item';
+      }
+      if (footerApplyEl) {
+        footerApplyEl.classList.toggle('is-ready', Boolean(selectedTitle));
+      }
 
       gridContainer.querySelectorAll('.rg-tpl-lib-card').forEach((card) => {
         const tplId = card.getAttribute('data-template-id');
@@ -2932,6 +3068,121 @@
       drawerEl.dispatchEvent(new Event('rg:templates-rendered'));
       bindStealthRedScrollbars();
     }
+
+    window.openRegaarderGlobalSearch = function openRegaarderGlobalSearch() {
+      let modal = document.getElementById('rg-global-search-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'rg-global-search-modal';
+        modal.hidden = true;
+        modal.innerHTML = `
+          <div class="rg-gsearch-dialog" role="dialog" aria-modal="true" aria-label="Global search">
+            <div class="rg-gsearch-top">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+              <input type="search" class="rg-gsearch-input" data-role="gsearch-input" placeholder="Search templates, filters & looks, or effects..." />
+            </div>
+            <div class="rg-gsearch-tabs" role="tablist">
+              ${['All', 'Templates', 'Filters & Looks', 'Effects'].map((tab, idx) => `
+                <button type="button" class="rg-gsearch-tab ${idx === 0 ? 'is-active' : ''}" data-gtab="${tab}">${tab}</button>
+              `).join('')}
+            </div>
+            <div class="rg-gsearch-results" data-role="gsearch-results"></div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) modal.hidden = true;
+        });
+        modal.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape') modal.hidden = true;
+        });
+        modal.querySelectorAll('.rg-gsearch-tab').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            modal.dataset.activeTab = btn.getAttribute('data-gtab') || 'All';
+            modal.querySelectorAll('.rg-gsearch-tab').forEach((b) => b.classList.toggle('is-active', b === btn));
+            modal.dispatchEvent(new Event('rg:gsearch-render'));
+          });
+        });
+        const input = modal.querySelector('[data-role="gsearch-input"]');
+        if (input) input.addEventListener('input', () => modal.dispatchEvent(new Event('rg:gsearch-render')));
+
+        modal.addEventListener('rg:gsearch-render', () => {
+          const q = ((input && input.value) || '').toLowerCase().trim();
+          const tab = modal.dataset.activeTab || 'All';
+          const resultsEl = modal.querySelector('[data-role="gsearch-results"]');
+          if (!resultsEl) return;
+
+          const items = [];
+          if (typeof EFFECT_TEMPLATES_DATA !== 'undefined') {
+            EFFECT_TEMPLATES_DATA.filter((t) => !t.hidden).forEach((t) => {
+              const meta = getCleanTemplateCardMeta(t);
+              const isEffect = meta.cat === 'Cinematic' || meta.cat === 'Motion';
+              items.push({
+                kind: isEffect ? 'Effects' : 'Templates',
+                title: meta.shortTitle,
+                sub: meta.shortSub,
+                search: `${meta.shortTitle} ${meta.shortSub} ${t.title || ''} ${t.description || ''}`.toLowerCase(),
+                onPick: () => {
+                  modal.hidden = true;
+                  const mappedPreset = BP_TPL_ID_TO_PRESET[t.id];
+                  if (mappedPreset) switchScene(mappedPreset);
+                  else if (typeof window.modalSelectTemplateCard === 'function') window.modalSelectTemplateCard(t.id);
+                  else if (typeof window.openTopTemplateCustomizer === 'function') window.openTopTemplateCustomizer(t);
+                }
+              });
+            });
+          }
+          document.querySelectorAll('#fmodal-presets-grid .filter-preset-card').forEach((card) => {
+            const name = (card.textContent || '').trim();
+            if (!name) return;
+            items.push({
+              kind: 'Filters & Looks',
+              title: name,
+              sub: 'Color grading & visual look',
+              search: name.toLowerCase(),
+              onPick: () => {
+                modal.hidden = true;
+                const filterBtn = document.getElementById('btn-cbar-filters') || document.getElementById('btn-rail-filters');
+                if (filterBtn) filterBtn.click();
+                card.click();
+              }
+            });
+          });
+
+          const filtered = items.filter((it) => {
+            const tabMatch = tab === 'All' || it.kind === tab || (tab === 'Templates' && it.kind === 'Effects');
+            const qMatch = !q || it.search.includes(q);
+            return tabMatch && qMatch;
+          }).slice(0, 32);
+
+          resultsEl.innerHTML = filtered.length
+            ? filtered.map((it, idx) => `
+              <button type="button" class="rg-gsearch-item" data-gidx="${idx}">
+                <div>
+                  <div class="rg-gsearch-item-title">${it.title}</div>
+                  <div class="rg-gsearch-item-sub">${it.sub}</div>
+                </div>
+                <span class="rg-gsearch-item-kind">${it.kind}</span>
+              </button>
+            `).join('')
+            : `<p class="rg-tpl-lib-empty">No matching templates, filters, or effects.</p>`;
+
+          resultsEl.querySelectorAll('.rg-gsearch-item').forEach((btn) => {
+            const idx = Number(btn.getAttribute('data-gidx'));
+            if (filtered[idx]) btn.addEventListener('click', filtered[idx].onPick);
+          });
+        });
+      }
+      modal.hidden = false;
+      modal.dataset.activeTab = modal.dataset.activeTab || 'All';
+      modal.dispatchEvent(new Event('rg:gsearch-render'));
+      const input = modal.querySelector('[data-role="gsearch-input"]');
+      if (input) {
+        input.value = '';
+        modal.dispatchEvent(new Event('rg:gsearch-render'));
+        setTimeout(() => input.focus(), 20);
+      }
+    };
 
     function ensureVisualTemplatesLibraryDrawer() {
       const bpDrawer = document.getElementById('magnates-bp-tpl-drawer');
