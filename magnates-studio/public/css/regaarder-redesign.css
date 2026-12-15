@@ -4803,3 +4803,32 @@ body.rg-cutout-editor-active #stage-tf-box {
   max-height: 290px;
   overflow-y: auto;
 }
+
+/* Desktop template editor: brand, navigation, then scene actions. */
+@media (min-width: 1024px) {
+  #modal-tpl-outer-wrapper > .rg-global-topbar {
+    height: 82px;
+    min-height: 82px;
+  }
+
+  #modal-tpl-outer-wrapper > .rg-global-topbar .rg-top-mode-pills {
+    margin-top: 36px;
+  }
+
+  #modal-tpl-outer-wrapper > .rg-scene-toolbar .rg-scene-toolbar-left {
+    gap: 8px !important;
+  }
+
+  #modal-tpl-outer-wrapper > .rg-scene-toolbar .rg-scene-title {
+    font-size: 13px !important;
+  }
+
+  #tpl-modal-preview-column:has(#tpl-modal-preview-canvas-box.is-3d-stage) {
+    padding-top: 30px !important;
+  }
+
+  #tpl-modal-preview-canvas-box.is-3d-stage {
+    /* Keep the storyboard visible below a centered 16:9 stage. */
+    width: min(100%, 630px, max(280px, calc((100dvh - 280px) * 16 / 9))) !important;
+  }
+}
