@@ -218,9 +218,8 @@
             const title = t.title || t.id;
             const sub = t.badge || t.category || 'Motion Preset';
             const hay = `${title} ${sub} ${t.description || ''} ${(t.tags || []).join(' ')}`.toLowerCase();
-            const isEffect = /cinematic|motion|effect|particle|glitch/i.test(hay);
             items.push({
-              kind: isEffect ? 'Effects' : 'Templates',
+              kind: 'Templates',
               title,
               sub,
               search: hay,
@@ -232,13 +231,34 @@
             });
           });
         }
+        if (q && /effect|cinematic|motion|glow|blur/.test(q)) {
+          items.push({
+            kind: 'Effects',
+            title: `Search ${input.value.trim()} effects`,
+            sub: 'Browse effects in the editor',
+            search: q,
+            onPick: () => {
+              modal.hidden = true;
+              document.querySelector('#modal-tpl-outer-wrapper [data-mode="templates"]')?.click();
+              const drawer = document.getElementById('modal-tpl-sidebar-drawer');
+              drawer?.querySelector('[data-role="tpl-lib-switcher"]')?.click();
+              drawer?.querySelector('[data-lib-id="effects"]')?.click();
+              const search = drawer?.querySelector('[data-role="tpl-lib-search"]');
+              if (search) {
+                search.value = input.value;
+                search.dispatchEvent(new Event('input', { bubbles: true }));
+                search.focus();
+              }
+            }
+          });
+        }
         if (typeof STUDIO_FILTER_PRESETS !== 'undefined') {
           STUDIO_FILTER_PRESETS.forEach(preset => {
             items.push({
               kind: 'Filters & Looks',
               title: preset.name,
               sub: 'Color grading & visual look',
-              search: preset.name.toLowerCase(),
+              search: `${preset.name} ${preset.cat === 'cinema' ? 'cinema youtube cinematic' : preset.cat}`.toLowerCase(),
               onPick: () => {
                 modal.hidden = true;
                 window.rgOpenFilterModal?.();
@@ -265,6 +285,10 @@
             const button = document.createElement('button');
             button.type = 'button';
             button.className = 'rg-gsearch-item';
+            const icon = document.createElement('span');
+            icon.className = 'rg-gsearch-kind-icon';
+            icon.setAttribute('aria-hidden', 'true');
+            icon.innerHTML = kind === 'Templates' ? LUCIDE_ICONS.templatesTop : kind === 'Effects' ? LUCIDE_ICONS.effectsTab : LUCIDE_ICONS.lookTab;
             const title = document.createElement('span');
             title.textContent = item.title;
             const subtitle = document.createElement('small');
@@ -274,7 +298,7 @@
             const arrow = document.createElement('span');
             arrow.textContent = '↗';
             arrow.setAttribute('aria-hidden', 'true');
-            button.append(copy, arrow);
+            button.append(icon, copy, arrow);
             button.onclick = event => {
               event.stopPropagation();
               item.onPick();
@@ -2962,7 +2986,7 @@
           <div class="rg-tpl-lib-search-row">
             <div class="rg-tpl-lib-search-wrap">
               <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-              <input type="search" aria-label="Search templates" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search templates..." />
+              <input type="search" aria-label="Search templates" class="rg-tpl-lib-search-input" data-role="tpl-lib-search" placeholder="Search templates..." /><span class="rg-tpl-lib-search-count" data-role="tpl-lib-search-count"></span>
             </div>
           </div>
           <div class="rg-tpl-lib-cats" data-role="tpl-lib-cats" role="group" aria-label="Template categories">
@@ -2971,7 +2995,11 @@
             `).join('')}
           </div>
           <div class="rg-tpl-lib-count" data-role="tpl-lib-count">Templates</div>
-          <div class="rg-tpl-lib-grid" data-role="tpl-lib-grid"></div>
+          <div class="rg-tpl-lib-view-options" role="group" aria-label="Library layout">
+            <button type="button" data-lib-view="compact" aria-pressed="true">Compact</button>
+            <button type="button" data-lib-view="expanded" aria-pressed="false">Expanded</button>
+            <button type="button" data-lib-view="large" aria-pressed="false">Large previews</button>
+          </div><div class="rg-tpl-lib-grid" data-role="tpl-lib-grid"></div>
           <p class="rg-tpl-lib-empty" role="status" hidden>No templates match your search.</p>
           <div class="rg-tpl-lib-footer" data-role="tpl-lib-footer">
             <span class="rg-tpl-lib-footer-status" data-role="tpl-lib-footer-status">Select an item</span>
@@ -3057,11 +3085,21 @@
             });
           });
         }
-        if (expandBtn) {
-          expandBtn.addEventListener('click', () => {
-            drawerEl.classList.toggle('is-expanded');
+        const setLibraryView = view => {
+          drawerEl.dataset.libView = view;
+          drawerEl.classList.toggle('is-expanded', view !== 'compact');
+          drawerEl.querySelectorAll('[data-lib-view]').forEach(button => {
+            button.setAttribute('aria-pressed', String(button.dataset.libView === view));
           });
+          expandBtn?.setAttribute('aria-label', view === 'compact' ? 'Expand library width' : 'Collapse library width');
+        };
+        drawerEl.querySelectorAll('[data-lib-view]').forEach(button => {
+          button.addEventListener('click', () => setLibraryView(button.dataset.libView));
+        });
+        if (expandBtn) {
+          expandBtn.addEventListener('click', () => setLibraryView(drawerEl.dataset.libView === 'compact' ? 'expanded' : 'compact'));
         }
+        setLibraryView('compact');
         if (closeBtn) {
           closeBtn.addEventListener('click', () => {
             closeMenu();
@@ -3096,6 +3134,8 @@
             card.hidden = !(catMatch && qMatch);
             if (!card.hidden) visible++;
           });
+          const searchCount = drawerEl.querySelector('[data-role="tpl-lib-search-count"]');
+          if (searchCount) searchCount.textContent = String(visible);
           if (countEl) {
             const libLabel = (drawerEl.querySelector('[data-role="tpl-lib-heading"]')?.textContent || 'templates').toLowerCase();
             countEl.textContent = `${visible} ${libLabel}`;
