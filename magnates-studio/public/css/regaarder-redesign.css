@@ -6350,3 +6350,20 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-layer-row.active { padding:10px !important; }
 .rg-layer-row.active > div:not(:first-child):not(.rg-layer-hover-actions) { display:grid !important; grid-template-columns:1fr auto; gap:6px; }
 .rg-layer-row.active input[type=range] { grid-column:1 / -1; grid-row:2; width:100%; }
+/* Sketch controls: neutral tracks and white handles. */
+.rg-sb-inspector-pane input[type=range], .rg-ed-sidebar input[type=range] { appearance:none !important; -webkit-appearance:none !important; height:20px !important; border:0 !important; border-radius:999px !important; background:#292730 !important; box-shadow:none !important; accent-color:#fff; }
+.rg-sb-inspector-pane input[type=range]::-webkit-slider-runnable-track, .rg-ed-sidebar input[type=range]::-webkit-slider-runnable-track { height:20px; border:0; border-radius:999px; background:#292730; }
+.rg-sb-inspector-pane input[type=range]::-webkit-slider-thumb, .rg-ed-sidebar input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:17px; height:17px; margin-top:1.5px; border:0; border-radius:50%; background:#fff; box-shadow:none; }
+.rg-sb-inspector-pane input[type=range]::-moz-range-track, .rg-ed-sidebar input[type=range]::-moz-range-track { height:20px; border:0; border-radius:999px; background:#292730; }
+.rg-sb-inspector-pane input[type=range]::-moz-range-thumb, .rg-ed-sidebar input[type=range]::-moz-range-thumb { width:17px; height:17px; border:0; border-radius:50%; background:#fff; }
+.rg-layer-add summary { display:flex; align-items:center; gap:5px; min-height:30px; box-sizing:border-box; padding:5px 9px; background:#222129; }
+.rg-layer-add summary::after { content:none; }
+.rg-layer-add summary svg { width:13px; height:13px; fill:none; stroke:currentColor; stroke-width:1.8; }
+.rg-layer-row { position:relative; overflow:visible !important; }
+.rg-layer-kind { display:grid; place-items:center; width:28px; height:28px; border-radius:6px; background:#292730; color:#bba1d4; flex:none; }
+.rg-layer-kind svg { width:14px; height:14px; }
+.rg-layer-options { position:relative; }
+.rg-layer-options summary { list-style:none; cursor:pointer; padding:5px; color:#aaa5b2; }
+.rg-layer-options summary::-webkit-details-marker { display:none; }
+.rg-layer-options-menu { position:absolute; right:0; top:100%; z-index:20; display:flex; gap:3px; padding:6px; border:1px solid #4a4058; border-radius:7px; background:#222129; box-shadow:0 10px 24px #0008; }
+.rg-layer-row.active > div:first-child { padding-bottom:10px; border-bottom:1px solid #36313f; }

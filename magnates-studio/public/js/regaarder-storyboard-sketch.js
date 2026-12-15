@@ -758,7 +758,7 @@
       <div class="rg-side-box rg-inspector-section">
         <div style="display:flex; justify-content:space-between; align-items:center;">
           <strong style="font-size:12px;">Layers</strong>
-          <details class="rg-layer-add"><summary>+ Add layer</summary><div class="rg-layer-add-menu">
+          <details class="rg-layer-add"><summary><span aria-hidden="true">+</span> Add layer <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><div class="rg-layer-add-menu">
             <button type="button" class="rg-sb-btn" id="rg-add-sketch-layer" style="padding:4px 7px;font-size:11px;">+ Sketch</button>
             <button type="button" class="rg-sb-btn" id="rg-add-img-layer" style="padding:4px 7px;font-size:11px;">+ Image</button>
             <button type="button" class="rg-sb-btn" id="rg-use-tpl-layer" style="padding:4px 7px;font-size:11px;" title="Insert Saved Sketch Template">+ Tpl</button>
@@ -1293,12 +1293,15 @@
       list.innerHTML = fr.layers.slice().reverse().map((ly) => `
         <div class="rg-layer-row ${ly.id === activeLayerId ? 'active' : ''}" data-ly="${ly.id}">
           <div style="display:flex; align-items:center; justify-content:space-between; gap:5px;">
-            <button type="button" class="rg-sb-btn" data-vis="${ly.id}" style="padding:3px 6px;" title="Show/Hide">${ly.visible ? ICONS.eyeOn : ICONS.eyeOff}</button>
+            <span class="rg-layer-kind" aria-hidden="true">${ICONS.brush}</span>
             <span style="font-size:12px; font-weight:600; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ly.name)}</span>
+            <button type="button" class="rg-sb-btn" data-vis="${ly.id}" style="padding:3px 6px;" title="Show/Hide" aria-label="Toggle layer visibility">${ly.visible ? ICONS.eyeOn : ICONS.eyeOff}</button>
+            <details class="rg-layer-options"><summary aria-label="Layer options">⋯</summary><div class="rg-layer-options-menu">
             <button type="button" class="rg-sb-btn ${ly.isReference ? 'active' : ''}" data-ref="${ly.id}" style="padding:2px 5px;font-size:10px;" title="Reference (Trace Only — excluded from final)">Ref</button>
             <button type="button" class="rg-sb-btn" data-up="${ly.id}" style="padding:2px 5px;" title="Move Up">↑</button>
             <button type="button" class="rg-sb-btn" data-dn="${ly.id}" style="padding:2px 5px;" title="Move Down">↓</button>
             <button type="button" class="rg-sb-btn" data-rm="${ly.id}" style="padding:2px 5px;color:#fca5a5;" title="Delete">×</button>
+            </div></details>
           </div>
           <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--rg-text-secondary);">
             <span style="width:38px;">Scale</span>
@@ -1320,7 +1323,7 @@
       list.querySelectorAll('[data-ly]').forEach((row) => {
         const lyId = row.getAttribute('data-ly');
         row.onclick = (e) => {
-          if (e.target.closest('button') || e.target.tagName === 'INPUT') return;
+          if (e.target.closest('button, details') || e.target.tagName === 'INPUT') return;
           commitBufferToActiveLayer(); activeLayerId = lyId;
           loadActiveLayerToBuffer(); renderLayersPanel();
         };
