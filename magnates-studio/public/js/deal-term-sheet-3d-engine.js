@@ -1823,36 +1823,35 @@
     const TRASH_ICON = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>';
     const expandedTermIdx = typeof window._tsExpandedTermIdx === 'number' ? window._tsExpandedTermIdx : 0;
     const terms = sec('Key terms <span style="font-size:11.5px;font-weight:500;color:#AEABB8;margin-left:4px;">' + d.dealTerms.length + ' terms</span>', LIST_ICON,
-      field('ts-terms-heading', 'Section heading', d.termsHeading) +
-      '<div id="ts-terms-list" style="display:flex;flex-direction:column;gap:0;">' + d.dealTerms.map(function (t, i) {
+      '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">Section heading</span><input type="text" id="ts-terms-heading" value="' + esc(d.termsHeading) + '" style="' + IN + 'border-radius:999px;padding:9px 14px;"/></div>' +
+      '<div id="ts-terms-list" style="display:flex;flex-direction:column;gap:0;margin-top:4px;">' + d.dealTerms.map(function (t, i) {
         const isOpen = expandedTermIdx === i;
         const col = t.color || '#FACC15';
         const hlOn = !!t.highlighted;
-        return '<details class="ts-term" data-i="' + i + '" ' + (isOpen ? 'open' : '') + ' style="border-top:1px solid rgba(255,255,255,0.06);padding:10px 0;' + (isOpen ? 'background:#16151D;border-radius:10px;padding:12px;margin:4px 0;border:1px solid rgba(255,255,255,0.06);' : '') + '">' +
+        return '<details class="ts-term" data-i="' + i + '" ' + (isOpen ? 'open' : '') + ' style="' + (isOpen ? 'background:#16151D;border-radius:12px;padding:16px;margin:6px 0 12px;border:1px solid rgba(255,255,255,0.06);' : 'border-top:1px solid rgba(255,255,255,0.06);padding:15px 4px;') + '">' +
           '<summary style="cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:10px;">' +
-          '<span style="display:flex;flex-direction:column;gap:2px;min-width:0;">' +
+          '<span style="display:flex;flex-direction:column;gap:4px;min-width:0;">' +
           '<span style="font-size:12.5px;font-weight:600;color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(String(t.label || '').replace(/:$/, '')) + '</span>' +
           '<span style="font-size:11.5px;color:#AEABB8;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(t.value) + '</span>' +
           '</span>' +
-          '<span style="display:flex;align-items:center;gap:8px;flex-shrink:0;">' +
+          '<span style="display:flex;align-items:center;gap:10px;flex-shrink:0;">' +
           '<span style="width:14px;height:14px;border-radius:4px;background:' + col + ';display:inline-block;"></span>' +
           '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="' + (hlOn ? '#B794F4' : '#6E6B7B') + '" stroke-width="1.8"><path d="m12 19 7-7 3 3-7 7-3-3z"/><path d="m18 13-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>' +
           CHEV_16 + '</span></summary>' +
-          '<div style="display:flex;flex-direction:column;gap:12px;margin-top:14px;">' +
-          '<div style="display:flex;flex-direction:column;gap:6px;"><span style="' + LB + '">Term label</span><input type="text" class="ts-t-label" value="' + esc(t.label) + '" style="' + IN + '"/></div>' +
-          '<div style="display:flex;flex-direction:column;gap:6px;"><span style="' + LB + '">Value</span><input type="text" class="ts-t-val" value="' + esc(t.value) + '" style="' + IN + '"/></div>' +
-          '<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:#AEABB8;cursor:pointer;"><span>Highlight</span><input type="checkbox" class="ts-t-hl ts-uni-switch" ' + (hlOn ? 'checked' : '') + '/></label>' +
+          '<div style="display:flex;flex-direction:column;gap:14px;margin-top:16px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.06);">' +
+          '<div style="display:flex;flex-direction:column;gap:6px;"><span style="' + LB + '">Term label</span><input type="text" class="ts-t-label" value="' + esc(t.label) + '" style="' + IN + 'border-radius:999px;padding:9px 14px;"/></div>' +
+          '<div style="display:flex;flex-direction:column;gap:6px;"><span style="' + LB + '">Value</span><input type="text" class="ts-t-val" value="' + esc(t.value) + '" style="' + IN + 'border-radius:999px;padding:9px 14px;"/></div>' +
+          '<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:#AEABB8;cursor:pointer;padding:2px 0;"><span>Highlight</span><input type="checkbox" class="ts-t-hl ts-uni-switch" ' + (hlOn ? 'checked' : '') + '/></label>' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;"><span style="' + LB + '">Highlight color</span>' +
           '<div style="display:flex;align-items:center;gap:6px;">' +
           HL_SWATCHES.map(function (sw) {
             const act = col.toLowerCase() === sw.toLowerCase();
             return '<button type="button" class="ts-t-swatch" data-col="' + sw + '" style="width:22px;height:22px;border-radius:6px;border:1.5px solid ' + (act ? '#FFFFFF' : 'transparent') + ';background:' + sw + ';cursor:pointer;display:flex;align-items:center;justify-content:center;color:#111116;font-size:11px;font-weight:800;">' + (act ? '\u2713' : '') + '</button>';
           }).join('') +
-          '<input type="color" class="ts-t-col" value="' + col + '" title="Custom color" style="width:22px;height:22px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;padding:0;"/>' +
           '</div></div>' +
-          (d.dealTerms.length > 1 ? '<button type="button" class="ts-t-del" style="background:none;border:none;color:#F87171;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 0;">' + TRASH_ICON + '<span>Remove term</span></button>' : '') +
+          (d.dealTerms.length > 1 ? '<button type="button" class="ts-t-del" style="background:none;border:none;color:#E8799B;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:flex-end;gap:6px;padding:4px 0;width:100%;">' + TRASH_ICON + '<span>Remove term</span></button>' : '') +
           '</div></details>';
-      }).join('') + '</div><button type="button" id="ts-term-add" style="' + BTN + 'width:100%;">+ Add term</button>');
+      }).join('') + '</div><button type="button" id="ts-term-add" style="' + BTN + 'width:100%;height:38px;border-radius:999px;margin-top:6px;">+ Add term</button>');
 
     // ---- phrase highlights (empty state + visual Marker / Underline / Redact cards)
     const hlBody = d.highlights.length === 0

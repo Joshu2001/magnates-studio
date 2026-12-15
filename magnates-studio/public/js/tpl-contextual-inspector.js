@@ -5001,10 +5001,12 @@
     const hsv = rgbToHsv(rgb.r, rgb.g, rgb.b);
     const hueHex = hsvToHex(hsv.h, 1, 1);
     return `
-      <div class="rg-cp-wrap" data-cp-key="${key}" data-h="${hsv.h.toFixed(1)}" data-s="${hsv.s.toFixed(3)}" data-v="${hsv.v.toFixed(3)}">
-        <button type="button" class="rg-cp-trigger">
-          <span class="rg-cp-dot" style="background:${col};"></span>
-          <span class="rg-cp-label">${label}</span>
+      <div class="rg-cp-wrap" data-cp-key="${key}" data-h="${hsv.h.toFixed(1)}" data-s="${hsv.s.toFixed(3)}" data-v="${hsv.v.toFixed(3)}" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;">
+        <span class="rg-cp-label" style="font-size:12px;font-weight:500;color:#AEABB8;">${label}</span>
+        <button type="button" class="rg-cp-trigger" style="display:inline-flex;align-items:center;gap:8px;height:34px;padding:0 10px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;color:#EDEBF2;font-size:12px;font-weight:500;cursor:pointer;">
+          <span class="rg-cp-dot" style="width:16px;height:16px;border-radius:4px;background:${col};flex-shrink:0;display:inline-block;"></span>
+          <span class="rg-cp-hex-txt" style="font-variant-numeric:tabular-nums;">${col.toUpperCase()}</span>
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
         <div class="rg-cp-panel">
           <div class="rg-cp-sv" style="background:${hueHex};">
@@ -5039,6 +5041,7 @@
       const dot = wrap.querySelector('.rg-cp-dot');
       const fDot = wrap.querySelector('.rg-cp-footer-dot');
       const hexTag = wrap.querySelector('.rg-cp-hex-tag');
+      const hexTxt = wrap.querySelector('.rg-cp-hex-txt');
       const hexInp = wrap.querySelector('.rg-cp-hex-inp');
       const eyeBtn = wrap.querySelector('.rg-cp-eye');
 
@@ -5046,6 +5049,7 @@
         if (dot) dot.style.background = hex;
         if (fDot) fDot.style.background = hex;
         if (hexTag) hexTag.textContent = hex;
+        if (hexTxt) hexTxt.textContent = hex.toUpperCase();
         if (hexInp && document.activeElement !== hexInp) hexInp.value = hex;
         if (onPick) onPick(key, hex);
       };
