@@ -1506,34 +1506,38 @@
       #modal-top-template-customizer .rg-custom-layer-inspector input[type="range"].ts-uni-slider,
       .rg-custom-layer-inspector input[type="range"].ts-uni-slider {
         -webkit-appearance: none !important; appearance: none !important;
-        width: 100% !important; height: 4px !important; min-height: 4px !important;
+        width: 100% !important; height: 18px !important; min-height: 18px !important;
         border-radius: 999px !important; outline: none !important; cursor: pointer !important;
-        padding: 0 !important; margin: 4px 0 !important; border: none !important;
-        background: linear-gradient(90deg, #9863E5 var(--ts-pct, 50%), #262430 var(--ts-pct, 50%)) !important;
+        padding: 0 2px !important; margin: 2px 0 !important; border: none !important;
+        background: #1C1B23 !important;
+      }
+      #modal-top-template-customizer .rg-custom-layer-inspector input[type="range"].ts-uni-slider::-webkit-slider-runnable-track,
+      .rg-custom-layer-inspector input[type="range"].ts-uni-slider::-webkit-slider-runnable-track {
+        height: 18px !important; background: transparent !important; border: none !important; border-radius: 999px !important;
       }
       #modal-top-template-customizer .rg-custom-layer-inspector input[type="range"].ts-uni-slider::-webkit-slider-thumb,
       .rg-custom-layer-inspector input[type="range"].ts-uni-slider::-webkit-slider-thumb {
         -webkit-appearance: none !important; appearance: none !important;
-        width: 12px !important; height: 12px !important; border-radius: 50% !important;
-        background: #E1CEFF !important; border: 2px solid #9863E5 !important; cursor: pointer !important;
-        box-shadow: 0 0 0 2px rgba(17,17,22,0.8) !important; margin-top: -4px !important;
+        width: 14px !important; height: 14px !important; border-radius: 50% !important;
+        background: #FFFFFF !important; border: none !important; cursor: pointer !important;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.45) !important; margin-top: 2px !important;
       }
       #modal-top-template-customizer .rg-custom-layer-inspector input[type="range"].ts-uni-slider::-moz-range-thumb,
       .rg-custom-layer-inspector input[type="range"].ts-uni-slider::-moz-range-thumb {
-        width: 12px !important; height: 12px !important; border-radius: 50% !important;
-        background: #E1CEFF !important; border: 2px solid #9863E5 !important; cursor: pointer !important;
+        width: 14px !important; height: 14px !important; border-radius: 50% !important;
+        background: #FFFFFF !important; border: none !important; cursor: pointer !important;
       }
       #modal-top-template-customizer .rg-custom-layer-inspector input.ts-uni-num,
       .rg-custom-layer-inspector input.ts-uni-num {
-        width: 56px !important; min-width: 56px !important; max-width: 56px !important;
+        width: 54px !important; min-width: 54px !important; max-width: 54px !important;
         height: 26px !important; min-height: 26px !important;
-        background: #1C1B23 !important; border: 1px solid #36333F !important;
+        background: #1C1B23 !important; border: none !important;
         border-radius: 6px !important; color: #EDEBF2 !important; font-size: 11.5px !important;
         font-weight: 500 !important; text-align: center !important; outline: none !important;
-        padding: 0 6px !important; box-sizing: border-box !important; flex: 0 0 56px !important;
+        padding: 0 6px !important; box-sizing: border-box !important; flex: 0 0 54px !important;
       }
       #modal-top-template-customizer .rg-custom-layer-inspector input.ts-uni-num:focus,
-      .rg-custom-layer-inspector input.ts-uni-num:focus { border-color: #9863E5 !important; }
+      .rg-custom-layer-inspector input.ts-uni-num:focus { background: #262430 !important; }
       #modal-top-template-customizer .rg-custom-layer-inspector input[type="checkbox"].ts-uni-switch,
       .rg-custom-layer-inspector input[type="checkbox"].ts-uni-switch {
         position: relative !important; width: 34px !important; min-width: 34px !important;
@@ -1637,13 +1641,14 @@
     const color = function (id, label, val) { return '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">' + label + '</span><input type="color" id="' + id + '" value="' + val + '" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"/></div>'; };
 
     // ---- camera (visual presets + orientation + paper geometry)
+    const AXES = '<line x1="6" y1="43" x2="58" y2="43" stroke="rgba(255,255,255,0.08)" stroke-width="1"/><line x1="32" y1="4" x2="32" y2="47" stroke="rgba(255,255,255,0.06)" stroke-width="1"/>';
     const camPresets = [
-      ['Cinematic', 29, -13, 4, '<polygon points="15,10 49,14 54,44 10,40" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="20" y1="20" x2="42" y2="22" stroke="currentColor" stroke-width="1.3"/><line x1="20" y1="27" x2="36" y2="29" stroke="currentColor" stroke-width="1.3"/>'],
-      ['Face camera', 58, 0, 0, '<rect x="17" y="9" width="30" height="36" rx="2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="23" y1="19" x2="41" y2="19" stroke="currentColor" stroke-width="1.3"/><line x1="23" y1="26" x2="36" y2="26" stroke="currentColor" stroke-width="1.3"/>'],
-      ['Flat lay', 0, 0, 0, '<rect x="11" y="14" width="42" height="26" rx="2" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="18" y1="23" x2="46" y2="23" stroke="currentColor" stroke-width="1.3"/><line x1="18" y1="29" x2="38" y2="29" stroke="currentColor" stroke-width="1.3"/>'],
-      ['Dramatic low', 72, 28, -8, '<polygon points="20,14 44,14 54,41 10,41" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="23" y1="23" x2="41" y2="23" stroke="currentColor" stroke-width="1.3"/><line x1="21" y1="30" x2="43" y2="30" stroke="currentColor" stroke-width="1.3"/>'],
-      ['Dutch tilt', 35, -20, -16, '<polygon points="22,8 50,18 40,46 12,36" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="24" y1="18" x2="42" y2="25" stroke="currentColor" stroke-width="1.3"/><line x1="21" y1="25" x2="35" y2="30" stroke="currentColor" stroke-width="1.3"/>'],
-      ['Iso left', 45, -32, 0, '<polygon points="10,16 36,10 54,36 28,44" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="1.6"/><line x1="19" y1="22" x2="37" y2="18" stroke="currentColor" stroke-width="1.3"/><line x1="23" y1="29" x2="39" y2="25" stroke="currentColor" stroke-width="1.3"/>']
+      ['Cinematic', 29, -13, 4, AXES + '<polygon points="15,10 49,14 54,42 10,38" fill="currentColor" fill-opacity="0.55" stroke="currentColor" stroke-width="1.6"/><line x1="20" y1="20" x2="42" y2="22" stroke="#E1CEFF" stroke-opacity="0.65" stroke-width="1.2"/><line x1="20" y1="27" x2="36" y2="29" stroke="#E1CEFF" stroke-opacity="0.5" stroke-width="1.2"/>'],
+      ['Face camera', 58, 0, 0, AXES + '<rect x="17" y="9" width="30" height="34" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="23" y1="19" x2="41" y2="19" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.2"/><line x1="23" y1="26" x2="36" y2="26" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.2"/>'],
+      ['Flat lay', 0, 0, 0, AXES + '<rect x="11" y="14" width="42" height="24" rx="2" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="18" y1="22" x2="46" y2="22" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.2"/><line x1="18" y1="28" x2="38" y2="28" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.2"/>'],
+      ['Dramatic low', 72, 28, -8, AXES + '<polygon points="20,14 44,14 54,40 10,40" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="23" y1="23" x2="41" y2="23" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.2"/><line x1="21" y1="29" x2="43" y2="29" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.2"/>'],
+      ['Dutch tilt', 35, -20, -16, AXES + '<polygon points="22,8 50,18 40,44 12,34" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="24" y1="18" x2="42" y2="25" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.2"/><line x1="21" y1="25" x2="35" y2="30" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.2"/>'],
+      ['Iso left', 45, -32, 0, AXES + '<polygon points="10,16 36,10 54,35 28,42" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="1.6"/><line x1="19" y1="22" x2="37" y2="18" stroke="currentColor" stroke-opacity="0.7" stroke-width="1.2"/><line x1="23" y1="28" x2="39" y2="24" stroke="currentColor" stroke-opacity="0.55" stroke-width="1.2"/>']
     ];
     const CUBE_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>';
     const camera = is3D ? sec('3D Camera & Paper', CUBE_ICON,
@@ -1651,8 +1656,8 @@
       '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
       camPresets.map(function (p) {
         const active = Math.abs(Number(d.cameraPitch) - p[1]) < 1 && Math.abs(Number(d.cameraYaw) - p[2]) < 1 && Math.abs(Number(d.cameraRoll) - p[3]) < 1;
-        return '<button type="button" class="ts-cam-preset" data-p="' + p[1] + '" data-y="' + p[2] + '" data-r="' + p[3] + '" style="padding:10px 6px;border-radius:8px;border:1px solid ' + (active ? '#9863E5' : '#36333F') + ';background:' + (active ? '#35234E' : '#1C1B23') + ';color:' + (active ? '#E1CEFF' : '#AEABB8') + ';cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">' +
-          '<svg width="64" height="52" viewBox="0 0 64 52" fill="none" style="color:' + (active ? '#9863E5' : '#7C788A') + ';">' + p[4] + '</svg>' +
+        return '<button type="button" class="ts-cam-preset" data-p="' + p[1] + '" data-y="' + p[2] + '" data-r="' + p[3] + '" style="padding:10px 6px;border-radius:8px;border:1px solid ' + (active ? '#9863E5' : '#2C2A36') + ';background:' + (active ? '#281C3D' : '#1C1B23') + ';color:' + (active ? '#EDEBF2' : '#AEABB8') + ';cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;">' +
+          '<svg width="64" height="52" viewBox="0 0 64 52" fill="none" style="color:' + (active ? '#A779F2' : '#7C788A') + ';">' + p[4] + '</svg>' +
           '<span style="font-size:11px;font-weight:500;">' + p[0] + '</span></button>';
       }).join('') + '</div></div>' +
       '<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:18px;margin-top:6px;display:flex;flex-direction:column;gap:14px;">' +
