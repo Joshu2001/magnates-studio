@@ -392,6 +392,8 @@
           stageContainer.appendChild(sbHost);
         }
         sbHost.style.display = 'flex';
+        studioBody?.classList.add('is-sketch-workspace');
+        document.getElementById('rg-stage-backdrop-toolbar')?.remove();
         if (window.RegaarderStoryboardSketch && typeof window.RegaarderStoryboardSketch.openInline === 'function') {
           const topbarHostEl = studioBody?.querySelector('#tpl-modal-stage-toolbar') || stageContainer.previousElementSibling;
           const sidebarHostEl = studioBody?.querySelector('.rg-inspector-shell');
@@ -407,6 +409,7 @@
           window.RegaarderStoryboardSketch.closeInline();
         }
         if (sbHost) sbHost.style.display = 'none';
+        studioBody?.classList.remove('is-sketch-workspace');
         if (window.RegaarderAIDirector?.isOpen?.()) {
           setActiveRail('ai');
         } else {

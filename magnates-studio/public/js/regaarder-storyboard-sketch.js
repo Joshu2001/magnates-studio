@@ -714,7 +714,7 @@
     const overviewSvg = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`;
     const topbarInnerHtml = `
       <div class="rg-sb-brand">
-        <input type="text" class="rg-sb-scene-title-input" id="rg-sb-scene-title" value="${escapeHtml(scene.title)}" title="Click to rename scene" aria-label="Scene title" />
+        <span class="rg-sketch-label">Sketch</span><input type="text" class="rg-sb-scene-title-input" id="rg-sb-scene-title" value="${escapeHtml(scene.title)}" title="Click to rename scene" aria-label="Scene title" />
         <span class="rg-sb-pill" style="white-space:nowrap;">${scene.aspectRatio || state.aspectRatio}</span>
         <span id="rg-coord-readout" style="font-size:11px; color:var(--rg-text-muted); font-family:monospace; white-space:nowrap;">0, 0</span>
       </div>
@@ -751,9 +751,9 @@
           <input type="range" id="rg-ed-size" min="1" max="40" value="${brushSize}" style="flex:1;" />
           <input type="number" id="rg-ed-size-num" min="1" max="40" value="${brushSize}" class="rg-hex-input" style="width:46px; flex:none; text-align:center;" />
         </div>
-        <div class="rg-style-pills">
+        <div class="rg-brush-label">Stroke style</div><div class="rg-style-pills">
           ${['solid', 'dashed', 'dotted', 'straight'].map((st) => `<button type="button" class="rg-style-pill ${strokeStyle === st ? 'active' : ''}" data-stroke-style="${st}"><svg class="rg-stroke-preview ${st}" viewBox="0 0 60 20" aria-hidden="true"><path d="${st === 'straight' ? 'M5 10H55' : 'M5 15 C15 1 24 2 32 10 S47 19 55 5'}"/></svg>${st[0].toUpperCase() + st.slice(1)}</button>`).join('')}
-        </div>
+        </div><svg class="rg-brush-live-preview" viewBox="0 0 100 30" aria-label="Stroke preview"><path d="M5 23 C25 2 37 4 52 15 S80 29 95 7"/></svg>
       </div>
       <div class="rg-side-box rg-inspector-section">
         <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -1389,7 +1389,7 @@
     function renderFramesStrip() {
       const list = q('#rg-frame-list');
       list.innerHTML = scene.frames.map((fr, idx) => `
-        <div class="rg-frame-chip ${idx === scene.activeFrameIdx ? 'active' : ''}" data-fidx="${idx}"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 18C12 2 20 5 24 12s9 7 12-2"/></svg><span>${String(idx + 1).padStart(2, '0')}</span></div>
+        <div class="rg-frame-chip ${idx === scene.activeFrameIdx ? 'active' : ''}" data-fidx="${idx}">${fr.layers.filter(ly => ly.visible && ly.dataUrl).map(ly => `<img src="${escapeHtml(ly.dataUrl)}" alt="" style="opacity:${typeof ly.opacity === 'number' ? ly.opacity : 1}">`).join('')}<span>${String(idx + 1).padStart(2, '0')}</span></div>
       `).join('');
       list.querySelectorAll('[data-fidx]').forEach((chip) => {
         chip.onclick = () => {
@@ -1512,7 +1512,7 @@
       brushSize = Math.max(1, Math.min(40, parseInt(val, 10) || 6));
       q('#rg-ed-size').value = brushSize;
       q('#rg-ed-size-num').value = brushSize;
-      q('#rg-size-readout').textContent = brushSize + 'px';
+      q('#rg-size-readout').textContent = brushSize + 'px'; const preview = q('.rg-brush-live-preview path'); if (preview) preview.style.strokeWidth = Math.max(0.5, brushSize / 3) + 'px';
     };
     q('#rg-ed-size').oninput = (e) => syncBrushSize(e.target.value);
     q('#rg-ed-size-num').oninput = (e) => syncBrushSize(e.target.value);
@@ -1521,7 +1521,7 @@
       btn.onclick = () => {
         strokeStyle = btn.getAttribute('data-stroke-style');
         qAll('[data-stroke-style]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
+        btn.classList.add('active'); const preview = q('.rg-brush-live-preview path'); if (preview) { preview.style.strokeDasharray = strokeStyle === 'dashed' ? '5 3' : strokeStyle === 'dotted' ? '1 3' : 'none'; preview.setAttribute('d', strokeStyle === 'straight' ? 'M5 15H95' : 'M5 23 C25 2 37 4 52 15 S80 29 95 7'); }
       };
     });
 
