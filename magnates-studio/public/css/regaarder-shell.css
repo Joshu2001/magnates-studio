@@ -4458,8 +4458,8 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 }
 
 /* Support launcher and panel */
-.rm-floating-help .rm-help-fab { box-sizing:border-box; width:40px; height:40px; gap:8px; overflow:hidden; padding:0 12px; background:#1c1b23; border:1px solid #403b49; box-shadow:none; color:#d9cee5; transition:width 160ms ease; }
-.rm-floating-help .rm-help-fab:hover, .rm-floating-help .rm-help-fab:focus-visible, .rm-floating-help[open] .rm-help-fab { width:156px; transform:none; box-shadow:none; }
+.rm-floating-help .rm-help-fab { box-sizing:border-box; width:48px; height:48px; gap:8px; overflow:hidden; padding:0 12px; background:#1c1b23; border:1px solid #403b49; box-shadow:none; color:#d9cee5; transition:width 160ms ease; }
+.rm-floating-help .rm-help-fab:hover, .rm-floating-help .rm-help-fab:focus-visible, .rm-floating-help[open] .rm-help-fab { width:164px; transform:none; box-shadow:none; }
 .rm-floating-help .rm-help-fab > span:nth-child(2) { display:block; width:0; overflow:hidden; opacity:0; white-space:nowrap; font-size:12px; }
 .rm-floating-help .rm-help-fab:hover > span:nth-child(2), .rm-floating-help .rm-help-fab:focus-visible > span:nth-child(2), .rm-floating-help[open] .rm-help-fab > span:nth-child(2) { width:auto; opacity:1; }
 .rm-floating-help .rm-help-trace { display:none; }
@@ -4474,7 +4474,7 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 .rm-support-submit { margin-top:8px; background:#7947bf !important; box-shadow:none !important; border:0; }
 .rm-support-form:has(.rm-support-submit) { padding-bottom:2px; }
 @media (max-width:420px) { .rm-floating-help { right:12px; bottom:12px; } .rm-support-row { grid-template-columns:1fr; } }
-.rm-help-fab .rm-help-icon { width:17px; height:17px; flex:0 0 17px; fill:none; stroke:#c5b0df; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+.rm-help-fab .rm-help-icon { width:21px; height:21px; flex:0 0 21px; fill:none; stroke:#c5b0df; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 #home-templates-grid[data-hydration="pending"] .rm-gallery-skeleton { min-width:0; height:360px; overflow:hidden; border-radius:12px; background:#151620; }
 .rm-gallery-skeleton > div { width:100%; aspect-ratio:1.92; background:#22212b; }
 .rm-gallery-skeleton > span { display:block; height:7px; margin:16px 16px 0; border-radius:8px; background:#2b2934; }
