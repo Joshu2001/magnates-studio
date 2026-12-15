@@ -309,7 +309,7 @@
           <span>Invite</span>
         </button>
         <button type="button" class="rg-btn-secondary" data-action="turn-into-template">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1.5"/><rect x="3" y="11" width="6" height="9" rx="1.5"/><rect x="11" y="11" width="10" height="9" rx="1.5"/></svg>
           <span>Turn into template</span>
         </button>
         <button type="button" class="rg-btn-secondary" data-action="export-direct" title="Commit sequence and open Export">
@@ -3195,7 +3195,7 @@
     if (!storyboard) return;
     workspace.classList.add('rg-template-layout');
     const storageKey = 'regaarder-template-layout-v1';
-    const defaults = {inspector: 388, storyboard: 80};
+    const defaults = {inspector: 388, storyboard: 110};
     let preferences = {...defaults};
     try { Object.assign(preferences, JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch {}
     const update = () => dividers.forEach(divider => divider.update());
@@ -3250,7 +3250,7 @@
     const dividers = [
       divider('inspector', 'vertical', inspector, 280, () => Math.max(280, Math.min(560, workspace.clientWidth * .48)),
         () => inspector.getBoundingClientRect().width),
-      divider('storyboard', 'horizontal', storyboard, 64, () => Math.max(64, Math.min(220, preview.clientHeight * .45)),
+      divider('storyboard', 'horizontal', storyboard, 104, () => Math.max(104, Math.min(220, preview.clientHeight * .45)),
         () => storyboard.getBoundingClientRect().height)
     ];
     const toggle = document.createElement('button');
@@ -3272,6 +3272,41 @@
     });
     workspace.append(toggle);
     syncInspector();
+
+    const storyboardToggle = storyboard.querySelector('#rg-storyboard-toggle');
+    const syncStoryboard = () => {
+      const collapsed = preferences.storyboardCollapsed === true;
+      workspace.classList.toggle('is-storyboard-collapsed', collapsed);
+      storyboardToggle.setAttribute('aria-expanded', String(!collapsed));
+    };
+    storyboardToggle.addEventListener('click', () => {
+      preferences.storyboardCollapsed = !preferences.storyboardCollapsed;
+      syncStoryboard();
+      save();
+    });
+    syncStoryboard();
+
+    const canvasBox = preview.querySelector('#tpl-modal-preview-canvas-box');
+    const modal = preview.closest('#modal-top-template-customizer');
+    canvasBox.addEventListener('pointerdown', event => {
+      if (event.pointerType === 'touch') canvasBox.setAttribute('data-stage-touch', '');
+    }, true);
+    canvasBox.addEventListener('pointermove', event => {
+      if (event.pointerType !== 'touch' && canvasBox.hasAttribute('data-stage-touch')) {
+        canvasBox.removeAttribute('data-stage-touch');
+        canvasBox.removeAttribute('data-stage-controls-open');
+      }
+    }, true);
+    modal.addEventListener('pointerup', event => {
+      if (event.pointerType !== 'touch') return;
+      if (!canvasBox.contains(event.target)) canvasBox.removeAttribute('data-stage-controls-open');
+      else if (modal.classList.contains('is-3d-stage') && !event.target.closest('#tpl-modal-stage-toolbar')) {
+        canvasBox.toggleAttribute('data-stage-controls-open');
+      }
+    });
+    modal.addEventListener('keydown', event => {
+      if (event.key === 'Escape') canvasBox.removeAttribute('data-stage-controls-open');
+    });
 
     update();
     const observer = new ResizeObserver(() => { if (workspace.clientWidth) update(); });

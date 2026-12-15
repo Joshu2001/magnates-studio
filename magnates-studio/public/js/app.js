@@ -48426,17 +48426,23 @@ function populateModalScenesStoryboard() {
     projectScenes[0].duration = topCustomizerState.duration || 6;
   }
 
+  const summary = document.getElementById('rg-storyboard-summary');
+  const totalDuration = projectScenes.reduce((total, scene) => total + (Number(scene.duration) || 6), 0);
+  if (summary) summary.textContent = `${projectScenes.length} ${projectScenes.length === 1 ? 'scene' : 'scenes'} · ${Number(totalDuration.toFixed(2))}s`;
+  container.toggleAttribute('data-single-scene', projectScenes.length === 1);
+
+  const sceneTitles = [];
   let html = projectScenes.map((sc, idx) => {
     const isActive = (idx === activeStoryboardSceneIndex);
     const sceneTpl = EFFECT_TEMPLATES_DATA.find(t => t.id === sc.tplId);
-    const thumbImg = sc.thumb || sceneTpl?.defaultImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400';
+    const thumbImg = (sc.tplId === 'deal-term-sheet' ? sceneTpl?.defaultImage : sc.thumb) || sceneTpl?.defaultImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400';
     const roleColors = {
       intro: { border: 'rgba(56, 189, 248, 0.55)', bg: 'rgba(14, 165, 233, 0.16)', text: '#38bdf8' },
       body: { border: 'rgba(168, 85, 247, 0.55)', bg: 'rgba(139, 92, 246, 0.18)', text: '#c084fc' },
       outro: { border: 'rgba(52, 211, 153, 0.55)', bg: 'rgba(16, 185, 129, 0.16)', text: '#34d399' }
     };
     const rc = sc.sectionRole ? roleColors[sc.sectionRole] : null;
-    const roleTag = sc.sectionRole ? `<span style="font-size:8.5px;font-weight:800;letter-spacing:0.05em;color:${rc.text};background:${rc.bg};border:1px solid ${rc.border};border-radius:4px;padding:1px 5px;margin-right:4px;">${String(sc.sectionRole).toUpperCase()}</span>` : '';
+    const roleTag = rc ? `<span style="font-size:8.5px;font-weight:800;letter-spacing:0.05em;color:${rc.text};background:${rc.bg};border:1px solid ${rc.border};border-radius:4px;padding:1px 5px;margin-right:4px;">${String(sc.sectionRole).toUpperCase()}</span>` : '';
     const trActive = Boolean(sc.transitionOut && sc.transitionOut !== 'none');
     const trLabel = getStoryboardTransitions().find(item => item.id === sc.transitionOut)?.name;
     const trConnector = (idx < projectScenes.length - 1)
@@ -48447,16 +48453,21 @@ function populateModalScenesStoryboard() {
         </button>`
       : '';
 
+    const customTitle = (sc.title || '').replace(/^Scene \d+(?:\s*:\s*|$)/i, '').trim();
+    const sceneTitle = customTitle || sceneTpl?.title || 'Untitled scene';
+    sceneTitles.push(sceneTitle);
+    const sceneNumber = String(idx + 1).padStart(2, '0');
+    const duration = Number(sc.duration) || 6;
     return `
-      <div class="rg-sb-scene" onclick="modalSelectStoryboardScene(${idx})" style="flex: 0 0 176px; height: 54px; min-height: 54px; background: ${isActive ? 'rgba(139, 92, 246, 0.12)' : '#08090e'}; border: 1px solid ${isActive ? 'rgba(139, 92, 246, 0.45)' : (rc ? rc.border : 'rgba(255, 255, 255, 0.05)')}; box-shadow: ${isActive ? '0 0 12px rgba(139, 92, 246, 0.15)' : 'none'}; border-radius: 8px; padding: 6px 10px; display: flex; gap: 8px; align-items: center; position: relative; cursor: pointer; transition: all 0.2s;" title="Scene ${idx + 1}">
-        <div style="width: 20px; height: 20px; border-radius: 50%; background: ${isActive ? '#8b5cf6' : 'rgba(255,255,255,0.08)'}; color: #fff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
-          ${idx + 1}
-        </div>
-        <img src="${thumbImg}" alt="Scene" onerror="this.src='https://images.unsplash.com/photo-1579783900882-c0d3dad7b119?w=400';" style="width: 38px; height: 38px; border-radius: 6px; object-fit: cover; border: 1px solid rgba(255,255,255,0.08); flex-shrink: 0;" />
-        <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 2px;">
-          <div style="font-size: 11px; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${roleTag}${sc.title || 'Scene ' + (idx + 1)}</div>
-          <div style="font-size: 10px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;">${sceneTpl ? (sceneTpl.title.split('(')[0].trim()) : 'Parallax'} · ${sc.duration || 6}s</div>
-        </div>
+      <div class="rg-sb-scene" data-active="${isActive}">
+        <button type="button" class="rg-sb-select" onclick="modalSelectStoryboardScene(${idx})" aria-pressed="${isActive}">
+          <img src="${thumbImg}" alt="" />
+          <span class="rg-sb-details">
+            <span>Scene ${sceneNumber}</span>
+            <strong>${roleTag}<span class="rg-sb-title"></span></strong>
+            <span>${duration.toFixed(1)}s</span>
+          </span>
+        </button>
         ${projectScenes.length > 1 ? `
           <button type="button" class="rg-sb-remove" onclick="event.stopPropagation(); modalRemoveStoryboardScene(${idx})" aria-label="Remove scene ${idx+1}" title="Remove scene">×</button>
         ` : ''}
@@ -48467,11 +48478,12 @@ function populateModalScenesStoryboard() {
 
   html += `
     <button type="button" class="rm-editor-action rg-sb-add" onclick="modalAddNextSceneAction()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M12 9v6m-3-3h6"/></svg>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
       Add scene
     </button>`;
 
   container.innerHTML = html;
+  container.querySelectorAll('.rg-sb-title').forEach((label, index) => { label.textContent = sceneTitles[index]; });
 }
 
 function modalRemoveStoryboardScene(index) {

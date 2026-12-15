@@ -2037,14 +2037,14 @@
     const bindSel = function (id, key, num, rerender) { const e = $(id); if (e) e.addEventListener('change', function () { updateData({ [key]: num ? parseInt(e.value, 10) : e.value }, rerender); }); };
 
     const setMode = function (m3) {
-      updateData({ is3DMode: m3 });
-      if (typeof topCustomizerState !== 'undefined') { topCustomizerState.is3DMode = m3; topCustomizerState.paperPreviewMode = m3 ? '3d' : 'video'; }
-      const pVid = document.getElementById('btn-paper-rip-mode-video'), p3D = document.getElementById('btn-paper-rip-mode-3d');
-      if (pVid && p3D) {
-        pVid.style.background = !m3 ? 'rgba(168,85,247,.35)' : 'transparent'; pVid.style.color = !m3 ? '#fff' : '#94a3b8';
-        p3D.style.background = m3 ? 'rgba(168,85,247,.35)' : 'transparent'; p3D.style.color = m3 ? '#fff' : '#94a3b8';
+      const stageButton = document.getElementById(m3 ? 'btn-paper-rip-mode-3d' : 'btn-paper-rip-mode-video');
+      if (stageButton?.onclick) {
+        stageButton.click();
+        return;
       }
-      if (typeof window.applyModeLayout === 'function') window.applyModeLayout(m3);
+      updateData({ is3DMode: m3 });
+      window.syncUniversal3DStageMode?.(m3);
+      window.applyModeLayout?.(m3);
       if (typeof renderTopTemplatePreviewStage === 'function') renderTopTemplatePreviewStage();
       window.tplRenderContextualInspector(tplId);
     };
