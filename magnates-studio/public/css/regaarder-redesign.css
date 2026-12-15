@@ -6397,7 +6397,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 /* Layer adjustments use the neutral slider treatment in the Sketch inspector. */
-#modal-top-template-customizer #rg-layer-list input:is([data-scale], [data-opac]) {
+#modal-top-template-customizer :is(#rg-ed-size, #rg-layer-list input:is([data-scale], [data-opac])) {
   appearance: none !important;
   box-sizing: border-box;
   height: 22px !important;
@@ -6408,13 +6408,13 @@ body.rg-cutout-editor-active #stage-tf-box {
   background: #292730 !important;
 }
 
-#modal-top-template-customizer #rg-layer-list input:is([data-scale], [data-opac])::-webkit-slider-runnable-track {
+#modal-top-template-customizer :is(#rg-ed-size, #rg-layer-list input:is([data-scale], [data-opac]))::-webkit-slider-runnable-track {
   height: 22px !important;
   border-radius: 999px;
   background: #292730 !important;
 }
 
-#modal-top-template-customizer #rg-layer-list input:is([data-scale], [data-opac])::-webkit-slider-thumb {
+#modal-top-template-customizer :is(#rg-ed-size, #rg-layer-list input:is([data-scale], [data-opac]))::-webkit-slider-thumb {
   appearance: none !important;
   width: 18px !important;
   height: 18px !important;
@@ -6425,11 +6425,11 @@ body.rg-cutout-editor-active #stage-tf-box {
   box-shadow: none !important;
 }
 
-#modal-top-template-customizer #rg-layer-list input:is([data-scale], [data-opac])::-moz-range-progress {
+#modal-top-template-customizer :is(#rg-ed-size, #rg-layer-list input:is([data-scale], [data-opac]))::-moz-range-progress {
   background: transparent;
 }
 
-#modal-top-template-customizer #rg-layer-list input:is([data-scale], [data-opac]):focus-visible {
+#modal-top-template-customizer :is(#rg-ed-size, #rg-layer-list input:is([data-scale], [data-opac])):focus-visible {
   outline: 2px solid #9472bd;
   outline-offset: 2px;
 }
