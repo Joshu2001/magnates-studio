@@ -72,8 +72,8 @@
 .rg-global-topbar {
   height: 48px;
   min-height: 48px;
-  background: #0B0B11;
-  border-bottom: 1px solid var(--rg-border-subtle);
+  background: #0C0D11;
+  border-bottom: none;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -351,10 +351,10 @@
 }
 
 .rg-scene-toolbar {
-  height: 52px;
-  min-height: 52px;
-  background: #0E0E15;
-  border-bottom: 1px solid var(--rg-border-subtle);
+  height: 50px;
+  min-height: 50px;
+  background: #0C0D11;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
   display: flex;
   align-items: center;
   justify-content: space-between;
