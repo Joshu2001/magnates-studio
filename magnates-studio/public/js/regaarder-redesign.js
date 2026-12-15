@@ -3198,16 +3198,6 @@
     const defaults = {inspector: 388, storyboard: 110};
     let preferences = {...defaults};
     try { Object.assign(preferences, JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch {}
-    const layoutControls = document.createElement('div');
-    layoutControls.className = 'rg-template-layout-controls';
-    layoutControls.setAttribute('role', 'group');
-    layoutControls.setAttribute('aria-label', 'Workspace layout');
-    layoutControls.innerHTML = `
-      <label>Inspector width <input type="range" data-size="inspector"><output></output></label>
-      <label>Storyboard height <input type="range" data-size="storyboard"><output></output></label>
-      <label><input type="checkbox" aria-controls="${inspector.id}"> Show inspector</label>`;
-    storyboard.after(layoutControls);
-    const showInspector = layoutControls.querySelector('input[type="checkbox"]');
     const update = () => dividers.forEach(divider => divider.update());
     const save = () => {
       try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch {}
@@ -3222,11 +3212,6 @@
       handle.setAttribute('aria-orientation', orientation);
       handle.setAttribute('aria-controls', target.id);
       handle.setAttribute('aria-label', vertical ? 'Inspector width' : 'Storyboard height');
-      const slider = layoutControls.querySelector(`[data-size="${key}"]`);
-      const readout = slider.nextElementSibling;
-      slider.min = min;
-      slider.step = 1;
-      slider.setAttribute('aria-controls', target.id);
       const size = value => Math.min(max(), Math.max(min, Number.isFinite(value) ? value : defaults[key]));
       const update = () => {
         const value = Math.round(size(preferences[key]));
@@ -3234,17 +3219,8 @@
         handle.setAttribute('aria-valuemin', min);
         handle.setAttribute('aria-valuemax', Math.round(max()));
         handle.setAttribute('aria-valuenow', value);
-        slider.max = Math.round(max());
-        slider.value = value;
-        const available = vertical ? workspace.clientWidth : preview.clientHeight;
-        readout.value = available ? Math.round(value / available * 100) + '%' : '';
-        slider.setAttribute('aria-valuetext', value + ' pixels');
       };
       const set = value => { preferences[key] = size(value); update(); };
-      slider.addEventListener('input', () => {
-        set(slider.valueAsNumber);
-        save();
-      });
       let start;
       const position = event => vertical ? event.clientX : event.clientY;
       handle.addEventListener('pointerdown', event => {
@@ -3288,15 +3264,9 @@
       toggle.setAttribute('aria-label', collapsed ? 'Show inspector' : 'Hide inspector');
       toggle.title = toggle.getAttribute('aria-label');
       toggle.textContent = collapsed ? '‹' : '›';
-      showInspector.checked = !collapsed;
     };
     toggle.addEventListener('click', () => {
       preferences.inspectorCollapsed = preferences.inspectorCollapsed !== true;
-      syncInspector();
-      save();
-    });
-    showInspector.addEventListener('change', () => {
-      preferences.inspectorCollapsed = !showInspector.checked;
       syncInspector();
       save();
     });
@@ -3308,7 +3278,6 @@
       const collapsed = preferences.storyboardCollapsed === true;
       workspace.classList.toggle('is-storyboard-collapsed', collapsed);
       storyboardToggle.setAttribute('aria-expanded', String(!collapsed));
-      layoutControls.querySelector('[data-size="storyboard"]').disabled = collapsed;
     };
     storyboardToggle.addEventListener('click', () => {
       preferences.storyboardCollapsed = !preferences.storyboardCollapsed;
