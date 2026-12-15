@@ -38057,7 +38057,7 @@ window.syncUniversal3DStageMode = function (is3D) {
     }
     const lbl = btn.querySelector('#label-3d-mode, #magnates-bp-edit-mode-label, #magnates-bp-hud-preset');
     if (lbl) {
-      lbl.textContent = is3D ? 'Edit mode' : 'Enable editing';
+      lbl.textContent = is3D ? 'Edit mode' : 'Edit objects';
     }
   });
 };
@@ -38704,7 +38704,7 @@ function openTopTemplateCustomizer(tpl) {
       globalBtnToggle3D.setAttribute('aria-pressed', String(isEdit));
       globalBtnToggle3D.classList.toggle('active', isEdit);
       const lbl = document.getElementById('label-3d-mode');
-      if (lbl) lbl.textContent = isEdit ? 'Edit mode' : 'Enable editing';
+      if (lbl) lbl.textContent = isEdit ? 'Edit mode' : 'Edit objects';
     };
     window._syncGlobalEditModeBtn = syncGlobalEditBtn;
     syncGlobalEditBtn();
@@ -41529,7 +41529,8 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
   const timerBadge = document.getElementById('tpl-modal-timer-badge');
   if (timerBadge) {
-    timerBadge.textContent = `${seqTime.toFixed(1)}s / ${totalSeqDur.toFixed(1)}s \u00b7 Scene ${activeStoryboardSceneIndex + 1}`;
+    timerBadge.textContent = `${seqTime.toFixed(1)}s / ${totalSeqDur.toFixed(1)}s`;
+    timerBadge.title = `Scene ${activeStoryboardSceneIndex + 1}`;
   }
 
   // Update YouTube-Style Floating HUD Timecode & Scrubber

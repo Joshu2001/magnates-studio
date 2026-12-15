@@ -3190,6 +3190,102 @@
     }
   }
 
+  function mountTemplateLayoutDividers(workspace, preview, stage, inspector) {
+    const storyboard = preview.querySelector('#tpl-modal-storyboard-container');
+    if (!storyboard) return;
+    workspace.classList.add('rg-template-layout');
+    const storageKey = 'regaarder-template-layout-v1';
+    const defaults = {inspector: 388, storyboard: 80};
+    let preferences = {...defaults};
+    try { Object.assign(preferences, JSON.parse(localStorage.getItem(storageKey) || '{}')); } catch {}
+    const update = () => dividers.forEach(divider => divider.update());
+    const save = () => {
+      try { localStorage.setItem(storageKey, JSON.stringify(preferences)); } catch {}
+    };
+
+    function divider(key, orientation, target, min, max, measure) {
+      const vertical = orientation === 'vertical';
+      const handle = document.createElement('div');
+      handle.className = 'rg-template-divider rg-template-divider-' + orientation;
+      handle.tabIndex = 0;
+      handle.setAttribute('role', 'separator');
+      handle.setAttribute('aria-orientation', orientation);
+      handle.setAttribute('aria-controls', target.id);
+      handle.setAttribute('aria-label', vertical ? 'Inspector width' : 'Storyboard height');
+      const size = value => Math.min(max(), Math.max(min, Number.isFinite(value) ? value : defaults[key]));
+      const update = () => {
+        const value = Math.round(size(preferences[key]));
+        workspace.style.setProperty('--rg-template-' + key, value + 'px');
+        handle.setAttribute('aria-valuemin', min);
+        handle.setAttribute('aria-valuemax', Math.round(max()));
+        handle.setAttribute('aria-valuenow', value);
+      };
+      const set = value => { preferences[key] = size(value); update(); };
+      let start;
+      const position = event => vertical ? event.clientX : event.clientY;
+      handle.addEventListener('pointerdown', event => {
+        if (event.button !== 0) return;
+        start = {position: position(event), value: measure()};
+        handle.setPointerCapture(event.pointerId);
+        event.preventDefault();
+      });
+      handle.addEventListener('pointermove', event => {
+        if (start && handle.hasPointerCapture(event.pointerId)) set(start.value + start.position - position(event));
+      });
+      handle.addEventListener('lostpointercapture', () => { start = null; save(); });
+      handle.addEventListener('keydown', event => {
+        const increase = vertical ? 'ArrowLeft' : 'ArrowUp';
+        const decrease = vertical ? 'ArrowRight' : 'ArrowDown';
+        if (![increase, decrease, 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        set(event.key === 'Home' ? min : event.key === 'End' ? max() : measure() + (event.key === increase ? 8 : -8));
+        save();
+      });
+      handle.addEventListener('dblclick', () => { set(defaults[key]); save(); });
+      if (vertical) inspector.before(handle);
+      else storyboard.prepend(handle);
+      return {update};
+    }
+
+    const dividers = [
+      divider('inspector', 'vertical', inspector, 280, () => Math.max(280, Math.min(560, workspace.clientWidth * .48)),
+        () => inspector.getBoundingClientRect().width),
+      divider('storyboard', 'horizontal', storyboard, 64, () => Math.max(64, Math.min(220, preview.clientHeight * .45)),
+        () => storyboard.getBoundingClientRect().height)
+    ];
+    const toggle = document.createElement('button');
+    toggle.type = 'button';
+    toggle.className = 'rg-template-inspector-toggle';
+    toggle.setAttribute('aria-controls', inspector.id);
+    const syncInspector = () => {
+      const collapsed = preferences.inspectorCollapsed === true;
+      workspace.classList.toggle('is-inspector-collapsed', collapsed);
+      toggle.setAttribute('aria-expanded', String(!collapsed));
+      toggle.setAttribute('aria-label', collapsed ? 'Show inspector' : 'Hide inspector');
+      toggle.title = toggle.getAttribute('aria-label');
+      toggle.textContent = collapsed ? '‹' : '›';
+    };
+    toggle.addEventListener('click', () => {
+      preferences.inspectorCollapsed = preferences.inspectorCollapsed !== true;
+      syncInspector();
+      save();
+    });
+    workspace.append(toggle);
+    syncInspector();
+
+    update();
+    const observer = new ResizeObserver(() => { if (workspace.clientWidth) update(); });
+    observer.observe(workspace);
+
+    const ratios = {'16-9':16/9, '9-16':9/16, '1-1':1, '4-5':4/5, '21-9':21/9};
+    const syncRatio = () => {
+      const key = Array.from(stage.classList).find(name => name.startsWith('aspect-'))?.slice(7);
+      workspace.style.setProperty('--rg-template-aspect', ratios[key] ?? 16/9);
+    };
+    syncRatio();
+    new MutationObserver(syncRatio).observe(stage, {attributeFilter:['class']});
+  }
+
   function mountUniversalTemplateCustomizerShell() {
     const modal = document.getElementById('modal-top-template-customizer');
     const outerWrapper = document.getElementById('modal-tpl-outer-wrapper');
@@ -3311,6 +3407,7 @@
     studioBody.appendChild(leftRail);
     studioBody.appendChild(studioMain);
     if (workspaceSplit) studioMain.appendChild(workspaceSplit);
+    if (workspaceSplit) mountTemplateLayoutDividers(workspaceSplit, previewCol, stageContainer, layersPanel);
 
     // Wire preview zoom controls inside #tpl-modal-stage-toolbar
     const zoomStageEl = outerWrapper.querySelector('#tpl-modal-preview-stage');
