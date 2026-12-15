@@ -3202,6 +3202,20 @@
 
     stageContainer.classList.add('tpl-stage-hover-parent');
 
+    const previewMode = document.createElement('button');
+    previewMode.id = 'rg-template-preview-mode';
+    previewMode.type = 'button';
+    previewMode.textContent = '3D preview';
+    previewMode.title = 'Switch to Video mode';
+    previewMode.setAttribute('aria-label', '3D preview, switch to Video mode');
+    previewMode.addEventListener('click', () => {
+      const documentVideo = document.getElementById('btn-doc-mode-video');
+      if (documentVideo?.getClientRects().length) documentVideo.click();
+      else document.getElementById('btn-toggle-3d-interactive-mode')?.click();
+    });
+    previewCol.prepend(previewMode);
+
+
     const workspaceSplit = previewCol.parentElement;
     if (workspaceSplit) workspaceSplit.classList.add('rg-workspace-split');
 
