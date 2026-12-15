@@ -9142,6 +9142,35 @@ function initFilterModalController() {
 
   if (!fBtn || !fModal) return;
 
+  const positionFilterModal = () => {
+    const rect = fBtn.getBoundingClientRect();
+    fModal.style.position = 'fixed';
+    fModal.style.zIndex = '99999';
+    if (rect.width > 0 && rect.height > 0) {
+      const modalWidth = 380;
+      const left = Math.max(12, Math.min(rect.left, window.innerWidth - modalWidth - 12));
+      const spaceBelow = window.innerHeight - rect.bottom - 16;
+      if (spaceBelow >= 380 || spaceBelow >= rect.top) {
+        fModal.style.top = `${Math.round(rect.bottom + 8)}px`;
+        fModal.style.bottom = 'auto';
+      } else {
+        fModal.style.top = 'auto';
+        fModal.style.bottom = `${Math.round(window.innerHeight - rect.top + 8)}px`;
+      }
+      fModal.style.left = `${Math.round(left)}px`;
+    } else {
+      fModal.style.top = '96px';
+      fModal.style.bottom = 'auto';
+      fModal.style.left = '14px';
+    }
+  };
+  window.rgPositionFilterModal = positionFilterModal;
+
+  // Prevent clicks inside the modal from bubbling to document and closing it
+  fModal.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
   // Clone or remove old listeners to ensure a clean single listener
   fBtn.onclick = (e) => {
     e.preventDefault();
@@ -9149,6 +9178,7 @@ function initFilterModalController() {
     const isVisible = fModal.style.display === 'block';
     fModal.style.display = isVisible ? 'none' : 'block';
     if (!isVisible) {
+      positionFilterModal();
       renderFilterPresetsUI();
       if (typeof updateFilterScopeUI === 'function') updateFilterScopeUI();
     }
