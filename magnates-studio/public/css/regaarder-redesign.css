@@ -6451,3 +6451,14 @@ body.rg-cutout-editor-active #stage-tf-box {
 #rg-sb-pop::-webkit-scrollbar-button { display:none; }
 #rg-sb-pop::-webkit-scrollbar-thumb { min-height:32px; border:3px solid transparent; border-radius:999px; background:#514a5d padding-box; }
 #rg-sb-pop::-webkit-scrollbar-thumb:hover { background-color:#82708f; border-width:1.5px; }
+/* Sketch frame strip and playback controls stay together as frames are added. */
+.rg-ed-root .rg-ed-frames { display:flex; flex-wrap:nowrap; justify-content:flex-start; align-items:center; gap:8px !important; min-width:0; height:auto !important; padding:8px !important; background:#1c1b23; border:1px solid #403b49; border-radius:9px; }
+.rg-ed-root .rg-ed-frames .rg-frame-list { flex:1 1 80px; min-width:48px; max-width:none; overflow-x:auto; overflow-y:hidden; scrollbar-width:thin; }
+.rg-ed-root .rg-ed-frames .rg-sb-flat-group { flex:0 0 auto; min-width:0; flex-wrap:nowrap; gap:3px; }
+.rg-ed-root .rg-frame-chip { flex:0 0 48px; height:46px; color:#bcb5c7; }
+.rg-ed-root .rg-frame-chip:focus-visible,.rg-ed-root .rg-ed-frames button:focus-visible,.rg-ed-root .rg-ed-frames select:focus-visible { outline:2px solid #b79ad5; outline-offset:2px; }
+.rg-ed-root #rg-fr-copy,.rg-ed-root #rg-fr-paste { width:30px; height:32px; padding:5px; }
+.rg-ed-root #rg-fr-copy svg,.rg-ed-root #rg-fr-paste svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:1.6; }
+.rg-ed-root #rg-fr-fps,.rg-ed-root #rg-fr-speed { width:auto; min-width:62px; background:transparent; border:0; color:#ded9e5; }
+.rg-ed-root #rg-fr-play { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:5px 12px; background:#7947bf !important; color:#fff; }
+@media (max-width:650px) { .rg-ed-root .rg-ed-frames { overflow-x:auto; } .rg-ed-root .rg-ed-frames .rg-frame-list { flex:0 0 52px; } }

@@ -810,7 +810,7 @@
         <div class="rg-sb-flat-group">
           <button type="button" class="rg-sb-flat-btn" id="rg-fr-add">+ Frame</button>
           <button type="button" class="rg-sb-flat-btn" id="rg-fr-copy" title="Copy frame" aria-label="Copy frame">${ICONS.copy}</button>
-          <button type="button" class="rg-sb-flat-btn" id="rg-fr-paste" title="Paste frame" aria-label="Paste frame">▣</button>
+          <button type="button" class="rg-sb-flat-btn" id="rg-fr-paste" title="Paste frame" aria-label="Paste frame"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4V2h6v2"/></svg></button>
           <span class="rg-sb-divider"></span>
           <select id="rg-fr-fps" class="rg-sb-flat-select" title="Frames Per Second">
             ${[12, 24, 30, 60].map((f) => `<option value="${f}" ${scene.fps === f ? 'selected' : ''}>${f} FPS</option>`).join('')}
@@ -819,7 +819,7 @@
             ${[0.01, 0.1, 0.25, 0.5, 1].map((sp) => `<option value="${sp}" ${scene.speed === sp ? 'selected' : ''}>${sp}x</option>`).join('')}
           </select>
           <span class="rg-sb-divider"></span>
-          <button type="button" class="rg-sb-btn rg-sb-btn-accent" id="rg-fr-play">Play</button>
+          <button type="button" class="rg-sb-btn rg-sb-btn-accent" id="rg-fr-play"><span aria-hidden="true">▶</span> Play</button>
         </div>
       </div>
     `;
@@ -1397,7 +1397,7 @@
     function renderFramesStrip() {
       const list = q('#rg-frame-list');
       list.innerHTML = scene.frames.map((fr, idx) => `
-        <div class="rg-frame-chip ${idx === scene.activeFrameIdx ? 'active' : ''}" data-fidx="${idx}">${fr.layers.filter(ly => ly.visible && ly.dataUrl).map(ly => `<img src="${escapeHtml(ly.dataUrl)}" alt="" style="opacity:${typeof ly.opacity === 'number' ? ly.opacity : 1}">`).join('')}<span>${String(idx + 1).padStart(2, '0')}</span></div>
+        <button type="button" class="rg-frame-chip ${idx === scene.activeFrameIdx ? 'active' : ''}" data-fidx="${idx}" aria-label="Frame ${idx + 1}" aria-pressed="${idx === scene.activeFrameIdx}">${fr.layers.filter(ly => ly.visible && ly.dataUrl).map(ly => `<img src="${escapeHtml(ly.dataUrl)}" alt="" style="opacity:${typeof ly.opacity === 'number' ? ly.opacity : 1}">`).join('')}<span>${String(idx + 1).padStart(2, '0')}</span></button>
       `).join('');
       list.querySelectorAll('[data-fidx]').forEach((chip) => {
         chip.onclick = () => {
