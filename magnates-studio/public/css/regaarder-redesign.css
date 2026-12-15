@@ -6164,3 +6164,70 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-gsearch-kind-icon { display: inline-flex; color: #b497d5; flex: 0 0 16px; }
 .rg-gsearch-kind-icon svg { width: 15px; height: 15px; stroke: currentColor; fill: none; }
 .rg-gsearch-item > span:nth-child(2) { flex: 1; min-width: 0; }
+
+/* Spacious library with layout preferences in the header. */
+:is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) {
+  top: 10px !important;
+  bottom: 12px !important;
+  height: auto !important;
+  max-height: calc(100% - 22px) !important;
+}
+.rg-tpl-lib-header { padding: 12px 20px !important; }
+.rg-tpl-lib-switcher-btn { min-height: 40px; padding-inline: 4px 8px; }
+.rg-tpl-lib-icon svg { width: 20px; height: 20px; }
+.rg-tpl-lib-chevron svg { width: 16px; height: 16px; }
+.rg-tpl-lib-header-actions :is(.rg-tpl-lib-expand,.rg-tpl-lib-close,.rg-tpl-lib-view-trigger) {
+  width: 36px;
+  height: 36px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #c5b8d5;
+  cursor: pointer;
+}
+.rg-tpl-lib-view-wrap { position: relative; }
+.rg-tpl-lib-view-options[hidden], .rg-tpl-lib-footer[hidden], .rg-tpl-lib-count[hidden] { display: none !important; }
+.rg-tpl-lib-view-options {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  min-width: 155px;
+  padding: 6px;
+  background: #201f28;
+  border: 1px solid #48424f;
+  border-radius: 8px;
+  box-shadow: 0 12px 24px #0008;
+}
+.rg-tpl-lib-view-options button { text-align: left; min-height: 32px; font-size: 12px; }
+.rg-tpl-lib-search-row { padding-inline: 24px; }
+.rg-tpl-lib-cats { padding-inline: 24px; gap: 2px; flex-wrap: nowrap; overflow-x: auto; }
+.rg-tpl-lib-cat-pill { min-height: 38px; padding-inline: 8px; font-size: 13px; flex: 0 0 auto; }
+.rg-tpl-lib-grid { gap: 12px !important; padding: 8px 24px 20px !important; }
+.rg-tpl-lib-footer { gap: 6px; padding-inline: 24px; }
+.rg-tpl-lib-footer-status { flex: 1; }
+:is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) .rg-tpl-lib-grid {
+  scrollbar-width: auto !important;
+  scrollbar-color: auto !important;
+}
+:is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) .rg-tpl-lib-grid::-webkit-scrollbar { width: 12px !important; }
+:is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) .rg-tpl-lib-grid::-webkit-scrollbar-track { background: transparent !important; }
+:is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) .rg-tpl-lib-grid::-webkit-scrollbar-thumb {
+  min-height: 32px;
+  border: 3px solid transparent;
+  border-radius: 10px;
+  background-color: #514a5d !important;
+  background-clip: padding-box !important;
+  background-image: radial-gradient(circle, #c5b8d5 1px, transparent 1.4px), radial-gradient(circle, #c5b8d5 1px, transparent 1.4px) !important;
+  background-size: 6px 6px !important;
+  background-position: center calc(50% - 4px), center calc(50% + 4px) !important;
+  background-repeat: no-repeat !important;
+}
+:is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) .rg-tpl-lib-grid::-webkit-scrollbar-thumb:hover {
+  background-color: #82708f !important;
+  border-width: 1.5px;
+}

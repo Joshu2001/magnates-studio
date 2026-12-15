@@ -2964,6 +2964,14 @@
               </button>
             </div>
             <div class="rg-tpl-lib-header-actions">
+              <div class="rg-tpl-lib-view-wrap">
+                <button type="button" class="rg-tpl-lib-view-trigger" aria-label="Library layout" aria-haspopup="true" aria-expanded="false">⋯</button>
+                <div class="rg-tpl-lib-view-options" role="group" aria-label="Library layout" hidden>
+                  <button type="button" data-lib-view="compact" aria-pressed="true">Compact</button>
+                  <button type="button" data-lib-view="expanded" aria-pressed="false">Expanded</button>
+                  <button type="button" data-lib-view="large" aria-pressed="false">Large previews</button>
+                </div>
+              </div>
               <button type="button" class="rg-tpl-lib-expand" data-role="tpl-lib-expand" aria-label="Expand library width" title="Expand / collapse width">
                 <svg viewBox="0 0 24 24"><polyline points="15 3 21 3 21 9"></polyline><polyline points="9 21 3 21 3 15"></polyline><line x1="21" y1="3" x2="14" y2="10"></line><line x1="3" y1="21" x2="10" y2="14"></line></svg>
               </button>
@@ -2995,15 +3003,11 @@
             `).join('')}
           </div>
           <div class="rg-tpl-lib-count" data-role="tpl-lib-count">Templates</div>
-          <div class="rg-tpl-lib-view-options" role="group" aria-label="Library layout">
-            <button type="button" data-lib-view="compact" aria-pressed="true">Compact</button>
-            <button type="button" data-lib-view="expanded" aria-pressed="false">Expanded</button>
-            <button type="button" data-lib-view="large" aria-pressed="false">Large previews</button>
-          </div><div class="rg-tpl-lib-grid" data-role="tpl-lib-grid"></div>
+          <div class="rg-tpl-lib-grid" data-role="tpl-lib-grid"></div>
           <p class="rg-tpl-lib-empty" role="status" hidden>No templates match your search.</p>
-          <div class="rg-tpl-lib-footer" data-role="tpl-lib-footer">
+          <div class="rg-tpl-lib-footer" data-role="tpl-lib-footer" hidden>
             <span class="rg-tpl-lib-footer-status" data-role="tpl-lib-footer-status">Select an item</span>
-            <button type="button" class="rg-tpl-lib-footer-btn" data-role="tpl-lib-footer-apply">Use template</button>
+            <button type="button" class="rg-tpl-lib-footer-btn" data-role="tpl-lib-footer-preview">Preview</button><button type="button" class="rg-tpl-lib-footer-btn" data-role="tpl-lib-footer-apply">Use template</button>
           </div>
         `;
 
@@ -3085,6 +3089,18 @@
             });
           });
         }
+        const viewTrigger = drawerEl.querySelector('.rg-tpl-lib-view-trigger');
+        const viewMenu = drawerEl.querySelector('.rg-tpl-lib-view-options');
+        viewTrigger.addEventListener('click', () => {
+          viewMenu.hidden = !viewMenu.hidden;
+          viewTrigger.setAttribute('aria-expanded', String(!viewMenu.hidden));
+        });
+        document.addEventListener('pointerdown', event => {
+          if (!event.target.closest('.rg-tpl-lib-view-wrap')) {
+            viewMenu.hidden = true;
+            viewTrigger.setAttribute('aria-expanded', 'false');
+          }
+        });
         const setLibraryView = view => {
           drawerEl.dataset.libView = view;
           drawerEl.classList.toggle('is-expanded', view !== 'compact');
@@ -3094,7 +3110,7 @@
           expandBtn?.setAttribute('aria-label', view === 'compact' ? 'Expand library width' : 'Collapse library width');
         };
         drawerEl.querySelectorAll('[data-lib-view]').forEach(button => {
-          button.addEventListener('click', () => setLibraryView(button.dataset.libView));
+          button.addEventListener('click', () => { setLibraryView(button.dataset.libView); viewMenu.hidden = true; viewTrigger.setAttribute('aria-expanded', 'false'); });
         });
         if (expandBtn) {
           expandBtn.addEventListener('click', () => setLibraryView(drawerEl.dataset.libView === 'compact' ? 'expanded' : 'compact'));
@@ -3135,10 +3151,11 @@
             if (!card.hidden) visible++;
           });
           const searchCount = drawerEl.querySelector('[data-role="tpl-lib-search-count"]');
-          if (searchCount) searchCount.textContent = String(visible);
+          if (searchCount) searchCount.textContent = '';
           if (countEl) {
             const libLabel = (drawerEl.querySelector('[data-role="tpl-lib-heading"]')?.textContent || 'templates').toLowerCase();
-            countEl.textContent = `${visible} ${libLabel}`;
+            countEl.hidden = !q && activeCat === 'All';
+            countEl.textContent = `${visible} matching ${libLabel}`;
           }
           drawerEl.querySelector('.rg-tpl-lib-empty').hidden = visible > 0;
         };
@@ -3165,7 +3182,15 @@
         if (footerApply) {
           footerApply.addEventListener('click', () => {
             const selected = drawerEl.querySelector('.rg-tpl-lib-card.is-selected');
-            if (selected) selected.click();
+            if (selected) {
+              const tplId = selected.dataset.templateId;
+              const tpl = EFFECT_TEMPLATES_DATA.find(item => item.id === tplId);
+              drawerEl.style.display = 'none';
+              if (typeof options.onSelectTemplate === 'function') options.onSelectTemplate(tplId, tpl);
+              else if (BP_TPL_ID_TO_PRESET[tplId]) switchScene(BP_TPL_ID_TO_PRESET[tplId]);
+              else if (typeof window.modalSelectTemplateCard === 'function') { closeSuite(); window.modalSelectTemplateCard(tplId); }
+              else if (tpl && typeof window.openTopTemplateCustomizer === 'function') { closeSuite(); window.openTopTemplateCustomizer(tpl); }
+            }
           });
         }
       }
@@ -3173,9 +3198,7 @@
       const gridContainer = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
       if (!gridContainer || typeof EFFECT_TEMPLATES_DATA === 'undefined') return;
 
-      const currentTplId = typeof options.getActiveTemplateId === 'function'
-        ? options.getActiveTemplateId()
-        : (BP_PRESET_TO_TPL_ID[getActiveSceneKey()] || 'magnates-media-printer-glitch-card');
+      const currentTplId = drawerEl.dataset.selectedTemplateId || '';
 
       const sortedTemplates = EFFECT_TEMPLATES_DATA
         .filter((t) => !t.hidden)
@@ -3219,9 +3242,13 @@
       if (footerStatusEl) {
         footerStatusEl.textContent = selectedTitle ? `Selected: ${selectedTitle}` : 'Select an item';
       }
-      if (footerApplyEl) {
-        footerApplyEl.classList.toggle('is-ready', Boolean(selectedTitle));
-      }
+      if (footerApplyEl) footerApplyEl.classList.toggle('is-ready', Boolean(selectedTitle));
+      drawerEl.querySelector('[data-role="tpl-lib-footer"]').hidden = !selectedTitle;
+      drawerEl.querySelector('[data-role="tpl-lib-footer-preview"]').onclick = () => {
+        const card = gridContainer.querySelector('.rg-tpl-lib-card.is-selected');
+        const tpl = EFFECT_TEMPLATES_DATA.find(item => item.id === card?.dataset.templateId);
+        if (card && tpl && typeof window.startSidebarTemplateHover === 'function') window.startSidebarTemplateHover(card, tpl);
+      };
 
       gridContainer.querySelectorAll('.rg-tpl-lib-card').forEach((card) => {
         const tplId = card.getAttribute('data-template-id');
@@ -3231,21 +3258,15 @@
           card.addEventListener('mouseleave', () => window.stopSidebarTemplateHover(card, tpl));
         }
         card.addEventListener('click', () => {
-          drawerEl.style.display = 'none';
-          if (typeof options.onSelectTemplate === 'function') {
-            options.onSelectTemplate(tplId, tpl);
-            return;
-          }
-          const mappedPreset = BP_TPL_ID_TO_PRESET[tplId];
-          if (mappedPreset) {
-            switchScene(mappedPreset);
-          } else if (typeof window.modalSelectTemplateCard === 'function') {
-            closeSuite();
-            window.modalSelectTemplateCard(tplId);
-          } else if (tpl && typeof window.openTopTemplateCustomizer === 'function') {
-            closeSuite();
-            window.openTopTemplateCustomizer(tpl);
-          }
+          gridContainer.querySelectorAll('.rg-tpl-lib-card').forEach(item => {
+            const active = item === card;
+            item.classList.toggle('is-selected', active);
+            item.setAttribute('aria-pressed', String(active));
+          });
+          drawerEl.dataset.selectedTemplateId = tplId;
+          footerStatusEl.textContent = `Selected: ${getCleanTemplateCardMeta(tpl).shortTitle}`;
+          footerApplyEl.classList.add('is-ready');
+          drawerEl.querySelector('[data-role="tpl-lib-footer"]').hidden = false;
         });
       });
 
