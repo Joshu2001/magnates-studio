@@ -2820,17 +2820,17 @@
    Palette Tokens: #1B1628 Surface | #261C3D Surface Elev. | #823CF0 Brand | #9B6BFF Glow | #3B2A5F Border
    ============================================================================ */
 :root {
-  --rg-toolbar-bg: #1B1628;
-  --rg-toolbar-surface-elev: #261C3D;
-  --rg-toolbar-hover: #261C3D;
-  --rg-toolbar-active: #823CF0;
-  --rg-toolbar-glow: #9B6BFF;
-  --rg-toolbar-icon-primary: #F3EFFE;
-  --rg-toolbar-icon-secondary: #A89EC4;
-  --rg-toolbar-border: #3B2A5F;
+  --rg-toolbar-bg: #14131B;
+  --rg-toolbar-surface-elev: #1C1B23;
+  --rg-toolbar-hover: #24222D;
+  --rg-toolbar-active: #35234E;
+  --rg-toolbar-glow: #9863E5;
+  --rg-toolbar-icon-primary: #EDEBF2;
+  --rg-toolbar-icon-secondary: #AEABB8;
+  --rg-toolbar-border: rgba(255, 255, 255, 0.10);
   --rg-toolbar-height: 44px;
   --rg-toolbar-radius: 12px;
-  --rg-toolbar-shadow: 0 0 0 1px rgba(59, 42, 95, 0.9), 0 0 26px rgba(155, 107, 255, 0.42), 0 16px 40px rgba(0, 0, 0, 0.78), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  --rg-toolbar-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
 }
 
 /* Hide legacy floating toolbars & engineering Z= labels when Universal Contextual Toolbar is active */
@@ -3152,10 +3152,10 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 .rg-ctx-tool-btn.is-active {
-  background: linear-gradient(180deg, #9353F5 0%, #823CF0 100%);
-  color: #FFFFFF;
-  border-color: #9B6BFF;
-  box-shadow: 0 0 14px rgba(155, 107, 255, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  background: #35234E;
+  color: #E1CEFF;
+  border-color: #9863E5;
+  box-shadow: none;
 }
 
 .rg-ctx-tool-btn.is-labeled {
@@ -3267,11 +3267,11 @@ body.rg-cutout-editor-active #stage-tf-box {
   position: absolute;
   top: calc(100% + 10px);
   left: 0;
-  min-width: 204px;
-  background: linear-gradient(180deg, #261C3D 0%, #1B1628 100%);
-  border: 1px solid rgba(155, 107, 255, 0.45);
+  min-width: 214px;
+  background: #14131B;
+  border: 1px solid rgba(255, 255, 255, 0.10);
   border-radius: 12px;
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.75), 0 0 22px rgba(155, 107, 255, 0.25);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
   padding: 6px;
   display: none;
   flex-direction: column;
@@ -3295,12 +3295,11 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 .rg-ctx-popover-header {
-  font-size: 10px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--rg-toolbar-icon-secondary);
-  padding: 5px 8px 3px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  color: #8E8B99;
+  padding: 6px 9px 3px;
 }
 
 .rg-ctx-menu-item {

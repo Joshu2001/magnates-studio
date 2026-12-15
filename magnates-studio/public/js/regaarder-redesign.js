@@ -6457,70 +6457,73 @@
               ${LUCIDE_ICONS.moreHorizontal}
             </button>
             <div class="rg-ctx-popover is-right" data-ctx-popover="more">
+              <div class="rg-ctx-popover-header">Object</div>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="lock-toggle">
                 <span class="rg-ctx-menu-item-left">
                   ${state.locked ? LUCIDE_ICONS.unlock : LUCIDE_ICONS.lock}
-                  <span>${state.locked ? 'Unlock Object' : 'Lock Object'}</span>
+                  <span>${state.locked ? 'Unlock object' : 'Lock object'}</span>
                 </span>
-                <span class="rg-ctx-menu-kbd">⌘L</span>
+                <span class="rg-ctx-menu-kbd">${/Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘L' : 'Ctrl+L'}</span>
               </button>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="hide-toggle">
                 <span class="rg-ctx-menu-item-left">
                   ${state.hidden ? LUCIDE_ICONS.eye : LUCIDE_ICONS.eyeOff}
-                  <span>${state.hidden ? 'Show Object' : 'Hide Object'}</span>
+                  <span>${state.hidden ? 'Show object' : 'Hide object'}</span>
                 </span>
-                <span class="rg-ctx-menu-kbd">⌘H</span>
+                <span class="rg-ctx-menu-kbd">${/Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘H' : 'Ctrl+H'}</span>
               </button>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="group-toggle">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.layers}
-                  <span>${state.variant === 'multi' ? 'Ungroup Objects' : 'Group Selection'}</span>
+                  <span>${state.variant === 'multi' ? 'Ungroup objects' : 'Group selection'}</span>
                 </span>
-                <span class="rg-ctx-menu-kbd">⌘G</span>
+                <span class="rg-ctx-menu-kbd">${/Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌘G' : 'Ctrl+G'}</span>
               </button>
               ${state.variant === 'media' ? `
                 <div class="rg-ctx-menu-sep"></div>
                 <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="create-cutout" title="Trace this image into a transparent subject layer">
                   <span class="rg-ctx-menu-item-left">
                     <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><path d="m8 8 12 12M8 16 20 4M14.5 9.5 18 13"/></svg>
-                    <span>Create Cutout</span>
+                    <span>Create cutout</span>
                   </span>
                   <span class="rg-ctx-menu-kbd">Trace</span>
                 </button>
               ` : ''}
               <div class="rg-ctx-menu-sep"></div>
+              <div class="rg-ctx-popover-header">Arrange</div>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="bring-forward">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.arrangeLayers}
-                  <span>Bring Forward</span>
+                  <span>Bring forward</span>
                 </span>
                 <span class="rg-ctx-menu-kbd">]</span>
               </button>
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="send-backward">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.arrangeLayers}
-                  <span>Send Backward</span>
+                  <span>Send backward</span>
                 </span>
                 <span class="rg-ctx-menu-kbd">[</span>
               </button>
               <div class="rg-ctx-menu-item" style="justify-content:space-between;cursor:default;">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.layers}
-                  <span>Layer Order</span>
+                  <span>Layer order</span>
                 </span>
-                <span style="display:inline-flex;align-items:center;gap:4px;">
-                  <button type="button" data-ctx-z-step="-1" style="width:20px;height:20px;border-radius:4px;border:1px solid #3B2A5F;background:#261C3D;color:#F3EFFE;cursor:pointer;font-weight:700;line-height:1;">-</button>
-                  <input type="number" data-ctx-z-input min="0" max="99" value="${(() => { const d = getTargetDomElement(); const zEl = d ? (d.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || d) : null; const z = zEl ? parseInt(window.getComputedStyle(zEl).zIndex, 10) : 5; return Number.isFinite(z) ? z : 5; })()}" style="width:38px;height:22px;border-radius:4px;border:1px solid #3B2A5F;background:#120E1D;color:#F3EFFE;text-align:center;font-size:11px;font-weight:700;" aria-label="Layer Order" />
-                  <button type="button" data-ctx-z-step="1" style="width:20px;height:20px;border-radius:4px;border:1px solid #3B2A5F;background:#261C3D;color:#F3EFFE;cursor:pointer;font-weight:700;line-height:1;">+</button>
+                <span style="display:inline-flex;align-items:center;gap:2px;background:#1C1B23;border:1px solid #2E2B3A;border-radius:8px;padding:2px;">
+                  <button type="button" data-ctx-z-step="-1" style="width:22px;height:22px;border-radius:6px;border:none;background:transparent;color:#AEABB8;cursor:pointer;font-weight:600;line-height:1;">−</button>
+                  <input type="number" data-ctx-z-input min="0" max="99" value="${(() => { const d = getTargetDomElement(); const zEl = d ? (d.closest('.layer-front, .layer-mid, .layer-back, .px-extra-layer, .tlc-layer-node') || d) : null; const z = zEl ? parseInt(window.getComputedStyle(zEl).zIndex, 10) : 5; return Number.isFinite(z) ? z : 5; })()}" style="width:30px;height:22px;border:none;background:transparent;color:#EDEBF2;text-align:center;font-size:11.5px;font-weight:600;" aria-label="Layer order" />
+                  <button type="button" data-ctx-z-step="1" style="width:22px;height:22px;border-radius:6px;border:none;background:transparent;color:#AEABB8;cursor:pointer;font-weight:600;line-height:1;">+</button>
                 </span>
               </div>
               <div class="rg-ctx-menu-sep"></div>
+              <div class="rg-ctx-popover-header">Style</div>
               <button type="button" class="rg-ctx-menu-item" data-ctx-style-open>
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.duplicate}
-                  <span>Copy Style</span>
+                  <span>Copy style</span>
                 </span>
-                <span class="rg-ctx-menu-kbd">⌥⌘C</span>
+                <span class="rg-ctx-menu-kbd">${/Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌥⌘C' : 'Ctrl+Shift+C'}</span>
               </button>
               <div class="rg-ctx-style-scope-panel" data-ctx-style-scope-panel hidden>
                 <div class="rg-ctx-style-scope-title">Choose what to copy</div>
@@ -6530,15 +6533,15 @@
               <button type="button" class="rg-ctx-menu-item" data-ctx-cmd="paste-style">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.wand}
-                  <span>Paste Style</span>
+                  <span>Paste style</span>
                 </span>
-                <span class="rg-ctx-menu-kbd">⌥⌘V</span>
+                <span class="rg-ctx-menu-kbd">${/Mac|iPhone|iPad/i.test(navigator.platform || '') ? '⌥⌘V' : 'Ctrl+Shift+V'}</span>
               </button>
               <div class="rg-ctx-menu-sep"></div>
               <button type="button" class="rg-ctx-menu-item" data-ctx-fx-trigger="true">
                 <span class="rg-ctx-menu-item-left">
                   ${LUCIDE_ICONS.sparkles || LUCIDE_ICONS.sliders || ''}
-                  <span>Effects &amp; Animations</span>
+                  <span>Effects &amp; animations</span>
                 </span>
                 <span class="rg-ctx-menu-kbd">&#x25B8;</span>
               </button>
@@ -6562,7 +6565,12 @@
         </div>
 
         ${confirmGroupHtml}
+        <button type="button" class="rg-ctx-tool-btn" data-ctx-close-bar title="Close toolbar" aria-label="Close toolbar" style="width:28px;color:#AEABB8;">✕</button>
       `;
+
+      toolbarEl.querySelector('[data-ctx-close-bar]')?.addEventListener('click', () => {
+        toolbarEl.classList.remove('is-visible');
+      });
 
       if(isNative3D){
         toolbarEl.querySelector('[data-ctx-popover-trigger="more"]')?.setAttribute('hidden','');
