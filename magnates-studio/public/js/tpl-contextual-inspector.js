@@ -21429,16 +21429,18 @@
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') removeToolbar(); });
     document.addEventListener('click', (e) => {
       if (e.target.closest('#rg-stage-backdrop-toolbar')) return;
-      // Sketch and other interactive controls must never trigger backdrop editing.
-      if (document.querySelector('.rg-studio-body.is-sketch-workspace') ||
-          e.target.closest('.rg-inline-storyboard-host, .rg-sketch-stage-toolbar, button, input, select, textarea, [role="button"], [contenteditable="true"]')) {
+      const sketchHub = e.target.closest('#rg-orbit-hub');
+      // The Sketch hub intentionally opens Stage & Fire. Other Sketch tools
+      // and interactive controls should only perform their own action.
+      if (!sketchHub && (document.querySelector('.rg-studio-body.is-sketch-workspace') ||
+          e.target.closest('.rg-inline-storyboard-host, .rg-sketch-stage-toolbar, button, input, select, textarea, [role="button"], [contenteditable="true"]'))) {
         removeToolbar();
         return;
       }
       const stage = e.target.closest('#tpl-modal-preview-stage, #tpl-modal-preview-stage-container');
       if (!stage) { removeToolbar(); return; }
       const isEditing = !!(window.topCustomizerState?.is3DMode || window.topCustomizerState?.paperPreviewMode === '3d' || document.getElementById('btn-paper-rip-mode-3d')?.classList.contains('active'));
-      if (!isEditing) return;
+      if (!isEditing && !sketchHub) return;
       if (e.target.closest('.tweet-card, [data-layer-id], [data-object-type], .rg-ctx-toolbar, .tw-quick-popover')) return;
       const tplId = window.topCustomizerState?.currentTpl?.id;
       if (!tplId || !window.NON_FULLSCREEN_BG_TEMPLATES?.has(tplId)) return;
