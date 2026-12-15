@@ -302,19 +302,19 @@
    helpWrap.id='rm-floating-help';
    helpWrap.className='rm-floating-help';
    helpWrap.innerHTML=`
-     <summary class="rm-help-fab" title="Help &amp; feedback"><span aria-hidden="true">?</span><span>Help &amp; feedback</span><svg class="rm-help-trace" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="138" height="38" rx="19" pathLength="100"/></svg></summary>
+     <summary class="rm-help-fab" title="Help &amp; feedback" aria-label="Help &amp; feedback"><span aria-hidden="true">☏</span><span>Help &amp; feedback</span><svg class="rm-help-trace" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="138" height="38" rx="19" pathLength="100"/></svg></summary>
      <div class="rm-help-popover rm-support-card">
        <div class="rm-support-head">
-         <div><strong>Customer Support</strong><span>Send a ticket with files, screenshots, or a voice note</span></div>
+         <div><strong>Help &amp; feedback</strong><span>Tell us how we can help.</span></div>
          <button type="button" class="rm-support-close" data-support-close aria-label="Close">&times;</button>
        </div>
        <form class="rm-support-form" data-support-form novalidate>
-         <label class="rm-support-field"><span>Title</span><input type="text" id="rm-support-title" name="title" placeholder="Short summary of your issue…" required></label>
+         <label class="rm-support-field"><span>Title</span><input type="text" id="rm-support-title" name="title" placeholder="Summarize your issue" required></label>
          <div class="rm-support-row">
            <label class="rm-support-field"><span>Category</span><select id="rm-support-category" name="category"><option value="Bug Report">Bug Report</option><option value="Feature Request">Feature Request</option><option value="Render &amp; Export">Render &amp; Export</option><option value="Account">Account</option></select></label>
            <label class="rm-support-field"><span>Email (optional)</span><input type="email" id="rm-support-email" name="email" placeholder="you@studio.com"></label>
          </div>
-         <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="3" placeholder="Tell us what happened or what you need…"></textarea></label>
+         <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="3" placeholder="What happened, or what would you like us to improve?"></textarea></label>
          <div class="rm-support-dropzone" data-support-drop>
            <input type="file" id="rm-support-files" multiple accept="image/*,.pdf,.txt,.log,.json,.zip,.mp4,.mov" hidden>
            <div class="rm-support-tools">
@@ -328,7 +328,7 @@
            <div class="rm-support-files" data-support-file-list></div>
          </div>
          <p class="rm-support-status" data-support-status role="status" hidden></p>
-         <button type="submit" class="rm-support-submit">Submit Ticket</button>
+         <button type="submit" class="rm-support-submit">Submit ticket →</button>
        </form>
      </div>`;
    document.body.appendChild(helpWrap);
