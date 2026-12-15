@@ -205,8 +205,10 @@ html[data-rg-appearance] #rm-floating-help .rm-help-fab {
   font-size: 16px;
 }
 html[data-rg-appearance] .rg-top-mode-pill.is-active {
-  background: color-mix(in srgb, var(--accent-primary) 85%, transparent) !important;
-  color: var(--rg-accent-ink) !important;
+  background: #35234E !important;
+  border-color: #9863E5 !important;
+  color: #E1CEFF !important;
+  box-shadow: none !important;
 }
 html[data-rg-appearance] #btn-toggle-3d-interactive-mode[aria-pressed="true"] {
   background: transparent !important;

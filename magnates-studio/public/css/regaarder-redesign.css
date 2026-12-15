@@ -148,6 +148,7 @@
   background: transparent;
   border: none;
   padding: 0;
+  transform: translateY(6px);
 }
 
 .rg-top-mode-pill {
@@ -183,11 +184,34 @@
 }
 
 .rg-top-mode-pill.is-active {
-  background: linear-gradient(180deg, rgba(124, 58, 237, 0.34) 0%, rgba(91, 33, 182, 0.28) 100%);
-  border-color: rgba(167, 139, 250, 0.45);
-  color: #FFFFFF;
+  background: #35234E;
+  border-color: #9863E5;
+  color: #E1CEFF;
   font-weight: 600;
-  box-shadow: 0 2px 10px rgba(124, 58, 237, 0.25);
+  box-shadow: none;
+}
+
+.rm-stage-draft-pill {
+  top: auto !important;
+  bottom: 10px !important;
+  left: 14px !important;
+  right: auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  gap: 8px !important;
+  font-size: 11px !important;
+  color: rgba(237, 235, 242, 0.52) !important;
+}
+.rm-stage-draft-pill [data-draft-plan-btn] {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  color: #B794F4 !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
 }
 
 .rg-topbar-right {
