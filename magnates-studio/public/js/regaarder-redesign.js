@@ -3477,11 +3477,15 @@
     if (workspaceSplit) studioMain.appendChild(workspaceSplit);
     if (workspaceSplit) mountTemplateLayoutDividers(workspaceSplit, previewCol, stageContainer, layersPanel);
 
-    // Wire preview zoom controls inside #tpl-modal-stage-toolbar
+    // Wire preview zoom controls & narrow-screen overflow inside #tpl-modal-stage-toolbar
+    const stageToolbarEl = outerWrapper.querySelector('#tpl-modal-stage-toolbar');
     const zoomStageEl = outerWrapper.querySelector('#tpl-modal-preview-stage');
     const zoomOutBtn = outerWrapper.querySelector('#btn-tpl-stage-zoom-out');
     const zoomResetBtn = outerWrapper.querySelector('#btn-tpl-stage-zoom-reset');
     const zoomInBtn = outerWrapper.querySelector('#btn-tpl-stage-zoom-in');
+    const overflowBtn = outerWrapper.querySelector('#btn-tpl-stage-overflow');
+    const overflowMenu = outerWrapper.querySelector('#tpl-stage-overflow-menu');
+    const overflowZoomVal = overflowMenu?.querySelector('.rg-stage-overflow-zoom-val');
     if (zoomStageEl && zoomOutBtn && zoomResetBtn && zoomInBtn && !zoomResetBtn.dataset.rgZoomBound) {
       zoomResetBtn.dataset.rgZoomBound = '1';
       let stageZoom = 1;
@@ -3490,11 +3494,58 @@
         zoomStageEl.style.transformOrigin = 'center center';
         zoomStageEl.style.transition = 'transform 0.18s ease';
         zoomStageEl.style.transform = stageZoom === 1 ? '' : `scale(${stageZoom})`;
-        zoomResetBtn.textContent = `${Math.round(stageZoom * 100)}%`;
+        const pctLabel = `${Math.round(stageZoom * 100)}%`;
+        zoomResetBtn.textContent = pctLabel;
+        if (overflowZoomVal) overflowZoomVal.textContent = pctLabel;
       };
       zoomOutBtn.addEventListener('click', () => applyStageZoom(stageZoom - 0.15));
       zoomInBtn.addEventListener('click', () => applyStageZoom(stageZoom + 0.15));
       zoomResetBtn.addEventListener('click', () => applyStageZoom(1));
+      if (overflowMenu) {
+        overflowMenu.addEventListener('click', (e) => {
+          const actionEl = e.target.closest('[data-overflow-action]');
+          if (!actionEl) return;
+          const act = actionEl.dataset.overflowAction;
+          if (act === 'zoom-out') applyStageZoom(stageZoom - 0.15);
+          else if (act === 'zoom-in') applyStageZoom(stageZoom + 0.15);
+          else if (act === 'theater') outerWrapper.querySelector('#btn-tpl-modal-theater')?.click();
+          else if (act === 'fullscreen') outerWrapper.querySelector('#btn-tpl-modal-fullscreen')?.click();
+          if (act === 'theater' || act === 'fullscreen') {
+            overflowMenu.hidden = true;
+            overflowBtn?.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+    }
+    if (stageToolbarEl && !stageToolbarEl.dataset.rgOverflowBound) {
+      stageToolbarEl.dataset.rgOverflowBound = '1';
+      if (overflowBtn && overflowMenu) {
+        overflowBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const willOpen = overflowMenu.hidden;
+          overflowMenu.hidden = !willOpen;
+          overflowBtn.setAttribute('aria-expanded', String(willOpen));
+        });
+        document.addEventListener('click', (e) => {
+          if (!overflowMenu.hidden && !e.target.closest('.rg-stage-overflow-wrap')) {
+            overflowMenu.hidden = true;
+            overflowBtn.setAttribute('aria-expanded', 'false');
+          }
+        });
+      }
+      if (typeof ResizeObserver === 'function') {
+        const ro = new ResizeObserver((entries) => {
+          for (const entry of entries) {
+            const narrow = entry.contentRect.width > 0 && entry.contentRect.width < 580;
+            stageToolbarEl.classList.toggle('is-narrow', narrow);
+            if (!narrow && overflowMenu && !overflowMenu.hidden) {
+              overflowMenu.hidden = true;
+              overflowBtn?.setAttribute('aria-expanded', 'false');
+            }
+          }
+        });
+        ro.observe(stageToolbarEl);
+      }
     }
 
     // Keep all original #tpl-modal-layers-panel children in a hidden headless staging pool so app.js can always read/write them cleanly

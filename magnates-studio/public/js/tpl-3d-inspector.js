@@ -3111,27 +3111,26 @@ function collectVideoNodes(stage, tplId) {
 
   function updateTheaterButtonUI() {
     const btn = document.getElementById('btn-tpl-modal-theater');
-    const icon = document.getElementById('tpl-theater-icon');
     const label = document.getElementById('tpl-theater-label');
     if (!btn) return;
     if (stageTheaterActive) {
-      btn.style.background = 'rgba(168,85,247,0.28)';
-      btn.style.borderColor = '#c084fc';
-      btn.style.color = '#ffffff';
-      btn.style.boxShadow = '0 0 14px rgba(168,85,247,0.4)';
-      if (icon) icon.textContent = '\u2921';
+      btn.classList.add('is-active');
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+      btn.style.boxShadow = '';
       if (label) label.textContent = 'Exit Theater';
       btn.setAttribute('aria-pressed', 'true');
       btn.title = 'Exit Theater / Standard Stage View';
     } else {
-      btn.style.background = 'rgba(0,0,0,0.75)';
-      btn.style.borderColor = 'rgba(255,255,255,0.18)';
-      btn.style.color = '#cbd5e1';
-      btn.style.boxShadow = 'none';
-      if (icon) icon.textContent = '\u26f6';
-      if (label) label.textContent = 'Theater View';
+      btn.classList.remove('is-active');
+      btn.style.background = '';
+      btn.style.borderColor = '';
+      btn.style.color = '';
+      btn.style.boxShadow = '';
+      if (label) label.textContent = 'Theater';
       btn.setAttribute('aria-pressed', 'false');
-      btn.title = 'Toggle Theater / Expanded Stage View (Takes full vertical space)';
+      btn.title = 'Toggle Theater View (Enlarge preview within workspace)';
     }
   }
 

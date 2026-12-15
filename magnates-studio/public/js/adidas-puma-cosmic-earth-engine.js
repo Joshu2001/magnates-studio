@@ -3690,7 +3690,7 @@
     // 6. Update Timecode Badge & Top Scene Sub-Toolbar Counter
     const timerBadge = document.getElementById('tpl-modal-timer-badge');
     if (timerBadge) {
-      timerBadge.textContent = `${globalT.toFixed(1)}s / 12.0s`;
+      timerBadge.innerHTML = `<span class="rg-timer-elapsed">${globalT.toFixed(1)}s</span> <span class="rg-timer-total">/ 12.0s</span>`;
     }
     const counterEl = document.querySelector('#modal-top-template-customizer .rg-scene-counter-text');
     if (counterEl) {

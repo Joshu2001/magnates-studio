@@ -1053,6 +1053,28 @@
   gap: 6px !important;
 }
 
+/* Show top stage toolbar in Video mode; preserve auto-hide on hover/focus in 3D mode without layout shift */
+#tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.2s ease;
+}
+
+.is-3d-stage #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage) > #tpl-modal-stage-toolbar {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.is-3d-stage #tpl-modal-preview-canvas-box:hover > #tpl-modal-stage-toolbar,
+.is-3d-stage #tpl-modal-preview-canvas-box:focus-within > #tpl-modal-stage-toolbar,
+.is-3d-stage #tpl-modal-preview-canvas-box:has(#tpl-modal-aspect-menu[style*="block"]) > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage):hover > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage):focus-within > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage):has(#tpl-modal-aspect-menu[style*="block"]) > #tpl-modal-stage-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
 .rg-stage-zoom-group {
   display: inline-flex;
   align-items: center;
@@ -3591,9 +3613,10 @@ body.rg-cutout-editor-active #stage-tf-box {
 /* Mode state wins over hover/fullscreen HUD rules. */
 .is-3d-stage #tpl-modal-player-hud,
 .is-3d-stage .tpl-modal-player-hud,
-.is-3d-stage #tpl-modal-timer-badge,
 .is-3d-stage .rg-playback-bar,
-.rg-hidden-in-3d { display:none !important; pointer-events:none !important; }
+.rg-hidden-in-3d:not(#tpl-modal-timer-badge) { display:none !important; pointer-events:none !important; }
+.is-3d-stage #tpl-modal-timer-badge,
+#tpl-modal-timer-badge.rg-hidden-in-3d { visibility:hidden !important; pointer-events:none !important; }
 .rg-n3d-viewport { touch-action:none; }
 
 /* ============================================================================

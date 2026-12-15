@@ -41529,7 +41529,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
   const timerBadge = document.getElementById('tpl-modal-timer-badge');
   if (timerBadge) {
-    timerBadge.textContent = `${seqTime.toFixed(1)}s / ${totalSeqDur.toFixed(1)}s`;
+    timerBadge.innerHTML = `<span class="rg-timer-elapsed">${seqTime.toFixed(1)}s</span> <span class="rg-timer-total">/ ${totalSeqDur.toFixed(1)}s</span>`;
     timerBadge.title = `Scene ${activeStoryboardSceneIndex + 1}`;
   }
 
@@ -48478,8 +48478,8 @@ function populateModalScenesStoryboard() {
 
   html += `
     <button type="button" class="rm-editor-action rg-sb-add" onclick="modalAddNextSceneAction()">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
-      Add scene
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3.5v11M3.5 9h11"/></svg>
+      <span>Add scene</span>
     </button>`;
 
   container.innerHTML = html;
@@ -68753,7 +68753,7 @@ function setupFormatSwitcherEvents() {
       if (target === 'modal') {
         modalAspectState.ratio = ratio;
         const valEl = document.getElementById('tpl-modal-val-aspect');
-        if (valEl) valEl.textContent = ASPECT_RATIO_LABELS[ratio] || ratio;
+        if (valEl) valEl.textContent = ratio;
 
         // Update active class in modal menu
         document.querySelectorAll('#tpl-modal-aspect-menu .aspect-menu-opt').forEach(opt => {
