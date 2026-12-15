@@ -9142,10 +9142,15 @@ function initFilterModalController() {
 
   if (!fBtn || !fModal) return;
 
+  // Reparent to document.body so parent container overflow/hidden/stacking contexts never hide or clip it
+  if (fModal.parentElement !== document.body) {
+    document.body.appendChild(fModal);
+  }
+
   const positionFilterModal = () => {
     const rect = fBtn.getBoundingClientRect();
     fModal.style.position = 'fixed';
-    fModal.style.zIndex = '99999';
+    fModal.style.zIndex = '2147483647';
     if (rect.width > 0 && rect.height > 0) {
       const modalWidth = 380;
       const left = Math.max(12, Math.min(rect.left, window.innerWidth - modalWidth - 12));
@@ -9161,10 +9166,19 @@ function initFilterModalController() {
     } else {
       fModal.style.top = '96px';
       fModal.style.bottom = 'auto';
-      fModal.style.left = '14px';
+      fModal.style.left = '72px';
     }
   };
   window.rgPositionFilterModal = positionFilterModal;
+  window.rgOpenFilterModal = () => {
+    if (fModal.parentElement !== document.body) {
+      document.body.appendChild(fModal);
+    }
+    fModal.style.display = 'block';
+    positionFilterModal();
+    renderFilterPresetsUI();
+    if (typeof updateFilterScopeUI === 'function') updateFilterScopeUI();
+  };
 
   // Prevent clicks inside the modal from bubbling to document and closing it
   fModal.addEventListener('click', (e) => {
@@ -9176,11 +9190,10 @@ function initFilterModalController() {
     e.preventDefault();
     e.stopPropagation();
     const isVisible = fModal.style.display === 'block';
-    fModal.style.display = isVisible ? 'none' : 'block';
-    if (!isVisible) {
-      positionFilterModal();
-      renderFilterPresetsUI();
-      if (typeof updateFilterScopeUI === 'function') updateFilterScopeUI();
+    if (isVisible) {
+      fModal.style.display = 'none';
+    } else {
+      window.rgOpenFilterModal();
     }
   };
 
