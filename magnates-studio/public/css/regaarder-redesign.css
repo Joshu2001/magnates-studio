@@ -6174,7 +6174,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 /* Allow the library to extend above the workspace into the title row. */
 #modal-tpl-outer-wrapper .rg-studio-body:has(#modal-tpl-sidebar-drawer) {
-  overflow: visible;
+  overflow: visible !important;
   position: relative;
   z-index: 1;
 }
