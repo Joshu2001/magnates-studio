@@ -4241,11 +4241,17 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   -webkit-appearance: none !important;
   appearance: none !important;
   width: 100% !important;
-  height: 18px !important;
-  background: #1C1B23 !important;
-  border: 1px solid #2A2833 !important;
+  height: 4px !important;
+  background: linear-gradient(
+    to right,
+    #9863E5 0%,
+    #9863E5 var(--rg-pct, 0%),
+    #2A2835 var(--rg-pct, 0%),
+    #2A2835 100%
+  ) !important;
+  border: none !important;
   border-radius: 999px !important;
-  padding: 0 2px !important;
+  padding: 0 !important;
   cursor: pointer !important;
   outline: none !important;
   box-shadow: none !important;
@@ -4253,7 +4259,7 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 #modal-top-template-customizer input[type="range"]::-webkit-slider-runnable-track,
 #modal-top-template-customizer .rg-range::-webkit-slider-runnable-track,
 #modal-top-template-customizer .rm-inspector-task input[type="range"]::-webkit-slider-runnable-track {
-  height: 16px !important;
+  height: 4px !important;
   background: transparent !important;
   border: none !important;
   border-radius: 999px !important;
@@ -4263,13 +4269,13 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 #modal-top-template-customizer .rm-inspector-task input[type="range"]::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   appearance: none !important;
-  width: 14px !important;
-  height: 14px !important;
-  margin-top: 1px !important;
+  width: 12px !important;
+  height: 12px !important;
+  margin-top: -4px !important;
   border-radius: 50% !important;
-  background: #FFFFFF !important;
-  border: none !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45) !important;
+  background: #E1CEFF !important;
+  border: 2px solid #9863E5 !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45) !important;
   cursor: pointer !important;
 }
 #modal-top-template-customizer .rm-inspector-task .rg-ctrl-label,

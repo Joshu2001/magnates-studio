@@ -8335,4 +8335,45 @@ setInterval(() => {
     setState: (patch = {}) => { Object.assign(textState, patch); applyTextStyleToStage(); },
     mount: mountRegaarderTextControls
   };
+
+  /* Keep --rg-pct synced on every range slider inside #modal-top-template-customizer */
+  function syncSliderFill(el) {
+    if (!el || el.type !== 'range') return;
+    const min = Number.isFinite(parseFloat(el.min)) ? parseFloat(el.min) : 0;
+    const max = Number.isFinite(parseFloat(el.max)) ? parseFloat(el.max) : 100;
+    const val = Number.isFinite(parseFloat(el.value)) ? parseFloat(el.value) : min;
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    el.style.setProperty('--rg-pct', `${pct.toFixed(2)}%`);
+  }
+
+  function syncAllModalSliders() {
+    const modal = document.getElementById('modal-top-template-customizer');
+    if (!modal) return;
+    modal.querySelectorAll('input[type="range"]').forEach(syncSliderFill);
+  }
+
+  document.addEventListener('input', (e) => {
+    if (e.target?.matches?.('#modal-top-template-customizer input[type="range"]')) {
+      syncSliderFill(e.target);
+    }
+  }, true);
+  document.addEventListener('change', (e) => {
+    if (e.target?.matches?.('#modal-top-template-customizer input[type="range"]')) {
+      syncSliderFill(e.target);
+    }
+  }, true);
+
+  let sliderRaf = 0;
+  const modalRoot = document.getElementById('modal-top-template-customizer');
+  if (modalRoot && typeof MutationObserver !== 'undefined') {
+    const obs = new MutationObserver(() => {
+      if (sliderRaf) return;
+      sliderRaf = requestAnimationFrame(() => {
+        sliderRaf = 0;
+        syncAllModalSliders();
+      });
+    });
+    obs.observe(modalRoot, { childList: true, subtree: true });
+    syncAllModalSliders();
+  }
 })();
