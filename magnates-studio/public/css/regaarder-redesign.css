@@ -6302,3 +6302,17 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-ai-select-menu button { display: block; width: 100%; padding: 8px; border: 0; border-radius: 5px; background: transparent; color: #e6e1ed; text-align: left; cursor: pointer; }
 .rg-ai-select-menu button:is(:hover,:focus-visible,[aria-selected="true"]) { background: #292335; }
 #modal-top-template-customizer:has(.rg-inline-storyboard-host[style*="display: flex"]) #tpl-modal-stage-toolbar { opacity: 1 !important; pointer-events: auto !important; }
+/* Shared dark native scrollbars retain wheel, touch and keyboard scrolling. */
+#modal-top-template-customizer *, #rg-global-search-modal * { scrollbar-color: #514a5d transparent; scrollbar-width: thin; }
+#modal-top-template-customizer *::-webkit-scrollbar, #rg-global-search-modal *::-webkit-scrollbar { width: 12px; height: 12px; background: transparent; }
+#modal-top-template-customizer *::-webkit-scrollbar-track, #rg-global-search-modal *::-webkit-scrollbar-track { background: transparent; }
+#modal-top-template-customizer *::-webkit-scrollbar-button, #rg-global-search-modal *::-webkit-scrollbar-button { display: none; }
+#modal-top-template-customizer *::-webkit-scrollbar-thumb, #rg-global-search-modal *::-webkit-scrollbar-thumb { min-height: 32px; border: 3px solid transparent; border-radius: 10px; background: #514a5d padding-box; }
+#modal-top-template-customizer *::-webkit-scrollbar-thumb:hover, #rg-global-search-modal *::-webkit-scrollbar-thumb:hover { background-color: #82708f; border-width: 1.5px; }
+#rg-stage-backdrop-toolbar { background: #1c1b23 !important; border-color: #403b49 !important; max-width: calc(100vw - 24px); }
+#rg-stage-backdrop-toolbar #rg-sb-pop { box-sizing: border-box; max-width: calc(100vw - 24px); background: #19181f !important; border-color: #403b49 !important; }
+.rg-ed-frames { min-width: 0; gap: 8px !important; padding: 8px !important; }
+.rg-frame-list { min-width: 0; }
+.rg-frame-chip { flex: 0 0 48px; min-width: 48px !important; border-radius: 7px !important; background: #222129 !important; }
+.rg-frame-chip.active { border-color: #9472bd !important; background: #292335 !important; }
+.rg-ed-frames .rg-sb-btn-accent { background: #7947bf !important; border-color: #9472bd !important; }

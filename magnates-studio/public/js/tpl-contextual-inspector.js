@@ -21449,7 +21449,7 @@
 
       bar.innerHTML = `
         <span style="display:inline-flex;align-items:center;gap:5px;font-weight:700;color:#B794F4;padding-right:8px;border-right:1px solid #3B2A5F;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18l9 4 9-4-9-4-9 4Zm0 0v2l9 3 9-3v-2M12 14c-4-2-3-5-1-7 .3 2 1.5 2.5 1.5 2.5C14 7 14 5 13 2c4 3 6 6 5 9-.5 1.7-2 2.5-3 3"/></svg>
           Stage &amp; Fire
         </span>
         <button type="button" class="rg-sb-tab" data-tab="fire" style="padding:4px 9px;border-radius:7px;border:1px solid transparent;background:transparent;color:#A89EC4;font-weight:700;font-size:11px;cursor:pointer;">Fire &amp; FX</button>
@@ -21466,6 +21466,9 @@
         <div id="rg-sb-pop" style="position:absolute;top:calc(100% + 8px);left:0;min-width:290px;max-height:70vh;overflow-y:auto;background:#171722;border:1px solid #3B2A5F;border-radius:12px;padding:10px 12px;box-shadow:0 16px 38px rgba(0,0,0,0.78);display:flex;flex-direction:column;gap:8px;"></div>
       `;
       document.body.appendChild(bar);
+      const stagePopover = bar.querySelector('#rg-sb-pop');
+      const fitStagePopover = () => { const rect = bar.getBoundingClientRect(); stagePopover.style.maxHeight = Math.max(80, window.innerHeight - rect.bottom - 20) + 'px'; };
+      fitStagePopover();
       bar.querySelector('#rg-sb-close').onclick = removeToolbar;
       const actions = bar.querySelector('.rm-picker-actions');
       bar.addEventListener('contextmenu',event=>{
