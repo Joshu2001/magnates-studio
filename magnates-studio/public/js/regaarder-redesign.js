@@ -174,36 +174,41 @@
         <div class="rg-gsearch-dialog" role="dialog" aria-modal="true" aria-label="Global search">
           <div class="rg-gsearch-top">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="search" class="rg-gsearch-input" data-role="gsearch-input" placeholder="Search templates, filters & looks, or effects..." />
-          </div>
-          <div class="rg-gsearch-tabs" role="tablist">
-            ${['All', 'Templates', 'Filters & Looks', 'Effects'].map((tab, idx) => `
-              <button type="button" class="rg-gsearch-tab ${idx === 0 ? 'is-active' : ''}" data-gtab="${tab}">${tab}</button>
-            `).join('')}
+            <input type="search" class="rg-gsearch-input" data-role="gsearch-input" aria-label="Search all libraries" placeholder="Search templates, filters & looks, or effects..." /><button type="button" class="rg-gsearch-close" aria-label="Close search">Esc</button>
           </div>
           <div class="rg-gsearch-results" data-role="gsearch-results"></div>
+          <footer class="rg-gsearch-footer"><span>↑ ↓ Navigate &nbsp; Enter to open</span><span>Search all libraries</span></footer>
         </div>
       `;
       document.body.appendChild(modal);
       modal.addEventListener('click', (e) => {
         if (e.target === modal) modal.hidden = true;
       });
-      modal.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') modal.hidden = true;
-      });
-      modal.querySelectorAll('.rg-gsearch-tab').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          modal.dataset.activeTab = btn.getAttribute('data-gtab') || 'All';
-          modal.querySelectorAll('.rg-gsearch-tab').forEach((b) => b.classList.toggle('is-active', b === btn));
-          modal.dispatchEvent(new Event('rg:gsearch-render'));
-        });
+      modal.querySelector('.rg-gsearch-close').onclick = () => { modal.hidden = true; };
+      modal.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+          event.stopPropagation();
+          modal.hidden = true;
+          return;
+        }
+        const rows = [...modal.querySelectorAll('.rg-gsearch-item')];
+        const selected = rows.findIndex(row => row.classList.contains('is-active'));
+        if (!rows.length || !['ArrowUp', 'ArrowDown', 'Enter'].includes(event.key)) return;
+        if (event.key === 'Enter' && event.target !== input) return;
+        event.preventDefault();
+        if (event.key === 'Enter') {
+          rows[Math.max(0, selected)].click();
+          return;
+        }
+        const next = (selected + (event.key === 'ArrowDown' ? 1 : -1) + rows.length) % rows.length;
+        rows.forEach((row, index) => row.classList.toggle('is-active', index === next));
+        rows[next].scrollIntoView({ block: 'nearest' });
       });
       const input = modal.querySelector('[data-role="gsearch-input"]');
       if (input) input.addEventListener('input', () => modal.dispatchEvent(new Event('rg:gsearch-render')));
 
       modal.addEventListener('rg:gsearch-render', () => {
         const q = ((input && input.value) || '').toLowerCase().trim();
-        const tab = modal.dataset.activeTab || 'All';
         const resultsEl = modal.querySelector('[data-role="gsearch-results"]');
         if (!resultsEl) return;
 
@@ -227,57 +232,62 @@
             });
           });
         }
-        if (typeof renderFilterPresetsUI === 'function' && !document.querySelector('#fmodal-presets-grid .filter-preset-card')) {
-          try { renderFilterPresetsUI(); } catch (_) {}
-        }
-        document.querySelectorAll('#fmodal-presets-grid .filter-preset-card').forEach((card) => {
-          const name = (card.textContent || '').trim();
-          if (!name) return;
-          items.push({
-            kind: 'Filters & Looks',
-            title: name,
-            sub: 'Color grading & visual look',
-            search: name.toLowerCase(),
-            onPick: () => {
-              modal.hidden = true;
-              const filterBtn = document.getElementById('btn-cbar-filter') || document.getElementById('btn-rail-filters');
-              const filterModal = document.getElementById('cbar-filter-modal');
-              if (filterBtn) filterBtn.click();
-              else if (filterModal) {
-                filterModal.style.display = 'block';
-                if (typeof window.rgPositionFilterModal === 'function') window.rgPositionFilterModal();
+        if (typeof STUDIO_FILTER_PRESETS !== 'undefined') {
+          STUDIO_FILTER_PRESETS.forEach(preset => {
+            items.push({
+              kind: 'Filters & Looks',
+              title: preset.name,
+              sub: 'Color grading & visual look',
+              search: preset.name.toLowerCase(),
+              onPick: () => {
+                modal.hidden = true;
+                window.rgOpenFilterModal?.();
+                const panel = document.getElementById('cbar-filter-modal');
+                panel?.querySelector(`[data-fcat="${CSS.escape(preset.cat)}"]`)?.click();
+                const card = panel?.querySelector(`[data-filter-id="${CSS.escape(preset.id)}"]`);
+                if (card) {
+                  card.tabIndex = -1;
+                  card.focus();
+                }
               }
-              card.click();
-            }
+            });
           });
-        });
+        }
 
-        const filtered = items.filter((it) => {
-          const tabMatch = tab === 'All' || it.kind === tab || (tab === 'Templates' && it.kind === 'Effects');
-          const qMatch = !q || it.search.includes(q);
-          return tabMatch && qMatch;
-        }).slice(0, 32);
-
-        resultsEl.innerHTML = filtered.length
-          ? filtered.map((it, idx) => `
-            <button type="button" class="rg-gsearch-item" data-gidx="${idx}">
-              <div>
-                <div class="rg-gsearch-item-title">${it.title}</div>
-                <div class="rg-gsearch-item-sub">${it.sub}</div>
-              </div>
-              <span class="rg-gsearch-item-kind">${it.kind}</span>
-            </button>
-          `).join('')
-          : `<p class="rg-tpl-lib-empty">No matching templates, filters, or effects.</p>`;
-
-        resultsEl.querySelectorAll('.rg-gsearch-item').forEach((btn) => {
-          const idx = Number(btn.getAttribute('data-gidx'));
-          if (filtered[idx]) btn.addEventListener('click', filtered[idx].onPick);
-        });
+        resultsEl.replaceChildren();
+        for (const kind of ['Templates', 'Filters & Looks', 'Effects']) {
+          const matches = items.filter(item => item.kind === kind && (!q || item.search.includes(q))).slice(0, 10);
+          if (!matches.length) continue;
+          const heading = document.createElement('h3');
+          heading.textContent = kind;
+          resultsEl.append(heading);
+          for (const item of matches) {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'rg-gsearch-item';
+            const title = document.createElement('span');
+            title.textContent = item.title;
+            const subtitle = document.createElement('small');
+            subtitle.textContent = item.sub;
+            const copy = document.createElement('span');
+            copy.append(title, subtitle);
+            const arrow = document.createElement('span');
+            arrow.textContent = '↗';
+            arrow.setAttribute('aria-hidden', 'true');
+            button.append(copy, arrow);
+            button.onclick = event => {
+              event.stopPropagation();
+              item.onPick();
+            };
+            resultsEl.append(button);
+          }
+        }
+        const first = resultsEl.querySelector('button');
+        if (first) first.classList.add('is-active');
+        else resultsEl.textContent = 'No matching templates, filters, or effects.';
       });
     }
     modal.hidden = false;
-    modal.dataset.activeTab = modal.dataset.activeTab || 'All';
     const input = modal.querySelector('[data-role="gsearch-input"]');
     if (input) input.value = '';
     modal.dispatchEvent(new Event('rg:gsearch-render'));
@@ -2988,10 +2998,11 @@
             if (!switcherMenu.hidden && !drawerEl.contains(e.target)) closeMenu();
           });
           switcherMenu.querySelectorAll('.rg-tpl-lib-menu-item').forEach((item) => {
-            item.addEventListener('click', () => {
+            item.addEventListener('click', event => {
               const libId = item.getAttribute('data-lib-id') || 'templates';
               closeMenu();
               if (libId === 'filters') {
+                event.stopPropagation();
                 drawerEl.style.display = 'none';
                 if (typeof window.rgOpenFilterModal === 'function') {
                   window.rgOpenFilterModal();

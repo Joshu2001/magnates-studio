@@ -6061,3 +6061,52 @@ body.rg-cutout-editor-active #stage-tf-box {
   opacity: 1 !important;
   pointer-events: auto !important;
 }
+
+.rg-tpl-lib-switcher-btn:is(:hover, [aria-expanded="true"]) {
+  background: transparent;
+  border-color: transparent;
+}
+.rg-tpl-lib-switcher-btn:hover { color: #c9afe8; }
+
+.rg-gsearch-dialog { width: min(664px, calc(100vw - 32px)); }
+.rg-gsearch-top .rg-gsearch-input {
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  padding-inline: 2px;
+}
+.rg-gsearch-close {
+  background: #292730;
+  border: 0;
+  border-radius: 5px;
+  color: #cdc7d5;
+  padding: 4px 6px;
+  cursor: pointer;
+}
+.rg-gsearch-results h3 {
+  color: #cbc6d2;
+  font-size: 12px;
+  font-weight: 500;
+  margin: 12px 0 4px;
+}
+.rg-gsearch-results .rg-gsearch-item {
+  background: transparent;
+  border-color: transparent;
+}
+.rg-gsearch-results .rg-gsearch-item:is(.is-active, :hover, :focus-visible) {
+  background: #2a2437;
+}
+.rg-gsearch-item small {
+  display: block;
+  margin-top: 4px;
+  color: #bdb6c7;
+}
+.rg-gsearch-footer {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border-top: 1px solid #36333f;
+  color: #bdb6c7;
+  font-size: 12px;
+}
