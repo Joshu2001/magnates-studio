@@ -6294,3 +6294,11 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-stroke-sample.dotted { border-top-style: dotted; }
 .rg-layer-row:not(.active) > div:not(:first-child) { display: none !important; }
 .rg-layer-row.active::before { height: 18px !important; top: 10px !important; bottom: auto !important; }
+.rg-ai-select-wrap { position: relative; }
+.rg-ai-select-trigger { border: 0; border-radius: 6px; padding: 6px 8px; background: transparent; color: #e6e1ed; font: inherit; font-size: 12px; cursor: pointer; }
+.rg-ai-select-trigger:focus-visible { outline: 2px solid #9472bd; }
+.rg-ai-select-menu { position: absolute; bottom: calc(100% + 6px); left: 0; z-index: 100; min-width: 150px; max-height: min(220px, 40vh); overflow: auto; padding: 5px; background: #222129; border: 1px solid #4a4058; border-radius: 8px; box-shadow: 0 12px 24px #0008; }
+.rg-ai-select-menu[hidden] { display: none; }
+.rg-ai-select-menu button { display: block; width: 100%; padding: 8px; border: 0; border-radius: 5px; background: transparent; color: #e6e1ed; text-align: left; cursor: pointer; }
+.rg-ai-select-menu button:is(:hover,:focus-visible,[aria-selected="true"]) { background: #292335; }
+#modal-top-template-customizer:has(.rg-inline-storyboard-host[style*="display: flex"]) #tpl-modal-stage-toolbar { opacity: 1 !important; pointer-events: auto !important; }

@@ -393,7 +393,7 @@
         }
         sbHost.style.display = 'flex';
         if (window.RegaarderStoryboardSketch && typeof window.RegaarderStoryboardSketch.openInline === 'function') {
-          const topbarHostEl = stageContainer.previousElementSibling;
+          const topbarHostEl = studioBody?.querySelector('#tpl-modal-stage-toolbar') || stageContainer.previousElementSibling;
           const sidebarHostEl = studioBody?.querySelector('.rg-inspector-shell');
           window.RegaarderStoryboardSketch.openInline(sbHost, {
             topbarHostEl,

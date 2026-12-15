@@ -209,7 +209,7 @@
       if (inp) {
         inp.value = (baseText ? `${baseText.trim()} ` : '') + transcript;
         inp.style.height = 'auto';
-        inp.style.height = Math.min(96, inp.scrollHeight) + 'px';
+        inp.style.height = Math.min(160, inp.scrollHeight) + 'px';
       }
     };
     const stopRecording = () => {
@@ -320,6 +320,23 @@
 
     const modelSel = panel.querySelector('[data-role="model-select"]');
     const permSel = panel.querySelector('[data-role="perm-select"]');
+    // Keep the original selects as the source of truth, including async model updates.
+    [modelSel, permSel].filter(Boolean).forEach(select => {
+      const wrapper = document.createElement('div'); wrapper.className = 'rg-ai-select-wrap';
+      const button = document.createElement('button'); button.type = 'button'; button.className = 'rg-ai-select-trigger';
+      button.setAttribute('aria-haspopup', 'listbox'); button.setAttribute('aria-expanded', 'false');
+      const menu = document.createElement('div'); menu.className = 'rg-ai-select-menu'; menu.hidden = true; menu.setAttribute('role', 'listbox');
+      select.after(wrapper); wrapper.append(button, menu); select.hidden = true;
+      const render = () => {
+        button.textContent = (select.selectedOptions[0]?.textContent || '') + ' ⌄'; menu.replaceChildren();
+        [...select.options].forEach(option => { const row = document.createElement('button'); row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(option.selected)); row.textContent = option.textContent; row.onclick = () => { select.value = option.value; select.dispatchEvent(new Event('change', {bubbles:true})); menu.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus(); }; menu.append(row); });
+      };
+      button.onclick = () => { menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) render(); };
+      wrapper.addEventListener('keydown', e => { if (e.key === 'Escape') { menu.hidden = true; button.setAttribute('aria-expanded','false'); button.focus(); } });
+      document.addEventListener('click', e => { if (!wrapper.contains(e.target)) { menu.hidden = true; button.setAttribute('aria-expanded','false'); } });
+      select.addEventListener('change', render); new MutationObserver(render).observe(select, {childList:true, subtree:true}); render();
+    });
+
     if (modelSel) {
       modelSel.value = state.model;
       modelSel.addEventListener('change', () => {
@@ -401,7 +418,7 @@
 
     inp.addEventListener('input', () => {
       inp.style.height = 'auto';
-      inp.style.height = Math.min(96, inp.scrollHeight) + 'px';
+      inp.style.height = Math.min(160, inp.scrollHeight) + 'px';
     });
 
     inp.addEventListener('keydown', (e) => {
