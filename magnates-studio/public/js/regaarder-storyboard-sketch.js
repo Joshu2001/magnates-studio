@@ -825,14 +825,20 @@
     `;
 
     let topbarMount = null;
-    let hiddenTopbarChildren = [];
+    let restoreToolbar = () => {};
     if (topbarHostEl) {
-      hiddenTopbarChildren = Array.from(topbarHostEl.children).map((ch) => ({ el: ch, prev: ch.style.display }));
-      hiddenTopbarChildren.forEach(({ el }) => { el.style.display = 'none'; });
       topbarMount = document.createElement('div');
       topbarMount.className = 'rg-sb-inline-topbar';
       topbarMount.innerHTML = topbarInnerHtml;
-      topbarHostEl.appendChild(topbarMount);
+      if (topbarHostEl.id === 'tpl-modal-stage-toolbar') {
+        topbarMount.classList.add('rg-sketch-stage-toolbar');
+        topbarHostEl.before(topbarMount);
+      } else {
+        const children = Array.from(topbarHostEl.children, element => [element, element.style.display]);
+        children.forEach(([element]) => { element.style.display = 'none'; });
+        restoreToolbar = () => children.forEach(([element, display]) => { element.style.display = display; });
+        topbarHostEl.appendChild(topbarMount);
+      }
     }
 
     let sidebarMount = null;
@@ -846,8 +852,7 @@
 
     inlineCleanup = () => {
       if (topbarMount) { topbarMount.remove(); topbarMount = null; }
-      hiddenTopbarChildren.forEach(({ el, prev }) => { el.style.display = prev; });
-      hiddenTopbarChildren = [];
+      restoreToolbar();
       if (sidebarMount) { sidebarMount.remove(); sidebarMount = null; }
       if (sidebarHostEl) sidebarHostEl.classList.remove('is-storyboard-inspector');
     };
