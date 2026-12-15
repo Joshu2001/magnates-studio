@@ -120,6 +120,12 @@ html[data-rg-appearance] .rg-inspector-shell button[aria-pressed="true"]:not(.rg
 .rg-settings section > .rg-settings-toggle { display: flex; align-items: center; gap: 8px; }
 .rg-settings option:checked { background: var(--rg-accent-soft); color: inherit; }
 .rg-scene-toolbar [data-action="export-direct"] { display: none !important; }
+html[data-rg-appearance] .rg-scene-toolbar [data-action="apply-to-timeline"] {
+  background: #8B5CF6 !important;
+  border: 1px solid #9863E5 !important;
+  color: #FFFFFF !important;
+  box-shadow: none !important;
+}
 
 html[data-rg-appearance] :is(.rm-help-fab,.rg-avatar-pill,.rm-auth-avatar,.rm-auth-user) {
   background: color-mix(in srgb, var(--rm-shell-bg), currentColor 12%) !important;
