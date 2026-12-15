@@ -719,7 +719,7 @@
         <span id="rg-coord-readout" style="font-size:11px; color:var(--rg-text-muted); font-family:monospace; white-space:nowrap;">0, 0</span>
       </div>
       <div class="rg-sb-flat-group">
-        <button type="button" class="rg-sb-flat-btn" id="rg-sb-overview-btn" title="Zoom out to inspect all Intro / Body / Outro scenes">${overviewSvg} All Scenes</button>
+        <button type="button" class="rg-sb-flat-btn active" id="rg-sketch-brush">Brush</button><button type="button" class="rg-sb-flat-btn" id="rg-sketch-eraser">Erase</button><button type="button" class="rg-sb-flat-btn" id="rg-sketch-undo" title="Undo" aria-label="Undo">↶</button><button type="button" class="rg-sb-flat-btn" id="rg-sb-overview-btn" title="Zoom out to inspect all Intro / Body / Outro scenes">${overviewSvg} All Scenes</button>
         <span class="rg-sb-divider"></span>
         <button type="button" class="rg-sb-flat-btn" id="rg-zoom-out" title="Zoom Out" style="padding:4px 6px;">-</button>
         <span id="rg-zoom-label" style="font-size:11.5px; min-width:36px; text-align:center; color:var(--rg-text-secondary); white-space:nowrap;">100%</span>
@@ -1413,6 +1413,11 @@
       qAll('.rg-orbit-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
     };
+
+    ['brush', 'eraser'].forEach(name => {
+      q('#rg-sketch-' + name).onclick = () => { const original = editorEl.querySelector('[data-tool="' + name + '"]'); original?.click(); ['brush','eraser'].forEach(n => q('#rg-sketch-' + n).classList.toggle('active', n === name)); };
+    });
+    q('#rg-sketch-undo').onclick = () => q('#rg-ed-undo').click();
 
     const orbitHubEl = q('#rg-orbit-hub');
     const orbitEl = q('#rg-radial-orbit');
