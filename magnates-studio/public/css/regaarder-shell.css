@@ -4482,3 +4482,7 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
 .rm-gallery-skeleton > span:nth-of-type(2) { width:76%; margin-top:12px; height:5px; }
 .rm-gallery-skeleton > span:nth-of-type(3) { width:62%; margin-top:8px; height:5px; }
 #main-content-flow:has(#home-templates-grid[data-hydration="pending"]) #home-templates-count { opacity:0; }
+/* Keep the selected gallery category within its own bounds. */
+#home-templates-discovery .rm-library-types button[aria-selected="true"] { position:relative; isolation:isolate; color:#e6e1ed !important; background:transparent !important; }
+#home-templates-discovery .rm-library-types button[aria-selected="true"]::before { content:none !important; display:none !important; }
+#home-templates-discovery .rm-library-types button[aria-selected="true"]::after { content:""; position:absolute; left:14px; right:14px; bottom:2px; height:2px; border-radius:2px; background:#ad84d8; }
