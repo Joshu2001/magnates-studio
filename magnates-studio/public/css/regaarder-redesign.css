@@ -6172,6 +6172,14 @@ body.rg-cutout-editor-active #stage-tf-box {
   height: auto !important;
   max-height: calc(100% - 22px) !important;
 }
+/* Match the Filters & Looks panel, which opens above the project-title row.
+   The BP drawer's containing workspace starts below that row, so lift the
+   drawer by the row's 70px height while retaining the same bottom margin. */
+#magnates-bp-tpl-drawer {
+  top: -70px !important;
+  bottom: 12px !important;
+  max-height: none !important;
+}
 .rg-tpl-lib-header { padding: 12px 20px !important; }
 .rg-tpl-lib-switcher-btn { min-height: 40px; padding-inline: 4px 8px; }
 .rg-tpl-lib-icon svg { width: 20px; height: 20px; }
