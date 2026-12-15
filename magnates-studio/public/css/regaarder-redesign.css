@@ -6433,3 +6433,21 @@ body.rg-cutout-editor-active #stage-tf-box {
   outline: 2px solid #9472bd;
   outline-offset: 2px;
 }
+/* Stage and Fire settings share the editor's neutral controls. */
+#rg-stage-backdrop-toolbar { background:#1c1b23 !important; border-color:#403b49 !important; box-shadow:none !important; }
+#rg-stage-backdrop-toolbar .rg-sb-tab { color:#aaa5b2 !important; font-weight:500 !important; }
+#rg-stage-backdrop-toolbar .rg-sb-tab[aria-pressed="true"] { background:#292335 !important; border-color:#9472bd !important; color:#e6e1ed !important; }
+#rg-sb-pop { box-sizing:border-box; overflow-y:auto; overscroll-behavior:contain; background:#19181f !important; border-color:#403b49 !important; scrollbar-color:#514a5d transparent; scrollbar-width:thin; }
+#rg-sb-pop > div:first-child { position:sticky; top:-10px; z-index:1; min-height:38px; background:#19181f; border-bottom:1px solid #36313f; }
+#rg-sb-pop label, #rg-sb-pop span { font-size:12px !important; }
+#rg-sb-pop input[type=range] { accent-color:#ad8bd0 !important; }
+#rg-sb-pop input[type=checkbox] { appearance:none; width:30px; height:17px; border-radius:999px; background:#393541; position:relative; cursor:pointer; }
+#rg-sb-pop input[type=checkbox]::before { content:''; position:absolute; width:13px; height:13px; top:2px; left:2px; border-radius:50%; background:#eee9f5; }
+#rg-sb-pop input[type=checkbox]:checked { background:#71598c; }
+#rg-sb-pop input[type=checkbox]:checked::before { left:15px; }
+#rg-sb-pop input:focus-visible { outline:2px solid #b99bd5; outline-offset:2px; }
+#rg-sb-pop::-webkit-scrollbar { width:12px; background:transparent; }
+#rg-sb-pop::-webkit-scrollbar-track { background:transparent; }
+#rg-sb-pop::-webkit-scrollbar-button { display:none; }
+#rg-sb-pop::-webkit-scrollbar-thumb { min-height:32px; border:3px solid transparent; border-radius:999px; background:#514a5d padding-box; }
+#rg-sb-pop::-webkit-scrollbar-thumb:hover { background-color:#82708f; border-width:1.5px; }

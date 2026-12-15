@@ -21467,7 +21467,11 @@
       `;
       document.body.appendChild(bar);
       const stagePopover = bar.querySelector('#rg-sb-pop');
-      const fitStagePopover = () => { const rect = bar.getBoundingClientRect(); stagePopover.style.maxHeight = Math.max(80, window.innerHeight - rect.bottom - 20) + 'px'; };
+      const fitStagePopover = () => { const rect = bar.getBoundingClientRect(); stagePopover.style.maxHeight = Math.max(80, window.innerHeight - rect.bottom - 20) + 'px'; stagePopover.style.maxWidth = Math.max(0, window.innerWidth - rect.left - 12) + 'px'; };
+      const stageResizeObserver = new ResizeObserver(fitStagePopover);
+      stageResizeObserver.observe(document.documentElement);
+      const stageRemovalObserver = new MutationObserver(() => { if (!bar.isConnected) { stageResizeObserver.disconnect(); stageRemovalObserver.disconnect(); } });
+      stageRemovalObserver.observe(document.body, { childList: true });
       fitStagePopover();
       bar.querySelector('#rg-sb-close').onclick = removeToolbar;
       const actions = bar.querySelector('.rm-picker-actions');
@@ -21516,8 +21520,9 @@
         const cur = resolveStageBackdropState(window.tplGetContextualData(tplId));
         bar.querySelectorAll('.rg-sb-tab').forEach(b => {
           const on = b.dataset.tab === tab;
-          b.style.background = on ? 'rgba(130,60,240,0.32)' : 'transparent';
-          b.style.borderColor = on ? '#823CF0' : 'transparent';
+          b.setAttribute('aria-pressed', String(on));
+          b.style.background = on ? '#292335' : 'transparent';
+          b.style.borderColor = on ? '#9472BD' : 'transparent';
           b.style.color = on ? '#F3EFFE' : '#A89EC4';
         });
         const pop = bar.querySelector('#rg-sb-pop');
