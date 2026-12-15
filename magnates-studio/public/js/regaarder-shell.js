@@ -302,7 +302,7 @@
    helpWrap.id='rm-floating-help';
    helpWrap.className='rm-floating-help';
    helpWrap.innerHTML=`
-     <summary class="rm-help-fab" title="Help &amp; feedback" aria-label="Help &amp; feedback"><span aria-hidden="true">☏</span><span>Help &amp; feedback</span><svg class="rm-help-trace" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="138" height="38" rx="19" pathLength="100"/></svg></summary>
+     <summary class="rm-help-fab" title="Help &amp; feedback" aria-label="Help &amp; feedback"><svg class="rm-help-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 11a8 8 0 0 1-8 8 8.4 8.4 0 0 1-3.6-.8L4 20l1.5-4.2A8 8 0 1 1 20 11Z"/><path d="M9.6 8.8a2.5 2.5 0 0 1 4.8.9c0 1.6-2.4 1.8-2.4 3.4M12 16h.01"/></svg><span>Help &amp; feedback</span><svg class="rm-help-trace" viewBox="0 0 140 40" preserveAspectRatio="none" aria-hidden="true"><rect x="1" y="1" width="138" height="38" rx="19" pathLength="100"/></svg></summary>
      <div class="rm-help-popover rm-support-card">
        <div class="rm-support-head">
          <div><strong>Help &amp; feedback</strong><span>Tell us how we can help.</span></div>
