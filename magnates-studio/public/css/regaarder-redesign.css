@@ -6183,8 +6183,11 @@ body.rg-cutout-editor-active #stage-tf-box {
    Lift the drawer into that row while leaving room below the global header. */
 :is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) {
   top: -48px !important;
-  bottom: 12px !important;
+  bottom: -8px !important;
   max-height: none !important;
+  border-bottom: 0 !important;
+  border-bottom-left-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
 }
 .rg-tpl-lib-header { padding: 12px 20px !important; }
 .rg-tpl-lib-switcher-btn { min-height: 40px; padding-inline: 4px 8px; }
@@ -6222,7 +6225,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-tpl-lib-cats { padding-inline: 24px; gap: 2px; flex-wrap: nowrap; overflow-x: auto; }
 .rg-tpl-lib-cat-pill { min-height: 38px; padding-inline: 8px; font-size: 13px; flex: 0 0 auto; }
 .rg-tpl-lib-grid { gap: 12px !important; padding: 8px 24px 20px !important; }
-.rg-tpl-lib-footer { gap: 6px; padding-inline: 24px; }
+.rg-tpl-lib-footer { gap: 6px; padding-inline: 24px; padding-bottom: 24px; }
 .rg-tpl-lib-footer-status { flex: 1; }
 :is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) .rg-tpl-lib-grid {
   scrollbar-width: auto !important;
