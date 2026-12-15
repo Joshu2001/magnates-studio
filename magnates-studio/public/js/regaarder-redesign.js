@@ -288,8 +288,12 @@
     const toolbar = document.createElement('div');
     toolbar.className = 'rg-scene-toolbar';
     toolbar.innerHTML = `
-      <div class="rg-scene-toolbar-left">
-        <h2 class="rg-scene-title">${(options && options.title) || 'Scene Editor'}</h2>
+      <div class="rg-scene-toolbar-left" style="display:flex;align-items:center;gap:10px;">
+        <span style="width:28px;height:28px;border-radius:8px;background:#1C1B23;border:1px solid #36333F;display:inline-flex;align-items:center;justify-content:center;color:#9863E5;flex-shrink:0;">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>
+        </span>
+        <h2 class="rg-scene-title" style="font-size:14px;font-weight:600;color:#EDEBF2;margin:0;">${(options && options.title) || 'Scene Editor'}</h2>
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0;"><polyline points="6 9 12 15 18 9"/></svg>
       </div>
       <div class="rg-scene-toolbar-center" ${options && options.hidePager ? 'style="display:none;"' : ''}>
         <span class="rg-scene-counter-icon">${LUCIDE_ICONS.sceneTray}</span>
@@ -305,15 +309,15 @@
           <span>Invite</span>
         </button>
         <button type="button" class="rg-btn-secondary" data-action="turn-into-template">
-          ${LUCIDE_ICONS.starOutline}
-          <span>Turn into Template</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+          <span>Turn into template</span>
         </button>
         <button type="button" class="rg-btn-secondary" data-action="export-direct" title="Commit sequence and open Export">
           <span>Export</span>
         </button>
         <button type="button" class="rg-btn-primary" data-action="apply-to-timeline">
-          ${LUCIDE_ICONS.wand}
-          <span>Apply to Timeline</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+          <span>Apply to timeline</span>
         </button>
       </div>
     `;

@@ -495,8 +495,11 @@
 .rg-scene-toolbar-right [data-action="invite-access"] {
   height: 36px;
   background: transparent;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: none;
   color: #AEABB8;
+}
+.rg-scene-toolbar-right [data-action="invite-access"] svg {
+  stroke: #AEABB8;
 }
 .rg-scene-toolbar-right [data-action="invite-access"]:hover {
   background: #1C1B23;
@@ -508,15 +511,21 @@
   border: 1px solid #36333F;
   color: #EDEBF2;
 }
+.rg-scene-toolbar-right [data-action="turn-into-template"] svg {
+  stroke: #9863E5;
+}
 .rg-scene-toolbar-right [data-action="apply-to-timeline"] {
   height: 36px;
-  background: #8B5CF6;
-  border: 1px solid #9863E5;
+  background: #7947BF;
+  border: none;
   color: #FFFFFF;
   box-shadow: none;
 }
+.rg-scene-toolbar-right [data-action="apply-to-timeline"] svg {
+  stroke: #FFFFFF;
+}
 .rg-scene-toolbar-right [data-action="apply-to-timeline"]:hover {
-  background: #7C3AED;
+  background: #8B5CF6;
   box-shadow: none;
 }
 
@@ -2848,7 +2857,7 @@
    Palette Tokens: #1B1628 Surface | #261C3D Surface Elev. | #823CF0 Brand | #9B6BFF Glow | #3B2A5F Border
    ============================================================================ */
 :root {
-  --rg-toolbar-bg: #14131B;
+  --rg-toolbar-bg: #1E1B26;
   --rg-toolbar-surface-elev: #1C1B23;
   --rg-toolbar-hover: #24222D;
   --rg-toolbar-active: #35234E;
