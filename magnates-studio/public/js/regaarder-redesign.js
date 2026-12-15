@@ -3536,7 +3536,10 @@
       if (typeof ResizeObserver === 'function') {
         const ro = new ResizeObserver((entries) => {
           for (const entry of entries) {
-            const narrow = entry.contentRect.width > 0 && entry.contentRect.width < 550;
+            const width = entry.contentRect.width;
+            const narrow = width > 0 && width < 535;
+            stageToolbarEl.style.setProperty('--rg-toolbar-available', width + 'px');
+            stageToolbarEl.dataset.density = narrow ? 'narrow' : width < 710 ? 'compact' : 'standard';
             stageToolbarEl.classList.toggle('is-narrow', narrow);
             if (!narrow && overflowMenu && !overflowMenu.hidden) {
               overflowMenu.hidden = true;
@@ -3544,7 +3547,7 @@
             }
           }
         });
-        ro.observe(stageToolbarEl);
+        ro.observe(previewCol);
       }
     }
 

@@ -5598,3 +5598,73 @@ body.rg-cutout-editor-active #stage-tf-box {
   height: 12px;
   top: -7px;
 }
+
+/* Keep the controls centered independently of the canvas aspect ratio. */
+#modal-top-template-customizer:is(.is-3d-stage, :not(.is-3d-stage)) .rg-template-layout #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
+  position: relative !important;
+  inset: auto !important;
+  align-self: center !important;
+  width: max-content !important;
+  max-width: var(--rg-toolbar-available, 100%) !important;
+  min-height: 42px;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  flex-wrap: nowrap !important;
+  justify-content: center !important;
+  gap: 10px !important;
+  padding-inline: 10px;
+  border-radius: 9px;
+}
+
+#tpl-modal-stage-toolbar .rg-stage-bar-group {
+  flex-wrap: nowrap !important;
+}
+
+#tpl-modal-stage-toolbar #btn-toggle-3d-interactive-mode[aria-pressed="true"] #pill-3d-dot {
+  background: #77c6a2 !important;
+  box-shadow: none !important;
+}
+
+#tpl-stage-record-slot {
+  display: none;
+}
+
+.is-3d-stage #tpl-stage-record-slot:has(#universal-3d-motion-recorder-hud[style*="display: flex"]) {
+  display: flex;
+}
+
+.is-3d-stage #tpl-modal-stage-toolbar:has(#tpl-stage-record-slot #universal-3d-motion-recorder-hud[style*="display: flex"]) #tpl-modal-timer-badge {
+  display: none !important;
+}
+
+#tpl-stage-record-slot #universal-3d-motion-recorder-hud {
+  position: static !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+  white-space: nowrap;
+}
+
+#tpl-modal-stage-toolbar[data-density="compact"],
+#tpl-modal-stage-toolbar[data-density="narrow"] {
+  gap: 5px !important;
+  padding-inline: 6px;
+}
+
+#tpl-modal-stage-toolbar[data-density="compact"] #tpl-theater-label {
+  display: none;
+}
+
+#tpl-modal-stage-toolbar[data-density="narrow"] #tpl-modal-timer-badge {
+  display: none !important;
+}
+
+.is-3d-stage #tpl-modal-preview-canvas-box:has(#btn-tpl-stage-overflow[aria-expanded="true"]) > #tpl-modal-stage-toolbar,
+.is-3d-stage #tpl-modal-preview-canvas-box:has(#u3d-hud-rec-btn[data-recording="true"]) > #tpl-modal-stage-toolbar {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+#tpl-modal-stage-toolbar .rg-stage-bar-right { margin-inline-start: 0 !important; }

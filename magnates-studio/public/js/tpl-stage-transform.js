@@ -391,7 +391,7 @@
       u3dHud = document.createElement('div');
       u3dHud.id = 'universal-3d-motion-recorder-hud';
       u3dHud.style.cssText = 'position:absolute;bottom:12px;right:14px;z-index:990;display:none;align-items:center;gap:6px;padding:5px 11px;border-radius:999px;background:rgba(10,14,26,0.90);backdrop-filter:blur(12px);border:1px solid rgba(56,189,248,0.42);color:#e0f2fe;font-size:10.5px;font-weight:700;letter-spacing:0.03em;box-shadow:0 8px 24px rgba(0,0,0,0.65);pointer-events:auto;';
-      stageInner.appendChild(u3dHud);
+      (document.getElementById('tpl-stage-record-slot') || stageInner).appendChild(u3dHud);
     }
 
     function renderUniv3DRecorderHud() {
