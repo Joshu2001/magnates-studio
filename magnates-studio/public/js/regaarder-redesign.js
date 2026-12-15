@@ -174,10 +174,10 @@
         <div class="rg-gsearch-dialog" role="dialog" aria-modal="true" aria-label="Global search">
           <div class="rg-gsearch-top">
             <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
-            <input type="search" class="rg-gsearch-input" data-role="gsearch-input" aria-label="Search all libraries" placeholder="Search templates, filters & looks, or effects..." /><button type="button" class="rg-gsearch-close" aria-label="Close search">Esc</button>
+            <input type="search" class="rg-gsearch-input" data-role="gsearch-input" aria-label="Search all libraries" placeholder="Search anything..." /><button type="button" class="rg-gsearch-close" aria-label="Close search">Esc</button>
           </div>
           <div class="rg-gsearch-results" data-role="gsearch-results"></div>
-          <footer class="rg-gsearch-footer"><span>↑ ↓ Navigate &nbsp; Enter to open</span><span>Search all libraries</span></footer>
+          <footer class="rg-gsearch-footer"><span><kbd>↑</kbd> <kbd>↓</kbd> Navigate &nbsp; <kbd>↵</kbd> Open</span><span>All libraries</span></footer>
         </div>
       `;
       document.body.appendChild(modal);
@@ -220,6 +220,7 @@
             const hay = `${title} ${sub} ${t.description || ''} ${(t.tags || []).join(' ')}`.toLowerCase();
             items.push({
               kind: 'Templates',
+              image: t.defaultImage || (typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)),
               title,
               sub,
               search: hay,
@@ -256,6 +257,8 @@
           STUDIO_FILTER_PRESETS.forEach(preset => {
             items.push({
               kind: 'Filters & Looks',
+              image: typeof getPreviewImageSource === 'function' ? getPreviewImageSource() : '',
+              filter: preset.previewCss,
               title: preset.name,
               sub: 'Color grading & visual look',
               search: `${preset.name} ${preset.cat === 'cinema' ? 'cinema youtube cinematic' : preset.cat}`.toLowerCase(),
@@ -274,8 +277,18 @@
           });
         }
 
+        const readRecent = key => { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch { return []; } };
+        const remember = (key, value) => { try { localStorage.setItem(key, JSON.stringify([value, ...readRecent(key).filter(x => x !== value)].slice(0, 5))); } catch {} };
         resultsEl.replaceChildren();
-        for (const kind of ['Templates', 'Filters & Looks', 'Effects']) {
+        if (!q) {
+          const recent = readRecent('rg-search-recent-items');
+          const recentItems = recent.map(title => items.find(item => item.title === title)).filter(Boolean);
+          const suggestions = recentItems.length ? recentItems : items.filter(item => item.kind === 'Templates').slice(0, 3);
+          items.splice(0, items.length, ...suggestions.map(item => ({ ...item, kind: 'Recently opened' })));
+          for (const query of readRecent('rg-search-recent-queries').slice(0, 3)) items.push({ kind: 'Recent searches', title: query, sub: 'Search again', onPick: () => { input.value = query; modal.dispatchEvent(new Event('rg:gsearch-render')); input.focus(); } });
+          for (const [label, id] of [['Templates', 'templates'], ['Filters & Looks', 'filters'], ['Effects', 'effects'], ['Transitions', 'transitions']]) items.push({ kind: 'Quick access', title: label, sub: 'Open library', onPick: () => { modal.hidden = true; if (id === 'filters') { window.rgOpenFilterModal?.(); return; } const drawer = document.getElementById('modal-tpl-sidebar-drawer'); if (drawer && getComputedStyle(drawer).display === 'none') document.querySelector('#modal-tpl-outer-wrapper [data-mode="templates"]')?.click(); if (id !== 'templates') { drawer?.querySelector('[data-role="tpl-lib-switcher"]')?.click(); drawer?.querySelector(`[data-lib-id="${id}"]`)?.click(); } } });
+        }
+        for (const kind of (q ? ['Templates', 'Filters & Looks', 'Effects'] : ['Recently opened', 'Recent searches', 'Quick access'])) {
           const matches = items.filter(item => item.kind === kind && (!q || item.search.includes(q))).slice(0, 10);
           if (!matches.length) continue;
           const heading = document.createElement('h3');
@@ -288,19 +301,23 @@
             const icon = document.createElement('span');
             icon.className = 'rg-gsearch-kind-icon';
             icon.setAttribute('aria-hidden', 'true');
-            icon.innerHTML = kind === 'Templates' ? LUCIDE_ICONS.templatesTop : kind === 'Effects' ? LUCIDE_ICONS.effectsTab : LUCIDE_ICONS.lookTab;
+            if (item.image) {
+              const img = document.createElement('img'); img.src = item.image; img.alt = ''; if (item.filter) img.style.filter = item.filter; img.onerror = () => { img.remove(); icon.innerHTML = LUCIDE_ICONS.templatesTop; }; icon.classList.add('has-image'); icon.append(img);
+            } else icon.innerHTML = kind === 'Effects' ? LUCIDE_ICONS.effectsTab : kind === 'Filters & Looks' ? LUCIDE_ICONS.lookTab : LUCIDE_ICONS.templatesTop;
             const title = document.createElement('span');
             title.textContent = item.title;
             const subtitle = document.createElement('small');
-            subtitle.textContent = item.sub;
+            subtitle.textContent = /^[^a-z]*[A-Z]/.test(item.sub) ? item.sub.toLowerCase().replace(/^./, c => c.toUpperCase()) : item.sub;
             const copy = document.createElement('span');
             copy.append(title, subtitle);
             const arrow = document.createElement('span');
-            arrow.textContent = '↗';
+            arrow.textContent = '↵'; arrow.className = 'rg-gsearch-enter';
             arrow.setAttribute('aria-hidden', 'true');
             button.append(icon, copy, arrow);
             button.onclick = event => {
               event.stopPropagation();
+              if (q) remember('rg-search-recent-queries', input.value.trim());
+              if (!['Quick access', 'Recent searches'].includes(kind)) remember('rg-search-recent-items', item.title);
               item.onPick();
             };
             resultsEl.append(button);

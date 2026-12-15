@@ -6248,3 +6248,27 @@ body.rg-cutout-editor-active #stage-tf-box {
   background-color: #82708f !important;
   border-width: 1.5px;
 }
+
+/* Global search: integrated header and compact creative results. */
+#rg-global-search-modal { padding: 10vh 16px 0; box-sizing: border-box; }
+.rg-gsearch-dialog { width: min(664px, 100%); max-height: 80vh; background: #19181f; }
+.rg-gsearch-top { min-height: 68px; box-sizing: border-box; gap: 14px; padding: 12px 18px; flex: none; }
+.rg-gsearch-top svg { width: 22px; height: 22px; stroke: #b9a5d0; }
+.rg-gsearch-top .rg-gsearch-input { height: 40px; padding: 0 2px; font-size: 16px; outline: none; box-shadow: none; }
+.rg-gsearch-top:focus-within { border-bottom-color: #71627e; }
+.rg-gsearch-close, .rg-gsearch-footer kbd { font: inherit; font-size: 11px; color: #d5ccdf; background: #292730; border: 1px solid #3d3746; border-radius: 5px; padding: 4px 6px; }
+.rg-gsearch-results { min-height: 0; flex: 0 1 auto; display: block; padding: 8px 16px 12px; scrollbar-width: auto; scrollbar-color: auto; }
+.rg-gsearch-results h3 { margin: 12px 0 6px; }
+.rg-gsearch-results .rg-gsearch-item { min-height: 56px; padding: 6px 8px; margin: 4px 0; border: 1px solid transparent; font-size: 14px; }
+.rg-gsearch-results .rg-gsearch-item:is(.is-active, :hover, :focus-visible) { background: #292532; border-color: #4a4058; outline: none; }
+.rg-gsearch-item small { font-size: 12px; color: #a39cad; margin-top: 3px; }
+.rg-gsearch-kind-icon { width: 54px; height: 36px; flex: 0 0 54px; align-items: center; justify-content: center; overflow: hidden; border-radius: 4px; background: #211f28; }
+.rg-gsearch-kind-icon.has-image img { width: 100%; height: 100%; object-fit: cover; }
+.rg-gsearch-enter { opacity: 0; color: #c5a9dc; }
+.rg-gsearch-item.is-active .rg-gsearch-enter { opacity: 1; }
+.rg-gsearch-footer { flex: none; align-items: center; }
+.rg-gsearch-results::-webkit-scrollbar { width: 12px; }
+.rg-gsearch-results::-webkit-scrollbar-track { background: transparent; }
+.rg-gsearch-results::-webkit-scrollbar-button { display: none; width: 0; height: 0; }
+.rg-gsearch-results::-webkit-scrollbar-thumb { min-height: 32px; border: 3px solid transparent; border-radius: 10px; background-color: #514a5d; background-clip: padding-box; background-image: radial-gradient(circle, #c5b8d5 1px, transparent 1.4px), radial-gradient(circle, #c5b8d5 1px, transparent 1.4px); background-size: 6px 6px; background-position: center calc(50% - 4px), center calc(50% + 4px); background-repeat: no-repeat; }
+.rg-gsearch-results::-webkit-scrollbar-thumb:hover { background-color: #82708f; border-width: 1.5px; }
