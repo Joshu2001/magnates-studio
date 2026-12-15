@@ -6367,3 +6367,8 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-layer-options summary::-webkit-details-marker { display:none; }
 .rg-layer-options-menu { position:absolute; right:0; top:100%; z-index:20; display:flex; gap:3px; padding:6px; border:1px solid #4a4058; border-radius:7px; background:#222129; box-shadow:0 10px 24px #0008; }
 .rg-layer-row.active > div:first-child { padding-bottom:10px; border-bottom:1px solid #36313f; }
+/* Override the Sketch module's dynamically injected legacy slider styles. */
+.rg-inspector-shell .rg-sb-inspector-pane input[type="range"]::-webkit-slider-thumb,
+.rg-ed-root .rg-ed-sidebar input[type="range"]::-webkit-slider-thumb { -webkit-appearance:none !important; appearance:none !important; width:17px !important; height:17px !important; margin-top:1.5px !important; border:0 !important; border-radius:50% !important; background:#fff !important; box-shadow:none !important; }
+.rg-inspector-shell .rg-sb-inspector-pane input[type="range"]::-webkit-slider-runnable-track,
+.rg-ed-root .rg-ed-sidebar input[type="range"]::-webkit-slider-runnable-track { height:20px !important; border:0 !important; border-radius:999px !important; background:#292730 !important; }
