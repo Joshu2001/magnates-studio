@@ -3212,11 +3212,12 @@
       handle.setAttribute('aria-orientation', orientation);
       handle.setAttribute('aria-controls', target.id);
       handle.setAttribute('aria-label', vertical ? 'Inspector width' : 'Storyboard height');
-      const size = value => Math.min(max(), Math.max(min, Number.isFinite(value) ? value : defaults[key]));
+      const minimum = () => vertical ? min : preferences.storyboardMode === 'compact' ? 88 : 112;
+      const size = value => Math.min(max(), Math.max(minimum(), Number.isFinite(value) ? value : defaults[key]));
       const update = () => {
         const value = Math.round(size(preferences[key]));
         workspace.style.setProperty('--rg-template-' + key, value + 'px');
-        handle.setAttribute('aria-valuemin', min);
+        handle.setAttribute('aria-valuemin', minimum());
         handle.setAttribute('aria-valuemax', Math.round(max()));
         handle.setAttribute('aria-valuenow', value);
       };
@@ -3230,7 +3231,24 @@
         event.preventDefault();
       });
       handle.addEventListener('pointermove', event => {
-        if (start && handle.hasPointerCapture(event.pointerId)) set(start.value + start.position - position(event));
+        if (start && handle.hasPointerCapture(event.pointerId)) {
+          const next = start.value + start.position - position(event);
+          if (!vertical && next < 88) {
+            preferences.storyboardMode = 'collapsed';
+            syncStoryboard();
+            preferences[key] = 38;
+            update();
+          } else if (!vertical && next < 112) {
+            preferences.storyboardMode = 'compact';
+            syncStoryboard();
+            set(next);
+          } else {
+            if (!vertical && preferences.storyboardMode === 'collapsed') preferences.storyboardMode = 'compact';
+            if (!vertical && preferences.storyboardMode === 'compact' && next >= 112) preferences.storyboardMode = 'standard';
+            if (!vertical) syncStoryboard();
+            set(next);
+          }
+        }
       });
       handle.addEventListener('lostpointercapture', () => { start = null; save(); });
       handle.addEventListener('keydown', event => {
@@ -3238,7 +3256,22 @@
         const decrease = vertical ? 'ArrowRight' : 'ArrowDown';
         if (![increase, decrease, 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
-        set(event.key === 'Home' ? min : event.key === 'End' ? max() : measure() + (event.key === increase ? 8 : -8));
+        const next = event.key === 'Home' ? minimum() : event.key === 'End' ? max() : measure() + (event.key === increase ? 8 : -8);
+        if (!vertical && next < 88) {
+          preferences.storyboardMode = 'collapsed';
+          syncStoryboard();
+          preferences[key] = 38;
+          update();
+        } else if (!vertical && next < 112) {
+          preferences.storyboardMode = 'compact';
+          syncStoryboard();
+          set(next);
+        } else {
+          if (!vertical && preferences.storyboardMode === 'collapsed') preferences.storyboardMode = 'compact';
+          if (!vertical && preferences.storyboardMode === 'compact' && next >= 112) preferences.storyboardMode = 'standard';
+          if (!vertical) syncStoryboard();
+          set(next);
+        }
         save();
       });
       handle.addEventListener('dblclick', () => { set(defaults[key]); save(); });
