@@ -236,8 +236,8 @@
           <span class="rg-ai-director-title">AI Director</span>
         </div>
         <div class="rg-ai-header-actions">
-          <button type="button" class="rg-ai-header-btn" id="rg-ai-new-btn" title="Archive current chat &amp; start a new conversation">+ New</button>
-          <button type="button" class="rg-ai-header-btn" id="rg-ai-history-btn" title="View past AI Director conversations">History</button>
+          <button type="button" class="rg-ai-header-btn" id="rg-ai-new-btn" title="New conversation" aria-label="New conversation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m15 4 5 5M10 14l2.5-.5L21 5a2.1 2.1 0 0 0-3-3l-8.5 8.5L9 13z"/></svg></button>
+          <button type="button" class="rg-ai-header-btn" id="rg-ai-history-btn" title="Conversation history" aria-label="Conversation history"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg></button>
           <button type="button" class="rg-ai-director-close" title="Back to Inspector" aria-label="Back to Inspector">&times;</button>
         </div>
       </div>
@@ -328,7 +328,7 @@
       const menu = document.createElement('div'); menu.className = 'rg-ai-select-menu'; menu.hidden = true; menu.setAttribute('role', 'listbox');
       select.after(wrapper); wrapper.append(button, menu); select.hidden = true;
       const render = () => {
-        button.textContent = (select.selectedOptions[0]?.textContent || '') + ' ⌄'; menu.replaceChildren();
+        button.replaceChildren(); const label = document.createElement('span'); label.textContent = select.selectedOptions[0]?.textContent || ''; const chevron = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); chevron.setAttribute('viewBox', '0 0 24 24'); chevron.setAttribute('aria-hidden', 'true'); chevron.innerHTML = '<path d="m6 9 6 6 6-6"/>'; button.append(label, chevron); menu.replaceChildren();
         [...select.options].forEach(option => { const row = document.createElement('button'); row.type = 'button'; row.setAttribute('role', 'option'); row.setAttribute('aria-selected', String(option.selected)); row.textContent = option.textContent; row.onclick = () => { select.value = option.value; select.dispatchEvent(new Event('change', {bubbles:true})); menu.hidden = true; button.setAttribute('aria-expanded', 'false'); button.focus(); }; menu.append(row); });
       };
       button.onclick = () => { menu.hidden = !menu.hidden; button.setAttribute('aria-expanded', String(!menu.hidden)); if (!menu.hidden) render(); };
@@ -543,7 +543,7 @@
     });
 
     document.addEventListener('mousedown', (e) => {
-      if (historyMenu && historyMenu.style.display !== 'none' && !historyMenu.contains(e.target) && e.target.id !== 'rg-ai-history-btn') {
+      if (historyMenu && historyMenu.style.display !== 'none' && !historyMenu.contains(e.target) && !e.target.closest('#rg-ai-history-btn')) {
         historyMenu.style.display = 'none';
       }
     });

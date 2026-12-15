@@ -6316,3 +6316,9 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-frame-chip { flex: 0 0 48px; min-width: 48px !important; border-radius: 7px !important; background: #222129 !important; }
 .rg-frame-chip.active { border-color: #9472bd !important; background: #292335 !important; }
 .rg-ed-frames .rg-sb-btn-accent { background: #7947bf !important; border-color: #9472bd !important; }
+
+.rg-inspector-shell .rg-ai-header-btn { display:inline-grid;place-items:center;width:30px;height:30px;padding:0;background:transparent;border:1px solid transparent;color:#aaa5b2; }
+.rg-inspector-shell .rg-ai-header-btn:hover { background:#222129;color:#e6e1ed; }
+.rg-ai-header-btn svg,.rg-ai-select-trigger svg { width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none; }
+.rg-ai-select-trigger { display:inline-flex;align-items:center;gap:5px; }
+.rg-ai-select-trigger svg { width:13px;height:13px;flex:none;color:#aaa5b2; }
