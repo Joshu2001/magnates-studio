@@ -6180,10 +6180,9 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 /* Match the Filters & Looks panel, which opens above the project-title row.
-   Each drawer's containing workspace starts below that row, so lift the
-   drawer by the row's 70px height while retaining the same bottom margin. */
+   Lift the drawer into that row while leaving room below the global header. */
 :is(#magnates-bp-tpl-drawer,#modal-tpl-sidebar-drawer) {
-  top: -70px !important;
+  top: -48px !important;
   bottom: 12px !important;
   max-height: none !important;
 }
