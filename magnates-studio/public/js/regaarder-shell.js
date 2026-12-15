@@ -4208,7 +4208,13 @@
   const details=document.createElement('details');details.className='rm-inspector-task';
   const summary=document.createElement('summary');
   if (/^(document|paper|signature|key terms|phrase highlights)\b/i.test(originalTitle)) summary.classList.add('rm-document-accent');
-  const icon=document.createElement('span');icon.className='rm-task-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><path d="'+(taskIcons[pane]||taskIcons.effects)+'"/></svg>';
+  const titleIcons={
+   'card animation':'M15 4V2m0 14v-2M8 9h2m10 0h2m-4.2-4.2L16.4 6.2M13.6 11.8l-1.4 1.4M3 21l9-9',
+   'camera & transitions':'M3 7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7zm13 3l5-3v10l-5-3v-4z',
+   'animation settings':'M4 21v-7m0-4V3m8 18v-9m0-4V3m8 18v-5m0-4V3M1 14h6m2-6h6m2 8h6'
+  };
+  const iconPath=titleIcons[title.textContent.trim().toLowerCase()]||taskIcons[pane]||taskIcons.effects;
+  const icon=document.createElement('span');icon.className='rm-task-icon';icon.setAttribute('aria-hidden','true');icon.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="'+iconPath+'"/></svg>';
   const help=header.querySelector('.rg-section-subtitle')?.textContent.trim();if(help){summary.title=help;summary.setAttribute('aria-description',help);}
   summary.setAttribute('role','button');summary.appendChild(icon);
   if(interactiveHeader){const heading=document.createElement('span');heading.className='rm-task-heading';heading.textContent=title.textContent;summary.appendChild(heading);title.hidden=true;header.classList.add('rm-task-actions');}else summary.appendChild(header);
