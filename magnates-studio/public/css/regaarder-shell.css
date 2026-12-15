@@ -4508,3 +4508,8 @@ html:not([data-rg-category-highlight]) #home-templates-discovery .rm-library-typ
 html[data-rg-category-highlight="underline"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
   inset:auto 8px 1px; height:2px; border-radius:2px; mask:none;
 }
+/* Gallery navigation remains available alongside projects and uploads. */
+body:not(.rm-in-editor) #main-nav-rail .rail-btn[data-rail-tab="templates"] { display:flex !important; }
+body:not(.rm-in-editor) #main-nav-rail .rail-btn[data-rail-tab="templates"].active { background:#292335 !important; border:1px solid #5d4b6b !important; box-shadow:none !important; color:#d8c6eb !important; }
+#main-nav-rail .rm-create-plus { border-radius:10px; box-shadow:none !important; }
+#main-nav-rail .rail-btn { gap:4px; }
