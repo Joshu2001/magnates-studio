@@ -1053,25 +1053,16 @@
   gap: 6px !important;
 }
 
-/* Show top stage toolbar in Video mode; preserve auto-hide on hover/focus in 3D mode without layout shift */
+/* Auto-hide top stage toolbar outside preview in both Video and 3D modes without layout shift */
 #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-  opacity: 1;
-  pointer-events: auto;
-  transition: opacity 0.2s ease;
-}
-
-.is-3d-stage #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar,
-#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage) > #tpl-modal-stage-toolbar {
   opacity: 0;
   pointer-events: none;
+  transition: opacity 0.18s ease;
 }
 
-.is-3d-stage #tpl-modal-preview-canvas-box:hover > #tpl-modal-stage-toolbar,
-.is-3d-stage #tpl-modal-preview-canvas-box:focus-within > #tpl-modal-stage-toolbar,
-.is-3d-stage #tpl-modal-preview-canvas-box:has(#tpl-modal-aspect-menu[style*="block"]) > #tpl-modal-stage-toolbar,
-#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage):hover > #tpl-modal-stage-toolbar,
-#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage):focus-within > #tpl-modal-stage-toolbar,
-#tpl-modal-preview-canvas-box:has(#tpl-modal-preview-stage-container.is-3d-stage):has(#tpl-modal-aspect-menu[style*="block"]) > #tpl-modal-stage-toolbar {
+#tpl-modal-preview-canvas-box:hover > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:focus-within > #tpl-modal-stage-toolbar,
+#tpl-modal-preview-canvas-box:has(#tpl-modal-aspect-menu[style*="block"]) > #tpl-modal-stage-toolbar {
   opacity: 1;
   pointer-events: auto;
 }

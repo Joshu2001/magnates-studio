@@ -3233,7 +3233,7 @@
       handle.addEventListener('pointermove', event => {
         if (start && handle.hasPointerCapture(event.pointerId)) {
           const next = start.value + start.position - position(event);
-          if (!vertical && next < 88) {
+          if (!vertical && next < 64) {
             preferences.storyboardMode = 'collapsed';
             syncStoryboard();
             preferences[key] = 38;
@@ -3257,7 +3257,7 @@
         if (![increase, decrease, 'Home', 'End'].includes(event.key)) return;
         event.preventDefault();
         const next = event.key === 'Home' ? minimum() : event.key === 'End' ? max() : measure() + (event.key === increase ? 8 : -8);
-        if (!vertical && next < 88) {
+        if (!vertical && next < 64) {
           preferences.storyboardMode = 'collapsed';
           syncStoryboard();
           preferences[key] = 38;
@@ -3283,7 +3283,7 @@
     const dividers = [
       divider('inspector', 'vertical', inspector, 280, () => Math.max(280, Math.min(560, workspace.clientWidth * .48)),
         () => inspector.getBoundingClientRect().width),
-      divider('storyboard', 'horizontal', storyboard, 104, () => Math.max(104, Math.min(220, preview.clientHeight * .45)),
+      divider('storyboard', 'horizontal', storyboard, 38, () => Math.max(120, Math.min(320, workspace.clientHeight * .45)),
         () => storyboard.getBoundingClientRect().height)
     ];
     const toggle = document.createElement('button');
