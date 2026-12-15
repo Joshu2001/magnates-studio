@@ -5288,68 +5288,67 @@
       bg: 'center / cover url(/assets/broadsheet-wall/pinned-evidence.webp)'
     });
     const fxs = [
-      { id: 'clean', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
-      { id: 'grid-floor', label: 'Floor + Nodes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'floor-dots', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
-      { id: 'grid-room', label: 'Room / Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'room-tunnel', bg: 'linear-gradient(180deg,#090c18,#334155)' },
-      { id: 'grid-box', label: 'Corner / Box', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'corner-box', bg: 'linear-gradient(135deg,#090c18 48%,#1e293b 49%,#0b1020)' },
-      { id: 'grid-terrain', label: 'Wave Terrain', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'terrain', bg: 'linear-gradient(180deg,#090c18 45%,#1d4ed8)' },
-      { id: 'grid-flat', label: 'Flat Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'flat-grid', bg: 'repeating-linear-gradient(0deg,#111827 0 10px,#334155 11px 12px)' },
-      { id: 'grid-curved', label: 'Curved Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'curved-room', bg: 'radial-gradient(ellipse at 50% 45%,#0b1020,#164e63)' },
-      { id: 'grid-split', label: 'Split Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'split-planes', bg: 'linear-gradient(180deg,rgba(45,226,232,0.85) 0%,rgba(15,61,71,0.5) 35%,#171a1e 39%,#171a1e 61%,rgba(15,61,71,0.5) 65%,rgba(45,226,232,0.85) 100%)' },
-      { id: 'grid-offset', label: 'Offset Walls', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'offset-walls', bg: 'linear-gradient(135deg,#080a11 50%,#273449 51%,#080a11)' },
-      { id: 'grid-framed', label: 'Framed Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'framed-room', bg: 'radial-gradient(ellipse at 50% 78%,rgba(255,225,95,0.9) 0%,transparent 36%),linear-gradient(#000,#000) center/50% 44% no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,0.34) 0 1px,transparent 1px 6px),#050608' },
-      { id: 'grid-synth', label: 'Synth Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'synth-planes', bg: 'linear-gradient(180deg,rgba(78,132,255,0.75) 0%,rgba(78,132,255,0.2) 32%,#020307 35%,#020307 65%,rgba(232,78,196,0.2) 68%,rgba(232,78,196,0.75) 100%)' },
-      { id: 'grid-iso', label: 'Iso Floor', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'iso-floor', bg: 'linear-gradient(180deg,#2c2c2e 0%,#2c2c2e 40%,rgba(235,105,22,0.55) 100%)' },
-      { id: 'grid-tunnel', label: 'Cyber Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'cyber-tunnel', bg: 'radial-gradient(circle at 50% 45%,#03050e 30%,rgba(64,224,245,0.45) 100%)' },
-      { id: 'grid-warped', label: 'Warped Mesh', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'warped-mesh', bg: 'repeating-linear-gradient(0deg,#000 0 5px,rgba(255,255,255,0.35) 6px 7px)' },
-      { id: 'grid-green', label: 'Green Horizon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'green-horizon', bg: 'linear-gradient(180deg,rgba(34,197,94,0.45) 0%,#020a02 48%,#020a02 52%,rgba(34,197,94,0.45) 100%)' },
-      { id: 'grid-canyon', label: 'Wire Canyon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'mountain-valley', bg: 'linear-gradient(180deg,#000 45%,rgba(226,232,240,0.45) 100%)' },
-      { id: 'grid-winding', label: 'Winding Valley', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'winding-canyon', bg: 'linear-gradient(180deg,#0b0e14 40%,rgba(108,146,214,0.5) 100%)' },
-      { id: 'embers', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: `url('data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 120"><defs><radialGradient id="fg" cx="50%" cy="100%" r="72%"><stop offset="0%" stop-color="#ea580c" stop-opacity="0.72"/><stop offset="60%" stop-color="#7c2d12" stop-opacity="0.25"/><stop offset="100%" stop-color="#0d0907" stop-opacity="0"/></radialGradient></defs><rect width="320" height="120" fill="#0d0907"/><rect width="320" height="120" fill="url(#fg)"/><g fill="#fb923c"><circle cx="28" cy="92" r="1.5" opacity=".85"/><circle cx="56" cy="68" r="1.2" opacity=".65"/><circle cx="84" cy="84" r="1.8" opacity=".95"/><circle cx="112" cy="46" r="1.3" opacity=".75"/><circle cx="138" cy="74" r="2.0" opacity=".95"/><circle cx="168" cy="32" r="1.4" opacity=".7"/><circle cx="194" cy="88" r="1.6" opacity=".9"/><circle cx="224" cy="58" r="1.2" opacity=".75"/><circle cx="254" cy="78" r="1.9" opacity=".95"/><circle cx="288" cy="42" r="1.3" opacity=".65"/><circle cx="70" cy="28" r="1.1" opacity=".55"/><circle cx="152" cy="102" r="2.2" fill="#fed7aa" opacity=".95"/><circle cx="210" cy="22" r="1.1" opacity=".6"/><circle cx="272" cy="98" r="1.6" fill="#fdba74" opacity=".85"/><circle cx="42" cy="44" r="1.0" opacity=".5"/><circle cx="182" cy="64" r="1.4" opacity=".8"/></g></svg>')}') center/cover no-repeat,#0d0907` },
-      { id: 'fire', label: 'Fire Shader', active: !hasCustomMedia && st.fxFire, bg: 'radial-gradient(ellipse at 50% 85%,#fef08a 0%,#f97316 32%,#991b1b 60%,#050304 90%)' },
-      { id: 'fire-replica', label: 'Fire Replica', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'bonfire', bg: 'url(/assets/fire-replica.jpg?v=3) center/cover no-repeat,#050304' },
-      { id: 'coal-bed', label: 'Coal Bed', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'coal-bed', bg: 'url(/assets/fire-coalbed.jpg?v=2) center/cover no-repeat,#050304' },
-      { id: 'wildfire', label: 'Wildfire', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'wildfire', bg: 'url(/assets/fire-wildfire.jpg?v=2) center/cover no-repeat,#050304' },
-      { id: 'inferno', label: 'Inferno', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'inferno', bg: 'url(/assets/fire-inferno.jpg?v=2) center/cover no-repeat,#050304' },
-      { id: 'flame-line', label: 'Flame Line', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'flame-line', bg: 'url(/assets/fire-flameline.jpg?v=2) center/cover no-repeat,#050304' },
-      { id: 'explosion', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
-      { id: 'explosion1', label: 'Explosion 1', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion1', bg: 'url(/assets/fire-explosion1.jpg?v=1) center/cover no-repeat,#050304' },
-      { id: 'film-grain', label: 'Film Grain', active: st.fxGrain, bg: 'radial-gradient(#cbd5e1 0.5px,transparent 1px) 0 0/4px 5px,#15161a' },
-      { id: 'dust', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
-      { id: 'dust-image', label: 'Image Dust', active: !hasCustomMedia && st.fxDustImage, bg: 'url(/assets/ambient-dust-motes.webp) center/cover no-repeat,#0d0f17' },
-      { id: 'rain', label: 'Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'classic', bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
-      { id: 'rain-downpour', label: 'Downpour', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'downpour', bg: 'repeating-linear-gradient(90deg,#090d16 0 4px,rgba(226,232,240,0.45) 5px 6px)' },
-      { id: 'rain-storm', label: 'Storm Clouds', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'storm-clouds', bg: 'linear-gradient(180deg,rgba(226,232,240,0.65) 0%,rgba(51,65,85,0.6) 35%,#090d16 55%),repeating-linear-gradient(-10deg,transparent 0 6px,rgba(186,230,253,0.4) 7px 8px)' },
-      { id: 'rain-luminous', label: 'Luminous Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'luminous', bg: 'repeating-linear-gradient(90deg,#071324 0 6px,rgba(125,211,252,0.75) 7px 8px)' },
-      { id: 'rain-splash', label: 'Splash Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'rain-splash', bg: 'url(/assets/rain-splash.jpg?v=1) center/cover no-repeat,#050810' },
-      { id: 'rain-cloud-drizzle', label: 'Cloud Drizzle', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'cloud-drizzle', bg: 'linear-gradient(180deg,rgba(226,232,240,0.55) 0%,rgba(148,163,184,0.25) 35%,#0b101b 55%),repeating-linear-gradient(-16deg,transparent 0 7px,rgba(226,232,240,0.35) 8px 9px)' },
-      { id: 'rain-heavy-torrent', label: 'Heavy Torrent', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'heavy-torrent', bg: 'linear-gradient(180deg,#0f172a 0%,#1e293b 78%,rgba(226,232,240,0.45) 100%),repeating-linear-gradient(-14deg,transparent 0 4px,rgba(241,245,249,0.55) 5px 6px)' },
-      { id: 'rain-silver-bokeh', label: 'Silver Bokeh', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'silver-bokeh', bg: 'url(/assets/rain-silver-bokeh.jpg?v=1) center/cover no-repeat,#050608' },
-      { id: 'rain-silver-mist', label: 'Silver Mist', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'silver-mist', bg: 'url(/assets/rain-silver-mist.jpg?v=1) center/cover no-repeat,#1e293b' },
-      { id: 'rain-forest-bokeh', label: 'Forest Bokeh', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'forest-bokeh', bg: 'radial-gradient(circle at 22% 28%,rgba(34,197,94,0.35) 0%,transparent 36%),radial-gradient(circle at 65% 42%,rgba(186,230,253,0.45) 0%,transparent 22%),linear-gradient(180deg,#061318 0%,#0f292e 72%,#64748b 100%)' },
-      { id: 'lightning', label: 'Lightning', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'classic', bg: 'linear-gradient(135deg,#070b18 38%,#93c5fd 49%,#fff 50%,#93c5fd 52%,#070b18 64%)' },
-      { id: 'lightning-arc-h', label: 'Arc Horizontal', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'arc-h', bg: 'linear-gradient(0deg,#070b18 38%,#e2e8f0 49%,#fff 50%,#e2e8f0 52%,#070b18 64%)' },
-      { id: 'lightning-blue-surge', label: 'Blue Surge', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'blue-surge', bg: 'linear-gradient(0deg,#071324 36%,#38bdf8 49%,#bae6fd 50%,#38bdf8 52%,#071324 66%)' },
-      { id: 'lightning-violet', label: 'Violet Strike', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'violet', bg: 'linear-gradient(110deg,#0d071c 38%,#a78bfa 49%,#fff 50%,#a78bfa 52%,#0d071c 64%)' },
-      { id: 'lightning-plasma-arc', label: 'Plasma Arc', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'plasma-arc', bg: 'linear-gradient(0deg,#05101e 35%,#0284c7 49%,#7dd3fc 50%,#0284c7 52%,#05101e 67%)' },
-      { id: 'lightning-forked', label: 'Forked Strike', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'forked', bg: 'linear-gradient(125deg,#070718 36%,#818cf8 49%,#fff 50%,#818cf8 52%,#070718 66%)' },
-      { id: 'water-drops', label: 'Water Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'classic', bg: 'radial-gradient(circle at 28% 35%,rgba(224,242,254,0.9) 0%,rgba(56,189,248,0.35) 14%,transparent 22%),radial-gradient(circle at 70% 62%,rgba(224,242,254,0.85) 0%,rgba(56,189,248,0.3) 18%,transparent 28%),#1e293b' },
-      { id: 'water-ink', label: 'Ink Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'ink', bg: 'radial-gradient(circle at 30% 42%,#fff 0%,#0f172a 14%,transparent 18%),radial-gradient(circle at 70% 60%,#fff 0%,#0f172a 18%,transparent 22%),#e2e8f0' },
-      { id: 'water-sky', label: 'Sky Glass', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'sky', bg: 'radial-gradient(circle at 30% 45%,#fff 0%,#0284c7 15%,transparent 20%),linear-gradient(135deg,#bae6fd,#7dd3fc)' },
-      { id: 'ground-fog', label: 'Ground Fog', active: !hasCustomMedia && st.fxGroundFog, bg: 'url(/assets/fog-studio-floor.jpg?v=1) center bottom/cover no-repeat,#05060a' },
-      { id: 'haze', label: 'Atmos Haze', active: !hasCustomMedia && st.fxHaze, bg: 'url(/assets/haze-swirl.png?v=1) center/cover no-repeat,#0b1120' },
-      { id: 'snow', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
-      { id: 'clouds', label: 'Clouds', active: !hasCustomMedia && st.fxClouds, bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
-      { id: 'lightning', label: 'Lightning', active: !hasCustomMedia && st.fxLightning, bg: 'linear-gradient(135deg,#060913 38%,rgba(147,197,253,0.85) 50%,#060913 62%)' },
-      { id: 'stars', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
-      { id: 'leaves', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
-      { id: 'birds', label: 'Birds', active: !hasCustomMedia && st.fxBirds, bg: 'url(/assets/birds-geese-v.png?v=1) center/cover no-repeat,#cbd5e1' },
-      { id: 'cash-glide', label: 'Cash Glide', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-glide', bg: 'url(/assets/cash/cash_set1_01.png?v=1) center/contain no-repeat,#0b1710' },
-      { id: 'cash-rain', label: 'Cash Rain', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-rain', bg: 'url(/assets/cash/cash_set2_01.png?v=1) center/contain no-repeat,#0a1912' },
-      { id: 'cash-storm', label: 'Cash Storm', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-storm', bg: 'url(/assets/cash/cash_set3_01.png?v=1) center/contain no-repeat,#060b08' },
-      { id: 'cash-macro', label: 'Cash Macro', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-macro', bg: 'url(/assets/cash/cash_set4_01.png?v=1) center/contain no-repeat,#070908' },
-      { id: 'cash-ribbon', label: 'Cash Ribbon', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-ribbon', bg: 'url(/assets/cash/cash_set5_01.png?v=1) center/contain no-repeat,#0e1b13' },
-      { id: 'silhouette', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
+      { id: 'clean', cat: 'all', catLabel: 'None', label: 'Clean', active: !hasCustomMedia && st.fxClean, bg: '#0d0e16' },
+      { id: 'grid-floor', cat: 'environment', catLabel: '3D environment', label: 'Floor + Nodes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'floor-dots', bg: 'linear-gradient(180deg,#090c18 50%,#d97706 100%)' },
+      { id: 'grid-room', cat: 'environment', catLabel: '3D environment', label: 'Room / Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'room-tunnel', bg: 'linear-gradient(180deg,#090c18,#334155)' },
+      { id: 'grid-box', cat: 'environment', catLabel: '3D environment', label: 'Corner / Box', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'corner-box', bg: 'linear-gradient(135deg,#090c18 48%,#1e293b 49%,#0b1020)' },
+      { id: 'grid-terrain', cat: 'environment', catLabel: '3D environment', label: 'Wave Terrain', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'terrain', bg: 'linear-gradient(180deg,#090c18 45%,#1d4ed8)' },
+      { id: 'grid-flat', cat: 'environment', catLabel: '3D environment', label: 'Flat Grid', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'flat-grid', bg: 'repeating-linear-gradient(0deg,#111827 0 10px,#334155 11px 12px)' },
+      { id: 'grid-curved', cat: 'environment', catLabel: '3D environment', label: 'Curved Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'curved-room', bg: 'radial-gradient(ellipse at 50% 45%,#0b1020,#164e63)' },
+      { id: 'grid-split', cat: 'environment', catLabel: '3D environment', label: 'Split Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'split-planes', bg: 'linear-gradient(180deg,rgba(45,226,232,0.85) 0%,rgba(15,61,71,0.5) 35%,#171a1e 39%,#171a1e 61%,rgba(15,61,71,0.5) 65%,rgba(45,226,232,0.85) 100%)' },
+      { id: 'grid-offset', cat: 'environment', catLabel: '3D environment', label: 'Offset Walls', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'offset-walls', bg: 'linear-gradient(135deg,#080a11 50%,#273449 51%,#080a11)' },
+      { id: 'grid-framed', cat: 'environment', catLabel: '3D environment', label: 'Framed Room', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'framed-room', bg: 'radial-gradient(ellipse at 50% 78%,rgba(255,225,95,0.9) 0%,transparent 36%),linear-gradient(#000,#000) center/50% 44% no-repeat,repeating-linear-gradient(90deg,rgba(255,255,255,0.34) 0 1px,transparent 1px 6px),#050608' },
+      { id: 'grid-synth', cat: 'environment', catLabel: '3D environment', label: 'Synth Planes', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'synth-planes', bg: 'linear-gradient(180deg,rgba(78,132,255,0.75) 0%,rgba(78,132,255,0.2) 32%,#020307 35%,#020307 65%,rgba(232,78,196,0.2) 68%,rgba(232,78,196,0.75) 100%)' },
+      { id: 'grid-iso', cat: 'environment', catLabel: '3D environment', label: 'Iso Floor', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'iso-floor', bg: 'linear-gradient(180deg,#2c2c2e 0%,#2c2c2e 40%,rgba(235,105,22,0.55) 100%)' },
+      { id: 'grid-tunnel', cat: 'environment', catLabel: '3D environment', label: 'Cyber Tunnel', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'cyber-tunnel', bg: 'radial-gradient(circle at 50% 45%,#03050e 30%,rgba(64,224,245,0.45) 100%)' },
+      { id: 'grid-warped', cat: 'environment', catLabel: '3D environment', label: 'Warped Mesh', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'warped-mesh', bg: 'repeating-linear-gradient(0deg,#000 0 5px,rgba(255,255,255,0.35) 6px 7px)' },
+      { id: 'grid-green', cat: 'environment', catLabel: '3D environment', label: 'Green Horizon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'green-horizon', bg: 'linear-gradient(180deg,rgba(34,197,94,0.45) 0%,#020a02 48%,#020a02 52%,rgba(34,197,94,0.45) 100%)' },
+      { id: 'grid-canyon', cat: 'environment', catLabel: '3D environment', label: 'Wire Canyon', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'mountain-valley', bg: 'linear-gradient(180deg,#000 45%,rgba(226,232,240,0.45) 100%)' },
+      { id: 'grid-winding', cat: 'environment', catLabel: '3D environment', label: 'Winding Valley', active: !hasCustomMedia && st.fxGrid && st.gridStyle === 'winding-canyon', bg: 'linear-gradient(180deg,#0b0e14 40%,rgba(108,146,214,0.5) 100%)' },
+      { id: 'embers', cat: 'fire', catLabel: 'Fire & particles', label: 'Embers', active: !hasCustomMedia && st.fxEmbers, bg: `url('data:image/svg+xml;utf8,${encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180"><defs><radialGradient id="fg" cx="50%" cy="100%" r="72%"><stop offset="0%" stop-color="#ea580c" stop-opacity="0.72"/><stop offset="60%" stop-color="#7c2d12" stop-opacity="0.25"/><stop offset="100%" stop-color="#0d0907" stop-opacity="0"/></radialGradient></defs><rect width="320" height="180" fill="#0d0907"/><rect width="320" height="180" fill="url(#fg)"/><g fill="#fb923c"><circle cx="28" cy="138" r="1.8" opacity=".85"/><circle cx="56" cy="98" r="1.4" opacity=".65"/><circle cx="84" cy="124" r="2.2" opacity=".95"/><circle cx="112" cy="66" r="1.5" opacity=".75"/><circle cx="138" cy="110" r="2.4" opacity=".95"/><circle cx="168" cy="48" r="1.6" opacity=".7"/><circle cx="194" cy="132" r="2.0" opacity=".9"/><circle cx="224" cy="84" r="1.4" opacity=".75"/><circle cx="254" cy="116" r="2.2" opacity=".95"/><circle cx="288" cy="62" r="1.5" opacity=".65"/><circle cx="70" cy="42" r="1.3" opacity=".55"/><circle cx="152" cy="152" r="2.6" fill="#fed7aa" opacity=".95"/><circle cx="210" cy="34" r="1.3" opacity=".6"/><circle cx="272" cy="146" r="2.0" fill="#fdba74" opacity=".85"/><circle cx="42" cy="64" r="1.2" opacity=".5"/><circle cx="182" cy="94" r="1.8" opacity=".8"/></g></svg>')}') center/cover no-repeat,#0d0907` },
+      { id: 'fire', cat: 'fire', catLabel: 'Fire & embers', label: 'Fire Shader', active: !hasCustomMedia && st.fxFire, bg: 'radial-gradient(ellipse at 50% 85%,#fef08a 0%,#f97316 32%,#991b1b 60%,#050304 90%)' },
+      { id: 'fire-replica', cat: 'fire', catLabel: 'Fire & embers', label: 'Fire Replica', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'bonfire', bg: 'url(/assets/fire-replica.jpg?v=3) center/cover no-repeat,#050304' },
+      { id: 'coal-bed', cat: 'fire', catLabel: 'Fire & embers', label: 'Coal Bed', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'coal-bed', bg: 'url(/assets/fire-coalbed.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'wildfire', cat: 'fire', catLabel: 'Fire & embers', label: 'Wildfire', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'wildfire', bg: 'url(/assets/fire-wildfire.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'inferno', cat: 'fire', catLabel: 'Fire & embers', label: 'Inferno', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'inferno', bg: 'url(/assets/fire-inferno.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'flame-line', cat: 'fire', catLabel: 'Fire & embers', label: 'Flame Line', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'flame-line', bg: 'url(/assets/fire-flameline.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'explosion', cat: 'fire', catLabel: 'Fire & embers', label: 'Explosion', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion', bg: 'url(/assets/fire-explosion.jpg?v=2) center/cover no-repeat,#050304' },
+      { id: 'explosion1', cat: 'fire', catLabel: 'Fire & embers', label: 'Explosion 1', active: !hasCustomMedia && st.fxFireReplica && st.fireReplicaStyle === 'explosion1', bg: 'url(/assets/fire-explosion1.jpg?v=1) center/cover no-repeat,#050304' },
+      { id: 'film-grain', cat: 'particles', catLabel: 'Particles & texture', label: 'Film Grain', active: st.fxGrain, bg: 'radial-gradient(#cbd5e1 0.5px,transparent 1px) 0 0/4px 5px,#15161a' },
+      { id: 'dust', cat: 'particles', catLabel: 'Particles & texture', label: 'Dust', active: !hasCustomMedia && st.fxDust, bg: 'radial-gradient(circle at 35% 40%,rgba(253,230,138,0.65) 0%,transparent 22%),radial-gradient(circle at 70% 65%,rgba(253,230,138,0.45) 0%,transparent 20%),#0d0f17' },
+      { id: 'dust-image', cat: 'particles', catLabel: 'Particles & texture', label: 'Image Dust', active: !hasCustomMedia && st.fxDustImage, bg: 'url(/assets/ambient-dust-motes.webp) center/cover no-repeat,#0d0f17' },
+      { id: 'rain', cat: 'weather', catLabel: 'Weather', label: 'Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'classic', bg: 'repeating-linear-gradient(-15deg,#070b14 0 8px,rgba(147,197,253,0.38) 9px 10px)' },
+      { id: 'rain-downpour', cat: 'weather', catLabel: 'Weather', label: 'Downpour', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'downpour', bg: 'repeating-linear-gradient(90deg,#090d16 0 4px,rgba(226,232,240,0.45) 5px 6px)' },
+      { id: 'rain-storm', cat: 'weather', catLabel: 'Weather', label: 'Storm Clouds', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'storm-clouds', bg: 'linear-gradient(180deg,rgba(226,232,240,0.65) 0%,rgba(51,65,85,0.6) 35%,#090d16 55%),repeating-linear-gradient(-10deg,transparent 0 6px,rgba(186,230,253,0.4) 7px 8px)' },
+      { id: 'rain-luminous', cat: 'weather', catLabel: 'Weather', label: 'Luminous Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'luminous', bg: 'repeating-linear-gradient(90deg,#071324 0 6px,rgba(125,211,252,0.75) 7px 8px)' },
+      { id: 'rain-splash', cat: 'weather', catLabel: 'Weather', label: 'Splash Rain', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'rain-splash', bg: 'url(/assets/rain-splash.jpg?v=1) center/cover no-repeat,#050810' },
+      { id: 'rain-cloud-drizzle', cat: 'weather', catLabel: 'Weather', label: 'Cloud Drizzle', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'cloud-drizzle', bg: 'linear-gradient(180deg,rgba(226,232,240,0.55) 0%,rgba(148,163,184,0.25) 35%,#0b101b 55%),repeating-linear-gradient(-16deg,transparent 0 7px,rgba(226,232,240,0.35) 8px 9px)' },
+      { id: 'rain-heavy-torrent', cat: 'weather', catLabel: 'Weather', label: 'Heavy Torrent', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'heavy-torrent', bg: 'linear-gradient(180deg,#0f172a 0%,#1e293b 78%,rgba(226,232,240,0.45) 100%),repeating-linear-gradient(-14deg,transparent 0 4px,rgba(241,245,249,0.55) 5px 6px)' },
+      { id: 'rain-silver-bokeh', cat: 'atmosphere', catLabel: 'Atmosphere', label: 'Silver Bokeh', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'silver-bokeh', bg: 'url(/assets/rain-silver-bokeh.jpg?v=1) center/cover no-repeat,#050608' },
+      { id: 'rain-silver-mist', cat: 'atmosphere', catLabel: 'Atmosphere', label: 'Silver Mist', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'silver-mist', bg: 'url(/assets/rain-silver-mist.jpg?v=1) center/cover no-repeat,#1e293b' },
+      { id: 'rain-forest-bokeh', cat: 'atmosphere', catLabel: 'Atmosphere', label: 'Forest Bokeh', active: !hasCustomMedia && st.fxRain && st.rainStyle === 'forest-bokeh', bg: 'radial-gradient(circle at 22% 28%,rgba(34,197,94,0.35) 0%,transparent 36%),radial-gradient(circle at 65% 42%,rgba(186,230,253,0.45) 0%,transparent 22%),linear-gradient(180deg,#061318 0%,#0f292e 72%,#64748b 100%)' },
+      { id: 'lightning', cat: 'electricity', catLabel: 'Electricity', label: 'Lightning', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'classic', bg: 'linear-gradient(135deg,#070b18 38%,#93c5fd 49%,#fff 50%,#93c5fd 52%,#070b18 64%)' },
+      { id: 'lightning-arc-h', cat: 'electricity', catLabel: 'Electricity', label: 'Arc Horizontal', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'arc-h', bg: 'linear-gradient(0deg,#070b18 38%,#e2e8f0 49%,#fff 50%,#e2e8f0 52%,#070b18 64%)' },
+      { id: 'lightning-blue-surge', cat: 'electricity', catLabel: 'Electricity', label: 'Blue Surge', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'blue-surge', bg: 'linear-gradient(0deg,#071324 36%,#38bdf8 49%,#bae6fd 50%,#38bdf8 52%,#071324 66%)' },
+      { id: 'lightning-violet', cat: 'electricity', catLabel: 'Electricity', label: 'Violet Strike', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'violet', bg: 'linear-gradient(110deg,#0d071c 38%,#a78bfa 49%,#fff 50%,#a78bfa 52%,#0d071c 64%)' },
+      { id: 'lightning-plasma-arc', cat: 'electricity', catLabel: 'Electricity', label: 'Plasma Arc', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'plasma-arc', bg: 'linear-gradient(0deg,#05101e 35%,#0284c7 49%,#7dd3fc 50%,#0284c7 52%,#05101e 67%)' },
+      { id: 'lightning-forked', cat: 'electricity', catLabel: 'Electricity', label: 'Forked Strike', active: !hasCustomMedia && st.fxLightning && st.lightningStyle === 'forked', bg: 'linear-gradient(125deg,#070718 36%,#818cf8 49%,#fff 50%,#818cf8 52%,#070718 66%)' },
+      { id: 'water-drops', cat: 'weather', catLabel: 'Weather', label: 'Water Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'classic', bg: 'radial-gradient(circle at 28% 35%,rgba(224,242,254,0.9) 0%,rgba(56,189,248,0.35) 14%,transparent 22%),radial-gradient(circle at 70% 62%,rgba(224,242,254,0.85) 0%,rgba(56,189,248,0.3) 18%,transparent 28%),#1e293b' },
+      { id: 'water-ink', cat: 'particles', catLabel: 'Particles & texture', label: 'Ink Drops', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'ink', bg: 'radial-gradient(circle at 30% 42%,#fff 0%,#0f172a 14%,transparent 18%),radial-gradient(circle at 70% 60%,#fff 0%,#0f172a 18%,transparent 22%),#e2e8f0' },
+      { id: 'water-sky', cat: 'weather', catLabel: 'Weather', label: 'Sky Glass', active: !hasCustomMedia && st.fxWaterDrops && st.waterDropStyle === 'sky', bg: 'radial-gradient(circle at 30% 45%,#fff 0%,#0284c7 15%,transparent 20%),linear-gradient(135deg,#bae6fd,#7dd3fc)' },
+      { id: 'ground-fog', cat: 'atmosphere', catLabel: 'Atmosphere', label: 'Ground Fog', active: !hasCustomMedia && st.fxGroundFog, bg: 'url(/assets/fog-studio-floor.jpg?v=1) center bottom/cover no-repeat,#05060a' },
+      { id: 'haze', cat: 'atmosphere', catLabel: 'Atmosphere', label: 'Atmos Haze', active: !hasCustomMedia && st.fxHaze, bg: 'url(/assets/haze-swirl.png?v=1) center/cover no-repeat,#0b1120' },
+      { id: 'snow', cat: 'weather', catLabel: 'Weather', label: 'Snow', active: !hasCustomMedia && st.fxSnow, bg: 'radial-gradient(circle at 25% 35%,#f1f5f9 0%,transparent 16%),radial-gradient(circle at 75% 65%,#e2e8f0 0%,transparent 16%),#0c1220' },
+      { id: 'clouds', cat: 'weather', catLabel: 'Weather', label: 'Clouds', active: !hasCustomMedia && st.fxClouds, bg: 'url(/assets/cloud-storm-bank.png?v=1) center/cover no-repeat,#0b1120' },
+      { id: 'stars', cat: 'nature', catLabel: 'Nature', label: 'Stars', active: !hasCustomMedia && st.fxStars, bg: 'radial-gradient(circle at 30% 30%,#fff 0%,transparent 10%),radial-gradient(circle at 65% 55%,#cbd5e1 0%,transparent 10%),#04060d' },
+      { id: 'leaves', cat: 'nature', catLabel: 'Nature', label: 'Leaves', active: !hasCustomMedia && st.fxLeaves, bg: 'radial-gradient(circle at 35% 55%,#f97316 0%,transparent 26%),radial-gradient(circle at 68% 35%,#eab308 0%,transparent 24%),#130d07' },
+      { id: 'birds', cat: 'nature', catLabel: 'Nature', label: 'Birds', active: !hasCustomMedia && st.fxBirds, bg: 'url(/assets/birds-geese-v.png?v=1) center/cover no-repeat,#cbd5e1' },
+      { id: 'cash-glide', cat: 'money', catLabel: 'Money', label: 'Cash Glide', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-glide', bg: 'url(/assets/cash/cash_set1_01.png?v=1) center/contain no-repeat,#0b1710' },
+      { id: 'cash-rain', cat: 'money', catLabel: 'Money', label: 'Cash Rain', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-rain', bg: 'url(/assets/cash/cash_set2_01.png?v=1) center/contain no-repeat,#0a1912' },
+      { id: 'cash-storm', cat: 'money', catLabel: 'Money', label: 'Cash Storm', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-storm', bg: 'url(/assets/cash/cash_set3_01.png?v=1) center/contain no-repeat,#060b08' },
+      { id: 'cash-macro', cat: 'money', catLabel: 'Money', label: 'Cash Macro', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-macro', bg: 'url(/assets/cash/cash_set4_01.png?v=1) center/contain no-repeat,#070908' },
+      { id: 'cash-ribbon', cat: 'money', catLabel: 'Money', label: 'Cash Ribbon', active: !hasCustomMedia && st.fxCash && st.cashStyle === 'cash-ribbon', bg: 'url(/assets/cash/cash_set5_01.png?v=1) center/contain no-repeat,#0e1b13' },
+      { id: 'silhouette', cat: 'atmosphere', catLabel: 'Atmosphere', label: 'Silhouette', active: !hasCustomMedia && st.fxSilhouette, bg: 'radial-gradient(circle at 50% 45%,#334155 0%,#05060a 70%)' }
     ];
     const ubgSlider = (key, label, min, max, step, rawVal, unit, _accent) => {
       const disp = unit === 'x' ? `${Number(rawVal).toFixed(1)}x` : (unit === '°' ? `${Math.round(rawVal)}°` : (unit === '%' ? `${Math.round(rawVal)}%` : `${Math.round(rawVal)}`));
@@ -5402,32 +5401,36 @@
           ${st.style === 'color' ? window.tplBuildColorSwatchHtml('backdropTintColor', 'Studio Tint Color', st.tintColor) : ''}
         </div>
         <div style="display: flex; flex-direction: column; gap: 12px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 16px;">
-          <details class="ubg-fx-picker">
-            <summary style="list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
+            <span style="display:flex;align-items:center;gap:8px;">
               <span style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Overlay effects</span>
-              <span style="font-size: 12px; font-weight: 500; color: #B794F4;">+ Add effect</span>
-            </summary>
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 10px; padding: 8px; background: #1C1B23; border: 1px solid #36333F; border-radius: 8px;">
-              ${fxs.map(f => `<button type="button" class="ubg-fx-btn" aria-pressed="${f.active}" data-bg-fx="${f.id}" style="display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 4px;border-radius:7px;border:1px solid ${f.active ? '#9863E5' : '#36333F'};background:${f.active ? '#35234E' : '#111116'};color:${f.active ? '#E1CEFF' : '#AEABB8'};font-size:10.5px;font-weight:500;cursor:pointer;">
-                  <span style="width:100%;height:22px;border-radius:4px;background:${f.bg};border:1px solid rgba(255,255,255,0.12);"></span>
-                  <span>${f.label}</span>
-                </button>`).join('')}
+              ${activeFxs.length ? `<span style="font-size:11.5px;font-weight:500;color:#AEABB8;">${activeFxs.length} active</span>` : ''}
+            </span>
+            <button type="button" class="ubg-open-library-btn" style="height:30px;padding:0 12px;border-radius:8px;border:1px solid #9863E5;background:#35234E;color:#E1CEFF;font-size:12px;font-weight:500;cursor:pointer;">+ Add effect</button>
+          </div>
+          ${activeFxs.length ? `
+            <div style="display:flex;flex-direction:column;gap:8px;">
+              ${activeFxs.map(af => `
+                <div class="ubg-fx-stack-item" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;background:#17161E;border:1px solid #2A2835;border-radius:10px;">
+                  <div style="display:flex;align-items:center;gap:10px;min-width:0;">
+                    <span style="width:48px;height:28px;border-radius:5px;background:${af.bg};border:1px solid rgba(255,255,255,0.1);flex-shrink:0;display:block;"></span>
+                    <div style="display:flex;flex-direction:column;gap:2px;min-width:0;">
+                      <span style="font-size:12.5px;font-weight:600;color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${af.label}</span>
+                      <span style="font-size:11px;color:#AEABB8;">${af.catLabel || 'Effect'}</span>
+                    </div>
+                  </div>
+                  <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                    <button type="button" class="ubg-fx-btn" data-bg-fx="${af.id}" title="Toggle ${af.label}" style="background:none;border:none;color:#B794F4;cursor:pointer;padding:4px;display:inline-flex;align-items:center;justify-content:center;">
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
+                    </button>
+                  </div>
+                </div>
+              `).join('')}
             </div>
-          </details>
-          ${activeFxs.length ? activeFxs.map(af => `
-            <div class="ubg-fx-card">
-              <div style="width:100%;height:92px;background:${af.bg};"></div>
-              <div class="ubg-fx-card-bar">
-                <span style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#EDEBF2;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
-                  <span>${af.label}</span>
-                </span>
-                <span style="display:flex;align-items:center;gap:8px;color:#AEABB8;">
-                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor" stroke="none"/></svg>
-                </span>
-              </div>
-            </div>
-          `).join('') : ''}
+            <span style="font-size:11.5px;color:#8E8B99;">Select an applied effect to customize its properties.</span>
+          ` : `<span style="font-size:11.5px;color:#8E8B99;">No overlay effects applied. Click + Add effect to browse the library.</span>`}
+          <script type="application/json" class="ubg-fx-catalog-json">${JSON.stringify(fxs.filter(f => f.id !== 'clean').map(f => ({ id: f.id, cat: f.cat, catLabel: f.catLabel, label: f.label, active: f.active, bg: f.bg }))).replace(/</g, '\\u003c')}</script>
+        </div>
           ${st.fxGrain ? [
             ubgSlider('grainStrength', 'Grain strength', 0, 100, 1, st.grainStrength, '%'),
             ubgSlider('grainSize', 'Grain size', 25, 300, 5, st.grainSize, 'x'),
@@ -6090,12 +6093,10 @@
       };
       tintNative.onchange = () => refreshHost();
     }
-    container.querySelectorAll('.ubg-fx-btn').forEach(btn => {
-      btn.onclick = () => {
-        const fx = btn.dataset.bgFx || 'clean';
-        const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
-        const st = resolveStageBackdropState(cur);
-        let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
+    const toggleFxById = (fx, skipRefresh) => {
+      const cur = window.tplGetContextualData ? window.tplGetContextualData(tplId) : {};
+      const st = resolveStageBackdropState(cur);
+      let next = { backdropStyle: st.style === 'default' ? 'cyber_grid' : st.style, bgMediaUrl: '', feedUrl: '' };
         if (fx === 'clean') {
           next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false; next.fxWaterDrops = false; next.fxLightning = false; next.fxGroundFog = false; next.fxClouds = false; next.fxHaze = false; next.fxBirds = false; next.fxCash = false; next.fxSilhouette = false;
           next.fxGrain = false; next.fxDust = false; next.fxDustImage = false; next.fxRain = false; next.fxSnow = false; next.fxStars = false; next.fxLeaves = false;
@@ -6202,11 +6203,140 @@
         } else if (fx === 'silhouette') {
           next.fxSilhouette = !st.fxSilhouette;
         }
-        next.bgPreset = (next.backdropStyle === 'cyber_grid' && next.fxEmbers) ? 'cyber-embers' : (next.backdropStyle === 'none' ? 'transparent' : 'cyber-grid');
-        window.tplSetContextualData(tplId, next);
-        refreshHost();
-      };
+      next.bgPreset = (next.backdropStyle === 'cyber_grid' && next.fxEmbers) ? 'cyber-embers' : (next.backdropStyle === 'none' ? 'transparent' : 'cyber-grid');
+      window.tplSetContextualData(tplId, next);
+      if (!skipRefresh) refreshHost();
+    };
+    container.querySelectorAll('.ubg-fx-btn').forEach(btn => {
+      btn.onclick = () => toggleFxById(btn.dataset.bgFx || 'clean', false);
     });
+    const openLibBtn = container.querySelector('.ubg-open-library-btn');
+    if (openLibBtn) {
+      openLibBtn.onclick = () => {
+        document.getElementById('rg-effects-library-popover')?.remove();
+        let catalog = [];
+        try { catalog = JSON.parse(container.querySelector('.ubg-fx-catalog-json')?.textContent || '[]'); } catch {}
+        const initialActive = new Set(catalog.filter(f => f.active).map(f => f.id));
+        const selected = new Set(initialActive);
+        let activeCat = 'all';
+        let query = '';
+        let selectedOnly = false;
+
+        const cats = [
+          ['all', 'All'],
+          ['environment', 'Environment'],
+          ['fire', 'Fire'],
+          ['weather', 'Weather'],
+          ['electricity', 'Electricity'],
+          ['atmosphere', 'Atmosphere'],
+          ['particles', 'Particles'],
+          ['nature', 'Nature'],
+          ['money', 'Money']
+        ];
+
+        const pop = document.createElement('div');
+        pop.id = 'rg-effects-library-popover';
+        pop.style.cssText = 'position:fixed;right:356px;top:64px;width:460px;max-width:calc(100vw - 380px);max-height:calc(100vh - 96px);z-index:100060;background:#14131B;border:1px solid #2E2B3A;border-radius:12px;box-shadow:0 24px 64px rgba(0,0,0,0.75);display:flex;flex-direction:column;overflow:hidden;color:#EDEBF2;font-family:inherit;';
+
+        const renderPop = () => {
+          const q = query.trim().toLowerCase();
+          const filtered = catalog.filter(item => {
+            if (activeCat !== 'all' && item.cat !== activeCat) return false;
+            if (selectedOnly && !selected.has(item.id)) return false;
+            if (q && !item.label.toLowerCase().includes(q) && !(item.catLabel || '').toLowerCase().includes(q)) return false;
+            return true;
+          });
+          const catTitle = (cats.find(c => c[0] === activeCat)?.[1] || 'All') + ' effects';
+          const selectedItems = catalog.filter(i => selected.has(i.id));
+
+          pop.innerHTML = `
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:14px 16px 12px;border-bottom:1px solid rgba(255,255,255,0.06);">
+              <div style="display:flex;align-items:center;gap:10px;">
+                <span style="width:32px;height:32px;border-radius:8px;background:#261B3B;border:1px solid #4A3273;display:flex;align-items:center;justify-content:center;color:#C4B5FD;">✦</span>
+                <div style="display:flex;flex-direction:column;gap:1px;">
+                  <span style="font-size:14.5px;font-weight:600;color:#EDEBF2;">Effects library</span>
+                  <span style="font-size:11.5px;color:#AEABB8;">${catalog.length} effects available</span>
+                </div>
+              </div>
+              <button type="button" data-lib-close style="background:none;border:none;color:#AEABB8;font-size:18px;line-height:1;cursor:pointer;padding:4px 6px;">✕</button>
+            </div>
+            <div style="padding:12px 16px 10px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid rgba(255,255,255,0.06);">
+              <div style="position:relative;display:flex;align-items:center;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#8E8B99" stroke-width="2" style="position:absolute;left:12px;pointer-events:none;"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                <input type="text" data-lib-search value="${query.replace(/"/g, '&quot;')}" placeholder="Search effects..." style="width:100%;height:38px;padding:0 12px 0 34px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;color:#EDEBF2;font-size:12.5px;outline:none;box-sizing:border-box;" />
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                ${cats.map(([cid, clbl]) => `
+                  <button type="button" data-lib-cat="${cid}" style="height:28px;padding:0 10px;border-radius:8px;border:1px solid ${activeCat === cid ? '#9863E5' : '#2E2B3A'};background:${activeCat === cid ? '#35234E' : '#1B1A22'};color:${activeCat === cid ? '#E1CEFF' : '#AEABB8'};font-size:11.5px;font-weight:500;cursor:pointer;">${clbl}</button>
+                `).join('')}
+              </div>
+            </div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 16px 6px;">
+              <span style="font-size:12px;font-weight:600;color:#EDEBF2;">${catTitle} <span style="color:#AEABB8;font-weight:500;margin-left:4px;">${filtered.length}</span></span>
+              <button type="button" data-lib-selected-only style="display:inline-flex;align-items:center;gap:6px;background:none;border:none;color:${selectedOnly ? '#E1CEFF' : '#AEABB8'};font-size:11.5px;cursor:pointer;">
+                <span style="width:13px;height:13px;border-radius:50%;border:1.5px solid ${selectedOnly ? '#9863E5' : '#6E6B7B'};background:${selectedOnly ? '#9863E5' : 'transparent'};display:inline-block;"></span>
+                <span>Selected only</span>
+              </button>
+            </div>
+            <div style="flex:1;overflow-y:auto;padding:6px 16px 14px;">
+              <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;">
+                ${filtered.map(item => {
+                  const isSel = selected.has(item.id);
+                  return `
+                    <button type="button" data-lib-item="${item.id}" style="position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border-radius:8px;border:1px solid ${isSel ? '#9863E5' : '#2A2836'};background:${isSel ? '#35234E' : '#1B1A22'};color:${isSel ? '#EDEBF2' : '#AEABB8'};cursor:pointer;text-align:center;">
+                      ${isSel ? '<span style="position:absolute;top:10px;right:10px;width:18px;height:18px;border-radius:50%;background:#9863E5;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;z-index:2;">✓</span>' : ''}
+                      <span style="width:100%;aspect-ratio:16/9;border-radius:6px;background:${item.bg};display:block;overflow:hidden;"></span>
+                      <span style="font-size:11.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;">${item.label}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+            <div style="padding:12px 16px;border-top:1px solid rgba(255,255,255,0.06);background:#121118;display:flex;flex-direction:column;gap:8px;">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+                <span style="font-size:12px;font-weight:600;color:#EDEBF2;">${selected.size} selected</span>
+                <div style="display:flex;align-items:center;gap:8px;">
+                  <button type="button" data-lib-reset style="height:32px;padding:0 12px;border-radius:999px;border:1px solid #36333F;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;cursor:pointer;">Reset selection</button>
+                  <button type="button" data-lib-apply style="height:32px;padding:0 14px;border-radius:999px;border:none;background:#EDEBF2;color:#111116;font-size:11.5px;font-weight:600;cursor:pointer;">Apply effects</button>
+                </div>
+              </div>
+              ${selectedItems.length ? `<div style="display:flex;flex-wrap:wrap;gap:6px;">${selectedItems.map(si => `<span style="padding:3px 8px;border-radius:6px;background:#241D35;color:#E1CEFF;font-size:11px;">${si.label}</span>`).join('')}</div>` : ''}
+            </div>
+          `;
+
+          pop.querySelector('[data-lib-close]')?.addEventListener('click', () => pop.remove());
+          const searchInp = pop.querySelector('[data-lib-search]');
+          searchInp?.addEventListener('input', (e) => {
+            query = e.target.value;
+            const pos = e.target.selectionStart;
+            renderPop();
+            const nextInp = pop.querySelector('[data-lib-search]');
+            if (nextInp) { nextInp.focus(); nextInp.setSelectionRange(pos, pos); }
+          });
+          pop.querySelectorAll('[data-lib-cat]').forEach(b => b.addEventListener('click', () => { activeCat = b.dataset.libCat; renderPop(); }));
+          pop.querySelector('[data-lib-selected-only]')?.addEventListener('click', () => { selectedOnly = !selectedOnly; renderPop(); });
+          pop.querySelectorAll('[data-lib-item]').forEach(b => b.addEventListener('click', () => {
+            const id = b.dataset.libItem;
+            if (selected.has(id)) selected.delete(id); else selected.add(id);
+            renderPop();
+          }));
+          pop.querySelector('[data-lib-reset]')?.addEventListener('click', () => { selected.clear(); renderPop(); });
+          pop.querySelector('[data-lib-apply]')?.addEventListener('click', () => {
+            for (const id of initialActive) {
+              if (!selected.has(id)) toggleFxById(id, true);
+            }
+            for (const id of selected) {
+              if (!initialActive.has(id)) toggleFxById(id, true);
+            }
+            pop.remove();
+            refreshHost();
+          });
+        };
+
+        document.body.appendChild(pop);
+        renderPop();
+      };
+    }
     if (!window._rgPreloadedFxSprites) {
       window._rgPreloadedFxSprites = true;
       const warm = (cache, key, url) => {
