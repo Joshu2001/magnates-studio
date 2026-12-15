@@ -752,7 +752,7 @@
           <input type="number" id="rg-ed-size-num" min="1" max="40" value="${brushSize}" class="rg-hex-input" style="width:46px; flex:none; text-align:center;" />
         </div>
         <div class="rg-style-pills">
-          ${['solid', 'dashed', 'dotted', 'straight'].map((st) => `<button type="button" class="rg-style-pill ${strokeStyle === st ? 'active' : ''}" data-stroke-style="${st}"><span class="rg-stroke-sample ${st}" aria-hidden="true"></span>${st[0].toUpperCase() + st.slice(1)}</button>`).join('')}
+          ${['solid', 'dashed', 'dotted', 'straight'].map((st) => `<button type="button" class="rg-style-pill ${strokeStyle === st ? 'active' : ''}" data-stroke-style="${st}"><svg class="rg-stroke-preview ${st}" viewBox="0 0 60 20" aria-hidden="true"><path d="${st === 'straight' ? 'M5 10H55' : 'M5 15 C15 1 24 2 32 10 S47 19 55 5'}"/></svg>${st[0].toUpperCase() + st.slice(1)}</button>`).join('')}
         </div>
       </div>
       <div class="rg-side-box rg-inspector-section">
@@ -809,8 +809,8 @@
         <div class="rg-frame-list" id="rg-frame-list"></div>
         <div class="rg-sb-flat-group">
           <button type="button" class="rg-sb-flat-btn" id="rg-fr-add">+ Frame</button>
-          <button type="button" class="rg-sb-flat-btn" id="rg-fr-copy">Copy</button>
-          <button type="button" class="rg-sb-flat-btn" id="rg-fr-paste">Paste</button>
+          <button type="button" class="rg-sb-flat-btn" id="rg-fr-copy" title="Copy frame" aria-label="Copy frame">${ICONS.copy}</button>
+          <button type="button" class="rg-sb-flat-btn" id="rg-fr-paste" title="Paste frame" aria-label="Paste frame">▣</button>
           <span class="rg-sb-divider"></span>
           <select id="rg-fr-fps" class="rg-sb-flat-select" title="Frames Per Second">
             ${[12, 24, 30, 60].map((f) => `<option value="${f}" ${scene.fps === f ? 'selected' : ''}>${f} FPS</option>`).join('')}
@@ -1306,7 +1306,7 @@
             <span style="width:34px;text-align:right;">${Math.round((ly.scale || 1) * 100)}%</span>
           </div>
           <div style="display:flex; align-items:center; gap:6px; font-size:11px; color:var(--rg-text-secondary);">
-            <span style="width:38px;">Opac</span>
+            <span style="width:48px;">Opacity</span>
             <input type="range" min="0.05" max="1" step="0.05" value="${typeof ly.opacity === 'number' ? ly.opacity : 1}" data-opac="${ly.id}" style="flex:1;" />
             <span style="width:34px;text-align:right;">${Math.round((typeof ly.opacity === 'number' ? ly.opacity : 1) * 100)}%</span>
           </div>
@@ -1389,7 +1389,7 @@
     function renderFramesStrip() {
       const list = q('#rg-frame-list');
       list.innerHTML = scene.frames.map((fr, idx) => `
-        <div class="rg-frame-chip ${idx === scene.activeFrameIdx ? 'active' : ''}" data-fidx="${idx}">F${idx + 1}</div>
+        <div class="rg-frame-chip ${idx === scene.activeFrameIdx ? 'active' : ''}" data-fidx="${idx}"><svg viewBox="0 0 40 24" aria-hidden="true"><path d="M4 18C12 2 20 5 24 12s9 7 12-2"/></svg><span>${String(idx + 1).padStart(2, '0')}</span></div>
       `).join('');
       list.querySelectorAll('[data-fidx]').forEach((chip) => {
         chip.onclick = () => {

@@ -6322,3 +6322,18 @@ body.rg-cutout-editor-active #stage-tf-box {
 .rg-ai-header-btn svg,.rg-ai-select-trigger svg { width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;pointer-events:none; }
 .rg-ai-select-trigger { display:inline-flex;align-items:center;gap:5px; }
 .rg-ai-select-trigger svg { width:13px;height:13px;flex:none;color:#aaa5b2; }
+/* Sketch workspace controls */
+#tpl-modal-stage-toolbar:has(.rg-sb-inline-topbar) { opacity: 1 !important; pointer-events: auto !important; overflow: visible !important; }
+.rg-sb-inline-topbar { min-height: 38px; justify-content: flex-start !important; }
+.rg-ed-frames { height: auto !important; display: flex; flex-wrap: wrap; align-items: center; }
+.rg-ed-frames .rg-frame-list { flex: 1 1 100%; min-width: 0; max-width: 100%; overflow-x: auto; }
+.rg-ed-frames .rg-sb-flat-group { flex: 1 1 auto; min-width: 0; flex-wrap: wrap; }
+.rg-frame-chip { display: flex; flex-direction: column; gap: 2px; }
+.rg-frame-chip svg { width: 28px; height: 20px; fill: none; stroke: #c5b0df; stroke-width: 2; }
+.rg-stroke-preview { display: block; width: 34px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; }
+.rg-stroke-preview.dashed { stroke-dasharray: 6 4; }
+.rg-stroke-preview.dotted { stroke-dasharray: 1 5; }
+.rg-style-pill.active { background: #292335 !important; border-color: #9472bd !important; color: #e6d5ff !important; }
+.rg-layer-row.active { background: #1e1b27 !important; border-color: #655376 !important; }
+.rg-layer-row.active > div:not(:first-child) { margin-top: 8px; }
+.rg-layer-add summary { font-size: 12px; }
