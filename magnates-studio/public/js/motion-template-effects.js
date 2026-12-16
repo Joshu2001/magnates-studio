@@ -931,13 +931,32 @@
       const draft = window.tplGetContextualData(id)?.motionEffect || {};
       window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers:layers}});
     }
+    const hitPixel = document.createElement('canvas');
+    hitPixel.width = hitPixel.height = 1;
+    const hitContext = hitPixel.getContext('2d', {willReadFrequently:true});
+    function hitsLayer(layer, x, y) {
+      if (!layer.visible || (layer.hit && !layer.hit(x,y))) return false;
+      const dx = x-layer.x, dy = y-layer.y;
+      if (Math.abs(dx) > layer.width/2 || Math.abs(dy) > layer.height/2) return false;
+      const image = layer.image;
+      if (!(image instanceof HTMLImageElement) || !image.naturalWidth || !hitContext || layer.rotation) return true;
+      const px = Math.min(image.naturalWidth-1, Math.floor((dx/layer.width+.5)*image.naturalWidth));
+      const py = Math.min(image.naturalHeight-1, Math.floor((dy/layer.height+.5)*image.naturalHeight));
+      try {
+        hitContext.clearRect(0,0,1,1);
+        hitContext.drawImage(image,px,py,1,1,0,0,1,1);
+        return hitContext.getImageData(0,0,1,1).data[3] > 16;
+      } catch {
+        hitPixel.width = 1;
+        return true;
+      }
+    }
     root.addEventListener('pointerdown', event => {
       if (!window.topCustomizerState?.is3DMode || (event.target !== canvas && event.target !== handle) || event.button !== 0) return;
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX-rect.left)/rect.width*canvas.width;
       const y = (event.clientY-rect.top)/rect.height*canvas.height;
-      const hit = event.target === handle ? root.impactFrame.find(layer=>layer.id===root.impactSelected) : [...root.impactFrame].reverse().find(layer =>
-        layer.visible && (!layer.hit || layer.hit(x,y)) && Math.abs(x-layer.x) <= layer.width/2 && Math.abs(y-layer.y) <= layer.height/2);
+      const hit = event.target === handle ? root.impactFrame.find(layer=>layer.id===root.impactSelected) : [...root.impactFrame].reverse().find(layer => hitsLayer(layer,x,y));
       root.impactSelected = hit?.id;
       step(host,id,Number(root.dataset.time));
       if (!hit) return;
@@ -975,10 +994,12 @@
     if (!root?.impactFrame || !canvas) return null;
     const draft = window.tplGetContextualData(id)?.motionEffect || {};
     const layers = root.impactFrame.map(layer => ({...layer,
+      editScale:draft.impactLayers?.[layer.id]?.scale ?? 1,
+      parallaxGain:draft.impactLayers?.[layer.id]?.parallaxGain ?? 1,
       x:layer.x-canvas.width/2, y:layer.y-canvas.height/2,
       width:layer.width/canvas.width*100, height:layer.height/canvas.height*100}));
     return {
-      key:id, yDown:true, unit:canvas.width/2, layers, resize:true, rotate:true,
+      key:id, yDown:true, unit:canvas.width/2, layers, resize:true, rotate:true, parallaxGain:true,
       hasEdits: !!(Object.keys(draft.impactLayers || {}).length || draft.handoffExtraLayers?.length || draft.handoffRemovedLayers?.length || draft.depthOriginal),
       reset() {
         this.updateLayers({...draft.depthOriginal, impactLayers:{}, handoffExtraLayers:[], handoffRemovedLayers:[], depthOriginal:null});
@@ -1004,7 +1025,7 @@
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         const previous = draft.impactLayers?.[key] || {};
         const impactLayers = {...draft.impactLayers, [key]:{
-          ...previous, rotation:position.rotation ?? previous.rotation, scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(position.scale || 1))),
+          ...previous, parallaxGain:Number.isFinite(position.parallaxGain) ? position.parallaxGain : previous.parallaxGain, rotation:position.rotation ?? previous.rotation, scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(position.scale || 1))),
           x:(previous.x || 0)+(position.x-current.x)/canvas.width,
           y:(previous.y || 0)+(position.y-current.y)/canvas.height, z:position.z}};
         window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});

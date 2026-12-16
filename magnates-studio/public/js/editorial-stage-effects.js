@@ -2077,6 +2077,8 @@
         break;
     }
     const edit = c.impactLayers?.[key] || {};
+    offset *= edit.parallaxGain ?? 1;
+    cross *= edit.parallaxGain ?? 1;
     const cx = x + w*((vertical?cross:offset) + (edit.x || 0));
     const cy = y + h*((vertical?offset:cross) + (edit.y || 0));
     const asset = handoffMedia(url, time);
@@ -2238,9 +2240,10 @@
     const zoom=1+c.handoffZoom*(c.handoffZoomDirection==='Out'?1-zoomProgress:zoomProgress);
     const backdropZoom=c.handoffZoomTarget==='Cutout'?1:zoom;
     const subjectZoom=c.handoffZoomTarget==='Background'?1:zoom;
-    const opening = {id:'opening',name:'Opening background',url:first,scale:backdropZoom,z:0,visible:reveal<1 || c.revealStyle==='Slide'};
-    const nextLayer = {id:'revealed',name:'Revealed background · transition',url:next,scale:backdropZoom,z:20,visible:reveal>0};
-    const cutoutLayer = {id:'foreground',name:'Foreground cutout',url:subject,scale:c.handoffSubjectScale*subjectZoom,z:40,
+    const layerZoom = (id, value) => 1+(value-1)*(c.impactLayers?.[id]?.parallaxGain ?? 1);
+    const opening = {id:'opening',name:'Opening background',url:first,scale:layerZoom('opening',backdropZoom),z:0,visible:reveal<1 || c.revealStyle==='Slide'};
+    const nextLayer = {id:'revealed',name:'Revealed background · transition',url:next,scale:layerZoom('revealed',backdropZoom),z:20,visible:reveal>0};
+    const cutoutLayer = {id:'foreground',name:'Foreground cutout',url:subject,scale:c.handoffSubjectScale*layerZoom('foreground',subjectZoom),z:40,
       x:c.handoffSubjectX-.5,y:c.handoffSubjectY-.5,contain:true,visible:c.handoffSubjectOpacity>0};
     nextLayer.hit = (x,y) => {
       const along = vertical ? y/h : x/w;

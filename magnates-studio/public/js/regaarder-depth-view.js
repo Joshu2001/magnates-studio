@@ -49,10 +49,21 @@
       <form>
         <label>Layer <select name="layer"></select></label>
         <div class="rg-depth-position">
-          <label>X <input name="x" type="number" step="any" required></label>
-          <label>Y <input name="y" type="number" step="any" required></label>
-          <label>Z <input name="z" type="number" step="any" required></label>
+          <label>Offset X <input name="x" type="number" step="any" required></label>
+          <label>Offset Y <input name="y" type="number" step="any" required></label>
+          <label>Z-depth plane <input name="z" type="number" step="any" required></label>
           <label data-rotation>Rotation ° <input name="rotation" type="number" step="any"></label>
+        </div>
+        <label>Z-depth plane <input name="depthSlider" type="range" min="-100" max="100" step="any"></label>
+        <div class="rg-depth-position" aria-label="Depth plane presets">
+          <button type="button" data-plane="-1">Back</button>
+          <button type="button" data-plane="0">Mid</button>
+          <button type="button" data-plane=".5">Hero</button>
+          <button type="button" data-plane="1">Fore</button>
+        </div>
+        <div class="rg-depth-position">
+          <label data-scale>Scale % <input name="layerScale" type="number" min="10" max="800" step="any"></label>
+          <label data-gain>Parallax gain <input name="gain" type="number" min="0" max="3" step=".01"></label>
         </div>
         <div class="rg-depth-order" aria-label="Z-depth presets">
           <button type="button" data-order="back" title="Move selected layer behind all other layers"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20"/><rect x="20" y="6" width="28" height="20"/><rect x="32" y="2" width="26" height="20"/></svg>Send to back</button>
@@ -342,7 +353,7 @@
         if (url) { image = new Image(); image.src = url; }
       }
       return [{
-        id, rotation: data.depthPositions?.[id]?.rotation ?? 0,
+        id, editScale: data.depthPositions?.[id]?.scale ?? 1, rotation: data.depthPositions?.[id]?.rotation ?? 0,
         visibleInVideo: !data.depthHiddenLayers?.includes(id), name: meta?.[0] || extra?.name || 'Image layer', image,
         x: data.depthPositions?.[id]?.x ?? 0, y: data.depthPositions?.[id]?.y ?? 0,
         z: data.depthPositions?.[id]?.z ?? meta?.[1] ?? (extra?.zIndex ?? 3)*10
@@ -403,6 +414,7 @@
       draft.height = (layer.height || 44)*scale;
       return draft;
     });
+    form.elements.depthSlider.value = form.elements.z.value;
     const unit = scene.unit || 100;
     const depths = scene.layers.map(layer => layer.z);
     if (!depths.length) depths.push(0);
@@ -501,6 +513,13 @@
       if (label.textContent) plane.append(label);
       else label.remove();
       plane.querySelector('.rg-depth-resize')?.remove();
+      plane.querySelector('.rg-depth-anchor')?.remove();
+      if (layer.id === selected) {
+        const anchor = document.createElement('span');
+        anchor.className = 'rg-depth-anchor';
+        anchor.setAttribute('aria-hidden', 'true');
+        plane.append(anchor);
+      }
       if (scene.resize && tool.value === 'edit' && layer.id === selected) {
         const handle = document.createElement('span');
         handle.className = 'rg-depth-resize';
@@ -546,6 +565,13 @@
     if (!layer) return;
     selected = id;
     scale = 1;
+    form.querySelector('[data-scale]').hidden = !scene.resize;
+    form.querySelector('[data-gain]').hidden = !scene.parallaxGain;
+    form.elements.layerScale.value = (layer.editScale ?? 1)*100;
+    form.elements.gain.value = layer.parallaxGain ?? 1;
+    const depthLimit = Math.max(100, ...scene.layers.map(item => Math.abs(item.z)));
+    form.elements.depthSlider.min = -depthLimit;
+    form.elements.depthSlider.max = depthLimit;
     for (const row of layerBar.children) {
       const button = row.querySelector('[data-layer]');
       const item = scene.layers.find(layer => layer.id === button.dataset.layer);
@@ -578,9 +604,9 @@
     const current = readScene();
     button.hidden = !current || (!current.layers.length && !current.reset);
     resetScene.hidden = !current?.hasEdits || !current.reset || !!window.topCustomizerState?.is3DMode;
-    if (!window.topCustomizerState?.is3DMode && !panel.hidden) close();
+    if (!window.topCustomizerState?.is3DMode && (!panel.hidden || !menuList.hidden)) close();
     form.hidden = !current?.layers.length;
-    menu.hidden = button.hidden;
+    menu.hidden = button.hidden || !window.topCustomizerState?.is3DMode;
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
 
@@ -825,7 +851,18 @@
     const layer = scene.layers.find(item => item.id === stack.value);
     if (layer) { form.elements.z.value = layer.z; draw(); }
   });
-  form.querySelector('.rg-depth-position').addEventListener('input', draw);
+  form.addEventListener('input', event => {
+    if (event.target === form.elements.depthSlider) form.elements.z.value = event.target.value;
+    if (event.target === form.elements.layerScale && Number.isFinite(event.target.valueAsNumber)) {
+      const layer = scene.layers.find(item => item.id === selected);
+      scale = event.target.valueAsNumber / (100*(layer?.editScale ?? 1));
+    }
+    draw();
+  });
+  form.querySelectorAll('[data-plane]').forEach(preset => preset.addEventListener('click', () => {
+    form.elements.z.value = Number(preset.dataset.plane)*Number(form.elements.depthSlider.max);
+    form.requestSubmit();
+  }));
   diagram.addEventListener('pointerdown', event => {
     const plane = event.target.closest('[data-layer-id]');
     if (event.button !== 0) return;
@@ -877,6 +914,8 @@
     }
     if (drag.operation === 'resize') {
       scale = Math.max(.1, Math.min(8, drag.scale * (1 + 2*(pixelX + pixelY)/Math.max(1, drag.bounds.width + drag.bounds.height))));
+      const layer = scene.layers.find(item => item.id === selected);
+      form.elements.layerScale.value = Math.max(10, Math.min(800, scale*(layer?.editScale ?? 1)*100));
       draw();
       return;
     }
@@ -911,7 +950,7 @@
     const current = readScene();
     if (current?.key !== owner || !current.layers.some(layer => layer.id === selected)) return close(true);
     if (!form.reportValidity()) return;
-    current.move(selected, {...Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])), scale, rotation: current.rotate ? form.elements.rotation.valueAsNumber || 0 : undefined});
+    current.move(selected, {...Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])), scale, parallaxGain: current.parallaxGain ? form.elements.gain.valueAsNumber : undefined, rotation: current.rotate ? form.elements.rotation.valueAsNumber || 0 : undefined});
     scene = readScene();
     sync();
     if (scene?.key === owner) select(selected);
