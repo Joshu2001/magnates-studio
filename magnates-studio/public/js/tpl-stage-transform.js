@@ -165,7 +165,7 @@
     }
 
     // Universal 3D Stage Orbit for any general template when [ ⬡ 3D ] is active
-    if (isUniversal3DOrbitActive && !['zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight', 'jani-puzzle-narrative-suite', 'subbass-drops-risers'].includes(tplId)) {
+    if (isUniversal3DOrbitActive && !['color-impact', 'zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight', 'jani-puzzle-narrative-suite', 'subbass-drops-risers'].includes(tplId)) {
       const tplRoot = stage.querySelector('.home-tpl-fx-container > div') || stageInner.firstElementChild;
       if (tplRoot && tplRoot.dataset.univ3dBound !== '1') {
         tplRoot.dataset.univ3dBound = '1';
@@ -462,7 +462,7 @@
     }
 
     const hasDedicatedCustomizerBox = !!stage.querySelector('#customizer-transform-box, #doc-direct-transform-box');
-    const isBypassStageTransform = hasDedicatedCustomizerBox || isMapInteractive3D || tplId === 'spooner-2-5d-photo-parallax' || tplId === 'progress' || tplId === 'conspiracy-board' || tplId === 'wire-transfer' || tplId === 'money-stack' || tplId === 'map-pin-drop' || tplId === 'map' || tplId === 'empire-timeline' || tplId === 'headline-fly' || tplId === 'newspaper-3d' || tplId === 'screen-blur' || tplId === 'docheight' || tplId === 'google' || tplId === 'checklist' || tplId === 'jani-puzzle-narrative-suite' || isUniversal3DOrbitActive;
+    const isBypassStageTransform = hasDedicatedCustomizerBox || isMapInteractive3D || tplId === 'spooner-2-5d-photo-parallax' || tplId === 'progress' || tplId === 'conspiracy-board' || tplId === 'wire-transfer' || tplId === 'money-stack' || tplId === 'map-pin-drop' || tplId === 'map' || tplId === 'empire-timeline' || tplId === 'headline-fly' || tplId === 'newspaper-3d' || tplId === 'screen-blur' || tplId === 'docheight' || tplId === 'google' || tplId === 'checklist' || tplId === 'jani-puzzle-narrative-suite' || (isUniversal3DOrbitActive && !!stage.querySelector('canvas, .motion-template-effect, [data-chapter-obj], [data-n3d-obj]'));
     if (isBypassStageTransform) {
       box.style.display = 'none';
       toolbar.style.display = 'none';

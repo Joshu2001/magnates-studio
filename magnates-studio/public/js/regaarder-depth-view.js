@@ -121,7 +121,7 @@
     const is3D = state?.is3DMode ?? modal.classList.contains('is-3d-stage');
     if (!id || !is3D ||
         button.closest('.is-sketch-workspace') || modal.querySelector('.is-sketch-workspace')) return null;
-    const adapter = adapters[id] || adapters.chapter;
+    const adapter = adapters[id] || (window.EditorialFlythrough?.fields[id] && adapters.flythrough) || adapters.chapter;
     return adapter?.(id, state.currentTime || 0);
   }
 

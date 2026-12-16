@@ -2046,7 +2046,7 @@
 
   function drawImpactCutout(ctx,w,h,c,time,key,index) {
     const url=c[key] || (index===0 ? upgradedAssets+'impact-full-body.webp' : '');
-    if (!url || time<c[key+'Start']) return;
+    if (!url || (time<c[key+'Start'] && !c.captureImpactLayer)) return;
 
     const progress=clamp((time-c[key+'Start'])/c[key+'Duration']);
     const remaining=1-smooth(progress);
@@ -2075,9 +2075,22 @@
         cross=travel*Math.sin(progress*Math.PI*2)*.65;
         break;
     }
+    const edit = c.impactLayers?.[key] || {};
+    const cx = x + w*((vertical?cross:offset) + (edit.x || 0));
+    const cy = y + h*((vertical?offset:cross) + (edit.y || 0));
+    const asset = loadImage(url);
+    if (c.captureImpactLayer && asset?.naturalWidth) {
+      const fit = Math.min(w/asset.naturalWidth,h/asset.naturalHeight)*baseScale*scale;
+      const width = asset.naturalWidth*fit*Math.abs(vertical?1:flip);
+      const height = asset.naturalHeight*fit*Math.abs(vertical?flip:1);
+      c.captureImpactLayer({id:key, name:index ? 'Cutout ' + (index + 1) : 'Main cutout', image:asset,
+        x:cx, y:cy, z:edit.z ?? index*20, visible:alpha > .01,
+        width:Math.abs(Math.cos(rotation))*width + Math.abs(Math.sin(rotation))*height,
+        height:Math.abs(Math.sin(rotation))*width + Math.abs(Math.cos(rotation))*height});
+    }
     ctx.save();
     ctx.globalAlpha=alpha;
-    ctx.translate(x+w*(vertical?cross:offset),y+h*(vertical?offset:cross));
+    ctx.translate(cx,cy);
     ctx.rotate(rotation);
     ctx.scale(vertical?1:flip,vertical?flip:1);
     if (motion==='Wipe') {
@@ -2109,7 +2122,9 @@
     }
     const layer=impactLayer.getContext('2d');
     layer.clearRect(0,0,w,h);
-    impactCutouts.forEach((key,index)=>drawImpactCutout(layer,w,h,c,time,key,index));
+    impactCutouts.map((key,index)=>({key,index,z:c.impactLayers?.[key]?.z ?? index*20}))
+      .sort((a,b)=>a.z-b.z)
+      .forEach(({key,index})=>drawImpactCutout(layer,w,h,c,time,key,index));
     const progress=impactProgress(time,c.impactStart,c.impactEnd,c.impactSpeed);
     const phase=smooth(progress);
     const {vertical,reverse}=impactAxis(c.impactDirection);

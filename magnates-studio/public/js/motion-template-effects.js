@@ -163,7 +163,7 @@
       : id==='sky-drop-report' ? (window.EditorialStage.skyScenarios[draft.skyScenario] || {}) : {};
     return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
       [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)])),
-    { flyLayers:draft.flyLayers, flyKeys:draft.flyKeys, viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
+    { impactLayers:draft.impactLayers, flyLayers:draft.flyLayers, flyKeys:draft.flyKeys, viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {
@@ -915,6 +915,94 @@
     root.addEventListener('lostpointercapture', () => { drag = null; if (root.flyDragLayers) {root.flyDragLayers = null; refresh();} });
   }
 
+  function bindImpactSelection(root, canvas, host, id) {
+    if (root.impactSelection) return;
+    const box = document.createElement('div');
+    box.style.cssText = 'position:absolute;pointer-events:none;border:2px solid #c084fc;border-radius:3px;z-index:12;box-sizing:border-box';
+    box.hidden = true;
+    root.append(box);
+    root.impactSelection = box;
+    let drag;
+    function commit(layers) {
+      const draft = window.tplGetContextualData(id)?.motionEffect || {};
+      window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers:layers}});
+    }
+    root.addEventListener('pointerdown', event => {
+      if (!window.topCustomizerState?.is3DMode || event.target !== canvas || event.button !== 0) return;
+      const rect = canvas.getBoundingClientRect();
+      const x = (event.clientX-rect.left)/rect.width*canvas.width;
+      const y = (event.clientY-rect.top)/rect.height*canvas.height;
+      const hit = [...root.impactFrame].reverse().find(layer =>
+        layer.visible && Math.abs(x-layer.x) <= layer.width/2 && Math.abs(y-layer.y) <= layer.height/2);
+      root.impactSelected = hit?.id;
+      step(host,id,Number(root.dataset.time));
+      if (!hit) return;
+      event.stopImmediatePropagation();
+      event.preventDefault();
+      const layers = settings(id).impactLayers || {};
+      drag = {pointer:event.pointerId,id:hit.id,x:event.clientX,y:event.clientY,rect,layers};
+      root.setPointerCapture(event.pointerId);
+    }, true);
+    root.addEventListener('pointermove', event => {
+      if (drag?.pointer !== event.pointerId) return;
+      const previous = drag.layers[drag.id] || {};
+      root.impactDraft = {...drag.layers, [drag.id]:{...previous,
+        x:(previous.x || 0)+(event.clientX-drag.x)/drag.rect.width,
+        y:(previous.y || 0)+(event.clientY-drag.y)/drag.rect.height}};
+      step(host,id,Number(root.dataset.time));
+    });
+    for (const type of ['pointerup','lostpointercapture','pointercancel']) {
+      root.addEventListener(type, event => {
+        if (drag?.pointer !== event.pointerId) return;
+        const draft = root.impactDraft;
+        drag = null;
+        root.impactDraft = null;
+        if (type === 'pointerup' && draft) commit(draft);
+        step(host,id,Number(root.dataset.time));
+      });
+    }
+  }
+
+  (window.RegaarderDepthAdapters ||= {})['color-impact'] = function (id) {
+    const root = document.querySelector('#tpl-modal-preview-stage [data-effect="color-impact"]');
+    const canvas = effectCanvas(root);
+    if (!root?.impactFrame?.length || !canvas) return null;
+    const layers = root.impactFrame.map(layer => ({...layer,
+      x:layer.x-canvas.width/2, y:layer.y-canvas.height/2,
+      width:layer.width/canvas.width*100, height:layer.height/canvas.height*100}));
+    return {
+      key:id, yDown:true, unit:canvas.width/2, layers,
+      move(key, position) {
+        const current = layers.find(layer => layer.id === key);
+        const draft = window.tplGetContextualData(id)?.motionEffect || {};
+        const previous = draft.impactLayers?.[key] || {};
+        const impactLayers = {...draft.impactLayers, [key]:{
+          x:(previous.x || 0)+(position.x-current.x)/canvas.width,
+          y:(previous.y || 0)+(position.y-current.y)/canvas.height, z:position.z}};
+        window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});
+        step(root.parentElement,id,Number(root.dataset.time));
+      }
+    };
+  };
+
+  (window.RegaarderDepthAdapters ||= {}).flythrough = function (id) {
+    const root = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
+    if (root?.dataset.effect !== id || !root.flyFrame) return null;
+    const layers = root.flyFrame.hits.filter(hit => !hit.object.key.includes(':')).map(({object}) => ({
+      id:object.key, name:object.label || object.name || object.key,
+      x:object.x, y:object.y, z:object.z
+    }));
+    return {
+      key:id, layers, unit:10, yDown:true, camera:root.flyFrame.camera,
+      move(key, position) {
+        const draft = window.tplGetContextualData(id)?.motionEffect || {};
+        const flyLayers = {...draft.flyLayers, [key]:{...draft.flyLayers?.[key],...position}};
+        window.tplSetContextualData(id,{motionEffect:{...draft,flyLayers}});
+        step(root.parentElement,id,Number(root.dataset.time));
+      }
+    };
+  };
+
   function step(host, id, seconds, loop = false, config) {
     const root = host?.querySelector('.motion-template-effect');
     if (!root) return;
@@ -931,10 +1019,30 @@
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
+        const impact = id === 'color-impact' && canvas.closest('#tpl-modal-preview-stage');
+        if (impact) root.impactFrame = [];
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
-          fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : c,seconds,duration);
+          fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : impact
+            ? {...c, impactLayers:root.impactDraft || c.impactLayers, captureImpactLayer:layer=>root.impactFrame.push(layer)}
+            : c,seconds,duration);
+        if (impact) {
+          bindImpactSelection(root,canvas,host,id);
+          const selected = root.impactFrame.find(layer => layer.id === root.impactSelected);
+          root.impactSelection.hidden = !selected?.visible || !window.topCustomizerState?.is3DMode;
+          if (selected) Object.assign(root.impactSelection.style,{
+            left:(selected.x-selected.width/2)/canvas.width*100+'%',
+            top:(selected.y-selected.height/2)/canvas.height*100+'%',
+            width:selected.width/canvas.width*100+'%', height:selected.height/canvas.height*100+'%'});
+          const hasLayers = root.impactFrame.length > 0;
+          if (root.hasImpactLayers !== hasLayers) {
+            root.hasImpactLayers = hasLayers;
+            window.refreshRegaarderDepthView?.();
+          }
+        }
         if (fly) {
+          const firstFrame = !root.flyFrame;
           root.flyFrame = frame;
+          if (firstFrame) window.refreshRegaarderDepthView?.();
           bindFlyCamera(root, canvas, host, id);
         }
         if (id === 'onion-skin-motion-trail') {
