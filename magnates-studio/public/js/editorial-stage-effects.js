@@ -578,14 +578,14 @@
       photo('treeAsset','Trees'),
       photo('personAsset','People'),
       range('alpineSpeed','Camera speed',.5,2,1,.05),
-      range('alpineCameraStart','Camera start height',0,.8,.30,.01),
-      range('alpineCameraEnd','Camera end height',.7,1.8,1.22,.01),
+      range('alpineCameraStart','Camera start height',0,.8,.40,.01),
+      range('alpineCameraEnd','Camera end height',.4,1.5,.78,.01),
       range('alpineZoomStart','Starting zoom',.6,2,1.05,.01),
       range('alpineZoomEnd','Ending zoom',1,3,1.25,.01),
-      range('alpineDrift','Sideways camera movement',0,.6,.12,.01),
+      range('alpineDrift','Horizontal camera travel',.2,1.5,.82,.01),
       range('alpineDepth','Parallax depth',0,2,1,.05),
       range('alpinePeopleStart','People enter',.25,.8,.48,.01),
-      range('alpinePeopleScale','Nearby people size',1,4,2.6,.1)
+      range('alpinePeopleScale','Nearby people size',1,6,4,.1)
     ],
     'sky-drop-report': skyDropFields,
     'freak-show-circus-25d': [...freakShowFields, ...archive.fields],
@@ -5083,20 +5083,22 @@
 
     // Objects keep fixed world coordinates. The camera moves through the scene.
     const items = [
-      {id:'mountain',name:'Mountain',url:c.mountainAsset || root+'mountain.png',x:.50,y:.40,width:1.30,height:.92,z:0,depth:.25},
-      {id:'meadow',name:'Grass hillside',url:c.meadowAsset || root+'meadow.png',x:.50,y:1.05,width:2.10,height:2.10,z:10,depth:.48},
-      {id:'house',name:'House',url:c.houseAsset || root+'house.png',x:.52,y:1.06,width:.43,height:.43,z:20,depth:.58},
-      {id:'tree-left',name:'Left tree',url:c.treeAsset || root+'tree.png',x:.14,y:1.29,width:.28,height:.57,z:40,depth:.82},
-      {id:'tree-right',name:'Right tree',url:c.treeAsset || root+'tree.png',x:.81,y:1.29,width:.28,height:.56,z:42,depth:.84},
-      {id:'person',name:'First person',url:c.personAsset || root+'person.png',x:.45,y:1.42,width:.12,height:.25,z:60,depth:.62},
-      {id:'person-left',name:'Person left',url:c.personAsset || root+'person.png',x:.31,y:1.44,width:.09,height:.20,z:62,depth:.63},
-      {id:'person-right',name:'Person right',url:c.personAsset || root+'person.png',x:.66,y:1.43,width:.10,height:.22,z:64,depth:.64},
-      {id:'person-front',name:'Foreground person',url:c.personAsset || root+'person.png',x:.78,y:1.48,width:.09,height:.21,z:66,depth:.66}
+      {id:'mountain',name:'Mountain',url:c.mountainAsset || root+'mountain.png',x:.40,y:.43,width:1.26,height:.94,z:0,depth:.16},
+      {id:'meadow',name:'Grass hillside',url:c.meadowAsset || root+'meadow.png',x:.96,y:.90,width:2.80,height:2.80,z:10,depth:.35},
+      {id:'house',name:'House',url:c.houseAsset || root+'house.png',x:1.03,y:.78,width:.40,height:.40,z:20,depth:.45},
+      {id:'tree-left',name:'Left tree',url:c.treeAsset || root+'tree.png',x:.55,y:.92,width:.24,height:.48,z:40,depth:.86},
+      {id:'tree-right',name:'Right tree',url:c.treeAsset || root+'tree.png',x:1.46,y:.94,width:.24,height:.48,z:42,depth:.94},
+      {id:'person',name:'First person',url:c.personAsset || root+'person.png',x:.88,y:1.02,width:.10,height:.23,z:60,depth:.68},
+      {id:'person-left',name:'Person left',url:c.personAsset || root+'person.png',x:1.05,y:1.04,width:.08,height:.20,z:62,depth:.70},
+      {id:'person-right',name:'Person right',url:c.personAsset || root+'person.png',x:1.22,y:1.02,width:.09,height:.21,z:64,depth:.72},
+      {id:'person-front',name:'Foreground person',url:c.personAsset || root+'person.png',x:1.36,y:1.06,width:.08,height:.20,z:66,depth:.74}
     ];
     const progress = smooth(time * (c.alpineSpeed ?? 1));
-    const cameraY = (c.alpineCameraStart ?? .30) + ((c.alpineCameraEnd ?? 1.22)-(c.alpineCameraStart ?? .30))*progress;
+    // A horizontal tracking shot follows the slope, with gentle rises and dips.
+    const cameraY = (c.alpineCameraStart ?? .40) + ((c.alpineCameraEnd ?? .78)-(c.alpineCameraStart ?? .40))*progress
+      - .085*Math.sin(progress*Math.PI*2) + .035*Math.sin(progress*Math.PI*4);
     const zoom = (c.alpineZoomStart ?? 1.05) + ((c.alpineZoomEnd ?? 1.25)-(c.alpineZoomStart ?? 1.05))*progress;
-    const cameraX = .5 + progress*(c.alpineDrift ?? .12);
+    const cameraX = .40 + progress*(c.alpineDrift ?? .82);
     items.sort((a,b) => (c.impactLayers?.[a.id]?.z ?? a.z) - (c.impactLayers?.[b.id]?.z ?? b.z));
     for (const item of items) {
       const edit = c.impactLayers?.[item.id] || {};
@@ -5108,23 +5110,25 @@
       const worldScale = zoom*perspective;
       const personIndex = ['person','person-left','person-right','person-front'].indexOf(item.id);
       const entrance = (c.alpinePeopleStart ?? .48) + Math.max(0,personIndex)*.055;
-      const recede = personIndex < 0 ? 1 : smooth((time-entrance)/Math.max(.16,.96-entrance));
-      const nearScale = personIndex < 0 ? 1 : 1 + (1-recede)*((c.alpinePeopleScale ?? 2.6)-1);
+      // Enter from the edge at full near-camera size, then settle into the scene.
+      const recede = personIndex < 0 ? 1 : smooth((time-entrance)/.24);
+      const nearScale = personIndex < 0 ? 1 : 1 + (1-recede)*((c.alpinePeopleScale ?? 4)-1);
       const targetWidth = w*item.width*(edit.scale || 1)*worldScale*nearScale;
       const targetHeight = h*item.height*(edit.scale || 1)*worldScale*nearScale;
       const fit = Math.min(targetWidth/asset.naturalWidth,targetHeight/asset.naturalHeight);
       const width = asset.naturalWidth*fit;
       const height = asset.naturalHeight*fit;
-      const edge = personIndex % 2 === 0 ? -1 : 1;
-      const nearOffset = personIndex < 0 ? 0 : edge*(1-recede)*.72;
-      const x = w*(.5+(item.x+(edit.x || 0)-cameraX)*worldScale+nearOffset);
-      const y = h*(.5+(item.y+(edit.y || 0)-cameraY)*worldScale+(personIndex < 0 ? 0 : (1-recede)*.34));
+      const baseX = .5+(item.x+(edit.x || 0)-cameraX)*worldScale;
+      const edgeX = personIndex % 2 === 0 ? .06 : .94;
+      const x = w*(personIndex < 0 ? baseX : edgeX*(1-recede)+baseX*recede);
+      const baseY = .5+(item.y+(edit.y || 0)-cameraY)*worldScale;
+      const y = h*(personIndex < 0 ? baseY : .58*(1-recede)+baseY*recede);
       c.captureImpactLayer?.({
         id:item.id,name:item.name,image:asset,x,y,z:edit.z ?? item.z,worldScale,
         width,height,rotation:edit.rotation || 0,
-        visible:!edit.hidden,visibleInVideo:!edit.hidden
+        visible:!edit.hidden && (personIndex < 0 || time >= entrance),visibleInVideo:!edit.hidden
       });
-      if (edit.hidden || c.handoffRemovedLayers?.includes(item.id)) continue;
+      if (edit.hidden || c.handoffRemovedLayers?.includes(item.id) || (personIndex >= 0 && time < entrance)) continue;
       ctx.save();
       ctx.translate(x,y);
       ctx.rotate((edit.rotation || 0)*Math.PI/180);
