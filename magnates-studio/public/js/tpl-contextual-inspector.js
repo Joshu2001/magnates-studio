@@ -7752,9 +7752,8 @@
           </div>
         `}
 
-        <button type="button" data-map-center-route style="position:absolute;top:60px;right:20px;z-index:12;background:#101c2e;color:#fff;padding:6px 9px;border:1px solid #64748b;border-radius:6px">Center on route</button>
         <!-- Route Summary Card -->
-        <div class="location-hud">
+        <div class="location-hud" style="${data.showHudCard === false ? 'display:none;' : ''}background:rgba(24,24,30,0.88);border:1px solid #36333F;border-radius:10px;backdrop-filter:blur(10px);">
           <div class="hud-top-meta">
             <span class="hud-badge-title">Route summary</span>
             <span class="hud-badge-count">${activeRoutes.length} ${activeRoutes.length === 1 ? 'leg' : 'legs'}</span>
@@ -8014,8 +8013,8 @@
       return;
     }
 
-    viewport.querySelector('[data-map-center-route]').onclick = () => {
-      const current = window.tplGetContextualData('map');
+    window.tplMapCenterOnRoute = (targetId = 'map') => {
+      const current = window.tplGetContextualData(targetId) || {};
       const routes = current.routes || [];
       const to = routes.at(-1);
       const from = routes[0];
@@ -8025,8 +8024,10 @@
       const scale = Math.min(viewport.clientWidth / 400, viewport.clientHeight / 225) * Math.min(2, Number(current.zoomLevel) || 1.9);
       const mapPanX = svg ? (200 - (start.x + end.x) / 2) * scale : 0;
       const mapPanY = svg ? (112.5 - (start.y + end.y) / 2) * scale : 0;
-      window.tplSetContextualData('map', { _userOrbited: false, is3DMode: true, mapPanX, mapPanY });
+      window.tplSetContextualData(targetId, { _userOrbited: false, is3DMode: true, mapPanX, mapPanY });
     };
+    const centerRouteBtn = viewport.querySelector('[data-map-center-route]');
+    if (centerRouteBtn) centerRouteBtn.onclick = () => window.tplMapCenterOnRoute('map');
 
     const renderMapTopbarControls = () => {
       if (!topbarControls) return;
@@ -15456,6 +15457,18 @@
       const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
       if (atmoWrapEl) atmoWrapEl.style.display = 'none';
 
+      if (typeof window.tplBuildMapPinDropInspector === 'function') {
+        window.tplBuildMapPinDropInspector(container, data, 'map', {
+          places: [...WORLD_GEO_DB, ...mapPorts],
+          mapVehicleShapes,
+          mapFlagCodes,
+          mapRegionNames,
+          mapEscape,
+          mapLegDuration
+        });
+        return;
+      }
+
       const routePresets = [
         {
           label: '\ud83c\uddfa\ud83c\uddf8 USA \u2192 \ud83c\udde8\ud83c\udde6 Canada (Cross-Border Flight)',
@@ -16226,6 +16239,18 @@
       if (aiWrapEl) aiWrapEl.style.display = 'none';
       const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
       if (atmoWrapEl) atmoWrapEl.style.display = 'flex';
+
+      if (typeof window.tplBuildMapPinDropInspector === 'function') {
+        window.tplBuildMapPinDropInspector(container, data, 'map-pin-drop', {
+          places: [...WORLD_GEO_DB, ...mapPorts],
+          mapVehicleShapes,
+          mapFlagCodes,
+          mapRegionNames,
+          mapEscape,
+          mapLegDuration
+        });
+        return;
+      }
 
       const routePresets = [
         {
