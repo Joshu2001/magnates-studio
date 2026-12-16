@@ -15450,12 +15450,23 @@
     // Granular World Map + Multi-Route Country-to-Country Transit + 3D Video Switch + Direct On-Screen Tracing
     // =========================================================================
     if (tplId === 'map') {
-      // Hide irrelevant generic Subject Cutout / AI Parallax sections so Cartography & Routes sit right at the top
+      // Hide all generic legacy wrappers identically to deal-term-sheet so only .rg-custom-layer-inspector renders
       if (stdLayers) stdLayers.style.display = 'none';
-      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine');
+      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine') || document.getElementById('tpl-modal-ai-engine');
       if (aiWrapEl) aiWrapEl.style.display = 'none';
-      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
+      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere') || document.getElementById('tpl-modal-atmosphere');
       if (atmoWrapEl) atmoWrapEl.style.display = 'none';
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      if (wrapPrim) wrapPrim.style.display = 'none';
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      if (wrapSec) wrapSec.style.display = 'none';
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      if (wrapText) wrapText.style.display = 'none';
+      const wrapCal = document.getElementById('tpl-modal-wrap-creator-calibration');
+      if (wrapCal) wrapCal.style.display = 'none';
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) container.style.display = 'flex';
 
       if (typeof window.tplBuildMapPinDropInspector === 'function') {
         window.tplBuildMapPinDropInspector(container, data, 'map', {
@@ -16235,10 +16246,21 @@
 
     if (tplId === 'map-pin-drop') {
       if (stdLayers) stdLayers.style.display = 'none';
-      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine');
+      const aiWrapEl = document.getElementById('tpl-modal-wrap-ai-engine') || document.getElementById('tpl-modal-ai-engine');
       if (aiWrapEl) aiWrapEl.style.display = 'none';
-      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere');
-      if (atmoWrapEl) atmoWrapEl.style.display = 'flex';
+      const atmoWrapEl = document.getElementById('tpl-modal-wrap-atmosphere') || document.getElementById('tpl-modal-atmosphere');
+      if (atmoWrapEl) atmoWrapEl.style.display = 'none';
+      const wrapPrim = document.getElementById('tpl-modal-wrap-primary');
+      if (wrapPrim) wrapPrim.style.display = 'none';
+      const wrapSec = document.getElementById('tpl-modal-wrap-secondary');
+      if (wrapSec) wrapSec.style.display = 'none';
+      const wrapText = document.getElementById('tpl-modal-wrap-text');
+      if (wrapText) wrapText.style.display = 'none';
+      const wrapCal = document.getElementById('tpl-modal-wrap-creator-calibration');
+      if (wrapCal) wrapCal.style.display = 'none';
+      const tpl3dControls = document.getElementById('tpl-modal-3d-controls');
+      if (tpl3dControls) { tpl3dControls.style.display = 'none'; tpl3dControls.innerHTML = ''; }
+      if (container) container.style.display = 'flex';
 
       if (typeof window.tplBuildMapPinDropInspector === 'function') {
         window.tplBuildMapPinDropInspector(container, data, 'map-pin-drop', {
