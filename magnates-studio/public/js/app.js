@@ -31335,20 +31335,26 @@ function renderHomepageTemplates() {
   try { likesMap = JSON.parse(localStorage.getItem('rg-tpl-likes-v1') || '{}'); } catch (e) { likesMap = {}; }
 
   const CURATED_PRIORITY = {
-    'google-search-pill': 100,
-    'window-flythrough': 99,
-    'match-cut-mask': 98,
-    'device-screen-mockup': 96,
-    'imessage-chat': 95,
-    'spatial-3d-motion-suite': 92,
-    'match-cut-screenshots': 90,
-    'document-3d-fx-engine': 89,
-    'google-search-typing': 88,
-    'magnates-media-paper-blueprint': 87,
-    'kinetic-decode-typewriter': 85,
-    'vane-parallax-pushin': 84,
-    'deal-term-sheet': 82,
-    'scam-redaction': 80
+    'jani-forbes-fraud-reveal': 1000,
+    'cinematic-parallax-reveal': 950,
+    'scam-redaction': 900,
+    'background-handoff': 850,
+    'deal-term-sheet': 800,
+    'regaarder-minute17-chapter': 750,
+    'parallax': 700,
+    'ponzi-minute7-documentary': 650,
+    'window-flythrough': 110,
+    'match-cut-mask': 105,
+    'device-screen-mockup': 100,
+    'spatial-3d-motion-suite': 95,
+    'document-3d-fx-engine': 90,
+    'magnates-media-paper-blueprint': 85,
+    'vane-parallax-pushin': 80,
+    'match-cut-screenshots': 75,
+    'imessage-chat': 70,
+    'kinetic-decode-typewriter': 65,
+    'google-search-pill': 60,
+    'google-search-typing': 55
   };
   const TIER_ORDER = { free: 0, creator: 1, pro: 2 };
   const sortMode = (() => {
@@ -31362,7 +31368,7 @@ function renderHomepageTemplates() {
     if (likesMap[t.id]) score += 25;
     if (t.isTesterTemplate || t.difficulty === '1-Click') score += 12;
     if ((t.tier || 'free') === 'free') score += 8;
-    if (t.id === 'hp-full-6m30s-documentary' || t.id === 'ponzi-minute7-documentary') score -= 15;
+    if (t.id === 'hp-full-6m30s-documentary') score -= 15;
     return score;
   };
 
