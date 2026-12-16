@@ -579,6 +579,7 @@
       photo('personAsset','First person'),
       photo('personTwoAsset','Second person'),
       photo('personThreeAsset','Third person'),
+      ['alpineMotion','Camera motion',['Horizontal journey','Top to bottom','Bottom to top','Right to left','Slow push in']],
       range('alpineSpeed','Camera speed',.5,2,1,.05),
       range('alpineCameraStart','Camera start height',0,.8,.40,.01),
       range('alpineCameraEnd','Camera end height',.4,1.5,.78,.01),
@@ -5096,11 +5097,29 @@
       {id:'person-front',name:'Foreground person',url:c.personTwoAsset || root+'person-woman.png',x:1.36,y:1.06,width:.08,height:.20,z:66,depth:.74}
     ];
     const progress = smooth(time * (c.alpineSpeed ?? 1));
-    // A horizontal tracking shot follows the slope, with gentle rises and dips.
-    const cameraY = (c.alpineCameraStart ?? .40) + ((c.alpineCameraEnd ?? .78)-(c.alpineCameraStart ?? .40))*progress
-      - .085*Math.sin(progress*Math.PI*2) + .035*Math.sin(progress*Math.PI*4);
+    // Every preset moves a single camera through the same editable scene.
+    const motion = c.alpineMotion || 'Horizontal journey';
+    const startY = c.alpineCameraStart ?? .40;
+    const endY = c.alpineCameraEnd ?? .78;
+    const travel = c.alpineDrift ?? .82;
+    const slope = endY-startY;
+    const verticalWave = -.085*Math.sin(progress*Math.PI*2) + .035*Math.sin(progress*Math.PI*4);
+    let cameraX = .40 + travel*progress;
+    let cameraY = startY + slope*progress + verticalWave;
+    if (motion === 'Top to bottom') {
+      cameraX = .80;
+      cameraY = startY + slope*progress;
+    } else if (motion === 'Bottom to top') {
+      cameraX = .80;
+      cameraY = endY - slope*progress;
+    } else if (motion === 'Right to left') {
+      cameraX = .40 + travel*(1-progress);
+      cameraY = endY - slope*progress - verticalWave;
+    } else if (motion === 'Slow push in') {
+      cameraX = .80;
+      cameraY = (startY+endY)/2;
+    }
     const zoom = (c.alpineZoomStart ?? 1.05) + ((c.alpineZoomEnd ?? 1.25)-(c.alpineZoomStart ?? 1.05))*progress;
-    const cameraX = .40 + progress*(c.alpineDrift ?? .82);
     items.sort((a,b) => (c.impactLayers?.[a.id]?.z ?? a.z) - (c.impactLayers?.[b.id]?.z ?? b.z));
     for (const item of items) {
       const edit = c.impactLayers?.[item.id] || {};
