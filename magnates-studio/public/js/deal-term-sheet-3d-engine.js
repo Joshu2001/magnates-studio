@@ -1170,13 +1170,18 @@
       applyGroupRotation(d);
       tsGroup.rotation.y += r*.24*pose.strength;
       tsGroup.rotation.z += r*.12;
-      tsGroup.position.set(16+x*16,8+y*14,-5);
+      const offset = depthOffset(d, "document");
+      tsGroup.position.set(16 + x*16 + offset.x, 8 + y*14 + offset.y, -5 + offset.z);
     }
     envGroup?.children.forEach(sheet => {
       const i = sheet.userData.floatingSheet;
       if (!i) return;
       const [x,y,r] = sheetMotion(floatingMotion(d.floatingPaper,i),ct+i*.78);
       sheet.position.set((i%2 ? -1 : 1)*(54+i*15)+x*30,28+i*12+y*32,-65-i*29);
+      const offset = depthOffset(d, String(i));
+      sheet.position.x += offset.x;
+      sheet.position.y += offset.y;
+      sheet.position.z += offset.z;
       sheet.material.rotation = r*.62+i*.34;
     });
     if (tsCamera && !userOrbited) {
@@ -1193,6 +1198,48 @@
       }
     }
   }
+
+  function depthOffset(data, id) {
+    return { x: 0, y: 0, z: 0, ...data.depthOffsets?.[id] };
+  }
+
+  (window.RegaarderDepthAdapters ||= {})[TEMPLATE_ID] = function (_id, time) {
+    if (!tsGroup || !tsCamera || !tsRenderer?.domElement.isConnected) return null;
+    const data = liveData || normalizeConfig(window.tplGetContextualData?.(TEMPLATE_ID));
+    const layer = (id, name, object, image, width, height, path) => ({
+      id, name, image, width, height, path,
+      x: object.position.x, y: object.position.y, z: object.position.z
+    });
+    const offset = depthOffset(data, 'document');
+    const docPath = Array.from({ length: 17 }, (_, index) => {
+      const pose = paperPose(data, time + (index - 8) * .12);
+      const [x, y] = sheetMotion(['hover', 'tumble', 'descend'].includes(pose.mode) ? pose.mode : 'still', pose.clock);
+      return [16 + x*16 + offset.x, 8 + y*14 + offset.y, -5 + offset.z];
+    });
+    const layers = [layer('document', 'Term sheet', tsGroup, paperTex?.image, 22, 58, docPath)];
+    for (const sheet of envGroup?.children || []) {
+      const i = sheet.userData.floatingSheet;
+      if (!i) continue;
+      const id = String(i);
+      const off = depthOffset(data, id);
+      const path = Array.from({ length: 17 }, (_, index) => {
+        const [x, y] = sheetMotion(floatingMotion(data.floatingPaper, i), time + i*.78 + (index - 8)*.12);
+        return [(i%2 ? -1 : 1)*(54+i*15)+x*30+off.x, 28+i*12+y*32+off.y, -65-i*29+off.z];
+      });
+      layers.push(layer(id, 'Floating sheet ' + i, sheet, sheet.material.map?.image, 16, 32, path));
+    }
+    return {
+      key: TEMPLATE_ID, unit: 165, layers, camera: tsCamera.position.toArray(),
+      move(id, position) {
+        const current = layers.find(item => item.id === id);
+        const next = depthOffset(data, id);
+        for (const axis of ['x', 'y', 'z']) next[axis] += position[axis] - current[axis];
+        const depthOffsets = { ...data.depthOffsets, [id]: next };
+        window.tplSetContextualData(TEMPLATE_ID, { depthOffsets });
+        updateAnimationStep(time, syncLive({ ...data, depthOffsets }));
+      }
+    };
+  };
 
   // ------------------------------------------------------------------ stages
   function vignetteHtml(d) {
@@ -1217,6 +1264,8 @@
     loadThree().then(()=>{
       if (!vp.isConnected) return;
       window.initDealTermSheet3DScene(vp,d);
+      if (!tsRenderer) return;
+      window.refreshRegaarderDepthView?.();
       const canvas=tsRenderer.domElement;
       window.bindEditorialPreviewFraming?.(canvas, {
         title:'Document', read:()=>liveData,
@@ -1301,20 +1350,6 @@
       ctx.drawImage(background,(cw-background.width*fit)/2,(ch-background.height*fit)/2,background.width*fit,background.height*fit);
       ctx.restore();
     }
-    const sheet = loadPaper(d.floatingPaper);
-    if (sheet?.naturalWidth) {
-      for (let i=0; i<8; i++) {
-        const [x,y,r] = sheetMotion(floatingMotion(d.floatingPaper,i),t+i*.61);
-        const size = ch*(.11+i*.019);
-        ctx.save();
-        ctx.translate(cw*(.1+.115*i+x*.08),ch*(.3+(i*.23%1)*.54+y*.11));
-        ctx.rotate(r*.65+i*.24);
-        ctx.globalAlpha = d.floatingOpacity/(1+i*.14);
-        ctx.filter = `blur(${d.floatingBlur*(.25+i*.11)}px)`;
-        ctx.drawImage(sheet,-size/2,-size/2,size,size*sheet.height/sheet.width);
-        ctx.restore();
-      }
-    }
     if (d.dust && d.dustOpacity) {
       const random = rng32(842);
       ctx.save(); ctx.fillStyle = d.dustColor;
@@ -1329,15 +1364,40 @@
     }
   }
 
+  function drawFloatingSheets(ctx, cw, ch, d, t, indices) {
+    const sheet = loadPaper(d.floatingPaper);
+    if (sheet?.naturalWidth) {
+      for (const i of indices) {
+        const [x,y,r] = sheetMotion(floatingMotion(d.floatingPaper,i),t+i*.61);
+        const size = ch*(.11+i*.019);
+        ctx.save();
+        const off = depthOffset(d, String(i + 1));
+        ctx.translate(cw*(.1+.115*i+x*.08+off.x/400),ch*(.3+(i*.23%1)*.54+y*.11-off.y/240));
+        ctx.rotate(r*.65+i*.24);
+        ctx.globalAlpha = d.floatingOpacity/(1+i*.14);
+        ctx.filter = `blur(${d.floatingBlur*(.25+i*.11)}px)`;
+        ctx.drawImage(sheet,-size/2,-size/2,size,size*sheet.height/sheet.width);
+        ctx.restore();
+      }
+    }
+  }
+
   function renderDirect2D(ctx, raw, t, cw, ch) {
     if (!ctx) return;
     const d = normalizeConfig(raw);
     if (d.paperDisplay === 'scene') drawDocumentEnvironment(ctx, cw, ch, d, t);
+    const offset = depthOffset(d, 'document');
+    const docZ = -5 + offset.z;
+    const floatingZ = i => -65 - (i + 1)*29 + depthOffset(d, String(i + 1)).z;
+    const floating = d.paperDisplay === 'scene'
+      ? Array.from({ length: 8 }, (_, i) => i).sort((a, b) => floatingZ(a) - floatingZ(b))
+      : [];
+    drawFloatingSheets(ctx, cw, ch, d, t, floating.filter(i => floatingZ(i) <= docZ));
     const cv = renderFrame(d, Math.max(0, Math.min(d.duration, t)));
     ctx.save();
     const pose = paperPose(d,t);
     const [dx,dy,rotation] = sheetMotion(['hover','tumble','descend'].includes(pose.mode)?pose.mode:'still',pose.clock);
-    ctx.translate(cw*(.5+dx*.07+d.viewX),ch*(.5+dy*.09+d.viewY));
+    ctx.translate(cw*(.5+dx*.07+d.viewX+offset.x/400),ch*(.5+dy*.09+d.viewY-offset.y/240));
     ctx.scale(d.viewZoom,d.viewZoom);
     ctx.rotate(rotation*.25);
     ctx.rotate(d.cameraRoll * 0.6 * Math.PI / 180);
@@ -1357,6 +1417,7 @@
       }
     } else ctx.drawImage(cv, -dw / 2, -dh / 2, dw, dh);
     ctx.restore();
+    drawFloatingSheets(ctx, cw, ch, d, t, floating.filter(i => floatingZ(i) > docZ));
     if (d.paperDisplay!=='scene') return;
     const v = ctx.createRadialGradient(cw / 2, ch / 2, ch * 0.3, cw / 2, ch / 2, cw * 0.7);
     v.addColorStop(0, 'rgba(0,0,0,0)'); v.addColorStop(1, 'rgba(0,0,0,' + d.vignette + ')');

@@ -1,0 +1,321 @@
+(() => {
+  'use strict';
+
+  const adapters = window.RegaarderDepthAdapters ||= {};
+  const button = document.getElementById('rg-depth-toggle');
+  const stage = document.getElementById('tpl-modal-preview-stage-container');
+  const modal = document.getElementById('modal-top-template-customizer');
+  if (!button || !stage || !modal) return;
+
+  const panel = document.createElement('section');
+  panel.className = 'rg-depth-view';
+  panel.hidden = true;
+  panel.setAttribute('aria-label', 'Depth view');
+  panel.innerHTML = `
+    <div class="rg-depth-diagram" aria-label="Spatial layers"></div>
+    <div class="rg-depth-inspector">
+      <header><strong>▱ Depth view</strong><button type="button" data-close aria-label="Close Depth view">×</button></header>
+      <label>Layer separation <output data-value="separation"></output><input data-view="separation" type="range" min="0" max="200" value="100"></label>
+      <label>Camera orbit <output data-value="orbit"></output><input data-view="orbit" type="range" min="-80" max="80" value="45"></label>
+      <div class="rg-depth-options">
+        <label>Layer names <input data-view="names" type="checkbox" role="switch" checked></label>
+        <label>Z-axis values <input data-view="depth" type="checkbox" role="switch" checked></label>
+        <label>Bounding planes <input data-view="planes" type="checkbox" role="switch" checked></label>
+        <label>Camera position <input data-view="camera" type="checkbox" role="switch" checked></label>
+        <label>Motion paths <input data-view="paths" type="checkbox" role="switch" checked></label>
+      </div>
+      <button type="button" data-reset>↶ Reset viewing angle</button>
+      <form>
+        <label>Layer <select name="layer"></select></label>
+        <div class="rg-depth-position">
+          <label>X <input name="x" type="number" step="any" required></label>
+          <label>Y <input name="y" type="number" step="any" required></label>
+          <label>Z <input name="z" type="number" step="any" required></label>
+        </div>
+        <button type="button" data-stack>Match Z of…</button>
+        <select data-stack-target aria-label="Layer to match depth with" hidden></select>
+        <button type="submit">Apply position</button>
+      </form>
+    </div>`;
+  stage.append(panel);
+
+  const diagram = panel.querySelector('.rg-depth-diagram');
+  const form = panel.querySelector('form');
+  const layerSelect = form.elements.layer;
+  const stack = form.querySelector('[data-stack-target]');
+  const controls = Object.fromEntries(Array.from(panel.querySelectorAll('[data-view]'), input => [input.dataset.view, input]));
+  let scene, owner, selected, drag;
+
+  const parallaxPlates = {
+    background: ['Background plate', 10],
+    mountain: ['Mountain ridge', 20],
+    subject: ['Foreground subject', 30],
+    ledge: ['Foreground ledge', 40]
+  };
+
+  function parallaxElements(root) {
+    return Array.from(root.querySelectorAll('[data-parallax-layer], .px-extra-layer')).flatMap(element => {
+      const id = element.dataset.parallaxLayer;
+      if (id && parallaxPlates[id]) return [{ id, element, meta: parallaxPlates[id] }];
+      if (element.dataset.extraId) return [{ id: 'extra:' + element.dataset.extraId, element }];
+      return [];
+    });
+  }
+
+  window.applyParallaxDepthPositions = function (root, data) {
+    const positions = data.depthPositions;
+    if (!root || !positions) return;
+    root.classList.toggle('has-depth-order', Object.values(positions).some(position => Number.isFinite(position.z)));
+    const plates = parallaxElements(root).map(({ id, element, meta }) => {
+      const position = positions[id];
+      const extra = data.extraLayers?.find(layer => 'extra:' + layer.id === id);
+      element.style.translate = position ? `${position.x * root.clientWidth / 100}px ${position.y * root.clientHeight / 100}px` : '';
+      return { element, depth: position?.z ?? meta?.[1] ?? (extra?.zIndex ?? 3)*10 };
+    });
+    if (!root.classList.contains('has-depth-order')) return;
+    const layers = [
+      ...plates,
+      { element: root.querySelector('.layer-back'), depth: 25 },
+      { element: root.querySelector('.layer-text-behind'), depth: 29 }
+    ];
+    layers.sort((a, b) => a.depth - b.depth).forEach(({ element }, index) => {
+      if (element) element.style.zIndex = String(index + 1);
+    });
+  };
+
+  adapters.parallax = function () {
+    const root = document.querySelector('#tpl-modal-preview-stage .tpl-parallax');
+    if (!root) return null;
+    const data = window.tplGetContextualData('parallax');
+    const layers = parallaxElements(root).flatMap(({ id, element, meta }) => {
+      if (getComputedStyle(element).display === 'none') return [];
+      const extra = data.extraLayers?.find(layer => 'extra:' + layer.id === id);
+      let image = element instanceof HTMLImageElement ? element : element.querySelector('img');
+      if (id === 'background') {
+        const url = element.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
+        if (url) { image = new Image(); image.src = url; }
+      }
+      return [{
+        id, name: meta?.[0] || extra?.name || 'Image layer', image,
+        x: data.depthPositions?.[id]?.x ?? 0, y: data.depthPositions?.[id]?.y ?? 0,
+        z: data.depthPositions?.[id]?.z ?? meta?.[1] ?? (extra?.zIndex ?? 3)*10
+      }];
+    });
+    return {
+      key: 'parallax', layers, unit: 38, yDown: true,
+      move(id, position) {
+        const original = layers.find(layer => layer.id === id);
+        const previous = data.depthPositions?.[id];
+        const next = { x: position.x, y: position.y };
+        if (position.z !== original.z || Number.isFinite(previous?.z)) next.z = position.z;
+        const updated = { ...data.depthPositions, [id]: next };
+        window.tplSetContextualData('parallax', { depthPositions: updated });
+        window.applyParallaxDepthPositions(root, { ...data, depthPositions: updated });
+      }
+    };
+  };
+
+  function readScene() {
+    const state = window.topCustomizerState;
+    const id = state?.currentTpl?.id;
+    const is3D = state?.is3DMode ?? modal.classList.contains('is-3d-stage');
+    if (!id || !is3D ||
+        button.closest('.is-sketch-workspace') || modal.querySelector('.is-sketch-workspace')) return null;
+    const adapter = adapters[id] || adapters.chapter;
+    return adapter?.(id, state.currentTime || 0);
+  }
+
+  function draw() {
+    if (!scene) return;
+    const angle = Number(controls.orbit.value) * Math.PI / 180;
+    const separation = Number(controls.separation.value) / 100;
+    const layers = scene.layers.map(layer => {
+      if (layer.id !== selected) return layer;
+      const draft = { ...layer };
+      for (const axis of ['x', 'y', 'z']) {
+        const value = form.elements[axis].valueAsNumber;
+        if (Number.isFinite(value)) draft[axis] = value;
+      }
+      return draft;
+    });
+    const unit = scene.unit || 100;
+    const zCenter = (Math.min(...layers.map(layer => layer.z)) + Math.max(...layers.map(layer => layer.z))) / 2;
+    controls.camera.disabled = !scene.camera;
+    controls.paths.disabled = !layers.some(layer => layer.path?.length > 1);
+    panel.querySelector('[data-value="orbit"]').textContent = controls.orbit.value + '°';
+    panel.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
+    diagram.replaceChildren();
+
+    const project = (x, y, z) => {
+      const depth = (z - zCenter) / unit * separation;
+      return [
+        50 + (x / unit * Math.cos(angle) + depth * Math.sin(angle)) * 24,
+        52 + (y / unit * (scene.yDown ? 1 : -1) + depth * .13) * 24
+      ];
+    };
+
+    const sorted = [...layers].sort((a, b) => a.z - b.z);
+    sorted.forEach(layer => {
+      const [x, y] = project(layer.x, layer.y, layer.z);
+      const plane = document.createElement('button');
+      plane.type = 'button';
+      plane.className = 'rg-depth-plane';
+      plane.classList.toggle('has-outline', controls.planes.checked);
+      plane.classList.toggle('is-selected', layer.id === selected);
+      plane.setAttribute('aria-pressed', String(layer.id === selected));
+      plane.setAttribute('aria-label', layer.name);
+      plane.style.left = x + '%';
+      plane.style.top = y + '%';
+      plane.style.width = (layer.width || 28) + '%';
+      plane.style.height = (layer.height || 44) + '%';
+      plane.style.setProperty('--orbit', controls.orbit.value + 'deg');
+      if (layer.image instanceof HTMLImageElement) {
+        const image = new Image();
+        image.alt = '';
+        const url = layer.image.currentSrc || layer.image.getAttribute('src');
+        if (url) image.src = url;
+        plane.append(image);
+      } else if (layer.image instanceof HTMLCanvasElement) {
+        const image = document.createElement('canvas');
+        image.width = layer.image.width;
+        image.height = layer.image.height;
+        image.getContext('2d').drawImage(layer.image, 0, 0);
+        plane.append(image);
+      }
+      const label = document.createElement('span');
+      label.textContent = [controls.names.checked ? layer.name : '', controls.depth.checked ? 'Z ' + Number(layer.z.toFixed(2)) : ''].filter(Boolean).join(' · ');
+      if (label.textContent) plane.append(label);
+      plane.dataset.layerId = layer.id;
+      plane.addEventListener('click', event => {
+        if (event.detail !== 0) return;
+        select(layer.id);
+        form.elements.x.focus();
+      });
+      diagram.append(plane);
+
+      if (controls.paths.checked) {
+        const points = layer.path?.map(point => project(...point));
+        points?.slice(1).forEach(([px, py], index) => {
+          const [sx, sy] = points[index];
+          const line = document.createElement('i');
+          line.className = 'rg-depth-path';
+          line.style.cssText = `left:${sx}%;top:${sy}%;width:${Math.hypot((px-sx)*diagram.clientWidth,(py-sy)*diagram.clientHeight)/100}px;transform:rotate(${Math.atan2((py-sy)*diagram.clientHeight,(px-sx)*diagram.clientWidth)}rad)`;
+          diagram.append(line);
+        });
+      }
+    });
+
+    if (controls.camera.checked && scene.camera) {
+      const [x, y] = project(...scene.camera);
+      const camera = document.createElement('span');
+      camera.className = 'rg-depth-camera';
+      camera.textContent = 'Camera';
+      camera.style.left = Math.max(8, Math.min(92, x)) + '%';
+      camera.style.top = Math.max(8, Math.min(92, y)) + '%';
+      diagram.append(camera);
+    }
+  }
+
+  function select(id) {
+    const layer = scene.layers.find(item => item.id === id);
+    if (!layer) return;
+    selected = id;
+    layerSelect.value = id;
+    for (const axis of ['x', 'y', 'z']) form.elements[axis].value = Number(layer[axis].toFixed(3));
+    form.querySelector('[data-stack]').disabled = scene.layers.length < 2;
+    stack.replaceChildren(new Option('Choose layer', ''), ...scene.layers.filter(item => item.id !== id).map(item => new Option(item.name, item.id)));
+    stack.hidden = true;
+    draw();
+  }
+
+  function close(restoreFocus = false) {
+    panel.hidden = true;
+    button.setAttribute('aria-pressed', 'false');
+    if (restoreFocus && !button.hidden) button.focus();
+  }
+
+  function sync() {
+    const current = readScene();
+    button.hidden = !current?.layers.length;
+    if (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none') close();
+  }
+
+  button.addEventListener('click', () => {
+    if (!panel.hidden) return close();
+    scene = readScene();
+    if (!scene?.layers.length) return;
+    owner = scene.key;
+    layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
+    panel.hidden = false;
+    button.setAttribute('aria-pressed', 'true');
+    select(scene.layers[0].id);
+  });
+  panel.querySelector('[data-close]').addEventListener('click', () => close(true));
+  panel.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      close(true);
+    }
+  });
+  layerSelect.addEventListener('change', () => select(layerSelect.value));
+  Object.values(controls).forEach(input => input.addEventListener('input', draw));
+  panel.querySelector('[data-reset]').addEventListener('click', () => {
+    controls.orbit.value = 45;
+    controls.separation.value = 100;
+    draw();
+  });
+  form.querySelector('[data-stack]').addEventListener('click', () => {
+    stack.hidden = !stack.hidden;
+    if (!stack.hidden) stack.focus();
+  });
+  stack.addEventListener('change', () => {
+    const layer = scene.layers.find(item => item.id === stack.value);
+    if (layer) { form.elements.z.value = layer.z; draw(); }
+  });
+  form.querySelector('.rg-depth-position').addEventListener('input', draw);
+  diagram.addEventListener('pointerdown', event => {
+    const plane = event.target.closest('[data-layer-id]');
+    if (!plane || event.button !== 0) return;
+    event.preventDefault();
+    const id = plane.dataset.layerId;
+    if (id !== selected) select(id);
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY,
+      startX: form.elements.x.valueAsNumber, startY: form.elements.y.valueAsNumber };
+    diagram.setPointerCapture(event.pointerId);
+  });
+  diagram.addEventListener('pointermove', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    const unit = scene.unit || 100;
+    const angle = Number(controls.orbit.value) * Math.PI / 180;
+    const dx = (event.clientX - drag.x) * unit / (diagram.clientWidth * .24 * Math.cos(angle));
+    const dy = (event.clientY - drag.y) * unit / (diagram.clientHeight * .24) * (scene.yDown ? 1 : -1);
+    form.elements.x.value = Number((drag.startX + dx).toFixed(3));
+    form.elements.y.value = Number((drag.startY + dy).toFixed(3));
+    draw();
+  });
+  diagram.addEventListener('lostpointercapture', () => { drag = null; });
+
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    const current = readScene();
+    if (current?.key !== owner || !current.layers.some(layer => layer.id === selected)) return close(true);
+    if (!form.reportValidity()) return;
+    current.move(selected, Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])));
+    scene = readScene();
+    if (scene?.key === owner) select(selected);
+    else close(true);
+  });
+  new ResizeObserver(() => { if (!panel.hidden) draw(); }).observe(diagram);
+  new MutationObserver(sync).observe(modal, {attributes: true, attributeFilter: ['class', 'style', 'hidden']});
+  const editToggle = document.getElementById('btn-toggle-3d-interactive-mode');
+  if (editToggle) new MutationObserver(sync).observe(editToggle, {attributeFilter: ['aria-pressed']});
+  const workspace = button.closest('.rg-studio-body');
+  if (workspace && workspace !== modal) new MutationObserver(sync).observe(workspace, {attributeFilter: ['class']});
+  new ResizeObserver(() => {
+    const root = stage.querySelector('.tpl-parallax');
+    if (root) window.applyParallaxDepthPositions(root, window.tplGetContextualData('parallax'));
+  }).observe(stage);
+  new MutationObserver(sync).observe(document.getElementById('tpl-modal-preview-stage'), {childList: true});
+  window.refreshRegaarderDepthView = sync;
+  sync();
+})();

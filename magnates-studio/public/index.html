@@ -17,6 +17,7 @@
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=61">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=38">
+  <link rel="stylesheet" href="css/regaarder-depth-view.css?v=1">
   <link rel="stylesheet" href="css/regaarder-auth.css?v=3">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -7475,6 +7476,7 @@
                   <button type="button" id="btn-paper-rip-mode-video" aria-pressed="true"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="8" cy="8" r="6.2"/><path d="M6.6 5.6 10.6 8 6.6 10.4Z" fill="currentColor" stroke="none"/></svg><span>Video</span></button>
                   <button type="button" id="btn-paper-rip-mode-3d" aria-pressed="false"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M8 1.8 13.5 5v6L8 14.2 2.5 11V5Z"/><path d="M2.5 5 8 8.2 13.5 5M8 8.2v6"/></svg><span>3D</span></button>
                 </div>
+                <button type="button" id="rg-depth-toggle" aria-pressed="false" hidden><span aria-hidden="true">▱</span> Depth</button>
                 <!-- 3D Interactive Mode Switch -->
                 <button type="button" id="btn-toggle-3d-interactive-mode" title="Enable direct object editing on canvas">
                   <span id="pill-3d-dot"></span>
@@ -13590,7 +13592,7 @@
   <script defer src="js/window-flythrough-engine.js?v=7"></script>
   <script defer src="js/parallax-water-shader.js?v=1"></script>
   <script defer src="js/image-reveal.js?v=3"></script>
-  <script defer src="js/app.js?v=479"></script>
+  <script defer src="js/app.js?v=480"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=13"></script>
   <script defer src="js/tpl-3d-inspector.js?v=31"></script>
@@ -13605,7 +13607,7 @@
   <script defer src="js/jani-puzzle-engine.js?v=4"></script>
   <script defer src="js/money-stack-3d-engine.js?v=4"></script>
   <script defer src="js/wire-transfer-3d-engine.js?v=1"></script>
-  <script defer src="js/deal-term-sheet-3d-engine.js?v=23"></script>
+  <script defer src="js/deal-term-sheet-3d-engine.js?v=24"></script>
   <script defer src="js/pyramid-collapse-3d-engine.js?v=2"></script>
   <script defer src="js/fraud-dossier-3d-engine.js?v=1"></script>
   <script defer src="js/red-string-3d-engine.js?v=1"></script>
@@ -13618,8 +13620,9 @@
   <script defer src="js/jani-flash-quad-engine.js?v=6"></script>
   <script defer src="js/jani-spin-flash-glitch-engine.js?v=5"></script>
   <script defer src="js/regaarder-origins-slow-reveal-engine.js?v=1"></script>
-  <script defer src="js/regaarder-chapters-engine.js?v=renderer-v6"></script>
-  <script defer src="js/regaarder-native3d-engine.js?v=renderer-v4"></script>
+  <script defer src="js/regaarder-chapters-engine.js?v=renderer-v7"></script>
+  <script defer src="js/regaarder-native3d-engine.js?v=renderer-v5"></script>
+  <script defer src="js/regaarder-depth-view.js?v=1"></script>
   <script defer src="js/regaarder-blank-composition.js?v=1"></script>
   <script defer src="js/regaarder-storyboard-sketch.js?v=5"></script>
   <script defer src="js/regaarder-3d-mesh-studio.js?v=1"></script>

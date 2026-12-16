@@ -33560,6 +33560,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           window.tplSyncUniversalBgStageLayer(pRoot, pData);
         }
       }
+      window.applyParallaxDepthPositions?.(fxContainer.querySelector('.tpl-parallax'), pData);
       const waterHost = fxContainer.querySelector('.tpl-parallax .layer-mid');
       if (waterHost && window.RegaarderParallaxWater) window.RegaarderParallaxWater.mount(waterHost, mtnUrl, { enabled: pData.waterEnabled !== false, speed: pData.waterSpeed ?? .45, strength: pData.waterStrength ?? .55, reflection: pData.reflectionStrength ?? .72, waterline: pData.waterline ?? 0 });
     } else if (tplId === 'textbehind') {
@@ -43099,6 +43100,12 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
         parallaxRig: key === 'background' ? 'bg' : 'fg', parallaxLayer: key,
         parallaxDepth: depthVal, ...(key === 'background' ? { parallaxConfig: configSnapshot } : {}), zIndex, layerOrder, ...extra
       };
+      const position = data.depthPositions?.[key];
+      if (position) {
+        clip.x = (clip.x || 0) + position.x * canvas.width / 100;
+        clip.y = (clip.y || 0) + position.y * canvas.height / 100;
+        if (Number.isFinite(position.z)) clip.zIndex = position.z;
+      }
       imageClips.push(clip);
       return clip;
     };
@@ -43106,6 +43113,12 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     if (count >= 3) addPlate('mountain', 'Mountain ridge', data.ridgeImg || '/parallax_mountain_ridge_cutout.png', 20, 'middle');
     const subject = count >= 2 ? addPlate('subject', 'Foreground subject', data.figureImg || '/parallax_hiker_cutout.png', 30, 'front') : null;
     if (count >= 4) addPlate('ledge', 'Foreground ledge', data.ledgeImg || '/parallax_foreground_ledge_cutout.png', 40, 'front');
+    for (const layer of data.extraLayers || []) {
+      if (layer.visible === false || !layer.src) continue;
+      addPlate('extra:' + layer.id, layer.name || 'Image layer', layer.src, (layer.zIndex ?? 3)*10, 'front', {
+        scale: layer.scale || 1, x: (layer.x || 0)*canvas.width/100, y: (layer.y || 0)*canvas.height/100
+      });
+    }
     focusClip = subject || background;
     return { imageClips, textClips, focusClip };
   }

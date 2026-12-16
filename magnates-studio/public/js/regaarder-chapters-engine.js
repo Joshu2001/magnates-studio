@@ -619,6 +619,42 @@
     return true;
   }
 
+  (window.RegaarderDepthAdapters ||= {}).chapter = function (templateId, time) {
+    const owner = chapterForTime(templateId, time) || templateId;
+    const runtime = chapterRuntime[owner];
+    if (!runtime?.config.layers || !runtime.drawnLayers) return null;
+    const layers = Object.entries(runtime.drawnLayers).flatMap(([id, bounds]) => {
+      const config = runtime.config.layers[id];
+      if (!config || config.visible === false) return [];
+      const name = runtime.stageObjects.find(object => object.layerId === id)?.name || id;
+      const image = runtime.media?.[id]?.img || runtime.media?.[id];
+      return [{
+        id, name, x: bounds.x + bounds.w / 2 - 480, y: bounds.y + bounds.h / 2 - 270,
+        z: config.zDepth ?? ((config.depth ?? 1) - 1)*400,
+        image: image instanceof HTMLImageElement || image instanceof HTMLCanvasElement ? image : null,
+        width: Math.min(44, bounds.w / 24), height: Math.min(75, bounds.h / 7.2)
+      }];
+    });
+    return {
+      key: templateId + ':' + owner, layers, unit: 440, yDown: true,
+      move(id, position) {
+        const current = layers.find(layer => layer.id === id);
+        const config = runtime.config.layers[id];
+        config.x = (config.x || 0) + position.x - current.x;
+        config.y = (config.y || 0) + position.y - current.y;
+        if (position.z !== Number(current.z.toFixed(3))) {
+          config.zDepth = position.z;
+          config.depth = Math.max(.2, Math.min(2.5, 1 + position.z / 400));
+          if (config.autoScale !== false) {
+            config._baseScale ??= config.scale ?? 1;
+            config.scale = Math.max(.2, Math.min(3, config._baseScale * (1 - position.z / 1000)));
+          }
+        }
+        window.stepRegaarderChapterAnimation(document.getElementById('tpl-modal-preview-stage'), templateId, time);
+      }
+    };
+  };
+
   function syncChapterHitOverlay(container,templateId,timeSec){
     const owner=chapterForTime(templateId,timeSec)||(templateId==='regaarder-full-documentary'&&timeSec<960?templateId:null),rt=chapterRuntime[owner],host=container.querySelector('[data-role="chapter-hit-layer"]');if(!host)return;
     const bounds=rt?.drawnLayers||{};

@@ -184,6 +184,7 @@
       state.nativeEngine = new engineMod.Native3DEngine(offscreen, data, { width: 960, height: 540, cacheWorlds: false });
       rebuildNativeSceneFromPreset();
       state.nativeReady = true;
+      window.refreshRegaarderDepthView?.();
     } catch (err) {
       state.nativeError = err.message;
       console.error('[RegaarderNative3D] Native renderer failed:', err);
@@ -274,6 +275,17 @@
         h.parts.hat = { ...h.parts.hat, visible: state.hatVisible, color: state.hatColor, lift: Math.max(-.15, Math.min(.15, (base.parts.hat.lift || 0)+(hat.lift || 0))) };
       }
     });
+    const baseNodes = sc === state.editScene ? state.editBaseNodes : state.baseNodes;
+    for (const node of sc.nodes) {
+      const offset = state.actorOffsets['depth:' + state.preset + ':' + node.id];
+      const base = offset && baseNodes?.find(item => item.id === node.id);
+      if (!base?.position) continue;
+      node.position = [
+        base.position[0] + (offset.x || 0)*.003,
+        base.position[1] - (offset.y || 0)*.003,
+        base.position[2] + (offset.z || 0)*.003
+      ];
+    }
     for (const light of sc.nodes.filter(n=>n.type==='light')) {
       if(light.id==='key'){light.intensity=state.keyLightIntensity;light.color=state.keyLightColor;}
       if(light.id==='rim'){light.intensity=state.rimLightIntensity;light.color=state.rimLightColor;}
@@ -851,6 +863,44 @@
     const canvas = container.querySelector(`[data-template-id="${templateId || TEMPLATE_ID}"] canvas`);
     if (!canvas) return;
     renderNative3DCanvas(canvas, elapsedSec);
+  };
+
+  (window.RegaarderDepthAdapters ||= {})[TEMPLATE_ID] = function (_id, time) {
+    const scene = state.editScene || state.nativeScene;
+    if (!scene?.nodes) return null;
+    const objects = getActiveStageObjects();
+    let actorIndex = 0;
+    const layers = scene.nodes.flatMap(node => {
+      if (!Array.isArray(node.position) || ['camera', 'light'].includes(node.type)) return [];
+      const humanoid = node.type === 'humanoid';
+      const id = humanoid ? actorObjectId(node, actorIndex++) : 'depth:' + state.preset + ':' + node.id;
+      if (!id) return [];
+      const [x, y, z] = node.position;
+      const meta = objects.find(object => object.id === id);
+      const source = state.nativeScene.nodes.find(item => item.id === node.id);
+      const path = source?.tracks?.position?.length ? Array.from({ length: 17 }, (_, index) => {
+        const sampled = state.nativeMods.sceneMod.nodeAt(source, Math.max(0, time + (index - 8)*.12));
+        const offset = state.actorOffsets[id] || {};
+        return [sampled.position[0] + (offset.x || 0)*.003,
+          sampled.position[1] - (offset.y || 0)*.003, sampled.position[2] + (offset.z || 0)*.003];
+      }) : undefined;
+      return [{ id, name: meta?.name || node.name || node.id, x, y, z, path,
+        width: humanoid ? 15 : 25, height: humanoid ? 48 : 25 }];
+    });
+    return {
+      key: TEMPLATE_ID + ':' + state.preset, layers, unit: 2,
+      camera: scene.nodes.find(node => node.type === 'camera')?.position,
+      move(id, position) {
+        const current = layers.find(layer => layer.id === id);
+        state.editSession?.begin();
+        const offset = state.actorOffsets[id] ||= {};
+        offset.x = (offset.x || 0) + (position.x - current.x) / .003;
+        offset.y = (offset.y || 0) - (position.y - current.y) / .003;
+        offset.z = (offset.z || 0) + (position.z - current.z) / .003;
+        state.editSession?.commit();
+        window.stepRegaarderNative3DAnimation(document.getElementById('tpl-modal-preview-stage'), TEMPLATE_ID, time);
+      }
+    };
   };
 
   window.applyRegaarderNative3DToolbarAction = function (actionType, objectKey, value) {
