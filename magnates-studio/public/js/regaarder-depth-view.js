@@ -22,10 +22,10 @@
         <div id="rg-depth-help-text" class="rg-depth-help-text" role="tooltip"></div>
       </div>
       <div class="rg-depth-views" aria-label="Depth viewing angle">
-        <button type="button" data-angle="front">Stack Front (0°)</button>
+        <button type="button" data-angle="front">Front</button>
         <button type="button" data-angle="orbit">3/4 Orbit</button>
       </div>
-      <label class="rg-depth-spread">Z-Spread <input data-view="separation" type="range" min="0" max="150" value="100"><output data-value="separation"></output></label>
+      <label class="rg-depth-spread">Layer separation <input data-view="separation" type="range" min="0" max="150" value="100"><output data-value="separation"></output></label>
       <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
       <div class="rg-depth-layer-bar" aria-label="Depth layers"></div>
     </div>
@@ -152,12 +152,12 @@
     const bounds = stage.getBoundingClientRect();
     const rail = modal.querySelector('.rg-template-rail, .rg-studio-rail');
     const leftEdge = Math.max(12, (rail?.getBoundingClientRect().right || 0) + 10, 64);
-    const width = Math.min(290, Math.max(200, bounds.left - leftEdge - 12), innerWidth - leftEdge - 12);
+    const width = Math.min(380, innerWidth - leftEdge - 12);
     const top = Math.min(Math.max(10, bounds.top), Math.max(10, innerHeight - 220));
     const menuBottom = menuList.hidden ? 0 : menuList.getBoundingClientRect().bottom + 8;
     const panelTop = Math.max(top, Math.min(menuBottom, innerHeight - 100));
     inspector.style.width = width + 'px';
-    inspector.style.left = Math.max(leftEdge, bounds.left - width - 12) + 'px';
+    inspector.style.left = Math.max(leftEdge, Math.min(bounds.left - width - 12, innerWidth - width - 12)) + 'px';
     inspector.style.top = panelTop + 'px';
     inspector.style.maxHeight = (innerHeight - panelTop - 12) + 'px';
   }

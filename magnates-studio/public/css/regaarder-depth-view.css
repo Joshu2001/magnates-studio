@@ -406,3 +406,30 @@
 .rg-depth-inspector .rg-depth-spread { display: flex; align-items: center; gap: 6px; }
 .rg-depth-inspector .rg-depth-spread input { flex: 1; min-width: 0; }
 .rg-depth-inspector .rg-depth-views, .rg-depth-inspector .rg-depth-tools { display: flex; gap: 5px; margin: 10px 0; }
+
+/* Match the floating inspector proportions used by Filters & Looks. */
+.rg-depth-inspector {
+  padding: 16px;
+  overflow-x: hidden;
+  border-radius: 12px;
+  background: #18181e;
+  font-size: 12px;
+}
+.rg-depth-inspector header {
+  top: -16px;
+  margin: -16px -16px 12px;
+  padding: 14px 16px;
+  background: #18181e;
+  font-size: 14px;
+}
+.rg-depth-tabs { gap: 8px; margin-bottom: 18px; }
+.rg-depth-tabs button { min-width: 0; padding: 10px 2px; font-size: 12px; }
+.rg-depth-inspector .rg-depth-layer-bar { gap: 10px; }
+.rg-depth-inspector .rg-depth-layer [data-layer] { min-width: 0; min-height: 64px; padding: 8px; }
+.rg-depth-inspector .rg-depth-layer img { width: 58px; height: 44px; }
+.rg-depth-inspector .rg-depth-layer small { margin-top: 5px; }
+.rg-depth-inspector .rg-depth-spread { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin: 8px 0 16px; }
+.rg-depth-inspector .rg-depth-spread input { grid-column: 1 / -1; grid-row: 2; width: 100%; }
+.rg-depth-inspector .rg-depth-views button { flex: 1; min-height: 44px; }
+.rg-depth-inspector .rg-depth-options { margin-top: 18px; padding: 12px 0; }
+.rg-depth-inspector .rg-depth-options label { min-height: 28px; }
