@@ -17,13 +17,9 @@
         <button type="button" data-mode="edit">Move &amp; Resize</button>
         <button type="button" data-mode="swap">Swap &amp; Freehand</button>
       </div>
-      <div class="rg-depth-help">
-        <button type="button" class="rg-depth-help-button" aria-label="Depth controls help" aria-expanded="false" aria-describedby="rg-depth-help-text">?</button>
-        <div id="rg-depth-help-text" class="rg-depth-help-text" role="tooltip"></div>
-      </div>
       <div class="rg-depth-views" aria-label="Depth viewing angle">
-        <button type="button" data-angle="front">Front</button>
-        <button type="button" data-angle="orbit">3/4 Orbit</button>
+        <button type="button" data-angle="front"><span class="rg-depth-preset-icon" aria-hidden="true">▱</span>Front</button>
+        <button type="button" data-angle="orbit"><span class="rg-depth-preset-icon" aria-hidden="true">▱ ▱ ▱</span>3/4 Orbit</button>
       </div>
       <label class="rg-depth-spread">Layer separation <input data-view="separation" type="range" min="0" max="150" value="100"><output data-value="separation"></output></label>
       <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
@@ -131,6 +127,34 @@
     if (event.key === 'Escape') { menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false'); menuButton.focus(); }
   });
 
+  // Preview media can be muted without changing the source clip's settings.
+  const audioControl = document.createElement('div');
+  audioControl.className = 'rg-preview-volume';
+  audioControl.innerHTML = '<button type="button" aria-label="Mute preview audio" aria-pressed="false" title="Mute preview audio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5 6 9H3v6h3l5 4zM15 8a5 5 0 0 1 0 8"/></svg></button><input type="range" min="0" max="100" value="100" aria-label="Preview media volume">';
+  document.getElementById('tpl-stage-record-slot')?.after(audioControl);
+  const volumeButton = audioControl.querySelector('button');
+  const volumeSlider = audioControl.querySelector('input');
+  let previewVolume = 1;
+  let previewMuted = false;
+  function applyPreviewVolume(media) {
+    media.volume = previewVolume;
+    media.muted = previewMuted;
+  }
+  function updateVolume() {
+    stage.querySelectorAll('video, audio').forEach(applyPreviewVolume);
+    volumeButton.setAttribute('aria-pressed', String(previewMuted));
+    volumeButton.setAttribute('aria-label', previewMuted ? 'Unmute preview audio' : 'Mute preview audio');
+  }
+  volumeButton.addEventListener('click', () => { previewMuted = !previewMuted; updateVolume(); });
+  volumeSlider.addEventListener('input', () => {
+    previewVolume = Number(volumeSlider.value) / 100;
+    previewMuted = previewVolume === 0;
+    updateVolume();
+  });
+  stage.addEventListener('play', event => {
+    if (event.target instanceof HTMLMediaElement) applyPreviewVolume(event.target);
+  }, true);
+
   const diagram = panel.querySelector('.rg-depth-diagram');
   const world = document.createElement('div');
   world.className = 'rg-depth-world';
@@ -145,6 +169,7 @@
   const inspector = panel.querySelector('.rg-depth-inspector');
   inspector.hidden = true;
 
+  let panelPosition = null;
   function positionInspector() {
     if (inspector.hidden) return;
     const host = document.fullscreenElement || document.body;
@@ -157,11 +182,27 @@
     const menuBottom = menuList.hidden ? 0 : menuList.getBoundingClientRect().bottom + 8;
     const panelTop = Math.max(top, Math.min(menuBottom, innerHeight - 100));
     inspector.style.width = width + 'px';
-    inspector.style.left = Math.max(leftEdge, Math.min(bounds.left - width - 12, innerWidth - width - 12)) + 'px';
-    inspector.style.top = panelTop + 'px';
-    inspector.style.maxHeight = (innerHeight - panelTop - 12) + 'px';
+    const left = panelPosition ? Math.max(8, Math.min(panelPosition.left, innerWidth - width - 8)) : Math.max(leftEdge, Math.min(bounds.left - width - 12, innerWidth - width - 12));
+    const y = panelPosition ? Math.max(8, Math.min(panelPosition.top, innerHeight - 100)) : panelTop;
+    inspector.style.left = left + 'px';
+    inspector.style.top = y + 'px';
+    inspector.style.maxHeight = (innerHeight - y - 12) + 'px';
   }
 
+  const header = inspector.querySelector('header');
+  let panelDrag = null;
+  header.addEventListener('pointerdown', event => {
+    if (event.button !== 0 || event.target.closest('button')) return;
+    const rect = inspector.getBoundingClientRect();
+    panelDrag = { pointer: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
+    header.setPointerCapture(event.pointerId);
+  });
+  header.addEventListener('pointermove', event => {
+    if (!panelDrag || panelDrag.pointer !== event.pointerId) return;
+    panelPosition = { left: event.clientX - panelDrag.x, top: event.clientY - panelDrag.y };
+    positionInspector();
+  });
+  header.addEventListener('lostpointercapture', () => { panelDrag = null; });
   window.addEventListener('resize', positionInspector);
   window.addEventListener('scroll', positionInspector, true);
   document.addEventListener('fullscreenchange', positionInspector);
@@ -171,9 +212,6 @@
   const layerBar = panel.querySelector('.rg-depth-layer-bar');
   let depthUnit = 1;
   const status = panel.querySelector('.rg-depth-status');
-  const help = panel.querySelector('.rg-depth-help');
-  const helpButton = panel.querySelector('.rg-depth-help-button');
-  const helpText = panel.querySelector('.rg-depth-help-text');
   const tabs = document.createElement('nav');
   tabs.className = 'rg-depth-tabs';
   tabs.setAttribute('aria-label', '3D inspector sections');
@@ -194,7 +232,7 @@
   sections.layers.append(layerBar);
   sections.depth.append(toolbar.querySelector('.rg-depth-spread'), toolbar.querySelector('.rg-depth-views'), inspector.querySelector('.rg-depth-options'));
   sections.camera.append(controls.orbit.closest('label'), controls.pitch.closest('label'), inspector.querySelector('[data-reset]'));
-  sections.transform.append(toolbar.querySelector('.rg-depth-tools'), help, tool.closest('label'), status, form);
+  sections.transform.append(toolbar.querySelector('.rg-depth-tools'), tool.closest('label'), status, form);
   toolbar.remove();
   function showTab(name) {
     if (!sections[name]) name = 'depth';
@@ -203,30 +241,6 @@
   }
   showTab('depth');
   document.body.append(inspector);
-  const helpByMode = {
-    edit: 'Drag a layer to move it. Drag its corner to resize when available. Open Depth settings and choose Apply position to save the change. Drag empty space to orbit.',
-    swap: 'Drag a layer or empty space to orbit. To swap depths, select one layer and then select another, using the layer buttons or a quick tap on each plane.',
-    orbit: 'Drag the stage to orbit the layer stack. Tap a plane or use a layer button to select it.',
-    z: 'Drag a layer sideways to change its depth, then open Depth settings and choose Apply position. Drag empty space to orbit.'
-  };
-  function updateHelp() {
-    helpText.textContent = helpByMode[tool.value] || helpByMode.orbit;
-  }
-  helpButton.addEventListener('click', () => {
-    helpButton.setAttribute('aria-expanded', String(helpButton.getAttribute('aria-expanded') !== 'true'));
-    help.classList.add('is-seen');
-  });
-  document.addEventListener('pointerdown', event => {
-    if (!help.contains(event.target)) helpButton.setAttribute('aria-expanded', 'false');
-  });
-  help.addEventListener('keydown', event => {
-    if (event.key === 'Escape' && helpButton.getAttribute('aria-expanded') === 'true') {
-      event.stopPropagation();
-      helpButton.setAttribute('aria-expanded', 'false');
-      helpButton.focus();
-    }
-  });
-  updateHelp();
   let scene, owner, selected, drag, swapSource;
   let scale = 1;
   const hiddenLayers = new Set();
@@ -548,7 +562,6 @@
       orbit: 'Drag to orbit the layer stack.'
     };
     status.textContent = hints[tool.value] || '';
-    updateHelp();
     draw();
   }
   tool.addEventListener('change', updateTool);

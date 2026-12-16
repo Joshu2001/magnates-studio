@@ -433,3 +433,18 @@
 .rg-depth-inspector .rg-depth-views button { flex: 1; min-height: 44px; }
 .rg-depth-inspector .rg-depth-options { margin-top: 18px; padding: 12px 0; }
 .rg-depth-inspector .rg-depth-options label { min-height: 28px; }
+.rg-depth-inspector { border-radius: 8px; scrollbar-width: thin; scrollbar-color: #5b5265 transparent; }
+.rg-depth-inspector header { cursor: grab; touch-action: none; }
+.rg-depth-inspector header:active { cursor: grabbing; }
+.rg-depth-inspector header [data-close] { border: 0; background: transparent; font-size: 17px; color: #aeabb8; }
+.rg-depth-inspector input[type="range"] { appearance: none; height: 18px; background: #1c1b23; border: 0; border-radius: 10px; }
+.rg-depth-inspector input[type="range"]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.rg-depth-inspector input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: 0; border-radius: 50%; background: #fff; }
+.rg-depth-inspector :is(select,input[type="number"]) { min-height: 38px; border-color: #36333f; border-radius: 6px; background: #1c1b23; padding: 8px; }
+.rg-depth-inspector :is(.rg-depth-order button,[data-stack],button[type="submit"],.rg-depth-tools button) { min-height: 34px; padding: 7px 10px; border-radius: 6px; }
+.rg-depth-inspector .rg-depth-views button { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 8px; }
+.rg-depth-preset-icon { font-size: 22px; line-height: 1; color: #b49acb; }
+.rg-preview-volume { display: flex; align-items: center; gap: 4px; }
+.rg-preview-volume button { display: grid; place-items: center; border: 0; background: transparent; color: #c9c2d3; padding: 5px; cursor: pointer; }
+.rg-preview-volume button[aria-pressed="true"] { color: #df9da6; }
+.rg-preview-volume input { width: 58px; accent-color: #c1a1e0; }
