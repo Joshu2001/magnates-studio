@@ -74,7 +74,7 @@
   menuButton.className = 'rg-3d-tools-trigger';
   menuButton.setAttribute('aria-label', '3D tools');
   menuButton.setAttribute('aria-expanded', 'false');
-  menuButton.innerHTML = '<span aria-hidden="true">☷</span> <span class="rg-tools-chevron" aria-hidden="true">⌄</span>';
+  menuButton.innerHTML = '<span aria-hidden="true">☷</span> <svg class="rg-tools-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg>';
   const menuList = document.createElement('div');
   menuList.className = 'rg-3d-tools-list';
   menuList.hidden = true;
@@ -121,6 +121,7 @@
   menuButton.addEventListener('click', () => {
     menuList.hidden = !menuList.hidden;
     menuButton.setAttribute('aria-expanded', String(!menuList.hidden));
+    positionInspector();
   });
   document.addEventListener('pointerdown', event => {
     if (!menu.contains(event.target)) { menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false'); }
@@ -141,6 +142,29 @@
   const stack = form.querySelector('[data-stack-target]');
   const controls = Object.fromEntries(Array.from(panel.querySelectorAll('[data-view]'), input => [input.dataset.view, input]));
   const inspector = panel.querySelector('.rg-depth-inspector');
+  inspector.hidden = true;
+
+  function positionInspector() {
+    if (inspector.hidden) return;
+    const host = document.fullscreenElement || document.body;
+    if (inspector.parentElement !== host) host.append(inspector);
+    const bounds = stage.getBoundingClientRect();
+    const rail = modal.querySelector('.rg-template-rail, .rg-studio-rail');
+    const leftEdge = Math.max(12, (rail?.getBoundingClientRect().right || 0) + 10, 64);
+    const width = Math.min(290, Math.max(200, bounds.left - leftEdge - 12), innerWidth - leftEdge - 12);
+    const top = Math.min(Math.max(10, bounds.top), Math.max(10, innerHeight - 220));
+    const menuBottom = menuList.hidden ? 0 : menuList.getBoundingClientRect().bottom + 8;
+    const panelTop = Math.max(top, Math.min(menuBottom, innerHeight - 100));
+    inspector.style.width = width + 'px';
+    inspector.style.left = Math.max(leftEdge, bounds.left - width - 12) + 'px';
+    inspector.style.top = panelTop + 'px';
+    inspector.style.maxHeight = (innerHeight - panelTop - 12) + 'px';
+  }
+
+  window.addEventListener('resize', positionInspector);
+  window.addEventListener('scroll', positionInspector, true);
+  document.addEventListener('fullscreenchange', positionInspector);
+  new ResizeObserver(positionInspector).observe(stage);
   const reopen = panel.querySelector('.rg-depth-reopen');
   const tool = panel.querySelector('[data-tool]');
   const layerBar = panel.querySelector('.rg-depth-layer-bar');
@@ -149,6 +173,7 @@
   const help = panel.querySelector('.rg-depth-help');
   const helpButton = panel.querySelector('.rg-depth-help-button');
   const helpText = panel.querySelector('.rg-depth-help-text');
+  document.body.append(inspector);
   const helpByMode = {
     edit: 'Drag a layer to move it. Drag its corner to resize when available. Open Depth settings and choose Apply position to save the change. Drag empty space to orbit.',
     swap: 'Drag a layer or empty space to orbit. To swap depths, select one layer and then select another, using the layer buttons or a quick tap on each plane.',
@@ -162,7 +187,7 @@
     helpButton.setAttribute('aria-expanded', String(helpButton.getAttribute('aria-expanded') !== 'true'));
     help.classList.add('is-seen');
   });
-  panel.addEventListener('pointerdown', event => {
+  document.addEventListener('pointerdown', event => {
     if (!help.contains(event.target)) helpButton.setAttribute('aria-expanded', 'false');
   });
   help.addEventListener('keydown', event => {
@@ -179,9 +204,10 @@
 
   function setInspector(open, focus = false) {
     inspector.hidden = !open;
+    if (open) positionInspector();
     reopen.hidden = open;
     panel.classList.toggle('is-inspector-closed', !open);
-    if (focus) (open ? panel.querySelector('[data-close]') : reopen).focus();
+    if (focus) (open ? inspector.querySelector('[data-close]') : reopen).focus();
   }
 
   const parallaxPlates = {
@@ -292,10 +318,10 @@
     world.style.transform = `rotateX(${controls.pitch.value}deg) rotateY(${controls.orbit.value}deg)`;
     controls.camera.disabled = !scene.camera;
     controls.paths.disabled = !layers.some(layer => layer.path?.length > 1);
-    panel.querySelector('[data-value="orbit"]').textContent = controls.orbit.value + '°';
-    panel.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
-    panel.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === tool.value)));
-    panel.querySelector('[data-value="pitch"]').textContent = controls.pitch.value + '°';
+    inspector.querySelector('[data-value="orbit"]').textContent = controls.orbit.value + '°';
+    inspector.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
+    inspector.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === tool.value)));
+    inspector.querySelector('[data-value="pitch"]').textContent = controls.pitch.value + '°';
     diagram.querySelectorAll('.rg-depth-path, .rg-depth-camera').forEach(node => node.remove());
     const remaining = new Map([...world.querySelectorAll('[data-layer-id]')].map(plane => [plane.dataset.layerId, plane]));
     const coordinates = (x, y, z) => [x*pixels, y*pixels*(scene.yDown ? 1 : -1), (z-zCenter)*depthUnit*separation];
@@ -414,6 +440,7 @@
 
   function close(restoreFocus = false) {
     panel.hidden = true;
+    inspector.hidden = true;
     quick.open = false;
     modal.classList.remove('rg-depth-active');
     button.setAttribute('aria-pressed', 'false');
@@ -478,7 +505,7 @@
     select(scene.layers.find(layer => layer.id === selected)?.id || scene.layers[0].id);
     setInspector(true);
   });
-  panel.querySelector('[data-close]').addEventListener('click', event => {
+  inspector.querySelector('[data-close]').addEventListener('click', event => {
     event.stopPropagation();
     setInspector(false, true);
   });
@@ -495,7 +522,7 @@
     draw();
   }
   tool.addEventListener('change', updateTool);
-  panel.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+  inspector.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
     tool.value = button.dataset.mode;
     updateTool();
   }));
@@ -523,7 +550,7 @@
     status.textContent = 'Layer depths swapped.';
     if (scene?.key === owner) select(id);
   }
-  panel.addEventListener('keydown', event => {
+  inspector.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.stopPropagation();
       if (!inspector.hidden) setInspector(false, true);
@@ -531,13 +558,13 @@
   });
   layerSelect.addEventListener('change', () => select(layerSelect.value));
   Object.values(controls).forEach(input => input.addEventListener('input', draw));
-  panel.querySelector('[data-reset]').addEventListener('click', () => {
+  inspector.querySelector('[data-reset]').addEventListener('click', () => {
     controls.orbit.value = 28;
     controls.pitch.value = -12;
     controls.separation.value = 100;
     draw();
   });
-  panel.querySelectorAll('[data-angle]').forEach(button => button.addEventListener('click', () => {
+  inspector.querySelectorAll('[data-angle]').forEach(button => button.addEventListener('click', () => {
     const front = button.dataset.angle === 'front';
     controls.orbit.value = front ? 0 : 28;
     controls.pitch.value = front ? 0 : -12;

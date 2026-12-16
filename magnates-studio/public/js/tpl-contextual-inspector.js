@@ -8054,7 +8054,7 @@
         <button type="button" id="map-topbar-rec-3d" class="rg-map-control" data-recording="${isRec}" title="Record 3D Orbit & Motion Path">
           <span style="color:${isRec ? "#f49aa3" : "#cc7f89"}; font-size:9px;">${isRec ? "\u25a0" : "\u25cf"}</span><span>${isRec ? "Stop & Save" : "Record 3D"}</span>
         </button>
-        ${hasSaved && !isRec ? `<details class="rg-recordings-menu"><summary>Replay 1 ⌄</summary><div class="rg-recordings-popover"><strong>Recorded movements</strong><button type="button" id="map-topbar-replay-3d">▷ Recording 1</button><button type="button" id="map-clear-recording">Clear recording</button></div></details>` : ""}
+        ${hasSaved && !isRec ? `<details class="rg-recordings-menu"><summary>Replay <span>1</span> <svg class="rg-tools-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></summary><div class="rg-recordings-popover"><strong>Recorded movements</strong><button type="button" id="map-topbar-replay-3d">▷ Recording 1</button><button type="button" id="map-clear-recording">Clear recording</button></div></details>` : ""}
         <button type="button" id="map-topbar-undo" ${canUndo ? "" : "disabled"} style="display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:${canUndo ? "#e2e8f0" : "rgba(148,163,184,0.4)"}; border-radius:7px; padding:3px 8px; font-size:10.5px; font-weight:600; cursor:${canUndo ? "pointer" : "not-allowed"}; opacity:${canUndo ? "1" : "0.55"};" title="Undo last route or trace change">\u21a9 Undo</button>
       `;
 

@@ -418,7 +418,7 @@
         <button type="button" id="u3d-hud-rec-btn" class="rm-rec-button" data-recording="${isRec}">
           <i aria-hidden="true"></i><span>${isRec ? 'Stop &amp; save' : 'Record 3D'}</span>
         </button>
-        ${hasSaved && !isRec ? `<details class="rg-recordings-menu"><summary aria-label="Recorded movements">Replay <span>1</span> <span aria-hidden="true">⌄</span></summary><div class="rg-recordings-popover"><strong>Recorded movements</strong><button type="button" id="u3d-hud-replay-btn">▷ Recording 1</button><button type="button" id="u3d-hud-clear-btn">Clear recording</button></div></details>` : ''}
+        ${hasSaved && !isRec ? `<details class="rg-recordings-menu"><summary aria-label="Recorded movements">Replay <span>1</span> <svg class="rg-tools-chevron" aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></summary><div class="rg-recordings-popover"><strong>Recorded movements</strong><button type="button" id="u3d-hud-replay-btn">▷ Recording 1</button><button type="button" id="u3d-hud-clear-btn">Clear recording</button></div></details>` : ''}
       `;
       const timer=u3dHud.querySelector('time');
       if(timer){
