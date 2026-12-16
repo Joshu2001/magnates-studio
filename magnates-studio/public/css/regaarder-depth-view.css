@@ -488,3 +488,22 @@
   background: #ead7ff;
   cursor: move;
 }
+
+.rg-depth-object-box {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  height: 100%;
+  border: 1px solid #dfbaff;
+  box-sizing: border-box;
+  cursor: move;
+}
+.rg-depth-object-box .rg-depth-resize {
+  right: auto;
+  bottom: auto;
+  transform: translate(-50%, -50%);
+}
+.rg-depth-object-box .rg-depth-resize:nth-child(2),
+.rg-depth-object-box .rg-depth-resize:nth-child(3) {
+  cursor: nesw-resize;
+}

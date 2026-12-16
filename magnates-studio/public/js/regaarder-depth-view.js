@@ -397,6 +397,33 @@
     return adapter?.(id, state.currentTime || 0);
   }
 
+  const cutoutBounds = new WeakMap();
+  function visibleBounds(image) {
+    if (!(image instanceof HTMLImageElement) || !image.naturalWidth || !image.naturalHeight) return null;
+    if (cutoutBounds.has(image)) return cutoutBounds.get(image);
+    const sample = document.createElement('canvas');
+    sample.width = sample.height = 128;
+    const ctx = sample.getContext('2d', {willReadFrequently:true});
+    let bounds = null;
+    try {
+      ctx.drawImage(image,0,0,128,128);
+      const pixels = ctx.getImageData(0,0,128,128).data;
+      let left=128, top=128, right=-1, bottom=-1;
+      for (let y=0; y<128; y++) for (let x=0; x<128; x++) {
+        if (pixels[(y*128+x)*4+3] < 24) continue;
+        left=Math.min(left,x); right=Math.max(right,x);
+        top=Math.min(top,y); bottom=Math.max(bottom,y);
+      }
+      if (right >= left && bottom >= top && (right-left < 127 || bottom-top < 127)) {
+        bounds = [left/128,top/128,(right+1)/128,(bottom+1)/128];
+      }
+    } catch {
+      // Remote media can restrict pixel access.
+    }
+    cutoutBounds.set(image,bounds);
+    return bounds;
+  }
+
   function draw() {
     if (!scene) return;
     const angle = Number(controls.orbit.value) * Math.PI / 180;
@@ -410,8 +437,8 @@
         if (Number.isFinite(value)) draft[axis] = value;
       }
       if (scene.rotate) draft.rotation = form.elements.rotation.valueAsNumber || 0;
-      draft.width = (layer.width || 28)*scale;
-      draft.height = (layer.height || 44)*scale;
+      draft.width = (layer.width ?? 28*(layer.editScale ?? 1))*scale;
+      draft.height = (layer.height ?? 44*(layer.editScale ?? 1))*scale;
       return draft;
     });
     form.elements.depthSlider.value = form.elements.z.value;
@@ -466,10 +493,10 @@
       plane.setAttribute('aria-pressed', String(layer.id === selected));
       plane.setAttribute('aria-label', layer.name);
       plane.style.transform = `translate3d(${x}px, ${y}px, ${z}px) translate(-50%, -50%) rotate(${layer.rotation || 0}deg)`;
-      const width = layer.width || 28;
-      const height = layer.height || 44;
-      const resize = layer.id === selected ? scale : 1;
-      const framing = Math.min(.76, 64 * resize / width, 78 * resize / height);
+      const width = layer.width ?? 28*(layer.editScale ?? 1);
+      const height = layer.height ?? 44*(layer.editScale ?? 1);
+      // Keep a fixed scene scale so resizing changes the actual displayed bounds.
+      const framing = .64;
       plane.style.width = width*framing + '%';
       plane.style.height = height*framing + '%';
       const asset = layer.image instanceof HTMLImageElement ? layer.image.currentSrc || layer.image.src : layer.image;
@@ -520,11 +547,34 @@
         anchor.setAttribute('aria-hidden', 'true');
         plane.append(anchor);
       }
+      plane.querySelector('.rg-depth-object-box')?.remove();
       if (scene.resize && tool.value === 'edit' && layer.id === selected) {
-        const handle = document.createElement('span');
-        handle.className = 'rg-depth-resize';
-        handle.title = 'Resize layer';
-        plane.append(handle);
+        const bounds = visibleBounds(layer.image);
+        const box = document.createElement('div');
+        box.className = 'rg-depth-object-box';
+        if (bounds) {
+          // The preview uses object-fit: contain inside the projected plane.
+          const ratio = layer.image.naturalWidth/layer.image.naturalHeight;
+          const planeRatio = width*diagram.clientWidth/(height*diagram.clientHeight);
+          const fitX = Math.min(1,ratio/planeRatio);
+          const fitY = Math.min(1,planeRatio/ratio);
+          const [left,top,right,bottom] = bounds;
+          Object.assign(box.style,{
+            left:((1-fitX)/2+left*fitX)*100+'%',
+            top:((1-fitY)/2+top*fitY)*100+'%',
+            width:(right-left)*fitX*100+'%',
+            height:(bottom-top)*fitY*100+'%'
+          });
+        }
+        for (const [x,y] of [[0,0],[1,0],[0,1],[1,1]]) {
+          const handle = document.createElement('div');
+          handle.className = 'rg-depth-resize';
+          handle.style.left = x*100+'%';
+          handle.style.top = y*100+'%';
+          handle.title = 'Resize object';
+          box.append(handle);
+        }
+        plane.append(box);
       }
       plane.dataset.layerId = layer.id;
       if (!existing) plane.addEventListener('click', event => {
@@ -872,6 +922,7 @@
     const operation = !id || tool.value === 'orbit' ? 'orbit'
       : event.target.closest('.rg-depth-resize') ? 'resize' : tool.value;
     const bounds = plane?.getBoundingClientRect();
+    const resizeCenter = bounds && [bounds.left+bounds.width/2,bounds.top+bounds.height/2];
     if (id && id !== selected && operation !== 'orbit') select(id);
     const rect = diagram.getBoundingClientRect();
     const yaw = Number(controls.orbit.value)*Math.PI/180;
@@ -894,7 +945,7 @@
       const distance = (planeZ-origin[2])/(target[2]-origin[2]);
       return origin.slice(0,2).map((value,index) => (value+(target[index]-value)*distance)/pixelScale);
     };
-    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, operation, bounds, scale, id, toPlane, anchor:toPlane(event.clientX,event.clientY),
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, operation, resizeCenter, scale, id, toPlane, anchor:toPlane(event.clientX,event.clientY),
       yaw: Number(controls.orbit.value), pitch: Number(controls.pitch.value),
       startX: form.elements.x.valueAsNumber, startY: form.elements.y.valueAsNumber,
       startZ: form.elements.z.valueAsNumber };
@@ -913,9 +964,18 @@
       return;
     }
     if (drag.operation === 'resize') {
-      scale = Math.max(.1, Math.min(8, drag.scale * (1 + 2*(pixelX + pixelY)/Math.max(1, drag.bounds.width + drag.bounds.height))));
+      const [cx,cy] = drag.resizeCenter;
+      const start = drag.toPlane(drag.x,drag.y);
+      const center = drag.toPlane(cx,cy);
+      const point = drag.toPlane(event.clientX,event.clientY);
+      const initial = Math.hypot(start[0]-center[0],start[1]-center[1]);
+      const distance = Math.hypot(point[0]-center[0],point[1]-center[1]);
+      if (!Number.isFinite(distance) || initial < .001) return;
       const layer = scene.layers.find(item => item.id === selected);
-      form.elements.layerScale.value = Math.max(10, Math.min(800, scale*(layer?.editScale ?? 1)*100));
+      const baseScale = layer?.editScale ?? 1;
+      const percent = Math.max(10, Math.min(800, drag.scale*distance/initial*baseScale*100));
+      scale = percent/(baseScale*100);
+      form.elements.layerScale.value = percent;
       draw();
       return;
     }
