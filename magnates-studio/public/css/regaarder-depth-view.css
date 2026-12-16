@@ -37,7 +37,10 @@
   position: relative;
   overflow: hidden;
   perspective: 750px;
-  background: radial-gradient(ellipse at center, #151923, #090a0e 75%);
+  background:
+    radial-gradient(ellipse at center, #11151eea, #090a0ef8 75%),
+    url("../assets/editorial-motion/punch-purple-studio.webp") center / cover,
+    #090a0e;
 }
 
 .rg-depth-plane {
@@ -49,7 +52,8 @@
   border-radius: 3px;
   background: transparent;
   color: #f1eafa;
-  transform: translate(-50%, -50%) rotateX(var(--pitch, -10deg)) rotateY(var(--orbit));
+  top: 50%;
+  left: 50%;
 }
 
 .rg-depth-plane.has-outline {
@@ -216,3 +220,42 @@
   border-radius: 3px;
   cursor: nwse-resize;
 }
+
+.rg-depth-world {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  pointer-events: none;
+}
+.rg-depth-world .rg-depth-plane { pointer-events: auto; }
+.rg-depth-floor {
+  position: absolute;
+  left: -15%;
+  top: -35%;
+  width: 130%;
+  height: 170%;
+  background-image:
+    linear-gradient(#42526950 1px, transparent 1px),
+    linear-gradient(90deg, #42526950 1px, transparent 1px);
+  background-size: 22px 22px;
+  transform: translateY(80px) rotateX(90deg);
+  opacity: .65;
+}
+.rg-depth-views {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  display: flex;
+  gap: 4px;
+  z-index: 2;
+}
+.rg-depth-views button {
+  border: 1px solid #40364a;
+  border-radius: 6px;
+  padding: 5px 8px;
+  background: #24202c;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.rg-depth-reopen { z-index: 2; }

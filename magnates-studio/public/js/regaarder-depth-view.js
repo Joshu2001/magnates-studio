@@ -13,14 +13,18 @@
   panel.setAttribute('aria-label', 'Depth view');
   panel.innerHTML = `
     <div class="rg-depth-diagram" aria-label="Spatial layers"></div>
+    <div class="rg-depth-views" aria-label="Depth viewing angle">
+      <button type="button" data-angle="front">Stack Front (0°)</button>
+      <button type="button" data-angle="orbit">3/4 Orbit</button>
+    </div>
     <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
     <div class="rg-depth-inspector">
       <header><strong>▱ Depth view</strong><button type="button" data-close aria-label="Close Depth inspector">×</button></header>
       <label>Layer separation <output data-value="separation"></output><input data-view="separation" type="range" min="0" max="200" value="100"></label>
-      <label>Tool <select data-tool><option value="edit">Move and resize</option><option value="orbit">Orbit</option><option value="z">Move in depth</option><option value="swap">Swap depths</option></select></label>
+      <label>Tool <select data-tool><option value="edit">Move and resize</option><option value="orbit" selected>Freehand Orbit</option><option value="z">Move in depth</option><option value="swap">Swap &amp; Freehand</option></select></label>
       <p class="rg-depth-status" aria-live="polite"></p>
-      <label>Camera orbit <output data-value="orbit"></output><input data-view="orbit" type="range" min="-80" max="80" value="45"></label>
-      <label>Camera pitch <output data-value="pitch"></output><input data-view="pitch" type="range" min="-65" max="65" value="-10"></label>
+      <label>Camera orbit <output data-value="orbit"></output><input data-view="orbit" type="range" min="-85" max="85" value="28"></label>
+      <label>Camera pitch <output data-value="pitch"></output><input data-view="pitch" type="range" min="-48" max="48" value="-12"></label>
       <div class="rg-depth-options">
         <label>Layer names <input data-view="names" type="checkbox" role="switch" checked></label>
         <label>Z-axis values <input data-view="depth" type="checkbox" role="switch" checked></label>
@@ -36,6 +40,10 @@
           <label>Y <input name="y" type="number" step="any" required></label>
           <label>Z <input name="z" type="number" step="any" required></label>
         </div>
+        <div class="rg-depth-order" aria-label="Z-depth presets">
+          <button type="button" data-order="back">Send to Back</button>
+          <button type="button" data-order="front">Bring to Front</button>
+        </div>
         <button type="button" data-stack>Match Z of…</button>
         <select data-stack-target aria-label="Layer to match depth with" hidden></select>
         <button type="submit">Apply position</button>
@@ -44,6 +52,12 @@
   stage.append(panel);
 
   const diagram = panel.querySelector('.rg-depth-diagram');
+  const world = document.createElement('div');
+  world.className = 'rg-depth-world';
+  const floor = document.createElement('div');
+  floor.className = 'rg-depth-floor';
+  world.append(floor);
+  diagram.append(world);
   const form = panel.querySelector('form');
   const layerSelect = form.elements.layer;
   const stack = form.querySelector('[data-stack-target]');
@@ -158,55 +172,69 @@
       return draft;
     });
     const unit = scene.unit || 100;
-    const zCenter = (Math.min(...layers.map(layer => layer.z)) + Math.max(...layers.map(layer => layer.z))) / 2;
+    const zCenter = (Math.min(...scene.layers.map(layer => layer.z)) + Math.max(...scene.layers.map(layer => layer.z))) / 2;
+    const pixels = Math.min(diagram.clientWidth, diagram.clientHeight * 1.5) * .24 / unit;
+    const focal = 750;
+    const centerX = diagram.clientWidth / 2, centerY = diagram.clientHeight / 2;
+    world.style.transform = `rotateX(${controls.pitch.value}deg) rotateY(${controls.orbit.value}deg)`;
     controls.camera.disabled = !scene.camera;
     controls.paths.disabled = !layers.some(layer => layer.path?.length > 1);
     panel.querySelector('[data-value="orbit"]').textContent = controls.orbit.value + '°';
     panel.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
     panel.querySelector('[data-value="pitch"]').textContent = controls.pitch.value + '°';
-    diagram.replaceChildren();
-
-    const project = (x, y, z) => {
-      const depth = (z - zCenter) / unit * separation;
-      return [
-        50 + (x / unit * Math.cos(angle) + depth * Math.sin(angle)) * 24,
-        52 + (y / unit * (scene.yDown ? 1 : -1) + -depth * Math.cos(angle) * Math.sin(pitch)) * 24
-      ];
+    diagram.querySelectorAll('.rg-depth-path, .rg-depth-camera').forEach(node => node.remove());
+    const remaining = new Map([...world.querySelectorAll('[data-layer-id]')].map(plane => [plane.dataset.layerId, plane]));
+    const coordinates = (x, y, z) => [x*pixels, y*pixels*(scene.yDown ? 1 : -1), (z-zCenter)*pixels*separation];
+    const project = (...point) => {
+      const [wx, wy, wz] = coordinates(...point);
+      const x = wx*Math.cos(angle) + wz*Math.sin(angle);
+      const z = -wx*Math.sin(angle) + wz*Math.cos(angle);
+      const y = wy*Math.cos(pitch) - z*Math.sin(pitch);
+      const depth = wy*Math.sin(pitch) + z*Math.cos(pitch);
+      const perspective = focal / Math.max(1, focal-depth);
+      return [(centerX+x*perspective)/diagram.clientWidth*100, (centerY+y*perspective)/diagram.clientHeight*100];
     };
 
     const sorted = [...layers].sort((a, b) => a.z - b.z);
     sorted.forEach(layer => {
-      const [x, y] = project(layer.x, layer.y, layer.z);
-      const plane = document.createElement('button');
+      const [x, y, z] = coordinates(layer.x, layer.y, layer.z);
+      const existing = remaining.get(layer.id);
+      remaining.delete(layer.id);
+      const plane = existing || document.createElement('button');
       plane.type = 'button';
       plane.className = 'rg-depth-plane';
       plane.classList.toggle('has-outline', controls.planes.checked);
       plane.classList.toggle('is-selected', layer.id === selected);
       plane.classList.toggle('is-swap-source', layer.id === swapSource);
-      plane.style.setProperty('--pitch', controls.pitch.value + 'deg');
       plane.setAttribute('aria-pressed', String(layer.id === selected));
       plane.setAttribute('aria-label', layer.name);
-      plane.style.left = x + '%';
-      plane.style.top = y + '%';
-      plane.style.width = (layer.width || 28) + '%';
-      plane.style.height = (layer.height || 44) + '%';
-      plane.style.setProperty('--orbit', controls.orbit.value + 'deg');
-      if (layer.image instanceof HTMLImageElement) {
+      plane.style.transform = `translate3d(${x}px, ${y}px, ${z}px) translate(-50%, -50%)`;
+      plane.style.width = (layer.width || 28)*.76 + '%';
+      plane.style.height = (layer.height || 44)*.76 + '%';
+      const asset = layer.image instanceof HTMLImageElement ? layer.image.currentSrc || layer.image.src : layer.image;
+      if (plane.depthAsset !== asset) {
+        plane.querySelector('img, canvas')?.remove();
+        plane.depthAsset = asset;
+      }
+      if (!plane.querySelector('img, canvas') && layer.image instanceof HTMLImageElement) {
         const image = new Image();
         image.alt = '';
         const url = layer.image.currentSrc || layer.image.getAttribute('src');
         if (url) image.src = url;
         plane.append(image);
-      } else if (layer.image instanceof HTMLCanvasElement) {
+      } else if (!plane.querySelector('img, canvas') && layer.image instanceof HTMLCanvasElement) {
         const image = document.createElement('canvas');
         image.width = layer.image.width;
         image.height = layer.image.height;
         image.getContext('2d').drawImage(layer.image, 0, 0);
         plane.append(image);
       }
-      const label = document.createElement('span');
+      const label = plane.querySelector('.rg-depth-label') || document.createElement('span');
+      label.className = 'rg-depth-label';
       label.textContent = [controls.names.checked ? layer.name : '', controls.depth.checked ? 'Z ' + Number(layer.z.toFixed(2)) : ''].filter(Boolean).join(' · ');
       if (label.textContent) plane.append(label);
+      else label.remove();
+      plane.querySelector('.rg-depth-resize')?.remove();
       if (scene.resize && tool.value === 'edit' && layer.id === selected) {
         const handle = document.createElement('span');
         handle.className = 'rg-depth-resize';
@@ -214,13 +242,13 @@
         plane.append(handle);
       }
       plane.dataset.layerId = layer.id;
-      plane.addEventListener('click', event => {
+      if (!existing) plane.addEventListener('click', event => {
         if (event.detail !== 0) return;
         if (tool.value === 'swap') return swapLayer(layer.id);
         select(layer.id);
         if (!inspector.hidden) form.elements.x.focus();
       });
-      diagram.append(plane);
+      if (!existing) world.append(plane);
 
       if (controls.paths.checked) {
         const points = layer.path?.map(point => project(...point));
@@ -233,6 +261,8 @@
         });
       }
     });
+
+    remaining.forEach(plane => plane.remove());
 
     if (controls.camera.checked && scene.camera) {
       const [x, y] = project(...scene.camera);
@@ -332,11 +362,25 @@
   layerSelect.addEventListener('change', () => select(layerSelect.value));
   Object.values(controls).forEach(input => input.addEventListener('input', draw));
   panel.querySelector('[data-reset]').addEventListener('click', () => {
-    controls.orbit.value = 45;
-    controls.pitch.value = -10;
+    controls.orbit.value = 28;
+    controls.pitch.value = -12;
     controls.separation.value = 100;
     draw();
   });
+  panel.querySelectorAll('[data-angle]').forEach(button => button.addEventListener('click', () => {
+    const front = button.dataset.angle === 'front';
+    controls.orbit.value = front ? 0 : 28;
+    controls.pitch.value = front ? 0 : -12;
+    draw();
+  }));
+  form.querySelectorAll('[data-order]').forEach(button => button.addEventListener('click', () => {
+    const depths = scene.layers.filter(layer => layer.id !== selected).map(layer => layer.z);
+    if (!depths.length) return;
+    const step = (scene.unit || 100)*.1;
+    form.elements.z.value = button.dataset.order === 'front'
+      ? Math.max(...depths) + step : Math.min(...depths) - step;
+    draw();
+  }));
   form.querySelector('[data-stack]').addEventListener('click', () => {
     stack.hidden = !stack.hidden;
     if (!stack.hidden) stack.focus();
@@ -351,12 +395,33 @@
     if (event.button !== 0) return;
     event.preventDefault();
     const id = plane?.dataset.layerId;
-    if (id && tool.value === 'swap') return swapLayer(id);
+
     const operation = !id || tool.value === 'orbit' ? 'orbit'
       : event.target.closest('.rg-depth-resize') ? 'resize' : tool.value;
     const bounds = plane?.getBoundingClientRect();
     if (id && id !== selected && operation !== 'orbit') select(id);
-    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, operation, bounds, scale,
+    const rect = diagram.getBoundingClientRect();
+    const yaw = Number(controls.orbit.value)*Math.PI/180;
+    const pitch = Number(controls.pitch.value)*Math.PI/180;
+    const cosYaw = Math.cos(yaw), sinYaw = Math.sin(yaw);
+    const cosPitch = Math.cos(pitch), sinPitch = Math.sin(pitch);
+    const pixelScale = Math.min(diagram.clientWidth,diagram.clientHeight*1.5)*.24/(scene.unit || 100);
+    const depths = scene.layers.map(layer => layer.z);
+    const centerZ = (Math.min(...depths) + Math.max(...depths))/2;
+    const planeZ = (form.elements.z.valueAsNumber - centerZ)*pixelScale*Number(controls.separation.value)/100;
+    // Intersect the pointer ray with the selected layer's plane in world coordinates.
+    const toPlane = (clientX, clientY) => {
+      const x = clientX-rect.left-rect.width/2, y = clientY-rect.top-rect.height/2;
+      const inverse = (px, py, pz) => {
+        const unpitchedY = py*cosPitch + pz*sinPitch;
+        const unpitchedZ = -py*sinPitch + pz*cosPitch;
+        return [px*cosYaw-unpitchedZ*sinYaw, unpitchedY, px*sinYaw+unpitchedZ*cosYaw];
+      };
+      const origin = inverse(0,0,750), target = inverse(x,y,0);
+      const distance = (planeZ-origin[2])/(target[2]-origin[2]);
+      return origin.slice(0,2).map((value,index) => (value+(target[index]-value)*distance)/pixelScale);
+    };
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, operation, bounds, scale, id, toPlane, anchor:toPlane(event.clientX,event.clientY),
       yaw: Number(controls.orbit.value), pitch: Number(controls.pitch.value),
       startX: form.elements.x.valueAsNumber, startY: form.elements.y.valueAsNumber,
       startZ: form.elements.z.valueAsNumber };
@@ -366,9 +431,11 @@
     if (drag?.pointer !== event.pointerId) return;
     const pixelX = event.clientX - drag.x;
     const pixelY = event.clientY - drag.y;
-    if (drag.operation === 'orbit') {
+    if (drag.operation === 'swap' && Math.hypot(pixelX,pixelY) < 4) return;
+    if (drag.operation === 'orbit' || drag.operation === 'swap') {
+      drag.orbited = true;
       controls.orbit.value = drag.yaw + pixelX*.35;
-      controls.pitch.value = drag.pitch - pixelY*.35;
+      controls.pitch.value = drag.pitch - pixelY*.25;
       draw();
       return;
     }
@@ -379,20 +446,28 @@
     }
     const unit = scene.unit || 100;
     const angle = Number(controls.orbit.value) * Math.PI / 180;
+    const pixels = Math.min(diagram.clientWidth,diagram.clientHeight*1.5)*.24/unit;
     if (drag.operation === 'z') {
       const spread = Number(controls.separation.value) / 100;
       const direction = Math.sin(angle);
       if (spread > .01 && Math.abs(direction) > .05) {
-        form.elements.z.value = Number((drag.startZ + pixelX * unit / (diagram.clientWidth * .24 * spread * direction)).toFixed(3));
+        form.elements.z.value = Number((drag.startZ + pixelX / (pixels * spread * direction)).toFixed(3));
         draw();
       }
       return;
     }
-    const dx = (event.clientX - drag.x) * unit / (diagram.clientWidth * .24 * Math.cos(angle));
-    const dy = (event.clientY - drag.y) * unit / (diagram.clientHeight * .24) * (scene.yDown ? 1 : -1);
+    const point = drag.toPlane(event.clientX,event.clientY);
+    const dx = point[0]-drag.anchor[0];
+    const dy = (point[1]-drag.anchor[1])*(scene.yDown ? 1 : -1);
+    if (!Number.isFinite(dx) || !Number.isFinite(dy)) return;
     form.elements.x.value = Number((drag.startX + dx).toFixed(3));
     form.elements.y.value = Number((drag.startY + dy).toFixed(3));
     draw();
+  });
+  diagram.addEventListener('pointerup', event => {
+    if (drag?.pointer !== event.pointerId) return;
+    if (drag.operation === 'swap' && !drag.orbited && drag.id) swapLayer(drag.id);
+    else if (drag.operation === 'orbit' && !drag.orbited && drag.id) select(drag.id);
   });
   diagram.addEventListener('lostpointercapture', () => { drag = null; });
 
