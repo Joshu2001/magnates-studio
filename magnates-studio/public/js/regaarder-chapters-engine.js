@@ -623,23 +623,44 @@
     const owner = chapterForTime(templateId, time) || templateId;
     const runtime = chapterRuntime[owner];
     if (!runtime?.config.layers || !runtime.drawnLayers) return null;
-    const layers = Object.entries(runtime.drawnLayers).flatMap(([id, bounds]) => {
+    const original = runtime.depthOriginal ||= {};
+    const boundsByLayer = {...runtime.depthHiddenBounds, ...runtime.drawnLayers};
+    const remember = id => { original[id] ||= {...runtime.config.layers[id]}; };
+    const redraw = () => window.stepRegaarderChapterAnimation(document.getElementById('tpl-modal-preview-stage'), templateId, time);
+    const layers = Object.entries(boundsByLayer).flatMap(([id, bounds]) => {
       const config = runtime.config.layers[id];
-      if (!config || config.visible === false) return [];
+      if (!config) return [];
       const name = runtime.stageObjects.find(object => object.layerId === id)?.name || id;
       const image = runtime.media?.[id]?.img || runtime.media?.[id];
       return [{
-        id, name, x: bounds.x + bounds.w / 2 - 480, y: bounds.y + bounds.h / 2 - 270,
+        id, name, rotation:config.rotation || 0, visibleInVideo:config.visible !== false, x: bounds.x + bounds.w / 2 - 480, y: bounds.y + bounds.h / 2 - 270,
         z: config.zDepth ?? ((config.depth ?? 1) - 1)*400,
         image: image instanceof HTMLImageElement || image instanceof HTMLCanvasElement || image instanceof HTMLVideoElement ? image : null,
         width: Math.min(44, bounds.w / 24), height: Math.min(75, bounds.h / 7.2)
       }];
     });
     return {
-      key: templateId + ':' + owner, layers, unit: 440, yDown: true,
+      key: templateId + ':' + owner, layers, unit: 440, yDown: true, rotate:true,
+      hasEdits: Object.keys(original).length > 0,
+      reset() {
+        Object.assign(runtime.config.layers, original);
+        runtime.depthOriginal = {};
+        runtime.depthHiddenBounds = {};
+        redraw();
+      },
+      setVisible(id, visible) {
+        remember(id);
+        runtime.depthHiddenBounds ||= {};
+        if (visible) delete runtime.depthHiddenBounds[id];
+        else runtime.depthHiddenBounds[id] = boundsByLayer[id];
+        runtime.config.layers[id].visible = visible;
+        redraw();
+      },
       move(id, position) {
         const current = layers.find(layer => layer.id === id);
         const config = runtime.config.layers[id];
+        remember(id);
+        if (position.rotation != null) config.rotation = position.rotation;
         config.x = (config.x || 0) + position.x - current.x;
         config.y = (config.y || 0) + position.y - current.y;
         if (position.z !== Number(current.z.toFixed(3))) {

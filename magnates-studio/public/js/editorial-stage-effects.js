@@ -2045,6 +2045,7 @@
   }
 
   function drawImpactCutout(ctx,w,h,c,time,key,index) {
+    if (c.handoffRemovedLayers?.includes(key)) return;
     const url=c[key] || (index===0 ? upgradedAssets+'impact-full-body.webp' : '');
     if (!url || (time<c[key+'Start'] && !c.captureImpactLayer)) return;
 
@@ -2078,29 +2079,28 @@
     const edit = c.impactLayers?.[key] || {};
     const cx = x + w*((vertical?cross:offset) + (edit.x || 0));
     const cy = y + h*((vertical?offset:cross) + (edit.y || 0));
-    const asset = loadImage(url);
-    if (c.captureImpactLayer && asset?.naturalWidth) {
-      const fit = Math.min(w/asset.naturalWidth,h/asset.naturalHeight)*baseScale*scale;
-      const width = asset.naturalWidth*fit*Math.abs(vertical?1:flip);
-      const height = asset.naturalHeight*fit*Math.abs(vertical?flip:1);
+    const asset = handoffMedia(url, time);
+    const aw = asset instanceof HTMLVideoElement ? asset.videoWidth : asset?.naturalWidth;
+    const ah = asset instanceof HTMLVideoElement ? asset.videoHeight : asset?.naturalHeight;
+    rotation += (edit.rotation || 0) * Math.PI / 180;
+    if (c.captureImpactLayer && aw && ah) {
+      const fit = Math.min(w/aw,h/ah)*baseScale*scale;
+      const width = aw*fit*Math.abs(vertical?1:flip);
+      const height = ah*fit*Math.abs(vertical?flip:1);
       c.captureImpactLayer({id:key, name:index ? 'Cutout ' + (index + 1) : 'Main cutout', image:asset,
-        x:cx, y:cy, z:edit.z ?? index*20, visible:alpha > .01,
+        x:cx, y:cy, z:edit.z ?? index*20, visible:alpha > .01 && !edit.hidden, visibleInVideo:!edit.hidden, rotation:edit.rotation || 0,
         width:Math.abs(Math.cos(rotation))*width + Math.abs(Math.sin(rotation))*height,
         height:Math.abs(Math.sin(rotation))*width + Math.abs(Math.cos(rotation))*height});
     }
+    if (edit.hidden || !aw || !ah) return;
     ctx.save();
     ctx.globalAlpha=alpha;
     ctx.translate(cx,cy);
     ctx.rotate(rotation);
     ctx.scale(vertical?1:flip,vertical?flip:1);
     if (motion==='Wipe') {
-      const asset=loadImage(url);
-      if (!asset?.naturalWidth) {
-        ctx.restore();
-        return;
-      }
-      const fit=Math.min(w/asset.naturalWidth,h/asset.naturalHeight)*baseScale;
-      const width=asset.naturalWidth*fit, height=asset.naturalHeight*fit;
+      const fit=Math.min(w/aw,h/ah)*baseScale*scale;
+      const width=aw*fit, height=ah*fit;
       const visible=1-remaining*amount;
       const length=vertical?height:width;
       const edge=reverse ? length/2-length*visible : -length/2;
@@ -2109,8 +2109,8 @@
       else ctx.rect(edge,-height/2,length*visible,height);
       ctx.clip();
     }
-    ctx.translate(-w/2,-h/2);
-    image(ctx,url,w,h,{contain:true,scale:baseScale*scale});
+    const fit = Math.min(w/aw,h/ah)*baseScale*scale;
+    ctx.drawImage(asset,-aw*fit/2,-ah*fit/2,aw*fit,ah*fit);
     ctx.restore();
   }
 
@@ -2122,9 +2122,17 @@
     }
     const layer=impactLayer.getContext('2d');
     layer.clearRect(0,0,w,h);
-    impactCutouts.map((key,index)=>({key,index,z:c.impactLayers?.[key]?.z ?? index*20}))
-      .sort((a,b)=>a.z-b.z)
-      .forEach(({key,index})=>drawImpactCutout(layer,w,h,c,time,key,index));
+    const cutouts = impactCutouts.map((key,index)=>({
+      z:c.impactLayers?.[key]?.z ?? index*20,
+      draw:()=>drawImpactCutout(layer,w,h,c,time,key,index)
+    }));
+    for (const item of c.handoffExtraLayers || []) {
+      cutouts.push({
+        z:c.impactLayers?.[item.id]?.z ?? item.z,
+        draw:()=>paintDepthMedia(layer,w,h,c,time,{...item,contain:true,capture:true})
+      });
+    }
+    cutouts.sort((a,b)=>a.z-b.z).forEach(item=>item.draw());
     const progress=impactProgress(time,c.impactStart,c.impactEnd,c.impactSpeed);
     const phase=smooth(progress);
     const {vertical,reverse}=impactAxis(c.impactDirection);
@@ -2187,7 +2195,7 @@
       const refresh = () => {
         const stage = document.getElementById('tpl-modal-preview-stage');
         const root = stage?.querySelector('.motion-template-effect');
-        if (root) window.MotionTemplateEffects?.step(stage, 'background-handoff', Number(root.dataset.time || 0));
+        if (root && ['background-handoff', 'color-impact'].includes(root.dataset.effect)) window.MotionTemplateEffects?.step(stage, root.dataset.effect, Number(root.dataset.time || 0));
       };
       video.addEventListener('loadeddata', refresh);
       video.addEventListener('seeked', refresh);
@@ -2199,6 +2207,25 @@
       if (Math.abs(video.currentTime - target) > .12 && !video.seeking) video.currentTime = target;
     }
     return video;
+  }
+  function paintDepthMedia(ctx,w,h,c,time,layer) {
+    const edit = c.impactLayers?.[layer.id] || {};
+    const asset = handoffMedia(layer.url,time);
+    const aw = asset instanceof HTMLVideoElement ? asset.videoWidth : asset?.naturalWidth;
+    const ah = asset instanceof HTMLVideoElement ? asset.videoHeight : asset?.naturalHeight;
+    const fit = aw && ah ? (layer.contain ? Math.min : Math.max)(w/aw,h/ah)*(layer.scale || 1)*(edit.scale || 1) : 0;
+    const x = w*(.5+(layer.x || 0)+(edit.x || 0));
+    const y = h*(.5+(layer.y || 0)+(edit.y || 0));
+    if (layer.capture) c.captureImpactLayer?.({
+      ...layer, image:asset, x, y, width:aw*fit || w, height:ah*fit || h,
+      z:edit.z ?? layer.z, visible:!!fit && !edit.hidden, visibleInVideo:!edit.hidden, rotation:edit.rotation || 0
+    });
+    if (!fit || edit.hidden) return;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate((edit.rotation || 0)*Math.PI/180);
+    ctx.drawImage(asset,-aw*fit/2,-ah*fit/2,aw*fit,ah*fit);
+    ctx.restore();
   }
   function drawBackgroundHandoff(ctx,w,h,c,time) {
     const first=c.firstBackground || documentaryAssets+'photo-street.webp';
@@ -2215,20 +2242,6 @@
     const nextLayer = {id:'revealed',name:'Revealed background · transition',url:next,scale:backdropZoom,z:20,visible:reveal>0};
     const cutoutLayer = {id:'foreground',name:'Foreground cutout',url:subject,scale:c.handoffSubjectScale*subjectZoom,z:40,
       x:c.handoffSubjectX-.5,y:c.handoffSubjectY-.5,contain:true,visible:c.handoffSubjectOpacity>0};
-    function paint(layer) {
-      const edit = c.impactLayers?.[layer.id] || {};
-      ctx.save();
-      ctx.translate(((layer.x || 0)+(edit.x || 0))*w,((layer.y || 0)+(edit.y || 0))*h);
-      const scale = layer.scale*(edit.scale || 1);
-      const asset = handoffMedia(layer.url, time);
-      const aw = asset instanceof HTMLVideoElement ? asset.videoWidth : asset?.naturalWidth;
-      const ah = asset instanceof HTMLVideoElement ? asset.videoHeight : asset?.naturalHeight;
-      if (aw && ah) {
-        const fit = (layer.contain ? Math.min : Math.max)(w/aw,h/ah)*scale;
-        ctx.drawImage(asset,(w-aw*fit)/2,(h-ah*fit)/2,aw*fit,ah*fit);
-      }
-      ctx.restore();
-    }
     nextLayer.hit = (x,y) => {
       const along = vertical ? y/h : x/w;
       if (c.revealStyle==='Iris') return Math.hypot(x-w/2,y-h/2)<=Math.hypot(w,h)*reveal/2;
@@ -2265,7 +2278,7 @@
           ctx.clip();
         }
       }
-      paint(nextLayer);
+      paintDepthMedia(ctx,w,h,c,time,nextLayer);
       ctx.restore();
     }
     const layers = [opening,nextLayer,cutoutLayer, ...(c.handoffExtraLayers || []).map(item => ({...item, scale: item.scale || 1, contain:true, visible:true}))].filter(layer => !(c.handoffRemovedLayers || []).includes(layer.id));
@@ -2279,16 +2292,17 @@
         const ah = asset instanceof HTMLVideoElement ? asset.videoHeight : asset?.naturalHeight;
         const fit = aw && ah ? (layer.contain ? Math.min : Math.max)(w/aw,h/ah)*layer.scale*(edit.scale || 1) : 0;
         const slide = layer === nextLayer && c.revealStyle==='Slide' ? -sign*(1-reveal) : 0;
-        c.captureImpactLayer({id:layer.id,name:layer.name,image:asset,z:depth(layer),visible:layer.visible && !!fit,hit:layer.hit,
+        c.captureImpactLayer({id:layer.id,name:layer.name,image:asset,z:depth(layer),visible:layer.visible && !!fit && !edit.hidden,visibleInVideo:!edit.hidden,rotation:edit.rotation || 0,hit:layer.hit,
           x:w*(.5+(layer.x || 0)+(edit.x || 0)+(vertical?0:slide)),
           y:h*(.5+(layer.y || 0)+(edit.y || 0)+(vertical?slide:0)),
           width:fit ? aw*fit : w,height:fit ? ah*fit : h});
       }
+      if (edit.hidden) continue;
       if (layer === nextLayer) drawReveal();
       else {
         ctx.save();
         if (layer === cutoutLayer) ctx.globalAlpha=c.handoffSubjectOpacity;
-        paint(layer);
+        paintDepthMedia(ctx,w,h,c,time,layer);
         ctx.restore();
       }
     }

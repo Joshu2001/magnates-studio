@@ -4,6 +4,12 @@
   const adapters = window.RegaarderDepthAdapters ||= {};
   const button = document.getElementById('rg-depth-toggle');
   const stage = document.getElementById('tpl-modal-preview-stage-container');
+  const resetScene = document.createElement('button');
+  resetScene.type = 'button';
+  resetScene.className = 'rg-stage-zoom-val';
+  resetScene.textContent = 'Reset depth';
+  resetScene.hidden = true;
+  button?.after(resetScene);
   const modal = document.getElementById('modal-top-template-customizer');
   if (!button || !stage || !modal) return;
 
@@ -46,6 +52,7 @@
           <label>X <input name="x" type="number" step="any" required></label>
           <label>Y <input name="y" type="number" step="any" required></label>
           <label>Z <input name="z" type="number" step="any" required></label>
+          <label data-rotation>Rotation ° <input name="rotation" type="number" step="any"></label>
         </div>
         <div class="rg-depth-order" aria-label="Z-depth presets">
           <button type="button" data-order="back" title="Move selected layer behind all other layers"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20"/><rect x="20" y="6" width="28" height="20"/><rect x="32" y="2" width="26" height="20"/></svg>Send to back</button>
@@ -299,12 +306,15 @@
   }
 
   window.applyParallaxDepthPositions = function (root, data) {
-    const positions = data.depthPositions;
-    if (!root || !positions) return;
+    const positions = data.depthPositions || {};
+    if (!root) return;
     root.classList.toggle('has-depth-order', Object.values(positions).some(position => Number.isFinite(position.z)));
     const plates = parallaxElements(root).map(({ id, element, meta }) => {
       const position = positions[id];
       const extra = data.extraLayers?.find(layer => 'extra:' + layer.id === id);
+      element.style.visibility = (data.depthHiddenLayers?.includes(id) || data.depthRemovedLayers?.includes(id)) ? 'hidden' : '';
+      element.style.rotate = position?.rotation ? position.rotation + 'deg' : '';
+      element.style.scale = position?.scale ?? '';
       element.style.translate = position ? `${position.x * root.clientWidth / 100}px ${position.y * root.clientHeight / 100}px` : '';
       return { element, depth: position?.z ?? meta?.[1] ?? (extra?.zIndex ?? 3)*10 };
     });
@@ -322,9 +332,9 @@
   adapters.parallax = function () {
     const root = document.querySelector('#tpl-modal-preview-stage .tpl-parallax');
     if (!root) return null;
-    const data = window.tplGetContextualData('parallax');
+    const data = window.tplGetContextualData('parallax') || {};
     const layers = parallaxElements(root).flatMap(({ id, element, meta }) => {
-      if (getComputedStyle(element).display === 'none') return [];
+      if (data.depthRemovedLayers?.includes(id) || getComputedStyle(element).display === 'none') return [];
       const extra = data.extraLayers?.find(layer => 'extra:' + layer.id === id);
       let image = element instanceof HTMLImageElement ? element : element.querySelector('img, video');
       if (id === 'background') {
@@ -332,17 +342,33 @@
         if (url) { image = new Image(); image.src = url; }
       }
       return [{
-        id, name: meta?.[0] || extra?.name || 'Image layer', image,
+        id, rotation: data.depthPositions?.[id]?.rotation ?? 0,
+        visibleInVideo: !data.depthHiddenLayers?.includes(id), name: meta?.[0] || extra?.name || 'Image layer', image,
         x: data.depthPositions?.[id]?.x ?? 0, y: data.depthPositions?.[id]?.y ?? 0,
         z: data.depthPositions?.[id]?.z ?? meta?.[1] ?? (extra?.zIndex ?? 3)*10
       }];
     });
     return {
-      key: 'parallax', layers, unit: 38, yDown: true,
+      key: 'parallax', layers, unit: 38, yDown: true, resize: true, rotate: true,
+      hasEdits: !!(Object.keys(data.depthPositions || {}).length || data.depthHiddenLayers?.length || data.depthRemovedLayers?.length || data.depthOriginal),
+      reset() {
+        window.tplSetContextualData('parallax', {...data.depthOriginal, depthOriginal:null, depthPositions:{}, depthHiddenLayers:[], depthRemovedLayers:[]});
+        const fresh = window.tplGetContextualData('parallax');
+        window.applyParallaxDepthPositions(root, fresh);
+        for (const {element, id, meta} of parallaxElements(root)) {
+          element.style.zIndex = meta ? '' : String(fresh.extraLayers?.find(layer => 'extra:' + layer.id === id)?.zIndex ?? 3);
+        }
+      },
+      setVisible(id, visible) {
+        const ids = (data.depthHiddenLayers || []).filter(key => key !== id);
+        if (!visible) ids.push(id);
+        window.tplSetContextualData('parallax', {depthHiddenLayers:ids});
+        window.applyParallaxDepthPositions(root, {...data, depthHiddenLayers:ids});
+      },
       move(id, position) {
         const original = layers.find(layer => layer.id === id);
         const previous = data.depthPositions?.[id];
-        const next = { x: position.x, y: position.y };
+        const next = { ...previous, x: position.x, y: position.y, rotation: position.rotation ?? previous?.rotation, scale:(previous?.scale ?? 1)*(position.scale ?? 1) };
         if (position.z !== original.z || Number.isFinite(previous?.z)) next.z = position.z;
         const updated = { ...data.depthPositions, [id]: next };
         window.tplSetContextualData('parallax', { depthPositions: updated });
@@ -354,8 +380,7 @@
   function readScene() {
     const state = window.topCustomizerState;
     const id = state?.currentTpl?.id;
-    const is3D = state?.is3DMode ?? modal.classList.contains('is-3d-stage');
-    if (!id || !is3D ||
+    if (!id ||
         button.closest('.is-sketch-workspace') || modal.querySelector('.is-sketch-workspace')) return null;
     const adapter = adapters[id] || (window.EditorialFlythrough?.fields[id] && adapters.flythrough) || adapters.chapter;
     return adapter?.(id, state.currentTime || 0);
@@ -373,16 +398,19 @@
         const value = form.elements[axis].valueAsNumber;
         if (Number.isFinite(value)) draft[axis] = value;
       }
+      if (scene.rotate) draft.rotation = form.elements.rotation.valueAsNumber || 0;
       draft.width = (layer.width || 28)*scale;
       draft.height = (layer.height || 44)*scale;
       return draft;
     });
     const unit = scene.unit || 100;
-    const zCenter = (Math.min(...scene.layers.map(layer => layer.z)) + Math.max(...scene.layers.map(layer => layer.z))) / 2;
+    const depths = scene.layers.map(layer => layer.z);
+    if (!depths.length) depths.push(0);
+    const zCenter = (Math.min(...depths) + Math.max(...depths)) / 2;
     const pixels = Math.min(diagram.clientWidth, diagram.clientHeight * 1.5) * .24 / unit;
     // Fit the inspection spread to the viewport. Compressed Z values in
     // templates still need enough screen space to reveal the individual planes.
-    const zRange = Math.max(...scene.layers.map(layer => layer.z)) - Math.min(...scene.layers.map(layer => layer.z));
+    const zRange = Math.max(...depths) - Math.min(...depths);
     const span = Math.min(diagram.clientWidth*.86, diagram.clientHeight*1.65, 480);
     depthUnit = zRange > 0 ? span/zRange : pixels;
     const focal = 750;
@@ -412,7 +440,7 @@
       return [(centerX+x*perspective)/diagram.clientWidth*100, (centerY+y*perspective)/diagram.clientHeight*100];
     };
 
-    const sorted = layers.filter(layer => !hiddenLayers.has(layer.id)).sort((a, b) => a.z - b.z);
+    const sorted = layers.filter(layer => !hiddenLayers.has(layer.id) && layer.visibleInVideo !== false).sort((a, b) => a.z - b.z);
     sorted.forEach(layer => {
       const [x, y, z] = coordinates(layer.x, layer.y, layer.z);
       const existing = remaining.get(layer.id);
@@ -425,7 +453,7 @@
       plane.classList.toggle('is-swap-source', layer.id === swapSource);
       plane.setAttribute('aria-pressed', String(layer.id === selected));
       plane.setAttribute('aria-label', layer.name);
-      plane.style.transform = `translate3d(${x}px, ${y}px, ${z}px) translate(-50%, -50%)`;
+      plane.style.transform = `translate3d(${x}px, ${y}px, ${z}px) translate(-50%, -50%) rotate(${layer.rotation || 0}deg)`;
       const width = layer.width || 28;
       const height = layer.height || 44;
       const resize = layer.id === selected ? scale : 1;
@@ -524,6 +552,8 @@
       button.setAttribute('aria-pressed', String(item.id === id));
       row.querySelector('small').textContent = 'Z ' + Number(item.z.toFixed(2));
     }
+    form.querySelector('[data-rotation]').hidden = !scene.rotate;
+    form.elements.rotation.value = layer.rotation ?? 0;
     layerSelect.value = id;
     layerSelect.nextElementSibling?.querySelector('button')?.replaceChildren(document.createTextNode(layerSelect.selectedOptions[0]?.textContent || 'Choose'));
     for (const axis of ['x', 'y', 'z']) form.elements[axis].value = Number(layer[axis].toFixed(3));
@@ -544,10 +574,20 @@
 
   function sync() {
     const current = readScene();
-    button.hidden = !current?.layers.length;
+    button.hidden = !current || (!current.layers.length && !current.reset);
+    resetScene.hidden = !current?.hasEdits || !current.reset;
+    form.hidden = !current?.layers.length;
     menu.hidden = button.hidden;
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
+
+  resetScene.addEventListener('click', () => {
+    const current = readScene();
+    if (!current?.reset) return;
+    current.reset();
+    if (!panel.hidden) refreshLayers();
+    sync();
+  });
 
   const isVideo = url => /^data:video\//i.test(url) || /\.(mp4|webm|mov)(?:[?#]|$)/i.test(url);
   async function askImage(allowVideo = true) {
@@ -578,23 +618,23 @@
     close(); button.click(); showTab('layers');
   }
   layerActions.querySelector('[data-add]').addEventListener('click', async () => {
-    if (!['background-handoff', 'parallax'].includes(owner)) return;
+    if (!['background-handoff', 'color-impact', 'parallax'].includes(owner)) return;
     const targetOwner = owner;
     const url = await askImage();
     if (!url || owner !== targetOwner) return;
     if (owner === 'parallax') {
       const data = window.tplGetContextualData('parallax') || {};
-      window.tplSetContextualData('parallax', {extraLayers:[...(data.extraLayers || []), {id:'depth-' + Date.now(), name:'Media layer', src:url, zIndex:4, scale:1, x:0, y:0}]});
+      window.tplSetContextualData('parallax', {depthOriginal:{extraLayers:data.extraLayers || [], ...data.depthOriginal}, extraLayers:[...(data.extraLayers || []), {id:'depth-' + Date.now(), name:'Media layer', src:url, zIndex:4, scale:1, x:0, y:0}]});
       refreshLayers();
       return;
     }
     const draft = window.tplGetContextualData(owner)?.motionEffect || {};
-    const extra = [...(draft.handoffExtraLayers || []), {id:'extra-' + Date.now(), name:isVideo(url) ? 'Video layer' : 'Image layer', url, z:Math.max(...scene.layers.map(layer => layer.z)) + 20}];
+    const extra = [...(draft.handoffExtraLayers || []), {id:'extra-' + Date.now(), name:isVideo(url) ? 'Video layer' : 'Image layer', url, z:Math.max(0, ...scene.layers.map(layer => layer.z)) + 20}];
     readScene()?.updateLayers({handoffExtraLayers:extra});
     refreshLayers();
   });
   layerActions.querySelector('[data-replace]').addEventListener('click', async () => {
-    if (!selected || (owner !== 'background-handoff' && owner !== 'parallax')) return;
+    if (!selected || !['background-handoff', 'color-impact', 'parallax'].includes(owner)) return;
     const targetOwner = owner, id = selected;
     const url = await askImage(owner !== 'parallax' || id.startsWith('extra:'));
     if (!url || owner !== targetOwner) return;
@@ -602,14 +642,15 @@
       const data = window.tplGetContextualData('parallax') || {};
       const fields = {background:'mountainsImg', mountain:'ridgeImg', subject:'figureImg', ledge:'ledgeImg'};
       const field = fields[id];
-      if (field) window.tplSetContextualData('parallax', {[field]:url});
-      else if (id.startsWith('extra:')) window.tplSetContextualData('parallax', {extraLayers:(data.extraLayers || []).map(layer => 'extra:' + layer.id === id ? {...layer, src:url} : layer)});
+      if (field) window.tplSetContextualData('parallax', {depthOriginal:{[field]:data[field] ?? '', ...data.depthOriginal}, [field]:url});
+      else if (id.startsWith('extra:')) window.tplSetContextualData('parallax', {depthOriginal:{extraLayers:data.extraLayers || [], ...data.depthOriginal}, extraLayers:(data.extraLayers || []).map(layer => 'extra:' + layer.id === id ? {...layer, src:url} : layer)});
       refreshLayers();
       return;
     }
     const draft = window.tplGetContextualData(owner)?.motionEffect || {};
-    const key = {opening:'firstBackground', revealed:'nextBackground', foreground:'handoffSubject'}[id];
+    const key = owner === 'color-impact' && !id.startsWith('extra-') ? id : {opening:'firstBackground', revealed:'nextBackground', foreground:'handoffSubject'}[id];
     const patch = key ? {[key]:url} : {handoffExtraLayers:(draft.handoffExtraLayers || []).map(layer => layer.id === id ? {...layer, url} : layer)};
+    if (key) patch.depthOriginal = {[key]:draft[key] ?? '', ...draft.depthOriginal};
     readScene()?.updateLayers(patch);
     refreshLayers();
   });
@@ -617,13 +658,13 @@
     menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false');
     if (!panel.hidden) return close();
     scene = readScene();
-    if (!scene?.layers.length) return;
+    if (!scene || (!scene.layers.length && !scene.reset)) return;
     if (owner !== scene.key) {
       selected = null;
       hiddenLayers.clear();
     }
     owner = scene.key;
-    layerActions.querySelectorAll('button').forEach(action => { action.disabled = owner !== 'background-handoff' && owner !== 'parallax'; });
+    layerActions.querySelectorAll('button').forEach(action => { action.disabled = !['background-handoff', 'color-impact', 'parallax'].includes(owner); });
     layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
     layerBar.replaceChildren(...scene.layers.map(layer => {
       const chip = document.createElement('button');
@@ -644,26 +685,37 @@
       const visibility = document.createElement('button');
       visibility.type = 'button';
       const updateVisibility = () => {
-        const visible = !hiddenLayers.has(layer.id);
+        const visible = scene.setVisible ? layer.visibleInVideo !== false : !hiddenLayers.has(layer.id);
         visibility.textContent = visible ? '◉' : '○';
         visibility.setAttribute('aria-pressed', String(visible));
-        visibility.setAttribute('aria-label', 'Show ' + layer.name + ' in Depth View');
+        visibility.setAttribute('aria-label', 'Show ' + layer.name + (scene.setVisible ? ' in video' : ' in Depth View'));
       };
       visibility.addEventListener('click', () => {
+        if (scene.setVisible) {
+          scene.setVisible(layer.id, layer.visibleInVideo === false);
+          refreshLayers();
+          return;
+        }
         if (!hiddenLayers.delete(layer.id)) hiddenLayers.add(layer.id);
         updateVisibility();
         draw();
       });
       updateVisibility();
       row.append(chip, visibility);
-      if (owner === 'background-handoff' || (owner === 'parallax' && layer.id.startsWith('extra:'))) {
+      if (owner === 'background-handoff' || owner === 'color-impact' || owner === 'parallax') {
         const remove = document.createElement('button');
         remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Remove ' + layer.name);
         remove.addEventListener('click', () => {
-          if (scene.layers.length <= 1) return;
           if (owner === 'parallax') {
             const data = window.tplGetContextualData('parallax') || {};
-            window.tplSetContextualData('parallax', {extraLayers:(data.extraLayers || []).filter(item => 'extra:' + item.id !== layer.id)});
+            if (!layer.id.startsWith('extra:')) {
+              const depthRemovedLayers = [...(data.depthRemovedLayers || []), layer.id];
+              window.tplSetContextualData('parallax', {depthRemovedLayers});
+              window.applyParallaxDepthPositions(stage.querySelector('.tpl-parallax'), {...data, depthRemovedLayers});
+              refreshLayers();
+              return;
+            }
+            window.tplSetContextualData('parallax', {depthOriginal:{extraLayers:data.extraLayers || [], ...data.depthOriginal}, extraLayers:(data.extraLayers || []).filter(item => 'extra:' + item.id !== layer.id)});
             refreshLayers();
             return;
           }
@@ -678,10 +730,15 @@
       chip.addEventListener('click', () => tool.value === 'swap' ? swapLayer(layer.id) : select(layer.id));
       return row;
     }));
+    layerActions.querySelector('[data-replace]').disabled ||= !scene.layers.length;
+    if (!scene.layers.length) layerBar.textContent = 'No layers';
     panel.hidden = false;
     modal.classList.add('rg-depth-active');
     button.setAttribute('aria-pressed', 'true');
-    select(scene.layers.find(layer => layer.id === selected)?.id || scene.layers[0].id);
+    selected = scene.layers.find(layer => layer.id === selected)?.id || scene.layers[0]?.id;
+    if (selected) select(selected);
+    else draw();
+    sync();
     setInspector(true);
     showTab('depth');
   });
@@ -850,8 +907,9 @@
     const current = readScene();
     if (current?.key !== owner || !current.layers.some(layer => layer.id === selected)) return close(true);
     if (!form.reportValidity()) return;
-    current.move(selected, {...Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])), scale});
+    current.move(selected, {...Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])), scale, rotation: current.rotate ? form.elements.rotation.valueAsNumber || 0 : undefined});
     scene = readScene();
+    sync();
     if (scene?.key === owner) select(selected);
     else close(true);
   });

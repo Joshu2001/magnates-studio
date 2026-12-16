@@ -972,12 +972,20 @@
   function editorialLayerDepth(id) {
     const root = document.querySelector('#tpl-modal-preview-stage .motion-template-effect[data-effect='+id+']');
     const canvas = effectCanvas(root);
-    if (!root?.impactFrame?.length || !canvas) return null;
+    if (!root?.impactFrame || !canvas) return null;
+    const draft = window.tplGetContextualData(id)?.motionEffect || {};
     const layers = root.impactFrame.map(layer => ({...layer,
       x:layer.x-canvas.width/2, y:layer.y-canvas.height/2,
       width:layer.width/canvas.width*100, height:layer.height/canvas.height*100}));
     return {
-      key:id, yDown:true, unit:canvas.width/2, layers, resize:true,
+      key:id, yDown:true, unit:canvas.width/2, layers, resize:true, rotate:true,
+      hasEdits: !!(Object.keys(draft.impactLayers || {}).length || draft.handoffExtraLayers?.length || draft.handoffRemovedLayers?.length || draft.depthOriginal),
+      reset() {
+        this.updateLayers({...draft.depthOriginal, impactLayers:{}, handoffExtraLayers:[], handoffRemovedLayers:[], depthOriginal:null});
+      },
+      setVisible(key, visible) {
+        this.updateLayers({impactLayers:{...draft.impactLayers, [key]:{...draft.impactLayers?.[key], hidden:!visible}}});
+      },
       updateLayers(patch) {
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         window.tplSetContextualData(id, {motionEffect:{...draft, ...patch}});
@@ -996,7 +1004,7 @@
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         const previous = draft.impactLayers?.[key] || {};
         const impactLayers = {...draft.impactLayers, [key]:{
-          ...previous, scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(position.scale || 1))),
+          ...previous, rotation:position.rotation ?? previous.rotation, scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(position.scale || 1))),
           x:(previous.x || 0)+(position.x-current.x)/canvas.width,
           y:(previous.y || 0)+(position.y-current.y)/canvas.height, z:position.z}};
         window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});
@@ -1017,6 +1025,12 @@
     }));
     return {
       key:id, layers, unit:10, yDown:true, camera:root.flyFrame.camera,
+      hasEdits: !!Object.keys(window.tplGetContextualData(id)?.motionEffect?.flyLayers || {}).length,
+      reset() {
+        const draft = window.tplGetContextualData(id)?.motionEffect || {};
+        window.tplSetContextualData(id,{motionEffect:{...draft,flyLayers:{}}});
+        step(root.parentElement,id,Number(root.dataset.time));
+      },
       move(key, position) {
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         const flyLayers = {...draft.flyLayers, [key]:{...draft.flyLayers?.[key],...position}};
