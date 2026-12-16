@@ -29994,9 +29994,10 @@ function switchStudioView(viewName) {
     });
     const newProjectBtn = document.getElementById('btn-templates-open-editor');
     if (newProjectBtn) newProjectBtn.style.display = 'flex';
-    // Update vertical rail active tab to 'templates'
-    document.querySelectorAll('.nav-rail .rail-btn').forEach(b => {
-      b.classList.toggle('active', b.dataset.railTab === 'templates');
+    // The Templates rail shortcut is redundant while the Templates home is open.
+    document.querySelectorAll('.nav-rail .rail-btn[data-rail-tab="templates"]').forEach(button => {
+      button.hidden = true;
+      button.classList.remove('active');
     });
     renderHomepageCategories();
     renderHomepageTemplates();
@@ -30036,6 +30037,10 @@ function switchStudioView(viewName) {
     const panelToggles = document.getElementById('top-panel-toggles');
     if (panelToggles) panelToggles.style.display = 'flex';
 
+    // Restore the Templates shortcut in the editor rail.
+    document.querySelectorAll('.nav-rail .rail-btn[data-rail-tab="templates"]').forEach(button => {
+      button.hidden = false;
+    });
     // Update vertical rail active tab to 'all' (Media/Uploads) if templates was active
     const activeRail = document.querySelector('.nav-rail .rail-btn.active');
     if (!activeRail || activeRail.dataset.railTab === 'templates') {
