@@ -272,3 +272,49 @@
 }
 .rg-depth-toolbar button[aria-pressed="true"] { background: #37274f; border-color: #a57bd9; }
 .rg-depth-toolbar .rg-depth-reopen { position: static; margin-left: auto; }
+
+.rg-depth-help { position: relative; display: flex; }
+.rg-depth-toolbar .rg-depth-help-button {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 50%;
+  color: #e5d6f3;
+}
+.rg-depth-help-button::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  right: 1px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #c084fc;
+  animation: rg-depth-help-pulse 2s ease-in-out infinite;
+}
+.rg-depth-help.is-seen .rg-depth-help-button::after { animation: none; }
+.rg-depth-help-text {
+  display: none;
+  position: absolute;
+  z-index: 10;
+  top: calc(100% + 7px);
+  left: 0;
+  width: min(260px, 65vw);
+  box-sizing: border-box;
+  padding: 9px 11px;
+  border: 1px solid #51465e;
+  border-radius: 8px;
+  background: #22202b;
+  color: #ede8f3;
+  line-height: 1.45;
+  box-shadow: 0 8px 20px #0008;
+}
+.rg-depth-help:hover .rg-depth-help-text,
+.rg-depth-help:focus-within .rg-depth-help-text,
+.rg-depth-help-button[aria-expanded="true"] + .rg-depth-help-text { display: block; }
+@keyframes rg-depth-help-pulse {
+  50% { box-shadow: 0 0 0 4px #c084fc44; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rg-depth-help-button::after { animation: none; }
+}

@@ -17,6 +17,10 @@
         <button type="button" data-mode="edit">Move &amp; Resize</button>
         <button type="button" data-mode="swap">Swap &amp; Freehand</button>
       </div>
+      <div class="rg-depth-help">
+        <button type="button" class="rg-depth-help-button" aria-label="Depth controls help" aria-expanded="false" aria-describedby="rg-depth-help-text">?</button>
+        <div id="rg-depth-help-text" class="rg-depth-help-text" role="tooltip"></div>
+      </div>
       <div class="rg-depth-views" aria-label="Depth viewing angle">
         <button type="button" data-angle="front">Stack Front (0°)</button>
         <button type="button" data-angle="orbit">3/4 Orbit</button>
@@ -75,6 +79,33 @@
   const layerBar = panel.querySelector('.rg-depth-layer-bar');
   let depthUnit = 1;
   const status = panel.querySelector('.rg-depth-status');
+  const help = panel.querySelector('.rg-depth-help');
+  const helpButton = panel.querySelector('.rg-depth-help-button');
+  const helpText = panel.querySelector('.rg-depth-help-text');
+  const helpByMode = {
+    edit: 'Drag a layer to move it. Drag its corner to resize when available. Open Depth settings and choose Apply position to save the change. Drag empty space to orbit.',
+    swap: 'Drag a layer or empty space to orbit. To swap depths, select one layer and then select another, using the layer buttons or a quick tap on each plane.',
+    orbit: 'Drag the stage to orbit the layer stack. Tap a plane or use a layer button to select it.',
+    z: 'Drag a layer sideways to change its depth, then open Depth settings and choose Apply position. Drag empty space to orbit.'
+  };
+  function updateHelp() {
+    helpText.textContent = helpByMode[tool.value] || helpByMode.orbit;
+  }
+  helpButton.addEventListener('click', () => {
+    helpButton.setAttribute('aria-expanded', String(helpButton.getAttribute('aria-expanded') !== 'true'));
+    help.classList.add('is-seen');
+  });
+  panel.addEventListener('pointerdown', event => {
+    if (!help.contains(event.target)) helpButton.setAttribute('aria-expanded', 'false');
+  });
+  help.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && helpButton.getAttribute('aria-expanded') === 'true') {
+      event.stopPropagation();
+      helpButton.setAttribute('aria-expanded', 'false');
+      helpButton.focus();
+    }
+  });
+  updateHelp();
   let scene, owner, selected, drag, swapSource;
   let scale = 1;
 
@@ -354,6 +385,7 @@
       orbit: 'Drag to orbit the layer stack.'
     };
     status.textContent = hints[tool.value] || '';
+    updateHelp();
     draw();
   }
   tool.addEventListener('change', updateTool);
