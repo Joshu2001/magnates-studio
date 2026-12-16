@@ -54,7 +54,14 @@
 #rg-auth-modal .rm-auth-sub,
 #rg-auth-modal .rm-auth-footer { color: var(--auth-muted); font-size: 13px; }
 #rg-auth-modal .rm-auth-frame { min-width: 0; }
-#rg-auth-modal .rm-auth-card { position: relative; padding: 32px; }
+#rg-auth-modal .rm-auth-card {
+  position: relative;
+  padding: 32px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
 #rg-auth-modal .rm-auth-title { margin: 0 25px 8px 0; font-size: 23px; font-weight: 650; }
 #rg-auth-modal .rm-auth-sub { margin: 0 0 24px; }
 #rg-auth-modal .rm-auth-close { position: absolute; top: 12px; right: 14px; font-size: 20px; }
@@ -89,6 +96,12 @@
 #rg-auth-modal .rm-auth-msg:empty, .rm-account-status:empty { display: none; }
 :is(#rg-auth-modal,.rm-account-dialog,.rm-profile-popover) button { cursor: pointer; }
 :is(#rg-auth-modal,.rm-account-dialog,.rm-profile-popover) :is(button,a,input):focus-visible { outline: 2px solid #bd9de9; outline-offset: 2px; }
+#rg-auth-modal #rm-auth-email:focus {
+  outline: 1px solid #9d90b1;
+  outline-offset: 1px;
+  border-color: #5b5267;
+  box-shadow: none;
+}
 :is(#rg-auth-modal,.rm-account-dialog) input {
   box-sizing: border-box;
   width: 100%;
