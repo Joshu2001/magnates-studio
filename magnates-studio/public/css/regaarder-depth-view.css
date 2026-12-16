@@ -318,3 +318,62 @@
 @media (prefers-reduced-motion: reduce) {
   .rg-depth-help-button::after { animation: none; }
 }
+
+/* The recorder currently stores one camera path per template. */
+.rg-recordings-menu { position: relative; font-size: 11px; }
+.rg-recordings-menu summary { list-style: none; cursor: pointer; padding: 5px 8px; border: 1px solid #403b48; border-radius: 6px; background: #1d1c24; color: #e6e0eb; }
+.rg-recordings-menu summary::-webkit-details-marker { display: none; }
+.rg-recordings-popover { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1000; display: grid; gap: 5px; min-width: 165px; padding: 10px; border: 1px solid #403b48; border-radius: 8px; background: #1b1a22; box-shadow: 0 8px 24px #0008; }
+.rg-recordings-popover button { padding: 6px; border: 0; border-radius: 4px; background: transparent; color: #e6e0eb; text-align: left; cursor: pointer; }
+.rg-recordings-popover button:hover, .rg-recordings-popover button:focus-visible { background: #30283b; }
+
+/* Contextual 3D menu and floating inspection panel. */
+.rg-3d-tools-menu { position: relative; flex: none; }
+.rg-3d-tools-menu[hidden], .rg-3d-tools-list[hidden] { display: none !important; }
+.rg-3d-tools-trigger { border: 1px solid #403a49; border-radius: 6px; background: #211e29; color: #d1bbeb; padding: 5px 8px; cursor: pointer; }
+.rg-3d-tools-trigger[aria-expanded="true"] .rg-tools-chevron { display: inline-block; transform: rotate(180deg); }
+.rg-3d-tools-list { position: absolute; top: calc(100% + 6px); left: 0; z-index: 1005; min-width: 155px; padding: 5px; border: 1px solid #403a49; border-radius: 8px; background: #1b1922; box-shadow: 0 10px 24px #0008; }
+.rg-3d-tools-list button, .rg-3d-tools-list #rg-depth-toggle { display: block; width: 100%; padding: 8px; border: 0; border-radius: 5px; background: transparent; color: #ded9e5; text-align: left; cursor: pointer; }
+.rg-3d-tools-list button:hover, .rg-3d-tools-list button:focus-visible, .rg-3d-tools-list #rg-depth-toggle[aria-pressed="true"] { background: #30263e; color: #ead7ff; }
+.rg-depth-view, .rg-depth-view.is-inspector-closed { display: block; overflow: visible; }
+.rg-depth-diagram { position: absolute; inset: 0; border-radius: inherit; }
+.rg-depth-inspector { position: absolute; z-index: 20; top: 0; right: calc(100% + 12px); width: min(290px, 28vw); max-height: min(65vh, 560px); box-sizing: border-box; overflow: auto; border: 1px solid #403a49; border-radius: 10px; box-shadow: 0 14px 36px #0009; }
+.rg-depth-toolbar { display: flex; padding: 0 0 10px; border: 0; border-bottom: 1px solid #37333f; background: transparent; }
+.rg-depth-layer-bar { display: grid; grid-template-columns: 1fr; width: 100%; max-height: 170px; overflow-y: auto; }
+.rg-depth-layer-bar button { text-align: left; white-space: normal; }
+.rg-depth-toolbar .rg-depth-spread { flex-basis: 100%; }
+.rg-depth-toolbar .rg-depth-spread input { flex: 1; }
+.rg-depth-view > .rg-depth-reopen { z-index: 5; }
+@media (max-width: 850px) { .rg-depth-inspector { position: fixed; top: 76px; left: 60px; right: auto; width: min(290px, calc(100vw - 76px)); max-height: calc(100vh - 92px); } }
+
+.rg-map-control, #tpl-stage-record-slot .rm-rec-button,
+#modal-top-template-customizer #btn-tpl-modal-theater[aria-pressed="true"] {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  color: #ddd6e6;
+  font: inherit;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.rg-map-control[aria-pressed="true"], .rg-map-control:hover { background: #292435; color: #d9c2f2; }
+#tpl-stage-record-slot #universal-3d-motion-recorder-hud { background: transparent !important; border: 0 !important; box-shadow: none; }
+#tpl-stage-record-slot .rm-rec-button > i { background: #cc7f89; }
+.rg-depth-layer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px; }
+.rg-depth-layer [data-layer] { display: flex; align-items: center; gap: 8px; padding: 7px; }
+.rg-depth-layer img { width: 44px; height: 30px; object-fit: contain; border-radius: 3px; background: #15151d; }
+.rg-depth-layer small { display: block; margin-top: 3px; color: #c2b8ce; }
+.rg-depth-quick { position: absolute; bottom: 8px; right: 8px; z-index: 6; }
+.rg-depth-quick summary, .rg-depth-wheel button { cursor: pointer; list-style: none; padding: 6px 9px; border-radius: 8px; border: 1px solid #484052; background: #211e29; color: #decaef; font: inherit; }
+.rg-depth-wheel { position: absolute; bottom: 32px; right: 0; width: 205px; height: 170px; border: 1px solid #403a49; border-radius: 50%; background: #18171eee; }
+.rg-depth-wheel button { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%) rotate(var(--angle)) translateY(-59px) rotate(calc(-1 * var(--angle))); }
+.rg-depth-wheel button:nth-child(1) { --angle: 0deg; }
+.rg-depth-wheel button:nth-child(2) { --angle: 72deg; }
+.rg-depth-wheel button:nth-child(3) { --angle: 144deg; }
+.rg-depth-wheel button:nth-child(4) { --angle: 216deg; }
+.rg-depth-wheel button:nth-child(5) { --angle: 288deg; }

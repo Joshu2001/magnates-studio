@@ -418,8 +418,7 @@
         <button type="button" id="u3d-hud-rec-btn" class="rm-rec-button" data-recording="${isRec}">
           <i aria-hidden="true"></i><span>${isRec ? 'Stop &amp; save' : 'Record 3D'}</span>
         </button>
-        ${hasSaved && !isRec ? `<button type="button" id="u3d-hud-replay-btn" style="background:rgba(130,60,240,0.18);border:1px solid rgba(155,107,255,0.45);color:#e9d5ff;border-radius:7px;padding:3px 9px;font-size:10.5px;font-weight:600;cursor:pointer;">Replay (${saved.frames.length})</button>` : ''}
-        ${hasSaved && !isRec ? `<button type="button" id="u3d-hud-clear-btn" title="Clear Recorded 3D Path" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.14);color:#cbd5e1;border-radius:7px;padding:3px 7px;font-size:10px;font-weight:600;cursor:pointer;">&times;</button>` : ''}
+        ${hasSaved && !isRec ? `<details class="rg-recordings-menu"><summary aria-label="Recorded movements">Replay <span>1</span> <span aria-hidden="true">⌄</span></summary><div class="rg-recordings-popover"><strong>Recorded movements</strong><button type="button" id="u3d-hud-replay-btn">▷ Recording 1</button><button type="button" id="u3d-hud-clear-btn">Clear recording</button></div></details>` : ''}
       `;
       const timer=u3dHud.querySelector('time');
       if(timer){

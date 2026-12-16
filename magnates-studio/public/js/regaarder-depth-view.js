@@ -61,6 +61,73 @@
       </form>
     </div>`;
   stage.append(panel);
+  // Keep the visualization and the controls in the same component, while
+  // positioning the controls outside the preview frame.
+  const toolbar = panel.querySelector('.rg-depth-toolbar');
+  const side = panel.querySelector('.rg-depth-inspector');
+  side.insertBefore(toolbar, side.querySelector('label'));
+  panel.append(toolbar.querySelector('.rg-depth-reopen'));
+  const menu = document.createElement('div');
+  menu.className = 'rg-3d-tools-menu';
+  const menuButton = document.createElement('button');
+  menuButton.type = 'button';
+  menuButton.className = 'rg-3d-tools-trigger';
+  menuButton.setAttribute('aria-label', '3D tools');
+  menuButton.setAttribute('aria-expanded', 'false');
+  menuButton.innerHTML = '<span aria-hidden="true">☷</span> <span class="rg-tools-chevron" aria-hidden="true">⌄</span>';
+  const menuList = document.createElement('div');
+  menuList.className = 'rg-3d-tools-list';
+  menuList.hidden = true;
+  button.before(menu);
+  menu.append(menuButton, menuList);
+  menuList.append(button);
+  button.innerHTML = '<span aria-hidden="true">▱</span> Depth';
+  const menuEntries = [ ['Layers', 'layers'], ['Transform', 'transform'], ['Replace', 'replace'], ['Camera', 'camera'] ];
+  menuEntries.forEach(([label, destination]) => {
+    const entry = document.createElement('button');
+    entry.type = 'button'; entry.textContent = label;
+    entry.addEventListener('click', () => {
+      menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false');
+      if (panel.hidden && !button.hidden) button.click();
+      if (panel.hidden) return;
+      setInspector(true);
+      const target = destination === 'layers' ? layerBar : destination === 'camera' ? controls.orbit : destination === 'transform' ? form : null;
+      if (destination === 'replace') {
+        const current = scene.layers.find(layer => layer.id === selected);
+        const asset = current?.image instanceof HTMLImageElement ? current.image : null;
+        const field = asset?.closest('[data-object-type]')?.querySelector('input[type="file"]');
+        if (field) field.click();
+        else status.textContent = 'Replace this layer from its asset field in Content.';
+      }
+      (target || status).scrollIntoView({ block: 'nearest' });
+    });
+    menuList.append(entry);
+  });
+  menuList.prepend(menuList.children[1]);
+  const quick = document.createElement('details');
+  quick.className = 'rg-depth-quick';
+  quick.innerHTML = '<summary aria-label="Quick 3D tools">☷</summary><div class="rg-depth-wheel"></div>';
+  for (const entry of menuList.children) {
+    const shortcut = document.createElement('button');
+    shortcut.type = 'button';
+    shortcut.textContent = entry.textContent.trim().replace(/^▱ /, '');
+    shortcut.addEventListener('click', () => {
+      quick.open = false;
+      entry.click();
+    });
+    quick.lastElementChild.append(shortcut);
+  }
+  panel.append(quick);
+  menuButton.addEventListener('click', () => {
+    menuList.hidden = !menuList.hidden;
+    menuButton.setAttribute('aria-expanded', String(!menuList.hidden));
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!menu.contains(event.target)) { menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false'); }
+  });
+  menu.addEventListener('keydown', event => {
+    if (event.key === 'Escape') { menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false'); menuButton.focus(); }
+  });
 
   const diagram = panel.querySelector('.rg-depth-diagram');
   const world = document.createElement('div');
@@ -108,6 +175,7 @@
   updateHelp();
   let scene, owner, selected, drag, swapSource;
   let scale = 1;
+  const hiddenLayers = new Set();
 
   function setInspector(open, focus = false) {
     inspector.hidden = !open;
@@ -217,7 +285,7 @@
     // Fit the inspection spread to the viewport. Compressed Z values in
     // templates still need enough screen space to reveal the individual planes.
     const zRange = Math.max(...scene.layers.map(layer => layer.z)) - Math.min(...scene.layers.map(layer => layer.z));
-    const span = Math.min(diagram.clientWidth*.86, diagram.clientHeight*1.65);
+    const span = Math.min(diagram.clientWidth*.86, diagram.clientHeight*1.65, 480);
     depthUnit = zRange > 0 ? span/zRange : pixels;
     const focal = 750;
     const centerX = diagram.clientWidth / 2, centerY = diagram.clientHeight / 2;
@@ -241,7 +309,7 @@
       return [(centerX+x*perspective)/diagram.clientWidth*100, (centerY+y*perspective)/diagram.clientHeight*100];
     };
 
-    const sorted = [...layers].sort((a, b) => a.z - b.z);
+    const sorted = layers.filter(layer => !hiddenLayers.has(layer.id)).sort((a, b) => a.z - b.z);
     sorted.forEach(layer => {
       const [x, y, z] = coordinates(layer.x, layer.y, layer.z);
       const existing = remaining.get(layer.id);
@@ -330,7 +398,12 @@
     if (!layer) return;
     selected = id;
     scale = 1;
-    for (const button of layerBar.children) button.setAttribute('aria-pressed', String(button.dataset.layer === id));
+    for (const row of layerBar.children) {
+      const button = row.querySelector('[data-layer]');
+      const item = scene.layers.find(layer => layer.id === button.dataset.layer);
+      button.setAttribute('aria-pressed', String(item.id === id));
+      row.querySelector('small').textContent = 'Z ' + Number(item.z.toFixed(2));
+    }
     layerSelect.value = id;
     for (const axis of ['x', 'y', 'z']) form.elements[axis].value = Number(layer[axis].toFixed(3));
     form.querySelector('[data-stack]').disabled = scene.layers.length < 2;
@@ -341,36 +414,69 @@
 
   function close(restoreFocus = false) {
     panel.hidden = true;
+    quick.open = false;
     modal.classList.remove('rg-depth-active');
     button.setAttribute('aria-pressed', 'false');
-    if (restoreFocus && !button.hidden) button.focus();
+    if (restoreFocus && !menu.hidden) menuButton.focus();
   }
 
   function sync() {
     const current = readScene();
     button.hidden = !current?.layers.length;
+    menu.hidden = button.hidden;
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
 
   button.addEventListener('click', () => {
+    menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false');
     if (!panel.hidden) return close();
     scene = readScene();
     if (!scene?.layers.length) return;
-    if (owner !== scene.key) selected = null;
+    if (owner !== scene.key) {
+      selected = null;
+      hiddenLayers.clear();
+    }
     owner = scene.key;
     layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
     layerBar.replaceChildren(...scene.layers.map(layer => {
       const chip = document.createElement('button');
       chip.type = 'button';
       chip.dataset.layer = layer.id;
-      chip.textContent = layer.name;
+      const row = document.createElement('div');
+      row.className = 'rg-depth-layer';
+      const info = document.createElement('span');
+      info.textContent = layer.name;
+      info.append(document.createElement('small'));
+      if (layer.image instanceof HTMLImageElement && (layer.image.currentSrc || layer.image.getAttribute('src'))) {
+        const thumb = new Image();
+        thumb.alt = '';
+        thumb.src = layer.image.currentSrc || layer.image.src;
+        chip.append(thumb);
+      }
+      chip.append(info);
+      const visibility = document.createElement('button');
+      visibility.type = 'button';
+      const updateVisibility = () => {
+        const visible = !hiddenLayers.has(layer.id);
+        visibility.textContent = visible ? '◉' : '○';
+        visibility.setAttribute('aria-pressed', String(visible));
+        visibility.setAttribute('aria-label', 'Show ' + layer.name + ' in Depth View');
+      };
+      visibility.addEventListener('click', () => {
+        if (!hiddenLayers.delete(layer.id)) hiddenLayers.add(layer.id);
+        updateVisibility();
+        draw();
+      });
+      updateVisibility();
+      row.append(chip, visibility);
       chip.addEventListener('click', () => tool.value === 'swap' ? swapLayer(layer.id) : select(layer.id));
-      return chip;
+      return row;
     }));
     panel.hidden = false;
     modal.classList.add('rg-depth-active');
     button.setAttribute('aria-pressed', 'true');
     select(scene.layers.find(layer => layer.id === selected)?.id || scene.layers[0].id);
+    setInspector(true);
   });
   panel.querySelector('[data-close]').addEventListener('click', event => {
     event.stopPropagation();

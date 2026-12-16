@@ -2336,7 +2336,7 @@
           float tx = 1.0 - abs(fract(rawX * 0.5) * 2.0 - 1.0);
           vec3 c = texture2D(tex, vec2(clamp(tx, 0.005, 0.995), clamp(ty + nY * 0.028 * turb * liftW, 0.0, 0.995))).rgb;
           float er = fbm(vec2(tx * 9.0 + seed, fy * 6.0 + uT * 2.9 * uSpd));
-          float erMask = smoothstep(0.28, 1.05, rise) * (0.38 + 0.35 * ph);
+          float erMask = smoothstep(0.28, 1.05, rise) * (0.38 + 0.1 * ph);
           float keep = smoothstep(erMask * 0.78, erMask * 0.78 + 0.36, er + 0.32);
           return c * keep * smoothstep(0.01, 0.18, ty);
         }
@@ -2624,7 +2624,7 @@
         float sampleFogPhase(sampler2D tex, float fy, float rise, float ph, float driftRate, float xScale, float xOff, float flipX, float seed){
           float turb = clamp(uTurb, 0.3, 2.5);
           float liftW = smoothstep(0.0, 0.45, rise);
-          float ty = fy + (ph - 0.35) * 0.14 * liftW;
+          float ty = fy + (ph - 0.1) * 0.14 * liftW;
           if(ty < 0.005 || ty > 0.998) return 0.0;
           float windPush = uT * uSpd * uWind * driftRate;
           float nX = fbm(vec2(v.x * 4.2 + seed - windPush * 1.4, fy * 3.2 + uT * 0.45 * uSpd)) * 2.0 - 1.0;
@@ -2658,7 +2658,7 @@
           float mist = clamp(combined * (0.82 + 0.36 * billow), 0.0, 1.0);
           float alpha = clamp(mist * clamp(uDens, 0.1, 1.35), 0.0, 0.96);
           vec3 col = mix(uCol * 0.82, mix(uCol, vec3(1.0), 0.35), smoothstep(0.25, 0.92, mist));
-          gl_FragColor = vec4(col * (0.75 + 0.35 * mist), alpha);
+          gl_FragColor = vec4(col * (0.75 + 0.1 * mist), alpha);
         }`;
       const comp = (t, s) => {
         const sObj = gl.createShader(t);
@@ -3316,7 +3316,7 @@
               float on = step(1.0 - clamp(0.28 * uDens, 0.08, 0.75), r);
               float d = length((gv - vec2((r - 0.5)*0.4, 0.0)) * vec2(1.0, 0.55));
               float bk = smoothstep(0.26, 0.04, d) * on * (0.35 + 0.65 * uBokeh);
-              droplets += bk * (0.65 + 0.35 * fk);
+              droplets += bk * (0.65 + 0.1 * fk);
             }
             float mistBand = exp(-pow((v.y - 0.69) / 0.10, 2.0)) * (0.45 + 0.55 * noise(vec2(v.x * 6.0 - uT * 0.5 * uSpd, v.y * 8.0)));
             float waterMask = smoothstep(0.68, 0.78, v.y);
@@ -4870,7 +4870,7 @@
             }
             const fadeIn = Math.min(1, sp.life * 6.5);
             const fadeOut = Math.pow(1 - sp.life, 1.35);
-            const flick = 0.65 + 0.35 * Math.sin(nowS * 18.0 + sp.phase * 3.0);
+            const flick = 0.65 + 0.1 * Math.sin(nowS * 18.0 + sp.phase * 3.0);
             const a = fadeIn * fadeOut * flick;
             if (a < 0.03) continue;
             const x1 = sp.x * w, y1 = sp.y * h;
@@ -7752,11 +7752,6 @@
           </div>
         `}
 
-        <div class="map-stage-zoom-overlay" role="group" aria-label="Map zoom" style="position:absolute;top:16px;right:20px;z-index:12;display:flex;align-items:center;gap:8px;padding:5px;border-radius:9px;background:#fff;color:#111827;box-shadow:0 3px 14px #0005">
-          <button type="button" style="width:28px;height:28px;border:0;background:#edf2f7;color:#111827;border-radius:5px;font-size:17px" data-map-zoom="-.1" aria-label="Zoom out" ${zoomLvl <= 1 ? 'disabled' : ''}>−</button>
-          <output style="min-width:42px;text-align:center;font:600 12px system-ui">${Math.round(zoomLvl * 100)}%</output>
-          <button type="button" style="width:28px;height:28px;border:0;background:#edf2f7;color:#111827;border-radius:5px;font-size:17px" data-map-zoom=".1" aria-label="Zoom in" ${zoomLvl >= 2 ? 'disabled' : ''}>+</button>
-        </div>
         <button type="button" data-map-center-route style="position:absolute;top:60px;right:20px;z-index:12;background:#101c2e;color:#fff;padding:6px 9px;border:1px solid #64748b;border-radius:6px">Center on route</button>
         <!-- Route Summary Card -->
         <div class="location-hud">
@@ -8019,14 +8014,6 @@
       return;
     }
 
-    viewport.querySelectorAll('[data-map-zoom]').forEach(button => {
-      button.onclick = () => {
-        const current = window.tplGetContextualData('map');
-        const zoom = Math.round(((Math.min(2, Number(current.zoomLevel) || 1.9)) + Number(button.dataset.mapZoom)) * 100) / 100;
-        window.tplSetContextualData('map', { zoomLevel: Math.max(1, Math.min(2, zoom)), is3DMode: true });
-      };
-    });
-
     viewport.querySelector('[data-map-center-route]').onclick = () => {
       const current = window.tplGetContextualData('map');
       const routes = current.routes || [];
@@ -8055,19 +8042,19 @@
       const canUndo = typeof window.tplMapCanUndo === "function" && window.tplMapCanUndo();
       topbarControls.style.display = "inline-flex";
       topbarControls.innerHTML = `
-        <button type="button" id="map-stage-btn-toggle-3d" style="display:inline-flex; align-items:center; gap:5px; background:${is3D ? "linear-gradient(180deg,#9353F5,#823CF0)" : "rgba(255,255,255,0.06)"}; border:1px solid ${is3D ? "#9B6BFF" : "rgba(255,255,255,0.14)"}; color:${is3D ? "#fff" : "#cbd5e1"}; border-radius:7px; padding:3px 9px; font-size:10.5px; font-weight:600; cursor:pointer;" title="Toggle 3D Orbit / Camera Mode">
-          ${tbGlobeIcon}<span>${is3D ? "3D Orbit" : "2D View"}</span>
+        <button type="button" id="map-stage-btn-toggle-3d" class="rg-map-control" aria-pressed="${is3D}" title="Toggle 3D Orbit / Camera Mode">
+          ${tbGlobeIcon}<span>Orbit</span>
         </button>
-        <div style="display:inline-flex; align-items:center; gap:2px; background:rgba(0,0,0,0.35); border-radius:7px; border:1px solid rgba(255,255,255,0.12); padding:2px 4px;">
-          <button type="button" id="map-stage-btn-zoom-out" style="background:none; border:none; color:#e2e8f0; font-weight:700; font-size:11px; cursor:pointer; padding:0 4px;" title="Zoom Out (−)">−</button>
+        <div style="display:inline-flex; align-items:center; gap:4px; border-inline:1px solid #37333f; padding:2px 6px;" role="group" aria-label="Map zoom">
+          <button type="button" id="map-stage-btn-zoom-out" style="background:none; border:none; color:#e2e8f0; font-weight:700; font-size:11px; cursor:pointer; padding:0 4px;" title="Zoom out map">−</button>
           <span id="map-stage-zoom-badge" style="font-family:monospace; font-size:10px; color:#cbd5e1; min-width:28px; text-align:center;">${zoomLvl.toFixed(1)}x</span>
           <button type="button" id="map-stage-fit" title="Fit the whole map" style="background:none;border:0;color:#cbd5e1;cursor:pointer;">Fit</button>
-          <button type="button" id="map-stage-btn-zoom-in" style="background:none; border:none; color:#e2e8f0; font-weight:700; font-size:11px; cursor:pointer; padding:0 4px;" title="Zoom In (+)">+</button>
+          <button type="button" id="map-stage-btn-zoom-in" style="background:none; border:none; color:#e2e8f0; font-weight:700; font-size:11px; cursor:pointer; padding:0 4px;" title="Zoom in map">+</button>
         </div>
-        <button type="button" id="map-topbar-rec-3d" style="display:inline-flex; align-items:center; gap:5px; background:${isRec ? "linear-gradient(180deg,#dc2626,#b91c1c)" : "rgba(130,60,240,0.18)"}; border:1px solid ${isRec ? "#f87171" : "rgba(155,107,255,0.45)"}; color:${isRec ? "#fff" : "#e9d5ff"}; border-radius:7px; padding:3px 9px; font-size:10.5px; font-weight:600; cursor:pointer;" title="Record 3D Orbit & Motion Path">
-          <span style="color:${isRec ? "#fff" : "#c084fc"}; font-size:9px;">${isRec ? "\u25a0" : "\u25cf"}</span><span>${isRec ? "Stop & Save" : "Record 3D"}</span>
+        <button type="button" id="map-topbar-rec-3d" class="rg-map-control" data-recording="${isRec}" title="Record 3D Orbit & Motion Path">
+          <span style="color:${isRec ? "#f49aa3" : "#cc7f89"}; font-size:9px;">${isRec ? "\u25a0" : "\u25cf"}</span><span>${isRec ? "Stop & Save" : "Record 3D"}</span>
         </button>
-        ${hasSaved && !isRec ? `<button type="button" id="map-topbar-replay-3d" style="background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:#e2e8f0; border-radius:7px; padding:3px 8px; font-size:10.5px; font-weight:600; cursor:pointer;">Replay</button>` : ""}
+        ${hasSaved && !isRec ? `<details class="rg-recordings-menu"><summary>Replay 1 ⌄</summary><div class="rg-recordings-popover"><strong>Recorded movements</strong><button type="button" id="map-topbar-replay-3d">▷ Recording 1</button><button type="button" id="map-clear-recording">Clear recording</button></div></details>` : ""}
         <button type="button" id="map-topbar-undo" ${canUndo ? "" : "disabled"} style="display:inline-flex; align-items:center; gap:4px; background:rgba(255,255,255,0.06); border:1px solid rgba(255,255,255,0.14); color:${canUndo ? "#e2e8f0" : "rgba(148,163,184,0.4)"}; border-radius:7px; padding:3px 8px; font-size:10.5px; font-weight:600; cursor:${canUndo ? "pointer" : "not-allowed"}; opacity:${canUndo ? "1" : "0.55"};" title="Undo last route or trace change">\u21a9 Undo</button>
       `;
 
@@ -8090,7 +8077,7 @@
         btnZoomIn.onclick = (e) => {
           e.stopPropagation();
           const c = window.tplGetContextualData("map");
-          const newZ = Math.min(2, (c.zoomLevel !== undefined ? parseFloat(c.zoomLevel) : 1.9) + 0.35);
+          const newZ = Math.min(2, (c.zoomLevel !== undefined ? parseFloat(c.zoomLevel) : 1.9) + 0.1);
           window.tplSetContextualData("map", { zoomLevel: parseFloat(newZ.toFixed(2)), is3DMode: true });
           if (typeof window.tplRenderContextualInspector === "function") window.tplRenderContextualInspector("map");
         };
@@ -8101,7 +8088,7 @@
         btnZoomOut.onclick = (e) => {
           e.stopPropagation();
           const c = window.tplGetContextualData("map");
-          const newZ = Math.max(1.0, (c.zoomLevel !== undefined ? parseFloat(c.zoomLevel) : 1.9) - 0.35);
+          const newZ = Math.max(1.0, (c.zoomLevel !== undefined ? parseFloat(c.zoomLevel) : 1.9) - 0.1);
           window.tplSetContextualData("map", { zoomLevel: parseFloat(newZ.toFixed(2)), is3DMode: true });
           if (typeof window.tplRenderContextualInspector === "function") window.tplRenderContextualInspector("map");
         };
@@ -8118,6 +8105,10 @@
         };
       }
 
+      topbarControls.querySelector("#map-clear-recording")?.addEventListener("click", () => {
+        window.tplClearUniversal3DMotion("map");
+        renderMapTopbarControls();
+      });
       const btnReplay = topbarControls.querySelector("#map-topbar-replay-3d");
       if (btnReplay) {
         btnReplay.onclick = (e) => {
