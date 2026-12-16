@@ -18,8 +18,8 @@
         <button type="button" data-mode="swap">Swap &amp; Freehand</button>
       </div>
       <div class="rg-depth-views" aria-label="Depth viewing angle">
-        <button type="button" data-angle="front"><span class="rg-depth-preset-icon" aria-hidden="true">▱</span>Front</button>
-        <button type="button" data-angle="orbit"><span class="rg-depth-preset-icon" aria-hidden="true">▱ ▱ ▱</span>3/4 Orbit</button>
+        <button type="button" data-angle="front"><svg class="rg-depth-preset-art" viewBox="0 0 80 44" aria-hidden="true"><rect x="15" y="7" width="50" height="30" rx="1"/><rect x="20" y="11" width="40" height="22" rx="1"/></svg>Front</button>
+        <button type="button" data-angle="orbit"><svg class="rg-depth-preset-art" viewBox="0 0 80 44" aria-hidden="true"><path d="M7 9h29v26H7zM26 6h29v30H26zM45 3h28v33H45z"/></svg>3/4 Orbit</button>
       </div>
       <label class="rg-depth-spread">Layer separation <input data-view="separation" type="range" min="0" max="150" value="100"><output data-value="separation"></output></label>
       <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
@@ -27,7 +27,7 @@
     </div>
     <div class="rg-depth-diagram" aria-label="Spatial layers"></div>
     <div class="rg-depth-inspector">
-      <header><strong>▱ Depth view</strong><button type="button" data-close aria-label="Close Depth inspector">×</button></header>
+      <header><strong>▱ Depth view</strong><span class="rg-depth-drag-hint">Drag to move</span><button type="button" data-close aria-label="Close Depth inspector">×</button></header>
       <label>Tool <select data-tool><option value="edit">Move and resize</option><option value="orbit" selected>Freehand Orbit</option><option value="z">Move in depth</option><option value="swap">Swap &amp; Freehand</option></select></label>
       <p class="rg-depth-status" aria-live="polite"></p>
       <label>Camera orbit <output data-value="orbit"></output><input data-view="orbit" type="range" min="-85" max="85" value="28"></label>
@@ -48,8 +48,8 @@
           <label>Z <input name="z" type="number" step="any" required></label>
         </div>
         <div class="rg-depth-order" aria-label="Z-depth presets">
-          <button type="button" data-order="back">Send to Back</button>
-          <button type="button" data-order="front">Bring to Front</button>
+          <button type="button" data-order="back" title="Move selected layer behind all other layers">Send to back</button>
+          <button type="button" data-order="front" title="Move selected layer in front of all other layers">Bring to front</button>
         </div>
         <button type="button" data-stack>Match Z of…</button>
         <select data-stack-target aria-label="Layer to match depth with" hidden></select>
@@ -191,11 +191,14 @@
 
   const header = inspector.querySelector('header');
   let panelDrag = null;
+  try { if (localStorage.getItem('rg-depth-drag-seen')) inspector.querySelector('.rg-depth-drag-hint').hidden = true; } catch (_) {}
   header.addEventListener('pointerdown', event => {
     if (event.button !== 0 || event.target.closest('button')) return;
     const rect = inspector.getBoundingClientRect();
     panelDrag = { pointer: event.pointerId, x: event.clientX - rect.left, y: event.clientY - rect.top };
     header.setPointerCapture(event.pointerId);
+    inspector.querySelector('.rg-depth-drag-hint').hidden = true;
+    try { localStorage.setItem('rg-depth-drag-seen', '1'); } catch (_) {}
   });
   header.addEventListener('pointermove', event => {
     if (!panelDrag || panelDrag.pointer !== event.pointerId) return;
@@ -230,6 +233,10 @@
   inspector.querySelector('header').after(tabs);
   inspector.append(...Object.values(sections));
   sections.layers.append(layerBar);
+  const layerActions = document.createElement('div');
+  layerActions.className = 'rg-depth-layer-actions';
+  layerActions.innerHTML = '<button type="button" disabled title="Adding layers is not available for this template">+ Add layer</button><button type="button" disabled title="Use the asset controls in Content to replace this layer">Replace layer</button>';
+  sections.layers.append(layerActions);
   sections.depth.append(toolbar.querySelector('.rg-depth-spread'), toolbar.querySelector('.rg-depth-views'), inspector.querySelector('.rg-depth-options'));
   sections.camera.append(controls.orbit.closest('label'), controls.pitch.closest('label'), inspector.querySelector('[data-reset]'));
   sections.transform.append(toolbar.querySelector('.rg-depth-tools'), tool.closest('label'), status, form);
@@ -365,6 +372,11 @@
     inspector.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
     inspector.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === tool.value)));
     inspector.querySelector('[data-value="pitch"]').textContent = controls.pitch.value + '°';
+    inspector.querySelectorAll('[data-angle]').forEach(preset => {
+      const isFront = Number(controls.orbit.value) === 0 && Number(controls.pitch.value) === 0;
+      const isOrbit = Number(controls.orbit.value) === 28 && Number(controls.pitch.value) === -12;
+      preset.setAttribute('aria-pressed', String(preset.dataset.angle === 'front' ? isFront : isOrbit));
+    });
     diagram.querySelectorAll('.rg-depth-path, .rg-depth-camera').forEach(node => node.remove());
     const remaining = new Map([...world.querySelectorAll('[data-layer-id]')].map(plane => [plane.dataset.layerId, plane]));
     const coordinates = (x, y, z) => [x*pixels, y*pixels*(scene.yDown ? 1 : -1), (z-zCenter)*depthUnit*separation];
