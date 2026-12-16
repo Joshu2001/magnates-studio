@@ -977,13 +977,22 @@
       x:layer.x-canvas.width/2, y:layer.y-canvas.height/2,
       width:layer.width/canvas.width*100, height:layer.height/canvas.height*100}));
     return {
-      key:id, yDown:true, unit:canvas.width/2, layers,
+      key:id, yDown:true, unit:canvas.width/2, layers, resize:true,
+      swapDepth(first, second) {
+        const draft = window.tplGetContextualData(id)?.motionEffect || {};
+        const impactLayers = {...draft.impactLayers,
+          [first.id]:{...draft.impactLayers?.[first.id], z:second.z},
+          [second.id]:{...draft.impactLayers?.[second.id], z:first.z}};
+        window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});
+        step(root.parentElement,id,Number(root.dataset.time));
+      },
       move(key, position) {
         const current = layers.find(layer => layer.id === key);
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         const previous = draft.impactLayers?.[key] || {};
         const impactLayers = {...draft.impactLayers, [key]:{
-          ...previous, x:(previous.x || 0)+(position.x-current.x)/canvas.width,
+          ...previous, scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(position.scale || 1))),
+          x:(previous.x || 0)+(position.x-current.x)/canvas.width,
           y:(previous.y || 0)+(position.y-current.y)/canvas.height, z:position.z}};
         window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});
         step(root.parentElement,id,Number(root.dataset.time));

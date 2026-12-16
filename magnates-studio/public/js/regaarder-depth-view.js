@@ -13,10 +13,14 @@
   panel.setAttribute('aria-label', 'Depth view');
   panel.innerHTML = `
     <div class="rg-depth-diagram" aria-label="Spatial layers"></div>
+    <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
     <div class="rg-depth-inspector">
-      <header><strong>▱ Depth view</strong><button type="button" data-close aria-label="Close Depth view">×</button></header>
+      <header><strong>▱ Depth view</strong><button type="button" data-close aria-label="Close Depth inspector">×</button></header>
       <label>Layer separation <output data-value="separation"></output><input data-view="separation" type="range" min="0" max="200" value="100"></label>
+      <label>Tool <select data-tool><option value="edit">Move and resize</option><option value="orbit">Orbit</option><option value="z">Move in depth</option><option value="swap">Swap depths</option></select></label>
+      <p class="rg-depth-status" aria-live="polite"></p>
       <label>Camera orbit <output data-value="orbit"></output><input data-view="orbit" type="range" min="-80" max="80" value="45"></label>
+      <label>Camera pitch <output data-value="pitch"></output><input data-view="pitch" type="range" min="-65" max="65" value="-10"></label>
       <div class="rg-depth-options">
         <label>Layer names <input data-view="names" type="checkbox" role="switch" checked></label>
         <label>Z-axis values <input data-view="depth" type="checkbox" role="switch" checked></label>
@@ -44,7 +48,19 @@
   const layerSelect = form.elements.layer;
   const stack = form.querySelector('[data-stack-target]');
   const controls = Object.fromEntries(Array.from(panel.querySelectorAll('[data-view]'), input => [input.dataset.view, input]));
-  let scene, owner, selected, drag;
+  const inspector = panel.querySelector('.rg-depth-inspector');
+  const reopen = panel.querySelector('.rg-depth-reopen');
+  const tool = panel.querySelector('[data-tool]');
+  const status = panel.querySelector('.rg-depth-status');
+  let scene, owner, selected, drag, swapSource;
+  let scale = 1;
+
+  function setInspector(open, focus = false) {
+    inspector.hidden = !open;
+    reopen.hidden = open;
+    panel.classList.toggle('is-inspector-closed', !open);
+    if (focus) (open ? panel.querySelector('[data-close]') : reopen).focus();
+  }
 
   const parallaxPlates = {
     background: ['Background plate', 10],
@@ -129,6 +145,7 @@
     if (!scene) return;
     const angle = Number(controls.orbit.value) * Math.PI / 180;
     const separation = Number(controls.separation.value) / 100;
+    const pitch = Number(controls.pitch.value) * Math.PI / 180;
     const layers = scene.layers.map(layer => {
       if (layer.id !== selected) return layer;
       const draft = { ...layer };
@@ -136,6 +153,8 @@
         const value = form.elements[axis].valueAsNumber;
         if (Number.isFinite(value)) draft[axis] = value;
       }
+      draft.width = (layer.width || 28)*scale;
+      draft.height = (layer.height || 44)*scale;
       return draft;
     });
     const unit = scene.unit || 100;
@@ -144,13 +163,14 @@
     controls.paths.disabled = !layers.some(layer => layer.path?.length > 1);
     panel.querySelector('[data-value="orbit"]').textContent = controls.orbit.value + '°';
     panel.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
+    panel.querySelector('[data-value="pitch"]').textContent = controls.pitch.value + '°';
     diagram.replaceChildren();
 
     const project = (x, y, z) => {
       const depth = (z - zCenter) / unit * separation;
       return [
         50 + (x / unit * Math.cos(angle) + depth * Math.sin(angle)) * 24,
-        52 + (y / unit * (scene.yDown ? 1 : -1) + depth * .13) * 24
+        52 + (y / unit * (scene.yDown ? 1 : -1) + -depth * Math.cos(angle) * Math.sin(pitch)) * 24
       ];
     };
 
@@ -162,6 +182,8 @@
       plane.className = 'rg-depth-plane';
       plane.classList.toggle('has-outline', controls.planes.checked);
       plane.classList.toggle('is-selected', layer.id === selected);
+      plane.classList.toggle('is-swap-source', layer.id === swapSource);
+      plane.style.setProperty('--pitch', controls.pitch.value + 'deg');
       plane.setAttribute('aria-pressed', String(layer.id === selected));
       plane.setAttribute('aria-label', layer.name);
       plane.style.left = x + '%';
@@ -185,11 +207,18 @@
       const label = document.createElement('span');
       label.textContent = [controls.names.checked ? layer.name : '', controls.depth.checked ? 'Z ' + Number(layer.z.toFixed(2)) : ''].filter(Boolean).join(' · ');
       if (label.textContent) plane.append(label);
+      if (scene.resize && tool.value === 'edit' && layer.id === selected) {
+        const handle = document.createElement('span');
+        handle.className = 'rg-depth-resize';
+        handle.title = 'Resize layer';
+        plane.append(handle);
+      }
       plane.dataset.layerId = layer.id;
       plane.addEventListener('click', event => {
         if (event.detail !== 0) return;
+        if (tool.value === 'swap') return swapLayer(layer.id);
         select(layer.id);
-        form.elements.x.focus();
+        if (!inspector.hidden) form.elements.x.focus();
       });
       diagram.append(plane);
 
@@ -220,6 +249,7 @@
     const layer = scene.layers.find(item => item.id === id);
     if (!layer) return;
     selected = id;
+    scale = 1;
     layerSelect.value = id;
     for (const axis of ['x', 'y', 'z']) form.elements[axis].value = Number(layer[axis].toFixed(3));
     form.querySelector('[data-stack]').disabled = scene.layers.length < 2;
@@ -230,6 +260,7 @@
 
   function close(restoreFocus = false) {
     panel.hidden = true;
+    modal.classList.remove('rg-depth-active');
     button.setAttribute('aria-pressed', 'false');
     if (restoreFocus && !button.hidden) button.focus();
   }
@@ -237,30 +268,72 @@
   function sync() {
     const current = readScene();
     button.hidden = !current?.layers.length;
-    if (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none') close();
+    if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
 
   button.addEventListener('click', () => {
     if (!panel.hidden) return close();
     scene = readScene();
     if (!scene?.layers.length) return;
+    if (owner !== scene.key) selected = null;
     owner = scene.key;
     layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
     panel.hidden = false;
+    modal.classList.add('rg-depth-active');
     button.setAttribute('aria-pressed', 'true');
-    select(scene.layers[0].id);
+    select(scene.layers.find(layer => layer.id === selected)?.id || scene.layers[0].id);
   });
-  panel.querySelector('[data-close]').addEventListener('click', () => close(true));
+  panel.querySelector('[data-close]').addEventListener('click', event => {
+    event.stopPropagation();
+    setInspector(false, true);
+  });
+  reopen.addEventListener('click', () => setInspector(true, true));
+  function updateTool() {
+    swapSource = null;
+    const hints = {
+      swap: 'Select two layers to swap their Z positions.',
+      z: 'Drag a layer horizontally at an angle, then apply its position.',
+      orbit: 'Drag to orbit the layer stack.'
+    };
+    status.textContent = hints[tool.value] || '';
+    draw();
+  }
+  tool.addEventListener('change', updateTool);
+  function swapLayer(id) {
+    if (!swapSource || swapSource === id) {
+      swapSource = id;
+      select(id);
+      status.textContent = 'Select the second layer.';
+      return;
+    }
+    const current = readScene();
+    const first = current?.layers.find(layer => layer.id === swapSource);
+    const second = current?.layers.find(layer => layer.id === id);
+    if (!first || !second || current.key !== owner) return updateTool();
+    if (current.swapDepth) current.swapDepth(first, second);
+    else {
+      const firstDepth = first.z;
+      current.move(first.id, {...first, z:second.z});
+      const updated = readScene();
+      const target = updated?.layers.find(layer => layer.id === second.id);
+      if (updated?.key === owner && target) updated.move(second.id, {...target, z:firstDepth});
+    }
+    scene = readScene();
+    swapSource = null;
+    status.textContent = 'Layer depths swapped.';
+    if (scene?.key === owner) select(id);
+  }
   panel.addEventListener('keydown', event => {
     if (event.key === 'Escape') {
       event.stopPropagation();
-      close(true);
+      if (!inspector.hidden) setInspector(false, true);
     }
   });
   layerSelect.addEventListener('change', () => select(layerSelect.value));
   Object.values(controls).forEach(input => input.addEventListener('input', draw));
   panel.querySelector('[data-reset]').addEventListener('click', () => {
     controls.orbit.value = 45;
+    controls.pitch.value = -10;
     controls.separation.value = 100;
     draw();
   });
@@ -275,18 +348,46 @@
   form.querySelector('.rg-depth-position').addEventListener('input', draw);
   diagram.addEventListener('pointerdown', event => {
     const plane = event.target.closest('[data-layer-id]');
-    if (!plane || event.button !== 0) return;
+    if (event.button !== 0) return;
     event.preventDefault();
-    const id = plane.dataset.layerId;
-    if (id !== selected) select(id);
-    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY,
-      startX: form.elements.x.valueAsNumber, startY: form.elements.y.valueAsNumber };
+    const id = plane?.dataset.layerId;
+    if (id && tool.value === 'swap') return swapLayer(id);
+    const operation = !id || tool.value === 'orbit' ? 'orbit'
+      : event.target.closest('.rg-depth-resize') ? 'resize' : tool.value;
+    const bounds = plane?.getBoundingClientRect();
+    if (id && id !== selected && operation !== 'orbit') select(id);
+    drag = { pointer: event.pointerId, x: event.clientX, y: event.clientY, operation, bounds, scale,
+      yaw: Number(controls.orbit.value), pitch: Number(controls.pitch.value),
+      startX: form.elements.x.valueAsNumber, startY: form.elements.y.valueAsNumber,
+      startZ: form.elements.z.valueAsNumber };
     diagram.setPointerCapture(event.pointerId);
   });
   diagram.addEventListener('pointermove', event => {
     if (drag?.pointer !== event.pointerId) return;
+    const pixelX = event.clientX - drag.x;
+    const pixelY = event.clientY - drag.y;
+    if (drag.operation === 'orbit') {
+      controls.orbit.value = drag.yaw + pixelX*.35;
+      controls.pitch.value = drag.pitch - pixelY*.35;
+      draw();
+      return;
+    }
+    if (drag.operation === 'resize') {
+      scale = Math.max(.1, Math.min(8, drag.scale * (1 + 2*(pixelX + pixelY)/Math.max(1, drag.bounds.width + drag.bounds.height))));
+      draw();
+      return;
+    }
     const unit = scene.unit || 100;
     const angle = Number(controls.orbit.value) * Math.PI / 180;
+    if (drag.operation === 'z') {
+      const spread = Number(controls.separation.value) / 100;
+      const direction = Math.sin(angle);
+      if (spread > .01 && Math.abs(direction) > .05) {
+        form.elements.z.value = Number((drag.startZ + pixelX * unit / (diagram.clientWidth * .24 * spread * direction)).toFixed(3));
+        draw();
+      }
+      return;
+    }
     const dx = (event.clientX - drag.x) * unit / (diagram.clientWidth * .24 * Math.cos(angle));
     const dy = (event.clientY - drag.y) * unit / (diagram.clientHeight * .24) * (scene.yDown ? 1 : -1);
     form.elements.x.value = Number((drag.startX + dx).toFixed(3));
@@ -300,7 +401,7 @@
     const current = readScene();
     if (current?.key !== owner || !current.layers.some(layer => layer.id === selected)) return close(true);
     if (!form.reportValidity()) return;
-    current.move(selected, Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])));
+    current.move(selected, {...Object.fromEntries(['x', 'y', 'z'].map(axis => [axis, form.elements[axis].valueAsNumber])), scale});
     scene = readScene();
     if (scene?.key === owner) select(selected);
     else close(true);
