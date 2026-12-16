@@ -1,6 +1,7 @@
 const express = require('express');
 const path = require('path');
 const fs = require('fs');
+const crypto = require('crypto');
 const zlib = require('zlib');
 const multer = require('multer');
 const { exec, execFile } = require('child_process');
@@ -304,23 +305,42 @@ const authStore = process.env.SUPABASE_URL && process.env.SUPABASE_SERVICE_ROLE_
   ? new SupabaseStore({ url: process.env.SUPABASE_URL, serviceRoleKey: process.env.SUPABASE_SERVICE_ROLE_KEY })
   : new AuthStore();
 
-function parseSessionToken(req) {
-  const authHeader = req.headers.authorization || '';
-  if (authHeader.startsWith('Bearer ')) return authHeader.slice(7).trim();
+function parseCookieValue(req, name) {
   const cookieHeader = req.headers.cookie || '';
-  const match = cookieHeader.match(/(?:^|;\s*)rg_session=([^;]+)/);
+  const escaped = name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const match = cookieHeader.match(new RegExp(`(?:^|;\\s*)${escaped}=([^;]+)`));
   return match ? decodeURIComponent(match[1]) : null;
 }
 
+function parseSessionToken(req) {
+  const authHeader = req.headers.authorization || '';
+  if (authHeader.startsWith('Bearer ')) return authHeader.slice(7).trim();
+  return parseCookieValue(req, 'rg_session');
+}
+
+function getRequestOrigin(req) {
+  const envUrl = String(process.env.APP_URL || '').trim().replace(/\/+$/, '');
+  if (envUrl && envUrl !== 'MY_APP_URL') return envUrl;
+  const proto = String(req.headers['x-forwarded-proto'] || req.protocol || 'http').split(',')[0].trim();
+  const host = String(req.headers['x-forwarded-host'] || req.get('host') || `localhost:${DEFAULT_PORT}`).split(',')[0].trim();
+  return `${proto}://${host}`;
+}
+
+function sanitizeNextPath(raw) {
+  const s = String(raw || '/').trim();
+  if (!s.startsWith('/') || s.startsWith('//')) return '/';
+  return s;
+}
+
 function setSessionCookie(res, token) {
-  res.setHeader(
+  res.append(
     'Set-Cookie',
     `rg_session=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${30 * 24 * 60 * 60}`
   );
 }
 
 function clearSessionCookie(res) {
-  res.setHeader('Set-Cookie', 'rg_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.append('Set-Cookie', 'rg_session=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0');
 }
 
 app.use(async (req, _res, next) => {
@@ -555,6 +575,86 @@ app.post('/api/auth/magic-link/verify', async (req, res) => {
     token: result.token,
     entitlements: resolveUserEntitlements(result.user, usage)
   });
+});
+
+app.get('/api/auth/oauth/google', (req, res) => {
+  const supabaseUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!supabaseUrl || !serviceRoleKey) {
+    return res.redirect(`/?rg_oauth_error=${encodeURIComponent('Google OAuth requires SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.')}`);
+  }
+
+  const codeVerifier = crypto.randomBytes(32).toString('base64url');
+  const codeChallenge = crypto.createHash('sha256').update(codeVerifier).digest('base64url');
+  const nextPath = sanitizeNextPath(req.query.next);
+  const redirectTo = `${getRequestOrigin(req)}/api/auth/oauth/google/callback`;
+
+  res.append('Set-Cookie', `rg_oauth_verifier=${encodeURIComponent(codeVerifier)}; Path=/api/auth/oauth/google; HttpOnly; SameSite=Lax; Max-Age=600`);
+  res.append('Set-Cookie', `rg_oauth_next=${encodeURIComponent(nextPath)}; Path=/api/auth/oauth/google; HttpOnly; SameSite=Lax; Max-Age=600`);
+
+  const authorizeUrl = `${supabaseUrl}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}&code_challenge=${encodeURIComponent(codeChallenge)}&code_challenge_method=s256`;
+  res.redirect(authorizeUrl);
+});
+
+app.get('/api/auth/oauth/google/callback', async (req, res) => {
+  const nextPath = sanitizeNextPath(parseCookieValue(req, 'rg_oauth_next'));
+  const codeVerifier = parseCookieValue(req, 'rg_oauth_verifier');
+  res.append('Set-Cookie', 'rg_oauth_verifier=; Path=/api/auth/oauth/google; HttpOnly; SameSite=Lax; Max-Age=0');
+  res.append('Set-Cookie', 'rg_oauth_next=; Path=/api/auth/oauth/google; HttpOnly; SameSite=Lax; Max-Age=0');
+
+  const redirectWithError = (message) => {
+    const sep = nextPath.includes('?') ? '&' : '?';
+    return res.redirect(`${nextPath}${sep}rg_oauth_error=${encodeURIComponent(message)}`);
+  };
+
+  if (req.query.error || req.query.error_description) {
+    return redirectWithError(String(req.query.error_description || req.query.error));
+  }
+
+  const code = String(req.query.code || '').trim();
+  if (!code || !codeVerifier) {
+    return redirectWithError('Google sign-in session expired. Please try again.');
+  }
+
+  const supabaseUrl = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  const serviceRoleKey = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
+  if (!supabaseUrl || !serviceRoleKey) {
+    return redirectWithError('Google OAuth is not configured on the server.');
+  }
+
+  try {
+    const tokenRes = await fetch(`${supabaseUrl}/auth/v1/token?grant_type=pkce`, {
+      method: 'POST',
+      headers: {
+        apikey: serviceRoleKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({ auth_code: code, code_verifier: codeVerifier })
+    });
+    const tokenData = await tokenRes.json().catch(() => null);
+    const supaUser = tokenData?.user;
+    const email = String(supaUser?.email || '').trim().toLowerCase();
+    if (!tokenRes.ok || !email) {
+      return redirectWithError(tokenData?.error_description || tokenData?.msg || tokenData?.error || 'Could not verify Google account.');
+    }
+
+    const name = String(
+      supaUser?.user_metadata?.full_name ||
+      supaUser?.user_metadata?.name ||
+      email.split('@')[0]
+    ).trim();
+
+    const result = await authStore.loginWithOAuth({ provider: 'google', email, name });
+    if (!result.ok) {
+      return redirectWithError(result.error || 'Could not complete Google sign-in.');
+    }
+    setSessionCookie(res, result.token);
+    const sep = nextPath.includes('?') ? '&' : '?';
+    return res.redirect(`${nextPath}${sep}rg_oauth=success`);
+  } catch (err) {
+    console.error('[OAuth Google Callback]', err);
+    return redirectWithError('Network error while completing Google sign-in.');
+  }
 });
 
 app.post('/api/auth/oauth', async (req, res) => {

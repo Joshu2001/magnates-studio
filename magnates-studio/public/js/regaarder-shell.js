@@ -3955,30 +3955,13 @@
      inp.type = show ? 'text' : 'password';
      e.currentTarget.textContent = show ? 'Hide' : 'Show';
    });
-   authModal.querySelector('[data-auth-provider]').addEventListener('click', async () => {
+   authModal.querySelector('[data-auth-provider]').addEventListener('click', () => {
      const msg = authModal.querySelector('[data-auth-msg]');
      msg.classList.remove('is-ok');
-     msg.textContent = 'Signing in with Google…';
-     try {
-       const res = await fetch('/api/auth/oauth', {
-         method: 'POST',
-         credentials: 'same-origin',
-         headers: { 'Content-Type': 'application/json' },
-         body: JSON.stringify({ provider: 'Google', email: 'creator@regaarder.studio', name: 'Creator Studio' })
-       });
-       const data = await res.json();
-       if (!res.ok || !data.success) {
-         msg.textContent = data.error || 'Could not sign in with Google.';
-         return;
-       }
-       msg.classList.add('is-ok');
-       msg.textContent = 'Signed in and project synced.';
-       await window.RegaarderEntitlements?.completeAuth(data.user, data.entitlements);
-       syncAuthUI();
-       setTimeout(closeModal, 350);
-     } catch (err) {
-       msg.textContent = 'Network error while signing in.';
-     }
+     msg.textContent = 'Redirecting to Google…';
+     const next = `${window.location.pathname || '/'}${window.location.search || ''}`;
+     const target = `/api/auth/oauth/google?next=${encodeURIComponent(next)}`;
+     window.location.assign(window.rgUrl ? window.rgUrl(target) : target);
    });
    authModal.querySelector('[data-auth-form]').addEventListener('submit', async (e) => {
      e.preventDefault();
@@ -4145,13 +4128,34 @@
    homeSection.appendChild(footer);
  }
 
- // Support deep-links from /pricing or /privacy
+ // Support deep-links from /pricing, /privacy, or Google OAuth callbacks
  try {
    const qp = new URLSearchParams(window.location.search || '');
    if (qp.get('rg_open_auth') === 'signup') {
      setTimeout(() => window.openRegaarderAuthModal('signup'), 150);
    } else if (qp.get('rg_open_account') === '1') {
      setTimeout(() => openRegaarderAccountModal(), 250);
+   } else if (qp.get('rg_oauth') === 'success') {
+     qp.delete('rg_oauth');
+     const cleanUrl = `${window.location.pathname}${qp.toString() ? '?' + qp.toString() : ''}${window.location.hash || ''}`;
+     window.history.replaceState({}, '', cleanUrl);
+     Promise.resolve(window.RegaarderEntitlements?.refresh?.()).then(async () => {
+       await window.RegaarderEntitlements?.syncLocalProjectToCloud?.();
+       syncAuthUI();
+     });
+   } else if (qp.get('rg_oauth_error')) {
+     const oauthErr = qp.get('rg_oauth_error');
+     qp.delete('rg_oauth_error');
+     const cleanUrl = `${window.location.pathname}${qp.toString() ? '?' + qp.toString() : ''}${window.location.hash || ''}`;
+     window.history.replaceState({}, '', cleanUrl);
+     setTimeout(() => {
+       window.openRegaarderAuthModal('login');
+       const msgEl = document.querySelector('#rm-auth-modal [data-auth-msg]');
+       if (msgEl) {
+         msgEl.classList.remove('is-ok');
+         msgEl.textContent = oauthErr;
+       }
+     }, 150);
    }
  } catch (_) {}
 
