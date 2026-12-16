@@ -27768,7 +27768,7 @@ const EFFECT_TEMPLATES_DATA = [
     previewDuration: 8,
     description: 'Descend from an alpine mountain through a village, passing trees to reveal the people below.',
     tags: ['2.5D', 'Mountain', 'Scale', 'Documentary'],
-    defaultImage: '/assets/alpine-scale/mountain.png'
+    defaultImage: '/assets/alpine-scale/landscape.png'
   },
   {
     id: 'window-flythrough',

@@ -572,11 +572,13 @@
 
   const fields = {
     'alpine-scale-story': [
-      photo('mountainAsset','Mountain'),
+      photo('mountainAsset','Mountain landscape'),
       photo('houseAsset','House'),
-      photo('meadowAsset','Grass and hillside'),
+      photo('meadowAsset','Additional foreground grass'),
       photo('treeAsset','Trees'),
-      photo('personAsset','People'),
+      photo('personAsset','First person'),
+      photo('personTwoAsset','Second person'),
+      photo('personThreeAsset','Third person'),
       range('alpineSpeed','Camera speed',.5,2,1,.05),
       range('alpineCameraStart','Camera start height',0,.8,.40,.01),
       range('alpineCameraEnd','Camera end height',.4,1.5,.78,.01),
@@ -5083,15 +5085,15 @@
 
     // Objects keep fixed world coordinates. The camera moves through the scene.
     const items = [
-      {id:'mountain',name:'Mountain',url:c.mountainAsset || root+'mountain.png',x:.40,y:.43,width:1.26,height:.94,z:0,depth:.16},
-      {id:'meadow',name:'Grass hillside',url:c.meadowAsset || root+'meadow.png',x:.96,y:.90,width:2.80,height:2.80,z:10,depth:.35},
-      {id:'house',name:'House',url:c.houseAsset || root+'house.png',x:1.03,y:.78,width:.40,height:.40,z:20,depth:.45},
-      {id:'tree-left',name:'Left tree',url:c.treeAsset || root+'tree.png',x:.55,y:.92,width:.24,height:.48,z:40,depth:.86},
-      {id:'tree-right',name:'Right tree',url:c.treeAsset || root+'tree.png',x:1.46,y:.94,width:.24,height:.48,z:42,depth:.94},
+      {id:'mountain',name:'Mountain and valley',url:c.mountainAsset || root+'landscape.png',x:.92,y:1.02,width:2.65,height:2.65,z:0,depth:.05},
+      {id:'meadow',name:'Foreground grass',url:c.meadowAsset || root+'meadow.png',x:.96,y:.89,width:2.30,height:2.30,z:30,depth:.35},
+      {id:'house',name:'House',url:c.houseAsset || root+'chalet.png',x:1.03,y:.77,width:.28,height:.28,z:20,depth:.45},
+      {id:'tree-left',name:'Left tree',url:c.treeAsset || root+'fir.png',x:.55,y:.92,width:.24,height:.48,z:40,depth:.86},
+      {id:'tree-right',name:'Right tree',url:c.treeAsset || root+'fir.png',x:1.46,y:.94,width:.24,height:.48,z:42,depth:.94},
       {id:'person',name:'First person',url:c.personAsset || root+'person.png',x:.88,y:1.02,width:.10,height:.23,z:60,depth:.68},
-      {id:'person-left',name:'Person left',url:c.personAsset || root+'person.png',x:1.05,y:1.04,width:.08,height:.20,z:62,depth:.70},
-      {id:'person-right',name:'Person right',url:c.personAsset || root+'person.png',x:1.22,y:1.02,width:.09,height:.21,z:64,depth:.72},
-      {id:'person-front',name:'Foreground person',url:c.personAsset || root+'person.png',x:1.36,y:1.06,width:.08,height:.20,z:66,depth:.74}
+      {id:'person-left',name:'Person left',url:c.personTwoAsset || root+'person-woman.png',x:1.05,y:1.04,width:.08,height:.20,z:62,depth:.70},
+      {id:'person-right',name:'Person right',url:c.personThreeAsset || root+'person-older.png',x:1.22,y:1.02,width:.09,height:.21,z:64,depth:.72},
+      {id:'person-front',name:'Foreground person',url:c.personTwoAsset || root+'person-woman.png',x:1.36,y:1.06,width:.08,height:.20,z:66,depth:.74}
     ];
     const progress = smooth(time * (c.alpineSpeed ?? 1));
     // A horizontal tracking shot follows the slope, with gentle rises and dips.
@@ -5132,6 +5134,15 @@
       ctx.save();
       ctx.translate(x,y);
       ctx.rotate((edit.rotation || 0)*Math.PI/180);
+      if (item.id === 'house' || item.id.startsWith('tree') || personIndex >= 0) {
+        ctx.save();
+        ctx.fillStyle = 'rgba(13, 22, 17, .28)';
+        ctx.filter = 'blur(' + Math.max(2, h*.006) + 'px)';
+        ctx.beginPath();
+        ctx.ellipse(0, height*.46, width*.38, Math.max(2, height*.035), 0, 0, Math.PI*2);
+        ctx.fill();
+        ctx.restore();
+      }
       ctx.drawImage(asset,-width/2,-height/2,width,height);
       ctx.restore();
     }
