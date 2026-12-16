@@ -2240,7 +2240,7 @@
       paint(nextLayer);
       ctx.restore();
     }
-    const layers = [opening,nextLayer,cutoutLayer];
+    const layers = [opening,nextLayer,cutoutLayer, ...(c.handoffExtraLayers || []).map(item => ({...item, scale: item.scale || 1, contain:true, visible:true}))].filter(layer => !(c.handoffRemovedLayers || []).includes(layer.id));
     const depth = layer => c.impactLayers?.[layer.id]?.z ?? layer.z;
     layers.sort((a,b)=>depth(a)-depth(b));
     for (const layer of layers) {

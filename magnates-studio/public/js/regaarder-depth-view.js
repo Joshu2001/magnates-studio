@@ -48,8 +48,8 @@
           <label>Z <input name="z" type="number" step="any" required></label>
         </div>
         <div class="rg-depth-order" aria-label="Z-depth presets">
-          <button type="button" data-order="back" title="Move selected layer behind all other layers">Send to back</button>
-          <button type="button" data-order="front" title="Move selected layer in front of all other layers">Bring to front</button>
+          <button type="button" data-order="back" title="Move selected layer behind all other layers"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20"/><rect x="20" y="6" width="28" height="20"/><rect x="32" y="2" width="26" height="20"/></svg>Send to back</button>
+          <button type="button" data-order="front" title="Move selected layer in front of all other layers"><svg viewBox="0 0 64 40" aria-hidden="true"><rect x="32" y="2" width="26" height="20"/><rect x="20" y="6" width="28" height="20"/><rect x="6" y="10" width="28" height="20"/></svg>Bring to front</button>
         </div>
         <button type="button" data-stack>Match Z of…</button>
         <select data-stack-target aria-label="Layer to match depth with" hidden></select>
@@ -235,7 +235,7 @@
   sections.layers.append(layerBar);
   const layerActions = document.createElement('div');
   layerActions.className = 'rg-depth-layer-actions';
-  layerActions.innerHTML = '<button type="button" disabled title="Adding layers is not available for this template">+ Add layer</button><button type="button" disabled title="Use the asset controls in Content to replace this layer">Replace layer</button>';
+  layerActions.innerHTML = '<button type="button" data-add>+ Add layer</button><button type="button" data-replace>Replace layer</button>';
   sections.layers.append(layerActions);
   sections.depth.append(toolbar.querySelector('.rg-depth-spread'), toolbar.querySelector('.rg-depth-views'), inspector.querySelector('.rg-depth-options'));
   sections.camera.append(controls.orbit.closest('label'), controls.pitch.closest('label'), inspector.querySelector('[data-reset]'));
@@ -247,6 +247,28 @@
     for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.section === name));
   }
   showTab('depth');
+  for (const select of [tool, layerSelect]) {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'rg-depth-custom-select';
+    const trigger = document.createElement('button');
+    trigger.type = 'button'; trigger.setAttribute('aria-expanded', 'false');
+    const list = document.createElement('div'); list.className = 'rg-depth-select-options'; list.hidden = true;
+    select.after(wrapper); wrapper.append(trigger, list); select.classList.add('rg-depth-native-select');
+    function renderOptions() {
+      trigger.textContent = select.selectedOptions[0]?.textContent || 'Choose';
+      list.replaceChildren(...Array.from(select.options, option => {
+        const item = document.createElement('button'); item.type = 'button'; item.textContent = option.textContent;
+        item.setAttribute('aria-pressed', String(option.value === select.value));
+        item.onclick = () => { select.value = option.value; select.dispatchEvent(new Event('change', {bubbles:true})); list.hidden = true; trigger.setAttribute('aria-expanded','false'); renderOptions(); };
+        return item;
+      }));
+    }
+    trigger.onclick = () => { renderOptions(); list.hidden = !list.hidden; trigger.setAttribute('aria-expanded', String(!list.hidden)); };
+    select.addEventListener('change', renderOptions);
+    new MutationObserver(renderOptions).observe(select, {childList:true, subtree:true});
+    document.addEventListener('pointerdown', event => { if (!wrapper.contains(event.target)) { list.hidden = true; trigger.setAttribute('aria-expanded','false'); } });
+    renderOptions();
+  }
   document.body.append(inspector);
   let scene, owner, selected, drag, swapSource;
   let scale = 1;
@@ -486,6 +508,7 @@
       row.querySelector('small').textContent = 'Z ' + Number(item.z.toFixed(2));
     }
     layerSelect.value = id;
+    layerSelect.nextElementSibling?.querySelector('button')?.replaceChildren(document.createTextNode(layerSelect.selectedOptions[0]?.textContent || 'Choose'));
     for (const axis of ['x', 'y', 'z']) form.elements[axis].value = Number(layer[axis].toFixed(3));
     form.querySelector('[data-stack]').disabled = scene.layers.length < 2;
     stack.replaceChildren(new Option('Choose layer', ''), ...scene.layers.filter(item => item.id !== id).map(item => new Option(item.name, item.id)));
@@ -509,6 +532,46 @@
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
 
+  async function askImage() {
+    const url = window.prompt('Paste an image URL, or leave empty to choose a file:');
+    if (url === null) return null;
+    if (url.trim()) return url.trim();
+    return new Promise(resolve => {
+      const input = document.createElement('input');
+      input.type = 'file'; input.accept = 'image/*';
+      input.oncancel = () => resolve(null);
+      input.onchange = () => {
+        if (!input.files.length) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = () => resolve(null);
+        reader.readAsDataURL(input.files[0]);
+      };
+      input.click();
+    });
+  }
+  function refreshLayers() {
+    close(); button.click(); showTab('layers');
+  }
+  layerActions.querySelector('[data-add]').addEventListener('click', async () => {
+    if (owner !== 'background-handoff') return;
+    const url = await askImage();
+    if (!url || owner !== 'background-handoff') return;
+    const draft = window.tplGetContextualData(owner)?.motionEffect || {};
+    const extra = [...(draft.handoffExtraLayers || []), {id:'extra-' + Date.now(), name:'Image layer', url, z:60}];
+    readScene()?.updateLayers({handoffExtraLayers:extra});
+    refreshLayers();
+  });
+  layerActions.querySelector('[data-replace]').addEventListener('click', async () => {
+    if (owner !== 'background-handoff' || !selected) return;
+    const id = selected, url = await askImage();
+    if (!url || owner !== 'background-handoff') return;
+    const draft = window.tplGetContextualData(owner)?.motionEffect || {};
+    const key = {opening:'firstBackground', revealed:'nextBackground', foreground:'handoffSubject'}[id];
+    const patch = key ? {[key]:url} : {handoffExtraLayers:(draft.handoffExtraLayers || []).map(layer => layer.id === id ? {...layer, url} : layer)};
+    readScene()?.updateLayers(patch);
+    refreshLayers();
+  });
   button.addEventListener('click', () => {
     menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false');
     if (!panel.hidden) return close();
@@ -519,6 +582,7 @@
       hiddenLayers.clear();
     }
     owner = scene.key;
+    layerActions.querySelectorAll('button').forEach(action => { action.disabled = owner !== 'background-handoff'; });
     layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
     layerBar.replaceChildren(...scene.layers.map(layer => {
       const chip = document.createElement('button');
@@ -551,6 +615,19 @@
       });
       updateVisibility();
       row.append(chip, visibility);
+      if (owner === 'background-handoff') {
+        const remove = document.createElement('button');
+        remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Remove ' + layer.name);
+        remove.addEventListener('click', () => {
+          if (scene.layers.length <= 1) return;
+          const draft = window.tplGetContextualData(owner)?.motionEffect || {};
+          const extra = draft.handoffExtraLayers || [];
+          const patch = layer.id.startsWith('extra-') ? {handoffExtraLayers:extra.filter(item => item.id !== layer.id)} : {handoffRemovedLayers:[...new Set([...(draft.handoffRemovedLayers || []),layer.id])]};
+          readScene()?.updateLayers(patch);
+          refreshLayers();
+        });
+        row.append(remove);
+      }
       chip.addEventListener('click', () => tool.value === 'swap' ? swapLayer(layer.id) : select(layer.id));
       return row;
     }));

@@ -978,6 +978,11 @@
       width:layer.width/canvas.width*100, height:layer.height/canvas.height*100}));
     return {
       key:id, yDown:true, unit:canvas.width/2, layers, resize:true,
+      updateLayers(patch) {
+        const draft = window.tplGetContextualData(id)?.motionEffect || {};
+        window.tplSetContextualData(id, {motionEffect:{...draft, ...patch}});
+        step(root.parentElement,id,Number(root.dataset.time));
+      },
       swapDepth(first, second) {
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         const impactLayers = {...draft.impactLayers,

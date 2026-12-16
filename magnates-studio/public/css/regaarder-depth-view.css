@@ -455,3 +455,16 @@
 .rg-depth-inspector .rg-depth-views button[aria-pressed="true"] { border-color: #a882d0; background: #2b2336; }
 .rg-depth-layer-actions { display: flex; gap: 8px; padding-top: 14px; }
 .rg-depth-layer-actions button { flex: 1; min-height: 34px; }
+
+.rg-depth-order { display: flex; gap: 8px; margin-top: 16px; }
+.rg-depth-order button { flex: 1; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.rg-depth-order svg { width: 44px; height: 30px; fill: #262233; stroke: #b69ace; stroke-width: 1.4; }
+.rg-depth-native-select { position: absolute; width: 1px !important; height: 1px; opacity: 0; pointer-events: none; }
+.rg-depth-custom-select { position: relative; margin-top: 4px; }
+.rg-depth-custom-select > button { width: 100%; min-height: 38px; text-align: left; padding: 8px 30px 8px 10px; background: #1c1b23; }
+.rg-depth-custom-select > button::after { content: '⌄'; position: absolute; right: 12px; color: #aea8ba; }
+.rg-depth-select-options { position: absolute; z-index: 5; inset: calc(100% + 4px) 0 auto; padding: 4px; border: 1px solid #40394a; border-radius: 6px; background: #211f29; box-shadow: 0 8px 18px #0009; }
+.rg-depth-select-options[hidden] { display:none; }
+.rg-depth-select-options button { display: block; width: 100%; border: 0; text-align: left; }
+.rg-depth-select-options button:hover, .rg-depth-select-options button[aria-pressed="true"] { background: #352a43; }
+.rg-depth-layer { grid-template-columns: minmax(0,1fr) auto auto; }
