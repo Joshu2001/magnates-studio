@@ -6,10 +6,10 @@
   const stage = document.getElementById('tpl-modal-preview-stage-container');
   const resetScene = document.createElement('button');
   resetScene.type = 'button';
-  resetScene.className = 'rg-stage-zoom-val';
+  resetScene.className = 'rg-depth-reset-scene';
   resetScene.textContent = 'Reset depth';
   resetScene.hidden = true;
-  button?.after(resetScene);
+  stage?.append(resetScene);
   const modal = document.getElementById('modal-top-template-customizer');
   if (!button || !stage || !modal) return;
 
@@ -575,7 +575,8 @@
   function sync() {
     const current = readScene();
     button.hidden = !current || (!current.layers.length && !current.reset);
-    resetScene.hidden = !current?.hasEdits || !current.reset;
+    resetScene.hidden = !current?.hasEdits || !current.reset || !!window.topCustomizerState?.is3DMode;
+    if (!window.topCustomizerState?.is3DMode && !panel.hidden) close();
     form.hidden = !current?.layers.length;
     menu.hidden = button.hidden;
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
@@ -658,7 +659,7 @@
     menuList.hidden = true; menuButton.setAttribute('aria-expanded', 'false');
     if (!panel.hidden) return close();
     scene = readScene();
-    if (!scene || (!scene.layers.length && !scene.reset)) return;
+    if (!window.topCustomizerState?.is3DMode || !scene || (!scene.layers.length && !scene.reset)) return;
     if (owner !== scene.key) {
       selected = null;
       hiddenLayers.clear();
@@ -915,6 +916,9 @@
   });
   new ResizeObserver(() => { if (!panel.hidden) draw(); }).observe(diagram);
   new MutationObserver(sync).observe(modal, {attributes: true, attributeFilter: ['class', 'style', 'hidden']});
+  document.querySelectorAll('[id$=mode-video], #btn-toggle-3d-interactive-mode').forEach(control => {
+    control.addEventListener('click', () => queueMicrotask(sync));
+  });
   const editToggle = document.getElementById('btn-toggle-3d-interactive-mode');
   if (editToggle) new MutationObserver(sync).observe(editToggle, {attributeFilter: ['aria-pressed']});
   const workspace = button.closest('.rg-studio-body');
