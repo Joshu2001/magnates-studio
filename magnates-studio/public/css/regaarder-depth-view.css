@@ -393,3 +393,16 @@
 .rg-recordings-menu[open] .rg-tools-chevron { transform: rotate(180deg); }
 
 .rg-depth-inspector [hidden] { display: none !important; }
+
+/* Place the inspector above the editor modal and keep its sections visible. */
+.rg-depth-inspector { z-index: 2147483646; }
+.rg-depth-tabs { display: flex; gap: 2px; margin-bottom: 12px; border-bottom: 1px solid #37333f; }
+.rg-depth-tabs button { flex: 1; padding: 8px 3px; border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: transparent; color: #bdb5c7; }
+.rg-depth-tabs button[aria-pressed="true"] { border-bottom-color: #b58cdb; color: #eee4f7; }
+.rg-depth-inspector .rg-depth-layer-bar { display: grid; gap: 7px; max-height: none; }
+.rg-depth-inspector .rg-depth-layer { border: 1px solid #40394a; border-radius: 7px; background: #201f28; }
+.rg-depth-inspector .rg-depth-layer button { border: 0; background: transparent; }
+.rg-depth-inspector .rg-depth-layer:has([data-layer][aria-pressed="true"]) { border-color: #9d78c8; }
+.rg-depth-inspector .rg-depth-spread { display: flex; align-items: center; gap: 6px; }
+.rg-depth-inspector .rg-depth-spread input { flex: 1; min-width: 0; }
+.rg-depth-inspector .rg-depth-views, .rg-depth-inspector .rg-depth-tools { display: flex; gap: 5px; margin: 10px 0; }

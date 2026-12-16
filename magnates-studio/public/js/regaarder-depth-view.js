@@ -91,6 +91,7 @@
       if (panel.hidden && !button.hidden) button.click();
       if (panel.hidden) return;
       setInspector(true);
+      showTab(destination === 'replace' ? 'layers' : destination);
       const target = destination === 'layers' ? layerBar : destination === 'camera' ? controls.orbit : destination === 'transform' ? form : null;
       if (destination === 'replace') {
         const current = scene.layers.find(layer => layer.id === selected);
@@ -173,6 +174,34 @@
   const help = panel.querySelector('.rg-depth-help');
   const helpButton = panel.querySelector('.rg-depth-help-button');
   const helpText = panel.querySelector('.rg-depth-help-text');
+  const tabs = document.createElement('nav');
+  tabs.className = 'rg-depth-tabs';
+  tabs.setAttribute('aria-label', '3D inspector sections');
+  const sections = {};
+  for (const name of ['layers', 'depth', 'camera', 'transform']) {
+    const tab = document.createElement('button');
+    tab.type = 'button';
+    tab.textContent = name[0].toUpperCase() + name.slice(1);
+    tab.dataset.section = name;
+    tab.addEventListener('click', () => showTab(name));
+    tabs.append(tab);
+    const section = document.createElement('div');
+    section.dataset.sectionContent = name;
+    sections[name] = section;
+  }
+  inspector.querySelector('header').after(tabs);
+  inspector.append(...Object.values(sections));
+  sections.layers.append(layerBar);
+  sections.depth.append(toolbar.querySelector('.rg-depth-spread'), toolbar.querySelector('.rg-depth-views'), inspector.querySelector('.rg-depth-options'));
+  sections.camera.append(controls.orbit.closest('label'), controls.pitch.closest('label'), inspector.querySelector('[data-reset]'));
+  sections.transform.append(toolbar.querySelector('.rg-depth-tools'), help, tool.closest('label'), status, form);
+  toolbar.remove();
+  function showTab(name) {
+    if (!sections[name]) name = 'depth';
+    for (const [key, section] of Object.entries(sections)) section.hidden = key !== name;
+    for (const tab of tabs.children) tab.setAttribute('aria-pressed', String(tab.dataset.section === name));
+  }
+  showTab('depth');
   document.body.append(inspector);
   const helpByMode = {
     edit: 'Drag a layer to move it. Drag its corner to resize when available. Open Depth settings and choose Apply position to save the change. Drag empty space to orbit.',
@@ -504,6 +533,7 @@
     button.setAttribute('aria-pressed', 'true');
     select(scene.layers.find(layer => layer.id === selected)?.id || scene.layers[0].id);
     setInspector(true);
+    showTab('depth');
   });
   inspector.querySelector('[data-close]').addEventListener('click', event => {
     event.stopPropagation();
