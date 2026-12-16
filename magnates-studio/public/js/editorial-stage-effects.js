@@ -582,7 +582,10 @@
       range('alpineCameraEnd','Camera end height',.7,1.8,1.22,.01),
       range('alpineZoomStart','Starting zoom',.6,2,1.05,.01),
       range('alpineZoomEnd','Ending zoom',1,3,1.25,.01),
-      range('alpineDrift','Sideways camera movement',0,.6,.22,.01)
+      range('alpineDrift','Sideways camera movement',0,.6,.12,.01),
+      range('alpineDepth','Parallax depth',0,2,1,.05),
+      range('alpinePeopleStart','People enter',.25,.8,.48,.01),
+      range('alpinePeopleScale','Nearby people size',1,4,2.6,.1)
     ],
     'sky-drop-report': skyDropFields,
     'freak-show-circus-25d': [...freakShowFields, ...archive.fields],
@@ -5093,22 +5096,29 @@
     const progress = smooth(time * (c.alpineSpeed ?? 1));
     const cameraY = (c.alpineCameraStart ?? .30) + ((c.alpineCameraEnd ?? 1.22)-(c.alpineCameraStart ?? .30))*progress;
     const zoom = (c.alpineZoomStart ?? 1.05) + ((c.alpineZoomEnd ?? 1.25)-(c.alpineZoomStart ?? 1.05))*progress;
-    const cameraX = .5 + progress*(c.alpineDrift ?? .22);
+    const cameraX = .5 + progress*(c.alpineDrift ?? .12);
     items.sort((a,b) => (c.impactLayers?.[a.id]?.z ?? a.z) - (c.impactLayers?.[b.id]?.z ?? b.z));
     for (const item of items) {
       const edit = c.impactLayers?.[item.id] || {};
       const asset = loadImage(item.url);
       if (!asset?.naturalWidth || !asset.naturalHeight) continue;
       const gain = edit.parallaxGain ?? 1;
-      const perspective = 1 + progress*item.depth*.30*gain;
+      const depth = c.alpineDepth ?? 1;
+      const perspective = 1 + progress*item.depth*.52*gain*depth;
       const worldScale = zoom*perspective;
-      const targetWidth = w*item.width*(edit.scale || 1)*worldScale;
-      const targetHeight = h*item.height*(edit.scale || 1)*worldScale;
+      const personIndex = ['person','person-left','person-right','person-front'].indexOf(item.id);
+      const entrance = (c.alpinePeopleStart ?? .48) + Math.max(0,personIndex)*.055;
+      const recede = personIndex < 0 ? 1 : smooth((time-entrance)/Math.max(.16,.96-entrance));
+      const nearScale = personIndex < 0 ? 1 : 1 + (1-recede)*((c.alpinePeopleScale ?? 2.6)-1);
+      const targetWidth = w*item.width*(edit.scale || 1)*worldScale*nearScale;
+      const targetHeight = h*item.height*(edit.scale || 1)*worldScale*nearScale;
       const fit = Math.min(targetWidth/asset.naturalWidth,targetHeight/asset.naturalHeight);
       const width = asset.naturalWidth*fit;
       const height = asset.naturalHeight*fit;
-      const x = w*(.5+(item.x+(edit.x || 0)-cameraX)*worldScale);
-      const y = h*(.5+(item.y+(edit.y || 0)-cameraY)*worldScale);
+      const edge = personIndex % 2 === 0 ? -1 : 1;
+      const nearOffset = personIndex < 0 ? 0 : edge*(1-recede)*.72;
+      const x = w*(.5+(item.x+(edit.x || 0)-cameraX)*worldScale+nearOffset);
+      const y = h*(.5+(item.y+(edit.y || 0)-cameraY)*worldScale+(personIndex < 0 ? 0 : (1-recede)*.34));
       c.captureImpactLayer?.({
         id:item.id,name:item.name,image:asset,x,y,z:edit.z ?? item.z,worldScale,
         width,height,rotation:edit.rotation || 0,
