@@ -631,7 +631,7 @@
       return [{
         id, name, x: bounds.x + bounds.w / 2 - 480, y: bounds.y + bounds.h / 2 - 270,
         z: config.zDepth ?? ((config.depth ?? 1) - 1)*400,
-        image: image instanceof HTMLImageElement || image instanceof HTMLCanvasElement ? image : null,
+        image: image instanceof HTMLImageElement || image instanceof HTMLCanvasElement || image instanceof HTMLVideoElement ? image : null,
         width: Math.min(44, bounds.w / 24), height: Math.min(75, bounds.h / 7.2)
       }];
     });

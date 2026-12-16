@@ -326,7 +326,7 @@
     const layers = parallaxElements(root).flatMap(({ id, element, meta }) => {
       if (getComputedStyle(element).display === 'none') return [];
       const extra = data.extraLayers?.find(layer => 'extra:' + layer.id === id);
-      let image = element instanceof HTMLImageElement ? element : element.querySelector('img');
+      let image = element instanceof HTMLImageElement ? element : element.querySelector('img, video');
       if (id === 'background') {
         const url = element.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/)?.[1];
         if (url) { image = new Image(); image.src = url; }
@@ -450,6 +450,23 @@
         image.getContext('2d').drawImage(layer.image, 0, 0);
         plane.append(image);
       }
+      if (asset instanceof HTMLVideoElement && !plane.querySelector('canvas')) {
+        const preview = document.createElement('canvas');
+        plane.append(preview);
+        const frame = () => {
+          if (!preview.isConnected) return;
+          if (!panel.hidden && asset.readyState >= 2 && asset.videoWidth && asset.videoHeight) {
+            const ratio = Math.min(1, 640 / Math.max(asset.videoWidth, asset.videoHeight));
+            const width = Math.max(1, Math.round(asset.videoWidth * ratio));
+            const height = Math.max(1, Math.round(asset.videoHeight * ratio));
+            if (preview.width !== width) preview.width = width;
+            if (preview.height !== height) preview.height = height;
+            preview.getContext('2d').drawImage(asset, 0, 0, width, height);
+          }
+          asset.requestVideoFrameCallback?.(frame);
+        };
+        queueMicrotask(frame);
+      }
       const label = plane.querySelector('.rg-depth-label') || document.createElement('span');
       label.className = 'rg-depth-label';
       label.textContent = [controls.names.checked ? layer.name : '', controls.depth.checked ? 'Z ' + Number(layer.z.toFixed(2)) : ''].filter(Boolean).join(' · ');
@@ -532,13 +549,20 @@
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
 
-  async function askImage() {
-    const url = window.prompt('Paste an image URL, or leave empty to choose a file:');
+  const isVideo = url => /^data:video\//i.test(url) || /\.(mp4|webm|mov)(?:[?#]|$)/i.test(url);
+  async function askImage(allowVideo = true) {
+    const url = window.prompt('Paste a media URL, or leave empty to choose a file:');
     if (url === null) return null;
-    if (url.trim()) return url.trim();
+    if (url.trim()) {
+      try {
+        const parsed = new URL(url.trim(), location.href);
+        if (!['http:', 'https:'].includes(parsed.protocol) || (!allowVideo && isVideo(parsed.href))) return null;
+        return parsed.href;
+      } catch (_) { return null; }
+    }
     return new Promise(resolve => {
       const input = document.createElement('input');
-      input.type = 'file'; input.accept = 'image/*';
+      input.type = 'file'; input.accept = allowVideo ? 'image/*,video/mp4,video/webm' : 'image/*';
       input.oncancel = () => resolve(null);
       input.onchange = () => {
         if (!input.files.length) return resolve(null);
@@ -554,18 +578,35 @@
     close(); button.click(); showTab('layers');
   }
   layerActions.querySelector('[data-add]').addEventListener('click', async () => {
-    if (owner !== 'background-handoff') return;
+    if (!['background-handoff', 'parallax'].includes(owner)) return;
+    const targetOwner = owner;
     const url = await askImage();
-    if (!url || owner !== 'background-handoff') return;
+    if (!url || owner !== targetOwner) return;
+    if (owner === 'parallax') {
+      const data = window.tplGetContextualData('parallax') || {};
+      window.tplSetContextualData('parallax', {extraLayers:[...(data.extraLayers || []), {id:'depth-' + Date.now(), name:'Media layer', src:url, zIndex:4, scale:1, x:0, y:0}]});
+      refreshLayers();
+      return;
+    }
     const draft = window.tplGetContextualData(owner)?.motionEffect || {};
-    const extra = [...(draft.handoffExtraLayers || []), {id:'extra-' + Date.now(), name:'Image layer', url, z:60}];
+    const extra = [...(draft.handoffExtraLayers || []), {id:'extra-' + Date.now(), name:isVideo(url) ? 'Video layer' : 'Image layer', url, z:Math.max(...scene.layers.map(layer => layer.z)) + 20}];
     readScene()?.updateLayers({handoffExtraLayers:extra});
     refreshLayers();
   });
   layerActions.querySelector('[data-replace]').addEventListener('click', async () => {
-    if (owner !== 'background-handoff' || !selected) return;
-    const id = selected, url = await askImage();
-    if (!url || owner !== 'background-handoff') return;
+    if (!selected || (owner !== 'background-handoff' && owner !== 'parallax')) return;
+    const targetOwner = owner, id = selected;
+    const url = await askImage(owner !== 'parallax' || id.startsWith('extra:'));
+    if (!url || owner !== targetOwner) return;
+    if (owner === 'parallax') {
+      const data = window.tplGetContextualData('parallax') || {};
+      const fields = {background:'mountainsImg', mountain:'ridgeImg', subject:'figureImg', ledge:'ledgeImg'};
+      const field = fields[id];
+      if (field) window.tplSetContextualData('parallax', {[field]:url});
+      else if (id.startsWith('extra:')) window.tplSetContextualData('parallax', {extraLayers:(data.extraLayers || []).map(layer => 'extra:' + layer.id === id ? {...layer, src:url} : layer)});
+      refreshLayers();
+      return;
+    }
     const draft = window.tplGetContextualData(owner)?.motionEffect || {};
     const key = {opening:'firstBackground', revealed:'nextBackground', foreground:'handoffSubject'}[id];
     const patch = key ? {[key]:url} : {handoffExtraLayers:(draft.handoffExtraLayers || []).map(layer => layer.id === id ? {...layer, url} : layer)};
@@ -582,7 +623,7 @@
       hiddenLayers.clear();
     }
     owner = scene.key;
-    layerActions.querySelectorAll('button').forEach(action => { action.disabled = owner !== 'background-handoff'; });
+    layerActions.querySelectorAll('button').forEach(action => { action.disabled = owner !== 'background-handoff' && owner !== 'parallax'; });
     layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
     layerBar.replaceChildren(...scene.layers.map(layer => {
       const chip = document.createElement('button');
@@ -615,11 +656,17 @@
       });
       updateVisibility();
       row.append(chip, visibility);
-      if (owner === 'background-handoff') {
+      if (owner === 'background-handoff' || (owner === 'parallax' && layer.id.startsWith('extra:'))) {
         const remove = document.createElement('button');
         remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', 'Remove ' + layer.name);
         remove.addEventListener('click', () => {
           if (scene.layers.length <= 1) return;
+          if (owner === 'parallax') {
+            const data = window.tplGetContextualData('parallax') || {};
+            window.tplSetContextualData('parallax', {extraLayers:(data.extraLayers || []).filter(item => 'extra:' + item.id !== layer.id)});
+            refreshLayers();
+            return;
+          }
           const draft = window.tplGetContextualData(owner)?.motionEffect || {};
           const extra = draft.handoffExtraLayers || [];
           const patch = layer.id.startsWith('extra-') ? {handoffExtraLayers:extra.filter(item => item.id !== layer.id)} : {handoffRemovedLayers:[...new Set([...(draft.handoffRemovedLayers || []),layer.id])]};

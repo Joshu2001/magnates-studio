@@ -163,7 +163,7 @@
       : id==='sky-drop-report' ? (window.EditorialStage.skyScenarios[draft.skyScenario] || {}) : {};
     return Object.assign(Object.fromEntries(fields[id].map(([key, , spec, , , initial]) =>
       [key, draft[key] ?? alternate[key] ?? (Array.isArray(spec) ? spec[0] : initial ?? spec)])),
-    { impactLayers:draft.impactLayers, flyLayers:draft.flyLayers, flyKeys:draft.flyKeys, viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
+    { impactLayers:draft.impactLayers, handoffExtraLayers:draft.handoffExtraLayers, handoffRemovedLayers:draft.handoffRemovedLayers, flyLayers:draft.flyLayers, flyKeys:draft.flyKeys, viewZoom:draft.viewZoom ?? 1, viewX:draft.viewX ?? 0, viewY:draft.viewY ?? 0,
       viewOriginX:draft.viewOriginX ?? .5, viewOriginY:draft.viewOriginY ?? .5 });
   }
   function sceneDuration(id, base = 2) {

@@ -33538,11 +33538,16 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const txtDisplay = (txtDirInit && txtDirInit !== 'off') ? 'flex' : 'none';
       const txtContent = (typeof topCustomizerState !== 'undefined' && topCustomizerState.mainText) ? topCustomizerState.mainText : 'DEPTH PARALLAX';
       const bgLayerHtml = (typeof window.tplRenderUniversalBgLayer === 'function') ? window.tplRenderUniversalBgLayer(pData) : '';
-      const extraHtml = (Array.isArray(pData.extraLayers) ? pData.extraLayers : []).filter(l => l && l.visible !== false).map(l => `
-        <div class="layer px-extra-layer" data-extra-id="${l.id}" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:${l.zIndex ?? 3};">
-          <img src="${l.src}" alt="" style="max-width:85%;max-height:85%;object-fit:contain;transform:translate(${l.x || 0}%, ${l.y || 0}%) scale(${l.scale || 1});display:block;" />
-        </div>
-      `).join('');
+      const extraHtml = (Array.isArray(pData.extraLayers) ? pData.extraLayers : []).filter(layer => layer && layer.visible !== false).map(layer => {
+        const url = String(layer.src || '');
+        const source = url.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+        const isVideo = /^data:video\//i.test(url) || /\.(mp4|webm|mov)(?:[?#]|$)/i.test(url);
+        const style = `max-width:85%;max-height:85%;object-fit:contain;transform:translate(${layer.x || 0}%, ${layer.y || 0}%) scale(${layer.scale || 1});display:block;`;
+        const media = isVideo
+          ? `<video src="${source}" muted playsinline loop autoplay style="${style}"></video>`
+          : `<img src="${source}" alt="" style="${style}" />`;
+        return `<div class="layer px-extra-layer" data-extra-id="${layer.id}" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:${layer.zIndex ?? 3};">${media}</div>`;
+      }).join('');
       const cloudSpeed = Math.max(0, Math.min(1, Number(pData.cloudSpeed ?? .22)));
       const cloudDuration = Math.max(15, Math.min(120, 15 / Math.max(.125, cloudSpeed)));
       const cloudUrl = isUsableAsset(pData.cloudImg) ? pData.cloudImg : '/parallax_cloud_wisps.png';

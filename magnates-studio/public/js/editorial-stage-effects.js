@@ -2178,6 +2178,28 @@
     ctx.drawImage(impactLayer,0,0);
   }
 
+  const handoffVideos = new Map();
+  function handoffMedia(url, time) {
+    if (!/^data:video\//i.test(url || '') && !/\.(mp4|webm|mov)(?:[?#]|$)/i.test(url || '')) return loadImage(url);
+    if (!handoffVideos.has(url)) {
+      const video = document.createElement('video');
+      video.muted = true; video.playsInline = true; video.preload = 'auto'; video.src = url;
+      const refresh = () => {
+        const stage = document.getElementById('tpl-modal-preview-stage');
+        const root = stage?.querySelector('.motion-template-effect');
+        if (root) window.MotionTemplateEffects?.step(stage, 'background-handoff', Number(root.dataset.time || 0));
+      };
+      video.addEventListener('loadeddata', refresh);
+      video.addEventListener('seeked', refresh);
+      handoffVideos.set(url, video);
+    }
+    const video = handoffVideos.get(url);
+    if (video.readyState >= 1 && Number.isFinite(video.duration) && video.duration > 0) {
+      const target = Math.max(0, time % video.duration);
+      if (Math.abs(video.currentTime - target) > .12 && !video.seeking) video.currentTime = target;
+    }
+    return video;
+  }
   function drawBackgroundHandoff(ctx,w,h,c,time) {
     const first=c.firstBackground || documentaryAssets+'photo-street.webp';
     const next=c.nextBackground || documentaryAssets+'photo-city.webp';
@@ -2198,7 +2220,13 @@
       ctx.save();
       ctx.translate(((layer.x || 0)+(edit.x || 0))*w,((layer.y || 0)+(edit.y || 0))*h);
       const scale = layer.scale*(edit.scale || 1);
-      image(ctx,layer.url,w,h,{contain:layer.contain,scale});
+      const asset = handoffMedia(layer.url, time);
+      const aw = asset instanceof HTMLVideoElement ? asset.videoWidth : asset?.naturalWidth;
+      const ah = asset instanceof HTMLVideoElement ? asset.videoHeight : asset?.naturalHeight;
+      if (aw && ah) {
+        const fit = (layer.contain ? Math.min : Math.max)(w/aw,h/ah)*scale;
+        ctx.drawImage(asset,(w-aw*fit)/2,(h-ah*fit)/2,aw*fit,ah*fit);
+      }
       ctx.restore();
     }
     nextLayer.hit = (x,y) => {
@@ -2246,15 +2274,15 @@
     for (const layer of layers) {
       const edit = c.impactLayers?.[layer.id] || {};
       if (c.captureImpactLayer) {
-        const asset = loadImage(layer.url);
-        const fit = asset?.naturalWidth
-          ? (layer.contain ? Math.min : Math.max)(w/asset.naturalWidth,h/asset.naturalHeight)*layer.scale*(edit.scale || 1)
-          : 0;
+        const asset = handoffMedia(layer.url, time);
+        const aw = asset instanceof HTMLVideoElement ? asset.videoWidth : asset?.naturalWidth;
+        const ah = asset instanceof HTMLVideoElement ? asset.videoHeight : asset?.naturalHeight;
+        const fit = aw && ah ? (layer.contain ? Math.min : Math.max)(w/aw,h/ah)*layer.scale*(edit.scale || 1) : 0;
         const slide = layer === nextLayer && c.revealStyle==='Slide' ? -sign*(1-reveal) : 0;
         c.captureImpactLayer({id:layer.id,name:layer.name,image:asset,z:depth(layer),visible:layer.visible && !!fit,hit:layer.hit,
           x:w*(.5+(layer.x || 0)+(edit.x || 0)+(vertical?0:slide)),
           y:h*(.5+(layer.y || 0)+(edit.y || 0)+(vertical?slide:0)),
-          width:fit ? asset.naturalWidth*fit : w,height:fit ? asset.naturalHeight*fit : h});
+          width:fit ? aw*fit : w,height:fit ? ah*fit : h});
       }
       if (layer === nextLayer) drawReveal();
       else {
