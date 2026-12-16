@@ -920,6 +920,10 @@
     const box = document.createElement('div');
     box.style.cssText = 'position:absolute;pointer-events:none;border:2px solid #c084fc;border-radius:3px;z-index:12;box-sizing:border-box';
     box.hidden = true;
+    const handle = document.createElement('span');
+    handle.style.cssText='position:absolute;width:12px;height:12px;background:#c084fc;border:1px solid #fff;border-radius:3px;cursor:nwse-resize;pointer-events:auto';
+    handle.title='Resize selected layer';
+    box.append(handle);
     root.append(box);
     root.impactSelection = box;
     let drag;
@@ -928,27 +932,29 @@
       window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers:layers}});
     }
     root.addEventListener('pointerdown', event => {
-      if (!window.topCustomizerState?.is3DMode || event.target !== canvas || event.button !== 0) return;
+      if (!window.topCustomizerState?.is3DMode || (event.target !== canvas && event.target !== handle) || event.button !== 0) return;
       const rect = canvas.getBoundingClientRect();
       const x = (event.clientX-rect.left)/rect.width*canvas.width;
       const y = (event.clientY-rect.top)/rect.height*canvas.height;
-      const hit = [...root.impactFrame].reverse().find(layer =>
-        layer.visible && Math.abs(x-layer.x) <= layer.width/2 && Math.abs(y-layer.y) <= layer.height/2);
+      const hit = event.target === handle ? root.impactFrame.find(layer=>layer.id===root.impactSelected) : [...root.impactFrame].reverse().find(layer =>
+        layer.visible && (!layer.hit || layer.hit(x,y)) && Math.abs(x-layer.x) <= layer.width/2 && Math.abs(y-layer.y) <= layer.height/2);
       root.impactSelected = hit?.id;
       step(host,id,Number(root.dataset.time));
       if (!hit) return;
       event.stopImmediatePropagation();
       event.preventDefault();
       const layers = settings(id).impactLayers || {};
-      drag = {pointer:event.pointerId,id:hit.id,x:event.clientX,y:event.clientY,rect,layers};
+      drag = {pointer:event.pointerId,id:hit.id,x:event.clientX,y:event.clientY,rect,layers,resize:event.target===handle,width:hit.width/canvas.width*rect.width,height:hit.height/canvas.height*rect.height};
       root.setPointerCapture(event.pointerId);
     }, true);
     root.addEventListener('pointermove', event => {
       if (drag?.pointer !== event.pointerId) return;
       const previous = drag.layers[drag.id] || {};
-      root.impactDraft = {...drag.layers, [drag.id]:{...previous,
-        x:(previous.x || 0)+(event.clientX-drag.x)/drag.rect.width,
-        y:(previous.y || 0)+(event.clientY-drag.y)/drag.rect.height}};
+      const dx = event.clientX-drag.x, dy = event.clientY-drag.y;
+      const edit = drag.resize
+        ? {scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(1+2*(dx*drag.width+dy*drag.height)/Math.max(1,drag.width**2+drag.height**2))))}
+        : {x:(previous.x || 0)+dx/drag.rect.width,y:(previous.y || 0)+dy/drag.rect.height};
+      root.impactDraft = {...drag.layers,[drag.id]:{...previous,...edit}};
       step(host,id,Number(root.dataset.time));
     });
     for (const type of ['pointerup','lostpointercapture','pointercancel']) {
@@ -963,8 +969,8 @@
     }
   }
 
-  (window.RegaarderDepthAdapters ||= {})['color-impact'] = function (id) {
-    const root = document.querySelector('#tpl-modal-preview-stage [data-effect="color-impact"]');
+  function editorialLayerDepth(id) {
+    const root = document.querySelector('#tpl-modal-preview-stage .motion-template-effect[data-effect='+id+']');
     const canvas = effectCanvas(root);
     if (!root?.impactFrame?.length || !canvas) return null;
     const layers = root.impactFrame.map(layer => ({...layer,
@@ -977,13 +983,16 @@
         const draft = window.tplGetContextualData(id)?.motionEffect || {};
         const previous = draft.impactLayers?.[key] || {};
         const impactLayers = {...draft.impactLayers, [key]:{
-          x:(previous.x || 0)+(position.x-current.x)/canvas.width,
+          ...previous, x:(previous.x || 0)+(position.x-current.x)/canvas.width,
           y:(previous.y || 0)+(position.y-current.y)/canvas.height, z:position.z}};
         window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});
         step(root.parentElement,id,Number(root.dataset.time));
       }
     };
-  };
+  }
+  const depthAdapters = window.RegaarderDepthAdapters ||= {};
+  depthAdapters['color-impact'] = editorialLayerDepth;
+  depthAdapters['background-handoff'] = editorialLayerDepth;
 
   (window.RegaarderDepthAdapters ||= {}).flythrough = function (id) {
     const root = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
@@ -1019,7 +1028,7 @@
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
-        const impact = id === 'color-impact' && canvas.closest('#tpl-modal-preview-stage');
+        const impact = (id === 'color-impact' || id === 'background-handoff') && canvas.closest('#tpl-modal-preview-stage');
         if (impact) root.impactFrame = [];
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
           fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : impact
@@ -1033,6 +1042,11 @@
             left:(selected.x-selected.width/2)/canvas.width*100+'%',
             top:(selected.y-selected.height/2)/canvas.height*100+'%',
             width:selected.width/canvas.width*100+'%', height:selected.height/canvas.height*100+'%'});
+          if (selected) {
+            const corner = root.impactSelection.firstElementChild;
+            corner.style.left = Math.max(0,Math.min(100,(canvas.width-selected.x+selected.width/2)/selected.width*100)-3)+'%';
+            corner.style.top = Math.max(0,Math.min(100,(canvas.height-selected.y+selected.height/2)/selected.height*100)-5)+'%';
+          }
           const hasLayers = root.impactFrame.length > 0;
           if (root.hasImpactLayers !== hasLayers) {
             root.hasImpactLayers = hasLayers;

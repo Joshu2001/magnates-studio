@@ -2056,7 +2056,7 @@
     const direction=reverse ? -1 : 1;
     const travel=-direction*remaining*amount;
     const x=w*c[key+'X'], y=h*c[key+'Y'];
-    const baseScale=index===0 ? c.impactScale : c[key+'Scale'];
+    const baseScale=(index===0 ? c.impactScale : c[key+'Scale'])*(c.impactLayers?.[key]?.scale || 1);
     let offset=0, cross=0, scale=1, rotation=0, flip=1;
     let alpha=smooth(progress*6);
     switch(motion) {
@@ -2189,8 +2189,27 @@
     const zoom=1+c.handoffZoom*(c.handoffZoomDirection==='Out'?1-zoomProgress:zoomProgress);
     const backdropZoom=c.handoffZoomTarget==='Cutout'?1:zoom;
     const subjectZoom=c.handoffZoomTarget==='Background'?1:zoom;
-    image(ctx,first,w,h,{scale:backdropZoom});
-    if (reveal>0) {
+    const opening = {id:'opening',name:'Opening background',url:first,scale:backdropZoom,z:0,visible:reveal<1 || c.revealStyle==='Slide'};
+    const nextLayer = {id:'revealed',name:'Revealed background · transition',url:next,scale:backdropZoom,z:20,visible:reveal>0};
+    const cutoutLayer = {id:'foreground',name:'Foreground cutout',url:subject,scale:c.handoffSubjectScale*subjectZoom,z:40,
+      x:c.handoffSubjectX-.5,y:c.handoffSubjectY-.5,contain:true,visible:c.handoffSubjectOpacity>0};
+    function paint(layer) {
+      const edit = c.impactLayers?.[layer.id] || {};
+      ctx.save();
+      ctx.translate(((layer.x || 0)+(edit.x || 0))*w,((layer.y || 0)+(edit.y || 0))*h);
+      const scale = layer.scale*(edit.scale || 1);
+      image(ctx,layer.url,w,h,{contain:layer.contain,scale});
+      ctx.restore();
+    }
+    nextLayer.hit = (x,y) => {
+      const along = vertical ? y/h : x/w;
+      if (c.revealStyle==='Iris') return Math.hypot(x-w/2,y-h/2)<=Math.hypot(w,h)*reveal/2;
+      if (c.revealStyle==='Crossfade') return reveal>=.5;
+      const reverseHit = c.revealStyle==='Slide' ? !reverse : reverse;
+      return (reverseHit ? 1-along : along)<=reveal;
+    };
+    function drawReveal() {
+      if (reveal<=0) return;
       ctx.save();
       if (reveal<1) {
         if (c.revealStyle==='Crossfade') {
@@ -2218,14 +2237,33 @@
           ctx.clip();
         }
       }
-      image(ctx,next,w,h,{scale:backdropZoom});
+      paint(nextLayer);
       ctx.restore();
     }
-    ctx.save();
-    ctx.globalAlpha=c.handoffSubjectOpacity;
-    ctx.translate(w*(c.handoffSubjectX-.5),h*(c.handoffSubjectY-.5));
-    image(ctx,subject,w,h,{contain:true,scale:c.handoffSubjectScale*subjectZoom});
-    ctx.restore();
+    const layers = [opening,nextLayer,cutoutLayer];
+    const depth = layer => c.impactLayers?.[layer.id]?.z ?? layer.z;
+    layers.sort((a,b)=>depth(a)-depth(b));
+    for (const layer of layers) {
+      const edit = c.impactLayers?.[layer.id] || {};
+      if (c.captureImpactLayer) {
+        const asset = loadImage(layer.url);
+        const fit = asset?.naturalWidth
+          ? (layer.contain ? Math.min : Math.max)(w/asset.naturalWidth,h/asset.naturalHeight)*layer.scale*(edit.scale || 1)
+          : 0;
+        const slide = layer === nextLayer && c.revealStyle==='Slide' ? -sign*(1-reveal) : 0;
+        c.captureImpactLayer({id:layer.id,name:layer.name,image:asset,z:depth(layer),visible:layer.visible && !!fit,hit:layer.hit,
+          x:w*(.5+(layer.x || 0)+(edit.x || 0)+(vertical?0:slide)),
+          y:h*(.5+(layer.y || 0)+(edit.y || 0)+(vertical?slide:0)),
+          width:fit ? asset.naturalWidth*fit : w,height:fit ? asset.naturalHeight*fit : h});
+      }
+      if (layer === nextLayer) drawReveal();
+      else {
+        ctx.save();
+        if (layer === cutoutLayer) ctx.globalAlpha=c.handoffSubjectOpacity;
+        paint(layer);
+        ctx.restore();
+      }
+    }
     if (c.handoffDust==='On') drawHandoffDust(ctx,w,h,c,time);
     editorialVignette(ctx,w,h,c.handoffVignette,c.handoffVignetteReach,c.handoffVignetteColor);
   }

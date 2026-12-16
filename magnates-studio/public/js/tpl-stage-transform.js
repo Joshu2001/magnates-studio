@@ -165,7 +165,7 @@
     }
 
     // Universal 3D Stage Orbit for any general template when [ ⬡ 3D ] is active
-    if (isUniversal3DOrbitActive && !['color-impact', 'zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight', 'jani-puzzle-narrative-suite', 'subbass-drops-risers'].includes(tplId)) {
+    if (isUniversal3DOrbitActive && !['color-impact', 'background-handoff', 'zoom', 'google', 'checklist', 'progress', 'conspiracy-board', 'wire-transfer', 'money-stack', 'map-pin-drop', 'map', 'empire-timeline', 'headline-fly', 'newspaper-3d', 'screen-blur', 'docheight', 'jani-puzzle-narrative-suite', 'subbass-drops-risers'].includes(tplId)) {
       const tplRoot = stage.querySelector('.home-tpl-fx-container > div') || stageInner.firstElementChild;
       if (tplRoot && tplRoot.dataset.univ3dBound !== '1') {
         tplRoot.dataset.univ3dBound = '1';
