@@ -541,12 +541,15 @@
         const frame = () => {
           if (!preview.isConnected) return;
           if (!panel.hidden && asset.readyState >= 2 && asset.videoWidth && asset.videoHeight) {
-            const ratio = Math.min(1, 640 / Math.max(asset.videoWidth, asset.videoHeight));
+            const ratio = Math.min(1, 1920 / Math.max(asset.videoWidth, asset.videoHeight));
             const width = Math.max(1, Math.round(asset.videoWidth * ratio));
             const height = Math.max(1, Math.round(asset.videoHeight * ratio));
             if (preview.width !== width) preview.width = width;
             if (preview.height !== height) preview.height = height;
-            preview.getContext('2d').drawImage(asset, 0, 0, width, height);
+            const context = preview.getContext('2d');
+            context.imageSmoothingQuality = 'high';
+            context.clearRect(0, 0, width, height);
+            context.drawImage(asset, 0, 0, width, height);
           }
           asset.requestVideoFrameCallback?.(frame);
         };
