@@ -567,6 +567,8 @@
     panel.hidden = true;
     inspector.hidden = true;
     quick.open = false;
+    menuList.hidden = true;
+    menuButton.setAttribute('aria-expanded', 'false');
     modal.classList.remove('rg-depth-active');
     button.setAttribute('aria-pressed', 'false');
     if (restoreFocus && !menu.hidden) menuButton.focus();
@@ -900,6 +902,7 @@
     if (drag?.pointer !== event.pointerId) return;
     if (drag.operation === 'swap' && !drag.orbited && drag.id) swapLayer(drag.id);
     else if (drag.operation === 'orbit' && !drag.orbited && drag.id) select(drag.id);
+    else if (['edit', 'resize', 'z'].includes(drag.operation) && drag.id) form.requestSubmit();
   });
   diagram.addEventListener('lostpointercapture', () => { drag = null; });
 
