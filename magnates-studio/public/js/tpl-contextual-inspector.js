@@ -7753,7 +7753,7 @@
         `}
 
         <!-- Route Summary Card -->
-        <div class="location-hud" style="${data.showHudCard === false ? 'display:none;' : ''}background:rgba(24,24,30,0.88);border:1px solid #36333F;border-radius:10px;backdrop-filter:blur(10px);">
+        <div class="location-hud" style="${d.showHudCard === false ? 'display:none;' : ''}background:rgba(24,24,30,0.88);border:1px solid #36333F;border-radius:10px;backdrop-filter:blur(10px);">
           <div class="hud-top-meta">
             <span class="hud-badge-title">Route summary</span>
             <span class="hud-badge-count">${activeRoutes.length} ${activeRoutes.length === 1 ? 'leg' : 'legs'}</span>
