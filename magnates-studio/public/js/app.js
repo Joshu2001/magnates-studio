@@ -28573,7 +28573,7 @@ const EFFECT_TEMPLATES_DATA = [
   },
   {
 id: 'map',
-    title: 'Map Pin Drop',
+    title: 'Globe Flight Arcs',
     category: 'Animations',
     origCategory: 'Animations',
     badge: 'STORY',
@@ -28581,7 +28581,7 @@ id: 'map',
     timeToApply: '3 sec',
     previewGradient: 'linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))',
     description: 'A 3D globe spins to your target city as glowing flight arcs and reticles lock on.',
-    tags: ['Animations', 'Map Pin Drop', '3D Tactical Globe', 'Motion Template'],
+    tags: ['Animations', 'Globe Flight Arcs', 'Glowing Globe', '3D Tactical Globe', 'Motion Template'],
     defaultImage: `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="400" height="225">
       <defs>
         <radialGradient id="thumbBg" cx="50%" cy="50%" r="50%">
