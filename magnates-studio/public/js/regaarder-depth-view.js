@@ -20,8 +20,8 @@
   panel.innerHTML = `
     <div class="rg-depth-toolbar">
       <div class="rg-depth-tools" aria-label="Depth tools">
-        <button type="button" data-mode="edit">Move &amp; Resize</button>
-        <button type="button" data-mode="swap">Swap &amp; Freehand</button>
+        <button type="button" data-mode="edit"><svg class="rg-depth-tool-art" viewBox="0 0 80 44" aria-hidden="true"><rect x="25" y="9" width="30" height="26"/><path d="M40 4v36M35 9l5-5 5 5M35 35l5 5 5-5M15 22h50M20 17l-5 5 5 5M60 17l5 5-5 5"/><rect x="52" y="32" width="6" height="6"/></svg><span>Move &amp; Resize</span></button>
+        <button type="button" data-mode="swap"><svg class="rg-depth-tool-art" viewBox="0 0 80 44" aria-hidden="true"><rect x="10" y="10" width="24" height="25"/><rect x="46" y="9" width="24" height="25"/><path d="M30 15h20m-4-4 4 4-4 4M50 29H30m4-4-4 4 4 4"/></svg><span>Swap &amp; Freehand</span></button>
       </div>
       <div class="rg-depth-views" aria-label="Depth viewing angle">
         <button type="button" data-angle="front"><svg class="rg-depth-preset-art" viewBox="0 0 80 44" aria-hidden="true"><rect x="15" y="7" width="50" height="30" rx="1"/><rect x="20" y="11" width="40" height="22" rx="1"/></svg>Front</button>
@@ -272,10 +272,28 @@
     trigger.type = 'button'; trigger.setAttribute('aria-expanded', 'false');
     const list = document.createElement('div'); list.className = 'rg-depth-select-options'; list.hidden = true;
     select.after(wrapper); wrapper.append(trigger, list); select.classList.add('rg-depth-native-select');
+    const toolArt = {
+      orbit: '<ellipse cx="40" cy="22" rx="29" ry="10" transform="rotate(-20 40 22)"/><path d="M62 7l6 2-2 6M25 10h30v24H25z"/>',
+      edit: '<rect x="25" y="9" width="30" height="26"/><path d="M40 4v36M15 22h50M20 17l-5 5 5 5M60 17l5 5-5 5"/>',
+      z: '<rect x="18" y="10" width="27" height="24"/><rect x="35" y="6" width="27" height="24"/><path d="M20 37h40m-5-4 5 4-5 4"/>',
+      swap: '<rect x="10" y="10" width="24" height="25"/><rect x="46" y="9" width="24" height="25"/><path d="M30 15h20m-4-4 4 4-4 4M50 29H30m4-4-4 4 4 4"/>'
+    };
+    function optionContent(target, option) {
+      target.replaceChildren();
+      if (select === tool && toolArt[option?.value]) {
+        const icon = document.createElementNS('http://www.w3.org/2000/svg','svg');
+        icon.setAttribute('viewBox','0 0 80 44');
+        icon.setAttribute('aria-hidden','true');
+        icon.classList.add('rg-depth-option-art');
+        icon.innerHTML = toolArt[option.value];
+        target.append(icon);
+      }
+      target.append(document.createTextNode(option?.textContent || 'Choose'));
+    }
     function renderOptions() {
-      trigger.textContent = select.selectedOptions[0]?.textContent || 'Choose';
+      optionContent(trigger, select.selectedOptions[0]);
       list.replaceChildren(...Array.from(select.options, option => {
-        const item = document.createElement('button'); item.type = 'button'; item.textContent = option.textContent;
+        const item = document.createElement('button'); item.type = 'button'; optionContent(item, option);
         item.setAttribute('aria-pressed', String(option.value === select.value));
         item.onclick = () => { select.value = option.value; select.dispatchEvent(new Event('change', {bubbles:true})); list.hidden = true; trigger.setAttribute('aria-expanded','false'); renderOptions(); };
         return item;

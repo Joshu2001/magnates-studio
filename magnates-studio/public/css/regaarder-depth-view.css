@@ -507,3 +507,29 @@
 .rg-depth-object-box .rg-depth-resize:nth-child(3) {
   cursor: nesw-resize;
 }
+
+.rg-depth-inspector .rg-depth-tools button {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  min-height: 78px;
+  text-align: center;
+}
+.rg-depth-tool-art, .rg-depth-option-art {
+  fill: none;
+  stroke: #b69ace;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rg-depth-tool-art { width: 58px; height: 32px; }
+.rg-depth-option-art { width: 32px; height: 20px; flex: none; }
+.rg-depth-custom-select > button,
+.rg-depth-select-options button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
