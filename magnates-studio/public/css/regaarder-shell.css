@@ -4519,28 +4519,11 @@ body:not(.rm-in-editor) #main-nav-rail .rail-btn[data-rail-tab="templates"].acti
 html[data-rg-category-highlight="underline"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before,
 html:not([data-rg-category-highlight]) #home-templates-discovery .rm-library-types button[aria-selected="true"]::before { background:var(--rg-secondary, #c084fc) !important; }
 
-/* Library navigation accents */
+/* Create button colors */
 #main-nav-rail .rm-create-plus {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
   background: #8051bc;
   color: #fff;
-  box-shadow: none !important;
 }
-#main-nav-rail .rm-create-plus svg { width: 20px; height: 20px; }
 #main-nav-rail .rm-create-menu > summary:hover .rm-create-plus {
   background: #9062ca;
-  transform: none;
-}
-#main-nav-rail .rm-create-menu > summary:hover .rm-create-plus svg { transform: none; }
-html[data-rg-category-highlight="underline"] #home-templates-discovery .rm-library-types button[aria-selected="true"]::before,
-html:not([data-rg-category-highlight]) #home-templates-discovery .rm-library-types button[aria-selected="true"]::before {
-  inset: auto 0 0;
-  height: 2px;
-  background: #a27bcf !important;
-}
-html[data-rg-category-highlight="underline"] #home-templates-discovery .rm-library-types button,
-html:not([data-rg-category-highlight]) #home-templates-discovery .rm-library-types button {
-  padding-inline: 0;
 }
