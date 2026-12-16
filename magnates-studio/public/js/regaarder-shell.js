@@ -312,7 +312,7 @@
          <label class="rm-support-field"><span>Title</span><input type="text" id="rm-support-title" name="title" placeholder="Summarize your issue" required></label>
          <div class="rm-support-row">
            <label class="rm-support-field"><span>Category</span><select id="rm-support-category" name="category"><option value="Bug Report">Bug Report</option><option value="Feature Request">Feature Request</option><option value="Render &amp; Export">Render &amp; Export</option><option value="Account">Account</option></select></label>
-           <label class="rm-support-field"><span>Email (optional)</span><input type="email" id="rm-support-email" name="email" placeholder="you@studio.com"></label>
+           <label class="rm-support-field"><span>Email (optional)</span><input type="email" id="rm-support-email" name="email" placeholder="you@example.com"></label>
          </div>
          <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="3" placeholder="What happened, or what would you like us to improve?"></textarea></label>
          <div class="rm-support-dropzone" data-support-drop>
@@ -3873,25 +3873,23 @@
    authModal.innerHTML = `
      <div class="rm-auth-layout">
        <div class="rm-auth-welcome">
-         <img src="assets/regaarder-ribbon.svg" alt="" width="48" height="28">
-         <p>Welcome to <br>Regaarder Motion</p>
-         <button type="button" data-auth-close>Back to templates</button>
+         <div class="rm-auth-brand"><img src="assets/regaarder-ribbon.svg" alt="" width="32" height="18"><span>Regaarder Motion</span></div>
+         <h2>Welcome to<br>Regaarder Motion.</h2>
+         <p>Bring your stories to life.</p>
+         <button type="button" data-auth-close>← Back to templates</button>
        </div>
        <div class="rm-auth-frame">
-         <svg class="rm-auth-glimmer" viewBox="0 0 360 470" preserveAspectRatio="none" aria-hidden="true">
-           <rect x="1" y="1" width="358" height="468" rx="18" pathLength="100"/>
-           <rect x="1" y="1" width="358" height="468" rx="18" pathLength="100"/>
-         </svg>
          <div class="rm-auth-card">
+       <button type="button" class="rm-auth-close" data-auth-close aria-label="Close sign-in">&times;</button>
        <h3 class="rm-auth-title" id="rm-auth-heading">Welcome back</h3>
-       <p class="rm-auth-sub" data-auth-sub>Sign in to continue to Regaarder Motion.</p>
+       <p class="rm-auth-sub" data-auth-sub>Sign in to your account.</p>
        <div class="rm-auth-oauth">
          <button type="button" class="rm-auth-oauth-btn" data-auth-provider="Google">
            <svg width="16" height="16" viewBox="0 0 24 24"><path fill="#EA4335" d="M12 10.2v3.9h5.5c-.24 1.25-.96 2.31-2.04 3.02l3.3 2.56c1.92-1.77 3.04-4.38 3.04-7.48 0-.72-.06-1.41-.19-2.08H12z"/><path fill="#34A853" d="M12 22c2.7 0 4.96-.9 6.62-2.42l-3.3-2.56c-.9.61-2.05.97-3.32.97-2.55 0-4.71-1.72-5.48-4.04H3.1v2.64A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.52 13.95A6 6 0 0 1 6.2 12c0-.68.12-1.34.32-1.95V7.41H3.1A10 10 0 0 0 2 12c0 1.61.39 3.14 1.1 4.59l3.42-2.64z"/><path fill="#4285F4" d="M12 6.01c1.47 0 2.79.5 3.83 1.5l2.87-2.87C16.95 2.99 14.7 2 12 2A10 10 0 0 0 3.1 7.41l3.42 2.64C7.29 7.73 9.45 6.01 12 6.01z"/></svg>
            <span>Continue with Google</span>
          </button>
        </div>
-       <div class="rm-auth-divider">or with email</div>
+       <div class="rm-auth-divider">or continue with email</div>
        <form data-auth-form novalidate>
          <div class="rm-auth-field" data-auth-name-wrap hidden>
            <label for="rm-auth-name">Full name</label>
@@ -3899,17 +3897,17 @@
          </div>
          <div class="rm-auth-field">
            <label for="rm-auth-email">Email</label>
-           <input id="rm-auth-email" type="email" placeholder="you@studio.com" autocomplete="email" required>
+           <input id="rm-auth-email" type="email" placeholder="you@example.com" autocomplete="email" required>
          </div>
          <div class="rm-auth-field">
            <label for="rm-auth-pass">Password</label>
            <div class="rm-auth-input-wrap">
-             <input id="rm-auth-pass" type="password" placeholder="At least 6 characters" autocomplete="current-password" required>
+             <input id="rm-auth-pass" type="password" placeholder="Enter your password" autocomplete="current-password" required>
              <button type="button" class="rm-auth-eye" data-auth-eye>Show</button>
            </div>
          </div>
          <button type="submit" class="rm-auth-submit" data-auth-submit>Log in</button>
-         <div class="rm-auth-msg" data-auth-msg></div>
+         <div class="rm-auth-msg" role="status" data-auth-msg></div>
        </form>
        <div class="rm-auth-footer">
          <span data-auth-switch-text>New to Regaarder Motion?</span>
@@ -3928,15 +3926,17 @@
      authModal.dataset.authMode = authMode;
      authModal.querySelector('[data-auth-sub]').textContent = isSignup
        ? 'Create an account to save templates and sync your scenes.'
-       : 'Sign in to continue to Regaarder Motion.';
+       : 'Sign in to your account.';
      authModal.querySelector('[data-auth-name-wrap]').hidden = !isSignup;
      const passwordInput = authModal.querySelector('#rm-auth-pass');
      passwordInput.autocomplete = isSignup ? 'new-password' : 'current-password';
-     passwordInput.placeholder = isSignup ? 'Create a password' : 'At least 6 characters';
+     passwordInput.placeholder = isSignup ? 'Create a password' : 'Enter your password';
      authModal.querySelector('[data-auth-submit]').textContent = isSignup ? 'Create account' : 'Log in';
      authModal.querySelector('[data-auth-switch-text]').textContent = isSignup ? 'Already have an account?' : 'New to Regaarder Motion?';
      authModal.querySelector('[data-auth-switch]').textContent = isSignup ? 'Log in' : 'Create an account';
-     authModal.querySelector('[data-auth-msg]').textContent = '';
+     const status = authModal.querySelector('[data-auth-msg]');
+     status.classList.remove('is-pending', 'is-ok');
+     status.textContent = '';
    };
 
    const closeModal = () => authModal.classList.remove('is-open');
@@ -3958,6 +3958,7 @@
    authModal.querySelector('[data-auth-provider]').addEventListener('click', () => {
      const msg = authModal.querySelector('[data-auth-msg]');
      msg.classList.remove('is-ok');
+     msg.classList.add('is-pending');
      msg.textContent = 'Redirecting to Google…';
      const next = `${window.location.pathname || '/'}${window.location.search || ''}`;
      const target = `/api/auth/oauth/google?next=${encodeURIComponent(next)}`;
@@ -4013,104 +4014,166 @@
  signupBtn?.addEventListener('click', () => window.openRegaarderAuthModal('signup'));
  loginBtn?.addEventListener('click', () => window.openRegaarderAuthModal('login'));
 
- let accountModal = null;
+ const accountActions = document.createElement('div');
+ accountActions.innerHTML = `
+   <dialog class="rm-account-dialog" aria-labelledby="rm-account-title">
+     <header><h2 id="rm-account-title">Account settings</h2><button type="button" data-account-close aria-label="Close account settings">×</button></header>
+     <div class="rm-account-body">
+       <div class="rm-account-identity"><span class="rm-account-avatar" data-account-initials aria-hidden="true"></span><div><strong data-account-name></strong><small data-account-email></small></div></div>
+       <div class="rm-account-plan"><div><strong data-account-plan></strong><small data-account-exports></small></div><a href="/pricing">View plans ↗</a></div>
+       <h3>Data &amp; privacy</h3>
+       <button class="rm-account-row" type="button" data-account-download><span aria-hidden="true">↓</span><span>Download my data<small>Export account data as JSON</small></span><span aria-hidden="true">›</span></button>
+       <button class="rm-account-row" type="button" data-account-clear><span aria-hidden="true">▤</span><span>Clear local browser data<small>Remove locally stored application data</small></span><span aria-hidden="true">›</span></button>
+       <h3>Account management</h3>
+       <button class="rm-account-row rm-account-danger" type="button" data-account-delete><span aria-hidden="true">⊘</span><span>Delete account<small>Permanently delete your account and cloud data</small></span><span aria-hidden="true">›</span></button>
+       <button class="rm-account-logout" type="button" data-account-logout>Log out</button>
+       <p class="rm-account-status" role="status"></p>
+     </div>
+   </dialog>
+   <dialog class="rm-account-dialog rm-account-confirm" aria-labelledby="rm-delete-title">
+     <header><h2 id="rm-delete-title">Delete account</h2></header>
+     <form class="rm-account-body">
+       <p>This permanently deletes your account, cloud projects, sessions, and usage records.</p>
+       <label for="rm-delete-confirmation">Type <strong>DELETE</strong> to confirm</label>
+       <input id="rm-delete-confirmation" autocomplete="off" required autofocus>
+       <p class="rm-account-status" role="status"></p>
+       <div class="rm-account-confirm-actions"><button type="button" data-delete-cancel>Cancel</button><button type="submit" disabled>Delete account</button></div>
+     </form>
+   </dialog>
+   <div id="rm-profile-actions" class="rm-profile-popover" aria-label="Profile actions" hidden>
+     <div class="rm-account-identity"><span class="rm-account-avatar" data-profile-initials aria-hidden="true"></span><div><strong data-profile-name></strong><small data-profile-plan></small></div></div>
+     <button type="button" data-profile-settings>Account settings</button>
+     <button type="button" data-profile-logout>Log out</button>
+     <p class="rm-account-status" role="status"></p>
+   </div>
+ `;
+ document.body.append(accountActions);
+ const [account, deletion, profile] = accountActions.children;
+ userBtn?.setAttribute('aria-controls', profile.id);
+ userBtn?.setAttribute('aria-expanded', 'false');
+
+ function fillAccountIdentity(user) {
+   const display = user.name || user.email;
+   const initials = display.trim().split(/\s+/).slice(0,2).map(word => word[0]).join('').toUpperCase();
+   const ent = window.RegaarderEntitlements?.getEntitlements?.() || {};
+   const planName = ent.planName || 'Free';
+   const plan = /plan$/i.test(planName) ? planName : planName + ' plan';
+   const exportsLeft = ent.remainingExports ?? 5;
+   for (const [key, value] of Object.entries({
+     'account-name':display, 'account-email':user.email, 'account-initials':initials, 'account-plan':plan,
+     'account-exports':typeof exportsLeft === 'number' && Number.isFinite(exportsLeft)
+       ? `${exportsLeft} ${exportsLeft === 1 ? 'export' : 'exports'} remaining this month` : 'Unlimited exports',
+     'profile-name':display, 'profile-plan':plan, 'profile-initials':initials
+   })) accountActions.querySelector(`[data-${key}]`).textContent = value;
+ }
+
+ function closeProfile(restoreFocus = false) {
+   profile.hidden = true;
+   userBtn?.setAttribute('aria-expanded','false');
+   if (restoreFocus) userBtn?.focus();
+ }
  function openRegaarderAccountModal() {
    const user = getStoredUser();
+   closeProfile();
    if (!user) {
      window.openRegaarderAuthModal('login', 'Sign in to manage your account, cloud projects, or data.');
      return;
    }
-   if (!accountModal) {
-     accountModal = document.createElement('div');
-     accountModal.id = 'rg-account-modal';
-     accountModal.className = 'rm-auth-backdrop';
-     accountModal.setAttribute('role', 'dialog');
-     accountModal.setAttribute('aria-modal', 'true');
-     accountModal.innerHTML = `
-       <div class="rm-auth-card" style="max-width:440px;">
-         <button type="button" class="rm-auth-close" data-acc-close aria-label="Close">&times;</button>
-         <div class="rm-auth-brand">
-           <img src="/assets/regaarder-ribbon.svg" alt="" width="34" height="20">
-           <span>ACCOUNT &amp; <em>DATA</em></span>
-         </div>
-         <h3 class="rm-auth-title" data-acc-name></h3>
-         <p class="rm-auth-sub" data-acc-meta></p>
-         <div style="display:grid;gap:8px;margin:14px 0;">
-           <a href="/pricing" class="rm-auth-oauth-btn" style="justify-content:center;text-decoration:none;">View Plans &amp; Pricing</a>
-           <button type="button" class="rm-auth-oauth-btn" data-acc-download>Download My Data (JSON)</button>
-           <button type="button" class="rm-auth-oauth-btn" data-acc-clear-local>Clear Local Browser Data</button>
-           <button type="button" class="rm-auth-oauth-btn" data-acc-logout>Log out</button>
-         </div>
-         <div style="margin-top:12px;padding:12px;border-radius:10px;background:rgba(239,68,68,0.08);border:1px solid rgba(248,113,113,0.3);">
-           <div style="font-size:12px;font-weight:700;color:#fecaca;margin-bottom:4px;">Danger Zone — Delete Account &amp; Cloud Data</div>
-           <div style="font-size:11px;color:#fca5a5;margin-bottom:8px;">Type <strong>DELETE</strong> to permanently erase your account, sessions, cloud projects, and usage records.</div>
-           <div style="display:flex;gap:8px;">
-             <input type="text" data-acc-delete-input placeholder="Type DELETE" style="flex:1;padding:6px 9px;border-radius:7px;border:1px solid rgba(248,113,113,0.35);background:#0d0e16;color:#fff;font-size:12px;">
-             <button type="button" data-acc-delete-btn style="padding:6px 12px;border-radius:7px;border:0;background:#dc2626;color:#fff;font-size:12px;font-weight:700;cursor:pointer;">Delete Account</button>
-           </div>
-         </div>
-         <div class="rm-auth-msg" data-acc-msg style="margin-top:8px;"></div>
-       </div>
-     `;
-     document.body.appendChild(accountModal);
-     accountModal.addEventListener('click', (e) => {
-       if (e.target === accountModal || e.target.closest('[data-acc-close]')) {
-         accountModal.classList.remove('is-open');
-       }
-     });
-     accountModal.querySelector('[data-acc-download]').addEventListener('click', () => {
-       window.location.assign(window.rgUrl ? window.rgUrl('/api/auth/export-data') : '/api/auth/export-data');
-     });
-     accountModal.querySelector('[data-acc-clear-local]').addEventListener('click', () => {
-       for (const k of ['magnates_project_state', 'magnates_projects_list', 'magnates_active_project_name', 'magnates_active_project_id', 'regaarder_project_sync_meta', 'regaarder_export_history_v1', 'regaarder_positioning_variant_v1']) {
-         try { localStorage.removeItem(k); } catch (_) {}
-       }
-       const msg = accountModal.querySelector('[data-acc-msg]');
-       msg.classList.add('is-ok');
-       msg.textContent = 'Local browser data cleared.';
-       syncSaveStateBadge();
-     });
-     accountModal.querySelector('[data-acc-logout]').addEventListener('click', async () => {
-       try { await fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }); } catch (_) {}
+   fillAccountIdentity(user);
+   account.querySelector('.rm-account-status').textContent = '';
+   if (!account.open) account.showModal();
+ }
+ window.openRegaarderAccountModal = openRegaarderAccountModal;
+
+ userBtn?.addEventListener('click', () => {
+   if (!profile.hidden) return closeProfile();
+   const user = getStoredUser();
+   if (!user) return;
+   fillAccountIdentity(user);
+   const rect = userBtn.getBoundingClientRect();
+   profile.style.top = `${rect.bottom + 8}px`;
+   profile.style.right = `${Math.max(8, innerWidth - rect.right)}px`;
+   profile.querySelector('.rm-account-status').textContent = '';
+   profile.hidden = false;
+   userBtn.setAttribute('aria-expanded','true');
+   profile.querySelector('button').focus();
+ });
+ document.addEventListener('pointerdown', event => {
+   if (!profile.hidden && !profile.contains(event.target) && !userBtn?.contains(event.target)) closeProfile();
+ });
+ document.addEventListener('focusin', event => {
+   if (!profile.hidden && !profile.contains(event.target) && !userBtn?.contains(event.target)) closeProfile();
+ });
+ document.addEventListener('keydown', event => {
+   if (event.key === 'Escape' && !profile.hidden) closeProfile(true);
+ });
+ window.addEventListener('resize', () => closeProfile());
+ profile.querySelector('[data-profile-settings]').addEventListener('click', openRegaarderAccountModal);
+ account.querySelector('[data-account-close]').addEventListener('click', () => account.close());
+ account.addEventListener('close', () => userBtn?.focus());
+ account.querySelector('[data-account-download]').addEventListener('click', () => {
+   window.location.assign(window.rgUrl ? window.rgUrl('/api/auth/export-data') : '/api/auth/export-data');
+ });
+ account.querySelector('[data-account-clear]').addEventListener('click', () => {
+   for (const key of ['magnates_project_state','magnates_projects_list','magnates_active_project_name','magnates_active_project_id','regaarder_project_sync_meta','regaarder_export_history_v1','regaarder_positioning_variant_v1']) {
+     try { localStorage.removeItem(key); } catch (_) {}
+   }
+   account.querySelector('.rm-account-status').textContent = 'Local browser data cleared.';
+   syncSaveStateBadge();
+ });
+ for (const button of accountActions.querySelectorAll('[data-account-logout], [data-profile-logout]')) {
+   button.addEventListener('click', async () => {
+     button.disabled = true;
+     const status = button.parentElement.querySelector('.rm-account-status');
+     try {
+       const response = await fetch('/api/auth/logout', {method:'POST', credentials:'same-origin'});
+       if (!response.ok) throw new Error('Logout failed');
        await window.RegaarderEntitlements?.refresh();
        syncAuthUI();
-       accountModal.classList.remove('is-open');
-     });
-     accountModal.querySelector('[data-acc-delete-btn]').addEventListener('click', async () => {
-       const input = accountModal.querySelector('[data-acc-delete-input]');
-       const msg = accountModal.querySelector('[data-acc-msg]');
-       msg.classList.remove('is-ok');
-       if ((input.value || '').trim() !== 'DELETE') {
-         msg.textContent = 'Type DELETE to confirm permanent account deletion.';
-         return;
-       }
-       try {
-         const res = await fetch('/api/auth/account', { method: 'DELETE', credentials: 'same-origin' });
-         const data = await res.json();
-         if (!res.ok || !data.success) {
-           msg.textContent = data.error || 'Could not delete account.';
-           return;
-         }
-         input.value = '';
-         await window.RegaarderEntitlements?.refresh();
-         syncAuthUI();
-         accountModal.classList.remove('is-open');
-       } catch (_) {
-         msg.textContent = 'Network error deleting account.';
-       }
-     });
-   }
-
-   const ent = window.RegaarderEntitlements?.getEntitlements?.() || {};
-   accountModal.querySelector('[data-acc-name]').textContent = user.name || user.email;
-   accountModal.querySelector('[data-acc-meta]').textContent =
-     `${user.email} · Plan: ${ent.planName || 'Free'} (${ent.remainingExports ?? 5} exports left this month)`;
-   accountModal.querySelector('[data-acc-msg]').textContent = '';
-   accountModal.classList.add('is-open');
+       closeProfile();
+       if (account.open) account.close();
+       loginBtn?.focus();
+     } catch (_) {
+       status.textContent = 'Could not log out. Please try again.';
+     } finally {
+       button.disabled = false;
+     }
+   });
  }
 
- window.openRegaarderAccountModal = openRegaarderAccountModal;
- userBtn?.addEventListener('click', openRegaarderAccountModal);
+ const confirmation = deletion.querySelector('input');
+ const deleteButton = deletion.querySelector('[type="submit"]');
+ const deleteStatus = deletion.querySelector('.rm-account-status');
+ account.querySelector('[data-account-delete]').addEventListener('click', () => {
+   confirmation.value = '';
+   deleteStatus.textContent = '';
+   deleteButton.disabled = true;
+   deletion.showModal();
+ });
+ confirmation.addEventListener('input', () => { deleteButton.disabled = confirmation.value !== 'DELETE'; });
+ deletion.querySelector('[data-delete-cancel]').addEventListener('click', () => deletion.close());
+ deletion.querySelector('form').addEventListener('submit', async event => {
+   event.preventDefault();
+   if (confirmation.value !== 'DELETE' || deleteButton.disabled) return;
+   deleteButton.disabled = true;
+   confirmation.disabled = true;
+   deleteStatus.textContent = 'Deleting account…';
+   try {
+     const response = await fetch('/api/auth/account', {method:'DELETE', credentials:'same-origin'});
+     const data = await response.json();
+     if (!response.ok || !data.success) throw new Error(data.error || 'Could not delete account.');
+     deletion.close();
+     account.close();
+     await window.RegaarderEntitlements?.refresh();
+     syncAuthUI();
+     loginBtn?.focus();
+   } catch (error) {
+     deleteStatus.textContent = error.message || 'Could not delete account.';
+   } finally {
+     confirmation.disabled = false;
+     deleteButton.disabled = confirmation.value !== 'DELETE';
+   }
+ });
 
  // Add legal & pricing footer links on Templates Discovery Home
  const homeSection = document.getElementById('home-templates-discovery');
