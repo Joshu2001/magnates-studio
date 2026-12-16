@@ -12,15 +12,22 @@
   panel.hidden = true;
   panel.setAttribute('aria-label', 'Depth view');
   panel.innerHTML = `
-    <div class="rg-depth-diagram" aria-label="Spatial layers"></div>
-    <div class="rg-depth-views" aria-label="Depth viewing angle">
-      <button type="button" data-angle="front">Stack Front (0°)</button>
-      <button type="button" data-angle="orbit">3/4 Orbit</button>
+    <div class="rg-depth-toolbar">
+      <div class="rg-depth-tools" aria-label="Depth tools">
+        <button type="button" data-mode="edit">Move &amp; Resize</button>
+        <button type="button" data-mode="swap">Swap &amp; Freehand</button>
+      </div>
+      <div class="rg-depth-views" aria-label="Depth viewing angle">
+        <button type="button" data-angle="front">Stack Front (0°)</button>
+        <button type="button" data-angle="orbit">3/4 Orbit</button>
+      </div>
+      <label class="rg-depth-spread">Z-Spread <input data-view="separation" type="range" min="0" max="150" value="100"><output data-value="separation"></output></label>
+      <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
+      <div class="rg-depth-layer-bar" aria-label="Depth layers"></div>
     </div>
-    <button type="button" class="rg-depth-reopen" hidden>Depth settings</button>
+    <div class="rg-depth-diagram" aria-label="Spatial layers"></div>
     <div class="rg-depth-inspector">
       <header><strong>▱ Depth view</strong><button type="button" data-close aria-label="Close Depth inspector">×</button></header>
-      <label>Layer separation <output data-value="separation"></output><input data-view="separation" type="range" min="0" max="200" value="100"></label>
       <label>Tool <select data-tool><option value="edit">Move and resize</option><option value="orbit" selected>Freehand Orbit</option><option value="z">Move in depth</option><option value="swap">Swap &amp; Freehand</option></select></label>
       <p class="rg-depth-status" aria-live="polite"></p>
       <label>Camera orbit <output data-value="orbit"></output><input data-view="orbit" type="range" min="-85" max="85" value="28"></label>
@@ -65,6 +72,8 @@
   const inspector = panel.querySelector('.rg-depth-inspector');
   const reopen = panel.querySelector('.rg-depth-reopen');
   const tool = panel.querySelector('[data-tool]');
+  const layerBar = panel.querySelector('.rg-depth-layer-bar');
+  let depthUnit = 1;
   const status = panel.querySelector('.rg-depth-status');
   let scene, owner, selected, drag, swapSource;
   let scale = 1;
@@ -174,6 +183,11 @@
     const unit = scene.unit || 100;
     const zCenter = (Math.min(...scene.layers.map(layer => layer.z)) + Math.max(...scene.layers.map(layer => layer.z))) / 2;
     const pixels = Math.min(diagram.clientWidth, diagram.clientHeight * 1.5) * .24 / unit;
+    // Fit the inspection spread to the viewport. Compressed Z values in
+    // templates still need enough screen space to reveal the individual planes.
+    const zRange = Math.max(...scene.layers.map(layer => layer.z)) - Math.min(...scene.layers.map(layer => layer.z));
+    const span = Math.min(diagram.clientWidth*.86, diagram.clientHeight*1.65);
+    depthUnit = zRange > 0 ? span/zRange : pixels;
     const focal = 750;
     const centerX = diagram.clientWidth / 2, centerY = diagram.clientHeight / 2;
     world.style.transform = `rotateX(${controls.pitch.value}deg) rotateY(${controls.orbit.value}deg)`;
@@ -181,10 +195,11 @@
     controls.paths.disabled = !layers.some(layer => layer.path?.length > 1);
     panel.querySelector('[data-value="orbit"]').textContent = controls.orbit.value + '°';
     panel.querySelector('[data-value="separation"]').textContent = controls.separation.value + '%';
+    panel.querySelectorAll('[data-mode]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.mode === tool.value)));
     panel.querySelector('[data-value="pitch"]').textContent = controls.pitch.value + '°';
     diagram.querySelectorAll('.rg-depth-path, .rg-depth-camera').forEach(node => node.remove());
     const remaining = new Map([...world.querySelectorAll('[data-layer-id]')].map(plane => [plane.dataset.layerId, plane]));
-    const coordinates = (x, y, z) => [x*pixels, y*pixels*(scene.yDown ? 1 : -1), (z-zCenter)*pixels*separation];
+    const coordinates = (x, y, z) => [x*pixels, y*pixels*(scene.yDown ? 1 : -1), (z-zCenter)*depthUnit*separation];
     const project = (...point) => {
       const [wx, wy, wz] = coordinates(...point);
       const x = wx*Math.cos(angle) + wz*Math.sin(angle);
@@ -209,8 +224,12 @@
       plane.setAttribute('aria-pressed', String(layer.id === selected));
       plane.setAttribute('aria-label', layer.name);
       plane.style.transform = `translate3d(${x}px, ${y}px, ${z}px) translate(-50%, -50%)`;
-      plane.style.width = (layer.width || 28)*.76 + '%';
-      plane.style.height = (layer.height || 44)*.76 + '%';
+      const width = layer.width || 28;
+      const height = layer.height || 44;
+      const resize = layer.id === selected ? scale : 1;
+      const framing = Math.min(.76, 64 * resize / width, 78 * resize / height);
+      plane.style.width = width*framing + '%';
+      plane.style.height = height*framing + '%';
       const asset = layer.image instanceof HTMLImageElement ? layer.image.currentSrc || layer.image.src : layer.image;
       if (plane.depthAsset !== asset) {
         plane.querySelector('img, canvas')?.remove();
@@ -280,6 +299,7 @@
     if (!layer) return;
     selected = id;
     scale = 1;
+    for (const button of layerBar.children) button.setAttribute('aria-pressed', String(button.dataset.layer === id));
     layerSelect.value = id;
     for (const axis of ['x', 'y', 'z']) form.elements[axis].value = Number(layer[axis].toFixed(3));
     form.querySelector('[data-stack]').disabled = scene.layers.length < 2;
@@ -308,6 +328,14 @@
     if (owner !== scene.key) selected = null;
     owner = scene.key;
     layerSelect.replaceChildren(...scene.layers.map(layer => new Option(layer.name, layer.id)));
+    layerBar.replaceChildren(...scene.layers.map(layer => {
+      const chip = document.createElement('button');
+      chip.type = 'button';
+      chip.dataset.layer = layer.id;
+      chip.textContent = layer.name;
+      chip.addEventListener('click', () => tool.value === 'swap' ? swapLayer(layer.id) : select(layer.id));
+      return chip;
+    }));
     panel.hidden = false;
     modal.classList.add('rg-depth-active');
     button.setAttribute('aria-pressed', 'true');
@@ -329,6 +357,10 @@
     draw();
   }
   tool.addEventListener('change', updateTool);
+  panel.querySelectorAll('[data-mode]').forEach(button => button.addEventListener('click', () => {
+    tool.value = button.dataset.mode;
+    updateTool();
+  }));
   function swapLayer(id) {
     if (!swapSource || swapSource === id) {
       swapSource = id;
@@ -408,7 +440,7 @@
     const pixelScale = Math.min(diagram.clientWidth,diagram.clientHeight*1.5)*.24/(scene.unit || 100);
     const depths = scene.layers.map(layer => layer.z);
     const centerZ = (Math.min(...depths) + Math.max(...depths))/2;
-    const planeZ = (form.elements.z.valueAsNumber - centerZ)*pixelScale*Number(controls.separation.value)/100;
+    const planeZ = (form.elements.z.valueAsNumber - centerZ)*depthUnit*Number(controls.separation.value)/100;
     // Intersect the pointer ray with the selected layer's plane in world coordinates.
     const toPlane = (clientX, clientY) => {
       const x = clientX-rect.left-rect.width/2, y = clientY-rect.top-rect.height/2;
@@ -444,14 +476,12 @@
       draw();
       return;
     }
-    const unit = scene.unit || 100;
     const angle = Number(controls.orbit.value) * Math.PI / 180;
-    const pixels = Math.min(diagram.clientWidth,diagram.clientHeight*1.5)*.24/unit;
     if (drag.operation === 'z') {
       const spread = Number(controls.separation.value) / 100;
       const direction = Math.sin(angle);
       if (spread > .01 && Math.abs(direction) > .05) {
-        form.elements.z.value = Number((drag.startZ + pixelX / (pixels * spread * direction)).toFixed(3));
+        form.elements.z.value = Number((drag.startZ + pixelX / (depthUnit * spread * direction)).toFixed(3));
         draw();
       }
       return;

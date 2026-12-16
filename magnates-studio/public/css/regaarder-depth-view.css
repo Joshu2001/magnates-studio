@@ -241,21 +241,34 @@
   transform: translateY(80px) rotateX(90deg);
   opacity: .65;
 }
-.rg-depth-views {
-  position: absolute;
-  left: 8px;
-  top: 8px;
+.rg-depth-view { grid-template-rows: auto minmax(0, 1fr); }
+.rg-depth-toolbar {
+  grid-column: 1 / -1;
   display: flex;
-  gap: 4px;
-  z-index: 2;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 8px;
+  background: #191822;
+  border-bottom: 1px solid #393348;
 }
-.rg-depth-views button {
+.rg-depth-tools, .rg-depth-views, .rg-depth-spread, .rg-depth-layer-bar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.rg-depth-spread { white-space: nowrap; }
+.rg-depth-spread input { width: clamp(45px, 10vw, 90px); accent-color: #a97be3; }
+.rg-depth-layer-bar { flex-basis: 100%; overflow-x: auto; }
+.rg-depth-toolbar button {
   border: 1px solid #40364a;
   border-radius: 6px;
-  padding: 5px 8px;
+  padding: 4px 7px;
   background: #24202c;
   color: inherit;
   font: inherit;
   cursor: pointer;
+  white-space: nowrap;
 }
-.rg-depth-reopen { z-index: 2; }
+.rg-depth-toolbar button[aria-pressed="true"] { background: #37274f; border-color: #a57bd9; }
+.rg-depth-toolbar .rg-depth-reopen { position: static; margin-left: auto; }
