@@ -27758,6 +27758,19 @@ if (document.readyState === 'loading') {
    ========================================================= */
 const EFFECT_TEMPLATES_DATA = [
   {
+    id: 'alpine-scale-story',
+    title: 'Mountain Village Scale Reveal',
+    category: '3D Spatial',
+    origCategory: '3D Spatial',
+    badge: '2.5D SCENE',
+    difficulty: 'Editable',
+    timeToApply: '8 sec',
+    previewDuration: 8,
+    description: 'A mountain rises into view, followed by an alpine house, trees and a gathering of people revealing the scale of the scene.',
+    tags: ['2.5D', 'Mountain', 'Scale', 'Documentary'],
+    defaultImage: '/assets/alpine-scale/mountain.png'
+  },
+  {
     id: 'window-flythrough',
     title: 'Window Flythrough',
     category: 'Motion & FX',
