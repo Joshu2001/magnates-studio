@@ -27766,7 +27766,7 @@ const EFFECT_TEMPLATES_DATA = [
     difficulty: 'Editable',
     timeToApply: '8 sec',
     previewDuration: 8,
-    description: 'A mountain rises into view, followed by an alpine house, trees and a gathering of people revealing the scale of the scene.',
+    description: 'Descend from an alpine mountain through a village, passing trees to reveal the people below.',
     tags: ['2.5D', 'Mountain', 'Scale', 'Documentary'],
     defaultImage: '/assets/alpine-scale/mountain.png'
   },

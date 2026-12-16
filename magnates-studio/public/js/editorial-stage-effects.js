@@ -574,10 +574,15 @@
     'alpine-scale-story': [
       photo('mountainAsset','Mountain'),
       photo('houseAsset','House'),
+      photo('meadowAsset','Grass and hillside'),
       photo('treeAsset','Trees'),
       photo('personAsset','People'),
-      range('alpineSpeed','Reveal speed',.5,2,1,.05),
-      range('alpineDrift','Camera movement',0,.12,.035,.005)
+      range('alpineSpeed','Camera speed',.5,2,1,.05),
+      range('alpineCameraStart','Camera start height',0,.8,.30,.01),
+      range('alpineCameraEnd','Camera end height',.7,1.8,1.22,.01),
+      range('alpineZoomStart','Starting zoom',.6,2,1.05,.01),
+      range('alpineZoomEnd','Ending zoom',1,3,1.25,.01),
+      range('alpineDrift','Sideways camera movement',0,.6,.22,.01)
     ],
     'sky-drop-report': skyDropFields,
     'freak-show-circus-25d': [...freakShowFields, ...archive.fields],
@@ -5073,42 +5078,46 @@
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, w, h);
 
+    // Objects keep fixed world coordinates. The camera moves through the scene.
     const items = [
-      {id:'mountain',name:'Mountain',url:c.mountainAsset || root+'mountain.png',x:.5,y:.50,width:1.12,height:.82,z:0,start:0},
-      {id:'house',name:'House',url:c.houseAsset || root+'house.png',x:.55,y:.72,width:.36,height:.38,z:20,start:.18},
-      {id:'tree-left',name:'Left tree',url:c.treeAsset || root+'tree.png',x:.19,y:.76,width:.20,height:.43,z:40,start:.35},
-      {id:'tree-right',name:'Right tree',url:c.treeAsset || root+'tree.png',x:.84,y:.73,width:.19,height:.41,z:42,start:.42},
-      {id:'person',name:'First person',url:c.personAsset || root+'person.png',x:.43,y:.85,width:.12,height:.27,z:60,start:.55},
-      {id:'person-left',name:'Person left',url:c.personAsset || root+'person.png',x:.28,y:.87,width:.09,height:.22,z:62,start:.66},
-      {id:'person-right',name:'Person right',url:c.personAsset || root+'person.png',x:.70,y:.86,width:.10,height:.24,z:64,start:.73},
-      {id:'person-front',name:'Foreground person',url:c.personAsset || root+'person.png',x:.81,y:.90,width:.09,height:.23,z:66,start:.80}
+      {id:'mountain',name:'Mountain',url:c.mountainAsset || root+'mountain.png',x:.50,y:.40,width:1.30,height:.92,z:0,depth:.25},
+      {id:'meadow',name:'Grass hillside',url:c.meadowAsset || root+'meadow.png',x:.50,y:1.05,width:2.10,height:2.10,z:10,depth:.48},
+      {id:'house',name:'House',url:c.houseAsset || root+'house.png',x:.52,y:1.06,width:.43,height:.43,z:20,depth:.58},
+      {id:'tree-left',name:'Left tree',url:c.treeAsset || root+'tree.png',x:.14,y:1.29,width:.28,height:.57,z:40,depth:.82},
+      {id:'tree-right',name:'Right tree',url:c.treeAsset || root+'tree.png',x:.81,y:1.29,width:.28,height:.56,z:42,depth:.84},
+      {id:'person',name:'First person',url:c.personAsset || root+'person.png',x:.45,y:1.42,width:.12,height:.25,z:60,depth:.62},
+      {id:'person-left',name:'Person left',url:c.personAsset || root+'person.png',x:.31,y:1.44,width:.09,height:.20,z:62,depth:.63},
+      {id:'person-right',name:'Person right',url:c.personAsset || root+'person.png',x:.66,y:1.43,width:.10,height:.22,z:64,depth:.64},
+      {id:'person-front',name:'Foreground person',url:c.personAsset || root+'person.png',x:.78,y:1.48,width:.09,height:.21,z:66,depth:.66}
     ];
+    const progress = smooth(time * (c.alpineSpeed ?? 1));
+    const cameraY = (c.alpineCameraStart ?? .30) + ((c.alpineCameraEnd ?? 1.22)-(c.alpineCameraStart ?? .30))*progress;
+    const zoom = (c.alpineZoomStart ?? 1.05) + ((c.alpineZoomEnd ?? 1.25)-(c.alpineZoomStart ?? 1.05))*progress;
+    const cameraX = .5 + progress*(c.alpineDrift ?? .22);
     items.sort((a,b) => (c.impactLayers?.[a.id]?.z ?? a.z) - (c.impactLayers?.[b.id]?.z ?? b.z));
     for (const item of items) {
       const edit = c.impactLayers?.[item.id] || {};
       const asset = loadImage(item.url);
       if (!asset?.naturalWidth || !asset.naturalHeight) continue;
-      const progress = smooth((time * c.alpineSpeed - item.start)/.18);
-      const movement = 1 + (time-.5)*c.alpineDrift*(edit.parallaxGain ?? 1);
-      const targetWidth = w*item.width*(edit.scale || 1)*movement;
-      const targetHeight = h*item.height*(edit.scale || 1)*movement;
+      const gain = edit.parallaxGain ?? 1;
+      const perspective = 1 + progress*item.depth*.30*gain;
+      const worldScale = zoom*perspective;
+      const targetWidth = w*item.width*(edit.scale || 1)*worldScale;
+      const targetHeight = h*item.height*(edit.scale || 1)*worldScale;
       const fit = Math.min(targetWidth/asset.naturalWidth,targetHeight/asset.naturalHeight);
       const width = asset.naturalWidth*fit;
       const height = asset.naturalHeight*fit;
-      const x = w*(item.x+(edit.x || 0));
-      const y = h*(item.y+(edit.y || 0));
-      const scale = .72 + progress*.28;
+      const x = w*(.5+(item.x+(edit.x || 0)-cameraX)*worldScale);
+      const y = h*(.5+(item.y+(edit.y || 0)-cameraY)*worldScale);
       c.captureImpactLayer?.({
-        id:item.id,name:item.name,image:asset,x,y,z:edit.z ?? item.z,
+        id:item.id,name:item.name,image:asset,x,y,z:edit.z ?? item.z,worldScale,
         width,height,rotation:edit.rotation || 0,
-        visible:progress > .01 && !edit.hidden,visibleInVideo:!edit.hidden
+        visible:!edit.hidden,visibleInVideo:!edit.hidden
       });
-      if (!progress || edit.hidden || c.handoffRemovedLayers?.includes(item.id)) continue;
+      if (edit.hidden || c.handoffRemovedLayers?.includes(item.id)) continue;
       ctx.save();
-      ctx.globalAlpha = progress;
-      ctx.translate(x,y+(1-progress)*h*.035);
+      ctx.translate(x,y);
       ctx.rotate((edit.rotation || 0)*Math.PI/180);
-      ctx.scale(scale,scale);
       ctx.drawImage(asset,-width/2,-height/2,width,height);
       ctx.restore();
     }

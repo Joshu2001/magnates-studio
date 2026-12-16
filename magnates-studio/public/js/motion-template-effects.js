@@ -1026,8 +1026,8 @@
         const previous = draft.impactLayers?.[key] || {};
         const impactLayers = {...draft.impactLayers, [key]:{
           ...previous, parallaxGain:Number.isFinite(position.parallaxGain) ? position.parallaxGain : previous.parallaxGain, rotation:position.rotation ?? previous.rotation, scale:Math.max(.1,Math.min(8,(previous.scale || 1)*(position.scale || 1))),
-          x:(previous.x || 0)+(position.x-current.x)/canvas.width,
-          y:(previous.y || 0)+(position.y-current.y)/canvas.height, z:position.z}};
+          x:(previous.x || 0)+(position.x-current.x)/(canvas.width*(current.worldScale || 1)),
+          y:(previous.y || 0)+(position.y-current.y)/(canvas.height*(current.worldScale || 1)), z:position.z}};
         window.tplSetContextualData(id, {motionEffect:{...draft, impactLayers}});
         step(root.parentElement,id,Number(root.dataset.time));
       }
