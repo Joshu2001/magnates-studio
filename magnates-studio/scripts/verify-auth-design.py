@@ -66,6 +66,14 @@ const { chromium } = require(process.env.RG_PLAYWRIGHT || 'playwright');
         assert.equal(await profile.isVisible(),false);
         await page.locator('#btn-auth-user').click();
         await profile.getByRole('button',{name:'Log out'}).click();
+        const logout = page.getByRole('dialog',{name:'Log out?'});
+        assert.deepEqual(await page.evaluate(()=>window.calls),[]);
+        await logout.getByRole('button',{name:'Cancel'}).click();
+        assert.deepEqual(await page.evaluate(()=>window.calls),[]);
+        await page.locator('#btn-auth-user').click();
+        await profile.getByRole('button',{name:'Log out'}).click();
+        await logout.getByRole('button',{name:'Log out',exact:true}).click();
+        await logout.waitFor({state:'hidden'});
         assert.deepEqual(await page.evaluate(()=>window.calls),[['/api/auth/logout','POST']]);
         await profile.waitFor({state:'hidden'});
       } else {

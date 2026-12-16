@@ -4040,6 +4040,17 @@
        <div class="rm-account-confirm-actions"><button type="button" data-delete-cancel>Cancel</button><button type="submit" disabled>Delete account</button></div>
      </form>
    </dialog>
+   <dialog class="rm-account-dialog rm-account-logout-confirm" aria-labelledby="rm-logout-title">
+     <header><h2 id="rm-logout-title">Log out?</h2></header>
+     <form class="rm-account-body">
+       <p>You’ll return to the signed-out view.</p>
+       <p class="rm-account-status" role="status"></p>
+       <div class="rm-account-confirm-actions">
+         <button type="button" data-logout-cancel autofocus>Cancel</button>
+         <button type="submit">Log out</button>
+       </div>
+     </form>
+   </dialog>
    <div id="rm-profile-actions" class="rm-profile-popover" aria-label="Profile actions" hidden>
      <div class="rm-account-identity"><span class="rm-account-avatar" data-profile-initials aria-hidden="true"></span><div><strong data-profile-name></strong><small data-profile-plan></small></div></div>
      <button type="button" data-profile-settings>Account settings</button>
@@ -4048,7 +4059,7 @@
    </div>
  `;
  document.body.append(accountActions);
- const [account, deletion, profile] = accountActions.children;
+ const [account, deletion, logout, profile] = accountActions.children;
  userBtn?.setAttribute('aria-controls', profile.id);
  userBtn?.setAttribute('aria-expanded', 'false');
 
@@ -4121,25 +4132,42 @@
    account.querySelector('.rm-account-status').textContent = 'Local browser data cleared.';
    syncSaveStateBadge();
  });
+ const logoutButton = logout.querySelector('[type="submit"]');
+ const logoutCancel = logout.querySelector('[data-logout-cancel]');
+ const logoutStatus = logout.querySelector('.rm-account-status');
  for (const button of accountActions.querySelectorAll('[data-account-logout], [data-profile-logout]')) {
-   button.addEventListener('click', async () => {
-     button.disabled = true;
-     const status = button.parentElement.querySelector('.rm-account-status');
-     try {
-       const response = await fetch('/api/auth/logout', {method:'POST', credentials:'same-origin'});
-       if (!response.ok) throw new Error('Logout failed');
-       await window.RegaarderEntitlements?.refresh();
-       syncAuthUI();
-       closeProfile();
-       if (account.open) account.close();
-       loginBtn?.focus();
-     } catch (_) {
-       status.textContent = 'Could not log out. Please try again.';
-     } finally {
-       button.disabled = false;
-     }
+   button.addEventListener('click', () => {
+     closeProfile();
+     logoutStatus.textContent = '';
+     logout.showModal();
    });
  }
+ logoutCancel.addEventListener('click', () => logout.close());
+ logout.addEventListener('cancel', event => {
+   if (logoutButton.disabled) event.preventDefault();
+ });
+ logout.addEventListener('close', () => {
+   if (!account.open && !userBtn?.hidden) userBtn?.focus();
+ });
+ logout.querySelector('form').addEventListener('submit', async event => {
+   event.preventDefault();
+   if (logoutButton.disabled) return;
+   logoutButton.disabled = logoutCancel.disabled = true;
+   logoutStatus.textContent = 'Logging out…';
+   try {
+     const response = await fetch('/api/auth/logout', {method:'POST', credentials:'same-origin'});
+     if (!response.ok) throw new Error('Logout failed');
+     await window.RegaarderEntitlements?.refresh();
+     syncAuthUI();
+     logout.close();
+     if (account.open) account.close();
+     loginBtn?.focus();
+   } catch (_) {
+     logoutStatus.textContent = 'Could not log out. Please try again.';
+   } finally {
+     logoutButton.disabled = logoutCancel.disabled = false;
+   }
+ });
 
  const confirmation = deletion.querySelector('input');
  const deleteButton = deletion.querySelector('[type="submit"]');
