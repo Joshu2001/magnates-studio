@@ -309,11 +309,9 @@
          <button type="button" class="rm-support-close" data-support-close aria-label="Close">&times;</button>
        </div>
        <form class="rm-support-form" data-support-form novalidate>
+         <label class="rm-support-field"><span>Reply email (optional)</span><div class="rm-support-email-row"><input type="email" id="rm-support-email" name="email" autocomplete="email" placeholder="Add your email"><button type="button" data-support-email-add aria-label="Use another email" title="Use another email">+</button></div></label>
          <label class="rm-support-field"><span>Title</span><input type="text" id="rm-support-title" name="title" placeholder="Summarize your issue" required></label>
-         <div class="rm-support-row">
-           <label class="rm-support-field"><span>Category</span><select id="rm-support-category" name="category"><option value="Bug Report">Bug Report</option><option value="Feature Request">Feature Request</option><option value="Render &amp; Export">Render &amp; Export</option><option value="Account">Account</option></select></label>
-           <label class="rm-support-field"><span>Email (optional)</span><input type="email" id="rm-support-email" name="email" placeholder="you@example.com"></label>
-         </div>
+         <div class="rm-support-field"><span>Category</span><details class="rm-font-picker rm-support-category"><summary class="rm-font-trigger"><span data-category-label>Bug Report</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="m6 9 6 6 6-6"/></svg></summary><div class="rm-support-category-options">${['Bug Report','Feature Request','Render & Export','Account'].map(x=>'<button type="button" class="rm-font-opt" data-category="'+x+'">'+x+'</button>').join('')}</div></details><input type="hidden" id="rm-support-category" name="category" value="Bug Report"></div>
          <label class="rm-support-field"><span>Details</span><textarea id="rm-support-message" name="message" rows="3" placeholder="What happened, or what would you like us to improve?"></textarea></label>
          <div class="rm-support-dropzone" data-support-drop>
            <input type="file" id="rm-support-files" multiple accept="image/*,.pdf,.txt,.log,.json,.zip,.mp4,.mov" hidden>
@@ -333,6 +331,16 @@
      </div>`;
    document.body.appendChild(helpWrap);
    const form=helpWrap.querySelector('[data-support-form]');
+   const replyEmail=helpWrap.querySelector('#rm-support-email');
+   let emailEdited=false;
+   replyEmail.addEventListener('input',()=>emailEdited=true);
+   helpWrap.querySelector('[data-support-email-add]').onclick=()=>{emailEdited=true;replyEmail.value='';replyEmail.focus();};
+   helpWrap.addEventListener('toggle',async()=>{if(!helpWrap.open||emailEdited)return;try{const response=await fetch('/api/auth/me',{credentials:'same-origin'});const data=await response.json();if(!emailEdited&&data.authenticated&&data.user?.email)replyEmail.value=data.user.email;}catch{}});
+   const category=helpWrap.querySelector('#rm-support-category');
+   const categoryMenu=helpWrap.querySelector('.rm-support-category');
+   categoryMenu.addEventListener('click',event=>{const button=event.target.closest('[data-category]');if(!button)return;category.value=button.dataset.category;categoryMenu.querySelector('[data-category-label]').textContent=category.value;categoryMenu.open=false;});
+   form.addEventListener('reset',()=>{emailEdited=false;queueMicrotask(()=>{categoryMenu.querySelector('[data-category-label]').textContent=category.value;});});
+
    const fileInput=helpWrap.querySelector('#rm-support-files');
    const fileListEl=helpWrap.querySelector('[data-support-file-list]');
    const dropzone=helpWrap.querySelector('[data-support-drop]');
