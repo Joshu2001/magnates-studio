@@ -4837,16 +4837,23 @@
     control(overlays, 'cprExtraClocks', '');
     control(overlays, 'cprMainClockDepth');
     control(overlays, 'cprMainClockBlur');
-    for (let index = 0; index < 6; index++) {
-      const clock = document.createElement('details');
-      const title = document.createElement('summary');
-      title.textContent = 'Clock ' + (index + 2);
-      clock.append(title);
-      for (const [field] of cpr.fields.filter(([id]) => id.startsWith('cprRing-'+index+'-'))) {
-        control(clock, field);
+    const clockSel = document.createElement('select');
+    clockSel.setAttribute('aria-label', 'Editing clock');
+    for (let index = 0; index < 6; index++) clockSel.add(new Option('Clock ' + (index + 2), String(index)));
+    const clockRow = buildStandardizedControlDom({ el: clockSel, label: 'Editing clock', type: 'select' });
+    const clockFieldsHost = document.createElement('div');
+    clockFieldsHost.className = 'rg-slider-stack';
+    clockFieldsHost.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+    const renderClockFields = (idx) => {
+      clockFieldsHost.replaceChildren();
+      for (const [field] of cpr.fields.filter(([id]) => id.startsWith('cprRing-' + idx + '-'))) {
+        control(clockFieldsHost, field);
       }
-      overlays.append(clock);
-    }
+    };
+    clockRow?.querySelector('select')?.addEventListener('change', (e) => renderClockFields(e.target.value));
+    renderClockFields('0');
+    if (clockRow) overlays.append(clockRow);
+    overlays.append(clockFieldsHost);
 
     const transSec = section(panes.motion, 'Transition & Mountain Scene');
     control(transSec, 'cprTransStyle');

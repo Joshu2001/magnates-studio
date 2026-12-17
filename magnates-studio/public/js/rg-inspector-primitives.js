@@ -169,6 +169,12 @@
         flex-direction: column !important;
         gap: 14px !important;
       }
+      #modal-top-template-customizer .rg-inspector-shell div[style*="grid-template-columns:1fr 1fr"]:not(.rg-visual-tile-grid):not(.rg-text-anim-grid):not(.rg-color-target-grid),
+      #modal-top-template-customizer .rg-inspector-shell div[style*="grid-template-columns: 1fr 1fr"]:not(.rg-visual-tile-grid):not(.rg-text-anim-grid):not(.rg-color-target-grid) {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+      }
       #modal-top-template-customizer .ts-uni-dd-item.ts-uni-dd-add {
         margin-top: 4px;
         border-top: 1px solid #262430;

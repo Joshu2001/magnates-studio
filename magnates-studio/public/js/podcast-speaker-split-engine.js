@@ -1196,25 +1196,22 @@
     const cfg = cloneConfig(data || getLiveData());
     const count = Math.max(2, Math.min(3, Number(cfg.speakerCount) || 2));
 
-    let speakersHtml = '';
+    let speakersHtml = `<label style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:#AEABB8;">Editing speaker<select id="pss-edit-speaker-sel">${cfg.speakers.slice(0, count).map((s, idx) => `<option value="${idx}" ${idx === 0 ? 'selected' : ''}>${escapeHtml(s.name || ('Speaker ' + (idx + 1)))}</option>`).join('')}</select></label>`;
     for (let i = 0; i < count; i++) {
       const spk = cfg.speakers[i];
       const isVid = spk.mediaType === 'video';
       speakersHtml += `
-        <div style="background:rgba(13,13,20,0.85); border:1px solid rgba(130,60,240,0.32); border-radius:10px; padding:10px; display:flex; flex-direction:column; gap:8px;">
+        <div class="pss-single-spk-card" data-pss-spk-idx="${i}" ${i === 0 ? '' : 'hidden'} style="background:#1C1B23; border:1px solid #36333F; border-radius:10px; padding:12px; display:${i === 0 ? 'flex' : 'none'}; flex-direction:column; gap:12px;">
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px;">
-            <span style="font-size:12px; font-weight:700; color:#f3effe;">${escapeHtml(spk.name)} ${isVid ? '<span style="font-size:10px;color:#c084fc;">• VIDEO</span>' : ''}</span>
+            <span style="font-size:12px; font-weight:600; color:#EDEBF2;">${escapeHtml(spk.name)} ${isVid ? '<span style="font-size:10px;color:#B794F4;">• VIDEO</span>' : ''}</span>
             <div style="display:flex; align-items:center; gap:6px;">
-              ${isVid ? `<button type="button" class="pss-speaker-mute" data-idx="${i}" style="font-size:10px; padding:4px 8px; border-radius:6px; border:1px solid rgba(155,107,255,0.35); background:rgba(38,28,61,0.8); color:#e9d5ff; cursor:pointer;">${spk.muted !== false ? 'Muted' : 'Audio On'}</button>` : ''}
-              <label style="font-size:11px; font-weight:600; color:#f5f0ff; cursor:pointer; background:linear-gradient(135deg,#823cf0,#6d28d9); border:1px solid rgba(167,139,250,0.55); box-shadow:0 0 12px rgba(130,60,240,0.35); padding:5px 10px; border-radius:8px;">
-                Replace Media
-                <input type="file" accept="image/*,video/*" class="pss-speaker-file" data-idx="${i}" style="display:none;" />
-              </label>
+              ${isVid ? `<button type="button" class="pss-speaker-mute" data-idx="${i}" style="font-size:11px; padding:4px 10px; border-radius:6px; border:1px solid #9863E5; background:#35234E; color:#E1CEFF; cursor:pointer;">${spk.muted !== false ? 'Muted' : 'Audio On'}</button>` : ''}
+              <input type="file" accept="image/*,video/*" class="pss-speaker-file" data-idx="${i}" style="display:none;" />
             </div>
           </div>
-          ${isVid ? `<label>Clip volume <input class="pss-clip-volume" data-idx="${i}" type="range" min="0" max="1" step=".01" value="${clampVolume(spk.volume ?? 1)}"></label>` : ''}
+          ${isVid ? `<label style="display:flex;flex-direction:column;gap:8px;font-size:12px;color:#AEABB8;">Clip volume <input class="pss-clip-volume" data-idx="${i}" type="range" min="0" max="1" step=".01" value="${clampVolume(spk.volume ?? 1)}"></label>` : ''}
           <input type="text" class="pss-speaker-handle" data-idx="${i}" value="${escapeHtml(spk.handle)}" placeholder="Speaker Name"
-            style="width:100%; box-sizing:border-box; background:#09090f; border:1px solid #3b2a5f; border-radius:8px; padding:6px 9px; color:#f8fafc; font-size:12px;" />
+            style="width:100%; box-sizing:border-box; background:#1C1B23; border:1px solid #36333F; border-radius:8px; padding:8px 10px; color:#EDEBF2; font-size:12px;" />
         </div>
       `;
     }
@@ -1566,6 +1563,14 @@
     refreshStylePreview();
 
     bind('#pss-speaker-count', 'onchange', (e) => commitData({ speakerCount: Number(e.target.value) }, { rebuildInspector: true }));
+    container.querySelector('#pss-edit-speaker-sel')?.addEventListener('change', (e) => {
+      const idx = String(e.target.value);
+      container.querySelectorAll('.pss-single-spk-card').forEach((card) => {
+        const match = card.dataset.pssSpkIdx === idx;
+        card.hidden = !match;
+        card.style.display = match ? 'flex' : 'none';
+      });
+    });
     bind('#pss-active-speaker', 'onchange', (e) => commitData({ activeSpeakerIndex: e.target.value === 'auto' ? 'auto' : Number(e.target.value) }));
     bind('#pss-show-pill', 'onchange', (e) => commitData({ showTopicPill: e.target.checked }));
     bind('#pss-topic-text', 'oninput', (e) => commitData({ topicPillText: e.target.value }));
