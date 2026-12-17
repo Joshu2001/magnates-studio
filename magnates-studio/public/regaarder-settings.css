@@ -1439,7 +1439,7 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 }
 .cw-toolbar {
   position: absolute;
-  inset: 16px auto auto 16px;
+  inset: 58px auto auto 16px;
   max-width: calc(100% - 32px);
   display: flex;
   flex-wrap: wrap;
@@ -1451,6 +1451,16 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
   background: #191924;
   box-shadow: 0 8px 24px #0006;
   z-index: 11;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+}
+[data-cw-root]:hover .cw-toolbar,
+.cw-toolbar:focus-within,
+.cw-toolbar:has([data-cw-dock]:not([hidden])),
+.cw-toolbar:has(.rg-cp-panel.is-open) {
+  opacity: 1;
+  pointer-events: auto;
 }
 .cw-toolbar > button, .cw-shapes > button {
   min-height: 32px;

@@ -4280,14 +4280,21 @@
   if(!controls.length)return;
   const pane=section.parentElement,groups=new Map();
   for(const node of controls){const key=node.dataset.inspectorKind;const name=key==='media'?'Scene media':key==='text'?'Text & captions':({motion:'Animation settings',look:'Appearance settings',effects:'Effects settings'}[pane.dataset.pane]||'Scene settings');if(!groups.has(name))groups.set(name,[]);groups.get(name).push(node);}
+  const shell=section.closest('.rg-inspector-shell');
+  const curTpl=getTemplate(shell);
+  const hasCustomEngine=!!shell?.querySelector('.rg-custom-layer-inspector:not([data-rm-split-tpl])');
   for(const [name,nodes]of groups){
-   if(name==='Scene media' && window.RgInspectorUI?.richDropdown){
+   if(name==='Scene media' && !hasCustomEngine && window.RgInspectorUI?.richDropdown){
     const UI=window.RgInspectorUI;
     UI.ensureStyles();
     const assetRows=[];
     for(const n of nodes){
      n.querySelectorAll('.rg-media-asset-row').forEach(r=>assetRows.push(r));
      if(n.classList?.contains('rg-media-asset-row'))assetRows.push(n);
+    }
+    if(assetRows.length<2){
+     pane.insertBefore(makeGroup(name,nodes),section);
+     continue;
     }
     const uploadBtn=nodes.map(n=>n.querySelector?.('.rg-asset-replace-btn, button')).find(b=>b&&/upload media/i.test(b.textContent||''));
     const bgToggle=nodes.map(n=>n.querySelector?.('summary, button')).find(b=>b&&/choose background/i.test(b.textContent||''));
@@ -4311,11 +4318,13 @@
 
     const hiddenWrap=document.createElement('div');
     hiddenWrap.style.display='none';
+    hiddenWrap.dataset.rmSplitTpl=curTpl;
     nodes.forEach(n=>hiddenWrap.appendChild(n));
     const uid='rm-sm-'+Math.random().toString(36).slice(2,7);
     const host=document.createElement('div');
     host.className='rg-custom-layer-inspector';
     host.dataset.rmPreserve='true';
+    host.dataset.rmSplitTpl=curTpl;
     host.style.cssText='display:flex;flex-direction:column;gap:0;padding:0;background:#111116;';
     const fgCol=ctxData.sceneFgColor||(typeof magnatesBPState!=='undefined'?magnatesBPState.l1GlowColor:null)||'#FFFFFF';
     const bgCol=ctxData.sceneBgColor||(typeof magnatesBPState!=='undefined'?magnatesBPState.backdropColor:null)||'#991B1B';
@@ -4466,8 +4475,10 @@
      const parts=textPairs.map((p,i)=>({key:'p'+i,label:p.lbl,value:p.inp.value||'',placeholder:p.inp.placeholder||'',hint:'Edit '+p.lbl}));
      const hiddenWrap=document.createElement('div');
      hiddenWrap.style.display='none';
+     hiddenWrap.dataset.rmSplitTpl=curTpl;
      nodes.forEach(n=>hiddenWrap.appendChild(n));
      const editorHost=document.createElement('div');
+     editorHost.dataset.rmSplitTpl=curTpl;
      const uid='rm-shell-txt-'+Math.random().toString(36).slice(2,7);
      const colEl=document.getElementById('text-color');
      editorHost.innerHTML=UI.textPartEditor({
@@ -4627,6 +4638,10 @@
  }
  function enhance(shell){
   if(!shell?.isConnected)return;
+  const curTpl=getTemplate(shell);
+  shell.querySelectorAll('[data-rm-split-tpl]').forEach(el=>{
+   if(el.dataset.rmSplitTpl!==curTpl)el.remove();
+  });
   for(const pane of shell.querySelectorAll('.rg-tab-pane')){
    for(const section of [...pane.children])if(section.classList.contains('rg-inspector-section')&&!section.dataset.rmInspector)splitGeneric(section);
    const backdropSec=pane.querySelector('.ubg-backdrop-section');
