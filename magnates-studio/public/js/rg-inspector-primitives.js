@@ -710,11 +710,11 @@
         fonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
         `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` : '') +
       `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">` +
-      `<button type="button" id="${esc(idP)}-color-btn" title="Pick text color" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;cursor:pointer;">` +
+      `<button type="button" id="${esc(idP)}-color-btn" data-color="${esc(tCol)}" title="Pick text color" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;cursor:pointer;">` +
       `<span id="${esc(idP)}-color-swatch" style="width:18px;height:18px;border-radius:50%;background:${esc(tCol)};border:1.5px solid #9863E5;flex-shrink:0;"></span>` +
       `<span style="font-size:11.5px;color:#AEABB8;">Color</span>` +
       `<span id="${esc(idP)}-color-hex" style="font-size:11.5px;color:#EDEBF2;font-variant-numeric:tabular-nums;margin-left:auto;">${esc(String(tCol).toUpperCase())}</span>` +
-      `<input type="color" class="raw-keep" id="${esc(idP)}-color" value="${esc(tCol)}" style="display:none;" /></button>` +
+      `</button>` +
       (o.fontSize !== undefined ? `<div style="display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex-shrink:0;">` +
         `<span style="font-size:11.5px;color:#AEABB8;">Size</span>` +
         `<input type="number" class="rg-size-num" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:50px;height:26px;padding:0 4px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:12px;text-align:center;font-variant-numeric:tabular-nums;" />` +
@@ -756,18 +756,22 @@
     }
     const colBtn = root.querySelector('#' + idP + '-color-btn');
     const colSwatch = root.querySelector('#' + idP + '-color-swatch');
-    const colInp = root.querySelector('#' + idP + '-color');
     const colHex = root.querySelector('#' + idP + '-color-hex');
-    if (colBtn && colInp) {
-      colBtn.addEventListener('click', (e) => {
-        if (e.target !== colInp) colInp.click();
-      });
-    }
-    if (colInp && typeof o.onColorInput === 'function') {
-      colInp.addEventListener('input', (e) => {
-        if (colSwatch) colSwatch.style.background = e.target.value;
-        if (colHex) colHex.textContent = String(e.target.value).toUpperCase();
-        o.onColorInput(e.target.value);
+    if (colBtn) {
+      let offDomCol = null;
+      colBtn.addEventListener('click', () => {
+        if (!offDomCol) {
+          offDomCol = document.createElement('input');
+          offDomCol.type = 'color';
+          offDomCol.value = colBtn.dataset.color || '#0A0A0A';
+          offDomCol.addEventListener('input', (e) => {
+            colBtn.dataset.color = e.target.value;
+            if (colSwatch) colSwatch.style.background = e.target.value;
+            if (colHex) colHex.textContent = String(e.target.value).toUpperCase();
+            if (typeof o.onColorInput === 'function') o.onColorInput(e.target.value);
+          });
+        }
+        offDomCol.click();
       });
     }
     const fontSel = root.querySelector('#' + idP + '-font');
