@@ -45,4 +45,5 @@
   3. Single spacious `<textarea>` for editing that part.
   4. Inline styling footer inside the card with:
      - Row 1: full-width concise font dropdown (no long parentheticals that overflow under the chevron).
-     - Row 2: equal-height (`34px`) Color pill (circular swatch + hex readout, `<input type="color" class="raw-keep">`) aligned horizontally with the Size numeric input.
+     - Row 2: equal-height (`34px`) Color button (triggers a hidden `<input type="color">` so global color-row enhancers do not double-wrap it) aligned horizontally with the Size input (`.rg-size-num`, spinner arrows hidden, `50px` centered).
+  - Applied across **all document-based templates** (`headline-fly`, `newspaper-3d`, `fraud-dossier`, `deal-term-sheet`).

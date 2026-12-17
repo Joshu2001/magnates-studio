@@ -1806,6 +1806,14 @@
       ['black', 'Black', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>'],
       ['overlay', 'Paper only', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>']
     ];
+    const tsCopyParts = [
+      { key: 'title', label: 'Headline / title', value: d.title || '', placeholder: 'Headline / title', hint: 'Main document headline or title' },
+      { key: 'masthead', label: 'Masthead / classification', value: d.masthead || '', placeholder: 'Classification line', hint: 'Top classification or publication masthead' },
+      { key: 'confidentialBadge', label: 'Banner tag', value: d.confidentialBadge || '', placeholder: 'CONFIDENTIAL', hint: 'Document badge or stamp label' },
+      { key: 'subtitle', label: 'Subtitle / parties', value: d.subtitle || '', placeholder: 'Subtitle / dateline / parties', hint: 'Subtitle, dateline, or party names' },
+      { key: 'preamble', label: 'Deck / preamble', value: d.preamble || '', placeholder: 'Preamble...', hint: 'Opening deck or preamble paragraph' },
+      { key: 'bodyText', label: 'Body text', value: d.bodyText || '', placeholder: 'Body paragraphs (blank line = new paragraph)', hint: 'Main document body copy (blank line separates paragraphs)' }
+    ];
     const displayPills = '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB_PM + '">Paper display</span>' +
       '<div id="ts-paper-display-pills" style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">' +
       displayModes.map(function (m) {
@@ -1874,11 +1882,12 @@
       '</div></details>' +
       sec('Document copy & text', DOC_ICON,
       sel('ts-doctype', 'Document type (loads that type\'s sample text)', Object.keys(PRESETS).map(function (k) { return [k, PRESETS[k].label]; }), d.docType) +
-      sel('ts-document-font','Text font',[['Original','Original'],['Serif','Serif'],['Sans','Sans serif'],['Mono','Monospace']],d.documentFont) +
-      color('ts-document-ink','Text ink color',d.documentInk || P.ink) +
-      field('ts-masthead', 'Masthead / classification line', d.masthead) + field('ts-badge', 'Banner tag', d.confidentialBadge) +
-      field('ts-title', 'Headline / title', d.title) + field('ts-subtitle', 'Subtitle / dateline / parties', d.subtitle) +
-      area('ts-preamble', 'Deck / preamble', d.preamble, 2) + area('ts-body', 'Body text (blank line = new paragraph)', d.bodyText, 9) +
+      (window.RgInspectorUI?.textPartEditor ? window.RgInspectorUI.textPartEditor({
+        idPrefix: 'ts-copy', label: 'Document copy', parts: tsCopyParts,
+        activePart: d.activeTsCopyPart || 'title', showAddPart: false,
+        textColor: d.documentInk || P.ink, font: d.documentFont,
+        fonts: [['Original','Original'],['Serif','Serif'],['Sans','Sans serif'],['Mono','Monospace']]
+      }) : '') +
       (P.layout === 'news' ? sel('ts-cols', 'Body columns', [[1, '1 column'], [2, '2 columns'], [3, '3 columns']], d.columns) + chk('ts-photo', 'Halftone photo block', d.photoBlock) : '') +
       sel('ts-stock', 'Paper stock', [['auto', 'Auto (matches document type)'], ['#f5f0e1', 'Vintage ivory'], ['#ffffff', 'Crisp white'], ['#fef3c7', 'Aged amber'], ['#e7e0cc', 'Newsprint'], ['#f0d8c2', 'Salmon financial'], ['#d6c498', 'Victorian sepia']], d.paperStock), false);
 
@@ -2293,7 +2302,13 @@
       const pr = PRESETS[dt.value];
       updateData(Object.assign({ docType: dt.value, paperStock: 'auto' }, deepClone(pr.content)), true);
     });
-    bindText('#ts-masthead', 'masthead'); bindText('#ts-badge', 'confidentialBadge'); bindText('#ts-title', 'title'); bindText('#ts-subtitle', 'subtitle');
+    window.RgInspectorUI?.wireTextPartEditor?.(container, {
+      idPrefix: 'ts-copy', parts: tsCopyParts, activePart: d.activeTsCopyPart || 'title',
+      onPartChange: function (key) { d.activeTsCopyPart = key; },
+      onTextInput: function (key, val) { updateData({ [key]: val }); },
+      onColorInput: function (val) { updateData({ documentInk: val }); },
+      onFontChange: function (val) { updateData({ documentFont: val }); }
+    });
     bindText('#ts-preamble', 'preamble'); bindText('#ts-body', 'bodyText'); bindSel('#ts-cols', 'columns', true); bindChk('#ts-photo', 'photoBlock'); bindSel('#ts-stock', 'paperStock');
     bindText('#ts-terms-heading', 'termsHeading');
 

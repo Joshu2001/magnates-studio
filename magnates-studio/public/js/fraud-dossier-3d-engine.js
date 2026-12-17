@@ -1273,91 +1273,34 @@
     }).join('');
 
     // Tab 1: Content
-    const tabContentHtml = `
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <!-- Hero Memo Content -->
-        <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px;">
-          <span style="font-size: 9.5px; font-weight: 800; color: #ef4444; text-transform: uppercase; letter-spacing: 0.6px;">Hero Memo Text Layers</span>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 8.5px; color: #94a3b8;">Header Title</span>
-            <input type="text" id="fd-inp-title" value="${escapeHtml(d.title || 'INTERNAL MEMO · EYES ONLY')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #fff; font-weight: 700; padding: 6px 8px; border-radius: 6px; font-size: 11px; outline: none;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Recipient Line</span>
-              <input type="text" id="fd-inp-recipient" value="${escapeHtml(d.recipient || 'To: Board of Directors')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-family: monospace; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Sender Label</span>
-              <input type="text" id="fd-inp-sender" value="${escapeHtml(d.senderLabel || 'From:')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-family: monospace; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 8.5px; color: #94a3b8;">Redacted Name Under Bar (Slam at 0.8s)</span>
-            <input type="text" id="fd-inp-redacted-name" value="${escapeHtml(d.senderRedacted || 'Alexander Vance, CFO')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; font-family: monospace; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Subject Line 1</span>
-              <input type="text" id="fd-inp-sub1" value="${escapeHtml(d.subjectLine1 || 'Re: Q3 revenue booked via')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-family: monospace; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Subject Line 2</span>
-              <input type="text" id="fd-inp-sub2" value="${escapeHtml(d.subjectLine2 || 'side letters totaling')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #cbd5e1; font-family: monospace; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 8.5px; color: #94a3b8;">Highlighted Target Amount (Sweeps at 1.6s)</span>
-            <input type="text" id="fd-inp-amount" value="${escapeHtml(d.highlightedAmount || '$8.4 BILLION')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #facc15; font-weight: 800; font-family: monospace; padding: 6px 8px; border-radius: 6px; font-size: 11px; outline: none;" />
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Warning Note</span>
-              <input type="text" id="fd-inp-warning" value="${escapeHtml(d.disclosureWarning || 'DO NOT DISCLOSE.')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #ef4444; font-weight: 700; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-            </div>
-
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Rubber Stamp (Slams at 2.3s)</span>
-              <input type="text" id="fd-inp-stamp" value="${escapeHtml(d.stampText || 'CONFIDENTIAL')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); color: #ef4444; font-weight: 800; padding: 6px 8px; border-radius: 6px; font-size: 10px; outline: none;" />
-            </div>
-          </div>
-        </div>
-
-        <!-- Background Artifacts Content -->
-        <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px;">
-          <span style="font-size: 9.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.6px;">Background Paper Artifacts</span>
-
-          <!-- Left Dossier -->
-          <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 1px dashed rgba(255,255,255,0.06);">
-            <span style="font-size: 8.5px; font-weight: 700; color: #f59e0b;">Left Manila Investigation Dossier</span>
-            <input type="text" id="fd-inp-inv-head" value="${escapeHtml(d.investigationHeader || 'INVESTIGATION // FILE 904')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); color: #f59e0b; font-family: monospace; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; outline: none;" />
-            <input type="text" id="fd-inp-inv-subj" value="${escapeHtml(d.investigationSubject || 'SUBJECT: OFF-BALANCE SHEET LIABILITIES')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; font-family: monospace; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; outline: none;" />
-          </div>
-
-          <!-- Top-Left Slip -->
-          <div style="display: flex; flex-direction: column; gap: 4px; padding-bottom: 6px; border-bottom: 1px dashed rgba(255,255,255,0.06);">
-            <span style="font-size: 8.5px; font-weight: 700; color: #ef4444;">Top-Left Classified Slip</span>
-            <input type="text" id="fd-inp-sec-head" value="${escapeHtml(d.topSecretHeader || 'TOP SECRET')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); color: #ef4444; font-family: monospace; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; outline: none;" />
-            <input type="text" id="fd-inp-sec-class" value="${escapeHtml(d.topSecretClassifier || 'LEVEL 4 CLASSIFIED · OIG AUDIT')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; font-family: monospace; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; outline: none;" />
-          </div>
-
-          <!-- Right Contract -->
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 8.5px; font-weight: 700; color: #a855f7;">Right Legal Contract</span>
-            <input type="text" id="fd-inp-con-head" value="${escapeHtml(d.contractHeader || 'CONTRACT')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); color: #a855f7; font-family: monospace; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; outline: none;" />
-            <input type="text" id="fd-inp-con-line1" value="${escapeHtml(d.contractLine1 || 'WHEREAS Corporation executed side covenants;')}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; font-family: monospace; padding: 5px 8px; border-radius: 5px; font-size: 9.5px; outline: none;" />
-          </div>
-        </div>
+    const fdCopyParts = [
+      { key: 'title', label: 'Header Title', value: d.title || 'INTERNAL MEMO · EYES ONLY', placeholder: 'INTERNAL MEMO · EYES ONLY', hint: 'Top classification header across the memo' },
+      { key: 'recipient', label: 'Recipient Line', value: d.recipient || 'To: Board of Directors', placeholder: 'To: Board of Directors', hint: 'Memo recipient line' },
+      { key: 'senderLabel', label: 'Sender Label', value: d.senderLabel || 'From:', placeholder: 'From:', hint: 'Prefix before redacted sender bar' },
+      { key: 'senderRedacted', label: 'Redacted Name (Slam 0.8s)', value: d.senderRedacted || 'Alexander Vance, CFO', placeholder: 'Alexander Vance, CFO', hint: 'Name hidden under black redaction slam bar' },
+      { key: 'subjectLine1', label: 'Subject Line 1', value: d.subjectLine1 || 'Re: Q3 revenue booked via', placeholder: 'Re: Q3 revenue booked via', hint: 'First line of memo subject' },
+      { key: 'subjectLine2', label: 'Subject Line 2', value: d.subjectLine2 || 'side letters totaling', placeholder: 'side letters totaling', hint: 'Second line before highlighted amount' },
+      { key: 'highlightedAmount', label: 'Highlighted Amount (1.6s)', value: d.highlightedAmount || '$8.4 BILLION', placeholder: '$8.4 BILLION', hint: 'Target figure swept by fluorescent highlighter' },
+      { key: 'disclosureWarning', label: 'Warning Note', value: d.disclosureWarning || 'DO NOT DISCLOSE.', placeholder: 'DO NOT DISCLOSE.', hint: 'Bottom-left disclosure warning' },
+      { key: 'stampText', label: 'Rubber Stamp (Slam 2.3s)', value: d.stampText || 'CONFIDENTIAL', placeholder: 'CONFIDENTIAL', hint: 'Red rubber stamp slammed onto document' },
+      { key: 'investigationHeader', label: 'Left Dossier Header', value: d.investigationHeader || 'INVESTIGATION // FILE 904', placeholder: 'INVESTIGATION // FILE 904', hint: 'Background left manila dossier header' },
+      { key: 'investigationSubject', label: 'Left Dossier Subject', value: d.investigationSubject || 'SUBJECT: OFF-BALANCE SHEET LIABILITIES', placeholder: 'SUBJECT: OFF-BALANCE SHEET LIABILITIES', hint: 'Background left manila dossier subject' },
+      { key: 'topSecretHeader', label: 'Classified Slip Header', value: d.topSecretHeader || 'TOP SECRET', placeholder: 'TOP SECRET', hint: 'Top-left classified slip header' },
+      { key: 'topSecretClassifier', label: 'Classified Slip Label', value: d.topSecretClassifier || 'LEVEL 4 CLASSIFIED · OIG AUDIT', placeholder: 'LEVEL 4 CLASSIFIED · OIG AUDIT', hint: 'Top-left classified slip sub-label' },
+      { key: 'contractHeader', label: 'Right Contract Header', value: d.contractHeader || 'CONTRACT', placeholder: 'CONTRACT', hint: 'Background right legal contract header' },
+      { key: 'contractLine1', label: 'Right Contract Line', value: d.contractLine1 || 'WHEREAS Corporation executed side covenants;', placeholder: 'WHEREAS Corporation executed side covenants;', hint: 'Background right legal contract clause' }
+    ];
+    const UI = window.RgInspectorUI;
+    UI?.ensureStyles();
+    const tabContentHtml = UI?.textPartEditor ? `
+      <div style="display:flex;flex-direction:column;gap:14px;">
+        ${UI.textPartEditor({
+          idPrefix: 'fd-copy', label: 'Dossier & Artifact Copy', parts: fdCopyParts,
+          activePart: d.activeFdCopyPart || 'title', showAddPart: false,
+          textColor: d.highlighterColor || '#FACC15'
+        })}
       </div>
-    `;
+    ` : '';
 
     // Tab 2: Colors & Redact
     const tabColorsHtml = `
@@ -1628,39 +1571,12 @@
       const inpRedacted = container.querySelector('#fd-inp-redacted-name');
       if (inpRedacted) inpRedacted.oninput = (e) => updateField('senderRedacted', e.target.value);
 
-      const inpSub1 = container.querySelector('#fd-inp-sub1');
-      if (inpSub1) inpSub1.oninput = (e) => updateField('subjectLine1', e.target.value);
-
-      const inpSub2 = container.querySelector('#fd-inp-sub2');
-      if (inpSub2) inpSub2.oninput = (e) => updateField('subjectLine2', e.target.value);
-
-      const inpAmount = container.querySelector('#fd-inp-amount');
-      if (inpAmount) inpAmount.oninput = (e) => updateField('highlightedAmount', e.target.value);
-
-      const inpWarning = container.querySelector('#fd-inp-warning');
-      if (inpWarning) inpWarning.oninput = (e) => updateField('disclosureWarning', e.target.value);
-
-      const inpStamp = container.querySelector('#fd-inp-stamp');
-      if (inpStamp) inpStamp.oninput = (e) => updateField('stampText', e.target.value);
-
-      // Background inputs
-      const inpInvHead = container.querySelector('#fd-inp-inv-head');
-      if (inpInvHead) inpInvHead.oninput = (e) => updateField('investigationHeader', e.target.value);
-
-      const inpInvSubj = container.querySelector('#fd-inp-inv-subj');
-      if (inpInvSubj) inpInvSubj.oninput = (e) => updateField('investigationSubject', e.target.value);
-
-      const inpSecHead = container.querySelector('#fd-inp-sec-head');
-      if (inpSecHead) inpSecHead.oninput = (e) => updateField('topSecretHeader', e.target.value);
-
-      const inpSecClass = container.querySelector('#fd-inp-sec-class');
-      if (inpSecClass) inpSecClass.oninput = (e) => updateField('topSecretClassifier', e.target.value);
-
-      const inpConHead = container.querySelector('#fd-inp-con-head');
-      if (inpConHead) inpConHead.oninput = (e) => updateField('contractHeader', e.target.value);
-
-      const inpConLine1 = container.querySelector('#fd-inp-con-line1');
-      if (inpConLine1) inpConLine1.oninput = (e) => updateField('contractLine1', e.target.value);
+      UI?.wireTextPartEditor(container, {
+        idPrefix: 'fd-copy', parts: fdCopyParts, activePart: d.activeFdCopyPart || 'title',
+        onPartChange: key => updateField('activeFdCopyPart', key),
+        onTextInput: (key, val) => updateField(key, val),
+        onColorInput: val => updateField('highlighterColor', val)
+      });
     } else if (currentInspectorTab === 'colors') {
       const chkHl = container.querySelector('#fd-chk-hl');
       if (chkHl) chkHl.onchange = (e) => updateField('showHighlighter', e.target.checked);
