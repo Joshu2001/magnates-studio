@@ -22,6 +22,7 @@ for i in range(max(2,a.passes)):
     folder=(a.output/f'pass-{i+1}').resolve()
     subprocess.run(['node',str(root/'export-cloth.cjs'),str(folder),json.dumps(cfg)],check=True)
     subprocess.run(['blender','-b','-t','8','-P',str(root/'render-cloth.py'),'--',str(folder)],check=True)
+    subprocess.run(['python',str(root/'composite-cloth.py'),str(folder)],check=True)
     mesh=json.loads((folder/'mesh.json').read_text()); bounds=np.array(mesh['cards'][4]['bounds'])
     render=Image.open(folder/'render.png').convert('RGB')
     combined=Image.new('RGB',(1280,360));combined.paste(ref,(0,0));combined.paste(render,(640,0));combined.save(folder/'comparison.jpg',quality=94)

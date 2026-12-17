@@ -1730,16 +1730,16 @@
       organicDrift: true,
       flySpeed: 1.0,
       staggerDelay: 0.28,
-      paperGrain: 35,
+      paperGrain: 60,
       paperCurvature: 32, paperCurl: 28, paperFlutter: 15, paperRoughness: 85,
-      paperSimulation: 'procedural', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
-      paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 78,
+      paperSimulation: 'cloth', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
+      paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 78, paperBeam:82, paperFillLight:24, paperLightAngle:-48, paperLightElevation:27, paperLightColor:'#ffcd96',
       showTelemetry: false,
       hudLeft: 'INVESTIGATIVE PRESS ARCHIVE // RECONSTRUCTION 3D',
       hudRight: 'OPTICAL LENS: 35MM ANAMORPHIC',
       activeCardTab: 5,
-      bodyCol1: 'Lorem ipsum dolor sit amet, consectetur cuised the largerst corporate insolven- evovencs in modern histroy.',
-      bodyCol2: 'onablewead of the oxourancy and alentarih rough hanning inkia lioso, with mauitty-draw nes, and comhlicste distribution',
+      bodyCol1: 'A months-long investigation has revealed a massive accounting gap in off-book liabilities that executives concealed from investors and regulators.',
+      bodyCol2: 'Financial records and internal communications show a complex network of shell entities used to mask losses and inflate earnings, raising new questions about oversight and accountability.',
 
       // Card #1 (Top-Left: Classic Broadsheet Tear-Sheet)
       visible1: true,
@@ -1750,7 +1750,7 @@
       source1: 'THE FINANCIAL CHRONICLE',
       kicker1: 'SPECIAL DISCLOSURE',
       date1: 'OCT 24, 2026',
-      headline1: 'Tech Giant Collapse: Internal Memos Reveal Chaos',
+      headline1: 'Corporate Empire Under Federal Probe',
       highlight1: 'Internal Memos Reveal Chaos',
       subhead1: 'Leaked board minutes show executives knew of liquidity shortfall six months prior to freeze.',
       byline1: 'By Marcus Vance \u00b7 Markets Desk',
@@ -1770,7 +1770,7 @@
       source2: 'GLOBAL MARKETS LEDGER',
       kicker2: 'SENATE SUBCOMMITTEE',
       date2: 'OCT 25, 2026',
-      headline2: 'Whistleblower Testifies Before Senate Hearing',
+      headline2: 'Markets Weigh Fallout From $40B Scandal',
       highlight2: 'Whistleblower Testifies',
       subhead2: 'Former chief risk officer hands over 4,200 pages of unredacted offshore wire transfers.',
       byline2: 'By Elena Rostova \u00b7 Washington',
@@ -1788,7 +1788,7 @@
       source3: 'REUTERS INVESTIGATIVE WIRE',
       kicker3: 'FORENSIC AUDIT',
       date3: 'OCT 26, 2026',
-      headline3: 'Federal Prosecutors Unseal Indictments Across 4 Districts',
+      headline3: 'A $40B Gap Rocks Investors',
       highlight3: 'Unseal Indictments',
       subhead3: 'Coordinated dawn raids target shell entities registered in Zurich, Cayman, and Singapore.',
       byline3: 'By Julian Thorne \u00b7 Legal Correspondent',
@@ -1807,7 +1807,7 @@
       kicker4: 'BREAKING NEWS',
       date3_5: '',
       date4: 'OCT 28, 2026',
-      headline4: 'Mass Protests as $18B in Depositor Assets Frozen Worldwide',
+      headline4: 'Auditors Question Revenue, Valuation',
       highlight4: '$18B in Depositor Assets Frozen',
       subhead4: 'Emergency central bank liquidity facility triggered as contagion spreads to European clearinghouses.',
       byline4: 'Wire Dispatch \u00b7 London / NY',
@@ -1828,16 +1828,16 @@
       kicker5: '',
       date5: 'OCT 28, 2026',
       headline5: 'The $40B Accounting Black Hole Exposed',
-      highlight5: '$40B Accounting Black Hole',
-      subhead5: 'How a decade of synthetic shadow loans disguised the largest corporate insolvency in modern history.',
-      byline5: 'By Investigative Unit \u00b7 Special Report',
+      highlight5: 'The $40B Accounting Black Hole Exposed',
+      subhead5: 'Probe Uncovers Years of Hidden Liabilities',
+      byline5: 'Funds Traced Through Offshore Accounts',
       exhibit5: '',
       font5: "'Playfair Display', Georgia, serif",
       fontSize5: 13,
       scale5: 1.06,
       rot5: -0.6,
       x5: 0,
-      y5: 0
+      y5: 0, photo5:'/assets/broadsheet-wall/photos/cinematic-city.webp', visible6:true, source6:'FINANCIAL REVIEW', headline6:'Regulators Broaden Inquiry', subhead6:'Investigators examine corporate disclosures.', highlight6:'', bgColor6:'#e8e2d2', fontSize6:11.5, scale6:1, x6:0, y6:0, rot6:0, photo6:'/assets/broadsheet-wall/photos/press-photo-1.webp'
     }
   };
 
@@ -6787,6 +6787,11 @@
     const stored = (localStore[tplId] && Object.keys(localStore[tplId]).length > 0) ? localStore[tplId] : {};
     const live = (typeof topCustomizerState !== 'undefined' && topCustomizerState.customData && topCustomizerState.customData[tplId]) ? topCustomizerState.customData[tplId] : {};
     const result = Object.assign({}, base, stored, live);
+    if (tplId === 'headline-fly' && result.cinematicPaperVersion !== 3) {
+      const legacy = {headline1:'Tech Giant Collapse: Internal Memos Reveal Chaos',headline2:'Whistleblower Testifies Before Senate Hearing',headline3:'Federal Prosecutors Unseal Indictments Across 4 Districts',headline4:'Mass Protests as $18B in Depositor Assets Frozen Worldwide',highlight5:'$40B Accounting Black Hole',subhead5:'How a decade of synthetic shadow loans disguised the largest corporate insolvency in modern history.',byline5:'By Investigative Unit · Special Report',photo5:'/assets/broadsheet-wall/photos/press-photo-5.webp',bodyCol1:'Lorem ipsum dolor sit amet, consectetur cuised the largerst corporate insolven- evovencs in modern histroy.',bodyCol2:'onablewead of the oxourancy and alentarih rough hanning inkia lioso, with mauitty-draw nes, and comhlicste distribution'};
+      for (const [key,val] of Object.entries(legacy)) if(result[key]===val && base[key]!==undefined)result[key]=base[key];
+      result.cinematicPaperVersion=3;
+    }
     if (tplId === 'headline-fly' && result.evidenceWallVersion !== 2) {
       if (!result.bgMediaUrl && result.backdropStyle === 'cyber_grid' && (!stored.backdropStyle || stored.bgPreset === 'cyber-embers')) {
         Object.assign(result, {bgPreset: 'default', backdropStyle: 'evidence_wall', fxEmbers: false, bottomFireGlow: false});
@@ -20116,8 +20121,8 @@
       const cScale = data[`scale${activeCard}`] !== undefined ? data[`scale${activeCard}`] : 1.0;
       const cRot = data[`rot${activeCard}`] !== undefined ? data[`rot${activeCard}`] : 0;
       const cFormat = data[`format${activeCard}`] || (activeCard === 5 ? 'broadsheet' : (activeCard === 2 || activeCard === 4 ? 'tabloid' : 'newspaper'));
-      const cPhoto = data[`photo${activeCard}`] || `/assets/broadsheet-wall/photos/press-photo-${activeCard}.webp`;
-      const cMotion = data[`cardMotion${activeCard}`] || ['float', 'sway', 'push', 'float', 'sway'][activeCard - 1];
+      const cPhoto = data[`photo${activeCard}`] || (activeCard===5?'/assets/broadsheet-wall/photos/cinematic-city.webp':`/assets/broadsheet-wall/photos/press-photo-${activeCard===6?1:activeCard}.webp`);
+      const cMotion = data[`cardMotion${activeCard}`] || ['float', 'sway', 'push', 'float', 'sway','float'][activeCard - 1];
       const wallMotion = data.wallMotion || 'slow-push';
       const cX = data[`x${activeCard}`] !== undefined ? data[`x${activeCard}`] : 0;
       const cY = data[`y${activeCard}`] !== undefined ? data[`y${activeCard}`] : 0;
@@ -20168,8 +20173,10 @@
               </select></label>
             </div>
             <div style="display:flex;align-items:center;gap:7px;margin-top:5px;padding:5px;background:rgba(0,0,0,.25);border-radius:5px;"><img id="fly-card-photo-preview" src="${escAttr(cPhoto)}" alt="Selected clipping photo" style="width:58px;height:34px;object-fit:cover;border:1px solid rgba(255,255,255,.2);border-radius:3px;background:#111;"/><label style="font-size:8px;color:#94a3b8;flex:1;">EDITORIAL IMAGE<select id="fly-card-photo" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
+              <option value="/assets/broadsheet-wall/photos/cinematic-city.webp" ${cPhoto.endsWith('cinematic-city.webp')?'selected':''}>Cinematic city flood</option>
+              ${cPhoto.startsWith('data:')?'<option selected value="'+escAttr(cPhoto)+'">Custom image</option>':''}
               ${[1,2,3,4,5].map((n) => `<option value="/assets/broadsheet-wall/photos/press-photo-${n}.webp" ${cPhoto.endsWith(`press-photo-${n}.webp`) ? 'selected' : ''}>${['City hall investigation','Factory and labor','Election night','Stadium final','Flood response'][n-1]}</option>`).join('')}
-            </select></label></div>
+            </select><input type="file" accept="image/*" id="fly-card-photo-upload" style="display:block;max-width:100%;font-size:10px;margin-top:5px;"/></label></div>
           </div>
 
           <!-- SECTION 1: GRANULAR PER-CARD SELECTOR TABS (CARDS 1 TO 5) -->
@@ -20180,8 +20187,8 @@
             </div>
 
             <!-- 5 Card Pill Tabs -->
-            <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;">
-              ${[1, 2, 3, 4, 5].map(idx => {
+            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
+              ${[1, 2, 3, 4, 5, 6].map(idx => {
                 const isAct = idx === activeCard;
                 const isVis = data[`visible${idx}`] !== false;
                 const dotCol = data[`accentColor${idx}`] || '#f59e0b';
@@ -20373,6 +20380,9 @@
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Edge irregularity<span id="fly-mesh-val-paperEdge" style="color:#a9a5b4;">${data.paperEdge ?? 18}%</span></span><input type="range" id="fly-mesh-paperEdge" min="0" max="100" step="1" value="${data.paperEdge ?? 18}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Translucency<span id="fly-mesh-val-paperTranslucency" style="color:#a9a5b4;">${data.paperTranslucency ?? 24}%</span></span><input type="range" id="fly-mesh-paperTranslucency" min="0" max="100" step="1" value="${data.paperTranslucency ?? 24}" style="width:100%;accent-color:#9472bd;" /></label>
 
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Selected sheet wave<span id="fly-mesh-val-wave" style="color:#a9a5b4;">${data[`wave${activeCard}`] ?? 100}%</span></span><input type="range" id="fly-mesh-wave" min="0" max="200" step="1" value="${data[`wave${activeCard}`] ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Selected sheet curl<span id="fly-mesh-val-curl" style="color:#a9a5b4;">${data[`curl${activeCard}`] ?? 100}%</span></span><input type="range" id="fly-mesh-curl" min="0" max="200" step="1" value="${data[`curl${activeCard}`] ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Selected sheet flutter<span id="fly-mesh-val-flutter" style="color:#a9a5b4;">${data[`flutter${activeCard}`] ?? 100}%</span></span><input type="range" id="fly-mesh-flutter" min="0" max="200" step="1" value="${data[`flutter${activeCard}`] ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
           </details>
           <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
             <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Spatial positioning & light</summary>
@@ -20382,6 +20392,11 @@
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth spread<span id="fly-mesh-val-paperDepthSpread" style="color:#a9a5b4;">${data.paperDepthSpread ?? 100}%</span></span><input type="range" id="fly-mesh-paperDepthSpread" min="25" max="200" step="5" value="${data.paperDepthSpread ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Field of view<span id="fly-mesh-val-paperFov" style="color:#a9a5b4;">${data.paperFov ?? 37}°</span></span><input type="range" id="fly-mesh-paperFov" min="25" max="65" step="1" value="${data.paperFov ?? 37}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Key light<span id="fly-mesh-val-paperKeyLight" style="color:#a9a5b4;">${data.paperKeyLight ?? 78}%</span></span><input type="range" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 78}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Atmospheric beam<span id="fly-mesh-val-paperBeam" style="color:#a9a5b4;">${data.paperBeam ?? 82}%</span></span><input type="range" id="fly-mesh-paperBeam" min="0" max="150" step="1" value="${data.paperBeam ?? 82}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Fill light<span id="fly-mesh-val-paperFillLight" style="color:#a9a5b4;">${data.paperFillLight ?? 24}%</span></span><input type="range" id="fly-mesh-paperFillLight" min="0" max="100" step="1" value="${data.paperFillLight ?? 24}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Light direction<span id="fly-mesh-val-paperLightAngle" style="color:#a9a5b4;">${data.paperLightAngle ?? -48}°</span></span><input type="range" id="fly-mesh-paperLightAngle" min="-85" max="85" step="1" value="${data.paperLightAngle ?? -48}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Light elevation<span id="fly-mesh-val-paperLightElevation" style="color:#a9a5b4;">${data.paperLightElevation ?? 27}°</span></span><input type="range" id="fly-mesh-paperLightElevation" min="0" max="70" step="1" value="${data.paperLightElevation ?? 27}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">Light color <input id="fly-paper-light-color" type="color" value="${data.paperLightColor||'#ffcd96'}"/></label>
           </details>
           <!-- SECTION 2: 3D CAMERA RIG, MOTION BLUR & CHOREOGRAPHY -->
           <div style="display: flex; flex-direction: column; gap: 7px; background: rgba(2,6,23,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
@@ -20516,6 +20531,7 @@
 
       container.querySelector('#fly-card-format')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { [`format${activeCard}`]: e.target.value }));
       container.querySelector('#fly-card-motion')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { [`cardMotion${activeCard}`]: e.target.value }));
+      container.querySelector('#fly-card-photo-upload')?.addEventListener('change', e=>{const file=e.target.files?.[0];if(!file||!file.type.startsWith('image/'))return;const reader=new FileReader();reader.onload=()=>{window.tplSetContextualData('headline-fly',{['photo'+activeCard]:reader.result});window.tplRenderContextualInspector('headline-fly');};reader.readAsDataURL(file);});
       container.querySelector('#fly-card-photo')?.addEventListener('change', e => {
         const preview = container.querySelector('#fly-card-photo-preview');
         if (preview) preview.src = e.target.value;
@@ -20651,6 +20667,14 @@
       bindGlobalSlider('#fly-mesh-paperTranslucency', '#fly-mesh-val-paperTranslucency', 'paperTranslucency', v => v + '%');
       bindGlobalSlider('#fly-mesh-paperDepthSpread', '#fly-mesh-val-paperDepthSpread', 'paperDepthSpread', v => v + '%');
       bindGlobalSlider('#fly-mesh-paperFov', '#fly-mesh-val-paperFov', 'paperFov', v => v + '°');
+      bindGlobalSlider('#fly-mesh-paperBeam', '#fly-mesh-val-paperBeam', 'paperBeam', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperFillLight', '#fly-mesh-val-paperFillLight', 'paperFillLight', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperLightAngle', '#fly-mesh-val-paperLightAngle', 'paperLightAngle', v => v + '°');
+      bindGlobalSlider('#fly-mesh-paperLightElevation', '#fly-mesh-val-paperLightElevation', 'paperLightElevation', v => v + '°');
+      bindCardSlider('#fly-mesh-wave', '#fly-mesh-val-wave', 'wave', v => v + '%');
+      bindCardSlider('#fly-mesh-curl', '#fly-mesh-val-curl', 'curl', v => v + '%');
+      bindCardSlider('#fly-mesh-flutter', '#fly-mesh-val-flutter', 'flutter', v => v + '%');
+      container.querySelector('#fly-paper-light-color')?.addEventListener('input',e=>window.tplSetContextualData('headline-fly',{paperLightColor:e.target.value}));
       bindGlobalSlider('#fly-mesh-paperKeyLight', '#fly-mesh-val-paperKeyLight', 'paperKeyLight', v => v + '%');
       bindCardSlider('#fly-mesh-z', '#fly-mesh-val-z', 'z', v => v + '');
       bindCardSlider('#fly-mesh-pitch', '#fly-mesh-val-pitch', 'pitch', v => v + '°');

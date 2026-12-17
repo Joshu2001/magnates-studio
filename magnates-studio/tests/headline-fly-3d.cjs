@@ -2,7 +2,7 @@ const assert=require('node:assert/strict');
 const fs=require('fs'),vm=require('vm'),path=require('path');
 const root=path.resolve(__dirname,'../public');
 const THREE=require(path.join(root,'vendor/three-r128/three.min.js'));
-function context(){return {clearRect(){},fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},save(){},restore(){},drawImage(){},createPattern(){return {};},createRadialGradient(){return {addColorStop(){}};},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},measureText(t){return {width:String(t).length*50};}};}
+function context(){return {clearRect(){},fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},stroke(){},closePath(){},fill(){},save(){},restore(){},drawImage(){},createPattern(){return {};},createRadialGradient(){return {addColorStop(){}};},createImageData(w,h){return {data:new Uint8ClampedArray(w*h*4)};},putImageData(){},measureText(t){return {width:String(t).length*50};}};}
 const fakeCanvas=()=>({width:0,height:0,getContext:context,style:{}});
 global.document={createElement:fakeCanvas};
 global.Image=class{constructor(){this.complete=true;this.naturalWidth=400;this.naturalHeight=436;}};
@@ -14,9 +14,9 @@ class Renderer {
 }
 global.window={THREE:Object.assign({},THREE,{WebGLRenderer:Renderer})};
 vm.runInThisContext(fs.readFileSync(path.join(root,'js/headline-fly-3d-engine.js'),'utf8'));
-const data={headline5:'The $40B Accounting Black Hole Exposed',highlight5:'$40B Accounting Black Hole',source5:'THE WALL STREET INVESTIGATOR',paperCurvature:32,paperCurl:28,paperFlutter:15,visible5:true};
+const data={paperSimulation:'procedural',headline5:'The $40B Accounting Black Hole Exposed',highlight5:'$40B Accounting Black Hole',source5:'THE WALL STREET INVESTIGATOR',paperCurvature:32,paperCurl:28,paperFlutter:15,visible5:true};
 const api=window.FlyingPaper3D,s=api.build(1280,720);
-assert.equal(s.cards.length,5);
+assert.equal(s.cards.length,6);
 api.step(s,0,data,3);
 const cameraStart=s.camera.position.clone();
 const z=s.cards.map(c=>c.mesh.position.z), pos=s.cards[4].geom.attributes.position.array.slice();
@@ -57,5 +57,11 @@ api.step(s,2.4,{...cloth,clothWind:90},3);
 assert.notDeepEqual(s.cards[4].geom.attributes.position.array,clothEnd,'Wind is editable');
 api.step(s,2.4,data,3);assert.equal(s.cards[4].cloth,null,'Return to procedural mode');
 console.log('PASS: cloth dynamics, constraints, deterministic rewind, physics controls and procedural fallback; max stretch '+maxStretch.toFixed(4));
+api.step(s,2.4,{...data,paperKeyLight:0,curl5:0,wave5:0,flutter5:0,visible6:false},3);
+assert.equal(s.key.intensity,0,'Editable key light');assert.equal(s.cards[5].mesh.visible,false,'Editable sixth sheet');
+assert.ok(s.cards[4].geom.attributes.position.array.filter((_,i)=>i%3===2).every(x=>x===0),'Individual sheet deformation controls');
+api.step(s,2.4,{...data,paperLightAngle:45,paperLightColor:'#a1b2c3',paperBeam:0},3);
+assert.ok(s.key.position.x>0,'Editable light direction');
+assert.equal(s.key.color.getHexString(),'a1b2c3','Editable light tint');
 api.dispose(s);
 console.log('PASS: geometry, positioning, editability, deterministic seeking, orbit and timeline draw path (renderer stub; not a GPU render).');
