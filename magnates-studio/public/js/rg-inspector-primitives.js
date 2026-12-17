@@ -153,26 +153,32 @@
       #modal-top-template-customizer .ts-uni-dd-item.ts-uni-dd-add:hover {
         background: #281C3D !important;
       }
-      #modal-top-template-customizer .rg-import-asset-btn {
-        width: 100%;
-        height: 36px;
-        padding: 0 12px;
-        font-size: 12px;
-        font-weight: 500;
-        border-radius: 8px;
-        border: 1px solid #36333F;
-        background: #1C1B23;
-        color: #EDEBF2;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
+      #modal-top-template-customizer .rg-import-asset-btn,
+      .rg-import-asset-btn {
+        width: 100% !important;
+        height: 36px !important;
+        min-height: 36px !important;
+        padding: 0 12px !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        border-radius: 8px !important;
+        border: 1px solid #36333F !important;
+        background: #1C1B23 !important;
+        background-color: #1C1B23 !important;
+        color: #EDEBF2 !important;
+        cursor: pointer !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        gap: 8px !important;
+        box-shadow: none !important;
         transition: border-color 0.15s, background 0.15s;
       }
-      #modal-top-template-customizer .rg-import-asset-btn:hover {
-        border-color: #9863E5;
-        background: #202027;
+      #modal-top-template-customizer .rg-import-asset-btn:hover,
+      .rg-import-asset-btn:hover {
+        border-color: #9863E5 !important;
+        background: #202027 !important;
+        background-color: #202027 !important;
       }
       .rg-visual-tile-grid {
         display: grid;
@@ -464,12 +470,90 @@
   }
 
   const PLUS_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
-  const UPLOAD_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+  const UPLOAD_ICON = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M12 8v8"/><path d="m8.5 12.5 3.5 3.5 3.5-3.5"/></svg>';
 
   function importAssetBtn(opts) {
     ensureStyles();
     const o = opts || {};
-    return `<button type="button" class="rg-import-asset-btn" ${o.id ? `id="${esc(o.id)}"` : ''} data-rm-import-asset="true">${UPLOAD_ICON}<span>${esc(o.label || 'Import asset')}</span></button>`;
+    return `<button type="button" class="rg-import-asset-btn" ${o.id ? `id="${esc(o.id)}"` : ''} data-rm-import-asset="true" style="width:100%;height:36px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #36333F;background:#1C1B23;color:#EDEBF2;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">${UPLOAD_ICON}<span>${esc(o.label || 'Import asset')}</span></button>`;
+  }
+
+  function getImportedAssets() {
+    try {
+      const raw = localStorage.getItem('rg_imported_assets');
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function recordImportedAsset(tplId, name, url, kind) {
+    if (!url) return;
+    try {
+      const list = getImportedAssets().filter((a) => a.url !== url);
+      list.unshift({
+        id: 'imp_' + Date.now().toString(36),
+        tplId: tplId || 'scene',
+        name: name || 'Imported asset',
+        url,
+        kind: kind || 'image',
+        ts: Date.now()
+      });
+      localStorage.setItem('rg_imported_assets', JSON.stringify(list.slice(0, 32)));
+    } catch (_) {}
+  }
+
+  function openImportedAssetsModal(curTpl, onApply, onUploadNew) {
+    ensureStyles();
+    document.getElementById('rg-imported-assets-modal')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'rg-imported-assets-modal';
+    overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:rgba(8,8,12,0.72);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:20px;';
+    const all = getImportedAssets();
+    const tplAssets = all.filter((a) => a.tplId === curTpl);
+    const otherAssets = all.filter((a) => a.tplId !== curTpl);
+    const cardHtml = (a, badge) =>
+      `<div class="rg-imp-card" style="background:#202027;border:1px solid #36333F;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;">` +
+      `<div style="aspect-ratio:16/9;background:#111116;display:flex;align-items:center;justify-content:center;overflow:hidden;">` +
+      (String(a.kind || '').startsWith('video')
+        ? `<video src="${esc(a.url)}" muted style="width:100%;height:100%;object-fit:cover;"></video>`
+        : `<img src="${esc(a.url)}" alt="${esc(a.name)}" style="width:100%;height:100%;object-fit:cover;" />`) +
+      `</div>` +
+      `<div style="padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+      `<div style="min-width:0;"><div style="font-size:12px;font-weight:600;color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(a.name)}</div>` +
+      `<div style="font-size:10.5px;color:#AEABB8;">${esc(badge)}</div></div>` +
+      `<button type="button" class="rg-imp-use" data-url="${esc(a.url)}" data-name="${esc(a.name)}" style="height:28px;padding:0 10px;border-radius:6px;border:1px solid #9863E5;background:#35234E;color:#E1CEFF;font-size:11.5px;font-weight:600;cursor:pointer;flex-shrink:0;">Use</button>` +
+      `</div></div>`;
+    const grid = (items, badgeFn) => items.length
+      ? `<div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;">${items.map((a) => cardHtml(a, badgeFn(a))).join('')}</div>`
+      : `<div style="padding:14px;border:1px dashed #36333F;border-radius:8px;color:#AEABB8;font-size:12px;text-align:center;">No assets imported yet. Click "+ Import new asset" above to upload.</div>`;
+    overlay.innerHTML =
+      `<div style="width:min(680px,94vw);max-height:82vh;background:#18181E;border:1px solid #36333F;border-radius:12px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,0.65);">` +
+      `<div style="padding:14px 16px;border-bottom:1px solid #262430;display:flex;align-items:center;justify-content:space-between;gap:12px;">` +
+      `<div style="display:flex;align-items:center;gap:10px;">${UPLOAD_ICON}<span style="font-size:15px;font-weight:600;color:#E2DEE9;">Imported Assets</span></div>` +
+      `<div style="display:flex;align-items:center;gap:8px;">` +
+      `<button type="button" id="rg-imp-new-btn" style="height:32px;padding:0 12px;border-radius:8px;border:1px solid #9863E5;background:#35234E;color:#E1CEFF;font-size:12px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;">${PLUS_ICON}<span>Import new asset</span></button>` +
+      `<button type="button" id="rg-imp-close-btn" aria-label="Close" style="width:32px;height:32px;border-radius:8px;border:1px solid #36333F;background:#202027;color:#AEABB8;font-size:14px;cursor:pointer;">✕</button>` +
+      `</div></div>` +
+      `<div style="padding:16px;overflow-y:auto;display:flex;flex-direction:column;gap:16px;">` +
+      `<div style="display:flex;flex-direction:column;gap:8px;"><span style="font-size:12px;font-weight:600;color:#E2DEE9;">This template</span>${grid(tplAssets, () => 'Current template')}</div>` +
+      (otherAssets.length ? `<div style="display:flex;flex-direction:column;gap:8px;"><span style="font-size:12px;font-weight:600;color:#AEABB8;">All imported assets</span>${grid(otherAssets, (a) => a.tplId || 'Studio')}</div>` : '') +
+      `</div></div>`;
+    document.body.appendChild(overlay);
+    const close = () => overlay.remove();
+    overlay.addEventListener('click', (e) => { if (e.target === overlay) close(); });
+    overlay.querySelector('#rg-imp-close-btn')?.addEventListener('click', close);
+    overlay.querySelector('#rg-imp-new-btn')?.addEventListener('click', () => {
+      close();
+      if (typeof onUploadNew === 'function') onUploadNew();
+    });
+    overlay.querySelectorAll('.rg-imp-use').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const url = btn.dataset.url;
+        const name = btn.dataset.name;
+        close();
+        if (typeof onApply === 'function') onApply(url, name);
+      });
+    });
   }
 
   function richDropdown(opts) {
@@ -967,7 +1051,7 @@
     PAPER_STYLE_SVGS, PAPER_FORMAT_SVGS, sheetLayerSvg,
     wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
     visualTileGrid, visualSheetDropdown, depthPreviewSvg, depthPanel,
-    modeBar, paperDisplayTray, copyOverlayBtn, importAssetBtn, richDropdown, motionPreviewCard,
+    modeBar, paperDisplayTray, copyOverlayBtn, importAssetBtn, getImportedAssets, recordImportedAsset, openImportedAssetsModal, richDropdown, motionPreviewCard,
     getCustomThemes, saveCustomTheme, themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
     textPartEditor, wireTextPartEditor,
     universalMotionSection, wireUniversalMotionSection,

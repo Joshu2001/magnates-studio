@@ -4613,23 +4613,45 @@
     const picker = document.createElement('select');
     const pickerRow = buildStandardizedControlDom({ el: picker, label: 'Layer asset', type: 'select' });
     const assetDetails = document.createElement('div');
+    assetDetails.className = 'rg-slider-stack';
+    assetDetails.style.cssText = 'display:flex;flex-direction:column;gap:14px;margin-top:10px;';
+    let activePropGroup = 'position';
+    const propGroupMap = {
+      position: ['X', 'Y', 'Height', 'Width'],
+      depth: ['Depth', 'Order'],
+      appearance: ['Opacity', 'Blur', 'Brightness']
+    };
     const showAsset = key => {
       assetDetails.replaceChildren();
       const el = get('cpr-' + key);
       if (!el) return;
-      const row = buildStandardizedControlDom({ el, label: cpr.media[key], type: 'file' });
-      const cur = window.tplGetContextualData(id)?.motionEffect || {};
-      const src = cpr.mediaSource(key, cur);
-      if (src) {
-        const thumb = document.createElement('img');
-        thumb.className = 'rg-media-asset-thumb';
-        thumb.src = src;
-        thumb.alt = '';
-        row.querySelector('.rg-media-asset-icon,.rg-media-asset-thumb')?.replaceWith(thumb);
-      }
-      assetDetails.append(row);
-      for (const [field] of cpr.fields.filter(([id]) => id.startsWith('cprLayer-'+key))) {
-        control(assetDetails, field);
+      const layerFields = cpr.fields.filter(([fid]) => fid.startsWith('cprLayer-' + key));
+      if (layerFields.length) {
+        const grpSel = document.createElement('select');
+        grpSel.setAttribute('aria-label', 'Editing property');
+        [['position', 'Position & Size'], ['depth', 'Depth & Stacking'], ['appearance', 'Appearance'], ['all', 'All properties']].forEach(([v, t]) => grpSel.add(new Option(t, v)));
+        grpSel.value = activePropGroup;
+        const grpRow = buildStandardizedControlDom({ el: grpSel, label: 'Editing property', type: 'select' });
+        if (grpRow) assetDetails.append(grpRow);
+        const slidersWrap = document.createElement('div');
+        slidersWrap.className = 'rg-slider-stack';
+        slidersWrap.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+        const renderGroup = () => {
+          slidersWrap.replaceChildren();
+          const allow = propGroupMap[activePropGroup];
+          for (const [field] of layerFields) {
+            if (allow && !allow.some(suffix => field.endsWith(suffix))) continue;
+            const row = control(slidersWrap, field);
+            const lbl = row?.querySelector('.rg-ctrl-label');
+            if (lbl) lbl.textContent = lbl.textContent.replace(new RegExp('^' + (cpr.media[key] || 'Original cutout').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s+', 'i'), '').replace(/^Original cutout\s+/i, '');
+          }
+        };
+        grpRow?.querySelector('select')?.addEventListener('change', (e) => {
+          activePropGroup = e.target.value;
+          renderGroup();
+        });
+        renderGroup();
+        assetDetails.append(slidersWrap);
       }
       const reset = el.closest('[data-field-key]')?.querySelector('button');
       if (reset && !reset.hidden) {
@@ -4756,9 +4778,30 @@
     }
 
     const titleSection = section(panes.content, 'Scene Text');
-    control(titleSection, 'cprText');
+    const cprTxtEl = get('cprText');
+    const cprColEl = get('cprTextColor');
+    const cprSizeEl = get('cprTextSize');
+    if (window.RgInspectorUI?.textPartEditor && cprTxtEl) {
+      const txtHost = document.createElement('div');
+      const parts = [{ key: 'sceneText', label: 'Scene title', value: cprTxtEl.value || '', placeholder: 'Enter scene text…', hint: 'Edit the main scene overlay text' }];
+      txtHost.innerHTML = window.RgInspectorUI.textPartEditor({
+        idPrefix: 'rg-cpr-txt', label: 'Editing part', parts, activePart: 'sceneText',
+        showAddPart: false, showFont: false, showColor: !!cprColEl, showSize: !!cprSizeEl,
+        textColor: cprColEl?.value || '#fff4dd', fontSize: Number(cprSizeEl?.value) || 7, fontSizeMin: 2, fontSizeMax: 24
+      });
+      window.RgInspectorUI.wireTextPartEditor(txtHost, {
+        idPrefix: 'rg-cpr-txt', parts, activePart: 'sceneText',
+        onTextInput: (_k, val) => { cprTxtEl.value = val; cprTxtEl.dispatchEvent(new Event('input', { bubbles: true })); },
+        onColorInput: (hex) => { if (cprColEl) { cprColEl.value = hex; cprColEl.dispatchEvent(new Event('input', { bubbles: true })); } },
+        onSizeChange: (sz) => { if (cprSizeEl) { cprSizeEl.value = sz; cprSizeEl.dispatchEvent(new Event('input', { bubbles: true })); } }
+      });
+      titleSection.append(txtHost);
+    } else {
+      control(titleSection, 'cprText');
+    }
     const textDetails = disclosure(titleSection, 'Text placement and timing');
-    for (const key of ['cprTextColor', 'cprTextSize', 'cprTextX', 'cprTextY', 'cprTextStart', 'cprTextDuration']) {
+    textDetails.className = 'rg-slider-stack';
+    for (const key of ['cprTextX', 'cprTextY', 'cprTextStart', 'cprTextDuration']) {
       control(textDetails, key);
     }
 

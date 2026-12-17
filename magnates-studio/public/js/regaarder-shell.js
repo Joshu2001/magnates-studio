@@ -4584,8 +4584,10 @@
      label.append(holder);
     }
     field.closest('label')?.classList.add('rm-inspector-toggle');
-   }else if(field.type==='file' && field.style.display!=='none'){
-    field.classList.add('rm-inspector-upload');
+   }else if(field.type==='file'){
+    field.style.display='none';
+    const row=field.closest('.rg-media-asset-row,.rg-ctrl-row,.rg-field-group,label');
+    if(row && !row.querySelector('select,input[type="range"],input[type="text"],textarea'))row.style.display='none';
    }else if(field.type==='color' && window.tplBuildColorSwatchHtml && window.tplWireColorPickers){
     const label=field.labels?.[0];
     const title=field.getAttribute('aria-label')||label?.textContent.trim()||(floating&&field.previousElementSibling?.textContent.trim())||'Color';
@@ -4613,6 +4615,21 @@
     });
     }else continue;
     field.dataset.rmField='true';
+   }
+   if(!floating){
+    for(const row of shell.querySelectorAll('.rg-tab-pane .rg-media-asset-row')){
+     if(row.querySelector('.rg-asset-replace-btn') || /change media|replace/i.test(row.textContent||'')){
+      row.style.display='none';
+     }
+    }
+    for(const btn of shell.querySelectorAll('.rg-tab-pane button')){
+     if(btn.closest('.ts-uni-dd-menu,.rg-import-asset-btn') || btn.dataset.rmImportAsset)continue;
+     if(/^(change media|replace( (scene|image|media|asset|video|cutout|background|speaker|logo))?)$/i.test((btn.textContent||'').trim())){
+      const wrap=btn.closest('.rg-media-asset-row,.rg-ctrl-row,.rg-field-group');
+      if(wrap && !wrap.querySelector('select,input[type="range"],input[type="text"],textarea'))wrap.style.display='none';
+      else btn.style.display='none';
+     }
+    }
    }
    if(!floating && window.RgInspectorUI?.richDropdown){
     const UI=window.RgInspectorUI;
@@ -4724,15 +4741,29 @@
    impWrap.dataset.rmSplitTpl=curTpl;
    impWrap.style.cssText='padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.06);background:#111116;';
    impWrap.innerHTML=window.RgInspectorUI.importAssetBtn({label:'Import asset'});
-   impWrap.querySelector('button')?.addEventListener('click',()=>{
+   const triggerUpload=()=>{
     const fileInp=contentPane.querySelector('input[type="file"]')||document.querySelector('#tpl-modal-dynamic-controls input[type="file"]')||document.getElementById('tpl-modal-file-primary');
-    if(fileInp){fileInp.click();return;}
+    if(fileInp){
+     const onCh=()=>{
+      const f=fileInp.files?.[0];
+      if(f){
+       const r=new FileReader();
+       r.onload=()=>window.RgInspectorUI?.recordImportedAsset?.(curTpl,f.name,r.result,f.type||'image');
+       r.readAsDataURL(f);
+      }
+      fileInp.removeEventListener('change',onCh);
+     };
+     fileInp.addEventListener('change',onCh);
+     fileInp.click();
+     return;
+    }
     const picker=document.createElement('input');
     picker.type='file';picker.accept='image/*,video/*';
     picker.onchange=()=>{
      const f=picker.files?.[0];if(!f)return;
      const r=new FileReader();
      r.onload=()=>{
+      window.RgInspectorUI?.recordImportedAsset?.(curTpl,f.name,r.result,f.type||'image');
       if(window.topCustomizerState){window.topCustomizerState.primaryUrl=r.result;}
       window.tplSetContextualData?.(curTpl,{importedAsset:r.result});
       window.renderTopTemplatePreviewStage?.();
@@ -4740,9 +4771,19 @@
      r.readAsDataURL(f);
     };
     picker.click();
+   };
+   impWrap.querySelector('button')?.addEventListener('click',()=>{
+    if(window.RgInspectorUI?.openImportedAssetsModal){
+     window.RgInspectorUI.openImportedAssetsModal(curTpl,(url)=>{
+      if(window.topCustomizerState){window.topCustomizerState.primaryUrl=url;}
+      window.tplSetContextualData?.(curTpl,{importedAsset:url});
+      window.renderTopTemplatePreviewStage?.();
+     },triggerUpload);
+    }else triggerUpload();
    });
-   const modeEl=contentPane.querySelector('[data-rm-universal-modebar], [id$="-mode-video"]')?.closest('div[style*="border-bottom"]')||contentPane.firstElementChild;
-   if(modeEl && modeEl.parentElement===contentPane)modeEl.after(impWrap);
+   const modeBtn=contentPane.querySelector('[data-rm-universal-modebar], [id$="-mode-video"], #btn-ts-mode-video');
+   const modeRow=modeBtn?(modeBtn.matches('[data-rm-universal-modebar]')?modeBtn:modeBtn.closest('div[style*="border-bottom"]')||modeBtn.parentElement?.parentElement):null;
+   if(modeRow && modeRow.parentElement)modeRow.after(impWrap);
    else contentPane.prepend(impWrap);
   }
   const motionPane=shell.querySelector('.rg-tab-pane[data-pane="motion"]');
