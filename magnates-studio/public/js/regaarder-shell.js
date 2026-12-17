@@ -4652,6 +4652,24 @@
    }else if(pane.querySelector('.rg-inspector-section'))pane.querySelector('.rm-pane-empty')?.remove();
   }
   shell.querySelectorAll('.rg-advanced-drawer > .rg-inspector-section').forEach(normalize);
+  const contentPane=shell.querySelector('.rg-tab-pane[data-pane="content"]');
+  if(contentPane && window.RgInspectorUI?.modeBar && !contentPane.querySelector('[data-rm-universal-modebar], [id$="-mode-video"], [id$="-mode-3d"], #btn-ts-mode-video, #btn-ts-mode-3d')){
+   const tplSlug=String(curTpl||'').toLowerCase();
+   const modeLbl=/dossier|document|term-sheet|contract|memo|report/.test(tplSlug)?'Document mode':/newspaper|headline|broadsheet/.test(tplSlug)?'Newspaper mode':/map|globe|region|flight|transit/.test(tplSlug)?'Map mode':'Scene mode';
+   const barWrap=document.createElement('div');
+   barWrap.dataset.rmUniversalModebar='true';
+   barWrap.dataset.rmSplitTpl=curTpl;
+   barWrap.style.cssText='padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.06);background:#111116;';
+   barWrap.innerHTML=window.RgInspectorUI.modeBar({label:modeLbl,vidId:'rm-uni-mode-vid',d3Id:'rm-uni-mode-3d',is3D:!!window.topCustomizerState?.is3DMode});
+   const vidBtn=barWrap.querySelector('#rm-uni-mode-vid'),d3Btn=barWrap.querySelector('#rm-uni-mode-3d');
+   const syncBtnUI=(is3D)=>{
+    if(vidBtn){vidBtn.style.background=is3D?'transparent':'#35234E';vidBtn.style.borderColor=is3D?'transparent':'#9863E5';vidBtn.style.color=is3D?'#AEABB8':'#E1CEFF';}
+    if(d3Btn){d3Btn.style.background=is3D?'#35234E':'transparent';d3Btn.style.borderColor=is3D?'#9863E5':'transparent';d3Btn.style.color=is3D?'#E1CEFF':'#AEABB8';}
+   };
+   vidBtn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(false);syncBtnUI(false);});
+   d3Btn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(true);syncBtnUI(true);});
+   contentPane.prepend(barWrap);
+  }
   stackInspectorPanes(shell);
   if(shell.classList.contains('rm-inspector-stack')){
    const motion=shell.querySelector('[data-pane="motion"]')?.parentElement;
