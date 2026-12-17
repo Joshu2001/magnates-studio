@@ -470,7 +470,8 @@
     "origCategory": "Documentary",
     "badge": "FEATURED",
     "difficulty": "Medium",
-    "timeToApply": "3-4s",
+    "timeToApply": "6 sec",
+    "duration": 6,
     "previewGradient": "linear-gradient(135deg, rgba(18, 19, 36, 0.95), rgba(9, 10, 18, 0.95))",
     "description": "Broadsheets and press clippings fly into a 3D wall of evidence with soft background blur and highlights.",
     "tags": [

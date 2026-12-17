@@ -1732,7 +1732,7 @@
       staggerDelay: 0.28,
       paperGrain: 60,
       paperCurvature: 32, paperCurl: 28, paperFlutter: 15, paperRoughness: 85,
-      paperSimulation: 'cloth', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
+      mainPaper:5, paperMaterial5:'broadsheet', paperFollowSubject:true, paperGizmo:true, paperTransformMode:'move', paperSettle:66, paperHighlightStart:74, paperHighlightEnd:87, paperBackgroundMode:'cinematic', paperBackgroundColor:'#111c23', paperBackgroundScale:100, paperBackgroundX:0, paperBackgroundY:0, paperBackgroundOpacity:100, paperSimulation: 'cloth', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
       paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 78, paperBeam:82, paperFillLight:24, paperLightAngle:-48, paperLightElevation:27, paperLightColor:'#ffcd96',
       showTelemetry: false,
       hudLeft: 'INVESTIGATIVE PRESS ARCHIVE // RECONSTRUCTION 3D',
@@ -20085,6 +20085,12 @@
       const showTelemetry = data.showTelemetry !== false;
       const activeCard = Number(data.activeCardTab || 5);
 
+      const materialPresets=window.FlyingPaper3D?.paperPresets||{newsprint:{label:'Modern newsprint',color:'#e9e5d8',grain:52,roughness:96,thickness:28,reflectivity:10,translucency:38}};
+      const currentMaterial=data[`paperMaterial${activeCard}`]||(activeCard===5?'broadsheet':'newsprint'), material=materialPresets[currentMaterial]||materialPresets.newsprint;
+      const motionKeys=Array.isArray(data[`motionKeys${activeCard}`])?data[`motionKeys${activeCard}`]:[];
+      const editTime=data[`motionEdit${activeCard}`], editingKey=motionKeys.find(k=>k.t===editTime);
+      const transformValue=(k,def=0)=> (editingKey?.[k] ?? data[k+activeCard] ?? def);
+      const subject=window.FlyingPaper3D?.subject(data)||Number(data.mainPaper||5);
       const CARD_THEME_PRESETS = [
         { id: 'newsprint', label: 'Broadsheet Cream', bg: '#f6f1e7', text: '#0f172a', accent: '#b91c1c', hl: '#fde047' },
         { id: 'ft-salmon', label: 'Financial Salmon', bg: '#fcd5b5', text: '#1c1917', accent: '#9a3412', hl: '#fef08a' },
@@ -20118,19 +20124,19 @@
       const cExhibit = data[`exhibit${activeCard}`] || '';
       const cFont = data[`font${activeCard}`] || "'Playfair Display', Georgia, serif";
       const cFontSize = data[`fontSize${activeCard}`] !== undefined ? data[`fontSize${activeCard}`] : 11.5;
-      const cScale = data[`scale${activeCard}`] !== undefined ? data[`scale${activeCard}`] : 1.0;
-      const cRot = data[`rot${activeCard}`] !== undefined ? data[`rot${activeCard}`] : 0;
+      const cScale = transformValue('scale',activeCard===5?1.06:1);
+      const cRot = transformValue('rot',0);
       const cFormat = data[`format${activeCard}`] || (activeCard === 5 ? 'broadsheet' : (activeCard === 2 || activeCard === 4 ? 'tabloid' : 'newspaper'));
       const cPhoto = data[`photo${activeCard}`] || (activeCard===5?'/assets/broadsheet-wall/photos/cinematic-city.webp':`/assets/broadsheet-wall/photos/press-photo-${activeCard===6?1:activeCard}.webp`);
       const cMotion = data[`cardMotion${activeCard}`] || ['float', 'sway', 'push', 'float', 'sway','float'][activeCard - 1];
       const wallMotion = data.wallMotion || 'slow-push';
-      const cX = data[`x${activeCard}`] !== undefined ? data[`x${activeCard}`] : 0;
-      const cY = data[`y${activeCard}`] !== undefined ? data[`y${activeCard}`] : 0;
+      const cX = transformValue('x',0);
+      const cY = transformValue('y',0);
 
       const escAttr = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const curLayoutStyle = data.layoutStyle || 'broadsheet';
-      const bodyCol1 = data.bodyCol1 || 'Lorem ipsum dolor sit amet, consectetur cuised the largerst corporate insolven- evovencs in modern histroy.';
-      const bodyCol2 = data.bodyCol2 || 'onablewead of the oxourancy and alentarih rough hanning inkia lioso, with mauitty-draw nes, and comhlicste distribution';
+      const bodyCol1 = data['bodyCol1'+activeCard] ?? (activeCard===5?data.bodyCol1||'':'');
+      const bodyCol2 = data['bodyCol2'+activeCard] ?? (activeCard===5?data.bodyCol2||'':'');
 
       container.innerHTML = `
         <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
@@ -20198,7 +20204,7 @@
                       <span style="width:6px;height:6px;border-radius:50%;background:${dotCol};"></span>
                       <span style="font-size:9.5px;font-weight:800;">#${idx}${idx === 5 ? '\u2605' : ''}</span>
                     </div>
-                    <span style="font-size:7.5px;color:${isAct ? '#fde68a' : '#64748b'};font-weight:600;">${idx === 5 ? 'Hero' : `Clip ${idx}`}</span>
+                    <span style="font-size:7.5px;color:${isAct ? '#fde68a' : '#64748b'};font-weight:600;">${idx === subject ? 'Main' : `Clip ${idx}`}</span>
                   </button>
                 `;
               }).join('')}
@@ -20208,7 +20214,7 @@
             <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.06);">
               <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:700;color:#f8fafc;cursor:pointer;">
                 <input type="checkbox" id="fly-card-vis" ${cVis ? 'checked' : ''} style="accent-color:#f59e0b;cursor:pointer;" />
-                <span>Show Card #${activeCard} ${activeCard === 5 ? '(Center Hero Spotlight)' : ''}</span>
+                <span>Show Card #${activeCard} ${activeCard === subject ? '(Main subject)' : ''}</span>
               </label>
               <button type="button" id="fly-card-reset-tf" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:4px;cursor:pointer;" title="Reset this card's position, rotation, and scale">Reset Pos</button>
             </div>
@@ -20293,7 +20299,7 @@
                 </div>
               </div>
 
-              ${activeCard === 5 ? `
+              ${activeCard === subject ? `
               <!-- Broadsheet Dual-Column Body Excerpts (Matches Image 1) -->
               <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.08);">
                 <div style="display:flex;flex-direction:column;gap:2px;">
@@ -20362,6 +20368,41 @@
             </div>
           </div>
 
+<details open style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Selected sheet · 3D motion</summary><div style="display:flex;gap:7px;margin-top:10px;"><button id="fly-v4-subject" type="button" style="flex:1;border:1px solid #66547e;border-radius:7px;padding:8px;background:#282332;color:#eee7fa;cursor:pointer;">${activeCard===subject?'Main subject · Sheet '+subject:'Set as main subject'}</button></div>
+<label style="display:block;font-size:12px;margin:10px 0;">Viewport tool<select id="fly-v4-transform" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="move" ${(data.paperTransformMode||'move')==='move'?'selected':''}>Move XYZ</option><option value="rotate" ${(data.paperTransformMode||'move')==='rotate'?'selected':''}>Rotate</option><option value="scale" ${(data.paperTransformMode||'move')==='scale'?'selected':''}>Scale</option></select></label>
+
+<label style="font-size:12px;display:block;margin:8px 0;"><input id="fly-v4-gizmo" type="checkbox" ${data.paperGizmo===false?'':'checked'}/> Show axis handles</label>
+<label style="font-size:12px;display:block;margin:8px 0;"><input id="fly-v4-follow" type="checkbox" ${data.paperFollowSubject===false?'':'checked'}/> Camera follows main subject</label>
+<label style="display:block;font-size:12px;margin:10px 0;">Entry direction<select id="fly-v4-motionDirection" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="auto" ${(data['motionDirection'+activeCard]||'auto')==='auto'?'selected':''}>Automatic</option><option value="left" ${(data['motionDirection'+activeCard]||'auto')==='left'?'selected':''}>From left</option><option value="right" ${(data['motionDirection'+activeCard]||'auto')==='right'?'selected':''}>From right</option><option value="up" ${(data['motionDirection'+activeCard]||'auto')==='up'?'selected':''}>From top</option><option value="down" ${(data['motionDirection'+activeCard]||'auto')==='down'?'selected':''}>From bottom</option><option value="depth" ${(data['motionDirection'+activeCard]||'auto')==='depth'?'selected':''}>From depth</option></select></label>
+
+<label style="display:block;font-size:12px;margin:10px 0;">Easing<select id="fly-v4-motionEase" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="smooth" ${(data['motionEase'+activeCard]||'smooth')==='smooth'?'selected':''}>Smooth</option><option value="linear" ${(data['motionEase'+activeCard]||'smooth')==='linear'?'selected':''}>Linear</option><option value="in" ${(data['motionEase'+activeCard]||'smooth')==='in'?'selected':''}>Ease in</option><option value="out" ${(data['motionEase'+activeCard]||'smooth')==='out'?'selected':''}>Ease out</option></select></label>
+
+<label style="display:block;font-size:12px;margin:10px 0;">Exit after highlight<select id="fly-v4-motionExit" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="none" ${(data['motionExit'+activeCard]||'none')==='none'?'selected':''}>Hold final frame</option><option value="left" ${(data['motionExit'+activeCard]||'none')==='left'?'selected':''}>Left</option><option value="right" ${(data['motionExit'+activeCard]||'none')==='right'?'selected':''}>Right</option><option value="up" ${(data['motionExit'+activeCard]||'none')==='up'?'selected':''}>Up</option><option value="down" ${(data['motionExit'+activeCard]||'none')==='down'?'selected':''}>Down</option><option value="depth" ${(data['motionExit'+activeCard]||'none')==='depth'?'selected':''}>Away in depth</option></select></label>
+
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Entry delay<span id="fly-v4-val-motionDelay" style="color:#a9a5b4;">${data['motionDelay'+activeCard] ?? 0}%</span></span><input type="range" id="fly-v4-motionDelay" min="0" max="85" step="1" value="${data['motionDelay'+activeCard] ?? 0}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Entry duration<span id="fly-v4-val-motionEntry" style="color:#a9a5b4;">${data['motionEntry'+activeCard] ?? 48}%</span></span><input type="range" id="fly-v4-motionEntry" min="8" max="100" step="1" value="${data['motionEntry'+activeCard] ?? 48}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Movement amplitude<span id="fly-v4-val-motionAmount" style="color:#a9a5b4;">${data['motionAmount'+activeCard] ?? 100}%</span></span><input type="range" id="fly-v4-motionAmount" min="0" max="300" step="1" value="${data['motionAmount'+activeCard] ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
+
+<label style="display:block;margin:10px 0;font-size:12px;"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Motion speed<span id="fly-v4-val-motionSpeed">${data['motionSpeed'+activeCard] ?? 100}%</span></span><input type="range" id="fly-v4-motionSpeed" min="15" max="400" step="1" value="${data['motionSpeed'+activeCard] ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
+<div style="margin:12px 0;border-top:1px solid var(--rg-inspector-border,#303139);padding-top:10px;font-size:12px;">Transform keyframes <div style="display:flex;gap:5px;margin:8px 0;flex-wrap:wrap;">${motionKeys.map(k=>'<button type="button" data-fly-key="'+k.t+'" style="padding:5px 8px;border:1px solid #66547e;border-radius:6px;background:'+(k.t===editTime?'#514166':'#24242b')+';color:#eee;">'+k.t+'%</button>').join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" id="fly-v4-add-key" style="padding:6px;border:1px solid #66547e;border-radius:5px;background:#282332;color:#eee;">Add at playhead</button><button type="button" id="fly-v4-base" style="padding:6px;border:1px solid #4b4b55;border-radius:5px;background:#24242b;color:#eee;">Base transform</button><button type="button" id="fly-v4-remove-key" ${editingKey?'':'disabled'} style="padding:6px;border:1px solid #4b4b55;border-radius:5px;background:#24242b;color:#eee;">Remove</button></div><div style="color:#aaa5b2;margin-top:6px;">${editingKey?'Editing '+editTime+'% keyframe using the XYZ, rotation and scale controls below.':'Keyframe time is relative to the motion phase.'}</div></div></details>
+<details  style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Paper material</summary><label style="display:block;font-size:12px;margin-top:10px;">Material<select id="fly-v4-material" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid #36363e;border-radius:7px;background:#202027;color:inherit;">${Object.entries(materialPresets).map(([k,p])=>'<option value="'+k+'" '+(k===currentMaterial?'selected':'')+'>'+p.label+'</option>').join('')}</select></label><label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Fiber grain<span id="fly-v4-val-grain" style="color:#a9a5b4;">${data['grain'+activeCard] ?? material.grain}%</span></span><input type="range" id="fly-v4-grain" min="0" max="100" step="1" value="${data['grain'+activeCard] ?? material.grain}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Matte roughness<span id="fly-v4-val-roughness" style="color:#a9a5b4;">${data['roughness'+activeCard] ?? material.roughness}%</span></span><input type="range" id="fly-v4-roughness" min="5" max="100" step="1" value="${data['roughness'+activeCard] ?? material.roughness}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Optical thickness<span id="fly-v4-val-thickness" style="color:#a9a5b4;">${data['thickness'+activeCard] ?? material.thickness}%</span></span><input type="range" id="fly-v4-thickness" min="0" max="100" step="1" value="${data['thickness'+activeCard] ?? material.thickness}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Reflectivity<span id="fly-v4-val-reflectivity" style="color:#a9a5b4;">${data['reflectivity'+activeCard] ?? material.reflectivity}%</span></span><input type="range" id="fly-v4-reflectivity" min="0" max="100" step="1" value="${data['reflectivity'+activeCard] ?? material.reflectivity}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Translucency<span id="fly-v4-val-translucency" style="color:#a9a5b4;">${data['translucency'+activeCard] ?? material.translucency}%</span></span><input type="range" id="fly-v4-translucency" min="0" max="100" step="1" value="${data['translucency'+activeCard] ?? material.translucency}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Sheet stiffness<span id="fly-v4-val-stiffness" style="color:#a9a5b4;">${data['stiffness'+activeCard] ?? data.clothStiffness ?? 92}%</span></span><input type="range" id="fly-v4-stiffness" min="0" max="100" step="1" value="${data['stiffness'+activeCard] ?? data.clothStiffness ?? 92}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Sheet wind response<span id="fly-v4-val-wind" style="color:#a9a5b4;">${data['wind'+activeCard] ?? data.clothWind ?? 44}%</span></span><input type="range" id="fly-v4-wind" min="0" max="100" step="1" value="${data['wind'+activeCard] ?? data.clothWind ?? 44}" style="width:100%;accent-color:#9472bd;"/></label>
+<button type="button" id="fly-v4-reset-material" style="padding:6px 9px;border:1px solid #4b4b55;border-radius:5px;background:#24242b;color:#eee;">Reset material values</button></details>
+<details  style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">End-frame timing</summary><label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Motion settles<span id="fly-v4-val-paperSettle" style="color:#a9a5b4;">${data.paperSettle ?? 66}%</span></span><input type="range" id="fly-v4-paperSettle" min="15" max="94" step="1" value="${data.paperSettle ?? 66}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Highlight begins<span id="fly-v4-val-paperHighlightStart" style="color:#a9a5b4;">${data.paperHighlightStart ?? 74}%</span></span><input type="range" id="fly-v4-paperHighlightStart" min="15" max="97" step="1" value="${data.paperHighlightStart ?? 74}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Highlight completes<span id="fly-v4-val-paperHighlightEnd" style="color:#a9a5b4;">${data.paperHighlightEnd ?? 87}%</span></span><input type="range" id="fly-v4-paperHighlightEnd" min="20" max="100" step="1" value="${data.paperHighlightEnd ?? 87}" style="width:100%;accent-color:#9472bd;"/></label>
+<div style="font-size:11px;color:#a9a5b4;">Highlight is constrained to start after the movement settles. Timing follows the actual clip duration.</div></details>
+<details  style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Background</summary><label style="display:block;font-size:12px;margin:10px 0;">Background base<select id="fly-v4-bgmode" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="cinematic" ${(data.paperBackgroundMode||'cinematic')==='cinematic'?'selected':''}>Cinematic atmosphere</option><option value="solid" ${(data.paperBackgroundMode||'cinematic')==='solid'?'selected':''}>Solid color</option></select></label>
+<label style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:8px 0;">Base color <input id="fly-v4-bgcolor" type="color" value="${data.paperBackgroundColor||'#111c23'}"/></label><label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Background scale<span id="fly-v4-val-paperBackgroundScale" style="color:#a9a5b4;">${data.paperBackgroundScale ?? 100}%</span></span><input type="range" id="fly-v4-paperBackgroundScale" min="20" max="400" step="1" value="${data.paperBackgroundScale ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Background X<span id="fly-v4-val-paperBackgroundX" style="color:#a9a5b4;">${data.paperBackgroundX ?? 0}%</span></span><input type="range" id="fly-v4-paperBackgroundX" min="-100" max="100" step="1" value="${data.paperBackgroundX ?? 0}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Background Y<span id="fly-v4-val-paperBackgroundY" style="color:#a9a5b4;">${data.paperBackgroundY ?? 0}%</span></span><input type="range" id="fly-v4-paperBackgroundY" min="-100" max="100" step="1" value="${data.paperBackgroundY ?? 0}" style="width:100%;accent-color:#9472bd;"/></label>
+<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Media opacity<span id="fly-v4-val-paperBackgroundOpacity" style="color:#a9a5b4;">${data.paperBackgroundOpacity ?? 100}%</span></span><input type="range" id="fly-v4-paperBackgroundOpacity" min="0" max="100" step="1" value="${data.paperBackgroundOpacity ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
+</details>
           <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
             <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Paper geometry</summary>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;">Simulation<select id="fly-paper-simulation" style="display:block;width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="procedural" ${data.paperSimulation !== 'cloth' ? 'selected' : ''}>Procedural paper</option><option value="cloth" ${data.paperSimulation === 'cloth' ? 'selected' : ''}>Full cloth simulation</option></select></label>
@@ -20386,9 +20427,9 @@
           </details>
           <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
             <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Spatial positioning & light</summary>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth<span id="fly-mesh-val-z" style="color:#a9a5b4;">${data[`z${activeCard}`] ?? 0}</span></span><input type="range" id="fly-mesh-z" min="-160" max="160" step="1" value="${data[`z${activeCard}`] ?? 0}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Pitch<span id="fly-mesh-val-pitch" style="color:#a9a5b4;">${data[`pitch${activeCard}`] ?? 0}°</span></span><input type="range" id="fly-mesh-pitch" min="-60" max="60" step="1" value="${data[`pitch${activeCard}`] ?? 0}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Yaw<span id="fly-mesh-val-yaw" style="color:#a9a5b4;">${data[`yaw${activeCard}`] ?? 0}°</span></span><input type="range" id="fly-mesh-yaw" min="-60" max="60" step="1" value="${data[`yaw${activeCard}`] ?? 0}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth<span id="fly-mesh-val-z" style="color:#a9a5b4;">${transformValue('z',0)}</span></span><input type="range" id="fly-mesh-z" min="-160" max="160" step="1" value="${transformValue('z',0)}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Pitch<span id="fly-mesh-val-pitch" style="color:#a9a5b4;">${transformValue('pitch',0)}°</span></span><input type="range" id="fly-mesh-pitch" min="-60" max="60" step="1" value="${transformValue('pitch',0)}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Yaw<span id="fly-mesh-val-yaw" style="color:#a9a5b4;">${transformValue('yaw',0)}°</span></span><input type="range" id="fly-mesh-yaw" min="-60" max="60" step="1" value="${transformValue('yaw',0)}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth spread<span id="fly-mesh-val-paperDepthSpread" style="color:#a9a5b4;">${data.paperDepthSpread ?? 100}%</span></span><input type="range" id="fly-mesh-paperDepthSpread" min="25" max="200" step="5" value="${data.paperDepthSpread ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Field of view<span id="fly-mesh-val-paperFov" style="color:#a9a5b4;">${data.paperFov ?? 37}°</span></span><input type="range" id="fly-mesh-paperFov" min="25" max="65" step="1" value="${data.paperFov ?? 37}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Key light<span id="fly-mesh-val-paperKeyLight" style="color:#a9a5b4;">${data.paperKeyLight ?? 78}%</span></span><input type="range" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 78}" style="width:100%;accent-color:#9472bd;" /></label>
@@ -20602,10 +20643,10 @@
 
       // Wire Broadsheet Body Column Inputs for Card 5
       container.querySelector('#fly-body-col1')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { bodyCol1: e.target.value });
+        window.tplSetContextualData('headline-fly', { ['bodyCol1'+activeCard]: e.target.value });
       });
       container.querySelector('#fly-body-col2')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { bodyCol2: e.target.value });
+        window.tplSetContextualData('headline-fly', { ['bodyCol2'+activeCard]: e.target.value });
       });
 
       // Wire Font & Spatial Transform Sliders for Active Card
@@ -20619,7 +20660,11 @@
           inp.oninput = (e) => {
             const num = Number(e.target.value);
             if (valEl) valEl.textContent = fmt(num);
-            window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: num });
+            const current=window.tplGetContextualData('headline-fly');
+            const keyTime=current['motionEdit'+activeCard], frames=current['motionKeys'+activeCard]||[];
+            if(['x','y','z','pitch','yaw','rot','scale'].includes(propKey)&&frames.some(k=>k.t===keyTime)){
+              window.tplSetContextualData('headline-fly',{['motionKeys'+activeCard]:frames.map(k=>k.t===keyTime?{...k,[propKey]:num}:k)});
+            }else window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: num });
           };
         }
       };
@@ -20641,6 +20686,47 @@
           };
         }
       };
+      bindGlobalSlider('#fly-v4-paperSettle', '#fly-v4-val-paperSettle', 'paperSettle', v => v+'%');
+      bindGlobalSlider('#fly-v4-paperHighlightStart', '#fly-v4-val-paperHighlightStart', 'paperHighlightStart', v => v+'%');
+      bindGlobalSlider('#fly-v4-paperHighlightEnd', '#fly-v4-val-paperHighlightEnd', 'paperHighlightEnd', v => v+'%');
+      bindGlobalSlider('#fly-v4-paperBackgroundScale', '#fly-v4-val-paperBackgroundScale', 'paperBackgroundScale', v => v+'%');
+      bindGlobalSlider('#fly-v4-paperBackgroundX', '#fly-v4-val-paperBackgroundX', 'paperBackgroundX', v => v+'%');
+      bindGlobalSlider('#fly-v4-paperBackgroundY', '#fly-v4-val-paperBackgroundY', 'paperBackgroundY', v => v+'%');
+      bindGlobalSlider('#fly-v4-paperBackgroundOpacity', '#fly-v4-val-paperBackgroundOpacity', 'paperBackgroundOpacity', v => v+'%');
+      bindCardSlider('#fly-v4-grain', '#fly-v4-val-grain', 'grain', v => v+'%');
+      bindCardSlider('#fly-v4-roughness', '#fly-v4-val-roughness', 'roughness', v => v+'%');
+      bindCardSlider('#fly-v4-thickness', '#fly-v4-val-thickness', 'thickness', v => v+'%');
+      bindCardSlider('#fly-v4-reflectivity', '#fly-v4-val-reflectivity', 'reflectivity', v => v+'%');
+      bindCardSlider('#fly-v4-translucency', '#fly-v4-val-translucency', 'translucency', v => v+'%');
+      bindCardSlider('#fly-v4-stiffness', '#fly-v4-val-stiffness', 'stiffness', v => v+'%');
+      bindCardSlider('#fly-v4-wind', '#fly-v4-val-wind', 'wind', v => v+'%');
+      bindCardSlider('#fly-v4-motionDelay', '#fly-v4-val-motionDelay', 'motionDelay', v => v+'%');
+      bindCardSlider('#fly-v4-motionEntry', '#fly-v4-val-motionEntry', 'motionEntry', v => v+'%');
+      bindCardSlider('#fly-v4-motionSpeed', '#fly-v4-val-motionSpeed', 'motionSpeed', v=>v+'%');
+      bindCardSlider('#fly-v4-motionAmount', '#fly-v4-val-motionAmount', 'motionAmount', v => v+'%');
+      const flyV4Set=(patch,refresh=false)=>{window.tplSetContextualData('headline-fly',patch);if(refresh)window.tplRenderContextualInspector('headline-fly');};
+      container.querySelector('#fly-v4-subject')?.addEventListener('click',()=>flyV4Set({mainPaper:activeCard, ['visible'+activeCard]:true},true));
+      container.querySelector('#fly-v4-transform')?.addEventListener('change',e=>flyV4Set({paperTransformMode:e.target.value}));
+      container.querySelector('#fly-v4-gizmo')?.addEventListener('change',e=>flyV4Set({paperGizmo:e.target.checked}));
+      container.querySelector('#fly-v4-follow')?.addEventListener('change',e=>flyV4Set({paperFollowSubject:e.target.checked}));
+      for(const k of ['motionDirection','motionEase','motionExit']) container.querySelector('#fly-v4-'+k)?.addEventListener('change',e=>flyV4Set({[k+activeCard]:e.target.value}));
+      function applyMaterial(name){
+        const m=materialPresets[name]||materialPresets.newsprint,patch={['paperMaterial'+activeCard]:name,['bgColor'+activeCard]:m.color};
+        for(const k of ['grain','roughness','thickness','reflectivity','translucency'])patch[k+activeCard]=m[k];
+        flyV4Set(patch,true);
+      }
+      container.querySelector('#fly-v4-material')?.addEventListener('change',e=>applyMaterial(e.target.value));
+      container.querySelector('#fly-v4-reset-material')?.addEventListener('click',()=>applyMaterial(currentMaterial));
+      container.querySelector('#fly-v4-bgmode')?.addEventListener('change',e=>flyV4Set({paperBackgroundMode:e.target.value}));
+      container.querySelector('#fly-v4-bgcolor')?.addEventListener('input',e=>flyV4Set({paperBackgroundColor:e.target.value}));
+      container.querySelector('#fly-v4-add-key')?.addEventListener('click',()=>{
+        const current=window.tplGetContextualData('headline-fly'),time=window.FlyingPaper3D?.getEditTime()||0,old=current['motionKeys'+activeCard]||[];
+        const pose=window.FlyingPaper3D?.poseAt(current,activeCard,time/100)||Object.fromEntries(['x','y','z','pitch','yaw','rot','scale'].map(k=>[k,transformValue(k,k==='scale'?1:0)]));
+        flyV4Set({['motionKeys'+activeCard]:[...old.filter(k=>k.t!==time),{...pose,t:time,ease:current['motionEase'+activeCard]||'smooth'}].sort((a,b)=>a.t-b.t),['motionEdit'+activeCard]:time},true);
+      });
+      container.querySelectorAll('[data-fly-key]').forEach(btn=>btn.addEventListener('click',()=>flyV4Set({['motionEdit'+activeCard]:Number(btn.dataset.flyKey)},true)));
+      container.querySelector('#fly-v4-base')?.addEventListener('click',()=>flyV4Set({['motionEdit'+activeCard]:null},true));
+      container.querySelector('#fly-v4-remove-key')?.addEventListener('click',()=>flyV4Set({['motionKeys'+activeCard]:motionKeys.filter(k=>k.t!==editTime),['motionEdit'+activeCard]:null},true));
       bindGlobalSlider('#fly-inp-tilt', '#fly-val-tilt', 'tiltAngle', v => `${v}\u00b0`);
       bindGlobalSlider('#fly-inp-blur', '#fly-val-blur', 'blurIntensity', v => `${v}px`);
       bindGlobalSlider('#fly-inp-speed', '#fly-val-speed', 'flySpeed', v => `${v.toFixed(1)}x`);

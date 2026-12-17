@@ -12,13 +12,14 @@ const match=source.match(/'headline-fly': (\{\n[\s\S]*?\n    \})\n  \};/);
 if(!match)throw Error('Cannot locate headline-fly defaults');
 window.demoData=vm.runInThisContext('('+match[1]+')');
 vm.runInThisContext(fs.readFileSync(path.join(root,'js/headline-fly-3d-engine.js'),'utf8'));
-const data={...window.demoData,paperSimulation:'cloth',...JSON.parse(process.argv[3]||'{}')},api=window.FlyingPaper3D,s=api.build(640,360);
-api.step(s,2.7,data,3);
+const options=JSON.parse(process.argv[3]||'{}'),{_width=640,_height=360,_duration=6,_time=_duration,...patch}=options;
+const data={...window.demoData,paperSimulation:'cloth',...patch},api=window.FlyingPaper3D,s=api.build(_width,_height);
+api.step(s,_time,data,_duration);
 const dir=process.argv[2];fs.mkdirSync(dir,{recursive:true});
-fs.writeFileSync(path.join(dir,'atmosphere.png'),api.atmosphere(data).toBuffer('image/png'));
-const payload={camera:s.camera.matrixWorld.toArray(),fov:s.camera.fov,cards:s.cards.map((c,i)=>{
-fs.writeFileSync(path.join(dir,'tex'+i+'.png'),c.c.toBuffer('image/png'));
-return {vertices:Array.from(c.geom.attributes.position.array),uv:Array.from(c.geom.attributes.uv.array),indices:Array.from(c.geom.index.array),matrix:c.mesh.matrixWorld.toArray(),bounds:(()=>{let xs=[],ys=[];for(let j=0;j<c.geom.attributes.position.count;j++){const p=new THREE.Vector3().fromBufferAttribute(c.geom.attributes.position,j).applyMatrix4(c.mesh.matrixWorld).project(s.camera);xs.push((p.x+1)/2);ys.push((1-p.y)/2)}return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})()};
+const bg=createCanvas(_width,_height);api.drawBackground(bg.getContext('2d'),data,_width,_height,_time);fs.writeFileSync(path.join(dir,'atmosphere.png'),bg.toBuffer('image/png'));
+const payload={width:_width,height:_height,main:s.mainPaper,clock:s.clock,marks:s.markProgress,depthInfo:s.depthInfo,camera:s.camera.matrixWorld.toArray(),fov:s.camera.fov,cards:s.cards.map((c,i)=>{
+fs.writeFileSync(path.join(dir,'tex'+i+'.png'),c.c.toBuffer('image/png'));fs.writeFileSync(path.join(dir,'bump'+i+'.png'),c.mat.bumpMap.image.toBuffer('image/png'));
+return {roughness:c.mat.roughness,bumpScale:c.mat.bumpScale,reflectivity:c.materialProps.reflectivity,material:c.materialProps.name,visible:c.mesh.visible,position:c.mesh.position.toArray(),rotation:c.mesh.rotation.toArray(),vertices:Array.from(c.geom.attributes.position.array),uv:Array.from(c.geom.attributes.uv.array),indices:Array.from(c.geom.index.array),matrix:c.mesh.matrixWorld.toArray(),bounds:(()=>{let xs=[],ys=[];for(let j=0;j<c.geom.attributes.position.count;j++){const p=new THREE.Vector3().fromBufferAttribute(c.geom.attributes.position,j).applyMatrix4(c.mesh.matrixWorld).project(s.camera);xs.push((p.x+1)/2);ys.push((1-p.y)/2)}return [Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]})()};
 })};fs.writeFileSync(path.join(dir,'mesh.json'),JSON.stringify(payload));console.log(payload.cards.map(c=>c.bounds));
 
 })().catch(e=>{console.error(e);process.exitCode=1});

@@ -63,5 +63,22 @@ assert.ok(s.cards[4].geom.attributes.position.array.filter((_,i)=>i%3===2).every
 api.step(s,2.4,{...data,paperLightAngle:45,paperLightColor:'#a1b2c3',paperBeam:0},3);
 assert.ok(s.key.position.x>0,'Editable light direction');
 assert.equal(s.key.color.getHexString(),'a1b2c3','Editable light tint');
+// Subject, material, timing and keyframe regressions.
+const authored={...data,mainPaper:2,headline2:'Edited new focal newspaper',paperMaterial2:'magazine',motionKeys2:[{t:0,x:0,z:0,scale:1},{t:100,x:40,z:60,scale:1.2,ease:'linear'}]};
+api.step(s,0,authored,6);assert.equal(s.mainPaper,2);assert.equal(s.markProgress[1],0);
+assert.equal(s.cards[1].materialProps.name,'magazine');assert.equal(s.cards[1].mat.roughness,.52);
+assert.ok(s.cards[1].mesh.position.x<1,'Promoted subject occupies central slot');
+assert.equal(api.poseAt(authored,2,.5).x,20);assert.equal(api.poseAt(authored,2,1).z,60);
+api.step(s,3.96,authored,6);const settled=s.cards[1].mesh.position.clone(),settledGeom=s.cards[1].geom.attributes.position.array.slice();assert.equal(s.markProgress[1],0);
+api.step(s,4.8,authored,6);assert.ok(s.markProgress[1]>0&&s.markProgress[1]<1);assert.deepEqual(s.cards[1].mesh.position,settled);assert.deepEqual(s.cards[1].geom.attributes.position.array,settledGeom);
+api.step(s,6,authored,6);assert.equal(s.markProgress[1],1);assert.deepEqual(s.cards[1].mesh.position,settled);
+assert.equal(s.depthInfo[1].blur,0,'Focal subject is sharp');
+assert.equal(api.subject({...authored,visible2:false}),1);
+const drag=api.dragPatch(authored,2,{z:88},.5);assert.equal(drag.motionKeys2.find(k=>k.t===50).z,88);
+assert.equal(api.dragPatch(data,5,{x:30},.5).x5,30);
+assert.ok(api.gizmoPoints(s,2).every(p=>Number.isFinite(p.end.x)&&Number.isFinite(p.end.y)),'Projection of three axes');
+const portrait=api.build(360,640);api.step(portrait,6,authored,6);assert.ok(portrait.camera.aspect<1);assert.ok(portrait.cards[1].geom.attributes.position.array.every(Number.isFinite));api.dispose(portrait);
+assert.equal(Object.keys(api.paperPresets).length,6);assert.ok(new Set(Object.values(api.paperPresets).map(p=>p.roughness)).size>=5);
+assert.equal(api.timing({paperSettle:90,paperHighlightStart:20,paperHighlightEnd:30},6).start,.9);
 api.dispose(s);
 console.log('PASS: geometry, positioning, editability, deterministic seeking, orbit and timeline draw path (renderer stub; not a GPU render).');

@@ -22,7 +22,9 @@ def features(path):
         v=rgb[y:y+48,x:x+48]; l=v@np.array([.2126,.7152,.0722])
         f=[*v.mean((0,1)),*v.std((0,1)),*np.quantile(l,[.1,.25,.5,.75,.9]),
            (v[:,:,0]-v[:,:,2]).mean(),np.mean(np.abs(np.diff(l,axis=0))),np.mean(np.abs(np.diff(l,axis=1))),
-           np.mean(l<.18),np.mean(l>.8)]
+           np.mean(l<.18),np.mean(l>.8),
+           np.mean(np.abs(l-np.asarray(Image.fromarray(np.uint8(l*255)).filter(ImageFilter.GaussianBlur(1.2)),dtype=float)/255)),
+           np.mean(np.abs(np.diff(l,axis=0, n=2))),np.mean(np.abs(np.diff(l,axis=1,n=2)))]
         # position-aware: reference's amber upper-left, clear foreground and central warm paper
         out.append([x/640,y/360,*f])
     return np.array(out)
@@ -32,5 +34,5 @@ model=make_pipeline(StandardScaler(),MLPClassifier(hidden_layer_sizes=(32,16),ra
 model.fit(np.r_[real[train],fake[train]],np.r_[np.ones(len(train)),np.zeros(len(train))])
 print('Held-out patch classification accuracy:',round(model.score(np.r_[real[test],fake[test]],np.r_[np.ones(len(test)),np.zeros(len(test))]),3))
 for path in [a.baseline,*a.candidates]:
-    score=model.predict_proba(features(path))[:,1].mean()
-    print(Path(path),round(float(score),4))
+    patches=features(path);prob=model.predict_proba(patches)[:,1];hero=(patches[:,0]>.24)&(patches[:,0]<.70)&(patches[:,1]>.13)&(patches[:,1]<.82)
+    print(Path(path),'global',round(float(prob.mean()),4),'central texture',round(float(prob[hero].mean()),4))

@@ -1,0 +1,26 @@
+const assert=require('node:assert/strict'),fs=require('fs'),vm=require('vm'),path=require('path');
+const root=path.resolve(__dirname,'../public');
+const source=fs.readFileSync(path.join(root,'js/tpl-contextual-inspector.js'),'utf8');
+const a=source.indexOf("    if (tplId === 'headline-fly') {",source.indexOf('SPECIAL HANDLER: FLYING HEADLINES'));
+const b=source.indexOf('    // =========================================================================\n    // SPECIAL HANDLER:',a);
+assert.ok(a>0&&b>a);const handler=source.slice(a,b);
+let state={activeCardTab:2,mainPaper:5,headline2:'New focal paper',scale2:1,x2:0};
+const nodes=new Map();
+class Node{constructor(){this.style={};this.dataset={};this.listeners={};this.value='';this.checked=false;} addEventListener(n,f){this.listeners[n]=f} click(){this.listeners.click?.({target:this});this.onclick?.({target:this})} fire(n,val){this.value=String(val);this.listeners[n]?.({target:this});if(n==='input')this.oninput?.({target:this});}}
+const node=k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k);};
+const container={innerHTML:'',querySelector:node,querySelectorAll:()=>[]};
+const p={newsprint:{label:'Modern',color:'#e9e5d8',grain:52,roughness:96,thickness:28,reflectivity:10,translucency:38},magazine:{label:'Magazine',color:'#f3f1eb',grain:16,roughness:52,thickness:58,reflectivity:35,translucency:12}};
+const win=new Proxy({FlyingPaper3D:{paperPresets:p,subject:d=>d.mainPaper,getEditTime:()=>60,poseAt:(d,i)=>({x:d['x'+i]||0,y:0,z:0,scale:1,pitch:0,yaw:0,rot:0})},tplGetContextualData:()=>state,tplSetContextualData:(_id,patch)=>Object.assign(state,patch),tplRenderContextualInspector:()=>render(),tplWireUniversalBgControls:()=>{}},{get:(o,k)=>k in o?o[k]:()=>''});
+const render=()=>{nodes.clear();const context={window:win,document:{getElementById:node},container,data:state,tplId:'headline-fly',wrapPrim:null,wrapSec:null};vm.runInNewContext('(function(){'+handler+'})()',context);};
+render();assert.match(container.innerHTML,/Set as main subject/);
+node('#fly-v4-subject').click();assert.equal(state.mainPaper,2);
+node('#fly-v4-material').fire('change','magazine');assert.equal(state.paperMaterial2,'magazine');assert.equal(state.roughness2,52);
+node('#fly-v4-thickness').fire('input',70);assert.equal(state.thickness2,70);
+node('#fly-v4-motionSpeed').fire('input',150);assert.equal(state.motionSpeed2,150);
+node('#fly-v4-transform').fire('change','rotate');assert.equal(state.paperTransformMode,'rotate');
+node('#fly-v4-add-key').click();assert.equal(state.motionKeys2[0].t,60);
+node('#fly-card-x').fire('input',30);assert.equal(state.motionKeys2[0].x,30);assert.equal(state.x2,0);
+node('#fly-v4-remove-key').click();assert.equal(state.motionKeys2.length,0);
+node('#fly-v4-paperSettle').fire('input',80);assert.equal(state.paperSettle,80);
+node('#fly-v4-paperBackgroundX').fire('input',-30);assert.equal(state.paperBackgroundX,-30);
+console.log('PASS: actual inspector markup + event callbacks for main subject, material, speed, tool mode, keyframe add/edit/remove, timing and background.');
