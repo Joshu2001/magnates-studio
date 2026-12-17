@@ -19802,11 +19802,11 @@
       ];
 
       const CARD_FONTS = [
-        { label: 'Playfair Serif (NYT / Editorial)', val: "'Playfair Display', Georgia, serif" },
-        { label: 'Cinzel Classic (WSJ / Institutional)', val: "'Cinzel', Georgia, serif" },
-        { label: 'Oswald Condensed (Tabloid / Impact)', val: "'Oswald', sans-serif" },
-        { label: 'Inter Sans (Modern Digital Wire)', val: "'Inter', sans-serif" },
-        { label: 'JetBrains Mono (Forensic Report)', val: "'JetBrains Mono', monospace" }
+        { label: 'Playfair Serif', val: "'Playfair Display', Georgia, serif" },
+        { label: 'Cinzel Classic', val: "'Cinzel', Georgia, serif" },
+        { label: 'Oswald Condensed', val: "'Oswald', sans-serif" },
+        { label: 'Inter Sans', val: "'Inter', sans-serif" },
+        { label: 'JetBrains Mono', val: "'JetBrains Mono', monospace" }
       ];
 
       const cVis = data[`visible${activeCard}`] !== false;
@@ -19942,19 +19942,20 @@
       }
 
       const sheetTabsHtml =
-        `<div style="display:flex;flex-direction:column;gap:8px;">` +
-        `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="${UI?.LB || ''}">Clipping sheet</span><span style="font-size:11px;color:#AEABB8;">Drag any card on stage</span></div>` +
-        (UI?.visualTileGrid([1, 2, 3, 4, 5, 6].map((idx) => {
-          const isAct = idx === activeCard;
-          const dotCol = data[`accentColor${idx}`] || '#9863E5';
-          return {
-            active: isAct,
-            attrs: `data-card-idx="${idx}" data-fly-tile="1"`,
-            svg: UI.sheetLayerSvg(idx, idx === subject, dotCol),
-            label: `#${idx}${idx === subject ? ' Main' : ''}`
-          };
-        })) || '') +
-        `</div>` +
+        (UI?.visualSheetDropdown({
+          wrapId: 'fly-sheet-wrap', btnId: 'fly-sheet-btn', menuId: 'fly-sheet-menu',
+          label: 'Clipping sheet', rightHint: 'Drag any card on stage',
+          tiles: [1, 2, 3, 4, 5, 6].map((idx) => {
+            const isAct = idx === activeCard;
+            const dotCol = data[`accentColor${idx}`] || '#9863E5';
+            return {
+              active: isAct,
+              attrs: `data-card-idx="${idx}" data-fly-tile="1"`,
+              svg: UI.sheetLayerSvg(idx, idx === subject, dotCol),
+              label: `#${idx}${idx === subject ? ' Main' : ''}`
+            };
+          })
+        }) || '') +
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
         `<label style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:500;color:#EDEBF2;cursor:pointer;">` +
         `<input type="checkbox" class="ts-uni-switch" id="fly-card-vis" ${cVis ? 'checked' : ''} />` +
@@ -19962,7 +19963,9 @@
         `<button type="button" id="fly-card-reset-tf" style="${UI?.BTN || ''}height:30px;padding:0 10px;font-size:11.5px;">Reset position</button></div>` +
         (UI?.themeDropdownWithPreview({
           wrapId: 'fly-theme-wrap', btnId: 'fly-theme-btn', menuId: 'fly-theme-menu', previewId: 'fly-theme-preview',
-          label: 'Paper theme preset', value: cTheme, items: CARD_THEME_PRESETS
+          label: 'Paper theme preset', value: cTheme, items: CARD_THEME_PRESETS,
+          applyAllId: 'fly-theme-apply-all', applyAllLabel: 'Apply theme to all sheets', applyAllChecked: data.themeApplyAll !== false,
+          saveBtnId: 'fly-theme-save-custom'
         }) || '') +
         (UI?.colorTargetPicker({
           idPrefix: 'fly-color', label: 'Color', activeTarget: data.activeColorTarget || 'bg',
@@ -20190,7 +20193,15 @@
         window.tplRenderContextualInspector('headline-fly');
       });
 
-      // Wire Visual Clipping Sheet Tiles
+      // Wire Visual Clipping Sheet Dropdown & Tiles
+      container.querySelector('#fly-sheet-btn')?.addEventListener('click', ev => {
+        ev.stopPropagation();
+        const menu = container.querySelector('#fly-sheet-menu');
+        if (!menu) return;
+        const open = !menu.classList.contains('is-open');
+        container.querySelectorAll('.ts-uni-dd-menu.is-open').forEach(m => m.classList.remove('is-open'));
+        if (open) menu.classList.add('is-open');
+      });
       container.querySelectorAll('[data-fly-tile="1"]').forEach(btn => {
         btn.onclick = () => {
           const nextIdx = Number(btn.dataset.cardIdx || 5);
@@ -20227,16 +20238,32 @@
         window.tplRenderContextualInspector('headline-fly');
       });
 
+      container.querySelector('#fly-theme-apply-all')?.addEventListener('change', e => {
+        window.tplSetContextualData('headline-fly', { themeApplyAll: e.target.checked });
+      });
+      container.querySelector('#fly-theme-save-custom')?.addEventListener('click', () => {
+        const customList = UI?.getCustomThemes ? UI.getCustomThemes() : [];
+        const id = 'custom-' + Date.now();
+        const label = 'Custom Preset ' + (customList.length + 1);
+        UI?.saveCustomTheme?.({ id, label, bg: cBg, text: cText, accent: cAccent, hl: cHl });
+        window.tplSetContextualData('headline-fly', { [`theme${activeCard}`]: id });
+        window.tplRenderContextualInspector('headline-fly');
+      });
       UI?.wireDropdown(container, '#fly-theme-btn', '#fly-theme-menu', val => {
-        const p = CARD_THEME_PRESETS.find(x => x.id === val);
+        const allPresets = CARD_THEME_PRESETS.concat(UI?.getCustomThemes ? UI.getCustomThemes() : []);
+        const p = allPresets.find(x => x.id === val);
         if (!p) return;
-        window.tplSetContextualData('headline-fly', {
-          [`theme${activeCard}`]: p.id,
-          [`bgColor${activeCard}`]: p.bg,
-          [`textColor${activeCard}`]: p.text,
-          [`accentColor${activeCard}`]: p.accent,
-          [`hlColor${activeCard}`]: p.hl
+        const applyAll = window.tplGetContextualData('headline-fly').themeApplyAll !== false;
+        const targets = applyAll ? [1, 2, 3, 4, 5, 6] : [activeCard];
+        const patch = {};
+        targets.forEach(idx => {
+          patch[`theme${idx}`] = p.id;
+          patch[`bgColor${idx}`] = p.bg;
+          patch[`textColor${idx}`] = p.text;
+          patch[`accentColor${idx}`] = p.accent;
+          patch[`hlColor${idx}`] = p.hl;
         });
+        window.tplSetContextualData('headline-fly', patch);
         window.tplRenderContextualInspector('headline-fly');
       });
 

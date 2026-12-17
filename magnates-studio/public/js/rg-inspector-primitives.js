@@ -537,14 +537,52 @@
     return `<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="${20 + shift}" y="7" width="24" height="26" rx="2" fill="rgba(152,99,229,0.14)" stroke="currentColor"/><line x1="${24 + shift}" y1="13" x2="${40 + shift}" y2="13" stroke="currentColor" stroke-width="1.4"/><rect x="${24 + shift}" y="17" width="14" height="3.5" rx="0.8" fill="${esc(col)}" opacity="0.85"/><line x1="${24 + shift}" y1="24" x2="${38 + shift}" y2="24" stroke="currentColor" opacity="0.7"/></svg>`;
   }
 
+  function visualSheetDropdown(opts) {
+    const o = opts || {};
+    const tiles = o.tiles || [];
+    const cur = tiles.find((t) => t.active) || tiles[0] || { label: '#1', svg: '' };
+    return `<div style="display:flex;flex-direction:column;gap:8px;">` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="${LB}">${esc(o.label || 'Clipping sheet')}</span>` +
+      (o.rightHint ? `<span style="font-size:11px;color:#AEABB8;">${esc(o.rightHint)}</span>` : '') +
+      `</div>` +
+      `<div class="ts-uni-dd-wrap" id="${esc(o.wrapId)}">` +
+      `<button type="button" id="${esc(o.btnId)}" style="width:100%;min-height:58px;padding:8px 12px;background:#281C3D;border:1px solid #9863E5;border-radius:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;cursor:pointer;text-align:left;">` +
+      `<span style="display:flex;align-items:center;gap:12px;min-width:0;">` +
+      `<span style="width:48px;height:30px;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#C4A7F5;">${cur.svg || ''}</span>` +
+      `<span style="display:flex;flex-direction:column;gap:1px;min-width:0;">` +
+      `<span style="font-size:13px;font-weight:600;color:#E1CEFF;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cur.label)}</span>` +
+      `<span style="font-size:11px;color:#AEABB8;">Active clipping sheet</span>` +
+      `</span></span>${CHEV}</button>` +
+      `<div class="ts-uni-dd-menu" id="${esc(o.menuId)}" style="padding:8px;max-height:320px;">` +
+      visualTileGrid(tiles) +
+      `</div></div></div>`;
+  }
+
+  function getCustomThemes() {
+    try {
+      const raw = localStorage.getItem('rg_custom_paper_themes');
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) { return []; }
+  }
+
+  function saveCustomTheme(theme) {
+    try {
+      const list = getCustomThemes().filter((t) => t.id !== theme.id);
+      list.push(theme);
+      localStorage.setItem('rg_custom_paper_themes', JSON.stringify(list.slice(-12)));
+    } catch (_) {}
+  }
+
   function themeDropdownWithPreview(opts) {
     const o = opts || {};
-    const items = (o.items || []).map((p) => ({
+    const allItems = (o.items || []).concat(getCustomThemes());
+    const items = allItems.map((p) => ({
       value: p.id,
       label: p.label,
       thumb: `<span style="width:16px;height:16px;border-radius:4px;background:${esc(p.bg)};border:2px solid ${esc(p.accent)};display:inline-block;"></span>`
     }));
-    const cur = (o.items || []).find((p) => p.id === o.value) || (o.items || [])[0] || { bg: '#f6f1e7', text: '#0f172a', accent: '#b91c1c', hl: '#fde047', label: 'Broadsheet Cream' };
+    const cur = allItems.find((p) => p.id === o.value) || allItems[0] || { bg: '#f6f1e7', text: '#0f172a', accent: '#b91c1c', hl: '#fde047', label: 'Broadsheet Cream' };
     return richDropdown({
       wrapId: o.wrapId, btnId: o.btnId, menuId: o.menuId,
       label: o.label || 'Paper theme preset', value: cur.id, items
@@ -562,7 +600,13 @@
     `<span title="Text" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.text)};border:1px solid #4A4656;"></span>` +
     `<span title="Accent" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.accent)};border:1px solid #4A4656;"></span>` +
     `<span title="Highlight" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.hl)};border:1px solid #4A4656;"></span>` +
-    `</div></div></div>`;
+    `</div></div></div>` +
+    (o.applyAllId ? `<label style="display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;font-weight:500;color:#EDEBF2;cursor:pointer;padding:2px 0;">` +
+      `<span style="color:#AEABB8;">${esc(o.applyAllLabel || 'Apply theme to all sheets')}</span>` +
+      `<input type="checkbox" class="ts-uni-switch" id="${esc(o.applyAllId)}" ${o.applyAllChecked !== false ? 'checked' : ''} /></label>` : '') +
+    (o.saveBtnId ? `<button type="button" id="${esc(o.saveBtnId)}" style="${BTN}height:34px;font-size:11.5px;gap:6px;">` +
+      `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>` +
+      `<span>Save custom preset</span></button>` : '');
   }
 
   function colorTargetPicker(opts) {
@@ -658,14 +702,22 @@
       `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>` +
       `<span>${esc(cur.hint || 'Edit text for ' + cur.label)}</span></div>` +
       `<textarea id="${esc(idP)}-textarea" rows="3" placeholder="${esc(cur.placeholder || '')}" style="width:100%;min-height:84px;box-sizing:border-box;padding:10px 12px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;">${esc(cur.value)}</textarea>` +
-      `<div style="padding:8px 10px;background:#16151D;border-top:1px solid #262430;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
-      `<label title="Text color" style="position:relative;width:24px;height:24px;border-radius:50%;background:${esc(tCol)};border:2px solid #9863E5;flex-shrink:0;cursor:pointer;">` +
-      `<input type="color" id="${esc(idP)}-color" value="${esc(tCol)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" /></label>` +
-      (fonts.length ? `<div style="position:relative;flex:1;min-width:110px;display:flex;align-items:center;"><select id="${esc(idP)}-font" style="${IN}height:30px;padding:0 26px 0 8px;font-size:11.5px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
+      `<div style="padding:10px;background:#16151D;border-top:1px solid #262430;display:flex;flex-direction:column;gap:8px;">` +
+      (fonts.length ? `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-font" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;">` +
         fonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
-        `</select><span style="position:absolute;right:8px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` : '') +
-      (o.fontSize !== undefined ? `<div style="display:flex;align-items:center;gap:4px;"><span style="font-size:11px;color:#AEABB8;">Size</span><input type="number" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:52px;height:30px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;text-align:center;font-variant-numeric:tabular-nums;" /></div>` : '') +
-      `</div></div></div>`;
+        `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` : '') +
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">` +
+      `<div style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;">` +
+      `<label title="Text color" style="position:relative;width:20px;height:20px;border-radius:50%;background:${esc(tCol)};border:1.5px solid #9863E5;flex-shrink:0;cursor:pointer;">` +
+      `<input type="color" class="raw-keep" id="${esc(idP)}-color" value="${esc(tCol)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" /></label>` +
+      `<span style="font-size:11.5px;color:#AEABB8;">Color</span>` +
+      `<span id="${esc(idP)}-color-hex" style="font-size:11.5px;color:#EDEBF2;font-variant-numeric:tabular-nums;margin-left:auto;">${esc(String(tCol).toUpperCase())}</span>` +
+      `</div>` +
+      (o.fontSize !== undefined ? `<div style="display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex-shrink:0;">` +
+        `<span style="font-size:11.5px;color:#AEABB8;">Size</span>` +
+        `<input type="number" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:42px;height:24px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:12px;text-align:right;font-variant-numeric:tabular-nums;" />` +
+        `</div>` : '') +
+      `</div></div></div></div>`;
   }
 
   function wireTextPartEditor(root, opts) {
@@ -701,9 +753,11 @@
       addBtn.addEventListener('click', () => o.onAddPart());
     }
     const colInp = root.querySelector('#' + idP + '-color');
+    const colHex = root.querySelector('#' + idP + '-color-hex');
     if (colInp && typeof o.onColorInput === 'function') {
       colInp.addEventListener('input', (e) => {
         if (colInp.parentElement) colInp.parentElement.style.background = e.target.value;
+        if (colHex) colHex.textContent = String(e.target.value).toUpperCase();
         o.onColorInput(e.target.value);
       });
     }
@@ -721,9 +775,9 @@
     esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS, WAND_ICON, COPY_ICON,
     PAPER_STYLE_SVGS, PAPER_FORMAT_SVGS, sheetLayerSvg,
     wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
-    visualTileGrid, depthPreviewSvg, depthPanel,
+    visualTileGrid, visualSheetDropdown, depthPreviewSvg, depthPanel,
     modeBar, paperDisplayTray, copyOverlayBtn, richDropdown, motionPreviewCard,
-    themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
+    getCustomThemes, saveCustomTheme, themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
     textPartEditor, wireTextPartEditor,
     wireDropdown, wireMotionPreview
   };

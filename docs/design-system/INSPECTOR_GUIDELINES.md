@@ -18,10 +18,12 @@
    - `Foreground paper` rich dropdown (`52px` row height, inline SVG miniature + title + subtitle + chevron-down `⌄`) via `UI.richDropdown`.
    - Standalone format / geometry selector (`UI.richDropdown` with aspect/geometry SVG icon + chevron-down, or `UI.sel` with built-in chevron). Never place two cramped `<select>` controls side-by-side without chevrons.
    - Motion selector (`UI.richDropdown`) + animated schematic preview (`UI.motionPreviewCard`) + `Motion timing` sliders.
-3. **Visual Tile Grids (`UI.visualTileGrid`):**
-   - Modeled on the `Depth view` (`Front` / `3/4 Orbit`) selector: rectangular cards with a centered inline SVG schematic above the label (`#1`, `#2`, ..., `#5 Main`), `#9863E5` active border, and `#281C3D` active surface.
+3. **Visual Sheet Dropdown (`UI.visualSheetDropdown`) & Tile Grids (`UI.visualTileGrid`):**
+   - For multi-sheet/layer selectors (`Clipping sheet` `#1`–`#6`), use `UI.visualSheetDropdown`: a prominent `58px` visual card button with the active SVG schematic + label + subtle chevron-down (`⌄`), opening a `2`-column `.rg-visual-tile-grid` menu.
+   - Use `UI.visualTileGrid` inline for compact 2×2 action tiles (`Depth & position`).
 4. **Theme Preset Dropdown + Live Preview (`UI.themeDropdownWithPreview`):**
-   - Never use 6-button cramped preset grids. Use a `richDropdown` (color swatch thumbnail + preset name + chevron-down) paired with a live animated broadsheet/card preview below showing the active theme's paper, ink, accent, and highlighter motion.
+   - Never use 6-button cramped preset grids. Use a `richDropdown` (color swatch thumbnail + preset name + chevron-down) paired with a live animated broadsheet/card preview below.
+   - Include an **`Apply theme to all sheets`** toggle checkbox (checked by default; when unchecked, applies only to the active sheet) and a **`+ Save custom preset`** button persisting user palettes to `localStorage` (`rg_custom_paper_themes`).
 5. **Single-Circle Color Target Picker (`UI.colorTargetPicker`):**
    - Never cram 3–4 separate wide color pills into one row (causes right-edge clipping) or truncate target names (`P... T... A... H...`).
    - Top row: prominent `40px` circular color swatch with `#9863E5` ring + active target title (`Paper color`, `Text color`, etc.) + hex readout.
@@ -41,4 +43,6 @@
   1. Part selector dropdown (`UI.richDropdown` with chevron-down + text icon) + `+ Add part` action.
   2. Context hint/tooltip bar describing the selected part.
   3. Single spacious `<textarea>` for editing that part.
-  4. Inline styling footer inside the card with a circular color swatch, font dropdown, and size input.
+  4. Inline styling footer inside the card with:
+     - Row 1: full-width concise font dropdown (no long parentheticals that overflow under the chevron).
+     - Row 2: equal-height (`34px`) Color pill (circular swatch + hex readout, `<input type="color" class="raw-keep">`) aligned horizontally with the Size numeric input.
