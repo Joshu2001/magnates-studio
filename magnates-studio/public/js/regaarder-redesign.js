@@ -4954,8 +4954,12 @@
     panes.look.appendChild(createLookPresetsCard(() => document.getElementById('tpl-modal-preview-stage')));
 
     const activeTplId = ((typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState)?.currentTpl?.id) || '';
-    if (buildCarnivalInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
-    if (buildCinematicParallaxInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
+    try {
+      if (buildCarnivalInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
+    } catch (e) { console.error('[organizeUniversalTemplateControls] Carnival inspector error:', e); }
+    try {
+      if (buildCinematicParallaxInspector(activeTplId,panes,advDrawer,document.getElementById('tpl-modal-dynamic-controls'))) return;
+    } catch (e) { console.error('[organizeUniversalTemplateControls] CinematicParallax inspector error:', e); }
     if (activeTplId === 'podcast-speaker-split' && typeof window.tplBuildPodcastSpeakerSplitInspector === 'function') {
       panes.look.innerHTML = '';
       if (typeof window.tplBuildUniversalBgHtml === 'function') {
@@ -4994,11 +4998,6 @@
       document.getElementById('tpl-modal-dynamic-controls')?.replaceChildren();
       panes.content.append(host);
       window.tplBuildJaniFlashQuadInspector(host, window.tplGetContextualData?.(activeTplId), activeTplId);
-      return;
-    }
-    if (activeTplId === 'regaarder-cinematic-parallax-reveal' && window.CinematicParallaxReveal) {
-      document.getElementById('tpl-modal-dynamic-controls')?.replaceChildren();
-      window.CinematicParallaxReveal.panes(panes, advDrawer);
       return;
     }
     if (activeTplId === 'vane-parallax-pushin' && typeof window.buildVaneParallaxInspector === 'function') {
@@ -5320,6 +5319,18 @@
     appendBucketCard(advDrawer, 'Scene calibration', '', buckets.advanced);
     for (const backdrop of [...panes.look.children].filter(node=>node.matches('.ubg-backdrop-host,.ubg-backdrop-section'))) {
       panes.look.append(backdrop);
+    }
+    // Universal fallback: if Content pane has no controls/sections (e.g., custom engine omitted media pickers), surface standard media controls
+    const hasContentControls = !!panes.content.querySelector('.rg-inspector-section, .rg-custom-layer-inspector, input, select, textarea');
+    if (!hasContentControls) {
+      const fallbackMedia = [];
+      for (const [id, label] of [['tpl-modal-file-primary', 'Primary image / media'], ['tpl-modal-file-secondary', 'Background / secondary media']]) {
+        const el = document.getElementById(id);
+        if (el) fallbackMedia.push({ type: 'file', label, el });
+      }
+      if (fallbackMedia.length) {
+        appendBucketCard(panes.content, 'Scene media', 'Upload or replace scene media.', fallbackMedia);
+      }
     }
   }
   function organizeUniversalTemplateControls() {
@@ -7736,20 +7747,25 @@
       window.openMagnatesPaperBlueprintSuite = wrappedOpenBp;
     }
 
+    const finalizeOpenedTemplate = (openedId) => {
+      if (window.REGAARDER_CHAPTER_TEMPLATE_IDS?.includes(openedId)) {
+        window.syncUniversal3DStageMode?.(false);
+      }
+      organizeUniversalTemplateControls();
+      bindStealthRedScrollbars();
+      bindUniversalContextualToolbarHooks();
+    };
+    window.onAfterOpenTopTemplateCustomizer = function (tpl) {
+      finalizeOpenedTemplate(tpl?.id);
+    };
+
     // Hook window.openTopTemplateCustomizer so we organize controls AFTER app.js toggles all template-specific sections
     if (typeof window.openTopTemplateCustomizer === 'function' && !window.openTopTemplateCustomizer._rgWrapped) {
       const origOpen = window.openTopTemplateCustomizer;
       const wrappedOpen = function () {
         restoreDistributedNodes();
         const res = origOpen.apply(this, arguments);
-        // Documentary sequences are playback templates; only the native rig opens in 3D.
-        const openedId = arguments[0]?.id;
-        if (window.REGAARDER_CHAPTER_TEMPLATE_IDS?.includes(openedId)) {
-          window.syncUniversal3DStageMode?.(false);
-        }
-        organizeUniversalTemplateControls();
-        bindStealthRedScrollbars();
-        bindUniversalContextualToolbarHooks();
+        // openTopTemplateCustomizer already invokes window.onAfterOpenTopTemplateCustomizer at the end
         return res;
       };
       wrappedOpen._rgWrapped = true;
