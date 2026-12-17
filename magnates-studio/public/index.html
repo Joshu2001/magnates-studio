@@ -28,13 +28,20 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=Montserrat:wght@300;400;500;600;700;800&family=Oswald:wght@600;700&family=Bebas+Neue&family=Syne:wght@700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Cinzel:wght@600;800;900&family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600;700&family=Share+Tech+Mono&family=Chakra+Petch:wght@600;700;800&display=swap" rel="stylesheet">
 <style id="rm-home-zoom-fix">
-/* The parent workspace clips its children; square it only in discovery mode. */
-#main-content-flow:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])){border-radius:0!important;box-shadow:none!important;border:0!important;background:#07080f!important}
-#main-content-flow:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"]))::before,#main-content-flow:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"]))::after{box-shadow:none!important;border-radius:0!important}
-#main-content-flow #home-templates-discovery{border-radius:0!important;border:0!important;box-shadow:none!important;background:radial-gradient(ellipse 80% 42% at 50% 0%,rgba(139,92,246,.085),transparent 70%),#07080f!important}
-
-#home-templates-discovery{min-width:0;border-top-left-radius:0!important;box-shadow:none!important;container-type:inline-size}
-#home-templates-discovery .rm-library-hero{border-top-left-radius:0!important}
+/* Preserve the workspace outline and radius; remove only external dark shadows. */
+#main-content-flow:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])){
+  border-top-left-radius:var(--rm-surface-radius,18px)!important;
+  box-shadow:inset 0 1px 0 rgba(188,168,235,.10)!important;
+}
+#main-content-flow #home-templates-discovery{
+  min-width:0;container-type:inline-size;
+  border-top-left-radius:var(--rm-surface-radius,18px)!important;
+  box-shadow:none!important;
+  background:linear-gradient(90deg,rgba(188,168,235,.10),transparent 72%) top left / 100% 1px no-repeat,
+    linear-gradient(rgba(188,168,235,.10),transparent) top left / 1px 240px no-repeat,
+    radial-gradient(ellipse 80% 42% at 50% 0%,rgba(139,92,246,.085),transparent 70%),#07080f!important;
+}
+#home-templates-discovery .rm-library-hero{border-top-left-radius:var(--rm-surface-radius,18px)!important}
 #home-templates-discovery .rm-library-controls{flex-wrap:wrap;align-items:center;gap:12px;min-width:0}
 #home-templates-discovery .rm-library-types{flex:1 1 600px;min-width:0;max-width:100%;flex-wrap:wrap;overflow:visible}
 #home-templates-discovery .rm-library-types button{white-space:nowrap}
