@@ -19533,14 +19533,18 @@
           wrapId: 'np-fg-paper-wrap', btnId: 'np-fg-paper-btn', menuId: 'np-fg-paper-menu',
           label: 'Foreground paper', sublabel: 'Newspaper style', value: stylePreset,
           items: [
-            { value: 'scandal', label: 'The Daily Times', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#efe8d6;border:1px solid #a89f8c;border-radius:3px;font:700 4.5px Georgia;color:#181614;">TIMES</span>' },
-            { value: 'victorian', label: 'Victorian Gazette', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#d7c7a3;border:1px dashed #6f5b3e;border-radius:3px;font:700 4.5px Georgia;color:#2c2216;">1884</span>' },
-            { value: 'jfk', label: 'Historic Dispatch', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#e4dfd5;border:1px solid #8a857c;border-radius:3px;font:700 4.5px Georgia;color:#1b1a18;">1963</span>' },
-            { value: 'tribune', label: 'Chicago Tribune', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#dad5ca;border:1px solid #5c5852;border-radius:3px;font:700 4.5px Georgia;color:#111;">NOIR</span>' },
-            { value: 'financial', label: 'WSJ Financial Dossier', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#f7e4cf;border:1px solid #b58d6b;border-radius:3px;font:700 4.5px Georgia;color:#1c140e;">WSJ</span>' }
+            { value: 'scandal', label: 'The Daily Times', thumb: UI?.PAPER_STYLE_SVGS?.scandal || '' },
+            { value: 'victorian', label: 'Victorian Gazette', thumb: UI?.PAPER_STYLE_SVGS?.victorian || '' },
+            { value: 'jfk', label: 'Historic Dispatch', thumb: UI?.PAPER_STYLE_SVGS?.jfk || '' },
+            { value: 'tribune', label: 'Chicago Tribune', thumb: UI?.PAPER_STYLE_SVGS?.tribune || '' },
+            { value: 'financial', label: 'WSJ Financial Dossier', thumb: UI?.PAPER_STYLE_SVGS?.financial || '' }
           ]
         }) || '') +
-        (UI?.sel('np-mesh-select', 'Paper geometry', MESH_PRESETS.map(m => [m.id, m.label]), meshPreset) || '') +
+        (UI?.richDropdown({
+          wrapId: 'np-mesh-wrap', btnId: 'np-mesh-btn', menuId: 'np-mesh-menu',
+          label: 'Paper geometry', iconSvg: UI?.PAPER_FORMAT_SVGS?.[meshPreset] || UI?.PAPER_FORMAT_SVGS?.broadsheet || '', value: meshPreset,
+          items: MESH_PRESETS.map(m => ({ value: m.id, label: m.label, thumb: UI?.PAPER_FORMAT_SVGS?.[m.id] || UI?.PAPER_FORMAT_SVGS?.broadsheet || '' }))
+        }) || '') +
         (UI?.richDropdown({
           wrapId: 'np-motion-wrap', btnId: 'np-motion-btn', menuId: 'np-motion-menu',
           label: 'Paper motion', iconSvg: UI?.ICONS?.spark || '', value: npMotion,
@@ -19588,10 +19592,13 @@
         `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Highlighted word(s)</span><input type="text" id="np-inp-hlword" value="${escNp(data.highlightWord || '')}" placeholder="Auto-highlight first line end" style="${UI?.IN || ''}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Subhead</span><input type="text" id="np-inp-subhead" value="${escNp(data.subhead || 'Emergency Fed Meeting Called Tonight')}" style="${UI?.IN || ''}" /></div>` +
         (UI?.sel('np-inp-font', 'Editorial font', FONT_CHOICES.map(f => [f.val, f.label]), data.fontFamily || FONT_CHOICES[0].val) || '') +
-        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
-        (UI?.color('np-inp-papercolor', 'Paper tint', data.paperColor || '#f3ebd8') || '') +
-        (UI?.color('np-inp-hlcolor', 'Marker tint', highlightColor) || '') +
-        `</div>` +
+        (UI?.colorTargetPicker({
+          idPrefix: 'np-color', label: 'Color', activeTarget: data.activeNpColorTarget || 'paper',
+          targets: [
+            { key: 'paper', label: 'Paper', color: data.paperColor || '#f3ebd8' },
+            { key: 'hl', label: 'Marker', color: highlightColor }
+          ]
+        }) || '') +
         `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Article photo URL</span><input type="text" id="np-inp-photourl" value="${escNp(data.photoUrl || '')}" placeholder="https://... or /assets/..." style="${UI?.IN || ''}" /></div>`;
 
       container.innerHTML = UI ? UI.wrapRoot(
@@ -19642,10 +19649,14 @@
         window.tplSetContextualData('newspaper-3d', { highlightDelay: 0.8, highlightDuration: 2.2 });
         window.tplRenderContextualInspector('newspaper-3d');
       });
-      container.querySelector('#np-mesh-select')?.addEventListener('change', e => {
-        window.tplSetContextualData('newspaper-3d', { meshPreset: e.target.value });
+      UI?.wireDropdown(container, '#np-mesh-btn', '#np-mesh-menu', val => {
+        window.tplSetContextualData('newspaper-3d', { meshPreset: val });
         window.tplRenderContextualInspector('newspaper-3d');
       });
+      UI?.wireColorTargetPicker(container, 'np-color',
+        target => window.tplSetContextualData('newspaper-3d', { activeNpColorTarget: target }),
+        (target, val) => window.tplSetContextualData('newspaper-3d', { [target === 'hl' ? 'highlightColor' : 'paperColor']: val })
+      );
 
       // Wire Sliders & Toggles
       const bindNpSlider = (id, valId, prop, fmt) => {
@@ -19851,12 +19862,21 @@
           wrapId: 'fly-fg-paper-wrap', btnId: 'fly-fg-paper-btn', menuId: 'fly-fg-paper-menu',
           label: 'Foreground paper', sublabel: 'Paper style', value: curLayoutStyle,
           items: [
-            { value: 'broadsheet', label: 'Broadsheet', thumb: '<span style="width:32px;height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;border-radius:3px;font:700 4px Georgia;color:#28241d;overflow:hidden;">BROAD<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:24px;height:7px;object-fit:cover;margin-top:1px;" /></span>' },
-            { value: 'archive', label: 'Archival', thumb: '<span style="width:32px;height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;border-radius:3px;font:700 4px Georgia;color:#33291c;overflow:hidden;">ARCH<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:24px;height:7px;object-fit:cover;margin-top:1px;" /></span>' },
-            { value: 'saas', label: 'Editorial Card', thumb: '<span style="width:32px;height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;border-radius:3px;font:700 4px Arial;color:#222;overflow:hidden;">CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:24px;height:7px;object-fit:cover;margin-top:1px;" /></span>' }
+            { value: 'broadsheet', label: 'Broadsheet', thumb: UI?.PAPER_STYLE_SVGS?.broadsheet || '' },
+            { value: 'archive', label: 'Archival', thumb: UI?.PAPER_STYLE_SVGS?.archive || '' },
+            { value: 'saas', label: 'Editorial Card', thumb: UI?.PAPER_STYLE_SVGS?.saas || '' }
           ]
         }) || '') +
-        (UI?.sel('fly-card-format', 'Paper format', [['broadsheet', 'Broadsheet'], ['newspaper', 'Daily newspaper'], ['tabloid', 'Tabloid'], ['compact', 'Compact']], cFormat) || '') +
+        (UI?.richDropdown({
+          wrapId: 'fly-format-wrap', btnId: 'fly-format-btn', menuId: 'fly-format-menu',
+          label: 'Paper format', iconSvg: UI?.PAPER_FORMAT_SVGS?.[cFormat] || UI?.PAPER_FORMAT_SVGS?.broadsheet || '', value: cFormat,
+          items: [
+            { value: 'broadsheet', label: 'Broadsheet', thumb: UI?.PAPER_FORMAT_SVGS?.broadsheet || '' },
+            { value: 'newspaper', label: 'Daily newspaper', thumb: UI?.PAPER_FORMAT_SVGS?.newspaper || '' },
+            { value: 'tabloid', label: 'Tabloid', thumb: UI?.PAPER_FORMAT_SVGS?.tabloid || '' },
+            { value: 'compact', label: 'Compact', thumb: UI?.PAPER_FORMAT_SVGS?.compact || '' }
+          ]
+        }) || '') +
         (UI?.richDropdown({
           wrapId: 'fly-cmotion-wrap', btnId: 'fly-cmotion-btn', menuId: 'fly-cmotion-menu',
           label: 'Clipping motion', iconSvg: UI?.ICONS?.spark || '', value: cMotion,
@@ -19880,47 +19900,47 @@
         `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;">` +
         `<img id="fly-card-photo-preview" src="${escAttr(cPhoto)}" alt="Selected clipping photo" style="width:64px;height:38px;object-fit:cover;border:1px solid #36333F;border-radius:6px;background:#111116;flex-shrink:0;"/>` +
         `<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;">` +
-        `<select id="fly-card-photo" style="${UI?.IN || ''}height:34px;">` +
+        `<div style="position:relative;display:flex;align-items:center;">` +
+        `<select id="fly-card-photo" style="${UI?.IN || ''}height:34px;padding-right:28px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
         `<option value="/assets/broadsheet-wall/photos/cinematic-city.webp" ${cPhoto.endsWith('cinematic-city.webp') ? 'selected' : ''}>Cinematic city flood</option>` +
         `${cPhoto.startsWith('data:') ? '<option selected value="' + escAttr(cPhoto) + '">Custom image</option>' : ''}` +
         `${[1, 2, 3, 4, 5].map((n) => `<option value="/assets/broadsheet-wall/photos/press-photo-${n}.webp" ${cPhoto.endsWith(`press-photo-${n}.webp`) ? 'selected' : ''}>${['City hall investigation', 'Factory and labor', 'Election night', 'Stadium final', 'Flood response'][n - 1]}</option>`).join('')}` +
-        `</select>` +
+        `</select><span style="position:absolute;right:9px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${UI?.CHEV || ''}</span></div>` +
         `<label style="${UI?.BTN || ''}height:30px;font-size:11.5px;cursor:pointer;">Upload custom photo<input type="file" accept="image/*" id="fly-card-photo-upload" style="display:none;"/></label>` +
         `</div></div></div>`;
 
       const sheetTabsHtml =
         `<div style="display:flex;flex-direction:column;gap:8px;">` +
         `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="${UI?.LB || ''}">Clipping sheet</span><span style="font-size:11px;color:#AEABB8;">Drag any card on stage</span></div>` +
-        `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">` +
-        [1, 2, 3, 4, 5, 6].map((idx) => {
+        (UI?.visualTileGrid([1, 2, 3, 4, 5, 6].map((idx) => {
           const isAct = idx === activeCard;
-          const isVis = data[`visible${idx}`] !== false;
           const dotCol = data[`accentColor${idx}`] || '#9863E5';
-          return `<button type="button" class="fly-card-tab-btn" data-card-idx="${idx}" style="height:36px;padding:4px 6px;border-radius:7px;border:1px solid ${isAct ? '#9863E5' : 'transparent'};background:${isAct ? '#35234E' : 'transparent'};color:${isAct ? '#E1CEFF' : '#AEABB8'};cursor:pointer;opacity:${isVis ? '1' : '0.45'};display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:500;">` +
-            `<span style="width:6px;height:6px;border-radius:50%;background:${dotCol};flex-shrink:0;"></span>` +
-            `<span>#${idx}${idx === subject ? ' Main' : ''}</span></button>`;
-        }).join('') +
-        `</div></div>` +
+          return {
+            active: isAct,
+            attrs: `data-card-idx="${idx}" data-fly-tile="1"`,
+            svg: UI.sheetLayerSvg(idx, idx === subject, dotCol),
+            label: `#${idx}${idx === subject ? ' Main' : ''}`
+          };
+        })) || '') +
+        `</div>` +
         `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
         `<label style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:500;color:#EDEBF2;cursor:pointer;">` +
         `<input type="checkbox" class="ts-uni-switch" id="fly-card-vis" ${cVis ? 'checked' : ''} />` +
         `<span>Show Sheet #${activeCard}</span></label>` +
         `<button type="button" id="fly-card-reset-tf" style="${UI?.BTN || ''}height:30px;padding:0 10px;font-size:11.5px;">Reset position</button></div>` +
-        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Paper theme preset</span>` +
-        `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">` +
-        CARD_THEME_PRESETS.map((p) => {
-          const active = cTheme === p.id;
-          return `<button type="button" class="fly-theme-preset-btn" data-theme-id="${p.id}" data-bg="${p.bg}" data-text="${p.text}" data-accent="${p.accent}" data-hl="${p.hl}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid ${active ? '#9863E5' : '#36333F'};background:${active ? '#281C3D' : '#1C1B23'};color:${active ? '#E1CEFF' : '#EDEBF2'};font-size:11.5px;font-weight:500;cursor:pointer;text-align:left;">` +
-            `<span style="width:12px;height:12px;border-radius:3px;background:${p.bg};border:1.5px solid ${p.accent};flex-shrink:0;"></span>` +
-            `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.label}</span></button>`;
-        }).join('') +
-        `</div></div>` +
-        `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">` +
-        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Paper</span><input type="color" id="fly-col-bg" value="${cBg}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
-        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Text</span><input type="color" id="fly-col-text" value="${cText}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
-        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Accent</span><input type="color" id="fly-col-accent" value="${cAccent}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
-        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Highlight</span><input type="color" id="fly-col-hl" value="${cHl}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
-        `</div>` +
+        (UI?.themeDropdownWithPreview({
+          wrapId: 'fly-theme-wrap', btnId: 'fly-theme-btn', menuId: 'fly-theme-menu', previewId: 'fly-theme-preview',
+          label: 'Paper theme preset', value: cTheme, items: CARD_THEME_PRESETS
+        }) || '') +
+        (UI?.colorTargetPicker({
+          idPrefix: 'fly-color', label: 'Color', activeTarget: data.activeColorTarget || 'bg',
+          targets: [
+            { key: 'bg', label: 'Paper', color: cBg },
+            { key: 'text', label: 'Text', color: cText },
+            { key: 'accent', label: 'Accent', color: cAccent },
+            { key: 'hl', label: 'Highlight', color: cHl }
+          ]
+        }) || '') +
         `<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;">` +
         (UI?.field('fly-card-source', 'Publication masthead', cSource, 'e.g. THE FINANCIAL CHRONICLE') || '') +
         (UI?.field('fly-card-kicker', 'Category kicker', cKicker, 'e.g. EXCLUSIVE') || '') +
@@ -20145,8 +20165,13 @@
         window.tplRenderContextualInspector('headline-fly');
       });
 
-      // Wire Card Tab Selector Buttons
-      container.querySelectorAll('.fly-card-tab-btn').forEach(btn => {
+      UI?.wireDropdown(container, '#fly-format-btn', '#fly-format-menu', val => {
+        window.tplSetContextualData('headline-fly', { [`format${activeCard}`]: val });
+        window.tplRenderContextualInspector('headline-fly');
+      });
+
+      // Wire Visual Clipping Sheet Tiles
+      container.querySelectorAll('[data-fly-tile="1"]').forEach(btn => {
         btn.onclick = () => {
           const nextIdx = Number(btn.dataset.cardIdx || 5);
           window.tplSetContextualData('headline-fly', { activeCardTab: nextIdx });
@@ -20182,33 +20207,26 @@
         window.tplRenderContextualInspector('headline-fly');
       });
 
-      // Wire Theme Preset Buttons for Active Card
-      container.querySelectorAll('.fly-theme-preset-btn').forEach(btn => {
-        btn.onclick = () => {
-          window.tplSetContextualData('headline-fly', {
-            [`theme${activeCard}`]: btn.dataset.themeId,
-            [`bgColor${activeCard}`]: btn.dataset.bg,
-            [`textColor${activeCard}`]: btn.dataset.text,
-            [`accentColor${activeCard}`]: btn.dataset.accent,
-            [`hlColor${activeCard}`]: btn.dataset.hl
-          });
-          window.tplRenderContextualInspector('headline-fly');
-        };
+      UI?.wireDropdown(container, '#fly-theme-btn', '#fly-theme-menu', val => {
+        const p = CARD_THEME_PRESETS.find(x => x.id === val);
+        if (!p) return;
+        window.tplSetContextualData('headline-fly', {
+          [`theme${activeCard}`]: p.id,
+          [`bgColor${activeCard}`]: p.bg,
+          [`textColor${activeCard}`]: p.text,
+          [`accentColor${activeCard}`]: p.accent,
+          [`hlColor${activeCard}`]: p.hl
+        });
+        window.tplRenderContextualInspector('headline-fly');
       });
 
-      // Wire 4 Color Pickers for Active Card
-      container.querySelector('#fly-col-bg')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`bgColor${activeCard}`]: e.target.value });
-      });
-      container.querySelector('#fly-col-text')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`textColor${activeCard}`]: e.target.value });
-      });
-      container.querySelector('#fly-col-accent')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`accentColor${activeCard}`]: e.target.value });
-      });
-      container.querySelector('#fly-col-hl')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { [`hlColor${activeCard}`]: e.target.value });
-      });
+      UI?.wireColorTargetPicker(container, 'fly-color',
+        target => window.tplSetContextualData('headline-fly', { activeColorTarget: target }),
+        (target, val) => {
+          const map = { bg: 'bgColor', text: 'textColor', accent: 'accentColor', hl: 'hlColor' };
+          window.tplSetContextualData('headline-fly', { [`${map[target] || 'bgColor'}${activeCard}`]: val });
+        }
+      );
 
       // Wire Editorial Copy Inputs for Active Card
       const bindCardText = (sel, propKey) => {

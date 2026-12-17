@@ -1722,8 +1722,12 @@
         '<input type="checkbox" class="ts-uni-switch" id="' + id + '" ' + (on ? 'checked' : '') + ' /></label>';
     };
     const sel = function (id, label, opts, cur) {
-      return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">' + label + '</span><select id="' + id + '" style="' + IN + 'height:38px;cursor:pointer;">' +
-        opts.map(function (o) { return '<option value="' + o[0] + '" ' + (String(o[0]) === String(cur) ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') + '</select></div>';
+      if (window.RgInspectorUI && window.RgInspectorUI.sel) return window.RgInspectorUI.sel(id, label, opts, cur);
+      return '<div style="display:flex;flex-direction:column;gap:8px;"><span style="' + LB + '">' + label + '</span>' +
+        '<div style="position:relative;display:flex;align-items:center;">' +
+        '<select id="' + id + '" style="' + IN + 'height:38px;padding-right:32px;appearance:none;-webkit-appearance:none;cursor:pointer;">' +
+        opts.map(function (o) { return '<option value="' + o[0] + '" ' + (String(o[0]) === String(cur) ? 'selected' : '') + '>' + o[1] + '</option>'; }).join('') +
+        '</select><span style="position:absolute;right:11px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">' + CHEV + '</span></div></div>';
     };
     const color = function (id, label, val) { return '<div style="display:flex;align-items:center;justify-content:space-between;"><span style="' + LB + '">' + label + '</span><input type="color" id="' + id + '" value="' + val + '" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"/></div>'; };
 

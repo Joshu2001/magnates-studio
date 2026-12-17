@@ -1,35 +1,30 @@
-# Shared inspector contract
+# Regaarder Studio — Contextual Inspector Design System (`INSPECTOR_GUIDELINES.md`)
 
-All template builders use the existing Content / Motion / Look / Effects shell and Advanced Controls drawer. The shared presentation adapter in `magnates-studio/public/js/regaarder-shell.js` normalizes every `.rg-inspector-shell`, including dynamically mounted builders. Styling lives in `regaarder-shell.css`.
+> Living guide for all right-hand inspector controls across Regaarder Studio templates.
+> Update this document whenever a new shared primitive or stylistic standard is introduced in [`rg-inspector-primitives.js`](../../magnates-studio/public/js/rg-inspector-primitives.js).
 
-## Presentation
+## 1. Visual Tokens & Surfaces
+- **Inspector surface / card:** `#1C1B23` (resting), `#202027` (elevated/dropdown menu), `#1B1921` (segmented tray)
+- **Active / selected surface:** `#281C3D` (cards/tiles), `#35234E` (segmented pills)
+- **Accent / selection border:** `#9863E5` / `#9472BD`
+- **Neutral border:** `#36333F` | **Divider:** `#262430`
+- **Primary text:** `#EDEBF2` / `#E2DEE9` | **Secondary text:** `#AEABB8`
 
-- Put common edits first. Native disclosure sections retain keyboard behavior, visible labels, focus indicators and per-template expansion state during the session.
-- Generic controls are grouped by media, text and settings. Long groups retain their remaining controls in a named disclosure. Never discard controls because another object uses the same label.
-- Retain actual media thumbnails and semantic names. Add media and Replace have distinct meanings. Background presets and color controls use a focused inline drawer; cutout editing launches its existing dedicated editor.
-- Specialized builders retain their existing controls, data attributes and event listeners. Header actions retain their original nodes inside the expanded section. Numeric calibration and native3D precision tools remain accessible.
-- Never invent a visual preview or pretend a setting is connected. Empty tabs explain that the template has no corresponding settings.
+## 2. Standard Inspector Hierarchy
+1. **Stage Mode Row (`UI.modeBar`):** `Video | 3D` segmented toggle synced with `window.syncUniversal3DStageMode`.
+2. **Primary Section (`Paper & Motion` / `Scene & Motion`):**
+   - `Paper display` 3-tile tray (`Full scene` | `Black` | `Paper only`) via `UI.paperDisplayTray`.
+   - `Copy paper overlay` action button via `UI.copyOverlayBtn`.
+   - `Foreground paper` rich dropdown (`52px` row height, inline SVG miniature + title + subtitle + chevron-down `⌄`) via `UI.richDropdown`.
+   - Standalone format / geometry selector (`UI.richDropdown` with aspect/geometry SVG icon + chevron-down, or `UI.sel` with built-in chevron). Never place two cramped `<select>` controls side-by-side without chevrons.
+   - Motion selector (`UI.richDropdown`) + animated schematic preview (`UI.motionPreviewCard`) + `Motion timing` sliders.
+3. **Visual Tile Grids (`UI.visualTileGrid`):**
+   - Modeled on the `Depth view` (`Front` / `3/4 Orbit`) selector: rectangular cards with a centered inline SVG schematic above the label (`#1`, `#2`, ..., `#5 Main`), `#9863E5` active border, and `#281C3D` active surface.
+4. **Theme Preset Dropdown + Live Preview (`UI.themeDropdownWithPreview`):**
+   - Never use 6-button cramped preset grids. Use a `richDropdown` (color swatch thumbnail + preset name + chevron-down) paired with a live animated broadsheet/card preview below showing the active theme's paper, ink, accent, and highlighter motion.
+5. **Single-Circle Color Target Picker (`UI.colorTargetPicker`):**
+   - Never cram 3–4 separate wide color pills into one row (causes right-edge clipping). Use a target selector (`Paper` | `Text` | `Accent` | `Highlight`) paired with a single circular color swatch button + hex readout.
 
-## Scene and selection context
-
-The context strip reads current chapter runtime and existing toolbar selection, scoped to the owning editor so blueprint and template contexts cannot leak into each other. Scene navigation follows playback without overwriting a focused select. Text with explicitly known scene membership is promoted for that scene; other scene text stays available in `Text in other scenes`. Unknown membership always remains accessible. Do not infer scene membership from names alone. Focused text fields are not moved during editing.
-
-## Preservation and performance
-
-Presentation uses original nodes and listeners, not replacement input fields. The generic legacy adapter forwards changes to its original source fields. It excludes hidden ancestor groups while allowing hidden file inputs with visible upload actions. Media-specific actions delegate to their original owners.
-
-A structural observer normalizes newly mounted sections once. It does not rebuild forms on slider changes or animation frames. A 300ms context update operates only on visible shells. Rendering, geometry, animation state, saved documents and export formats are unchanged.
-
-## Validation
-
-`node tests/inspector-system.cjs` checks original node/handler preservation, specialized actions, scene promotion, idempotence, disclosure accessibility, empty states and actual generic category classification. It uses the app checkout's existing jsdom dependency. Existing precision-editing, merge and software-renderer checks remain required for this integration.
-
-Browser verification samples generic video, native3D, chapter, origins, master and blueprint builders. Shared coverage is not a claim that every frame or every specialized operation in all templates has been exhaustively tested.
-
-## Template authoring protocol
-
-- Open Content on first entry. Place editable text or the primary scene object first. Use Motion for movement and timing, Look for styling, and Effects for optional visual effects. Put stage backdrop settings after template controls. Stage Backdrop & Fire is the exception because the backdrop is the primary object.
-- Use one heading tier for section titles, 12 px sentence-case property labels, and muted helper text. Align slider values and units to the right of their label. Use shared sliders, switches, and round color swatches with inline pickers.
-- Put a full-width visual sample directly below a preset selector. Use existing artwork for images and actual renderer output where available for animation. Use a schematic for direction or motion concepts. Provide a Play preview button for motion and stop playback when the preview is removed.
-- Give text-led templates an editable text field. Expose object-level dimensions, color, timing, and effects where the renderer supports them. Persist settings with the template and retain defaults for existing projects. Keep the preview and canvas render paths connected to the same data.
-- Before shipping a template, check its initial inspector, disclosure sections, and primary media and text actions. Confirm every setting produces the intended renderer change.
+## 3. Dropdown & SVG Rules
+- Every dropdown (`UI.sel`, `UI.richDropdown`, `UI.themeDropdownWithPreview`) **must** display a right-aligned chevron-down (`⌄`) and a leading SVG or swatch thumbnail.
+- Thumbnails inside dropdowns **must** use inline SVG miniatures rather than external `<img>` paths so they never render broken-image icons.

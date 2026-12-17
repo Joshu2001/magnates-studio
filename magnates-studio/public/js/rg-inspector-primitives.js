@@ -242,13 +242,19 @@
       `<input type="checkbox" class="ts-uni-switch" id="${id}" ${on ? 'checked' : ''} /></label>`;
   }
 
-  function sel(id, label, opts, cur) {
-    return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(label)}</span><select id="${id}" style="${IN}height:38px;cursor:pointer;">` +
+  function sel(id, label, opts, cur, iconSvg) {
+    const padLeft = iconSvg ? '34px' : '11px';
+    return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(label)}</span>` +
+      `<div style="position:relative;display:flex;align-items:center;">` +
+      (iconSvg ? `<span style="position:absolute;left:11px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${iconSvg}</span>` : '') +
+      `<select id="${id}" style="${IN}height:38px;padding-left:${padLeft};padding-right:32px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
       opts.map((o) => {
         const val = Array.isArray(o) ? o[0] : o;
         const txt = Array.isArray(o) ? o[1] : o;
         return `<option value="${esc(val)}" ${String(val) === String(cur) ? 'selected' : ''}>${esc(txt)}</option>`;
-      }).join('') + `</select></div>`;
+      }).join('') + `</select>` +
+      `<span style="position:absolute;right:11px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${CHEV}</span>` +
+      `</div></div>`;
   }
 
   function color(id, label, val) {
@@ -492,10 +498,124 @@
     });
   }
 
+  const PAPER_STYLE_SVGS = {
+    broadsheet: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#EEE8D9" stroke="#9D927A"/><line x1="5" y1="5.5" x2="27" y2="5.5" stroke="#28241D" stroke-width="1.6"/><rect x="5" y="8" width="12" height="9" rx="1" fill="#B91C1C" opacity="0.78"/><line x1="19" y1="9" x2="27" y2="9" stroke="#5C5343" stroke-width="1.2"/><line x1="19" y1="12.5" x2="27" y2="12.5" stroke="#5C5343" stroke-width="1.2"/><line x1="19" y1="16" x2="25" y2="16" stroke="#5C5343" stroke-width="1.2"/></svg>',
+    archive: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#C9B792" stroke="#674C2F" stroke-dasharray="2.2 1.2"/><line x1="5" y1="5.5" x2="27" y2="5.5" stroke="#33291C" stroke-width="1.5"/><rect x="5" y="8" width="22" height="4" rx="0.8" fill="#674C2F" opacity="0.35"/><line x1="5" y1="15" x2="17" y2="15" stroke="#33291C" stroke-width="1.1"/><line x1="19" y1="15" x2="27" y2="15" stroke="#33291C" stroke-width="1.1"/></svg>',
+    saas: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="3" fill="#F7F4EC" stroke="#C8C3B8"/><rect x="4" y="4" width="9" height="3" rx="1" fill="#9863E5"/><line x1="4" y1="10" x2="26" y2="10" stroke="#1F1D2B" stroke-width="1.6"/><rect x="4" y="13" width="24" height="5" rx="1" fill="#E5E1D8"/></svg>',
+    scandal: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#EFE8D6" stroke="#A89F8C"/><path d="M24 1L31 8H24Z" fill="#D5CCB8" stroke="#A89F8C"/><line x1="4" y1="6" x2="21" y2="6" stroke="#181614" stroke-width="1.8"/><rect x="4" y="9" width="17" height="3" rx="0.8" fill="#FACC15"/><line x1="4" y1="15" x2="25" y2="15" stroke="#4D4840" stroke-width="1.1"/></svg>',
+    victorian: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#D7C7A3" stroke="#6F5B3E" stroke-dasharray="2 1"/><line x1="5" y1="5.5" x2="27" y2="5.5" stroke="#2C2216" stroke-width="1.6"/><circle cx="10" cy="13" r="4" fill="none" stroke="#6F5B3E"/><line x1="17" y1="10" x2="27" y2="10" stroke="#2C2216" stroke-width="1.1"/><line x1="17" y1="14" x2="27" y2="14" stroke="#2C2216" stroke-width="1.1"/></svg>',
+    jfk: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#E4DFD5" stroke="#8A857C"/><line x1="4" y1="5.5" x2="28" y2="5.5" stroke="#1B1A18" stroke-width="1.8"/><rect x="4" y="9" width="10" height="9" rx="1" fill="#7A756D"/><line x1="16" y1="10" x2="28" y2="10" stroke="#1B1A18" stroke-width="1.2"/><line x1="16" y1="14" x2="26" y2="14" stroke="#1B1A18" stroke-width="1.2"/></svg>',
+    tribune: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#DAD5CA" stroke="#5C5852"/><line x1="4" y1="5.5" x2="28" y2="5.5" stroke="#111" stroke-width="2"/><rect x="4" y="9" width="24" height="3.5" rx="0.8" fill="#111" opacity="0.2"/><line x1="4" y1="15.5" x2="24" y2="15.5" stroke="#333" stroke-width="1.2"/></svg>',
+    financial: '<svg width="32" height="22" viewBox="0 0 32 22" aria-hidden="true"><rect x="1" y="1" width="30" height="20" rx="2.5" fill="#F7E4CF" stroke="#B58D6B"/><line x1="4" y1="5.5" x2="28" y2="5.5" stroke="#1C140E" stroke-width="1.6"/><path d="M5 16L11 12L17 14L26 9" fill="none" stroke="#9A3412" stroke-width="1.4"/></svg>'
+  };
+
+  const PAPER_FORMAT_SVGS = {
+    broadsheet: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="4" y="3" width="16" height="18" rx="2"/><line x1="7" y1="7" x2="17" y2="7"/><line x1="7" y1="11" x2="12" y2="11"/><line x1="14" y1="11" x2="17" y2="11"/><line x1="7" y1="15" x2="17" y2="15"/></svg>',
+    newspaper: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M4 5h14v14H6a2 2 0 0 1-2-2V5z"/><path d="M18 9h2v8a2 2 0 0 1-2 2"/><line x1="7" y1="9" x2="15" y2="9"/><line x1="7" y1="13" x2="15" y2="13"/></svg>',
+    tabloid: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="3" width="12" height="18" rx="2"/><rect x="8.5" y="6" width="7" height="4" rx="0.8"/><line x1="8.5" y1="13" x2="15.5" y2="13"/><line x1="8.5" y1="16.5" x2="13.5" y2="16.5"/></svg>',
+    compact: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="5" y="5" width="14" height="14" rx="2"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="16" y2="13"/></svg>',
+    'folded-stack': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="6" y="3" width="13" height="14" rx="1.5"/><path d="M4 7v12a2 2 0 0 0 2 2h11"/></svg>',
+    'torn-clipping': '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 4h14v15l-2.5-1.5-2.5 1.5-2.5-1.5-2.5 1.5-2.5-1.5L5 19V4z"/><line x1="8" y1="9" x2="16" y2="9"/><line x1="8" y1="13" x2="14" y2="13"/></svg>'
+  };
+
+  function sheetLayerSvg(idx, isMain, accentCol) {
+    const col = accentCol || '#9863E5';
+    if (isMain) {
+      return `<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="10" y="9" width="22" height="22" rx="2" opacity="0.35"/><rect x="34" y="7" width="20" height="22" rx="2" opacity="0.35"/><rect x="19" y="4" width="26" height="32" rx="2.5" fill="rgba(152,99,229,0.22)" stroke="#9863E5" stroke-width="1.6"/><line x1="23" y1="10" x2="41" y2="10" stroke="#EDEBF2" stroke-width="1.5"/><rect x="23" y="14" width="18" height="4" rx="1" fill="${esc(col)}" opacity="0.85"/><line x1="23" y1="22" x2="39" y2="22" stroke="#AEABB8" stroke-width="1.2"/></svg>`;
+    }
+    const shift = ((idx % 3) - 1) * 7;
+    return `<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="${20 + shift}" y="7" width="24" height="26" rx="2" fill="rgba(152,99,229,0.14)" stroke="currentColor"/><line x1="${24 + shift}" y1="13" x2="${40 + shift}" y2="13" stroke="currentColor" stroke-width="1.4"/><rect x="${24 + shift}" y="17" width="14" height="3.5" rx="0.8" fill="${esc(col)}" opacity="0.85"/><line x1="${24 + shift}" y1="24" x2="${38 + shift}" y2="24" stroke="currentColor" opacity="0.7"/></svg>`;
+  }
+
+  function themeDropdownWithPreview(opts) {
+    const o = opts || {};
+    const items = (o.items || []).map((p) => ({
+      value: p.id,
+      label: p.label,
+      thumb: `<span style="width:16px;height:16px;border-radius:4px;background:${esc(p.bg)};border:2px solid ${esc(p.accent)};display:inline-block;"></span>`
+    }));
+    const cur = (o.items || []).find((p) => p.id === o.value) || (o.items || [])[0] || { bg: '#f6f1e7', text: '#0f172a', accent: '#b91c1c', hl: '#fde047', label: 'Broadsheet Cream' };
+    return richDropdown({
+      wrapId: o.wrapId, btnId: o.btnId, menuId: o.menuId,
+      label: o.label || 'Paper theme preset', value: cur.id, items
+    }) +
+    `<div id="${esc(o.previewId)}" style="border:1px solid #36333F;border-radius:10px;overflow:hidden;background:#111116;padding:10px 12px;display:flex;align-items:center;gap:12px;">` +
+    `<div style="flex:1;height:54px;border-radius:6px;background:${esc(cur.bg)};border:1px solid ${esc(cur.accent)};padding:7px 9px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:0 4px 12px rgba(0,0,0,0.35);">` +
+    `<div style="display:flex;align-items:center;justify-content:space-between;"><span style="font:700 8px Georgia,serif;letter-spacing:0.6px;color:${esc(cur.accent)};text-transform:uppercase;">EDITION</span><span style="width:14px;height:3px;border-radius:2px;background:${esc(cur.accent)};"></span></div>` +
+    `<div style="font:700 10.5px Georgia,serif;color:${esc(cur.text)};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cur.label)} Headline</div>` +
+    `<div style="height:6px;width:72%;border-radius:2px;background:${esc(cur.hl)};opacity:0.9;"></div>` +
+    `</div>` +
+    `<div style="display:flex;flex-direction:column;gap:4px;min-width:68px;">` +
+    `<span style="font-size:10.5px;font-weight:600;color:#EDEBF2;">Theme look</span>` +
+    `<div style="display:flex;gap:4px;">` +
+    `<span title="Paper" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.bg)};border:1px solid #4A4656;"></span>` +
+    `<span title="Text" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.text)};border:1px solid #4A4656;"></span>` +
+    `<span title="Accent" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.accent)};border:1px solid #4A4656;"></span>` +
+    `<span title="Highlight" style="width:12px;height:12px;border-radius:50%;background:${esc(cur.hl)};border:1px solid #4A4656;"></span>` +
+    `</div></div></div>`;
+  }
+
+  function colorTargetPicker(opts) {
+    const o = opts || {};
+    const targets = o.targets || [];
+    const activeKey = o.activeTarget || (targets[0] && targets[0].key) || 'bg';
+    const cur = targets.find((t) => t.key === activeKey) || targets[0] || { key: 'bg', label: 'Paper', color: '#f6f1e7' };
+    return `<div id="${esc(o.idPrefix)}-wrap" style="display:flex;flex-direction:column;gap:8px;">` +
+      `<span style="${LB}">${esc(o.label || 'Color')}</span>` +
+      `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid #36333F;background:#1C1B23;">` +
+      `<label title="Pick color" style="position:relative;width:28px;height:28px;border-radius:50%;background:${esc(cur.color)};border:2px solid #9863E5;flex-shrink:0;cursor:pointer;box-shadow:0 0 0 2px rgba(152,99,229,0.22);">` +
+      `<input type="color" id="${esc(o.idPrefix)}-input" value="${esc(cur.color)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" />` +
+      `</label>` +
+      `<div style="display:flex;flex:1;min-width:0;gap:3px;padding:2px;border-radius:7px;background:#14131A;">` +
+      targets.map((t) => {
+        const isAct = t.key === cur.key;
+        return `<button type="button" class="${esc(o.idPrefix)}-target-btn" data-target="${esc(t.key)}" data-color="${esc(t.color)}" style="flex:1;min-width:0;height:26px;padding:0 4px;border-radius:5px;border:1px solid ${isAct ? '#9863E5' : 'transparent'};background:${isAct ? '#35234E' : 'transparent'};color:${isAct ? '#E1CEFF' : '#AEABB8'};font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.label)}</button>`;
+      }).join('') +
+      `</div>` +
+      `<span id="${esc(o.idPrefix)}-hex" style="font-size:11px;color:#AEABB8;font-variant-numeric:tabular-nums;flex-shrink:0;">${esc(String(cur.color).toUpperCase())}</span>` +
+      `</div></div>`;
+  }
+
+  function wireColorTargetPicker(root, idPrefix, onTargetPick, onColorInput) {
+    const inp = root.querySelector('#' + idPrefix + '-input');
+    const hex = root.querySelector('#' + idPrefix + '-hex');
+    const swatch = inp ? inp.parentElement : null;
+    let activeKey = (root.querySelector('.' + idPrefix + '-target-btn[style*="#35234E"]') || root.querySelector('.' + idPrefix + '-target-btn'))?.dataset.target || 'bg';
+    root.querySelectorAll('.' + idPrefix + '-target-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeKey = btn.dataset.target;
+        const col = btn.dataset.color || '#ffffff';
+        root.querySelectorAll('.' + idPrefix + '-target-btn').forEach((b) => {
+          const isAct = b === btn;
+          b.style.borderColor = isAct ? '#9863E5' : 'transparent';
+          b.style.background = isAct ? '#35234E' : 'transparent';
+          b.style.color = isAct ? '#E1CEFF' : '#AEABB8';
+        });
+        if (inp) inp.value = col;
+        if (swatch) swatch.style.background = col;
+        if (hex) hex.textContent = col.toUpperCase();
+        if (typeof onTargetPick === 'function') onTargetPick(activeKey);
+      });
+    });
+    if (inp) {
+      inp.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (swatch) swatch.style.background = val;
+        if (hex) hex.textContent = val.toUpperCase();
+        const activeBtn = root.querySelector('.' + idPrefix + '-target-btn[data-target="' + activeKey + '"]');
+        if (activeBtn) activeBtn.dataset.color = val;
+        if (typeof onColorInput === 'function') onColorInput(activeKey, val);
+      });
+    }
+  }
+
   global.RgInspectorUI = {
     esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS, WAND_ICON, COPY_ICON,
+    PAPER_STYLE_SVGS, PAPER_FORMAT_SVGS, sheetLayerSvg,
     wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
     visualTileGrid, depthPreviewSvg, depthPanel,
-    modeBar, paperDisplayTray, copyOverlayBtn, richDropdown, motionPreviewCard, wireDropdown, wireMotionPreview
+    modeBar, paperDisplayTray, copyOverlayBtn, richDropdown, motionPreviewCard,
+    themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
+    wireDropdown, wireMotionPreview
   };
 }(window));
