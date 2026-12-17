@@ -168,6 +168,21 @@
       .rg-visual-tile[aria-pressed="true"] svg {
         stroke: #C4A7F5;
       }
+      .ts-uni-dd-wrap { position: relative; width: 100%; }
+      .ts-uni-dd-menu {
+        position: absolute; left: 0; right: 0; top: calc(100% + 4px); z-index: 80;
+        background: #1C1B23; border: 1px solid #36333F; border-radius: 8px;
+        padding: 4px; max-height: 240px; overflow-y: auto;
+        box-shadow: 0 12px 28px rgba(0,0,0,0.65); display: none; flex-direction: column; gap: 2px;
+      }
+      .ts-uni-dd-menu.is-open { display: flex; }
+      .ts-uni-dd-item {
+        display: flex; align-items: center; gap: 10px; width: 100%; padding: 7px 9px;
+        border: 1px solid transparent; border-radius: 6px; background: transparent;
+        color: #EDEBF2; font-size: 12px; text-align: left; cursor: pointer;
+      }
+      .ts-uni-dd-item:hover { background: rgba(152,99,229,0.14); }
+      .ts-uni-dd-item.is-selected { background: #35234E; border-color: #9863E5; color: #E1CEFF; }
     `;
     document.head.appendChild(st);
   }
@@ -347,9 +362,140 @@
     return sec(o.title || 'Depth & Position', ICONS.layers, inner, o.open !== false);
   }
 
+  const WAND_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m21.64 3.64-1.28-1.28a1.21 1.21 0 0 0-1.72 0L2.36 18.64a1.21 1.21 0 0 0 0 1.72l1.28 1.28a1.21 1.21 0 0 0 1.72 0L21.64 5.36a1.2 1.2 0 0 0 0-1.72Z"/><path d="m14 7 3 3"/></svg>';
+  const COPY_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+  const VIDEO_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5"/><rect x="2" y="6" width="14" height="12" rx="2"/></svg>';
+
+  function modeBar(opts) {
+    const o = opts || {};
+    const is3D = !!o.is3D;
+    return `<div style="display:flex;align-items:center;justify-content:space-between;padding:12px 16px 18px;border-bottom:1px solid rgba(255,255,255,0.06);">` +
+      `<span style="font-size:12px;font-weight:500;color:#AEABB8;">${esc(o.label || 'Document mode')}</span>` +
+      `<div style="display:flex;align-items:center;gap:4px;background:#1B1921;padding:3px;border-radius:9px;">` +
+      `<button type="button" id="${esc(o.vidId || 'rg-mode-video')}" aria-pressed="${!is3D}" style="height:28px;padding:0 12px;font-size:12px;font-weight:500;border-radius:7px;border:1px solid ${!is3D ? '#9863E5' : 'transparent'};cursor:pointer;background:${!is3D ? '#35234E' : 'transparent'};color:${!is3D ? '#E1CEFF' : '#AEABB8'};display:flex;align-items:center;gap:6px;">${VIDEO_ICON}<span>Video</span></button>` +
+      `<button type="button" id="${esc(o.d3Id || 'rg-mode-3d')}" aria-pressed="${is3D}" style="height:28px;padding:0 12px;font-size:12px;font-weight:500;border-radius:7px;border:1px solid ${is3D ? '#9863E5' : 'transparent'};cursor:pointer;background:${is3D ? '#35234E' : 'transparent'};color:${is3D ? '#E1CEFF' : '#AEABB8'};display:flex;align-items:center;gap:6px;">${ICONS.cam.replace('#9863E5', 'currentColor')}<span>3D</span></button>` +
+      `</div></div>`;
+  }
+
+  function paperDisplayTray(opts) {
+    const o = opts || {};
+    const cur = o.value || 'scene';
+    const cls = o.cls || 'rg-paper-disp-pill';
+    const modes = [
+      ['scene', 'Full scene', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>'],
+      ['black', 'Black', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/></svg>'],
+      ['overlay', 'Paper only', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>']
+    ];
+    return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(o.label || 'Paper display')}</span>` +
+      `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">` +
+      modes.map((m) => {
+        const active = cur === m[0];
+        return `<button type="button" class="${esc(cls)}" data-val="${m[0]}" style="min-height:54px;padding:8px 6px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid ${active ? '#9863E5' : 'transparent'};cursor:pointer;background:${active ? '#35234E' : 'transparent'};color:${active ? '#E1CEFF' : '#AEABB8'};display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;transition:background 0.15s,border-color 0.15s,color 0.15s;">${m[2]}<span>${m[1]}</span></button>`;
+      }).join('') + `</div></div>`;
+  }
+
+  function copyOverlayBtn(opts) {
+    const o = opts || {};
+    return `<button type="button" id="${esc(o.id || 'rg-copy-paper')}" style="width:100%;height:36px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #36333F;background:#1C1B23;color:#EDEBF2;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">${COPY_ICON}<span>${esc(o.label || 'Copy paper overlay')}</span></button>`;
+  }
+
+  function richDropdown(opts) {
+    const o = opts || {};
+    const items = o.items || [];
+    const cur = items.find((it) => String(it.value) === String(o.value)) || items[0] || { value: '', label: '' };
+    const tall = !!(o.sublabel || cur.thumb);
+    return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(o.label)}</span>` +
+      `<div class="ts-uni-dd-wrap" id="${esc(o.wrapId)}">` +
+      `<button type="button" id="${esc(o.btnId)}" style="width:100%;min-height:${tall ? 52 : 40}px;padding:${tall ? '8px 12px' : '0 12px'};background:#1C1B23;border:1px solid #36333F;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left;">` +
+      `<span style="display:flex;align-items:center;gap:10px;min-width:0;">` +
+      (cur.thumb ? `<img src="${esc(cur.thumb)}" alt="" style="width:28px;height:34px;object-fit:cover;border-radius:4px;background:#111116;flex-shrink:0;" />` : (o.iconSvg || '')) +
+      `<span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-size:12.5px;font-weight:${tall ? 600 : 500};color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cur.label)}</span>` +
+      (o.sublabel ? `<span style="font-size:11px;color:#AEABB8;">${esc(o.sublabel)}</span>` : '') +
+      `</span></span>${CHEV}</button>` +
+      `<div class="ts-uni-dd-menu" id="${esc(o.menuId)}">` +
+      items.map((it) => {
+        const sel = String(it.value) === String(cur.value);
+        return `<button type="button" class="ts-uni-dd-item ${sel ? 'is-selected' : ''}" data-val="${esc(it.value)}">` +
+          (it.thumb ? `<img src="${esc(it.thumb)}" alt="" style="width:22px;height:26px;object-fit:cover;border-radius:3px;flex-shrink:0;" />` : '') +
+          `<span>${esc(it.label)}</span></button>`;
+      }).join('') +
+      `</div></div></div>`;
+  }
+
+  function motionSchematicSvg(motionKey, playing) {
+    const cls = playing ? 'style="transition:transform 0.6s cubic-bezier(.16,1,.3,1);"' : '';
+    const map = {
+      float: '<rect x="52" y="22" width="36" height="44" rx="2" fill="rgba(152,99,229,0.14)" stroke="#9863E5" stroke-width="1.6" transform="rotate(-4 70 44)"/><line x1="60" y1="34" x2="80" y2="34" stroke="#7C788A" stroke-width="1.2"/><line x1="60" y1="42" x2="76" y2="42" stroke="#7C788A" stroke-width="1.2"/>',
+      sway: '<rect x="52" y="22" width="36" height="44" rx="2" fill="rgba(152,99,229,0.14)" stroke="#9863E5" stroke-width="1.6" transform="rotate(6 70 44)"/><path d="M36 44 Q44 38 48 44" fill="none" stroke="#9863E5" stroke-width="1.4"/>',
+      push: '<rect x="44" y="18" width="52" height="52" rx="3" fill="none" stroke="rgba(152,99,229,0.4)" stroke-dasharray="3 2"/><rect x="54" y="26" width="32" height="36" rx="2" fill="rgba(152,99,229,0.18)" stroke="#9863E5" stroke-width="1.6"/>',
+      'slow-push': '<rect x="44" y="18" width="52" height="52" rx="3" fill="none" stroke="rgba(152,99,229,0.4)" stroke-dasharray="3 2"/><rect x="54" y="26" width="32" height="36" rx="2" fill="rgba(152,99,229,0.18)" stroke="#9863E5" stroke-width="1.6"/>',
+      'pull-out': '<rect x="54" y="26" width="32" height="36" rx="2" fill="none" stroke="rgba(152,99,229,0.4)" stroke-dasharray="3 2"/><rect x="42" y="16" width="56" height="56" rx="3" fill="rgba(152,99,229,0.14)" stroke="#9863E5" stroke-width="1.6"/>',
+      'pan-left': '<rect x="56" y="24" width="38" height="40" rx="2" fill="rgba(152,99,229,0.16)" stroke="#9863E5" stroke-width="1.6"/><path d="M48 44 L34 44 M38 39 L33 44 L38 49" fill="none" stroke="#E1CEFF" stroke-width="1.5"/>',
+      'pan-right': '<rect x="46" y="24" width="38" height="40" rx="2" fill="rgba(152,99,229,0.16)" stroke="#9863E5" stroke-width="1.6"/><path d="M92 44 L106 44 M102 39 L107 44 L102 49" fill="none" stroke="#E1CEFF" stroke-width="1.5"/>',
+      orbit: '<ellipse cx="70" cy="44" rx="34" ry="14" fill="none" stroke="rgba(152,99,229,0.45)" stroke-dasharray="3 2"/><rect x="55" y="24" width="30" height="40" rx="2" fill="rgba(152,99,229,0.18)" stroke="#9863E5" stroke-width="1.6"/>',
+      drift: '<rect x="48" y="22" width="36" height="42" rx="2" fill="none" stroke="rgba(152,99,229,0.35)" stroke-dasharray="3 2"/><rect x="56" y="26" width="36" height="42" rx="2" fill="rgba(152,99,229,0.16)" stroke="#9863E5" stroke-width="1.6"/>',
+      none: '<rect x="52" y="22" width="36" height="44" rx="2" fill="rgba(152,99,229,0.12)" stroke="#9863E5" stroke-width="1.6"/>',
+      still: '<rect x="52" y="22" width="36" height="44" rx="2" fill="rgba(152,99,229,0.12)" stroke="#9863E5" stroke-width="1.6"/>'
+    };
+    return `<svg viewBox="0 0 140 88" width="140" height="88" ${cls} style="display:block;">${map[motionKey] || map.float}</svg>`;
+  }
+
+  function motionPreviewCard(opts) {
+    const o = opts || {};
+    return `<div style="border:1px solid #36333F;border-radius:10px;overflow:hidden;background:#111116;">` +
+      `<div id="${esc(o.previewId)}" style="height:102px;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 45%,rgba(152,99,229,0.10),#111116 74%);border-bottom:1px solid rgba(255,255,255,0.06);">` +
+      motionSchematicSvg(o.motionKey || 'float', false) +
+      `</div>` +
+      `<button type="button" id="${esc(o.playBtnId)}" style="width:100%;height:34px;padding:0 12px;background:#16151D;border:none;color:#EDEBF2;font-size:12px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:space-between;">` +
+      `<span style="display:flex;align-items:center;gap:8px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8"><circle cx="12" cy="12" r="10"/><polygon points="10 8 16 12 10 16 10 8" fill="#B794F4" stroke="none"/></svg><span>Preview motion</span></span>` +
+      `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>` +
+      `</button></div>`;
+  }
+
+  function wireDropdown(root, btnSel, menuSel, onPick) {
+    const btn = root.querySelector(btnSel);
+    const menu = root.querySelector(menuSel);
+    if (!btn || !menu) return;
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      const open = !menu.classList.contains('is-open');
+      root.querySelectorAll('.ts-uni-dd-menu.is-open').forEach((m) => m.classList.remove('is-open'));
+      if (open) menu.classList.add('is-open');
+    });
+    menu.querySelectorAll('.ts-uni-dd-item').forEach((it) => {
+      it.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        menu.classList.remove('is-open');
+        onPick(it.dataset.val);
+      });
+    });
+  }
+
+  function wireMotionPreview(root, previewId, playBtnId, getMotion) {
+    const box = root.querySelector('#' + previewId);
+    const btn = root.querySelector('#' + playBtnId);
+    if (!box || !btn) return;
+    btn.addEventListener('click', () => {
+      const svg = box.querySelector('svg');
+      if (!svg) return;
+      svg.style.transition = 'none';
+      svg.style.transform = 'scale(0.88) translateY(4px)';
+      svg.style.opacity = '0.5';
+      requestAnimationFrame(() => {
+        requestAnimationFrame(() => {
+          svg.style.transition = 'transform 0.55s cubic-bezier(.16,1,.3,1), opacity 0.4s ease';
+          svg.style.transform = 'scale(1) translateY(0)';
+          svg.style.opacity = '1';
+        });
+      });
+      if (typeof getMotion === 'function') getMotion();
+    });
+  }
+
   global.RgInspectorUI = {
-    esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS,
+    esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS, WAND_ICON, COPY_ICON,
     wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
-    visualTileGrid, depthPreviewSvg, depthPanel
+    visualTileGrid, depthPreviewSvg, depthPanel,
+    modeBar, paperDisplayTray, copyOverlayBtn, richDropdown, motionPreviewCard, wireDropdown, wireMotionPreview
   };
 }(window));

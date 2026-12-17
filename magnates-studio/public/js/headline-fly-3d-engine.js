@@ -445,7 +445,7 @@
     const marks=[];s.markProgress=marks;
     s.cards.forEach((c,j)=>{
       const i=j+1,hero=i===main, data=getCard(d,i), lay=layoutFor(d,i),im=image(data.photo),pose=poseAt(d,i,clamp(clock/tm.settle,0,1));
-      c.mesh.visible=d['visible'+i]!==false;
+      c.mesh.visible=(d.paperDisplay==='overlay'?i===main:true)&&d['visible'+i]!==false;
       const mark=Math.round(ease((clock-tm.start)/Math.max(.015,tm.end-tm.start))*32)/32;marks.push(mark);
       const sig=JSON.stringify(data)+'|'+(data.highlight?mark:0)+'|'+ready(im)+'|'+fontRevision;
       if(c.signature!==sig||c.photo!==im){c.signature=sig;c.photo=im;paint(c.c,data,ready(im)?im:null,mark);c.texture.needsUpdate=true;}
@@ -630,6 +630,7 @@
   function unmount(root){const s=states.get(root);if(!s)return;s.observer?.disconnect();dispose(s);s.host?.remove();const old=root.querySelector('.fly-stage-3d');if(old)old.style.visibility='';states.delete(root);mounts.delete(root);}
   let offline=null;
   function drawBackground(ctx,d,w,h,t=0){
+    if(d.paperDisplay==='black'||d.paperDisplay==='overlay'){ctx.fillStyle='#000000';ctx.fillRect(0,0,w,h);return;}
     if(d.bgPreset==='transparent'&&!d.bgMediaUrl)return;
     if(d.paperBackgroundMode==='solid'){ctx.fillStyle=d.paperBackgroundColor||'#111c23';ctx.fillRect(0,0,w,h);}
     else ctx.drawImage(atmosphere(d),0,0,w,h);

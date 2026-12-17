@@ -19488,395 +19488,163 @@
         { label: 'Courier Wire', val: '"Courier New", monospace' }
       ];
 
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="display:flex;flex-direction:column;gap:12px;width:100%;">
-          <div class="rg-section-header" style="display:none;"><span class="rg-section-title">3D Newspaper Headline</span></div>
-          <!-- Header Banner -->
-          <div style="display:flex;align-items:center;justify-content:space-between;background:linear-gradient(135deg,rgba(245,158,11,0.14) 0%,rgba(168,85,247,0.12) 100%);border:1px solid rgba(245,158,11,0.3);padding:10px 12px;border-radius:8px;">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-size:16px;">📰</span>
-              <div>
-                <div style="font-size:12px;font-weight:700;color:#fef08a;letter-spacing:0.3px;">Procedural 3D Newspaper Engine</div>
-                <div style="font-size:10px;color:#cbd5e1;">Live-Editable 2K Canvas Texture on 3D Geometry</div>
-              </div>
-            </div>
-            <span style="font-size:9px;font-weight:800;background:rgba(245,158,11,0.25);border:1px solid rgba(245,158,11,0.5);color:#fef08a;padding:2px 6px;border-radius:4px;letter-spacing:1px;">3D ENGINE</span>
-          </div>
+      const UI = window.RgInspectorUI;
+      UI?.ensureStyles();
+      UI?.hideLegacyWrappers();
 
-          <!-- 3D Paper Geometry Preset (Folded Stack / Torn Clipping / Broadsheet) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">3D Paper Geometry</span>
-              <span style="font-size:9.5px;color:#38bdf8;font-weight:600;">Mesh Style</span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr;gap:6px;">
-              ${MESH_PRESETS.map(m => `
-                <button type="button" class="np-mesh-btn" data-mesh="${m.id}" style="text-align:left;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;border:1px solid ${meshPreset === m.id ? 'rgba(56,189,248,0.65)' : 'rgba(255,255,255,0.08)'};background:${meshPreset === m.id ? 'rgba(56,189,248,0.16)' : 'rgba(255,255,255,0.03)'};cursor:pointer;">
-                  <div style="display:flex;flex-direction:column;gap:2px;">
-                    <span style="font-size:11px;font-weight:700;color:${meshPreset === m.id ? '#bae6fd' : '#e2e8f0'};">${m.label}</span>
-                    <span style="font-size:9.5px;color:#94a3b8;">${m.desc}</span>
-                  </div>
-                  <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:${meshPreset === m.id ? '#38bdf8' : 'rgba(255,255,255,0.06)'};color:${meshPreset === m.id ? '#000' : '#94a3b8'};">${m.badge}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
+      const paperDisplayMode = data.paperDisplay || 'scene';
+      const npMotion = data.npMotion || 'float';
+      const applyNpPresetFn = (pid) => {
+        const patch = { stylePreset: pid };
+        if (pid === 'scandal') {
+          patch.masthead = 'THE DAILY TIMES';
+          patch.headline = 'MAJOR SCANDAL\nEXPOSED';
+          patch.dateline = 'MONDAY, JANUARY 15, 2024';
+        } else if (pid === 'victorian') {
+          patch.masthead = 'Daily Newspaper';
+          patch.headline = 'LOST CITY\nDISCOVERED';
+          patch.dateline = 'SUNDAY, NOVEMBER 28, 1884 • PRICE 5 CENTS';
+        } else if (pid === 'jfk') {
+          patch.masthead = 'Delaware County Daily Times';
+          patch.headline = "KENNEDY'S ASSASSIN\nCHARGED";
+          patch.dateline = 'SATURDAY, NOVEMBER 23, 1963';
+        } else if (pid === 'tribune') {
+          patch.masthead = 'Chicago Daily Tribune';
+          patch.headline = 'EXPOSES HUGE\nSWINDLE PLOT';
+          patch.dateline = 'FINAL CITY EDITION • 2 CENTS';
+        } else if (pid === 'financial') {
+          patch.masthead = 'THE WALL STREET JOURNAL';
+          patch.headline = 'U.S. BLAMES ATTACK\nON REBELS';
+          patch.dateline = 'GLOBAL BUSINESS REPORT • CONFIDENTIAL';
+        }
+        window.tplSetContextualData('newspaper-3d', patch);
+        window.tplRenderContextualInspector('newspaper-3d');
+      };
 
-          <!-- Newspaper Archetype Styles (Image 2, 3, 4, 5) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;">
-              <span style="font-size:10px;font-weight:700;color:#94a3b8;text-transform:uppercase;letter-spacing:0.6px;">Newspaper Style Archetypes</span>
-              <span style="font-size:9.5px;color:#a855f7;font-weight:600;">Image 2 • 3 • 4 • 5</span>
-            </div>
-            <div style="display:grid;grid-template-columns:1fr;gap:6px;">
-              ${PRESETS.map(p => `
-                <button type="button" class="np-preset-btn" data-preset="${p.id}" style="text-align:left;display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border-radius:6px;border:1px solid ${stylePreset === p.id ? 'rgba(245,158,11,0.6)' : 'rgba(255,255,255,0.08)'};background:${stylePreset === p.id ? 'rgba(245,158,11,0.18)' : 'rgba(255,255,255,0.03)'};cursor:pointer;transition:all 0.15s;">
-                  <div style="display:flex;flex-direction:column;gap:2px;">
-                    <span style="font-size:11px;font-weight:700;color:${stylePreset === p.id ? '#fef08a' : '#e2e8f0'};">${p.label}</span>
-                    <span style="font-size:9.5px;color:#94a3b8;">${p.desc}</span>
-                  </div>
-                  <span style="font-size:8.5px;font-weight:800;padding:2px 6px;border-radius:4px;background:${stylePreset === p.id ? '#f59e0b' : 'rgba(255,255,255,0.06)'};color:${stylePreset === p.id ? '#000' : '#94a3b8'};letter-spacing:0.8px;">${p.badge}</span>
-                </button>
-              `).join('')}
-            </div>
-          </div>
+      const escNp = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const npRng = (id, valId, label, min, max, step, val, unitVal) =>
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">${label}</span><span id="${valId}" style="font-size:12px;color:#EDEBF2;font-variant-numeric:tabular-nums;">${unitVal}</span></div><input type="range" class="ts-uni-slider" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" /></div>`;
 
-          <!-- Section 1: Granular Depth of Field (Background & Foreground Bokeh) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">🎥</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Optical Depth of Field & Bokeh</span>
-            </div>
+      const paperMotionHtml =
+        (UI?.paperDisplayTray({ cls: 'np-paper-disp-btn', value: paperDisplayMode, label: 'Paper display' }) || '') +
+        (UI?.copyOverlayBtn({ id: 'np-copy-paper', label: 'Copy paper overlay' }) || '') +
+        `<div style="height:1px;background:#262430;margin:2px 0;"></div>` +
+        (UI?.richDropdown({
+          wrapId: 'np-fg-paper-wrap', btnId: 'np-fg-paper-btn', menuId: 'np-fg-paper-menu',
+          label: 'Foreground paper', sublabel: 'Newspaper style', value: stylePreset,
+          items: [
+            { value: 'scandal', label: 'The Daily Times', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#efe8d6;border:1px solid #a89f8c;border-radius:3px;font:700 4.5px Georgia;color:#181614;">TIMES</span>' },
+            { value: 'victorian', label: 'Victorian Gazette', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#d7c7a3;border:1px dashed #6f5b3e;border-radius:3px;font:700 4.5px Georgia;color:#2c2216;">1884</span>' },
+            { value: 'jfk', label: 'Historic Dispatch', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#e4dfd5;border:1px solid #8a857c;border-radius:3px;font:700 4.5px Georgia;color:#1b1a18;">1963</span>' },
+            { value: 'tribune', label: 'Chicago Tribune', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#dad5ca;border:1px solid #5c5852;border-radius:3px;font:700 4.5px Georgia;color:#111;">NOIR</span>' },
+            { value: 'financial', label: 'WSJ Financial Dossier', thumb: '<span style="width:32px;height:22px;display:flex;align-items:center;justify-content:center;background:#f7e4cf;border:1px solid #b58d6b;border-radius:3px;font:700 4.5px Georgia;color:#1c140e;">WSJ</span>' }
+          ]
+        }) || '') +
+        (UI?.sel('np-mesh-select', 'Paper geometry', MESH_PRESETS.map(m => [m.id, m.label]), meshPreset) || '') +
+        (UI?.richDropdown({
+          wrapId: 'np-motion-wrap', btnId: 'np-motion-btn', menuId: 'np-motion-menu',
+          label: 'Paper motion', iconSvg: UI?.ICONS?.spark || '', value: npMotion,
+          items: [['float', 'Floating drift'], ['sway', 'Paper sway'], ['push', 'Slow push'], ['orbit', '3D orbit'], ['none', 'Still']].map(([value, label]) => ({ value, label }))
+        }) || '') +
+        (UI?.motionPreviewCard({ previewId: 'np-motion-preview', playBtnId: 'np-motion-play', motionKey: npMotion }) || '') +
+        `<div style="border-top:1px solid #262430;padding-top:10px;display:flex;flex-direction:column;gap:8px;">` +
+        `<div style="display:flex;align-items:center;justify-content:space-between;">` +
+        `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#D4CFE0;">${UI?.ICONS?.timer || ''}<span>Motion timing</span></span>` +
+        `<button type="button" id="np-timing-reset" title="Reset timing" style="background:none;border:none;color:#8E899B;cursor:pointer;padding:2px 4px;font-size:12px;">↺</button></div>` +
+        npRng('np-inp-hldelay', 'np-val-hldelay', 'Highlight start delay', 0, 3, 0.1, highlightDelay, `${highlightDelay.toFixed(1)}s`) +
+        npRng('np-inp-hldur', 'np-val-hldur', 'Highlighter wipe duration', 0.5, 4.5, 0.1, highlightDuration, `${highlightDuration.toFixed(1)}s`) +
+        `</div>`;
 
-            <!-- Background Bokeh Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Background Archival Blur (Deep Space Bokeh)</span>
-                <span id="np-val-bgblur" style="color:#facc15;font-family:monospace;">${dofBgBlur}px</span>
-              </div>
-              <input type="range" id="np-inp-bgblur" min="0" max="25" step="1" value="${dofBgBlur}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Controls how out-of-focus background archival pages appear behind the hero clipping.</div>
-            </div>
+      const opticsHtml =
+        npRng('np-inp-bgblur', 'np-val-bgblur', 'Background archival blur', 0, 25, 1, dofBgBlur, `${dofBgBlur}px`) +
+        npRng('np-inp-fgblur', 'np-val-fgblur', 'Foreground cutout blur', 0, 30, 1, dofFgBlur, `${dofFgBlur}px`) +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        npRng('np-inp-pitch', 'np-val-pitch', 'Camera pitch', -10, 35, 1, cameraPitch, `${cameraPitch}°`) +
+        npRng('np-inp-yaw', 'np-val-yaw', 'Camera yaw', -30, 30, 1, cameraYaw, `${cameraYaw}°`) +
+        npRng('np-inp-roll', 'np-val-roll', 'Camera roll', -15, 15, 0.5, cameraRoll, `${cameraRoll}°`) +
+        npRng('np-inp-persp', 'np-val-persp', 'Perspective field', 600, 1800, 50, perspective, `${perspective}px`) +
+        `</div>`;
 
-            <!-- Foreground Cutout Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Foreground Cutout Blur (Camera Lens Proximity)</span>
-                <span id="np-val-fgblur" style="color:#facc15;font-family:monospace;">${dofFgBlur}px</span>
-              </div>
-              <input type="range" id="np-inp-fgblur" min="0" max="30" step="1" value="${dofFgBlur}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Dramatic lens bokeh for the bottom-left clipping framing the camera.</div>
-            </div>
+      const clarityLightHtml =
+        npRng('np-inp-paperbright', 'np-val-paperbright', 'Paper exposure', 80, 130, 1, paperBrightness, `${paperBrightness}%`) +
+        npRng('np-inp-inkcontrast', 'np-val-inkcontrast', 'Ink contrast', 100, 160, 1, inkContrast, `${inkContrast}%`) +
+        (UI?.chk('np-chk-dogear', 'Folded dog-eared corner', showDogEar) || '') +
+        npRng('np-inp-dogsize', 'np-val-dogsize', 'Corner fold size', 25, 85, 1, dogEarSize, `${dogEarSize}px`) +
+        (UI?.chk('np-chk-inkbleed', 'Ink absorption & letterpress', inkBleed) || '') +
+        (UI?.chk('np-chk-rays', 'Volumetric light shafts', volumetricRays) || '') +
+        npRng('np-inp-rayint', 'np-val-rayint', 'Ray shaft intensity', 0, 1.5, 0.05, rayIntensity, `${Math.round(rayIntensity * 100)}%`) +
+        (UI?.chk('np-chk-rim', 'Cool rim lighting', rimLight) || '') +
+        (UI?.chk('np-chk-spot', 'Headline warm spotlight', warmSpotlight) || '') +
+        (UI?.chk('np-chk-dust', 'Suspended dust motes', dustMotes) || '') +
+        (UI?.chk('np-chk-drift', 'Organic air drift', organicDrift) || '') +
+        (UI?.chk('np-chk-mblur', 'Velocity motion blur', motionBlur) || '') +
+        (UI?.chk('np-chk-grain', 'Cinematic 35mm film grain', filmGrain) || '') +
+        npRng('np-inp-grain', 'np-val-grain', 'Film grain opacity', 0.05, 0.6, 0.01, filmGrainOpacity, `${Math.round(filmGrainOpacity * 100)}%`);
 
-            <!-- Camera Dynamic Angle Controls -->
-            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:4px;">
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Camera Pitch</span>
-                  <span id="np-val-pitch" style="color:#c084fc;font-family:monospace;">${cameraPitch}°</span>
-                </div>
-                <input type="range" id="np-inp-pitch" min="-10" max="35" step="1" value="${cameraPitch}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
+      const copyHtml =
+        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Masthead name</span><input type="text" id="np-inp-masthead" value="${escNp(masthead)}" style="${UI?.IN || ''}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Main headline</span><textarea id="np-inp-headline" rows="2" style="${UI?.IN || ''}height:auto;padding:8px 10px;resize:vertical;">${escNp(headline)}</textarea></div>` +
+        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Dateline / subtitle rule</span><input type="text" id="np-inp-dateline" value="${escNp(dateline)}" style="${UI?.IN || ''}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Highlighted word(s)</span><input type="text" id="np-inp-hlword" value="${escNp(data.highlightWord || '')}" placeholder="Auto-highlight first line end" style="${UI?.IN || ''}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Subhead</span><input type="text" id="np-inp-subhead" value="${escNp(data.subhead || 'Emergency Fed Meeting Called Tonight')}" style="${UI?.IN || ''}" /></div>` +
+        (UI?.sel('np-inp-font', 'Editorial font', FONT_CHOICES.map(f => [f.val, f.label]), data.fontFamily || FONT_CHOICES[0].val) || '') +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        (UI?.color('np-inp-papercolor', 'Paper tint', data.paperColor || '#f3ebd8') || '') +
+        (UI?.color('np-inp-hlcolor', 'Marker tint', highlightColor) || '') +
+        `</div>` +
+        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Article photo URL</span><input type="text" id="np-inp-photourl" value="${escNp(data.photoUrl || '')}" placeholder="https://... or /assets/..." style="${UI?.IN || ''}" /></div>`;
 
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Camera Yaw</span>
-                  <span id="np-val-yaw" style="color:#c084fc;font-family:monospace;">${cameraYaw}°</span>
-                </div>
-                <input type="range" id="np-inp-yaw" min="-30" max="30" step="1" value="${cameraYaw}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
+      container.innerHTML = UI ? UI.wrapRoot(
+        UI.modeBar({ label: 'Newspaper mode', vidId: 'np-mode-video', d3Id: 'np-mode-3d', is3D: !!data.is3DMode }) +
+        UI.sec('Paper & Motion', UI.ICONS.doc, paperMotionHtml, true) +
+        UI.sec('Depth of Field & Optics', UI.ICONS.cam, opticsHtml, false) +
+        UI.sec('Paper Clarity & Lighting', UI.ICONS.spark, clarityLightHtml, false) +
+        UI.sec('Editorial Copy & Colors', UI.ICONS.type, copyHtml, true) +
+        (window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data, tplId) : '')
+      ) : '';
 
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Camera Roll</span>
-                  <span id="np-val-roll" style="color:#c084fc;font-family:monospace;">${cameraRoll}°</span>
-                </div>
-                <input type="range" id="np-inp-roll" min="-15" max="15" step="0.5" value="${cameraRoll}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
-
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                  <span>Perspective Field</span>
-                  <span id="np-val-persp" style="color:#c084fc;font-family:monospace;">${perspective}px</span>
-                </div>
-                <input type="range" id="np-inp-persp" min="600" max="1800" step="50" value="${perspective}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-              </div>
-            </div>
-          </div>
-
-          <!-- Section 2: Paper Clarity & Ink Readability (Image 2 Sharpness) -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">✨</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Paper Clarity & Ink Readability</span>
-            </div>
-
-            <!-- Paper Exposure / Brightness -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Paper Exposure & Brightness</span>
-                <span id="np-val-paperbright" style="color:#facc15;font-family:monospace;">${paperBrightness}%</span>
-              </div>
-              <input type="range" id="np-inp-paperbright" min="80" max="130" step="1" value="${paperBrightness}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Brightens parchment background so the headline and story pop with high clarity.</div>
-            </div>
-
-            <!-- Ink Contrast / Sharpness -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Ink Contrast & Crispness</span>
-                <span id="np-val-inkcontrast" style="color:#facc15;font-family:monospace;">${inkContrast}%</span>
-              </div>
-              <input type="range" id="np-inp-inkcontrast" min="100" max="160" step="1" value="${inkContrast}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Sharpens typographic black values for razor-sharp readability on mobile & desktop.</div>
-            </div>
-
-            <!-- Folded Corner Dog-Ear -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;margin-top:2px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Folded / Dog-Eared Corner (Image 2)</div>
-                <div style="font-size:9px;color:#94a3b8;">Realistic 3D triangular flap with cast shadow on paper</div>
-              </div>
-              <input type="checkbox" id="np-chk-dogear" ${showDogEar ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                <span>Corner Fold Size</span>
-                <span id="np-val-dogsize" style="color:#facc15;font-family:monospace;">${dogEarSize}px</span>
-              </div>
-              <input type="range" id="np-inp-dogsize" min="25" max="85" step="1" value="${dogEarSize}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-            </div>
-
-            <!-- Ink Bleed & Letterpress -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Ink Absorption & Letterpress Edge</div>
-                <div style="font-size:9px;color:#94a3b8;">Authentic press diffusion edge instead of sterile digital text</div>
-              </div>
-              <input type="checkbox" id="np-chk-inkbleed" ${inkBleed ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 3: Text Highlighter Timing & Styling -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">🖊️</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Text Highlighter Animation</span>
-            </div>
-
-            <!-- Start Delay Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Highlight Start Delay ("When")</span>
-                <span id="np-val-hldelay" style="color:#facc15;font-family:monospace;">${highlightDelay.toFixed(1)}s</span>
-              </div>
-              <input type="range" id="np-inp-hldelay" min="0" max="3" step="0.1" value="${highlightDelay}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Controls how many seconds into the scene before the highlighter begins wiping.</div>
-            </div>
-
-            <!-- Wipe Duration Slider -->
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <div style="display:flex;justify-content:space-between;font-size:10px;color:#94a3b8;">
-                <span>Highlighter Wipe Duration</span>
-                <span id="np-val-hldur" style="color:#facc15;font-family:monospace;">${highlightDuration.toFixed(1)}s</span>
-              </div>
-              <input type="range" id="np-inp-hldur" min="0.5" max="4.5" step="0.1" value="${highlightDuration}" style="width:100%;accent-color:#f59e0b;height:4px;cursor:pointer;" />
-              <div style="font-size:9px;color:#64748b;">Speed of the horizontal highlighter wipe stroke across key evidence.</div>
-            </div>
-
-            <!-- Highlighter Color -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Highlighter Marker Tint</div>
-                <div style="font-size:9px;color:#94a3b8;">Fluorescent investigative marker wash</div>
-              </div>
-              <input type="color" id="np-inp-hlcolor" value="${highlightColor}" style="border:none;background:transparent;width:28px;height:24px;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 4: Volumetric & Thematic Lighting -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">💡</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Volumetric & Thematic Lighting</span>
-            </div>
-
-            <!-- God Rays Toggle & Slider -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Volumetric Light Shafts (God Rays)</div>
-                <div style="font-size:9px;color:#94a3b8;">Atmospheric diagonal light beams cutting through depth</div>
-              </div>
-              <input type="checkbox" id="np-chk-rays" ${volumetricRays ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                <span>Ray Shaft Intensity</span>
-                <span id="np-val-rayint" style="color:#facc15;font-family:monospace;">${Math.round(rayIntensity * 100)}%</span>
-              </div>
-              <input type="range" id="np-inp-rayint" min="0" max="1.5" step="0.05" value="${rayIntensity}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-            </div>
-
-            <!-- Edge Rim Lighting -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Cool Rim Lighting (Backlight)</div>
-                <div style="font-size:9px;color:#94a3b8;">Luminous cool blue outline separating papers from void</div>
-              </div>
-              <input type="checkbox" id="np-chk-rim" ${rimLight ? 'checked' : ''} style="width:16px;height:16px;accent-color:#38bdf8;cursor:pointer;" />
-            </div>
-
-            <!-- Headline Focused Spotlight -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Headline Warm Spotlight Gel</div>
-                <div style="font-size:9px;color:#94a3b8;">Warm focused pool on scandal headline vs cool ambient</div>
-              </div>
-              <input type="checkbox" id="np-chk-spot" ${warmSpotlight ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-
-            <!-- Floating Golden Dust Motes -->
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Suspended Dust Motes & Embers</div>
-                <div style="font-size:9px;color:#94a3b8;">Glowing particles drifting through the light rays</div>
-              </div>
-              <input type="checkbox" id="np-chk-dust" ${dustMotes ? 'checked' : ''} style="width:16px;height:16px;accent-color:#f59e0b;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 5: Kinetic Motion & High-End Polish -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:10px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">🌀</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Kinetic Drift & Motion Polish</span>
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Organic Air Currents Drift</div>
-                <div style="font-size:9px;color:#94a3b8;">Slow, continuous floating simulation with varied paths</div>
-              </div>
-              <input type="checkbox" id="np-chk-drift" ${organicDrift ? 'checked' : ''} style="width:16px;height:16px;accent-color:#a855f7;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Velocity-Based Motion Blur</div>
-                <div style="font-size:9px;color:#94a3b8;">Increases blur dynamically on moving foreground/background</div>
-              </div>
-              <input type="checkbox" id="np-chk-mblur" ${motionBlur ? 'checked' : ''} style="width:16px;height:16px;accent-color:#a855f7;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;align-items:center;justify-content:space-between;background:rgba(255,255,255,0.03);padding:6px 8px;border-radius:6px;">
-              <div>
-                <div style="font-size:10.5px;font-weight:600;color:#e2e8f0;">Cinematic 35mm Film Grain</div>
-                <div style="font-size:9px;color:#94a3b8;">Authentic documentary production texture overlay</div>
-              </div>
-              <input type="checkbox" id="np-chk-grain" ${filmGrain ? 'checked' : ''} style="width:16px;height:16px;accent-color:#a855f7;cursor:pointer;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:2px;">
-              <div style="display:flex;justify-content:space-between;font-size:9.5px;color:#94a3b8;">
-                <span>Film Grain Opacity</span>
-                <span id="np-val-grain" style="color:#c084fc;font-family:monospace;">${Math.round(filmGrainOpacity * 100)}%</span>
-              </div>
-              <input type="range" id="np-inp-grain" min="0.05" max="0.6" step="0.01" value="${filmGrainOpacity}" style="width:100%;accent-color:#a855f7;height:3px;cursor:pointer;" />
-            </div>
-          </div>
-
-          <!-- Section 6: Editorial Content & Typography -->
-          <div style="background:#0f172a;border:1px solid rgba(255,255,255,0.08);border-radius:8px;padding:10px;display:flex;flex-direction:column;gap:8px;">
-            <div style="display:flex;align-items:center;gap:6px;">
-              <span style="font-size:12px;">✍️</span>
-              <span style="font-size:10.5px;font-weight:700;color:#f8fafc;text-transform:uppercase;letter-spacing:0.5px;">Editorial Content & Typography</span>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Masthead Name</label>
-              <input type="text" id="np-inp-masthead" value="${masthead}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Main Headline (use newline for second deck)</label>
-              <textarea id="np-inp-headline" rows="2" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;resize:vertical;">${headline}</textarea>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Dateline / Subtitle Rule</label>
-              <input type="text" id="np-inp-dateline" value="${dateline}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Highlighted Word(s) (optional, e.g. CRASH)</label>
-              <input type="text" id="np-inp-hlword" value="${data.highlightWord || ''}" placeholder="Auto-highlight first line end" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#facc15;padding:5px 8px;font-size:11px;" />
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Subhead</label>
-              <input type="text" id="np-inp-subhead" value="${data.subhead || 'Emergency Fed Meeting Called Tonight'}" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
-            </div>
-
-            <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;">
-              <div style="display:flex;flex-direction:column;gap:3px;">
-                <label style="font-size:9.5px;color:#94a3b8;">Editorial Font</label>
-                <select id="np-inp-font" style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;">
-                  ${FONT_CHOICES.map(f => `<option value='${f.val}' ${(data.fontFamily === f.val) ? 'selected' : ''}>${f.label}</option>`).join('')}
-                </select>
-              </div>
-              <div style="display:flex;flex-direction:column;gap:3px;">
-                <label style="font-size:9.5px;color:#94a3b8;">Paper</label>
-                <input type="color" id="np-inp-papercolor" value="${data.paperColor || '#f3ebd8'}" style="border:none;background:transparent;width:32px;height:28px;cursor:pointer;" />
-              </div>
-            </div>
-
-            <div style="display:flex;flex-direction:column;gap:3px;">
-              <label style="font-size:9.5px;color:#94a3b8;">Article Photo URL (optional)</label>
-              <input type="text" id="np-inp-photourl" value="${data.photoUrl || ''}" placeholder="https://... or /assets/..." style="background:#161926;border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:#f8fafc;padding:5px 8px;font-size:11px;" />
-            </div>
-          </div>
-        </div>
-      `;
-
-      // Wire 3D mesh preset switching
-      container.querySelectorAll('.np-mesh-btn').forEach(btn => {
+      container.querySelector('#np-mode-video')?.addEventListener('click', () => {
+        window.tplSetContextualData('newspaper-3d', { is3DMode: false });
+        window.syncUniversal3DStageMode?.(false);
+        window.tplRenderContextualInspector('newspaper-3d');
+      });
+      container.querySelector('#np-mode-3d')?.addEventListener('click', () => {
+        window.tplSetContextualData('newspaper-3d', { is3DMode: true });
+        window.syncUniversal3DStageMode?.(true);
+        window.tplRenderContextualInspector('newspaper-3d');
+      });
+      container.querySelectorAll('.np-paper-disp-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-          window.tplSetContextualData('newspaper-3d', { meshPreset: btn.getAttribute('data-mesh') });
+          window.tplSetContextualData('newspaper-3d', { paperDisplay: btn.dataset.disp || 'scene' });
           window.tplRenderContextualInspector('newspaper-3d');
         });
       });
-
-      // Wire preset switching
-      container.querySelectorAll('.np-preset-btn').forEach(btn => {
-        btn.addEventListener('click', () => {
-          const pid = btn.getAttribute('data-preset');
-          let patch = { stylePreset: pid };
-          if (pid === 'scandal') {
-            patch.masthead = 'THE DAILY TIMES';
-            patch.headline = 'MAJOR SCANDAL\nEXPOSED';
-            patch.dateline = 'MONDAY, JANUARY 15, 2024';
-          } else if (pid === 'victorian') {
-            patch.masthead = 'Daily Newspaper';
-            patch.headline = 'LOST CITY\nDISCOVERED';
-            patch.dateline = 'SUNDAY, NOVEMBER 28, 1884 • PRICE 5 CENTS';
-          } else if (pid === 'jfk') {
-            patch.masthead = 'Delaware County Daily Times';
-            patch.headline = "KENNEDY'S ASSASSIN\nCHARGED";
-            patch.dateline = 'SATURDAY, NOVEMBER 23, 1963';
-          } else if (pid === 'tribune') {
-            patch.masthead = 'Chicago Daily Tribune';
-            patch.headline = 'EXPOSES HUGE\nSWINDLE PLOT';
-            patch.dateline = 'FINAL CITY EDITION • 2 CENTS';
-          } else if (pid === 'financial') {
-            patch.masthead = 'THE WALL STREET JOURNAL';
-            patch.headline = 'U.S. BLAMES ATTACK\nON REBELS';
-            patch.dateline = 'GLOBAL BUSINESS REPORT • CONFIDENTIAL';
+      container.querySelector('#np-copy-paper')?.addEventListener('click', async () => {
+        const c = document.querySelector('#preview-canvas, #stage-3d-canvas, canvas');
+        try {
+          if (c && navigator.clipboard?.write && window.ClipboardItem) {
+            const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+            if (blob) await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
           }
-          window.tplSetContextualData('newspaper-3d', patch);
-          window.tplRenderContextualInspector('newspaper-3d');
-        });
+          const btn = container.querySelector('#np-copy-paper');
+          if (btn) { const orig = btn.innerHTML; btn.textContent = 'Copied overlay!'; setTimeout(() => { btn.innerHTML = orig; }, 1400); }
+        } catch (err) { console.warn('Copy overlay failed', err); }
+      });
+      UI?.wireDropdown(container, '#np-fg-paper-btn', '#np-fg-paper-menu', val => applyNpPresetFn(val));
+      UI?.wireDropdown(container, '#np-motion-btn', '#np-motion-menu', val => {
+        window.tplSetContextualData('newspaper-3d', { npMotion: val });
+        window.tplRenderContextualInspector('newspaper-3d');
+      });
+      UI?.wireMotionPreview(container, 'np-motion-preview', 'np-motion-play', () => {
+        window.tplSetContextualData('newspaper-3d', { _previewReplay: Date.now() });
+      });
+      container.querySelector('#np-timing-reset')?.addEventListener('click', () => {
+        window.tplSetContextualData('newspaper-3d', { highlightDelay: 0.8, highlightDuration: 2.2 });
+        window.tplRenderContextualInspector('newspaper-3d');
+      });
+      container.querySelector('#np-mesh-select')?.addEventListener('change', e => {
+        window.tplSetContextualData('newspaper-3d', { meshPreset: e.target.value });
+        window.tplRenderContextualInspector('newspaper-3d');
       });
 
       // Wire Sliders & Toggles
@@ -20046,21 +19814,64 @@
       UI?.ensureStyles();
       UI?.hideLegacyWrappers();
 
+      const paperDisplayMode = data.paperDisplay || 'scene';
+      const applyLayoutStyleFn = (nextMode) => {
+        if (nextMode !== 'saas') {
+          window.tplSetContextualData('headline-fly', {
+            layoutStyle: nextMode,
+            theme1: 'newsprint', bgColor1: '#ece6d8', textColor1: '#1a1816', accentColor1: '#b91c1c', hlColor1: '#fde047', font1: "'Playfair Display', Georgia, serif",
+            theme2: 'newsprint', bgColor2: '#eae4d5', textColor2: '#1a1816', accentColor2: '#9a3412', hlColor2: '#fde047', font2: "'Playfair Display', Georgia, serif",
+            theme3: 'newsprint', bgColor3: '#e8e2d2', textColor3: '#1a1816', accentColor3: '#0284c7', hlColor3: '#38bdf8', font3: "'Playfair Display', Georgia, serif",
+            theme4: 'newsprint', bgColor4: '#ece6d8', textColor4: '#1a1816', accentColor4: '#dc2626', hlColor4: '#ef4444', font4: "'Playfair Display', Georgia, serif", date4: 'OCT 28, 2026',
+            theme5: 'newsprint', bgColor5: '#f6f2e8', textColor5: '#0a0a0a', accentColor5: '#b91c1c', hlColor5: '#facc15', font5: "'Playfair Display', Georgia, serif",
+            dofBokeh: true, dofBlur: 9, paperGrain: 42
+          });
+        } else {
+          window.tplSetContextualData('headline-fly', {
+            layoutStyle: 'saas',
+            theme1: 'newsprint', bgColor1: '#f6f1e7', textColor1: '#0f172a', accentColor1: '#b91c1c', hlColor1: '#fde047',
+            theme2: 'ft-salmon', bgColor2: '#fcd5b5', textColor2: '#1c1917', accentColor2: '#9a3412', hlColor2: '#fef08a',
+            theme3: 'obsidian',  bgColor3: '#0f172a', textColor3: '#f8fafc', accentColor3: '#38bdf8', hlColor3: '#0284c7', font3: "'Inter', sans-serif",
+            theme4: 'crimson',   bgColor4: '#18090c', textColor4: '#ffffff', accentColor4: '#ef4444', hlColor4: '#b91c1c', font4: "'Inter', sans-serif", date4: 'OCT 27, 2026',
+            theme5: 'newsprint', bgColor5: '#fdfbf7', textColor5: '#09090b', accentColor5: '#dc2626', hlColor5: '#facc15'
+          });
+        }
+        window.tplRenderContextualInspector('headline-fly');
+      };
+
       const presHtml =
-        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Editorial presentation</span>` +
-        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
-        `<button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding:8px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid ${curLayoutStyle === 'broadsheet' ? '#9863E5' : '#36333F'};background:${curLayoutStyle === 'broadsheet' ? '#281C3D' : '#1C1B23'};color:${curLayoutStyle === 'broadsheet' ? '#E1CEFF' : '#EDEBF2'};">` +
-        `<span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;border-radius:3px;font:700 4.5px Georgia;color:#28241d;overflow:hidden;flex-shrink:0;">BROAD<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span><span>Broadsheet</span></button>` +
-        `<button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}" style="padding:8px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid ${curLayoutStyle === 'archive' ? '#9863E5' : '#36333F'};background:${curLayoutStyle === 'archive' ? '#281C3D' : '#1C1B23'};color:${curLayoutStyle === 'archive' ? '#E1CEFF' : '#EDEBF2'};">` +
-        `<span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;border-radius:3px;font:700 4.5px Georgia;color:#33291c;overflow:hidden;flex-shrink:0;">ARCH<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span><span>Archival</span></button>` +
-        `<button type="button" class="fly-mode-btn" data-mode="saas" style="padding:8px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid ${curLayoutStyle === 'saas' ? '#9863E5' : '#36333F'};background:${curLayoutStyle === 'saas' ? '#281C3D' : '#1C1B23'};color:${curLayoutStyle === 'saas' ? '#E1CEFF' : '#EDEBF2'};">` +
-        `<span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;border-radius:3px;font:700 4.5px Arial;color:#222;overflow:hidden;flex-shrink:0;">CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span><span>Editorial Card</span></button>` +
-        `</div></div>` +
-        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        (UI?.paperDisplayTray({ cls: 'fly-paper-disp-btn', value: paperDisplayMode, label: 'Paper display' }) || '') +
+        (UI?.copyOverlayBtn({ id: 'fly-copy-paper', label: 'Copy paper overlay' }) || '') +
+        `<div style="height:1px;background:#262430;margin:2px 0;"></div>` +
+        (UI?.richDropdown({
+          wrapId: 'fly-fg-paper-wrap', btnId: 'fly-fg-paper-btn', menuId: 'fly-fg-paper-menu',
+          label: 'Foreground paper', sublabel: 'Paper style', value: curLayoutStyle,
+          items: [
+            { value: 'broadsheet', label: 'Broadsheet', thumb: '<span style="width:32px;height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;border-radius:3px;font:700 4px Georgia;color:#28241d;overflow:hidden;">BROAD<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:24px;height:7px;object-fit:cover;margin-top:1px;" /></span>' },
+            { value: 'archive', label: 'Archival', thumb: '<span style="width:32px;height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;border-radius:3px;font:700 4px Georgia;color:#33291c;overflow:hidden;">ARCH<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:24px;height:7px;object-fit:cover;margin-top:1px;" /></span>' },
+            { value: 'saas', label: 'Editorial Card', thumb: '<span style="width:32px;height:22px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;border-radius:3px;font:700 4px Arial;color:#222;overflow:hidden;">CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:24px;height:7px;object-fit:cover;margin-top:1px;" /></span>' }
+          ]
+        }) || '') +
         (UI?.sel('fly-card-format', 'Paper format', [['broadsheet', 'Broadsheet'], ['newspaper', 'Daily newspaper'], ['tabloid', 'Tabloid'], ['compact', 'Compact']], cFormat) || '') +
-        (UI?.sel('fly-card-motion', 'Clipping motion', [['float', 'Floating drift'], ['sway', 'Paper sway'], ['push', 'Slow push'], ['orbit', '3D orbit'], ['none', 'Still']], cMotion) || '') +
+        (UI?.richDropdown({
+          wrapId: 'fly-cmotion-wrap', btnId: 'fly-cmotion-btn', menuId: 'fly-cmotion-menu',
+          label: 'Clipping motion', iconSvg: UI?.ICONS?.spark || '', value: cMotion,
+          items: [['float', 'Floating drift'], ['sway', 'Paper sway'], ['push', 'Slow push'], ['orbit', '3D orbit'], ['none', 'Still']].map(([value, label]) => ({ value, label }))
+        }) || '') +
+        (UI?.motionPreviewCard({ previewId: 'fly-cmotion-preview', playBtnId: 'fly-cmotion-play', motionKey: cMotion }) || '') +
+        `<div style="border-top:1px solid #262430;padding-top:10px;display:flex;flex-direction:column;gap:8px;">` +
+        `<div style="display:flex;align-items:center;justify-content:space-between;">` +
+        `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#D4CFE0;">${UI?.ICONS?.timer || ''}<span>Motion timing</span></span>` +
+        `<button type="button" id="fly-timing-reset" title="Reset timing" style="background:none;border:none;color:#8E899B;cursor:pointer;padding:2px 4px;font-size:12px;">↺</button></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fly-in speed</span><span id="fly-val-speed" style="font-size:12px;color:#EDEBF2;">${Number(flySpeed).toFixed(1)}x</span></div><input type="range" class="ts-uni-slider" id="fly-inp-speed" min="0.4" max="2.5" step="0.1" value="${flySpeed}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Card stagger</span><span id="fly-val-stagger" style="font-size:12px;color:#EDEBF2;">${Number(staggerDelay).toFixed(2)}s</span></div><input type="range" class="ts-uni-slider" id="fly-inp-stagger" min="0.05" max="0.65" step="0.03" value="${staggerDelay}" /></div>` +
         `</div>` +
-        (UI?.sel('fly-wall-motion', 'Wall motion', [['slow-push', 'Slow camera push'], ['pull-out', 'Camera pull out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['drift', 'Documentary drift'], ['still', 'Still']], wallMotion) || '') +
+        (UI?.richDropdown({
+          wrapId: 'fly-wmotion-wrap', btnId: 'fly-wmotion-btn', menuId: 'fly-wmotion-menu',
+          label: 'Wall motion', iconSvg: UI?.ICONS?.cam || '', value: wallMotion,
+          items: [['slow-push', 'Slow camera push'], ['pull-out', 'Camera pull out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['drift', 'Documentary drift'], ['still', 'Still']].map(([value, label]) => ({ value, label }))
+        }) || '') +
+        (UI?.motionPreviewCard({ previewId: 'fly-wmotion-preview', playBtnId: 'fly-wmotion-play', motionKey: wallMotion }) || '') +
         `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Editorial image</span>` +
         `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;">` +
         `<img id="fly-card-photo-preview" src="${escAttr(cPhoto)}" alt="Selected clipping photo" style="width:64px;height:38px;object-fit:cover;border:1px solid #36333F;border-radius:6px;background:#111116;flex-shrink:0;"/>` +
@@ -20242,8 +20053,6 @@
       const camOpticsSecHtml =
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">3D camera tilt</span><span id="fly-val-tilt" style="font-size:12px;color:#EDEBF2;">${tilt}\u00b0</span></div><input type="range" class="ts-uni-slider" id="fly-inp-tilt" min="0" max="25" step="0.5" value="${tilt}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Velocity blur</span><span id="fly-val-blur" style="font-size:12px;color:#EDEBF2;">${blurPx}px</span></div><input type="range" class="ts-uni-slider" id="fly-inp-blur" min="0" max="64" value="${blurPx}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fly-in speed</span><span id="fly-val-speed" style="font-size:12px;color:#EDEBF2;">${Number(flySpeed).toFixed(1)}x</span></div><input type="range" class="ts-uni-slider" id="fly-inp-speed" min="0.4" max="2.5" step="0.1" value="${flySpeed}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Card stagger</span><span id="fly-val-stagger" style="font-size:12px;color:#EDEBF2;">${Number(staggerDelay).toFixed(2)}s</span></div><input type="range" class="ts-uni-slider" id="fly-inp-stagger" min="0.05" max="0.65" step="0.03" value="${staggerDelay}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Paper texture</span><span id="fly-val-grain" style="font-size:12px;color:#EDEBF2;">${paperGrain}%</span></div><input type="range" class="ts-uni-slider" id="fly-inp-grain" min="0" max="100" value="${paperGrain}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Drop shadow</span><span id="fly-val-shadow" style="font-size:12px;color:#EDEBF2;">${shadowRad}px</span></div><input type="range" class="ts-uni-slider" id="fly-inp-shadow" min="10" max="80" value="${shadowRad}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Background bokeh blur</span><span id="fly-val-dofblur" style="font-size:12px;color:#EDEBF2;">${dofPx}px</span></div><input type="range" class="ts-uni-slider" id="fly-inp-dofblur" min="0" max="20" step="0.5" value="${dofPx}" /></div>` +
@@ -20254,7 +20063,8 @@
         (UI?.chk('fly-inp-hud', 'Show telemetry HUD', showTelemetry) || '');
 
       container.innerHTML = UI ? UI.wrapRoot(
-        UI.sec('Editorial Presentation', UI.ICONS.doc, presHtml, true) +
+        UI.modeBar({ label: 'Newspaper mode', vidId: 'fly-mode-video', d3Id: 'fly-mode-3d', is3D: !!data.is3DMode }) +
+        UI.sec('Paper & Motion', UI.ICONS.doc, presHtml, true) +
         UI.sec('Active Sheet & Copy', UI.ICONS.type, sheetTabsHtml, true) +
         depthSecHtml +
         UI.sec('Selected Sheet · 3D Motion', UI.ICONS.cam, motionSecHtml, false) +
@@ -20268,32 +20078,56 @@
         (window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data, tplId) : '')
       ) : '';
 
-      // Wire Presentation Mode Switcher (Broadsheet vs SaaS)
-      container.querySelectorAll('.fly-mode-btn').forEach(btn => {
-        btn.onclick = () => {
-          const nextMode = btn.dataset.mode || 'broadsheet';
-          if (nextMode !== 'saas') {
-            window.tplSetContextualData('headline-fly', {
-              layoutStyle: nextMode,
-              theme1: 'newsprint', bgColor1: '#ece6d8', textColor1: '#1a1816', accentColor1: '#b91c1c', hlColor1: '#fde047', font1: "'Playfair Display', Georgia, serif",
-              theme2: 'newsprint', bgColor2: '#eae4d5', textColor2: '#1a1816', accentColor2: '#9a3412', hlColor2: '#fde047', font2: "'Playfair Display', Georgia, serif",
-              theme3: 'newsprint', bgColor3: '#e8e2d2', textColor3: '#1a1816', accentColor3: '#0284c7', hlColor3: '#38bdf8', font3: "'Playfair Display', Georgia, serif",
-              theme4: 'newsprint', bgColor4: '#ece6d8', textColor4: '#1a1816', accentColor4: '#dc2626', hlColor4: '#ef4444', font4: "'Playfair Display', Georgia, serif", date4: 'OCT 28, 2026',
-              theme5: 'newsprint', bgColor5: '#f6f2e8', textColor5: '#0a0a0a', accentColor5: '#b91c1c', hlColor5: '#facc15', font5: "'Playfair Display', Georgia, serif",
-              dofBokeh: true, dofBlur: 9, paperGrain: 42
-            });
-          } else {
-            window.tplSetContextualData('headline-fly', {
-              layoutStyle: 'saas',
-              theme1: 'newsprint', bgColor1: '#f6f1e7', textColor1: '#0f172a', accentColor1: '#b91c1c', hlColor1: '#fde047',
-              theme2: 'ft-salmon', bgColor2: '#fcd5b5', textColor2: '#1c1917', accentColor2: '#9a3412', hlColor2: '#fef08a',
-              theme3: 'obsidian',  bgColor3: '#0f172a', textColor3: '#f8fafc', accentColor3: '#38bdf8', hlColor3: '#0284c7', font3: "'Inter', sans-serif",
-              theme4: 'crimson',   bgColor4: '#18090c', textColor4: '#ffffff', accentColor4: '#ef4444', hlColor4: '#b91c1c', font4: "'Inter', sans-serif", date4: 'OCT 27, 2026',
-              theme5: 'newsprint', bgColor5: '#fdfbf7', textColor5: '#09090b', accentColor5: '#dc2626', hlColor5: '#facc15'
-            });
-          }
+      container.querySelector('#fly-mode-video')?.addEventListener('click', () => {
+        window.tplSetContextualData('headline-fly', { is3DMode: false });
+        window.syncUniversal3DStageMode?.(false);
+        window.tplRenderContextualInspector('headline-fly');
+      });
+      container.querySelector('#fly-mode-3d')?.addEventListener('click', () => {
+        window.tplSetContextualData('headline-fly', { is3DMode: true });
+        window.syncUniversal3DStageMode?.(true);
+        window.tplRenderContextualInspector('headline-fly');
+      });
+      container.querySelectorAll('.fly-paper-disp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          window.tplSetContextualData('headline-fly', { paperDisplay: btn.dataset.disp || 'scene' });
           window.tplRenderContextualInspector('headline-fly');
-        };
+        });
+      });
+      container.querySelector('#fly-copy-paper')?.addEventListener('click', async () => {
+        const prev = data.paperDisplay || 'scene';
+        if (prev !== 'overlay') {
+          window.tplSetContextualData('headline-fly', { paperDisplay: 'overlay' });
+          await new Promise(r => setTimeout(r, 80));
+        }
+        const c = document.querySelector('#preview-canvas, #stage-3d-canvas, canvas');
+        try {
+          if (c && navigator.clipboard?.write && window.ClipboardItem) {
+            const blob = await new Promise(res => c.toBlob(res, 'image/png'));
+            if (blob) await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+          }
+          const btn = container.querySelector('#fly-copy-paper');
+          if (btn) { const orig = btn.innerHTML; btn.textContent = 'Copied overlay!'; setTimeout(() => { btn.innerHTML = orig; }, 1400); }
+        } catch (err) { console.warn('Copy overlay failed', err); }
+      });
+      UI?.wireDropdown(container, '#fly-fg-paper-btn', '#fly-fg-paper-menu', val => applyLayoutStyleFn(val));
+      UI?.wireDropdown(container, '#fly-cmotion-btn', '#fly-cmotion-menu', val => {
+        window.tplSetContextualData('headline-fly', { [`cardMotion${activeCard}`]: val });
+        window.tplRenderContextualInspector('headline-fly');
+      });
+      UI?.wireDropdown(container, '#fly-wmotion-btn', '#fly-wmotion-menu', val => {
+        window.tplSetContextualData('headline-fly', { wallMotion: val });
+        window.tplRenderContextualInspector('headline-fly');
+      });
+      UI?.wireMotionPreview(container, 'fly-cmotion-preview', 'fly-cmotion-play', () => {
+        window.tplSetContextualData('headline-fly', { _previewReplay: Date.now() });
+      });
+      UI?.wireMotionPreview(container, 'fly-wmotion-preview', 'fly-wmotion-play', () => {
+        window.tplSetContextualData('headline-fly', { _previewReplay: Date.now() });
+      });
+      container.querySelector('#fly-timing-reset')?.addEventListener('click', () => {
+        window.tplSetContextualData('headline-fly', { flySpeed: 1.0, staggerDelay: 0.28 });
+        window.tplRenderContextualInspector('headline-fly');
       });
 
       // Wire Card Tab Selector Buttons
