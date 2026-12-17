@@ -710,6 +710,7 @@
     const fonts = o.fonts || [];
     const fSize = o.fontSize !== undefined ? o.fontSize : 12;
     const tCol = o.textColor || '#EDEBF2';
+    const showFooter = (o.showColor !== false) || fonts.length > 0 || o.fontSize !== undefined;
     return `<div id="${esc(idP)}-wrap" style="display:flex;flex-direction:column;gap:10px;">` +
       `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
       `<span style="${LB}">${esc(o.label || 'Editorial copy')}</span>` +
@@ -725,23 +726,24 @@
       `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>` +
       `<span>${esc(cur.hint || 'Edit text for ' + cur.label)}</span></div>` +
       `<textarea id="${esc(idP)}-textarea" rows="3" placeholder="${esc(cur.placeholder || '')}" style="width:100%;min-height:84px;box-sizing:border-box;padding:10px 12px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;">${esc(cur.value)}</textarea>` +
-      `<div style="padding:10px;background:#16151D;border-top:1px solid #262430;display:flex;flex-direction:column;gap:8px;">` +
+      (showFooter ? `<div style="padding:10px;background:#16151D;border-top:1px solid #262430;display:flex;flex-direction:column;gap:8px;">` +
       (fonts.length ? `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-font" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;">` +
         fonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
         `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` : '') +
       `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">` +
-      `<button type="button" id="${esc(idP)}-color-btn" data-color="${esc(tCol)}" title="Pick text color" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;cursor:pointer;">` +
-      `<span id="${esc(idP)}-color-swatch" style="width:18px;height:18px;border-radius:50%;background:${esc(tCol)};border:1.5px solid #9863E5;flex-shrink:0;"></span>` +
-      `<span style="font-size:11.5px;color:#AEABB8;">Color</span>` +
-      `<span id="${esc(idP)}-color-hex" style="font-size:11.5px;color:#EDEBF2;font-variant-numeric:tabular-nums;margin-left:auto;">${esc(String(tCol).toUpperCase())}</span>` +
-      `</button>` +
+      (o.showColor !== false ? `<button type="button" id="${esc(idP)}-color-btn" data-color="${esc(tCol)}" title="Pick text color" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;cursor:pointer;">` +
+        `<span id="${esc(idP)}-color-swatch" style="width:18px;height:18px;border-radius:50%;background:${esc(tCol)};border:1.5px solid #9863E5;flex-shrink:0;"></span>` +
+        `<span style="font-size:11.5px;color:#AEABB8;">Color</span>` +
+        `<span id="${esc(idP)}-color-hex" style="font-size:11.5px;color:#EDEBF2;font-variant-numeric:tabular-nums;margin-left:auto;">${esc(String(tCol).toUpperCase())}</span>` +
+        `</button>` : '') +
       (o.fontSize !== undefined ? `<div style="display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex-shrink:0;">` +
         `<span style="font-size:11.5px;color:#AEABB8;">Size</span>` +
         `<input type="number" class="rg-size-num" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:50px;height:26px;padding:0 4px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:12px;text-align:center;font-variant-numeric:tabular-nums;" />` +
         `</div>` : '') +
       `</div>` +
-      customColorSlot(`${idP}-cp`, tCol) +
-      `</div></div></div>`;
+      (o.showColor !== false ? customColorSlot(`${idP}-cp`, tCol) : '') +
+      `</div>` : '') +
+      `</div></div>`;
   }
 
   function wireTextPartEditor(root, opts) {

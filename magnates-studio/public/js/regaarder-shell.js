@@ -4281,6 +4281,41 @@
   const pane=section.parentElement,groups=new Map();
   for(const node of controls){const key=node.dataset.inspectorKind;const name=key==='media'?'Scene media':key==='text'?'Text & captions':({motion:'Animation settings',look:'Appearance settings',effects:'Effects settings'}[pane.dataset.pane]||'Scene settings');if(!groups.has(name))groups.set(name,[]);groups.get(name).push(node);}
   for(const [name,nodes]of groups){
+   if(name==='Text & captions' && window.RgInspectorUI?.textPartEditor){
+    const textPairs=[];
+    for(const n of nodes){
+     const inp=n.matches('input,textarea')?n:n.querySelector('input:not([type="checkbox"]):not([type="color"]):not([type="range"]),textarea');
+     const lbl=n.querySelector('label,.rg-ctrl-label,.rg-field-label')?.textContent?.trim()||inp?.getAttribute('aria-label')||'Text';
+     if(inp)textPairs.push({node:n,inp,lbl});
+    }
+    if(textPairs.length>=2){
+     const UI=window.RgInspectorUI;
+     const parts=textPairs.map((p,i)=>({key:'p'+i,label:p.lbl,value:p.inp.value||'',placeholder:p.inp.placeholder||'',hint:'Edit '+p.lbl}));
+     const hiddenWrap=document.createElement('div');
+     hiddenWrap.style.display='none';
+     nodes.forEach(n=>hiddenWrap.appendChild(n));
+     const editorHost=document.createElement('div');
+     const uid='rm-shell-txt-'+Math.random().toString(36).slice(2,7);
+     const colEl=document.getElementById('text-color');
+     editorHost.innerHTML=UI.textPartEditor({
+      idPrefix:uid,label:'Text & captions',parts,activePart:'p0',showAddPart:false,
+      showColor:!!colEl,textColor:colEl?.value||'#ffffff'
+     });
+     UI.wireTextPartEditor(editorHost,{
+      idPrefix:uid,parts,activePart:'p0',
+      onTextInput:(key,val)=>{
+       const idx=Number(String(key).replace('p',''));
+       const target=textPairs[idx]?.inp;
+       if(target){target.value=val;target.dispatchEvent(new Event('input',{bubbles:true}));target.dispatchEvent(new Event('change',{bubbles:true}));}
+      },
+      onColorInput:(hex)=>{
+       if(colEl){colEl.value=hex;colEl.dispatchEvent(new Event('input',{bubbles:true}));colEl.dispatchEvent(new Event('change',{bubbles:true}));}
+      }
+     });
+     pane.insertBefore(makeGroup(name,[editorHost,hiddenWrap]),section);
+     continue;
+    }
+   }
    pane.insertBefore(makeGroup(name,nodes),section);
   }
   section.remove();
