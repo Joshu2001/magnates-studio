@@ -268,16 +268,33 @@
     return cv;
   }
 
+  let imgKeyMap = null, captureCfg = null, capturedIds = null;
   function drawCover(ctx, img, w, h, scale = 1, dx = 0, dy = 0) {
     if (!img?.naturalWidth) return;
+    const key = imgKeyMap?.get(img);
+    const edit = (key && captureCfg?.impactLayers?.[key]) || {};
+    if (key && edit.hidden) return;
+    if (key) {
+      scale *= edit.scale || 1;
+      dx += (edit.x || 0) * w;
+      dy += (edit.y || 0) * h;
+    }
     // Automatically boost scale if dx/dy would expose a hard image edge inside [0..w, 0..h]
-    const minW = w + Math.abs(dx) * 2.05;
-    const minH = h + Math.abs(dy) * 2.05;
+    const minW = key && (edit.x || edit.y || edit.scale) ? 0 : w + Math.abs(dx) * 2.05;
+    const minH = key && (edit.x || edit.y || edit.scale) ? 0 : h + Math.abs(dy) * 2.05;
     const fit = Math.max(w / img.naturalWidth, h / img.naturalHeight) * scale;
     const safeFit = Math.max(fit, minW / img.naturalWidth, minH / img.naturalHeight);
     const dw = img.naturalWidth * safeFit;
     const dh = img.naturalHeight * safeFit;
-    ctx.drawImage(img, (w - dw) / 2 + dx, (h - dh) / 2 + dy, dw, dh);
+    const px = (w - dw) / 2 + dx, py = (h - dh) / 2 + dy;
+    if (key && captureCfg?.captureImpactLayer && !capturedIds.has(key)) {
+      capturedIds.add(key);
+      captureCfg.captureImpactLayer({
+        id: key, name: media[key] || key, image: img, x: px + dw / 2, y: py + dh / 2, z: capturedIds.size,
+        width: dw, height: dh, rotation: 0, visible: true, visibleInVideo: true
+      });
+    }
+    ctx.drawImage(img, px, py, dw, dh);
   }
 
   function drawOverlayGraphic(ctx, style, cx, cy, r, drawProg, angleNorm, color, blurPx, alphaVal) {
@@ -389,6 +406,9 @@
       const source = mediaSource(key, c);
       return [key, source ? loadImage(source) : null];
     }));
+    imgKeyMap = new Map(Object.entries(images).filter(([, img]) => img).map(([key, img]) => [img, key]));
+    captureCfg = c;
+    capturedIds = new Set();
 
     const [dkR, dkG, dkB] = parseHex(c.cprDarkColor || '#070505', [7, 5, 5]);
     ctx.fillStyle = `rgb(${dkR},${dkG},${dkB})`;

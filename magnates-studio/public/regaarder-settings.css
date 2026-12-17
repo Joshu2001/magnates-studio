@@ -1599,3 +1599,36 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 #modal-top-template-customizer[data-elements-template] :is(#tpl-modal-storyboard-container, #btn-paper-rip-mode-3d, #btn-toggle-3d-interactive-mode) {
   display: none !important;
 }
+
+
+/* ---- Standard stage selection (Background Handoff reference) ----
+   Every template's on-stage selection must use this look: solid purple outline,
+   resize handle in purple with white border. Template-specific colors/dashes are overridden. */
+:root { --rg-stage-selection: #c084fc; }
+.rg-stage-selection-box {
+  border: 2px solid var(--rg-stage-selection) !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+.rg-stage-selection-handle {
+  width: 12px; height: 12px;
+  background: var(--rg-stage-selection);
+  border: 1px solid #fff;
+  border-radius: 3px;
+}
+#stage-universal-transform-box {
+  border: 2px solid var(--rg-stage-selection) !important;
+  border-style: solid !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+#stage-universal-transform-box .stage-tf-handle {
+  background: var(--rg-stage-selection) !important;
+  border: 1px solid #fff !important;
+  border-radius: 3px !important;
+  box-shadow: none !important;
+}
+#stage-universal-transform-box #stage-tf-label {
+  background: var(--rg-stage-selection) !important;
+  color: #1a1024 !important;
+}

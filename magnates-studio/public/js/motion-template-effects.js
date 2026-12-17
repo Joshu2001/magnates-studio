@@ -918,10 +918,12 @@
   function bindImpactSelection(root, canvas, host, id) {
     if (root.impactSelection) return;
     const box = document.createElement('div');
-    box.style.cssText = 'position:absolute;pointer-events:none;border:2px solid #c084fc;border-radius:3px;z-index:12;box-sizing:border-box';
+    box.className = 'rg-stage-selection-box';
+    box.style.cssText = 'position:absolute;pointer-events:none;z-index:12;box-sizing:border-box';
     box.hidden = true;
     const handle = document.createElement('span');
-    handle.style.cssText='position:absolute;width:12px;height:12px;background:#c084fc;border:1px solid #fff;border-radius:3px;cursor:nwse-resize;pointer-events:auto';
+    handle.className = 'rg-stage-selection-handle';
+    handle.style.cssText='position:absolute;cursor:nwse-resize;pointer-events:auto';
     handle.title='Resize selected layer';
     box.append(handle);
     root.append(box);
@@ -1037,6 +1039,7 @@
   depthAdapters['alpine-scale-story'] = editorialLayerDepth;
   depthAdapters['color-impact'] = editorialLayerDepth;
   depthAdapters['background-handoff'] = editorialLayerDepth;
+  depthAdapters['cinematic-parallax-reveal'] = editorialLayerDepth;
 
   (window.RegaarderDepthAdapters ||= {}).flythrough = function (id) {
     const root = document.querySelector('#tpl-modal-preview-stage .motion-template-effect');
@@ -1078,7 +1081,7 @@
         canvas.style.background=c.sceneBackdrop==='Black preview'?'#000':'';
         const fly = window.EditorialFlythrough?.fields[id] && host.id === 'tpl-modal-preview-stage';
         if (fly && window.topCustomizerState?.isPlaying) root.flyCamera = null;
-        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story') && canvas.closest('#tpl-modal-preview-stage');
+        const impact = (id === 'color-impact' || id === 'background-handoff' || id === 'alpine-scale-story' || id === 'cinematic-parallax-reveal') && canvas.closest('#tpl-modal-preview-stage');
         if (impact) root.impactFrame = [];
         const frame = renderer(id).draw(ctx,canvas.width,canvas.height,root.motionTemplate,
           fly ? {...c, flyLayers:root.flyDragLayers || c.flyLayers, liveCamera: root.flyCamera, inspectZoom: root.flyZoom, selectedLayer: root.flySelected} : impact
