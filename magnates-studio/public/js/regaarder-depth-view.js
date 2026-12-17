@@ -112,7 +112,7 @@
         const asset = current?.image instanceof HTMLImageElement ? current.image : null;
         const field = asset?.closest('[data-object-type]')?.querySelector('input[type="file"]');
         if (field) field.click();
-        else status.textContent = 'Replace this layer from its asset field in Content.';
+        else document.querySelector('#modal-top-template-customizer [data-rm-import-asset]')?.click();
       }
       (target || status).scrollIntoView({ block: 'nearest' });
     });
@@ -717,9 +717,8 @@
     const current = readScene();
     button.hidden = !current || (!current.layers.length && !current.reset);
     resetScene.hidden = !current?.hasEdits || !current.reset || !!window.topCustomizerState?.is3DMode;
-    if (!window.topCustomizerState?.is3DMode && (!panel.hidden || !menuList.hidden)) close();
     form.hidden = !current?.layers.length;
-    menu.hidden = button.hidden || !window.topCustomizerState?.is3DMode;
+    menu.hidden = button.hidden;
     if (!panel.hidden && (button.hidden || owner !== current?.key || modal.hidden || modal.style.display === 'none')) close();
   }
 

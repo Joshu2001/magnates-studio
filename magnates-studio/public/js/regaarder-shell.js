@@ -4585,9 +4585,13 @@
     }
     field.closest('label')?.classList.add('rm-inspector-toggle');
    }else if(field.type==='file'){
-    field.style.display='none';
-    const row=field.closest('.rg-media-asset-row,.rg-ctrl-row,.rg-field-group,label');
-    if(row && !row.querySelector('select,input[type="range"],input[type="text"],textarea'))row.style.display='none';
+    field.hidden=true;
+    field.style.setProperty('display','none','important');
+    const row=field.closest('.rg-media-asset-row,.rg-ctrl-row,.rg-field-group,label,[data-field-key]');
+    if(row && !row.querySelector('select,input[type="range"],input[type="text"],textarea')){
+     row.hidden=true;
+     row.style.setProperty('display','none','important');
+    }
    }else if(field.type==='color' && window.tplBuildColorSwatchHtml && window.tplWireColorPickers){
     const label=field.labels?.[0];
     const title=field.getAttribute('aria-label')||label?.textContent.trim()||(floating&&field.previousElementSibling?.textContent.trim())||'Color';
@@ -4619,15 +4623,21 @@
    if(!floating){
     for(const row of shell.querySelectorAll('.rg-tab-pane .rg-media-asset-row')){
      if(row.querySelector('.rg-asset-replace-btn') || /change media|replace/i.test(row.textContent||'')){
-      row.style.display='none';
+      row.hidden=true;
+      row.style.setProperty('display','none','important');
      }
     }
     for(const btn of shell.querySelectorAll('.rg-tab-pane button')){
      if(btn.closest('.ts-uni-dd-menu,.rg-import-asset-btn') || btn.dataset.rmImportAsset)continue;
      if(/^(change media|replace( (scene|image|media|asset|video|cutout|background|speaker|logo))?)$/i.test((btn.textContent||'').trim())){
       const wrap=btn.closest('.rg-media-asset-row,.rg-ctrl-row,.rg-field-group');
-      if(wrap && !wrap.querySelector('select,input[type="range"],input[type="text"],textarea'))wrap.style.display='none';
-      else btn.style.display='none';
+      if(wrap && !wrap.querySelector('select,input[type="range"],input[type="text"],textarea')){
+       wrap.hidden=true;
+       wrap.style.setProperty('display','none','important');
+      }else{
+       btn.hidden=true;
+       btn.style.setProperty('display','none','important');
+      }
      }
     }
    }
