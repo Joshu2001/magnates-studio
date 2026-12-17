@@ -70,7 +70,8 @@
     volumetricDust: true,
     tiltAngleX: 29, // 25° - 35° spatial pitch
     tiltAngleY: -10, // spatial yaw
-    coverageScale: 62, // 55% - 65% of viewport width
+    coverageScale: 74, // responsive target width
+    paperTextureStrength: 50, redactionDelay: 0.8, redactionDuration: 0.3,
     is3DMode: false,
     duration: 5.0
   };
@@ -134,6 +135,7 @@
   }
 
   // Preload textures
+  preloadImage('/assets/broadsheet-wall/scans/recycled.jpg');
   preloadImage('/mahogany_desk_texture.jpg');
   preloadImage('/paper_tear_stock_vintage_map.jpg');
   preloadImage('/paper_tear_document_dossier.jpg');
@@ -420,7 +422,7 @@
     const ct = Math.max(0, Math.min(dur, t !== undefined ? t : (dur * 0.9)));
     const frameIndex = Math.round(ct * 24);
 
-    const key = `memo_${frameIndex}_${d.title}_${d.highlightedAmount}_${d.stampText}_${d.paperTone}_${d.highlighterColor}_${d.stampColor}_${d.warningColor}`;
+    const key = 'memo_'+frameIndex+'_'+JSON.stringify(d);
     if (textureCache.has(key)) return textureCache.get(key);
 
     const cv = document.createElement('canvas');
@@ -441,6 +443,10 @@
     ctx.fillStyle = paperGrad;
     ctx.fillRect(0, 0, w, h);
 
+    const texture=imageAssets.get('/assets/broadsheet-wall/scans/recycled.jpg');
+    if (texture && texture.complete && texture.naturalWidth) {
+      ctx.save(); ctx.globalCompositeOperation='multiply';ctx.globalAlpha=Math.min(.28,Math.max(0,Number(d.paperTextureStrength ?? 50)/250));ctx.drawImage(texture,0,0,w,h);ctx.restore();
+    }
     // Deckle edge stroke
     ctx.strokeStyle = 'rgba(60, 40, 20, 0.15)';
     ctx.lineWidth = 1.5;
@@ -488,12 +494,12 @@
     const barHeight = 42;
 
     if (d.showRedaction !== false) {
-      if (ct < 0.8) {
+      if (ct < (d.redactionDelay ?? 0.8)) {
         ctx.fillStyle = 'rgba(58, 36, 24, 0.65)';
         ctx.font = '600 34px "JetBrains Mono", monospace';
         ctx.fillText(senderText, barX, currentY);
       } else {
-        const slamProgress = Math.min(1, Math.max(0, (ct - 0.8) / 0.3));
+        const slamProgress = Math.min(1, Math.max(0, (ct - (d.redactionDelay ?? 0.8)) / Math.max(.05, d.redactionDuration ?? 0.3)));
         const currentBarW = barWidth * slamProgress;
         ctx.fillStyle = d.redactionColor || '#111111';
         ctx.fillRect(barX, barY, currentBarW, barHeight);
@@ -1064,7 +1070,7 @@
     ctx.shadowOffsetX = 12;
     ctx.shadowOffsetY = 24;
 
-    const docW = cw * 0.46;
+    const docW = Math.min(cw * Math.max(.45, Math.min(.9, (d.coverageScale ?? 74)/100)), ch * 1.12);
     const docH = docW * (3 / 4);
     ctx.drawImage(memoCv, -docW * 0.5, -docH * 0.5, docW, docH);
     ctx.restore();
@@ -1090,8 +1096,8 @@
     const spotOpacity = Math.min(1, Math.max(0.1, (spotIntensity / 2.2) * 0.95));
 
     const pitch = d.tiltAngleX !== undefined ? d.tiltAngleX : 29;
-    const scale = d.coverageScale !== undefined ? d.coverageScale : 62;
-    const maxW = Math.round(275 * (scale / 58));
+    const scale = Math.max(45, Math.min(90, Number(d.coverageScale ?? 74)));
+    const maxW = 'none';
 
     // Optical blur on background layers
     const bgBlur = d.backgroundBlur !== undefined ? d.backgroundBlur : 1.5;
@@ -1212,8 +1218,8 @@
           </div>
 
           <!-- Layer 4: Center Foreground Hero Memo Artifact (Sharp Focus) -->
-          <div class="fd-paper-layer fd-layer-hero" style="--hero-pitch: ${pitch}deg; transform: rotateX(${pitch}deg) rotateY(-10deg) rotateZ(3.2deg); width: ${scale}%; max-width: ${maxW}px; background: ${d.paperTone || '#fbf8ef'}; filter: contrast(${d.paperContrast || 105}%) brightness(${d.paperBrightness || 100}%); ${heroAnimStyle}">
-            <div class="fd-hero-paper-grain"></div>
+          <div class="fd-paper-layer fd-layer-hero" style="--hero-pitch: ${pitch}deg; transform: rotateX(${pitch}deg) rotateY(-10deg) rotateZ(3.2deg); width: ${scale}%; max-width: ${maxW}; background: ${d.paperTone || '#fbf8ef'}; filter: contrast(${d.paperContrast || 105}%) brightness(${d.paperBrightness || 100}%); ${heroAnimStyle}">
+            <div class="fd-hero-paper-grain" style="pointer-events:none;position:absolute;inset:0;opacity:${Math.min(.28,Math.max(0,Number(d.paperTextureStrength ?? 50)/250))};background:url('/assets/broadsheet-wall/scans/recycled.jpg') center / 100% 100%;mix-blend-mode:multiply;"></div>
             <div class="rd-head" style="color: ${d.titleColor || '#3a2418'};">${safeTitle}</div>
             <div class="rd-divider"></div>
             <div class="rd-line" style="color: ${d.recipientColor || '#3a2418'};">${safeRecipient}</div>
@@ -1441,9 +1447,9 @@
             <div style="display: flex; flex-direction: column; gap: 3px;">
               <div style="display: flex; justify-content: space-between;">
                 <span style="font-size: 8.5px; color: #cbd5e1;">Coverage Scale</span>
-                <span id="fd-val-scale" style="font-size: 8.5px; color: #ef4444; font-family: monospace;">${d.coverageScale || 62}%</span>
+                <span id="fd-val-scale" style="font-size: 8.5px; color: #ef4444; font-family: monospace;">${d.coverageScale ?? 74}%</span>
               </div>
-              <input type="range" id="fd-rng-scale" min="45" max="75" step="1" value="${d.coverageScale || 62}" style="accent-color: #ef4444;" />
+              <input type="range" id="fd-rng-scale" min="45" max="90" step="1" value="${d.coverageScale ?? 74}" style="accent-color: #ef4444;" />
             </div>
           </div>
         </div>
@@ -1453,6 +1459,8 @@
     // Tab 4: Optics & Grading
     const tabOpticsHtml = `
       <div style="display: flex; flex-direction: column; gap: 12px;">
+        <label style="font-size:12px;color:#dedce5;">Paper texture strength <input id="fd-paper-texture" type="range" min="0" max="100" value="${d.paperTextureStrength ?? 50}" style="width:100%;"></label>
+        <div style="font-size:11px;color:#aaa;">Generated scan-style paper texture.</div>
         <!-- Depth of Field Blur -->
         <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -1673,6 +1681,7 @@
         };
       }
     } else if (currentInspectorTab === 'optics') {
+      const tex=container.querySelector('#fd-paper-texture');if(tex)tex.oninput=e=>updateField('paperTextureStrength',Number(e.target.value));
       const rngBlur = container.querySelector('#fd-rng-blur');
       const valBlur = container.querySelector('#fd-val-blur');
       if (rngBlur) {
