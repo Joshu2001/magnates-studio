@@ -8,7 +8,7 @@
   const poster = base + 'preview.webp';
   const defaults = {
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22,
-    screenPreset: 'city', screenUrl: '', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
+    screenPreset: 'custom', screenUrl: base + 'regaarder-santa.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
     buildingsRight: base + 'buildings-right.webp', pedestrian: base + 'pedestrian.webp',
@@ -273,7 +273,7 @@
     // Fill the screen first, then letterbox the footage rather than cropping its subjects.
     ctx.fillStyle = '#111724';
     ctx.fillRect(sx, sy, sw, sh);
-    const scale = footballScenes[data.screenPreset] ? Math.min(sw / W, sh / H) : Math.max(sw / W, sh / H);
+    const scale = (footballScenes[data.screenPreset] || data.screenUrl === defaults.screenUrl) ? Math.min(sw / W, sh / H) : Math.max(sw / W, sh / H);
     ctx.translate(sx + (sw - W * scale) / 2, sy + (sh - H * scale) / 2);
     ctx.scale(scale, scale);
     ctx.fillStyle = '#111724';
@@ -346,6 +346,15 @@
 
   function draw(ctx, w, h, value, time, duration = 6) {
     const data = config(value);
+    if (data.footballStandalone && footballScenes[data.screenPreset]) {
+      const scale = Math.max(w / W, h / H);
+      ctx.save();
+      ctx.translate((w - W * scale) / 2, (h - H * scale) / 2);
+      ctx.scale(scale, scale);
+      football(ctx, data, time, duration);
+      ctx.restore();
+      return;
+    }
     const t = clamp(time / Math.max(.1, duration));
     const motionEnd = mix(.95, .40, clamp((data.cameraSpeed - 45) / 175));
     const progress = ease(t / motionEnd);
@@ -430,7 +439,8 @@
 
   function inspector(container, value, panes) {
     const data = config(value);
-    const update = patch => window.tplSetContextualData(id, patch);
+    const activeId = data.footballStandalone ? 'football-action' : id;
+    const update = patch => window.tplSetContextualData(activeId, patch);
     const section = (pane, title, body) =>
       `<details open class="rg-inspector-section wf-section" data-rm-inspector="device" data-device-pane="${pane}">
         <summary>${title}</summary><div class="wf-fields">${body}</div></details>`;
@@ -479,11 +489,18 @@
     const upload=container.querySelector('[data-screen-upload]');
     const label=picker.querySelector('[data-screen-label]');
     const status=container.querySelector('[data-screen-status]');
+    if (data.footballStandalone) {
+      container.querySelector('[data-device-field="device"]').closest('label').hidden = true;
+      container.querySelectorAll('[data-screen-choice]').forEach(el => { if (!footballScenes[el.dataset.screenChoice]) el.hidden = true; });
+      container.querySelector('[data-football-controls]').nextElementSibling.hidden = true;
+      container.querySelector('[data-device-field="footballPullDelay"]').closest('label').hidden = true;
+      container.querySelectorAll('[data-device-pane]').forEach(el => { if (el.dataset.devicePane !== 'content') el.hidden = true; });
+    }
     let screenRevision=0;
     const footballControls = container.querySelector('[data-football-controls]');
     const footballLayer = container.querySelector('[data-football-layer]');
     const footballUpload = container.querySelector('[data-football-upload]');
-    const currentData = () => config(window.tplGetContextualData(id));
+    const currentData = () => config(window.tplGetContextualData(activeId));
     const refreshFootball = () => {
       const live = currentData(), scene = live.screenPreset;
       footballControls.hidden = !footballScenes[scene];
@@ -534,7 +551,7 @@
       screenRevision++;
       if(choice==='city'){update({screenPreset:'city',screenUrl:'',screenType:'image'});label.textContent='Rainy city';}
       else if (footballScenes[choice]) { update({screenPreset:choice,screenUrl:'',screenType:'image'}); }
-      else if(!config(window.tplGetContextualData(id)).screenUrl)upload.click();
+      else if(!config(window.tplGetContextualData(activeId)).screenUrl)upload.click();
       refreshFootball();
     });
     upload.onchange=async()=>{
@@ -546,7 +563,7 @@
         if(video)url=await saveVideo(file);
         else{const bitmap=await createImageBitmap(file);const plate=document.createElement('canvas');const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));plate.width=Math.max(1,Math.round(bitmap.width*scale));plate.height=Math.max(1,Math.round(bitmap.height*scale));plate.getContext('2d').drawImage(bitmap,0,0,plate.width,plate.height);bitmap.close();url=plate.toDataURL('image/webp',.9);}
         if(revision!==screenRevision)return;
-        update({screenPreset:'custom',screenUrl:url,screenType:video?'video':'image',hiddenLayers:config(window.tplGetContextualData(id)).hiddenLayers.filter(k=>k!=='screenUrl')});
+        update({screenPreset:'custom',screenUrl:url,screenType:video?'video':'image',hiddenLayers:config(window.tplGetContextualData(activeId)).hiddenLayers.filter(k=>k!=='screenUrl')});
         label.textContent='Custom media';status.textContent='';refreshFootball();
       }catch{if(revision===screenRevision)status.textContent='This file could not be opened.';}
     };
@@ -571,7 +588,7 @@
       const input = row.querySelector('input');
       const status = row.querySelector('small');
       const toggle = row.querySelector('[data-toggle]');
-      const current = () => config(window.tplGetContextualData(id));
+      const current = () => config(window.tplGetContextualData(activeId));
       const reflect = () => {
         const live = current();
         toggle.textContent = visible(live, key) ? 'Hide' : 'Show';
