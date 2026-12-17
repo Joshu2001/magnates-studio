@@ -1731,6 +1731,8 @@
       flySpeed: 1.0,
       staggerDelay: 0.28,
       paperGrain: 35,
+      paperCurvature: 32, paperCurl: 28, paperFlutter: 15, paperRoughness: 85,
+      paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 78,
       showTelemetry: false,
       hudLeft: 'INVESTIGATIVE PRESS ARCHIVE // RECONSTRUCTION 3D',
       hudRight: 'OPTICAL LENS: 35MM ANAMORPHIC',
@@ -11232,6 +11234,7 @@
     } else if (tplId === 'headline-fly') {
       const root = fxc.querySelector('.tpl-headline-fly');
       if (root) {
+        window.FlyingPaper3D?.update(root, data);
         if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
           window.tplSyncUniversalBgStageLayer(root, data);
         }
@@ -20351,6 +20354,25 @@
             </div>
           </div>
 
+          <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
+            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Paper geometry</summary>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Curvature<span id="fly-mesh-val-paperCurvature" style="color:#a9a5b4;">${data.paperCurvature ?? 32}%</span></span><input type="range" id="fly-mesh-paperCurvature" min="0" max="100" step="1" value="${data.paperCurvature ?? 32}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Corner curl<span id="fly-mesh-val-paperCurl" style="color:#a9a5b4;">${data.paperCurl ?? 28}%</span></span><input type="range" id="fly-mesh-paperCurl" min="0" max="100" step="1" value="${data.paperCurl ?? 28}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Flutter<span id="fly-mesh-val-paperFlutter" style="color:#a9a5b4;">${data.paperFlutter ?? 15}%</span></span><input type="range" id="fly-mesh-paperFlutter" min="0" max="100" step="1" value="${data.paperFlutter ?? 15}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Roughness<span id="fly-mesh-val-paperRoughness" style="color:#a9a5b4;">${data.paperRoughness ?? 85}%</span></span><input type="range" id="fly-mesh-paperRoughness" min="35" max="100" step="1" value="${data.paperRoughness ?? 85}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Edge irregularity<span id="fly-mesh-val-paperEdge" style="color:#a9a5b4;">${data.paperEdge ?? 18}%</span></span><input type="range" id="fly-mesh-paperEdge" min="0" max="100" step="1" value="${data.paperEdge ?? 18}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Translucency<span id="fly-mesh-val-paperTranslucency" style="color:#a9a5b4;">${data.paperTranslucency ?? 24}%</span></span><input type="range" id="fly-mesh-paperTranslucency" min="0" max="100" step="1" value="${data.paperTranslucency ?? 24}" style="width:100%;accent-color:#9472bd;" /></label>
+
+          </details>
+          <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
+            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Spatial positioning & light</summary>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth<span id="fly-mesh-val-z" style="color:#a9a5b4;">${data[`z${activeCard}`] ?? 0}</span></span><input type="range" id="fly-mesh-z" min="-160" max="160" step="1" value="${data[`z${activeCard}`] ?? 0}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Pitch<span id="fly-mesh-val-pitch" style="color:#a9a5b4;">${data[`pitch${activeCard}`] ?? 0}°</span></span><input type="range" id="fly-mesh-pitch" min="-60" max="60" step="1" value="${data[`pitch${activeCard}`] ?? 0}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Yaw<span id="fly-mesh-val-yaw" style="color:#a9a5b4;">${data[`yaw${activeCard}`] ?? 0}°</span></span><input type="range" id="fly-mesh-yaw" min="-60" max="60" step="1" value="${data[`yaw${activeCard}`] ?? 0}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth spread<span id="fly-mesh-val-paperDepthSpread" style="color:#a9a5b4;">${data.paperDepthSpread ?? 100}%</span></span><input type="range" id="fly-mesh-paperDepthSpread" min="25" max="200" step="5" value="${data.paperDepthSpread ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Field of view<span id="fly-mesh-val-paperFov" style="color:#a9a5b4;">${data.paperFov ?? 37}°</span></span><input type="range" id="fly-mesh-paperFov" min="25" max="65" step="1" value="${data.paperFov ?? 37}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Key light<span id="fly-mesh-val-paperKeyLight" style="color:#a9a5b4;">${data.paperKeyLight ?? 78}%</span></span><input type="range" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 78}" style="width:100%;accent-color:#9472bd;" /></label>
+          </details>
           <!-- SECTION 2: 3D CAMERA RIG, MOTION BLUR & CHOREOGRAPHY -->
           <div style="display: flex; flex-direction: column; gap: 7px; background: rgba(2,6,23,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
             <span style="font-size: 8.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">3D Camera Optics &amp; Entry Choreography</span>
@@ -20503,7 +20525,8 @@
           [`x${activeCard}`]: 0,
           [`y${activeCard}`]: 0,
           [`rot${activeCard}`]: defRots[activeCard] || 0,
-          [`scale${activeCard}`]: defScales[activeCard] || 1.0
+          [`scale${activeCard}`]: defScales[activeCard] || 1.0,
+          [`z${activeCard}`]: 0, [`pitch${activeCard}`]: 0, [`yaw${activeCard}`]: 0
         });
         window.tplRenderContextualInspector('headline-fly');
       });
@@ -20599,6 +20622,18 @@
       bindGlobalSlider('#fly-inp-grain', '#fly-val-grain', 'paperGrain', v => `${v}%`);
       bindGlobalSlider('#fly-inp-shadow', '#fly-val-shadow', 'shadowRadius', v => `${v}px`);
       bindGlobalSlider('#fly-inp-dofblur', '#fly-val-dofblur', 'dofBlur', v => `${v}px`);
+      bindGlobalSlider('#fly-mesh-paperCurvature', '#fly-mesh-val-paperCurvature', 'paperCurvature', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperCurl', '#fly-mesh-val-paperCurl', 'paperCurl', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperFlutter', '#fly-mesh-val-paperFlutter', 'paperFlutter', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperRoughness', '#fly-mesh-val-paperRoughness', 'paperRoughness', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperEdge', '#fly-mesh-val-paperEdge', 'paperEdge', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperTranslucency', '#fly-mesh-val-paperTranslucency', 'paperTranslucency', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperDepthSpread', '#fly-mesh-val-paperDepthSpread', 'paperDepthSpread', v => v + '%');
+      bindGlobalSlider('#fly-mesh-paperFov', '#fly-mesh-val-paperFov', 'paperFov', v => v + '°');
+      bindGlobalSlider('#fly-mesh-paperKeyLight', '#fly-mesh-val-paperKeyLight', 'paperKeyLight', v => v + '%');
+      bindCardSlider('#fly-mesh-z', '#fly-mesh-val-z', 'z', v => v + '');
+      bindCardSlider('#fly-mesh-pitch', '#fly-mesh-val-pitch', 'pitch', v => v + '°');
+      bindCardSlider('#fly-mesh-yaw', '#fly-mesh-val-yaw', 'yaw', v => v + '°');
 
       container.querySelector('#fly-inp-mblur')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { motionBlur: e.target.checked }));
       container.querySelector('#fly-inp-dofbokeh')?.addEventListener('change', e => window.tplSetContextualData('headline-fly', { dofBokeh: e.target.checked }));

@@ -3419,6 +3419,10 @@ function collectVideoNodes(stage, tplId) {
     const cw = cv.width, ch = cv.height;
     c.save();
     try {
+      if (sc.tplId === 'headline-fly' && window.FlyingPaper3D?.drawClip(c, clip, t, cw, ch)) {
+        c.restore();
+        return;
+      }
           if (clip.fxScene && clip.fxScene.tplId === 'instagram' && typeof window.renderInstagramCanvas === 'function') {
       window.renderInstagramCanvas(c, clip, t, cw, ch);
       c.restore();
@@ -3518,6 +3522,7 @@ function collectVideoNodes(stage, tplId) {
   window.tplGetSnapshot = function (tplId) {
     if (!tplId) return null;
     const poster = window.AUTHENTIC_TEMPLATE_SNAPSHOTS?.[tplId];
+    if (tplId === 'headline-fly' && store[tplId]?.paperMeshSnapshot === 1 && usableSnapshot(store[tplId])) return store[tplId].snapshot;
     if (poster && (Object.hasOwn(window.MOTION_GALLERY_THUMBNAILS || {}, tplId)
       || ['power-meeting', 'polaroid-scatter', 'ceo-portrait'].includes(tplId))) return poster;
     const e = store[tplId];
@@ -3538,6 +3543,17 @@ function collectVideoNodes(stage, tplId) {
     if (!tplId) return null;
     try {
       const e = entry(tplId);
+      if (tplId === 'headline-fly' && window.FlyingPaper3D) {
+        const data = window.tplGetContextualData?.(tplId) || {};
+        const dur = (typeof topCustomizerState !== 'undefined' && topCustomizerState.duration) || 3;
+        const t = (typeof topCustomizerState !== 'undefined' ? topCustomizerState.currentTime : undefined) ?? dur*.8;
+        const frame = window.FlyingPaper3D.renderFrame(data, t, 400, 225, dur, e.fx);
+        const snap = frame && encodeVisibleSnapshot(frame.getContext('2d'));
+        if (snap) {
+          e.snapshot=snap; e.snapshotVersion=SNAPSHOT_VERSION; e.paperMeshSnapshot=1; persist();
+          window.tplRefreshCardThumbnails(tplId,snap); return snap;
+        }
+      }
       const is3D = has3D(kindOf(tplId), tplId) && e.mode === '3d';
       const snapCv = document.createElement('canvas');
       snapCv.width = 400; snapCv.height = 225;
@@ -3624,6 +3640,18 @@ function collectVideoNodes(stage, tplId) {
     if (!tpl || !tpl.id) return;
     const tplId = tpl.id;
     const e = entry(tplId);
+    if (tplId === 'headline-fly' && window.FlyingPaper3D) {
+      if (!forceRefresh && e.paperMeshSnapshot === 1 && usableSnapshot(e)) { if(cb)cb(e.snapshot); return; }
+      const d = window.tplGetContextualData?.(tplId) || {};
+      window.FlyingPaper3D.prepare(d).then(() => {
+        const frame = window.FlyingPaper3D.renderFrame(d, 2.4, 400, 225, 3);
+        const snap = frame && encodeVisibleSnapshot(frame.getContext('2d'));
+        if (!snap) { if(cb)cb(tpl.defaultImage); return; }
+        e.snapshot=snap; e.snapshotVersion=SNAPSHOT_VERSION; e.paperMeshSnapshot=1; persist();
+        window.tplRefreshCardThumbnails(tplId,snap); if(cb)cb(snap);
+      }).catch(() => { if(cb)cb(tpl.defaultImage); });
+      return;
+    }
     const hasCustomEdits = e && ((e.texts && Object.keys(e.texts).length > 0) || e.mode === '3d');
     if (!forceRefresh && !hasCustomEdits && typeof window.AUTHENTIC_TEMPLATE_SNAPSHOTS !== 'undefined' && window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId]) {
       const authSnap = window.AUTHENTIC_TEMPLATE_SNAPSHOTS[tplId];

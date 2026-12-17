@@ -31657,6 +31657,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
 const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['film-grain', 'security-camera', 'three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','interview-cutin','tension-text','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
+BRIDGED_HOVER_TEMPLATE_IDS.add('headline-fly');
 BRIDGED_HOVER_TEMPLATE_IDS.add('gold-frame-spin');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-punch-zoom');
 BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
@@ -34304,9 +34305,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         </div>
       `;
 
-      // Bind direct on-canvas pointer click-to-select & drag-to-position for each card
+      // WebGL uses the same live clipping data; retain the legacy DOM only as a fallback.
       const rootEl = fxContainer.querySelector('.tpl-headline-fly');
-      if (rootEl) {
+      const paperMesh = !manual && window.FlyingPaper3D?.mount(rootEl, hData, tpl.previewDuration || 3);
+      // Original card selection and dragging remain available if WebGL is unavailable.
+      if (rootEl && !paperMesh) {
         rootEl.querySelectorAll('.fly-card').forEach(cardEl => {
           const cardIdx = Number(cardEl.getAttribute('data-fly-card') || 1);
           let cDragging = false, startX = 0, startY = 0, origX = 0, origY = 0, moved = false;
@@ -36093,7 +36096,10 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
 
     if (tplId === 'headline-fly') {
       const root = fxContainer?.querySelector('.tpl-headline-fly');
-      if (root) {
+      const paperDuration = Number(tpl.previewDuration) || 3;
+      const paperTime = !manual && !hoverBridgeActive ? t % paperDuration : t;
+      const renderedMesh = window.FlyingPaper3D?.frame(root, paperTime, window.tplGetContextualData?.(tplId) || {}, paperDuration, _fx);
+      if (root && !renderedMesh) {
         for (const animation of root.getAnimations({subtree: true})) {
           animation.pause();
           animation.currentTime = Math.max(0, t) * 1000;
@@ -37085,7 +37091,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       if (fgEl) fgEl.style.transform = `translate(${shiftX}px, 0)`;
     }
 
-    if ((manual || hoverBridgeActive) && fxContainer && tplId !== 'spatial-3d-motion-suite' && tplId !== 'document-3d-fx-engine' && tplId !== 'security-camera' && tplId !== 'jani-puzzle-narrative-suite') {
+    if ((manual || hoverBridgeActive) && fxContainer && !(tplId === 'headline-fly' && window.FlyingPaper3D?.has(fxContainer.querySelector('.tpl-headline-fly'))) && tplId !== 'spatial-3d-motion-suite' && tplId !== 'document-3d-fx-engine' && tplId !== 'security-camera' && tplId !== 'jani-puzzle-narrative-suite') {
       fxContainer.style.transform = (_fx.pitch || _fx.yaw || _fx.roll || (_fx.zoom !== 1))
         ? `perspective(900px) rotateX(${_fx.pitch}deg) rotateY(${_fx.yaw}deg) rotateZ(${_fx.roll}deg) scale(${_fx.zoom})`
         : '';
@@ -37120,6 +37126,7 @@ function stopTemplateHoverVideo(cardEl, tpl) {
     if (typeof window.unmountTesterTemplatePreview === 'function') {
       window.unmountTesterTemplatePreview(fxContainer);
     }
+    if (tplId === 'headline-fly') window.FlyingPaper3D?.unmount(fxContainer.querySelector('.tpl-headline-fly'));
     fxContainer.style.display = 'none';
     fxContainer.style.visibility = '';
     fxContainer.innerHTML = '';
