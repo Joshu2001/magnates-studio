@@ -13952,108 +13952,96 @@
       const requestedLayer = window.topCustomizerState?.parallaxSelectedLayer;
       const selectedSceneLayer = layerSlots.some(layer => layer.key === requestedLayer) ? requestedLayer : (layerCount >= 2 ? 'subject' : 'background');
       window.topCustomizerState.parallaxSelectedLayer = selectedSceneLayer;
+      const UI = window.RgInspectorUI;
+      UI?.ensureStyles();
       container.innerHTML = `
-        <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="background: rgba(168,85,247,0.06); border: 1px solid rgba(168,85,247,0.25); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
+        <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="background: #111116; border: none; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
           <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
-            <span class="rg-section-title" style="font-size: 11px; font-weight: 700; color: #f1f5f9; text-transform: uppercase; letter-spacing: 0.5px;">Depth Layer Stack</span>
-            <button type="button" id="parallax-add-layer" ${layerCount >= 4 ? 'disabled' : ''} style="font-size:10px;font-weight:700;color:${layerCount >= 4 ? '#64748b' : '#c084fc'};cursor:${layerCount >= 4 ? 'not-allowed' : 'pointer'};padding:3px 8px;border-radius:5px;background:rgba(168,85,247,.18);border:1px solid rgba(168,85,247,.38);">${layerCount >= 4 ? '4 layers max' : '+ Add Layer'}</button>
+            <span class="rg-section-title" style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Depth Layer Stack</span>
+            <button type="button" id="parallax-add-layer" ${layerCount >= 4 ? 'disabled' : ''} style="height:28px;font-size:11.5px;font-weight:500;color:${layerCount >= 4 ? '#64748b' : '#E1CEFF'};cursor:${layerCount >= 4 ? 'not-allowed' : 'pointer'};padding:0 10px;border-radius:7px;background:${layerCount >= 4 ? '#1C1B23' : '#35234E'};border:1px solid ${layerCount >= 4 ? '#36333F' : '#9863E5'};">${layerCount >= 4 ? '4 layers max' : '+ Add layer'}</button>
           </div>
 
-          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:rgba(15,23,42,.72);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;">
-            <label style="font-size:10px;color:#cbd5e1;">Image layer count
-              <select id="parallax-layer-layout" style="display:block;width:100%;margin-top:4px;background:#111827;color:#f8fafc;border:1px solid #374151;border-radius:5px;padding:5px;font-size:10px;">
+          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:10px;">
+            <label style="font-size:12px;color:#AEABB8;font-weight:500;">Image layer count
+              <select id="parallax-layer-layout" style="display:block;width:100%;margin-top:6px;background:#111116;color:#EDEBF2;border:1px solid #36333F;border-radius:8px;padding:7px 8px;font-size:12px;">
                 <option value="1" ${Number(data.layerCount ?? 4) === 1 ? 'selected' : ''}>1 · Background</option>
                 <option value="2" ${Number(data.layerCount ?? 4) === 2 ? 'selected' : ''}>2 · Add foreground subject</option>
                 <option value="3" ${Number(data.layerCount ?? 4) === 3 ? 'selected' : ''}>3 · Add mountain ridge</option>
                 <option value="4" ${Number(data.layerCount ?? 4) === 4 ? 'selected' : ''}>4 · Add foreground ledge</option>
               </select>
             </label>
-            <span id="parallax-layer-count" style="font-size:10px;color:#c4b5fd;background:rgba(139,92,246,.16);padding:4px 7px;border-radius:999px;white-space:nowrap;">${layerCount} layers</span>
+            <span id="parallax-layer-count" style="font-size:11px;color:#E1CEFF;background:#35234E;border:1px solid #9863E5;padding:4px 8px;border-radius:999px;white-space:nowrap;">${layerCount} layers</span>
           </div>
 
-          <div id="parallax-layer-list" role="list" aria-label="Selectable image layers" style="display:flex;flex-direction:column;gap:5px;">
-            ${layerSlots.map(layer => `<div role="listitem" style="display:grid;grid-template-columns:1fr auto;gap:4px;align-items:center;background:${selectedSceneLayer === layer.key ? 'rgba(56,189,248,.14)' : 'rgba(0,0,0,.25)'};border:1px solid ${selectedSceneLayer === layer.key ? 'rgba(56,189,248,.7)' : 'rgba(255,255,255,.1)'};border-radius:7px;padding:5px;"><button type="button" class="parallax-select-layer" data-layer-key="${layer.key}" aria-pressed="${selectedSceneLayer === layer.key}" style="display:flex;align-items:center;gap:7px;text-align:left;border:0;background:transparent;color:#f8fafc;cursor:pointer;min-width:0;"><span style="position:relative;display:flex;align-items:center;justify-content:center;width:42px;height:30px;flex:none;border:1px solid rgba(148,163,184,.45);border-radius:4px;overflow:hidden;background-color:#111827;background-image:linear-gradient(45deg,#263244 25%,transparent 25%),linear-gradient(-45deg,#263244 25%,transparent 25%),linear-gradient(45deg,transparent 75%,#263244 75%),linear-gradient(-45deg,transparent 75%,#263244 75%);background-size:8px 8px;background-position:0 0,0 4px,4px -4px,-4px 0;"><img src="${layer.src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"><small style="position:absolute;right:2px;bottom:1px;padding:0 2px;border-radius:2px;background:rgba(3,7,18,.78);color:#e2e8f0;font-size:7px;">L${layer.number}</small></span><span style="display:flex;flex-direction:column;min-width:0;"><b style="font-size:10px;">${layer.label}</b><small style="font-size:8px;color:#94a3b8;">${layer.role} · tap to select</small></span></button><label style="font-size:9px;color:#67e8f9;border:1px solid rgba(34,211,238,.3);border-radius:4px;padding:3px 6px;cursor:pointer;">Replace<input type="file" class="parallax-slot-upload" data-layer-key="${layer.key}" accept="image/*" style="display:none;"></label></div>`).join('')}
+          <div id="parallax-layer-list" role="list" aria-label="Selectable image layers" style="display:flex;flex-direction:column;gap:6px;">
+            ${layerSlots.map(layer => `<div role="listitem" style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:${selectedSceneLayer === layer.key ? '#281C3D' : '#1C1B23'};border:1px solid ${selectedSceneLayer === layer.key ? '#9863E5' : '#36333F'};border-radius:8px;padding:6px;"><button type="button" class="parallax-select-layer" data-layer-key="${layer.key}" aria-pressed="${selectedSceneLayer === layer.key}" style="display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;color:#EDEBF2;cursor:pointer;min-width:0;"><span style="position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:30px;flex:none;border:1px solid #36333F;border-radius:6px;overflow:hidden;background:#111116;"><img src="${layer.src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"><small style="position:absolute;right:2px;bottom:1px;padding:0 3px;border-radius:3px;background:rgba(17,17,22,.85);color:#EDEBF2;font-size:8px;">L${layer.number}</small></span><span style="display:flex;flex-direction:column;min-width:0;"><b style="font-size:12px;font-weight:600;">${layer.label}</b><small style="font-size:10.5px;color:#AEABB8;">${layer.role} · tap to select</small></span></button><label style="font-size:11px;color:#EDEBF2;background:#111116;border:1px solid #36333F;border-radius:6px;padding:4px 8px;cursor:pointer;">Replace<input type="file" class="parallax-slot-upload" data-layer-key="${layer.key}" accept="image/*" style="display:none;"></label></div>`).join('')}
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:8px;">
-            <div style="font-size:10px;font-weight:700;color:#67e8f9;">Water reflection · animated refraction</div>
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;justify-content:space-between;align-items:center;">Enable water motion <input id="parallax-water-on" type="checkbox" ${data.waterEnabled !== false ? 'checked' : ''}></label>
-            <label style="font-size:9.5px;color:#94a3b8;">Wave speed <input id="parallax-water-speed" type="range" min="5" max="180" value="${Math.round((data.waterSpeed ?? .45) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
-            <label style="font-size:9.5px;color:#94a3b8;">Distortion <input id="parallax-water-strength" type="range" min="0" max="160" value="${Math.round((data.waterStrength ?? .55) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
-            <label style="font-size:9.5px;color:#94a3b8;">Reflection intensity <input id="parallax-water-reflection" type="range" min="0" max="150" value="${Math.round((data.reflectionStrength ?? .72) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
-            <label style="font-size:9.5px;color:#94a3b8;">Shoreline mask path <input id="parallax-waterline" type="range" min="-15" max="15" value="${Math.round((data.waterline ?? 0) * 100)}" style="width:100%;accent-color:#22d3ee;"></label>
+          <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:14px;">
+            <div style="font-size:13px;font-weight:600;color:#EDEBF2;">Water reflection</div>
+            <label style="font-size:12px;color:#AEABB8;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">Enable water motion <input id="parallax-water-on" class="ts-uni-switch" type="checkbox" ${data.waterEnabled !== false ? 'checked' : ''}></label>
+            <label style="font-size:12px;color:#AEABB8;">Wave speed <input id="parallax-water-speed" class="ts-uni-slider" type="range" min="5" max="180" value="${Math.round((data.waterSpeed ?? .45) * 100)}"></label>
+            <label style="font-size:12px;color:#AEABB8;">Distortion <input id="parallax-water-strength" class="ts-uni-slider" type="range" min="0" max="160" value="${Math.round((data.waterStrength ?? .55) * 100)}"></label>
+            <label style="font-size:12px;color:#AEABB8;">Reflection intensity <input id="parallax-water-reflection" class="ts-uni-slider" type="range" min="0" max="150" value="${Math.round((data.reflectionStrength ?? .72) * 100)}"></label>
+            <label style="font-size:12px;color:#AEABB8;">Shoreline mask path <input id="parallax-waterline" class="ts-uni-slider" type="range" min="-15" max="15" value="${Math.round((data.waterline ?? 0) * 100)}"></label>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:7px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07);border-radius:8px;padding:8px;">
-            <div style="font-size:10px;font-weight:700;color:#bae6fd;">Atmosphere overlays · independent from image layers</div>
-            <label style="display:flex;gap:6px;align-items:center;font-size:9.5px;color:#e2e8f0;"><input type="checkbox" class="parallax-plate-toggle" data-plate="cloud" ${data.cloudEnabled !== false ? 'checked' : ''}>Animated cloud wisps</label>
-            <label style="cursor:pointer;color:#67e8f9;border:1px solid rgba(34,211,238,.28);border-radius:4px;padding:3px 6px;width:max-content;font-size:9px;">Replace cloud overlay<input type="file" class="parallax-plate-upload" data-plate="cloud" accept="image/*" style="display:none"></label>
-            <label style="display:flex;justify-content:space-between;align-items:center;font-size:9.5px;color:#cbd5e1;">Cloud tint <input id="parallax-cloud-color" type="color" value="${data.cloudColor || '#dff7ff'}" style="width:28px;height:20px;border:0;background:transparent;"></label>
-            <label style="font-size:9.5px;color:#94a3b8;">Cloud opacity <input id="parallax-cloud-opacity" type="range" min="0" max="100" value="${Math.round((data.cloudOpacity ?? .42) * 100)}" style="width:100%;accent-color:#7dd3fc;"></label>
-            <label style="font-size:9.5px;color:#94a3b8;">Cloud drift speed <input id="parallax-cloud-speed" type="range" min="0" max="100" value="${Math.round((data.cloudSpeed ?? .22) * 100)}" style="width:100%;accent-color:#7dd3fc;"><small style="display:block;color:#64748b;">0 pauses; higher values move faster</small></label>
+          <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:14px;">
+            <div style="font-size:13px;font-weight:600;color:#EDEBF2;">Atmosphere overlays</div>
+            <label style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#AEABB8;cursor:pointer;">Animated cloud wisps <input type="checkbox" class="parallax-plate-toggle ts-uni-switch" data-plate="cloud" ${data.cloudEnabled !== false ? 'checked' : ''}></label>
+            <label style="${UI?.BTN || ''}width:100%;cursor:pointer;">Replace cloud overlay<input type="file" class="parallax-plate-upload" data-plate="cloud" accept="image/*" style="display:none"></label>
+            <label style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#AEABB8;">Cloud tint <input id="parallax-cloud-color" type="color" value="${data.cloudColor || '#dff7ff'}" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"></label>
+            <label style="font-size:12px;color:#AEABB8;">Cloud opacity <input id="parallax-cloud-opacity" class="ts-uni-slider" type="range" min="0" max="100" value="${Math.round((data.cloudOpacity ?? .42) * 100)}"></label>
+            <label style="font-size:12px;color:#AEABB8;">Cloud drift speed <input id="parallax-cloud-speed" class="ts-uni-slider" type="range" min="0" max="100" value="${Math.round((data.cloudSpeed ?? .22) * 100)}"></label>
           </div>
 
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08);border-radius:8px;padding:8px;font-size:9.5px;color:#94a3b8;">
-            <span>Selected image layer</span><b id="parallax-selected-layer-name" style="color:#7dd3fc;">${layerSlots.find(layer => layer.key === selectedSceneLayer)?.label || 'Background plate'}</b>
-            <span>Use Replace on its row above</span>
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:10px;font-size:12px;color:#AEABB8;">
+            <span>Selected layer</span><b id="parallax-selected-layer-name" style="color:#EDEBF2;font-weight:600;">${layerSlots.find(layer => layer.key === selectedSceneLayer)?.label || 'Background plate'}</b>
           </div>
 
           ${extraLayers.map((el, idx) => `
-            <div class="parallax-extra-card" data-extra-idx="${idx}" style="display:flex;flex-direction:column;gap:6px;background:rgba(15,23,42,0.72);border:1px solid rgba(139,92,246,0.3);border-radius:8px;padding:8px;">
+            <div class="parallax-extra-card" data-extra-idx="${idx}" style="display:flex;flex-direction:column;gap:8px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:10px;">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-                <span style="font-size:11px;font-weight:700;color:#F3EFFE;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${el.name || ('Custom Layer ' + (idx + 1))}</span>
-                <div style="display:flex;align-items:center;gap:4px;">
-                  <select class="parallax-extra-z" data-extra-idx="${idx}" style="background:#1B1628;color:#F3EFFE;border:1px solid #3B2A5F;border-radius:4px;padding:2px 4px;font-size:9.5px;">
+                <span style="font-size:12px;font-weight:600;color:#EDEBF2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${el.name || ('Custom Layer ' + (idx + 1))}</span>
+                <div style="display:flex;align-items:center;gap:6px;">
+                  <select class="parallax-extra-z" data-extra-idx="${idx}" style="background:#111116;color:#EDEBF2;border:1px solid #36333F;border-radius:6px;padding:4px 6px;font-size:11px;">
                     <option value="1" ${Number(el.zIndex) <= 1 ? 'selected' : ''}>Behind Mountains</option>
                     <option value="3" ${Number(el.zIndex) > 1 && Number(el.zIndex) < 6 ? 'selected' : ''}>In Front of Mountains</option>
                     <option value="7" ${Number(el.zIndex) >= 6 ? 'selected' : ''}>In Front of Subject</option>
                   </select>
-                  <button type="button" class="parallax-extra-cutout" data-extra-idx="${idx}" style="font-size:9px;font-weight:600;color:#e9d5ff;background:rgba(130,60,240,0.2);border:1px solid rgba(155,107,255,0.35);border-radius:4px;padding:2px 5px;cursor:pointer;">Cutout</button>
-                  <button type="button" class="parallax-extra-del" data-extra-idx="${idx}" style="font-size:9.5px;font-weight:700;color:#f87171;background:rgba(239,68,68,0.14);border:1px solid rgba(248,113,113,0.35);border-radius:4px;padding:2px 6px;cursor:pointer;">✕</button>
+                  <button type="button" class="parallax-extra-cutout" data-extra-idx="${idx}" style="font-size:11px;font-weight:500;color:#E1CEFF;background:#35234E;border:1px solid #9863E5;border-radius:6px;padding:3px 8px;cursor:pointer;">Cutout</button>
+                  <button type="button" class="parallax-extra-del" data-extra-idx="${idx}" style="font-size:12px;color:#AEABB8;background:transparent;border:none;padding:2px 4px;cursor:pointer;">✕</button>
                 </div>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;font-size:9.5px;color:#94a3b8;">
-                <label>Scale <input type="range" class="parallax-extra-scale" data-extra-idx="${idx}" min="20" max="220" value="${Math.round((el.scale || 1) * 100)}" style="width:100%;accent-color:#9B6BFF;" /></label>
-                <label>Pos X <input type="range" class="parallax-extra-x" data-extra-idx="${idx}" min="-60" max="60" value="${Math.round(el.x || 0)}" style="width:100%;accent-color:#38bdf8;" /></label>
-                <label>Pos Y <input type="range" class="parallax-extra-y" data-extra-idx="${idx}" min="-60" max="60" value="${Math.round(el.y || 0)}" style="width:100%;accent-color:#38bdf8;" /></label>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;font-size:11px;color:#AEABB8;">
+                <label>Scale <input type="range" class="parallax-extra-scale ts-uni-slider" data-extra-idx="${idx}" min="20" max="220" value="${Math.round((el.scale || 1) * 100)}" /></label>
+                <label>Pos X <input type="range" class="parallax-extra-x ts-uni-slider" data-extra-idx="${idx}" min="-60" max="60" value="${Math.round(el.x || 0)}" /></label>
+                <label>Pos Y <input type="range" class="parallax-extra-y ts-uni-slider" data-extra-idx="${idx}" min="-60" max="60" value="${Math.round(el.y || 0)}" /></label>
               </div>
             </div>
           `).join('')}
 
-          <!-- Atmosphere / Sun -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
+          <div style="display: flex; flex-direction: column; gap: 10px; border-top: 1px solid rgba(255,255,255,0.06); padding-top: 14px;">
             <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Sun Glow &amp; Horizon</span>
               <div style="display: flex; align-items: center; gap: 6px;">
-                <span style="font-size: 9px; font-weight: 700; background: rgba(245,158,11,0.2); color: #fbbf24; padding: 2px 5px; border-radius: 4px;">Atmosphere</span>
-                <span style="font-size: 11px; font-weight: 600; color: #fff;">Sun Glow &amp; Size</span>
+                <input type="color" id="parallax-input-sun-col" value="${data.sunColor || '#ff7a59'}" style="width: 24px; height: 22px; border: 1px solid #36333F; border-radius: 4px; background: #1C1B23; cursor: pointer;" title="Sun Core Color" />
+                <input type="color" id="parallax-input-sky-top" value="${data.skyTop || '#1a1033'}" style="width: 24px; height: 22px; border: 1px solid #36333F; border-radius: 4px; background: #1C1B23; cursor: pointer;" title="Sky Top Color" />
+                <input type="color" id="parallax-input-sky-bot" value="${data.skyBottom || '#ff7a59'}" style="width: 24px; height: 22px; border: 1px solid #36333F; border-radius: 4px; background: #1C1B23; cursor: pointer;" title="Sky Horizon Glow" />
               </div>
-              <input type="color" id="parallax-input-sun-col" value="${data.sunColor || '#ff7a59'}" style="width: 24px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sun Core Color" />
             </div>
-            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 10px; color: #94a3b8;">
-              <span>Orb Diameter</span>
-              <span id="parallax-lbl-sun-size">${data.sunSize || 64}px</span>
+            <div style="display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: #AEABB8;">
+              <span>Orb diameter</span>
+              <span id="parallax-lbl-sun-size" style="color:#EDEBF2;">${data.sunSize || 64}px</span>
             </div>
-            <input type="range" id="parallax-input-sun-size" min="30" max="140" value="${data.sunSize || 64}" style="accent-color: #fbbf24; height: 3px; cursor: pointer;" />
-            <div style="font-size:10px;color:#94a3b8;">Glow intensity</div>
-            <input type="range" id="parallax-input-sun-intensity" min="0" max="150" value="${Math.round((data.sunIntensity ?? .72) * 100)}" style="accent-color:#fbbf24;height:3px;cursor:pointer;" />
+            <input type="range" class="ts-uni-slider" id="parallax-input-sun-size" min="30" max="140" value="${data.sunSize || 64}" />
+            <div style="font-size:12px;color:#AEABB8;">Glow intensity</div>
+            <input type="range" class="ts-uni-slider" id="parallax-input-sun-intensity" min="0" max="150" value="${Math.round((data.sunIntensity ?? .72) * 100)}" />
           </div>
 
-          <!-- Background Sky -->
-          <div style="display: flex; align-items: center; justify-content: space-between; background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.07); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <span style="font-size: 9px; font-weight: 700; background: rgba(100,116,139,0.2); color: #cbd5e1; padding: 2px 5px; border-radius: 4px;">Background</span>
-              <span style="font-size: 11px; font-weight: 600; color: #fff;">Sky Horizon</span>
-            </div>
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <input type="color" id="parallax-input-sky-top" value="${data.skyTop || '#1a1033'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sky Top Color" />
-              <span style="color: #64748b; font-size: 10px;">\u2192</span>
-              <input type="color" id="parallax-input-sky-bot" value="${data.skyBottom || '#ff7a59'}" style="width: 20px; height: 20px; border: none; background: transparent; cursor: pointer;" title="Sky Horizon Glow" />
-            </div>
-          </div>
-
-          <details style="background:rgba(15,23,42,0.55);border:1px solid rgba(56,189,248,0.25);border-radius:8px;padding:8px;">
-            <summary style="cursor:pointer;font-size:10.5px;font-weight:700;color:#38bdf8;">Stage Backdrop &amp; FX (Birds, Fire, Grid · Ctrl+V)</summary>
-            <div class="ubg-backdrop-host" style="margin-top:8px;">
+          <details style="border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;">
+            <summary style="cursor:pointer;list-style:none;font-size:13px;font-weight:600;color:#EDEBF2;">Backdrop &amp; Overlays</summary>
+            <div class="ubg-backdrop-host" style="margin-top:12px;">
               ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
             </div>
           </details>
@@ -17959,78 +17947,42 @@
     // =========================================================================
     if (tplId === 'black-cut') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const UI = window.RgInspectorUI;
+      UI?.hideLegacyWrappers();
       const sA = Number(data.sceneADur ?? 1.7);
       const wD = Number(data.waitDur ?? 1.3);
       const bD = Number(data.blackDur ?? 4.5);
       const rD = Number(data.revealDur ?? 1.5);
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.3); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">Dramatic Black Cut &amp; Reveal</span>
-            <span id="bc-tot-dur" style="font-size: 10px; font-weight: 700; color: #94a3b8;">Total: ${(sA + wD + bD + rD).toFixed(1)}s</span>
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">1. Scene A: <b id="bc-sa-lbl">${sA.toFixed(1)}s</b></span>
-              <input type="range" id="bc-dur-a" min="0.5" max="4.0" step="0.1" value="${sA}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">2. Wait For It: <b id="bc-wd-lbl">${wD.toFixed(1)}s</b></span>
-              <input type="range" id="bc-dur-wait" min="0.0" max="3.0" step="0.1" value="${wD}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">3. Pure Black: <b id="bc-bd-lbl">${bD.toFixed(1)}s</b></span>
-              <input type="range" id="bc-dur-black" min="0.5" max="7.0" step="0.1" value="${bD}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">4. Reveal: <b id="bc-rd-lbl">${rD.toFixed(1)}s</b></span>
-              <input type="range" id="bc-dur-rev" min="0.5" max="4.0" step="0.1" value="${rD}" style="width:100%;accent-color:#fbbf24;" />
-            </div>
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
-              Replace Scene A Bg
-              <input type="file" id="bc-up-bga" accept="image/*" style="display:none;" />
-            </label>
-            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
-              Replace Scene A Cutout
-              <input type="file" id="bc-up-cuta" accept="image/*" style="display:none;" />
-            </label>
-            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
-              Replace Reveal Bg
-              <input type="file" id="bc-up-bgb" accept="image/*" style="display:none;" />
-            </label>
-            <label style="font-size: 9.5px; font-weight: 700; color: #e2e8f0; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); padding: 6px 8px; border-radius: 6px; cursor: pointer; text-align: center;">
-              Replace Reveal Cutout
-              <input type="file" id="bc-up-cutb" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Reveal Title</span>
-            <input type="text" id="bc-inp-title" value="${data.revealTitle !== undefined ? data.revealTitle : 'THE REVEAL'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Wait For It Text</span>
-            <input type="text" id="bc-inp-beat" placeholder="Leave blank for pure black silence" value="${data.beatText !== undefined ? data.beatText : 'WAIT FOR IT...'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fbbf24; font-size: 10.5px; font-weight: 700;" />
-          </div>
-          <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
-              <select id="bc-inp-font" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
-                ${fontOptionsHtml(data.fontFamily || "'Bebas Neue', Impact, sans-serif")}
-              </select>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Title</span>
-              <input type="color" id="bc-inp-tcol" value="${data.titleColor || '#ffffff'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 2px; align-items: center;">
-              <span style="font-size: 8.5px; color: #94a3b8;">Accent</span>
-              <input type="color" id="bc-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:24px;height:24px;border:none;background:transparent;cursor:pointer;" />
-            </div>
-          </div>
-        </div>
-      `;
+      const timingHtml =
+        `<div style="display:flex;align-items:center;justify-content:space-between;"><span style="font-size:12px;color:#AEABB8;">Total sequence</span><span id="bc-tot-dur" style="font-size:12px;font-weight:600;color:#EDEBF2;">${(sA + wD + bD + rD).toFixed(1)}s</span></div>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="font-size:11.5px;color:#AEABB8;">Scene A: <b id="bc-sa-lbl" style="color:#EDEBF2;">${sA.toFixed(1)}s</b></span><input type="range" class="ts-uni-slider" id="bc-dur-a" min="0.5" max="4.0" step="0.1" value="${sA}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="font-size:11.5px;color:#AEABB8;">Wait beat: <b id="bc-wd-lbl" style="color:#EDEBF2;">${wD.toFixed(1)}s</b></span><input type="range" class="ts-uni-slider" id="bc-dur-wait" min="0.0" max="3.0" step="0.1" value="${wD}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="font-size:11.5px;color:#AEABB8;">Black hold: <b id="bc-bd-lbl" style="color:#EDEBF2;">${bD.toFixed(1)}s</b></span><input type="range" class="ts-uni-slider" id="bc-dur-black" min="0.5" max="7.0" step="0.1" value="${bD}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="font-size:11.5px;color:#AEABB8;">Reveal: <b id="bc-rd-lbl" style="color:#EDEBF2;">${rD.toFixed(1)}s</b></span><input type="range" class="ts-uni-slider" id="bc-dur-rev" min="0.5" max="4.0" step="0.1" value="${rD}" /></div>` +
+        `</div>`;
+      const mediaHtml =
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;">Scene A bg<input type="file" id="bc-up-bga" accept="image/*" style="display:none;" /></label>` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;">Scene A cutout<input type="file" id="bc-up-cuta" accept="image/*" style="display:none;" /></label>` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;">Reveal bg<input type="file" id="bc-up-bgb" accept="image/*" style="display:none;" /></label>` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;">Reveal cutout<input type="file" id="bc-up-cutb" accept="image/*" style="display:none;" /></label>` +
+        `</div>`;
+      const copyHtml =
+        (UI?.field('bc-inp-title', 'Reveal title', data.revealTitle !== undefined ? data.revealTitle : 'THE REVEAL') || '') +
+        (UI?.field('bc-inp-beat', 'Intertitle beat text', data.beatText !== undefined ? data.beatText : 'WAIT FOR IT...', 'Leave blank for silence') || '') +
+        `<div style="display:grid;grid-template-columns:1.4fr auto auto;gap:8px;align-items:end;">` +
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Font</span><select id="bc-inp-font" style="${UI?.IN || ''}height:38px;">${fontOptionsHtml(data.fontFamily || "'Bebas Neue', Impact, sans-serif")}</select></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;align-items:center;"><span style="font-size:11px;color:#AEABB8;">Title</span><input type="color" id="bc-inp-tcol" value="${data.titleColor || '#ffffff'}" style="width:28px;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;align-items:center;"><span style="font-size:11px;color:#AEABB8;">Accent</span><input type="color" id="bc-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width:28px;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
+        `</div>`;
+      container.innerHTML = UI
+        ? UI.wrapRoot(
+            UI.sec('Cut & Reveal Timing', UI.ICONS.timer, timingHtml, true) +
+            UI.sec('Scene Layers', UI.ICONS.layers, mediaHtml, true) +
+            UI.sec('Typography & Titles', UI.ICONS.type, copyHtml, true)
+          )
+        : '';
       const updateDurs = () => {
         const na = Number(container.querySelector('#bc-dur-a')?.value ?? 1.7);
         const nw = Number(container.querySelector('#bc-dur-wait')?.value ?? 1.3);
@@ -18303,47 +18255,29 @@
     // =========================================================================
     if (tplId === 'quote-reveal') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const UI = window.RgInspectorUI;
+      UI?.hideLegacyWrappers();
       const curPreset = data.stylePreset || 'purple-glow';
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector rg-inspector-section" data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(168,85,247,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span class="rg-section-title" style="font-size: 11px; font-weight: 800; color: #c084fc; text-transform: uppercase;">Quote Reveal Studio</span>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Quote Style &amp; Look</span>
-            <select id="qr-inp-style" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600;">
-              <option value="purple-glow" ${curPreset === 'purple-glow' ? 'selected' : ''}>Purple Spotlight (Dramatic)</option>
-              <option value="minimal-noir" ${curPreset === 'minimal-noir' ? 'selected' : ''}>Minimal Anonymous (Clean Italic)</option>
-              <option value="gold-editorial" ${curPreset === 'gold-editorial' ? 'selected' : ''}>Midnight Gold Editorial</option>
-              <option value="warm-parchment" ${curPreset === 'warm-parchment' ? 'selected' : ''}>Warm Parchment Paper</option>
-              <option value="cyber-emerald" ${curPreset === 'cyber-emerald' ? 'selected' : ''}>Emerald Vault</option>
-            </select>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Quote Statement</span>
-            <textarea id="qr-inp-quote" rows="2" style="width:100%;box-sizing:border-box;background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 6px 8px; color: #fff; font-size: 11px; font-weight: 600;">${data.quote !== undefined ? data.quote : 'The truth will be revealed.'}</textarea>
-          </div>
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Author / Attribution (Optional)</span>
-            <input type="text" id="qr-inp-author" placeholder="Leave blank for anonymous" value="${data.author !== undefined ? data.author : 'MARCUS AURELIUS'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #c084fc; font-size: 10.5px; font-weight: 700;" />
-          </div>
-          <div style="display: grid; grid-template-columns: 1.4fr auto auto; gap: 6px; align-items: end;">
-            <div>
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font</span>
-              <select id="qr-inp-font" style="width:100%;background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.14); border-radius: 6px; padding: 5px 6px; color: #fff; font-size: 10.5px;">
-                ${fontOptionsHtml(data.fontFamily || "'Playfair Display', Georgia, serif")}
-              </select>
-            </div>
-            <input type="color" id="qr-inp-tcol" title="Text color" value="${data.textColor || '#f8fafc'}" style="width:26px;height:26px;border:none;background:transparent;cursor:pointer;" />
-            <input type="color" id="qr-inp-acol" title="Accent glow color" value="${data.accentColor || '#a855f7'}" style="width:26px;height:26px;border:none;background:transparent;cursor:pointer;" />
-          </div>
-          <div>
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Font Size: <b id="qr-sz-lbl" style="color:#c084fc;">${data.fontSize || 46}px</b></span>
-            <input type="range" id="qr-inp-size" min="26" max="76" step="2" value="${data.fontSize || 46}" style="width:100%;accent-color:#a855f7;" />
-          </div>
-          ${window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : ''}
-        </div>
-      `;
+      const quoteHtml =
+        (UI?.sel('qr-inp-style', 'Quote style & look', [
+          ['purple-glow', 'Purple Spotlight (Dramatic)'],
+          ['minimal-noir', 'Minimal Anonymous (Clean Italic)'],
+          ['gold-editorial', 'Midnight Gold Editorial'],
+          ['warm-parchment', 'Warm Parchment Paper'],
+          ['cyber-emerald', 'Emerald Vault']
+        ], curPreset) || '') +
+        (UI?.textarea('qr-inp-quote', 'Quote statement', data.quote !== undefined ? data.quote : 'The truth will be revealed.', 2) || '') +
+        (UI?.field('qr-inp-author', 'Author / attribution', data.author !== undefined ? data.author : 'MARCUS AURELIUS', 'Leave blank for anonymous') || '') +
+        `<div style="display:grid;grid-template-columns:1.4fr auto auto;gap:8px;align-items:end;">` +
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Font</span><select id="qr-inp-font" style="${UI?.IN || ''}height:38px;">${fontOptionsHtml(data.fontFamily || "'Playfair Display', Georgia, serif")}</select></div>` +
+        `<input type="color" id="qr-inp-tcol" title="Text color" value="${data.textColor || '#f8fafc'}" style="width:28px;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" />` +
+        `<input type="color" id="qr-inp-acol" title="Accent glow color" value="${data.accentColor || '#a855f7'}" style="width:28px;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" />` +
+        `</div>` +
+        (UI?.range('qr-inp-size', 'Font size', 26, 76, 2, data.fontSize || 46, 'px') || '');
+      const bgHtml = window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : '';
+      container.innerHTML = UI
+        ? UI.wrapRoot(UI.sec('Quote & Typography', UI.ICONS.type, quoteHtml, true) + bgHtml)
+        : '';
       const setQr = (patch) => window.tplSetContextualData('quote-reveal', patch);
       container.querySelector('#qr-inp-style')?.addEventListener('change', e => setQr({ stylePreset: e.target.value, textColor: '', accentColor: '' }));
       container.querySelector('#qr-inp-quote')?.addEventListener('input', e => setQr({ quote: e.target.value }));
@@ -18351,11 +18285,7 @@
       container.querySelector('#qr-inp-font')?.addEventListener('change', e => setQr({ fontFamily: e.target.value }));
       container.querySelector('#qr-inp-tcol')?.addEventListener('input', e => setQr({ textColor: e.target.value }));
       container.querySelector('#qr-inp-acol')?.addEventListener('input', e => setQr({ accentColor: e.target.value }));
-      container.querySelector('#qr-inp-size')?.addEventListener('input', e => {
-        const lbl = container.querySelector('#qr-sz-lbl');
-        if (lbl) lbl.textContent = e.target.value + 'px';
-        setQr({ fontSize: Number(e.target.value) });
-      });
+      UI?.bindRange(container, '#qr-inp-size', 'px', (v) => setQr({ fontSize: v }));
       if (window.tplWireUniversalBgControls) window.tplWireUniversalBgControls('quote-reveal', container);
       return;
     }
@@ -18365,86 +18295,70 @@
     // =========================================================================
     if (tplId === 'power-meeting') {
       if (wrapSec) wrapSec.style.display = 'none';
-      const select = (key, label, choices, fallback) => `<label>${label}
-        <select data-meeting-field="${key}">
+      const UI = window.RgInspectorUI;
+      UI?.hideLegacyWrappers();
+      const select = (key, label, choices, fallback) => `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">${label}</span>
+        <select data-meeting-field="${key}" style="${UI?.IN || ''}height:38px;cursor:pointer;">
           ${choices.map(([value, text]) => `<option value="${value}" ${(data[key] ?? fallback) === value ? 'selected' : ''}>${text}</option>`).join('')}
-        </select></label>`;
-      const numeric = (key, label, min, max, step, fallback) => `<label>${label}
-        <input type="number" data-meeting-field="${key}" min="${min}" max="${max}" step="${step}"
-          value="${Number.isFinite(Number(data[key])) ? Number(data[key]) : fallback}"></label>`;
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector rg-inspector-section" data-power-meeting data-rm-always-open="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(251,191,36,0.28); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div class="rg-section-header" style="display:none;"><span class="rg-section-title">Power Meeting Cinematic Engine</span></div>
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #fbbf24; text-transform: uppercase;">💼 Power Meeting Cinematic Engine</span>
-            <label style="font-size: 9px; font-weight: 800; color: #0f172a; background: #fbbf24; padding: 3px 8px; border-radius: 4px; cursor: pointer;">
-              + Swap Scene Plate
-              <input type="file" id="pm-up-scene" accept="image/*" style="display:none;" />
-            </label>
-          </div>
-
-          ${select('meetingRoom', 'Room', [['original', 'Original boardroom'], ['amber', 'Amber boardroom (layered)'], ['spotlight', 'Overhead spotlight'], ['overhead', 'High angle'], ['window', 'Warm window']])}
-          ${select('meetingMove', 'Camera move', [['push', 'Wide to tight'], ['still', 'Locked still'], ['sweep', 'Table sweep'], ['through', 'Through the chairperson'], ['cast', 'Through each person']])}
-          ${numeric('meetingDuration', 'Duration (seconds)', .5, 90, .1, 2)}
-          ${numeric('meetingSpeed', 'Speed', .1, 5, .1, 1)}
-          ${numeric('meetingScale', 'Zoom scale', 1.15, 5, .05, 1.8)}
-          ${numeric('meetingPass', 'Time on each pass', .2, 4, .1, 1)}
-          ${select('meetingEase', 'Easing', [['ease-in-out', 'Ease in and out'], ['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out']])}
-          <details>
-            <summary>Image layers</summary>
-            <label>Layer <select id="pm-layer"></select></label>
-            <label>Replace selected image <input type="file" id="pm-layer-image" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
-            <button type="button" id="pm-layer-reset">Reset selected image</button>
-            <label>X offset (%) <input id="pm-layer-x" type="number" min="-100" max="100" value="0"></label>
-            <label>Y offset (%) <input id="pm-layer-y" type="number" min="-100" max="100" value="0"></label>
-            <label>Scale <input id="pm-layer-scale" type="number" min=".1" max="4" step=".05" value="1"></label>
-            <label>Person pass timing <input id="pm-layer-timing" type="number" min=".2" max="4" step=".05" value="1"></label>
-            <label><input id="pm-layer-hidden" type="checkbox"> Hide layer</label>
-          </details>
-          <details>
-            <summary>Light and fog animation</summary>
-            ${select('meetingAtmosphere', 'Close-up look', [['ring', 'Dark ring'], ['smoke', 'Bright smoke']], 'ring')}
-            ${select('meetingFogMotion', 'Atmosphere motion', [['drift', 'Side Drift'], ['rise', 'Fog Rise'], ['orbit', 'Halo Orbit'], ['pulse', 'Light Pulse'], ['still', 'Locked Atmosphere']], 'drift')}
-            ${numeric('meetingFogSpeed', 'Motion speed (×)', .1, 5, .1, 1)}
-            ${numeric('meetingFogPathX', 'Horizontal path (%)', -30, 30, 1, 3)}
-            ${numeric('meetingFogPathY', 'Vertical path (%)', -30, 30, 1, 4)}
-            ${numeric('meetingFogSize', 'Atmosphere scale (×)', .55, 1.8, .05, 1)}
-            <label>Replace atmosphere image <input type="file" id="pm-fog-image" accept="image/png,image/jpeg,image/webp,image/gif,image/avif"></label>
-            <button type="button" id="pm-fog-reset">Reset atmosphere image</button>
-          </details>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Overhead Spotlight Warmth</span>
-              <input type="range" id="pm-rng-spot" min="20" max="150" value="${data.spotlightWarmth ?? 35}" style="accent-color: #fbbf24;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Atmospheric Fog Density</span>
-              <input type="range" id="pm-rng-fog" min="10" max="150" value="${data.fogDensity ?? 30}" style="accent-color: #fbbf24;" />
-            </div>
-          </div>
-
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Depth of Field Blur (f/2.8)</span>
-              <input type="range" id="pm-rng-dof" min="0" max="150" value="${data.dofIntensity ?? 15}" style="accent-color: #fbbf24;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Accent Gold Tint</span>
-              <input type="color" id="pm-inp-acol" value="${data.accentColor || '#fbbf24'}" style="width: 100%; height: 26px; border: none; border-radius: 4px; background: transparent; cursor: pointer;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Summit Briefing Title</span>
-            <input type="text" id="pm-inp-hl" value="${data.headline || 'POWER MEETING'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px; font-weight: 700;" />
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Negotiation Subline</span>
-            <input type="text" id="pm-inp-sub" value="${data.subline || 'SILHOUETTES · HIGH-STAKES NEGOTIATION'}" style="background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-size: 11px;" />
-          </div>
-        </div>
-      `;
+        </select></div>`;
+      const numeric = (key, label, min, max, step, fallback) => `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">${label}</span>
+        <input type="number" data-meeting-field="${key}" min="${min}" max="${max}" step="${step}" style="${UI?.IN || ''}"
+          value="${Number.isFinite(Number(data[key])) ? Number(data[key]) : fallback}"></div>`;
+      const sceneHtml =
+        `<div style="display:flex;justify-content:flex-end;">` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;width:100%;">Swap scene plate<input type="file" id="pm-up-scene" accept="image/*" style="display:none;" /></label></div>` +
+        select('meetingRoom', 'Room', [['original', 'Original boardroom'], ['amber', 'Amber boardroom (layered)'], ['spotlight', 'Overhead spotlight'], ['overhead', 'High angle'], ['window', 'Warm window']]) +
+        select('meetingMove', 'Camera move', [['push', 'Wide to tight'], ['still', 'Locked still'], ['sweep', 'Table sweep'], ['through', 'Through the chairperson'], ['cast', 'Through each person']]) +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        numeric('meetingDuration', 'Duration (s)', .5, 90, .1, 2) +
+        numeric('meetingSpeed', 'Speed', .1, 5, .1, 1) +
+        numeric('meetingScale', 'Zoom scale', 1.15, 5, .05, 1.8) +
+        numeric('meetingPass', 'Pass time (s)', .2, 4, .1, 1) +
+        `</div>` +
+        select('meetingEase', 'Easing', [['ease-in-out', 'Ease in and out'], ['linear', 'Linear'], ['ease-in', 'Ease in'], ['ease-out', 'Ease out']]);
+      const layersHtml =
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Layer</span><select id="pm-layer" style="${UI?.IN || ''}height:38px;"></select></div>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;">Replace image<input type="file" id="pm-layer-image" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" style="display:none;"></label>` +
+        `<button type="button" id="pm-layer-reset" style="${UI?.BTN || ''}">Reset image</button>` +
+        `</div>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">X offset (%)</span><input id="pm-layer-x" type="number" min="-100" max="100" value="0" style="${UI?.IN || ''}"></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">Y offset (%)</span><input id="pm-layer-y" type="number" min="-100" max="100" value="0" style="${UI?.IN || ''}"></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">Scale</span><input id="pm-layer-scale" type="number" min=".1" max="4" step=".05" value="1" style="${UI?.IN || ''}"></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><span style="${UI?.LB || ''}">Pass timing</span><input id="pm-layer-timing" type="number" min=".2" max="4" step=".05" value="1" style="${UI?.IN || ''}"></div>` +
+        `</div>` +
+        `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#AEABB8;cursor:pointer;"><span>Hide layer</span><input id="pm-layer-hidden" class="ts-uni-switch" type="checkbox"></label>`;
+      const atmoHtml =
+        select('meetingAtmosphere', 'Close-up look', [['ring', 'Dark ring'], ['smoke', 'Bright smoke']], 'ring') +
+        select('meetingFogMotion', 'Atmosphere motion', [['drift', 'Side Drift'], ['rise', 'Fog Rise'], ['orbit', 'Halo Orbit'], ['pulse', 'Light Pulse'], ['still', 'Locked Atmosphere']], 'drift') +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        numeric('meetingFogSpeed', 'Motion speed', .1, 5, .1, 1) +
+        numeric('meetingFogSize', 'Atmosphere scale', .55, 1.8, .05, 1) +
+        numeric('meetingFogPathX', 'Horizontal path (%)', -30, 30, 1, 3) +
+        numeric('meetingFogPathY', 'Vertical path (%)', -30, 30, 1, 4) +
+        `</div>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        `<label style="${UI?.BTN || ''}cursor:pointer;">Replace fog<input type="file" id="pm-fog-image" accept="image/png,image/jpeg,image/webp,image/gif,image/avif" style="display:none;"></label>` +
+        `<button type="button" id="pm-fog-reset" style="${UI?.BTN || ''}">Reset fog</button>` +
+        `</div>` +
+        (UI?.range('pm-rng-spot', 'Spotlight warmth', 20, 150, 1, data.spotlightWarmth ?? 35, '%') || '') +
+        (UI?.range('pm-rng-fog', 'Fog density', 10, 150, 1, data.fogDensity ?? 30, '%') || '') +
+        (UI?.range('pm-rng-dof', 'Depth of field blur', 0, 150, 1, data.dofIntensity ?? 15, '%') || '') +
+        (UI?.color('pm-inp-acol', 'Accent tint', data.accentColor || '#fbbf24') || '');
+      const copyHtml =
+        (UI?.field('pm-inp-hl', 'Briefing title', data.headline || 'POWER MEETING') || '') +
+        (UI?.field('pm-inp-sub', 'Subline', data.subline || 'SILHOUETTES · HIGH-STAKES NEGOTIATION') || '');
+      container.innerHTML = UI
+        ? UI.wrapRoot(
+            `<div data-power-meeting style="display:flex;flex-direction:column;gap:0;">` +
+            UI.sec('Scene & Camera', UI.ICONS.cam, sceneHtml, true) +
+            UI.sec('Image Layers', UI.ICONS.layers, layersHtml, false) +
+            UI.sec('Light & Atmosphere', UI.ICONS.spark, atmoHtml, false) +
+            UI.sec('Titles & Copy', UI.ICONS.type, copyHtml, false) +
+            `</div>`
+          )
+        : '';
 
       const room = data.meetingRoom || 'original';
       const layerPicker = container.querySelector('#pm-layer');
@@ -18813,6 +18727,8 @@
     // =========================================================================
     if (tplId === 'security-camera') {
       if (wrapSec) wrapSec.style.display = 'none';
+      const UI = window.RgInspectorUI;
+      UI?.hideLegacyWrappers();
       const curMode = data.colorMode || 'night';
       const feeds = [
         ['Vault corridor','/cctv_surveillance_scene.jpg','CAM 04 // NORTH VAULT CORRIDOR'],
@@ -18821,63 +18737,45 @@
         ['Harbor','/assets/letterbox/harbor-radio.webp','CAM 09 // HARBOR'],
         ['City overlook','/assets/documentary-previews/photo-night.webp','CAM 11 // CITY OVERLOOK']
       ];
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector" data-rm-preserve="true" style="background: rgba(15,23,42,0.55); border: 1px solid rgba(16,185,129,0.32); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 6px;">
-            <span style="font-size: 11px; font-weight: 800; color: #10b981; text-transform: uppercase;">\ud83d\udcf9 CCTV Surveillance HUD &amp; Footage Feed</span>
-            <span style="font-size: 9px; color: #ef4444; font-weight: 800; background: rgba(239,68,68,0.18); padding: 2px 6px; border-radius: 4px;">\u25cf LIVE OVERLAY</span>
-          </div>
+      const feedHtml =
+        `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">` +
+        feeds.map(([label, url], index) => {
+          const active = !data.bgMediaUrl && data.bgPreset !== 'transparent' && data.feedUrl === url;
+          return `<button type="button" data-cctv-feed="${index}" aria-pressed="${active ? 'true' : 'false'}" style="display:grid;gap:4px;border:1px solid ${active ? '#9863E5' : '#36333F'};border-radius:8px;background:${active ? '#35234E' : '#1C1B23'};color:${active ? '#E1CEFF' : '#EDEBF2'};font-size:10.5px;font-weight:500;padding:4px;cursor:pointer;">` +
+            `<img src="${url}" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:4px;"><span>${label}</span></button>`;
+        }).join('') + `</div>` +
+        `<div style="display:grid;grid-template-columns:1.3fr 0.9fr;gap:8px;">` +
+        (UI?.field('cctv-inp-cam', 'Camera ID', data.camId || 'CAM 04 // NORTH VAULT CORRIDOR') || '') +
+        (UI?.field('cctv-inp-date', 'Date stamp', data.datePrefix || '2026-10-19') || '') +
+        `</div>` +
+        (UI?.field('cctv-inp-status', 'Telemetry footer', data.statusText || 'ISO 3200 \u00b7 IR NIGHT VISION \u00b7 1080P/24') || '');
 
-          <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;">
-            ${feeds.map(([label,url], index) => `<button type="button" data-cctv-feed="${index}" aria-pressed="${(!data.bgMediaUrl && data.bgPreset !== 'transparent' && data.feedUrl === url) ? 'true' : 'false'}" style="display:grid;gap:4px;border:1px solid rgba(255,255,255,.2);border-radius:6px;background:#0b1613;color:#e2e8f0;font-size:10px;padding:4px;">
-              <img src="${url}" alt="" loading="lazy" style="width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:3px;">${label}
-            </button>`).join('')}
-          </div>
+      const sensorHtml =
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Sensor grading</span>` +
+        `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">` +
+        [['night', 'IR Night'], ['bw', 'Mono'], ['color', 'Raw'], ['thermal', 'Thermal']].map(([mid, mlabel]) => {
+          const active = curMode === mid;
+          return `<button type="button" class="cctv-mode-btn" data-mode="${mid}" style="height:32px;padding:0 4px;border-radius:7px;border:1px solid ${active ? '#9863E5' : 'transparent'};background:${active ? '#35234E' : 'transparent'};color:${active ? '#E1CEFF' : '#AEABB8'};font-size:11px;font-weight:500;cursor:pointer;">${mlabel}</button>`;
+        }).join('') + `</div></div>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">` +
+        `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#AEABB8;">HUD color<input type="color" data-cctv-color="hudColor" value="${data.hudColor || '#f8fafc'}" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"></label>` +
+        `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#AEABB8;">REC light<input type="color" data-cctv-color="recColor" value="${data.recColor || '#ef4444'}" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"></label>` +
+        `<label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#AEABB8;">Feed tint<input type="color" data-cctv-color="feedTint" value="${data.feedTint || '#36e6a0'}" style="width:28px;height:22px;border:1px solid #36333F;border-radius:4px;background:#1C1B23;cursor:pointer;"></label>` +
+        `</div>` +
+        (UI?.chk('cctv-inp-scan', 'CRT scanlines & viewfinder grid', data.showScanlines !== false) || '') +
+        [['hudOpacity', 'HUD opacity', 100], ['grain', 'Grain strength', 55], ['scanlineStrength', 'Scanline strength', 70], ['feedTintOpacity', 'Feed tint intensity', 0], ['vignetteOpacity', 'Vignette strength', 78], ['hudScale', 'HUD size', 100]].map(([key, label, initial]) => {
+          const val = Number(data[key] ?? initial);
+          return `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;align-items:center;"><span style="${UI?.LB || ''}">${label}</span><span style="font-size:11.5px;color:#EDEBF2;">${val}%</span></div>` +
+            `<input class="ts-uni-slider" aria-label="${label}" type="range" min="0" max="100" data-cctv-range="${key}" value="${val}" style="--ts-pct:${val}%;"></div>`;
+        }).join('');
 
-          <div style="display: grid; grid-template-columns: 1.4fr 0.8fr; gap: 6px;">
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Camera ID / Sector</span>
-              <input type="text" id="cctv-inp-cam" value="${data.camId || 'CAM 04 // NORTH VAULT CORRIDOR'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #fff; font-family: monospace; font-size: 10.5px; font-weight: 700;" />
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 3px;">
-              <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Date Stamp</span>
-              <input type="text" id="cctv-inp-date" value="${data.datePrefix || '2026-10-19'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #10b981; font-family: monospace; font-size: 10.5px; font-weight: 700;" />
-            </div>
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 3px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Optical Telemetry Footer</span>
-            <input type="text" id="cctv-inp-status" value="${data.statusText || 'ISO 3200 \u00b7 IR NIGHT VISION \u00b7 1080P/24'}" style="background: rgba(0,0,0,0.45); border: 1px solid rgba(255,255,255,0.12); border-radius: 6px; padding: 5px 8px; color: #cbd5e1; font-family: monospace; font-size: 10px;" />
-          </div>
-
-          <div style="display: flex; flex-direction: column; gap: 4px;">
-            <span style="font-size: 9px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Surveillance Sensor Grading</span>
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;">
-              ${[
-                { id: 'night', label: 'IR Night' },
-                { id: 'bw', label: 'Mono B&W' },
-                { id: 'color', label: 'Raw CCTV' },
-                { id: 'thermal', label: 'Thermal' }
-              ].map(m => `<button type="button" class="cctv-mode-btn" data-mode="${m.id}" style="padding:5px 4px;border-radius:5px;border:1px solid ${curMode === m.id ? '#10b981' : 'rgba(255,255,255,0.1)'};background:${curMode === m.id ? 'rgba(16,185,129,0.22)' : 'rgba(0,0,0,0.4)'};color:${curMode === m.id ? '#fff' : '#94a3b8'};font-size:9.5px;font-weight:700;cursor:pointer;">${m.label}</button>`).join('')}
-            </div>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
-            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1;">HUD color<input type="color" data-cctv-color="hudColor" value="${data.hudColor || '#f8fafc'}" aria-label="HUD color"></label>
-            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1;">REC light<input type="color" data-cctv-color="recColor" value="${data.recColor || '#ef4444'}" aria-label="REC light color"></label>
-            <label style="display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:10px;color:#cbd5e1;">Feed tint<input type="color" data-cctv-color="feedTint" value="${data.feedTint || '#36e6a0'}" aria-label="Feed tint color"></label>
-          </div>
-
-          <label style="display:flex;align-items:center;gap:6px;font-size:10px;color:#cbd5e1;cursor:pointer;">
-            <input type="checkbox" id="cctv-inp-scan" ${data.showScanlines !== false ? 'checked' : ''} style="accent-color:#10b981;" />
-            Enable CRT Scanlines &amp; Viewfinder Grid
-          </label>
-
-          ${[['hudOpacity','HUD opacity',100],['grain','Grain strength',55],['scanlineStrength','Scanline strength',70],['feedTintOpacity','Feed tint intensity',0],['vignetteOpacity','Vignette strength',78],['hudScale','HUD size',100]].map(([key,label,initial]) =>
-            `<label>${label}<input aria-label="${label}" type="range" min="0" max="100" data-cctv-range="${key}" value="${Number(data[key] ?? initial)}"></label>`).join('')}
-          ${window.tplBuildUniversalBgHtml(data)}
-        </div>
-      `;
+      container.innerHTML = UI
+        ? UI.wrapRoot(
+            UI.sec('Surveillance Feed & HUD', UI.ICONS.cam, feedHtml, true) +
+            UI.sec('Sensor & Optical Effects', UI.ICONS.sliders, sensorHtml, true) +
+            (window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data) : '')
+          )
+        : '';
       container.querySelectorAll('[data-cctv-feed]').forEach(button => {
         button.addEventListener('click', () => {
           const [,feedUrl,camId] = feeds[Number(button.dataset.cctvFeed)];
@@ -20144,36 +20042,28 @@
       const bodyCol1 = data['bodyCol1'+activeCard] ?? (activeCard===5?data.bodyCol1||'':'');
       const bodyCol2 = data['bodyCol2'+activeCard] ?? (activeCard===5?data.bodyCol2||'':'');
 
+      window.RgInspectorUI?.ensureStyles();
       container.innerHTML = `
-        <div class="rg-custom-layer-inspector" style="background: rgba(15,23,42,0.65); border: 1px solid rgba(245,158,11,0.35); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 11px;">
-          <!-- Suite Header -->
-          <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 7px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: none; stroke: #fbbf24; stroke-width: 2;"><path d="M19 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1m2 13a2 2 0 0 1-2-2V7m2 13a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/></svg>
-              <span style="font-size: 10.5px; font-weight: 800; color: #fbbf24; text-transform: uppercase; letter-spacing: 0.5px;">PRESS CLIPPINGS // 3D EDITORIAL SUITE</span>
-            </div>
-            <span style="font-size: 8.5px; color: #f59e0b; font-weight: 800; background: rgba(245,158,11,0.16); border: 1px solid rgba(245,158,11,0.3); padding: 2px 6px; border-radius: 4px;">PRO DOC</span>
-          </div>
-
-          <!-- PRESENTATION MODE: Broadsheet Journalism (Image 1) vs SaaS UI Cards -->
-          <div style="display: flex; flex-direction: column; gap: 4px; background: rgba(2,6,23,0.6); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 8.5px; font-weight: 800; color: #38bdf8; text-transform: uppercase; letter-spacing: 0.5px;">Documentary Editorial Presentation</span>
-
-            </div>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 800; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'broadsheet' ? '#38bdf8' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'broadsheet' ? 'rgba(56,189,248,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'broadsheet' ? '#ffffff' : '#94a3b8'};">
-                <span style="width:42px;height:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;box-shadow:0 2px 4px #0008;transform:rotate(-3deg);font:700 5px Georgia;color:#28241d;overflow:hidden;">BROAD SHEET<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:30px;height:9px;object-fit:cover;margin-top:2px;" /></span>
-                <span>Classic Broadsheet</span>
+        <div class="rg-custom-layer-inspector" data-rm-preserve="true" style="background: #111116; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+          <!-- Presentation Mode -->
+          <div style="display: flex; flex-direction: column; gap: 8px;">
+            <span style="font-size: 12px; font-weight: 500; color: #AEABB8;">Editorial presentation</span>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
+              <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; border: 1px solid ${curLayoutStyle === 'broadsheet' ? '#9863E5' : '#36333F'}; background: ${curLayoutStyle === 'broadsheet' ? '#35234E' : '#1C1B23'}; color: ${curLayoutStyle === 'broadsheet' ? '#E1CEFF' : '#EDEBF2'};">
+                <span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;border-radius:3px;font:700 4.5px Georgia;color:#28241d;overflow:hidden;flex-shrink:0;">BROAD<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span>
+                <span>Broadsheet</span>
               </button>
-              <button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}" style="padding:6px 7px;border-radius:5px;font-size:8.5px;font-weight:800;cursor:pointer;text-align:left;display:flex;align-items:center;gap:5px;border:1px solid ${curLayoutStyle === 'archive' ? '#d6a35b' : 'rgba(255,255,255,.08)'};background:${curLayoutStyle === 'archive' ? 'rgba(214,163,91,.2)' : 'rgba(15,23,42,.6)'};color:${curLayoutStyle === 'archive' ? '#fff' : '#94a3b8'};"><span style="width:42px;height:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;box-shadow:0 2px 4px #0008;transform:rotate(2deg);font:700 5px Georgia;color:#33291c;overflow:hidden;">ARCHIVE<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:30px;height:9px;object-fit:cover;margin-top:2px;" /></span><span>Archival Press</span></button>
-              <button type="button" class="fly-mode-btn" data-mode="saas" style="padding: 6px 7px; border-radius: 5px; font-size: 8.5px; font-weight: 700; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 5px; border: 1px solid ${curLayoutStyle === 'saas' ? '#f59e0b' : 'rgba(255,255,255,0.08)'}; background: ${curLayoutStyle === 'saas' ? 'rgba(245,158,11,0.2)' : 'rgba(15,23,42,0.6)'}; color: ${curLayoutStyle === 'saas' ? '#ffffff' : '#94a3b8'};">
-                <span style="width:42px;height:26px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;box-shadow:0 2px 4px #0008;font:700 5px Arial;color:#222;overflow:hidden;">NEWS CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:30px;height:9px;object-fit:cover;margin-top:2px;" /></span>
-                <span>Editorial Cards</span>
+              <button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}" style="padding: 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; border: 1px solid ${curLayoutStyle === 'archive' ? '#9863E5' : '#36333F'}; background: ${curLayoutStyle === 'archive' ? '#35234E' : '#1C1B23'}; color: ${curLayoutStyle === 'archive' ? '#E1CEFF' : '#EDEBF2'};">
+                <span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;border-radius:3px;font:700 4.5px Georgia;color:#33291c;overflow:hidden;flex-shrink:0;">ARCH<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span>
+                <span>Archival</span>
+              </button>
+              <button type="button" class="fly-mode-btn" data-mode="saas" style="padding: 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; border: 1px solid ${curLayoutStyle === 'saas' ? '#9863E5' : '#36333F'}; background: ${curLayoutStyle === 'saas' ? '#35234E' : '#1C1B23'}; color: ${curLayoutStyle === 'saas' ? '#E1CEFF' : '#EDEBF2'};">
+                <span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;border-radius:3px;font:700 4.5px Arial;color:#222;overflow:hidden;flex-shrink:0;">CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span>
+                <span>Editorial Card</span>
               </button>
             </div>
 
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:5px;">
+            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px;">
               <label style="font-size:8px;color:#94a3b8;">PAPER FORMAT<select id="fly-card-format" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
                 <option value="broadsheet" ${cFormat === 'broadsheet' ? 'selected' : ''}>Broadsheet</option><option value="newspaper" ${cFormat === 'newspaper' ? 'selected' : ''}>Daily newspaper</option><option value="tabloid" ${cFormat === 'tabloid' ? 'selected' : ''}>Tabloid</option><option value="compact" ${cFormat === 'compact' ? 'selected' : ''}>Compact</option>
               </select></label>

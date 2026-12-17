@@ -685,47 +685,35 @@
     if (!container) return;
     const d = Object.assign({}, DEFAULT_CONFIG, data || {});
 
+    window.RgInspectorUI?.ensureStyles();
     container.innerHTML = `
       <style>@keyframes forbesTextRise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:translateY(0)}}@keyframes forbesTextTrack{from{opacity:0;letter-spacing:.28em}to{opacity:1}}@keyframes forbesTextFocus{from{opacity:.2;filter:blur(8px)}to{opacity:1;filter:blur(0)}}</style>
-      <div style="background: rgba(15,23,42,0.7); border: 1px solid rgba(56,189,248,0.4); border-radius: 10px; padding: 14px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 10px 30px rgba(0,0,0,0.7);">
-        <section style="display:grid;gap:9px;padding:10px;border:1px solid rgba(255,255,255,.1);border-radius:8px;background:rgba(0,0,0,.22)">
-          <strong style="font-size:11px;color:#f8fafc">Cover style</strong>
-          <label style="font-size:10px;color:#cbd5e1">Cover font<select id="forbes-cover-font" style="display:block;width:100%;margin-top:4px;padding:6px;background:#11121a;color:#fff;border:1px solid #3b2a5f;border-radius:5px"><option ${d.coverFont==='Playfair Display'?'selected':''}>Playfair Display</option><option ${d.coverFont==='Georgia'?'selected':''}>Georgia</option><option ${d.coverFont==='Inter'?'selected':''}>Inter</option><option ${d.coverFont==='Bodoni Moda'?'selected':''}>Bodoni Moda</option></select></label>
-          <label style="font-size:10px;color:#cbd5e1">Text entrance<select id="forbes-text-motion" style="display:block;width:100%;margin-top:4px;padding:6px;background:#11121a;color:#fff;border:1px solid #3b2a5f;border-radius:5px"><option value="none" ${d.textMotion==='none'?'selected':''}>Still cover</option><option value="rise" ${d.textMotion==='rise'?'selected':''}>Soft rise</option><option value="tracking" ${d.textMotion==='tracking'?'selected':''}>Tracking reveal</option><option value="focus" ${d.textMotion==='focus'?'selected':''}>Focus in</option></select></label>
-          <label style="font-size:10px;color:#cbd5e1">Cover light <input id="forbes-cover-light" type="range" min="60" max="125" value="${d.coverLight}" style="width:100%;accent-color:#823cf0"></label>
-          <label style="font-size:10px;color:#cbd5e1"><input id="forbes-print-texture" type="checkbox" ${d.printTexture?'checked':''}> Fine print grain</label>
+      <div class="rg-custom-layer-inspector" data-rm-preserve="true" style="background: #111116; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
+        <section style="display:grid;gap:10px;padding-bottom:14px;border-bottom:1px solid rgba(255,255,255,0.06);">
+          <strong style="font-size:13px;font-weight:600;color:#EDEBF2">Cover style</strong>
+          <label style="font-size:12px;color:#AEABB8">Cover font<select id="forbes-cover-font" style="display:block;width:100%;margin-top:6px;padding:7px 8px;background:#1C1B23;color:#EDEBF2;border:1px solid #36333F;border-radius:8px"><option ${d.coverFont==='Playfair Display'?'selected':''}>Playfair Display</option><option ${d.coverFont==='Georgia'?'selected':''}>Georgia</option><option ${d.coverFont==='Inter'?'selected':''}>Inter</option><option ${d.coverFont==='Bodoni Moda'?'selected':''}>Bodoni Moda</option></select></label>
+          <label style="font-size:12px;color:#AEABB8">Text entrance<select id="forbes-text-motion" style="display:block;width:100%;margin-top:6px;padding:7px 8px;background:#1C1B23;color:#EDEBF2;border:1px solid #36333F;border-radius:8px"><option value="none" ${d.textMotion==='none'?'selected':''}>Still cover</option><option value="rise" ${d.textMotion==='rise'?'selected':''}>Soft rise</option><option value="tracking" ${d.textMotion==='tracking'?'selected':''}>Tracking reveal</option><option value="focus" ${d.textMotion==='focus'?'selected':''}>Focus in</option></select></label>
+          <label style="font-size:12px;color:#AEABB8">Cover light <input id="forbes-cover-light" class="ts-uni-slider" type="range" min="60" max="125" value="${d.coverLight}"></label>
+          <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#AEABB8;cursor:pointer;"><span>Fine print grain</span><input id="forbes-print-texture" class="ts-uni-switch" type="checkbox" ${d.printTexture?'checked':''}></label>
         </section>
-        
-        <!-- Header -->
-        <div style="display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid rgba(255,255,255,0.08); padding-bottom: 8px;">
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <span style="font-size: 16px;">⚡</span>
-            <div>
-              <div style="font-size: 12px; font-weight: 800; color: #f8fafc; letter-spacing: 0.5px;">JAMES JANI FORBES 3D ENGINE</div>
-              <div style="font-size: 9.5px; color: #38bdf8;">Granular Control Suite · Paparazzi Strobes & CRT Beam</div>
-            </div>
-          </div>
-          <span style="font-size: 9px; font-weight: 800; background: rgba(56,189,248,0.2); color: #38bdf8; padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(56,189,248,0.4);">AUTHENTIC JANI</span>
-        </div>
 
         <!-- 1. Subject & Portrait Section -->
-        <div style="background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px; display: flex; flex-direction: column; gap: 8px;">
+        <div style="display: flex; flex-direction: column; gap: 10px; border-bottom: 1px solid rgba(255,255,255,0.06); padding-bottom: 14px;">
           <div style="display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-size: 11px; font-weight: 700; color: #cbd5e1;">👤 Subject Portrait Asset (Not SBF)</span>
-            <span style="font-size: 9px; color: #94a3b8;">Customizable Model</span>
+            <span style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Subject Portrait</span>
           </div>
 
           <!-- Presets -->
-          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 6px;">
-            <button type="button" id="btn-forbes-preset-exec" class="btn btn-secondary btn-sm" style="font-size: 9px; padding: 4px; ${d.portraitPreset === 'executive' ? 'border-color:#38bdf8; background:rgba(56,189,248,0.2); color:#fff;' : ''}">👔 Tech Exec</button>
-            <button type="button" id="btn-forbes-preset-founder" class="btn btn-secondary btn-sm" style="font-size: 9px; padding: 4px; ${d.portraitPreset === 'founder' ? 'border-color:#38bdf8; background:rgba(56,189,248,0.2); color:#fff;' : ''}">💼 Modern Founder</button>
-            <button type="button" id="btn-forbes-preset-creator" class="btn btn-secondary btn-sm" style="font-size: 9px; padding: 4px; ${d.portraitPreset === 'creator' ? 'border-color:#38bdf8; background:rgba(56,189,248,0.2); color:#fff;' : ''}">🎬 Creator</button>
+          <div style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4px; padding: 4px; background: #1B1921; border-radius: 10px;">
+            <button type="button" id="btn-forbes-preset-exec" style="height: 32px; font-size: 11.5px; font-weight: 500; border-radius: 7px; cursor: pointer; border: 1px solid ${d.portraitPreset === 'executive' ? '#9863E5' : 'transparent'}; background: ${d.portraitPreset === 'executive' ? '#35234E' : 'transparent'}; color: ${d.portraitPreset === 'executive' ? '#E1CEFF' : '#AEABB8'};">Tech Exec</button>
+            <button type="button" id="btn-forbes-preset-founder" style="height: 32px; font-size: 11.5px; font-weight: 500; border-radius: 7px; cursor: pointer; border: 1px solid ${d.portraitPreset === 'founder' ? '#9863E5' : 'transparent'}; background: ${d.portraitPreset === 'founder' ? '#35234E' : 'transparent'}; color: ${d.portraitPreset === 'founder' ? '#E1CEFF' : '#AEABB8'};">Founder</button>
+            <button type="button" id="btn-forbes-preset-creator" style="height: 32px; font-size: 11.5px; font-weight: 500; border-radius: 7px; cursor: pointer; border: 1px solid ${d.portraitPreset === 'creator' ? '#9863E5' : 'transparent'}; background: ${d.portraitPreset === 'creator' ? '#35234E' : 'transparent'}; color: ${d.portraitPreset === 'creator' ? '#E1CEFF' : '#AEABB8'};">Creator</button>
           </div>
 
           <!-- Custom Upload -->
-          <div style="display: flex; gap: 8px; align-items: center; margin-top: 4px;">
-            <label style="flex: 1; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 5px 8px; background: rgba(255,255,255,0.05); border: 1px dashed rgba(255,255,255,0.2); border-radius: 6px; cursor: pointer; font-size: 10px; color: #94a3b8;">
-              <span>📁 Upload Custom Portrait</span>
+          <div style="display: flex; gap: 8px; align-items: center;">
+            <label style="flex: 1; height: 34px; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 12px; background: #1C1B23; border: 1px solid #36333F; border-radius: 8px; cursor: pointer; font-size: 12px; font-weight: 500; color: #EDEBF2;">
+              <span>Upload custom portrait</span>
               <input type="file" id="inp-forbes-custom-portrait" accept="image/*" style="display: none;" />
             </label>
           </div>

@@ -591,53 +591,39 @@
     const bottomColor = cfg.separateBarColors ? (cfg.bottomBarColor || '#000000') : (cfg.barColor || '#000000');
     const isVideo = cfg.mediaType === 'video' || /\.(mp4|webm|mov)(\?|$)/i.test(cfg.mediaUrl);
 
+    window.RgInspectorUI?.ensureStyles();
     container.innerHTML = `
-      <div style="display: flex; flex-direction: column; gap: 16px; width: 100%; padding-bottom: 24px; color: #f8fafc;">
-        
-        <!-- Header Banner -->
-        <div style="background: linear-gradient(135deg, rgba(15, 23, 42, 0.95), rgba(8, 12, 20, 0.95)); border: 1px solid rgba(56, 189, 248, 0.3); border-radius: 10px; padding: 12px 14px;">
-          <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
-            <div style="font-size: 12px; font-weight: 800; color: #38bdf8; letter-spacing: 0.5px; display: flex; align-items: center; gap: 6px;">
-              <span>&#x1f3ac;</span> DOCUMENTARY LETTERBOX
-            </div>
-            <span style="font-size: 9px; padding: 2px 6px; border-radius: 4px; background: rgba(56,189,248,0.2); color: #7dd3fc; font-weight: 700;">PRO MATTE</span>
-          </div>
-          <div style="font-size: 11px; color: #94a3b8; line-height: 1.4;">
-            Original layered still with a separately editable caption. Select the caption in the preview to type or drag it.
-          </div>
-        </div>
+      <div class="rg-custom-layer-inspector" data-rm-preserve="true" style="display: flex; flex-direction: column; gap: 14px; width: 100%; padding: 16px; background: #111116; color: #EDEBF2; box-sizing: border-box;">
 
         <!-- SECTION 1: REPLACEABLE SCENE IMAGE -->
-        <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;">
+        <div style="border-bottom: 1px solid rgba(255, 255, 255, 0.06); padding-bottom: 14px; display: flex; flex-direction: column; gap: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
-            <label style="font-size: 11px; font-weight: 700; color: #cbd5e1; text-transform: uppercase; letter-spacing: 0.5px;">1. Middle Media Source</label>
-            <span style="font-size: 10px; color: #38bdf8; font-weight: 600;">Original Still</span>
+            <label style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Media source</label>
           </div>
 
           <!-- Replace the original scene image -->
           <div style="display: flex; gap: 8px;">
             <label style="
-              flex: 1; padding: 8px 12px; border-radius: 6px; background: rgba(56, 189, 248, 0.15);
-              border: 1px solid rgba(56, 189, 248, 0.35); color: #38bdf8; font-size: 11px; font-weight: 700;
+              flex: 1; height: 34px; padding: 0 12px; border-radius: 8px; background: #35234E;
+              border: 1px solid #9863E5; color: #E1CEFF; font-size: 12px; font-weight: 500;
               display: flex; align-items: center; justify-content: center; gap: 6px; cursor: pointer; text-align: center;
-              transition: all 0.2s ease;
-            " onmouseover="this.style.background='rgba(56,189,248,0.25)';" onmouseout="this.style.background='rgba(56,189,248,0.15)';">
-              <svg viewBox="0 0 24 24" style="width: 13px; height: 13px; fill: currentColor;"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
-              <span>Replace Scene Image</span>
+            ">
+              <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M9 16h6v-6h4l-7-7-7 7h4zm-4 2h14v2H5z"/></svg>
+              <span>Replace scene image</span>
               <input type="file" id="jcl-file-media-input" accept="image/*" style="display: none;" />
             </label>
             <button type="button" id="jcl-btn-default-ref" style="
-              padding: 8px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; cursor: pointer;
-              background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); color: #cbd5e1;
-            " title="Reset to the original documentary scene">Reset Scene</button>
+              height: 34px; padding: 0 12px; font-size: 12px; font-weight: 500; border-radius: 8px; cursor: pointer;
+              background: #1C1B23; border: 1px solid #36333F; color: #EDEBF2;
+            " title="Reset to the original documentary scene">Reset</button>
           </div>
 
           <!-- Sample Media Presets -->
           <div>
-            <div style="font-size: 10px; color: #64748b; margin-bottom: 5px; font-weight: 600;">SAMPLE PRESETS</div>
+            <div style="font-size: 12px; color: #AEABB8; margin-bottom: 6px; font-weight: 500;">Sample scenes</div>
             <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;">
-              <button type="button" class="jcl-media-preset-btn" data-url="/assets/letterbox/documentary-research-room.webp" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Research Room</button>
-              <button type="button" class="jcl-media-preset-btn" data-url="/assets/barry-sacramento-interior-flythrough/assets/corridor-clean.webp" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Construction Corridor</button>
+              <button type="button" class="jcl-media-preset-btn" data-url="/assets/letterbox/documentary-research-room.webp" data-type="image" style="padding: 6px 4px; font-size: 10.5px; border-radius: 7px; background: #1C1B23; border: 1px solid #36333F; color: #EDEBF2; cursor: pointer;">Research Room</button>
+              <button type="button" class="jcl-media-preset-btn" data-url="/assets/barry-sacramento-interior-flythrough/assets/corridor-clean.webp" data-type="image" style="padding: 6px 4px; font-size: 10.5px; border-radius: 7px; background: #1C1B23; border: 1px solid #36333F; color: #EDEBF2; cursor: pointer;">Corridor</button>
               <button type="button" class="jcl-media-preset-btn" data-url="/boardroom_scene_hd.jpg" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">Boardroom</button>
               <button type="button" class="jcl-media-preset-btn" data-url="/cctv_surveillance_scene.jpg" data-type="image" style="padding: 5px 4px; font-size: 10px; border-radius: 5px; background: #1e293b; border: 1px solid rgba(255,255,255,0.1); color: #cbd5e1; cursor: pointer;">CCTV</button>
             </div>
