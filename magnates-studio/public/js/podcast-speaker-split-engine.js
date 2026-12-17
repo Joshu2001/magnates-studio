@@ -820,11 +820,13 @@
       cardWrap.dataset.speakerIndex = String(i);
       cardWrap.dataset.objectKey = spk.id;
       const glowAlpha = Math.round(Math.min(1, Math.max(0, Number(cfg.glowIntensity ?? 0.45))) * 255).toString(16).padStart(2, '0');
+      const resolvedAspect = shapeInfo.aspect || (cfg.frameShape === 'square' || cfg.frameShape === 'circle' ? '1 / 1' : '4 / 3');
       cardWrap.style.cssText = `
         position: relative;
-        width: ${shapeInfo.aspect ? 'auto' : '100%'};
-        height: ${isVertical ? '78%' : (count === 3 ? '68%' : '76%')};
-        ${shapeInfo.aspect ? `aspect-ratio: ${shapeInfo.aspect}; max-width: 100%;` : ''}
+        width: auto;
+        height: ${isVertical ? '74%' : (count === 3 ? '66%' : '74%')};
+        max-width: 100%;
+        aspect-ratio: ${resolvedAspect};
         border-radius: ${shapeInfo.radius};
         ${shapeInfo.clip ? `clip-path: ${shapeInfo.clip};` : ''}
         overflow: hidden;
@@ -1444,8 +1446,7 @@
       <label>Podcast style <select id="pss-podcast-style">${styles}</select></label>
       <div data-podcast-preview aria-hidden="true" style="position:relative;aspect-ratio:${cfg.aspectMode === '9:16' ? '9/16' : '16/9'};overflow:hidden;border-radius:8px;background:#101017"></div>
       <button type="button" class="rm-preset-play" id="pss-play-style">Play preview</button>
-      ${Object.entries({textColor:'Text color', highlightColor:'Highlight color', waveColor:'Waveform color', inactiveColor:'Inactive speaker tint'}).map(([key, label]) =>
-        `<label>${label} <input type="color" data-style-appearance="${key}" value="${cfg[key]}"></label>`).join('')}
+      <div id="pss-color-target-host"></div>
       ${['audiogram','transcript'].includes(cfg.podcastStyle) ? `<label>Caption motion
         <select data-style-appearance="captionMotion">
           ${Object.entries({highlight:'Moving highlight', underline:'Moving underline', color:'Moving text color', reveal:'Reveal word by word', none:'None'}).map(([key, label]) =>
@@ -1459,9 +1460,9 @@
 
     container.innerHTML = `
       <div class="rg-pss-inspector-root" style="display:flex; flex-direction:column; width:100%; color:#f3effe;">
-        ${makeSection('content', 'Podcast style', '#e2d9f5', styleBody)}
-        ${makeSection('content', 'SPEAKERS & MEDIA', '#facc15', contentBody)}
-        ${makeSection('content', 'TOPIC PILL & CAPTIONS', '#38bdf8', captionsBody)}
+        ${makeSection('content', 'TOPIC PILL & CAPTIONS', '#9863E5', captionsBody)}
+        ${makeSection('content', 'SPEAKERS & MEDIA', '#9863E5', contentBody)}
+        ${makeSection('content', 'Podcast style', '#9863E5', styleBody)}
         ${makeSection('motion', 'PORTRAIT & CAMERA MOTION', '#c084fc', motionBody)}
         ${makeSection('look', 'FRAME SHAPE & STYLING', '#34d399', lookBody)}
         ${makeSection('effects', 'WAVEFORM & AUDIO', '#fb923c', effectsBody)}
@@ -1481,11 +1482,43 @@
       values.speakers.forEach(speaker => { speaker.muted = true; });
       tplMountPodcastSpeakerSplitStage(preview, values);
       stepPodcastSpeakerSplitAnimation(preview, TEMPLATE_ID, 1, values);
+      if (preview && preview.firstElementChild) {
+        const w = preview.clientWidth || 280;
+        const baseW = values.aspectMode === '9:16' ? 405 : 720;
+        const baseH = values.aspectMode === '9:16' ? 720 : 405;
+        const sc = w / baseW;
+        const inner = preview.firstElementChild;
+        inner.style.width = baseW + 'px';
+        inner.style.height = baseH + 'px';
+        inner.style.transformOrigin = 'top left';
+        inner.style.transform = `scale(${sc.toFixed(4)})`;
+      }
       return values;
     }
-    bind('#pss-podcast-style', 'onchange', event => {
-      commitData({podcastStyle: event.target.value}, {rebuildInspector:true});
-    });
+    const styleSel = container.querySelector('#pss-podcast-style');
+    if (styleSel) {
+      styleSel.addEventListener('change', event => {
+        commitData({podcastStyle: event.target.value}, {rebuildInspector:true});
+      });
+    }
+    const ctHost = container.querySelector('#pss-color-target-host');
+    if (ctHost && window.RgInspectorUI?.colorTargetPicker && window.RgInspectorUI?.wireColorTargetPicker) {
+      const targets = [
+        { key: 'textColor', label: 'Text', color: cfg.textColor || '#FFF7F2' },
+        { key: 'highlightColor', label: 'Highlight', color: cfg.highlightColor || '#823CF0' },
+        { key: 'waveColor', label: 'Waveform', color: cfg.waveColor || '#823CF0' },
+        { key: 'inactiveColor', label: 'Inactive tint', color: cfg.inactiveColor || '#141420' }
+      ];
+      ctHost.innerHTML = window.RgInspectorUI.colorTargetPicker({ idPrefix: 'pss-ct', targets, activeTarget: 'textColor' });
+      window.RgInspectorUI.wireColorTargetPicker(ctHost, {
+        idPrefix: 'pss-ct', targets, activeTarget: 'textColor',
+        onColorChange: (key, hex) => {
+          const {podcastStyle, styleAppearance} = getLiveData();
+          commitData({styleAppearance: {...styleAppearance, [podcastStyle]: { ...styleAppearance[podcastStyle], [key]: hex }}});
+          refreshStylePreview();
+        }
+      });
+    }
     for (const [selector, key] of [['#pss-show-name', 'showName'], ['#pss-episode-detail', 'episodeDetail']]) {
       bind(selector, 'oninput', event => {
         commitData({[key]: event.target.value});

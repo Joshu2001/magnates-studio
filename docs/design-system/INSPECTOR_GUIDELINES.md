@@ -10,7 +10,14 @@
 - **Neutral border:** `#36333F` | **Divider:** `#262430`
 - **Primary text:** `#EDEBF2` / `#E2DEE9` | **Secondary text:** `#AEABB8`
 
-## 2. Standard Inspector Hierarchy
+## 2. Standard Inspector Hierarchy & "Select Target → Single Focused Control" Pattern
+- **Replaceable Top / Central Bottom Ordering:** Place replaceable/editable items at the top of `Content` (`Import asset`, `Text & captions` part editor, `Foreground`/`Layer` asset pickers) and central scene/style/settings sections below.
+- **"Select Target → Single Focused Control" Rule (Colors, Text, Motion, Layers):** Whenever a template exposes 2+ items of the same kind (multiple color pickers, 3+ text fields, multiple motion targets, or 5+ layer transform sliders), **never** stack duplicate rows. Always pair a **Target / Part selector** with **one focused control**:
+  - **Colors (`UI.colorTargetPicker`):** 1 circular swatch + target selector pills (`Text`, `Highlight`, `Waveform`, `Inactive tint`, `Paper`, `Accent`).
+  - **Text (`UI.textPartEditor`):** 1 part dropdown + 1 textarea + inline font/color/size footer.
+  - **Motion (`UI.universalMotionSection`):** Target layer dropdown + Entry/Exit/Interpolation controls.
+  - **Layer properties:** `Editing property` dropdown (`Position & Size` | `Depth & Stacking` | `Appearance` | `All`) + `14px` `.rg-slider-stack`.
+
 1. **Stage Mode Row (`UI.modeBar`):** `Video | 3D` segmented toggle synced with `window.syncUniversal3DStageMode`.
 2. **Primary Section (`Paper & Motion` / `Scene & Motion`):**
    - `Paper display` 3-tile tray (`Full scene` | `Black` | `Paper only`) via `UI.paperDisplayTray`.
