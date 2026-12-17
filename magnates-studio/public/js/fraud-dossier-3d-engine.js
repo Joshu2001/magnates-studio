@@ -71,7 +71,7 @@
     tiltAngleX: 29, // 25° - 35° spatial pitch
     tiltAngleY: -10, // spatial yaw
     coverageScale: 74, // responsive target width
-    paperTextureStrength: 50, paperBend: 18, paperShadow: 55, redactionDelay: 0.8, redactionDuration: 0.3,
+    paperTextureStrength: 50, paperBend: 18, paperShadow: 55, paperWave: 12, shadowSoftness: 28, shadowX: 8, shadowY: 16, redactionDelay: 0.8, redactionDuration: 0.3,
     is3DMode: false,
     duration: 5.0
   };
@@ -658,7 +658,7 @@
     const pos=frontGeo.attributes.position, bend=Math.max(0,Math.min(100,Number(data.paperBend ?? 18)))/100;
     for(let i=0;i<pos.count;i++){
       const x=pos.getX(i)/(memoWidth*.5), y=pos.getY(i)/(memoHeight*.5);
-      pos.setZ(i,bend*(1.8*Math.pow(Math.max(0,(x+y)*.5),3)+.32*(x*x+y*y)));
+      pos.setZ(i,bend*(12*Math.pow(Math.max(0,(x+y)*.5),3)+2*(x*x+y*y))+Number(data.paperWave ?? 12)/100*1.8*Math.sin(x*7+y*3));
     }
     pos.needsUpdate=true;frontGeo.computeVertexNormals();
     const frontMat = new THREE.MeshStandardMaterial({
@@ -800,10 +800,10 @@
     const ct = Math.max(0, Math.min(dur, t));
 
     const cv = generateMemoTexture(data, ct);
-    if(memoFrontMesh && memoFrontMesh.userData.bend !== data.paperBend){
+    if(memoFrontMesh && memoFrontMesh.userData.bend !== String(data.paperBend)+':'+String(data.paperWave)){
       const p=memoFrontMesh.geometry.attributes.position, bend=Math.max(0,Math.min(100,Number(data.paperBend ?? 18)))/100;
-      for(let i=0;i<p.count;i++){const x=p.getX(i)/84,y=p.getY(i)/63;p.setZ(i,bend*(1.8*Math.pow(Math.max(0,(x+y)*.5),3)+.32*(x*x+y*y)));}
-      p.needsUpdate=true;memoFrontMesh.geometry.computeVertexNormals();memoFrontMesh.userData.bend=data.paperBend;
+      for(let i=0;i<p.count;i++){const x=p.getX(i)/84,y=p.getY(i)/63;p.setZ(i,bend*(12*Math.pow(Math.max(0,(x+y)*.5),3)+2*(x*x+y*y))+Number(data.paperWave ?? 12)/100*1.8*Math.sin(x*7+y*3));}
+      p.needsUpdate=true;memoFrontMesh.geometry.computeVertexNormals();memoFrontMesh.userData.bend=String(data.paperBend)+':'+String(data.paperWave);
     }
     if (memoFrontMesh && memoFrontMesh.material && memoFrontMesh.material.map) {
       const tex = memoFrontMesh.material.map;
@@ -1082,9 +1082,9 @@
     ctx.rotate(-2.5 * Math.PI / 180);
     ctx.transform(1, -0.05, 0.2, 0.88, 0, 0);
     ctx.shadowColor = 'rgba(0, 0, 0, '+Math.max(0,Math.min(1,Number(d.paperShadow ?? 55)/100))+')';
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetX = 12;
-    ctx.shadowOffsetY = 24;
+    ctx.shadowBlur = Number(d.shadowSoftness ?? 28);
+    ctx.shadowOffsetX = Number(d.shadowX ?? 8);
+    ctx.shadowOffsetY = Number(d.shadowY ?? 16);
 
     const docW = Math.min(cw * Math.max(.45, Math.min(.9, (d.coverageScale ?? 74)/100)), ch * 1.12);
     const docH = docW * (3 / 4);
@@ -1160,7 +1160,7 @@
     const stampAngle = d.stampAngle !== undefined ? d.stampAngle : -14;
 
     return `
-      <div class="fd-scene-root">
+      <div class="fd-scene-root" style="container-type:inline-size;"><style>.fd-scene-root .fd-layer-hero{container-type:inline-size}.fd-scene-root .fd-layer-hero .rd-head{font-size:3.2cqw!important;letter-spacing:.3cqw!important}.fd-scene-root .fd-layer-hero .rd-line{font-size:2.7cqw!important;line-height:1.35!important}.fd-scene-root .fd-layer-hero .rd-stamp{font-size:3cqw!important}.fd-scene-root .fd-layer-hero .rd-bar{height:3cqw!important;width:30cqw!important}</style>
         <!-- 1. Dark Mahogany Desk Surface -->
         <div class="fd-desk-surface" style="background: ${deskBg};"></div>
 
@@ -1234,7 +1234,7 @@
           </div>
 
           <!-- Layer 4: Center Foreground Hero Memo Artifact (Sharp Focus) -->
-          <div class="fd-paper-layer fd-layer-hero" style="--hero-pitch: ${pitch}deg; transform: rotateX(${pitch}deg) rotateY(-10deg) rotateZ(3.2deg); width: ${scale}%; max-width: ${maxW}; box-shadow: 0 2px 5px rgba(0,0,0,${Math.max(0,Math.min(1,Number(d.paperShadow ?? 55)/100))}), 8px 16px 28px rgba(0,0,0,${Math.max(0,Math.min(.6,Number(d.paperShadow ?? 55)/150))}); border-radius: 1px 1px ${Math.max(0,Math.min(100,Number(d.paperBend ?? 18)))/8}px 1px; background: ${d.paperTone || '#fbf8ef'}; filter: contrast(${d.paperContrast || 105}%) brightness(${d.paperBrightness || 100}%); ${heroAnimStyle}">
+          <div class="fd-paper-layer fd-layer-hero" style="--hero-pitch: ${pitch}deg; transform: rotateX(${pitch}deg) rotateY(-10deg) rotateZ(3.2deg); width: ${scale}%; max-width: ${maxW}; box-shadow: 0 2px 5px rgba(0,0,0,${Math.max(0,Math.min(1,Number(d.paperShadow ?? 55)/100))}), ${Number(d.shadowX ?? 8)}px ${Number(d.shadowY ?? 16)}px ${Number(d.shadowSoftness ?? 28)}px rgba(0,0,0,${Math.max(0,Math.min(.6,Number(d.paperShadow ?? 55)/150))}); border-radius: 1px 1px ${Math.max(0,Math.min(100,Number(d.paperBend ?? 18)))/8}px 1px; background: ${d.paperTone || '#fbf8ef'}; filter: contrast(${d.paperContrast || 105}%) brightness(${d.paperBrightness || 100}%); ${heroAnimStyle}">
             <div class="fd-hero-paper-grain" style="pointer-events:none;position:absolute;inset:0;opacity:${Math.min(.28,Math.max(0,Number(d.paperTextureStrength ?? 50)/250))};background:url('/assets/broadsheet-wall/scans/recycled.jpg') center / 100% 100%;mix-blend-mode:multiply;"></div>
             <div class="rd-head" style="color: ${d.titleColor || '#3a2418'};">${safeTitle}</div>
             <div class="rd-divider"></div>
@@ -1314,15 +1314,16 @@
     ];
     const UI = window.RgInspectorUI;
     UI?.ensureStyles();
-    const tabContentHtml = UI?.textPartEditor ? `
+    const tabContentHtml = `
       <div style="display:flex;flex-direction:column;gap:14px;">
-        ${UI.textPartEditor({
+        ${UI?.textPartEditor?.({
           idPrefix: 'fd-copy', label: 'Dossier & Artifact Copy', parts: fdCopyParts,
           activePart: d.activeFdCopyPart || 'title', showAddPart: false,
           textColor: d.highlighterColor || '#FACC15'
-        })}
+        }) || ''}
       </div>
-    ` : '';
+      <div style="display:grid;gap:8px;">${fdCopyParts.map(p=>`<label style="font-size:12px;">${p.label}<input data-fd-copy="${p.key}" value="${escapeHtml(p.value)}" style="display:block;width:100%;box-sizing:border-box;"></label>`).join('')}</div>
+    `;
 
     // Tab 2: Colors & Redact
     const tabColorsHtml = `
@@ -1479,6 +1480,7 @@
         <label style="font-size:12px;color:#dedce5;">Paper shadow <input id="fd-paper-shadow" type="range" min="0" max="100" value="${d.paperShadow ?? 55}" style="width:100%;"></label>
         <label style="font-size:12px;color:#dedce5;">Paper texture strength <input id="fd-paper-texture" type="range" min="0" max="100" value="${d.paperTextureStrength ?? 50}" style="width:100%;"></label>
         <div style="font-size:11px;color:#aaa;">Generated scan-style paper texture.</div>
+        ${[["paperWave","Surface waves",0,100],["shadowSoftness","Shadow softness",0,80],["shadowX","Shadow horizontal offset",-50,50],["shadowY","Shadow vertical offset",-50,50]].map(([k,label,min,max])=>`<label style="font-size:12px;">${label}<input data-fd-optic="${k}" type="range" min="${min}" max="${max}" value="${d[k]}" style="width:100%"></label>`).join("")}
         <!-- Depth of Field Blur -->
         <div style="display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 10px;">
           <div style="display: flex; justify-content: space-between; align-items: center;">
@@ -1583,6 +1585,8 @@
       };
     });
 
+    container.querySelectorAll('[data-fd-copy]').forEach(el=>el.onchange=e=>updateField(el.dataset.fdCopy,e.target.value));
+    container.querySelectorAll('[data-fd-optic]').forEach(el=>el.onchange=e=>updateField(el.dataset.fdOptic,Number(e.target.value)));
     // Wire up events based on active tab
     if (currentInspectorTab === 'content') {
       const inpTitle = container.querySelector('#fd-inp-title');
