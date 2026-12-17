@@ -68875,15 +68875,35 @@ function setupFormatSwitcherEvents() {
           opt.setAttribute('aria-pressed', String(selected));
         });
 
-        // Update container aspect ratio class
+        // Update container and stage aspect ratio
+        const cssRatio = ratio.replace(':', ' / ');
         const modalContainer = document.getElementById('tpl-modal-preview-stage-container');
         if (modalContainer) {
           modalContainer.classList.remove('aspect-16-9', 'aspect-9-16', 'aspect-1-1', 'aspect-4-5', 'aspect-21-9');
           modalContainer.classList.add(`aspect-${ratio.replace(':', '-')}`);
+          modalContainer.style.setProperty('--rg-preview-ratio', cssRatio);
+          modalContainer.style.setProperty('aspect-ratio', cssRatio, 'important');
+          modalContainer.style.setProperty('width', `min(100%, calc(70dvh * (${ratio.replace(':', ' / ')})))`, 'important');
+        }
+        const stageEl = document.getElementById('tpl-modal-preview-stage');
+        if (stageEl) {
+          stageEl.style.setProperty('aspect-ratio', cssRatio, 'important');
+          stageEl.style.width = '100%';
+          stageEl.style.height = '100%';
+        }
+        const activeId = topCustomizerState?.currentTpl?.id;
+        if (activeId && typeof window.tplSetContextualData === 'function') {
+          const curData = window.tplGetContextualData?.(activeId) || {};
+          if ('aspectMode' in curData || activeId === 'podcast-speaker-split') {
+            window.tplSetContextualData(activeId, { aspectMode: ratio === '9:16' ? '9:16' : '16:9' });
+          }
         }
 
         if (typeof renderTopTemplatePreviewStage === 'function') {
           renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
+        }
+        if (typeof window.renderCustomizerFrameAtTime === 'function') {
+          window.renderCustomizerFrameAtTime(topCustomizerState?.currentTime || 0);
         }
         closeModalMenu();
         modalPillBtn?.focus();

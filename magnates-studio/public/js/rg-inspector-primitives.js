@@ -143,6 +143,32 @@
         gap: 8px !important;
         margin: 0 !important;
       }
+      #modal-top-template-customizer .rg-inspector-shell input[type="text"]:not(.ts-uni-num):not(.raw-keep),
+      #modal-top-template-customizer .rg-inspector-shell input[type="number"]:not(.ts-uni-num):not(.rg-size-num),
+      #modal-top-template-customizer .rg-inspector-shell textarea:not(.raw-keep) {
+        background: #1C1B23 !important;
+        background-color: #1C1B23 !important;
+        border: 1px solid #36333F !important;
+        color: #EDEBF2 !important;
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        padding: 8px 10px !important;
+        box-sizing: border-box !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .pss-sec,
+      #modal-top-template-customizer .rg-inspector-shell [data-pss-bucket] {
+        background: #111116 !important;
+        border: none !important;
+        border-top: 1px solid rgba(255,255,255,0.06) !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        padding: 16px !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .pss-sec-body {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+      }
       #modal-top-template-customizer .ts-uni-dd-item.ts-uni-dd-add {
         margin-top: 4px;
         border-top: 1px solid #262430;
@@ -292,7 +318,7 @@
     const nVal = Number(val);
     const pct = Math.max(0, Math.min(100, ((nVal - min) / Math.max(1e-6, max - min)) * 100));
     const disp = (step < 1 ? nVal.toFixed(step < 0.1 ? 2 : 1) : nVal) + (unit || '');
-    return `<div style="display:flex;flex-direction:column;gap:8px;">` +
+    return `<div class="rg-field-group-wrap" style="display:flex;flex-direction:column;gap:8px;">` +
       `<div style="display:flex;justify-content:space-between;align-items:center;">` +
       `<span style="${LB}">${esc(label)}</span>` +
       `<input type="text" id="${id}-v" class="ts-uni-num" data-min="${min}" data-max="${max}" data-unit="${unit || ''}" value="${disp}" />` +
@@ -697,7 +723,7 @@
     const o = opts || {};
     const tiles = o.tiles || [];
     const cur = tiles.find((t) => t.active) || tiles[0] || { label: '#1', svg: '' };
-    return `<div style="display:flex;flex-direction:column;gap:8px;">` +
+    return `<div class="rg-text-part-editor" style="display:flex;flex-direction:column;gap:8px;">` +
       `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="${LB}">${esc(o.label || 'Clipping sheet')}</span>` +
       (o.rightHint ? `<span style="font-size:11px;color:#AEABB8;">${esc(o.rightHint)}</span>` : '') +
       `</div>` +
