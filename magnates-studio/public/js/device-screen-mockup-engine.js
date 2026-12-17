@@ -8,7 +8,7 @@
   const poster = base + 'preview.webp';
   const defaults = {
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22,
-    screenUrl: '', screenType: 'image', roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
+    screenPreset: 'city', screenUrl: '', screenType: 'image', roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
     buildingsRight: base + 'buildings-right.webp', pedestrian: base + 'pedestrian.webp',
@@ -371,7 +371,7 @@
         `<option value="${v}">${name}</option>`).join('')}</select></label>`;
     const slider = (key, label, min, max) =>
       `<label class="wf-slider"><span>${label}<output></output></span><input data-device-field="${key}" type="range" min="${min}" max="${max}"></label>`;
-    const layers = Object.entries(layerNames).map(([key, label]) =>
+    const layers = Object.entries(layerNames).filter(([key])=>key!=='screenUrl').map(([key, label]) =>
       `<div class="wf-layer-card" data-device-layer="${key}">
         <div class="wf-thumb"></div><strong>${label}</strong>
         <div class="wf-layer-buttons"><button type="button" data-replace>Replace</button>
@@ -382,7 +382,7 @@
       </div>`).join('');
     container.innerHTML =
       section('content', 'Device and scene layers', select('device', 'Device',
-        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<div class="wf-grid">${layers}</div>`) +
+        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><details><summary>Scene layers</summary><div class="wf-grid">${layers}</div></details>`) +
       section('motion', 'Camera move', select('move', 'Move', [
         ['pull', 'Pull back to audience'], ['push', 'Push in to screen'], ['through', 'Fly through into destination']
       ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
@@ -390,6 +390,34 @@
         ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
       section('look', 'Screen', slider('screenGlare', 'Glass glare', 0, 100)) +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
+    const picker=container.querySelector('[data-screen-picker]');
+    const upload=container.querySelector('[data-screen-upload]');
+    const label=picker.querySelector('[data-screen-label]');
+    const status=container.querySelector('[data-screen-status]');
+    let screenRevision=0;
+    label.textContent=data.screenUrl?'Custom media':'Rainy city';
+    picker.addEventListener('click',event=>{
+      const choice=event.target.closest('[data-screen-choice]')?.dataset.screenChoice;
+      if(!choice)return;
+      picker.open=false;
+      if(choice==='replace'){upload.click();return;}
+      screenRevision++;
+      if(choice==='city'){update({screenPreset:'city',screenUrl:'',screenType:'image'});label.textContent='Rainy city';}
+      else if(!config(window.tplGetContextualData(id)).screenUrl)upload.click();
+    });
+    upload.onchange=async()=>{
+      const file=upload.files[0];upload.value='';if(!file)return;
+      const revision=++screenRevision;
+      try{
+        const video=file.type.startsWith('video/');
+        let url;
+        if(video)url=await saveVideo(file);
+        else{const bitmap=await createImageBitmap(file);const plate=document.createElement('canvas');const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));plate.width=Math.max(1,Math.round(bitmap.width*scale));plate.height=Math.max(1,Math.round(bitmap.height*scale));plate.getContext('2d').drawImage(bitmap,0,0,plate.width,plate.height);bitmap.close();url=plate.toDataURL('image/webp',.9);}
+        if(revision!==screenRevision)return;
+        update({screenPreset:'custom',screenUrl:url,screenType:video?'video':'image',hiddenLayers:config(window.tplGetContextualData(id)).hiddenLayers.filter(k=>k!=='screenUrl')});
+        label.textContent='Custom media';status.textContent='';
+      }catch{if(revision===screenRevision)status.textContent='This file could not be opened.';}
+    };
     for (const field of container.querySelectorAll('[data-device-field]')) {
       const key = field.dataset.deviceField;
       const output = field.parentElement.querySelector('output');
