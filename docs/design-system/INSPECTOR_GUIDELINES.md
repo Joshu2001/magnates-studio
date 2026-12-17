@@ -30,3 +30,15 @@
 ## 3. Dropdown & SVG Rules
 - Every dropdown (`UI.sel`, `UI.richDropdown`, `UI.themeDropdownWithPreview`) **must** display a right-aligned chevron-down (`⌄`) and a leading SVG or swatch thumbnail.
 - `UI.richDropdown` detects inline `<svg>` / HTML `thumb` strings (starting with `<`) and renders them directly inside an inline-flex wrapper instead of `<img src="...">` so thumbnails never break.
+
+## 4. Slider Spacing & Readout Standard (All Templates)
+- Every slider control **must** use `UI.range(...)` (or `.ts-uni-slider` paired with a `.ts-uni-num` boxed numeric pill) with `8px` vertical gap between label+pill and track.
+- Every slider group / section body **must** use `14px` vertical gap (`.rg-slider-stack` / `.rg-section-body` / `.rm-task-body`) matching Deal Term Sheet Signing.
+
+## 5. Focused Multi-Part Text Editor (`UI.textPartEditor`)
+- Whenever a template has 3+ editable text fields (e.g., masthead, kicker, headline, highlighted phrase, subhead, byline, date, exhibit), **never** dump all inputs simultaneously.
+- Use `UI.textPartEditor` + `UI.wireTextPartEditor`:
+  1. Part selector dropdown (`UI.richDropdown` with chevron-down + text icon) + `+ Add part` action.
+  2. Context hint/tooltip bar describing the selected part.
+  3. Single spacious `<textarea>` for editing that part.
+  4. Inline styling footer inside the card with a circular color swatch, font dropdown, and size input.

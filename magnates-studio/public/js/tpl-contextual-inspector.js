@@ -19522,8 +19522,8 @@
       };
 
       const escNp = (s) => String(s || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-      const npRng = (id, valId, label, min, max, step, val, unitVal) =>
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">${label}</span><span id="${valId}" style="font-size:12px;color:#EDEBF2;font-variant-numeric:tabular-nums;">${unitVal}</span></div><input type="range" class="ts-uni-slider" id="${id}" min="${min}" max="${max}" step="${step}" value="${val}" /></div>`;
+      const npRng = (id, label, min, max, step, val, unit) =>
+        (UI?.range ? UI.range(id, label, min, max, step, val, unit) : '');
 
       const paperMotionHtml =
         (UI?.paperDisplayTray({ cls: 'np-paper-disp-btn', value: paperDisplayMode, label: 'Paper display' }) || '') +
@@ -19551,47 +19551,57 @@
           items: [['float', 'Floating drift'], ['sway', 'Paper sway'], ['push', 'Slow push'], ['orbit', '3D orbit'], ['none', 'Still']].map(([value, label]) => ({ value, label }))
         }) || '') +
         (UI?.motionPreviewCard({ previewId: 'np-motion-preview', playBtnId: 'np-motion-play', motionKey: npMotion }) || '') +
-        `<div style="border-top:1px solid #262430;padding-top:10px;display:flex;flex-direction:column;gap:8px;">` +
+        `<div style="border-top:1px solid #262430;padding-top:12px;display:flex;flex-direction:column;gap:14px;">` +
         `<div style="display:flex;align-items:center;justify-content:space-between;">` +
         `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#D4CFE0;">${UI?.ICONS?.timer || ''}<span>Motion timing</span></span>` +
         `<button type="button" id="np-timing-reset" title="Reset timing" style="background:none;border:none;color:#8E899B;cursor:pointer;padding:2px 4px;font-size:12px;">↺</button></div>` +
-        npRng('np-inp-hldelay', 'np-val-hldelay', 'Highlight start delay', 0, 3, 0.1, highlightDelay, `${highlightDelay.toFixed(1)}s`) +
-        npRng('np-inp-hldur', 'np-val-hldur', 'Highlighter wipe duration', 0.5, 4.5, 0.1, highlightDuration, `${highlightDuration.toFixed(1)}s`) +
+        npRng('np-inp-hldelay', 'Highlight start delay', 0, 3, 0.1, highlightDelay, 's') +
+        npRng('np-inp-hldur', 'Highlighter wipe duration', 0.5, 4.5, 0.1, highlightDuration, 's') +
         `</div>`;
 
       const opticsHtml =
-        npRng('np-inp-bgblur', 'np-val-bgblur', 'Background archival blur', 0, 25, 1, dofBgBlur, `${dofBgBlur}px`) +
-        npRng('np-inp-fgblur', 'np-val-fgblur', 'Foreground cutout blur', 0, 30, 1, dofFgBlur, `${dofFgBlur}px`) +
-        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
-        npRng('np-inp-pitch', 'np-val-pitch', 'Camera pitch', -10, 35, 1, cameraPitch, `${cameraPitch}°`) +
-        npRng('np-inp-yaw', 'np-val-yaw', 'Camera yaw', -30, 30, 1, cameraYaw, `${cameraYaw}°`) +
-        npRng('np-inp-roll', 'np-val-roll', 'Camera roll', -15, 15, 0.5, cameraRoll, `${cameraRoll}°`) +
-        npRng('np-inp-persp', 'np-val-persp', 'Perspective field', 600, 1800, 50, perspective, `${perspective}px`) +
-        `</div>`;
+        `<div class="rg-slider-stack">` +
+        npRng('np-inp-bgblur', 'Background archival blur', 0, 25, 1, dofBgBlur, 'px') +
+        npRng('np-inp-fgblur', 'Foreground cutout blur', 0, 30, 1, dofFgBlur, 'px') +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">` +
+        npRng('np-inp-pitch', 'Camera pitch', -10, 35, 1, cameraPitch, '°') +
+        npRng('np-inp-yaw', 'Camera yaw', -30, 30, 1, cameraYaw, '°') +
+        npRng('np-inp-roll', 'Camera roll', -15, 15, 0.5, cameraRoll, '°') +
+        npRng('np-inp-persp', 'Perspective field', 600, 1800, 50, perspective, 'px') +
+        `</div></div>`;
 
       const clarityLightHtml =
-        npRng('np-inp-paperbright', 'np-val-paperbright', 'Paper exposure', 80, 130, 1, paperBrightness, `${paperBrightness}%`) +
-        npRng('np-inp-inkcontrast', 'np-val-inkcontrast', 'Ink contrast', 100, 160, 1, inkContrast, `${inkContrast}%`) +
+        `<div class="rg-slider-stack">` +
+        npRng('np-inp-paperbright', 'Paper exposure', 80, 130, 1, paperBrightness, '%') +
+        npRng('np-inp-inkcontrast', 'Ink contrast', 100, 160, 1, inkContrast, '%') +
         (UI?.chk('np-chk-dogear', 'Folded dog-eared corner', showDogEar) || '') +
-        npRng('np-inp-dogsize', 'np-val-dogsize', 'Corner fold size', 25, 85, 1, dogEarSize, `${dogEarSize}px`) +
+        npRng('np-inp-dogsize', 'Corner fold size', 25, 85, 1, dogEarSize, 'px') +
         (UI?.chk('np-chk-inkbleed', 'Ink absorption & letterpress', inkBleed) || '') +
         (UI?.chk('np-chk-rays', 'Volumetric light shafts', volumetricRays) || '') +
-        npRng('np-inp-rayint', 'np-val-rayint', 'Ray shaft intensity', 0, 1.5, 0.05, rayIntensity, `${Math.round(rayIntensity * 100)}%`) +
+        npRng('np-inp-rayint', 'Ray shaft intensity', 0, 1.5, 0.05, rayIntensity, '') +
         (UI?.chk('np-chk-rim', 'Cool rim lighting', rimLight) || '') +
         (UI?.chk('np-chk-spot', 'Headline warm spotlight', warmSpotlight) || '') +
         (UI?.chk('np-chk-dust', 'Suspended dust motes', dustMotes) || '') +
         (UI?.chk('np-chk-drift', 'Organic air drift', organicDrift) || '') +
         (UI?.chk('np-chk-mblur', 'Velocity motion blur', motionBlur) || '') +
         (UI?.chk('np-chk-grain', 'Cinematic 35mm film grain', filmGrain) || '') +
-        npRng('np-inp-grain', 'np-val-grain', 'Film grain opacity', 0.05, 0.6, 0.01, filmGrainOpacity, `${Math.round(filmGrainOpacity * 100)}%`);
+        npRng('np-inp-grain', 'Film grain opacity', 0.05, 0.6, 0.01, filmGrainOpacity, '') +
+        `</div>`;
 
+      const npCopyParts = [
+        { key: 'headline', label: 'Main headline', value: headline, placeholder: 'Main Headline (newline for second deck)', hint: 'Primary newspaper headline (use Enter for second deck)' },
+        { key: 'masthead', label: 'Masthead name', value: masthead, placeholder: 'THE DAILY TIMES', hint: 'Top publication masthead banner' },
+        { key: 'dateline', label: 'Dateline / rule', value: dateline, placeholder: 'MONDAY, JANUARY 15, 2024', hint: 'Date and edition rule beneath masthead' },
+        { key: 'highlightWord', label: 'Highlighted word(s)', value: data.highlightWord || '', placeholder: 'Auto-highlight first line end', hint: 'Words in headline to sweep with highlighter marker' },
+        { key: 'subhead', label: 'Subhead', value: data.subhead || 'Emergency Fed Meeting Called Tonight', placeholder: 'Secondary deck...', hint: 'Sub-headline or lead summary' }
+      ];
       const copyHtml =
-        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Masthead name</span><input type="text" id="np-inp-masthead" value="${escNp(masthead)}" style="${UI?.IN || ''}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Main headline</span><textarea id="np-inp-headline" rows="2" style="${UI?.IN || ''}height:auto;padding:8px 10px;resize:vertical;">${escNp(headline)}</textarea></div>` +
-        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Dateline / subtitle rule</span><input type="text" id="np-inp-dateline" value="${escNp(dateline)}" style="${UI?.IN || ''}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Highlighted word(s)</span><input type="text" id="np-inp-hlword" value="${escNp(data.highlightWord || '')}" placeholder="Auto-highlight first line end" style="${UI?.IN || ''}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Subhead</span><input type="text" id="np-inp-subhead" value="${escNp(data.subhead || 'Emergency Fed Meeting Called Tonight')}" style="${UI?.IN || ''}" /></div>` +
-        (UI?.sel('np-inp-font', 'Editorial font', FONT_CHOICES.map(f => [f.val, f.label]), data.fontFamily || FONT_CHOICES[0].val) || '') +
+        (UI?.textPartEditor({
+          idPrefix: 'np-copy', label: 'Editorial copy', parts: npCopyParts,
+          activePart: data.activeNpCopyPart || 'headline', showAddPart: false,
+          textColor: highlightColor, font: data.fontFamily || FONT_CHOICES[0].val,
+          fonts: FONT_CHOICES.map(f => [f.val, f.label])
+        }) || '') +
         (UI?.colorTargetPicker({
           idPrefix: 'np-color', label: 'Color', activeTarget: data.activeNpColorTarget || 'paper',
           targets: [
@@ -19599,7 +19609,7 @@
             { key: 'hl', label: 'Marker', color: highlightColor }
           ]
         }) || '') +
-        `<div style="display:flex;flex-direction:column;gap:4px;"><span style="${UI?.LB || ''}">Article photo URL</span><input type="text" id="np-inp-photourl" value="${escNp(data.photoUrl || '')}" placeholder="https://... or /assets/..." style="${UI?.IN || ''}" /></div>`;
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Article photo URL</span><input type="text" id="np-inp-photourl" value="${escNp(data.photoUrl || '')}" placeholder="https://... or /assets/..." style="${UI?.IN || ''}" /></div>`;
 
       container.innerHTML = UI ? UI.wrapRoot(
         UI.modeBar({ label: 'Newspaper mode', vidId: 'np-mode-video', d3Id: 'np-mode-3d', is3D: !!data.is3DMode }) +
@@ -19658,32 +19668,36 @@
         (target, val) => window.tplSetContextualData('newspaper-3d', { [target === 'hl' ? 'highlightColor' : 'paperColor']: val })
       );
 
-      // Wire Sliders & Toggles
-      const bindNpSlider = (id, valId, prop, fmt) => {
-        const inp = container.querySelector(id);
-        const valEl = container.querySelector(valId);
-        if (inp) {
-          inp.oninput = (e) => {
-            const num = Number(e.target.value);
-            if (valEl) valEl.textContent = fmt ? fmt(num) : num;
-            window.tplSetContextualData('newspaper-3d', { [prop]: num });
-          };
+      // Wire Sliders & Toggles (using boxed .ts-uni-num pills via UI.bindRange)
+      const bindNpSlider = (id, _valId, prop, fmt) => {
+        if (UI?.bindRange) {
+          UI.bindRange(container, id.replace(/^#/, ''), v => {
+            window.tplSetContextualData('newspaper-3d', { [prop]: v });
+          }, fmt);
         }
       };
 
-      bindNpSlider('#np-inp-bgblur', '#np-val-bgblur', 'dofBgBlur', v => `${v}px`);
-      bindNpSlider('#np-inp-fgblur', '#np-val-fgblur', 'dofFgBlur', v => `${v}px`);
-      bindNpSlider('#np-inp-paperbright', '#np-val-paperbright', 'paperBrightness', v => `${v}%`);
-      bindNpSlider('#np-inp-inkcontrast', '#np-val-inkcontrast', 'inkContrast', v => `${v}%`);
+      bindNpSlider('#np-inp-bgblur', '#np-val-bgblur', 'dofBgBlur', v => `${Math.round(v)}px`);
+      bindNpSlider('#np-inp-fgblur', '#np-val-fgblur', 'dofFgBlur', v => `${Math.round(v)}px`);
+      bindNpSlider('#np-inp-paperbright', '#np-val-paperbright', 'paperBrightness', v => `${Math.round(v)}%`);
+      bindNpSlider('#np-inp-inkcontrast', '#np-val-inkcontrast', 'inkContrast', v => `${Math.round(v)}%`);
       bindNpSlider('#np-inp-hldelay', '#np-val-hldelay', 'highlightDelay', v => `${v.toFixed(1)}s`);
       bindNpSlider('#np-inp-hldur', '#np-val-hldur', 'highlightDuration', v => `${v.toFixed(1)}s`);
-      bindNpSlider('#np-inp-pitch', '#np-val-pitch', 'cameraPitch', v => `${v}°`);
-      bindNpSlider('#np-inp-yaw', '#np-val-yaw', 'cameraYaw', v => `${v}°`);
-      bindNpSlider('#np-inp-roll', '#np-val-roll', 'cameraRoll', v => `${v}°`);
-      bindNpSlider('#np-inp-persp', '#np-val-persp', 'perspective', v => `${v}px`);
-      bindNpSlider('#np-inp-dogsize', '#np-val-dogsize', 'dogEarSize', v => `${v}px`);
-      bindNpSlider('#np-inp-rayint', '#np-val-rayint', 'rayIntensity', v => `${Math.round(v * 100)}%`);
-      bindNpSlider('#np-inp-grain', '#np-val-grain', 'filmGrainOpacity', v => `${Math.round(v * 100)}%`);
+      bindNpSlider('#np-inp-pitch', '#np-val-pitch', 'cameraPitch', v => `${Math.round(v)}°`);
+      bindNpSlider('#np-inp-yaw', '#np-val-yaw', 'cameraYaw', v => `${Math.round(v)}°`);
+      bindNpSlider('#np-inp-roll', '#np-val-roll', 'cameraRoll', v => `${v.toFixed(1)}°`);
+      bindNpSlider('#np-inp-persp', '#np-val-persp', 'perspective', v => `${Math.round(v)}px`);
+      bindNpSlider('#np-inp-dogsize', '#np-val-dogsize', 'dogEarSize', v => `${Math.round(v)}px`);
+      bindNpSlider('#np-inp-rayint', '#np-val-rayint', 'rayIntensity', v => `${v.toFixed(2)}`);
+      bindNpSlider('#np-inp-grain', '#np-val-grain', 'filmGrainOpacity', v => `${v.toFixed(2)}`);
+
+      UI?.wireTextPartEditor(container, {
+        idPrefix: 'np-copy', parts: npCopyParts, activePart: data.activeNpCopyPart || 'headline',
+        onPartChange: key => window.tplSetContextualData('newspaper-3d', { activeNpCopyPart: key }),
+        onTextInput: (key, val) => window.tplSetContextualData('newspaper-3d', { [key]: val }),
+        onColorInput: val => window.tplSetContextualData('newspaper-3d', { highlightColor: val }),
+        onFontChange: val => window.tplSetContextualData('newspaper-3d', { fontFamily: val })
+      });
 
       const hlColorInp = container.querySelector('#np-inp-hlcolor');
       if (hlColorInp) {
@@ -19883,12 +19897,12 @@
           items: [['float', 'Floating drift'], ['sway', 'Paper sway'], ['push', 'Slow push'], ['orbit', '3D orbit'], ['none', 'Still']].map(([value, label]) => ({ value, label }))
         }) || '') +
         (UI?.motionPreviewCard({ previewId: 'fly-cmotion-preview', playBtnId: 'fly-cmotion-play', motionKey: cMotion }) || '') +
-        `<div style="border-top:1px solid #262430;padding-top:10px;display:flex;flex-direction:column;gap:8px;">` +
+        `<div style="border-top:1px solid #262430;padding-top:12px;display:flex;flex-direction:column;gap:14px;">` +
         `<div style="display:flex;align-items:center;justify-content:space-between;">` +
         `<span style="display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:#D4CFE0;">${UI?.ICONS?.timer || ''}<span>Motion timing</span></span>` +
         `<button type="button" id="fly-timing-reset" title="Reset timing" style="background:none;border:none;color:#8E899B;cursor:pointer;padding:2px 4px;font-size:12px;">↺</button></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fly-in speed</span><span id="fly-val-speed" style="font-size:12px;color:#EDEBF2;">${Number(flySpeed).toFixed(1)}x</span></div><input type="range" class="ts-uni-slider" id="fly-inp-speed" min="0.4" max="2.5" step="0.1" value="${flySpeed}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Card stagger</span><span id="fly-val-stagger" style="font-size:12px;color:#EDEBF2;">${Number(staggerDelay).toFixed(2)}s</span></div><input type="range" class="ts-uni-slider" id="fly-inp-stagger" min="0.05" max="0.65" step="0.03" value="${staggerDelay}" /></div>` +
+        (UI?.range('fly-inp-speed', 'Fly-in speed', 0.4, 2.5, 0.1, flySpeed, 'x') || '') +
+        (UI?.range('fly-inp-stagger', 'Card stagger', 0.05, 0.65, 0.03, staggerDelay, 's') || '') +
         `</div>` +
         (UI?.richDropdown({
           wrapId: 'fly-wmotion-wrap', btnId: 'fly-wmotion-btn', menuId: 'fly-wmotion-menu',
@@ -19908,6 +19922,24 @@
         `</select><span style="position:absolute;right:9px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${UI?.CHEV || ''}</span></div>` +
         `<label style="${UI?.BTN || ''}height:30px;font-size:11.5px;cursor:pointer;">Upload custom photo<input type="file" accept="image/*" id="fly-card-photo-upload" style="display:none;"/></label>` +
         `</div></div></div>`;
+
+      const flyCopyParts = [
+        { key: 'headline', label: 'Main headline', value: cHeadline, placeholder: 'Main Headline Text', hint: 'Primary headline displayed across the clipping' },
+        { key: 'source', label: 'Publication masthead', value: cSource, placeholder: 'e.g. THE FINANCIAL CHRONICLE', hint: 'Publication masthead at top of clipping' },
+        { key: 'kicker', label: 'Category kicker', value: cKicker, placeholder: 'e.g. EXCLUSIVE', hint: 'Small category or breaking tag above headline' },
+        { key: 'highlight', label: 'Highlighted phrase', value: cHighlight, placeholder: 'Words from headline to highlight...', hint: 'Exact words in headline to sweep with highlighter' },
+        { key: 'subhead', label: 'Sub-headline / excerpt', value: cSubhead, placeholder: 'Secondary deck or excerpt...', hint: 'Secondary deck or article lead excerpt' },
+        { key: 'byline', label: 'Author byline', value: cByline, placeholder: 'By Reporter', hint: 'Reporter or attribution byline' },
+        { key: 'date', label: 'Date', value: cDate, placeholder: 'OCT 28, 2026', hint: 'Publication date stamp' },
+        { key: 'exhibit', label: 'Stamp / exhibit', value: cExhibit, placeholder: 'EXHIBIT A-01', hint: 'Evidence stamp or exhibit label' },
+        ...(activeCard === subject ? [
+          { key: 'bodyCol1', label: 'Column 1 excerpt', value: bodyCol1, placeholder: 'Column 1 text...', hint: 'Left newspaper column body copy' },
+          { key: 'bodyCol2', label: 'Column 2 excerpt', value: bodyCol2, placeholder: 'Column 2 text...', hint: 'Right newspaper column body copy' }
+        ] : [])
+      ];
+      if (data[`customLabel${activeCard}`] || data[`customText${activeCard}`] !== undefined) {
+        flyCopyParts.push({ key: 'customText', label: data[`customLabel${activeCard}`] || 'Custom note', value: data[`customText${activeCard}`] || '', placeholder: 'Custom text...', hint: 'Custom editorial note' });
+      }
 
       const sheetTabsHtml =
         `<div style="display:flex;flex-direction:column;gap:8px;">` +
@@ -19941,30 +19973,18 @@
             { key: 'hl', label: 'Highlight', color: cHl }
           ]
         }) || '') +
-        `<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;">` +
-        (UI?.field('fly-card-source', 'Publication masthead', cSource, 'e.g. THE FINANCIAL CHRONICLE') || '') +
-        (UI?.field('fly-card-kicker', 'Category kicker', cKicker, 'e.g. EXCLUSIVE') || '') +
-        `</div>` +
-        (UI?.field('fly-card-headline', 'Main headline', cHeadline, 'Main Headline Text') || '') +
-        (UI?.field('fly-card-highlight', 'Highlighted phrase', cHighlight, 'Words from headline to highlight...') || '') +
-        (UI?.field('fly-card-subhead', 'Sub-headline / excerpt', cSubhead, 'Secondary deck or excerpt...') || '') +
-        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
-        (UI?.field('fly-card-byline', 'Author byline', cByline, 'By Reporter') || '') +
-        (UI?.field('fly-card-date', 'Date', cDate, 'OCT 28, 2026') || '') +
-        `</div>` +
-        (UI?.field('fly-card-exhibit', 'Stamp / exhibit', cExhibit, 'EXHIBIT A-01') || '') +
-        (activeCard === subject
-          ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
-            (UI?.field('fly-body-col1', 'Column 1 excerpt', bodyCol1, 'Column 1 text...') || '') +
-            (UI?.field('fly-body-col2', 'Column 2 excerpt', bodyCol2, 'Column 2 text...') || '') +
-            `</div>`
-          : '') +
-        (UI?.sel('fly-card-font', 'Headline typography', CARD_FONTS.map((f) => [f.val, f.label]), cFont) || '') +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Text size</span><span id="fly-val-csize" style="font-size:12px;color:#EDEBF2;">${cFontSize}px</span></div><input type="range" class="ts-uni-slider" id="fly-card-fontsize" min="8.5" max="17" step="0.5" value="${cFontSize}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Card scale</span><span id="fly-val-cscale" style="font-size:12px;color:#EDEBF2;">${Math.round(cScale * 100)}%</span></div><input type="range" class="ts-uni-slider" id="fly-card-scale" min="0.65" max="1.45" step="0.02" value="${cScale}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Z-tilt angle</span><span id="fly-val-crot" style="font-size:12px;color:#EDEBF2;">${cRot}\u00b0</span></div><input type="range" class="ts-uni-slider" id="fly-card-rot" min="-15" max="15" step="0.2" value="${cRot}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">X offset</span><span id="fly-val-cx" style="font-size:12px;color:#EDEBF2;">${cX}px</span></div><input type="range" class="ts-uni-slider" id="fly-card-x" min="-220" max="220" step="1" value="${cX}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Y offset</span><span id="fly-val-cy" style="font-size:12px;color:#EDEBF2;">${cY}px</span></div><input type="range" class="ts-uni-slider" id="fly-card-y" min="-160" max="160" step="1" value="${cY}" /></div>`;
+        (UI?.textPartEditor({
+          idPrefix: 'fly-copy', label: 'Editorial copy', parts: flyCopyParts,
+          activePart: data.activeFlyCopyPart || 'headline', showAddPart: true,
+          textColor: cText, font: cFont, fonts: CARD_FONTS.map((f) => [f.val, f.label]),
+          fontSize: cFontSize, fontSizeMin: 8.5, fontSizeMax: 17
+        }) || '') +
+        `<div class="rg-slider-stack">` +
+        (UI?.range('fly-card-scale', 'Card scale', 0.65, 1.45, 0.02, cScale, 'x') || '') +
+        (UI?.range('fly-card-rot', 'Z-tilt angle', -15, 15, 0.2, cRot, '°') || '') +
+        (UI?.range('fly-card-x', 'X offset', -220, 220, 1, cX, 'px') || '') +
+        (UI?.range('fly-card-y', 'Y offset', -160, 160, 1, cY, 'px') || '') +
+        `</div>`;
 
       const depthSecHtml = UI?.depthPanel({
         title: 'Depth & position',
@@ -20228,56 +20248,42 @@
         }
       );
 
-      // Wire Editorial Copy Inputs for Active Card
-      const bindCardText = (sel, propKey) => {
-        container.querySelector(sel)?.addEventListener('input', e => {
-          window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: e.target.value });
-        });
-      };
-      bindCardText('#fly-card-source', 'source');
-      bindCardText('#fly-card-kicker', 'kicker');
-      bindCardText('#fly-card-headline', 'headline');
-      bindCardText('#fly-card-highlight', 'highlight');
-      bindCardText('#fly-card-subhead', 'subhead');
-      bindCardText('#fly-card-byline', 'byline');
-      bindCardText('#fly-card-date', 'date');
-      bindCardText('#fly-card-exhibit', 'exhibit');
-
-      // Wire Broadsheet Body Column Inputs for Card 5
-      container.querySelector('#fly-body-col1')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { ['bodyCol1'+activeCard]: e.target.value });
-      });
-      container.querySelector('#fly-body-col2')?.addEventListener('input', e => {
-        window.tplSetContextualData('headline-fly', { ['bodyCol2'+activeCard]: e.target.value });
+      UI?.wireTextPartEditor(container, {
+        idPrefix: 'fly-copy', parts: flyCopyParts, activePart: data.activeFlyCopyPart || 'headline',
+        onPartChange: key => window.tplSetContextualData('headline-fly', { activeFlyCopyPart: key }),
+        onTextInput: (key, val) => window.tplSetContextualData('headline-fly', { [`${key}${activeCard}`]: val }),
+        onAddPart: () => {
+          window.tplSetContextualData('headline-fly', { [`customLabel${activeCard}`]: 'Custom note', [`customText${activeCard}`]: data[`customText${activeCard}`] || '', activeFlyCopyPart: 'customText' });
+          window.tplRenderContextualInspector('headline-fly');
+        },
+        onColorInput: val => window.tplSetContextualData('headline-fly', { [`textColor${activeCard}`]: val }),
+        onFontChange: val => window.tplSetContextualData('headline-fly', { [`font${activeCard}`]: val }),
+        onSizeChange: val => window.tplSetContextualData('headline-fly', { [`fontSize${activeCard}`]: val })
       });
 
-      // Wire Font & Spatial Transform Sliders for Active Card
-      container.querySelector('#fly-card-font')?.addEventListener('change', e => {
-        window.tplSetContextualData('headline-fly', { [`font${activeCard}`]: e.target.value });
-      });
-      const bindCardSlider = (sel, valSel, propKey, fmt) => {
-        const inp = container.querySelector(sel);
-        const valEl = container.querySelector(valSel);
-        if (inp) {
-          inp.oninput = (e) => {
-            const num = Number(e.target.value);
-            if (valEl) valEl.textContent = fmt(num);
-            const current=window.tplGetContextualData('headline-fly');
-            const keyTime=current['motionEdit'+activeCard], frames=current['motionKeys'+activeCard]||[];
-            if(['x','y','z','pitch','yaw','rot','scale'].includes(propKey)&&frames.some(k=>k.t===keyTime)){
-              window.tplSetContextualData('headline-fly',{['motionKeys'+activeCard]:frames.map(k=>k.t===keyTime?{...k,[propKey]:num}:k)});
-            }else window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: num });
-          };
+      const bindCardSlider = (sel, _valSel, propKey, fmt) => {
+        if (UI?.bindRange) {
+          UI.bindRange(container, sel.replace(/^#/, ''), num => {
+            const current = window.tplGetContextualData('headline-fly');
+            const keyTime = current['motionEdit' + activeCard], frames = current['motionKeys' + activeCard] || [];
+            if (['x','y','z','pitch','yaw','rot','scale'].includes(propKey) && frames.some(k => k.t === keyTime)) {
+              window.tplSetContextualData('headline-fly', { ['motionKeys' + activeCard]: frames.map(k => k.t === keyTime ? { ...k, [propKey]: num } : k) });
+            } else window.tplSetContextualData('headline-fly', { [`${propKey}${activeCard}`]: num });
+          }, fmt);
         }
       };
-      bindCardSlider('#fly-card-fontsize', '#fly-val-csize', 'fontSize', v => `${v}px`);
-      bindCardSlider('#fly-card-scale', '#fly-val-cscale', 'scale', v => `${Math.round(v * 100)}%`);
-      bindCardSlider('#fly-card-rot', '#fly-val-crot', 'rot', v => `${v}\u00b0`);
-      bindCardSlider('#fly-card-x', '#fly-val-cx', 'x', v => `${v}px`);
-      bindCardSlider('#fly-card-y', '#fly-val-cy', 'y', v => `${v}px`);
+      bindCardSlider('#fly-card-scale', '#fly-val-cscale', 'scale', v => `${v.toFixed(2)}x`);
+      bindCardSlider('#fly-card-rot', '#fly-val-crot', 'rot', v => `${v.toFixed(1)}\u00b0`);
+      bindCardSlider('#fly-card-x', '#fly-val-cx', 'x', v => `${Math.round(v)}px`);
+      bindCardSlider('#fly-card-y', '#fly-val-cy', 'y', v => `${Math.round(v)}px`);
 
-      // Wire Global 3D Camera & Choreography Sliders
+      // Wire Global 3D Camera & Choreography Sliders (boxed .ts-uni-num via UI.bindRange)
       const bindGlobalSlider = (sel, valSel, propKey, fmt) => {
+        const cleanId = sel.replace(/^#/, '');
+        if (container.querySelector('#' + cleanId + '-v') && UI?.bindRange) {
+          UI.bindRange(container, cleanId, num => window.tplSetContextualData('headline-fly', { [propKey]: num }), fmt);
+          return;
+        }
         const inp = container.querySelector(sel);
         const valEl = container.querySelector(valSel);
         if (inp) {

@@ -183,6 +183,7 @@
       }
       .ts-uni-dd-item:hover { background: rgba(152,99,229,0.14); }
       .ts-uni-dd-item.is-selected { background: #35234E; border-color: #9863E5; color: #E1CEFF; }
+      .rg-slider-stack { display: flex; flex-direction: column; gap: 14px; }
     `;
     document.head.appendChild(st);
   }
@@ -633,6 +634,89 @@
     }
   }
 
+  function textPartEditor(opts) {
+    const o = opts || {};
+    const parts = o.parts || [];
+    const activeKey = o.activePart || (parts[0] && parts[0].key) || 'headline';
+    const cur = parts.find((p) => p.key === activeKey) || parts[0] || { key: 'headline', label: 'Headline', value: '', placeholder: '', hint: '' };
+    const idP = o.idPrefix || 'rg-copy';
+    const fonts = o.fonts || [];
+    const fSize = o.fontSize !== undefined ? o.fontSize : 12;
+    const tCol = o.textColor || '#EDEBF2';
+    return `<div id="${esc(idP)}-wrap" style="display:flex;flex-direction:column;gap:10px;">` +
+      `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+      `<span style="${LB}">${esc(o.label || 'Editorial copy')}</span>` +
+      (o.showAddPart !== false ? `<button type="button" id="${esc(idP)}-add" style="background:none;border:none;color:#B794F4;font-size:11.5px;font-weight:600;cursor:pointer;padding:2px 4px;">+ Add part</button>` : '') +
+      `</div>` +
+      richDropdown({
+        wrapId: `${idP}-dd-wrap`, btnId: `${idP}-dd-btn`, menuId: `${idP}-dd-menu`,
+        label: 'Editing part', iconSvg: ICONS.type, value: cur.key,
+        items: parts.map((p) => ({ value: p.key, label: p.label }))
+      }) +
+      `<div style="border:1px solid #36333F;border-radius:10px;overflow:hidden;background:#1C1B23;">` +
+      `<div id="${esc(idP)}-hint" style="padding:7px 12px;background:#16151D;border-bottom:1px solid #262430;font-size:11px;color:#AEABB8;display:flex;align-items:center;gap:6px;">` +
+      `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>` +
+      `<span>${esc(cur.hint || 'Edit text for ' + cur.label)}</span></div>` +
+      `<textarea id="${esc(idP)}-textarea" rows="3" placeholder="${esc(cur.placeholder || '')}" style="width:100%;min-height:84px;box-sizing:border-box;padding:10px 12px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;">${esc(cur.value)}</textarea>` +
+      `<div style="padding:8px 10px;background:#16151D;border-top:1px solid #262430;display:flex;align-items:center;gap:8px;flex-wrap:wrap;">` +
+      `<label title="Text color" style="position:relative;width:24px;height:24px;border-radius:50%;background:${esc(tCol)};border:2px solid #9863E5;flex-shrink:0;cursor:pointer;">` +
+      `<input type="color" id="${esc(idP)}-color" value="${esc(tCol)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" /></label>` +
+      (fonts.length ? `<div style="position:relative;flex:1;min-width:110px;display:flex;align-items:center;"><select id="${esc(idP)}-font" style="${IN}height:30px;padding:0 26px 0 8px;font-size:11.5px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
+        fonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
+        `</select><span style="position:absolute;right:8px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` : '') +
+      (o.fontSize !== undefined ? `<div style="display:flex;align-items:center;gap:4px;"><span style="font-size:11px;color:#AEABB8;">Size</span><input type="number" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:52px;height:30px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;text-align:center;font-variant-numeric:tabular-nums;" /></div>` : '') +
+      `</div></div></div>`;
+  }
+
+  function wireTextPartEditor(root, opts) {
+    const o = opts || {};
+    const idP = o.idPrefix || 'rg-copy';
+    const parts = o.parts || [];
+    let activeKey = o.activePart || (parts[0] && parts[0].key) || 'headline';
+    const ta = root.querySelector('#' + idP + '-textarea');
+    const hintEl = root.querySelector('#' + idP + '-hint span');
+    wireDropdown(root, '#' + idP + '-dd-btn', '#' + idP + '-dd-menu', (val) => {
+      activeKey = val;
+      const p = parts.find((x) => x.key === val);
+      const btnText = root.querySelector('#' + idP + '-dd-btn span span');
+      if (btnText && p) btnText.textContent = p.label;
+      root.querySelectorAll('#' + idP + '-dd-menu .ts-uni-dd-item').forEach((it) => it.classList.toggle('is-selected', it.dataset.val === val));
+      if (ta && p) {
+        ta.value = p.value || '';
+        ta.placeholder = p.placeholder || '';
+        ta.focus();
+      }
+      if (hintEl && p) hintEl.textContent = p.hint || ('Edit text for ' + p.label);
+      if (typeof o.onPartChange === 'function') o.onPartChange(val);
+    });
+    if (ta) {
+      ta.addEventListener('input', (e) => {
+        const p = parts.find((x) => x.key === activeKey);
+        if (p) p.value = e.target.value;
+        if (typeof o.onTextInput === 'function') o.onTextInput(activeKey, e.target.value);
+      });
+    }
+    const addBtn = root.querySelector('#' + idP + '-add');
+    if (addBtn && typeof o.onAddPart === 'function') {
+      addBtn.addEventListener('click', () => o.onAddPart());
+    }
+    const colInp = root.querySelector('#' + idP + '-color');
+    if (colInp && typeof o.onColorInput === 'function') {
+      colInp.addEventListener('input', (e) => {
+        if (colInp.parentElement) colInp.parentElement.style.background = e.target.value;
+        o.onColorInput(e.target.value);
+      });
+    }
+    const fontSel = root.querySelector('#' + idP + '-font');
+    if (fontSel && typeof o.onFontChange === 'function') {
+      fontSel.addEventListener('change', (e) => o.onFontChange(e.target.value));
+    }
+    const sizeInp = root.querySelector('#' + idP + '-size');
+    if (sizeInp && typeof o.onSizeChange === 'function') {
+      sizeInp.addEventListener('input', (e) => o.onSizeChange(Number(e.target.value)));
+    }
+  }
+
   global.RgInspectorUI = {
     esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS, WAND_ICON, COPY_ICON,
     PAPER_STYLE_SVGS, PAPER_FORMAT_SVGS, sheetLayerSvg,
@@ -640,6 +724,7 @@
     visualTileGrid, depthPreviewSvg, depthPanel,
     modeBar, paperDisplayTray, copyOverlayBtn, richDropdown, motionPreviewCard,
     themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
+    textPartEditor, wireTextPartEditor,
     wireDropdown, wireMotionPreview
   };
 }(window));
