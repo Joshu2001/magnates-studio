@@ -4298,7 +4298,7 @@
      const uid='rm-shell-txt-'+Math.random().toString(36).slice(2,7);
      const colEl=document.getElementById('text-color');
      editorHost.innerHTML=UI.textPartEditor({
-      idPrefix:uid,label:'Text & captions',parts,activePart:'p0',showAddPart:false,
+      idPrefix:uid,label:'',parts,activePart:'p0',showAddPart:false,
       showColor:!!colEl,textColor:colEl?.value||'#ffffff'
      });
      UI.wireTextPartEditor(editorHost,{

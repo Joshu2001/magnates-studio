@@ -29705,7 +29705,7 @@ id: 'map',
   },
   {
     id: 'magnates-media-dual-silhouettes',
-    title: '$1',
+    title: 'Glowing Silhouettes Counter',
     category: 'Paper / Cutout',
     origCategory: 'Documentary',
     badge: 'Scene B Standalone • Linked',

@@ -414,6 +414,7 @@
   }
 
   function richDropdown(opts) {
+    ensureStyles();
     const o = opts || {};
     const items = o.items || [];
     const cur = items.find((it) => String(it.value) === String(o.value)) || items[0] || { value: '', label: '' };
@@ -545,6 +546,7 @@
   }
 
   function visualSheetDropdown(opts) {
+    ensureStyles();
     const o = opts || {};
     const tiles = o.tiles || [];
     const cur = tiles.find((t) => t.active) || tiles[0] || { label: '#1', svg: '' };
@@ -622,6 +624,7 @@
   }
 
   function colorTargetPicker(opts) {
+    ensureStyles();
     const o = opts || {};
     const targets = o.targets || [];
     const activeKey = o.activeTarget || (targets[0] && targets[0].key) || 'bg';
@@ -702,6 +705,7 @@
   }
 
   function textPartEditor(opts) {
+    ensureStyles();
     const o = opts || {};
     const parts = o.parts || [];
     const activeKey = o.activePart || (parts[0] && parts[0].key) || 'headline';
@@ -711,11 +715,12 @@
     const fSize = o.fontSize !== undefined ? o.fontSize : 12;
     const tCol = o.textColor || '#EDEBF2';
     const showFooter = (o.showColor !== false) || fonts.length > 0 || o.fontSize !== undefined;
+    const showHeader = (o.label !== '' && o.label !== null) || o.showAddPart !== false;
     return `<div id="${esc(idP)}-wrap" style="display:flex;flex-direction:column;gap:10px;">` +
-      `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+      (showHeader ? `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
       `<span style="${LB}">${esc(o.label || 'Editorial copy')}</span>` +
       (o.showAddPart !== false ? `<button type="button" id="${esc(idP)}-add" style="background:none;border:none;color:#B794F4;font-size:11.5px;font-weight:600;cursor:pointer;padding:2px 4px;">+ Add part</button>` : '') +
-      `</div>` +
+      `</div>` : '') +
       richDropdown({
         wrapId: `${idP}-dd-wrap`, btnId: `${idP}-dd-btn`, menuId: `${idP}-dd-menu`,
         label: 'Editing part', iconSvg: ICONS.type, value: cur.key,
