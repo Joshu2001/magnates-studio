@@ -963,6 +963,27 @@
     }
 
     container.appendChild(root);
+    if (!isStylePreview && typeof ResizeObserver !== 'undefined') {
+      const syncScale = () => {
+        if (!root.isConnected) return;
+        const cw = root.clientWidth || container.clientWidth;
+        const ch = root.clientHeight || container.clientHeight;
+        if (!cw || !ch) return;
+        const baseW = isVertical ? 405 : 720;
+        const baseH = Math.max(220, Math.round(baseW * (ch / cw)));
+        const sc = cw / baseW;
+        viewport.style.position = 'absolute';
+        viewport.style.top = '0';
+        viewport.style.left = '0';
+        viewport.style.width = baseW + 'px';
+        viewport.style.height = baseH + 'px';
+        viewport.style.transformOrigin = 'top left';
+        viewport.style.transform = `scale(${sc.toFixed(4)})`;
+      };
+      syncScale();
+      const ro = new ResizeObserver(syncScale);
+      ro.observe(root);
+    }
     bindPreviewVolume(container);
 
 

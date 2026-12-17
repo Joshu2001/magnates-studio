@@ -809,7 +809,7 @@
     const activeKey = o.activeTarget || (targets[0] && targets[0].key) || 'bg';
     const cur = targets.find((t) => t.key === activeKey) || targets[0] || { key: 'bg', label: 'Paper', color: '#f6f1e7' };
     const cols = Math.min(2, Math.max(1, targets.length));
-    return `<div id="${esc(o.idPrefix)}-wrap" style="display:flex;flex-direction:column;gap:8px;">` +
+    return `<div id="${esc(o.idPrefix)}-wrap" class="rg-color-target-picker" style="display:flex;flex-direction:column;gap:8px;">` +
       `<span style="${LB}">${esc(o.label || 'Color')}</span>` +
       `<div style="display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:10px;border:1px solid #36333F;background:#1C1B23;">` +
       `<button type="button" id="${esc(o.idPrefix)}-swatch-btn" title="Pick color" style="display:flex;align-items:center;gap:12px;background:transparent;border:none;padding:0;cursor:pointer;text-align:left;width:100%;">` +
@@ -831,7 +831,14 @@
       `</div></div></div>`;
   }
 
-  function wireColorTargetPicker(root, idPrefix, onTargetPick, onColorInput) {
+  function wireColorTargetPicker(root, idPrefixOrOpts, onTargetPick, onColorInput) {
+    let idPrefix = idPrefixOrOpts;
+    if (idPrefixOrOpts && typeof idPrefixOrOpts === 'object') {
+      const o = idPrefixOrOpts;
+      idPrefix = o.idPrefix || 'rg-ct';
+      onTargetPick = o.onTargetPick;
+      onColorInput = o.onColorChange || o.onColorInput;
+    }
     const hex = root.querySelector('#' + idPrefix + '-hex');
     const activeLbl = root.querySelector('#' + idPrefix + '-active-label');
     const swatchBtn = root.querySelector('#' + idPrefix + '-swatch-btn');

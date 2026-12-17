@@ -68876,14 +68876,17 @@ function setupFormatSwitcherEvents() {
         });
 
         // Update container and stage aspect ratio
+        const [rw, rh] = ratio.split(':').map(Number);
+        const numRatio = (rw && rh) ? (rw / rh) : (16 / 9);
         const cssRatio = ratio.replace(':', ' / ');
         const modalContainer = document.getElementById('tpl-modal-preview-stage-container');
         if (modalContainer) {
           modalContainer.classList.remove('aspect-16-9', 'aspect-9-16', 'aspect-1-1', 'aspect-4-5', 'aspect-21-9');
           modalContainer.classList.add(`aspect-${ratio.replace(':', '-')}`);
           modalContainer.style.setProperty('--rg-preview-ratio', cssRatio);
+          modalContainer.style.setProperty('--rg-template-aspect', numRatio.toFixed(5));
           modalContainer.style.setProperty('aspect-ratio', cssRatio, 'important');
-          modalContainer.style.setProperty('width', `min(100%, calc(70dvh * (${ratio.replace(':', ' / ')})))`, 'important');
+          modalContainer.style.setProperty('width', `min(100%, calc(70dvh * ${numRatio.toFixed(5)}))`, 'important');
         }
         const stageEl = document.getElementById('tpl-modal-preview-stage');
         if (stageEl) {
