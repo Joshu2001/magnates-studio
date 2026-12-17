@@ -1732,6 +1732,7 @@
       staggerDelay: 0.28,
       paperGrain: 35,
       paperCurvature: 32, paperCurl: 28, paperFlutter: 15, paperRoughness: 85,
+      paperSimulation: 'procedural', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
       paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 78,
       showTelemetry: false,
       hudLeft: 'INVESTIGATIVE PRESS ARCHIVE // RECONSTRUCTION 3D',
@@ -20356,6 +20357,15 @@
 
           <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
             <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Paper geometry</summary>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;">Simulation<select id="fly-paper-simulation" style="display:block;width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="procedural" ${data.paperSimulation !== 'cloth' ? 'selected' : ''}>Procedural paper</option><option value="cloth" ${data.paperSimulation === 'cloth' ? 'selected' : ''}>Full cloth simulation</option></select></label>
+              <div id="fly-cloth-settings" style="display:${data.paperSimulation === 'cloth' ? 'block' : 'none'};">
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Stretch stiffness<span id="fly-mesh-val-clothStiffness" style="color:#a9a5b4;">${data.clothStiffness ?? 92}%</span></span><input type="range" id="fly-mesh-clothStiffness" min="0" max="100" step="1" value="${data.clothStiffness ?? 92}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Bending stiffness<span id="fly-mesh-val-clothBend" style="color:#a9a5b4;">${data.clothBend ?? 46}%</span></span><input type="range" id="fly-mesh-clothBend" min="0" max="100" step="1" value="${data.clothBend ?? 46}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Wind<span id="fly-mesh-val-clothWind" style="color:#a9a5b4;">${data.clothWind ?? 44}%</span></span><input type="range" id="fly-mesh-clothWind" min="0" max="100" step="1" value="${data.clothWind ?? 44}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Gravity<span id="fly-mesh-val-clothGravity" style="color:#a9a5b4;">${data.clothGravity ?? 22}%</span></span><input type="range" id="fly-mesh-clothGravity" min="0" max="100" step="1" value="${data.clothGravity ?? 22}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Damping<span id="fly-mesh-val-clothDamping" style="color:#a9a5b4;">${data.clothDamping ?? 32}%</span></span><input type="range" id="fly-mesh-clothDamping" min="0" max="100" step="1" value="${data.clothDamping ?? 32}" style="width:100%;accent-color:#9472bd;" /></label>
+              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Shape retention<span id="fly-mesh-val-clothTether" style="color:#a9a5b4;">${data.clothTether ?? 38}%</span></span><input type="range" id="fly-mesh-clothTether" min="0" max="100" step="1" value="${data.clothTether ?? 38}" style="width:100%;accent-color:#9472bd;" /></label>
+              </div>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Curvature<span id="fly-mesh-val-paperCurvature" style="color:#a9a5b4;">${data.paperCurvature ?? 32}%</span></span><input type="range" id="fly-mesh-paperCurvature" min="0" max="100" step="1" value="${data.paperCurvature ?? 32}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Corner curl<span id="fly-mesh-val-paperCurl" style="color:#a9a5b4;">${data.paperCurl ?? 28}%</span></span><input type="range" id="fly-mesh-paperCurl" min="0" max="100" step="1" value="${data.paperCurl ?? 28}" style="width:100%;accent-color:#9472bd;" /></label>
               <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Flutter<span id="fly-mesh-val-paperFlutter" style="color:#a9a5b4;">${data.paperFlutter ?? 15}%</span></span><input type="range" id="fly-mesh-paperFlutter" min="0" max="100" step="1" value="${data.paperFlutter ?? 15}" style="width:100%;accent-color:#9472bd;" /></label>
@@ -20622,6 +20632,17 @@
       bindGlobalSlider('#fly-inp-grain', '#fly-val-grain', 'paperGrain', v => `${v}%`);
       bindGlobalSlider('#fly-inp-shadow', '#fly-val-shadow', 'shadowRadius', v => `${v}px`);
       bindGlobalSlider('#fly-inp-dofblur', '#fly-val-dofblur', 'dofBlur', v => `${v}px`);
+      container.querySelector('#fly-paper-simulation')?.addEventListener('change', e => {
+        const mode=e.target.value === 'cloth' ? 'cloth' : 'procedural';
+        const fields=container.querySelector('#fly-cloth-settings');if(fields)fields.style.display=mode==='cloth'?'block':'none';
+        window.tplSetContextualData('headline-fly', {paperSimulation:mode});
+      });
+      bindGlobalSlider('#fly-mesh-clothStiffness', '#fly-mesh-val-clothStiffness', 'clothStiffness', v => v + '%');
+      bindGlobalSlider('#fly-mesh-clothBend', '#fly-mesh-val-clothBend', 'clothBend', v => v + '%');
+      bindGlobalSlider('#fly-mesh-clothWind', '#fly-mesh-val-clothWind', 'clothWind', v => v + '%');
+      bindGlobalSlider('#fly-mesh-clothGravity', '#fly-mesh-val-clothGravity', 'clothGravity', v => v + '%');
+      bindGlobalSlider('#fly-mesh-clothDamping', '#fly-mesh-val-clothDamping', 'clothDamping', v => v + '%');
+      bindGlobalSlider('#fly-mesh-clothTether', '#fly-mesh-val-clothTether', 'clothTether', v => v + '%');
       bindGlobalSlider('#fly-mesh-paperCurvature', '#fly-mesh-val-paperCurvature', 'paperCurvature', v => v + '%');
       bindGlobalSlider('#fly-mesh-paperCurl', '#fly-mesh-val-paperCurl', 'paperCurl', v => v + '%');
       bindGlobalSlider('#fly-mesh-paperFlutter', '#fly-mesh-val-paperFlutter', 'paperFlutter', v => v + '%');
