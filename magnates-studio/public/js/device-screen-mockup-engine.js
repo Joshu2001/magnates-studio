@@ -8,7 +8,7 @@
   const poster = base + 'preview.webp';
   const defaults = {
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22,
-    screenPreset: 'city', screenUrl: '', screenType: 'image', roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
+    screenPreset: 'city', screenUrl: '', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
     buildingsRight: base + 'buildings-right.webp', pedestrian: base + 'pedestrian.webp',
@@ -23,18 +23,18 @@
   const footballBase = '/assets/device-flythrough/football/';
   const footballScenes = {
     finish: { title: 'Football — Close-range finish', layers: {
-      background: { file: 'finish-background.webp', x: 480, y: 270, w: 960, h: 540, dx: -5, dy: 0 },
-      player: { file: 'finish-player.webp', x: 745, y: 265, w: 270, h: 400, dx: -12, dy: 6 },
-      goalkeeper: { file: 'finish-goalkeeper.webp', x: 290, y: 310, w: 390, h: 300, dx: -20, dy: 14 },
-      ball: { file: 'ball.webp', x: 495, y: 380, w: 66, h: 66, dx: -180, dy: 35 },
+      background: { file: 'finish-background-v2.webp', x: 480, y: 270, w: 960, h: 540, dx: 0, dy: 0 },
+      player: { file: 'finish-player-v2.webp', x: 790, y: 244, w: 260, h: 395, dx: -8, dy: 4 },
+      goalkeeper: { file: 'finish-goalkeeper-v2.webp', x: 290, y: 308, w: 430, h: 325, dx: -20, dy: 14 },
+      ball: { file: 'finish-ball-v2.webp', x: 480, y: 420, w: 72, h: 72, dx: -360, dy: 90, trajectory: 'roll' },
       net: { file: 'net.webp', x: 100, y: 270, w: 240, h: 540, dx: 2, dy: 0, opacity: 0.45, hidden: true }
     }},
     net: { title: 'Football — Behind the net', layers: {
-      background: { file: 'net-background.webp', x: 480, y: 270, w: 960, h: 540, dx: 4, dy: 0 },
-      player: { file: 'net-player.webp', x: 255, y: 305, w: 260, h: 350, dx: 7, dy: 0 },
-      goalkeeper: { file: 'net-goalkeeper.webp', x: 600, y: 315, w: 470, h: 340, dx: -35, dy: 50 },
-      ball: { file: 'ball.webp', x: 570, y: 250, w: 38, h: 38, dx: 140, dy: 90, growth: 2.1 },
-      net: { file: 'net.webp', x: 480, y: 270, w: 960, h: 540, dx: 1, dy: 1, opacity: 0.85 }
+      background: { file: 'net-background-v2.webp', x: 480, y: 270, w: 960, h: 540, dx: 0, dy: 0 },
+      player: { file: 'net-player.webp', x: 255, y: 305, w: 260, h: 350, dx: 7, dy: 0, hidden: true },
+      goalkeeper: { file: 'net-goalkeeper-v2.webp', x: 265, y: 292, w: 515, h: 375, dx: -35, dy: 45 },
+      ball: { file: 'net-ball-v2.webp', x: 545, y: 230, w: 85, h: 85, dx: 80, dy: 12, growth: 2.1, blur: 3, trajectory: 'toward' },
+      net: { file: 'net-net-v2.webp', x: 480, y: 270, w: 960, h: 540, dx: 0, dy: 0, opacity: 1 }
     }}
   };
   const footballKeys = ['background', 'player', 'goalkeeper', 'ball', 'net'];
@@ -149,23 +149,27 @@
 
   function football(ctx, data, time, duration) {
     const scene = data.screenPreset;
-    const t = ease(Math.max(0, time) / Math.max(.1, duration));
+    const actionEnd = Math.max(.1, Math.min(.9, Number(data.footballActionEnd ?? 58) / 100));
+    const t = ease(Math.max(0, time) / (Math.max(.1, duration) * actionEnd));
     for (const key of footballKeys) {
       const l = footballConfig(data, scene, key);
       if (l.hidden) continue;
       const item = resource(l.url || footballBase + l.file);
       const [sw, sh] = natural(item);
       if (!sw || !sh) continue;
-      const movement = t * Number(l.motion ?? 100) / 100;
+      const movement = l.trajectory === 'still' ? 0 : t * Number(l.motion ?? 100) / 100;
       const growth = 1 + (Number(l.growth || 0) * movement);
+      const arc = (l.trajectory === 'arc' || l.trajectory === 'toward') ? -Math.sin(Math.PI * Math.min(1, movement)) * Number(l.arcHeight ?? 45) : l.trajectory === 'bounce' ? -Math.abs(Math.sin(Math.PI * Math.min(1, movement) * 2)) * Number(l.arcHeight ?? 45) * (1 - Math.min(1, movement)) : 0;
       const scale = Number(l.scale ?? 100) / 100 * growth;
       const x = Number(l.x) + Number(l.dx || 0) * movement;
-      const y = Number(l.y) + Number(l.dy || 0) * movement;
+      const y = Number(l.y) + Number(l.dy || 0) * movement + arc;
       ctx.save();
       ctx.globalAlpha *= Number(l.opacity ?? 1);
+      if (Number(l.blur || 0) > 0) ctx.filter = `blur(${Number(l.blur)}px)`;
       ctx.translate(x, y);
-      ctx.rotate((Number(l.rotation || 0) + Number(l.rotationMotion || 0) * movement) * Math.PI / 180);
-      if (key === 'background') cover(ctx, item, -l.w * scale / 2, -l.h * scale / 2, l.w * scale, l.h * scale);
+      const spin = l.trajectory === 'roll' ? movement * 360 : 0;
+      ctx.rotate((Number(l.rotation || 0) + Number(l.rotationMotion || 0) * movement + spin) * Math.PI / 180);
+      if (key === 'background' || key === 'net') cover(ctx, item, -l.w * scale / 2, -l.h * scale / 2, l.w * scale, l.h * scale);
       else {
         // Preserve the cutout aspect ratio and contain it in its editable box.
         const fit = Math.min(l.w / sw, l.h / sh) * scale;
@@ -265,7 +269,11 @@
     ctx.beginPath();
     ctx.rect(sx, sy, sw, sh);
     ctx.clip();
-    const scale = Math.max(sw / W, sh / H);
+    // A 16:9 football shot must stay intact within the squarer CRT screen.
+    // Fill the screen first, then letterbox the footage rather than cropping its subjects.
+    ctx.fillStyle = '#111724';
+    ctx.fillRect(sx, sy, sw, sh);
+    const scale = footballScenes[data.screenPreset] ? Math.min(sw / W, sh / H) : Math.max(sw / W, sh / H);
     ctx.translate(sx + (sw - W * scale) / 2, sy + (sh - H * scale) / 2);
     ctx.scale(scale, scale);
     ctx.fillStyle = '#111724';
@@ -366,7 +374,9 @@
         placeCity(ctx, data, box, time, travel, 1 - ease(travel / .4), duration);
       }
     } else {
-      const amount = data.move === 'push' ? progress : 1 - ease((t - .10) / motionEnd);
+      const actionEnd = Math.max(.1, Math.min(.9, Number(data.footballActionEnd ?? 58) / 100));
+      const pullStart = Math.min(.96, actionEnd + Math.max(0, Number(data.footballPullDelay ?? 5)) / 100);
+      const amount = data.move === 'push' ? progress : footballScenes[data.screenPreset] ? 1 - ease((t - pullStart) / Math.max(.04, 1 - pullStart)) : 1 - ease((t - .10) / motionEnd);
       room(ctx, data, time, Math.pow(fillZoom, amount), duration);
     }
     ctx.restore();
@@ -441,7 +451,14 @@
     container.innerHTML =
       section('content', 'Device and scene layers', select('device', 'Device',
         [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><div data-football-controls hidden>
+        <label class="wf-slider"><span>Action completes (% of clip) <output></output></span><input type="range" data-device-field="footballActionEnd" min="10" max="90"></label>
+        <label class="wf-slider"><span>Hold before zoom out (%) <output></output></span><input type="range" data-device-field="footballPullDelay" min="0" max="30"></label>
         <label class="wf-select">Football layer<select data-football-layer>${footballKeys.map(k=>`<option value="${k}">${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label>
+        <label class="wf-select">Movement<select data-football-trajectory>
+          <option value="linear">Straight</option><option value="arc">Arc</option><option value="bounce">Bounce</option><option value="roll">Roll / spin</option><option value="toward">Toward camera</option><option value="still">Still</option></select></label>
+        <label class="wf-slider"><span>Arc / bounce height <output></output></span><input type="range" data-football-field="arcHeight" min="0" max="250"></label>
+        <label class="wf-slider"><span>Blur <output></output></span><input type="range" data-football-field="blur" min="0" max="20"></label>
+        <label class="wf-slider"><span>Growth toward camera <output></output></span><input type="range" data-football-field="growth" min="0" max="4" step="0.1"></label>
         <label class="wf-slider"><span>Horizontal position <output></output></span><input type="range" data-football-field="x" min="-200" max="1160"></label>
         <label class="wf-slider"><span>Vertical position <output></output></span><input type="range" data-football-field="y" min="-200" max="740"></label>
         <label class="wf-slider"><span>Scale <output></output></span><input type="range" data-football-field="scale" min="10" max="300"></label>
@@ -475,10 +492,11 @@
       const layer = footballConfig(live, scene, footballLayer.value);
       for (const input of footballControls.querySelectorAll('[data-football-field]')) {
         const field = input.dataset.footballField;
-        input.value = layer[field] ?? (field === 'scale' || field === 'motion' ? 100 : 0);
+        input.value = layer[field] ?? (field === 'scale' || field === 'motion' ? 100 : field === 'arcHeight' ? 45 : 0);
         input.parentElement.querySelector('output').textContent = input.value;
       }
       footballControls.querySelector('[data-football-visible]').checked = !layer.hidden;
+      footballControls.querySelector('[data-football-trajectory]').value = layer.trajectory || 'linear';
     };
     const patchFootball = patch => {
       const live = currentData(), scene = live.screenPreset, key = footballLayer.value;
@@ -487,6 +505,7 @@
       update({footballLayers:{...all,[scene]:{...all[scene],[key]:{...all[scene]?.[key],...patch}}}});
     };
     footballLayer.onchange = refreshFootball;
+    footballControls.querySelector('[data-football-trajectory]').onchange = event => patchFootball({trajectory:event.target.value});
     for (const input of footballControls.querySelectorAll('[data-football-field]')) input.oninput = () => {
       input.parentElement.querySelector('output').textContent = input.value;
       patchFootball({[input.dataset.footballField]:Number(input.value)});
