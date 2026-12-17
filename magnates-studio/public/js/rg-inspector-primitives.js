@@ -129,6 +129,51 @@
       .rg-custom-layer-inspector[data-rm-preserve="true"] input[type="checkbox"] {
         accent-color: #9863E5 !important;
       }
+      /* Universal INSPECTOR_GUIDELINES.md spacing & dropdown action styles */
+      #modal-top-template-customizer .rg-inspector-shell .rg-section-body,
+      #modal-top-template-customizer .rg-inspector-shell .rm-task-body,
+      #modal-top-template-customizer .rg-inspector-shell .rg-slider-stack {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 14px !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .rg-ctrl-row {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+        margin: 0 !important;
+      }
+      #modal-top-template-customizer .ts-uni-dd-item.ts-uni-dd-add {
+        margin-top: 4px;
+        border-top: 1px solid #262430;
+        padding-top: 8px;
+        color: #E1CEFF !important;
+        font-weight: 600;
+      }
+      #modal-top-template-customizer .ts-uni-dd-item.ts-uni-dd-add:hover {
+        background: #281C3D !important;
+      }
+      #modal-top-template-customizer .rg-import-asset-btn {
+        width: 100%;
+        height: 36px;
+        padding: 0 12px;
+        font-size: 12px;
+        font-weight: 500;
+        border-radius: 8px;
+        border: 1px solid #36333F;
+        background: #1C1B23;
+        color: #EDEBF2;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      #modal-top-template-customizer .rg-import-asset-btn:hover {
+        border-color: #9863E5;
+        background: #202027;
+      }
       .rg-visual-tile-grid {
         display: grid;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -418,6 +463,15 @@
     return `<button type="button" id="${esc(o.id || 'rg-copy-paper')}" style="width:100%;height:36px;padding:0 12px;font-size:12px;font-weight:500;border-radius:8px;border:1px solid #36333F;background:#1C1B23;color:#EDEBF2;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;">${COPY_ICON}<span>${esc(o.label || 'Copy paper overlay')}</span></button>`;
   }
 
+  const PLUS_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+  const UPLOAD_ICON = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#9863E5" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>';
+
+  function importAssetBtn(opts) {
+    ensureStyles();
+    const o = opts || {};
+    return `<button type="button" class="rg-import-asset-btn" ${o.id ? `id="${esc(o.id)}"` : ''} data-rm-import-asset="true">${UPLOAD_ICON}<span>${esc(o.label || 'Import asset')}</span></button>`;
+  }
+
   function richDropdown(opts) {
     ensureStyles();
     const o = opts || {};
@@ -433,7 +487,10 @@
       const h = isMenu ? 26 : 34;
       return `<img src="${esc(t)}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:${isMenu ? 3 : 4}px;background:#111116;flex-shrink:0;" />`;
     };
-    return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(o.label)}</span>` +
+    const addHtml = o.addAction
+      ? `<button type="button" class="ts-uni-dd-item ts-uni-dd-add" data-val="${esc(o.addAction.value || '__add__')}">${PLUS_ICON}<span>${esc(o.addAction.label || 'Add Image')}</span></button>`
+      : '';
+    return `<div style="display:flex;flex-direction:column;gap:8px;">${o.label ? `<span style="${LB}">${esc(o.label)}</span>` : ''}` +
       `<div class="ts-uni-dd-wrap" id="${esc(o.wrapId)}">` +
       `<button type="button" id="${esc(o.btnId)}" style="width:100%;min-height:${tall ? 52 : 40}px;padding:${tall ? '8px 12px' : '0 12px'};background:#1C1B23;border:1px solid #36333F;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left;">` +
       `<span style="display:flex;align-items:center;gap:10px;min-width:0;">` +
@@ -448,6 +505,7 @@
           renderThumb(it.thumb, true) +
           `<span>${esc(it.label)}</span></button>`;
       }).join('') +
+      addHtml +
       `</div></div></div>`;
   }
 
@@ -817,14 +875,102 @@
     }
   }
 
+  function universalMotionSection(opts) {
+    ensureStyles();
+    const o = opts || {};
+    const idP = o.idPrefix || 'rm-umot';
+    const cfg = o.value || {};
+    const mode = cfg.mode || 'none';
+    const target = cfg.target || 'all';
+    const entryAnim = cfg.entryAnim || 'fade';
+    const entryDur = cfg.entryDur ?? 0.6;
+    const exitAnim = cfg.exitAnim || 'fade';
+    const exitDur = cfg.exitDur ?? 0.5;
+    const interpCurve = cfg.interpCurve || 'ease';
+    const interpTarget = cfg.interpTarget || 'all';
+    const layerTargets = o.targets || [
+      ['all', 'All layers'],
+      ['text', 'Text & titles'],
+      ['fg', 'Foreground / subject'],
+      ['bg', 'Background']
+    ];
+    const entryOpts = [
+      ['none', 'None'], ['fade', 'Fade in'], ['slide-up', 'Slide up'],
+      ['slide-down', 'Slide down'], ['scale', 'Scale pop'], ['zoom', 'Zoom in'], ['blur', 'Blur reveal']
+    ];
+    const exitOpts = [
+      ['none', 'None'], ['fade', 'Fade out'], ['slide-down', 'Slide down'],
+      ['slide-up', 'Slide up'], ['scale', 'Scale out'], ['zoom', 'Zoom out'], ['blur', 'Blur out']
+    ];
+    const interpOpts = [
+      ['ease', 'Smooth ease'], ['linear', 'Linear'], ['ease-in', 'Ease in'],
+      ['ease-out', 'Ease out'], ['spring', 'Spring overshoot'], ['stepped', 'Stepped']
+    ];
+    const inner =
+      segmented(idP + '-mode-pill', 'data-um-mode', 'Entry & exit mode', [
+        ['none', 'None'], ['entry', 'Entry'], ['exit', 'Exit'], ['both', 'Both']
+      ], mode) +
+      sel(idP + '-target', 'Applies to layer', layerTargets, target, ICONS.layers) +
+      `<div id="${esc(idP)}-entry-grp" style="display:${(mode === 'entry' || mode === 'both') ? 'flex' : 'none'};flex-direction:column;gap:14px;">` +
+      sel(idP + '-entry-anim', 'Entry animation', entryOpts, entryAnim, ICONS.spark) +
+      range(idP + '-entry-dur', 'Entry duration', 0.1, 2.5, 0.05, entryDur, 's') +
+      `</div>` +
+      `<div id="${esc(idP)}-exit-grp" style="display:${(mode === 'exit' || mode === 'both') ? 'flex' : 'none'};flex-direction:column;gap:14px;">` +
+      sel(idP + '-exit-anim', 'Exit animation', exitOpts, exitAnim, ICONS.spark) +
+      range(idP + '-exit-dur', 'Exit duration', 0.1, 2.5, 0.05, exitDur, 's') +
+      `</div>` +
+      `<div style="height:1px;background:rgba(255,255,255,0.06);"></div>` +
+      sel(idP + '-interp-curve', 'Motion interpolation', interpOpts, interpCurve, ICONS.sliders) +
+      sel(idP + '-interp-target', 'Interpolation applies to', layerTargets, interpTarget, ICONS.layers);
+    return sec('Entry, Exit & Interpolation', ICONS.timer, inner, o.open === true);
+  }
+
+  function wireUniversalMotionSection(root, opts) {
+    const o = opts || {};
+    const idP = o.idPrefix || 'rm-umot';
+    const state = Object.assign({
+      mode: 'none', target: 'all', entryAnim: 'fade', entryDur: 0.6,
+      exitAnim: 'fade', exitDur: 0.5, interpCurve: 'ease', interpTarget: 'all'
+    }, o.value || {});
+    const emit = () => { if (typeof o.onChange === 'function') o.onChange({ ...state }); };
+    const entryGrp = root.querySelector('#' + idP + '-entry-grp');
+    const exitGrp = root.querySelector('#' + idP + '-exit-grp');
+    root.querySelectorAll('.' + idP + '-mode-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.mode = btn.dataset.umMode || 'none';
+        root.querySelectorAll('.' + idP + '-mode-pill').forEach((b) => {
+          const act = b === btn;
+          b.style.background = act ? '#35234E' : 'transparent';
+          b.style.borderColor = act ? '#9863E5' : 'transparent';
+          b.style.color = act ? '#E1CEFF' : '#AEABB8';
+        });
+        if (entryGrp) entryGrp.style.display = (state.mode === 'entry' || state.mode === 'both') ? 'flex' : 'none';
+        if (exitGrp) exitGrp.style.display = (state.mode === 'exit' || state.mode === 'both') ? 'flex' : 'none';
+        emit();
+      });
+    });
+    const bindSel = (suffix, key) => {
+      const el = root.querySelector('#' + idP + '-' + suffix);
+      if (el) el.addEventListener('change', () => { state[key] = el.value; emit(); });
+    };
+    bindSel('target', 'target');
+    bindSel('entry-anim', 'entryAnim');
+    bindSel('exit-anim', 'exitAnim');
+    bindSel('interp-curve', 'interpCurve');
+    bindSel('interp-target', 'interpTarget');
+    bindRange(root, '#' + idP + '-entry-dur', 's', (v) => { state.entryDur = v; emit(); });
+    bindRange(root, '#' + idP + '-exit-dur', 's', (v) => { state.exitDur = v; emit(); });
+  }
+
   global.RgInspectorUI = {
-    esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS, WAND_ICON, COPY_ICON,
+    esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS, WAND_ICON, COPY_ICON, PLUS_ICON, UPLOAD_ICON,
     PAPER_STYLE_SVGS, PAPER_FORMAT_SVGS, sheetLayerSvg,
     wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
     visualTileGrid, visualSheetDropdown, depthPreviewSvg, depthPanel,
-    modeBar, paperDisplayTray, copyOverlayBtn, richDropdown, motionPreviewCard,
+    modeBar, paperDisplayTray, copyOverlayBtn, importAssetBtn, richDropdown, motionPreviewCard,
     getCustomThemes, saveCustomTheme, themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
     textPartEditor, wireTextPartEditor,
+    universalMotionSection, wireUniversalMotionSection,
     wireDropdown, wireMotionPreview
   };
 }(window));

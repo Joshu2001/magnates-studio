@@ -4347,7 +4347,8 @@
        ...(primChange?[{value:'fg-change',label:'Change foreground media…'}]:[]),
        ...(primCutout?[{value:'fg-cutout',label:'Edit cutout…'}]:[]),
        ...(uploadBtn?[{value:'fg-upload',label:'Upload new layer…'}]:[])
-      ]
+      ],
+      addAction:{value:'fg-upload',label:'Add Layer'}
      })+
      UI.richDropdown({
       wrapId:uid+'-bg-wrap',btnId:uid+'-bg-btn',menuId:uid+'-bg-menu',
@@ -4356,7 +4357,8 @@
        {value:'bg-keep',label:secRow?.querySelector('.rg-media-asset-name')?.textContent?.trim()||'Secondary / Backdrop',thumb:secThumb},
        ...(secChange?[{value:'bg-change',label:'Change background media…'}]:[]),
        ...(bgToggle?[{value:'bg-choose',label:'Choose background…'}]:[])
-      ]
+      ],
+      addAction:{value:'bg-change',label:'Add Image'}
      })+
      UI.richDropdown({
       wrapId:uid+'-mot-wrap',btnId:uid+'-mot-btn',menuId:uid+'-mot-menu',
@@ -4609,10 +4611,49 @@
      field.dispatchEvent(new Event('input',{bubbles:true}));
      field.dispatchEvent(new Event('change',{bubbles:true}));
     });
-   }else continue;
-   field.dataset.rmField='true';
+    }else continue;
+    field.dataset.rmField='true';
+   }
+   if(!floating && window.RgInspectorUI?.richDropdown){
+    const UI=window.RgInspectorUI;
+    UI.ensureStyles();
+    for(const selEl of shell.querySelectorAll('.rg-tab-pane select,.rg-advanced-drawer select')){
+     if(selEl.dataset.rmSelectUpgraded||selEl.hidden||selEl.classList.contains('raw-keep')||selEl.closest('.ts-uni-dd-wrap,.rg-font-row,.rg-cp-panel'))continue;
+     if(selEl.style.display==='none')continue;
+     selEl.dataset.rmSelectUpgraded='true';
+     const lblText=selEl.getAttribute('aria-label')||selEl.closest('.rg-ctrl-row,.rg-field-group,label')?.querySelector('label,.rg-ctrl-label,.rg-field-label,span')?.textContent?.trim()||'Select';
+     const isLayerOrMedia=/layer|image|media|screen|sheet|foreground|background|asset|photo|cutout|story/i.test(lblText+' '+(selEl.id||''));
+     const uid='rm-sel-'+Math.random().toString(36).slice(2,7);
+     const ddHost=document.createElement('div');
+     ddHost.className='rm-upgraded-select';
+     const renderMenu=()=>{
+      const items=[...selEl.options].map(o=>({value:o.value,label:o.textContent.trim()||o.value}));
+      ddHost.innerHTML=UI.richDropdown({
+       wrapId:uid+'-w',btnId:uid+'-b',menuId:uid+'-m',
+       label:'',value:selEl.value,items,
+       addAction:isLayerOrMedia?{value:'__add_asset__',label:/layer|sheet/i.test(lblText)?'Add Layer':'Add Image'}:null
+      });
+      UI.wireDropdown(ddHost,'#'+uid+'-b','#'+uid+'-m',val=>{
+       if(val==='__add_asset__'){
+        const scope=selEl.closest('.rg-inspector-shell')||document;
+        const fileInp=scope.querySelector('input[type="file"]')||document.getElementById('tpl-modal-file-primary');
+        if(fileInp)fileInp.click();
+        return;
+       }
+       selEl.value=val;
+       selEl.dispatchEvent(new Event('input',{bubbles:true}));
+       selEl.dispatchEvent(new Event('change',{bubbles:true}));
+       renderMenu();
+      });
+     };
+     selEl.style.display='none';
+     selEl.after(ddHost);
+     renderMenu();
+     selEl.addEventListener('change',renderMenu);
+     new MutationObserver(renderMenu).observe(selEl,{childList:true});
+    }
+   }
   }
- }
  window.tplStyleInspectorFields=styleInspectorFields;
  function stackInspectorPanes(shell){
   if(!shell.closest('#modal-top-template-customizer'))return;
@@ -4677,6 +4718,51 @@
    vidBtn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(false);syncBtnUI(false);});
    d3Btn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(true);syncBtnUI(true);});
    contentPane.prepend(barWrap);
+  }
+  if(contentPane && window.RgInspectorUI?.importAssetBtn && !contentPane.querySelector('[data-rm-import-asset]')){
+   const impWrap=document.createElement('div');
+   impWrap.dataset.rmSplitTpl=curTpl;
+   impWrap.style.cssText='padding:10px 16px;border-bottom:1px solid rgba(255,255,255,0.06);background:#111116;';
+   impWrap.innerHTML=window.RgInspectorUI.importAssetBtn({label:'Import asset'});
+   impWrap.querySelector('button')?.addEventListener('click',()=>{
+    const fileInp=contentPane.querySelector('input[type="file"]')||document.querySelector('#tpl-modal-dynamic-controls input[type="file"]')||document.getElementById('tpl-modal-file-primary');
+    if(fileInp){fileInp.click();return;}
+    const picker=document.createElement('input');
+    picker.type='file';picker.accept='image/*,video/*';
+    picker.onchange=()=>{
+     const f=picker.files?.[0];if(!f)return;
+     const r=new FileReader();
+     r.onload=()=>{
+      if(window.topCustomizerState){window.topCustomizerState.primaryUrl=r.result;}
+      window.tplSetContextualData?.(curTpl,{importedAsset:r.result});
+      window.renderTopTemplatePreviewStage?.();
+     };
+     r.readAsDataURL(f);
+    };
+    picker.click();
+   });
+   const modeEl=contentPane.querySelector('[data-rm-universal-modebar], [id$="-mode-video"]')?.closest('div[style*="border-bottom"]')||contentPane.firstElementChild;
+   if(modeEl && modeEl.parentElement===contentPane)modeEl.after(impWrap);
+   else contentPane.prepend(impWrap);
+  }
+  const motionPane=shell.querySelector('.rg-tab-pane[data-pane="motion"]');
+  if(motionPane && window.RgInspectorUI?.universalMotionSection && !motionPane.querySelector('[data-rm-universal-motion]')){
+   const umHost=document.createElement('div');
+   umHost.dataset.rmUniversalMotion='true';
+   umHost.dataset.rmSplitTpl=curTpl;
+   umHost.className='rg-custom-layer-inspector';
+   const umState=window.tplGetContextualData?.(curTpl)?.universalMotion||{};
+   const umPrefix='rm-umot-'+curTpl.replace(/[^a-z0-9]/gi,'');
+   umHost.innerHTML=window.RgInspectorUI.universalMotionSection({idPrefix:umPrefix,value:umState});
+   window.RgInspectorUI.wireUniversalMotionSection(umHost,{
+    idPrefix:umPrefix,
+    value:umState,
+    onChange:next=>{
+     window.tplSetContextualData?.(curTpl,{universalMotion:next});
+     window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
+    }
+   });
+   motionPane.append(umHost);
   }
   stackInspectorPanes(shell);
   if(shell.classList.contains('rm-inspector-stack')){

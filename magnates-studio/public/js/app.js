@@ -41651,6 +41651,9 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
 
   const tplId = topCustomizerState.currentTpl?.id;
+  if (typeof window.applyUniversalEntryExitMotion === 'function') {
+    window.applyUniversalEntryExitMotion(tplId, localSceneT, Number(topCustomizerState.duration) || 4);
+  }
   if (tplId === 'elements') { elementsEditor?.step(localSceneT); return; }
   const depthFactor = (topCustomizerState.depth || 65) / 100;
 
@@ -72215,3 +72218,70 @@ if (typeof window !== 'undefined') {
   window.applySelectedHomepageTemplate = applySelectedHomepageTemplate;
   window.openTopTemplateCustomizer = openTopTemplateCustomizer;
 }
+
+window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
+  const stage = document.getElementById('tpl-modal-preview-stage');
+  if (!stage || !tplId) return;
+  const um = window.tplGetContextualData?.(tplId)?.universalMotion;
+  const ease = (u, curve) => {
+    u = Math.max(0, Math.min(1, u));
+    if (curve === 'linear') return u;
+    if (curve === 'ease-in') return u * u * u;
+    if (curve === 'ease-out') return 1 - Math.pow(1 - u, 3);
+    if (curve === 'spring') { const c4 = (2 * Math.PI) / 3; return u === 0 ? 0 : u === 1 ? 1 : Math.pow(2, -10 * u) * Math.sin((u * 10 - 0.75) * c4) + 1; }
+    if (curve === 'stepped') return Math.floor(u * 6) / 6;
+    return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
+  };
+  const targetsFor = (which) => {
+    if (which === 'text') return [...stage.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer')];
+    if (which === 'fg') return [...stage.querySelectorAll('[data-object-type="foreground"], #tpl-fg-layer, .fg-layer')];
+    if (which === 'bg') return [...stage.querySelectorAll('[data-object-type="background"], #tpl-bg-layer, .bg-layer')];
+    const inner = stage.firstElementChild;
+    return inner ? [inner] : [];
+  };
+  stage.querySelectorAll('[data-um-styled]').forEach((el) => {
+    el.style.opacity = '';
+    el.style.filter = '';
+    el.style.transform = el.dataset.umBaseTf || '';
+    delete el.dataset.umStyled;
+  });
+  if (!um || um.mode === 'none') return;
+  const curve = um.interpCurve || 'ease';
+  let op = 1, ty = 0, sc = 1, bl = 0;
+  if ((um.mode === 'entry' || um.mode === 'both') && um.entryAnim !== 'none') {
+    const ed = Math.max(0.1, Number(um.entryDur) || 0.6);
+    if (t < ed) {
+      const p = ease(t / ed, curve);
+      const inv = 1 - p;
+      if (um.entryAnim === 'fade') op *= p;
+      else if (um.entryAnim === 'slide-up') { op *= p; ty += inv * 36; }
+      else if (um.entryAnim === 'slide-down') { op *= p; ty -= inv * 36; }
+      else if (um.entryAnim === 'scale') { op *= p; sc *= (0.78 + 0.22 * p); }
+      else if (um.entryAnim === 'zoom') { op *= p; sc *= (1.18 - 0.18 * p); }
+      else if (um.entryAnim === 'blur') { op *= p; bl += inv * 10; }
+    }
+  }
+  if ((um.mode === 'exit' || um.mode === 'both') && um.exitAnim !== 'none') {
+    const xd = Math.max(0.1, Number(um.exitDur) || 0.5);
+    const rem = Math.max(0, dur - t);
+    if (rem < xd) {
+      const p = ease(1 - rem / xd, curve);
+      if (um.exitAnim === 'fade') op *= (1 - p);
+      else if (um.exitAnim === 'slide-down') { op *= (1 - p); ty += p * 36; }
+      else if (um.exitAnim === 'slide-up') { op *= (1 - p); ty -= p * 36; }
+      else if (um.exitAnim === 'scale') { op *= (1 - p); sc *= (1 - 0.22 * p); }
+      else if (um.exitAnim === 'zoom') { op *= (1 - p); sc *= (1 + 0.18 * p); }
+      else if (um.exitAnim === 'blur') { op *= (1 - p); bl += p * 10; }
+    }
+  }
+  const els = targetsFor(um.target || 'all');
+  for (const el of els) {
+    el.dataset.umStyled = '1';
+    if (!el.dataset.umBaseTf) el.dataset.umBaseTf = el.style.transform || '';
+    if (op < 0.999) el.style.opacity = String(Math.max(0, Math.min(1, op)));
+    if (bl > 0.05) el.style.filter = 'blur(' + bl.toFixed(1) + 'px)';
+    if (Math.abs(ty) > 0.2 || Math.abs(sc - 1) > 0.002) {
+      el.style.transform = (el.dataset.umBaseTf ? el.dataset.umBaseTf + ' ' : '') + 'translateY(' + ty.toFixed(1) + 'px) scale(' + sc.toFixed(3) + ')';
+    }
+  }
+};
