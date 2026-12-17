@@ -6,15 +6,26 @@ const b=source.indexOf('    // =================================================
 assert.ok(a>0&&b>a);const handler=source.slice(a,b);
 let state={activeCardTab:2,mainPaper:5,headline2:'New focal paper',scale2:1,x2:0};
 const nodes=new Map();
-class Node{constructor(){this.style={};this.dataset={};this.listeners={};this.value='';this.checked=false;} addEventListener(n,f){this.listeners[n]=f} click(){this.listeners.click?.({target:this});this.onclick?.({target:this})} fire(n,val){this.value=String(val);this.listeners[n]?.({target:this});if(n==='input')this.oninput?.({target:this});}}
+class Node{constructor(){this.style={};this.dataset={};this.listeners={};this.value='';this.checked=false;this.classList={add(){},remove(){},toggle(){},contains(){return false}};} querySelector(){return null;} querySelectorAll(){return [];} addEventListener(n,f){this.listeners[n]=f} click(){this.listeners.click?.({target:this});this.onclick?.({target:this})} fire(n,val){this.value=String(val);this.listeners[n]?.({target:this});if(n==='input')this.oninput?.({target:this});}}
 const node=k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k);};
 const container={innerHTML:'',querySelector:node,querySelectorAll:()=>[]};
 const p={newsprint:{label:'Modern',color:'#e9e5d8',grain:52,roughness:96,thickness:28,reflectivity:10,translucency:38},magazine:{label:'Magazine',color:'#f3f1eb',grain:16,roughness:52,thickness:58,reflectivity:35,translucency:12}};
 const win=new Proxy({FlyingPaper3D:{paperPresets:p,subject:d=>d.mainPaper,depthLayers:(d)=>[1,2,3,4,5,6].map(i=>({i,base:0,z:(d['z'+i]||0)*.025,visible:true})),depthOffset:(d,i,z)=>z/.025,getEditTime:()=>60,poseAt:(d,i)=>({x:d['x'+i]||0,y:0,z:0,scale:1,pitch:0,yaw:0,rot:0})},tplGetContextualData:()=>state,tplSetContextualData:(_id,patch)=>Object.assign(state,patch),tplRenderContextualInspector:()=>render(),tplWireUniversalBgControls:()=>{}},{get:(o,k)=>k in o?o[k]:()=>''});
+vm.runInNewContext(fs.readFileSync(path.join(root,'js/rg-inspector-primitives.js'),'utf8'),{window:win,document:{getElementById:node}});
 const render=()=>{nodes.clear();const context={window:win,document:{getElementById:node},container,data:state,tplId:'headline-fly',wrapPrim:null,wrapSec:null};vm.runInNewContext('(function(){'+handler+'})()',context);};
 render();assert.match(container.innerHTML,/Set as main subject/);
 node('#fly-v4-subject').click();assert.equal(state.mainPaper,2);
 node('#fly-v4-material').fire('change','magazine');assert.equal(state.paperMaterial2,'magazine');assert.equal(state.roughness2,52);
+assert.match(container.innerHTML,/Surface mode/);
+assert.match(container.innerHTML,/generated scan-style/);
+node('#fly-v6-mode').fire('change','natural');assert.equal(state.paperSurfaceMode2,'natural');
+node('#fly-v6-scan').fire('change','archive');assert.equal(state.paperScan2,'archive');
+node('#fly-v6-mode').fire('change','procedural');assert.equal(state.paperSurfaceMode2,'procedural');assert.doesNotMatch(container.innerHTML,/id="fly-v6-upload"/);
+node('#fly-v6-mode').fire('change','hybrid');assert.equal(state.paperSurfaceMode2,'hybrid');
+node('#fly-v6-apply-all').click();assert.ok([1,2,3,4,5,6].every(i=>state['paperSurfaceMode'+i]==='hybrid'));
+node('#fly-v5-paperScanBlend').fire('input',45);assert.equal(state.paperScanBlend2,45);
+node('#fly-v5-paperTextureStrength').fire('input',80);assert.equal(state.paperTextureStrength2,80);
+node('#fly-v5-selfShadow').fire('input',75);assert.equal(state.selfShadow2,75);
 node('#fly-v4-thickness').fire('input',70);assert.equal(state.thickness2,70);
 node('#fly-v4-motionSpeed').fire('input',150);assert.equal(state.motionSpeed2,150);
 node('#fly-v4-transform').fire('change','rotate');assert.equal(state.paperTransformMode,'rotate');

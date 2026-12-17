@@ -95,5 +95,16 @@ const depthDoc={...data,mainPaper:2,z2:18,z3:-25,motionKeys2:[{t:0,z:-20},{t:100
 const depth=api.depthLayers(depthDoc,null);assert.equal(depth.find(l=>l.i===2).z,.45);assert.equal(api.depthLayers(depthDoc,1).find(l=>l.i===2).z,2.5);
 const zTarget=-2.5;assert.ok(Math.abs(api.depthOffset(depthDoc,2,zTarget)*.025-zTarget)<1e-9);
 const shader={uniforms:{},fragmentShader:THREE.ShaderLib.physical.fragmentShader};s.cards[4].mat.onBeforeCompile(shader);assert.match(shader.fragmentShader,/mix\(1.0, getShadow/);assert.match(shader.fragmentShader,/shadowRadius \* paperShadowSoft/);assert.equal(shader.uniforms.paperShadowStrength,s.cards[4].shadowStrength);
+assert.equal(api.materialFor({},5).surface.mode,'hybrid');
+for(const mode of ['procedural','natural','hybrid']){
+  api.step(s,6,{...data,paperSurfaceMode5:mode,paperScan5:'archive',paperScanBlend5:35,paperTextureStrength5:80,selfShadow5:72},6);
+  assert.equal(s.cards[4].materialProps.surface.mode,mode);
+  assert.equal(s.cards[4].materialProps.surface.blend,{procedural:0,natural:1,hybrid:.35}[mode]);
+  assert.equal(s.cards[4].selfShadow.value,.72);
+  assert.equal(s.cards[0].materialProps.surface.mode,'hybrid');
+}
+const local=s.cards[4].lightLocal.value.clone();api.step(s,6,{...data,paperLightAngle:55},6);assert.notDeepEqual(s.cards[4].lightLocal.value,local);
+assert.match(shader.fragmentShader,/paperHorizon/);assert.equal(shader.uniforms.paperSelfShadow,s.cards[4].selfShadow);
+assert.equal(api.materialFor({paperSurfaceMode5:'natural',paperScanUrl5:'data:image/jpeg;base64,AAAA'},5).surface.url,'data:image/jpeg;base64,AAAA');
 api.dispose(s);
 console.log('PASS: geometry, positioning, editability, deterministic seeking, orbit and timeline draw path (renderer stub; not a GPU render).');

@@ -1724,16 +1724,16 @@
       dofBokeh: true,
       dofBlur: 7,
       specularGlare: true,
-      shadowRadius: 48,
+      shadowRadius: 28,
       shadowAlpha: 0.55,
       easingMode: 'cinematic',
       organicDrift: true,
       flySpeed: 1.0,
       staggerDelay: 0.28,
       paperGrain: 60,
-      paperCurvature: 32, paperCurl: 28, paperFlutter: 15, paperRoughness: 85,
-      mainPaper:5, paperMaterial5:'broadsheet', paperFollowSubject:true, paperGizmo:true, paperTransformMode:'move', paperSettle:66, paperHighlightStart:74, paperHighlightEnd:87, paperBackgroundMode:'cinematic', paperBackgroundColor:'#111c23', paperBackgroundScale:100, paperBackgroundX:0, paperBackgroundY:0, paperBackgroundOpacity:100, paperSimulation: 'cloth', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
-      paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 78, paperBeam:82, paperFillLight:24, paperLightAngle:-48, paperLightElevation:27, paperLightColor:'#ffcd96',
+      paperCurvature: 29, paperCurl: 24, paperFlutter: 15, paperRoughness: 85,
+      mainPaper:5, paperMaterial5:'broadsheet', paperSurfaceMode1:'hybrid',paperSurfaceMode2:'hybrid',paperSurfaceMode3:'hybrid',paperSurfaceMode4:'hybrid',paperSurfaceMode5:'hybrid',paperSurfaceMode6:'hybrid', paperFollowSubject:true, paperGizmo:true, paperTransformMode:'move', paperSettle:66, paperHighlightStart:74, paperHighlightEnd:87, paperBackgroundMode:'cinematic', paperBackgroundColor:'#111c23', paperBackgroundScale:100, paperBackgroundX:0, paperBackgroundY:0, paperBackgroundOpacity:100, paperSimulation: 'cloth', clothStiffness: 92, clothBend: 46, clothWind: 44, clothGravity: 22, clothDamping: 32, clothTether: 38,
+      paperEdge: 18, paperTranslucency: 24, paperDepthSpread: 100, paperFov: 37, paperKeyLight: 95, paperBeam:68, paperFillLight:10, paperLightAngle:-70, paperLightElevation:33, paperRimLight:32, paperPatina5:42, paperLightColor:'#ffcd96',
       showTelemetry: false,
       hudLeft: 'INVESTIGATIVE PRESS ARCHIVE // RECONSTRUCTION 3D',
       hudRight: 'OPTICAL LENS: 35MM ANAMORPHIC',
@@ -1822,7 +1822,7 @@
       // Card #5 (Center Hero Foreground Clipping: High-Contrast Broadsheet Spotlight)
       visible5: true,
       theme5: 'newsprint',
-      bgColor5: '#f6f2e8', textColor5: '#0a0a0a', accentColor5: '#b91c1c',
+      bgColor5: '#eee9dd', textColor5: '#0a0a0a', accentColor5: '#b91c1c',
       hlColor5: '#facc15',
       source5: 'THE WALL STREET INVESTIGATOR',
       kicker5: '',
@@ -19743,7 +19743,7 @@
       const dofBokeh = data.dofBokeh !== false;
       const dofPx = data.dofBlur !== undefined ? data.dofBlur : 8;
       const specular = data.specularGlare !== false;
-      const shadowRad = data.shadowRadius !== undefined ? data.shadowRadius : 48;
+      const shadowRad = data.shadowRadius !== undefined ? data.shadowRadius : 28;
       const drift = data.organicDrift !== false;
       const flySpeed = data.flySpeed !== undefined ? data.flySpeed : 1.0;
       const staggerDelay = data.staggerDelay !== undefined ? data.staggerDelay : 0.28;
@@ -19753,6 +19753,10 @@
 
       const materialPresets=window.FlyingPaper3D?.paperPresets||{newsprint:{label:'Modern newsprint',color:'#e9e5d8',grain:52,roughness:96,thickness:28,reflectivity:10,translucency:38}};
       const currentMaterial=data[`paperMaterial${activeCard}`]||(activeCard===5?'broadsheet':'newsprint'), material=materialPresets[currentMaterial]||materialPresets.newsprint;
+      const surfaceMode=['procedural','natural','hybrid'].includes(data['paperSurfaceMode'+activeCard])?data['paperSurfaceMode'+activeCard]:'hybrid';
+      const scanPresets=window.FlyingPaper3D?.scanPresets||{newsprint:'Newsprint (generated scan-style)',archive:'Aged newsprint (generated scan-style)',recycled:'Recycled (generated scan-style)',creased:'Creased tabloid (generated scan-style)'};
+      const scanPreset=data['paperScan'+activeCard]||({archive:'archive',tabloid:'creased',magazine:'recycled',editorial:'recycled'}[currentMaterial]||'newsprint');
+      const customScan=!!data['paperScanUrl'+activeCard];
       const motionKeys=Array.isArray(data[`motionKeys${activeCard}`])?data[`motionKeys${activeCard}`]:[];
       const editTime=data[`motionEdit${activeCard}`], editingKey=motionKeys.find(k=>k.t===editTime);
       const transformValue=(k,def=0)=> (editingKey?.[k] ?? data[k+activeCard] ?? def);
@@ -19760,7 +19764,7 @@
       const depthPhase=editingKey?editTime/100:null;
       const layers=window.FlyingPaper3D?.depthLayers?.(data,depthPhase)||[1,2,3,4,5,6].map(i=>({i,z:0,base:0,offset:0,visible:data['visible'+i]!==false}));
       const selectedDepth=layers.find(l=>l.i===activeCard)||{z:0,base:0,offset:0};
-      const v5Controls=[['microWave','Fine wave amplitude',0,110,Math.min(110,52*(data.paperCurvature??32)/32*(data['wave'+activeCard]??100)/100),'%'],['waveFrequency','Wave frequency',1,8,3,'',.1],['waveAngle','Wave direction',-180,180,18,'°'],['crease','Micro-crease intensity',0,100,Math.min(100,43*(data.paperCurvature??32)/32*(data['wave'+activeCard]??100)/100),'%'],['edgeDetail','Edge irregularity',0,300,100,'%'],['edgeFrequency','Edge detail frequency',2,14,7,'',.1],['surfaceRelief','Fiber relief',0,300,125,'%'],['edgeThickness','Physical edge thickness',0,100,material.thickness,'%'],['paperPatina','Paper tone & grain variation',0,100,activeCard===subject?37:23,'%'],['shadowStrength','Received shadow strength',0,100,80,'%'],['shadowSoftness','Received shadow softness',5,300,100,'%'],['sheetLight','Direct light response',0,200,100,'%'],['focusBlur','Depth-of-field amount',0,300,[45,90,100,56,100,85][activeCard-1]??100,'%']];
+      const v5Controls=[['microWave','Fine wave amplitude',0,110,Math.min(110,52*(data.paperCurvature??29)/32*(data['wave'+activeCard]??100)/100),'%'],['waveFrequency','Wave frequency',1,8,3,'',.1],['waveAngle','Wave direction',-180,180,18,'°'],['crease','Micro-crease intensity',0,100,Math.min(100,43*(data.paperCurvature??29)/32*(data['wave'+activeCard]??100)/100),'%'],['edgeDetail','Edge irregularity',0,300,100,'%'],['edgeFrequency','Edge detail frequency',2,14,7,'',.1],['surfaceRelief','Fiber relief',0,300,125,'%'],['edgeThickness','Physical edge thickness',0,100,material.thickness,'%'],['paperPatina','Paper tone & grain variation',0,100,activeCard===subject?42:23,'%'],['shadowStrength','Received shadow strength',0,100,80,'%'],['selfShadow','Micro self-shadow strength',0,100,58,'%'],['shadowSoftness','Received shadow softness',5,300,100,'%'],['sheetLight','Direct light response',0,200,100,'%'],['focusBlur','Depth-of-field amount',0,300,[45,90,100,56,100,85][activeCard-1]??100,'%']];
       const v5Slider=([key,label,min,max,def,unit,step=1])=>`<label style="display:block;margin:12px 0;font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">${label}<span id="fly-v5-val-${key}" style="color:var(--rg-inspector-muted,#aaa5b4);font-variant-numeric:tabular-nums;">${Number(Number(data[key+activeCard]??def).toFixed(1))}${unit}</span></span><input type="range" id="fly-v5-${key}" min="${min}" max="${max}" step="${step}" value="${data[key+activeCard]??def}" style="width:100%;accent-color:#9472bd;"/></label>`;
       const posField=(k,label,value)=>`<label style="display:flex;flex-direction:column;gap:4px;min-width:0;font-size:11px;color:var(--rg-inspector-muted,#aaa5b4);">${label}<input id="fly-v5-pos-${k}" type="number" step="0.1" value="${Number(value).toFixed(2)}" style="min-width:0;width:100%;box-sizing:border-box;border:1px solid #37343f;background:var(--rg-inspector-surface,#202027);color:var(--rg-inspector-text,#eee);border-radius:6px;padding:7px;font-variant-numeric:tabular-nums;"/></label>`;
       const CARD_THEME_PRESETS = [
@@ -19996,6 +20000,17 @@
         `<button type="button" id="fly-v5-reset-surface" style="${UI?.BTN || ''}width:100%;">Reset surface &amp; shadows</button>`;
 
       const materialSecHtml =
+        (UI?.sel('fly-v6-mode','Surface mode',[['procedural','Procedural'],['natural','Natural'],['hybrid','Hybrid']],surfaceMode)||'') +
+        `<button id="fly-v6-apply-all" type="button" style="${UI?.BTN||''}">Use mode for all sheets</button>` +
+        `<div style="font-size:11px;color:#AEABB8;">${surfaceMode==='procedural'?'Synthesized cellulose fibers.':surfaceMode==='natural'?'Image-based paper surface.':'Natural texture combined with procedural fibers.'} Geometry and cloth remain independently editable.</div>` +
+        (surfaceMode!=='procedural' ?
+          (UI?.sel('fly-v6-scan','Texture source',Object.entries(scanPresets),scanPreset)||'') +
+          `<div style="font-size:11px;color:#AEABB8;">${customScan?'Using your imported paper image.':'Bundled textures are generated scan-style material images, not physical scans.'}</div>` +
+          `<label style="font-size:12px;">Import a physical paper scan<input id="fly-v6-upload" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;max-width:100%;margin-top:6px;color:inherit;font-size:11px;"/></label><span id="fly-v6-upload-status" role="status" style="font-size:11px;color:#AEABB8;"></span>` +
+          (customScan?`<button id="fly-v6-clear-scan" type="button" style="${UI?.BTN||''}">Use bundled texture</button>`:'')+
+          (surfaceMode==='hybrid'?v5Slider(['paperScanBlend','Natural texture blend',0,100,78,'%']):'')
+        :'')+
+        v5Slider(['paperTextureStrength','Texture intensity',0,100,100,'%'])+
         (UI?.sel('fly-v4-material', 'Material', Object.entries(materialPresets).map(([k, p]) => [k, p.label]), currentMaterial) || '') +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fiber grain</span><span id="fly-v4-val-grain" style="font-size:12px;color:#EDEBF2;">${data['grain' + activeCard] ?? material.grain}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-grain" min="0" max="100" step="1" value="${data['grain' + activeCard] ?? material.grain}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Matte roughness</span><span id="fly-v4-val-roughness" style="font-size:12px;color:#EDEBF2;">${data['roughness' + activeCard] ?? material.roughness}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-roughness" min="5" max="100" step="1" value="${data['roughness' + activeCard] ?? material.roughness}" /></div>` +
@@ -20030,8 +20045,8 @@
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Damping</span><span id="fly-mesh-val-clothDamping" style="font-size:12px;color:#EDEBF2;">${data.clothDamping ?? 32}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothDamping" min="0" max="100" step="1" value="${data.clothDamping ?? 32}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Shape retention</span><span id="fly-mesh-val-clothTether" style="font-size:12px;color:#EDEBF2;">${data.clothTether ?? 38}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothTether" min="0" max="100" step="1" value="${data.clothTether ?? 38}" /></div>` +
         `</div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Curvature</span><span id="fly-mesh-val-paperCurvature" style="font-size:12px;color:#EDEBF2;">${data.paperCurvature ?? 32}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperCurvature" min="0" max="100" step="1" value="${data.paperCurvature ?? 32}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Corner curl</span><span id="fly-mesh-val-paperCurl" style="font-size:12px;color:#EDEBF2;">${data.paperCurl ?? 28}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperCurl" min="0" max="100" step="1" value="${data.paperCurl ?? 28}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Curvature</span><span id="fly-mesh-val-paperCurvature" style="font-size:12px;color:#EDEBF2;">${data.paperCurvature ?? 29}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperCurvature" min="0" max="100" step="1" value="${data.paperCurvature ?? 29}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Corner curl</span><span id="fly-mesh-val-paperCurl" style="font-size:12px;color:#EDEBF2;">${data.paperCurl ?? 24}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperCurl" min="0" max="100" step="1" value="${data.paperCurl ?? 24}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Flutter</span><span id="fly-mesh-val-paperFlutter" style="font-size:12px;color:#EDEBF2;">${data.paperFlutter ?? 15}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFlutter" min="0" max="100" step="1" value="${data.paperFlutter ?? 15}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Roughness</span><span id="fly-mesh-val-paperRoughness" style="font-size:12px;color:#EDEBF2;">${data.paperRoughness ?? 85}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperRoughness" min="35" max="100" step="1" value="${data.paperRoughness ?? 85}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Edge irregularity</span><span id="fly-mesh-val-paperEdge" style="font-size:12px;color:#EDEBF2;">${data.paperEdge ?? 18}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperEdge" min="0" max="100" step="1" value="${data.paperEdge ?? 18}" /></div>` +
@@ -20042,12 +20057,12 @@
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Yaw</span><span id="fly-mesh-val-yaw" style="font-size:12px;color:#EDEBF2;">${transformValue('yaw', 0)}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-yaw" min="-60" max="60" step="1" value="${transformValue('yaw', 0)}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Depth spread</span><span id="fly-mesh-val-paperDepthSpread" style="font-size:12px;color:#EDEBF2;">${data.paperDepthSpread ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperDepthSpread" min="25" max="200" step="5" value="${data.paperDepthSpread ?? 100}" /></div>` +
         `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Field of view</span><span id="fly-mesh-val-paperFov" style="font-size:12px;color:#EDEBF2;">${data.paperFov ?? 37}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFov" min="25" max="65" step="1" value="${data.paperFov ?? 37}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Key light</span><span id="fly-mesh-val-paperKeyLight" style="font-size:12px;color:#EDEBF2;">${data.paperKeyLight ?? 78}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 78}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Atmospheric beam</span><span id="fly-mesh-val-paperBeam" style="font-size:12px;color:#EDEBF2;">${data.paperBeam ?? 82}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperBeam" min="0" max="150" step="1" value="${data.paperBeam ?? 82}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fill light</span><span id="fly-mesh-val-paperFillLight" style="font-size:12px;color:#EDEBF2;">${data.paperFillLight ?? 24}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFillLight" min="0" max="100" step="1" value="${data.paperFillLight ?? 24}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Rim light</span><span id="fly-v5-val-paperRimLight" style="font-size:12px;color:#EDEBF2;">${data.paperRimLight ?? 45}%</span></div><input type="range" class="ts-uni-slider" id="fly-v5-paperRimLight" min="0" max="200" step="1" value="${data.paperRimLight ?? 45}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Light direction</span><span id="fly-mesh-val-paperLightAngle" style="font-size:12px;color:#EDEBF2;">${data.paperLightAngle ?? -48}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperLightAngle" min="-85" max="85" step="1" value="${data.paperLightAngle ?? -48}" /></div>` +
-        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Light elevation</span><span id="fly-mesh-val-paperLightElevation" style="font-size:12px;color:#EDEBF2;">${data.paperLightElevation ?? 27}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperLightElevation" min="0" max="70" step="1" value="${data.paperLightElevation ?? 27}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Key light</span><span id="fly-mesh-val-paperKeyLight" style="font-size:12px;color:#EDEBF2;">${data.paperKeyLight ?? 95}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 95}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Atmospheric beam</span><span id="fly-mesh-val-paperBeam" style="font-size:12px;color:#EDEBF2;">${data.paperBeam ?? 68}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperBeam" min="0" max="150" step="1" value="${data.paperBeam ?? 68}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fill light</span><span id="fly-mesh-val-paperFillLight" style="font-size:12px;color:#EDEBF2;">${data.paperFillLight ?? 10}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFillLight" min="0" max="100" step="1" value="${data.paperFillLight ?? 10}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Rim light</span><span id="fly-v5-val-paperRimLight" style="font-size:12px;color:#EDEBF2;">${data.paperRimLight ?? 32}%</span></div><input type="range" class="ts-uni-slider" id="fly-v5-paperRimLight" min="0" max="200" step="1" value="${data.paperRimLight ?? 32}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Light direction</span><span id="fly-mesh-val-paperLightAngle" style="font-size:12px;color:#EDEBF2;">${data.paperLightAngle ?? -70}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperLightAngle" min="-85" max="85" step="1" value="${data.paperLightAngle ?? -70}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Light elevation</span><span id="fly-mesh-val-paperLightElevation" style="font-size:12px;color:#EDEBF2;">${data.paperLightElevation ?? 33}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperLightElevation" min="0" max="70" step="1" value="${data.paperLightElevation ?? 33}" /></div>` +
         (UI?.color('fly-paper-light-color', 'Light color', data.paperLightColor || '#ffcd96') || '');
 
       const camOpticsSecHtml =
@@ -20306,7 +20321,32 @@
         flyV4Set(patch,true);
       }
       container.querySelector('#fly-v4-material')?.addEventListener('change',e=>applyMaterial(e.target.value));
-      container.querySelector('#fly-v4-reset-material')?.addEventListener('click',()=>applyMaterial(currentMaterial));
+      container.querySelector('#fly-v6-apply-all')?.addEventListener('click',()=>flyV4Set(Object.fromEntries(Array.from({length:6},(_,i)=>['paperSurfaceMode'+(i+1),surfaceMode])),true));
+      container.querySelector('#fly-v6-mode')?.addEventListener('change',e=>{if(['procedural','natural','hybrid'].includes(e.target.value))flyV4Set({['paperSurfaceMode'+activeCard]:e.target.value},true);});
+      container.querySelector('#fly-v6-scan')?.addEventListener('change',e=>{if(Object.hasOwn(scanPresets,e.target.value))flyV4Set({['paperScan'+activeCard]:e.target.value,['paperScanUrl'+activeCard]:''},true);});
+      container.querySelector('#fly-v6-clear-scan')?.addEventListener('click',()=>flyV4Set({['paperScanUrl'+activeCard]:''},true));
+      bindCardSlider('#fly-v5-paperScanBlend','#fly-v5-val-paperScanBlend','paperScanBlend',v=>v+'%');
+      bindCardSlider('#fly-v5-paperTextureStrength','#fly-v5-val-paperTextureStrength','paperTextureStrength',v=>v+'%');
+      container.querySelector('#fly-v6-upload')?.addEventListener('change',async e=>{
+        const file=e.target.files?.[0],status=container.querySelector('#fly-v6-upload-status');
+        if(!file)return;
+        if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>25*1024*1024){if(status)status.textContent='Choose a JPEG, PNG or WebP under 25 MB.';return;}
+        const url=URL.createObjectURL(file);
+        try{
+          const im=new Image();im.src=url;await im.decode();
+          // A compact, neutral relief image saves with the scene; text and ink are separate.
+          const c=document.createElement('canvas');c.width=768;c.height=576;
+          const ctx=c.getContext('2d'),r=Math.max(c.width/im.width,c.height/im.height),sw=c.width/r,sh=c.height/r;
+          ctx.drawImage(im,(im.width-sw)/2,(im.height-sh)/2,sw,sh,0,0,c.width,c.height);
+          const pixels=ctx.getImageData(0,0,c.width,c.height),a=pixels.data;
+          let mean=0;for(let k=0;k<a.length;k+=4)mean+=.2126*a[k]+.7152*a[k+1]+.0722*a[k+2];mean/=a.length/4;
+          for(let k=0;k<a.length;k+=4){const v=Math.max(0,Math.min(255,128+(.2126*a[k]+.7152*a[k+1]+.0722*a[k+2]-mean)*1.1));a[k]=a[k+1]=a[k+2]=v;a[k+3]=255;}
+          ctx.putImageData(pixels,0,0);
+          flyV4Set({['paperScanUrl'+activeCard]:c.toDataURL('image/jpeg',.82)},true);
+        }catch(err){if(status)status.textContent='Could not read the paper image. Try another file.';}
+        finally{URL.revokeObjectURL(url);}
+      });
+      container.querySelector('#fly-v4-reset-material')?.addEventListener('click',()=>{flyV4Set({['paperSurfaceMode'+activeCard]:'hybrid',['paperScanBlend'+activeCard]:78,['paperTextureStrength'+activeCard]:100,['paperScan'+activeCard]:null,['paperScanUrl'+activeCard]:''});applyMaterial(currentMaterial);});
       container.querySelector('#fly-v4-bgmode')?.addEventListener('change',e=>flyV4Set({paperBackgroundMode:e.target.value}));
       container.querySelector('#fly-v4-bgcolor')?.addEventListener('input',e=>flyV4Set({paperBackgroundColor:e.target.value}));
       container.querySelector('#fly-v4-add-key')?.addEventListener('click',()=>{

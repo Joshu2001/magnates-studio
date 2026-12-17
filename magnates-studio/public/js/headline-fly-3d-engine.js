@@ -25,8 +25,9 @@
     if (!refs.has(url)) {
       const im = new Image();
       im.crossOrigin = 'anonymous';
-      im.src = url;
-      refs.set(url, im);
+      // Update paused previews after local/remote image decode, not just on the next seek.
+      im.addEventListener?.('load',()=>{for(const root of mounts){const stage=states.get(root);if(root.isConnected&&stage)step(stage,stage.lastTime,stage.lastData,stage.lastDuration,stage.lastFx);}});
+      refs.set(url, im);im.src = url;
     }
     return refs.get(url);
   }
@@ -72,17 +73,44 @@
       const macro=Math.sin(x*.072+Math.sin(y*.034))*Math.sin(y*.057+x*.01);
       const smoothGrid=(k)=>{const xx=Math.floor(x/k)*k,yy=Math.floor(y/k)*k,u=ease((x-xx)/k),v=ease((y-yy)/k);return (at(xx,yy)*(1-u)+at(xx+k,yy)*u)*(1-v)+(at(xx,yy+k)*(1-u)+at(xx+k,yy+k)*u)*v;};
       const mottle=smoothGrid(9)*1.5+smoothGrid(31)*1.2+smoothGrid(67)*.7;
-      const value=clamp(128+(fine*30+f*74+cross*29+mottle*24+macro*(name==='archive'?11:3))*p.fiber,0,255),k=(y*n+x)*4;
+      const value=clamp(128+(fine*23+f*96+cross*22+mottle*30+macro*(name==='archive'?9:2))*p.fiber,0,255),k=(y*n+x)*4;
       im.data[k]=im.data[k+1]=im.data[k+2]=value;im.data[k+3]=255;
     }
     g.putImageData(im,0,0);materialMaps.set(name,c);return c;
+  }
+  // Texture source is independent of cloth/geometry. Generated neutral-light scan-style
+  // assets are bundled locally; imported scans carry the user's own image data.
+  const scanPresets={newsprint:'Newsprint (generated scan-style)',archive:'Aged newsprint (generated scan-style)',recycled:'Recycled (generated scan-style)',creased:'Creased tabloid (generated scan-style)'};
+  const scanForMaterial={newsprint:'newsprint',broadsheet:'newsprint',tabloid:'creased',archive:'archive',magazine:'recycled',editorial:'recycled'};
+  function surfaceSource(d,i,name) {
+    const mode=['procedural','natural','hybrid'].includes(d['paperSurfaceMode'+i])?d['paperSurfaceMode'+i]:'hybrid';
+    const preset=Object.hasOwn(scanPresets,d['paperScan'+i])?d['paperScan'+i]:(scanForMaterial[name]||'newsprint');
+    const custom=typeof d['paperScanUrl'+i]==='string'&&/^data:image\/(jpeg|png|webp);base64,/i.test(d['paperScanUrl'+i])?d['paperScanUrl'+i]:'';
+    const url=mode==='procedural'?'':custom||'/assets/broadsheet-wall/scans/'+preset+'.jpg';
+    return {mode,preset,url,blend:mode==='natural'?1:mode==='procedural'?0:clamp(num(d['paperScanBlend'+i],78)/100,0,1),strength:clamp(num(d['paperTextureStrength'+i],100)/100,0,1)};
+  }
+  const surfaces=new Map();
+  function surfaceMap(material) {
+    const source=material.surface,im=source.blend?image(source.url):null,loaded=ready(im);
+    const key=JSON.stringify([material.name,source,loaded]);
+    if(surfaces.has(key)){const c=surfaces.get(key);surfaces.delete(key);surfaces.set(key,c);return {key,c,loaded};}
+    const c=canvas(1024,768),ctx=c.getContext('2d');
+    ctx.fillStyle='#808080';ctx.fillRect(0,0,c.width,c.height);
+    const alpha=clamp(source.strength,0,1);
+    // Natural only = sampled map, hybrid = blend, procedural = generated fibers. If a
+    // scan is still loading or broken, render a deterministic procedural fallback.
+    if(!loaded||source.blend<1){ctx.fillStyle=ctx.createPattern(paperMap(material.name),'repeat');ctx.fillRect(0,0,c.width,c.height);}
+    if(loaded){ctx.globalAlpha=source.blend;ctx.drawImage(im,0,0,c.width,c.height);}
+    ctx.globalAlpha=1-alpha;ctx.fillStyle='#808080';ctx.fillRect(0,0,c.width,c.height);ctx.globalAlpha=1;
+    if(surfaces.size>=24)surfaces.delete(surfaces.keys().next().value);
+    surfaces.set(key,c);return {key,c,loaded};
   }
   function materialFor(d,i) {
     const name=Object.prototype.hasOwnProperty.call(paperPresets,d['paperMaterial'+i])?d['paperMaterial'+i]:(i===5?'broadsheet':'newsprint'),p=paperPresets[name];
     const read=(key,globalKey)=>clamp(num(d[key+i],num(d[globalKey],p[key])),0,100);
     // Per-sheet overrides win. Global sliders remain relative master adjustments,
     // preserving their existing use without erasing material differences.
-    return {name, p, grain:clamp(num(d['grain'+i],p.grain)*num(d.paperGrain,60)/60,0,100),
+    return {name, p, surface:surfaceSource(d,i,name), grain:clamp(num(d['grain'+i],p.grain)*num(d.paperGrain,60)/60,0,100),
       roughness:clamp(num(d['roughness'+i],p.roughness)+num(d.paperRoughness,85)-85,5,100),
       thickness:clamp(num(d['thickness'+i],p.thickness),0,100),
       reflectivity:clamp(num(d['reflectivity'+i],p.reflectivity),0,100),
@@ -139,22 +167,22 @@
       byline:v('byline'), exhibit:v('exhibit'), font:v('font','Georgia, serif'), fontSize:num(v('fontSize'),i===5?13:11.5),
       photo:v('photo',i===5?'/assets/broadsheet-wall/photos/cinematic-city.webp':'/assets/broadsheet-wall/photos/press-photo-'+(i===6?1:i)+'.webp'), theme:v('theme','newsprint'),
       body1:v('bodyCol1',i===5?d.bodyCol1||'':''), body2:v('bodyCol2',i===5?d.bodyCol2||'':''), hero:i===subject(d), material:materialFor(d,i), mode:d.layoutStyle||'broadsheet',
-      patina:clamp(num(d['paperPatina'+i],i===subject(d)?37:23),0,100), cloth:d.paperSimulation==='cloth', grain:clamp(num(d.paperGrain,35),0,100), irregular:clamp(num(d.paperEdge,18),0,100) };
+      patina:clamp(num(d['paperPatina'+i],i===subject(d)?42:23),0,100), cloth:d.paperSimulation==='cloth', grain:clamp(num(d.paperGrain,35),0,100), irregular:clamp(num(d.paperEdge,18),0,100) };
   }
-  function paint(c, data, im, mark) {
+  function paint(c, data, im, mark, surface) {
     const ctx=c.getContext('2d'), w=c.width,h=c.height, m=w*.052, right=w-m, cw=w-2*m;
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle=data.paper;ctx.fillRect(0,0,w,h);
     ctx.fillStyle='rgba(112,70,29,'+(data.material.p.warm+data.patina/100*.45)+')';ctx.fillRect(0,0,w,h);
     // Natural matte mottling, deterministic and shared across all sheets.
     ctx.save(); ctx.globalAlpha=.20+data.material.grain/100*.64+data.patina/100*.18; ctx.globalCompositeOperation='soft-light';
-    const fibers=paperMap(data.material.name);ctx.fillStyle=ctx.createPattern(fibers,'repeat');ctx.fillRect(0,0,w,h);ctx.restore();
+    ctx.drawImage(surface,0,0,w,h);ctx.restore();
     const archive=data.mode==='archive'||data.material.name==='archive';
     if (archive) { ctx.fillStyle='rgba(90,57,14,.13)';ctx.fillRect(0,0,w,h); }
     const edge=ctx.createRadialGradient(w*.48,h*.44,h*.22,w*.48,h*.44,w*.66);
     edge.addColorStop(0,'rgba(65,42,12,0)');edge.addColorStop(1,'rgba(65,42,12,'+(archive?.20:.036)+')');
     ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
-    const finishInk=()=>{ctx.save();ctx.globalAlpha=data.material.grain/100*.22+data.patina/100*.10;ctx.globalCompositeOperation='soft-light';ctx.fillStyle=ctx.createPattern(paperMap(data.material.name),'repeat');ctx.fillRect(0,0,w,h);ctx.restore();};
+    const finishInk=()=>{ctx.save();ctx.globalAlpha=data.material.grain/100*.22+data.patina/100*.10;ctx.globalCompositeOperation='soft-light';ctx.drawImage(surface,0,0,w,h);ctx.restore();};
     ctx.fillStyle=data.ink;ctx.strokeStyle=data.ink;ctx.textBaseline='top';
     const family=data.font;
     const isCard=data.mode==='saas'; const isHero=data.hero;
@@ -178,7 +206,7 @@
       const lineH=fs*.94, raw=String(data.headline||'').toLowerCase(), term=String(data.highlight||'').toLowerCase(), first=term?raw.indexOf(term):-1;let offset=0;
       lines.forEach((line,j)=>{const y=headlineTop+j*lineH;const start=Math.max(0,first-offset),end=Math.min(line.length,first+term.length-offset);
         if(first>=0&&end>start){const x=m+ctx.measureText(line.slice(0,start)).width,ww=ctx.measureText(line.slice(start,end)).width*clamp((mark*term.length-(offset+start-first))/(end-start),0,1);if(ww>0){
-          const r=rng(43+j);ctx.fillStyle=data.highlightColor;ctx.globalAlpha=.88;ctx.beginPath();ctx.moveTo(x-5,y+fs*.38);for(let k=0;k<=16;k++)ctx.lineTo(x+ww*k/16,y+fs*(.38+(r()-.5)*.10));for(let k=16;k>=0;k--)ctx.lineTo(x+ww*k/16,y+fs*(.93+(r()-.5)*.09));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+          const r=rng(43+j);ctx.fillStyle=data.highlightColor;ctx.globalAlpha=.96;ctx.beginPath();ctx.moveTo(x-5,y+fs*.38);for(let k=0;k<=16;k++)ctx.lineTo(x+ww*k/16,y+fs*(.38+(r()-.5)*.10));for(let k=16;k>=0;k--)ctx.lineTo(x+ww*k/16,y+fs*(.93+(r()-.5)*.09));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
         }}
         ctx.fillStyle=data.ink;ctx.fillText(line,m,y,cw);offset+=line.length+1;
       });
@@ -246,8 +274,9 @@
       const ex=Math.pow(Math.abs(u),18),ey=Math.pow(Math.abs(v),18);
       const wave=micro*(Math.sin(x*freq*2.4+Math.sin(y*3+phase)*.8+phase)*.66+Math.sin(y*freq*1.9+x*2.7+phase)*.34)*(.38+.62*Math.max(ex,ey));
       const ridge1=x+.21*Math.sin(y*3.1+phase)-.35*Math.cos(phase),ridge2=y-.28*x+.13*Math.sin(x*4.8+phase)+.37;
-      const folds=crease*(Math.exp(-ridge1*ridge1*240)*Math.sin(y*2.5+phase)+.59*Math.exp(-ridge2*ridge2*170)*Math.cos(x*3.3+phase));
-      p.setXYZ(i,p.getX(i)+Math.sign(u)*edge*ex*jag(v,phase),p.getY(i)+Math.sign(v)*edge*ey*jag(u,phase+1.8),p.getZ(i)+wave+folds);
+      const profile=(r,k)=>Math.exp(-r*r*k)-.48*Math.exp(-(r-.045)*(r-.045)*k*.68);
+      const folds=crease*(profile(ridge1,205)*Math.sin(y*2.5+phase)*(.58+.42*Math.cos(y*1.6+phase))+.59*profile(ridge2,150)*Math.cos(x*3.3+phase));
+      p.setXYZ(i,p.getX(i)+Math.sign(u)*edge*ex*jag(v,phase),p.getY(i)+Math.sign(v)*edge*ey*jag(u,phase+1.8),p.getZ(i)+wave+folds+crease*1.2*(Math.pow(Math.abs(v),7)*Math.sin(x*10.6+phase+Math.sin(y*4.7))*Math.sin(x*2.2+phase)+.63*Math.pow(Math.abs(u),9)*Math.sin(y*11.8-phase)*Math.cos(y*2.8+phase)));
     }
     p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
   }
@@ -389,21 +418,41 @@
     const ambient=new T.HemisphereLight(0xfff5df,0x596b88,.85);scene.add(ambient);
     const key=new T.DirectionalLight(0xffedd1,1.10);key.position.set(-4,6,7);key.castShadow=true;
     key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:.5,far:30});
-    key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.007;key.shadow.bias=-.0001;scene.add(key,key.target);
+    key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.0028;key.shadow.bias=-.00011;scene.add(key,key.target);
     const rim=new T.DirectionalLight(0xbcd6eb,.48);rim.position.set(5,1,-5);scene.add(rim);
     const bump=new T.CanvasTexture(grain), fiber=new T.Texture();fiber.wrapS=fiber.wrapT=T.RepeatWrapping;fiber.repeat.set(1.5,1.5);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(5,5);
     const cards=layouts.map((layout,idx)=>{
       const geom=new T.PlaneGeometry(1,1,72,52),c=canvas(1536,1040),texture=new T.CanvasTexture(c);
       texture.encoding=T.sRGBEncoding;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-      const blur={value:0},trans={value:.35},shadowStrength={value:.8},shadowSoft={value:1},lightGain={value:1};
+      const blur={value:0},trans={value:.35},shadowStrength={value:.8},shadowSoft={value:1},lightGain={value:1},selfShadow={value:.58},lightLocal={value:new T.Vector3(0,0,1)};
       const mat=new T.MeshPhysicalMaterial({map:texture,bumpMap:bump,bumpScale:.018,metalness:0,roughness:.91,side:T.DoubleSide});
       mat.onBeforeCompile=shader=>{
         shader.uniforms.paperBlur=blur;shader.uniforms.paperTransmission=trans;
-        shader.uniforms.paperShadowStrength=shadowStrength;shader.uniforms.paperShadowSoft=shadowSoft;shader.uniforms.paperLightGain=lightGain;
-        shader.fragmentShader='uniform float paperBlur; uniform float paperTransmission; uniform float paperShadowStrength; uniform float paperShadowSoft; uniform float paperLightGain;\n'+shader.fragmentShader;
+        shader.uniforms.paperShadowStrength=shadowStrength;shader.uniforms.paperShadowSoft=shadowSoft;shader.uniforms.paperLightGain=lightGain;shader.uniforms.paperSelfShadow=selfShadow;shader.uniforms.paperLightLocal=lightLocal;
+        shader.fragmentShader='uniform float paperBlur; uniform float paperTransmission; uniform float paperShadowStrength; uniform float paperShadowSoft; uniform float paperLightGain; uniform float paperSelfShadow; uniform vec3 paperLightLocal;\n'+shader.fragmentShader;
         // Three r128's directional shadow sample is per material, so each clipping can soften or attenuate its received shadow.
         const lights=T.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord\[ i \] \)/g,'mix(1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius * paperShadowSoft, vDirectionalShadowCoord[ i ] ), paperShadowStrength)');
-        shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',lights).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse *= paperLightGain; reflectedLight.directSpecular *= paperLightGain;');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',lights).replace('#include <lights_fragment_end>',`#include <lights_fragment_end>
+        // Approximate micro-horizon occlusion in the paper's UV space. Only the
+        // directional contribution is attenuated; ambient and paper color stay intact.
+        float paperOcclusion = 1.0;
+        #ifdef USE_BUMPMAP
+          vec2 paperDir = paperLightLocal.xy;
+          float paperGrazing = length(paperDir);
+          paperDir /= max(paperGrazing, .0001);
+          float paperH = texture2D(bumpMap, vUv).r;
+          float paperSlope = max(.012, abs(paperLightLocal.z)*.05);
+          float paperRelief = clamp(bumpScale*72.0,0.0,1.5);
+          float paperHorizon = 0.0;
+          for(int j=1;j<=4;j++){
+            float dist = float(j);
+            float neighbor = texture2D(bumpMap, clamp(vUv+paperDir*dist*.0016,0.0,1.0)).r;
+            paperHorizon=max(paperHorizon,(neighbor-paperH)*paperRelief-dist*paperSlope);
+          }
+          paperOcclusion-=clamp(paperHorizon*3.0,0.0,.65)*paperSelfShadow*paperGrazing;
+        #endif
+        reflectedLight.directDiffuse *= paperLightGain*paperOcclusion;
+        reflectedLight.directSpecular *= paperLightGain*paperOcclusion;`);
         shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',[
           '#ifdef USE_MAP','vec4 texelColor = texture2D(map, vUv, paperBlur);','texelColor = mapTexelToLinear(texelColor);',
           'if (!gl_FrontFacing) texelColor.rgb = mix(vec3(.77,.69,.54), texelColor.rgb, paperTransmission);',
@@ -411,7 +460,7 @@
       };
       const mesh=new T.Mesh(geom,mat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.card=idx+1;scene.add(mesh);
       const shell=makeShell(T,geom,mesh,mat);
-      return {mesh,geom,mat,c,texture,blur,trans,shadowStrength,shadowSoft,lightGain,shell,layout,signature:'',lastShape:'',photo:null};
+      return {mesh,geom,mat,c,texture,blur,trans,shadowStrength,shadowSoft,lightGain,selfShadow,lightLocal,shell,layout,surfaceKey:null,surfaceTexture:null,signature:'',lastShape:'',photo:null};
     });
     const output=renderer.isWebGLRenderer?canvas(Math.round(w*dpr),Math.round(h*dpr)):renderer.domElement;
     return {renderer,output,scene,camera,ambient,key,rim,bump,fiber,paperMaps:new Map(),cards,width:w,height:h,dpr,lastData:{},lastTime:0,lastFx:{},lastDuration:3};
@@ -438,17 +487,17 @@
     s.camera.position.set(camX+Math.sin(yaw)*dist,camY+Math.sin(pitch)*dist,Math.cos(yaw)*Math.cos(pitch)*dist);
     s.camera.fov=clamp(num(d.paperFov,37),25,65);s.camera.updateProjectionMatrix();
     s.camera.lookAt(0,0,0);s.camera.rotateZ(rad(num(fx.roll,0)));
-    const lightAngle=rad(num(d.paperLightAngle,-48)), elevation=rad(num(d.paperLightElevation,27));
+    const lightAngle=rad(num(d.paperLightAngle,-70)), elevation=rad(num(d.paperLightElevation,33));
     s.key.position.set(Math.sin(lightAngle)*8,Math.tan(elevation)*8,Math.cos(lightAngle)*8);s.key.color.set(d.paperLightColor||'#ffcd96');
-    s.key.intensity=clamp(num(d.paperKeyLight,78)/100*2.15,0,3.5);s.ambient.intensity=clamp(num(d.paperFillLight,24)/100,0,1.5);
-    s.key.shadow.radius=clamp(num(d.shadowRadius,48)/18,.2,6);s.rim.intensity=d.specularGlare===false?0:clamp(num(d.paperRimLight,45)/100,0,2);
+    s.key.intensity=clamp(num(d.paperKeyLight,95)/100*2.15,0,3.5);s.ambient.intensity=clamp(num(d.paperFillLight,10)/100,0,1.5);
+    s.key.shadow.radius=clamp(num(d.shadowRadius,28)/18,.2,6);s.rim.intensity=d.specularGlare===false?0:clamp(num(d.paperRimLight,32)/100,0,2);
     const marks=[];s.markProgress=marks;
     s.cards.forEach((c,j)=>{
       const i=j+1,hero=i===main, data=getCard(d,i), lay=layoutFor(d,i),im=image(data.photo),pose=poseAt(d,i,clamp(clock/tm.settle,0,1));
       c.mesh.visible=(d.paperDisplay==='overlay'?i===main:true)&&d['visible'+i]!==false;
       const mark=Math.round(ease((clock-tm.start)/Math.max(.015,tm.end-tm.start))*32)/32;marks.push(mark);
-      const sig=JSON.stringify(data)+'|'+(data.highlight?mark:0)+'|'+ready(im)+'|'+fontRevision;
-      if(c.signature!==sig||c.photo!==im){c.signature=sig;c.photo=im;paint(c.c,data,ready(im)?im:null,mark);c.texture.needsUpdate=true;}
+      const surface=surfaceMap(data.material);const sig=JSON.stringify(data)+'|'+(data.highlight?mark:0)+'|'+ready(im)+'|'+surface.key+'|'+fontRevision;
+      if(c.signature!==sig||c.photo!==im){c.signature=sig;c.photo=im;paint(c.c,data,ready(im)?im:null,mark,surface.c);c.texture.needsUpdate=true;}
       const sc=clamp(pose.scale,.15,5),ww=lay[6]*fit,hh=ww/(formats[data.format]||1.48)*(hero?1.06:1);c.mesh.scale.setScalar(sc);
       const m=d['cardMotion'+i]||['float','sway','push','float','sway','float'][j];
       const a=drift&&m!=='none'?1:0,ph=i*1.73,amp=a*motionGain*clamp(num(d['motionAmount'+i],100)/100,0,3);
@@ -465,14 +514,14 @@
       c.mesh.rotation.set(rad(lay[4]+pose.pitch+(hero?(1-p)*num(d.tiltAngle,9.5):0))+sway,
         rad(lay[3]+pose.yaw+(hero?-15*(1-p):0))+orbit,
         rad(lay[5]+pose.rot)+sway*.6);
-      const opts={w:ww,h:hh,seed:i,curve:clamp(num(d.paperCurvature,32)/100,0,1)*ww*.19*(hero?1:1.50),
-        curl:clamp(num(d.paperCurl,28)/100,0,1)*ww*.36,
+      const opts={w:ww,h:hh,seed:i,curve:clamp(num(d.paperCurvature,29)/100,0,1)*ww*.19*(hero?1:1.50),
+        curl:clamp(num(d.paperCurl,24)/100,0,1)*ww*.36,
         flutter:clamp(num(d.paperFlutter,15)/100,0,1)*ww*.16*a,
         edge:clamp(num(d.paperEdge,18)/100,0,1)*ww*.016*clamp(num(d['edgeDetail'+i],100)/100,0,3),
         edgeFrequency:clamp(num(d['edgeFrequency'+i],7),2,14),waveFrequency:clamp(num(d['waveFrequency'+i],3),1,8),waveAngle:num(d['waveAngle'+i],18)};
-      const surfaceScale=clamp(num(d.paperCurvature,32)/32,0,2)*clamp(num(d['wave'+i],100)/100,0,2);
-      opts.micro=ww*.0037*clamp(num(d['microWave'+i],52*surfaceScale)/45,0,2.5);
-      opts.crease=ww*.0048*clamp(num(d['crease'+i],43*surfaceScale)/35,0,3);
+      const surfaceScale=clamp(num(d.paperCurvature,29)/32,0,2)*clamp(num(d['wave'+i],100)/100,0,2);
+      opts.micro=ww*.0049*clamp(num(d['microWave'+i],52*surfaceScale)/45,0,2.5);
+      opts.crease=ww*.0084*clamp(num(d['crease'+i],43*surfaceScale)/35,0,3);
       opts.curve*=clamp(num(d['wave'+i],100)/100,0,2);opts.curl*=clamp(num(d['curl'+i],100)/100,0,2);opts.flutter*=clamp(num(d['flutter'+i],100)/100,0,2);
       if(cloth){opts.curve*=1.03;opts.curl*=1.08;}
       const shape=JSON.stringify(opts)+'|'+(opts.flutter?localTime:0);
@@ -483,15 +532,19 @@
         if(c.lastShape!==clothShape){clothMesh(c.geom,c.cloth,localTime);c.lastShape=clothShape;}
       }else if(c.lastShape!==shape){deform(c.geom,localTime,opts);c.lastShape=shape;c.cloth=null;}
       const material=data.material;
-      if(!s.paperMaps.has(material.name)){const tex=new T.CanvasTexture(paperMap(material.name));tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.repeat.set(2.5,2.5);s.paperMaps.set(material.name,tex);}
-      const bumpMap=s.paperMaps.get(material.name);
-      if(c.mat.bumpMap!==bumpMap){c.mat.bumpMap=bumpMap;c.mat.needsUpdate=true;}
+      if(c.surfaceKey!==surface.key){
+        c.surfaceTexture?.dispose();c.surfaceTexture=new T.CanvasTexture(surface.c);
+        c.surfaceTexture.anisotropy=Math.min(8,s.renderer.capabilities.getMaxAnisotropy());
+        c.mat.bumpMap=c.surfaceTexture;c.mat.needsUpdate=true;c.surfaceKey=surface.key;
+      }
       c.mat.roughness=clamp(material.roughness/100,.05,1);
-      c.mat.bumpScale=material.grain/100*material.p.bump*clamp(num(d['surfaceRelief'+i],125)/100,0,3);
+      c.mat.bumpScale=material.grain/100*material.p.bump*clamp(num(d['surfaceRelief'+i],125)/100,0,3)*clamp(material.surface.strength,0,1.5);
       c.mesh.castShadow=d['castShadow'+i]!==false;c.mesh.receiveShadow=d['receiveShadow'+i]!==false;
       c.shadowStrength.value=clamp(num(d['shadowStrength'+i],80)/100,0,1);
       c.shadowSoft.value=clamp(num(d['shadowSoftness'+i],100)/100,.05,3);
       c.lightGain.value=clamp(num(d['sheetLight'+i],100)/100,0,2);
+      c.selfShadow.value=d['receiveShadow'+i]===false?0:clamp(num(d['selfShadow'+i],58)/100,0,1);
+      c.lightLocal.value.copy(s.key.position).normalize().applyQuaternion(c.mesh.quaternion.clone().invert());
       c.edgeThickness=ww*.0014*clamp(num(d['edgeThickness'+i],material.thickness)/100,0,1);updateShell(c,c.edgeThickness,data.paper);
       c.mat.reflectivity=material.reflectivity/100;c.mat.clearcoat=material.name==='magazine'?.12:0;c.mat.clearcoatRoughness=.65;
       c.trans.value=clamp(material.translucency/100*(1-material.thickness/135),0,1);
@@ -525,7 +578,7 @@
     }
     s.renderer.render(s.scene,s.camera);updateGizmo(s);return s.renderer.domElement;
   }
-  function dispose(s){if(!s)return;for(const c of s.cards){c.geom.dispose();c.mat.dispose();c.texture.dispose();c.shell.rearGeom.dispose();c.shell.rimGeom.dispose();c.shell.rimMat.dispose();}s.bump.dispose();s.fiber.dispose();for(const tex of s.paperMaps.values())tex.dispose();s.key.shadow.map?.dispose();s.renderer.dispose();s.renderer.forceContextLoss?.();}
+  function dispose(s){if(!s)return;for(const c of s.cards){c.geom.dispose();c.surfaceTexture?.dispose();c.mat.dispose();c.texture.dispose();c.shell.rearGeom.dispose();c.shell.rimGeom.dispose();c.shell.rimMat.dispose();}s.bump.dispose();s.fiber.dispose();for(const tex of s.paperMaps.values())tex.dispose();s.key.shadow.map?.dispose();s.renderer.dispose();s.renderer.forceContextLoss?.();}
   function defaultBackground(d){return !d.bgMediaUrl && (!d.bgPreset||d.bgPreset==='default') && (!d.backdropStyle||d.backdropStyle==='default'||d.backdropStyle==='evidence_wall');}
   // Shared procedural atmosphere for the editor and exported frames. No baked newspapers.
   let atmosphereKey='',atmosphereCanvas=null;
@@ -533,14 +586,14 @@
     const key=JSON.stringify([d.paperLightAngle,d.paperLightElevation,d.paperLightColor,d.paperBeam,d.paperKeyLight]);
     if(atmosphereCanvas&&key===atmosphereKey)return atmosphereCanvas;
     atmosphereKey=key;const w=640,h=360,c=canvas(w,h),ctx=c.getContext('2d'),im=ctx.createImageData(w,h),r=rng(190);
-    const beam=clamp(num(d.paperBeam,82)/100,0,1.5)*clamp(num(d.paperKeyLight,78)/78,0,2),angle=clamp(num(d.paperLightAngle,-48)/90,-1,1), sx=angle<=0?-.015:1.015, sy=clamp(.24-num(d.paperLightElevation,27)/190,-.15,.65),sign=angle<=0?1:-1;
+    const beam=clamp(num(d.paperBeam,68)/100,0,1.5)*clamp(num(d.paperKeyLight,95)/78,0,2),angle=clamp(num(d.paperLightAngle,-70)/90,-1,1), sx=angle<=0?-.015:1.015, sy=clamp(.24-num(d.paperLightElevation,33)/190,-.15,.65),sign=angle<=0?1:-1;
     const tint=/^#[0-9a-f]{6}$/i.test(d.paperLightColor||'')?d.paperLightColor:'#ffcd96',rgb=[1,3,5].map(i=>parseInt(tint.slice(i,i+2),16));
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
       const u=x/w,v=y/h, dx=(u-sx)*sign,dy=v-sy,dist=Math.hypot(dx,dy*.85),cross=dy-dx*(.32+Math.abs(angle)*.32);
       const core=Math.exp(-dist*5.6),cone=Math.exp(-Math.pow(cross/(.075+Math.max(0,dx)*.49),2)*1.4)*Math.exp(-Math.max(0,dx)*2.7);
       const streak=Math.exp(-Math.pow((cross+.045)/(.026+Math.max(0,dx)*.11),2)*1.3)*Math.exp(-Math.max(0,dx)*5);
       const smoke=(Math.sin(u*19+v*11)+Math.sin(u*37-v*23+Math.sin(v*13))+Math.sin(u*67+v*32))*.85;
-      const light=beam*(core*1.45+cone*.51+streak*.55),i=(y*w+x)*4,noise=(r()-.5)*2;
+      const light=beam*(core*1.02+cone*.57+streak*.48),i=(y*w+x)*4,noise=(r()-.5)*2;
       const edge=1-Math.min(.8,Math.hypot(u-.48,v-.48)*.85);
       [12,21,26].forEach((b,k)=>im.data[i+k]=clamp(b*edge+smoke+noise+rgb[k]*light,0,255));im.data[i+3]=255;
     }
@@ -654,7 +707,7 @@
   }
   // Reusable API for real paper geometry and deterministic offscreen frames.
   window.FlyingPaper3D={mount,update,frame,unmount,has:root=>states.has(root),drawClip,
-    prepare(d){return Promise.all([...layouts.map((_,j)=>getCard(d,j+1).photo),'/assets/broadsheet-wall/paper-fiber-cinematic.png'].map(url=>{const im=image(url);if(!im||im.complete)return Promise.resolve();return new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});});}));},
+    prepare(d){return Promise.all([...layouts.flatMap((_,j)=>{const card=getCard(d,j+1);return [card.photo,card.material.surface.url].filter(Boolean);}),'/assets/broadsheet-wall/paper-fiber-cinematic.png'].map(url=>{const im=image(url);if(!im||im.complete)return Promise.resolve();return new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});});}));},
     renderFrame(d,t,w,h,duration=3,fx={}){if(!offline)offline=build(w,h,1);if(!offline)return null;resize(offline,w,h);const c=canvas(w,h),g=c.getContext('2d');drawBackground(g,d,w,h,t);g.drawImage(step(offline,t,d,duration,fx),0,0,w,h);return c;},
-    build,deform,step,dispose,atmosphere,drawBackground,paperPresets,materialFor,poseAt,timing,subject,depthLayers,depthOffset, gizmoPoints, dragPatch, getEditTime(){const node=[...mounts].find(n=>n.closest('#tpl-modal-preview-stage')||n.closest('#tpl-modal'));const st=node&&states.get(node);return st?Math.round(clamp(st.clock/st.timing.settle,0,1)*100):0;}};
+    build,deform,step,dispose,atmosphere,drawBackground,paperPresets,scanPresets,surfaceSource,materialFor,poseAt,timing,subject,depthLayers,depthOffset, gizmoPoints, dragPatch, getEditTime(){const node=[...mounts].find(n=>n.closest('#tpl-modal-preview-stage')||n.closest('#tpl-modal'));const st=node&&states.get(node);return st?Math.round(clamp(st.clock/st.timing.settle,0,1)*100):0;}};
 })();
