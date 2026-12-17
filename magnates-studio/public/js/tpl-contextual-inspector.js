@@ -826,6 +826,8 @@
 
     'football-action': Object.assign({}, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}, { type: 'football-action', footballStandalone: true, screenPreset: 'finish', screenUrl: '' }),
 
+    'tv-power-off': Object.assign({}, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}, {type:'tv-power-off', shutdownStandalone:true, roomPreset:'reference'}),
+
     // 13c. Interactive Connection Web
     'connection-web': Object.assign({
       type: 'connection-web'
@@ -1847,7 +1849,7 @@
 
   const NON_FULLSCREEN_BG_TEMPLATES = new Set([
     'stage-backdrop', 'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
-    'device-screen-mockup', 'football-action', 'connection-web', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
+    'device-screen-mockup', 'football-action', 'tv-power-off', 'connection-web', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
     'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
     'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine',
      'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
@@ -9515,7 +9517,7 @@
       window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
-    if (tplId === 'device-screen-mockup' || tplId === 'football-action') {
+    if (tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off') {
       window.DeviceScreenMockup?.refresh(document.getElementById('tpl-modal-preview-stage'), data);
       return;
     }
@@ -11756,7 +11758,7 @@
       window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
-    if (tplId === 'device-screen-mockup' || tplId === 'football-action') {
+    if (tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
       container.style.display = 'flex';

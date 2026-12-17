@@ -7,8 +7,8 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55,
-    screenPreset: 'custom', screenUrl: base + 'regaarder-santa-purple.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
+    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, viewerMotion: 30, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
+    screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
     buildingsRight: base + 'buildings-right.webp', pedestrian: base + 'pedestrian.webp',
@@ -54,7 +54,7 @@
 
   function config(value) {
     const data = { ...defaults, ...value };
-    if (data.screenUrl === base + 'regaarder-santa.webp') data.screenUrl = defaults.screenUrl;
+    if (data.screenUrl === base + 'regaarder-santa.webp' || data.screenUrl === base + 'regaarder-santa-purple.webp') data.screenUrl = defaults.screenUrl;
     if (footballScenes[data.screenPreset] && !Object.hasOwn(value || {}, 'screenUrl')) data.screenUrl = '';
     if (!Object.hasOwn(devices, data.device)) data.device = 'tv';
     return data;
@@ -213,6 +213,7 @@
   }
 
   function mountedDevice(data) {
+    if (data.roomPreset === 'reference') return {x:216,y:9,w:669,h:392,sx:216,sy:9,sw:669,sh:392};
     if (data.roomPreset === 'couple') return {x:244,y:60,w:473,h:267,sx:244,sy:60,sw:473,sh:267};
     if (data.roomPreset === 'popcorn') return {x:326,y:32,w:469,h:249,sx:326,sy:32,sw:469,sh:249};
     const device = devices[data.device];
@@ -280,17 +281,20 @@
       ctx.rotate(Math.sin(time * 0.7) * motion * 0.012);
       const zoom = 1 + motion * 0.016;
       ctx.scale(zoom, zoom);
-      screenMedia(ctx, data, time, -sw / 2, -sh / 2, sw, sh);
-      const logo = resource('/assets/regaarder-ribbon.svg');
-      const [lw, lh] = natural(logo);
-      if (lw && lh) ctx.drawImage(logo, -sw*.38, -sh*.25, sw*.16, sh*.08);
-      ctx.textAlign = 'center';
-      ctx.fillStyle = '#ffffff';
-      ctx.font = `700 ${Math.max(2, sw*.037)}px sans-serif`;
-      ctx.fillText('REGAARDER', -sw*.26, -sh*.095);
-      ctx.fillStyle = '#d2a0ff';
-      ctx.fillText('MOTION', -sw*.26, -sh*.045);
+      if (data.santaMode === 'depth') {
+        cover(ctx, resource(base+'santa-depth-room.webp'), -sw/2, -sh/2, sw, sh);
+        const depth = Math.max(0, Number(data.santaDepth ?? 45))/100;
+        const shift = Math.sin(time*.65) * sw*.025*depth;
+        const size = 1 + depth*.05;
+        cover(ctx, resource(base+'santa-depth-cutout.webp'), -sw/2 + sw*.045 + shift, -sh/2 - sh*(size-1), sw*size, sh*size);
+      } else screenMedia(ctx, data, time, -sw / 2, -sh / 2, sw, sh);
       ctx.restore();
+      const steam = Math.max(0, Number(data.coffeeSteam ?? 35))/100;
+      if (steam) {
+        ctx.save(); ctx.strokeStyle = `rgba(245,235,223,${steam*.24})`; ctx.lineWidth = Math.max(.4,sw*.0025);
+        for (let j=0;j<3;j++) { const x=sx+sw*(.17+j*.009); const y=sy+sh*.70; const drift=Math.sin(time*.9+j)*sw*.008; ctx.beginPath(); ctx.moveTo(x,y); ctx.bezierCurveTo(x+drift,y-sh*.05,x-drift,y-sh*.10,x+drift,y-sh*.16); ctx.stroke(); }
+        ctx.restore();
+      }
       const snow = Math.max(0, Math.min(100, Number(data.snowAmount ?? 35)));
       ctx.fillStyle = 'rgba(255,255,255,0.65)';
       for (let i=0; i<Math.round(snow*.36); i++) {
@@ -321,13 +325,43 @@
     ctx.save();
     ctx.translate(camera.x, camera.y);
     ctx.scale(zoom, zoom);
-    if (data.roomPreset === 'couple' || data.roomPreset === 'popcorn') {
-      const plate = resource(base + (data.roomPreset === 'couple' ? 'viewing-couple.webp' : 'viewing-popcorn.webp'));
+    if (data.roomPreset === 'couple' || data.roomPreset === 'popcorn' || data.roomPreset === 'reference') {
+      const plate = resource(base + (data.roomPreset === 'couple' ? 'viewing-couple.webp' : data.roomPreset === 'reference' ? 'viewer-reference-room.webp' : 'popcorn-room-plate.webp'));
       ctx.save();
       ctx.filter = `blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
       cover(ctx, plate, 0, 0, W, H);
       ctx.restore();
       placeCity(ctx, data, mount, time, 0, 1, duration);
+      if (data.shutdownStandalone) {
+        const start = Math.max(.1, Math.min(.85, Number(data.shutdownAt ?? 48)/100));
+        const speed = Math.max(.04, Number(data.flashDuration ?? 18)/100);
+        const phase = clamp((time / Math.max(.1,duration) - start) / speed);
+        if (phase > 0) {
+          ctx.save(); ctx.beginPath(); ctx.rect(mount.sx,mount.sy,mount.sw,mount.sh); ctx.clip();
+          ctx.fillStyle = `rgba(0,0,0,${Math.min(1,phase*5)})`; ctx.fillRect(mount.sx,mount.sy,mount.sw,mount.sh);
+          if (phase < .82) { const power = Math.sin(Math.PI*Math.min(1,phase/.82)); const cy=mount.sy+mount.sh*.5;
+            const glow=ctx.createLinearGradient(0,cy-9,0,cy+9); glow.addColorStop(0,'rgba(255,255,255,0)'); glow.addColorStop(.5,`rgba(255,255,255,${power})`); glow.addColorStop(1,'rgba(255,255,255,0)');
+            ctx.fillStyle=glow;ctx.fillRect(mount.sx,cy-9,mount.sw,18);ctx.fillStyle=`rgba(255,255,255,${power})`;ctx.fillRect(mount.sx,cy-1,mount.sw,2);
+          } ctx.restore();
+        }
+      }
+      if (data.roomPreset === 'popcorn') {
+        const viewer=resource(base+'popcorn-viewer.webp');
+        if (viewer.naturalWidth) {
+          const m=Math.max(0,Number(data.viewerMotion ?? 30))/100;
+          ctx.save();ctx.filter=`blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
+          ctx.translate(W*.5,H);ctx.rotate(Math.sin(time*1.0)*.008*m);ctx.translate(-W*.5,-H);
+          cover(ctx,viewer,0,0,W,H);ctx.restore();
+        }
+      }
+      if (data.roomPreset === 'reference') {
+        ctx.save(); ctx.filter = `blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
+        const viewer=resource(base+'viewer-reference-cutout.webp'); const hand=resource(base+'viewer-reference-hand.webp');
+        if (viewer.naturalWidth) ctx.drawImage(viewer,0,0,W,H);
+        if (hand.naturalWidth) { const motion=Number(data.viewerMotion ?? 30)/100; const press=data.shutdownStandalone ? Math.sin(Math.PI*clamp((time/Math.max(.1,duration)-(Number(data.shutdownAt??48)/100-.08))/.16)) : Math.sin(time*1.5)*.25;
+          ctx.save();ctx.translate(380,510);ctx.rotate(-press*motion*.045);ctx.translate(-380,-510);ctx.drawImage(hand,0,0,W,H);ctx.restore(); }
+        ctx.restore();
+      }
       ctx.restore(); return;
     }
     ctx.save();
@@ -390,6 +424,7 @@
 
   function draw(ctx, w, h, value, time, duration = 6) {
     const data = config(value);
+    if (data.shutdownStandalone) { const scale=Math.max(w/W,h/H); ctx.save();ctx.translate((w-W*scale)/2,(h-H*scale)/2);ctx.scale(scale,scale);room(ctx,{...data,roomPreset:'reference'},time,1,duration);ctx.restore();return; }
     if (data.footballStandalone && footballScenes[data.screenPreset]) {
       const scale = Math.max(w / W, h / H);
       ctx.save();
@@ -450,6 +485,8 @@
       const layer = footballConfig(data, data.screenPreset, key);
       resources.push(resource(layer.url || footballBase + layer.file));
     }
+    resources.push(resource(base+'santa-depth-room.webp'),resource(base+'santa-depth-cutout.webp'),resource(base+'popcorn-room-plate.webp'),resource(base+'popcorn-viewer.webp'));
+    resources.push(resource(base + 'viewer-reference-room.webp'),resource(base + 'viewer-reference-cutout.webp'),resource(base + 'viewer-reference-hand.webp'));
     resources.push(resource('/assets/regaarder-ribbon.svg'), resource(base + 'viewing-couple.webp'), resource(base + 'viewing-popcorn.webp'));
     resources.push(resource(base + data.device + '.webp'), resource(base + 'facade-left.webp'), resource(base + 'facade-right.webp'));
     for (const item of resources.filter(Boolean)) {
@@ -484,7 +521,7 @@
 
   function inspector(container, value, panes) {
     const data = config(value);
-    const activeId = data.footballStandalone ? 'football-action' : id;
+    const activeId = data.shutdownStandalone ? 'tv-power-off' : data.footballStandalone ? 'football-action' : id;
     const update = patch => window.tplSetContextualData(activeId, patch);
     const section = (pane, title, body) =>
       `<details open class="rg-inspector-section wf-section" data-rm-inspector="device" data-device-pane="${pane}">
@@ -504,7 +541,7 @@
         <small role="status"></small>
       </div>`).join('');
     container.innerHTML =
-      section('content', 'Device and scene layers', select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote']]) + select('device', 'Device',
+      section('content', 'Device and scene layers', select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
         [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><div data-football-controls hidden>
         <label class="wf-slider"><span>Action completes (% of clip) <output></output></span><input type="range" data-device-field="footballActionEnd" min="10" max="90"></label>
         <label class="wf-slider"><span>Hold before zoom out (%) <output></output></span><input type="range" data-device-field="footballPullDelay" min="0" max="30"></label>
@@ -528,7 +565,7 @@
       ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
         `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
         ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
-      section('look', 'Screen and lighting', slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90)) +
+      section('look', 'Screen and lighting', select('santaMode', 'Santa scene', [['flat','Original picture'],['depth','Layered depth']]) + slider('santaDepth', 'Santa depth', 0, 100) + slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90) + slider('coffeeSteam', 'Coffee steam', 0, 100) + slider('viewerMotion', 'Viewer / remote motion', 0, 100) + slider('shutdownAt', 'Power-off timing', 10, 85) + slider('flashDuration', 'Power-off flash duration', 4, 40)) +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
     const picker=container.querySelector('[data-screen-picker]');
     const upload=container.querySelector('[data-screen-upload]');
@@ -550,7 +587,7 @@
     const refreshFootball = () => {
       const live = currentData(), scene = live.screenPreset;
       footballControls.hidden = !footballScenes[scene];
-      label.textContent = footballScenes[scene]?.title || (live.screenUrl === defaults.screenUrl ? 'Regaarder holiday ad' : live.screenUrl ? 'Custom media' : 'Rainy city');
+      label.textContent = footballScenes[scene]?.title || (live.screenUrl === defaults.screenUrl ? 'Santa by the fire' : live.screenUrl ? 'Custom media' : 'Rainy city');
       if (!footballScenes[scene]) return;
       const layer = footballConfig(live, scene, footballLayer.value);
       for (const input of footballControls.querySelectorAll('[data-football-field]')) {
