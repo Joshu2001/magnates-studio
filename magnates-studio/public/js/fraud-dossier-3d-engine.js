@@ -71,7 +71,7 @@
     tiltAngleX: 29, // 25° - 35° spatial pitch
     tiltAngleY: -10, // spatial yaw
     coverageScale: 74, // responsive target width
-    paperTextureStrength: 50, redactionDelay: 0.8, redactionDuration: 0.3,
+    paperTextureStrength: 50, paperBend: 18, paperShadow: 55, redactionDelay: 0.8, redactionDuration: 0.3,
     is3DMode: false,
     duration: 5.0
   };
@@ -646,7 +646,7 @@
     // 4. Layer 4 (Center Foreground Hero): Internal Memo
     const memoWidth = 168;
     const memoHeight = 126;
-    const memoThickness = 0.8;
+    const memoThickness = 0.12;
 
     const memoCv = generateMemoTexture(data, t);
     const memoTex = new THREE.CanvasTexture(memoCv);
@@ -654,7 +654,13 @@
 
     const memoGroup = new THREE.Group();
 
-    const frontGeo = new THREE.PlaneGeometry(memoWidth, memoHeight);
+    const frontGeo = new THREE.PlaneGeometry(memoWidth, memoHeight, 40, 30);
+    const pos=frontGeo.attributes.position, bend=Math.max(0,Math.min(100,Number(data.paperBend ?? 18)))/100;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i)/(memoWidth*.5), y=pos.getY(i)/(memoHeight*.5);
+      pos.setZ(i,bend*(1.8*Math.pow(Math.max(0,(x+y)*.5),3)+.32*(x*x+y*y)));
+    }
+    pos.needsUpdate=true;frontGeo.computeVertexNormals();
     const frontMat = new THREE.MeshStandardMaterial({
       map: memoTex,
       roughness: 0.78,
@@ -739,7 +745,7 @@
 
     const spotInt = d.spotlightIntensity !== undefined ? d.spotlightIntensity : 2.2;
     keySpotLight = new THREE.SpotLight(0xfff5e1, spotInt);
-    keySpotLight.position.set(30, 280, 70);
+    keySpotLight.position.set(-110, 240, 100);
     keySpotLight.angle = 0.58;
     keySpotLight.penumbra = 0.65;
     keySpotLight.decay = 1.3;
@@ -763,6 +769,11 @@
 
     function renderLoop(now) {
       if (!fdRenderer) return;
+      const w=container.clientWidth,h=container.clientHeight;
+      if(w>0&&h>0&&(fdCamera.aspect!==w/h||fdRenderer.domElement.clientWidth!==w||fdRenderer.domElement.clientHeight!==h)){
+        fdCamera.aspect=w/h;fdCamera.updateProjectionMatrix();fdRenderer.setSize(w,h,false);
+        fdRenderer.domElement.style.width='100%';fdRenderer.domElement.style.height='100%';
+      }
       const delta = Math.min(0.1, (now - lastTimestamp) / 1000);
       lastTimestamp = now;
 
@@ -789,6 +800,11 @@
     const ct = Math.max(0, Math.min(dur, t));
 
     const cv = generateMemoTexture(data, ct);
+    if(memoFrontMesh && memoFrontMesh.userData.bend !== data.paperBend){
+      const p=memoFrontMesh.geometry.attributes.position, bend=Math.max(0,Math.min(100,Number(data.paperBend ?? 18)))/100;
+      for(let i=0;i<p.count;i++){const x=p.getX(i)/84,y=p.getY(i)/63;p.setZ(i,bend*(1.8*Math.pow(Math.max(0,(x+y)*.5),3)+.32*(x*x+y*y)));}
+      p.needsUpdate=true;memoFrontMesh.geometry.computeVertexNormals();memoFrontMesh.userData.bend=data.paperBend;
+    }
     if (memoFrontMesh && memoFrontMesh.material && memoFrontMesh.material.map) {
       const tex = memoFrontMesh.material.map;
       if (tex.image !== cv) {
@@ -1065,7 +1081,7 @@
     ctx.translate(cw * 0.5, ch * 0.5);
     ctx.rotate(-2.5 * Math.PI / 180);
     ctx.transform(1, -0.05, 0.2, 0.88, 0, 0);
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.85)';
+    ctx.shadowColor = 'rgba(0, 0, 0, '+Math.max(0,Math.min(1,Number(d.paperShadow ?? 55)/100))+')';
     ctx.shadowBlur = 32;
     ctx.shadowOffsetX = 12;
     ctx.shadowOffsetY = 24;
@@ -1182,7 +1198,7 @@
         </div>
 
         <!-- 5. 3D Spatial Rig (25°–35° pitch tilt, 55%–65% viewport coverage) -->
-        <div class="fd-stage-3d">
+        <div class="fd-stage-3d" style="position:absolute;inset:0;width:100%;height:100%;">
           <!-- Layer 1: Left Manila "INVESTIGATION" Dossier (f/2.8 DOF blur) -->
           <div class="fd-paper-layer fd-layer-investigation" style="filter: ${invBlurStyle}; ${invAnimStyle}">
             <div class="fd-invest-stamp">${safeInvHeader}</div>
@@ -1218,7 +1234,7 @@
           </div>
 
           <!-- Layer 4: Center Foreground Hero Memo Artifact (Sharp Focus) -->
-          <div class="fd-paper-layer fd-layer-hero" style="--hero-pitch: ${pitch}deg; transform: rotateX(${pitch}deg) rotateY(-10deg) rotateZ(3.2deg); width: ${scale}%; max-width: ${maxW}; background: ${d.paperTone || '#fbf8ef'}; filter: contrast(${d.paperContrast || 105}%) brightness(${d.paperBrightness || 100}%); ${heroAnimStyle}">
+          <div class="fd-paper-layer fd-layer-hero" style="--hero-pitch: ${pitch}deg; transform: rotateX(${pitch}deg) rotateY(-10deg) rotateZ(3.2deg); width: ${scale}%; max-width: ${maxW}; box-shadow: 0 2px 5px rgba(0,0,0,${Math.max(0,Math.min(1,Number(d.paperShadow ?? 55)/100))}), 8px 16px 28px rgba(0,0,0,${Math.max(0,Math.min(.6,Number(d.paperShadow ?? 55)/150))}); border-radius: 1px 1px ${Math.max(0,Math.min(100,Number(d.paperBend ?? 18)))/8}px 1px; background: ${d.paperTone || '#fbf8ef'}; filter: contrast(${d.paperContrast || 105}%) brightness(${d.paperBrightness || 100}%); ${heroAnimStyle}">
             <div class="fd-hero-paper-grain" style="pointer-events:none;position:absolute;inset:0;opacity:${Math.min(.28,Math.max(0,Number(d.paperTextureStrength ?? 50)/250))};background:url('/assets/broadsheet-wall/scans/recycled.jpg') center / 100% 100%;mix-blend-mode:multiply;"></div>
             <div class="rd-head" style="color: ${d.titleColor || '#3a2418'};">${safeTitle}</div>
             <div class="rd-divider"></div>
@@ -1459,6 +1475,8 @@
     // Tab 4: Optics & Grading
     const tabOpticsHtml = `
       <div style="display: flex; flex-direction: column; gap: 12px;">
+        <label style="font-size:12px;color:#dedce5;">Paper bend <input id="fd-paper-bend" type="range" min="0" max="100" value="${d.paperBend ?? 18}" style="width:100%;"></label>
+        <label style="font-size:12px;color:#dedce5;">Paper shadow <input id="fd-paper-shadow" type="range" min="0" max="100" value="${d.paperShadow ?? 55}" style="width:100%;"></label>
         <label style="font-size:12px;color:#dedce5;">Paper texture strength <input id="fd-paper-texture" type="range" min="0" max="100" value="${d.paperTextureStrength ?? 50}" style="width:100%;"></label>
         <div style="font-size:11px;color:#aaa;">Generated scan-style paper texture.</div>
         <!-- Depth of Field Blur -->
@@ -1681,6 +1699,8 @@
         };
       }
     } else if (currentInspectorTab === 'optics') {
+      const bend=container.querySelector('#fd-paper-bend');if(bend)bend.oninput=e=>updateField('paperBend',Number(e.target.value));
+      const shadow=container.querySelector('#fd-paper-shadow');if(shadow)shadow.oninput=e=>updateField('paperShadow',Number(e.target.value));
       const tex=container.querySelector('#fd-paper-texture');if(tex)tex.oninput=e=>updateField('paperTextureStrength',Number(e.target.value));
       const rngBlur = container.querySelector('#fd-rng-blur');
       const valBlur = container.querySelector('#fd-val-blur');
