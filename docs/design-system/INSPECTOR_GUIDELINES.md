@@ -46,4 +46,6 @@
   4. Inline styling footer inside the card with:
      - Row 1: full-width concise font dropdown (no long parentheticals that overflow under the chevron).
      - Row 2: equal-height (`34px`) Color button (triggers a hidden `<input type="color">` so global color-row enhancers do not double-wrap it) aligned horizontally with the Size input (`.rg-size-num`, spinner arrows hidden, `50px` centered).
-  - Applied across **all document-based templates** (`headline-fly`, `newspaper-3d`, `fraud-dossier`, `deal-term-sheet`).
+## 6. Scene Media & Depth Toolbar Standard
+- **Scene Media (`regaarder-shell.js`):** Replace multi-card `Scene media` stacks with the Deal Term Sheet layout: Foreground `UI.richDropdown`, Background `UI.richDropdown`, `Layer motion` `UI.richDropdown` + `UI.motionPreviewCard` + `Motion timing` (`14px` spaced `UI.range`), `Apply motion to all layers` `.ts-uni-switch`, and granular `Shadow`, `Glimmer`, and `Brightness` `UI.range` controls.
+- **Depth Toolbar (`regaarder-depth-view.js`):** The `Depth` toolbar button must remain available for every template via universal stage-layer fallback when no custom adapter is registered.

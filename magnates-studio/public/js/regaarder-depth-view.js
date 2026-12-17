@@ -409,10 +409,52 @@
   function readScene() {
     const state = window.topCustomizerState;
     const id = state?.currentTpl?.id;
-    if (!id ||
-        button.closest('.is-sketch-workspace') || modal.querySelector('.is-sketch-workspace')) return null;
+    if (!id) return null;
     const adapter = adapters[id] || (window.EditorialFlythrough?.fields[id] && adapters.flythrough) || adapters.chapter;
-    return adapter?.(id, state.currentTime || 0);
+    const res = adapter?.(id, state.currentTime || 0);
+    if (res && (res.layers?.length || res.reset)) return res;
+    const stageEl = document.getElementById('tpl-modal-preview-stage');
+    if (!stageEl) return null;
+    const nodes = [...stageEl.querySelectorAll('[data-object-type], canvas, svg, img')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width >= 24 && r.height >= 24;
+    }).slice(0, 6);
+    const targets = nodes.length ? nodes : [stageEl];
+    const data = window.tplGetContextualData ? (window.tplGetContextualData(id) || {}) : {};
+    const saved = data.depthLayerTransforms || {};
+    const layers = targets.map((el, idx) => {
+      const lid = el.dataset?.layerId || el.id || ('stage-layer-' + idx);
+      const tf = saved[lid] || {};
+      return {
+        id: lid,
+        name: el.getAttribute?.('aria-label') || el.dataset?.objectType || (el.tagName === 'CANVAS' ? '3D Stage Canvas' : ('Layer ' + (idx + 1))),
+        kind: el.tagName === 'CANVAS' ? 'stage' : 'media',
+        image: el instanceof HTMLImageElement ? el : undefined,
+        x: Number(tf.x ?? 0),
+        y: Number(tf.y ?? 0),
+        z: Number(tf.z ?? (idx === 0 ? 0 : idx * 12)),
+        scale: Number(tf.scale ?? 1),
+        editScale: 1
+      };
+    });
+    return {
+      key: id,
+      yDown: true,
+      hasEdits: Object.keys(saved).length > 0,
+      layers,
+      move: (lid, tf) => {
+        const next = { ...(window.tplGetContextualData?.(id)?.depthLayerTransforms || {}), [lid]: { x: tf.x || 0, y: tf.y || 0, z: tf.z || 0, scale: tf.scale ?? 1 } };
+        window.tplSetContextualData?.(id, { depthLayerTransforms: next });
+        const target = targets.find((el, i) => (el.dataset?.layerId || el.id || ('stage-layer-' + i)) === lid);
+        if (target && target !== stageEl) {
+          target.style.transform = `translate3d(${(tf.x || 0).toFixed(1)}px, ${(tf.y || 0).toFixed(1)}px, ${(tf.z || 0).toFixed(1)}px) scale(${(tf.scale ?? 1).toFixed(3)})`;
+        }
+      },
+      reset: () => {
+        window.tplSetContextualData?.(id, { depthLayerTransforms: {} });
+        targets.forEach((el) => { if (el !== stageEl) el.style.transform = ''; });
+      }
+    };
   }
 
   const cutoutBounds = new WeakMap();
