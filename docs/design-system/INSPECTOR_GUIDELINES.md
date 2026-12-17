@@ -10,13 +10,14 @@
 - **Neutral border:** `#36333F` | **Divider:** `#262430`
 - **Primary text:** `#EDEBF2` / `#E2DEE9` | **Secondary text:** `#AEABB8`
 
-## 2. Standard Inspector Hierarchy & "Select Target → Single Focused Control" Pattern
-- **Replaceable Top / Central Bottom Ordering:** Place replaceable/editable items at the top of `Content` (`Import asset`, `Text & captions` part editor, `Foreground`/`Layer` asset pickers) and central scene/style/settings sections below.
-- **"Select Target → Single Focused Control" Rule (Colors, Text, Motion, Layers):** Whenever a template exposes 2+ items of the same kind (multiple color pickers, 3+ text fields, multiple motion targets, or 5+ layer transform sliders), **never** stack duplicate rows. Always pair a **Target / Part selector** with **one focused control**:
-  - **Colors (`UI.colorTargetPicker`):** 1 circular swatch + target selector pills (`Text`, `Highlight`, `Waveform`, `Inactive tint`, `Paper`, `Accent`).
-  - **Text (`UI.textPartEditor`):** 1 part dropdown + 1 textarea + inline font/color/size footer.
-  - **Motion (`UI.universalMotionSection`):** Target layer dropdown + Entry/Exit/Interpolation controls.
-  - **Layer properties:** `Editing property` dropdown (`Position & Size` | `Depth & Stacking` | `Appearance` | `All`) + `14px` `.rg-slider-stack`.
+## 2. Standard Inspector Hierarchy & Target-First, Single-Control Architecture
+- **Replaceable Top / Central Bottom Ordering:** Place replaceable/editable items at the top of `Content` (`Import asset`, `Text & captions` part editor, `Foreground`/`Layer` asset pickers) and central/global scene settings below (`Style / Theme`, `Layout`, `Motion`, `Look`, `Effects`).
+- **Target-First, Single-Control Rule (Universal Extrapolation):** Whenever a template exposes multiple items of the same kind (multiple texts, multiple colors, multiple layers/cutouts/speakers/sheets, multiple motion targets, or multiple effects/overlays), **never** repeat the same controls N times. Always follow the 2-step flow: **(1) Pick the Target first at the top** → **(2) Edit all properties of that target in one shared control block below**:
+  - **Multiple Texts (`UI.textPartEditor`):** 1 **Text target** selector (`Topic pill` | `Caption` | `Headline` | `Speaker 1 label` | `Speaker 2 label` | `Show name`) → below it, 1 text box, 1 color picker, and 1 font/size/style footer for whichever text is selected.
+  - **Multiple Colors (`UI.colorTargetPicker`):** 1 **Color target** selector (`Text` | `Highlight` | `Waveform` | `Inactive tint` | `Background` | `Accent` | `Paper`) → 1 circular swatch/picker below it.
+  - **Multiple Layers / Cutouts / Speakers / Sheets:** 1 **Layer / Subject** selector (`Foreground` | `Background` | `Speaker 1` | `Speaker 2` | `Sheet #1..#6`) → 1 media preview, 1 `Editing property` group (`Position & Size` | `Depth & Stacking` | `Appearance` | `All`) with `14px` `.rg-slider-stack`, and 1 volume/mute/opacity control for that layer.
+  - **Multiple Motions / Entry & Exit / Interpolation (`UI.universalMotionSection`):** 1 **Motion target** selector (`All layers` | `Text` | `Foreground` | `Background` | `Speaker`) → 1 Entry, Exit, Duration, and Interpolation curve block for that target.
+  - **Multiple Effects / Overlays:** 1 **Element** selector (`Clock 1..6`, `Grid`, `Vignette`, `Glow`) → 1 set of intensity, color, and timing sliders for that element.
 
 1. **Stage Mode Row (`UI.modeBar`):** `Video | 3D` segmented toggle synced with `window.syncUniversal3DStageMode`.
 2. **Primary Section (`Paper & Motion` / `Scene & Motion`):**
