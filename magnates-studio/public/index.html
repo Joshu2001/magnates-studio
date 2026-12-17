@@ -51,7 +51,15 @@
 @container (max-width: 850px){#home-templates-discovery .rm-library-types{flex-basis:100%}#home-templates-discovery .rm-library-controls>div:last-child{margin-left:0}}
 @media(max-width:800px){body:has(#home-templates-discovery:not([style*="display: none"])) .rm-floating-help{bottom:8px;right:8px}body:has(#home-templates-discovery:not([style*="display: none"])) .rm-floating-help .rm-help-fab{width:36px;height:36px;padding:6px}#home-templates-discovery .rm-library-controls{padding-right:44px}}
 </style>
-</head>
+<style>
+#rm-floating-help .rm-support-card{background:var(--rg-panel-bg,#141622);border-color:rgba(148,163,184,.22);max-height:calc(100dvh - 90px);overflow:auto}
+#rm-floating-help .rm-support-email-row{display:flex;gap:6px;align-items:center}
+#rm-floating-help .rm-support-email-row input{min-width:0;flex:1}
+#rm-floating-help [data-support-email-add]{border:0;background:rgba(148,163,184,.12);color:inherit;border-radius:8px;width:32px;height:32px;flex:none;cursor:pointer}
+#rm-floating-help .rm-support-category-options{padding:4px;border:1px solid rgba(148,163,184,.2);border-radius:8px;margin-top:4px}
+#rm-floating-help .rm-support-dropzone{border:0;background:transparent;padding:0}
+#rm-floating-help .rm-support-tools .rm-support-attach-btn{border:0!important;box-shadow:none!important;background:rgba(148,163,184,.08)!important;padding:7px 9px!important;border-radius:8px!important;color:inherit}
+</style></head>
 <body>
   <div class="app-container">
     <!-- Top Pro Navigation Bar -->
@@ -13699,7 +13707,7 @@
   <script defer src="js/regaarder-analytics.js?v=1"></script>
   <link rel="stylesheet" href="regaarder-settings.css?v=27">
   <script defer src="js/regaarder-settings.js?v=6"></script>
-  <script defer src="js/regaarder-shell.js?v=43"></script></script></script>
+  <script defer src="js/regaarder-shell.js?v=44"></script></script></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>
