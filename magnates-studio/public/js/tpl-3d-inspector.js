@@ -3522,7 +3522,10 @@ function collectVideoNodes(stage, tplId) {
   window.tplGetSnapshot = function (tplId) {
     if (!tplId) return null;
     const poster = window.AUTHENTIC_TEMPLATE_SNAPSHOTS?.[tplId];
-    if (tplId === 'headline-fly' && store[tplId]?.paperMeshSnapshot === 1 && usableSnapshot(store[tplId])) return store[tplId].snapshot;
+    if (tplId === 'headline-fly') {
+      if (store[tplId]?.paperMeshSnapshot === 1 && usableSnapshot(store[tplId])) return store[tplId].snapshot;
+      return '/assets/broadsheet-wall/flying-broadsheets-thumbnail-v2.webp';
+    }
     if (poster && (Object.hasOwn(window.MOTION_GALLERY_THUMBNAILS || {}, tplId)
       || ['power-meeting', 'polaroid-scatter', 'ceo-portrait'].includes(tplId))) return poster;
     const e = store[tplId];
