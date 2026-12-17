@@ -5232,7 +5232,9 @@
           width: 22px !important; height: 22px !important; border-radius: 6px !important;
           border: 1px solid rgba(255,255,255,0.18) !important; flex-shrink: 0 !important;
         }
-        .ubg-backdrop-section .rg-cp-wrap:not(.is-open) .rg-cp-panel { display: none !important; }
+        .ubg-backdrop-section .rg-cp-panel:not(.is-open) { display: none !important; }
+        .ubg-backdrop-section .rg-cp-panel.is-open { display: flex !important; margin-top: 8px; }
+        .ubg-backdrop-section .rg-cp-wrap { flex-wrap: wrap; }
         .ubg-backdrop-section .ubg-fx-card {
           border: 1px solid #36333F; border-radius: 10px; overflow: hidden; background: #111116;
         }
@@ -5372,11 +5374,14 @@
         </div>
         <div style="display:flex;flex-direction:column;gap:8px;">
           <span style="font-size:12px;font-weight:500;color:#AEABB8;">FX layer order</span>
-          <select class="ubg-fx-zindex" style="width:100%;height:40px;background:#1C1B23;color:#EDEBF2;border:1px solid #36333F;border-radius:8px;padding:0 12px;font-size:12.5px;font-weight:500;cursor:pointer;">
-            <option value="0" ${(data && Number(data.fxZIndex) === 0) || data?.fxZIndex === undefined ? 'selected' : ''}>Behind background</option>
-            <option value="3" ${data && Number(data.fxZIndex) === 3 ? 'selected' : ''}>Between layers</option>
-            <option value="8" ${data && Number(data.fxZIndex) >= 8 ? 'selected' : ''}>In front of subject</option>
-          </select>
+          <div style="position:relative;display:flex;align-items:center;">
+            <select class="ubg-fx-zindex" style="width:100%;height:40px;background:#1C1B23;color:#EDEBF2;border:1px solid #36333F;border-radius:8px;padding:0 32px 0 12px;font-size:12.5px;font-weight:500;appearance:none;-webkit-appearance:none;cursor:pointer;">
+              <option value="0" ${(data && Number(data.fxZIndex) === 0) || data?.fxZIndex === undefined ? 'selected' : ''}>Behind background</option>
+              <option value="3" ${data && Number(data.fxZIndex) === 3 ? 'selected' : ''}>Between layers</option>
+              <option value="8" ${data && Number(data.fxZIndex) >= 8 ? 'selected' : ''}>In front of subject</option>
+            </select>
+            <span style="position:absolute;right:11px;display:inline-flex;pointer-events:none;color:#AEABB8;">${window.RgInspectorUI?.CHEV || ''}</span>
+          </div>
         </div>
         <div style="display: flex; flex-direction: column; gap: 8px;">
           <span style="font-size: 12px; font-weight: 500; color: #AEABB8;">Backdrop style</span>
@@ -5441,14 +5446,14 @@
           ].join('') : ''}
         </div>
         ${st.fxGrid ? `
-          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+          <div style="display:flex;flex-direction:column;gap:14px;border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;">
             ${window.tplBuildColorSwatchHtml('gridColor', 'Grid Line Color', st.gridColor)}
-            <label style="font-size:9.5px;color:#cbd5e1;">Line Thickness <input class="ubg-grid-thickness" type="range" min="0.5" max="4" step="0.1" value="${st.gridThickness}" style="width:100%;accent-color:#8b5cf6"><span>${Number(st.gridThickness).toFixed(1)}px</span></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Line Closeness (Density) <input class="ubg-grid-density" type="range" min="8" max="64" value="${st.gridDensity}" style="width:100%;accent-color:#8b5cf6"><span>${st.gridDensity}</span></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Perspective Depth <input class="ubg-grid-depth" type="range" min="30" max="240" value="${Math.round(st.gridDepth*100)}" style="width:100%;accent-color:#8b5cf6"><span>${Number(st.gridDepth).toFixed(1)}x</span></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Horizon Height <input class="ubg-grid-horizon" type="range" min="25" max="72" value="${Math.round(st.gridHorizon*100)}" style="width:100%;accent-color:#8b5cf6"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Perspective Center <input class="ubg-grid-perspective" type="range" min="20" max="80" value="${Math.round(st.gridPerspective*100)}" style="width:100%;accent-color:#8b5cf6"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;">Grid Opacity <input class="ubg-grid-opacity" type="range" min="5" max="100" value="${Math.round(st.gridOpacity*100)}" style="width:100%;accent-color:#8b5cf6"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Line Thickness</span><span class="ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;">${Number(st.gridThickness).toFixed(1)}px</span></span><input class="ubg-grid-thickness ts-uni-slider" type="range" min="0.5" max="4" step="0.1" value="${st.gridThickness}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Line Closeness (Density)</span><span class="ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;">${st.gridDensity}</span></span><input class="ubg-grid-density ts-uni-slider" type="range" min="8" max="64" value="${st.gridDensity}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Perspective Depth</span><span class="ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;">${Number(st.gridDepth).toFixed(1)}x</span></span><input class="ubg-grid-depth ts-uni-slider" type="range" min="30" max="240" value="${Math.round(st.gridDepth*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Horizon Height</span><span class="ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;">${Math.round(st.gridHorizon*100)}%</span></span><input class="ubg-grid-horizon ts-uni-slider" type="range" min="25" max="72" value="${Math.round(st.gridHorizon*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Perspective Center</span><span class="ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;">${Math.round(st.gridPerspective*100)}%</span></span><input class="ubg-grid-perspective ts-uni-slider" type="range" min="20" max="80" value="${Math.round(st.gridPerspective*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Grid Opacity</span><span class="ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;">${Math.round(st.gridOpacity*100)}%</span></span><input class="ubg-grid-opacity ts-uni-slider" type="range" min="5" max="100" value="${Math.round(st.gridOpacity*100)}" style="width:100%;"></label>
           </div>
         ` : ''}
         <div style="display:flex;flex-direction:column;gap:8px;padding-top:4px;">
@@ -5484,11 +5489,11 @@
           </div>
         ` : ''}
         ${(st.fxFire || st.fxFireReplica || (hasCustomMedia && st.bgAnimateFire)) ? `
-          <div style="display:flex;flex-direction:column;gap:6px;border-top:1px solid rgba(255,255,255,0.06);padding-top:7px;">
+          <div style="display:flex;flex-direction:column;gap:14px;border-top:1px solid rgba(255,255,255,0.06);padding-top:14px;">
             ${(st.fxFireReplica || (hasCustomMedia && st.bgAnimateFire)) ? `
-              <div style="display:flex;flex-direction:column;gap:4px;">
-                <span style="font-size:9px;font-weight:700;color:#cbd5e1;">Motion Type</span>
-                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;">
+              <div style="display:flex;flex-direction:column;gap:8px;">
+                <span style="font-size:12px;font-weight:500;color:#AEABB8;">Motion Type</span>
+                <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px;border-radius:8px;background:#1B1921;">
                   ${[
                     ['upward', 'Upward'],
                     ['coals', 'Coals'],
@@ -5496,23 +5501,23 @@
                     ['explosion', 'Blast']
                   ].map(([mid, mlbl]) => {
                     const mActive = st.fireMotionType === mid || (!st.fireMotionType && ((mid==='upward' && ['wildfire','flame-line'].includes(st.fireReplicaStyle)) || (mid==='coals' && st.fireReplicaStyle==='coal-bed') || (mid==='inferno' && st.fireReplicaStyle==='inferno') || (mid==='explosion' && st.fireReplicaStyle==='explosion')));
-                    return `<button type="button" class="ubg-fire-motion-btn" data-motion="${mid}" style="padding:3px 2px;border-radius:5px;border:1px solid ${mActive?'#f97316':'rgba(255,255,255,0.12)'};background:${mActive?'rgba(249,115,22,0.22)':'rgba(15,23,42,0.6)'};color:#fff;font-size:8.5px;font-weight:700;cursor:pointer;">${mlbl}</button>`;
+                    return `<button type="button" class="ubg-fire-motion-btn" data-motion="${mid}" style="height:28px;padding:0 4px;border-radius:6px;border:1px solid ${mActive?'#9863E5':'transparent'};background:${mActive?'#35234E':'transparent'};color:${mActive?'#E1CEFF':'#AEABB8'};font-size:11px;font-weight:500;cursor:pointer;">${mlbl}</button>`;
                   }).join('')}
                 </div>
               </div>
             ` : ''}
             ${window.tplBuildColorSwatchHtml('fireColor', 'Fire Flame Color', st.fireColor)}
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Flame Height</span><strong class="ubg-val-fh">${Math.round(st.fireHeight*100)}%</strong></span><input class="ubg-fire-height" type="range" min="25" max="100" value="${Math.round(st.fireHeight*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Flame Speed</span><strong class="ubg-val-fs">${Number(st.fireSpeed).toFixed(1)}x</strong></span><input class="ubg-fire-speed" type="range" min="40" max="250" value="${Math.round(st.fireSpeed*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Turbulence</span><strong class="ubg-val-ft">${Number(st.fireTurbulence).toFixed(1)}x</strong></span><input class="ubg-fire-turb" type="range" min="50" max="250" value="${Math.round(st.fireTurbulence*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Base Anchor</span><strong class="ubg-val-fa">${Math.round(st.fireAnchor*100)}%</strong></span><input class="ubg-fire-anchor" type="range" min="25" max="98" value="${Math.round(st.fireAnchor*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Black Key Cutoff</span><strong class="ubg-val-fk">${Math.round(st.fireBlackKey*100)}%</strong></span><input class="ubg-fire-key" type="range" min="1" max="25" value="${Math.round(st.fireBlackKey*100)}" style="width:100%;accent-color:#f97316"></label>
-            <label style="font-size:9.5px;color:#cbd5e1;display:flex;flex-direction:column;gap:2px;"><span style="display:flex;justify-content:space-between;"><span>Sparks Amount</span><strong class="ubg-val-fsp">${st.fireSparksCount}</strong></span><input class="ubg-fire-sparks" type="range" min="0" max="150" value="${st.fireSparksCount}" style="width:100%;accent-color:#f97316"></label>
-            <div style="display:flex;align-items:center;justify-content:space-between;">
-              <span style="font-size:9.5px;color:#cbd5e1;">Smoke Wisps</span>
-              <input type="checkbox" class="ubg-fire-smoke" ${st.fireSmoke ? 'checked' : ''} style="accent-color:#f97316;cursor:pointer;" />
-            </div>
-            <div style="display:flex;gap:5px;padding-top:3px;">
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Flame Height</span><strong class="ubg-val-fh ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;">${Math.round(st.fireHeight*100)}%</strong></span><input class="ubg-fire-height ts-uni-slider" type="range" min="25" max="100" value="${Math.round(st.fireHeight*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Flame Speed</span><strong class="ubg-val-fs ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;">${Number(st.fireSpeed).toFixed(1)}x</strong></span><input class="ubg-fire-speed ts-uni-slider" type="range" min="40" max="250" value="${Math.round(st.fireSpeed*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Turbulence</span><strong class="ubg-val-ft ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;">${Number(st.fireTurbulence).toFixed(1)}x</strong></span><input class="ubg-fire-turb ts-uni-slider" type="range" min="50" max="250" value="${Math.round(st.fireTurbulence*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Base Anchor</span><strong class="ubg-val-fa ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;">${Math.round(st.fireAnchor*100)}%</strong></span><input class="ubg-fire-anchor ts-uni-slider" type="range" min="25" max="98" value="${Math.round(st.fireAnchor*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Black Key Cutoff</span><strong class="ubg-val-fk ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;">${Math.round(st.fireBlackKey*100)}%</strong></span><input class="ubg-fire-key ts-uni-slider" type="range" min="1" max="25" value="${Math.round(st.fireBlackKey*100)}" style="width:100%;"></label>
+            <label style="display:flex;flex-direction:column;gap:8px;font-size:12px;font-weight:500;color:#AEABB8;"><span style="display:flex;justify-content:space-between;align-items:center;"><span>Sparks Amount</span><strong class="ubg-val-fsp ts-uni-num" style="display:inline-flex;align-items:center;justify-content:center;min-width:48px;height:24px;padding:0 8px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;color:#EDEBF2;font-size:11.5px;font-weight:500;">${st.fireSparksCount}</strong></span><input class="ubg-fire-sparks ts-uni-slider" type="range" min="0" max="150" value="${st.fireSparksCount}" style="width:100%;"></label>
+            <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:500;color:#AEABB8;cursor:pointer;">
+              <span>Smoke Wisps</span>
+              <input type="checkbox" class="ubg-fire-smoke ts-uni-switch" ${st.fireSmoke ? 'checked' : ''} />
+            </label>
+            <div style="display:flex;gap:8px;padding-top:4px;">
               <button type="button" class="ubg-dup-fire-btn rm-editor-action rm-action-duplicate">Duplicate fire <span class="rm-action-count">${st.fireClones.length}</span></button>
               ${st.fireClones.length ? `<button type="button" class="ubg-clear-clones-btn rm-editor-action">Clear copies</button>` : ''}
             </div>

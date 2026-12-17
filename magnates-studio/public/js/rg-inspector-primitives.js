@@ -187,6 +187,10 @@
       .rg-size-num::-webkit-inner-spin-button,
       .rg-size-num::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
       .rg-size-num { -moz-appearance: textfield; }
+      .rg-cp-slot-only .rg-cp-label,
+      .rg-cp-slot-only .rg-cp-trigger { display: none !important; }
+      .rg-cp-slot-only .rg-cp-wrap { display: block !important; width: 100%; }
+      .rg-cp-slot-only .rg-cp-panel.is-open { display: flex !important; width: 100%; box-sizing: border-box; margin-top: 6px; }
     `;
     document.head.appendChild(st);
   }
@@ -612,6 +616,11 @@
       `<span>Save custom preset</span></button>` : '');
   }
 
+  function customColorSlot(key, hex) {
+    if (typeof global.tplBuildColorSwatchHtml !== 'function') return '';
+    return `<div id="${esc(key)}-cp-slot" class="rg-cp-slot-only" style="width:100%;">${global.tplBuildColorSwatchHtml(key, '', hex)}</div>`;
+  }
+
   function colorTargetPicker(opts) {
     const o = opts || {};
     const targets = o.targets || [];
@@ -621,16 +630,15 @@
     return `<div id="${esc(o.idPrefix)}-wrap" style="display:flex;flex-direction:column;gap:8px;">` +
       `<span style="${LB}">${esc(o.label || 'Color')}</span>` +
       `<div style="display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:10px;border:1px solid #36333F;background:#1C1B23;">` +
-      `<div style="display:flex;align-items:center;gap:12px;">` +
-      `<label title="Pick color" style="position:relative;width:40px;height:40px;border-radius:50%;background:${esc(cur.color)};border:2px solid #9863E5;flex-shrink:0;cursor:pointer;box-shadow:0 0 0 3px rgba(152,99,229,0.22);">` +
-      `<input type="color" id="${esc(o.idPrefix)}-input" value="${esc(cur.color)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" />` +
-      `</label>` +
-      `<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">` +
+      `<button type="button" id="${esc(o.idPrefix)}-swatch-btn" title="Pick color" style="display:flex;align-items:center;gap:12px;background:transparent;border:none;padding:0;cursor:pointer;text-align:left;width:100%;">` +
+      `<span id="${esc(o.idPrefix)}-swatch" style="width:40px;height:40px;border-radius:50%;background:${esc(cur.color)};border:2px solid #9863E5;flex-shrink:0;box-shadow:0 0 0 3px rgba(152,99,229,0.22);"></span>` +
+      `<span style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">` +
       `<span id="${esc(o.idPrefix)}-active-label" style="font-size:12.5px;font-weight:600;color:#EDEBF2;">${esc(cur.label)} color</span>` +
       `<span id="${esc(o.idPrefix)}-hex" style="font-size:11.5px;color:#AEABB8;font-variant-numeric:tabular-nums;">${esc(String(cur.color).toUpperCase())}</span>` +
-      `</div>` +
+      `</span>` +
       `<span style="font-size:10.5px;color:#8E899B;">Tap circle</span>` +
-      `</div>` +
+      `</button>` +
+      customColorSlot(`${o.idPrefix}-cp`, cur.color) +
       `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;padding:4px;border-radius:8px;background:#14131A;">` +
       targets.map((t) => {
         const isAct = t.key === cur.key;
@@ -642,11 +650,35 @@
   }
 
   function wireColorTargetPicker(root, idPrefix, onTargetPick, onColorInput) {
-    const inp = root.querySelector('#' + idPrefix + '-input');
     const hex = root.querySelector('#' + idPrefix + '-hex');
     const activeLbl = root.querySelector('#' + idPrefix + '-active-label');
-    const swatch = inp ? inp.parentElement : null;
+    const swatchBtn = root.querySelector('#' + idPrefix + '-swatch-btn');
+    const swatch = root.querySelector('#' + idPrefix + '-swatch');
+    const cpSlot = root.querySelector('#' + idPrefix + '-cp-cp-slot');
     let activeKey = (root.querySelector('.' + idPrefix + '-target-btn[style*="#35234E"]') || root.querySelector('.' + idPrefix + '-target-btn'))?.dataset.target || 'bg';
+    const syncSwatch = (val) => {
+      if (swatch) swatch.style.background = val;
+      if (hex) hex.textContent = String(val).toUpperCase();
+      const activeBtn = root.querySelector('.' + idPrefix + '-target-btn[data-target="' + activeKey + '"]');
+      if (activeBtn) {
+        activeBtn.dataset.color = val;
+        const dot = activeBtn.querySelector('.' + idPrefix + '-dot');
+        if (dot) dot.style.background = val;
+      }
+    };
+    if (cpSlot && typeof global.tplWireColorPickers === 'function') {
+      global.tplWireColorPickers(cpSlot, (_k, val) => {
+        syncSwatch(val);
+        if (typeof onColorInput === 'function') onColorInput(activeKey, val);
+      });
+    }
+    if (swatchBtn && cpSlot) {
+      swatchBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const panel = cpSlot.querySelector('.rg-cp-panel');
+        if (panel) panel.classList.toggle('is-open');
+      });
+    }
     root.querySelectorAll('.' + idPrefix + '-target-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeKey = btn.dataset.target;
@@ -658,27 +690,15 @@
           b.style.background = isAct ? '#35234E' : 'transparent';
           b.style.color = isAct ? '#E1CEFF' : '#AEABB8';
         });
-        if (inp) inp.value = col;
-        if (swatch) swatch.style.background = col;
-        if (hex) hex.textContent = col.toUpperCase();
+        syncSwatch(col);
         if (activeLbl) activeLbl.textContent = lbl + ' color';
+        if (cpSlot) {
+          const hexInp = cpSlot.querySelector('.rg-cp-hex-inp');
+          if (hexInp) { hexInp.value = col; hexInp.dispatchEvent(new Event('input', { bubbles: true })); }
+        }
         if (typeof onTargetPick === 'function') onTargetPick(activeKey);
       });
     });
-    if (inp) {
-      inp.addEventListener('input', (e) => {
-        const val = e.target.value;
-        if (swatch) swatch.style.background = val;
-        if (hex) hex.textContent = val.toUpperCase();
-        const activeBtn = root.querySelector('.' + idPrefix + '-target-btn[data-target="' + activeKey + '"]');
-        if (activeBtn) {
-          activeBtn.dataset.color = val;
-          const dot = activeBtn.querySelector('.' + idPrefix + '-dot');
-          if (dot) dot.style.background = val;
-        }
-        if (typeof onColorInput === 'function') onColorInput(activeKey, val);
-      });
-    }
   }
 
   function textPartEditor(opts) {
@@ -719,7 +739,9 @@
         `<span style="font-size:11.5px;color:#AEABB8;">Size</span>` +
         `<input type="number" class="rg-size-num" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:50px;height:26px;padding:0 4px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:12px;text-align:center;font-variant-numeric:tabular-nums;" />` +
         `</div>` : '') +
-      `</div></div></div></div>`;
+      `</div>` +
+      customColorSlot(`${idP}-cp`, tCol) +
+      `</div></div></div>`;
   }
 
   function wireTextPartEditor(root, opts) {
@@ -757,21 +779,20 @@
     const colBtn = root.querySelector('#' + idP + '-color-btn');
     const colSwatch = root.querySelector('#' + idP + '-color-swatch');
     const colHex = root.querySelector('#' + idP + '-color-hex');
-    if (colBtn) {
-      let offDomCol = null;
-      colBtn.addEventListener('click', () => {
-        if (!offDomCol) {
-          offDomCol = document.createElement('input');
-          offDomCol.type = 'color';
-          offDomCol.value = colBtn.dataset.color || '#0A0A0A';
-          offDomCol.addEventListener('input', (e) => {
-            colBtn.dataset.color = e.target.value;
-            if (colSwatch) colSwatch.style.background = e.target.value;
-            if (colHex) colHex.textContent = String(e.target.value).toUpperCase();
-            if (typeof o.onColorInput === 'function') o.onColorInput(e.target.value);
-          });
-        }
-        offDomCol.click();
+    const cpSlot = root.querySelector('#' + idP + '-cp-cp-slot');
+    if (cpSlot && typeof global.tplWireColorPickers === 'function') {
+      global.tplWireColorPickers(cpSlot, (_k, val) => {
+        if (colBtn) colBtn.dataset.color = val;
+        if (colSwatch) colSwatch.style.background = val;
+        if (colHex) colHex.textContent = String(val).toUpperCase();
+        if (typeof o.onColorInput === 'function') o.onColorInput(val);
+      });
+    }
+    if (colBtn && cpSlot) {
+      colBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const panel = cpSlot.querySelector('.rg-cp-panel');
+        if (panel) panel.classList.toggle('is-open');
       });
     }
     const fontSel = root.querySelector('#' + idP + '-font');

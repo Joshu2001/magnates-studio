@@ -26,7 +26,7 @@
    - Include an **`Apply theme to all sheets`** toggle checkbox (checked by default; when unchecked, applies only to the active sheet) and a **`+ Save custom preset`** button persisting user palettes to `localStorage` (`rg_custom_paper_themes`).
 5. **Single-Circle Color Target Picker (`UI.colorTargetPicker`):**
    - Never cram 3–4 separate wide color pills into one row (causes right-edge clipping) or truncate target names (`P... T... A... H...`).
-   - Top row: prominent `40px` circular color swatch with `#9863E5` ring + active target title (`Paper color`, `Text color`, etc.) + hex readout.
+   - Top row: prominent `40px` circular color swatch with `#9863E5` ring + active target title + hex readout; clicking opens the project's custom `.rg-cp-panel` HSV color picker inline (never the generic OS `<input type="color">` dialog).
    - Bottom row (directly below): full-width `2`-column target selector (`Paper` | `Text` / `Accent` | `Highlight`) with color dots and full untruncated labels.
 
 ## 3. Dropdown & SVG Rules
