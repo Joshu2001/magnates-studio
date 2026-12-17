@@ -24,16 +24,16 @@
   const footballScenes = {
     finish: { title: 'Football — Close-range finish', layers: {
       background: { file: 'finish-background-v2.webp', x: 480, y: 270, w: 960, h: 540, dx: 0, dy: 0 },
-      player: { file: 'finish-player-v2.webp', x: 790, y: 244, w: 260, h: 395, dx: -8, dy: 4 },
-      goalkeeper: { file: 'finish-goalkeeper-v2.webp', x: 290, y: 308, w: 430, h: 325, dx: -20, dy: 14 },
-      ball: { file: 'finish-ball-v2.webp', x: 480, y: 420, w: 72, h: 72, dx: -360, dy: 90, trajectory: 'roll' },
+      player: { file: 'finish-player-original.webp', x: 743, y: 233, w: 230, h: 466, dx: -8, dy: 4 },
+      goalkeeper: { file: 'finish-goalkeeper-original.webp', x: 326, y: 324, w: 378, h: 419, dx: -20, dy: 14 },
+      ball: { file: 'finish-ball-original.webp', x: 452, y: 414, w: 73, h: 73, dx: -330, dy: 60, trajectory: 'roll' },
       net: { file: 'net.webp', x: 100, y: 270, w: 240, h: 540, dx: 2, dy: 0, opacity: 0.45, hidden: true }
     }},
     net: { title: 'Football — Behind the net', layers: {
       background: { file: 'net-background-v2.webp', x: 480, y: 270, w: 960, h: 540, dx: 0, dy: 0 },
       player: { file: 'net-player.webp', x: 255, y: 305, w: 260, h: 350, dx: 7, dy: 0, hidden: true },
-      goalkeeper: { file: 'net-goalkeeper-v2.webp', x: 265, y: 292, w: 515, h: 375, dx: -35, dy: 45 },
-      ball: { file: 'net-ball-v2.webp', x: 545, y: 230, w: 85, h: 85, dx: 80, dy: 12, growth: 2.1, blur: 3, trajectory: 'toward' },
+      goalkeeper: { file: 'net-goalkeeper-original.webp', x: 273, y: 261, w: 547, h: 387, dx: -15, dy: 35 },
+      ball: { file: 'net-ball-original.webp', x: 608, y: 187, w: 236, h: 247, dx: 40, dy: 12, growth: 0.25, blur: 0, trajectory: 'toward' },
       net: { file: 'net-net-v2.webp', x: 480, y: 270, w: 960, h: 540, dx: 0, dy: 0, opacity: 1 }
     }}
   };
