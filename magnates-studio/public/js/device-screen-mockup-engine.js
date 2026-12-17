@@ -19,6 +19,25 @@
     laptop: { height: 0.719101, screen: [0.08427, 0.050781, 0.831461, 0.699219] },
     monitor: { height: 0.76087, screen: [0.023188, 0.030476, 0.953623, 0.727619] }
   };
+  // Screen scenes share the same canvas renderer for preview and timeline export.
+  const footballBase = '/assets/device-flythrough/football/';
+  const footballScenes = {
+    finish: { title: 'Football — Close-range finish', layers: {
+      background: { file: 'finish-background.webp', x: 480, y: 270, w: 960, h: 540, dx: -5, dy: 0 },
+      player: { file: 'finish-player.webp', x: 745, y: 265, w: 270, h: 400, dx: -12, dy: 6 },
+      goalkeeper: { file: 'finish-goalkeeper.webp', x: 290, y: 310, w: 390, h: 300, dx: -20, dy: 14 },
+      ball: { file: 'ball.webp', x: 495, y: 380, w: 66, h: 66, dx: -180, dy: 35 },
+      net: { file: 'net.webp', x: 100, y: 270, w: 240, h: 540, dx: 2, dy: 0, opacity: 0.45, hidden: true }
+    }},
+    net: { title: 'Football — Behind the net', layers: {
+      background: { file: 'net-background.webp', x: 480, y: 270, w: 960, h: 540, dx: 4, dy: 0 },
+      player: { file: 'net-player.webp', x: 255, y: 305, w: 260, h: 350, dx: 7, dy: 0 },
+      goalkeeper: { file: 'net-goalkeeper.webp', x: 600, y: 315, w: 470, h: 340, dx: -35, dy: 50 },
+      ball: { file: 'ball.webp', x: 570, y: 250, w: 38, h: 38, dx: 140, dy: 90, growth: 2.1 },
+      net: { file: 'net.webp', x: 480, y: 270, w: 960, h: 540, dx: 1, dy: 1, opacity: 0.85 }
+    }}
+  };
+  const footballKeys = ['background', 'player', 'goalkeeper', 'ball', 'net'];
   const media = new Map();
   const stages = new WeakMap();
   const timelineVideos = new WeakMap();
@@ -122,7 +141,42 @@
     ctx.drawImage(item, x - w / 2, y - h, w, h);
   }
 
-  function city(ctx, data, progress, time) {
+  function footballConfig(data, scene, key) {
+    const defaults = footballScenes[scene].layers[key];
+    const custom = data.footballLayers?.[scene]?.[key] || {};
+    return { ...defaults, ...custom };
+  }
+
+  function football(ctx, data, time, duration) {
+    const scene = data.screenPreset;
+    const t = ease(Math.max(0, time) / Math.max(.1, duration));
+    for (const key of footballKeys) {
+      const l = footballConfig(data, scene, key);
+      if (l.hidden) continue;
+      const item = resource(l.url || footballBase + l.file);
+      const [sw, sh] = natural(item);
+      if (!sw || !sh) continue;
+      const movement = t * Number(l.motion ?? 100) / 100;
+      const growth = 1 + (Number(l.growth || 0) * movement);
+      const scale = Number(l.scale ?? 100) / 100 * growth;
+      const x = Number(l.x) + Number(l.dx || 0) * movement;
+      const y = Number(l.y) + Number(l.dy || 0) * movement;
+      ctx.save();
+      ctx.globalAlpha *= Number(l.opacity ?? 1);
+      ctx.translate(x, y);
+      ctx.rotate((Number(l.rotation || 0) + Number(l.rotationMotion || 0) * movement) * Math.PI / 180);
+      if (key === 'background') cover(ctx, item, -l.w * scale / 2, -l.h * scale / 2, l.w * scale, l.h * scale);
+      else {
+        // Preserve the cutout aspect ratio and contain it in its editable box.
+        const fit = Math.min(l.w / sw, l.h / sh) * scale;
+        ctx.drawImage(item, -sw * fit / 2, -sh * fit / 2, sw * fit, sh * fit);
+      }
+      ctx.restore();
+    }
+  }
+
+  function city(ctx, data, progress, time, duration = 6) {
+    if (footballScenes[data.screenPreset]) { football(ctx, data, time, duration); return; }
     const depth = data.depth / 100;
     const push = 1 + progress * .14;
     if (visible(data, 'cityUrl') && data.cityUrl) {
@@ -205,7 +259,7 @@
     }
   }
 
-  function placeCity(ctx, data, projection, time, travel, mediaAlpha = 1) {
+  function placeCity(ctx, data, projection, time, travel, mediaAlpha = 1, duration = 6) {
     const { sx, sy, sw, sh } = projection;
     ctx.save();
     ctx.beginPath();
@@ -216,13 +270,13 @@
     ctx.scale(scale, scale);
     ctx.fillStyle = '#111724';
     ctx.fillRect(0, 0, W, H);
-    city(ctx, data, travel, time);
+    city(ctx, data, travel, time, duration);
     ctx.globalAlpha *= mediaAlpha;
     screenMedia(ctx, data, time, 0, 0, W, H);
     ctx.restore();
   }
 
-  function room(ctx, data, time, zoom) {
+  function room(ctx, data, time, zoom, duration = 6) {
     const mount = mountedDevice(data);
     const camera = roomCamera(mount, zoom);
     ctx.save();
@@ -241,7 +295,7 @@
     ctx.fillStyle = shadow;
     ctx.fillRect(-1, -1, 2, 2);
     ctx.restore();
-    placeCity(ctx, data, box, time, 0);
+    placeCity(ctx, data, box, time, 0, 1, duration);
     const screenReveal = 1 - ease((zoom - 1.3) / (screenFillZoom(mount) - 1.3));
     if (data.screenGlare && screenReveal > 0) {
       const shine = ctx.createLinearGradient(box.sx, box.sy, box.sx + box.sw, box.sy + box.sh);
@@ -301,7 +355,7 @@
       const crossingBox = projectedScreen(mount, roomCamera(mount, crossingZoom));
       if (progress < crossing) {
         const approach = progress / crossing;
-        room(ctx, data, time, 1 + (crossingZoom - 1) * Math.pow(approach, 2.4));
+        room(ctx, data, time, 1 + (crossingZoom - 1) * Math.pow(approach, 2.4), duration);
       } else {
         const travel = (progress - crossing) / (1 - crossing);
         const settle = ease(travel / Math.max(.15, Math.min(.85, (Number(data.destinationSettle) || 38) / 100)));
@@ -309,11 +363,11 @@
           sx: mix(crossingBox.sx, 0, settle), sy: mix(crossingBox.sy, 0, settle),
           sw: mix(crossingBox.sw, W, settle), sh: mix(crossingBox.sh, H, settle)
         };
-        placeCity(ctx, data, box, time, travel, 1 - ease(travel / .4));
+        placeCity(ctx, data, box, time, travel, 1 - ease(travel / .4), duration);
       }
     } else {
       const amount = data.move === 'push' ? progress : 1 - ease((t - .10) / motionEnd);
-      room(ctx, data, time, Math.pow(fillZoom, amount));
+      room(ctx, data, time, Math.pow(fillZoom, amount), duration);
     }
     ctx.restore();
   }
@@ -329,6 +383,10 @@
     if (state.canvas.height !== h) state.canvas.height = h;
     const resources = Object.keys(layerNames).map(key =>
       data[key] ? resource(data[key], key === 'screenUrl' ? data.screenType : 'image', state.canvas) : null);
+    if (footballScenes[data.screenPreset]) for (const key of footballKeys) {
+      const layer = footballConfig(data, data.screenPreset, key);
+      resources.push(resource(layer.url || footballBase + layer.file));
+    }
     resources.push(resource(base + data.device + '.webp'), resource(base + 'facade-left.webp'), resource(base + 'facade-right.webp'));
     for (const item of resources.filter(Boolean)) {
       if (state.bound.has(item)) continue;
@@ -382,7 +440,17 @@
       </div>`).join('');
     container.innerHTML =
       section('content', 'Device and scene layers', select('device', 'Device',
-        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><details><summary>Scene layers</summary><div class="wf-grid">${layers}</div></details>`) +
+        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><div data-football-controls hidden>
+        <label class="wf-select">Football layer<select data-football-layer>${footballKeys.map(k=>`<option value="${k}">${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label>
+        <label class="wf-slider"><span>Horizontal position <output></output></span><input type="range" data-football-field="x" min="-200" max="1160"></label>
+        <label class="wf-slider"><span>Vertical position <output></output></span><input type="range" data-football-field="y" min="-200" max="740"></label>
+        <label class="wf-slider"><span>Scale <output></output></span><input type="range" data-football-field="scale" min="10" max="300"></label>
+        <label class="wf-slider"><span>Rotation <output></output></span><input type="range" data-football-field="rotation" min="-180" max="180"></label><label class="wf-slider"><span>Motion amount <output></output></span><input type="range" data-football-field="motion" min="0" max="250"></label>
+        <label class="wf-slider"><span>Motion horizontal <output></output></span><input type="range" data-football-field="dx" min="-500" max="500"></label>
+        <label class="wf-slider"><span>Motion vertical <output></output></span><input type="range" data-football-field="dy" min="-350" max="350"></label>
+        <label><input type="checkbox" data-football-visible> Show layer</label>
+        <button type="button" data-football-replace>Replace selected layer</button><input type="file" accept="image/*" data-football-upload hidden><small data-football-status role="status"></small>
+      </div><details><summary>Scene layers</summary><div class="wf-grid">${layers}</div></details>`) +
       section('motion', 'Camera move', select('move', 'Move', [
         ['pull', 'Pull back to audience'], ['push', 'Push in to screen'], ['through', 'Fly through into destination']
       ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
@@ -395,7 +463,50 @@
     const label=picker.querySelector('[data-screen-label]');
     const status=container.querySelector('[data-screen-status]');
     let screenRevision=0;
-    label.textContent=data.screenUrl?'Custom media':'Rainy city';
+    const footballControls = container.querySelector('[data-football-controls]');
+    const footballLayer = container.querySelector('[data-football-layer]');
+    const footballUpload = container.querySelector('[data-football-upload]');
+    const currentData = () => config(window.tplGetContextualData(id));
+    const refreshFootball = () => {
+      const live = currentData(), scene = live.screenPreset;
+      footballControls.hidden = !footballScenes[scene];
+      label.textContent = footballScenes[scene]?.title || (live.screenUrl ? 'Custom media' : 'Rainy city');
+      if (!footballScenes[scene]) return;
+      const layer = footballConfig(live, scene, footballLayer.value);
+      for (const input of footballControls.querySelectorAll('[data-football-field]')) {
+        const field = input.dataset.footballField;
+        input.value = layer[field] ?? (field === 'scale' || field === 'motion' ? 100 : 0);
+        input.parentElement.querySelector('output').textContent = input.value;
+      }
+      footballControls.querySelector('[data-football-visible]').checked = !layer.hidden;
+    };
+    const patchFootball = patch => {
+      const live = currentData(), scene = live.screenPreset, key = footballLayer.value;
+      if (!footballScenes[scene]) return;
+      const all = live.footballLayers || {};
+      update({footballLayers:{...all,[scene]:{...all[scene],[key]:{...all[scene]?.[key],...patch}}}});
+    };
+    footballLayer.onchange = refreshFootball;
+    for (const input of footballControls.querySelectorAll('[data-football-field]')) input.oninput = () => {
+      input.parentElement.querySelector('output').textContent = input.value;
+      patchFootball({[input.dataset.footballField]:Number(input.value)});
+    };
+    footballControls.querySelector('[data-football-visible]').onchange = event => patchFootball({hidden:!event.target.checked});
+    footballControls.querySelector('[data-football-replace]').onclick = () => footballUpload.click();
+    footballUpload.onchange = async () => {
+      const file = footballUpload.files[0]; footballUpload.value = ''; if (!file) return;
+      const selectedScene = currentData().screenPreset, selectedLayer = footballLayer.value;
+      try {
+        const bitmap = await createImageBitmap(file), plate = document.createElement('canvas');
+        const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height));
+        plate.width = Math.max(1, Math.round(bitmap.width * scale)); plate.height = Math.max(1, Math.round(bitmap.height * scale));
+        plate.getContext('2d').drawImage(bitmap, 0, 0, plate.width, plate.height); bitmap.close();
+        if (selectedScene !== currentData().screenPreset || selectedLayer !== footballLayer.value) return;
+        patchFootball({url:plate.toDataURL('image/webp', .9)});
+        footballControls.querySelector('[data-football-status]').textContent = '';
+      } catch { footballControls.querySelector('[data-football-status]').textContent = 'This image could not be opened.'; }
+    };
+    refreshFootball();
     picker.addEventListener('click',event=>{
       const choice=event.target.closest('[data-screen-choice]')?.dataset.screenChoice;
       if(!choice)return;
@@ -403,7 +514,9 @@
       if(choice==='replace'){upload.click();return;}
       screenRevision++;
       if(choice==='city'){update({screenPreset:'city',screenUrl:'',screenType:'image'});label.textContent='Rainy city';}
+      else if (footballScenes[choice]) { update({screenPreset:choice,screenUrl:'',screenType:'image'}); }
       else if(!config(window.tplGetContextualData(id)).screenUrl)upload.click();
+      refreshFootball();
     });
     upload.onchange=async()=>{
       const file=upload.files[0];upload.value='';if(!file)return;
@@ -415,7 +528,7 @@
         else{const bitmap=await createImageBitmap(file);const plate=document.createElement('canvas');const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));plate.width=Math.max(1,Math.round(bitmap.width*scale));plate.height=Math.max(1,Math.round(bitmap.height*scale));plate.getContext('2d').drawImage(bitmap,0,0,plate.width,plate.height);bitmap.close();url=plate.toDataURL('image/webp',.9);}
         if(revision!==screenRevision)return;
         update({screenPreset:'custom',screenUrl:url,screenType:video?'video':'image',hiddenLayers:config(window.tplGetContextualData(id)).hiddenLayers.filter(k=>k!=='screenUrl')});
-        label.textContent='Custom media';status.textContent='';
+        label.textContent='Custom media';status.textContent='';refreshFootball();
       }catch{if(revision===screenRevision)status.textContent='This file could not be opened.';}
     };
     for (const field of container.querySelectorAll('[data-device-field]')) {
@@ -512,3 +625,4 @@
   window.stepDeviceScreenMockupAnimation = step;
   window.tplBuildDeviceScreenMockupInspector = inspector;
 })();
+
