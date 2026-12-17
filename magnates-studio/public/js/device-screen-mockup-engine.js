@@ -7,8 +7,8 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22,
-    screenPreset: 'custom', screenUrl: base + 'regaarder-santa.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
+    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55,
+    screenPreset: 'custom', screenUrl: base + 'regaarder-santa-purple.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
     buildingsRight: base + 'buildings-right.webp', pedestrian: base + 'pedestrian.webp',
@@ -54,6 +54,8 @@
 
   function config(value) {
     const data = { ...defaults, ...value };
+    if (data.screenUrl === base + 'regaarder-santa.webp') data.screenUrl = defaults.screenUrl;
+    if (footballScenes[data.screenPreset] && !Object.hasOwn(value || {}, 'screenUrl')) data.screenUrl = '';
     if (!Object.hasOwn(devices, data.device)) data.device = 'tv';
     return data;
   }
@@ -211,6 +213,8 @@
   }
 
   function mountedDevice(data) {
+    if (data.roomPreset === 'couple') return {x:244,y:60,w:473,h:267,sx:244,sy:60,sw:473,sh:267};
+    if (data.roomPreset === 'popcorn') return {x:326,y:32,w:469,h:249,sx:326,sy:32,sw:469,sh:249};
     const device = devices[data.device];
     const w = data.device === 'laptop' ? 258 : 304;
     const h = device.height * w;
@@ -269,6 +273,33 @@
     ctx.beginPath();
     ctx.rect(sx, sy, sw, sh);
     ctx.clip();
+    if (data.screenUrl === defaults.screenUrl && data.screenType !== 'video') {
+      const motion = Number(data.screenMotion ?? 20) / 100;
+      ctx.save();
+      ctx.translate(sx + sw / 2, sy + sh / 2);
+      ctx.rotate(Math.sin(time * 0.7) * motion * 0.012);
+      const zoom = 1 + motion * 0.016;
+      ctx.scale(zoom, zoom);
+      screenMedia(ctx, data, time, -sw / 2, -sh / 2, sw, sh);
+      const logo = resource('/assets/regaarder-ribbon.svg');
+      const [lw, lh] = natural(logo);
+      if (lw && lh) ctx.drawImage(logo, -sw*.38, -sh*.25, sw*.16, sh*.08);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 ${Math.max(2, sw*.037)}px sans-serif`;
+      ctx.fillText('REGAARDER', -sw*.26, -sh*.095);
+      ctx.fillStyle = '#d2a0ff';
+      ctx.fillText('MOTION', -sw*.26, -sh*.045);
+      ctx.restore();
+      const snow = Math.max(0, Math.min(100, Number(data.snowAmount ?? 35)));
+      ctx.fillStyle = 'rgba(255,255,255,0.65)';
+      for (let i=0; i<Math.round(snow*.36); i++) {
+        const px = sx + sw * ((i * .6180339887 + Math.sin(time*.2+i)*.01) % 1);
+        const py = sy + sh * ((i * .381966 + time*(.025+(i%4)*.006)) % 1);
+        ctx.beginPath(); ctx.arc(px, py, Math.max(.35, sw*.002*(1+i%3)), 0, Math.PI*2); ctx.fill();
+      }
+      ctx.restore(); return;
+    }
     // A 16:9 football shot must stay intact within the squarer CRT screen.
     // Fill the screen first, then letterbox the footage rather than cropping its subjects.
     ctx.fillStyle = '#111724';
@@ -290,9 +321,21 @@
     ctx.save();
     ctx.translate(camera.x, camera.y);
     ctx.scale(zoom, zoom);
+    if (data.roomPreset === 'couple' || data.roomPreset === 'popcorn') {
+      const plate = resource(base + (data.roomPreset === 'couple' ? 'viewing-couple.webp' : 'viewing-popcorn.webp'));
+      ctx.save();
+      ctx.filter = `blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
+      cover(ctx, plate, 0, 0, W, H);
+      ctx.restore();
+      placeCity(ctx, data, mount, time, 0, 1, duration);
+      ctx.restore(); return;
+    }
+    ctx.save();
+    ctx.filter = `brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
     if (data.roomUrl && visible(data, 'roomUrl')) {
       cover(ctx, resource(data.roomUrl), 0, 0, W, H);
     }
+    ctx.restore();
     const box = mount;
     ctx.save();
     ctx.translate(box.x + box.w / 2, box.y + box.h);
@@ -340,7 +383,8 @@
     ];
     for (const [key, center, bottom, size, weight] of people) {
       if (!data[key] || !visible(data, key)) continue;
-      cutout(ctx, data[key], center, bottom, size, 1 + (zoom - 1) * weight * data.depth / 100, 273);
+      ctx.save(); ctx.filter = `blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
+      cutout(ctx, data[key], center, bottom, size, 1 + (zoom - 1) * weight * data.depth / 100, 273); ctx.restore();
     }
   }
 
@@ -385,7 +429,7 @@
     } else {
       const actionEnd = Math.max(.1, Math.min(.9, Number(data.footballActionEnd ?? 58) / 100));
       const pullStart = Math.min(.96, actionEnd + Math.max(0, Number(data.footballPullDelay ?? 5)) / 100);
-      const amount = data.move === 'push' ? progress : footballScenes[data.screenPreset] ? 1 - ease((t - pullStart) / Math.max(.04, 1 - pullStart)) : 1 - ease((t - .10) / motionEnd);
+      const amount = data.move === 'push' ? progress : footballScenes[data.screenPreset] ? 1 - ease((t - pullStart) / Math.max(.04, 1 - pullStart)) : data.screenUrl === defaults.screenUrl ? 1 - ease((t - Number(data.advertHold ?? 55)/100) / Math.max(.04, 1-Number(data.advertHold ?? 55)/100)) : 1 - ease((t - .10) / motionEnd);
       room(ctx, data, time, Math.pow(fillZoom, amount), duration);
     }
     ctx.restore();
@@ -406,6 +450,7 @@
       const layer = footballConfig(data, data.screenPreset, key);
       resources.push(resource(layer.url || footballBase + layer.file));
     }
+    resources.push(resource('/assets/regaarder-ribbon.svg'), resource(base + 'viewing-couple.webp'), resource(base + 'viewing-popcorn.webp'));
     resources.push(resource(base + data.device + '.webp'), resource(base + 'facade-left.webp'), resource(base + 'facade-right.webp'));
     for (const item of resources.filter(Boolean)) {
       if (state.bound.has(item)) continue;
@@ -459,7 +504,7 @@
         <small role="status"></small>
       </div>`).join('');
     container.innerHTML =
-      section('content', 'Device and scene layers', select('device', 'Device',
+      section('content', 'Device and scene layers', select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote']]) + select('device', 'Device',
         [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><div data-football-controls hidden>
         <label class="wf-slider"><span>Action completes (% of clip) <output></output></span><input type="range" data-device-field="footballActionEnd" min="10" max="90"></label>
         <label class="wf-slider"><span>Hold before zoom out (%) <output></output></span><input type="range" data-device-field="footballPullDelay" min="0" max="30"></label>
@@ -483,7 +528,7 @@
       ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
         `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
         ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
-      section('look', 'Screen', slider('screenGlare', 'Glass glare', 0, 100)) +
+      section('look', 'Screen and lighting', slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90)) +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
     const picker=container.querySelector('[data-screen-picker]');
     const upload=container.querySelector('[data-screen-upload]');
@@ -491,6 +536,7 @@
     const status=container.querySelector('[data-screen-status]');
     if (data.footballStandalone) {
       container.querySelector('[data-device-field="device"]').closest('label').hidden = true;
+      container.querySelector('[data-device-field="roomPreset"]').closest('label').hidden = true;
       container.querySelectorAll('[data-screen-choice]').forEach(el => { if (!footballScenes[el.dataset.screenChoice]) el.hidden = true; });
       container.querySelector('[data-football-controls]').nextElementSibling.hidden = true;
       container.querySelector('[data-device-field="footballPullDelay"]').closest('label').hidden = true;
@@ -504,7 +550,7 @@
     const refreshFootball = () => {
       const live = currentData(), scene = live.screenPreset;
       footballControls.hidden = !footballScenes[scene];
-      label.textContent = footballScenes[scene]?.title || (live.screenUrl ? 'Custom media' : 'Rainy city');
+      label.textContent = footballScenes[scene]?.title || (live.screenUrl === defaults.screenUrl ? 'Regaarder holiday ad' : live.screenUrl ? 'Custom media' : 'Rainy city');
       if (!footballScenes[scene]) return;
       const layer = footballConfig(live, scene, footballLayer.value);
       for (const input of footballControls.querySelectorAll('[data-football-field]')) {

@@ -4,6 +4,6 @@ const grad={addColorStop(){}};const ctx=new Proxy({canvas:{},globalAlpha:1,drawI
 const s={window:{},Image:FakeImage,document:{createElement(){return {getContext(){return ctx}}}},AbortController,Map,WeakMap,Math,Number,Object,console};
 vm.runInNewContext(fs.readFileSync(process.env.ENGINE_PATH || require('path').join(__dirname,'../public/js/device-screen-mockup-engine.js'),'utf8'),s);
 const draw=(config)=>{drawn=[];s.window.DeviceScreenMockup.draw(ctx,960,540,config,1,6);return drawn};
-let tv=draw({});assert(tv.some(x=>x?.endsWith('regaarder-santa.webp')));assert(tv.some(x=>x?.endsWith('/tv.webp')));
+let tv=draw({});assert(tv.some(x=>x?.endsWith('regaarder-santa-purple.webp')));assert(tv.some(x=>x?.endsWith('/tv.webp')));
 for(const preset of ['finish','net']){let football=draw({footballStandalone:true,screenPreset:preset,screenUrl:''});assert(football.some(x=>x?.endsWith(`${preset}-ball-original.webp`)));assert(!football.some(x=>x?.endsWith('/tv.webp')))}
 console.log('TV default image and both standalone football scenes render');
