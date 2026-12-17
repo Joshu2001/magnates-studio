@@ -187,9 +187,9 @@
 }
 
 .rg-top-mode-pill.is-active {
-  background: #35234E;
-  border-color: #9863E5;
-  color: #E1CEFF;
+  background: color-mix(in srgb, var(--accent-primary, #2E0A29) 82%, #111116);
+  border-color: color-mix(in srgb, var(--accent-primary, #2E0A29) 55%, #ffffff);
+  color: #F7E8F5;
   font-weight: 600;
   box-shadow: none;
 }
@@ -549,16 +549,16 @@
 }
 .rg-scene-toolbar-right [data-action="apply-to-timeline"] {
   height: 36px;
-  background: #7947BF;
-  border: none;
-  color: #FFFFFF;
+  background: var(--accent-primary, #2E0A29);
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #2E0A29) 62%, #ffffff);
+  color: var(--rg-accent-ink, #FFFFFF);
   box-shadow: none;
 }
 .rg-scene-toolbar-right [data-action="apply-to-timeline"] svg {
-  stroke: #FFFFFF;
+  stroke: var(--rg-accent-ink, #FFFFFF);
 }
 .rg-scene-toolbar-right [data-action="apply-to-timeline"]:hover {
-  background: #8B5CF6;
+  background: color-mix(in srgb, var(--accent-primary, #2E0A29) 84%, #ffffff);
   box-shadow: none;
 }
 
@@ -597,23 +597,23 @@
   height: 34px;
   padding: 0 15px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #7C3AED 0%, #6D28D9 100%);
-  border: 1px solid rgba(192, 132, 252, 0.45);
-  color: #FFFFFF;
+  background: linear-gradient(135deg, var(--accent-primary, #2E0A29) 0%, color-mix(in srgb, var(--accent-primary, #2E0A29) 80%, black) 100%);
+  border: 1px solid color-mix(in srgb, var(--accent-primary, #2E0A29) 62%, #ffffff);
+  color: var(--rg-accent-ink, #FFFFFF);
   font-size: 12.5px;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
   gap: 7px;
   cursor: pointer;
-  box-shadow: 0 4px 14px rgba(124, 58, 237, 0.38);
+  box-shadow: 0 4px 14px color-mix(in srgb, var(--accent-primary, #2E0A29) 45%, transparent);
   transition: all 0.15s ease;
   font-family: inherit;
 }
 
 .rg-btn-primary:hover {
   filter: brightness(1.08);
-  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.52);
+  box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-primary, #2E0A29) 55%, transparent);
 }
 
 .rg-btn-primary svg {

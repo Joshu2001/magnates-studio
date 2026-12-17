@@ -1,6 +1,6 @@
 (() => {
   const key = 'regaarder_appearance_v1';
-  const defaults = {font:'nunito', size:'default', accent:'#ad84d8', secondary:'#c084fc', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'underline'};
+  const defaults = {font:'nunito', size:'default', accent:'#2E0A29', secondary:'#7a3e7c', finish:'solid', inspectorCustom:false, inspectorAccent:'', categoryHighlight:'underline'};
   const fonts = {nunito:'Nunito', dm:'DM Sans', manrope:'Manrope', system:'System'};
   const sizes = {compact:-1, default:0, large:2};
   const route = path => window.rgUrl ? window.rgUrl(path) : path;
