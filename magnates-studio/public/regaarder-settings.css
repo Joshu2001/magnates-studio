@@ -122,7 +122,7 @@ html[data-rg-appearance] .rg-inspector-shell button[aria-pressed="true"]:not(.rg
 .rg-scene-toolbar [data-action="export-direct"] { display: none !important; }
 html[data-rg-appearance] .rg-scene-toolbar [data-action="apply-to-timeline"] {
   background: var(--accent-primary, #2E0A29) !important;
-  border: 1px solid color-mix(in srgb, var(--accent-primary, #2E0A29) 62%, #ffffff) !important;
+  border: none !important;
   color: var(--rg-accent-ink, #FFFFFF) !important;
   box-shadow: none !important;
 }

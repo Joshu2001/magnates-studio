@@ -550,7 +550,7 @@
 .rg-scene-toolbar-right [data-action="apply-to-timeline"] {
   height: 36px;
   background: var(--accent-primary, #2E0A29);
-  border: 1px solid color-mix(in srgb, var(--accent-primary, #2E0A29) 62%, #ffffff);
+  border: none;
   color: var(--rg-accent-ink, #FFFFFF);
   box-shadow: none;
 }
