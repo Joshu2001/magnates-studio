@@ -118,6 +118,56 @@
         border-radius: 8px !important;
         font-size: 12px !important;
       }
+      .rg-custom-layer-inspector[data-rm-preserve="true"] input[type="range"] {
+        accent-color: #9863E5 !important;
+      }
+      .rg-custom-layer-inspector[data-rm-preserve="true"] input[type="checkbox"] {
+        accent-color: #9863E5 !important;
+      }
+      .rg-visual-tile-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 8px;
+      }
+      .rg-visual-tile {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        padding: 10px 8px;
+        border-radius: 8px;
+        border: 1px solid #36333F;
+        background: #1C1B23;
+        color: #EDEBF2;
+        font-size: 11.5px;
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.15s, border-color 0.15s, color 0.15s;
+      }
+      .rg-visual-tile:hover {
+        background: #23212D;
+        border-color: #544A68;
+      }
+      .rg-visual-tile.is-active,
+      .rg-visual-tile[aria-pressed="true"] {
+        background: #281C3D;
+        border-color: #9863E5;
+        color: #E1CEFF;
+      }
+      .rg-visual-tile svg {
+        width: 48px;
+        height: 28px;
+        fill: none;
+        stroke: #AEABB8;
+        stroke-width: 1.5;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .rg-visual-tile.is-active svg,
+      .rg-visual-tile[aria-pressed="true"] svg {
+        stroke: #C4A7F5;
+      }
     `;
     document.head.appendChild(st);
   }
@@ -253,8 +303,53 @@
     });
   }
 
+  const DEPTH_ICONS = {
+    back: '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="6" y="10" width="28" height="20" rx="2" fill="rgba(152,99,229,0.22)" stroke="#9863E5"/><rect x="20" y="6" width="28" height="20" rx="2"/><rect x="32" y="2" width="26" height="20" rx="2"/></svg>',
+    front: '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="32" y="2" width="26" height="20" rx="2"/><rect x="20" y="6" width="28" height="20" rx="2"/><rect x="6" y="10" width="28" height="20" rx="2" fill="rgba(152,99,229,0.22)" stroke="#9863E5"/></svg>',
+    far: '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="14" y="6" width="36" height="26" rx="2" stroke-dasharray="3 2"/><rect x="22" y="11" width="20" height="16" rx="2" fill="rgba(152,99,229,0.2)" stroke="#9863E5"/><path d="M16 9l5 3M48 9l-5 3M16 29l5-3M48 29l-5-3"/></svg>',
+    near: '<svg viewBox="0 0 64 40" aria-hidden="true"><rect x="20" y="10" width="24" height="18" rx="2" stroke-dasharray="3 2"/><rect x="10" y="4" width="44" height="30" rx="2" fill="rgba(152,99,229,0.2)" stroke="#9863E5"/></svg>'
+  };
+
+  function visualTileGrid(tiles) {
+    return `<div class="rg-visual-tile-grid">${tiles.map((t) =>
+      `<button type="button" ${t.id ? `id="${esc(t.id)}"` : ''} class="rg-visual-tile ${t.active ? 'is-active' : ''}" ${t.attrs || ''}>${t.svg || ''}<span>${esc(t.label)}</span></button>`
+    ).join('')}</div>`;
+  }
+
+  function depthPreviewSvg(layers, activeId) {
+    const sorted = [...(layers || [])].sort((a, b) => a.z - b.z);
+    const total = Math.max(1, sorted.length);
+    const rects = sorted.map((l, idx) => {
+      const x = 18 + idx * 14;
+      const y = 16 - idx * 1.5;
+      const isAct = l.i === activeId;
+      return `<rect x="${x}" y="${y}" width="54" height="36" rx="3" fill="${isAct ? 'rgba(152,99,229,0.28)' : 'rgba(28,27,35,0.85)'}" stroke="${isAct ? '#9863E5' : '#4E495C'}" stroke-width="${isAct ? '1.8' : '1.1'}"/>`;
+    }).join('');
+    return `<div style="border:1px solid #36333F;border-radius:10px;background:radial-gradient(circle at 50% 45%, rgba(152,99,229,0.10), #111116 74%);padding:10px;display:flex;align-items:center;justify-content:center;">` +
+      `<svg viewBox="0 0 ${Math.max(140, 48 + total * 16)} 64" width="100%" height="64" style="display:block;max-width:220px;">${rects}</svg></div>`;
+  }
+
+  function depthPanel(opts) {
+    const o = opts || {};
+    const layers = o.layers || [];
+    const activeId = o.activeId;
+    const subjectId = o.subjectId;
+    const selHtml = `<div style="display:flex;flex-direction:column;gap:8px;">` +
+      `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="${LB}">Active sheet</span><span style="font-size:11px;color:#AEABB8;">${esc(o.subtitle || 'Base layout · +Z is closer')}</span></div>` +
+      `<select id="${esc(o.selectId || 'fly-depth-sheet-sel')}" style="${IN}height:38px;cursor:pointer;">` +
+      layers.map((l) => `<option value="${l.i}" ${l.i === activeId ? 'selected' : ''}>Sheet ${l.i}${l.i === subjectId ? ' · Main' : ''}${l.visible === false ? ' · Hidden' : ''} (${Number(l.z || 0).toFixed(2)})</option>`).join('') +
+      `</select></div>`;
+    const previewHtml = depthPreviewSvg(layers, activeId);
+    const coordsHtml = `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;">${o.xFieldHtml || ''}${o.yFieldHtml || ''}${o.zFieldHtml || ''}</div>`;
+    const tilesHtml = visualTileGrid(o.actionTiles || []);
+    const inner = selHtml + previewHtml + (o.zSliderHtml || '') + coordsHtml + tilesHtml +
+      (o.hint ? `<div style="font-size:11px;line-height:1.45;color:#AEABB8;">${esc(o.hint)}</div>` : '');
+    return sec(o.title || 'Depth & Position', ICONS.layers, inner, o.open !== false);
+  }
+
   global.RgInspectorUI = {
-    esc, ensureStyles, IN, LB, BTN, CHEV, ICONS,
-    wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers
+    esc, ensureStyles, IN, LB, BTN, CHEV, ICONS, DEPTH_ICONS,
+    wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
+    visualTileGrid, depthPreviewSvg, depthPanel
   };
 }(window));

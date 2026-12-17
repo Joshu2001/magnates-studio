@@ -20042,412 +20042,231 @@
       const bodyCol1 = data['bodyCol1'+activeCard] ?? (activeCard===5?data.bodyCol1||'':'');
       const bodyCol2 = data['bodyCol2'+activeCard] ?? (activeCard===5?data.bodyCol2||'':'');
 
-      window.RgInspectorUI?.ensureStyles();
-      container.innerHTML = `
-        <div class="rg-custom-layer-inspector" data-rm-preserve="true" style="background: #111116; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
-          <!-- Presentation Mode -->
-          <div style="display: flex; flex-direction: column; gap: 8px;">
-            <span style="font-size: 12px; font-weight: 500; color: #AEABB8;">Editorial presentation</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-              <button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding: 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; border: 1px solid ${curLayoutStyle === 'broadsheet' ? '#9863E5' : '#36333F'}; background: ${curLayoutStyle === 'broadsheet' ? '#35234E' : '#1C1B23'}; color: ${curLayoutStyle === 'broadsheet' ? '#E1CEFF' : '#EDEBF2'};">
-                <span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;border-radius:3px;font:700 4.5px Georgia;color:#28241d;overflow:hidden;flex-shrink:0;">BROAD<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span>
-                <span>Broadsheet</span>
-              </button>
-              <button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}" style="padding: 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; border: 1px solid ${curLayoutStyle === 'archive' ? '#9863E5' : '#36333F'}; background: ${curLayoutStyle === 'archive' ? '#35234E' : '#1C1B23'}; color: ${curLayoutStyle === 'archive' ? '#E1CEFF' : '#EDEBF2'};">
-                <span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;border-radius:3px;font:700 4.5px Georgia;color:#33291c;overflow:hidden;flex-shrink:0;">ARCH<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span>
-                <span>Archival</span>
-              </button>
-              <button type="button" class="fly-mode-btn" data-mode="saas" style="padding: 8px; border-radius: 8px; font-size: 11.5px; font-weight: 500; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 8px; border: 1px solid ${curLayoutStyle === 'saas' ? '#9863E5' : '#36333F'}; background: ${curLayoutStyle === 'saas' ? '#35234E' : '#1C1B23'}; color: ${curLayoutStyle === 'saas' ? '#E1CEFF' : '#EDEBF2'};">
-                <span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;border-radius:3px;font:700 4.5px Arial;color:#222;overflow:hidden;flex-shrink:0;">CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span>
-                <span>Editorial Card</span>
-              </button>
-            </div>
+      const UI = window.RgInspectorUI;
+      UI?.ensureStyles();
+      UI?.hideLegacyWrappers();
 
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:4px;">
-              <label style="font-size:8px;color:#94a3b8;">PAPER FORMAT<select id="fly-card-format" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
-                <option value="broadsheet" ${cFormat === 'broadsheet' ? 'selected' : ''}>Broadsheet</option><option value="newspaper" ${cFormat === 'newspaper' ? 'selected' : ''}>Daily newspaper</option><option value="tabloid" ${cFormat === 'tabloid' ? 'selected' : ''}>Tabloid</option><option value="compact" ${cFormat === 'compact' ? 'selected' : ''}>Compact</option>
-              </select></label>
-              <label style="font-size:8px;color:#94a3b8;">CLIPPING MOTION<select id="fly-card-motion" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
-                <option value="float" ${cMotion === 'float' ? 'selected' : ''}>Floating drift</option><option value="sway" ${cMotion === 'sway' ? 'selected' : ''}>Paper sway</option><option value="push" ${cMotion === 'push' ? 'selected' : ''}>Slow push</option><option value="orbit" ${cMotion === 'orbit' ? 'selected' : ''}>3D orbit</option><option value="none" ${cMotion === 'none' ? 'selected' : ''}>Still</option>
-              </select></label>
-              <label style="font-size:8px;color:#94a3b8;">EVIDENCE WALL MOTION<select id="fly-wall-motion" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
-                <option value="slow-push" ${wallMotion === 'slow-push' ? 'selected' : ''}>Slow camera push</option><option value="pull-out" ${wallMotion === 'pull-out' ? 'selected' : ''}>Camera pull out</option><option value="pan-left" ${wallMotion === 'pan-left' ? 'selected' : ''}>Pan left</option><option value="pan-right" ${wallMotion === 'pan-right' ? 'selected' : ''}>Pan right</option><option value="drift" ${wallMotion === 'drift' ? 'selected' : ''}>Documentary drift</option><option value="still" ${wallMotion === 'still' ? 'selected' : ''}>Still</option>
-              </select></label>
-            </div>
-            <div style="display:flex;align-items:center;gap:7px;margin-top:5px;padding:5px;background:rgba(0,0,0,.25);border-radius:5px;"><img id="fly-card-photo-preview" src="${escAttr(cPhoto)}" alt="Selected clipping photo" style="width:58px;height:34px;object-fit:cover;border:1px solid rgba(255,255,255,.2);border-radius:3px;background:#111;"/><label style="font-size:8px;color:#94a3b8;flex:1;">EDITORIAL IMAGE<select id="fly-card-photo" style="display:block;width:100%;margin-top:3px;background:#0b1020;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:5px;font-size:9px;">
-              <option value="/assets/broadsheet-wall/photos/cinematic-city.webp" ${cPhoto.endsWith('cinematic-city.webp')?'selected':''}>Cinematic city flood</option>
-              ${cPhoto.startsWith('data:')?'<option selected value="'+escAttr(cPhoto)+'">Custom image</option>':''}
-              ${[1,2,3,4,5].map((n) => `<option value="/assets/broadsheet-wall/photos/press-photo-${n}.webp" ${cPhoto.endsWith(`press-photo-${n}.webp`) ? 'selected' : ''}>${['City hall investigation','Factory and labor','Election night','Stadium final','Flood response'][n-1]}</option>`).join('')}
-            </select><input type="file" accept="image/*" id="fly-card-photo-upload" style="display:block;max-width:100%;font-size:10px;margin-top:5px;"/></label></div>
-          </div>
+      const presHtml =
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Editorial presentation</span>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        `<button type="button" class="fly-mode-btn" data-mode="broadsheet" style="padding:8px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid ${curLayoutStyle === 'broadsheet' ? '#9863E5' : '#36333F'};background:${curLayoutStyle === 'broadsheet' ? '#281C3D' : '#1C1B23'};color:${curLayoutStyle === 'broadsheet' ? '#E1CEFF' : '#EDEBF2'};">` +
+        `<span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#eee8d9;border:1px solid #9d927a;border-radius:3px;font:700 4.5px Georgia;color:#28241d;overflow:hidden;flex-shrink:0;">BROAD<img src="/assets/broadsheet-wall/photos/press-photo-5.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span><span>Broadsheet</span></button>` +
+        `<button type="button" class="fly-mode-btn" data-mode="archive" aria-pressed="${curLayoutStyle === 'archive'}" style="padding:8px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid ${curLayoutStyle === 'archive' ? '#9863E5' : '#36333F'};background:${curLayoutStyle === 'archive' ? '#281C3D' : '#1C1B23'};color:${curLayoutStyle === 'archive' ? '#E1CEFF' : '#EDEBF2'};">` +
+        `<span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#c9b792;border:1px dashed #674c2f;border-radius:3px;font:700 4.5px Georgia;color:#33291c;overflow:hidden;flex-shrink:0;">ARCH<img src="/assets/broadsheet-wall/photos/press-photo-1.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span><span>Archival</span></button>` +
+        `<button type="button" class="fly-mode-btn" data-mode="saas" style="padding:8px;border-radius:8px;font-size:12px;font-weight:500;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;border:1px solid ${curLayoutStyle === 'saas' ? '#9863E5' : '#36333F'};background:${curLayoutStyle === 'saas' ? '#281C3D' : '#1C1B23'};color:${curLayoutStyle === 'saas' ? '#E1CEFF' : '#EDEBF2'};">` +
+        `<span style="width:36px;height:24px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#f7f4ec;border:1px solid #c8c3b8;border-radius:3px;font:700 4.5px Arial;color:#222;overflow:hidden;flex-shrink:0;">CARD<img src="/assets/broadsheet-wall/photos/press-photo-3.webp" style="width:26px;height:8px;object-fit:cover;margin-top:1px;" /></span><span>Editorial Card</span></button>` +
+        `</div></div>` +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        (UI?.sel('fly-card-format', 'Paper format', [['broadsheet', 'Broadsheet'], ['newspaper', 'Daily newspaper'], ['tabloid', 'Tabloid'], ['compact', 'Compact']], cFormat) || '') +
+        (UI?.sel('fly-card-motion', 'Clipping motion', [['float', 'Floating drift'], ['sway', 'Paper sway'], ['push', 'Slow push'], ['orbit', '3D orbit'], ['none', 'Still']], cMotion) || '') +
+        `</div>` +
+        (UI?.sel('fly-wall-motion', 'Wall motion', [['slow-push', 'Slow camera push'], ['pull-out', 'Camera pull out'], ['pan-left', 'Pan left'], ['pan-right', 'Pan right'], ['drift', 'Documentary drift'], ['still', 'Still']], wallMotion) || '') +
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Editorial image</span>` +
+        `<div style="display:flex;align-items:center;gap:10px;padding:8px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;">` +
+        `<img id="fly-card-photo-preview" src="${escAttr(cPhoto)}" alt="Selected clipping photo" style="width:64px;height:38px;object-fit:cover;border:1px solid #36333F;border-radius:6px;background:#111116;flex-shrink:0;"/>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;flex:1;min-width:0;">` +
+        `<select id="fly-card-photo" style="${UI?.IN || ''}height:34px;">` +
+        `<option value="/assets/broadsheet-wall/photos/cinematic-city.webp" ${cPhoto.endsWith('cinematic-city.webp') ? 'selected' : ''}>Cinematic city flood</option>` +
+        `${cPhoto.startsWith('data:') ? '<option selected value="' + escAttr(cPhoto) + '">Custom image</option>' : ''}` +
+        `${[1, 2, 3, 4, 5].map((n) => `<option value="/assets/broadsheet-wall/photos/press-photo-${n}.webp" ${cPhoto.endsWith(`press-photo-${n}.webp`) ? 'selected' : ''}>${['City hall investigation', 'Factory and labor', 'Election night', 'Stadium final', 'Flood response'][n - 1]}</option>`).join('')}` +
+        `</select>` +
+        `<label style="${UI?.BTN || ''}height:30px;font-size:11.5px;cursor:pointer;">Upload custom photo<input type="file" accept="image/*" id="fly-card-photo-upload" style="display:none;"/></label>` +
+        `</div></div></div>`;
 
-          <!-- SECTION 1: GRANULAR PER-CARD SELECTOR TABS (CARDS 1 TO 5) -->
-          <div style="display: flex; flex-direction: column; gap: 7px; background: rgba(2,6,23,0.55); border: 1px solid rgba(255,255,255,0.08); border-radius: 8px; padding: 9px;">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 9px; font-weight: 800; color: #f8fafc; text-transform: uppercase; letter-spacing: 0.5px;">Select Clipping Card to Customize</span>
-              <span style="font-size: 8.5px; color: #94a3b8;">Tip: Drag any card on stage</span>
-            </div>
+      const sheetTabsHtml =
+        `<div style="display:flex;flex-direction:column;gap:8px;">` +
+        `<div style="display:flex;justify-content:space-between;align-items:center;"><span style="${UI?.LB || ''}">Clipping sheet</span><span style="font-size:11px;color:#AEABB8;">Drag any card on stage</span></div>` +
+        `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:4px;border-radius:10px;background:#1B1921;">` +
+        [1, 2, 3, 4, 5, 6].map((idx) => {
+          const isAct = idx === activeCard;
+          const isVis = data[`visible${idx}`] !== false;
+          const dotCol = data[`accentColor${idx}`] || '#9863E5';
+          return `<button type="button" class="fly-card-tab-btn" data-card-idx="${idx}" style="height:36px;padding:4px 6px;border-radius:7px;border:1px solid ${isAct ? '#9863E5' : 'transparent'};background:${isAct ? '#35234E' : 'transparent'};color:${isAct ? '#E1CEFF' : '#AEABB8'};cursor:pointer;opacity:${isVis ? '1' : '0.45'};display:flex;align-items:center;justify-content:center;gap:5px;font-size:11.5px;font-weight:500;">` +
+            `<span style="width:6px;height:6px;border-radius:50%;background:${dotCol};flex-shrink:0;"></span>` +
+            `<span>#${idx}${idx === subject ? ' Main' : ''}</span></button>`;
+        }).join('') +
+        `</div></div>` +
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+        `<label style="display:flex;align-items:center;gap:10px;font-size:12px;font-weight:500;color:#EDEBF2;cursor:pointer;">` +
+        `<input type="checkbox" class="ts-uni-switch" id="fly-card-vis" ${cVis ? 'checked' : ''} />` +
+        `<span>Show Sheet #${activeCard}</span></label>` +
+        `<button type="button" id="fly-card-reset-tf" style="${UI?.BTN || ''}height:30px;padding:0 10px;font-size:11.5px;">Reset position</button></div>` +
+        `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${UI?.LB || ''}">Paper theme preset</span>` +
+        `<div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">` +
+        CARD_THEME_PRESETS.map((p) => {
+          const active = cTheme === p.id;
+          return `<button type="button" class="fly-theme-preset-btn" data-theme-id="${p.id}" data-bg="${p.bg}" data-text="${p.text}" data-accent="${p.accent}" data-hl="${p.hl}" style="display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:8px;border:1px solid ${active ? '#9863E5' : '#36333F'};background:${active ? '#281C3D' : '#1C1B23'};color:${active ? '#E1CEFF' : '#EDEBF2'};font-size:11.5px;font-weight:500;cursor:pointer;text-align:left;">` +
+            `<span style="width:12px;height:12px;border-radius:3px;background:${p.bg};border:1.5px solid ${p.accent};flex-shrink:0;"></span>` +
+            `<span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.label}</span></button>`;
+        }).join('') +
+        `</div></div>` +
+        `<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;">` +
+        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Paper</span><input type="color" id="fly-col-bg" value="${cBg}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
+        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Text</span><input type="color" id="fly-col-text" value="${cText}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
+        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Accent</span><input type="color" id="fly-col-accent" value="${cAccent}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
+        `<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><span style="font-size:11px;color:#AEABB8;">Highlight</span><input type="color" id="fly-col-hl" value="${cHl}" style="width:100%;height:28px;border:1px solid #36333F;border-radius:6px;background:#1C1B23;cursor:pointer;" /></div>` +
+        `</div>` +
+        `<div style="display:grid;grid-template-columns:1.2fr 1fr;gap:8px;">` +
+        (UI?.field('fly-card-source', 'Publication masthead', cSource, 'e.g. THE FINANCIAL CHRONICLE') || '') +
+        (UI?.field('fly-card-kicker', 'Category kicker', cKicker, 'e.g. EXCLUSIVE') || '') +
+        `</div>` +
+        (UI?.field('fly-card-headline', 'Main headline', cHeadline, 'Main Headline Text') || '') +
+        (UI?.field('fly-card-highlight', 'Highlighted phrase', cHighlight, 'Words from headline to highlight...') || '') +
+        (UI?.field('fly-card-subhead', 'Sub-headline / excerpt', cSubhead, 'Secondary deck or excerpt...') || '') +
+        `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+        (UI?.field('fly-card-byline', 'Author byline', cByline, 'By Reporter') || '') +
+        (UI?.field('fly-card-date', 'Date', cDate, 'OCT 28, 2026') || '') +
+        `</div>` +
+        (UI?.field('fly-card-exhibit', 'Stamp / exhibit', cExhibit, 'EXHIBIT A-01') || '') +
+        (activeCard === subject
+          ? `<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">` +
+            (UI?.field('fly-body-col1', 'Column 1 excerpt', bodyCol1, 'Column 1 text...') || '') +
+            (UI?.field('fly-body-col2', 'Column 2 excerpt', bodyCol2, 'Column 2 text...') || '') +
+            `</div>`
+          : '') +
+        (UI?.sel('fly-card-font', 'Headline typography', CARD_FONTS.map((f) => [f.val, f.label]), cFont) || '') +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Text size</span><span id="fly-val-csize" style="font-size:12px;color:#EDEBF2;">${cFontSize}px</span></div><input type="range" class="ts-uni-slider" id="fly-card-fontsize" min="8.5" max="17" step="0.5" value="${cFontSize}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Card scale</span><span id="fly-val-cscale" style="font-size:12px;color:#EDEBF2;">${Math.round(cScale * 100)}%</span></div><input type="range" class="ts-uni-slider" id="fly-card-scale" min="0.65" max="1.45" step="0.02" value="${cScale}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Z-tilt angle</span><span id="fly-val-crot" style="font-size:12px;color:#EDEBF2;">${cRot}\u00b0</span></div><input type="range" class="ts-uni-slider" id="fly-card-rot" min="-15" max="15" step="0.2" value="${cRot}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">X offset</span><span id="fly-val-cx" style="font-size:12px;color:#EDEBF2;">${cX}px</span></div><input type="range" class="ts-uni-slider" id="fly-card-x" min="-220" max="220" step="1" value="${cX}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Y offset</span><span id="fly-val-cy" style="font-size:12px;color:#EDEBF2;">${cY}px</span></div><input type="range" class="ts-uni-slider" id="fly-card-y" min="-160" max="160" step="1" value="${cY}" /></div>`;
 
-            <!-- 5 Card Pill Tabs -->
-            <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-              ${[1, 2, 3, 4, 5, 6].map(idx => {
-                const isAct = idx === activeCard;
-                const isVis = data[`visible${idx}`] !== false;
-                const dotCol = data[`accentColor${idx}`] || '#f59e0b';
-                return `
-                  <button type="button" class="fly-card-tab-btn" data-card-idx="${idx}" style="display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 2px;border-radius:6px;border:1px solid ${isAct ? '#f59e0b' : 'rgba(255,255,255,0.1)'};background:${isAct ? 'rgba(245,158,11,0.22)' : 'rgba(15,23,42,0.7)'};color:${isAct ? '#fff' : '#cbd5e1'};cursor:pointer;opacity:${isVis ? '1' : '0.45'};transition:all 0.15s;">
-                    <div style="display:flex;align-items:center;gap:3px;">
-                      <span style="width:6px;height:6px;border-radius:50%;background:${dotCol};"></span>
-                      <span style="font-size:9.5px;font-weight:800;">#${idx}${idx === subject ? '\u2605' : ''}</span>
-                    </div>
-                    <span style="font-size:7.5px;color:${isAct ? '#fde68a' : '#64748b'};font-weight:600;">${idx === subject ? 'Main' : `Clip ${idx}`}</span>
-                  </button>
-                `;
-              }).join('')}
-            </div>
+      const depthSecHtml = UI?.depthPanel({
+        title: 'Depth & position',
+        subtitle: (editingKey ? 'Keyframe ' + editTime + '%' : 'Base layout') + ' · +Z is closer',
+        layers,
+        activeId: activeCard,
+        subjectId: subject,
+        selectId: 'fly-depth-sheet-sel',
+        xFieldHtml: posField('x', 'X offset', transformValue('x', 0) * 0.017),
+        yFieldHtml: posField('y', 'Y offset', -transformValue('y', 0) * 0.017),
+        zFieldHtml: posField('z', 'Stage Z', selectedDepth.z),
+        zSliderHtml: `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI.LB}">Z offset</span><span id="fly-mesh-val-z" style="font-size:12px;color:#EDEBF2;">${(transformValue('z', 0) * 0.025).toFixed(2)}</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-z" min="${Math.min(-400, transformValue('z', 0))}" max="${Math.max(400, transformValue('z', 0))}" step="0.1" value="${transformValue('z', 0)}" /></div>`,
+        actionTiles: [
+          { id: 'fly-v5-depth-back', label: 'Send to back', svg: UI.DEPTH_ICONS.back },
+          { id: 'fly-v5-depth-front', label: 'Bring to front', svg: UI.DEPTH_ICONS.front },
+          { id: 'fly-v5-depth-far', label: '\u2212 0.5 depth', svg: UI.DEPTH_ICONS.far },
+          { id: 'fly-v5-depth-near', label: '+ 0.5 depth', svg: UI.DEPTH_ICONS.near }
+        ],
+        hint: 'Drag the blue Z handle, use Depth tool, or Shift + scroll in the viewport.'
+      }) || '';
 
-            <details open style="border-top:1px solid var(--rg-inspector-border,#303139);padding:10px 0;">
-              <summary style="cursor:pointer;font-size:13px;font-weight:600;">Depth &amp; position</summary>
-              <div style="font-size:11px;color:var(--rg-inspector-muted,#aaa5b4);margin:9px 0;">${editingKey?'Keyframe '+editTime+'%':'Base layout'} · +Z is closer</div>
-              <div style="display:flex;flex-direction:column;gap:3px;" aria-label="Sheets ordered by stage depth">
-                ${layers.map(l=>`<button type="button" data-fly-depth-sheet="${l.i}" aria-pressed="${l.i===activeCard}" style="width:100%;display:grid;grid-template-columns:1fr 52px 47px;align-items:center;gap:6px;padding:6px 8px;border:1px solid ${l.i===activeCard?'#9275bc':'transparent'};border-radius:6px;background:${l.i===activeCard?'#292337':'#1b1b22'};color:${l.visible?'#e2dfe8':'#85818e'};cursor:pointer;text-align:left;font-size:11px;"><span>Sheet ${l.i}${l.i===subject?' · Main':''}${l.visible?'':' · Hidden'}</span><span style="height:4px;background:#35313d;position:relative;border-radius:3px;"><span style="position:absolute;width:7px;height:7px;border-radius:50%;top:-1.5px;background:${l.i===activeCard?'#a88bd0':'#827e8c'};left:${Math.max(0,Math.min(87,(l.z+8)/14*87))}%;"></span></span><span style="text-align:right;font-variant-numeric:tabular-nums;">${l.z.toFixed(2)}</span></button>`).join('')}
-              </div>
-              <div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:10px 0;">${posField('x','X offset',transformValue('x',0)*.017)}${posField('y','Y offset',-transformValue('y',0)*.017)}${posField('z','Stage Z',selectedDepth.z)}</div>
-              <label style="display:block;margin:8px 0;font-size:11px;"><span style="display:flex;justify-content:space-between;">Z offset<span id="fly-mesh-val-z">${(transformValue('z',0)*.025).toFixed(2)}</span></span><input type="range" id="fly-mesh-z" min="${Math.min(-400,transformValue('z',0))}" max="${Math.max(400,transformValue('z',0))}" step="0.1" value="${transformValue('z',0)}" style="width:100%;accent-color:#9472bd;"/></label>
-              <div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;">${[['back','Send to back'],['front','Bring to front'],['far','− 0.5 depth'],['near','+ 0.5 depth']].map(([k,label])=>`<button type="button" id="fly-v5-depth-${k}" style="font-size:11px;border:1px solid #403a4b;background:#22212a;color:#e7e2ed;padding:7px 4px;border-radius:6px;cursor:pointer;">${label}</button>`).join('')}</div>
-              <div style="font-size:10px;line-height:1.5;color:var(--rg-inspector-muted,#aaa5b4);margin-top:8px;">Drag the blue Z handle, use Depth tool, or Shift + scroll in the viewport.</div>
-            </details>
-            <!-- Active Card Header + Visibility + Reset Position -->
-            <div style="display: flex; align-items: center; justify-content: space-between; padding-top: 4px; border-top: 1px solid rgba(255,255,255,0.06);">
-              <label style="display:flex;align-items:center;gap:6px;font-size:9.5px;font-weight:700;color:#f8fafc;cursor:pointer;">
-                <input type="checkbox" id="fly-card-vis" ${cVis ? 'checked' : ''} style="accent-color:#f59e0b;cursor:pointer;" />
-                <span>Show Card #${activeCard} ${activeCard === subject ? '(Main subject)' : ''}</span>
-              </label>
-              <button type="button" id="fly-card-reset-tf" style="background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.12);color:#cbd5e1;font-size:8.5px;font-weight:600;padding:2px 7px;border-radius:4px;cursor:pointer;" title="Reset this card's position, rotation, and scale">Reset Pos</button>
-            </div>
+      const motionSecHtml =
+        `<button id="fly-v4-subject" type="button" style="${UI?.BTN || ''}width:100%;border-color:#9863E5;background:#281C3D;color:#E1CEFF;">${activeCard === subject ? 'Main subject · Sheet ' + subject : 'Set as main subject'}</button>` +
+        (UI?.sel('fly-v4-transform', 'Viewport tool', [['move', 'Move XYZ'], ['depth', 'Depth (Z only)'], ['rotate', 'Rotate'], ['scale', 'Scale']], data.paperTransformMode || 'move') || '') +
+        (UI?.chk('fly-v4-gizmo', 'Show axis handles', data.paperGizmo !== false) || '') +
+        (UI?.chk('fly-v4-follow', 'Camera follows main subject', data.paperFollowSubject !== false) || '') +
+        (UI?.sel('fly-v4-motionDirection', 'Entry direction', [['auto', 'Automatic'], ['left', 'From left'], ['right', 'From right'], ['up', 'From top'], ['down', 'From bottom'], ['depth', 'From depth']], data['motionDirection' + activeCard] || 'auto') || '') +
+        (UI?.sel('fly-v4-motionEase', 'Easing', [['smooth', 'Smooth'], ['linear', 'Linear'], ['in', 'Ease in'], ['out', 'Ease out']], data['motionEase' + activeCard] || 'smooth') || '') +
+        (UI?.sel('fly-v4-motionExit', 'Exit after highlight', [['none', 'Hold final frame'], ['left', 'Left'], ['right', 'Right'], ['up', 'Up'], ['down', 'Down'], ['depth', 'Away in depth']], data['motionExit' + activeCard] || 'none') || '') +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Entry delay</span><span id="fly-v4-val-motionDelay" style="font-size:12px;color:#EDEBF2;">${data['motionDelay' + activeCard] ?? 0}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-motionDelay" min="0" max="85" step="1" value="${data['motionDelay' + activeCard] ?? 0}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Entry duration</span><span id="fly-v4-val-motionEntry" style="font-size:12px;color:#EDEBF2;">${data['motionEntry' + activeCard] ?? 48}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-motionEntry" min="8" max="100" step="1" value="${data['motionEntry' + activeCard] ?? 48}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Movement amplitude</span><span id="fly-v4-val-motionAmount" style="font-size:12px;color:#EDEBF2;">${data['motionAmount' + activeCard] ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-motionAmount" min="0" max="300" step="1" value="${data['motionAmount' + activeCard] ?? 100}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Motion speed</span><span id="fly-v4-val-motionSpeed" style="font-size:12px;color:#EDEBF2;">${data['motionSpeed' + activeCard] ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-motionSpeed" min="15" max="400" step="1" value="${data['motionSpeed' + activeCard] ?? 100}" /></div>` +
+        `<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;display:flex;flex-direction:column;gap:8px;">` +
+        `<span style="${UI?.LB || ''}">Transform keyframes</span>` +
+        `<div style="display:flex;gap:6px;flex-wrap:wrap;">${motionKeys.map((k) => '<button type="button" data-fly-key="' + k.t + '" style="padding:5px 9px;border:1px solid ' + (k.t === editTime ? '#9863E5' : '#36333F') + ';border-radius:6px;background:' + (k.t === editTime ? '#35234E' : '#1C1B23') + ';color:#EDEBF2;font-size:11.5px;cursor:pointer;">' + k.t + '%</button>').join('')}</div>` +
+        `<div style="display:flex;gap:6px;flex-wrap:wrap;">` +
+        `<button type="button" id="fly-v4-add-key" style="${UI?.BTN || ''}height:30px;border-color:#9863E5;background:#281C3D;color:#E1CEFF;">Add at playhead</button>` +
+        `<button type="button" id="fly-v4-base" style="${UI?.BTN || ''}height:30px;">Base</button>` +
+        `<button type="button" id="fly-v4-remove-key" ${editingKey ? '' : 'disabled'} style="${UI?.BTN || ''}height:30px;">Remove</button></div>` +
+        `<div style="font-size:11px;color:#AEABB8;">${editingKey ? 'Editing ' + editTime + '% keyframe using the XYZ, rotation and scale controls.' : 'Keyframe time is relative to the motion phase.'}</div></div>`;
 
-            <!-- Theme Quick Presets for Active Card -->
-            <div style="display: flex; flex-direction: column; gap: 4px; margin-top: 2px;">
-              <span style="font-size: 8.5px; font-weight: 700; color: #94a3b8; text-transform: uppercase;">Paper &amp; Editorial Theme Preset</span>
-              <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;">
-                ${CARD_THEME_PRESETS.map(p => {
-                  const active = cTheme === p.id;
-                  return `<button type="button" class="fly-theme-preset-btn" data-theme-id="${p.id}" data-bg="${p.bg}" data-text="${p.text}" data-accent="${p.accent}" data-hl="${p.hl}" style="display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:5px;border:1px solid ${active ? '#f59e0b' : 'rgba(255,255,255,0.08)'};background:${active ? 'rgba(245,158,11,0.18)' : 'rgba(15,23,42,0.6)'};color:${active ? '#fff' : '#cbd5e1'};font-size:8.5px;font-weight:700;cursor:pointer;text-align:left;">
-                    <span style="width:10px;height:10px;border-radius:2px;background:${p.bg};border:1.5px solid ${p.accent};flex-shrink:0;"></span>
-                    <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${p.label}</span>
-                  </button>`;
-                }).join('')}
-              </div>
-            </div>
+      const surfaceSecHtml =
+        `<div style="font-size:11.5px;color:#AEABB8;">Sheet ${activeCard} · independent of the other papers</div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Selected sheet wave</span><span id="fly-mesh-val-wave" style="font-size:12px;color:#EDEBF2;">${data[`wave${activeCard}`] ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-wave" min="0" max="200" step="1" value="${data[`wave${activeCard}`] ?? 100}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Selected sheet curl</span><span id="fly-mesh-val-curl" style="font-size:12px;color:#EDEBF2;">${data[`curl${activeCard}`] ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-curl" min="0" max="200" step="1" value="${data[`curl${activeCard}`] ?? 100}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Selected sheet flutter</span><span id="fly-mesh-val-flutter" style="font-size:12px;color:#EDEBF2;">${data[`flutter${activeCard}`] ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-flutter" min="0" max="200" step="1" value="${data[`flutter${activeCard}`] ?? 100}" /></div>` +
+        v5Controls.slice(0, 9).map(v5Slider).join('') +
+        `<div style="border-top:1px solid rgba(255,255,255,0.06);padding-top:12px;font-size:12px;font-weight:600;color:#EDEBF2;">Lighting</div>` +
+        v5Controls.slice(9).map(v5Slider).join('') +
+        (UI?.chk('fly-v5-castShadow', 'Cast shadows on other sheets', data['castShadow' + activeCard] !== false) || '') +
+        (UI?.chk('fly-v5-receiveShadow', 'Receive shadows', data['receiveShadow' + activeCard] !== false) || '') +
+        `<button type="button" id="fly-v5-reset-surface" style="${UI?.BTN || ''}width:100%;">Reset surface &amp; shadows</button>`;
 
-            <!-- 4 Granular Color Pickers for Active Card -->
-            <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 2px;">
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">PAPER BG</span>
-                <input type="color" id="fly-col-bg" value="${cBg}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">INK / TEXT</span>
-                <input type="color" id="fly-col-text" value="${cText}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">ACCENT</span>
-                <input type="color" id="fly-col-accent" value="${cAccent}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-              <div style="display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(0,0,0,0.35);padding:4px;border-radius:5px;border:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">MARKER HL</span>
-                <input type="color" id="fly-col-hl" value="${cHl}" style="width:100%;height:20px;border:none;background:transparent;cursor:pointer;" />
-              </div>
-            </div>
+      const materialSecHtml =
+        (UI?.sel('fly-v4-material', 'Material', Object.entries(materialPresets).map(([k, p]) => [k, p.label]), currentMaterial) || '') +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fiber grain</span><span id="fly-v4-val-grain" style="font-size:12px;color:#EDEBF2;">${data['grain' + activeCard] ?? material.grain}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-grain" min="0" max="100" step="1" value="${data['grain' + activeCard] ?? material.grain}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Matte roughness</span><span id="fly-v4-val-roughness" style="font-size:12px;color:#EDEBF2;">${data['roughness' + activeCard] ?? material.roughness}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-roughness" min="5" max="100" step="1" value="${data['roughness' + activeCard] ?? material.roughness}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Optical thickness</span><span id="fly-v4-val-thickness" style="font-size:12px;color:#EDEBF2;">${data['thickness' + activeCard] ?? material.thickness}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-thickness" min="0" max="100" step="1" value="${data['thickness' + activeCard] ?? material.thickness}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Reflectivity</span><span id="fly-v4-val-reflectivity" style="font-size:12px;color:#EDEBF2;">${data['reflectivity' + activeCard] ?? material.reflectivity}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-reflectivity" min="0" max="100" step="1" value="${data['reflectivity' + activeCard] ?? material.reflectivity}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Translucency</span><span id="fly-v4-val-translucency" style="font-size:12px;color:#EDEBF2;">${data['translucency' + activeCard] ?? material.translucency}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-translucency" min="0" max="100" step="1" value="${data['translucency' + activeCard] ?? material.translucency}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Sheet stiffness</span><span id="fly-v4-val-stiffness" style="font-size:12px;color:#EDEBF2;">${data['stiffness' + activeCard] ?? data.clothStiffness ?? 92}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-stiffness" min="0" max="100" step="1" value="${data['stiffness' + activeCard] ?? data.clothStiffness ?? 92}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Sheet wind response</span><span id="fly-v4-val-wind" style="font-size:12px;color:#EDEBF2;">${data['wind' + activeCard] ?? data.clothWind ?? 44}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-wind" min="0" max="100" step="1" value="${data['wind' + activeCard] ?? data.clothWind ?? 44}" /></div>` +
+        `<button type="button" id="fly-v4-reset-material" style="${UI?.BTN || ''}width:100%;">Reset material values</button>`;
 
-            <!-- Editorial Copy Inputs for Active Card -->
-            <div style="display: flex; flex-direction: column; gap: 5px; margin-top: 3px;">
-              <div style="display: grid; grid-template-columns: 1.3fr 1fr; gap: 5px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">PUBLICATION MASTHEAD</span>
-                  <input type="text" id="fly-card-source" value="${escAttr(cSource)}" placeholder="e.g. THE FINANCIAL CHRONICLE" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);border-radius:4px;padding:4px 6px;color:#f8fafc;font-size:9.5px;font-weight:700;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">CATEGORY KICKER</span>
-                  <input type="text" id="fly-card-kicker" value="${escAttr(cKicker)}" placeholder="e.g. EXCLUSIVE EXPOSE" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.12);border-radius:4px;padding:4px 6px;color:#fbbf24;font-size:9.5px;font-weight:700;outline:none;" />
-                </div>
-              </div>
+      const endTimingSecHtml =
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Motion settles</span><span id="fly-v4-val-paperSettle" style="font-size:12px;color:#EDEBF2;">${data.paperSettle ?? 66}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperSettle" min="15" max="94" step="1" value="${data.paperSettle ?? 66}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Highlight begins</span><span id="fly-v4-val-paperHighlightStart" style="font-size:12px;color:#EDEBF2;">${data.paperHighlightStart ?? 74}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperHighlightStart" min="15" max="97" step="1" value="${data.paperHighlightStart ?? 74}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Highlight completes</span><span id="fly-v4-val-paperHighlightEnd" style="font-size:12px;color:#EDEBF2;">${data.paperHighlightEnd ?? 87}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperHighlightEnd" min="20" max="100" step="1" value="${data.paperHighlightEnd ?? 87}" /></div>` +
+        `<div style="font-size:11px;color:#AEABB8;">Highlight starts after movement settles.</div>`;
 
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">MAIN HEADLINE</span>
-                <input type="text" id="fly-card-headline" value="${escAttr(cHeadline)}" placeholder="Main Headline Text" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.14);border-radius:4px;padding:5px 7px;color:#ffffff;font-size:10.5px;font-weight:700;outline:none;" />
-              </div>
+      const bgStageSecHtml =
+        (UI?.sel('fly-v4-bgmode', 'Background base', [['cinematic', 'Cinematic atmosphere'], ['solid', 'Solid color']], data.paperBackgroundMode || 'cinematic') || '') +
+        (UI?.color('fly-v4-bgcolor', 'Base color', data.paperBackgroundColor || '#111c23') || '') +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Background scale</span><span id="fly-v4-val-paperBackgroundScale" style="font-size:12px;color:#EDEBF2;">${data.paperBackgroundScale ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperBackgroundScale" min="20" max="400" step="1" value="${data.paperBackgroundScale ?? 100}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Background X</span><span id="fly-v4-val-paperBackgroundX" style="font-size:12px;color:#EDEBF2;">${data.paperBackgroundX ?? 0}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperBackgroundX" min="-100" max="100" step="1" value="${data.paperBackgroundX ?? 0}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Background Y</span><span id="fly-v4-val-paperBackgroundY" style="font-size:12px;color:#EDEBF2;">${data.paperBackgroundY ?? 0}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperBackgroundY" min="-100" max="100" step="1" value="${data.paperBackgroundY ?? 0}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Media opacity</span><span id="fly-v4-val-paperBackgroundOpacity" style="font-size:12px;color:#EDEBF2;">${data.paperBackgroundOpacity ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-v4-paperBackgroundOpacity" min="0" max="100" step="1" value="${data.paperBackgroundOpacity ?? 100}" /></div>`;
 
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <div style="display:flex;justify-content:space-between;">
-                  <span style="font-size:7.5px;color:#fde047;font-weight:700;">HIGHLIGHTED PHRASE (ANIMATED MARKER SWEEP)</span>
-                  <span style="font-size:7.5px;color:#64748b;">Matches words in headline</span>
-                </div>
-                <input type="text" id="fly-card-highlight" value="${escAttr(cHighlight)}" placeholder="Exact words from headline to highlight..." style="background:rgba(250,204,21,0.08);border:1px solid rgba(250,204,21,0.3);border-radius:4px;padding:4px 6px;color:#fef08a;font-size:9.5px;font-weight:600;outline:none;" />
-              </div>
+      const paperGeoSecHtml =
+        (UI?.sel('fly-paper-simulation', 'Simulation', [['procedural', 'Procedural paper'], ['cloth', 'Full cloth simulation']], data.paperSimulation === 'cloth' ? 'cloth' : 'procedural') || '') +
+        `<div id="fly-cloth-settings" style="display:${data.paperSimulation === 'cloth' ? 'flex' : 'none'};flex-direction:column;gap:12px;">` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Stretch stiffness</span><span id="fly-mesh-val-clothStiffness" style="font-size:12px;color:#EDEBF2;">${data.clothStiffness ?? 92}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothStiffness" min="0" max="100" step="1" value="${data.clothStiffness ?? 92}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Bending stiffness</span><span id="fly-mesh-val-clothBend" style="font-size:12px;color:#EDEBF2;">${data.clothBend ?? 46}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothBend" min="0" max="100" step="1" value="${data.clothBend ?? 46}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Wind</span><span id="fly-mesh-val-clothWind" style="font-size:12px;color:#EDEBF2;">${data.clothWind ?? 44}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothWind" min="0" max="100" step="1" value="${data.clothWind ?? 44}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Gravity</span><span id="fly-mesh-val-clothGravity" style="font-size:12px;color:#EDEBF2;">${data.clothGravity ?? 22}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothGravity" min="0" max="100" step="1" value="${data.clothGravity ?? 22}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Damping</span><span id="fly-mesh-val-clothDamping" style="font-size:12px;color:#EDEBF2;">${data.clothDamping ?? 32}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothDamping" min="0" max="100" step="1" value="${data.clothDamping ?? 32}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Shape retention</span><span id="fly-mesh-val-clothTether" style="font-size:12px;color:#EDEBF2;">${data.clothTether ?? 38}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-clothTether" min="0" max="100" step="1" value="${data.clothTether ?? 38}" /></div>` +
+        `</div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Curvature</span><span id="fly-mesh-val-paperCurvature" style="font-size:12px;color:#EDEBF2;">${data.paperCurvature ?? 32}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperCurvature" min="0" max="100" step="1" value="${data.paperCurvature ?? 32}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Corner curl</span><span id="fly-mesh-val-paperCurl" style="font-size:12px;color:#EDEBF2;">${data.paperCurl ?? 28}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperCurl" min="0" max="100" step="1" value="${data.paperCurl ?? 28}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Flutter</span><span id="fly-mesh-val-paperFlutter" style="font-size:12px;color:#EDEBF2;">${data.paperFlutter ?? 15}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFlutter" min="0" max="100" step="1" value="${data.paperFlutter ?? 15}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Roughness</span><span id="fly-mesh-val-paperRoughness" style="font-size:12px;color:#EDEBF2;">${data.paperRoughness ?? 85}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperRoughness" min="35" max="100" step="1" value="${data.paperRoughness ?? 85}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Edge irregularity</span><span id="fly-mesh-val-paperEdge" style="font-size:12px;color:#EDEBF2;">${data.paperEdge ?? 18}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperEdge" min="0" max="100" step="1" value="${data.paperEdge ?? 18}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Translucency</span><span id="fly-mesh-val-paperTranslucency" style="font-size:12px;color:#EDEBF2;">${data.paperTranslucency ?? 24}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperTranslucency" min="0" max="100" step="1" value="${data.paperTranslucency ?? 24}" /></div>`;
 
-              <div style="display:flex;flex-direction:column;gap:2px;">
-                <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">SUB-HEADLINE / ARTICLE LEAD EXCERPT</span>
-                <input type="text" id="fly-card-subhead" value="${escAttr(cSubhead)}" placeholder="Secondary investigative deck or excerpt..." style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:4px 6px;color:#cbd5e1;font-size:9px;outline:none;" />
-              </div>
+      const spatialLightSecHtml =
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Pitch</span><span id="fly-mesh-val-pitch" style="font-size:12px;color:#EDEBF2;">${transformValue('pitch', 0)}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-pitch" min="-60" max="60" step="1" value="${transformValue('pitch', 0)}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Yaw</span><span id="fly-mesh-val-yaw" style="font-size:12px;color:#EDEBF2;">${transformValue('yaw', 0)}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-yaw" min="-60" max="60" step="1" value="${transformValue('yaw', 0)}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Depth spread</span><span id="fly-mesh-val-paperDepthSpread" style="font-size:12px;color:#EDEBF2;">${data.paperDepthSpread ?? 100}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperDepthSpread" min="25" max="200" step="5" value="${data.paperDepthSpread ?? 100}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Field of view</span><span id="fly-mesh-val-paperFov" style="font-size:12px;color:#EDEBF2;">${data.paperFov ?? 37}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFov" min="25" max="65" step="1" value="${data.paperFov ?? 37}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Key light</span><span id="fly-mesh-val-paperKeyLight" style="font-size:12px;color:#EDEBF2;">${data.paperKeyLight ?? 78}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 78}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Atmospheric beam</span><span id="fly-mesh-val-paperBeam" style="font-size:12px;color:#EDEBF2;">${data.paperBeam ?? 82}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperBeam" min="0" max="150" step="1" value="${data.paperBeam ?? 82}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fill light</span><span id="fly-mesh-val-paperFillLight" style="font-size:12px;color:#EDEBF2;">${data.paperFillLight ?? 24}%</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperFillLight" min="0" max="100" step="1" value="${data.paperFillLight ?? 24}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Rim light</span><span id="fly-v5-val-paperRimLight" style="font-size:12px;color:#EDEBF2;">${data.paperRimLight ?? 45}%</span></div><input type="range" class="ts-uni-slider" id="fly-v5-paperRimLight" min="0" max="200" step="1" value="${data.paperRimLight ?? 45}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Light direction</span><span id="fly-mesh-val-paperLightAngle" style="font-size:12px;color:#EDEBF2;">${data.paperLightAngle ?? -48}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperLightAngle" min="-85" max="85" step="1" value="${data.paperLightAngle ?? -48}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Light elevation</span><span id="fly-mesh-val-paperLightElevation" style="font-size:12px;color:#EDEBF2;">${data.paperLightElevation ?? 27}°</span></div><input type="range" class="ts-uni-slider" id="fly-mesh-paperLightElevation" min="0" max="70" step="1" value="${data.paperLightElevation ?? 27}" /></div>` +
+        (UI?.color('fly-paper-light-color', 'Light color', data.paperLightColor || '#ffcd96') || '');
 
-              <div style="display: grid; grid-template-columns: 1fr 0.8fr 0.8fr; gap: 5px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">AUTHOR BYLINE</span>
-                  <input type="text" id="fly-card-byline" value="${escAttr(cByline)}" placeholder="By Reporter" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8.5px;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">DATE</span>
-                  <input type="text" id="fly-card-date" value="${escAttr(cDate)}" placeholder="OCT 28, 2026" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8.5px;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">STAMP / EXHIBIT</span>
-                  <input type="text" id="fly-card-exhibit" value="${escAttr(cExhibit)}" placeholder="EXHIBIT A-01" style="background:rgba(0,0,0,0.45);border:1px solid rgba(255,255,255,0.1);border-radius:4px;padding:3px 5px;color:#fca5a5;font-size:8.5px;font-weight:700;outline:none;" />
-                </div>
-              </div>
+      const camOpticsSecHtml =
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">3D camera tilt</span><span id="fly-val-tilt" style="font-size:12px;color:#EDEBF2;">${tilt}\u00b0</span></div><input type="range" class="ts-uni-slider" id="fly-inp-tilt" min="0" max="25" step="0.5" value="${tilt}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Velocity blur</span><span id="fly-val-blur" style="font-size:12px;color:#EDEBF2;">${blurPx}px</span></div><input type="range" class="ts-uni-slider" id="fly-inp-blur" min="0" max="64" value="${blurPx}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Fly-in speed</span><span id="fly-val-speed" style="font-size:12px;color:#EDEBF2;">${Number(flySpeed).toFixed(1)}x</span></div><input type="range" class="ts-uni-slider" id="fly-inp-speed" min="0.4" max="2.5" step="0.1" value="${flySpeed}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Card stagger</span><span id="fly-val-stagger" style="font-size:12px;color:#EDEBF2;">${Number(staggerDelay).toFixed(2)}s</span></div><input type="range" class="ts-uni-slider" id="fly-inp-stagger" min="0.05" max="0.65" step="0.03" value="${staggerDelay}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Paper texture</span><span id="fly-val-grain" style="font-size:12px;color:#EDEBF2;">${paperGrain}%</span></div><input type="range" class="ts-uni-slider" id="fly-inp-grain" min="0" max="100" value="${paperGrain}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Drop shadow</span><span id="fly-val-shadow" style="font-size:12px;color:#EDEBF2;">${shadowRad}px</span></div><input type="range" class="ts-uni-slider" id="fly-inp-shadow" min="10" max="80" value="${shadowRad}" /></div>` +
+        `<div style="display:flex;flex-direction:column;gap:6px;"><div style="display:flex;justify-content:space-between;"><span style="${UI?.LB || ''}">Background bokeh blur</span><span id="fly-val-dofblur" style="font-size:12px;color:#EDEBF2;">${dofPx}px</span></div><input type="range" class="ts-uni-slider" id="fly-inp-dofblur" min="0" max="20" step="0.5" value="${dofPx}" /></div>` +
+        (UI?.chk('fly-inp-mblur', 'Velocity blur vector', motionBlur) || '') +
+        (UI?.chk('fly-inp-dofbokeh', 'Spotlight hero focus', dofBokeh) || '') +
+        (UI?.chk('fly-inp-specular', 'Specular glare sweep', specular) || '') +
+        (UI?.chk('fly-inp-drift', 'Organic resting drift', drift) || '') +
+        (UI?.chk('fly-inp-hud', 'Show telemetry HUD', showTelemetry) || '');
 
-              ${activeCard === subject ? `
-              <!-- Broadsheet Dual-Column Body Excerpts (Matches Image 1) -->
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; margin-top: 3px; padding-top: 5px; border-top: 1px dashed rgba(255,255,255,0.08);">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#38bdf8;font-weight:700;">BROADSHEET COL 1 EXCERPT</span>
-                  <input type="text" id="fly-body-col1" value="${escAttr(bodyCol1)}" placeholder="Column 1 text..." style="background:rgba(0,0,0,0.45);border:1px solid rgba(56,189,248,0.25);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8px;outline:none;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#38bdf8;font-weight:700;">BROADSHEET COL 2 EXCERPT</span>
-                  <input type="text" id="fly-body-col2" value="${escAttr(bodyCol2)}" placeholder="Column 2 text..." style="background:rgba(0,0,0,0.45);border:1px solid rgba(56,189,248,0.25);border-radius:4px;padding:3px 5px;color:#cbd5e1;font-size:8px;outline:none;" />
-                </div>
-              </div>
-              ` : ''}
-            </div>
-
-            <!-- Per-Card Typography & Spatial Transform Controls -->
-            <div style="display: flex; flex-direction: column; gap: 6px; margin-top: 3px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.08);">
-              <div style="display: grid; grid-template-columns: 1.4fr 1fr; gap: 6px; align-items: center;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <span style="font-size:7.5px;color:#94a3b8;font-weight:700;">HEADLINE TYPOGRAPHY</span>
-                  <select id="fly-card-font" style="background:#0f172a;border:1px solid rgba(255,255,255,0.15);border-radius:4px;color:#fff;font-size:9px;padding:3px 5px;outline:none;cursor:pointer;">
-                    ${CARD_FONTS.map(f => `<option value="${escAttr(f.val)}" ${f.val === cFont ? 'selected' : ''}>${f.label}</option>`).join('')}
-                  </select>
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>TEXT SIZE</span>
-                    <span id="fly-val-csize" style="color:#fbbf24;">${cFontSize}px</span>
-                  </div>
-                  <input type="range" id="fly-card-fontsize" min="8.5" max="17" step="0.5" value="${cFontSize}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-                </div>
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>CARD SCALE</span>
-                    <span id="fly-val-cscale" style="color:#fbbf24;">${Math.round(cScale * 100)}%</span>
-                  </div>
-                  <input type="range" id="fly-card-scale" min="0.65" max="1.45" step="0.02" value="${cScale}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>Z-TILT ANGLE</span>
-                    <span id="fly-val-crot" style="color:#fbbf24;">${cRot}\u00b0</span>
-                  </div>
-                  <input type="range" id="fly-card-rot" min="-15" max="15" step="0.2" value="${cRot}" style="width:100%;accent-color:#f59e0b;height:3px;cursor:pointer;" />
-                </div>
-              </div>
-
-              <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 6px;">
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>X OFFSET</span>
-                    <span id="fly-val-cx" style="color:#38bdf8;">${cX}px</span>
-                  </div>
-                  <input type="range" id="fly-card-x" min="-220" max="220" step="1" value="${cX}" style="width:100%;accent-color:#38bdf8;height:3px;cursor:pointer;" />
-                </div>
-                <div style="display:flex;flex-direction:column;gap:2px;">
-                  <div style="display:flex;justify-content:space-between;font-size:7.5px;color:#94a3b8;font-weight:700;">
-                    <span>Y OFFSET</span>
-                    <span id="fly-val-cy" style="color:#38bdf8;">${cY}px</span>
-                  </div>
-                  <input type="range" id="fly-card-y" min="-160" max="160" step="1" value="${cY}" style="width:100%;accent-color:#38bdf8;height:3px;cursor:pointer;" />
-                </div>
-              </div>
-            </div>
-          </div>
-
-<details open style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Selected sheet · 3D motion</summary><div style="display:flex;gap:7px;margin-top:10px;"><button id="fly-v4-subject" type="button" style="flex:1;border:1px solid #66547e;border-radius:7px;padding:8px;background:#282332;color:#eee7fa;cursor:pointer;">${activeCard===subject?'Main subject · Sheet '+subject:'Set as main subject'}</button></div>
-<label style="display:block;font-size:12px;margin:10px 0;">Viewport tool<select id="fly-v4-transform" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="move" ${(data.paperTransformMode||'move')==='move'?'selected':''}>Move XYZ</option><option value="depth" ${data.paperTransformMode==='depth'?'selected':''}>Depth (Z only)</option><option value="rotate" ${(data.paperTransformMode||'move')==='rotate'?'selected':''}>Rotate</option><option value="scale" ${(data.paperTransformMode||'move')==='scale'?'selected':''}>Scale</option></select></label>
-
-<label style="font-size:12px;display:block;margin:8px 0;"><input id="fly-v4-gizmo" type="checkbox" ${data.paperGizmo===false?'':'checked'}/> Show axis handles</label>
-<label style="font-size:12px;display:block;margin:8px 0;"><input id="fly-v4-follow" type="checkbox" ${data.paperFollowSubject===false?'':'checked'}/> Camera follows main subject</label>
-<label style="display:block;font-size:12px;margin:10px 0;">Entry direction<select id="fly-v4-motionDirection" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="auto" ${(data['motionDirection'+activeCard]||'auto')==='auto'?'selected':''}>Automatic</option><option value="left" ${(data['motionDirection'+activeCard]||'auto')==='left'?'selected':''}>From left</option><option value="right" ${(data['motionDirection'+activeCard]||'auto')==='right'?'selected':''}>From right</option><option value="up" ${(data['motionDirection'+activeCard]||'auto')==='up'?'selected':''}>From top</option><option value="down" ${(data['motionDirection'+activeCard]||'auto')==='down'?'selected':''}>From bottom</option><option value="depth" ${(data['motionDirection'+activeCard]||'auto')==='depth'?'selected':''}>From depth</option></select></label>
-
-<label style="display:block;font-size:12px;margin:10px 0;">Easing<select id="fly-v4-motionEase" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="smooth" ${(data['motionEase'+activeCard]||'smooth')==='smooth'?'selected':''}>Smooth</option><option value="linear" ${(data['motionEase'+activeCard]||'smooth')==='linear'?'selected':''}>Linear</option><option value="in" ${(data['motionEase'+activeCard]||'smooth')==='in'?'selected':''}>Ease in</option><option value="out" ${(data['motionEase'+activeCard]||'smooth')==='out'?'selected':''}>Ease out</option></select></label>
-
-<label style="display:block;font-size:12px;margin:10px 0;">Exit after highlight<select id="fly-v4-motionExit" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="none" ${(data['motionExit'+activeCard]||'none')==='none'?'selected':''}>Hold final frame</option><option value="left" ${(data['motionExit'+activeCard]||'none')==='left'?'selected':''}>Left</option><option value="right" ${(data['motionExit'+activeCard]||'none')==='right'?'selected':''}>Right</option><option value="up" ${(data['motionExit'+activeCard]||'none')==='up'?'selected':''}>Up</option><option value="down" ${(data['motionExit'+activeCard]||'none')==='down'?'selected':''}>Down</option><option value="depth" ${(data['motionExit'+activeCard]||'none')==='depth'?'selected':''}>Away in depth</option></select></label>
-
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Entry delay<span id="fly-v4-val-motionDelay" style="color:#a9a5b4;">${data['motionDelay'+activeCard] ?? 0}%</span></span><input type="range" id="fly-v4-motionDelay" min="0" max="85" step="1" value="${data['motionDelay'+activeCard] ?? 0}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Entry duration<span id="fly-v4-val-motionEntry" style="color:#a9a5b4;">${data['motionEntry'+activeCard] ?? 48}%</span></span><input type="range" id="fly-v4-motionEntry" min="8" max="100" step="1" value="${data['motionEntry'+activeCard] ?? 48}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Movement amplitude<span id="fly-v4-val-motionAmount" style="color:#a9a5b4;">${data['motionAmount'+activeCard] ?? 100}%</span></span><input type="range" id="fly-v4-motionAmount" min="0" max="300" step="1" value="${data['motionAmount'+activeCard] ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
-
-<label style="display:block;margin:10px 0;font-size:12px;"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Motion speed<span id="fly-v4-val-motionSpeed">${data['motionSpeed'+activeCard] ?? 100}%</span></span><input type="range" id="fly-v4-motionSpeed" min="15" max="400" step="1" value="${data['motionSpeed'+activeCard] ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
-<div style="margin:12px 0;border-top:1px solid var(--rg-inspector-border,#303139);padding-top:10px;font-size:12px;">Transform keyframes <div style="display:flex;gap:5px;margin:8px 0;flex-wrap:wrap;">${motionKeys.map(k=>'<button type="button" data-fly-key="'+k.t+'" style="padding:5px 8px;border:1px solid #66547e;border-radius:6px;background:'+(k.t===editTime?'#514166':'#24242b')+';color:#eee;">'+k.t+'%</button>').join('')}</div><div style="display:flex;gap:6px;flex-wrap:wrap;"><button type="button" id="fly-v4-add-key" style="padding:6px;border:1px solid #66547e;border-radius:5px;background:#282332;color:#eee;">Add at playhead</button><button type="button" id="fly-v4-base" style="padding:6px;border:1px solid #4b4b55;border-radius:5px;background:#24242b;color:#eee;">Base transform</button><button type="button" id="fly-v4-remove-key" ${editingKey?'':'disabled'} style="padding:6px;border:1px solid #4b4b55;border-radius:5px;background:#24242b;color:#eee;">Remove</button></div><div style="color:#aaa5b2;margin-top:6px;">${editingKey?'Editing '+editTime+'% keyframe using the XYZ, rotation and scale controls below.':'Keyframe time is relative to the motion phase.'}</div></div></details>
-<details style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;">Paper surface &amp; shadows</summary>
-<div style="font-size:11px;color:var(--rg-inspector-muted,#aaa5b4);margin:9px 0;">Sheet ${activeCard} · independent of the other papers</div>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Selected sheet wave<span id="fly-mesh-val-wave" style="color:#a9a5b4;">${data[`wave${activeCard}`] ?? 100}%</span></span><input type="range" id="fly-mesh-wave" min="0" max="200" step="1" value="${data[`wave${activeCard}`] ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Selected sheet curl<span id="fly-mesh-val-curl" style="color:#a9a5b4;">${data[`curl${activeCard}`] ?? 100}%</span></span><input type="range" id="fly-mesh-curl" min="0" max="200" step="1" value="${data[`curl${activeCard}`] ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Selected sheet flutter<span id="fly-mesh-val-flutter" style="color:#a9a5b4;">${data[`flutter${activeCard}`] ?? 100}%</span></span><input type="range" id="fly-mesh-flutter" min="0" max="200" step="1" value="${data[`flutter${activeCard}`] ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
-${v5Controls.slice(0,9).map(v5Slider).join('')}
-<div style="border-top:1px solid var(--rg-inspector-border,#303139);margin-top:12px;padding-top:10px;font-size:12px;font-weight:600;">Lighting</div>
-${v5Controls.slice(9).map(v5Slider).join('')}
-<label style="display:block;font-size:12px;margin:9px 0;"><input type="checkbox" id="fly-v5-castShadow" ${data['castShadow'+activeCard]===false?'':'checked'}/> Cast shadows on other sheets</label>
-<label style="display:block;font-size:12px;margin:9px 0;"><input type="checkbox" id="fly-v5-receiveShadow" ${data['receiveShadow'+activeCard]===false?'':'checked'}/> Receive shadows</label>
-<button type="button" id="fly-v5-reset-surface" style="border:1px solid #443d50;background:#22212a;color:#e0dbe6;border-radius:6px;padding:7px 10px;font-size:11px;cursor:pointer;">Reset surface &amp; shadows</button></details>
-<details  style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Paper material</summary><label style="display:block;font-size:12px;margin-top:10px;">Material<select id="fly-v4-material" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid #36363e;border-radius:7px;background:#202027;color:inherit;">${Object.entries(materialPresets).map(([k,p])=>'<option value="'+k+'" '+(k===currentMaterial?'selected':'')+'>'+p.label+'</option>').join('')}</select></label><label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Fiber grain<span id="fly-v4-val-grain" style="color:#a9a5b4;">${data['grain'+activeCard] ?? material.grain}%</span></span><input type="range" id="fly-v4-grain" min="0" max="100" step="1" value="${data['grain'+activeCard] ?? material.grain}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Matte roughness<span id="fly-v4-val-roughness" style="color:#a9a5b4;">${data['roughness'+activeCard] ?? material.roughness}%</span></span><input type="range" id="fly-v4-roughness" min="5" max="100" step="1" value="${data['roughness'+activeCard] ?? material.roughness}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Optical thickness<span id="fly-v4-val-thickness" style="color:#a9a5b4;">${data['thickness'+activeCard] ?? material.thickness}%</span></span><input type="range" id="fly-v4-thickness" min="0" max="100" step="1" value="${data['thickness'+activeCard] ?? material.thickness}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Reflectivity<span id="fly-v4-val-reflectivity" style="color:#a9a5b4;">${data['reflectivity'+activeCard] ?? material.reflectivity}%</span></span><input type="range" id="fly-v4-reflectivity" min="0" max="100" step="1" value="${data['reflectivity'+activeCard] ?? material.reflectivity}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Translucency<span id="fly-v4-val-translucency" style="color:#a9a5b4;">${data['translucency'+activeCard] ?? material.translucency}%</span></span><input type="range" id="fly-v4-translucency" min="0" max="100" step="1" value="${data['translucency'+activeCard] ?? material.translucency}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Sheet stiffness<span id="fly-v4-val-stiffness" style="color:#a9a5b4;">${data['stiffness'+activeCard] ?? data.clothStiffness ?? 92}%</span></span><input type="range" id="fly-v4-stiffness" min="0" max="100" step="1" value="${data['stiffness'+activeCard] ?? data.clothStiffness ?? 92}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Sheet wind response<span id="fly-v4-val-wind" style="color:#a9a5b4;">${data['wind'+activeCard] ?? data.clothWind ?? 44}%</span></span><input type="range" id="fly-v4-wind" min="0" max="100" step="1" value="${data['wind'+activeCard] ?? data.clothWind ?? 44}" style="width:100%;accent-color:#9472bd;"/></label>
-<button type="button" id="fly-v4-reset-material" style="padding:6px 9px;border:1px solid #4b4b55;border-radius:5px;background:#24242b;color:#eee;">Reset material values</button></details>
-<details  style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">End-frame timing</summary><label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Motion settles<span id="fly-v4-val-paperSettle" style="color:#a9a5b4;">${data.paperSettle ?? 66}%</span></span><input type="range" id="fly-v4-paperSettle" min="15" max="94" step="1" value="${data.paperSettle ?? 66}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Highlight begins<span id="fly-v4-val-paperHighlightStart" style="color:#a9a5b4;">${data.paperHighlightStart ?? 74}%</span></span><input type="range" id="fly-v4-paperHighlightStart" min="15" max="97" step="1" value="${data.paperHighlightStart ?? 74}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Highlight completes<span id="fly-v4-val-paperHighlightEnd" style="color:#a9a5b4;">${data.paperHighlightEnd ?? 87}%</span></span><input type="range" id="fly-v4-paperHighlightEnd" min="20" max="100" step="1" value="${data.paperHighlightEnd ?? 87}" style="width:100%;accent-color:#9472bd;"/></label>
-<div style="font-size:11px;color:#a9a5b4;">Highlight is constrained to start after the movement settles. Timing follows the actual clip duration.</div></details>
-<details  style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;"><summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Background</summary><label style="display:block;font-size:12px;margin:10px 0;">Background base<select id="fly-v4-bgmode" style="display:block;width:100%;margin-top:5px;padding:7px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="cinematic" ${(data.paperBackgroundMode||'cinematic')==='cinematic'?'selected':''}>Cinematic atmosphere</option><option value="solid" ${(data.paperBackgroundMode||'cinematic')==='solid'?'selected':''}>Solid color</option></select></label>
-<label style="display:flex;justify-content:space-between;align-items:center;font-size:12px;margin:8px 0;">Base color <input id="fly-v4-bgcolor" type="color" value="${data.paperBackgroundColor||'#111c23'}"/></label><label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Background scale<span id="fly-v4-val-paperBackgroundScale" style="color:#a9a5b4;">${data.paperBackgroundScale ?? 100}%</span></span><input type="range" id="fly-v4-paperBackgroundScale" min="20" max="400" step="1" value="${data.paperBackgroundScale ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Background X<span id="fly-v4-val-paperBackgroundX" style="color:#a9a5b4;">${data.paperBackgroundX ?? 0}%</span></span><input type="range" id="fly-v4-paperBackgroundX" min="-100" max="100" step="1" value="${data.paperBackgroundX ?? 0}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Background Y<span id="fly-v4-val-paperBackgroundY" style="color:#a9a5b4;">${data.paperBackgroundY ?? 0}%</span></span><input type="range" id="fly-v4-paperBackgroundY" min="-100" max="100" step="1" value="${data.paperBackgroundY ?? 0}" style="width:100%;accent-color:#9472bd;"/></label>
-<label style="display:block;margin:10px 0;font-size:12px;color:var(--rg-inspector-text,#dedce5);"><span style="display:flex;justify-content:space-between;margin-bottom:5px;">Media opacity<span id="fly-v4-val-paperBackgroundOpacity" style="color:#a9a5b4;">${data.paperBackgroundOpacity ?? 100}%</span></span><input type="range" id="fly-v4-paperBackgroundOpacity" min="0" max="100" step="1" value="${data.paperBackgroundOpacity ?? 100}" style="width:100%;accent-color:#9472bd;"/></label>
-</details>
-          <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
-            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Paper geometry</summary>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;">Simulation<select id="fly-paper-simulation" style="display:block;width:100%;margin-top:6px;padding:7px 9px;border:1px solid var(--rg-inspector-border,#303139);border-radius:7px;background:var(--rg-inspector-surface,#202027);color:inherit;"><option value="procedural" ${data.paperSimulation !== 'cloth' ? 'selected' : ''}>Procedural paper</option><option value="cloth" ${data.paperSimulation === 'cloth' ? 'selected' : ''}>Full cloth simulation</option></select></label>
-              <div id="fly-cloth-settings" style="display:${data.paperSimulation === 'cloth' ? 'block' : 'none'};">
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Stretch stiffness<span id="fly-mesh-val-clothStiffness" style="color:#a9a5b4;">${data.clothStiffness ?? 92}%</span></span><input type="range" id="fly-mesh-clothStiffness" min="0" max="100" step="1" value="${data.clothStiffness ?? 92}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Bending stiffness<span id="fly-mesh-val-clothBend" style="color:#a9a5b4;">${data.clothBend ?? 46}%</span></span><input type="range" id="fly-mesh-clothBend" min="0" max="100" step="1" value="${data.clothBend ?? 46}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Wind<span id="fly-mesh-val-clothWind" style="color:#a9a5b4;">${data.clothWind ?? 44}%</span></span><input type="range" id="fly-mesh-clothWind" min="0" max="100" step="1" value="${data.clothWind ?? 44}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Gravity<span id="fly-mesh-val-clothGravity" style="color:#a9a5b4;">${data.clothGravity ?? 22}%</span></span><input type="range" id="fly-mesh-clothGravity" min="0" max="100" step="1" value="${data.clothGravity ?? 22}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Damping<span id="fly-mesh-val-clothDamping" style="color:#a9a5b4;">${data.clothDamping ?? 32}%</span></span><input type="range" id="fly-mesh-clothDamping" min="0" max="100" step="1" value="${data.clothDamping ?? 32}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Shape retention<span id="fly-mesh-val-clothTether" style="color:#a9a5b4;">${data.clothTether ?? 38}%</span></span><input type="range" id="fly-mesh-clothTether" min="0" max="100" step="1" value="${data.clothTether ?? 38}" style="width:100%;accent-color:#9472bd;" /></label>
-              </div>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Curvature<span id="fly-mesh-val-paperCurvature" style="color:#a9a5b4;">${data.paperCurvature ?? 32}%</span></span><input type="range" id="fly-mesh-paperCurvature" min="0" max="100" step="1" value="${data.paperCurvature ?? 32}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Corner curl<span id="fly-mesh-val-paperCurl" style="color:#a9a5b4;">${data.paperCurl ?? 28}%</span></span><input type="range" id="fly-mesh-paperCurl" min="0" max="100" step="1" value="${data.paperCurl ?? 28}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Flutter<span id="fly-mesh-val-paperFlutter" style="color:#a9a5b4;">${data.paperFlutter ?? 15}%</span></span><input type="range" id="fly-mesh-paperFlutter" min="0" max="100" step="1" value="${data.paperFlutter ?? 15}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Roughness<span id="fly-mesh-val-paperRoughness" style="color:#a9a5b4;">${data.paperRoughness ?? 85}%</span></span><input type="range" id="fly-mesh-paperRoughness" min="35" max="100" step="1" value="${data.paperRoughness ?? 85}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Edge irregularity<span id="fly-mesh-val-paperEdge" style="color:#a9a5b4;">${data.paperEdge ?? 18}%</span></span><input type="range" id="fly-mesh-paperEdge" min="0" max="100" step="1" value="${data.paperEdge ?? 18}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Translucency<span id="fly-mesh-val-paperTranslucency" style="color:#a9a5b4;">${data.paperTranslucency ?? 24}%</span></span><input type="range" id="fly-mesh-paperTranslucency" min="0" max="100" step="1" value="${data.paperTranslucency ?? 24}" style="width:100%;accent-color:#9472bd;" /></label>
-
-          </details>
-          <details class="fly-paper-controls" style="border-top:1px solid var(--rg-inspector-border,#303139);padding:12px 0;">
-            <summary style="cursor:pointer;font-size:13px;font-weight:600;color:var(--rg-inspector-text,#e4e2ea);">Spatial positioning & light</summary>
-
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Pitch<span id="fly-mesh-val-pitch" style="color:#a9a5b4;">${transformValue('pitch',0)}°</span></span><input type="range" id="fly-mesh-pitch" min="-60" max="60" step="1" value="${transformValue('pitch',0)}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Yaw<span id="fly-mesh-val-yaw" style="color:#a9a5b4;">${transformValue('yaw',0)}°</span></span><input type="range" id="fly-mesh-yaw" min="-60" max="60" step="1" value="${transformValue('yaw',0)}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Depth spread<span id="fly-mesh-val-paperDepthSpread" style="color:#a9a5b4;">${data.paperDepthSpread ?? 100}%</span></span><input type="range" id="fly-mesh-paperDepthSpread" min="25" max="200" step="5" value="${data.paperDepthSpread ?? 100}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Field of view<span id="fly-mesh-val-paperFov" style="color:#a9a5b4;">${data.paperFov ?? 37}°</span></span><input type="range" id="fly-mesh-paperFov" min="25" max="65" step="1" value="${data.paperFov ?? 37}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Key light<span id="fly-mesh-val-paperKeyLight" style="color:#a9a5b4;">${data.paperKeyLight ?? 78}%</span></span><input type="range" id="fly-mesh-paperKeyLight" min="0" max="100" step="1" value="${data.paperKeyLight ?? 78}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Atmospheric beam<span id="fly-mesh-val-paperBeam" style="color:#a9a5b4;">${data.paperBeam ?? 82}%</span></span><input type="range" id="fly-mesh-paperBeam" min="0" max="150" step="1" value="${data.paperBeam ?? 82}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Fill light<span id="fly-mesh-val-paperFillLight" style="color:#a9a5b4;">${data.paperFillLight ?? 24}%</span></span><input type="range" id="fly-mesh-paperFillLight" min="0" max="100" step="1" value="${data.paperFillLight ?? 24}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;font-size:12px;"><span style="display:flex;justify-content:space-between;margin-bottom:6px;">Rim light<span id="fly-v5-val-paperRimLight">${data.paperRimLight??45}%</span></span><input type="range" id="fly-v5-paperRimLight" min="0" max="200" step="1" value="${data.paperRimLight??45}" style="width:100%;accent-color:#9472bd;"/></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Light direction<span id="fly-mesh-val-paperLightAngle" style="color:#a9a5b4;">${data.paperLightAngle ?? -48}°</span></span><input type="range" id="fly-mesh-paperLightAngle" min="-85" max="85" step="1" value="${data.paperLightAngle ?? -48}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:block;margin:12px 0;color:var(--rg-inspector-text,#dedce5);font-size:12px;"><span style="display:flex;justify-content:space-between;gap:8px;margin-bottom:6px;">Light elevation<span id="fly-mesh-val-paperLightElevation" style="color:#a9a5b4;">${data.paperLightElevation ?? 27}°</span></span><input type="range" id="fly-mesh-paperLightElevation" min="0" max="70" step="1" value="${data.paperLightElevation ?? 27}" style="width:100%;accent-color:#9472bd;" /></label>
-              <label style="display:flex;align-items:center;justify-content:space-between;font-size:12px;">Light color <input id="fly-paper-light-color" type="color" value="${data.paperLightColor||'#ffcd96'}"/></label>
-          </details>
-          <!-- SECTION 2: 3D CAMERA RIG, MOTION BLUR & CHOREOGRAPHY -->
-          <div style="display: flex; flex-direction: column; gap: 7px; background: rgba(2,6,23,0.4); border: 1px solid rgba(255,255,255,0.06); border-radius: 8px; padding: 9px;">
-            <span style="font-size: 8.5px; font-weight: 800; color: #94a3b8; text-transform: uppercase; letter-spacing: 0.5px;">3D Camera Optics &amp; Entry Choreography</span>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>3D CAMERA TILT</span>
-                  <span id="fly-val-tilt" style="color: #fbbf24;">${tilt}\u00b0</span>
-                </div>
-                <input type="range" id="fly-inp-tilt" min="0" max="25" step="0.5" value="${tilt}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>VELOCITY BLUR</span>
-                  <span id="fly-val-blur" style="color: #fbbf24;">${blurPx}px</span>
-                </div>
-                <input type="range" id="fly-inp-blur" min="0" max="64" value="${blurPx}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>FLY-IN SPEED</span>
-                  <span id="fly-val-speed" style="color: #fbbf24;">${Number(flySpeed).toFixed(1)}x</span>
-                </div>
-                <input type="range" id="fly-inp-speed" min="0.4" max="2.5" step="0.1" value="${flySpeed}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>CARD STAGGER</span>
-                  <span id="fly-val-stagger" style="color: #fbbf24;">${Number(staggerDelay).toFixed(2)}s</span>
-                </div>
-                <input type="range" id="fly-inp-stagger" min="0.05" max="0.65" step="0.03" value="${staggerDelay}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px;">
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>PAPER TEXTURE</span>
-                  <span id="fly-val-grain" style="color: #fbbf24;">${paperGrain}%</span>
-                </div>
-                <input type="range" id="fly-inp-grain" min="0" max="100" value="${paperGrain}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-              <div style="display: flex; flex-direction: column; gap: 2px;">
-                <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #94a3b8;">
-                  <span>DROP SHADOW</span>
-                  <span id="fly-val-shadow" style="color: #fbbf24;">${shadowRad}px</span>
-                </div>
-                <input type="range" id="fly-inp-shadow" min="10" max="80" value="${shadowRad}" style="width: 100%; accent-color: #f59e0b; height: 3px; cursor: pointer;" />
-              </div>
-            </div>
-
-            <!-- Cinematic Focal Depth-of-Field Bokeh Slider -->
-            <div style="display: flex; flex-direction: column; gap: 2px; padding: 4px 0;">
-              <div style="display: flex; justify-content: space-between; font-size: 8px; font-weight: 700; color: #38bdf8;">
-                <span>BACKGROUND DOF BOKEH BLUR</span>
-                <span id="fly-val-dofblur" style="color: #38bdf8;">${dofPx}px</span>
-              </div>
-              <input type="range" id="fly-inp-dofblur" min="0" max="20" step="0.5" value="${dofPx}" style="width: 100%; accent-color: #38bdf8; height: 3px; cursor: pointer;" />
-            </div>
-
-            <!-- Optical Toggles -->
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px; padding-top: 5px; border-top: 1px solid rgba(255,255,255,0.06);">
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-mblur" ${motionBlur ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Velocity Blur Vector
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-dofbokeh" ${dofBokeh ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Spotlight Hero Focus
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-specular" ${specular ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Specular Glare Sweep
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;">
-                <input type="checkbox" id="fly-inp-drift" ${drift ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Organic Resting Drift
-              </label>
-              <label style="display:flex;align-items:center;gap:5px;font-size:9px;color:#cbd5e1;cursor:pointer;grid-column:span 2;">
-                <input type="checkbox" id="fly-inp-hud" ${showTelemetry ? 'checked' : ''} style="accent-color:#f59e0b;" />
-                Show Top Archive Telemetry HUD
-              </label>
-            </div>
-          </div>
-
-          <!-- Studio Backdrop & Video B-Roll Picker -->
-          ${window.tplBuildUniversalBgHtml(data, tplId)}
-        </div>
-      `;
+      container.innerHTML = UI ? UI.wrapRoot(
+        UI.sec('Editorial Presentation', UI.ICONS.doc, presHtml, true) +
+        UI.sec('Active Sheet & Copy', UI.ICONS.type, sheetTabsHtml, true) +
+        depthSecHtml +
+        UI.sec('Selected Sheet · 3D Motion', UI.ICONS.cam, motionSecHtml, false) +
+        UI.sec('Paper Surface & Shadows', UI.ICONS.spark, surfaceSecHtml, false) +
+        UI.sec('Paper Material', UI.ICONS.layers, materialSecHtml, false) +
+        UI.sec('End-Frame Timing', UI.ICONS.timer, endTimingSecHtml, false) +
+        UI.sec('Stage Background', UI.ICONS.layers, bgStageSecHtml, false) +
+        UI.sec('Paper Geometry', UI.ICONS.sliders, paperGeoSecHtml, false) +
+        UI.sec('Spatial Positioning & Light', UI.ICONS.cam, spatialLightSecHtml, false) +
+        UI.sec('3D Camera & Optics', UI.ICONS.cam, camOpticsSecHtml, false) +
+        (window.tplBuildUniversalBgHtml ? window.tplBuildUniversalBgHtml(data, tplId) : '')
+      ) : '';
 
       // Wire Presentation Mode Switcher (Broadsheet vs SaaS)
       container.querySelectorAll('.fly-mode-btn').forEach(btn => {
@@ -20630,6 +20449,7 @@ ${v5Controls.slice(9).map(v5Slider).join('')}
       const api=window.FlyingPaper3D;
       const setWorldDepth=z=>{if(Number.isFinite(z))setV5Position('z',api?.depthOffset?.(window.tplGetContextualData('headline-fly'),activeCard,z)??(z-selectedDepth.base)/.025);};
       container.querySelectorAll('[data-fly-depth-sheet]').forEach(btn=>btn.addEventListener('click',()=>flyV4Set({activeCardTab:Number(btn.dataset.flyDepthSheet)},true)));
+      container.querySelector('#fly-depth-sheet-sel')?.addEventListener('change',e=>flyV4Set({activeCardTab:Number(e.target.value)},true));
       for(const [k,unit] of [['x',.017],['y',-.017],['z',.025]])container.querySelector('#fly-v5-pos-'+k)?.addEventListener('change',e=>{if(e.target.value==='')return;const v=Number(e.target.value);if(k==='z')setWorldDepth(v);else setV5Position(k,v/unit);});
       const currentDepth=()=>{const d=window.tplGetContextualData('headline-fly');return api?.depthLayers?.(d,depthPhase)||layers;};
       for(const [k,sign] of [['near',1],['far',-1],['front',1],['back',-1]])container.querySelector('#fly-v5-depth-'+k)?.addEventListener('click',()=>{
