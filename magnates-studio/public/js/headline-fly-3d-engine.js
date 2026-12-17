@@ -17,7 +17,7 @@
   const layouts = [
     [-4.15,2.80,-1.75,18,-30,-26,2.85],[4.35,2.55,-3.60,-18,8,15,2.70],
     [-2.95,-2.22,2.30,-13,-10,-24,4.95],[4.65,-1.30,-.55,-28,-22,22,3.45],
-    [-.35,-.06,0,-6,3,5,5.25],[-4.62,-.72,-3.30,22,-16,17,2.10]
+    [-.35,-.06,0,-6,3,9,5.25],[-4.62,-.72,-3.30,22,-16,17,2.10]
   ];
   const formats = { broadsheet: 1.48, newspaper: 1.19, tabloid: 1.34, compact: 1.68 };
   function image(url) {
@@ -70,8 +70,9 @@
       const fine=at(x,y),f=(at(x-2,y)+at(x-1,y)+fine+at(x+1,y)+at(x+2,y))/5;
       const cross=(at(x,y-1)+fine+at(x,y+1))/3;
       const macro=Math.sin(x*.072+Math.sin(y*.034))*Math.sin(y*.057+x*.01);
-      const mottle=(at(Math.floor(x/12)*12,Math.floor(y/12)*12)+at(Math.floor(x/12)*12+6,Math.floor(y/12)*12+6))*.5;
-      const value=clamp(128+(fine*24+f*64+cross*24+mottle*10+macro*(name==='archive'?11:3))*p.fiber,0,255),k=(y*n+x)*4;
+      const smoothGrid=(k)=>{const xx=Math.floor(x/k)*k,yy=Math.floor(y/k)*k,u=ease((x-xx)/k),v=ease((y-yy)/k);return (at(xx,yy)*(1-u)+at(xx+k,yy)*u)*(1-v)+(at(xx,yy+k)*(1-u)+at(xx+k,yy+k)*u)*v;};
+      const mottle=smoothGrid(9)*1.5+smoothGrid(31)*1.2+smoothGrid(67)*.7;
+      const value=clamp(128+(fine*30+f*74+cross*29+mottle*24+macro*(name==='archive'?11:3))*p.fiber,0,255),k=(y*n+x)*4;
       im.data[k]=im.data[k+1]=im.data[k+2]=value;im.data[k+3]=255;
     }
     g.putImageData(im,0,0);materialMaps.set(name,c);return c;
@@ -87,6 +88,14 @@
       reflectivity:clamp(num(d['reflectivity'+i],p.reflectivity),0,100),
       translucency:clamp(num(d['translucency'+i],p.translucency)+num(d.paperTranslucency,24)-24,0,100)};
   }
+  // Final stage positions in authored world coordinates (positive Z is nearer in the default camera).
+  function layoutFor(d,i){const main=subject(d);return layouts[i===main?4:i===5?main-1:i-1];}
+  function depthLayers(d,phase=1){
+    const spread=clamp(num(d.paperDepthSpread,100)/100,.25,2);
+    return layouts.map((_,j)=>{const i=j+1,base=layoutFor(d,i)[2]*spread,offset=(phase===null?num(d['z'+i],0):poseAt(d,i,phase).z)*.025;
+      return {i,base,offset,z:base+offset,visible:d['visible'+i]!==false};}).sort((a,b)=>b.z-a.z||a.i-b.i);
+  }
+  function depthOffset(d,i,worldZ){return (worldZ-layoutFor(d,i)[2]*clamp(num(d.paperDepthSpread,100)/100,.25,2))/.025;}
   const transformKeys=['x','y','z','pitch','yaw','rot','scale'];
   function timing(d,duration){
     const settle=clamp(num(d.paperSettle,66)/100,.15,.94),start=clamp(Math.max(settle,num(d.paperHighlightStart,74)/100),settle,.97),end=clamp(Math.max(start+.015,num(d.paperHighlightEnd,87)/100),start+.015,1);
@@ -130,22 +139,22 @@
       byline:v('byline'), exhibit:v('exhibit'), font:v('font','Georgia, serif'), fontSize:num(v('fontSize'),i===5?13:11.5),
       photo:v('photo',i===5?'/assets/broadsheet-wall/photos/cinematic-city.webp':'/assets/broadsheet-wall/photos/press-photo-'+(i===6?1:i)+'.webp'), theme:v('theme','newsprint'),
       body1:v('bodyCol1',i===5?d.bodyCol1||'':''), body2:v('bodyCol2',i===5?d.bodyCol2||'':''), hero:i===subject(d), material:materialFor(d,i), mode:d.layoutStyle||'broadsheet',
-      cloth:d.paperSimulation==='cloth', grain:clamp(num(d.paperGrain,35),0,100), irregular:clamp(num(d.paperEdge,18),0,100) };
+      patina:clamp(num(d['paperPatina'+i],i===subject(d)?37:23),0,100), cloth:d.paperSimulation==='cloth', grain:clamp(num(d.paperGrain,35),0,100), irregular:clamp(num(d.paperEdge,18),0,100) };
   }
   function paint(c, data, im, mark) {
     const ctx=c.getContext('2d'), w=c.width,h=c.height, m=w*.052, right=w-m, cw=w-2*m;
     ctx.clearRect(0,0,w,h);
     ctx.fillStyle=data.paper;ctx.fillRect(0,0,w,h);
-    ctx.fillStyle='rgba(112,70,29,'+data.material.p.warm+')';ctx.fillRect(0,0,w,h);
+    ctx.fillStyle='rgba(112,70,29,'+(data.material.p.warm+data.patina/100*.45)+')';ctx.fillRect(0,0,w,h);
     // Natural matte mottling, deterministic and shared across all sheets.
-    ctx.save(); ctx.globalAlpha=.18+data.material.grain/100*.66; ctx.globalCompositeOperation='soft-light';
+    ctx.save(); ctx.globalAlpha=.20+data.material.grain/100*.64+data.patina/100*.18; ctx.globalCompositeOperation='soft-light';
     const fibers=paperMap(data.material.name);ctx.fillStyle=ctx.createPattern(fibers,'repeat');ctx.fillRect(0,0,w,h);ctx.restore();
     const archive=data.mode==='archive'||data.material.name==='archive';
     if (archive) { ctx.fillStyle='rgba(90,57,14,.13)';ctx.fillRect(0,0,w,h); }
     const edge=ctx.createRadialGradient(w*.48,h*.44,h*.22,w*.48,h*.44,w*.66);
     edge.addColorStop(0,'rgba(65,42,12,0)');edge.addColorStop(1,'rgba(65,42,12,'+(archive?.20:.036)+')');
     ctx.fillStyle=edge;ctx.fillRect(0,0,w,h);
-    const finishInk=()=>{ctx.save();ctx.globalAlpha=data.material.grain/100*.13;ctx.globalCompositeOperation='soft-light';ctx.fillStyle=ctx.createPattern(paperMap(data.material.name),'repeat');ctx.fillRect(0,0,w,h);ctx.restore();};
+    const finishInk=()=>{ctx.save();ctx.globalAlpha=data.material.grain/100*.22+data.patina/100*.10;ctx.globalCompositeOperation='soft-light';ctx.fillStyle=ctx.createPattern(paperMap(data.material.name),'repeat');ctx.fillRect(0,0,w,h);ctx.restore();};
     ctx.fillStyle=data.ink;ctx.strokeStyle=data.ink;ctx.textBaseline='top';
     const family=data.font;
     const isCard=data.mode==='saas'; const isHero=data.hero;
@@ -169,7 +178,7 @@
       const lineH=fs*.94, raw=String(data.headline||'').toLowerCase(), term=String(data.highlight||'').toLowerCase(), first=term?raw.indexOf(term):-1;let offset=0;
       lines.forEach((line,j)=>{const y=headlineTop+j*lineH;const start=Math.max(0,first-offset),end=Math.min(line.length,first+term.length-offset);
         if(first>=0&&end>start){const x=m+ctx.measureText(line.slice(0,start)).width,ww=ctx.measureText(line.slice(start,end)).width*clamp((mark*term.length-(offset+start-first))/(end-start),0,1);if(ww>0){
-          const r=rng(43+j);ctx.fillStyle=data.highlightColor;ctx.globalAlpha=.75;ctx.beginPath();ctx.moveTo(x-5,y+fs*.48);for(let k=0;k<=16;k++)ctx.lineTo(x+ww*k/16,y+fs*(.47+(r()-.5)*.11));for(let k=16;k>=0;k--)ctx.lineTo(x+ww*k/16,y+fs*(.91+(r()-.5)*.09));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
+          const r=rng(43+j);ctx.fillStyle=data.highlightColor;ctx.globalAlpha=.88;ctx.beginPath();ctx.moveTo(x-5,y+fs*.38);for(let k=0;k<=16;k++)ctx.lineTo(x+ww*k/16,y+fs*(.38+(r()-.5)*.10));for(let k=16;k>=0;k--)ctx.lineTo(x+ww*k/16,y+fs*(.93+(r()-.5)*.09));ctx.closePath();ctx.fill();ctx.globalAlpha=1;
         }}
         ctx.fillStyle=data.ink;ctx.fillText(line,m,y,cw);offset+=line.length+1;
       });
@@ -226,6 +235,22 @@
     }
     ctx.globalAlpha=1;finishInk();
   }
+  // Fine wrinkles follow the sheet's UV coordinates so they move with the paper, not the screen.
+  // Apply after cloth interpolation: coarse PBD cells cannot resolve a millimetre-scale edge.
+  function surfaceDetail(g,o){
+    const p=g.attributes.position,uv=g.attributes.uv,phase=o.seed*1.37;
+    const a=rad(num(o.waveAngle,18)),cs=Math.cos(a),sn=Math.sin(a),freq=num(o.waveFrequency,3),micro=num(o.micro,0),crease=num(o.crease,0),edge=num(o.edge,0),edgeFrequency=num(o.edgeFrequency,7);
+    const jag=(v,ph)=>.55*Math.sin(v*edgeFrequency*2+ph)+.24*Math.sin(v*edgeFrequency*4.7+ph*2)+.14*Math.sin(v*edgeFrequency*8.1-ph);
+    for(let i=0;i<p.count;i++){
+      const u=uv.getX(i)*2-1,v=uv.getY(i)*2-1,x=u*cs+v*sn,y=-u*sn+v*cs;
+      const ex=Math.pow(Math.abs(u),18),ey=Math.pow(Math.abs(v),18);
+      const wave=micro*(Math.sin(x*freq*2.4+Math.sin(y*3+phase)*.8+phase)*.66+Math.sin(y*freq*1.9+x*2.7+phase)*.34)*(.38+.62*Math.max(ex,ey));
+      const ridge1=x+.21*Math.sin(y*3.1+phase)-.35*Math.cos(phase),ridge2=y-.28*x+.13*Math.sin(x*4.8+phase)+.37;
+      const folds=crease*(Math.exp(-ridge1*ridge1*240)*Math.sin(y*2.5+phase)+.59*Math.exp(-ridge2*ridge2*170)*Math.cos(x*3.3+phase));
+      p.setXYZ(i,p.getX(i)+Math.sign(u)*edge*ex*jag(v,phase),p.getY(i)+Math.sign(v)*edge*ey*jag(u,phase+1.8),p.getZ(i)+wave+folds);
+    }
+    p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+  }
   // Repeatable shape with curvature, asymmetric corner curl and fine edge irregularity.
   function deform(g, t, opts) {
     const p=g.attributes.position,u=g.attributes.uv, phase=opts.seed*1.37;
@@ -236,10 +261,10 @@
       const corner=opts.curl*(Math.pow(Math.max(0,x*.73+y*.72),2)-.78*Math.pow(Math.max(0,-x*.76-y*.50),2)+.45*Math.sin(x*2.4+phase)*Math.pow(Math.abs(y),5));
       const flap=opts.flutter*Math.sin(t*2.1+phase+x*2.9+y*1.7)*(.07+.55*edgeX+.35*edgeY);
       const edgeWave=opts.curve*.31*Math.sin(x*4.1+y*.9)*Math.pow(Math.abs(y),4);
-      p.setXYZ(i,x*opts.w*.5+Math.sin(y*29+phase)*edgeX*opts.edge+(opts.seed===5?y*opts.w*.04:0),
-        y*opts.h*.5+Math.sin(x*37+phase)*edgeY*opts.edge+opts.curve*.22*Math.sin(x*3.5+y*.65)+edgeWave,bow+corner+flap+opts.curl*.35*Math.sin(y*3.1+x)*Math.pow(Math.abs(x),6));
+      p.setXYZ(i,x*opts.w*.5+0+(opts.seed===5?y*opts.w*.04:0),
+        y*opts.h*.5+0+opts.curve*.22*Math.sin(x*3.5+y*.65)+edgeWave,bow+corner+flap+opts.curl*.35*Math.sin(y*3.1+x)*Math.pow(Math.abs(x),6));
     }
-    p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+    surfaceDetail(g,opts);
   }
   // Fixed-step PBD cloth: stretch, shear, flexural constraints, wind and gravity.
   // Soft positional goals choreograph the sheets without freezing their vertices.
@@ -251,8 +276,8 @@
     for(let y=0;y<ny;y++)for(let x=0;x<nx;x++){
       const u=x/(nx-1)*2-1,v=y/(ny-1)*2-1,i=idx(x,y),k=i*3;
       const ex=Math.pow(Math.abs(u),14),ey=Math.pow(Math.abs(v),14);
-      rest[k]=u*o.w*.5+Math.sin(v*29+seed)*ex*o.edge+(o.seed===5?v*o.w*.04:0);
-      rest[k+1]=v*o.h*.5+Math.sin(u*37+seed)*ey*o.edge+o.curve*.28*Math.sin(u*3.6+v*.9)+o.curve*.31*Math.sin(u*4.1+v*.9)*Math.pow(Math.abs(v),4);
+      rest[k]=u*o.w*.5+0+(o.seed===5?v*o.w*.04:0);
+      rest[k+1]=v*o.h*.5+0+o.curve*.28*Math.sin(u*3.6+v*.9)+o.curve*.31*Math.sin(u*4.1+v*.9)*Math.pow(Math.abs(v),4);
       rest[k+2]=o.curve*(.84*Math.sin(u*2.9+v*.63)+.42*Math.cos(v*3.2-u*.7)+.33*u*v)
         +o.curl*(Math.pow(Math.max(0,u*.65+v*.65),2)-.55*Math.pow(Math.max(0,-u*.75-v*.45),2)+.48*Math.sin(u*2.5+seed)*Math.pow(Math.abs(v),5)+.35*Math.sin(v*3.1+u)*Math.pow(Math.abs(u),6));
       inv[i]=1;
@@ -323,7 +348,35 @@
       const sample=j=>(q[k+j]*(1-a)+q[k+3+j]*a)*(1-b)+(q[l+j]*(1-a)+q[l+3+j]*a)*b;
       p.setXYZ(i,sample(0),sample(1),sample(2));
     }
-    p.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();
+    surfaceDetail(g,c.o);
+  }
+  // A closed thin paper shell: the printable front stays at its original coordinates,
+  // the rear surface and perimeter follow its vertex normals. UVs remain independent of thickness.
+  function makeShell(T,geom,mesh,mat){
+    const nx=geom.parameters.widthSegments,ny=geom.parameters.heightSegments,stride=nx+1,ring=[];
+    for(let x=0;x<=nx;x++)ring.push(x);
+    for(let y=1;y<=ny;y++)ring.push(y*stride+nx);
+    for(let x=nx-1;x>=0;x--)ring.push(ny*stride+x);
+    for(let y=ny-1;y>0;y--)ring.push(y*stride);
+    const rearGeom=geom.clone(),rimGeom=new T.BufferGeometry(),index=[];
+    rimGeom.setAttribute('position',new T.BufferAttribute(new Float32Array(ring.length*6),3));
+    for(let i=0;i<ring.length;i++){const a=i*2,b=((i+1)%ring.length)*2;index.push(a,b,a+1,b,b+1,a+1);}
+    rimGeom.setIndex(index);
+    const rear=new T.Mesh(rearGeom,mat),rimMat=new T.MeshStandardMaterial({color:0xb8a98b,roughness:.98,side:T.DoubleSide}),rim=new T.Mesh(rimGeom,rimMat);
+    mesh.add(rear,rim);return {rear,rim,rearGeom,rimGeom,rimMat,ring,last:''};
+  }
+  function updateShell(c,thickness,tint){
+    const sh=c.shell,signature=c.lastShape+'|'+thickness;
+    sh.rear.visible=sh.rim.visible=thickness>0;
+    sh.rear.receiveShadow=c.mesh.receiveShadow;sh.rim.receiveShadow=c.mesh.receiveShadow;
+    // The front surface already casts essentially the same shadow; avoid duplicate self-shadow artifacts.
+    sh.rear.castShadow=sh.rim.castShadow=false;
+    sh.rimMat.color.set(tint).multiplyScalar(.76);
+    if(sh.last===signature||thickness<=0)return;sh.last=signature;
+    const p=c.geom.attributes.position,n=c.geom.attributes.normal,r=sh.rearGeom.attributes.position,e=sh.rimGeom.attributes.position;
+    for(let i=0;i<p.count;i++)r.setXYZ(i,p.getX(i)-n.getX(i)*thickness,p.getY(i)-n.getY(i)*thickness,p.getZ(i)-n.getZ(i)*thickness);
+    sh.ring.forEach((j,i)=>{e.setXYZ(i*2,p.getX(j),p.getY(j),p.getZ(j));e.setXYZ(i*2+1,r.getX(j),r.getY(j),r.getZ(j));});
+    r.needsUpdate=e.needsUpdate=true;sh.rearGeom.computeVertexNormals();sh.rearGeom.computeBoundingSphere();sh.rimGeom.computeVertexNormals();sh.rimGeom.computeBoundingSphere();
   }
   function build(w,h,dpr=1) {
     const T=window.THREE;if(!T)return null;
@@ -331,29 +384,34 @@
     try {renderer=new T.WebGLRenderer({antialias:true,alpha:true,preserveDrawingBuffer:true});} catch(_){return null;}
     renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);
     renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=.92;renderer.setClearColor(0x000000,0);
-    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
+    renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFShadowMap;renderer.shadowMap.autoUpdate=false;
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(37,w/h,.1,100);
     const ambient=new T.HemisphereLight(0xfff5df,0x596b88,.85);scene.add(ambient);
     const key=new T.DirectionalLight(0xffedd1,1.10);key.position.set(-4,6,7);key.castShadow=true;
-    key.shadow.mapSize.set(1024,1024);Object.assign(key.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:.5,far:30});
-    key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.018;key.shadow.bias=-.0001;scene.add(key,key.target);
+    key.shadow.mapSize.set(2048,2048);Object.assign(key.shadow.camera,{left:-9,right:9,top:8,bottom:-8,near:.5,far:30});
+    key.shadow.camera.updateProjectionMatrix();key.shadow.normalBias=.007;key.shadow.bias=-.0001;scene.add(key,key.target);
     const rim=new T.DirectionalLight(0xbcd6eb,.48);rim.position.set(5,1,-5);scene.add(rim);
     const bump=new T.CanvasTexture(grain), fiber=new T.Texture();fiber.wrapS=fiber.wrapT=T.RepeatWrapping;fiber.repeat.set(1.5,1.5);bump.wrapS=bump.wrapT=T.RepeatWrapping;bump.repeat.set(5,5);
     const cards=layouts.map((layout,idx)=>{
       const geom=new T.PlaneGeometry(1,1,72,52),c=canvas(1536,1040),texture=new T.CanvasTexture(c);
       texture.encoding=T.sRGBEncoding;texture.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());
-      const blur={value:0},trans={value:.35};
+      const blur={value:0},trans={value:.35},shadowStrength={value:.8},shadowSoft={value:1},lightGain={value:1};
       const mat=new T.MeshPhysicalMaterial({map:texture,bumpMap:bump,bumpScale:.018,metalness:0,roughness:.91,side:T.DoubleSide});
       mat.onBeforeCompile=shader=>{
         shader.uniforms.paperBlur=blur;shader.uniforms.paperTransmission=trans;
-        shader.fragmentShader='uniform float paperBlur; uniform float paperTransmission;\n'+shader.fragmentShader;
+        shader.uniforms.paperShadowStrength=shadowStrength;shader.uniforms.paperShadowSoft=shadowSoft;shader.uniforms.paperLightGain=lightGain;
+        shader.fragmentShader='uniform float paperBlur; uniform float paperTransmission; uniform float paperShadowStrength; uniform float paperShadowSoft; uniform float paperLightGain;\n'+shader.fragmentShader;
+        // Three r128's directional shadow sample is per material, so each clipping can soften or attenuate its received shadow.
+        const lights=T.ShaderChunk.lights_fragment_begin.replace(/getShadow\( directionalShadowMap\[ i \], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius, vDirectionalShadowCoord\[ i \] \)/g,'mix(1.0, getShadow( directionalShadowMap[ i ], directionalLightShadow.shadowMapSize, directionalLightShadow.shadowBias, directionalLightShadow.shadowRadius * paperShadowSoft, vDirectionalShadowCoord[ i ] ), paperShadowStrength)');
+        shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',lights).replace('#include <lights_fragment_end>','#include <lights_fragment_end>\nreflectedLight.directDiffuse *= paperLightGain; reflectedLight.directSpecular *= paperLightGain;');
         shader.fragmentShader=shader.fragmentShader.replace('#include <map_fragment>',[
           '#ifdef USE_MAP','vec4 texelColor = texture2D(map, vUv, paperBlur);','texelColor = mapTexelToLinear(texelColor);',
           'if (!gl_FrontFacing) texelColor.rgb = mix(vec3(.77,.69,.54), texelColor.rgb, paperTransmission);',
           'diffuseColor *= texelColor;','#endif'].join('\n'));
       };
       const mesh=new T.Mesh(geom,mat);mesh.castShadow=true;mesh.receiveShadow=true;mesh.userData.card=idx+1;scene.add(mesh);
-      return {mesh,geom,mat,c,texture,blur,trans,layout,signature:'',lastShape:'',photo:null};
+      const shell=makeShell(T,geom,mesh,mat);
+      return {mesh,geom,mat,c,texture,blur,trans,shadowStrength,shadowSoft,lightGain,shell,layout,signature:'',lastShape:'',photo:null};
     });
     const output=renderer.isWebGLRenderer?canvas(Math.round(w*dpr),Math.round(h*dpr)):renderer.domElement;
     return {renderer,output,scene,camera,ambient,key,rim,bump,fiber,paperMaps:new Map(),cards,width:w,height:h,dpr,lastData:{},lastTime:0,lastFx:{},lastDuration:3};
@@ -383,10 +441,10 @@
     const lightAngle=rad(num(d.paperLightAngle,-48)), elevation=rad(num(d.paperLightElevation,27));
     s.key.position.set(Math.sin(lightAngle)*8,Math.tan(elevation)*8,Math.cos(lightAngle)*8);s.key.color.set(d.paperLightColor||'#ffcd96');
     s.key.intensity=clamp(num(d.paperKeyLight,78)/100*2.15,0,3.5);s.ambient.intensity=clamp(num(d.paperFillLight,24)/100,0,1.5);
-    s.key.shadow.radius=clamp(num(d.shadowRadius,48)/14,1,5);s.rim.intensity=d.specularGlare===false?0:.35;
+    s.key.shadow.radius=clamp(num(d.shadowRadius,48)/18,.2,6);s.rim.intensity=d.specularGlare===false?0:clamp(num(d.paperRimLight,45)/100,0,2);
     const marks=[];s.markProgress=marks;
     s.cards.forEach((c,j)=>{
-      const i=j+1,hero=i===main, data=getCard(d,i), slot=i===main?4:i===5?main-1:j,lay=layouts[slot],im=image(data.photo),pose=poseAt(d,i,clamp(clock/tm.settle,0,1));
+      const i=j+1,hero=i===main, data=getCard(d,i), lay=layoutFor(d,i),im=image(data.photo),pose=poseAt(d,i,clamp(clock/tm.settle,0,1));
       c.mesh.visible=d['visible'+i]!==false;
       const mark=Math.round(ease((clock-tm.start)/Math.max(.015,tm.end-tm.start))*32)/32;marks.push(mark);
       const sig=JSON.stringify(data)+'|'+(data.highlight?mark:0)+'|'+ready(im)+'|'+fontRevision;
@@ -407,10 +465,14 @@
       c.mesh.rotation.set(rad(lay[4]+pose.pitch+(hero?(1-p)*num(d.tiltAngle,9.5):0))+sway,
         rad(lay[3]+pose.yaw+(hero?-15*(1-p):0))+orbit,
         rad(lay[5]+pose.rot)+sway*.6);
-      const opts={w:ww,h:hh,seed:i,curve:clamp(num(d.paperCurvature,32)/100,0,1)*ww*.24*(hero?1:1.50),
-        curl:clamp(num(d.paperCurl,28)/100,0,1)*ww*.45,
+      const opts={w:ww,h:hh,seed:i,curve:clamp(num(d.paperCurvature,32)/100,0,1)*ww*.19*(hero?1:1.50),
+        curl:clamp(num(d.paperCurl,28)/100,0,1)*ww*.36,
         flutter:clamp(num(d.paperFlutter,15)/100,0,1)*ww*.16*a,
-        edge:clamp(num(d.paperEdge,18)/100,0,1)*ww*.009};
+        edge:clamp(num(d.paperEdge,18)/100,0,1)*ww*.016*clamp(num(d['edgeDetail'+i],100)/100,0,3),
+        edgeFrequency:clamp(num(d['edgeFrequency'+i],7),2,14),waveFrequency:clamp(num(d['waveFrequency'+i],3),1,8),waveAngle:num(d['waveAngle'+i],18)};
+      const surfaceScale=clamp(num(d.paperCurvature,32)/32,0,2)*clamp(num(d['wave'+i],100)/100,0,2);
+      opts.micro=ww*.0037*clamp(num(d['microWave'+i],52*surfaceScale)/45,0,2.5);
+      opts.crease=ww*.0048*clamp(num(d['crease'+i],43*surfaceScale)/35,0,3);
       opts.curve*=clamp(num(d['wave'+i],100)/100,0,2);opts.curl*=clamp(num(d['curl'+i],100)/100,0,2);opts.flutter*=clamp(num(d['flutter'+i],100)/100,0,2);
       if(cloth){opts.curve*=1.03;opts.curl*=1.08;}
       const shape=JSON.stringify(opts)+'|'+(opts.flutter?localTime:0);
@@ -425,7 +487,12 @@
       const bumpMap=s.paperMaps.get(material.name);
       if(c.mat.bumpMap!==bumpMap){c.mat.bumpMap=bumpMap;c.mat.needsUpdate=true;}
       c.mat.roughness=clamp(material.roughness/100,.05,1);
-      c.mat.bumpScale=material.grain/100*material.p.bump;
+      c.mat.bumpScale=material.grain/100*material.p.bump*clamp(num(d['surfaceRelief'+i],125)/100,0,3);
+      c.mesh.castShadow=d['castShadow'+i]!==false;c.mesh.receiveShadow=d['receiveShadow'+i]!==false;
+      c.shadowStrength.value=clamp(num(d['shadowStrength'+i],80)/100,0,1);
+      c.shadowSoft.value=clamp(num(d['shadowSoftness'+i],100)/100,.05,3);
+      c.lightGain.value=clamp(num(d['sheetLight'+i],100)/100,0,2);
+      c.edgeThickness=ww*.0014*clamp(num(d['edgeThickness'+i],material.thickness)/100,0,1);updateShell(c,c.edgeThickness,data.paper);
       c.mat.reflectivity=material.reflectivity/100;c.mat.clearcoat=material.name==='magazine'?.12:0;c.mat.clearcoatRoughness=.65;
       c.trans.value=clamp(material.translucency/100*(1-material.thickness/135),0,1);
       c.materialProps=material;c.motionBlur=d.motionBlur===false?0:(1-arrive)*num(d.blurIntensity,32)/32*.8;
@@ -434,23 +501,31 @@
     if(d.paperFollowSubject!==false){s.camera.lookAt(focus.x*.35,focus.y*.35,focus.z);s.camera.rotateZ(rad(num(fx.roll,0)));}
     s.camera.updateMatrixWorld(true);
     const viewDepth=c=>-c.mesh.position.clone().applyMatrix4(s.camera.matrixWorldInverse).z,focusDepth=viewDepth(s.cards[main-1]);
-    const depthInfo=s.cards.map((c,i)=>({i,depth:viewDepth(c),blur:d.dofBokeh===false?0:Math.min(3.4,Math.abs(viewDepth(c)-focusDepth)*.68)*clamp(num(d.dofBlur,7)/7,0,3)}));
+    const depthInfo=s.cards.map((c,i)=>({i,depth:viewDepth(c),blur:d.dofBokeh===false?0:Math.min(3.4,Math.abs(viewDepth(c)-focusDepth)*.68)*clamp(num(d.dofBlur,7)/7,0,3)*clamp(num(d['focusBlur'+(i+1)],[45,90,100,56,100,85][i])/100,0,3)}));
     depthInfo.forEach(o=>{const c=s.cards[o.i];c.blur.value=o.i===main-1?0:Math.min(5,o.blur*.5+c.motionBlur);});s.depthInfo=depthInfo;
+    s.renderer.shadowMap.needsUpdate=true;
     if(s.output!==s.renderer.domElement){
       const ctx=s.output.getContext('2d'),w=s.output.width,h=s.output.height,visible=s.cards.map(c=>c.mesh.visible),blur=d.dofBokeh===false?0:clamp(num(d.dofBlur,7)/7,0,3)*w/640;
       ctx.clearRect(0,0,w,h);
-      // Only three depth groups; visibility is restored for picking and subsequent frames.
-      const groups=depthInfo.slice().sort((a,b)=>b.depth-a.depth).map(o=>[[o.i],o.i===main-1?0:o.blur*w/640]);
-      for(const [ids,radius] of groups){
-        s.cards.forEach((c,i)=>c.mesh.visible=visible[i]&&ids.includes(i));
-        s.renderer.render(s.scene,s.camera);
-        ctx.save();ctx.filter=radius>0?'blur('+radius.toFixed(2)+'px)':'none';ctx.drawImage(s.renderer.domElement,0,0,w,h);ctx.restore();
-      }
-      s.cards.forEach((c,i)=>c.mesh.visible=visible[i]);updateGizmo(s);return s.output;
+      // Keep the full scene present when rendering isolated color layers: otherwise sheets
+      // cannot cast shadows on each other. Depth-only occluders render before the color target.
+      const groups=depthInfo.slice().sort((a,b)=>b.depth-a.depth);
+      if(groups.every(o=>!o.blur)){
+        s.renderer.render(s.scene,s.camera);ctx.drawImage(s.renderer.domElement,0,0,w,h);
+      }else try{
+        for(const o of groups){
+          if(!visible[o.i])continue;
+          s.cards.forEach((c,i)=>{c.mat.colorWrite=c.shell.rimMat.colorWrite=i===o.i;c.mesh.renderOrder=c.shell.rear.renderOrder=c.shell.rim.renderOrder=i===o.i?1:0;});
+          s.renderer.render(s.scene,s.camera);
+          const radius=o.i===main-1?0:o.blur*w/640;
+          ctx.save();ctx.filter=radius>0?'blur('+radius.toFixed(2)+'px)':'none';ctx.drawImage(s.renderer.domElement,0,0,w,h);ctx.restore();
+        }
+      }finally{s.cards.forEach(c=>{c.mat.colorWrite=c.shell.rimMat.colorWrite=true;c.mesh.renderOrder=c.shell.rear.renderOrder=c.shell.rim.renderOrder=0;});}
+      updateGizmo(s);return s.output;
     }
     s.renderer.render(s.scene,s.camera);updateGizmo(s);return s.renderer.domElement;
   }
-  function dispose(s){if(!s)return;for(const c of s.cards){c.geom.dispose();c.mat.dispose();c.texture.dispose();}s.bump.dispose();s.fiber.dispose();for(const tex of s.paperMaps.values())tex.dispose();s.key.shadow.map?.dispose();s.renderer.dispose();s.renderer.forceContextLoss?.();}
+  function dispose(s){if(!s)return;for(const c of s.cards){c.geom.dispose();c.mat.dispose();c.texture.dispose();c.shell.rearGeom.dispose();c.shell.rimGeom.dispose();c.shell.rimMat.dispose();}s.bump.dispose();s.fiber.dispose();for(const tex of s.paperMaps.values())tex.dispose();s.key.shadow.map?.dispose();s.renderer.dispose();s.renderer.forceContextLoss?.();}
   function defaultBackground(d){return !d.bgMediaUrl && (!d.bgPreset||d.bgPreset==='default') && (!d.backdropStyle||d.backdropStyle==='default'||d.backdropStyle==='evidence_wall');}
   // Shared procedural atmosphere for the editor and exported frames. No baked newspapers.
   let atmosphereKey='',atmosphereCanvas=null;
@@ -490,7 +565,7 @@
   }
   function updateGizmo(s){
     if(!s.gizmo)return;
-    const selected=clamp(Math.round(num(s.lastData.activeCardTab,s.mainPaper||5)),1,6),points=gizmoPoints(s,selected);
+    const selected=clamp(Math.round(num(s.lastData.activeCardTab,s.mainPaper||5)),1,6),points=gizmoPoints(s,selected).filter(p=>s.lastData.paperTransformMode!=='depth'||p.axis==='z');
     s.gizmo.setAttribute('viewBox','0 0 '+s.width+' '+s.height);
     s.gizmo.innerHTML=s.lastData.paperGizmo===false?'':points.map(p=>'<line x1="'+p.origin.x+'" y1="'+p.origin.y+'" x2="'+p.end.x+'" y2="'+p.end.y+'" stroke="'+p.color+'" stroke-width="2"/><circle cx="'+p.end.x+'" cy="'+p.end.y+'" r="5" fill="'+p.color+'" stroke="#161822"/><text x="'+(p.end.x+7)+'" y="'+(p.end.y-5)+'" fill="'+p.color+'" font-size="11">'+p.axis.toUpperCase()+'</text>').join('');
   }
@@ -525,26 +600,27 @@
         ray.setFromCamera(pointer,s.camera);return ray.intersectObjects(s.cards.filter(c=>c.mesh.visible).map(c=>c.mesh),false)[0]?.object?.userData.card;}
       dom.addEventListener('pointerdown',ev=>{
         const d=s.lastData,rect=dom.getBoundingClientRect(),px=(ev.clientX-rect.left)*s.width/rect.width,py=(ev.clientY-rect.top)*s.height/rect.height,
-          selected=clamp(Math.round(num(d.activeCardTab,s.mainPaper||5)),1,6),handle=d.paperGizmo===false?null:gizmoPoints(s,selected).find(p=>Math.hypot(p.end.x-px,p.end.y-py)<17),
+          selected=clamp(Math.round(num(d.activeCardTab,s.mainPaper||5)),1,6),handle=d.paperGizmo===false?null:gizmoPoints(s,selected).find(p=>(d.paperTransformMode!=='depth'||p.axis==='z')&&Math.hypot(p.end.x-px,p.end.y-py)<17),
           i=handle?selected:pick(ev);if(!i)return;ev.preventDefault();ev.stopPropagation();
         const phase=clamp(s.clock/s.timing.settle,0,1),base=poseAt(d,i,phase),gain=2*Math.tan(rad(s.camera.fov/2))*s.camera.position.distanceTo(s.cards[i-1].mesh.position)/Math.max(1,rect.height)/.017;
-        drag={i,handle,gain,x:ev.clientX,y:ev.clientY,base,phase,mode:d.paperTransformMode||'move'};
+        drag={i,handle,gain,sx:s.width/rect.width,sy:s.height/rect.height,x:ev.clientX,y:ev.clientY,base,phase,mode:d.paperTransformMode||'move'};
         dom.setPointerCapture?.(ev.pointerId);
         window.tplSetContextualData?.('headline-fly',{activeCardTab:i});
       });
       dom.addEventListener('pointermove',ev=>{
-        if(!drag)return;ev.stopPropagation();const {i,x,y,base,gain,phase,handle,mode}=drag,dx=ev.clientX-x,dy=ev.clientY-y;
+        if(!drag)return;ev.stopPropagation();const {i,x,y,base,gain,phase,handle,mode,sx,sy}=drag,dx=ev.clientX-x,dy=ev.clientY-y;
         let patch;
         if(mode==='rotate'){const axis=handle?.axis||'z',key=axis==='x'?'pitch':axis==='y'?'yaw':'rot';patch={[key]:base[key]+(dx-dy)*.45};}
         else if(mode==='scale')patch={scale:clamp(base.scale+(dx-dy)*.006,.15,5)};
-        else if(handle){const vx=handle.end.x-handle.origin.x,vy=handle.end.y-handle.origin.y,k=handle.axis,world=(dx*vx+dy*vy)/Math.max(1,vx*vx+vy*vy)*handle.world;patch={[k]:Math.round(base[k]+world/(k==='z'?.025:k==='y'?-.017:.017))};}
+        else if(mode==='depth')patch={z:Math.round((base.z-dy*gain*.68)*10)/10};
+        else if(handle){const vx=handle.end.x-handle.origin.x,vy=handle.end.y-handle.origin.y,k=handle.axis,world=(dx*sx*vx+dy*sy*vy)/Math.max(1,vx*vx+vy*vy)*handle.world;patch={[k]:Math.round(base[k]+world/(k==='z'?.025:k==='y'?-.017:.017))};}
         else if(ev.shiftKey)patch={z:Math.round(base.z-dy*gain*.68)};
         else patch={x:Math.round(base.x+dx*gain),y:Math.round(base.y+dy*gain)};
         window.tplSetContextualData?.('headline-fly',dragPatch(s.lastData,i,patch,phase));
       });
       function finish(){if(!drag)return;window.tplRenderContextualInspector?.('headline-fly');drag=null;}
       dom.addEventListener('pointerup',finish);dom.addEventListener('pointercancel',finish);
-      dom.addEventListener('wheel',ev=>{const i=pick(ev)||num(s.lastData.activeCardTab,5);if(!i)return;ev.preventDefault();ev.stopPropagation();const f=clamp(s.clock/s.timing.settle,0,1),p=poseAt(s.lastData,i,f);window.tplSetContextualData?.('headline-fly',dragPatch(s.lastData,i,{scale:clamp(p.scale+(ev.deltaY<0?.04:-.04),.15,5)},f));window.tplRenderContextualInspector?.('headline-fly');},{passive:false});
+      dom.addEventListener('wheel',ev=>{const i=pick(ev)||num(s.lastData.activeCardTab,5);if(!i)return;ev.preventDefault();ev.stopPropagation();const f=clamp(s.clock/s.timing.settle,0,1),p=poseAt(s.lastData,i,f);window.tplSetContextualData?.('headline-fly',dragPatch(s.lastData,i,(ev.shiftKey||s.lastData.paperTransformMode==='depth')?{z:p.z+(ev.deltaY<0?4:-4)}:{scale:clamp(p.scale+(ev.deltaY<0?.04:-.04),.15,5)},f));window.tplRenderContextualInspector?.('headline-fly');},{passive:false});
     }
     step(s,0,d,duration);
     return s;
@@ -579,5 +655,5 @@
   window.FlyingPaper3D={mount,update,frame,unmount,has:root=>states.has(root),drawClip,
     prepare(d){return Promise.all([...layouts.map((_,j)=>getCard(d,j+1).photo),'/assets/broadsheet-wall/paper-fiber-cinematic.png'].map(url=>{const im=image(url);if(!im||im.complete)return Promise.resolve();return new Promise(resolve=>{im.addEventListener('load',resolve,{once:true});im.addEventListener('error',resolve,{once:true});});}));},
     renderFrame(d,t,w,h,duration=3,fx={}){if(!offline)offline=build(w,h,1);if(!offline)return null;resize(offline,w,h);const c=canvas(w,h),g=c.getContext('2d');drawBackground(g,d,w,h,t);g.drawImage(step(offline,t,d,duration,fx),0,0,w,h);return c;},
-    build,deform,step,dispose,atmosphere,drawBackground,paperPresets,materialFor,poseAt,timing,subject, gizmoPoints, dragPatch, getEditTime(){const node=[...mounts].find(n=>n.closest('#tpl-modal-preview-stage')||n.closest('#tpl-modal'));const st=node&&states.get(node);return st?Math.round(clamp(st.clock/st.timing.settle,0,1)*100):0;}};
+    build,deform,step,dispose,atmosphere,drawBackground,paperPresets,materialFor,poseAt,timing,subject,depthLayers,depthOffset, gizmoPoints, dragPatch, getEditTime(){const node=[...mounts].find(n=>n.closest('#tpl-modal-preview-stage')||n.closest('#tpl-modal'));const st=node&&states.get(node);return st?Math.round(clamp(st.clock/st.timing.settle,0,1)*100):0;}};
 })();

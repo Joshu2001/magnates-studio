@@ -21,6 +21,8 @@ let x=api.gizmoPoints(s,5)[0];s.output.fire('pointerdown',x.end.x,x.end.y);s.out
 assert.ok(Math.abs(state.x5)>0,'Drag X axis updates source data');
 state.paperTransformMode='rotate';api.update(root,state);let z=api.gizmoPoints(s,5)[2];s.output.fire('pointerdown',z.end.x,z.end.y);s.output.fire('pointermove',z.end.x+20,z.end.y-10);s.output.fire('pointerup',z.end.x+20,z.end.y-10);assert.ok(Number.isFinite(state.rot5)&&state.rot5!==0,'Rotate gizmo updates roll');
 state.paperTransformMode='move';state.motionKeys5=[{t:0,x:0,z:0,scale:1}];api.update(root,state);z=api.gizmoPoints(s,5)[2];s.output.fire('pointerdown',z.end.x,z.end.y);s.output.fire('pointermove',z.end.x+20,z.end.y+20);s.output.fire('pointerup',z.end.x+20,z.end.y+20);assert.ok(state.motionKeys5.length>1,'Viewport drag auto-keys when motion keyframes already exist');
+state.paperTransformMode='depth';state.motionKeys5=[];api.update(root,state);z=api.gizmoPoints(s,5)[2];s.output.fire('pointerdown',z.end.x,z.end.y);s.output.fire('pointermove',z.end.x,z.end.y-20);s.output.fire('pointerup',z.end.x,z.end.y-20);assert.ok(state.z5>0,'Depth tool moves on Z only');
+const before=state.z5;s.output.fire('wheel',z.origin.x,z.origin.y,{shiftKey:true,deltaY:-1});assert.ok(state.z5>before||state.activeCardTab!==5,'Shift-wheel depth nudges picked sheet');
 state.mainPaper=2;api.update(root,state);assert.equal(s.mainPaper,2);
 api.unmount(root);assert.equal(api.has(root),false);
 console.log('PASS: mounted renderer path, projected SVG XYZ handles, actual pointer translation/rotation/keyframe writes, dynamic subject and unmount (DOM + renderer stub; real Three math).');

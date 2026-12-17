@@ -80,5 +80,20 @@ assert.ok(api.gizmoPoints(s,2).every(p=>Number.isFinite(p.end.x)&&Number.isFinit
 const portrait=api.build(360,640);api.step(portrait,6,authored,6);assert.ok(portrait.camera.aspect<1);assert.ok(portrait.cards[1].geom.attributes.position.array.every(Number.isFinite));api.dispose(portrait);
 assert.equal(Object.keys(api.paperPresets).length,6);assert.ok(new Set(Object.values(api.paperPresets).map(p=>p.roughness)).size>=5);
 assert.equal(api.timing({paperSettle:90,paperHighlightStart:20,paperHighlightEnd:30},6).start,.9);
+// Surface controls apply to the selected sheet only and are deterministic in both modes.
+for(const mode of ['procedural','cloth']){
+ const flat={...data,paperSimulation:mode,paperCurvature:0,paperCurl:0,paperFlutter:0,clothGravity:0};
+ api.step(s,6,flat,6);const a=s.cards[4].geom.attributes.position.array.slice(),b=s.cards[0].geom.attributes.position.array.slice();
+ api.step(s,6,{...flat,microWave5:85,crease5:65,waveAngle5:65,waveFrequency5:6,edgeDetail5:220,edgeFrequency5:12,edgeThickness5:75,shadowStrength5:30,shadowSoftness5:220,sheetLight5:65,castShadow5:false},6);
+ assert.notDeepEqual(s.cards[4].geom.attributes.position.array,a);assert.deepEqual(s.cards[0].geom.attributes.position.array,b);
+ assert.equal(s.cards[4].shadowStrength.value,.3);assert.equal(s.cards[4].shadowSoft.value,2.2);assert.equal(s.cards[4].lightGain.value,.65);assert.equal(s.cards[4].mesh.castShadow,false);
+ assert.ok(s.cards[4].edgeThickness>0);assert.ok(s.cards[4].shell.rear.visible);assert.ok(s.cards[4].shell.rim.visible);
+ const point=s.cards[4].geom.attributes.position,back=s.cards[4].shell.rearGeom.attributes.position;
+ assert.ok(Math.abs(Math.hypot(point.getX(200)-back.getX(200),point.getY(200)-back.getY(200),point.getZ(200)-back.getZ(200))-s.cards[4].edgeThickness)<1e-5);
+}
+const depthDoc={...data,mainPaper:2,z2:18,z3:-25,motionKeys2:[{t:0,z:-20},{t:100,z:100}]};
+const depth=api.depthLayers(depthDoc,null);assert.equal(depth.find(l=>l.i===2).z,.45);assert.equal(api.depthLayers(depthDoc,1).find(l=>l.i===2).z,2.5);
+const zTarget=-2.5;assert.ok(Math.abs(api.depthOffset(depthDoc,2,zTarget)*.025-zTarget)<1e-9);
+const shader={uniforms:{},fragmentShader:THREE.ShaderLib.physical.fragmentShader};s.cards[4].mat.onBeforeCompile(shader);assert.match(shader.fragmentShader,/mix\(1.0, getShadow/);assert.match(shader.fragmentShader,/shadowRadius \* paperShadowSoft/);assert.equal(shader.uniforms.paperShadowStrength,s.cards[4].shadowStrength);
 api.dispose(s);
 console.log('PASS: geometry, positioning, editability, deterministic seeking, orbit and timeline draw path (renderer stub; not a GPU render).');

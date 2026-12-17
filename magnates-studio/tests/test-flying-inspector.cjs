@@ -10,7 +10,7 @@ class Node{constructor(){this.style={};this.dataset={};this.listeners={};this.va
 const node=k=>{if(!nodes.has(k))nodes.set(k,new Node());return nodes.get(k);};
 const container={innerHTML:'',querySelector:node,querySelectorAll:()=>[]};
 const p={newsprint:{label:'Modern',color:'#e9e5d8',grain:52,roughness:96,thickness:28,reflectivity:10,translucency:38},magazine:{label:'Magazine',color:'#f3f1eb',grain:16,roughness:52,thickness:58,reflectivity:35,translucency:12}};
-const win=new Proxy({FlyingPaper3D:{paperPresets:p,subject:d=>d.mainPaper,getEditTime:()=>60,poseAt:(d,i)=>({x:d['x'+i]||0,y:0,z:0,scale:1,pitch:0,yaw:0,rot:0})},tplGetContextualData:()=>state,tplSetContextualData:(_id,patch)=>Object.assign(state,patch),tplRenderContextualInspector:()=>render(),tplWireUniversalBgControls:()=>{}},{get:(o,k)=>k in o?o[k]:()=>''});
+const win=new Proxy({FlyingPaper3D:{paperPresets:p,subject:d=>d.mainPaper,depthLayers:(d)=>[1,2,3,4,5,6].map(i=>({i,base:0,z:(d['z'+i]||0)*.025,visible:true})),depthOffset:(d,i,z)=>z/.025,getEditTime:()=>60,poseAt:(d,i)=>({x:d['x'+i]||0,y:0,z:0,scale:1,pitch:0,yaw:0,rot:0})},tplGetContextualData:()=>state,tplSetContextualData:(_id,patch)=>Object.assign(state,patch),tplRenderContextualInspector:()=>render(),tplWireUniversalBgControls:()=>{}},{get:(o,k)=>k in o?o[k]:()=>''});
 const render=()=>{nodes.clear();const context={window:win,document:{getElementById:node},container,data:state,tplId:'headline-fly',wrapPrim:null,wrapSec:null};vm.runInNewContext('(function(){'+handler+'})()',context);};
 render();assert.match(container.innerHTML,/Set as main subject/);
 node('#fly-v4-subject').click();assert.equal(state.mainPaper,2);
@@ -23,4 +23,11 @@ node('#fly-card-x').fire('input',30);assert.equal(state.motionKeys2[0].x,30);ass
 node('#fly-v4-remove-key').click();assert.equal(state.motionKeys2.length,0);
 node('#fly-v4-paperSettle').fire('input',80);assert.equal(state.paperSettle,80);
 node('#fly-v4-paperBackgroundX').fire('input',-30);assert.equal(state.paperBackgroundX,-30);
+node('#fly-v5-microWave').fire('input',83);assert.equal(state.microWave2,83);
+node('#fly-v5-shadowStrength').fire('input',37);assert.equal(state.shadowStrength2,37);
+node('#fly-v5-pos-z').fire('change',2.5);assert.equal(state.z2,100);
+node('#fly-v5-depth-far').click();assert.equal(state.z2,80);
+node('#fly-v5-depth-back').click();assert.ok(Math.abs(state.z2+14)<1e-8);
+node('#fly-v5-pos-x').fire('change',.34);assert.ok(Math.abs(state.x2-20)<1e-8);
+node('#fly-v5-reset-surface').click();assert.equal(state.shadowStrength2,80);assert.equal(state.castShadow2,true);
 console.log('PASS: actual inspector markup + event callbacks for main subject, material, speed, tool mode, keyframe add/edit/remove, timing and background.');
