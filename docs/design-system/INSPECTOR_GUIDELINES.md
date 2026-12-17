@@ -23,8 +23,10 @@
 4. **Theme Preset Dropdown + Live Preview (`UI.themeDropdownWithPreview`):**
    - Never use 6-button cramped preset grids. Use a `richDropdown` (color swatch thumbnail + preset name + chevron-down) paired with a live animated broadsheet/card preview below showing the active theme's paper, ink, accent, and highlighter motion.
 5. **Single-Circle Color Target Picker (`UI.colorTargetPicker`):**
-   - Never cram 3–4 separate wide color pills into one row (causes right-edge clipping). Use a target selector (`Paper` | `Text` | `Accent` | `Highlight`) paired with a single circular color swatch button + hex readout.
+   - Never cram 3–4 separate wide color pills into one row (causes right-edge clipping) or truncate target names (`P... T... A... H...`).
+   - Top row: prominent `40px` circular color swatch with `#9863E5` ring + active target title (`Paper color`, `Text color`, etc.) + hex readout.
+   - Bottom row (directly below): full-width `2`-column target selector (`Paper` | `Text` / `Accent` | `Highlight`) with color dots and full untruncated labels.
 
 ## 3. Dropdown & SVG Rules
 - Every dropdown (`UI.sel`, `UI.richDropdown`, `UI.themeDropdownWithPreview`) **must** display a right-aligned chevron-down (`⌄`) and a leading SVG or swatch thumbnail.
-- Thumbnails inside dropdowns **must** use inline SVG miniatures rather than external `<img>` paths so they never render broken-image icons.
+- `UI.richDropdown` detects inline `<svg>` / HTML `thumb` strings (starting with `<`) and renders them directly inside an inline-flex wrapper instead of `<img src="...">` so thumbnails never break.

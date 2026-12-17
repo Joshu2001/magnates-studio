@@ -410,11 +410,20 @@
     const items = o.items || [];
     const cur = items.find((it) => String(it.value) === String(o.value)) || items[0] || { value: '', label: '' };
     const tall = !!(o.sublabel || cur.thumb);
+    const renderThumb = (t, isMenu) => {
+      if (!t) return isMenu ? '' : (o.iconSvg || '');
+      if (String(t).trim().charAt(0) === '<') {
+        return `<span style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#EDEBF2;">${t}</span>`;
+      }
+      const w = isMenu ? 22 : 28;
+      const h = isMenu ? 26 : 34;
+      return `<img src="${esc(t)}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:${isMenu ? 3 : 4}px;background:#111116;flex-shrink:0;" />`;
+    };
     return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(o.label)}</span>` +
       `<div class="ts-uni-dd-wrap" id="${esc(o.wrapId)}">` +
       `<button type="button" id="${esc(o.btnId)}" style="width:100%;min-height:${tall ? 52 : 40}px;padding:${tall ? '8px 12px' : '0 12px'};background:#1C1B23;border:1px solid #36333F;border-radius:8px;display:flex;align-items:center;justify-content:space-between;gap:10px;cursor:pointer;text-align:left;">` +
       `<span style="display:flex;align-items:center;gap:10px;min-width:0;">` +
-      (cur.thumb ? `<img src="${esc(cur.thumb)}" alt="" style="width:28px;height:34px;object-fit:cover;border-radius:4px;background:#111116;flex-shrink:0;" />` : (o.iconSvg || '')) +
+      renderThumb(cur.thumb, false) +
       `<span style="display:flex;flex-direction:column;gap:1px;min-width:0;"><span style="font-size:12.5px;font-weight:${tall ? 600 : 500};color:#EDEBF2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(cur.label)}</span>` +
       (o.sublabel ? `<span style="font-size:11px;color:#AEABB8;">${esc(o.sublabel)}</span>` : '') +
       `</span></span>${CHEV}</button>` +
@@ -422,7 +431,7 @@
       items.map((it) => {
         const sel = String(it.value) === String(cur.value);
         return `<button type="button" class="ts-uni-dd-item ${sel ? 'is-selected' : ''}" data-val="${esc(it.value)}">` +
-          (it.thumb ? `<img src="${esc(it.thumb)}" alt="" style="width:22px;height:26px;object-fit:cover;border-radius:3px;flex-shrink:0;" />` : '') +
+          renderThumb(it.thumb, true) +
           `<span>${esc(it.label)}</span></button>`;
       }).join('') +
       `</div></div></div>`;
@@ -560,31 +569,41 @@
     const targets = o.targets || [];
     const activeKey = o.activeTarget || (targets[0] && targets[0].key) || 'bg';
     const cur = targets.find((t) => t.key === activeKey) || targets[0] || { key: 'bg', label: 'Paper', color: '#f6f1e7' };
+    const cols = Math.min(2, Math.max(1, targets.length));
     return `<div id="${esc(o.idPrefix)}-wrap" style="display:flex;flex-direction:column;gap:8px;">` +
       `<span style="${LB}">${esc(o.label || 'Color')}</span>` +
-      `<div style="display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:10px;border:1px solid #36333F;background:#1C1B23;">` +
-      `<label title="Pick color" style="position:relative;width:28px;height:28px;border-radius:50%;background:${esc(cur.color)};border:2px solid #9863E5;flex-shrink:0;cursor:pointer;box-shadow:0 0 0 2px rgba(152,99,229,0.22);">` +
+      `<div style="display:flex;flex-direction:column;gap:10px;padding:10px;border-radius:10px;border:1px solid #36333F;background:#1C1B23;">` +
+      `<div style="display:flex;align-items:center;gap:12px;">` +
+      `<label title="Pick color" style="position:relative;width:40px;height:40px;border-radius:50%;background:${esc(cur.color)};border:2px solid #9863E5;flex-shrink:0;cursor:pointer;box-shadow:0 0 0 3px rgba(152,99,229,0.22);">` +
       `<input type="color" id="${esc(o.idPrefix)}-input" value="${esc(cur.color)}" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;" />` +
       `</label>` +
-      `<div style="display:flex;flex:1;min-width:0;gap:3px;padding:2px;border-radius:7px;background:#14131A;">` +
+      `<div style="display:flex;flex-direction:column;gap:2px;min-width:0;flex:1;">` +
+      `<span id="${esc(o.idPrefix)}-active-label" style="font-size:12.5px;font-weight:600;color:#EDEBF2;">${esc(cur.label)} color</span>` +
+      `<span id="${esc(o.idPrefix)}-hex" style="font-size:11.5px;color:#AEABB8;font-variant-numeric:tabular-nums;">${esc(String(cur.color).toUpperCase())}</span>` +
+      `</div>` +
+      `<span style="font-size:10.5px;color:#8E899B;">Tap circle</span>` +
+      `</div>` +
+      `<div style="display:grid;grid-template-columns:repeat(${cols},1fr);gap:4px;padding:4px;border-radius:8px;background:#14131A;">` +
       targets.map((t) => {
         const isAct = t.key === cur.key;
-        return `<button type="button" class="${esc(o.idPrefix)}-target-btn" data-target="${esc(t.key)}" data-color="${esc(t.color)}" style="flex:1;min-width:0;height:26px;padding:0 4px;border-radius:5px;border:1px solid ${isAct ? '#9863E5' : 'transparent'};background:${isAct ? '#35234E' : 'transparent'};color:${isAct ? '#E1CEFF' : '#AEABB8'};font-size:11px;font-weight:500;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${esc(t.label)}</button>`;
+        return `<button type="button" class="${esc(o.idPrefix)}-target-btn" data-target="${esc(t.key)}" data-label="${esc(t.label)}" data-color="${esc(t.color)}" style="height:30px;padding:0 8px;border-radius:6px;border:1px solid ${isAct ? '#9863E5' : 'transparent'};background:${isAct ? '#35234E' : 'transparent'};color:${isAct ? '#E1CEFF' : '#AEABB8'};font-size:11.5px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;">` +
+          `<span class="${esc(o.idPrefix)}-dot" style="width:8px;height:8px;border-radius:50%;background:${esc(t.color)};border:1px solid rgba(255,255,255,0.28);flex-shrink:0;"></span>` +
+          `<span>${esc(t.label)}</span></button>`;
       }).join('') +
-      `</div>` +
-      `<span id="${esc(o.idPrefix)}-hex" style="font-size:11px;color:#AEABB8;font-variant-numeric:tabular-nums;flex-shrink:0;">${esc(String(cur.color).toUpperCase())}</span>` +
-      `</div></div>`;
+      `</div></div></div>`;
   }
 
   function wireColorTargetPicker(root, idPrefix, onTargetPick, onColorInput) {
     const inp = root.querySelector('#' + idPrefix + '-input');
     const hex = root.querySelector('#' + idPrefix + '-hex');
+    const activeLbl = root.querySelector('#' + idPrefix + '-active-label');
     const swatch = inp ? inp.parentElement : null;
     let activeKey = (root.querySelector('.' + idPrefix + '-target-btn[style*="#35234E"]') || root.querySelector('.' + idPrefix + '-target-btn'))?.dataset.target || 'bg';
     root.querySelectorAll('.' + idPrefix + '-target-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         activeKey = btn.dataset.target;
         const col = btn.dataset.color || '#ffffff';
+        const lbl = btn.dataset.label || activeKey;
         root.querySelectorAll('.' + idPrefix + '-target-btn').forEach((b) => {
           const isAct = b === btn;
           b.style.borderColor = isAct ? '#9863E5' : 'transparent';
@@ -594,6 +613,7 @@
         if (inp) inp.value = col;
         if (swatch) swatch.style.background = col;
         if (hex) hex.textContent = col.toUpperCase();
+        if (activeLbl) activeLbl.textContent = lbl + ' color';
         if (typeof onTargetPick === 'function') onTargetPick(activeKey);
       });
     });
@@ -603,7 +623,11 @@
         if (swatch) swatch.style.background = val;
         if (hex) hex.textContent = val.toUpperCase();
         const activeBtn = root.querySelector('.' + idPrefix + '-target-btn[data-target="' + activeKey + '"]');
-        if (activeBtn) activeBtn.dataset.color = val;
+        if (activeBtn) {
+          activeBtn.dataset.color = val;
+          const dot = activeBtn.querySelector('.' + idPrefix + '-dot');
+          if (dot) dot.style.background = val;
+        }
         if (typeof onColorInput === 'function') onColorInput(activeKey, val);
       });
     }
