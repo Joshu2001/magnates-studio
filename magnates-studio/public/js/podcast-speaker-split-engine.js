@@ -430,6 +430,7 @@
       showCaptions: true,
       captionText: 'THEY NEVER CHECKED THE LEDGER.',
       captionHighlightMode: 'climax', // 'climax' | 'word'
+      captionAnimation: 'pop', captionAnimationSpeed: 1,
       captionFontSize: 22,
       captionX: 0,
       captionY: 0,
@@ -567,16 +568,24 @@
       .replace(/"/g, '&quot;');
   }
 
-  function buildCaptionHtml(text, progress, accentColor, textColor, highlightMode) {
-    const words = String(text || '').trim().split(/\s+/).filter(Boolean);
-    if (!words.length) return '';
-    const climaxStart = Math.max(0, words.length - Math.min(2, Math.max(1, Math.floor(words.length / 2))));
-    const activeWordIdx = Math.min(words.length - 1, Math.floor(Math.max(0, Math.min(0.999, progress)) * words.length));
-    return words.map((w, idx) => {
-      const isCurrent = highlightMode === 'word' ? idx === activeWordIdx : idx >= climaxStart;
-      const color = isCurrent ? accentColor : textColor;
-      const shadow = isCurrent ? `0 0 18px ${accentColor}88` : '0 2px 10px rgba(0,0,0,0.72)';
-      return `<span style="color:${color}; text-shadow:${shadow}; transition:color 0.12s ease; ${isCurrent && highlightMode === 'word' ? 'text-decoration:underline;text-underline-offset:.16em' : ''}">${escapeHtml(w)}</span>`;
+  function buildCaptionHtml(text, progress, accentColor, textColor, highlightMode, animation='pop', speed=1) {
+    const words=String(text||'').trim().split(/\s+/).filter(Boolean); if(!words.length)return '';
+    const climaxStart=Math.max(0,words.length-Math.min(2,Math.max(1,Math.floor(words.length/2))));
+    const p=Math.max(0,Math.min(1,Number(progress)||0));
+    const active=Math.min(words.length-1,Math.floor(p*words.length));
+    const pace=Math.max(.25,Math.min(3,Number(speed)||1));
+    return words.map((word,index)=>{
+      const local=Math.max(0,Math.min(1,(p*pace*1.7-index/words.length)*words.length));
+      const reveal=animation==='static'?1:local;
+      const current=highlightMode==='word'?index===active:index>=climaxStart && active>=climaxStart;
+      const color=current?accentColor:textColor;
+      const shadow=current?`0 0 18px ${accentColor}88`:'0 2px 10px rgba(0,0,0,0.72)';
+      let shown=word;
+      if(animation==='typewriter') shown=word.slice(0,Math.floor(reveal*word.length));
+      const opacity=animation==='typewriter'?(shown?1:0):reveal;
+      const scale=animation==='pop'||animation==='kinetic' ? .82+.18*reveal : 1;
+      const rise=animation==='rise'||animation==='slide-up' ? (1-reveal)*10 : 0;
+      return `<span style="display:inline-block;color:${color};text-shadow:${shadow};opacity:${opacity};transform:translateY(${rise}px) scale(${scale});${current&&highlightMode==='word'?'text-decoration:underline;text-underline-offset:.16em':''}">${escapeHtml(shown)}</span>`;
     }).join(' ');
   }
 
@@ -943,7 +952,7 @@
         cursor: ${isModalStage ? 'grab' : 'default'};
         max-width: 92%;
       `;
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, cfg.highlightColor, cfg.textColor, cfg.captionHighlightMode || 'climax');
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, 0.72, cfg.highlightColor, cfg.textColor, cfg.captionHighlightMode || 'climax', cfg.captionAnimation || 'pop', cfg.captionAnimationSpeed || 1);
       bottomZone.appendChild(cap);
     }
     viewport.appendChild(bottomZone);
@@ -1196,7 +1205,7 @@
       const dur = Math.max(0.5, Number(cfg.duration) || 6.0);
       const progress = (t % dur) / dur;
       cap.style.opacity = captionOpacity(cfg, t);
-      cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, cfg.highlightColor, cfg.textColor, cfg.podcastStyle === 'transcript' ? 'word' : (cfg.captionHighlightMode || 'climax'));
+      cap.innerHTML = buildCaptionHtml(cfg.captionText, progress, cfg.highlightColor, cfg.textColor, cfg.podcastStyle === 'transcript' ? 'word' : (cfg.captionHighlightMode || 'climax'), cfg.captionAnimation || 'pop', cfg.captionAnimationSpeed || 1);
     }
   }
 
@@ -1292,6 +1301,11 @@
           </select>
         </div>
       </div>
+      <label style="display:block;font-size:11px;color:#a89ec4">Caption animation
+        <select id="pss-caption-animation" style="display:block;width:100%;background:#09090f;color:#f8fafc;border:1px solid #3b2a5f;border-radius:8px;padding:7px">
+          ${[['pop','Pop'],['typewriter','Typewriter'],['fade','Fade'],['slide-up','Slide up'],['static','None']].map(([v,n])=>`<option value="${v}" ${cfg.captionAnimation===v?'selected':''}>${n}</option>`).join('')}
+        </select>
+      </label>
       <label style="font-size:11px; color:#a89ec4; display:flex; align-items:center; gap:6px;">
         <input type="checkbox" id="pss-show-badges" ${cfg.showSpeakerBadges !== false ? 'checked' : ''} />
         Show Speaker Name Badges
@@ -1600,6 +1614,7 @@
     bind('#pss-caption-text', 'oninput', (e) => commitData({ captionText: e.target.value }));
     bind('#pss-caption-size', 'oninput', (e) => commitData({ captionFontSize: Number(e.target.value) }));
     bind('#pss-caption-highlight', 'onchange', (e) => commitData({ captionHighlightMode: e.target.value }));
+    bind('#pss-caption-animation', 'onchange', (e) => commitData({ captionAnimation: e.target.value }));
     bind('#pss-show-badges', 'onchange', (e) => commitData({ showSpeakerBadges: e.target.checked }));
 
     bind('#pss-portrait-motion', 'onchange', (e) => commitData({ portraitMotion: e.target.value }));

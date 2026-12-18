@@ -7,6 +7,7 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
+    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-cutout.webp', referenceHand: base+'viewer-reference-hand.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
@@ -47,7 +48,7 @@
   const ease = n => { const t = clamp(n); return t * t * (3 - 2 * t); };
   const visible = (data, key) => !data.hiddenLayers?.includes(key);
   const layerNames = {
-    roomUrl: 'Room', screenUrl: 'Screen media', cityUrl: 'Destination backdrop',
+    roomUrl: 'Room', screenUrl: 'Screen media', cityUrl: 'Destination backdrop', santaDepthRoom: 'Santa room', santaDepthCutout: 'Santa cutout', santaPoseAlt: 'Santa alternate pose', referenceRoom: 'Reference room', referenceViewer: 'Reference viewer', referenceHand: 'Reference hand and remote', popcornRoom: 'Popcorn room', popcornViewer: 'Popcorn viewer',
     audienceLeft: 'Viewer left', audienceCenter: 'Viewer center', audienceRight: 'Viewer right',
     buildingsLeft: 'Buildings left', buildingsRight: 'Buildings right', pedestrian: 'Pedestrian', taxi: 'Taxi'
   };
@@ -282,14 +283,14 @@
       const zoom = 1 + motion * 0.016;
       ctx.scale(zoom, zoom);
       if (data.santaMode === 'depth') {
-        cover(ctx, resource(base+'santa-depth-room.webp'), -sw/2, -sh/2, sw, sh);
+        if (visible(data,'santaDepthRoom')) cover(ctx, resource(data.santaDepthRoom), -sw/2, -sh/2, sw, sh);
         const depth = Math.max(0, Number(data.santaDepth ?? 45))/100;
         const shift = Math.sin(time*.65) * sw*.025*depth;
         const size = 1 + depth*.05;
-        const alternate=resource(base+'santa-pose-2.webp');
+        const alternate=resource(data.santaPoseAlt);
         const poseMotion=Math.max(0,Math.min(100,Number(data.santaPoseMotion ?? 35)))/100;
-        const useAlternate=alternate.naturalWidth && poseMotion>0 && Math.sin(time*(.45+poseMotion*.45)) > .72;
-        cover(ctx, useAlternate ? alternate : resource(base+'santa-depth-cutout.webp'), -sw/2 + sw*.045 + shift, -sh/2 - sh*(size-1), sw*size, sh*size);
+        const useAlternate=visible(data,'santaPoseAlt') && alternate.naturalWidth && poseMotion>0 && Math.sin(time*(.45+poseMotion*.45)) > .72;
+        if (visible(data,'santaDepthCutout')) cover(ctx, useAlternate ? alternate : resource(data.santaDepthCutout), -sw/2 + sw*.045 + shift, -sh/2 - sh*(size-1), sw*size, sh*size);
       } else screenMedia(ctx, data, time, -sw / 2, -sh / 2, sw, sh);
       ctx.restore();
       const coffee = Math.max(0,Number(data.coffeeMotion ?? 35))/100;
@@ -331,10 +332,10 @@
     ctx.translate(camera.x, camera.y);
     ctx.scale(zoom, zoom);
     if (data.roomPreset === 'couple' || data.roomPreset === 'popcorn' || data.roomPreset === 'reference') {
-      const plate = resource(base + (data.roomPreset === 'couple' ? 'viewing-couple.webp' : data.roomPreset === 'reference' ? 'viewer-reference-room.webp' : 'popcorn-room-plate.webp'));
+      const plate = resource(data.roomPreset === 'couple' ? base+'viewing-couple.webp' : data.roomPreset === 'reference' ? data.referenceRoom : data.popcornRoom);
       ctx.save();
       ctx.filter = `blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
-      cover(ctx, plate, 0, 0, W, H);
+      if (visible(data,data.roomPreset === 'reference' ? 'referenceRoom' : data.roomPreset === 'popcorn' ? 'popcornRoom' : 'roomUrl')) cover(ctx, plate, 0, 0, W, H);
       ctx.restore();
       placeCity(ctx, data, mount, time, 0, 1, duration);
       if (data.shutdownStandalone) {
@@ -351,8 +352,8 @@
         }
       }
       if (data.roomPreset === 'popcorn') {
-        const viewer=resource(base+'popcorn-viewer.webp');
-        if (viewer.naturalWidth) {
+        const viewer=resource(data.popcornViewer);
+        if (viewer.naturalWidth && visible(data,'popcornViewer')) {
           const m=Math.max(0,Number(data.viewerMotion ?? 30))/100;
           ctx.save();ctx.filter=`blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
           ctx.translate(W*.5,H);ctx.rotate(Math.sin(time*1.0)*.008*m);ctx.translate(-W*.5,-H);
@@ -364,9 +365,9 @@
       }
       if (data.roomPreset === 'reference') {
         ctx.save(); ctx.filter = `blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
-        const viewer=resource(base+'viewer-reference-cutout.webp'); const hand=resource(base+'viewer-reference-hand.webp');
-        if (viewer.naturalWidth) ctx.drawImage(viewer,0,0,W,H);
-        if (hand.naturalWidth) { const motion=Number(data.viewerMotion ?? 30)/100; const press=data.shutdownStandalone ? Math.sin(Math.PI*clamp((time/Math.max(.1,duration)-(Number(data.shutdownAt??48)/100-.08))/.16)) : Math.sin(time*1.5)*.25;
+        const viewer=resource(data.referenceViewer); const hand=resource(data.referenceHand);
+        if (viewer.naturalWidth && visible(data,'referenceViewer')) ctx.drawImage(viewer,0,0,W,H);
+        if (hand.naturalWidth && visible(data,'referenceHand')) { const motion=Number(data.viewerMotion ?? 30)/100; const press=data.shutdownStandalone ? Math.sin(Math.PI*clamp((time/Math.max(.1,duration)-(Number(data.shutdownAt??48)/100-.08))/.16)) : Math.sin(time*1.5)*.25;
           ctx.save();ctx.translate(380,510);ctx.rotate(-press*motion*.045);ctx.translate(-380,-510);ctx.drawImage(hand,0,0,W,H);ctx.restore(); }
         ctx.restore();
       }
@@ -432,6 +433,29 @@
 
   function draw(ctx, w, h, value, time, duration = 6) {
     const data = config(value);
+    if (data.livingPhotoStandalone) {
+      const scale=Math.max(w/W,h/H);ctx.save();ctx.translate((w-W*scale)/2,(h-H*scale)/2);ctx.scale(scale,scale);
+      if (!visible(data,'screenUrl')) {ctx.restore();return;}
+      if (data.livingScene === 'santa') placeCity(ctx,data,{sx:0,sy:0,sw:W,sh:H},time,0,1,duration);
+      else {
+        const sources={cafe:'/assets/living-photo/cafe.webp',train:'/assets/living-photo/train.webp',workshop:'/assets/living-photo/workshop.webp'};
+        const url=data.livingScene === 'custom' ? (data.screenUrl || sources.cafe) : sources[data.livingScene] || sources.cafe;
+        const motion=Math.max(0,Number(data.livingMotion ?? 35))/100;
+        const z=1+motion*.045; const dx=Math.sin(time*.4)*W*.012*motion;
+        cover(ctx,resource(url), (W-W*z)/2+dx,(H-H*z)/2,W*z,H*z);
+        const atmosphere=Math.max(0,Math.min(100,Number(data.livingAtmosphere ?? 35)))/100;
+        if (data.livingScene === 'cafe' && atmosphere) {
+          ctx.save();ctx.strokeStyle=`rgba(223,232,241,${atmosphere*.32})`;ctx.lineWidth=1;
+          for(let i=0;i<26;i++){const x=W*(.64+((i*.618)% .35)),y=H*((i*.381+time*.10)%1);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-1,y+5+i%5);ctx.stroke();}
+          ctx.restore();
+        }
+        if (data.livingScene === 'workshop' && atmosphere) {
+          ctx.save();ctx.globalAlpha=atmosphere*(.025+.01*Math.sin(time*1.3));ctx.fillStyle='#ffd9a3';ctx.fillRect(0,0,W,H);ctx.restore();
+        }
+
+      }
+      ctx.restore();return;
+    }
     if (data.shutdownStandalone) { const scale=Math.max(w/W,h/H); ctx.save();ctx.translate((w-W*scale)/2,(h-H*scale)/2);ctx.scale(scale,scale);room(ctx,{...data,roomPreset:'reference'},time,1,duration);ctx.restore();return; }
     if (data.footballStandalone && footballScenes[data.screenPreset]) {
       const scale = Math.max(w / W, h / H);
@@ -493,6 +517,7 @@
       const layer = footballConfig(data, data.screenPreset, key);
       resources.push(resource(layer.url || footballBase + layer.file));
     }
+    resources.push(resource('/assets/living-photo/cafe.webp'),resource('/assets/living-photo/train.webp'),resource('/assets/living-photo/workshop.webp'));
     resources.push(resource(base+'santa-depth-room.webp'),resource(base+'santa-depth-cutout.webp'),resource(base+'santa-pose-2.webp'),resource(base+'popcorn-room-plate.webp'),resource(base+'popcorn-viewer.webp'),resource(base+'popcorn-pose-2.webp'));
     resources.push(resource(base + 'viewer-reference-room.webp'),resource(base + 'viewer-reference-cutout.webp'),resource(base + 'viewer-reference-hand.webp'));
     resources.push(resource('/assets/regaarder-ribbon.svg'), resource(base + 'viewing-couple.webp'), resource(base + 'viewing-popcorn.webp'));
@@ -529,7 +554,7 @@
 
   function inspector(container, value, panes) {
     const data = config(value);
-    const activeId = data.shutdownStandalone ? 'tv-power-off' : data.footballStandalone ? 'football-action' : id;
+    const activeId = data.livingPhotoStandalone ? 'living-photograph' : data.shutdownStandalone ? 'tv-power-off' : data.footballStandalone ? 'football-action' : id;
     const update = patch => window.tplSetContextualData(activeId, patch);
     const section = (pane, title, body) =>
       `<details open class="rg-inspector-section wf-section" data-rm-inspector="device" data-device-pane="${pane}">
@@ -539,17 +564,18 @@
         `<option value="${v}">${name}</option>`).join('')}</select></label>`;
     const slider = (key, label, min, max) =>
       `<label class="wf-slider"><span>${label}<output></output></span><input data-device-field="${key}" type="range" min="${min}" max="${max}"></label>`;
-    const layers = Object.entries(layerNames).filter(([key])=>key!=='screenUrl').map(([key, label]) =>
+    const allowed = data.livingPhotoStandalone ? (data.livingScene==='santa' ? ['screenUrl','santaDepthRoom','santaDepthCutout','santaPoseAlt'] : ['screenUrl']) : data.shutdownStandalone || data.roomPreset === 'reference' ? ['screenUrl','referenceRoom','referenceViewer','referenceHand'] : data.roomPreset === 'popcorn' ? ['screenUrl','popcornRoom','popcornViewer'] : ['screenUrl','roomUrl','audienceLeft','audienceCenter','audienceRight','cityUrl','buildingsLeft','buildingsRight','pedestrian','taxi'];
+    const layers = Object.entries(layerNames).filter(([key])=>allowed.includes(key)).map(([key, label]) =>
       `<div class="wf-layer-card" data-device-layer="${key}">
         <div class="wf-thumb"></div><strong>${label}</strong>
         <div class="wf-layer-buttons"><button type="button" data-replace>Replace</button>
         <details class="rm-layer-actions"><summary aria-label="Actions for ${label}">⋯</summary>
         <button type="button" data-toggle>Hide</button><button type="button" data-reset>Restore default</button></details></div>
-        <input type="file" accept="${key === 'screenUrl' ? 'image/*,video/*' : 'image/*'}" hidden aria-label="Replace ${label}">
+        <input type="file" accept="${key === 'screenUrl' && !data.livingPhotoStandalone ? 'image/*,video/*' : 'image/*'}" hidden aria-label="Replace ${label}">
         <small role="status"></small>
       </div>`).join('');
     container.innerHTML =
-      section('content', 'Device and scene layers', select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
+      section('content', data.livingPhotoStandalone ? 'Living photograph' : 'Device and scene layers', select('livingScene', 'Living photograph', [['santa','Santa by the fire'],['cafe','Rainy cafe'],['train','Train at dusk'],['workshop','Watchmaker'],['custom','Custom image']]) + select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
         [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><div data-football-controls hidden>
         <label class="wf-slider"><span>Action completes (% of clip) <output></output></span><input type="range" data-device-field="footballActionEnd" min="10" max="90"></label>
         <label class="wf-slider"><span>Hold before zoom out (%) <output></output></span><input type="range" data-device-field="footballPullDelay" min="0" max="30"></label>
@@ -568,7 +594,7 @@
         <label><input type="checkbox" data-football-visible> Show layer</label>
         <button type="button" data-football-replace>Replace selected layer</button><input type="file" accept="image/*" data-football-upload hidden><small data-football-status role="status"></small>
       </div><details><summary>Scene layers</summary><div class="wf-grid">${layers}</div></details>`) +
-      section('motion', 'Camera move', select('move', 'Move', [
+      section('motion', 'Camera move', slider('livingMotion', 'Photo motion', 0, 100) + slider('livingAtmosphere', 'Atmosphere', 0, 100) + slider('shutdownAt', 'Power-off timing', 10, 85) + slider('flashDuration', 'Flash duration', 4, 40) + slider('viewerMotion', 'Viewer and remote motion', 0, 100) + select('move', 'Move', [
         ['pull', 'Pull back to audience'], ['push', 'Push in to screen'], ['through', 'Fly through into destination']
       ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
         `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
@@ -579,6 +605,18 @@
     const upload=container.querySelector('[data-screen-upload]');
     const label=picker.querySelector('[data-screen-label]');
     const status=container.querySelector('[data-screen-status]');
+    if (!data.livingPhotoStandalone) container.querySelector('[data-device-field="livingScene"]').closest('label').hidden = true;
+    if (!data.livingPhotoStandalone) for (const key of ['livingMotion','livingAtmosphere']) container.querySelector(`[data-device-field="${key}"]`).closest('label').hidden = true;
+    for (const key of ['shutdownAt','flashDuration']) container.querySelectorAll(`[data-device-field="${key}"]`).forEach(el => { if (!data.shutdownStandalone || el.closest('[data-device-pane="look"]')) el.closest('label').hidden = true; });
+    if (data.shutdownStandalone) container.querySelector('[data-device-field="move"]').closest('label').hidden = true;
+
+    if (data.livingPhotoStandalone) {
+      container.querySelector('[data-screen-upload]').accept='image/*';
+      container.querySelector('[data-device-field="device"]').closest('label').hidden = true;
+      container.querySelector('[data-device-field="roomPreset"]').closest('label').hidden = true;
+      container.querySelector('[data-device-field="move"]').closest('label').hidden = true;
+      container.querySelector('[data-football-controls]').nextElementSibling.hidden = true;
+    }
     if (data.footballStandalone) {
       container.querySelector('[data-device-field="device"]').closest('label').hidden = true;
       container.querySelector('[data-device-field="roomPreset"]').closest('label').hidden = true;
@@ -595,7 +633,8 @@
     const refreshFootball = () => {
       const live = currentData(), scene = live.screenPreset;
       footballControls.hidden = !footballScenes[scene];
-      label.textContent = footballScenes[scene]?.title || (live.screenUrl === defaults.screenUrl ? 'Santa by the fire' : live.screenUrl ? 'Custom media' : 'Rainy city');
+      const livingLabels={santa:'Santa by the fire',cafe:'Rainy cafe',train:'Train at dusk',workshop:'Watchmaker',custom:'Custom image'};
+      label.textContent = live.livingPhotoStandalone ? (livingLabels[live.livingScene] || 'Living photograph') : (footballScenes[scene]?.title || (live.screenUrl === defaults.screenUrl ? 'Santa by the fire' : live.screenUrl ? 'Custom media' : 'Rainy city'));
       if (!footballScenes[scene]) return;
       const layer = footballConfig(live, scene, footballLayer.value);
       for (const input of footballControls.querySelectorAll('[data-football-field]')) {
@@ -654,7 +693,7 @@
         if(video)url=await saveVideo(file);
         else{const bitmap=await createImageBitmap(file);const plate=document.createElement('canvas');const scale=Math.min(1,1600/Math.max(bitmap.width,bitmap.height));plate.width=Math.max(1,Math.round(bitmap.width*scale));plate.height=Math.max(1,Math.round(bitmap.height*scale));plate.getContext('2d').drawImage(bitmap,0,0,plate.width,plate.height);bitmap.close();url=plate.toDataURL('image/webp',.9);}
         if(revision!==screenRevision)return;
-        update({screenPreset:'custom',screenUrl:url,screenType:video?'video':'image',hiddenLayers:config(window.tplGetContextualData(activeId)).hiddenLayers.filter(k=>k!=='screenUrl')});
+        update({screenPreset:'custom',screenUrl:url,screenType:video?'video':'image',...(data.livingPhotoStandalone ? {livingScene:'custom'} : {}),hiddenLayers:config(window.tplGetContextualData(activeId)).hiddenLayers.filter(k=>k!=='screenUrl')});
         label.textContent='Custom media';status.textContent='';refreshFootball();
       }catch{if(revision===screenRevision)status.textContent='This file could not be opened.';}
     };
@@ -672,6 +711,8 @@
           timing.open = !timing.hidden;
         }
         update({ [key]: output ? Number(field.value) : field.value });
+        if (key === 'roomPreset' || (data.livingPhotoStandalone && (key === 'livingScene' || key === 'santaMode'))) window.tplRenderContextualInspector?.(activeId);
+        if (key === 'livingScene') refreshFootball();
       });
     }
     for (const row of container.querySelectorAll('[data-device-layer]')) {
@@ -687,7 +728,8 @@
         thumb.replaceChildren();
         if (live[key] && (key !== 'screenUrl' || live.screenType !== 'video')) {
           const img = new Image();
-          img.src = live[key];
+          const sceneUrls={cafe:'/assets/living-photo/cafe.webp',train:'/assets/living-photo/train.webp',workshop:'/assets/living-photo/workshop.webp'};
+          img.src = key === 'screenUrl' && live.livingPhotoStandalone ? (sceneUrls[live.livingScene] || live[key]) : live[key];
           img.alt = '';
           thumb.appendChild(img);
         }
@@ -707,7 +749,7 @@
       row.querySelector('[data-reset]').onclick = () => {
         revision++;
         update({ [key]: defaults[key], hiddenLayers: current().hiddenLayers.filter(item => item !== key),
-          ...(key === 'screenUrl' ? { screenType: 'image' } : {}) });
+          ...(key === 'screenUrl' ? { screenType: 'image', ...(data.livingPhotoStandalone ? {livingScene:'santa'} : {}) } : {}) });
         reflect();
       };
       input.onchange = async () => {
@@ -733,7 +775,7 @@
           }
           if (operation !== revision) return;
           update({ [key]: url, hiddenLayers: current().hiddenLayers.filter(item => item !== key),
-            ...(key === 'screenUrl' ? { screenType: video ? 'video' : 'image' } : {}) });
+            ...(key === 'screenUrl' ? { screenType: video ? 'video' : 'image', ...(data.livingPhotoStandalone ? {livingScene:'custom'} : {}) } : {}) });
           reflect();
         } catch {
           if (operation === revision) status.textContent = 'This file could not be opened.';

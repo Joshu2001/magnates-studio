@@ -26290,7 +26290,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -27793,6 +27793,9 @@ const EFFECT_TEMPLATES_DATA = [
     tags: ['Google Search', 'Search Pill', 'Cursor Click', 'Gradient Text', 'Motion Element'],
     defaultImage: '',
     isTesterTemplate: true
+  },
+  {
+    id:'living-photograph', title:'Living Photograph', category:'Animations', origCategory:'Animations', badge:'PHOTO MOTION', difficulty:'1-Click', timeToApply:'10 sec', description:'Bring a still photograph to life with gentle camera motion and atmosphere.', tags:['Still Image','Photo Motion','Cinematic','Parallax'], defaultImage:'/assets/device-flythrough/santa-clean.webp', isTesterTemplate:true
   },
   {
     id: 'tv-power-off', title: 'TV Power Off', category: 'Animations', origCategory: 'Animations', badge: 'CUTOUT MOTION', difficulty: '1-Click', timeToApply: '10 sec', description: 'A remote press shuts down the TV with a horizontal flash.', tags: ['TV', 'Remote', 'Power off', 'Cutout'], defaultImage: '/assets/device-flythrough/tv-power-off-preview.webp', isTesterTemplate: true
@@ -31644,7 +31647,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
     window.tplMountGoogleSearchTypingStage(fxContainer, ctxData);
     window.stepGoogleSearchTypingAnimation(fxContainer, 2.4, ctxData);
     mounted = true;
-  } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off') && typeof window.tplMountDeviceScreenMockupStage === 'function' && typeof window.stepDeviceScreenMockupAnimation === 'function') {
+  } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph') && typeof window.tplMountDeviceScreenMockupStage === 'function' && typeof window.stepDeviceScreenMockupAnimation === 'function') {
     window.tplMountDeviceScreenMockupStage(fxContainer, ctxData);
     window.stepDeviceScreenMockupAnimation(fxContainer, 2.2, ctxData);
     mounted = true;
@@ -32826,7 +32829,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function') {
       window.tplMountGoogleSearchPillStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'MOTION ELEMENT';
-    } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off') && typeof window.tplMountDeviceScreenMockupStage === 'function') {
+    } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph') && typeof window.tplMountDeviceScreenMockupStage === 'function') {
       window.tplMountDeviceScreenMockupStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'DEVICE MOCKUP';
     } else if (tplId === 'connection-web' && typeof window.tplMountConnectionWebStage === 'function') {
@@ -36150,7 +36153,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (tplId === 'google') {
       window.stepGoogleSearchTypingAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
-    if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off')) {
+    if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph')) {
       window.stepDeviceScreenMockupAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
     if (tplId === 'connection-web') {
@@ -40164,7 +40167,7 @@ function renderTopTemplatePreviewStage() {
     window.tplMountGoogleSearchTypingStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
-  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off')) {
+  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph')) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
@@ -41738,7 +41741,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepGoogleSearchTypingAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
-  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off')) {
+  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph')) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepDeviceScreenMockupAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
@@ -43222,7 +43225,7 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     const clip = { id: 'newspaper-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), name: 'Newspaper Headline', url, file: {name:'Newspaper Headline',url,isImage:true}, start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,layerOrder:'front',newspaperHeadline:true,newspaperHeadlineConfig:JSON.parse(JSON.stringify(config)) };
     return {imageClips:[clip],textClips:[],focusClip:clip};
   }
-  if ((tpl.id === 'device-screen-mockup' || tpl.id === 'football-action' || tpl.id === 'tv-power-off')) {
+  if ((tpl.id === 'device-screen-mockup' || tpl.id === 'football-action' || tpl.id === 'tv-power-off' || tpl.id === 'living-photograph')) {
     const config = window.DeviceScreenMockup.config(opts.customData || window.tplGetContextualData?.(tpl.id));
     const url = tpl.defaultImage || window.DeviceScreenMockup.poster;
     const clip = {
@@ -44126,7 +44129,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       allNewVideoClips.push(hpOpening);
     }
 
-    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);
@@ -48785,158 +48788,51 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   const outgoing = Number.isInteger(sceneIdx) ? projectScenes?.[sceneIdx] : null;
   const incoming = outgoing ? projectScenes?.[sceneIdx + 1] : null;
   const browseOnly = !outgoing || !incoming;
-
   document.getElementById('rg-sb-transition-dialog')?.close();
   const dialog = document.createElement('dialog');
   dialog.id = 'rg-sb-transition-dialog';
-  dialog.setAttribute('aria-labelledby', 'rg-sb-transition-heading');
-  dialog.innerHTML = `
-    <div class="rg-sb-dialog-header">
-      <div><h2 id="rg-sb-transition-heading">Transition library</h2><p>${browseOnly ? 'Choose a scene gap to apply a transition.' : `Scene ${sceneIdx+1} to Scene ${sceneIdx+2}`}</p></div>
-      <button type="button" class="rg-sb-dialog-close" aria-label="Close transition picker">×</button>
-    </div>
-    <div class="rg-sb-dialog-filters">
-      <button type="button" data-library="transitions" aria-pressed="true">Transitions</button>
-      <button type="button" data-library="templates" aria-pressed="false">Animation templates</button>
-    </div>
-    <input type="search" aria-label="Search transitions and templates" placeholder="Search transitions and templates">
-    ${browseOnly ? '' : `<div class="rg-sb-dialog-filters">
-      <label>Duration <input type="number" data-transition-duration min=".1" max="5" step=".05" placeholder="Preset duration"></label>
-      <label>Direction <select data-transition-direction><option value="">Preset direction</option><option value="left">Left</option><option value="right">Right</option></select></label>
-    </div>`}
-    <div class="rg-sb-dialog-grid"></div>`;
-
-  const transitions = getStoryboardTransitions();
-  const templates = EFFECT_TEMPLATES_DATA.filter(template => /transition|animat|motion/i.test(template.category || ''));
-  const search = dialog.querySelector('input[type=search]');
-  const duration = dialog.querySelector('[data-transition-duration]');
-  const direction = dialog.querySelector('[data-transition-direction]');
-  if (duration) duration.value = outgoing.transitionDuration || '';
-  if (direction) direction.value = outgoing.transitionDirection || '';
-  const grid = dialog.querySelector('.rg-sb-dialog-grid');
-  let library = 'transitions';
-  let repaint = false;
-
-  function render() {
-    const query = search.value.trim().toLowerCase();
-    const isTemplate = library === 'templates';
-    const choices = (isTemplate ? templates : transitions).filter(item =>
-      [item.title,item.name,item.category,item.desc,item.description].some(value => String(value || '').toLowerCase().includes(query))
-    );
+  dialog.setAttribute('aria-labelledby','rg-sb-transition-heading');
+  dialog.innerHTML = `<div class="rg-sb-dialog-header"><div><h2 id="rg-sb-transition-heading">Transitions</h2><p>${browseOnly ? 'Select a scene gap to apply a transition.' : `Scene ${sceneIdx+1} to Scene ${sceneIdx+2}`}</p></div><button type="button" class="rg-sb-dialog-close" aria-label="Close">×</button></div><div class="rg-sb-dialog-filters"><button type="button" data-library="transitions" aria-pressed="true">Transitions</button><button type="button" data-library="templates" aria-pressed="false">Animation templates</button></div><input type="search" aria-label="Search transitions and templates" placeholder="Search transitions"><div class="rg-sb-dialog-filters" data-options ${browseOnly?'hidden':''}><label>Duration <input type="number" data-transition-duration min=".1" max="5" step=".05" placeholder="Preset"></label><label>Direction <select data-transition-direction><option value="">Preset</option><option value="left">Left</option><option value="right">Right</option></select></label></div><div class="rg-sb-dialog-grid"></div><div class="rg-sb-dialog-footer"><span data-selection>Choose an option</span><button type="button" data-use disabled>${browseOnly?'Choose a scene gap':'Use transition'}</button></div>`;
+  const transitions=getStoryboardTransitions();
+  const templates=EFFECT_TEMPLATES_DATA.filter(t=>/transition|animat|motion/i.test(t.category||''));
+  const search=dialog.querySelector('input[type=search]'),grid=dialog.querySelector('.rg-sb-dialog-grid');
+  const duration=dialog.querySelector('[data-transition-duration]'),direction=dialog.querySelector('[data-transition-direction]'),use=dialog.querySelector('[data-use]');
+  if (outgoing) {duration.value=outgoing.transitionDuration||'';direction.value=outgoing.transitionDirection||'';}
+  let library='transitions',selected=null,repaint=false;
+  function render(){
+    const query=search.value.trim().toLowerCase(),isTemplate=library==='templates';
+    const choices=(isTemplate?templates:transitions).filter(item=>[item.title,item.name,item.category,item.desc,item.description].some(v=>String(v||'').toLowerCase().includes(query)));
     grid.replaceChildren();
-    for (const item of choices) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'rg-sb-option';
-      const title = document.createElement('strong');
-      title.textContent = isTemplate ? item.title : item.name;
-      const preview = document.createElement('div');
-      preview.className = 'rg-sb-option-preview';
-      if (isTemplate) {
-        const src = item.previewImage || item.defaultImage;
-        if (src) {
-          const image = new Image();
-          image.alt = '';
-          image.loading = 'lazy';
-          image.src = src;
-          preview.append(image);
-        }
-      } else {
-        if (['wave_swipe','zigzag_wipe'].includes(item.id)) {
-          window.tplMountInspectorSample?.(preview, (ctx, w, h, t) => {
-            const paint = (background, foreground) => (offset, alpha = 1) => {
-              ctx.save();
-              ctx.globalAlpha = alpha;
-              ctx.fillStyle = background;
-              ctx.fillRect(0, 0, w, h);
-              ctx.fillStyle = foreground;
-              ctx.fillRect(w * .18 + offset, h * .42, w * .64, h * .16);
-              ctx.restore();
-            };
-            drawDiagramTransition(ctx, w, h, t, item.id, direction?.value,
-              paint('#212338','#9c78ff'), paint('#113132','#4ae0bf'));
-          });
-          // The option button itself plays the sample, so the preview stays free of nested buttons.
-          const play = preview.querySelector('button');
-          play?.remove();
-          button.addEventListener('pointerenter', () => play?.click());
-          button.addEventListener('focus', () => play?.click());
-          if (browseOnly) button.addEventListener('click', () => play?.click());
-        } else if (item.previewHtml) preview.innerHTML = item.previewHtml;
-        else {
-          const stage = document.createElement('div');
-          stage.className = 'rg-sb-transition-sample';
-          stage.dataset.effect = item.id;
-          stage.append(document.createElement('span'),document.createElement('span'));
-          preview.append(stage);
-        }
-        if (!browseOnly) button.setAttribute('aria-pressed', String((outgoing.transitionOut || 'none') === item.id));
-      }
-      if (preview.childElementCount) button.append(preview);
-      button.append(title);
-      const meta = document.createElement('small');
-      meta.textContent = isTemplate ? 'Insert as a scene' : item.duration ? `${item.duration}s` : 'Direct cut';
-      button.append(meta);
-
-      button.addEventListener('click', () => {
-        if (browseOnly) return;
-        const index = projectScenes.indexOf(outgoing);
-        if (index < 0 || projectScenes[index+1] !== incoming) {
-          dialog.close();
-          return;
-        }
-        if (isTemplate) {
-          const selected = projectScenes[activeStoryboardSceneIndex];
-          const seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[item.id]?.duration) || parseFloat(item.duration || item.timeToApply) || 6);
-          projectScenes.splice(index+1,0,{
-            id:`scene-${Date.now()}-${index+1}`,title:item.title,tplId:item.id,duration:seconds,thumb:item.defaultImage
-          });
-          activeStoryboardSceneIndex = Math.max(0,projectScenes.indexOf(selected));
-          outgoing.transitionOut = '';
-          let offset = 0;
-          for (const scene of projectScenes) {
-            scene.start = offset;
-            offset += scene.duration || 6;
-          }
-        } else {
-          outgoing.transitionOut = item.id === 'none' ? '' : item.id;
-          outgoing.transitionDuration = duration.value ? Math.max(.1, Math.min(5, Number(duration.value))) : null;
-          outgoing.transitionDirection = direction.value || null;
-        }
-        repaint = true;
-        dialog.close();
-        showTextTimingAlert(isTemplate ? `Inserted ${item.title}` : `Transition: ${item.name}`, 'success');
-      });
-      grid.append(button);
+    for (const item of choices){
+      const card=document.createElement('div');card.className='rg-sb-card';
+      const choice=document.createElement('button');choice.type='button';choice.className='rg-sb-option';choice.setAttribute('aria-pressed',String(selected?.id===item.id));
+      const preview=document.createElement('div');preview.className='rg-sb-option-preview';
+      if(isTemplate){const src=item.previewImage||item.defaultImage;if(src){const image=new Image();image.alt='';image.loading='lazy';image.src=src;preview.append(image);}}
+      else if(item.previewHtml) preview.innerHTML=item.previewHtml;
+      else {const sample=document.createElement('div');sample.className='rg-sb-transition-sample';sample.dataset.effect=item.id;sample.append(document.createElement('span'),document.createElement('span'));preview.append(sample);}
+      preview.querySelectorAll('video').forEach(v=>{v.controls=false;v.muted=true;v.playsInline=true;v.pause();});
+      const title=document.createElement('strong');title.textContent=isTemplate?item.title:item.name;
+      const meta=document.createElement('small');meta.textContent=isTemplate?'Insert as a scene':item.duration?`${item.duration}s`:'Direct cut';
+      choice.append(preview,title,meta);choice.onclick=()=>{selected=item;grid.querySelectorAll('.rg-sb-option').forEach(x=>x.setAttribute('aria-pressed',String(x===choice)));dialog.querySelector('[data-selection]').textContent=title.textContent;use.disabled=browseOnly;use.textContent=isTemplate?'Use template':'Use transition';};
+      const play=document.createElement('button');play.type='button';play.className='rg-sb-preview-play';play.textContent='Preview';play.setAttribute('aria-label',`Preview ${title.textContent}`);
+      play.onclick=e=>{e.stopPropagation();card.classList.remove('is-previewing');void card.offsetWidth;card.classList.add('is-previewing');preview.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{});});setTimeout(()=>card.classList.remove('is-previewing'),2200);};
+      card.append(choice,play);grid.append(card);
     }
-    if (!choices.length) {
-      const empty = document.createElement('p');
-      empty.textContent = 'No matches';
-      grid.append(empty);
-    }
+    if(!choices.length){const p=document.createElement('p');p.textContent='No matches';grid.append(p);}
   }
-
-  dialog.querySelector('.rg-sb-dialog-close').onclick = () => dialog.close();
-  dialog.addEventListener('click', event => { if (event.target === dialog) dialog.close(); });
-  for (const button of dialog.querySelectorAll('[data-library]')) {
-    button.onclick = () => {
-      library = button.dataset.library;
-      for (const tab of dialog.querySelectorAll('[data-library]')) tab.setAttribute('aria-pressed',String(tab === button));
-      render();
-    };
-  }
-  search.addEventListener('input',render);
-  dialog.addEventListener('close', () => {
-    dialog.remove();
-    if (repaint) {
-      populateModalScenesStoryboard();
-      document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus();
-    } else if (anchorEl?.isConnected) anchorEl.focus();
-  },{once:true});
-  document.body.append(dialog);
-  render();
-  dialog.showModal();
-  search.focus();
+  use.onclick=()=>{
+    if(!selected||browseOnly)return;
+    const index=projectScenes.indexOf(outgoing);if(index<0||projectScenes[index+1]!==incoming){dialog.close();return;}
+    if(library==='templates'){
+      const active=projectScenes[activeStoryboardSceneIndex],seconds=Math.max(.1,Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration)||parseFloat(selected.duration||selected.timeToApply)||6);
+      projectScenes.splice(index+1,0,{id:`scene-${Date.now()}-${index+1}`,title:selected.title,tplId:selected.id,duration:seconds,thumb:selected.defaultImage});activeStoryboardSceneIndex=Math.max(0,projectScenes.indexOf(active));outgoing.transitionOut='';let offset=0;for(const scene of projectScenes){scene.start=offset;offset+=scene.duration||6;}
+    }else{outgoing.transitionOut=selected.id==='none'?'':selected.id;outgoing.transitionDuration=duration.value?Math.max(.1,Math.min(5,Number(duration.value))):null;outgoing.transitionDirection=direction.value||null;}
+    repaint=true;dialog.close();showTextTimingAlert(library==='templates'?`Inserted ${selected.title}`:`Transition: ${selected.name}`,'success');
+  };
+  dialog.querySelector('.rg-sb-dialog-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
+  dialog.querySelectorAll('[data-library]').forEach(button=>{button.onclick=()=>{library=button.dataset.library;selected=null;use.disabled=true;dialog.querySelector('[data-selection]').textContent='Choose an option';dialog.querySelectorAll('[data-library]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();};});
+  search.addEventListener('input',render);dialog.addEventListener('close',()=>{dialog.remove();if(repaint){populateModalScenesStoryboard();document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus();}else if(anchorEl?.isConnected)anchorEl.focus();},{once:true});
+  document.body.append(dialog);render();dialog.showModal();search.focus();
 }
 window.modalOpenSceneTransitionPicker = modalOpenSceneTransitionPicker;
 

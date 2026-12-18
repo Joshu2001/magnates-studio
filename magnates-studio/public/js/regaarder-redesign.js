@@ -342,10 +342,10 @@
     const topItems = [
       { id: 'home', label: 'Home', icon: LUCIDE_ICONS.home },
       { id: 'studio', label: 'Edit', icon: LUCIDE_ICONS.studio, active: true },
-      { id: 'assets', label: 'Apps & Templates', icon: LUCIDE_ICONS.assets },
+      { id: 'layers', label: 'Scene Layers', icon: LUCIDE_ICONS.layers },
       { id: 'audio', label: 'Audio & Score', icon: LUCIDE_ICONS.audio },
       { id: 'text', label: 'Typography', icon: LUCIDE_ICONS.text },
-      { id: 'layers', label: 'Scene Layers', icon: LUCIDE_ICONS.layers },
+      { id: 'assets', label: 'Apps & Templates', icon: LUCIDE_ICONS.assets },
       { id: 'effects', label: 'AI & Visual Effects', icon: LUCIDE_ICONS.effects },
       ...(options?.showBackdrops ? [{ id: 'backdrops', label: 'Backdrops', icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="m3 16 5-5 4 4 3-3 6 5"/><circle cx="16" cy="8" r="1.5"/></svg>' }] : []),
       { id: 'ai', label: 'AI Director Chat', icon: LUCIDE_ICONS.aiDirector, isAI: true },
@@ -418,6 +418,44 @@
       }
     }
 
+    function openSceneLayers() {
+      const body=rail.closest('.rg-studio-body');if(!body)return;
+      let drawer=body.querySelector('.rg-scene-layer-drawer');
+      if(drawer){drawer.remove();return;}
+      drawer=document.createElement('section');drawer.className='rg-scene-layer-drawer';drawer.setAttribute('aria-label','Scene layers');
+      drawer.innerHTML='<header><strong>Scene layers</strong><button type="button" data-close aria-label="Close layers">×</button></header><p>Select a layer to edit it. Available actions depend on the template.</p><div data-layer-list></div><button type="button" data-cutout>Create cutout</button>';
+      body.appendChild(drawer);drawer.querySelector('[data-close]').onclick=()=>drawer.remove();
+      const list=drawer.querySelector('[data-layer-list]');
+      let selectedDeviceLayer=null;
+      const render=()=>{
+        if(!drawer.isConnected)return;list.replaceChildren();
+        const rows=[...body.querySelectorAll('[data-device-layer]')];
+        if(rows.length){for(const source of rows){
+          const row=document.createElement('div');row.className='rg-scene-layer-row';
+          const name=document.createElement('button');name.type='button';name.className='rg-scene-layer-name';name.textContent=source.querySelector('strong')?.textContent||source.dataset.deviceLayer;name.onclick=()=>{selectedDeviceLayer=source;list.querySelectorAll('.rg-scene-layer-row').forEach(el=>el.classList.remove('is-selected'));row.classList.add('is-selected');};
+          const replace=document.createElement('button');replace.type='button';replace.textContent='Replace';replace.onclick=()=>source.querySelector('[data-replace]')?.click();
+          const toggle=document.createElement('button');toggle.type='button';toggle.textContent=source.querySelector('[data-toggle]')?.textContent||'Hide';toggle.onclick=()=>{source.querySelector('[data-toggle]')?.click();toggle.textContent=source.querySelector('[data-toggle]')?.textContent||'Hide';};
+          row.append(name,replace,toggle);list.append(row);
+        }} else {
+          const found=new Map();body.querySelectorAll('#tpl-modal-preview-stage [data-object-key]').forEach(el=>{const key=el.dataset.objectKey;if(key&&!found.has(key))found.set(key,el);});
+          for(const [key,source] of found){const b=document.createElement('button');b.type='button';b.className='rg-scene-layer-select';b.textContent=key.replace(/[-_]/g,' ');b.onclick=()=>source.dispatchEvent(new MouseEvent('click',{bubbles:true}));list.append(b);}
+          if(!found.size){const p=document.createElement('p');p.textContent='This template does not expose individual layers here. Open its Content inspector to edit the scene.';list.append(p);}
+        }
+      };
+      drawer.querySelector('[data-cutout]').onclick=()=>{
+        if(selectedDeviceLayer){
+          const key=selectedDeviceLayer.dataset.deviceLayer,src=selectedDeviceLayer.querySelector('.wf-thumb img')?.src,active=window.topCustomizerState?.currentTpl?.id;
+          if(!src||!active){window.showTextTimingAlert?.('Select an image layer first.','info');return;}
+          if(typeof window.openCutoutTraceEditor==='function') window.openCutoutTraceEditor(src, result=>{if(result?.cutoutDataUrl)window.tplSetContextualData?.(active,{[key]:result.cutoutDataUrl,...(active==='living-photograph' && key==='screenUrl'?{livingScene:'custom',screenType:'image'}:{})});});
+          return;
+        }
+        const selected=body.querySelector('#tpl-modal-preview-stage [data-object-key].is-selected, #tpl-modal-preview-stage [data-object-key][aria-selected="true"]');
+        if(window.RegaarderCutoutStudio?.openForSelection) window.RegaarderCutoutStudio.openForSelection({contextType:'template',objectKey:selected?.dataset.objectKey||'image',objectName:selected?.dataset.objectKey||'Image',variant:'media',anchorElement:selected||body.querySelector('#tpl-modal-preview-stage')});
+        else window.openCutoutTraceEditor?.();
+      };
+      requestAnimationFrame(render);
+    }
+
     rail.querySelectorAll('.rg-rail-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.getAttribute('data-rail');
@@ -454,6 +492,8 @@
         if (options && typeof options.onSelectRail === 'function') {
           options.onSelectRail(id);
         }
+        if (id === 'layers') openSceneLayers();
+        else rail.closest('.rg-studio-body')?.querySelector('.rg-scene-layer-drawer')?.remove();
       });
     });
 
@@ -2934,6 +2974,21 @@
       };
     }
 
+    function renderTransitionLibrary(drawerEl) {
+      const grid=drawerEl.querySelector('[data-role="tpl-lib-grid"]');if(!grid)return;
+      const list=typeof getStoryboardTransitions==='function'?getStoryboardTransitions():[];
+      grid.replaceChildren();
+      for(const item of list){
+        const card=document.createElement('button');card.type='button';card.className='rg-tpl-lib-card rg-transition-library-card';card.dataset.transitionId=item.id;card.dataset.tplCat='All';card.dataset.tplSearch=`${item.name||''} ${item.desc||''}`.toLowerCase();card.setAttribute('aria-pressed','false');
+        const thumb=document.createElement('div');thumb.className='rg-tpl-lib-thumb';
+        if(item.previewHtml)thumb.innerHTML=item.previewHtml;else{const stage=document.createElement('div');stage.className='rg-sb-transition-sample';stage.dataset.effect=item.id;stage.append(document.createElement('span'),document.createElement('span'));thumb.append(stage);}
+        const meta=document.createElement('div');meta.className='rg-tpl-lib-meta';const title=document.createElement('span');title.className='rg-tpl-lib-title';title.textContent=item.name||item.id;const sub=document.createElement('span');sub.className='rg-tpl-lib-sub';sub.textContent=item.duration?`${item.duration}s`:'Direct cut';meta.append(title,sub);card.append(thumb,meta);
+        card.onclick=()=>{grid.querySelectorAll('.rg-tpl-lib-card').forEach(x=>{x.classList.toggle('is-selected',x===card);x.setAttribute('aria-pressed',String(x===card));});drawerEl.dataset.selectedTransitionId=item.id;drawerEl.querySelector('[data-role="tpl-lib-footer-status"]').textContent=`Selected: ${title.textContent}`;drawerEl.querySelector('[data-role="tpl-lib-footer"]').hidden=false;};grid.append(card);
+      }
+      drawerEl.querySelector('[data-role="tpl-lib-footer"]').hidden=true;
+      const preview=drawerEl.querySelector('[data-role="tpl-lib-footer-preview"]');if(preview)preview.onclick=()=>{const card=grid.querySelector('.is-selected');if(card){card.classList.remove('is-previewing');void card.offsetWidth;card.classList.add('is-previewing');setTimeout(()=>card.classList.remove('is-previewing'),2200);}};
+    }
+
     function renderUnifiedTemplatesLibraryDrawer(drawerEl, opts) {
       if (!drawerEl) return;
       const options = opts || {};
@@ -3097,7 +3152,7 @@
               if (iconEl) iconEl.innerHTML = mode.icon;
               if (searchEl) searchEl.placeholder = `Search ${mode.title.toLowerCase()}...`;
               if (gridEl) gridEl.classList.toggle('is-3col', mode.cols === 3);
-              const catMap = { templates: 'All', transitions: 'Motion', effects: 'Cinematic', assets: 'Product', audio: 'All' };
+              const catMap = { templates: 'All', transitions: 'All', effects: 'Cinematic', assets: 'Product', audio: 'All' };
               const targetCat = catMap[libId] || 'All';
               drawerEl.dataset.activeCat = targetCat;
               drawerEl.querySelectorAll('.rg-tpl-lib-cat-pill').forEach((p) => {
@@ -3105,6 +3160,10 @@
                 p.classList.toggle('is-active', isTarget);
                 p.setAttribute('aria-pressed', String(isTarget));
               });
+              const cats = drawerEl.querySelector('[data-role="tpl-lib-cats"]'); if(cats) cats.hidden = libId === 'transitions';
+              const applyLabel = drawerEl.querySelector('[data-role="tpl-lib-footer-apply"]'); if(applyLabel) applyLabel.textContent = libId === 'transitions' ? 'Use transition' : 'Use template';
+              if (libId === 'transitions') renderTransitionLibrary(drawerEl);
+              else if (libId === 'templates') renderUnifiedTemplatesLibraryDrawer(drawerEl, options);
               drawerEl.dispatchEvent(new Event('rg:templates-rendered'));
             });
           });
@@ -3207,6 +3266,15 @@
         const footerApply = drawerEl.querySelector('[data-role="tpl-lib-footer-apply"]');
         if (footerApply) {
           footerApply.addEventListener('click', () => {
+            if (drawerEl.dataset.activeLib === 'transitions') {
+              const selected=drawerEl.dataset.selectedTransitionId;
+              const index=typeof activeStoryboardSceneIndex==='number'?activeStoryboardSceneIndex:0;
+              const current=typeof projectScenes!=='undefined'?projectScenes[index]:null;
+              if (!current || !projectScenes[index+1]) { if(typeof showTextTimingAlert==='function') showTextTimingAlert('Add a second scene to use a transition.','info'); return; }
+              current.transitionOut=selected==='none'?'':selected; current.transitionDuration=null;current.transitionDirection=null;
+              if(typeof populateModalScenesStoryboard==='function') populateModalScenesStoryboard();
+              drawerEl.style.display='none'; return;
+            }
             const selected = drawerEl.querySelector('.rg-tpl-lib-card.is-selected');
             if (selected) {
               const tplId = selected.dataset.templateId;
@@ -3223,6 +3291,7 @@
 
       const gridContainer = drawerEl.querySelector('[data-role="tpl-lib-grid"]');
       if (!gridContainer || typeof EFFECT_TEMPLATES_DATA === 'undefined') return;
+      if (drawerEl.dataset.activeLib === 'transitions') { renderTransitionLibrary(drawerEl); drawerEl.dispatchEvent(new Event('rg:templates-rendered')); return; }
 
       const currentTplId = drawerEl.dataset.selectedTemplateId || '';
 
@@ -6623,7 +6692,8 @@
         if (target) {
           if (state.objectKey === 'text') {
             const activeTplId = window.topCustomizerState?.currentTpl?.id;
-            if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+            if (activeTplId === 'podcast-speaker-split') window.tplSetContextualData?.(activeTplId, { captionAnimation: animVal });
+        if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
               window.tplSetContextualData?.(activeTplId, { titleColor: hex });
             }
             const txtEl = document.getElementById('tpl-modal-preview-text');
@@ -8876,6 +8946,7 @@ setInterval(() => {
     if (window.topCustomizerState) {
       window.topCustomizerState.textStyle = { ...textState };
     }
+    if (window.topCustomizerState?.currentTpl?.id === 'podcast-speaker-split') window.tplSetContextualData?.('podcast-speaker-split', { captionAnimation:textState.animationStyle, captionAnimationSpeed:textState.animationSpeed });
     const stage = document.getElementById('tpl-modal-preview-stage-container');
     if (stage) {
       stage.querySelectorAll('.tpl-text-layer, [data-object-type="text"], .rg-stage-text').forEach((el) => {
