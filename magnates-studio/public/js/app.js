@@ -41782,6 +41782,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-speaker-split') : {};
       window.stepPodcastSpeakerSplitAnimation(stage, 'podcast-speaker-split', localSceneT, pssData);
+    if (typeof window.applyUniversalEntryExitMotion === 'function') window.applyUniversalEntryExitMotion(tplId, localSceneT, Number(topCustomizerState.duration) || 4);
     }
   }
 
@@ -68854,15 +68855,15 @@ function setupFormatSwitcherEvents() {
   if (modalPillBtn?.dataset.formatSwitcherWired) return;
   if (modalPillBtn) modalPillBtn.dataset.formatSwitcherWired = 'true';
   const closeModalMenu = () => {
-    if (typeof modalMenu?.hidePopover === 'function' && modalMenu.matches(':popover-open')) modalMenu.hidePopover();
     if (modalMenu) modalMenu.style.display = 'none';
     modalPillBtn?.setAttribute('aria-expanded', 'false');
   };
 
-  // Keep the menu in the top layer so the preview scrollport cannot clip it.
   if (modalPillBtn && modalMenu) {
-    const topLayer = typeof modalMenu.showPopover === 'function';
-    if (topLayer) modalMenu.setAttribute('popover', 'manual');
+    modalMenu.removeAttribute('popover');
+    if (modalMenu.parentElement !== document.body) document.body.appendChild(modalMenu);
+    modalMenu.style.position = 'fixed';
+    modalMenu.style.zIndex = '999999';
     modalPillBtn.setAttribute('aria-controls', modalMenu.id);
     modalPillBtn.setAttribute('aria-expanded', 'false');
     document.addEventListener('keydown', (event) => {
@@ -68872,20 +68873,17 @@ function setupFormatSwitcherEvents() {
     });
     modalPillBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      const isOpen = topLayer ? modalMenu.matches(':popover-open') : (getComputedStyle(modalMenu).display !== 'none');
+      const isOpen = getComputedStyle(modalMenu).display !== 'none';
       if (isOpen) {
         closeModalMenu();
         return;
       }
-      if (topLayer) {
-        const rect = modalPillBtn.getBoundingClientRect();
-        modalMenu.style.setProperty('--rm-aspect-top', (rect.bottom + 8) + 'px');
-        const frameLeft = document.getElementById('tpl-modal-preview-canvas-box')?.getBoundingClientRect().left ?? rect.left;
-        modalMenu.style.setProperty('--rm-aspect-left', Math.max(8,frameLeft) + 'px');
-        modalMenu.style.setProperty('--rm-aspect-space', Math.max(80, window.innerHeight - rect.bottom - 20) + 'px');
-      }
+      const rect = modalPillBtn.getBoundingClientRect();
+      modalMenu.style.top = (rect.bottom + 8) + 'px';
+      modalMenu.style.left = Math.max(8, rect.left) + 'px';
+      modalMenu.style.bottom = 'auto';
+      modalMenu.style.right = 'auto';
       modalMenu.style.display = 'flex';
-      if (topLayer) modalMenu.showPopover();
       modalPillBtn.setAttribute('aria-expanded', 'true');
       if (studioMenu) studioMenu.style.display = 'none';
     });
@@ -72312,7 +72310,7 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
     return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   };
   const targetsFor = (which) => {
-    if (which === 'text') return [...stage.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer')];
+    if (which === 'text') return [...stage.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-caption-box, #pss-topic-pill, .ppf-evidence-card')];
     if (which === 'fg') return [...stage.querySelectorAll('[data-object-type="foreground"], #tpl-fg-layer, .fg-layer')];
     if (which === 'bg') return [...stage.querySelectorAll('[data-object-type="background"], #tpl-bg-layer, .bg-layer')];
     const inner = stage.firstElementChild;

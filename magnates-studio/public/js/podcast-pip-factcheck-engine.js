@@ -428,10 +428,28 @@
     `;
 
     // Mode: Custom screenshot image
-    if (cfg.evidenceMode === 'screenshot-image' && cfg.evidenceImageSrc) {
+    if (cfg.evidenceMode === 'screenshot-image') {
       const imgWrap = document.createElement('div');
-      imgWrap.style.cssText = 'width:100%;height:100%;border-radius:14px;overflow:hidden;border:1px solid rgba(255,255,255,0.12);';
-      imgWrap.innerHTML = `<img src="${cfg.evidenceImageSrc}" alt="Evidence" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+      imgWrap.style.cssText = 'width:100%;height:100%;min-height:220px;border-radius:14px;overflow:hidden;border:1px dashed rgba(152,99,229,0.55);background:rgba(17,17,22,0.75);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;cursor:pointer;';
+      if (cfg.evidenceImageSrc) {
+        imgWrap.style.borderStyle = 'solid';
+        imgWrap.style.borderColor = 'rgba(255,255,255,0.14)';
+        imgWrap.innerHTML = `<img src="${cfg.evidenceImageSrc}" alt="Evidence" style="width:100%;height:100%;object-fit:cover;display:block;" />`;
+      } else {
+        imgWrap.innerHTML = `<div style="width:42px;height:42px;border-radius:10px;background:#281C3D;border:1px solid #9863E5;display:flex;align-items:center;justify-content:center;color:#E1CEFF;font-size:20px;font-weight:700;">+</div><div style="font-size:13px;font-weight:600;color:#EDEBF2;">Add Screenshot or Select from Assets</div>`;
+      }
+      if (isModalStage) {
+        imgWrap.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (window.RgInspectorUI?.openImportedAssetsModal) {
+            window.RgInspectorUI.openImportedAssetsModal(TEMPLATE_ID, (url) => {
+              commitData({ evidenceImageSrc: url, evidenceMode: 'screenshot-image' });
+            }, () => { document.getElementById('ppf-ev-file')?.click(); });
+          } else {
+            document.getElementById('ppf-ev-file')?.click();
+          }
+        });
+      }
       evCard.appendChild(imgWrap);
     } else {
       // Article Sub-Card
@@ -538,11 +556,8 @@
               <path id="ppf-chart-area" d="${geom.areaD}" fill="url(#ppfAreaGrad)"/>
               <path id="ppf-chart-line" d="${geom.lineD}" fill="none" stroke="url(#ppfLineGrad)" stroke-width="3.2" stroke-linecap="round" filter="url(#ppfGlow)"/>
               <g id="ppf-chart-callout">
-                <line x1="${geom.last.x.toFixed(1)}" y1="${geom.last.y.toFixed(1)}" x2="${(geom.last.x - 18).toFixed(1)}" y2="${(geom.last.y - 24).toFixed(1)}" stroke="${chartEnd}" stroke-width="1.5" opacity="0.85"/>
-                <circle cx="${geom.last.x.toFixed(1)}" cy="${geom.last.y.toFixed(1)}" r="10" fill="${chartEnd}" opacity="0.28"/>
-                <circle cx="${geom.last.x.toFixed(1)}" cy="${geom.last.y.toFixed(1)}" r="4.5" fill="#e0f2fe" stroke="${chartEnd}" stroke-width="2"/>
-                <rect x="${(geom.last.x - 130).toFixed(1)}" y="${(geom.last.y - 46).toFixed(1)}" width="114" height="30" rx="15" fill="url(#ppfPillGrad)" filter="url(#ppfGlow)"/>
-                <text x="${(geom.last.x - 73).toFixed(1)}" y="${(geom.last.y - 31).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="13.5" font-weight="800">${escapeHtml(cfg.calloutText)}</text>
+                <circle cx="${geom.last.x.toFixed(1)}" cy="${geom.last.y.toFixed(1)}" r="8" fill="${chartEnd}" opacity="0.28"/>
+                <circle cx="${geom.last.x.toFixed(1)}" cy="${geom.last.y.toFixed(1)}" r="4" fill="#e0f2fe" stroke="${chartEnd}" stroke-width="2"/>
               </g>
             </svg>
           </div>
@@ -610,10 +625,8 @@
         transform: translateX(-50%);
         display: inline-flex;
         align-items: center;
-        justify-content: center;
         gap: 8px;
         padding: 6px 16px;
-        box-sizing: border-box;
         border-radius: 999px;
         background: rgba(24, 26, 36, 0.94);
         border: 1px solid rgba(255, 255, 255, 0.16);
@@ -627,7 +640,7 @@
         const bars = Array.from({ length: 6 }, (_, i) => `<span class="ppf-wave-bar" data-bar="${i}" style="width:2.5px;height:40%;border-radius:2px;background:${pipAccent};display:block;"></span>`).join('');
         barsHtml = `<div id="ppf-waveform" style="display:flex;align-items:center;gap:2.5px;height:14px;">${bars}</div>`;
       }
-      badge.innerHTML = `${barsHtml}<span style="display:inline-flex;align-items:center;line-height:1;font-size:${isVertical ? '10px' : '11.5px'};font-weight:700;letter-spacing:0.06em;color:#f8fafc;text-transform:uppercase;">${escapeHtml(cfg.hostBadgeText)}</span>`;
+      badge.innerHTML = `${barsHtml}<span style="font-size:${isVertical ? '10px' : '11.5px'};font-weight:700;letter-spacing:0.06em;color:#f8fafc;text-transform:uppercase;">${escapeHtml(cfg.hostBadgeText)}</span>`;
       pip.appendChild(badge);
     }
 
@@ -792,6 +805,7 @@
               <option value="chart-only" ${cfg.evidenceMode === 'chart-only' ? 'selected' : ''}>Chart Only</option>
               <option value="screenshot-image" ${cfg.evidenceMode === 'screenshot-image' ? 'selected' : ''}>Custom Screenshot</option>
             </select>
+            ${cfg.evidenceMode === 'screenshot-image' ? `<button type="button" id="ppf-pick-screenshot-btn" style="margin-top:8px;width:100%;height:34px;border-radius:8px;border:1px solid #9863E5;background:#35234E;color:#E1CEFF;font-size:12px;font-weight:600;cursor:pointer;">+ Add / Select Screenshot</button>` : ''}
           </div>
         </div>
 
@@ -910,7 +924,16 @@
     };
 
     bind('#ppf-aspect', 'onchange', (e) => commitData({ aspectMode: e.target.value }));
-    bind('#ppf-ev-mode', 'onchange', (e) => commitData({ evidenceMode: e.target.value }));
+    bind('#ppf-ev-mode', 'onchange', (e) => commitData({ evidenceMode: e.target.value }, { rebuildInspector: true }));
+    container.querySelector('#ppf-pick-screenshot-btn')?.addEventListener('click', () => {
+      if (window.RgInspectorUI?.openImportedAssetsModal) {
+        window.RgInspectorUI.openImportedAssetsModal(TEMPLATE_ID, (url) => {
+          commitData({ evidenceImageSrc: url, evidenceMode: 'screenshot-image' });
+        }, () => { container.querySelector('#ppf-ev-file')?.click(); });
+      } else {
+        container.querySelector('#ppf-ev-file')?.click();
+      }
+    });
     bind('#ppf-pip-pos', 'onchange', (e) => commitData({ pipPosition: e.target.value }));
     bind('#ppf-host-badge-text', 'oninput', (e) => commitData({ hostBadgeText: e.target.value }));
     bind('#ppf-pip-width', 'oninput', (e) => commitData({ pipWidthPct: Number(e.target.value) }));
