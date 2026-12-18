@@ -41099,8 +41099,8 @@ function renderTopTemplatePreviewStage() {
         ${showBirds ? `<svg id="pz-birds-flock" data-object-type="birds" data-object-key="birds" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(30 * bScale).toFixed(1)}%;height:auto;z-index:6;pointer-events:auto;cursor:grab;opacity:0.84;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
         <canvas id="customizer-dust-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: ${topCustomizerState.enableDustParticles ? 'block' : 'none'};"></canvas>
         ${textBehindHtml}
-        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 24%; height: 64%; transform: translateX(-50%); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: 50% bottom; pointer-events: none;">
-          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: 50% bottom; transform: scale(1.0); transform-origin: 50% bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: -14%; width: 24%; height: 92%; transform: translateX(-50%) scale(1.26); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: center bottom; pointer-events: none;">
+          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: center bottom; transform: scale(1.0); transform-origin: center bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
         </div>
       </div>
     `;
@@ -42208,7 +42208,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       bg.style.filter = `blur(${Math.max(0, bgBlurLive).toFixed(1)}px) brightness(${(b * 0.78 / 100).toFixed(2)})`;
     }
     if (fgWrap) {
-      const finalFgZoom = (moveFg ? fgZoom : 1.0) * fgManualScale;
+      const finalFgZoom = (moveFg ? fgZoom : 1.0) * fgManualScale * 1.26;
       const finalFgX = (moveFg ? panOffset * str : 0) + fgManualX;
       fgWrap.style.transform = `translateX(-50%) perspective(1200px) rotateY(${(tiltY * 0.9).toFixed(2)}deg) rotateX(${(-tiltX * 0.9).toFixed(2)}deg) scale(${finalFgZoom.toFixed(4)}) translate(${finalFgX.toFixed(2)}px, ${fgManualY.toFixed(2)}px)`;
     }
@@ -44847,7 +44847,7 @@ function initCustomizerOnScreenTransform() {
   });
 
   bgWrap.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('#customizer-live-fg-wrap')) return;
+    if (e.target.closest('#customizer-live-fg-wrap, #pz-birds-flock, .px-birds-flock')) return;
     topCustomizerState.activeTransformLayer = 'bg';
     updateTransformBoxPosition();
   });
@@ -44858,7 +44858,7 @@ function initCustomizerOnScreenTransform() {
   let origPosX = 0, origPosY = 0;
 
   const onPointerDownMove = (e) => {
-    if (e.target.classList.contains('tf-handle')) return; // handled by resize
+    if (e.target.classList.contains('tf-handle') || e.target.closest('#pz-birds-flock, .px-birds-flock')) return; // handled by resize or birds drag
     isDraggingLayer = true;
     startX = e.clientX;
     startY = e.clientY;
@@ -48886,37 +48886,147 @@ function getStoryboardTransitions() {
   ];
 }
 
-function playStudioSfxPreview(id) {
+function stopStudioSfxPreview() {
+  try {
+    if (window._rgActiveAudioEl) {
+      window._rgActiveAudioEl.pause();
+      window._rgActiveAudioEl.currentTime = 0;
+      window._rgActiveAudioEl = null;
+    }
+    if (window._rgActiveAudioTimer) {
+      clearTimeout(window._rgActiveAudioTimer);
+      window._rgActiveAudioTimer = null;
+    }
+    if (window._rgActiveAudioNodes) {
+      window._rgActiveAudioNodes.forEach(n => { try { n.stop?.(); n.disconnect?.(); } catch (_) {} });
+      window._rgActiveAudioNodes = null;
+    }
+  } catch (_) {}
+}
+
+function playStudioSfxPreview(itemOrId, volumePct = 80) {
+  stopStudioSfxPreview();
+  const id = typeof itemOrId === 'string' ? itemOrId : (itemOrId?.id || '');
+  const src = typeof itemOrId === 'object' ? itemOrId?.audioUrl : '';
+  const vol = Math.max(0, Math.min(1, Number(volumePct) / 100));
+  if (src) {
+    try {
+      const a = new Audio(src);
+      a.volume = vol;
+      window._rgActiveAudioEl = a;
+      a.play().catch(() => {});
+      return;
+    } catch (_) {}
+  }
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     const ctx = window._rgSfxAudioCtx || (window._rgSfxAudioCtx = new AudioCtx());
     if (ctx.state === 'suspended') ctx.resume();
     const now = ctx.currentTime;
-    const gain = ctx.createGain();
-    gain.connect(ctx.destination);
-    const osc = ctx.createOscillator();
-    if (id === 'sfx-subdrop') {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(34, now + 0.55);
-      gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-      osc.connect(gain); osc.start(now); osc.stop(now + 0.6);
+    const nodes = [];
+    const master = ctx.createGain();
+    master.gain.setValueAtTime(Math.max(0.02, vol * 0.42), now);
+    master.connect(ctx.destination);
+    nodes.push(master);
+
+    const makeNoise = (dur, filterType, freq, q = 1) => {
+      const len = Math.floor(ctx.sampleRate * dur);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const ch = buf.getChannelData(0);
+      for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+      const srcN = ctx.createBufferSource();
+      srcN.buffer = buf;
+      const flt = ctx.createBiquadFilter();
+      flt.type = filterType;
+      flt.frequency.setValueAtTime(freq, now);
+      flt.Q.setValueAtTime(q, now);
+      const g = ctx.createGain();
+      srcN.connect(flt); flt.connect(g); g.connect(master);
+      nodes.push(srcN, flt, g);
+      return { srcN, flt, g };
+    };
+
+    if (id === 'sfx-808-slam') {
+      const osc = ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(160, now); osc.frequency.exponentialRampToValueAtTime(32, now + 0.72);
+      master.gain.setValueAtTime(vol * 0.65, now); master.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+      osc.connect(master); osc.start(now); osc.stop(now + 0.85); nodes.push(osc);
     } else if (id === 'sfx-riser') {
-      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.55);
-      gain.gain.setValueAtTime(0.03, now); gain.gain.exponentialRampToValueAtTime(0.22, now + 0.48); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
-      osc.connect(gain); osc.start(now); osc.stop(now + 0.6);
-    } else if (id === 'sfx-chime') {
-      osc.type = 'triangle'; osc.frequency.setValueAtTime(740, now); osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
-      gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
-      osc.connect(gain); osc.start(now); osc.stop(now + 0.28);
-    } else if (id === 'sfx-click' || id === 'sfx-shutter') {
-      osc.type = 'square'; osc.frequency.setValueAtTime(id === 'sfx-shutter' ? 520 : 1200, now); osc.frequency.exponentialRampToValueAtTime(90, now + 0.06);
-      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-      osc.connect(gain); osc.start(now); osc.stop(now + 0.08);
+      const { srcN, flt, g } = makeNoise(1.4, 'bandpass', 180, 3);
+      flt.frequency.exponentialRampToValueAtTime(3200, now + 1.35);
+      g.gain.setValueAtTime(0.02, now); g.gain.exponentialRampToValueAtTime(0.7, now + 1.3); g.gain.exponentialRampToValueAtTime(0.001, now + 1.4);
+      srcN.start(now); srcN.stop(now + 1.4);
+    } else if (id === 'sfx-glitch-zap') {
+      const { srcN, g } = makeNoise(0.28, 'highpass', 1600, 2);
+      g.gain.setValueAtTime(0.7, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.28);
+      srcN.start(now); srcN.stop(now + 0.28);
+    } else if (id === 'sfx-highlighter') {
+      const { srcN, flt, g } = makeNoise(0.32, 'bandpass', 1100, 4.5);
+      flt.frequency.linearRampToValueAtTime(1950, now + 0.26);
+      g.gain.setValueAtTime(0.05, now); g.gain.linearRampToValueAtTime(0.45, now + 0.08); g.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      srcN.start(now); srcN.stop(now + 0.32);
+    } else if (id === 'sfx-typewriter') {
+      [0, 0.09, 0.17, 0.28, 0.37].forEach(dt => {
+        const osc = ctx.createOscillator(); osc.type = 'square';
+        osc.frequency.setValueAtTime(1400, now + dt); osc.frequency.exponentialRampToValueAtTime(180, now + dt + 0.035);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.35, now + dt); g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.04);
+        osc.connect(g); g.connect(master); osc.start(now + dt); osc.stop(now + dt + 0.04); nodes.push(osc, g);
+      });
+    } else if (id === 'sfx-clock-tick') {
+      [0, 0.45, 0.9, 1.35].forEach((dt, idx) => {
+        const osc = ctx.createOscillator(); osc.type = 'triangle';
+        osc.frequency.setValueAtTime(idx % 2 === 0 ? 1050 : 840, now + dt);
+        osc.frequency.exponentialRampToValueAtTime(160, now + dt + 0.04);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.4, now + dt); g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.05);
+        osc.connect(g); g.connect(master); osc.start(now + dt); osc.stop(now + dt + 0.05); nodes.push(osc, g);
+      });
+    } else if (id === 'sfx-heartbeat') {
+      [0, 0.24, 0.85, 1.09].forEach(dt => {
+        const osc = ctx.createOscillator(); osc.type = 'sine';
+        osc.frequency.setValueAtTime(82, now + dt); osc.frequency.exponentialRampToValueAtTime(34, now + dt + 0.16);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.85, now + dt); g.gain.exponentialRampToValueAtTime(0.001, now + dt + 0.18);
+        osc.connect(g); g.connect(master); osc.start(now + dt); osc.stop(now + dt + 0.18); nodes.push(osc, g);
+      });
+    } else if (id === 'sfx-cash-ding' || id === 'sfx-terminal-ping' || id === 'sfx-chime') {
+      const freqs = id === 'sfx-cash-ding' ? [1567.98, 2093.0] : id === 'sfx-terminal-ping' ? [880, 1318.5] : [740, 1180];
+      freqs.forEach((f, idx) => {
+        const osc = ctx.createOscillator(); osc.type = 'triangle';
+        osc.frequency.setValueAtTime(f, now + idx * 0.07);
+        const g = ctx.createGain(); g.gain.setValueAtTime(0.32, now + idx * 0.07); g.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.07 + 0.36);
+        osc.connect(g); g.connect(master); osc.start(now + idx * 0.07); osc.stop(now + idx * 0.07 + 0.38); nodes.push(osc, g);
+      });
+    } else if (id.startsWith('music-')) {
+      const notesMap = {
+        'music-dark-drone': [55, 82.41, 110, 116.54],
+        'music-scandal-pulse': [73.42, 110, 146.83, 174.61],
+        'music-tension-strings': [65.41, 130.81, 155.56, 196],
+        'music-deal-arp': [130.81, 164.81, 196, 246.94, 261.63]
+      };
+      const seq = notesMap[id] || notesMap['music-dark-drone'];
+      const dur = 4.2;
+      seq.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        osc.type = id === 'music-deal-arp' ? 'triangle' : (i === 0 ? 'sine' : 'sawtooth');
+        const flt = ctx.createBiquadFilter(); flt.type = 'lowpass';
+        flt.frequency.setValueAtTime(id === 'music-deal-arp' ? 1400 : 420, now);
+        const g = ctx.createGain();
+        const t0 = id === 'music-deal-arp' ? now + i * 0.28 : now;
+        g.gain.setValueAtTime(0.001, t0);
+        g.gain.linearRampToValueAtTime(0.18 / Math.max(1, seq.length * 0.5), t0 + 0.35);
+        g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+        osc.frequency.setValueAtTime(freq, t0);
+        osc.connect(flt); flt.connect(g); g.connect(master);
+        osc.start(t0); osc.stop(now + dur);
+        nodes.push(osc, flt, g);
+      });
     } else {
-      osc.type = 'sine'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(640, now + 0.25);
-      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
-      osc.connect(gain); osc.start(now); osc.stop(now + 0.35);
+      const osc = ctx.createOscillator(); osc.type = 'sine';
+      osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(640, now + 0.25);
+      master.gain.setValueAtTime(vol * 0.3, now); master.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(master); osc.start(now); osc.stop(now + 0.35); nodes.push(osc);
     }
+    window._rgActiveAudioNodes = nodes;
   } catch (_) {}
 }
 
@@ -48944,33 +49054,158 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   const browseOnly = !outgoing || !incoming;
   const activeTpl = topCustomizerState?.currentTpl?.id || '';
   document.getElementById('rg-sb-transition-dialog')?.close();
+
+  const TAB_ICONS = {
+    transitions: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h16"/><path d="m14 6 6 6-6 6"/><rect x="2" y="5" width="6" height="14" rx="1.5"/></svg>',
+    templates: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m12 3 2.5 5.5L20 11l-5.5 2.5L12 19l-2.5-5.5L4 11l5.5-2.5Z"/></svg>',
+    layers: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>',
+    filters: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 3v18"/><path d="m12 8 6 4-6 4"/></svg>',
+    backdrops: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg>',
+    sfx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>'
+  };
+  const SEARCH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>';
+  const DRAG_SVG = '<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><circle cx="9" cy="6" r="1.6"/><circle cx="15" cy="6" r="1.6"/><circle cx="9" cy="12" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="9" cy="18" r="1.6"/><circle cx="15" cy="18" r="1.6"/></svg>';
+
+  const curCtxData = (activeTpl && typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(activeTpl) || {}) : {};
   const dialog = document.createElement('dialog');
   dialog.id = 'rg-sb-transition-dialog';
   dialog.setAttribute('aria-labelledby', 'rg-sb-transition-heading');
-  dialog.innerHTML = `<div class="rg-sb-dialog-header"><div><h2 id="rg-sb-transition-heading">Studio Library</h2><p>${browseOnly ? 'Drag header to reposition · Add transitions, layers, filters, backdrops & SFX.' : `Scene ${sceneIdx + 1} to Scene ${sceneIdx + 2} · Drag header to move`}</p></div><span class="rg-sb-drag-hint">:: Drag</span></div><div class="rg-sb-dialog-filters"><button type="button" data-library="transitions" aria-pressed="true">Transitions</button><button type="button" data-library="templates" aria-pressed="false">Animations</button><button type="button" data-library="layers" aria-pressed="false">Layers</button><button type="button" data-library="filters" aria-pressed="false">Filters &amp; FX</button><button type="button" data-library="backdrops" aria-pressed="false">Backdrops</button><button type="button" data-library="sfx" aria-pressed="false">Sound FX</button></div><input type="search" aria-label="Search library" placeholder="Search transitions, layers, animations, filters, backdrops, SFX"><div class="rg-sb-dialog-filters" data-options ${browseOnly ? 'hidden' : ''}><label>Duration <input type="number" data-transition-duration min=".1" max="5" step=".05" placeholder="Preset"></label><label>Direction <select data-transition-direction><option value="">Preset</option><option value="left">Left</option><option value="right">Right</option></select></label></div><div class="rg-sb-dialog-filters" data-backdrop-opts hidden><label>Placement <select data-backdrop-placement><option value="background">Background layer (behind subject)</option><option value="overlay">Foreground overlay (above subject)</option></select></label></div><div class="rg-sb-dialog-grid"></div><div class="rg-sb-dialog-footer"><span data-selection>Choose an option</span><div class="rg-sb-footer-actions"><button type="button" class="rg-sb-btn-secondary" data-dismiss>Close</button><button type="button" data-use disabled>${browseOnly ? 'Choose an item' : 'Use transition'}</button></div></div>`;
+  dialog.innerHTML = `
+    <div class="rg-sb-dialog-header">
+      <div>
+        <h2 id="rg-sb-transition-heading">Studio Library</h2>
+        <p>${browseOnly ? 'Drag header to move · Drag bottom-right corner to resize.' : `Scene ${sceneIdx + 1} to Scene ${sceneIdx + 2} · Drag header to move or resize`}</p>
+      </div>
+      <span class="rg-sb-drag-hint">${DRAG_SVG}<span>Move / Resize</span></span>
+    </div>
+    <div class="rg-sb-dialog-filters">
+      <button type="button" class="rg-sb-tab-btn" data-library="transitions" aria-pressed="true">${TAB_ICONS.transitions}<span>Transitions</span></button>
+      <button type="button" class="rg-sb-tab-btn" data-library="templates" aria-pressed="false">${TAB_ICONS.templates}<span>Animations</span></button>
+      <button type="button" class="rg-sb-tab-btn" data-library="layers" aria-pressed="false">${TAB_ICONS.layers}<span>Layers</span></button>
+      <button type="button" class="rg-sb-tab-btn" data-library="filters" aria-pressed="false">${TAB_ICONS.filters}<span>Filters &amp; FX</span></button>
+      <button type="button" class="rg-sb-tab-btn" data-library="backdrops" aria-pressed="false">${TAB_ICONS.backdrops}<span>Backdrops</span></button>
+      <button type="button" class="rg-sb-tab-btn" data-library="sfx" aria-pressed="false">${TAB_ICONS.sfx}<span>Sound FX &amp; Music</span></button>
+    </div>
+    <div class="rg-sb-search-box">${SEARCH_SVG}<input type="search" aria-label="Search library" placeholder="Search transitions, animations, layers, portrait filters, backdrops, SFX & music"></div>
+    <div class="rg-sb-subbar" data-options ${browseOnly ? 'hidden' : ''}>
+      <div class="rg-sb-ctrl-grp">
+        <span>Duration</span>
+        <div class="rg-sb-pill-row" data-dur-pills>
+          <button type="button" class="rg-sb-pill-btn is-active" data-dur-preset="">Auto</button>
+          <button type="button" class="rg-sb-pill-btn" data-dur-preset="0.4">0.4s</button>
+          <button type="button" class="rg-sb-pill-btn" data-dur-preset="0.7">0.7s</button>
+          <button type="button" class="rg-sb-pill-btn" data-dur-preset="1.0">1.0s</button>
+        </div>
+        <input type="number" class="rg-sb-num-input" data-transition-duration min=".1" max="5" step=".05" placeholder="Auto" aria-label="Custom duration">
+      </div>
+      <div class="rg-sb-ctrl-grp">
+        <span>Direction</span>
+        <div class="rg-sb-pill-row" data-dir-pills>
+          <button type="button" class="rg-sb-pill-btn is-active" data-dir-val="">Default</button>
+          <button type="button" class="rg-sb-pill-btn" data-dir-val="left">Left</button>
+          <button type="button" class="rg-sb-pill-btn" data-dir-val="right">Right</button>
+        </div>
+      </div>
+    </div>
+    <div class="rg-sb-subbar" data-filter-opts hidden>
+      <div class="rg-sb-subchips" data-filter-cats>
+        ${[['all', 'All Looks'], ['popular', 'Popular'], ['cinema', 'Cinema'], ['historical', 'Historical'], ['world', 'World'], ['film', 'Film']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-fcat="${id}">${lbl}</button>`).join('')}
+      </div>
+      <label class="rg-sb-ctrl-grp" style="margin-left:auto;">
+        <span>Intensity</span>
+        <input type="range" data-filter-intensity min="0" max="100" value="${Number(curCtxData.sceneFilterIntensity ?? 100)}" style="width:110px;accent-color:#9863E5;">
+        <span data-filter-intensity-lbl style="min-width:36px;text-align:right;color:#E2DEE9;">${Number(curCtxData.sceneFilterIntensity ?? 100)}%</span>
+      </label>
+    </div>
+    <div class="rg-sb-subbar" data-backdrop-opts hidden>
+      <div class="rg-sb-ctrl-grp">
+        <span>Placement</span>
+        <div class="rg-sb-pill-row" data-bd-place-pills>
+          <button type="button" class="rg-sb-pill-btn ${(curCtxData.sceneBackdropPlacement || 'background') === 'background' ? 'is-active' : ''}" data-bd-place="background">Background layer</button>
+          <button type="button" class="rg-sb-pill-btn ${curCtxData.sceneBackdropPlacement === 'overlay' ? 'is-active' : ''}" data-bd-place="overlay">Foreground overlay</button>
+        </div>
+      </div>
+      <label class="rg-sb-ctrl-grp">
+        <span>Intensity</span>
+        <input type="range" data-bd-intensity min="10" max="100" value="${Math.round((curCtxData.sceneBackdropOpacity ?? 0.78) * 100)}" style="width:92px;accent-color:#9863E5;">
+      </label>
+      <label class="rg-sb-ctrl-grp">
+        <span>Speed</span>
+        <input type="range" data-bd-speed min="20" max="240" value="${Math.round((curCtxData.sceneMotionSpeed ?? 1.0) * 100)}" style="width:82px;accent-color:#9863E5;">
+      </label>
+      <label class="rg-sb-ctrl-grp">
+        <span>Tint</span>
+        <input type="color" data-bd-tint value="${curCtxData.backdropTintColor || '#823cf0'}" style="width:28px;height:24px;padding:0;border:1px solid #36333F;border-radius:6px;background:#14131A;cursor:pointer;">
+      </label>
+    </div>
+    <div class="rg-sb-subbar" data-sfx-opts hidden>
+      <div class="rg-sb-subchips" data-sfx-cats>
+        ${[['all', 'All Audio'], ['whoosh', 'Whoosh & Sub'], ['paper', 'Magnates Paper & Doc'], ['camera', 'Camera & Tech'], ['music', 'Music Beds']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-sfcat="${id}">${lbl}</button>`).join('')}
+      </div>
+      <div class="rg-sb-ctrl-grp" style="margin-left:auto;">
+        <span>Vol</span>
+        <input type="range" data-sfx-vol min="10" max="100" value="80" style="width:80px;accent-color:#9863E5;">
+        <button type="button" class="rg-sb-pill-btn" data-sfx-stop>Stop</button>
+      </div>
+    </div>
+    <div class="rg-sb-dialog-grid"></div>
+    <div class="rg-sb-dialog-footer">
+      <span data-selection>Choose an option</span>
+      <div class="rg-sb-footer-actions">
+        <button type="button" class="rg-sb-btn-secondary" data-dismiss>Close</button>
+        <button type="button" data-use disabled>${browseOnly ? 'Choose an item' : 'Use transition'}</button>
+      </div>
+      <span class="rg-sb-resize-handle" data-resize-handle title="Drag to resize">
+        <svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M11 5 5 11"/><path d="M11 9 9 11"/></svg>
+      </span>
+    </div>
+  `;
 
-  // Make dialog freely draggable by its header
+  // Drag dialog by header & resize from bottom-right corner
   const dragHandle = dialog.querySelector('.rg-sb-dialog-header');
+  const resizeHandle = dialog.querySelector('[data-resize-handle]');
+  let dragMode = null, startX = 0, startY = 0, baseL = 0, baseT = 0, baseW = 0, baseH = 0;
+  const onWinMove = (e) => {
+    if (!dragMode) return;
+    if (dragMode === 'drag') {
+      const maxX = Math.max(8, window.innerWidth - dialog.offsetWidth - 8);
+      const maxY = Math.max(8, window.innerHeight - dialog.offsetHeight - 8);
+      dialog.style.left = `${Math.max(8, Math.min(maxX, Math.round(baseL + e.clientX - startX)))}px`;
+      dialog.style.top = `${Math.max(8, Math.min(maxY, Math.round(baseT + e.clientY - startY)))}px`;
+    } else if (dragMode === 'resize') {
+      const r = dialog.getBoundingClientRect();
+      const nw = Math.max(520, Math.min(window.innerWidth - r.left - 8, Math.round(baseW + (e.clientX - startX))));
+      const nh = Math.max(420, Math.min(window.innerHeight - r.top - 8, Math.round(baseH + (e.clientY - startY))));
+      dialog.style.width = `${nw}px`;
+      dialog.style.height = `${nh}px`;
+    }
+  };
+  const onWinUp = () => { dragMode = null; };
+  window.addEventListener('pointermove', onWinMove);
+  window.addEventListener('pointerup', onWinUp);
   if (dragHandle) {
-    let dragging = false, startX = 0, startY = 0, baseL = 0, baseT = 0;
     dragHandle.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button, input, select')) return;
       const r = dialog.getBoundingClientRect();
       dialog.classList.add('is-dragged');
       dialog.style.left = `${Math.round(r.left)}px`;
       dialog.style.top = `${Math.round(r.top)}px`;
-      dragging = true; startX = e.clientX; startY = e.clientY; baseL = r.left; baseT = r.top;
-      dragHandle.setPointerCapture?.(e.pointerId);
+      dragMode = 'drag'; startX = e.clientX; startY = e.clientY; baseL = r.left; baseT = r.top;
       e.preventDefault();
     });
-    window.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const maxX = Math.max(12, window.innerWidth - dialog.offsetWidth - 12);
-      const maxY = Math.max(12, window.innerHeight - dialog.offsetHeight - 12);
-      dialog.style.left = `${Math.max(12, Math.min(maxX, Math.round(baseL + e.clientX - startX)))}px`;
-      dialog.style.top = `${Math.max(12, Math.min(maxY, Math.round(baseT + e.clientY - startY)))}px`;
+  }
+  if (resizeHandle) {
+    resizeHandle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0) return;
+      const r = dialog.getBoundingClientRect();
+      dialog.classList.add('is-dragged');
+      dialog.style.left = `${Math.round(r.left)}px`;
+      dialog.style.top = `${Math.round(r.top)}px`;
+      dialog.style.width = `${Math.round(r.width)}px`;
+      dialog.style.height = `${Math.round(r.height)}px`;
+      dragMode = 'resize'; startX = e.clientX; startY = e.clientY; baseW = r.width; baseH = r.height;
+      e.preventDefault();
     });
-    window.addEventListener('pointerup', () => { dragging = false; });
   }
 
   const transitions = getStoryboardTransitions();
@@ -48978,44 +49213,114 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   const studioLayers = [
     ...getActiveTemplateStudioLayers(activeTpl),
     { id: 'lib-fg-cutout', name: 'Subject Cutout Slot', desc: 'Replace foreground cutout', group: 'Studio Layer Library', src: '/parallax_hiker_cutout.png' },
-    { id: 'lib-birds', name: 'Flying Birds Flock', desc: 'Toggle & animate silhouette flock', group: 'Studio Layer Library' },
+    { id: 'lib-birds', name: 'Flying Birds Flock', desc: 'Editable & draggable silhouette flock', group: 'Studio Layer Library' },
     { id: 'lib-ridge', name: 'Mountain Ridge Plate', desc: 'Midground depth plate', group: 'Studio Layer Library', src: '/parallax_mountain_ridge_cutout.png' },
     { id: 'lib-ledge', name: 'Foreground Ledge', desc: 'Closest parallax rocky edge', group: 'Studio Layer Library', src: '/parallax_foreground_ledge_cutout.png' },
-    { id: 'lib-text', name: 'Bold Headline Text', desc: 'Kinetic headline behind/front', group: 'Studio Layer Library' },
-    { id: 'lib-dust', name: 'Atmospheric Dust', desc: 'Floating light motes layer', group: 'Studio Layer Library' }
+    { id: 'lib-text', name: 'Bold Headline Text', desc: 'Kinetic headline layer', group: 'Studio Layer Library' },
+    { id: 'lib-dust', name: 'Atmospheric Dust', desc: 'Floating ambient particles layer', group: 'Studio Layer Library' }
   ];
+  const baseFilters = Array.isArray(typeof STUDIO_FILTER_PRESETS !== 'undefined' ? STUDIO_FILTER_PRESETS : null) ? STUDIO_FILTER_PRESETS : [];
+  const portraitSrc = (typeof getPreviewImageSource === 'function' ? getPreviewImageSource() : '') || '/portrait_cutout_clean.png';
   const studioFilters = [
-    { id: 'none', name: 'Clean Neutral', desc: 'Original grading', css: 'none' },
-    { id: 'teal-orange', name: 'Teal & Orange Cinema', desc: 'Documentary contrast', css: 'contrast(1.12) saturate(1.18) sepia(0.14) hue-rotate(-8deg)' },
-    { id: 'noir', name: 'Documentary Noir', desc: 'High contrast mono', css: 'grayscale(1) contrast(1.32) brightness(0.96)' },
-    { id: 'golden', name: 'Golden Hour Warmth', desc: 'Warm sunlight boost', css: 'saturate(1.25) sepia(0.22) brightness(1.04)' },
-    { id: 'cold', name: 'Cold Suspense Slate', desc: 'Crisp cool tone', css: 'saturate(0.84) contrast(1.14) hue-rotate(14deg) brightness(0.95)' },
-    { id: 'vivid', name: 'Vibrant Punch', desc: 'Poppy creator grade', css: 'contrast(1.15) saturate(1.38)' }
+    ...baseFilters.map(f => ({ id: f.id, name: f.name, cat: f.cat || 'cinema', css: f.previewCss || 'none', desc: `${(f.cat || 'studio').toUpperCase()} look`, src: portraitSrc })),
+    { id: 'magnates_dark', name: 'Magnates Dark Dossier', cat: 'cinema', css: 'contrast(128%) saturate(88%) brightness(88%) sepia(14%)', desc: 'Dark investigative vignette', src: portraitSrc },
+    { id: 'litigation_cold', name: 'Cold Litigation Slate', cat: 'cinema', css: 'saturate(76%) contrast(120%) hue-rotate(16deg) brightness(94%)', desc: 'Boardroom cool steel', src: portraitSrc },
+    { id: 'archive_print', name: 'Warm Archive Print', cat: 'historical', css: 'sepia(42%) contrast(116%) brightness(95%) saturate(85%)', desc: 'Press & paper tone', src: portraitSrc }
   ];
-  const curCtxData = (activeTpl && typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(activeTpl) || {}) : {};
   const studioBackdrops = [
-    { id: 'none', name: 'No Backdrop FX', desc: 'Clean base background' },
-    { id: 'embers', name: 'Fire & Embers', desc: 'Dark glow & rising embers' },
-    { id: 'money', name: 'Floating Money', desc: 'Drifting currency overlay/bg' },
-    { id: 'grid', name: 'Studio Cyber Grid', desc: 'Perspective tactical grid' },
-    { id: 'nebula', name: 'Nebula Depth', desc: 'Cosmic atmospheric glow' }
+    { id: 'none', name: 'Clean Stage', desc: 'No animated backdrop effect', bg: '#16151E' },
+    { id: 'embers', name: 'Fire & Embers', desc: 'Rising fire glow & ember particles', bg: 'radial-gradient(circle at 50% 82%,#ff6b35 0%,#451218 48%,#130b10 100%)' },
+    { id: 'money', name: 'Floating Money', desc: 'Falling dollar bills overlay or backdrop', bg: 'linear-gradient(135deg,#0d2a1e 0%,#1f5136 55%,#0a1912 100%)' },
+    { id: 'grid', name: 'Studio Cyber Grid', desc: '3D illuminated grid horizon', bg: 'linear-gradient(180deg,#0b0f1e 0%,#2d1b4e 70%,#150e24 100%)' },
+    { id: 'nebula', name: 'Nebula Depth Glow', desc: 'Rich purple atmospheric cloud bloom', bg: 'radial-gradient(circle at 50% 45%,#823cf0 0%,#2b1747 52%,#110d18 100%)' }
   ];
-  const studioSfx = [
-    { id: 'sfx-whoosh', name: 'Cinematic Whoosh', desc: '0.4s smooth transition sweep' },
-    { id: 'sfx-subdrop', name: 'Deep Sub Bass Drop', desc: '0.6s heavy documentary hit' },
-    { id: 'sfx-riser', name: 'Suspense Riser', desc: '0.6s tension build swell' },
-    { id: 'sfx-shutter', name: 'Camera Shutter', desc: '0.1s tactile snap hit' },
-    { id: 'sfx-click', name: 'Typewriter / UI Click', desc: '0.08s crisp mechanical tick' },
-    { id: 'sfx-chime', name: 'Accent Reveal Chime', desc: '0.3s bright callout tone' }
+  const studioAudio = [
+    { id: 'wav-whoosh-swipe', cat: 'whoosh', name: 'Whoosh Swipe', desc: 'Real WAV · Crisp transition swipe', audioUrl: '/sfx_whoosh_swipe.wav', badge: 'SFX' },
+    { id: 'wav-downward-whoosh', cat: 'whoosh', name: 'Downward Whoosh', desc: 'Real WAV · Heavy camera flythrough', audioUrl: '/assets/barry-sacramento-interior-flythrough/audio/downward-whoosh.wav', badge: 'SFX' },
+    { id: 'wav-subbass-bloom', cat: 'whoosh', name: 'Sub-Bass Bloom Drop', desc: 'Real WAV · Deep Magnates boom', audioUrl: '/sfx_subbass_bloom.wav', badge: 'SFX' },
+    { id: 'sfx-808-slam', cat: 'whoosh', name: '808 Sub Impact Hit', desc: '0.8s · Heavy title drop slam', badge: 'SFX' },
+    { id: 'sfx-riser', cat: 'whoosh', name: 'Suspense Tension Riser', desc: '1.4s · Sweeping build up', badge: 'SFX' },
+    { id: 'wav-paper-slam', cat: 'paper', name: 'Paper Slam', desc: 'Real WAV · Hard document slap', audioUrl: '/sfx_paper_slam.wav', badge: 'SFX' },
+    { id: 'wav-paper-slide', cat: 'paper', name: 'Paper Slide', desc: 'Real WAV · Smooth broadsheet glide', audioUrl: '/sfx_paper_slide.wav', badge: 'SFX' },
+    { id: 'wav-paper-stamp', cat: 'paper', name: 'Confidential Stamp', desc: 'Real WAV · Ink thud hit', audioUrl: '/sfx_paper_stamp.wav', badge: 'SFX' },
+    { id: 'sfx-highlighter', cat: 'paper', name: 'Highlighter Marker Swipe', desc: '0.3s · Magnates yellow wipe SFX', badge: 'SFX' },
+    { id: 'sfx-typewriter', cat: 'paper', name: 'Typewriter Mechanical Burst', desc: '0.4s · Rapid keystrokes', badge: 'SFX' },
+    { id: 'wav-footsteps', cat: 'paper', name: 'Hallway Footsteps', desc: 'Real WAV · Documentary tension', audioUrl: '/assets/barry-sacramento-interior-flythrough/audio/echoing-footsteps.wav', badge: 'SFX' },
+    { id: 'wav-cam-dslr', cat: 'camera', name: 'DSLR Camera Shutter', desc: 'Real WAV · Photo snap reveal', audioUrl: '/sfx_camera_dslr.wav', badge: 'SFX' },
+    { id: 'wav-cam-paparazzi', cat: 'camera', name: 'Paparazzi Flash Burst', desc: 'Real WAV · Rapid flash cluster', audioUrl: '/sfx_camera_paparazzi.wav', badge: 'SFX' },
+    { id: 'wav-cam-vintage', cat: 'camera', name: 'Vintage Shutter Click', desc: 'Real WAV · Archival film click', audioUrl: '/sfx_camera_vintage.wav', badge: 'SFX' },
+    { id: 'sfx-glitch-zap', cat: 'camera', name: 'Glitch Static Zap', desc: '0.3s · Digital transition burst', badge: 'SFX' },
+    { id: 'sfx-clock-tick', cat: 'camera', name: 'Countdown Clock Tick', desc: '1.5s · Urgent documentary tick', badge: 'SFX' },
+    { id: 'sfx-cash-ding', cat: 'camera', name: 'Profit / Cash Chime', desc: '0.4s · Bright finance ding', badge: 'SFX' },
+    { id: 'sfx-heartbeat', cat: 'camera', name: 'Sub Heartbeat Thump', desc: '1.3s · Dramatic pause pulse', badge: 'SFX' },
+    { id: 'music-dark-drone', cat: 'music', name: 'Dark Investigation Drone', desc: 'Music Bed · Low Magnates sub atmosphere', badge: 'MUSIC' },
+    { id: 'music-scandal-pulse', cat: 'music', name: 'Silicon Scandal Pulse', desc: 'Music Bed · Analog minor synth tension', badge: 'MUSIC' },
+    { id: 'music-tension-strings', cat: 'music', name: 'Courtroom Tension Pad', desc: 'Music Bed · Cinematic dissonant chord', badge: 'MUSIC' },
+    { id: 'music-deal-arp', cat: 'music', name: 'Deal Breakdown Arp', desc: 'Music Bed · Minimal investigative keys', badge: 'MUSIC' },
+    { id: 'wav-ambient-room', cat: 'music', name: 'Industrial Ambience', desc: 'Real WAV · Subtle documentary bed', audioUrl: '/assets/barry-sacramento-interior-flythrough/audio/distant-construction.wav', badge: 'MUSIC' }
   ];
 
   const search = dialog.querySelector('input[type=search]'), grid = dialog.querySelector('.rg-sb-dialog-grid');
-  const duration = dialog.querySelector('[data-transition-duration]'), direction = dialog.querySelector('[data-transition-direction]'), use = dialog.querySelector('[data-use]');
-  const transOptsBar = dialog.querySelector('[data-options]'), bdOptsBar = dialog.querySelector('[data-backdrop-opts]');
-  const bdPlaceSel = dialog.querySelector('[data-backdrop-placement]');
-  if (bdPlaceSel) bdPlaceSel.value = curCtxData.sceneBackdropPlacement || 'background';
-  if (outgoing) { duration.value = outgoing.transitionDuration || ''; direction.value = outgoing.transitionDirection || ''; }
-  let library = 'transitions', selected = null, repaint = false;
+  const durationInput = dialog.querySelector('[data-transition-duration]'), use = dialog.querySelector('[data-use]');
+  const transOptsBar = dialog.querySelector('[data-options]'), filterOptsBar = dialog.querySelector('[data-filter-opts]'), bdOptsBar = dialog.querySelector('[data-backdrop-opts]'), sfxOptsBar = dialog.querySelector('[data-sfx-opts]');
+  let library = 'transitions', selected = null, repaint = false, filterCat = 'all', sfxCat = 'all';
+  let chosenDir = outgoing?.transitionDirection || '';
+  let bdPlacement = curCtxData.sceneBackdropPlacement || 'background';
+
+  if (outgoing) durationInput.value = outgoing.transitionDuration || '';
+  dialog.querySelectorAll('[data-dur-preset]').forEach(b => {
+    b.onclick = () => {
+      durationInput.value = b.dataset.durPreset;
+      dialog.querySelectorAll('[data-dur-preset]').forEach(x => x.classList.toggle('is-active', x === b));
+    };
+  });
+  dialog.querySelectorAll('[data-dir-val]').forEach(b => {
+    b.classList.toggle('is-active', (b.dataset.dirVal || '') === chosenDir);
+    b.onclick = () => {
+      chosenDir = b.dataset.dirVal || '';
+      dialog.querySelectorAll('[data-dir-val]').forEach(x => x.classList.toggle('is-active', x === b));
+    };
+  });
+  dialog.querySelectorAll('[data-fcat]').forEach(b => {
+    b.onclick = () => { filterCat = b.dataset.fcat; dialog.querySelectorAll('[data-fcat]').forEach(x => x.classList.toggle('is-active', x === b)); render(); };
+  });
+  dialog.querySelectorAll('[data-sfcat]').forEach(b => {
+    b.onclick = () => { sfxCat = b.dataset.sfcat; dialog.querySelectorAll('[data-sfcat]').forEach(x => x.classList.toggle('is-active', x === b)); render(); };
+  });
+  const filterIntSlider = dialog.querySelector('[data-filter-intensity]');
+  const filterIntLbl = dialog.querySelector('[data-filter-intensity-lbl]');
+  filterIntSlider?.addEventListener('input', () => {
+    if (filterIntLbl) filterIntLbl.textContent = `${filterIntSlider.value}%`;
+    const stageEl = document.getElementById('tpl-modal-preview-stage');
+    if (stageEl && selected && library === 'filters') {
+      const k = Number(filterIntSlider.value) / 100;
+      stageEl.style.filter = k <= 0.02 || selected.css === 'none' ? '' : selected.css;
+      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneFilterIntensity: Number(filterIntSlider.value) });
+    }
+  });
+  dialog.querySelectorAll('[data-bd-place]').forEach(b => {
+    b.onclick = () => {
+      bdPlacement = b.dataset.bdPlace || 'background';
+      dialog.querySelectorAll('[data-bd-place]').forEach(x => x.classList.toggle('is-active', x === b));
+      if (activeTpl && typeof window.tplSetContextualData === 'function') {
+        window.tplSetContextualData(activeTpl, { sceneBackdropPlacement: bdPlacement });
+        window.renderTopTemplatePreviewStage?.();
+      }
+    };
+  });
+  const bdIntSlider = dialog.querySelector('[data-bd-intensity]');
+  const bdSpdSlider = dialog.querySelector('[data-bd-speed]');
+  const bdTintInput = dialog.querySelector('[data-bd-tint]');
+  const syncBdLive = (patch) => {
+    if (activeTpl && typeof window.tplSetContextualData === 'function') {
+      window.tplSetContextualData(activeTpl, patch);
+      window.renderTopTemplatePreviewStage?.();
+    }
+  };
+  bdIntSlider?.addEventListener('input', () => syncBdLive({ sceneBackdropOpacity: Number(bdIntSlider.value) / 100 }));
+  bdSpdSlider?.addEventListener('input', () => syncBdLive({ sceneMotionSpeed: Number(bdSpdSlider.value) / 100 }));
+  bdTintInput?.addEventListener('input', () => syncBdLive({ backdropTintColor: bdTintInput.value }));
+  dialog.querySelector('[data-sfx-stop]')?.addEventListener('click', stopStudioSfxPreview);
 
   const canActWithoutGap = () => library === 'layers' || library === 'filters' || library === 'backdrops' || library === 'sfx' || !browseOnly;
   const actionLabel = () => ({
@@ -49024,20 +49329,22 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     layers: 'Select / Apply layer',
     filters: 'Apply filter',
     backdrops: 'Apply backdrop',
-    sfx: 'Attach sound FX'
+    sfx: 'Attach sound / music'
   }[library] || 'Apply');
 
   function render() {
     if (transOptsBar) transOptsBar.hidden = browseOnly || library !== 'transitions';
+    if (filterOptsBar) filterOptsBar.hidden = library !== 'filters';
     if (bdOptsBar) bdOptsBar.hidden = library !== 'backdrops';
+    if (sfxOptsBar) sfxOptsBar.hidden = library !== 'sfx';
     const query = search.value.trim().toLowerCase();
     const list = library === 'templates' ? templates
       : library === 'layers' ? studioLayers
-      : library === 'filters' ? studioFilters
+      : library === 'filters' ? studioFilters.filter(f => filterCat === 'all' || f.cat === filterCat)
       : library === 'backdrops' ? studioBackdrops
-      : library === 'sfx' ? studioSfx
+      : library === 'sfx' ? studioAudio.filter(s => sfxCat === 'all' || s.cat === sfxCat)
       : transitions;
-    const choices = list.filter(item => [item.title, item.name, item.category, item.desc, item.description, item.group].some(v => String(v || '').toLowerCase().includes(query)));
+    const choices = list.filter(item => [item.title, item.name, item.category, item.desc, item.description, item.group, item.badge].some(v => String(v || '').toLowerCase().includes(query)));
     grid.replaceChildren();
     let lastGroup = '';
     for (const item of choices) {
@@ -49055,16 +49362,16 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         if (item.src) { const image = new Image(); image.alt = ''; image.src = item.src; preview.append(image); }
         else { preview.innerHTML = `<span style="font-size:12px;color:#d6c8f5;font-weight:600;padding:8px;text-align:center;">${item.name}</span>`; }
       } else if (library === 'filters') {
-        preview.style.background = 'linear-gradient(135deg,#2a1f3d,#e07a5f 60%,#1d3557)';
-        preview.style.filter = item.css || 'none';
-        preview.innerHTML = `<span style="font-size:11px;font-weight:700;color:#fff;text-shadow:0 2px 6px #000a;">Aa Grade</span>`;
+        const image = new Image(); image.alt = item.name; image.loading = 'lazy'; image.src = item.src || '/portrait_cutout_clean.png';
+        image.style.filter = item.css || 'none';
+        preview.append(image);
       } else if (library === 'backdrops') {
-        const bdBg = item.id === 'embers' ? 'radial-gradient(circle at 50% 80%,#ff6b35,#1b0d14)' : item.id === 'money' ? 'linear-gradient(135deg,#0f291e,#1e4631)' : item.id === 'grid' ? 'linear-gradient(180deg,#0c0f1d,#2b1c47)' : item.id === 'nebula' ? 'radial-gradient(circle,#7c3aed,#120d1d)' : '#1a1822';
-        preview.style.background = bdBg;
-        preview.innerHTML = `<span style="font-size:11px;color:#f3eff8;font-weight:600;">${item.name}</span>`;
+        preview.style.background = item.bg || '#1a1822';
+        preview.innerHTML = `<span style="font-size:11px;color:#fff;font-weight:600;text-shadow:0 2px 6px #000a;">${item.name}</span>`;
       } else if (library === 'sfx') {
-        preview.style.background = 'linear-gradient(135deg,#181524,#2e1d49)';
-        preview.innerHTML = `<svg viewBox="0 0 120 40" style="width:76%;height:auto;"><path d="M4 20 L18 20 L24 8 L32 32 L40 12 L48 28 L56 6 L64 34 L72 14 L80 26 L88 18 L96 20 L116 20" fill="none" stroke="#b983ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+        const isMusic = item.badge === 'MUSIC';
+        preview.style.background = isMusic ? 'linear-gradient(135deg,#1d142c,#352157)' : 'linear-gradient(135deg,#181524,#261e3a)';
+        preview.innerHTML = `<span style="position:absolute;left:8px;top:8px;font-size:9.5px;font-weight:700;padding:2px 6px;border-radius:4px;background:${isMusic ? '#6e41a0' : '#262430'};color:#E2DEE9;">${item.badge || 'SFX'}</span><svg viewBox="0 0 120 40" style="width:76%;height:auto;"><path d="M4 20 L18 20 L24 8 L32 32 L40 12 L48 28 L56 6 L64 34 L72 14 L80 26 L88 18 L96 20 L116 20" fill="none" stroke="${isMusic ? '#d8b4fe' : '#9863E5'}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
       } else if (item.previewHtml) {
         preview.innerHTML = item.previewHtml;
       } else {
@@ -49080,12 +49387,21 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         dialog.querySelector('[data-selection]').textContent = title.textContent;
         use.disabled = !canActWithoutGap();
         use.textContent = actionLabel();
-        if (library === 'sfx') playStudioSfxPreview(item.id);
+        if (library === 'sfx') {
+          const vol = dialog.querySelector('[data-sfx-vol]')?.value || 80;
+          playStudioSfxPreview(item, vol);
+        } else if (library === 'backdrops' && activeTpl && typeof window.tplSetContextualData === 'function') {
+          window.tplSetContextualData(activeTpl, { sceneBackdropOverlay: item.id, sceneBackdropPlacement: bdPlacement });
+          window.renderTopTemplatePreviewStage?.();
+        }
       };
-      const play = document.createElement('button'); play.type = 'button'; play.className = 'rg-sb-preview-play'; play.textContent = library === 'sfx' ? 'Play SFX' : 'Preview'; play.setAttribute('aria-label', `Preview ${title.textContent}`);
+      const play = document.createElement('button'); play.type = 'button'; play.className = 'rg-sb-preview-play'; play.textContent = library === 'sfx' ? 'Play' : 'Preview'; play.setAttribute('aria-label', `Preview ${title.textContent}`);
       play.onclick = e => {
         e.stopPropagation();
-        if (library === 'sfx') { playStudioSfxPreview(item.id); return; }
+        if (library === 'sfx') {
+          playStudioSfxPreview(item, dialog.querySelector('[data-sfx-vol]')?.value || 80);
+          return;
+        }
         card.classList.remove('is-previewing'); void card.offsetWidth; card.classList.add('is-previewing');
         preview.querySelectorAll('video').forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
         setTimeout(() => card.classList.remove('is-previewing'), 2200);
@@ -49111,21 +49427,29 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     if (library === 'filters') {
       const stageEl = document.getElementById('tpl-modal-preview-stage');
       if (stageEl) stageEl.style.filter = selected.css === 'none' ? '' : selected.css;
-      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneFilterPreset: selected.id });
+      if (activeTpl && typeof window.tplSetContextualData === 'function') {
+        window.tplSetContextualData(activeTpl, { sceneFilterPreset: selected.id, sceneFilterIntensity: Number(filterIntSlider?.value || 100) });
+      }
+      if (typeof applyFilterPreset === 'function') { try { applyFilterPreset(selected.id); } catch (_) {} }
       dialog.close(); showTextTimingAlert(`Filter applied: ${selected.name}`, 'success'); return;
     }
     if (library === 'backdrops') {
-      const placement = bdPlaceSel?.value || 'background';
       if (activeTpl && typeof window.tplSetContextualData === 'function') {
-        window.tplSetContextualData(activeTpl, { sceneBackdropOverlay: selected.id, sceneBackdropPlacement: placement });
+        window.tplSetContextualData(activeTpl, {
+          sceneBackdropOverlay: selected.id,
+          sceneBackdropPlacement: bdPlacement,
+          sceneBackdropOpacity: Number(bdIntSlider?.value || 78) / 100,
+          sceneMotionSpeed: Number(bdSpdSlider?.value || 100) / 100,
+          backdropTintColor: bdTintInput?.value || '#823cf0'
+        });
         window.renderTopTemplatePreviewStage?.();
       }
-      dialog.close(); showTextTimingAlert(`Backdrop: ${selected.name} (${placement === 'overlay' ? 'Overlay' : 'Background'})`, 'success'); return;
+      dialog.close(); showTextTimingAlert(`Backdrop: ${selected.name} (${bdPlacement === 'overlay' ? 'Overlay' : 'Background'})`, 'success'); return;
     }
     if (library === 'sfx') {
-      playStudioSfxPreview(selected.id);
-      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneSoundFx: selected.id });
-      dialog.close(); showTextTimingAlert(`Sound FX attached: ${selected.name}`, 'success'); return;
+      playStudioSfxPreview(selected, dialog.querySelector('[data-sfx-vol]')?.value || 80);
+      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneSoundFx: selected.id, sceneSoundUrl: selected.audioUrl || '' });
+      dialog.close(); showTextTimingAlert(`Attached audio: ${selected.name}`, 'success'); return;
     }
     if (browseOnly) return;
     const index = projectScenes.indexOf(outgoing); if (index < 0 || projectScenes[index + 1] !== incoming) { dialog.close(); return; }
@@ -49133,7 +49457,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       const active = projectScenes[activeStoryboardSceneIndex], seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration) || parseFloat(selected.duration || selected.timeToApply) || 6);
       projectScenes.splice(index + 1, 0, { id: `scene-${Date.now()}-${index + 1}`, title: selected.title, tplId: selected.id, duration: seconds, thumb: selected.defaultImage }); activeStoryboardSceneIndex = Math.max(0, projectScenes.indexOf(active)); outgoing.transitionOut = ''; let offset = 0; for (const scene of projectScenes) { scene.start = offset; offset += scene.duration || 6; }
     } else {
-      outgoing.transitionOut = selected.id === 'none' ? '' : selected.id; outgoing.transitionDuration = duration.value ? Math.max(.1, Math.min(5, Number(duration.value))) : null; outgoing.transitionDirection = direction.value || null;
+      outgoing.transitionOut = selected.id === 'none' ? '' : selected.id; outgoing.transitionDuration = durationInput.value ? Math.max(.1, Math.min(5, Number(durationInput.value))) : null; outgoing.transitionDirection = chosenDir || null;
     }
     repaint = true; dialog.close(); showTextTimingAlert(library === 'templates' ? `Inserted ${selected.title}` : `Transition: ${selected.name}`, 'success');
   };
@@ -49149,7 +49473,14 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     };
   });
   search.addEventListener('input', render);
-  dialog.addEventListener('close', () => { dialog.remove(); if (repaint) { populateModalScenesStoryboard(); document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus(); } else if (anchorEl?.isConnected) anchorEl.focus(); }, { once: true });
+  dialog.addEventListener('close', () => {
+    stopStudioSfxPreview();
+    window.removeEventListener('pointermove', onWinMove);
+    window.removeEventListener('pointerup', onWinUp);
+    dialog.remove();
+    if (repaint) { populateModalScenesStoryboard(); document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus(); }
+    else if (anchorEl?.isConnected) anchorEl.focus();
+  }, { once: true });
   document.body.append(dialog); render(); dialog.showModal(); search.focus();
 }
 window.modalOpenSceneTransitionPicker = modalOpenSceneTransitionPicker;

@@ -13958,7 +13958,7 @@
       container.style.display = 'flex';
       const extraLayers = Array.isArray(data.extraLayers) ? data.extraLayers : [];
       const layerCount = Math.max(1, Math.min(4, Number(data.layerCount) || 4));
-      const birdsThumbSvg = `<svg viewBox="0 0 44 28" style="width:100%;height:100%;background:#15141c;"><g fill="none" stroke="#E1CEFF" stroke-width="1.8" stroke-linecap="round"><path d="M8 17 Q12 12 16 16 Q20 12 24 17"/><path d="M22 10 Q25 6 28 9 Q31 6 34 10"/></g></svg>`;
+      const birdsThumbSvg = `<svg viewBox="0 0 44 28" style="width:100%;height:100%;background:#15141c;display:block;"><g fill="none" stroke="#E1CEFF" stroke-width="1.8" stroke-linecap="round"><path d="M8 17 Q12 12 16 16 Q20 12 24 17"/><path d="M22 10 Q25 6 28 9 Q31 6 34 10"/></g></svg>`;
       const layerSlots = [
         { key: 'ledge', label: 'Foreground ledge', src: data.ledgeImg || '/parallax_foreground_ledge_cutout.png', number: 4, role: 'Foreground' },
         { key: 'subject', label: 'Hiker / subject', src: data.figureImg || '/parallax_hiker_cutout.png', number: 2, role: 'Subject' },
@@ -13982,28 +13982,12 @@
         items: layerSlots.map(layer => ({
           value: layer.key,
           label: layer.label,
-          thumb: layer.thumbSvg || `<img src="${layer.src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;">`
-        }))
+          thumb: layer.thumbSvg || layer.src
+        })),
+        addAction: layerCount < 4 ? { value: '__add_layer__', label: 'Add Layer' } : null
       }) : '';
       container.innerHTML = `
         <div class="rg-inspector-section rg-custom-layer-inspector" data-rm-preserve="true" data-rm-always-open="true" style="background: #111116; border: none; padding: 16px; display: flex; flex-direction: column; gap: 14px;">
-          <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0;">
-            <span class="rg-section-title" style="font-size: 13px; font-weight: 600; color: #EDEBF2;">Depth Layer Stack</span>
-            <button type="button" id="parallax-add-layer" ${layerCount >= 4 ? 'disabled' : ''} style="height:28px;font-size:11.5px;font-weight:500;color:${layerCount >= 4 ? '#64748b' : '#E1CEFF'};cursor:${layerCount >= 4 ? 'not-allowed' : 'pointer'};padding:0 10px;border-radius:7px;background:${layerCount >= 4 ? '#1C1B23' : '#35234E'};border:1px solid ${layerCount >= 4 ? '#36333F' : '#9863E5'};">${layerCount >= 4 ? '4 layers max' : '+ Add layer'}</button>
-          </div>
-
-          <div style="display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:10px;">
-            <label style="font-size:12px;color:#AEABB8;font-weight:500;">Image layer count
-              <select id="parallax-layer-layout" style="display:block;width:100%;margin-top:6px;background:#111116;color:#EDEBF2;border:1px solid #36333F;border-radius:8px;padding:7px 8px;font-size:12px;">
-                <option value="1" ${Number(data.layerCount ?? 4) === 1 ? 'selected' : ''}>1 · Background</option>
-                <option value="2" ${Number(data.layerCount ?? 4) === 2 ? 'selected' : ''}>2 · Add foreground subject</option>
-                <option value="3" ${Number(data.layerCount ?? 4) === 3 ? 'selected' : ''}>3 · Add mountain ridge</option>
-                <option value="4" ${Number(data.layerCount ?? 4) === 4 ? 'selected' : ''}>4 · Add foreground ledge</option>
-              </select>
-            </label>
-            <span id="parallax-layer-count" style="font-size:11px;color:#E1CEFF;background:#35234E;border:1px solid #9863E5;padding:4px 8px;border-radius:999px;white-space:nowrap;">${layerCount} layers</span>
-          </div>
-
           ${targetDropdownHtml}
 
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;background:#1C1B23;border:1px solid #36333F;border-radius:8px;padding:8px 10px;">
@@ -14127,32 +14111,11 @@
       };
 
       const readParallax = () => window.tplGetContextualData('parallax') || {};
-      const layoutSelect = container.querySelector('#parallax-layer-layout');
-      const visibleCount = () => {
-        const n = Math.max(1, Math.min(4, Number(readParallax().layerCount) || 4));
-        const badge = container.querySelector('#parallax-layer-count');
-        if (badge) badge.textContent = `${n} layers`;
-        if (layoutSelect && document.activeElement !== layoutSelect) layoutSelect.value = String(n);
-      };
-      layoutSelect?.addEventListener('change', () => {
-        const count = Number(layoutSelect.value);
-        window.tplSetContextualData('parallax', { layerCount: count });
-        window.topCustomizerState.parallaxSelectedLayer = ({ 1: 'background', 2: 'subject', 3: 'mountain', 4: 'ledge' })[count];
-        window.tplRenderContextualInspector('parallax');
-      });
       container.querySelector('#parallax-prop-target')?.addEventListener('change', (e) => {
         const val = e.target.value;
         container.querySelectorAll('.px-prop-grp').forEach(g => {
           g.style.display = (val === 'all' || g.dataset.pxGrp === val) ? 'flex' : 'none';
         });
-      });
-      container.querySelector('#parallax-add-layer')?.addEventListener('click', () => {
-        const count = Math.max(1, Math.min(4, Number(readParallax().layerCount) || 4));
-        if (count >= 4) return;
-        const next = count + 1;
-        window.topCustomizerState.parallaxSelectedLayer = ({ 2: 'subject', 3: 'mountain', 4: 'ledge' })[next];
-        window.tplSetContextualData('parallax', { layerCount: next });
-        window.tplRenderContextualInspector('parallax');
       });
       const layerLabelMap = { background: 'Background plate', subject: 'Hiker / subject', mountain: 'Mountain ridge', ledge: 'Foreground ledge', birds: 'Birds flock' };
       const layerRoleMap = { background: 'Background', subject: 'Subject', mountain: 'Midground', ledge: 'Foreground', birds: 'Atmosphere' };
@@ -14163,10 +14126,17 @@
         container.querySelector('#parallax-selected-layer-name')?.replaceChildren(document.createTextNode(lbl));
         const replaceWrap = container.querySelector('#parallax-active-replace-wrap');
         if (replaceWrap) replaceWrap.style.display = key === 'birds' ? 'none' : 'inline-flex';
-        const btnLabel = container.querySelector('#parallax-target-btn .rg-dd-label, #parallax-target-btn span span');
-        if (btnLabel) btnLabel.textContent = lbl;
-        container.querySelectorAll('#parallax-target-menu [data-value]').forEach(opt => {
-          opt.setAttribute('aria-selected', String(opt.dataset.value === key));
+        const btn = container.querySelector('#parallax-target-btn');
+        const btnSpans = btn ? btn.querySelectorAll('span > span') : [];
+        if (btnSpans.length >= 2) {
+          btnSpans[0].textContent = lbl;
+          btnSpans[1].textContent = `${role} · tap stage or choose`;
+        }
+        const pickedSlot = layerSlots.find(s => s.key === key);
+        const btnThumbImg = btn?.querySelector('img');
+        if (btnThumbImg && pickedSlot?.src) btnThumbImg.src = pickedSlot.src;
+        container.querySelectorAll('#parallax-target-menu .ts-uni-dd-item').forEach(opt => {
+          opt.classList.toggle('is-selected', opt.dataset.val === key);
         });
         document.querySelectorAll('.tpl-parallax [data-parallax-layer]').forEach(el => el.classList.toggle('px-is-selected', el.dataset.parallaxLayer === key));
         if (key === 'birds') {
@@ -14176,10 +14146,20 @@
             propSel.dispatchEvent(new Event('change'));
           }
         }
-        const subLbl = container.querySelector('#parallax-target-wrap .rg-dd-sub, #parallax-target-btn small');
-        if (subLbl) subLbl.textContent = `${role} · tap stage or choose`;
       };
-      UI?.wireDropdown?.(container, '#parallax-target-btn', '#parallax-target-menu', val => selectLayer(val));
+      UI?.wireDropdown?.(container, '#parallax-target-btn', '#parallax-target-menu', val => {
+        if (val === '__add_layer__') {
+          const count = Math.max(1, Math.min(4, Number(readParallax().layerCount) || 4));
+          if (count < 4) {
+            const next = count + 1;
+            window.topCustomizerState.parallaxSelectedLayer = ({ 2: 'subject', 3: 'mountain', 4: 'ledge' })[next];
+            window.tplSetContextualData('parallax', { layerCount: next });
+            window.tplRenderContextualInspector('parallax');
+          }
+          return;
+        }
+        selectLayer(val);
+      });
       const parallaxStage = document.querySelector('#tpl-modal-preview-stage .tpl-parallax');
       if (parallaxStage && parallaxStage.dataset.layerSelectBound !== '1') {
         parallaxStage.dataset.layerSelectBound = '1';
@@ -14199,7 +14179,7 @@
       }
       const bindRange = (id, key, scale = 100) => {
         const input = container.querySelector(`#${id}`);
-        if (input) input.oninput = () => { window.tplSetContextualData('parallax', { [key]: Number(input.value) / scale }); visibleCount(); };
+        if (input) input.oninput = () => { window.tplSetContextualData('parallax', { [key]: Number(input.value) / scale }); };
       };
       bindRange('parallax-water-speed', 'waterSpeed');
       bindRange('parallax-water-strength', 'waterStrength');
@@ -14212,7 +14192,7 @@
       bindRange('parallax-birds-scale', 'birdsScale', 100);
       bindRange('parallax-birds-x', 'birdsX', 1);
       bindRange('parallax-birds-y', 'birdsY', 1);
-      container.querySelector('#parallax-water-on')?.addEventListener('change', e => { window.tplSetContextualData('parallax', { waterEnabled: e.target.checked }); visibleCount(); });
+      container.querySelector('#parallax-water-on')?.addEventListener('change', e => { window.tplSetContextualData('parallax', { waterEnabled: e.target.checked }); });
       container.querySelectorAll('.parallax-plate-toggle').forEach(input => input.addEventListener('change', () => window.tplSetContextualData('parallax', { cloudEnabled: input.checked })));
       container.querySelectorAll('.parallax-plate-upload').forEach(input => input.addEventListener('change', () => {
         const file = input.files?.[0];
@@ -14230,7 +14210,6 @@
         reader.onload = () => { window.tplSetContextualData('parallax', { [property]: reader.result }); };
         reader.readAsDataURL(file);
       });
-      visibleCount();
       selectLayer(selectedSceneLayer);
 
       const launchCutoutOnSelector = (selector, fallbackSrc) => {

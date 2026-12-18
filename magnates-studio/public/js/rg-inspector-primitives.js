@@ -699,12 +699,12 @@
     const tall = !!(o.sublabel || cur.thumb);
     const renderThumb = (t, isMenu) => {
       if (!t) return isMenu ? '' : (o.iconSvg || '');
-      if (String(t).trim().charAt(0) === '<') {
-        return `<span style="display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#EDEBF2;">${t}</span>`;
-      }
       const w = isMenu ? 22 : 28;
       const h = isMenu ? 26 : 34;
-      return `<img src="${esc(t)}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:${isMenu ? 3 : 4}px;background:#111116;flex-shrink:0;" />`;
+      if (String(t).trim().charAt(0) === '<') {
+        return `<span style="width:${w}px;height:${h}px;border-radius:${isMenu ? 3 : 4}px;overflow:hidden;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;color:#EDEBF2;background:#111116;">${t}</span>`;
+      }
+      return `<img src="${esc(t)}" alt="" style="width:${w}px;height:${h}px;object-fit:cover;border-radius:${isMenu ? 3 : 4}px;background:#111116;flex-shrink:0;display:block;" />`;
     };
     const addHtml = o.addAction
       ? `<button type="button" class="ts-uni-dd-item ts-uni-dd-add" data-val="${esc(o.addAction.value || '__add__')}">${PLUS_ICON}<span>${esc(o.addAction.label || 'Add Image')}</span></button>`
@@ -762,12 +762,20 @@
     const btn = root.querySelector(btnSel);
     const menu = root.querySelector(menuSel);
     if (!btn || !menu) return;
+    menu.style.zIndex = '220';
     btn.addEventListener('click', (ev) => {
       ev.stopPropagation();
       const open = !menu.classList.contains('is-open');
       root.querySelectorAll('.ts-uni-dd-menu.is-open').forEach((m) => m.classList.remove('is-open'));
       if (open) menu.classList.add('is-open');
     });
+    if (!window._rgUniDdOutsideBound) {
+      window._rgUniDdOutsideBound = true;
+      document.addEventListener('click', (ev) => {
+        if (ev.target.closest?.('.ts-uni-dd-wrap')) return;
+        document.querySelectorAll('.ts-uni-dd-menu.is-open').forEach((m) => m.classList.remove('is-open'));
+      });
+    }
     menu.querySelectorAll('.ts-uni-dd-item').forEach((it) => {
       it.addEventListener('click', (ev) => {
         ev.stopPropagation();

@@ -179,7 +179,7 @@
         tplRoot.style.transform = `perspective(1150px) rotateX(${curRX}deg) rotateY(${curRY}deg)`;
         tplRoot.style.cursor = 'grab';
         tplRoot.addEventListener('pointerdown', (ev) => {
-          if (ev.target.closest('button, input, select, #paper-rip-mode-switcher')) return;
+          if (ev.target.closest('button, input, select, #paper-rip-mode-switcher, #pz-birds-flock, .px-birds-flock')) return;
           if (!topCustomizerState.is3DMode) return;
           uOrbit = true;
           uSX = ev.clientX;
@@ -1048,7 +1048,7 @@
       el.style.cursor = 'grab';
       el.addEventListener('pointerdown', (e) => {
         // If clicking inside toolbar or controls, ignore
-        if (e.target.closest('#stage-floating-direct-toolbar') || e.target.closest('button') || e.target.closest('input')) return;
+        if (e.target.closest('#stage-floating-direct-toolbar, #pz-birds-flock, .px-birds-flock') || e.target.closest('button') || e.target.closest('input')) return;
         selectTarget(type);
         isDragging = true;
         dragStartX = e.clientX;

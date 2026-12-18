@@ -6549,18 +6549,56 @@
         return;
       }
 
-      const targetRect = targetEl.getBoundingClientRect();
+      const blockingDialog = document.querySelector('#rg-sb-transition-dialog[open], #cbar-filter-modal[style*="display: block"]');
+      if (blockingDialog) {
+        if (selectionFrameEl) selectionFrameEl.classList.remove('is-visible');
+        toolbarEl.classList.remove('is-visible');
+        return;
+      }
+
+      let targetRect = targetEl.getBoundingClientRect();
       if (targetRect.width <= 0 || targetRect.height <= 0) {
         hide();
         return;
       }
+      if (targetEl.tagName === 'IMG') {
+        const srcUrl = targetEl.currentSrc || targetEl.getAttribute('src') || '';
+        if (srcUrl.includes('parallax_hiker_cutout') || srcUrl.includes('clean_traveler_cutout')) {
+          const insetX = targetRect.width * 0.14;
+          targetRect = {
+            left: targetRect.left + insetX,
+            right: targetRect.right - insetX,
+            top: targetRect.top + targetRect.height * 0.02,
+            bottom: targetRect.bottom,
+            width: Math.max(24, targetRect.width - insetX * 2),
+            height: Math.max(24, targetRect.height * 0.98)
+          };
+        }
+      }
 
-      const stageRect = stageEl ? stageEl.getBoundingClientRect() : {
+      let stageRect = stageEl ? stageEl.getBoundingClientRect() : {
         left: 72,
         top: 108,
         right: window.innerWidth - 360,
         bottom: window.innerHeight - 80
       };
+      const openDrawer = ['#modal-tpl-sidebar-drawer', '#magnates-bp-tpl-drawer', '#rm-tpl-drawer']
+        .map(s => document.querySelector(s))
+        .find(d => d && getComputedStyle(d).display !== 'none' && d.getBoundingClientRect().width > 20);
+      if (openDrawer) {
+        const dr = openDrawer.getBoundingClientRect();
+        if (dr.right > stageRect.left && dr.left < stageRect.right) {
+          stageRect = {
+            left: Math.max(stageRect.left, dr.right + 4),
+            top: stageRect.top,
+            right: stageRect.right,
+            bottom: stageRect.bottom,
+            width: Math.max(0, stageRect.right - Math.max(stageRect.left, dr.right + 4)),
+            height: stageRect.height
+          };
+        }
+      }
+      toolbarEl.classList.add('is-visible');
 
       // Position the glowing selection frame around the selected object (unless it is the full stage backdrop)
       const isStageBackdrop = targetEl === stageEl || state.objectKey === 'backdrop' || state.objectKey === 'bg';
@@ -7826,12 +7864,23 @@
         if (!birdEl) return;
         const stage = birdEl.closest('#tpl-modal-preview-stage');
         if (!stage) return;
+        e.stopImmediatePropagation();
+        e.stopPropagation();
+        e.preventDefault();
+        toolbar.showForObject({
+          contextType: 'template',
+          objectKey: 'birds',
+          label: 'Birds Flock Layer',
+          variant: 'media',
+          anchorElement: birdEl
+        });
         const startX = e.clientX, startY = e.clientY;
         const stRect = stage.getBoundingClientRect();
         const curLeftPct = parseFloat(birdEl.style.left || '20') || 20;
         const curTopPct = parseFloat(birdEl.style.top || '20') || 20;
         const activeTpl = window.topCustomizerState?.currentTpl?.id || '';
         const onMove = (ev) => {
+          ev.stopPropagation();
           const dxPct = ((ev.clientX - startX) / Math.max(1, stRect.width)) * 100;
           const dyPct = ((ev.clientY - startY) / Math.max(1, stRect.height)) * 100;
           birdEl.style.left = `${(curLeftPct + dxPct).toFixed(2)}%`;
@@ -7846,13 +7895,14 @@
           }
           window.RegaarderContextualToolbar?.updatePosition?.();
         };
-        const onUp = () => {
-          window.removeEventListener('pointermove', onMove);
-          window.removeEventListener('pointerup', onUp);
+        const onUp = (ev) => {
+          ev?.stopPropagation?.();
+          window.removeEventListener('pointermove', onMove, true);
+          window.removeEventListener('pointerup', onUp, true);
         };
-        window.addEventListener('pointermove', onMove);
-        window.addEventListener('pointerup', onUp);
-      });
+        window.addEventListener('pointermove', onMove, true);
+        window.addEventListener('pointerup', onUp, true);
+      }, true);
 
       document.addEventListener('click', (e) => {
         const stage = e.target.closest('#tpl-modal-preview-stage');

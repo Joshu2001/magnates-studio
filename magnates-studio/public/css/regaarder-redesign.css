@@ -3324,11 +3324,11 @@ body.rg-ctx-toolbar-active #stage-tf-label {
 /* Active Selection Frame Overlay with 4 Crisp Corner Handles & Contoured Lasso Mode */
 .rg-ctx-selection-frame {
   position: fixed;
-  z-index: 2147483635;
+  z-index: 180;
   pointer-events: none;
   border: 2px solid #9B6BFF;
-  border-radius: 12px;
-  box-shadow: 0 0 28px rgba(155, 107, 255, 0.55), inset 0 0 16px rgba(155, 107, 255, 0.22);
+  border-radius: 10px;
+  box-shadow: 0 0 12px rgba(155, 107, 255, 0.28);
   display: none;
   transition: opacity 0.12s ease;
 }
@@ -3445,7 +3445,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 .rg-ctx-toolbar {
   position: fixed;
-  z-index: 2147483640;
+  z-index: 210;
   height: var(--rg-toolbar-height);
   min-height: var(--rg-toolbar-height);
   padding: 0 8px;
