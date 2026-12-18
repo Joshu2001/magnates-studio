@@ -65,6 +65,7 @@
 .wf-section [hidden], .wf-section[hidden]{display:none!important}
 </style>
 <style>#modal-top-template-customizer .rg-anim-select-wrap > select.rg-anim-select { appearance:none !important; -webkit-appearance:none !important; background-image:none !important; }</style>
+<style>#modal-top-template-customizer [data-rm-inspector="action"]{padding:16px;background:#111116;border:1px solid #36333f;border-radius:10px;color:#edebf2}#modal-top-template-customizer [data-rm-inspector="action"] h3{font-size:13px;margin:0 0 12px}#modal-top-template-customizer [data-rm-inspector="action"] p,#modal-top-template-customizer [data-rm-inspector="action"] small{font-size:11px;color:#aeabb8;line-height:1.45}#modal-top-template-customizer [data-rm-inspector="action"] label{display:block;margin:12px 0;font-size:11px;color:#c8c5d0}#modal-top-template-customizer [data-rm-inspector="action"] label select,#modal-top-template-customizer [data-rm-inspector="action"] input[type="range"]{display:block;width:100%;margin-top:6px}#modal-top-template-customizer [data-rm-inspector="action"] button{background:#211d2d;color:#e1ceff;border:1px solid #514064;border-radius:7px;padding:6px 9px;font-size:11px;cursor:pointer}#modal-top-template-customizer [data-rm-inspector="action"] button:disabled{opacity:.4;cursor:default}#modal-top-template-customizer [data-rm-inspector="action"] .wf-layer-card{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:8px;margin:8px 0;background:#1b1921;border:1px solid #36333f;border-radius:8px}</style>
 </head>
 <body>
   <div class="app-container">
@@ -7621,6 +7622,7 @@
                   </div>
 
                   <div style="display: flex; align-items: center; gap: 8px;">
+                    <label title="Preview volume" style="display:flex;align-items:center;gap:4px;color:#cbd5e1;font-size:11px;">Volume <input id="tpl-hud-volume" aria-label="Preview volume" type="range" min="0" max="100" value="100" style="width:64px;"></label>
                     <!-- Playback Speed Selector -->
                     <select id="tpl-hud-speed-select" class="rg-preview-speed" aria-label="Playback speed">
                       <option value="0.01">0.01×</option>
@@ -13624,7 +13626,7 @@
   <script defer src="js/google-search-pill-engine.js?v=2"></script>
   <script defer src="js/google-search-typing-engine.js?v=4"></script>
   <script defer src="js/imessage-chat-engine.js?v=1"></script>
-  <script defer src="js/device-screen-mockup-engine.js?v=18"></script>
+  <script defer src="js/device-screen-mockup-engine.js?v=19"></script>
   <script defer src="js/connection-web-engine.js?v=7"></script>
   <script defer src="js/document-article-fx-engine.js?v=2"></script>
   <script defer src="js/window-flythrough-engine.js?v=7"></script>
@@ -13708,7 +13710,7 @@
   <script defer src="js/regaarder-analytics.js?v=1"></script>
   <link rel="stylesheet" href="regaarder-settings.css?v=28">
   <script defer src="js/regaarder-settings.js?v=6"></script>
-  <script defer src="js/regaarder-shell.js?v=58-mode"></script>
+  <script defer src="js/regaarder-shell.js?v=59-import"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>

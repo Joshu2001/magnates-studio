@@ -4805,15 +4805,7 @@
     };
     picker.click();
    };
-   impWrap.querySelector('button')?.addEventListener('click',()=>{
-    if(window.RgInspectorUI?.openImportedAssetsModal){
-     window.RgInspectorUI.openImportedAssetsModal(curTpl,(url)=>{
-      if(window.topCustomizerState){window.topCustomizerState.primaryUrl=url;}
-      window.tplSetContextualData?.(curTpl,{importedAsset:url});
-      window.renderTopTemplatePreviewStage?.();
-     },triggerUpload);
-    }else triggerUpload();
-   });
+   impWrap.querySelector('button')?.addEventListener('click',triggerUpload);
    const modeBtn=contentPane.querySelector('[data-rm-universal-modebar], [id$="-mode-video"], #btn-ts-mode-video');
    const modeRow=modeBtn?(modeBtn.matches('[data-rm-universal-modebar]')?modeBtn:modeBtn.closest('div[style*="border-bottom"]')||modeBtn.parentElement?.parentElement):null;
    if(modeRow && modeRow.parentElement)modeRow.after(impWrap);
@@ -5402,6 +5394,9 @@
     }
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCanvaTimelineAndDrawer);
+  const previewVolume=document.getElementById('tpl-hud-volume');
+ if(previewVolume){const applyVolume=()=>{const volume=Number(previewVolume.value)/100;document.querySelectorAll('#tpl-modal-preview-stage audio,#tpl-modal-preview-stage video').forEach(el=>{el.volume=volume;});};previewVolume.addEventListener('input',applyVolume);const stage=document.getElementById('tpl-modal-preview-stage');if(stage)new MutationObserver(applyVolume).observe(stage,{childList:true,subtree:true});}
+ if(!window.__rgSequenceImagePaste){window.__rgSequenceImagePaste=true;document.addEventListener('paste',event=>{const active=document.activeElement;if(active&&(active.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(active.tagName)))return;const modal=document.getElementById('modal-top-template-customizer');if(!modal||getComputedStyle(modal).display==='none'||window.topCustomizerState?.currentTpl?.id!=='image-sequence-motion')return;const files=[...(event.clipboardData?.files||[])].filter(f=>f.type.startsWith('image/'));if(!files.length)return;const input=modal.querySelector('[data-frames]');if(!input)return;try{const transfer=new DataTransfer();files.forEach(f=>transfer.items.add(f));input.files=transfer.files;input.dispatchEvent(new Event('change',{bubbles:true}));event.preventDefault();}catch(error){console.warn('Could not paste sequence image',error);}});}
+ if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initCanvaTimelineAndDrawer);
   else initCanvaTimelineAndDrawer();
 })();
