@@ -5247,7 +5247,7 @@
       if (!el) return false;
       let cur = el;
       while (cur && cur !== stagingPool && cur !== document.body) {
-        if (cur.style && cur.style.display === 'none') return false;
+        if (cur.hidden || (cur.style && cur.style.display === 'none')) return false;
         cur = cur.parentElement;
       }
       return true;
