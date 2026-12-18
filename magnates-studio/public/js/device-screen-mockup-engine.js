@@ -7,7 +7,7 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-cutout.webp', referenceHand: base+'viewer-reference-hand.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
+    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-falling.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-cutout.webp', referenceHand: base+'viewer-reference-hand.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
@@ -48,7 +48,7 @@
   const ease = n => { const t = clamp(n); return t * t * (3 - 2 * t); };
   const visible = (data, key) => !data.hiddenLayers?.includes(key);
   const layerNames = {
-    roomUrl: 'Room', screenUrl: 'Screen media', cityUrl: 'Destination backdrop', santaDepthRoom: 'Santa room', santaDepthCutout: 'Santa cutout', santaPoseAlt: 'Santa alternate pose', referenceRoom: 'Reference room', referenceViewer: 'Reference viewer', referenceHand: 'Reference hand and remote', popcornRoom: 'Popcorn room', popcornViewer: 'Popcorn viewer',
+    roomUrl: 'Room', screenUrl: 'Screen media', cityUrl: 'Destination backdrop', gunBackground:'Alley background', gunSubject:'Detective cutout', fallBackground:'Steps background', fallSubject:'Falling person', pushSubject:'Pushing person', santaDepthRoom: 'Santa room', santaDepthCutout: 'Santa cutout', santaPoseAlt: 'Santa alternate pose', referenceRoom: 'Reference room', referenceViewer: 'Reference viewer', referenceHand: 'Reference hand and remote', popcornRoom: 'Popcorn room', popcornViewer: 'Popcorn viewer',
     audienceLeft: 'Viewer left', audienceCenter: 'Viewer center', audienceRight: 'Viewer right',
     buildingsLeft: 'Buildings left', buildingsRight: 'Buildings right', pedestrian: 'Pedestrian', taxi: 'Taxi'
   };
@@ -431,26 +431,91 @@
     }
   }
 
+  // Retimes procedural motion deterministically. The clip stays the same length;
+  // reducing speed may leave the action unfinished unless its duration is adjusted.
+  function motionTime(data, time, duration, target) {
+    const t=Math.max(0,Number(time)||0);
+    if(data.livingEffect!=='slow' || (data.effectTarget!=='all' && data.effectTarget!==target)) return t;
+    const speed=Math.max(.1,Math.min(2,Number(data.effectSpeed ?? 50)/100));
+    const start=Math.max(0,Math.min(1,Number(data.effectStart ?? 0)/100))*duration;
+    if(t<=start)return t;
+    const elapsed=t-start, ramp=Math.max(0,Number(data.effectRamp ?? 0)/100)*Math.min(2,duration*.2);
+    if(!ramp)return start+elapsed*speed;
+    if(elapsed<ramp)return start+elapsed+(speed-1)*elapsed*elapsed/(2*ramp);
+    return start+ramp*(1+speed)/2+(elapsed-ramp)*speed;
+  }
+
+  function actionScene(ctx, data, time, duration) {
+    const shot=data.livingScene==='gunshot', pushed=data.livingScene==='pushed';
+    const cameraTime=motionTime(data,time,duration,'camera');
+    const subjectTime=motionTime(data,time,duration,'subject');
+    const atmosphereTime=motionTime(data,time,duration,'atmosphere');
+    const durationSec=Math.max(.5,Number(data.actionDuration ?? 4));
+    const begin=motionTime(data,duration*Math.max(0,Math.min(.7,Number(data.actionStart ?? 8)/100)),duration,'subject');
+    const p=ease((subjectTime-begin)/durationSec);
+    const dist=Math.max(0,Number(data.actionDistance ?? 160));
+    const angle=Math.max(0,Number(data.actionTilt ?? 55));
+    const direction=data.actionDirection==='left'?-1:1;
+    const offsetX=Number(data.actionOffsetX||0),offsetY=Number(data.actionOffsetY||0);
+    const camera=Math.max(0,Number(data.livingMotion ?? 35))/100;
+    const zoom=1+camera*.04;
+    const bgKey=shot?'gunBackground':'fallBackground', subjectKey=shot?'gunSubject':'fallSubject';
+    ctx.fillStyle='#101014';ctx.fillRect(0,0,W,H);
+    if(visible(data,bgKey))cover(ctx,resource(data[bgKey]),(W-W*zoom)/2+Math.sin(cameraTime*.3)*camera*8,(H-H*zoom)/2,W*zoom,H*zoom);
+    function person(key,cx,feet,maxWidth,maxHeight,rotation=0,flip=false) {
+      if(!visible(data,key))return; const img=resource(data[key]),[iw,ih]=natural(img);if(!iw||!ih)return;
+      const factor=Math.max(.2,Number(data.actionScale ?? 100)/100);
+      const fit=Math.min(maxWidth/iw,maxHeight/ih)*factor;
+      const width=iw*fit,height=ih*fit;
+      const low=Math.max(-width*.5*Math.sin(rotation),width*.5*Math.sin(rotation),-width*.5*Math.sin(rotation)-height*Math.cos(rotation),width*.5*Math.sin(rotation)-height*Math.cos(rotation));
+      const px=key==='pushSubject'?Number(data.pushOffsetX||0):offsetX;
+      const py=key==='pushSubject'?Number(data.pushOffsetY||0):offsetY;
+      const safeFeet=Math.min(feet+py,H-8-low);
+      ctx.save();ctx.translate(cx+px,safeFeet);ctx.rotate(rotation);if(flip)ctx.scale(-1,1);
+      ctx.drawImage(img,-width*.5,-height,width,height);ctx.restore();
+    }
+    if(pushed)person('pushSubject',315+direction*p*dist*.22,500,235,285,-direction*p*.05,direction<0);
+    if(shot){
+      const recoil=p>.55?Math.sin(Math.min(1,(p-.55)/.25)*Math.PI)*14:0;
+      person(subjectKey,355-direction*recoil,510,390,470,-direction*recoil*.002,direction<0);
+      const flashProgress=(subjectTime-begin)/durationSec;
+      if(visible(data,subjectKey)&&data.actionFlash>0 && flashProgress>.56 && flashProgress<.64){
+        const alpha=Math.sin(Math.PI*(flashProgress-.56)/.08)*Math.min(1,Number(data.actionFlash)/100);
+        ctx.save();ctx.globalAlpha=alpha;const fx=(direction>0 ? Number(data.actionFlashX ?? 456) : 710-Number(data.actionFlashX ?? 456))+offsetX,fy=Number(data.actionFlashY ?? 100)+offsetY;ctx.translate(fx,fy);ctx.scale(direction,1);
+        const glow=ctx.createRadialGradient(0,0,0,0,0,23);glow.addColorStop(0,'rgba(255,239,190,.75)');glow.addColorStop(1,'rgba(255,156,60,0)');ctx.fillStyle=glow;ctx.fillRect(-23,-23,46,46);
+        ctx.fillStyle='#fff1c6';ctx.beginPath();ctx.moveTo(-3,-2);ctx.lineTo(19,-8);ctx.lineTo(12,-2);ctx.lineTo(27,0);ctx.lineTo(11,3);ctx.lineTo(17,9);ctx.lineTo(-3,3);ctx.closePath();ctx.fill();ctx.restore();
+      }
+    } else {
+      const rot=-direction*p*angle*Math.PI/180;
+      person(subjectKey,525+direction*p*dist,470+p*10,340,430,rot,direction<0);
+    }
+    const atmospheric=Math.max(0,Math.min(100,Number(data.livingAtmosphere ?? 35)))/100;
+    if(atmospheric){ctx.save();ctx.fillStyle=`rgba(230,235,242,${atmospheric*.25})`;
+      for(let i=0;i<18;i++){const x=((i*.618+atmosphereTime*.008)%1)*W,y=((i*.383+atmosphereTime*.025)%1)*H;ctx.beginPath();ctx.arc(x,y,1+i%2,0,Math.PI*2);ctx.fill();}ctx.restore();}
+  }
+
   function draw(ctx, w, h, value, time, duration = 6) {
     const data = config(value);
     if (data.livingPhotoStandalone) {
       const scale=Math.max(w/W,h/H);ctx.save();ctx.translate((w-W*scale)/2,(h-H*scale)/2);ctx.scale(scale,scale);
-      if (!visible(data,'screenUrl')) {ctx.restore();return;}
-      if (data.livingScene === 'santa') placeCity(ctx,data,{sx:0,sy:0,sw:W,sh:H},time,0,1,duration);
+      if (!['gunshot','fall','pushed'].includes(data.livingScene) && !visible(data,'screenUrl')) {ctx.restore();return;}
+      if (['gunshot','fall','pushed'].includes(data.livingScene)) actionScene(ctx,data,time,duration);
+      else if (data.livingScene === 'santa') placeCity(ctx,data,{sx:0,sy:0,sw:W,sh:H},motionTime(data,time,duration,'subject'),0,1,duration);
       else {
         const sources={cafe:'/assets/living-photo/cafe.webp',train:'/assets/living-photo/train.webp',workshop:'/assets/living-photo/workshop.webp'};
         const url=data.livingScene === 'custom' ? (data.screenUrl || sources.cafe) : sources[data.livingScene] || sources.cafe;
         const motion=Math.max(0,Number(data.livingMotion ?? 35))/100;
-        const z=1+motion*.045; const dx=Math.sin(time*.4)*W*.012*motion;
+        const cameraTime=motionTime(data,time,duration,'camera'), atmosphereTime=motionTime(data,time,duration,'atmosphere');
+        const z=1+motion*.045; const dx=Math.sin(cameraTime*.4)*W*.012*motion;
         cover(ctx,resource(url), (W-W*z)/2+dx,(H-H*z)/2,W*z,H*z);
         const atmosphere=Math.max(0,Math.min(100,Number(data.livingAtmosphere ?? 35)))/100;
         if (data.livingScene === 'cafe' && atmosphere) {
           ctx.save();ctx.strokeStyle=`rgba(223,232,241,${atmosphere*.32})`;ctx.lineWidth=1;
-          for(let i=0;i<26;i++){const x=W*(.64+((i*.618)% .35)),y=H*((i*.381+time*.10)%1);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-1,y+5+i%5);ctx.stroke();}
+          for(let i=0;i<26;i++){const x=W*(.64+((i*.618)% .35)),y=H*((i*.381+atmosphereTime*.10)%1);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-1,y+5+i%5);ctx.stroke();}
           ctx.restore();
         }
         if (data.livingScene === 'workshop' && atmosphere) {
-          ctx.save();ctx.globalAlpha=atmosphere*(.025+.01*Math.sin(time*1.3));ctx.fillStyle='#ffd9a3';ctx.fillRect(0,0,W,H);ctx.restore();
+          ctx.save();ctx.globalAlpha=atmosphere*(.025+.01*Math.sin(atmosphereTime*1.3));ctx.fillStyle='#ffd9a3';ctx.fillRect(0,0,W,H);ctx.restore();
         }
 
       }
@@ -554,7 +619,7 @@
 
   function inspector(container, value, panes) {
     const data = config(value);
-    const activeId = data.livingPhotoStandalone ? 'living-photograph' : data.shutdownStandalone ? 'tv-power-off' : data.footballStandalone ? 'football-action' : id;
+    const activeId = data.slowMotionStandalone ? 'slow-motion-action' : data.livingPhotoStandalone ? 'living-photograph' : data.shutdownStandalone ? 'tv-power-off' : data.footballStandalone ? 'football-action' : id;
     const update = patch => window.tplSetContextualData(activeId, patch);
     const section = (pane, title, body) =>
       `<details open class="rg-inspector-section wf-section" data-rm-inspector="device" data-device-pane="${pane}">
@@ -563,8 +628,8 @@
       `<label class="wf-select">${label}<select data-device-field="${key}">${options.map(([v, name]) =>
         `<option value="${v}">${name}</option>`).join('')}</select></label>`;
     const slider = (key, label, min, max) =>
-      `<label class="wf-slider"><span>${label}<output></output></span><input data-device-field="${key}" type="range" min="${min}" max="${max}"></label>`;
-    const allowed = data.livingPhotoStandalone ? (data.livingScene==='santa' ? ['screenUrl','santaDepthRoom','santaDepthCutout','santaPoseAlt'] : ['screenUrl']) : data.shutdownStandalone || data.roomPreset === 'reference' ? ['screenUrl','referenceRoom','referenceViewer','referenceHand'] : data.roomPreset === 'popcorn' ? ['screenUrl','popcornRoom','popcornViewer'] : ['screenUrl','roomUrl','audienceLeft','audienceCenter','audienceRight','cityUrl','buildingsLeft','buildingsRight','pedestrian','taxi'];
+      `<label class="wf-slider"><span>${label}<output></output></span><input data-device-field="${key}" type="range" min="${min}" max="${max}" step="${key==='actionDuration' ? 0.1 : 1}"></label>`;
+    const allowed = data.livingPhotoStandalone ? (data.livingScene==='gunshot' ? ['gunBackground','gunSubject'] : data.livingScene==='pushed' ? ['fallBackground','fallSubject','pushSubject'] : data.livingScene==='fall' ? ['fallBackground','fallSubject'] : data.livingScene==='santa' ? ['screenUrl','santaDepthRoom','santaDepthCutout','santaPoseAlt'] : ['screenUrl']) : data.shutdownStandalone || data.roomPreset === 'reference' ? ['screenUrl','referenceRoom','referenceViewer','referenceHand'] : data.roomPreset === 'popcorn' ? ['screenUrl','popcornRoom','popcornViewer'] : ['screenUrl','roomUrl','audienceLeft','audienceCenter','audienceRight','cityUrl','buildingsLeft','buildingsRight','pedestrian','taxi'];
     const layers = Object.entries(layerNames).filter(([key])=>allowed.includes(key)).map(([key, label]) =>
       `<div class="wf-layer-card" data-device-layer="${key}">
         <div class="wf-thumb"></div><strong>${label}</strong>
@@ -575,8 +640,8 @@
         <small role="status"></small>
       </div>`).join('');
     container.innerHTML =
-      section('content', data.livingPhotoStandalone ? 'Living photograph' : 'Device and scene layers', select('livingScene', 'Living photograph', [['santa','Santa by the fire'],['cafe','Rainy cafe'],['train','Train at dusk'],['workshop','Watchmaker'],['custom','Custom image']]) + select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
-        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><small data-screen-status role="status"></small><div data-football-controls hidden>
+      section('content', data.livingPhotoStandalone ? 'Living photograph' : 'Device and scene layers', select('livingScene', 'Living photograph', [['santa','Santa by the fire'],['cafe','Rainy cafe'],['train','Train at dusk'],['workshop','Watchmaker'],['gunshot','Detective recoil'],['fall','Falling on steps'],['pushed','Pushed on steps'],['custom','Custom image']]) + select('roomPreset', 'Viewing scene', [['classic','Classic family'],['couple','Couple watching'],['popcorn','Popcorn and remote'],['reference','Reference viewer and remote']]) + select('device', 'Device',
+        [['tv', 'Retro TV'], ['laptop', 'Laptop'], ['monitor', 'Desktop monitor']]) + `<label class="wf-select">Screen content</label><details class="rm-font-picker" data-screen-picker><summary class="rm-font-trigger"><span data-screen-label></span><span aria-hidden="true">⌄</span></summary><div>${[["city","Rainy city"],["finish","Football — Close-range finish"],["net","Football — Behind the net"],["custom","Custom media"],["replace","+ Replace media…"]].map(([v,n])=>`<button type="button" class="rm-font-opt" data-screen-choice="${v}">${n}</button>`).join("")}</div></details><input type="file" data-screen-upload accept="image/*,video/*" hidden><button type="button" data-living-upload hidden>Replace photograph</button><small data-screen-status role="status"></small><div data-football-controls hidden>
         <label class="wf-slider"><span>Action completes (% of clip) <output></output></span><input type="range" data-device-field="footballActionEnd" min="10" max="90"></label>
         <label class="wf-slider"><span>Hold before zoom out (%) <output></output></span><input type="range" data-device-field="footballPullDelay" min="0" max="30"></label>
         <label class="wf-select">Football layer<select data-football-layer>${footballKeys.map(k=>`<option value="${k}">${k[0].toUpperCase()+k.slice(1)}</option>`).join('')}</select></label>
@@ -600,22 +665,44 @@
         `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
         ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
       section('look', 'Screen and lighting', select('santaMode', 'Santa scene', [['flat','Original picture'],['depth','Layered depth']]) + slider('santaDepth', 'Santa depth', 0, 100) + slider('santaPoseMotion', 'Santa pose motion', 0, 100) + slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90) + slider('coffeeSteam', 'Coffee steam', 0, 100) + slider('coffeeMotion', 'Coffee surface motion', 0, 100) + slider('viewerMotion', 'Viewer / remote motion', 0, 100) + slider('shutdownAt', 'Power-off timing', 10, 85) + slider('flashDuration', 'Power-off flash duration', 4, 40)) +
+      section('effects', 'Motion effect', select('livingEffect', 'Effect', [['none','None'],['slow','Slow motion']]) + select('effectTarget', 'Apply to', [['all','All animated parts'],['subject','Subject'],['camera','Camera'],['atmosphere','Atmosphere']]) + slider('effectSpeed','Speed (%)',10,200) + slider('effectStart','Slow-motion start (%)',0,80) + slider('effectRamp','Ramp smoothness (%)',0,100) + slider('actionStart','Action start (%)',0,70) + slider('actionDuration','Action duration (s)',1,10) + slider('actionDistance','Action distance (px)',0,300) + slider('actionTilt','Fall rotation (degrees)',0,90) + slider('actionScale','Subject scale (%)',30,200) + slider('actionOffsetX','Subject horizontal offset (px)',-300,300) + slider('actionOffsetY','Subject vertical offset (px)',-250,250) + slider('pushOffsetX','Pusher horizontal offset (px)',-300,300) + slider('pushOffsetY','Pusher vertical offset (px)',-250,250) + select('actionDirection','Direction',[['right','Right'],['left','Left']]) + slider('actionFlash','Muzzle flash (%)',0,100) + slider('actionFlashX','Flash horizontal position (px)',0,960) + slider('actionFlashY','Flash vertical position (px)',0,540) + '<small data-motion-note>Slower motion may need a longer scene to finish.</small><button type="button" data-motion-preview>Preview motion</button>') +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
+    const motionPreview=container.querySelector('[data-motion-preview]');
+    const motionNote=container.querySelector('[data-motion-note]');if(motionNote)motionNote.hidden=!data.livingPhotoStandalone;
+    if (motionPreview) {motionPreview.hidden=!data.livingPhotoStandalone;motionPreview.onclick=()=>{if(typeof window.replayCustomizerMotion==='function')window.replayCustomizerMotion();else window.seekTopCustomizerTo?.(0,{seek:true});};}
     const picker=container.querySelector('[data-screen-picker]');
     const upload=container.querySelector('[data-screen-upload]');
     const label=picker.querySelector('[data-screen-label]');
     const status=container.querySelector('[data-screen-status]');
+    const effectFields=['livingEffect','effectTarget','effectSpeed','effectStart','effectRamp','actionStart','actionDuration','actionDistance','actionTilt','actionScale','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionDirection','actionFlash','actionFlashX','actionFlashY'];
+    const syncEffectFields = () => {
+      const live=config(window.tplGetContextualData(activeId));
+      const isAction=['gunshot','fall','pushed'].includes(live.livingScene);
+      for(const key of effectFields) {
+        const field=container.querySelector(`[data-device-field="${key}"]`);if(!field)continue;
+        const belongsAction=key.startsWith('action') || key.startsWith('pushOffset');
+        const slowOnly=['effectTarget','effectSpeed','effectStart','effectRamp'].includes(key);
+        field.closest('label').hidden=!data.livingPhotoStandalone || (belongsAction && !isAction) || (key.startsWith('pushOffset') && live.livingScene!=='pushed') || (['actionFlash','actionFlashX','actionFlashY'].includes(key) && live.livingScene!=='gunshot') || (key==='actionTilt' && live.livingScene==='gunshot') || (slowOnly && live.livingEffect!=='slow');
+      }
+    };
     if (!data.livingPhotoStandalone) container.querySelector('[data-device-field="livingScene"]').closest('label').hidden = true;
+    syncEffectFields();
     if (!data.livingPhotoStandalone) for (const key of ['livingMotion','livingAtmosphere']) container.querySelector(`[data-device-field="${key}"]`).closest('label').hidden = true;
     for (const key of ['shutdownAt','flashDuration']) container.querySelectorAll(`[data-device-field="${key}"]`).forEach(el => { if (!data.shutdownStandalone || el.closest('[data-device-pane="look"]')) el.closest('label').hidden = true; });
     if (data.shutdownStandalone) container.querySelector('[data-device-field="move"]').closest('label').hidden = true;
 
     if (data.livingPhotoStandalone) {
+      const screenEffects=[...container.querySelectorAll('[data-device-pane="effects"]')].find(el=>el.querySelector('summary')?.textContent==='Screen effects');if(screenEffects)screenEffects.hidden=true;
+      const pickerLabel=picker.previousElementSibling;if(pickerLabel?.matches('label'))pickerLabel.hidden=true;
+      picker.hidden=true;
+      const replacePhoto=container.querySelector('[data-living-upload]');
+      replacePhoto.hidden=['gunshot','fall','pushed'].includes(data.livingScene);
+      replacePhoto.onclick=()=>upload.click();
       container.querySelector('[data-screen-upload]').accept='image/*';
       container.querySelector('[data-device-field="device"]').closest('label').hidden = true;
       container.querySelector('[data-device-field="roomPreset"]').closest('label').hidden = true;
       container.querySelector('[data-device-field="move"]').closest('label').hidden = true;
-      container.querySelector('[data-football-controls]').nextElementSibling.hidden = true;
+      container.querySelector('[data-football-controls]').nextElementSibling.hidden = false;
     }
     if (data.footballStandalone) {
       container.querySelector('[data-device-field="device"]').closest('label').hidden = true;
@@ -633,7 +720,7 @@
     const refreshFootball = () => {
       const live = currentData(), scene = live.screenPreset;
       footballControls.hidden = !footballScenes[scene];
-      const livingLabels={santa:'Santa by the fire',cafe:'Rainy cafe',train:'Train at dusk',workshop:'Watchmaker',custom:'Custom image'};
+      const livingLabels={santa:'Santa by the fire',cafe:'Rainy cafe',train:'Train at dusk',workshop:'Watchmaker',gunshot:'Detective recoil',fall:'Falling on steps',pushed:'Pushed on steps',custom:'Custom image'};
       label.textContent = live.livingPhotoStandalone ? (livingLabels[live.livingScene] || 'Living photograph') : (footballScenes[scene]?.title || (live.screenUrl === defaults.screenUrl ? 'Santa by the fire' : live.screenUrl ? 'Custom media' : 'Rainy city'));
       if (!footballScenes[scene]) return;
       const layer = footballConfig(live, scene, footballLayer.value);
@@ -701,7 +788,7 @@
       const key = field.dataset.deviceField;
       const output = field.parentElement.querySelector('output');
       field.value = data[key];
-      const reflect = () => { if (output) output.textContent = field.value + '%'; };
+      const reflect = () => { if (output) output.textContent = field.value + (key==='actionDuration'?' s':['actionDistance','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionFlashX','actionFlashY'].includes(key)?' px':key==='actionTilt'?'°':'%'); };
       reflect();
       field.addEventListener('input', () => {
         reflect();
@@ -713,6 +800,7 @@
         update({ [key]: output ? Number(field.value) : field.value });
         if (key === 'roomPreset' || (data.livingPhotoStandalone && (key === 'livingScene' || key === 'santaMode'))) window.tplRenderContextualInspector?.(activeId);
         if (key === 'livingScene') refreshFootball();
+        if (key === 'livingEffect') syncEffectFields();
       });
     }
     for (const row of container.querySelectorAll('[data-device-layer]')) {
@@ -788,7 +876,7 @@
     }
   }
 
-  window.DeviceScreenMockup = { config, defaults, draw, mount, step, refresh, inspector, poster };
+  window.DeviceScreenMockup = { config, defaults, draw, mount, step, refresh, inspector, poster, motionTime };
   window.DEVICE_SCREEN_MOCKUP_DEFAULTS = defaults;
   window.tplMountDeviceScreenMockupStage = mount;
   window.stepDeviceScreenMockupAnimation = step;
