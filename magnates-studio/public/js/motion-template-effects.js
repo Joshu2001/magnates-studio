@@ -1701,8 +1701,9 @@
       ]) {
         const card = document.createElement('div');
         card.style.cssText = 'padding:0;margin-bottom:14px;';
-        const hdr = document.createElement('button');
-        hdr.type = 'button';
+        const hdr = document.createElement('div');
+        hdr.setAttribute('role', 'button');
+        hdr.tabIndex = 0;
         hdr.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;padding:0;margin:0 0 12px;cursor:pointer;color:#EDEBF2;font-size:13px;font-weight:600;text-align:left;';
         hdr.innerHTML = `<span>${title}</span><span class="rg-fly-chev" style="display:inline-flex;color:#AEABB8;transition:transform .16s ease;">${chevSvg}</span>`;
         const body = document.createElement('div');
@@ -2368,7 +2369,7 @@
         `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#1B1921;padding:4px;border-radius:10px;border:1px solid #36333F;">` +
         trayTiles.map(([v, lbl, ico]) => {
           const act = curDisp === v;
-          return `<button type="button" class="rg-fly-disp-btn" data-disp="${v}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:7px;border:1px solid ${act ? '#9863E5' : 'transparent'};background:${act ? '#281C3D' : 'transparent'};color:${act ? '#EDEBF2' : '#AEABB8'};font-size:11px;font-weight:600;cursor:pointer;">${ico}<span>${lbl}</span></button>`;
+          return `<button type="button" class="rg-fly-disp-btn" data-disp="${v}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:7px;border:1px solid ${act ? '#9863E5' : 'transparent'};background:${act ? '#281C3D' : 'transparent'};color:${act ? '#EDEBF2' : '#AEABB8'};font-size:11px;font-weight:600;white-space:nowrap;cursor:pointer;">${ico}<span>${lbl}</span></button>`;
         }).join('') +
         `</div></div>` +
         (UI.copyOverlayBtn ? UI.copyOverlayBtn({ id: 'fly-copy-overlay-btn', label: 'Copy title overlay' }) : '');

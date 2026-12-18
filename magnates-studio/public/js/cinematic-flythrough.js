@@ -448,8 +448,8 @@
         y: ((i % 5) - 2) * .42, z: 4.6 + i * 1.65 * c.spacing, yaw: i % 2 ? -.34 : .34}];
     });
     for (let i = 0; i < 5; i++) {
-      if (c['title' + i]) objects.push({key: 'title' + i, text: c['title' + i], x: i ? (i % 2 ? 1 : -1) * 1.1 : 0,
-        y: i ? (i % 2 ? -.85 : .9) : -.18, z: 3.9 + i * (isCards ? 4 : 3.2) * c.spacing, yaw: 0});
+      if (c['title' + i]) objects.push({key: 'title' + i, text: c['title' + i], x: i ? (i % 2 ? 1.15 : -1.15) : 0,
+        y: i ? (i % 2 ? .55 : -.65) : 0, z: 4.4 + i * (isCards ? 4.8 : 4.8) * c.spacing, yaw: 0});
     }
     if (customImage) objects.push({key:'titleImage', src:c.titleImage, x:0, y:1.15, z:4.6, yaw:0});
     const composed = objects.flatMap(object => {

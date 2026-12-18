@@ -4411,10 +4411,11 @@
      const gCol=d.sceneGlimmerColor||d.sceneFgColor||'#ffffff';
      const stageEl=document.getElementById('tpl-modal-preview-stage');
      if(stageEl){
-      stageEl.querySelectorAll('[data-object-type="media"], img').forEach(el=>{
-       el.style.filter=`brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.22).toFixed(1)}px ${(s*0.45).toFixed(1)}px rgba(0,0,0,${(s/140).toFixed(2)})) drop-shadow(0 0 ${(g*0.35).toFixed(1)}px ${gCol})`;
+      stageEl.querySelectorAll('[data-object-type="foreground"], .figure-img, #customizer-live-fg').forEach(el=>{
+       el.style.filter=`brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)})) drop-shadow(0 0 ${(g*0.32).toFixed(1)}px ${gCol})`;
       });
      }
+     window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
     };
     host.querySelector('#'+uid+'-mode-vid')?.addEventListener('click',()=>{
      window.syncUniversal3DStageMode?.(false);

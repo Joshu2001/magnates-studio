@@ -33579,7 +33579,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const layerCount = Math.max(1, Math.min(4, Number(pData.layerCount) || 4));
       const zScale = Number(pData.zoomScale || 1.15) / 1.15;
       const figImgStyle = 'width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none;display:block;';
-      const figStyle = `data-parallax-layer="subject" style="display:${layerCount >= 2 ? 'block' : 'none'};clip-path:none;background:none;overflow:visible;width:36%;height:86%;bottom:0;left:50%;transform:translateX(-50%) scale(${zScale.toFixed(3)});transform-origin:center bottom;"`;
+      const figStyle = `data-parallax-layer="subject" style="display:${layerCount >= 2 ? 'block' : 'none'};clip-path:none;background:none;overflow:visible;z-index:8;width:28%;height:84%;bottom:16%;left:50%;transform:translateX(-50%) scale(${zScale.toFixed(3)});transform-origin:center bottom;"`;
       const mtnStyle = `style="clip-path: none; background: url('${mtnUrl}') center/cover no-repeat;"`;
       const txtDirInit = (typeof topCustomizerState !== 'undefined' && topCustomizerState.spoonerTxtDir) ? topCustomizerState.spoonerTxtDir : 'off';
       const txtDisplay = (txtDirInit && txtDirInit !== 'off') ? 'flex' : 'none';
@@ -41266,12 +41266,16 @@ function renderTopTemplatePreviewStage() {
     const pzData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const bgBlurPx = Number(pzData.sceneBgBlur ?? 6);
     const shdPct = Number(pzData.sceneShadow ?? 65);
+    const glmPct = Number(pzData.sceneGlimmer ?? 85);
+    const brtPct = Number(pzData.sceneBrightness ?? 100);
+    const glmCol = pzData.sceneGlimmerColor || pzData.sceneFgColor || '#ffffff';
+    const fgFilter = `brightness(${(brtPct/100).toFixed(2)}) drop-shadow(0 ${(shdPct*0.24).toFixed(1)}px ${(shdPct*0.48).toFixed(1)}px rgba(0,0,0,${(shdPct/120).toFixed(2)})) drop-shadow(0 0 ${(glmPct*0.32).toFixed(1)}px ${glmCol})`;
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; overflow: hidden; background: #000; cursor: crosshair;">
-        <img id="customizer-live-bg" data-object-type="background" src="${sec}" alt="Background" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(0.68); transform: scale(1.16);" />
+        <img id="customizer-live-bg" data-object-type="background" src="${sec}" alt="Background" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.68/100).toFixed(2)}); transform: scale(1.16);" />
         ${textBehindHtml}
-        <div id="customizer-live-fg-wrap" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: ${subjectZ};">
-          <img id="customizer-live-fg" data-object-type="foreground" src="${prim}" alt="Foreground Subject" style="width: 54%; height: 80%; object-fit: cover; object-position: 50% 24%; transform: scale(1.26); transform-origin: 50% 26%; pointer-events: auto; border-radius: 12px; box-shadow: 0 ${Math.round(shdPct * 0.36)}px ${Math.round(shdPct * 0.75)}px rgba(0,0,0,0.92); border: 1px solid rgba(255,255,255,0.22);" />
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 34%; height: 72%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: ${subjectZ};">
+          <img id="customizer-live-fg" data-object-type="foreground" src="${prim}" alt="Foreground Subject" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.28); transform-origin: 50% 28%; pointer-events: auto; border-radius: 10px; filter: ${fgFilter};" />
         </div>
         ${isTextShowing && !topCustomizerState.hasTextBehind ? `
         <div style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 6;">
@@ -41897,12 +41901,16 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
         if (moveBg) { bgY = -wave * 8 * str; bgX = -Math.cos(u * Math.PI * 2 * spd) * 6 * str; }
       }
       if (fg) {
+        const s = Number(d.sceneShadow ?? 45), g = Number(d.sceneGlimmer ?? 85), b = Number(d.sceneBrightness ?? 100);
+        const gCol = d.sceneGlimmerColor || d.sceneFgColor || '#ffffff';
         fg.style.transform = `translate(${fgX.toFixed(1)}px, ${fgY.toFixed(1)}px) scale(${fgScale.toFixed(3)})`;
-        if (fgBlur > 0.1) fg.style.filter = `blur(${fgBlur.toFixed(1)}px)`;
+        const blurPart = fgBlur > 0.1 ? ` blur(${fgBlur.toFixed(1)}px)` : '';
+        fg.style.filter = `brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)})) drop-shadow(0 0 ${(g*0.32).toFixed(1)}px ${gCol})${blurPart}`;
       }
       if (bg) {
+        const b = Number(d.sceneBrightness ?? 100);
         bg.style.transform = `translate(${bgX.toFixed(1)}px, ${bgY.toFixed(1)}px) scale(${bgScale.toFixed(3)})`;
-        bg.style.filter = `blur(${Math.max(0, bgBlur).toFixed(1)}px) brightness(0.68)`;
+        bg.style.filter = `blur(${Math.max(0, bgBlur).toFixed(1)}px) brightness(${(b*0.68/100).toFixed(2)})`;
       }
     }
   }
@@ -43271,8 +43279,8 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     };
     const background = addPlate('background', 'Background plate', data.mountainsImg || '/hiker_background_inpainted.png', 10, 'back');
     if (count >= 3) addPlate('mountain', 'Mountain ridge', data.ridgeImg || '/parallax_mountain_ridge_cutout.png', 20, 'middle');
-    const subject = count >= 2 ? addPlate('subject', 'Foreground subject', data.figureImg || '/parallax_hiker_cutout.png', 30, 'front') : null;
-    if (count >= 4) addPlate('ledge', 'Foreground ledge', data.ledgeImg || '/parallax_foreground_ledge_cutout.png', 40, 'front');
+    const subject = count >= 2 ? addPlate('subject', 'Foreground subject', data.figureImg || '/parallax_hiker_cutout.png', 35, 'front') : null;
+    if (count >= 4) addPlate('ledge', 'Foreground ledge', data.ledgeImg || '/parallax_foreground_ledge_cutout.png', 25, 'front');
     for (const layer of data.extraLayers || []) {
       if (layer.visible === false || !layer.src) continue;
       addPlate('extra:' + layer.id, layer.name || 'Image layer', layer.src, (layer.zIndex ?? 3)*10, 'front', {
