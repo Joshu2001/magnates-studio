@@ -64,14 +64,37 @@
  if(create){
    create.addEventListener('toggle',()=>{if(create.open)positionRailFlyout(create.querySelector('summary'),create.querySelector('.rm-create-items'));});
  }
+ document.addEventListener('pointerdown',e=>{
+   if(create&&!create.contains(e.target))create.open=false;
+   const fm=home.querySelector('.rm-filter-menu');
+   if(fm&&fm.open&&!fm.contains(e.target))fm.open=false;
+   const sm=document.getElementById('rm-sort-menu');
+   if(sm&&sm.open&&!sm.contains(e.target))sm.open=false;
+ });
  document.addEventListener('click',e=>{
    if(create&&!create.contains(e.target))create.open=false;
    else if(create&&e.target.closest('button'))create.open=false;
+   const fm=home.querySelector('.rm-filter-menu');
+   if(fm&&fm.open&&!fm.contains(e.target))fm.open=false;
+   const sm=document.getElementById('rm-sort-menu');
+   if(sm&&sm.open&&!sm.contains(e.target))sm.open=false;
  });
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(create)create.open=false;const fm=home.querySelector('.rm-filter-menu');if(fm)fm.open=false;const sm=document.getElementById('rm-sort-menu');if(sm)sm.open=false;}});
 
+ const attachHoverAutoClose=(detailsEl)=>{
+   if(!detailsEl||detailsEl.dataset.autoCloseBound)return;
+   detailsEl.dataset.autoCloseBound='1';
+   let closeTimer=null;
+   detailsEl.addEventListener('mouseenter',()=>{if(closeTimer){clearTimeout(closeTimer);closeTimer=null;}});
+   detailsEl.addEventListener('mouseleave',()=>{
+     if(!detailsEl.open)return;
+     closeTimer=setTimeout(()=>{detailsEl.open=false;closeTimer=null;},140);
+   });
+ };
+
  const sortMenu=document.getElementById('rm-sort-menu');
  if(sortMenu){
+   attachHoverAutoClose(sortMenu);
    const sortLabels={recommended:'Recommended','free-first':'Free First','most-liked':'Most Liked',oldest:'Oldest to Newest',newest:'Newest to Oldest',az:'A – Z'};
    const syncSortUI=(mode)=>{
      const sum=document.getElementById('rm-sort-summary');
@@ -100,6 +123,7 @@
    const filters=document.createElement('details');filters.className='rm-filter-menu';filters.innerHTML='<summary>Filters <span aria-hidden="true">⌄</span></summary>';if(pills)filters.appendChild(pills);
    controls=document.createElement('div');controls.className='rm-library-controls';controls.innerHTML='<div class="rm-library-types" role="tablist" aria-label="Template types"></div>';controls.appendChild(filters);if(hero)hero.after(controls);
  }
+ attachHoverAutoClose(controls.querySelector('.rm-filter-menu'));
  // Remove repeated workflow cards; their original actions remain in Create and the rail.
  const shortcuts=hero?.querySelector('[style*="grid-template-columns: repeat(3"]');if(shortcuts)shortcuts.hidden=true;
  const grid=document.getElementById('home-templates-grid'),count=document.getElementById('home-templates-count');
@@ -4401,7 +4425,9 @@
      UI.range(uid+'-brt','Brightness',50,160,1,brightVal,'%')+
      UI.range(uid+'-bgb','Background blur',0,16,1,ctxData.sceneBgBlur??4,'px')+
      UI.sel(uid+'-ovl','Backdrop overlay',[['none','None'],['money','Floating Money'],['embers','Embers'],['grid','Studio Grid'],['nebula','Nebula Glow']],ctxData.sceneBackdropOverlay||'none',UI.ICONS.layers)+
+     UI.sel(uid+'-ovp','Backdrop placement',[['background','Background layer (behind subject)'],['overlay','Foreground overlay (above subject)']],ctxData.sceneBackdropPlacement||'background',UI.ICONS.layers)+
      UI.chk(uid+'-brd','Show birds',ctxData.sceneShowBirds!==false)+
+     UI.range(uid+'-brds','Birds scale',40,220,5,Math.round((ctxData.birdsScale??1)*100),'%')+
      `</div>`;
     host.innerHTML=
      UI.modeBar({label:'Scene mode',vidId:uid+'-mode-vid',d3Id:uid+'-mode-3d',is3D:!!window.topCustomizerState?.is3DMode})+
@@ -4489,7 +4515,9 @@
     UI.bindRange(host,uid+'-brt',v=>{window.tplSetContextualData?.(tplId,{sceneBrightness:v});applyLook();},v=>Math.round(v)+'%');
     UI.bindRange(host,uid+'-bgb',v=>{window.tplSetContextualData?.(tplId,{sceneBgBlur:v});window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);},v=>Math.round(v)+'px');
     host.querySelector('#'+uid+'-ovl')?.addEventListener('change',e=>{window.tplSetContextualData?.(tplId,{sceneBackdropOverlay:e.target.value});window.renderTopTemplatePreviewStage?.();});
+    host.querySelector('#'+uid+'-ovp')?.addEventListener('change',e=>{window.tplSetContextualData?.(tplId,{sceneBackdropPlacement:e.target.value});const fxw=document.getElementById('pz-backdrop-fx-wrap');if(fxw)fxw.style.zIndex=e.target.value==='overlay'?'5':'2';window.renderTopTemplatePreviewStage?.();});
     host.querySelector('#'+uid+'-brd')?.addEventListener('change',e=>{window.tplSetContextualData?.(tplId,{sceneShowBirds:e.target.checked});window.renderTopTemplatePreviewStage?.();});
+    UI.bindRange(host,uid+'-brds',v=>{window.tplSetContextualData?.(tplId,{birdsScale:v/100});const b=document.getElementById('pz-birds-flock');if(b)b.style.width=(30*(v/100)).toFixed(1)+'%';},v=>Math.round(v)+'%');
 
     pane.insertBefore(host,section);
     pane.insertBefore(hiddenWrap,section);

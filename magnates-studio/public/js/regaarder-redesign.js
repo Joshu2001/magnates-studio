@@ -6580,6 +6580,10 @@
           selectionFrameEl.style.width = `${Math.round(clampedW)}px`;
           selectionFrameEl.style.height = `${Math.round(clampedH)}px`;
           selectionFrameEl.classList.toggle('is-lasso', state.selectionStyle === 'lasso');
+          const stageBgCol = stageEl ? window.getComputedStyle(stageEl).backgroundColor : '';
+          const rgbMatch = stageBgCol.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)/);
+          const lum = rgbMatch ? (0.2126 * Number(rgbMatch[1]) + 0.7152 * Number(rgbMatch[2]) + 0.0722 * Number(rgbMatch[3])) / 255 : 0;
+          selectionFrameEl.classList.toggle('is-light-bg', document.body.classList.contains('rm-theme-light') || lum > 0.56);
           selectionFrameEl.classList.add('is-visible');
         } else {
           selectionFrameEl.classList.remove('is-visible');
@@ -6747,7 +6751,9 @@
 
     const executeCommand = (cmd) => {
       const meta = HUMAN_OBJECT_CATALOG[state.objectKey] || HUMAN_OBJECT_CATALOG.card;
-      const domEl = meta.domSelector ? document.querySelector(meta.domSelector) : null;
+      const domEl = (state.anchorElement && state.anchorElement.isConnected)
+        ? state.anchorElement
+        : (meta.domSelector ? document.querySelector(meta.domSelector) : null);
 
       if (cmd === 'create-cutout') {
         closeAllPopovers();
@@ -6941,9 +6947,19 @@
           hide();
           return;
         }
-        state.hidden = !state.hidden;
+        const currentlyHidden = domEl ? (domEl.style.visibility === 'hidden' || domEl.dataset.rgHidden === '1') : state.hidden;
+        state.hidden = !currentlyHidden;
         if (domEl) {
+          if (state.hidden) domEl.dataset.rgOrigOpacity = domEl.style.opacity || '';
           domEl.style.visibility = state.hidden ? 'hidden' : 'visible';
+          domEl.style.opacity = state.hidden ? '0' : (domEl.dataset.rgOrigOpacity || '');
+          domEl.dataset.rgHidden = state.hidden ? '1' : '0';
+          if (domEl.id === 'pz-birds-flock' || domEl.classList?.contains('px-birds-flock')) {
+            const activeId = window.topCustomizerState?.currentTpl?.id;
+            if (activeId && typeof window.tplSetContextualData === 'function') {
+              window.tplSetContextualData(activeId, { sceneShowBirds: !state.hidden, birdsEnabled: !state.hidden });
+            }
+          }
         }
         closeAllPopovers();
         renderToolbar();
@@ -7773,6 +7789,91 @@
       }, { passive: true });
     }
 
+    // 6. Universal stage click-to-select & bird drag across all templates
+    if (!window._rgCtxUniversalStageSelectBound) {
+      window._rgCtxUniversalStageSelectBound = true;
+      const pickStageLayerAtPoint = (stage, target, clientX, clientY) => {
+        const direct = target.closest('[data-object-key], [data-object-type], [data-parallax-layer], [data-layer-id], .figure-img, .b-sheet-asset, .tpl-text-overlay, .rg-text-layer, img, video, svg, h1, h2, h3, p');
+        const stRect = stage.getBoundingClientRect();
+        if (direct && stage.contains(direct) && direct !== stage) {
+          const r = direct.getBoundingClientRect();
+          const coversStage = r.width >= stRect.width * 0.94 && r.height >= stRect.height * 0.94;
+          if (!coversStage && direct.dataset.objectType !== 'background') return direct;
+        }
+        const candidates = [...stage.querySelectorAll('[data-object-key], [data-object-type], [data-parallax-layer], [data-layer-id], .figure-img, .px-birds-flock, #pz-birds-flock, .b-sheet-asset, .tpl-text-overlay, .rg-text-layer, img, video, svg, h1, h2, h3')];
+        let best = null;
+        let bestScore = Infinity;
+        for (const el of candidates) {
+          if (el === stage || el.closest('.rg-stage-hud, .rg-ed-root, .rg-ctx-toolbar, .rg-cta-dropdown, .rg-comment-pin-badge')) continue;
+          const cs = window.getComputedStyle(el);
+          if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') continue;
+          const r = el.getBoundingClientRect();
+          if (r.width < 8 || r.height < 8) continue;
+          if (clientX >= r.left && clientX <= r.right && clientY >= r.top && clientY <= r.bottom) {
+            const area = r.width * r.height;
+            const z = parseInt(cs.zIndex || '0', 10) || 0;
+            const score = area - z * 400;
+            if (score < bestScore) { bestScore = score; best = el; }
+          }
+        }
+        return best || direct;
+      };
+      window._rgPickStageLayerAtPoint = pickStageLayerAtPoint;
+
+      document.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        const birdEl = e.target.closest('#pz-birds-flock, .px-birds-flock');
+        if (!birdEl) return;
+        const stage = birdEl.closest('#tpl-modal-preview-stage');
+        if (!stage) return;
+        const startX = e.clientX, startY = e.clientY;
+        const stRect = stage.getBoundingClientRect();
+        const curLeftPct = parseFloat(birdEl.style.left || '20') || 20;
+        const curTopPct = parseFloat(birdEl.style.top || '20') || 20;
+        const activeTpl = window.topCustomizerState?.currentTpl?.id || '';
+        const onMove = (ev) => {
+          const dxPct = ((ev.clientX - startX) / Math.max(1, stRect.width)) * 100;
+          const dyPct = ((ev.clientY - startY) / Math.max(1, stRect.height)) * 100;
+          birdEl.style.left = `${(curLeftPct + dxPct).toFixed(2)}%`;
+          birdEl.style.top = `${(curTopPct + dyPct).toFixed(2)}%`;
+          if (activeTpl && typeof window.tplSetContextualData === 'function') {
+            const baseL = activeTpl === 'parallax' ? 18 : 22;
+            const baseT = activeTpl === 'parallax' ? 22 : 20;
+            window.tplSetContextualData(activeTpl, {
+              birdsX: Math.round(curLeftPct + dxPct - baseL),
+              birdsY: Math.round(curTopPct + dyPct - baseT)
+            });
+          }
+          window.RegaarderContextualToolbar?.updatePosition?.();
+        };
+        const onUp = () => {
+          window.removeEventListener('pointermove', onMove);
+          window.removeEventListener('pointerup', onUp);
+        };
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', onUp);
+      });
+
+      document.addEventListener('click', (e) => {
+        const stage = e.target.closest('#tpl-modal-preview-stage');
+        if (!stage || e.target.closest('.rg-ed-root, .rg-ctx-toolbar, .rg-cta-dropdown, .rg-comment-pin-badge, .rg-stage-hud, button, input, select, a')) return;
+        const picked = pickStageLayerAtPoint(stage, e.target, e.clientX, e.clientY);
+        if (!picked) return;
+        const rawType = picked.getAttribute('data-object-type') || picked.getAttribute('data-parallax-layer') || picked.getAttribute('data-object-key') || '';
+        const isBirds = picked.id === 'pz-birds-flock' || picked.classList.contains('px-birds-flock') || rawType === 'birds';
+        const isText = /^h[1-6]$|^p$/i.test(picked.tagName) || rawType === 'text' || picked.classList.contains('tpl-text-overlay') || picked.classList.contains('rg-text-layer');
+        const objKey = isBirds ? 'birds' : (rawType === 'foreground' || picked.classList.contains('figure-img') ? 'fg' : (isText ? 'text' : (rawType || 'image')));
+        const objLabel = picked.getAttribute('aria-label') || picked.getAttribute('alt') || (isBirds ? 'Birds flock' : (isText ? 'Text layer' : humanizeLayerName(objKey)));
+        toolbar.showForObject({
+          contextType: 'template',
+          objectKey: objKey,
+          label: objLabel,
+          variant: isText ? 'text' : 'media',
+          anchorElement: picked
+        });
+      });
+    }
+
     // 6. Global Navigation & Modal Visibility Watchers — Hide Toolbar when leaving player or navigating to Home
     if (!window._rgCtxGlobalDismissBound) {
       window._rgCtxGlobalDismissBound = true;
@@ -8559,11 +8660,23 @@ setInterval(() => {
         { id: 'apply-effects', label: 'Apply Effects' },
         { id: 'animate-item', label: 'Animate (Pan / Dolly / Float)', ai: true },
         { id: 'crop', label: 'Crop' },
-        { id: 'replace', label: 'Replace Image' },
+        { id: 'replace', label: 'Replace' },
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
-        { id: 'duplicate', label: 'Duplicate' },
-        { id: 'delete', label: 'Delete', danger: true }
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
+      ]
+    },
+    birds: {
+      badge: 'Birds',
+      items: [
+        { id: 'animate-item', label: 'Animate Flight', ai: true },
+        { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
+        { sep: true },
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
       ]
     },
     doc: {
@@ -8576,8 +8689,9 @@ setInterval(() => {
         { id: 'ai-rewrite', label: 'Summarize or Rewrite via AI', ai: true },
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
-        { id: 'duplicate', label: 'Duplicate' },
-        { id: 'delete', label: 'Delete', danger: true }
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
       ]
     },
     object3d: {
@@ -8590,8 +8704,10 @@ setInterval(() => {
         { id: 'ai-sculpt', label: 'Regenerate / Sculpt via AI', ai: true },
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
-        { id: 'duplicate', label: 'Duplicate' },
-        { id: 'delete', label: 'Delete', danger: true }
+        { id: 'replace', label: 'Replace' },
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
       ]
     },
     text: {
@@ -8603,8 +8719,9 @@ setInterval(() => {
         { id: 'ai-rewrite', label: 'Rewrite / Punch Up Copy', ai: true },
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
-        { id: 'duplicate', label: 'Duplicate' },
-        { id: 'delete', label: 'Delete', danger: true }
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
       ]
     },
     video: {
@@ -8617,8 +8734,10 @@ setInterval(() => {
         { id: 'apply-effects', label: 'Apply Effects' },
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
-        { id: 'duplicate', label: 'Duplicate' },
-        { id: 'delete', label: 'Delete', danger: true }
+        { id: 'replace', label: 'Replace' },
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
       ]
     },
     sketch: {
@@ -8631,8 +8750,9 @@ setInterval(() => {
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
         { id: 'save-template', label: 'Save as Template' },
-        { id: 'duplicate', label: 'Duplicate Layer' },
-        { id: 'delete', label: 'Delete Layer', danger: true }
+        { id: 'duplicate', label: 'Copy Layer' },
+        { id: 'hide-toggle', label: 'Hide Layer' },
+        { id: 'delete', label: 'Remove Layer', danger: true }
       ]
     },
     shape: {
@@ -8643,8 +8763,9 @@ setInterval(() => {
         { id: 'animate-item', label: 'Animate Shape', ai: true },
         { id: 'leave-comment', label: 'Leave AI Comment', ai: true },
         { sep: true },
-        { id: 'duplicate', label: 'Duplicate' },
-        { id: 'delete', label: 'Delete', danger: true }
+        { id: 'duplicate', label: 'Copy' },
+        { id: 'hide-toggle', label: 'Hide' },
+        { id: 'delete', label: 'Remove', danger: true }
       ]
     }
   };
@@ -8713,10 +8834,19 @@ setInterval(() => {
     if (actionId === 'set-background' && ctx.targetEl) { ctx.targetEl.style.zIndex = '1'; return; }
     if (actionId === 'set-foreground' && ctx.targetEl) { ctx.targetEl.style.zIndex = '40'; return; }
     if (toolbar && typeof toolbar.executeCommand === 'function') {
+      if (ctx.targetEl && typeof toolbar.showForObject === 'function') {
+        const rawKey = ctx.targetEl.getAttribute?.('data-object-key') || ctx.targetEl.getAttribute?.('data-object-type') || (ctx.type === 'birds' ? 'birds' : (ctx.type || 'image'));
+        toolbar.showForObject({ contextType: 'template', objectKey: rawKey, variant: ctx.type === 'text' ? 'text' : 'media', anchorElement: ctx.targetEl });
+      }
       if (actionId === 'duplicate') return toolbar.executeCommand('duplicate');
       if (actionId === 'delete') return toolbar.executeCommand('delete');
       if (actionId === 'crop') return toolbar.executeCommand('crop');
       if (actionId === 'replace') return toolbar.executeCommand('replace');
+      if (actionId === 'hide-toggle') return toolbar.executeCommand('hide-toggle');
+    }
+    if (actionId === 'hide-toggle' && ctx.targetEl) {
+      const hid = ctx.targetEl.style.visibility === 'hidden';
+      ctx.targetEl.style.visibility = hid ? 'visible' : 'hidden';
     }
   }
 
@@ -8782,11 +8912,12 @@ setInterval(() => {
     closeMenu();
     const type = CLICK_TO_ACT_MENUS[opts.type] ? opts.type : detectType(opts.targetEl, 'media');
     const schema = CLICK_TO_ACT_MENUS[type] || CLICK_TO_ACT_MENUS.media;
+    const isHidden = opts.targetEl && (opts.targetEl.style?.visibility === 'hidden' || opts.targetEl.dataset?.rgHidden === '1');
     const label = opts.label || (opts.targetEl && (opts.targetEl.getAttribute('aria-label') || opts.targetEl.getAttribute('alt'))) || schema.badge;
     const menuItems = [
       { id: 'add-to-ai-chat', label: '✨ Add to AI Chat', ai: true },
       { sep: true },
-      ...schema.items
+      ...schema.items.map(it => it.id === 'hide-toggle' ? { ...it, label: isHidden ? it.label.replace('Hide', 'Show') : it.label } : it)
     ];
 
     const menu = document.createElement('div');
@@ -8884,11 +9015,24 @@ setInterval(() => {
   // Wire Preview Stage click-to-act (right-click or click on tagged stage items)
   document.addEventListener('contextmenu', (e) => {
     const stage = e.target.closest('#tpl-modal-preview-stage-container');
-    if (!stage || e.target.closest('.rg-ed-root, .rg-comment-pin-badge, .rg-cta-dropdown')) return;
+    if (!stage || e.target.closest('.rg-ed-root, .rg-comment-pin-badge, .rg-cta-dropdown, .rg-stage-hud')) return;
     e.preventDefault();
-    const item = e.target.closest('.b-sheet-asset') || e.target.closest('[data-object-type], [data-layer-id], img, video, h1, h2, h3, p, svg, canvas') || stage;
-    const type = detectType(item, 'media');
-    open({ type, targetEl: item, x: e.clientX, y: e.clientY });
+    const stageInner = document.getElementById('tpl-modal-preview-stage') || stage;
+    const picked = (typeof window._rgPickStageLayerAtPoint === 'function' ? window._rgPickStageLayerAtPoint(stageInner, e.target, e.clientX, e.clientY) : null)
+      || e.target.closest('.b-sheet-asset')
+      || e.target.closest('[data-object-type], [data-parallax-layer], [data-layer-id], img, video, h1, h2, h3, p, svg, canvas')
+      || stage;
+    const type = detectType(picked, 'media');
+    const rawKey = picked.getAttribute?.('data-object-key') || picked.getAttribute?.('data-object-type') || picked.getAttribute?.('data-parallax-layer') || (type === 'birds' ? 'birds' : (type === 'text' ? 'text' : 'fg'));
+    const lbl = picked.getAttribute?.('aria-label') || picked.getAttribute?.('alt') || (type === 'birds' ? 'Birds flock' : 'Cutout / Layer');
+    window.RegaarderContextualToolbar?.showForObject?.({
+      contextType: 'template',
+      objectKey: rawKey,
+      label: lbl,
+      variant: type === 'text' ? 'text' : 'media',
+      anchorElement: picked
+    });
+    open({ type, label: lbl, targetEl: picked, x: e.clientX, y: e.clientY });
   });
 
   // Enable drag-to-chat from cutout/stage elements and Scene Layer cards

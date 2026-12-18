@@ -33606,7 +33606,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const ridgeHtml = layerCount >= 3 ? `<img data-parallax-layer="mountain" class="px-ridge-plate" src="${isUsableAsset(pData.ridgeImg) ? pData.ridgeImg : '/parallax_mountain_ridge_cutout.png'}" alt="" />` : '';
       const ledgeHtml = layerCount >= 4 ? `<img data-parallax-layer="ledge" class="px-ledge-plate" src="${isUsableAsset(pData.ledgeImg) ? pData.ledgeImg : '/parallax_foreground_ledge_cutout.png'}" alt="" />` : '';
       const sunVars = `--px-sun-size:${Number(pData.sunSize || 64)}px;--px-sun-color:${pData.sunColor || '#ff7a59'};--px-sun-intensity:${Number(pData.sunIntensity ?? .72)};`;
-      const birdHtml = `<svg class="px-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:18%;top:22%;width:32%;height:auto;z-index:7;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>`;
+      const bOn = pData.birdsEnabled !== false;
+      const bLeft = 18 + Number(pData.birdsX || 0);
+      const bTop = 22 + Number(pData.birdsY || 0);
+      const bScale = Number(pData.birdsScale || 1);
+      const birdHtml = bOn ? `<svg data-parallax-layer="birds" data-object-type="birds" data-object-key="birds" class="px-birds-flock" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(32 * bScale).toFixed(1)}%;height:auto;z-index:7;pointer-events:auto;cursor:grab;opacity:0.84;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : '';
       fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:3;"><div class="sun" style="${sunVars}"></div></div><div class="layer layer-mid" style="z-index:2;"><div data-parallax-layer="background" class="mtn-back" ${mtnStyle}></div>${cloudHtml}<div class="px-ridge-host">${ridgeHtml}</div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div>${ledgeHtml}${birdHtml}<div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
       if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
         const pRoot = fxContainer.querySelector('.tpl-parallax');
@@ -41071,12 +41075,16 @@ function renderTopTemplatePreviewStage() {
     const glmCol = pzData.sceneGlimmerColor || '#000000';
     const showBirds = pzData.sceneShowBirds !== false;
     const ovl = pzData.sceneBackdropOverlay || 'none';
+    const ovlPlacement = pzData.sceneBackdropPlacement || 'background';
     const ovlData = ovl === 'money' ? { backdropStyle: 'floating_money', fxEmbers: false }
       : ovl === 'embers' ? { backdropStyle: 'dark_smoke', fxEmbers: true }
       : ovl === 'grid' ? { backdropStyle: 'cyber_grid', fxEmbers: false }
       : ovl === 'nebula' ? { backdropStyle: 'decode_depth', fxEmbers: false }
       : null;
     const ovlHtml = ovlData && typeof window.tplRenderUniversalBgLayer === 'function' ? window.tplRenderUniversalBgLayer(ovlData) : '';
+    const bScale = Number(pzData.birdsScale ?? 1);
+    const bLeft = 22 + Number(pzData.birdsX ?? 0);
+    const bTop = 20 + Number(pzData.birdsY ?? 0);
     const isDefaultHiker = !prim || prim.includes('hiker_cutout') || prim.includes('hiker_parallax_reference');
     const fgSrc = (isDefaultHiker && !prim.startsWith('data:') && !prim.startsWith('blob:')) ? '/parallax_hiker_cutout.png' : prim;
     const bgSrc = (!sec || sec.includes('hiker_background_inpainted')) ? '/hiker_background_inpainted.png' : sec;
@@ -41085,10 +41093,10 @@ function renderTopTemplatePreviewStage() {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: default; perspective: 1200px;">
         <div id="customizer-live-bg-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; cursor: grab; z-index: 1;">
-          <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16); transform-origin: 50% 65%; pointer-events: none;" />
+          <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16); transform-origin: 50% 65%; pointer-events: auto; cursor: grab;" />
         </div>
-        ${ovlHtml}
-        ${showBirds ? `<svg id="pz-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:22%;top:20%;width:30%;height:auto;z-index:2;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
+        ${ovlHtml ? `<div id="pz-backdrop-fx-wrap" data-object-type="backdrop" style="position:absolute;inset:0;pointer-events:none;z-index:${ovlPlacement === 'overlay' ? 5 : 2};">${ovlHtml}</div>` : ''}
+        ${showBirds ? `<svg id="pz-birds-flock" data-object-type="birds" data-object-key="birds" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(30 * bScale).toFixed(1)}%;height:auto;z-index:6;pointer-events:auto;cursor:grab;opacity:0.84;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
         <canvas id="customizer-dust-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: ${topCustomizerState.enableDustParticles ? 'block' : 'none'};"></canvas>
         ${textBehindHtml}
         <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 24%; height: 64%; transform: translateX(-50%); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: 50% bottom; pointer-events: none;">
@@ -48878,55 +48886,271 @@ function getStoryboardTransitions() {
   ];
 }
 
+function playStudioSfxPreview(id) {
+  try {
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    const ctx = window._rgSfxAudioCtx || (window._rgSfxAudioCtx = new AudioCtx());
+    if (ctx.state === 'suspended') ctx.resume();
+    const now = ctx.currentTime;
+    const gain = ctx.createGain();
+    gain.connect(ctx.destination);
+    const osc = ctx.createOscillator();
+    if (id === 'sfx-subdrop') {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(140, now); osc.frequency.exponentialRampToValueAtTime(34, now + 0.55);
+      gain.gain.setValueAtTime(0.32, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(gain); osc.start(now); osc.stop(now + 0.6);
+    } else if (id === 'sfx-riser') {
+      osc.type = 'sawtooth'; osc.frequency.setValueAtTime(180, now); osc.frequency.exponentialRampToValueAtTime(980, now + 0.55);
+      gain.gain.setValueAtTime(0.03, now); gain.gain.exponentialRampToValueAtTime(0.22, now + 0.48); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.6);
+      osc.connect(gain); osc.start(now); osc.stop(now + 0.6);
+    } else if (id === 'sfx-chime') {
+      osc.type = 'triangle'; osc.frequency.setValueAtTime(740, now); osc.frequency.exponentialRampToValueAtTime(1180, now + 0.14);
+      gain.gain.setValueAtTime(0.24, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+      osc.connect(gain); osc.start(now); osc.stop(now + 0.28);
+    } else if (id === 'sfx-click' || id === 'sfx-shutter') {
+      osc.type = 'square'; osc.frequency.setValueAtTime(id === 'sfx-shutter' ? 520 : 1200, now); osc.frequency.exponentialRampToValueAtTime(90, now + 0.06);
+      gain.gain.setValueAtTime(0.22, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+      osc.connect(gain); osc.start(now); osc.stop(now + 0.08);
+    } else {
+      osc.type = 'sine'; osc.frequency.setValueAtTime(220, now); osc.frequency.exponentialRampToValueAtTime(640, now + 0.25);
+      gain.gain.setValueAtTime(0.18, now); gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain); osc.start(now); osc.stop(now + 0.35);
+    }
+  } catch (_) {}
+}
+
+function getActiveTemplateStudioLayers(tplId) {
+  const stage = document.getElementById('tpl-modal-preview-stage');
+  const found = [];
+  const seen = new Set();
+  if (stage) {
+    stage.querySelectorAll('[data-object-key], [data-object-type], [data-parallax-layer], #pz-birds-flock, .px-birds-flock, #customizer-live-fg, #customizer-live-bg, .figure-img').forEach((el, idx) => {
+      if (el.closest('.rg-stage-hud, .rg-ed-root')) return;
+      const key = el.getAttribute('data-object-key') || el.getAttribute('data-parallax-layer') || el.getAttribute('data-object-type') || (el.id === 'customizer-live-fg' ? 'fg' : (el.id === 'customizer-live-bg' ? 'bg' : `layer-${idx}`));
+      if (seen.has(key)) return;
+      seen.add(key);
+      const label = el.getAttribute('aria-label') || el.getAttribute('alt') || ({ fg: 'Subject Cutout', bg: 'Background Layer', birds: 'Birds Flock', mountain: 'Mountain Ridge', ledge: 'Foreground Ledge', subject: 'Subject Cutout', background: 'Background Plate', clouds: 'Atmosphere Clouds', backdrop: 'Backdrop FX', text: 'Headline / Text' }[key] || key);
+      const imgSrc = el.tagName === 'IMG' ? el.src : (el.querySelector?.('img')?.src || '');
+      found.push({ id: `cur-${key}`, key, name: label, category: 'Active template layer', desc: `Select on stage (${tplId || 'scene'})`, group: 'Current Template Layers', isCurrent: true, src: imgSrc, el });
+    });
+  }
+  return found;
+}
+
 function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   const outgoing = Number.isInteger(sceneIdx) ? projectScenes?.[sceneIdx] : null;
   const incoming = outgoing ? projectScenes?.[sceneIdx + 1] : null;
   const browseOnly = !outgoing || !incoming;
+  const activeTpl = topCustomizerState?.currentTpl?.id || '';
   document.getElementById('rg-sb-transition-dialog')?.close();
   const dialog = document.createElement('dialog');
   dialog.id = 'rg-sb-transition-dialog';
-  dialog.setAttribute('aria-labelledby','rg-sb-transition-heading');
-  dialog.innerHTML = `<div class="rg-sb-dialog-header"><div><h2 id="rg-sb-transition-heading">Transitions</h2><p>${browseOnly ? 'Select a scene gap to apply a transition.' : `Scene ${sceneIdx+1} to Scene ${sceneIdx+2}`}</p></div><button type="button" class="rg-sb-dialog-close" aria-label="Close">×</button></div><div class="rg-sb-dialog-filters"><button type="button" data-library="transitions" aria-pressed="true">Transitions</button><button type="button" data-library="templates" aria-pressed="false">Animation templates</button></div><input type="search" aria-label="Search transitions and templates" placeholder="Search transitions"><div class="rg-sb-dialog-filters" data-options ${browseOnly?'hidden':''}><label>Duration <input type="number" data-transition-duration min=".1" max="5" step=".05" placeholder="Preset"></label><label>Direction <select data-transition-direction><option value="">Preset</option><option value="left">Left</option><option value="right">Right</option></select></label></div><div class="rg-sb-dialog-grid"></div><div class="rg-sb-dialog-footer"><span data-selection>Choose an option</span><button type="button" data-use disabled>${browseOnly?'Choose a scene gap':'Use transition'}</button></div>`;
-  const transitions=getStoryboardTransitions();
-  const templates=EFFECT_TEMPLATES_DATA.filter(t=>/transition|animat|motion/i.test(t.category||''));
-  const search=dialog.querySelector('input[type=search]'),grid=dialog.querySelector('.rg-sb-dialog-grid');
-  const duration=dialog.querySelector('[data-transition-duration]'),direction=dialog.querySelector('[data-transition-direction]'),use=dialog.querySelector('[data-use]');
-  if (outgoing) {duration.value=outgoing.transitionDuration||'';direction.value=outgoing.transitionDirection||'';}
-  let library='transitions',selected=null,repaint=false;
-  function render(){
-    const query=search.value.trim().toLowerCase(),isTemplate=library==='templates';
-    const choices=(isTemplate?templates:transitions).filter(item=>[item.title,item.name,item.category,item.desc,item.description].some(v=>String(v||'').toLowerCase().includes(query)));
-    grid.replaceChildren();
-    for (const item of choices){
-      const card=document.createElement('div');card.className='rg-sb-card';
-      const choice=document.createElement('button');choice.type='button';choice.className='rg-sb-option';choice.setAttribute('aria-pressed',String(selected?.id===item.id));
-      const preview=document.createElement('div');preview.className='rg-sb-option-preview';
-      if(isTemplate){const src=item.previewImage||item.defaultImage;if(src){const image=new Image();image.alt='';image.loading='lazy';image.src=src;preview.append(image);}}
-      else if(item.previewHtml) preview.innerHTML=item.previewHtml;
-      else {const sample=document.createElement('div');sample.className='rg-sb-transition-sample';sample.dataset.effect=item.id;sample.append(document.createElement('span'),document.createElement('span'));preview.append(sample);}
-      preview.querySelectorAll('video').forEach(v=>{v.controls=false;v.muted=true;v.playsInline=true;v.pause();});
-      const title=document.createElement('strong');title.textContent=isTemplate?item.title:item.name;
-      const meta=document.createElement('small');meta.textContent=isTemplate?'Insert as a scene':item.duration?`${item.duration}s`:'Direct cut';
-      choice.append(preview,title,meta);choice.onclick=()=>{selected=item;grid.querySelectorAll('.rg-sb-option').forEach(x=>x.setAttribute('aria-pressed',String(x===choice)));dialog.querySelector('[data-selection]').textContent=title.textContent;use.disabled=browseOnly;use.textContent=isTemplate?'Use template':'Use transition';};
-      const play=document.createElement('button');play.type='button';play.className='rg-sb-preview-play';play.textContent='Preview';play.setAttribute('aria-label',`Preview ${title.textContent}`);
-      play.onclick=e=>{e.stopPropagation();card.classList.remove('is-previewing');void card.offsetWidth;card.classList.add('is-previewing');preview.querySelectorAll('video').forEach(v=>{v.currentTime=0;v.play().catch(()=>{});});setTimeout(()=>card.classList.remove('is-previewing'),2200);};
-      card.append(choice,play);grid.append(card);
-    }
-    if(!choices.length){const p=document.createElement('p');p.textContent='No matches';grid.append(p);}
+  dialog.setAttribute('aria-labelledby', 'rg-sb-transition-heading');
+  dialog.innerHTML = `<div class="rg-sb-dialog-header"><div><h2 id="rg-sb-transition-heading">Studio Library</h2><p>${browseOnly ? 'Drag header to reposition · Add transitions, layers, filters, backdrops & SFX.' : `Scene ${sceneIdx + 1} to Scene ${sceneIdx + 2} · Drag header to move`}</p></div><span class="rg-sb-drag-hint">:: Drag</span></div><div class="rg-sb-dialog-filters"><button type="button" data-library="transitions" aria-pressed="true">Transitions</button><button type="button" data-library="templates" aria-pressed="false">Animations</button><button type="button" data-library="layers" aria-pressed="false">Layers</button><button type="button" data-library="filters" aria-pressed="false">Filters &amp; FX</button><button type="button" data-library="backdrops" aria-pressed="false">Backdrops</button><button type="button" data-library="sfx" aria-pressed="false">Sound FX</button></div><input type="search" aria-label="Search library" placeholder="Search transitions, layers, animations, filters, backdrops, SFX"><div class="rg-sb-dialog-filters" data-options ${browseOnly ? 'hidden' : ''}><label>Duration <input type="number" data-transition-duration min=".1" max="5" step=".05" placeholder="Preset"></label><label>Direction <select data-transition-direction><option value="">Preset</option><option value="left">Left</option><option value="right">Right</option></select></label></div><div class="rg-sb-dialog-filters" data-backdrop-opts hidden><label>Placement <select data-backdrop-placement><option value="background">Background layer (behind subject)</option><option value="overlay">Foreground overlay (above subject)</option></select></label></div><div class="rg-sb-dialog-grid"></div><div class="rg-sb-dialog-footer"><span data-selection>Choose an option</span><div class="rg-sb-footer-actions"><button type="button" class="rg-sb-btn-secondary" data-dismiss>Close</button><button type="button" data-use disabled>${browseOnly ? 'Choose an item' : 'Use transition'}</button></div></div>`;
+
+  // Make dialog freely draggable by its header
+  const dragHandle = dialog.querySelector('.rg-sb-dialog-header');
+  if (dragHandle) {
+    let dragging = false, startX = 0, startY = 0, baseL = 0, baseT = 0;
+    dragHandle.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 || e.target.closest('button, input, select')) return;
+      const r = dialog.getBoundingClientRect();
+      dialog.classList.add('is-dragged');
+      dialog.style.left = `${Math.round(r.left)}px`;
+      dialog.style.top = `${Math.round(r.top)}px`;
+      dragging = true; startX = e.clientX; startY = e.clientY; baseL = r.left; baseT = r.top;
+      dragHandle.setPointerCapture?.(e.pointerId);
+      e.preventDefault();
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const maxX = Math.max(12, window.innerWidth - dialog.offsetWidth - 12);
+      const maxY = Math.max(12, window.innerHeight - dialog.offsetHeight - 12);
+      dialog.style.left = `${Math.max(12, Math.min(maxX, Math.round(baseL + e.clientX - startX)))}px`;
+      dialog.style.top = `${Math.max(12, Math.min(maxY, Math.round(baseT + e.clientY - startY)))}px`;
+    });
+    window.addEventListener('pointerup', () => { dragging = false; });
   }
-  use.onclick=()=>{
-    if(!selected||browseOnly)return;
-    const index=projectScenes.indexOf(outgoing);if(index<0||projectScenes[index+1]!==incoming){dialog.close();return;}
-    if(library==='templates'){
-      const active=projectScenes[activeStoryboardSceneIndex],seconds=Math.max(.1,Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration)||parseFloat(selected.duration||selected.timeToApply)||6);
-      projectScenes.splice(index+1,0,{id:`scene-${Date.now()}-${index+1}`,title:selected.title,tplId:selected.id,duration:seconds,thumb:selected.defaultImage});activeStoryboardSceneIndex=Math.max(0,projectScenes.indexOf(active));outgoing.transitionOut='';let offset=0;for(const scene of projectScenes){scene.start=offset;offset+=scene.duration||6;}
-    }else{outgoing.transitionOut=selected.id==='none'?'':selected.id;outgoing.transitionDuration=duration.value?Math.max(.1,Math.min(5,Number(duration.value))):null;outgoing.transitionDirection=direction.value||null;}
-    repaint=true;dialog.close();showTextTimingAlert(library==='templates'?`Inserted ${selected.title}`:`Transition: ${selected.name}`,'success');
+
+  const transitions = getStoryboardTransitions();
+  const templates = [...EFFECT_TEMPLATES_DATA].sort((a, b) => (/transition|animat|motion/i.test(b.category || '') ? 1 : 0) - (/transition|animat|motion/i.test(a.category || '') ? 1 : 0));
+  const studioLayers = [
+    ...getActiveTemplateStudioLayers(activeTpl),
+    { id: 'lib-fg-cutout', name: 'Subject Cutout Slot', desc: 'Replace foreground cutout', group: 'Studio Layer Library', src: '/parallax_hiker_cutout.png' },
+    { id: 'lib-birds', name: 'Flying Birds Flock', desc: 'Toggle & animate silhouette flock', group: 'Studio Layer Library' },
+    { id: 'lib-ridge', name: 'Mountain Ridge Plate', desc: 'Midground depth plate', group: 'Studio Layer Library', src: '/parallax_mountain_ridge_cutout.png' },
+    { id: 'lib-ledge', name: 'Foreground Ledge', desc: 'Closest parallax rocky edge', group: 'Studio Layer Library', src: '/parallax_foreground_ledge_cutout.png' },
+    { id: 'lib-text', name: 'Bold Headline Text', desc: 'Kinetic headline behind/front', group: 'Studio Layer Library' },
+    { id: 'lib-dust', name: 'Atmospheric Dust', desc: 'Floating light motes layer', group: 'Studio Layer Library' }
+  ];
+  const studioFilters = [
+    { id: 'none', name: 'Clean Neutral', desc: 'Original grading', css: 'none' },
+    { id: 'teal-orange', name: 'Teal & Orange Cinema', desc: 'Documentary contrast', css: 'contrast(1.12) saturate(1.18) sepia(0.14) hue-rotate(-8deg)' },
+    { id: 'noir', name: 'Documentary Noir', desc: 'High contrast mono', css: 'grayscale(1) contrast(1.32) brightness(0.96)' },
+    { id: 'golden', name: 'Golden Hour Warmth', desc: 'Warm sunlight boost', css: 'saturate(1.25) sepia(0.22) brightness(1.04)' },
+    { id: 'cold', name: 'Cold Suspense Slate', desc: 'Crisp cool tone', css: 'saturate(0.84) contrast(1.14) hue-rotate(14deg) brightness(0.95)' },
+    { id: 'vivid', name: 'Vibrant Punch', desc: 'Poppy creator grade', css: 'contrast(1.15) saturate(1.38)' }
+  ];
+  const curCtxData = (activeTpl && typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(activeTpl) || {}) : {};
+  const studioBackdrops = [
+    { id: 'none', name: 'No Backdrop FX', desc: 'Clean base background' },
+    { id: 'embers', name: 'Fire & Embers', desc: 'Dark glow & rising embers' },
+    { id: 'money', name: 'Floating Money', desc: 'Drifting currency overlay/bg' },
+    { id: 'grid', name: 'Studio Cyber Grid', desc: 'Perspective tactical grid' },
+    { id: 'nebula', name: 'Nebula Depth', desc: 'Cosmic atmospheric glow' }
+  ];
+  const studioSfx = [
+    { id: 'sfx-whoosh', name: 'Cinematic Whoosh', desc: '0.4s smooth transition sweep' },
+    { id: 'sfx-subdrop', name: 'Deep Sub Bass Drop', desc: '0.6s heavy documentary hit' },
+    { id: 'sfx-riser', name: 'Suspense Riser', desc: '0.6s tension build swell' },
+    { id: 'sfx-shutter', name: 'Camera Shutter', desc: '0.1s tactile snap hit' },
+    { id: 'sfx-click', name: 'Typewriter / UI Click', desc: '0.08s crisp mechanical tick' },
+    { id: 'sfx-chime', name: 'Accent Reveal Chime', desc: '0.3s bright callout tone' }
+  ];
+
+  const search = dialog.querySelector('input[type=search]'), grid = dialog.querySelector('.rg-sb-dialog-grid');
+  const duration = dialog.querySelector('[data-transition-duration]'), direction = dialog.querySelector('[data-transition-direction]'), use = dialog.querySelector('[data-use]');
+  const transOptsBar = dialog.querySelector('[data-options]'), bdOptsBar = dialog.querySelector('[data-backdrop-opts]');
+  const bdPlaceSel = dialog.querySelector('[data-backdrop-placement]');
+  if (bdPlaceSel) bdPlaceSel.value = curCtxData.sceneBackdropPlacement || 'background';
+  if (outgoing) { duration.value = outgoing.transitionDuration || ''; direction.value = outgoing.transitionDirection || ''; }
+  let library = 'transitions', selected = null, repaint = false;
+
+  const canActWithoutGap = () => library === 'layers' || library === 'filters' || library === 'backdrops' || library === 'sfx' || !browseOnly;
+  const actionLabel = () => ({
+    transitions: browseOnly ? 'Choose a scene gap' : 'Use transition',
+    templates: browseOnly ? 'Choose a scene gap' : 'Use template',
+    layers: 'Select / Apply layer',
+    filters: 'Apply filter',
+    backdrops: 'Apply backdrop',
+    sfx: 'Attach sound FX'
+  }[library] || 'Apply');
+
+  function render() {
+    if (transOptsBar) transOptsBar.hidden = browseOnly || library !== 'transitions';
+    if (bdOptsBar) bdOptsBar.hidden = library !== 'backdrops';
+    const query = search.value.trim().toLowerCase();
+    const list = library === 'templates' ? templates
+      : library === 'layers' ? studioLayers
+      : library === 'filters' ? studioFilters
+      : library === 'backdrops' ? studioBackdrops
+      : library === 'sfx' ? studioSfx
+      : transitions;
+    const choices = list.filter(item => [item.title, item.name, item.category, item.desc, item.description, item.group].some(v => String(v || '').toLowerCase().includes(query)));
+    grid.replaceChildren();
+    let lastGroup = '';
+    for (const item of choices) {
+      if (item.group && item.group !== lastGroup) {
+        lastGroup = item.group;
+        const hdr = document.createElement('div'); hdr.className = 'rg-sb-grid-group'; hdr.textContent = lastGroup; grid.append(hdr);
+      }
+      const card = document.createElement('div'); card.className = 'rg-sb-card';
+      const choice = document.createElement('button'); choice.type = 'button'; choice.className = 'rg-sb-option'; choice.setAttribute('aria-pressed', String(selected?.id === item.id));
+      const preview = document.createElement('div'); preview.className = 'rg-sb-option-preview';
+      if (library === 'templates') {
+        const src = item.previewImage || item.defaultImage;
+        if (src) { const image = new Image(); image.alt = ''; image.loading = 'lazy'; image.src = src; preview.append(image); }
+      } else if (library === 'layers') {
+        if (item.src) { const image = new Image(); image.alt = ''; image.src = item.src; preview.append(image); }
+        else { preview.innerHTML = `<span style="font-size:12px;color:#d6c8f5;font-weight:600;padding:8px;text-align:center;">${item.name}</span>`; }
+      } else if (library === 'filters') {
+        preview.style.background = 'linear-gradient(135deg,#2a1f3d,#e07a5f 60%,#1d3557)';
+        preview.style.filter = item.css || 'none';
+        preview.innerHTML = `<span style="font-size:11px;font-weight:700;color:#fff;text-shadow:0 2px 6px #000a;">Aa Grade</span>`;
+      } else if (library === 'backdrops') {
+        const bdBg = item.id === 'embers' ? 'radial-gradient(circle at 50% 80%,#ff6b35,#1b0d14)' : item.id === 'money' ? 'linear-gradient(135deg,#0f291e,#1e4631)' : item.id === 'grid' ? 'linear-gradient(180deg,#0c0f1d,#2b1c47)' : item.id === 'nebula' ? 'radial-gradient(circle,#7c3aed,#120d1d)' : '#1a1822';
+        preview.style.background = bdBg;
+        preview.innerHTML = `<span style="font-size:11px;color:#f3eff8;font-weight:600;">${item.name}</span>`;
+      } else if (library === 'sfx') {
+        preview.style.background = 'linear-gradient(135deg,#181524,#2e1d49)';
+        preview.innerHTML = `<svg viewBox="0 0 120 40" style="width:76%;height:auto;"><path d="M4 20 L18 20 L24 8 L32 32 L40 12 L48 28 L56 6 L64 34 L72 14 L80 26 L88 18 L96 20 L116 20" fill="none" stroke="#b983ff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      } else if (item.previewHtml) {
+        preview.innerHTML = item.previewHtml;
+      } else {
+        const sample = document.createElement('div'); sample.className = 'rg-sb-transition-sample'; sample.dataset.effect = item.id; sample.append(document.createElement('span'), document.createElement('span')); preview.append(sample);
+      }
+      preview.querySelectorAll('video').forEach(v => { v.controls = false; v.muted = true; v.playsInline = true; v.pause(); });
+      const title = document.createElement('strong'); title.textContent = item.title || item.name;
+      const meta = document.createElement('small'); meta.textContent = item.desc || (library === 'templates' ? 'Insert as a scene' : item.duration ? `${item.duration}s` : 'Direct cut');
+      choice.append(preview, title, meta);
+      choice.onclick = () => {
+        selected = item;
+        grid.querySelectorAll('.rg-sb-option').forEach(x => x.setAttribute('aria-pressed', String(x === choice)));
+        dialog.querySelector('[data-selection]').textContent = title.textContent;
+        use.disabled = !canActWithoutGap();
+        use.textContent = actionLabel();
+        if (library === 'sfx') playStudioSfxPreview(item.id);
+      };
+      const play = document.createElement('button'); play.type = 'button'; play.className = 'rg-sb-preview-play'; play.textContent = library === 'sfx' ? 'Play SFX' : 'Preview'; play.setAttribute('aria-label', `Preview ${title.textContent}`);
+      play.onclick = e => {
+        e.stopPropagation();
+        if (library === 'sfx') { playStudioSfxPreview(item.id); return; }
+        card.classList.remove('is-previewing'); void card.offsetWidth; card.classList.add('is-previewing');
+        preview.querySelectorAll('video').forEach(v => { v.currentTime = 0; v.play().catch(() => {}); });
+        setTimeout(() => card.classList.remove('is-previewing'), 2200);
+      };
+      card.append(choice, play); grid.append(card);
+    }
+    if (!choices.length) { const p = document.createElement('p'); p.textContent = 'No matches'; grid.append(p); }
+  }
+
+  use.onclick = () => {
+    if (!selected) return;
+    if (library === 'layers') {
+      if (selected.el && selected.el.isConnected) {
+        window.RegaarderContextualToolbar?.showForObject?.({ contextType: 'template', objectKey: selected.key || 'fg', label: selected.name, anchorElement: selected.el });
+      } else if (selected.id === 'lib-birds' && activeTpl && typeof window.tplSetContextualData === 'function') {
+        window.tplSetContextualData(activeTpl, { sceneShowBirds: true, birdsEnabled: true });
+        window.renderTopTemplatePreviewStage?.();
+      } else if (selected.id === 'lib-fg-cutout') {
+        document.getElementById('tpl-modal-fg-upload')?.click();
+      }
+      dialog.close(); showTextTimingAlert(`Layer active: ${selected.name}`, 'success'); return;
+    }
+    if (library === 'filters') {
+      const stageEl = document.getElementById('tpl-modal-preview-stage');
+      if (stageEl) stageEl.style.filter = selected.css === 'none' ? '' : selected.css;
+      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneFilterPreset: selected.id });
+      dialog.close(); showTextTimingAlert(`Filter applied: ${selected.name}`, 'success'); return;
+    }
+    if (library === 'backdrops') {
+      const placement = bdPlaceSel?.value || 'background';
+      if (activeTpl && typeof window.tplSetContextualData === 'function') {
+        window.tplSetContextualData(activeTpl, { sceneBackdropOverlay: selected.id, sceneBackdropPlacement: placement });
+        window.renderTopTemplatePreviewStage?.();
+      }
+      dialog.close(); showTextTimingAlert(`Backdrop: ${selected.name} (${placement === 'overlay' ? 'Overlay' : 'Background'})`, 'success'); return;
+    }
+    if (library === 'sfx') {
+      playStudioSfxPreview(selected.id);
+      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneSoundFx: selected.id });
+      dialog.close(); showTextTimingAlert(`Sound FX attached: ${selected.name}`, 'success'); return;
+    }
+    if (browseOnly) return;
+    const index = projectScenes.indexOf(outgoing); if (index < 0 || projectScenes[index + 1] !== incoming) { dialog.close(); return; }
+    if (library === 'templates') {
+      const active = projectScenes[activeStoryboardSceneIndex], seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration) || parseFloat(selected.duration || selected.timeToApply) || 6);
+      projectScenes.splice(index + 1, 0, { id: `scene-${Date.now()}-${index + 1}`, title: selected.title, tplId: selected.id, duration: seconds, thumb: selected.defaultImage }); activeStoryboardSceneIndex = Math.max(0, projectScenes.indexOf(active)); outgoing.transitionOut = ''; let offset = 0; for (const scene of projectScenes) { scene.start = offset; offset += scene.duration || 6; }
+    } else {
+      outgoing.transitionOut = selected.id === 'none' ? '' : selected.id; outgoing.transitionDuration = duration.value ? Math.max(.1, Math.min(5, Number(duration.value))) : null; outgoing.transitionDirection = direction.value || null;
+    }
+    repaint = true; dialog.close(); showTextTimingAlert(library === 'templates' ? `Inserted ${selected.title}` : `Transition: ${selected.name}`, 'success');
   };
-  dialog.querySelector('.rg-sb-dialog-close').onclick=()=>dialog.close();dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close();});
-  dialog.querySelectorAll('[data-library]').forEach(button=>{button.onclick=()=>{library=button.dataset.library;selected=null;use.disabled=true;dialog.querySelector('[data-selection]').textContent='Choose an option';dialog.querySelectorAll('[data-library]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));render();};});
-  search.addEventListener('input',render);dialog.addEventListener('close',()=>{dialog.remove();if(repaint){populateModalScenesStoryboard();document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus();}else if(anchorEl?.isConnected)anchorEl.focus();},{once:true});
-  document.body.append(dialog);render();dialog.showModal();search.focus();
+
+  dialog.querySelector('[data-dismiss]').onclick = () => dialog.close();
+  dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+  dialog.querySelectorAll('[data-library]').forEach(button => {
+    button.onclick = () => {
+      library = button.dataset.library; selected = null; use.disabled = true; use.textContent = actionLabel();
+      dialog.querySelector('[data-selection]').textContent = 'Choose an option';
+      dialog.querySelectorAll('[data-library]').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+      render();
+    };
+  });
+  search.addEventListener('input', render);
+  dialog.addEventListener('close', () => { dialog.remove(); if (repaint) { populateModalScenesStoryboard(); document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus(); } else if (anchorEl?.isConnected) anchorEl.focus(); }, { once: true });
+  document.body.append(dialog); render(); dialog.showModal(); search.focus();
 }
 window.modalOpenSceneTransitionPicker = modalOpenSceneTransitionPicker;
 
