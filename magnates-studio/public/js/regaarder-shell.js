@@ -4884,6 +4884,65 @@
     }
    }
   }
+  if(window.RgInspectorUI?.richDropdown){
+   for(const pane of shell.querySelectorAll('.rg-tab-pane')){
+    if(pane.querySelector('[data-rm-uni-numbered]'))continue;
+    const groups=new Map();
+    for(const row of pane.querySelectorAll('label[data-field-key], .rg-ctrl-row')){
+     if(row.hidden||row.style.display==='none'||row.closest('[data-rm-uni-numbered]'))continue;
+     const txt=(row.querySelector('span,.rg-ctrl-label')?.textContent||'').trim();
+     const m=txt.match(/^(Shot|Card|Layer|Slide|Step|Leg|Ring|Clock|Speaker|Item|Frame|Parcel|Page)\s+(\d+)\b/i);
+     if(!m)continue;
+     const noun=m[1].charAt(0).toUpperCase()+m[1].slice(1).toLowerCase();
+     const idx=m[2];
+     if(!groups.has(noun))groups.set(noun,new Map());
+     if(!groups.get(noun).has(idx))groups.get(noun).set(idx,[]);
+     groups.get(noun).get(idx).push(row);
+    }
+    for(const [noun,byIdx] of groups){
+     if(byIdx.size<3)continue;
+     const indices=[...byIdx.keys()].sort((a,b)=>Number(a)-Number(b));
+     const firstRow=byIdx.get(indices[0])[0];
+     const wrap=document.createElement('div');
+     wrap.dataset.rmUniNumbered=noun;
+     wrap.dataset.rmSplitTpl=curTpl;
+     wrap.style.cssText='display:flex;flex-direction:column;gap:14px;';
+     const uid='rm-num-'+noun.toLowerCase()+'-'+curTpl.replace(/[^a-z0-9]/gi,'');
+     const items=indices.map(i=>({value:i,label:noun+' '+i}));
+     let activeIdx=indices[0];
+     const applyIdx=(val)=>{
+      activeIdx=String(val);
+      for(const [idx,rows] of byIdx){
+       const show=idx===activeIdx;
+       rows.forEach(r=>{
+        r.hidden=!show;
+        r.style.setProperty('display',show?'':'none','important');
+       });
+      }
+     };
+     const ddBox=document.createElement('div');
+     const renderDD=()=>{
+      ddBox.innerHTML=window.RgInspectorUI.richDropdown({
+       wrapId:uid+'-w',btnId:uid+'-b',menuId:uid+'-m',
+       label:'Editing '+noun.toLowerCase(),value:activeIdx,items,
+       addAction:{value:'__add_asset__',label:'Add Image'}
+      });
+      window.RgInspectorUI.wireDropdown(ddBox,'#'+uid+'-b','#'+uid+'-m',val=>{
+       if(val==='__add_asset__'){
+        document.querySelector('#modal-top-template-customizer [data-rm-import-asset]')?.click();
+        return;
+       }
+       applyIdx(val);
+       renderDD();
+      });
+     };
+     firstRow.before(wrap);
+     wrap.append(ddBox);
+     renderDD();
+     applyIdx(activeIdx);
+    }
+   }
+  }
   const motionPane=shell.querySelector('.rg-tab-pane[data-pane="motion"]');
   if(motionPane && window.RgInspectorUI?.universalMotionSection && !motionPane.querySelector('[data-rm-universal-motion]')){
    const umHost=document.createElement('div');

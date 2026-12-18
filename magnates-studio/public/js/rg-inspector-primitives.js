@@ -164,10 +164,38 @@
         box-shadow: none !important;
         padding: 16px !important;
       }
-      #modal-top-template-customizer .rg-inspector-shell .pss-sec-body {
+      #modal-top-template-customizer .rg-inspector-shell .pss-sec-body,
+      #modal-top-template-customizer .rg-inspector-shell .motion-effect-controls {
         display: flex !important;
         flex-direction: column !important;
         gap: 14px !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] {
+        display: grid !important;
+        grid-template-columns: 1fr auto !important;
+        align-items: center !important;
+        gap: 8px !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > input[type="range"],
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > select,
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > .rm-upgraded-select,
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > canvas,
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > small {
+        grid-column: 1 / -1 !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > output {
+        min-width: 50px;
+        height: 24px;
+        line-height: 22px;
+        padding: 0 6px;
+        background: #1C1B23;
+        border: 1px solid #36333F;
+        border-radius: 6px;
+        color: #EDEBF2;
+        font-size: 11.5px;
+        font-weight: 500;
+        text-align: center;
+        box-sizing: border-box;
       }
       #modal-top-template-customizer .rg-inspector-shell div[style*="grid-template-columns:1fr 1fr"]:not(.rg-visual-tile-grid):not(.rg-text-anim-grid):not(.rg-color-target-grid),
       #modal-top-template-customizer .rg-inspector-shell div[style*="grid-template-columns: 1fr 1fr"]:not(.rg-visual-tile-grid):not(.rg-text-anim-grid):not(.rg-color-target-grid) {
