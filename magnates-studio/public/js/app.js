@@ -33602,7 +33602,8 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const ridgeHtml = layerCount >= 3 ? `<img data-parallax-layer="mountain" class="px-ridge-plate" src="${isUsableAsset(pData.ridgeImg) ? pData.ridgeImg : '/parallax_mountain_ridge_cutout.png'}" alt="" />` : '';
       const ledgeHtml = layerCount >= 4 ? `<img data-parallax-layer="ledge" class="px-ledge-plate" src="${isUsableAsset(pData.ledgeImg) ? pData.ledgeImg : '/parallax_foreground_ledge_cutout.png'}" alt="" />` : '';
       const sunVars = `--px-sun-size:${Number(pData.sunSize || 64)}px;--px-sun-color:${pData.sunColor || '#ff7a59'};--px-sun-intensity:${Number(pData.sunIntensity ?? .72)};`;
-      fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:3;"><div class="sun" style="${sunVars}"></div></div><div class="layer layer-mid" style="z-index:2;"><div data-parallax-layer="background" class="mtn-back" ${mtnStyle}></div>${cloudHtml}<div class="px-ridge-host">${ridgeHtml}</div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div>${ledgeHtml}<div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
+      const birdHtml = `<svg class="px-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:18%;top:22%;width:32%;height:auto;z-index:7;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>`;
+      fxContainer.innerHTML = `<div class="tpl-parallax ${bgLayerHtml ? 'has-universal-bg' : ''}"><div class="layer layer-back" style="z-index:3;"><div class="sun" style="${sunVars}"></div></div><div class="layer layer-mid" style="z-index:2;"><div data-parallax-layer="background" class="mtn-back" ${mtnStyle}></div>${cloudHtml}<div class="px-ridge-host">${ridgeHtml}</div></div>${extraHtml}<div class="layer layer-text-behind" style="position: absolute; inset: 0; display: ${txtDisplay}; align-items: center; justify-content: center; pointer-events: none; z-index: 4;"><span class="bigtext" style="font-family: 'Space Grotesk', Impact, sans-serif; font-size: 64px; font-weight: 900; color: rgba(255,255,255,0.92); letter-spacing: 3px; text-transform: uppercase; text-shadow: 0 8px 28px rgba(0,0,0,0.85); transform: translateY(-18%);">${txtContent}</span></div><div class="layer layer-front" style="z-index:5;"><div class="mtn-front"></div>${ledgeHtml}${birdHtml}<div class="figure" ${figStyle}><img class="figure-img" src="${figUrl}" alt="" style="${figImgStyle}" /></div></div>${bgLayerHtml}</div>`;
       if (typeof window.tplSyncUniversalBgStageLayer === 'function') {
         const pRoot = fxContainer.querySelector('.tpl-parallax');
         if (pRoot) {
@@ -41264,18 +41265,22 @@ function renderTopTemplatePreviewStage() {
     `;
   } else if (tplId === 'parallax-zoom') {
     const pzData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
-    const bgBlurPx = Number(pzData.sceneBgBlur ?? 6);
-    const shdPct = Number(pzData.sceneShadow ?? 65);
-    const glmPct = Number(pzData.sceneGlimmer ?? 85);
+    const bgBlurPx = Number(pzData.sceneBgBlur ?? 4);
+    const shdPct = Number(pzData.sceneShadow ?? 60);
+    const glmPct = Number(pzData.sceneGlimmer ?? 55);
     const brtPct = Number(pzData.sceneBrightness ?? 100);
-    const glmCol = pzData.sceneGlimmerColor || pzData.sceneFgColor || '#ffffff';
-    const fgFilter = `brightness(${(brtPct/100).toFixed(2)}) drop-shadow(0 ${(shdPct*0.24).toFixed(1)}px ${(shdPct*0.48).toFixed(1)}px rgba(0,0,0,${(shdPct/120).toFixed(2)})) drop-shadow(0 0 ${(glmPct*0.32).toFixed(1)}px ${glmCol})`;
+    const glmCol = pzData.sceneGlimmerColor || pzData.sceneFgColor || '#ffd9a0';
+    const isDefaultHiker = !prim || prim.includes('hiker_parallax_reference') || prim.includes('parallax_zoom') || prim.includes('unsplash');
+    const fgSrc = isDefaultHiker ? '/parallax_hiker_cutout.png' : prim;
+    const bgSrc = (!sec || sec.includes('hiker_parallax_reference') || sec.includes('unsplash')) ? '/hiker_background_inpainted.png' : sec;
+    const fgFilter = `brightness(${(brtPct/100).toFixed(2)}) drop-shadow(0 ${(shdPct*0.24).toFixed(1)}px ${(shdPct*0.48).toFixed(1)}px rgba(0,0,0,${(shdPct/120).toFixed(2)})) drop-shadow(0 0 ${(glmPct*0.28).toFixed(1)}px ${glmCol})`;
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; overflow: hidden; background: #000; cursor: crosshair;">
-        <img id="customizer-live-bg" data-object-type="background" src="${sec}" alt="Background" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.68/100).toFixed(2)}); transform: scale(1.16);" />
+        <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Background" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16);" />
+        <svg id="pz-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:22%;top:20%;width:30%;height:auto;z-index:4;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>
         ${textBehindHtml}
-        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 34%; height: 72%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: ${subjectZ};">
-          <img id="customizer-live-fg" data-object-type="foreground" src="${prim}" alt="Foreground Subject" style="width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; transform: scale(1.28); transform-origin: 50% 28%; pointer-events: auto; border-radius: 10px; filter: ${fgFilter};" />
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 32%; height: 76%; transform: translateX(-50%); display: flex; align-items: flex-end; justify-content: center; pointer-events: none; z-index: ${subjectZ};">
+          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Foreground Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: 50% bottom; transform: scale(1.24); transform-origin: 50% bottom; pointer-events: auto; filter: ${fgFilter};" />
         </div>
         ${isTextShowing && !topCustomizerState.hasTextBehind ? `
         <div style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 6;">
@@ -41910,7 +41915,11 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       if (bg) {
         const b = Number(d.sceneBrightness ?? 100);
         bg.style.transform = `translate(${bgX.toFixed(1)}px, ${bgY.toFixed(1)}px) scale(${bgScale.toFixed(3)})`;
-        bg.style.filter = `blur(${Math.max(0, bgBlur).toFixed(1)}px) brightness(${(b*0.68/100).toFixed(2)})`;
+        bg.style.filter = `blur(${Math.max(0, bgBlur).toFixed(1)}px) brightness(${(b*0.78/100).toFixed(2)})`;
+      }
+      const birds = stage?.querySelector('#pz-birds-flock');
+      if (birds) {
+        birds.style.transform = `translate(${(u * 48 * spd).toFixed(1)}px, ${(-u * 14 * spd).toFixed(1)}px) scale(${(1 + u * 0.14).toFixed(3)})`;
       }
     }
   }

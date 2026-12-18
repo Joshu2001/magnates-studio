@@ -33,15 +33,15 @@
     range('backgroundParallax', 'Background parallax', 0, 2, .05, .45),
     ['fontFamily', 'Font family', ['Style default', 'Inter', 'Playfair Display', 'Space Mono', 'Georgia', 'Arial']],
     ['textColor', 'Text color', '#f2f4f6'],
-    ['textTexture', 'Text texture', ['Solid', 'Brushed Steel', 'Warm Bronze', 'Brushed Gold', 'Metallic Chrome', 'Glimmer Shimmer', 'Deep Shadow', 'Archival Paper', 'Neon Glow']],
-    range('textTextureStrength', 'Texture strength', 0, 1, .05, .8),
+    ['textTexture', 'Text texture', ['Brushed Steel', 'Warm Bronze', 'Brushed Gold', 'Metallic Chrome', 'Glimmer Shimmer', 'Deep Shadow', 'Archival Paper', 'Neon Glow', 'Solid']],
+    range('textTextureStrength', 'Texture strength', 0, 1, .05, .85),
     ['outlineColor', 'Outline color', '#d8dfeb'],
     range('outlineWidth', 'Outline width', 0, 12, .25, 1),
     range('rounding', 'Card corner radius (%)', 0, 25, 1, 2),
     range('shadow', 'Card shadow', 0, 1, .05, .4),
-    range('extrusion', 'Text depth', 0, 12, 1, 3),
-    range('haze', 'Distance haze', 0, 1, .01, .35),
-    range('stars', 'Stars', 0, 1, .01, .12)
+    range('extrusion', 'Text depth', 0, 12, 1, 5),
+    range('haze', 'Distance haze', 0, 1, .01, .42),
+    range('stars', 'Stars', 0, 1, .01, .24)
   ];
   const fields = {
     [titles]: [
