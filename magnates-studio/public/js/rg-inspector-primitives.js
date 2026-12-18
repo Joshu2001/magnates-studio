@@ -143,6 +143,7 @@
         gap: 8px !important;
         margin: 0 !important;
       }
+      #modal-top-template-customizer .rg-inspector-shell input:not([type]):not(.ts-uni-num):not(.raw-keep),
       #modal-top-template-customizer .rg-inspector-shell input[type="text"]:not(.ts-uni-num):not(.raw-keep),
       #modal-top-template-customizer .rg-inspector-shell input[type="number"]:not(.ts-uni-num):not(.rg-size-num),
       #modal-top-template-customizer .rg-inspector-shell textarea:not(.raw-keep) {
@@ -200,6 +201,26 @@
         font-size: 12px !important;
         font-weight: 500 !important;
         cursor: pointer !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .motion-effect-atmosphere {
+        border: 1px solid #262430 !important;
+        border-radius: 10px !important;
+        padding: 12px !important;
+        background: #16151D !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .motion-effect-atmosphere > summary {
+        list-style: none !important;
+        cursor: pointer !important;
+        font-size: 12.5px !important;
+        font-weight: 600 !important;
+        color: #EDEBF2 !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .motion-effect-atmosphere > summary::-webkit-details-marker {
+        display: none !important;
+      }
+      #tpl-modal-preview-stage-container.is-hud-visible #tpl-modal-player-hud {
+        opacity: 1 !important;
+        pointer-events: auto !important;
       }
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > output {
         min-width: 50px;
@@ -963,23 +984,45 @@
       `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#B794F4" stroke-width="1.8" style="flex-shrink:0;"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>` +
       `<span>${esc(cur.hint || 'Edit text for ' + cur.label)}</span></div>` +
       `<textarea id="${esc(idP)}-textarea" rows="3" placeholder="${esc(cur.placeholder || '')}" style="width:100%;min-height:84px;box-sizing:border-box;padding:10px 12px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:13px;line-height:1.45;resize:vertical;font-family:inherit;">${esc(cur.value)}</textarea>` +
-      (showFooter ? `<div style="padding:10px;background:#16151D;border-top:1px solid #262430;display:flex;flex-direction:column;gap:8px;">` +
-      (fonts.length ? `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-font" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;">` +
-        fonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
-        `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` : '') +
-      `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">` +
-      (o.showColor !== false ? `<button type="button" id="${esc(idP)}-color-btn" data-color="${esc(tCol)}" title="Pick text color" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;cursor:pointer;">` +
-        `<span id="${esc(idP)}-color-swatch" style="width:18px;height:18px;border-radius:50%;background:${esc(tCol)};border:1.5px solid #9863E5;flex-shrink:0;"></span>` +
-        `<span style="font-size:11.5px;color:#AEABB8;">Color</span>` +
-        `<span id="${esc(idP)}-color-hex" style="font-size:11.5px;color:#EDEBF2;font-variant-numeric:tabular-nums;margin-left:auto;">${esc(String(tCol).toUpperCase())}</span>` +
-        `</button>` : '') +
-      (o.fontSize !== undefined ? `<div style="display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex-shrink:0;">` +
-        `<span style="font-size:11.5px;color:#AEABB8;">Size</span>` +
-        `<input type="number" class="rg-size-num" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 48}" step="0.5" value="${esc(fSize)}" style="width:50px;height:26px;padding:0 4px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:12px;text-align:center;font-variant-numeric:tabular-nums;" />` +
-        `</div>` : '') +
-      `</div>` +
-      (o.showColor !== false ? customColorSlot(`${idP}-cp`, tCol) : '') +
-      `</div>` : '') +
+      (showFooter ? (() => {
+        const effFonts = fonts.length ? fonts : [
+          ['DM Sans, sans-serif', 'DM Sans'],
+          ['Inter, sans-serif', 'Inter'],
+          ['Playfair Display, serif', 'Playfair Display'],
+          ['Space Grotesk, sans-serif', 'Space Grotesk'],
+          ['JetBrains Mono, monospace', 'JetBrains Mono'],
+          ['Merriweather, serif', 'Merriweather']
+        ];
+        const effSize = o.fontSize !== undefined ? fSize : 22;
+        return `<div style="padding:10px;background:#16151D;border-top:1px solid #262430;display:flex;flex-direction:column;gap:8px;">` +
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">` +
+        (o.showColor !== false ? `<button type="button" id="${esc(idP)}-color-btn" data-color="${esc(tCol)}" title="Pick text color" style="display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex:1;min-width:0;cursor:pointer;">` +
+          `<span id="${esc(idP)}-color-swatch" style="width:18px;height:18px;border-radius:50%;background:${esc(tCol)};border:1.5px solid #9863E5;flex-shrink:0;"></span>` +
+          `<span style="font-size:11.5px;color:#AEABB8;">Color</span>` +
+          `<span id="${esc(idP)}-color-hex" style="font-size:11.5px;color:#EDEBF2;font-variant-numeric:tabular-nums;margin-left:auto;padding-right:4px;">${esc(String(tCol).toUpperCase())}</span>` +
+          `<span style="display:inline-flex;color:#AEABB8;flex-shrink:0;">${CHEV}</span>` +
+          `</button>` : '') +
+        `<div style="display:flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #36333F;border-radius:8px;background:#1C1B23;flex-shrink:0;">` +
+          `<span style="font-size:11.5px;color:#AEABB8;">Size</span>` +
+          `<input type="number" class="rg-size-num" id="${esc(idP)}-size" min="${o.fontSizeMin || 6}" max="${o.fontSizeMax || 64}" step="0.5" value="${esc(effSize)}" style="width:46px;height:26px;padding:0 4px;border:none;outline:none;background:transparent;color:#EDEBF2;font-size:12px;text-align:center;font-variant-numeric:tabular-nums;" />` +
+        `</div></div>` +
+        `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-prop-mode" class="raw-keep" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
+          `<option value="typography" selected>Typography &amp; Font</option>` +
+          `<option value="motion">Text Motion</option>` +
+        `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
+        `<div id="${esc(idP)}-typo-grp" style="display:flex;flex-direction:column;gap:8px;">` +
+          `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-font" class="raw-keep" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;cursor:pointer;">` +
+          effFonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
+          `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
+        `</div>` +
+        `<div id="${esc(idP)}-mot-grp" style="display:none;flex-direction:column;gap:8px;">` +
+          `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-txt-anim" class="raw-keep" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
+          [['none', 'No text motion'], ['fade', 'Fade in'], ['slide-up', 'Slide up'], ['typewriter', 'Typewriter'], ['pop', 'Scale pop']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('') +
+          `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
+        `</div>` +
+        (o.showColor !== false ? customColorSlot(`${idP}-cp`, tCol) : '') +
+        `</div>`;
+      })() : '') +
       `</div></div>`;
   }
 
@@ -1041,6 +1084,20 @@
     const sizeInp = root.querySelector('#' + idP + '-size');
     if (sizeInp && typeof o.onSizeChange === 'function') {
       sizeInp.addEventListener('input', (e) => o.onSizeChange(Number(e.target.value)));
+    }
+    const propMode = root.querySelector('#' + idP + '-prop-mode');
+    const typoGrp = root.querySelector('#' + idP + '-typo-grp');
+    const motGrp = root.querySelector('#' + idP + '-mot-grp');
+    if (propMode && typoGrp && motGrp) {
+      propMode.addEventListener('change', () => {
+        const isMot = propMode.value === 'motion';
+        typoGrp.style.display = isMot ? 'none' : 'flex';
+        motGrp.style.display = isMot ? 'flex' : 'none';
+      });
+    }
+    const txtAnim = root.querySelector('#' + idP + '-txt-anim');
+    if (txtAnim && typeof o.onMotionChange === 'function') {
+      txtAnim.addEventListener('change', (e) => o.onMotionChange(e.target.value));
     }
   }
 

@@ -41654,6 +41654,14 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   }
 
   const tplId = topCustomizerState.currentTpl?.id;
+  const stageVideos = document.getElementById('tpl-modal-preview-stage')?.querySelectorAll('video, audio');
+  if (stageVideos && stageVideos.length) {
+    const wantPlay = !!topCustomizerState.isPlaying;
+    stageVideos.forEach((m) => {
+      if (!wantPlay && !m.paused) { try { m.pause(); } catch (_) {} }
+      else if (wantPlay && m.paused && m.closest('#tpl-modal-preview-stage')) { try { m.play()?.catch?.(() => {}); } catch (_) {} }
+    });
+  }
   if (typeof window.applyUniversalEntryExitMotion === 'function') {
     window.applyUniversalEntryExitMotion(tplId, localSceneT, Number(topCustomizerState.duration) || 4);
   }
@@ -68824,7 +68832,8 @@ function setupFormatSwitcherEvents() {
     });
     modalPillBtn.addEventListener('click', (e) => {
       e.stopPropagation();
-      if (modalMenu.style.display !== 'none') {
+      const isOpen = topLayer ? modalMenu.matches(':popover-open') : (getComputedStyle(modalMenu).display !== 'none');
+      if (isOpen) {
         closeModalMenu();
         return;
       }
@@ -72315,3 +72324,20 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
     }
   }
 };
+
+(function initModalHudFiveSecTimer() {
+  let hudTimer = null;
+  const showHud = () => {
+    const c = document.getElementById('tpl-modal-preview-stage-container');
+    if (!c) return;
+    c.classList.add('is-hud-visible');
+    clearTimeout(hudTimer);
+    hudTimer = setTimeout(() => { c.classList.remove('is-hud-visible'); }, 5000);
+  };
+  document.addEventListener('pointermove', (e) => {
+    if (e.target?.closest?.('#tpl-modal-preview-stage-container')) showHud();
+  }, { passive: true });
+  document.addEventListener('pointerenter', (e) => {
+    if (e.target?.closest?.('#tpl-modal-preview-stage-container')) showHud();
+  }, true);
+})();
