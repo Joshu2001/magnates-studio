@@ -5179,6 +5179,10 @@
       window.tplBuildAdidasPumaCosmicRegaarderPanes(panes, advDrawer, universalShellRefs);
       return;
     }
+    if (['slow-motion-action','image-sequence-motion'].includes(activeTplId) && window.tplBuildActionMotionInspector) {
+      window.tplBuildActionMotionInspector(panes, activeTplId);
+      return;
+    }
     if (activeTplId === 'device-screen-mockup' && window.DeviceScreenMockup) {
       window.DeviceScreenMockup.inspector(document.createElement('div'),
         window.tplGetContextualData(activeTplId), panes);

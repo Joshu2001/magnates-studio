@@ -7,7 +7,7 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionRig:'articulated', armSwing:35, legSwing:30, actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-hoodie.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-clean.webp', referenceHand: base+'viewer-hand-clean.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
+    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionRig:'rigid', armSwing:35, legSwing:30, actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-hoodie.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-clean.webp', referenceHand: base+'viewer-hand-clean.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
@@ -55,6 +55,7 @@
 
   function config(value) {
     const data = { ...defaults, ...value };
+    if(data.slowMotionStandalone && !data.actionRigVersion) data.actionRig='rigid';
     if (data.referenceViewer === base+'viewer-reference-cutout.webp') data.referenceViewer = defaults.referenceViewer;
     if (data.referenceHand === base+'viewer-reference-hand.webp') data.referenceHand = defaults.referenceHand;
     if (data.fallSubject === '/assets/living-photo/action-falling.webp') data.fallSubject = defaults.fallSubject;
@@ -550,6 +551,14 @@
 
   function draw(ctx, w, h, value, time, duration = 6) {
     const data = config(value);
+    if (data.imageSequenceStandalone) {
+      const scale=Math.max(w/W,h/H);ctx.save();ctx.translate((w-W*scale)/2,(h-H*scale)/2);ctx.scale(scale,scale);
+      ctx.fillStyle='#101014';ctx.fillRect(0,0,W,H);
+      if(data.sequenceBackground)cover(ctx,resource(data.sequenceBackground),0,0,W,H);
+      const frames=Array.isArray(data.sequenceFrames)?data.sequenceFrames:[];
+      if(frames.length){const fps=Math.max(.1,Math.min(30,Number(data.sequenceFps)||2));const raw=Math.floor(Math.max(0,time)*fps);const index=data.sequenceLoop?raw%frames.length:Math.min(frames.length-1,raw);const img=resource(frames[index]);const [iw,ih]=natural(img);if(iw&&ih){if(data.sequenceFit==='cover')cover(ctx,img,0,0,W,H);else{const k=Math.min(W/iw,H/ih)*.8;ctx.drawImage(img,(W-iw*k)/2,(H-ih*k)/2,iw*k,ih*k);}}}
+      ctx.restore();return;
+    }
     if (data.livingPhotoStandalone) {
       const scale=Math.max(w/W,h/H);ctx.save();ctx.translate((w-W*scale)/2,(h-H*scale)/2);ctx.scale(scale,scale);
       if (!['gunshot','fall','pushed'].includes(data.livingScene) && !visible(data,'screenUrl')) {ctx.restore();return;}
@@ -632,6 +641,7 @@
     if (state.canvas.height !== h) state.canvas.height = h;
     const resources = Object.keys(layerNames).map(key =>
       data[key] ? resource(data[key], key === 'screenUrl' ? data.screenType : 'image', state.canvas) : null);
+    if(data.imageSequenceStandalone){if(data.sequenceBackground)resources.push(resource(data.sequenceBackground));for(const url of data.sequenceFrames||[])resources.push(resource(url));}
     if (footballScenes[data.screenPreset]) for (const key of footballKeys) {
       const layer = footballConfig(data, data.screenPreset, key);
       resources.push(resource(layer.url || footballBase + layer.file));
@@ -930,10 +940,33 @@
     }
   }
 
+  function actionInspector(panes, tplId) {
+    const sequence=tplId==='image-sequence-motion';
+    const current=()=>config(window.tplGetContextualData(tplId));
+    const update=patch=>window.tplSetContextualData(tplId,sequence?patch:{actionRig:current().actionRig,...patch,actionRigVersion:1});
+    const card=document.createElement('section');card.className='rg-inspector-section';card.dataset.rmInspector='action';
+    const d=current();
+    if(sequence){
+      card.innerHTML=`<h3>Image sequence</h3><p>Add consecutive poses in order. Each image is displayed for a set time.</p><label>Frames per second <output data-fps-value></output><input type="range" min="0.1" max="24" step="0.1" data-fps></label><label><input type="checkbox" data-loop> Loop sequence</label><label>Frame layout <select data-sequence-fit><option value="contain">Contained cutout</option><option value="cover">Fill frame</option></select></label><label>Background <select data-sequence-bg><option value="steps">Steps</option><option value="none">None</option></select></label><div data-frame-list></div><input type="file" accept="image/*" multiple data-frames hidden><button type="button" data-add>Add frames</button><small data-status role="status"></small>`;
+      const fps=card.querySelector('[data-fps]'),out=card.querySelector('[data-fps-value]'),loop=card.querySelector('[data-loop]'),input=card.querySelector('[data-frames]'),list=card.querySelector('[data-frame-list]'),status=card.querySelector('[data-status]');
+      fps.value=d.sequenceFps??2;out.textContent=fps.value;fps.oninput=()=>{out.textContent=fps.value;update({sequenceFps:Number(fps.value)});};loop.checked=!!d.sequenceLoop;loop.onchange=()=>update({sequenceLoop:loop.checked});const fit=card.querySelector('[data-sequence-fit]'),bg=card.querySelector('[data-sequence-bg]');fit.value=d.sequenceFit||'contain';fit.onchange=()=>update({sequenceFit:fit.value});bg.value=d.sequenceBackground?'steps':'none';bg.onchange=()=>update({sequenceBackground:bg.value==='steps'?'/assets/living-photo/action-steps.webp':''});
+      const refreshList=()=>{list.replaceChildren();(current().sequenceFrames||[]).forEach((url,i,arr)=>{const row=document.createElement('div');row.className='wf-layer-card';const img=document.createElement('img');img.src=url;img.alt='Frame '+(i+1);img.style.cssText='width:56px;height:40px;object-fit:contain';row.append(img,document.createTextNode(' Frame '+(i+1)+' '));for(const [title,fn,disabled] of [['Move earlier',()=>{const next=[...arr];[next[i-1],next[i]]=[next[i],next[i-1]];update({sequenceFrames:next});refreshList()},i===0],['Move later',()=>{const next=[...arr];[next[i+1],next[i]]=[next[i],next[i+1]];update({sequenceFrames:next});refreshList()},i===arr.length-1],['Remove',()=>{update({sequenceFrames:arr.filter((_,j)=>j!==i)});refreshList()},false]]){const b=document.createElement('button');b.type='button';b.textContent=title;b.disabled=disabled;b.onclick=fn;row.append(b)}list.append(row)});};refreshList();
+      card.querySelector('[data-add]').onclick=()=>input.click();input.onchange=async()=>{const files=[...input.files];input.value='';if(!files.length)return;try{const existing=current().sequenceFrames||[];if(existing.length+files.length>16)throw Error('Use up to 16 frames.');const next=[];for(const file of files){const bitmap=await createImageBitmap(file),c=document.createElement('canvas');const k=Math.min(1,768/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*k));c.height=Math.max(1,Math.round(bitmap.height*k));c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();next.push(c.toDataURL('image/webp',.85));}update({sequenceFrames:[...existing,...next]});status.textContent='';refreshList();}catch(e){status.textContent=e.message||'Could not load those images.';}};
+    }else{
+      card.innerHTML=`<h3>Action scene</h3><label>Scene<select data-action-scene><option value="gunshot">Detective recoil</option><option value="fall">Falling on steps</option><option value="pushed">Pushed on steps</option></select></label><label>Cutout motion<select data-action-rig><option value="rigid">Intact cutout</option><option value="articulated">Joint patches (experimental)</option><option value="poses">Alternate pose (experimental)</option></select></label><label>Motion speed (%) <output data-speed-value></output><input type="range" min="10" max="200" step="1" data-speed></label><label>Slow-motion target <select data-target><option value="all">All parts</option><option value="subject">Subject</option><option value="arms">Arms</option><option value="legs">Legs</option><option value="pusher">Pushing person</option><option value="camera">Camera</option><option value="atmosphere">Atmosphere</option></select></label><label>Action start (%) <output data-start-value></output><input type="range" min="0" max="70" data-start></label><label>Action duration (seconds) <output data-duration-value></output><input type="range" min="1" max="10" step="0.1" data-duration></label><label>Ramp smoothness (%) <output data-ramp-value></output><input type="range" min="0" max="100" data-ramp></label><label>Action distance <output data-distance-value></output><input type="range" min="0" max="300" data-distance></label><label>Fall rotation <output data-tilt-value></output><input type="range" min="0" max="90" data-tilt></label><label>Arm movement (%) <output data-arm-value></output><input type="range" min="0" max="100" data-arm></label><label>Leg movement (%) <output data-leg-value></output><input type="range" min="0" max="100" data-leg></label><label>Subject size (%) <output data-size-value></output><input type="range" min="30" max="200" data-size></label><label>Horizontal offset <output data-x-value></output><input type="range" min="-300" max="300" data-x></label><label>Vertical offset <output data-y-value></output><input type="range" min="-250" max="250" data-y></label><label>Direction <select data-direction><option value="right">Right</option><option value="left">Left</option></select></label><div data-action-layers></div><p>Intact cutout avoids gaps. Experimental modes can show seams or pose changes.</p>`;
+      const scene=card.querySelector('[data-action-scene]'),rig=card.querySelector('[data-action-rig]');scene.value=d.livingScene;rig.value=d.actionRig;const target=card.querySelector('[data-target]');target.value=d.effectTarget;target.onchange=()=>update({effectTarget:target.value});const direction=card.querySelector('[data-direction]');direction.value=d.actionDirection;direction.onchange=()=>update({actionDirection:direction.value});scene.onchange=()=>{update({livingScene:scene.value});drawLayers()};rig.onchange=()=>update({actionRig:rig.value});
+      for(const [selector,key,output] of [['speed','effectSpeed','speed'],['start','actionStart','start'],['duration','actionDuration','duration'],['ramp','effectRamp','ramp'],['distance','actionDistance','distance'],['tilt','actionTilt','tilt'],['arm','armSwing','arm'],['leg','legSwing','leg'],['size','actionScale','size'],['x','actionOffsetX','x'],['y','actionOffsetY','y']]){const el=card.querySelector(`[data-${selector}]`),out=card.querySelector(`[data-${output}-value]`);el.value=d[key];out.textContent=el.value;el.oninput=()=>{out.textContent=el.value;update({[key]:Number(el.value)});};}
+      const layerHost=card.querySelector('[data-action-layers]');
+      const drawLayers=()=>{layerHost.replaceChildren();const live=current();const keys=live.livingScene==='gunshot'?[['gunBackground','Background'],['gunSubject','Detective']]:live.livingScene==='pushed'?[['fallBackground','Background'],['fallSubject','Falling person'],['pushSubject','Pushing person']]:[['fallBackground','Background'],['fallSubject','Falling person']];for(const [key,label] of keys){const row=document.createElement('div');row.className='wf-layer-card';const title=document.createElement('span');title.textContent=label;const button=document.createElement('button');button.type='button';button.textContent='Replace';const input=document.createElement('input');input.type='file';input.accept='image/*';input.hidden=true;button.onclick=()=>input.click();input.onchange=async()=>{const file=input.files[0];input.value='';if(!file)return;try{const bitmap=await createImageBitmap(file),c=document.createElement('canvas'),k=Math.min(1,1200/Math.max(bitmap.width,bitmap.height));c.width=Math.max(1,Math.round(bitmap.width*k));c.height=Math.max(1,Math.round(bitmap.height*k));c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();update({[key]:c.toDataURL('image/webp',.9)});}catch(e){button.textContent='Could not load image';}};row.append(title,button,input);layerHost.append(row)}};drawLayers();
+    }
+    panes.content.appendChild(card);
+  }
+
   window.DeviceScreenMockup = { config, defaults, draw, mount, step, refresh, inspector, poster, motionTime };
   window.DEVICE_SCREEN_MOCKUP_DEFAULTS = defaults;
   window.tplMountDeviceScreenMockupStage = mount;
   window.stepDeviceScreenMockupAnimation = step;
   window.tplBuildDeviceScreenMockupInspector = inspector;
+  window.tplBuildActionMotionInspector = actionInspector;
 })();
 

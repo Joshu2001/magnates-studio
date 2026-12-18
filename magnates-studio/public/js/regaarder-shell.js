@@ -4767,6 +4767,8 @@
    d3Btn?.addEventListener('click',()=>{window.syncUniversal3DStageMode?.(true);syncBtnUI(true);});
    contentPane.prepend(barWrap);
   }
+  const existingMode=contentPane?.querySelector('[data-rm-universal-modebar]');
+  if(existingMode && contentPane.firstElementChild!==existingMode)contentPane.prepend(existingMode);
   if(contentPane && window.RgInspectorUI?.importAssetBtn && !contentPane.querySelector('[data-rm-import-asset]')){
    const impWrap=document.createElement('div');
    impWrap.dataset.rmSplitTpl=curTpl;

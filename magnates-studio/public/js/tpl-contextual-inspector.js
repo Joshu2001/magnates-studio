@@ -830,7 +830,9 @@
 
     'living-photograph': Object.assign({}, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}, { type:'living-photograph', livingPhotoStandalone:true, livingScene:'santa' }),
 
-    'slow-motion-action': Object.assign({}, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}, { type:'slow-motion-action', livingPhotoStandalone:true, slowMotionStandalone:true, livingScene:'gunshot', livingEffect:'slow' }),
+    'image-sequence-motion': Object.assign({}, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}, {type:'image-sequence-motion', imageSequenceStandalone:true, sequenceFps:2, sequenceLoop:true, sequenceBackground:'/assets/living-photo/action-steps.webp', sequenceFrames:['/assets/living-photo/action-hoodie.webp','/assets/living-photo/action-hoodie-pose2.webp']}),
+
+    'slow-motion-action': Object.assign({}, (typeof window !== 'undefined' && window.DEVICE_SCREEN_MOCKUP_DEFAULTS) || {}, { type:'slow-motion-action', livingPhotoStandalone:true, slowMotionStandalone:true, livingScene:'gunshot', livingEffect:'slow', actionRig:'rigid' }),
 
     // 13c. Interactive Connection Web
     'connection-web': Object.assign({
@@ -1853,7 +1855,7 @@
 
   const NON_FULLSCREEN_BG_TEMPLATES = new Set([
     'stage-backdrop', 'tweet', 'instagram', 'imessage', 'google', 'google-search-pill', 'subscribe',
-    'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'slow-motion-action', 'connection-web', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
+    'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'slow-motion-action', 'image-sequence-motion', 'connection-web', 'progress', 'checklist', 'polaroid', 'quote', 'notif',
     'balance', 'receipt', 'fedrate', 'certificate', 'newspaper', 'deal-term-sheet',
     'scam-redaction', 'pyramid-scheme', 'document-3d-fx-engine',
      'gold-frame-spin', 'subject-25d-parallax', 'spatial-3d-motion-suite',
@@ -9521,7 +9523,7 @@
       window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
-    if (tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action') {
+    if (tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action' || tplId === 'image-sequence-motion') {
       window.DeviceScreenMockup?.refresh(document.getElementById('tpl-modal-preview-stage'), data);
       return;
     }
@@ -11762,7 +11764,7 @@
       window.tplBuildGoogleSearchPillInspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
-    if (tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action') {
+    if (tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action' || tplId === 'image-sequence-motion') {
       const container = document.getElementById('tpl-modal-dynamic-controls');
       if (!container) return;
       container.style.display = 'flex';

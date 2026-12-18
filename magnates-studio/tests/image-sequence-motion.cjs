@@ -1,0 +1,7 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');let drawn=[];
+class ImageMock{constructor(){this.naturalWidth=960;this.naturalHeight=540}set src(value){this._src=value}get src(){return this._src}}
+const gradient={addColorStop(){}};const ctx=new Proxy({canvas:{},globalAlpha:1,drawImage(image){drawn.push(image._src)},createLinearGradient(){return gradient},createRadialGradient(){return gradient}},{get:(o,k)=>k in o?o[k]:(()=>{}),set:(o,k,v)=>(o[k]=v,true)});
+const sandbox={window:{},Image:ImageMock,document:{createElement(){return {getContext(){return ctx}}}},AbortController,Map,WeakMap,Math,Number,Object,console};vm.runInNewContext(fs.readFileSync(process.env.ENGINE_PATH||path.join(__dirname,'../public/js/device-screen-mockup-engine.js'),'utf8'),sandbox);const engine=sandbox.window.DeviceScreenMockup;
+const data={imageSequenceStandalone:true,sequenceFrames:['a.webp','b.webp','c.webp'],sequenceFps:2,sequenceLoop:false,sequenceBackground:''};const frame=(t,extra={})=>{drawn=[];engine.draw(ctx,960,540,{...data,...extra},t,10);return drawn.at(-1)};
+assert.equal(frame(0),'a.webp');assert.equal(frame(.5),'b.webp');assert.equal(frame(1),'c.webp');assert.equal(frame(8),'c.webp');assert.equal(frame(1.5,{sequenceLoop:true}),'a.webp');assert.equal(frame(1,{sequenceFps:1}),'b.webp');assert.equal(frame(.5,{sequenceFrames:['c.webp','a.webp']}),'a.webp');assert.equal(frame(0,{sequenceFit:'cover'}),'a.webp');
+console.log('Sequence playback order, fps, hold, loop, reorder and layouts passed');
