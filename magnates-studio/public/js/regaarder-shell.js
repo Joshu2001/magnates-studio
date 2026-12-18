@@ -140,7 +140,8 @@
      card.addEventListener('click',open);card.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();open();}});
      fragment.appendChild(card);
    }
-   grid.appendChild(fragment);grid.dataset.hydration='ready';
+   grid.querySelectorAll('.rm-gallery-skeleton,.rm-library-load-error').forEach(el=>el.remove());
+   grid.appendChild(fragment);grid.dataset.hydration='ready';grid.removeAttribute('aria-label');
    console.warn('[Regaarder] Main template renderer did not hydrate the gallery; rendered its template data through the shell fallback.');
    return true;
  };
@@ -149,13 +150,14 @@
    if(grid.querySelector('.home-tpl-card')){grid.dataset.hydration='ready';return true;}
    try{if(typeof window.renderHomepageTemplates==='function')window.renderHomepageTemplates();}
    catch(error){console.error('[Regaarder] Template gallery render failed:',error);}
-   if(grid.children.length){grid.dataset.hydration='ready';return true;}
-   if(fallbackRender())return true;
+   if(grid.querySelector('.home-tpl-card')){grid.dataset.hydration='ready';grid.removeAttribute('aria-label');return true;}
+   if(grid.children.length && !grid.querySelector('.rm-gallery-skeleton,.rm-library-load-error')){grid.dataset.hydration='ready';grid.removeAttribute('aria-label');return true;}
+   try{if(fallbackRender())return true;}catch(error){console.error('[Regaarder] Template fallback failed:',error);}
    return false;
  };
  const showGalleryLoadError=()=>{
-   if(!grid||grid.children.length)return;
-   grid.dataset.hydration='failed';
+   if(!grid||grid.querySelector('.home-tpl-card'))return;
+   grid.dataset.hydration='failed';grid.removeAttribute('aria-label');
    const state=document.createElement('div');state.className='rm-library-load-error';state.setAttribute('role','status');
    const message=document.createElement('p');message.textContent='Templates could not be loaded. Try again.';
    const retry=document.createElement('button');retry.type='button';retry.textContent='Retry';retry.addEventListener('click',()=>{grid.replaceChildren();grid.dataset.hydration='pending';if(!hydrateGallery())showGalleryLoadError();});

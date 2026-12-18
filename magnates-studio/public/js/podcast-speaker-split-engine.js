@@ -572,12 +572,13 @@
     const words=String(text||'').trim().split(/\s+/).filter(Boolean); if(!words.length)return '';
     const climaxStart=Math.max(0,words.length-Math.min(2,Math.max(1,Math.floor(words.length/2))));
     const p=Math.max(0,Math.min(1,Number(progress)||0));
-    const active=Math.min(words.length-1,Math.floor(p*words.length));
     const pace=Math.max(.25,Math.min(3,Number(speed)||1));
+    const revealProgress=animation==='static'?p:Math.min(1,p*pace*1.7);
+    const active=Math.min(words.length-1,Math.floor(revealProgress*words.length));
     return words.map((word,index)=>{
       const local=Math.max(0,Math.min(1,(p*pace*1.7-index/words.length)*words.length));
       const reveal=animation==='static'?1:local;
-      const current=highlightMode==='word'?index===active:index>=climaxStart && active>=climaxStart;
+      const current=highlightMode==='word'?index===active:index>=climaxStart;
       const color=current?accentColor:textColor;
       const shadow=current?`0 0 18px ${accentColor}88`:'0 2px 10px rgba(0,0,0,0.72)';
       let shown=word;
