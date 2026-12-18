@@ -72,7 +72,7 @@
 
  const sortMenu=document.getElementById('rm-sort-menu');
  if(sortMenu){
-   const sortLabels={recommended:'Recommended','free-first':'Free First','most-liked':'Most Liked',az:'A – Z'};
+   const sortLabels={recommended:'Recommended','free-first':'Free First','most-liked':'Most Liked',oldest:'Oldest to Newest',newest:'Newest to Oldest',az:'A – Z'};
    const syncSortUI=(mode)=>{
      const sum=document.getElementById('rm-sort-summary');
      if(sum){const textNode=sum.firstChild;if(textNode&&textNode.nodeType===3)textNode.nodeValue=`Sort: ${sortLabels[mode]||'Recommended'} `;}
@@ -4339,7 +4339,7 @@
     const fgCol=ctxData.sceneFgColor||(typeof magnatesBPState!=='undefined'?magnatesBPState.l1GlowColor:null)||'#FFFFFF';
     const bgCol=ctxData.sceneBgColor||(typeof magnatesBPState!=='undefined'?magnatesBPState.backdropColor:null)||'#991B1B';
     const txtCol=ctxData.sceneTextColor||document.getElementById('text-color')?.value||'#FF1E1E';
-    const glmCol=ctxData.sceneGlimmerColor||'#FFFFFF';
+    const glmCol=ctxData.sceneGlimmerColor||'#000000';
     const sceneSecBody=
      UI.richDropdown({
       wrapId:uid+'-fg-wrap',btnId:uid+'-fg-btn',menuId:uid+'-fg-menu',
@@ -4397,9 +4397,11 @@
      `<div style="border-top:1px solid #262430;padding-top:12px;display:flex;flex-direction:column;gap:14px;">`+
      `<span style="font-size:12px;font-weight:600;color:#D4CFE0;">Surface &amp; Light</span>`+
      UI.range(uid+'-shd','Shadow',0,100,1,shadowVal,'%')+
-     UI.range(uid+'-glm','Glimmer',0,150,1,glimmerVal,'%')+
+     UI.range(uid+'-glm','Glimmer',0,150,1,ctxData.sceneGlimmer??0,'%')+
      UI.range(uid+'-brt','Brightness',50,160,1,brightVal,'%')+
-     UI.range(uid+'-bgb','Background blur',0,16,1,ctxData.sceneBgBlur??6,'px')+
+     UI.range(uid+'-bgb','Background blur',0,16,1,ctxData.sceneBgBlur??4,'px')+
+     UI.sel(uid+'-ovl','Backdrop overlay',[['none','None'],['money','Floating Money'],['embers','Embers'],['grid','Studio Grid'],['nebula','Nebula Glow']],ctxData.sceneBackdropOverlay||'none',UI.ICONS.layers)+
+     UI.chk(uid+'-brd','Show birds',ctxData.sceneShowBirds!==false)+
      `</div>`;
     host.innerHTML=
      UI.modeBar({label:'Scene mode',vidId:uid+'-mode-vid',d3Id:uid+'-mode-3d',is3D:!!window.topCustomizerState?.is3DMode})+
@@ -4486,6 +4488,8 @@
     UI.bindRange(host,uid+'-glm',v=>{window.tplSetContextualData?.(tplId,{sceneGlimmer:v});applyLook();},v=>Math.round(v)+'%');
     UI.bindRange(host,uid+'-brt',v=>{window.tplSetContextualData?.(tplId,{sceneBrightness:v});applyLook();},v=>Math.round(v)+'%');
     UI.bindRange(host,uid+'-bgb',v=>{window.tplSetContextualData?.(tplId,{sceneBgBlur:v});window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);},v=>Math.round(v)+'px');
+    host.querySelector('#'+uid+'-ovl')?.addEventListener('change',e=>{window.tplSetContextualData?.(tplId,{sceneBackdropOverlay:e.target.value});window.renderTopTemplatePreviewStage?.();});
+    host.querySelector('#'+uid+'-brd')?.addEventListener('change',e=>{window.tplSetContextualData?.(tplId,{sceneShowBirds:e.target.checked});window.renderTopTemplatePreviewStage?.();});
 
     pane.insertBefore(host,section);
     pane.insertBefore(hiddenWrap,section);

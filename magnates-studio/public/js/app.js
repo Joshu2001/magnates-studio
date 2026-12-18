@@ -31409,6 +31409,10 @@ function renderHomepageTemplates() {
 
   if (templateSearchQuery.trim()) {
     filtered.sort((a, b) => ((b.__searchScore || 0) - (a.__searchScore || 0)) || (scoreRecommended(b) - scoreRecommended(a)));
+  } else if (sortMode === 'oldest') {
+    filtered.sort((a, b) => EFFECT_TEMPLATES_DATA.indexOf(a) - EFFECT_TEMPLATES_DATA.indexOf(b));
+  } else if (sortMode === 'newest') {
+    filtered.sort((a, b) => EFFECT_TEMPLATES_DATA.indexOf(b) - EFFECT_TEMPLATES_DATA.indexOf(a));
   } else if (sortMode === 'az') {
     filtered.sort((a, b) => String(a.title || a.name || '').localeCompare(String(b.title || b.name || '')));
   } else if (sortMode === 'free-first') {
@@ -33579,7 +33583,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
       const layerCount = Math.max(1, Math.min(4, Number(pData.layerCount) || 4));
       const zScale = Number(pData.zoomScale || 1.15) / 1.15;
       const figImgStyle = 'width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;user-select:none;display:block;';
-      const figStyle = `data-parallax-layer="subject" style="display:${layerCount >= 2 ? 'block' : 'none'};clip-path:none;background:none;overflow:visible;z-index:8;width:28%;height:84%;bottom:16%;left:50%;transform:translateX(-50%) scale(${zScale.toFixed(3)});transform-origin:center bottom;"`;
+      const figStyle = `data-parallax-layer="subject" style="display:${layerCount >= 2 ? 'block' : 'none'};clip-path:none;background:none;overflow:visible;z-index:8;width:26%;height:92%;bottom:-14%;left:50%;transform:translateX(-50%) scale(${(zScale * 1.28).toFixed(3)});transform-origin:center bottom;"`;
       const mtnStyle = `style="clip-path: none; background: url('${mtnUrl}') center/cover no-repeat;"`;
       const txtDirInit = (typeof topCustomizerState !== 'undefined' && topCustomizerState.spoonerTxtDir) ? topCustomizerState.spoonerTxtDir : 'off';
       const txtDisplay = (txtDirInit && txtDirInit !== 'off') ? 'flex' : 'none';
@@ -35015,9 +35019,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
           <img id="fx-bg-${tplId}" src="${tpl.secondaryImage}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(0.8px); transform-origin: 50% 65%;" />
           <div id="fx-fg-wrap-${tplId}" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: hidden; transform-origin: 50% 65%;">
             <img id="fx-fg-${tplId}" src="${tpl.defaultImage}" alt="Cutout Subject" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;" />
-          </div>
-          <div style="position: absolute; bottom: 8px; left: 8px; padding: 3px 8px; border-radius: 4px; background: rgba(14, 165, 233, 0.85); color: #fff; font-size: 9px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; border: 1px solid rgba(56, 189, 248, 0.4);">
-            PUSH-IN PARALLAX
           </div>
         </div>
       `;
@@ -41065,23 +41066,33 @@ function renderTopTemplatePreviewStage() {
     const pzData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
     const bgBlurPx = Number(pzData.sceneBgBlur ?? topCustomizerState.spoonerBlur ?? 4);
     const shdPct = Number(pzData.sceneShadow ?? 60);
-    const glmPct = Number(pzData.sceneGlimmer ?? 55);
+    const glmPct = Number(pzData.sceneGlimmer ?? 0);
     const brtPct = Number(pzData.sceneBrightness ?? 100);
-    const glmCol = pzData.sceneGlimmerColor || pzData.sceneFgColor || '#ffd9a0';
+    const glmCol = pzData.sceneGlimmerColor || '#000000';
+    const showBirds = pzData.sceneShowBirds !== false;
+    const ovl = pzData.sceneBackdropOverlay || 'none';
+    const ovlData = ovl === 'money' ? { backdropStyle: 'floating_money', fxEmbers: false }
+      : ovl === 'embers' ? { backdropStyle: 'dark_smoke', fxEmbers: true }
+      : ovl === 'grid' ? { backdropStyle: 'cyber_grid', fxEmbers: false }
+      : ovl === 'nebula' ? { backdropStyle: 'decode_depth', fxEmbers: false }
+      : null;
+    const ovlHtml = ovlData && typeof window.tplRenderUniversalBgLayer === 'function' ? window.tplRenderUniversalBgLayer(ovlData) : '';
     const isDefaultHiker = !prim || prim.includes('hiker_cutout') || prim.includes('hiker_parallax_reference');
     const fgSrc = (isDefaultHiker && !prim.startsWith('data:') && !prim.startsWith('blob:')) ? '/parallax_hiker_cutout.png' : prim;
     const bgSrc = (!sec || sec.includes('hiker_background_inpainted')) ? '/hiker_background_inpainted.png' : sec;
-    const fgFilter = `brightness(${(brtPct/100).toFixed(2)}) drop-shadow(0 ${(shdPct*0.24).toFixed(1)}px ${(shdPct*0.48).toFixed(1)}px rgba(0,0,0,${(shdPct/120).toFixed(2)})) drop-shadow(0 0 ${(glmPct*0.28).toFixed(1)}px ${glmCol})`;
+    const glmPart = glmPct > 0 ? ` drop-shadow(0 0 ${(glmPct*0.28).toFixed(1)}px ${glmCol})` : '';
+    const fgFilter = `brightness(${(brtPct/100).toFixed(2)}) drop-shadow(0 ${(shdPct*0.24).toFixed(1)}px ${(shdPct*0.48).toFixed(1)}px rgba(0,0,0,${(shdPct/120).toFixed(2)}))${glmPart}`;
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: default; perspective: 1200px;">
         <div id="customizer-live-bg-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; cursor: grab; z-index: 1;">
           <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16); transform-origin: 50% 65%; pointer-events: none;" />
         </div>
-        <svg id="pz-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:22%;top:20%;width:30%;height:auto;z-index:2;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>
+        ${ovlHtml}
+        ${showBirds ? `<svg id="pz-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:22%;top:20%;width:30%;height:auto;z-index:2;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
         <canvas id="customizer-dust-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: ${topCustomizerState.enableDustParticles ? 'block' : 'none'};"></canvas>
         ${textBehindHtml}
-        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 32%; height: 78%; transform: translateX(-50%); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: 50% bottom; pointer-events: none;">
-          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: 50% bottom; transform: scale(1.24); transform-origin: 50% bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 24%; height: 64%; transform: translateX(-50%); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: 50% bottom; pointer-events: none;">
+          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: 50% bottom; transform: scale(1.0); transform-origin: 50% bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
         </div>
       </div>
     `;
@@ -42176,12 +42187,12 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const moveFg = target === 'all' || target === 'fg';
     const moveBg = target === 'all' || target === 'bg';
     const baseBlur = Number(pzD.sceneBgBlur ?? topCustomizerState.spoonerBlur ?? 4);
-    const s = Number(pzD.sceneShadow ?? 60), g = Number(pzD.sceneGlimmer ?? 55), b = Number(pzD.sceneBrightness ?? 100);
-    const gCol = pzD.sceneGlimmerColor || pzD.sceneFgColor || '#ffd9a0';
-    let bgBlurLive = baseBlur, fgScaleExtra = 1.24;
-    if (mot === 'parallax-bg-blur-fg-push') { if (moveBg) bgBlurLive = baseBlur + p * 5 * str; if (moveFg) fgScaleExtra = 1.24 + p * 0.14 * str; }
+    const s = Number(pzD.sceneShadow ?? 60), g = Number(pzD.sceneGlimmer ?? 0), b = Number(pzD.sceneBrightness ?? 100);
+    const gCol = pzD.sceneGlimmerColor || '#000000';
+    let bgBlurLive = baseBlur, fgScaleExtra = 1.0;
+    if (mot === 'parallax-bg-blur-fg-push') { if (moveBg) bgBlurLive = baseBlur + p * 5 * str; if (moveFg) fgScaleExtra = 1.0 + p * 0.14 * str; }
     else if (mot === 'parallax-rack-focus') { if (moveBg) bgBlurLive = Math.max(1, baseBlur * p * 1.4); }
-    else if (mot === 'parallax-dolly-zoom') { if (moveFg) fgScaleExtra = 1.24 + p * 0.14 * str; if (moveBg) bgZoom = 1.18 - p * 0.10 * str; }
+    else if (mot === 'parallax-dolly-zoom') { if (moveFg) fgScaleExtra = 1.0 + p * 0.14 * str; if (moveBg) bgZoom = 1.18 - p * 0.10 * str; }
     if (bg) {
       const finalBgZoom = (moveBg ? bgZoom : 1.0) * bgManualScale;
       const finalBgX = (moveBg ? -panOffset * 0.35 * str : 0) + bgManualX;
@@ -42195,7 +42206,8 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     }
     if (fgImg) {
       fgImg.style.transform = `scale(${fgScaleExtra.toFixed(3)})`;
-      fgImg.style.filter = `brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)})) drop-shadow(0 0 ${(g*0.28).toFixed(1)}px ${gCol})`;
+      const glmPart = g > 0 ? ` drop-shadow(0 0 ${(g*0.28).toFixed(1)}px ${gCol})` : '';
+      fgImg.style.filter = `brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)}))${glmPart}`;
     }
     const birds = document.getElementById('pz-birds-flock');
     if (birds) birds.style.transform = `translate(${(p * 48 * spd).toFixed(1)}px, ${(-p * 14 * spd).toFixed(1)}px) scale(${(1 + p * 0.14).toFixed(3)})`;

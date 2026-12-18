@@ -13992,7 +13992,17 @@
             ${layerSlots.map(layer => `<div role="listitem" style="display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:${selectedSceneLayer === layer.key ? '#281C3D' : '#1C1B23'};border:1px solid ${selectedSceneLayer === layer.key ? '#9863E5' : '#36333F'};border-radius:8px;padding:6px;"><button type="button" class="parallax-select-layer" data-layer-key="${layer.key}" aria-pressed="${selectedSceneLayer === layer.key}" style="display:flex;align-items:center;gap:8px;text-align:left;border:0;background:transparent;color:#EDEBF2;cursor:pointer;min-width:0;"><span style="position:relative;display:flex;align-items:center;justify-content:center;width:44px;height:30px;flex:none;border:1px solid #36333F;border-radius:6px;overflow:hidden;background:#111116;"><img src="${layer.src}" alt="" style="width:100%;height:100%;object-fit:cover;display:block;"><small style="position:absolute;right:2px;bottom:1px;padding:0 3px;border-radius:3px;background:rgba(17,17,22,.85);color:#EDEBF2;font-size:8px;">L${layer.number}</small></span><span style="display:flex;flex-direction:column;min-width:0;"><b style="font-size:12px;font-weight:600;">${layer.label}</b><small style="font-size:10.5px;color:#AEABB8;">${layer.role} · tap to select</small></span></button><label style="font-size:11px;color:#EDEBF2;background:#111116;border:1px solid #36333F;border-radius:6px;padding:4px 8px;cursor:pointer;">Replace<input type="file" class="parallax-slot-upload" data-layer-key="${layer.key}" accept="image/*" style="display:none;"></label></div>`).join('')}
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:14px;">
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            <label style="font-size:11.5px;color:#AEABB8;font-weight:500;">Editing layer settings
+              <select id="parallax-prop-target" style="display:block;width:100%;margin-top:6px;background:#1C1B23;color:#EDEBF2;border:1px solid #36333F;border-radius:8px;padding:7px 8px;font-size:12px;">
+                <option value="water" selected>Water reflection</option>
+                <option value="clouds">Atmosphere &amp; clouds</option>
+                <option value="all">All layer settings</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="px-prop-grp" data-px-grp="water" style="display:flex;flex-direction:column;gap:12px;border-top:1px solid rgba(255,255,255,.06);padding-top:14px;">
             <div style="font-size:13px;font-weight:600;color:#EDEBF2;">Water reflection</div>
             <label style="font-size:12px;color:#AEABB8;display:flex;justify-content:space-between;align-items:center;cursor:pointer;">Enable water motion <input id="parallax-water-on" class="ts-uni-switch" type="checkbox" ${data.waterEnabled !== false ? 'checked' : ''}></label>
             <label style="font-size:12px;color:#AEABB8;">Wave speed <input id="parallax-water-speed" class="ts-uni-slider" type="range" min="5" max="180" value="${Math.round((data.waterSpeed ?? .45) * 100)}"></label>
@@ -14001,7 +14011,7 @@
             <label style="font-size:12px;color:#AEABB8;">Shoreline mask path <input id="parallax-waterline" class="ts-uni-slider" type="range" min="-15" max="15" value="${Math.round((data.waterline ?? 0) * 100)}"></label>
           </div>
 
-          <div style="display:flex;flex-direction:column;gap:10px;border-top:1px solid rgba(255,255,255,.06);padding-top:14px;">
+          <div class="px-prop-grp" data-px-grp="clouds" style="display:none;flex-direction:column;gap:12px;border-top:1px solid rgba(255,255,255,.06);padding-top:14px;">
             <div style="font-size:13px;font-weight:600;color:#EDEBF2;">Atmosphere overlays</div>
             <label style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#AEABB8;cursor:pointer;">Animated cloud wisps <input type="checkbox" class="parallax-plate-toggle ts-uni-switch" data-plate="cloud" ${data.cloudEnabled !== false ? 'checked' : ''}></label>
             <label style="${UI?.BTN || ''}width:100%;cursor:pointer;">Replace cloud overlay<input type="file" class="parallax-plate-upload" data-plate="cloud" accept="image/*" style="display:none"></label>
@@ -14105,6 +14115,12 @@
         window.tplSetContextualData('parallax', { layerCount: count });
         window.topCustomizerState.parallaxSelectedLayer = ({ 1: 'background', 2: 'subject', 3: 'mountain', 4: 'ledge' })[count];
         window.tplRenderContextualInspector('parallax');
+      });
+      container.querySelector('#parallax-prop-target')?.addEventListener('change', (e) => {
+        const val = e.target.value;
+        container.querySelectorAll('.px-prop-grp').forEach(g => {
+          g.style.display = (val === 'all' || g.dataset.pxGrp === val) ? 'flex' : 'none';
+        });
       });
       container.querySelector('#parallax-add-layer')?.addEventListener('click', () => {
         const count = Math.max(1, Math.min(4, Number(readParallax().layerCount) || 4));

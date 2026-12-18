@@ -12964,7 +12964,7 @@ body.tool-slide-active {
 .tpl-parallax .px-cloud-plate { position:absolute; z-index:2; top:-7%; left:-10%; width:120%; height:58%; background:var(--px-cloud-color,#dff7ff); -webkit-mask-image:var(--px-cloud-image); mask-image:var(--px-cloud-image); -webkit-mask-size:100% 100%; mask-size:100% 100%; -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat; pointer-events:auto; cursor:pointer; will-change:transform; mix-blend-mode:screen; }
 .tpl-parallax .px-ridge-plate { position:absolute; z-index:3; inset:7% -5% auto; width:110%; height:68%; object-fit:fill; pointer-events:auto; cursor:pointer; opacity:.96; filter:drop-shadow(0 8px 15px rgba(12,24,35,.2)); }
 .tpl-parallax .px-ledge-plate { position:absolute; z-index:6; left:-5%; bottom:-9%; width:110%; height:48%; object-fit:fill; pointer-events:auto; cursor:pointer; filter:drop-shadow(0 -8px 14px rgba(0,0,0,.28)); }
-.tpl-parallax [data-parallax-layer].px-is-selected { outline:2px dashed #38bdf8; outline-offset:-3px; filter:drop-shadow(0 0 8px rgba(56,189,248,.7)); }
+.tpl-parallax [data-parallax-layer].px-is-selected { outline: none; filter: none; }
 .tpl-parallax .px-cloud-drift { animation:pxCloudDrift var(--px-cloud-duration,48s) ease-in-out infinite alternate; }
 @keyframes pxCloudDrift { from{transform:translate3d(-1.8%,0,0)} to{transform:translate3d(1.8%,1.2%,0)} }
 @keyframes pxWaterFallback { from{opacity:.35} to{opacity:.8} }
