@@ -42969,6 +42969,43 @@ function startTopCustomizerLoop() {
       const aud = document.getElementById('modal-customizer-audio-player');
       if (aud) aud.playbackRate = Math.max(0.0625, Math.min(4, spd));
     });
+    if (!document.getElementById('tpl-hud-speed-custom')) {
+      speedSel.style.display = 'none';
+      const wrap = document.createElement('div');
+      wrap.id = 'tpl-hud-speed-custom';
+      wrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;';
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.style.cssText = 'background:transparent;border:none;color:#EDEBF2;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 6px;';
+      const menu = document.createElement('div');
+      menu.style.cssText = 'position:absolute;bottom:calc(100% + 8px);right:0;min-width:86px;background:#202027;border:1px solid #36333F;border-radius:8px;padding:4px;display:none;flex-direction:column;gap:2px;box-shadow:0 12px 28px rgba(0,0,0,0.55);z-index:50;';
+      const syncBtn = () => {
+        const val = speedSel.value || '1';
+        btn.innerHTML = '<span>' + val + '×</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+      };
+      [...speedSel.options].forEach((opt) => {
+        const it = document.createElement('button');
+        it.type = 'button';
+        it.textContent = opt.textContent;
+        it.style.cssText = 'background:transparent;border:none;color:#EDEBF2;font-size:12px;text-align:left;padding:6px 10px;border-radius:6px;cursor:pointer;';
+        it.addEventListener('click', (ev) => {
+          ev.stopPropagation();
+          speedSel.value = opt.value;
+          speedSel.dispatchEvent(new Event('change', { bubbles: true }));
+          syncBtn();
+          menu.style.display = 'none';
+        });
+        menu.append(it);
+      });
+      btn.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+      });
+      document.addEventListener('click', () => { menu.style.display = 'none'; });
+      syncBtn();
+      wrap.append(btn, menu);
+      speedSel.after(wrap);
+    }
   }
 
   let previousTick = performance.now();
@@ -72335,7 +72372,7 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
     if (!c) return;
     c.classList.add('is-hud-visible');
     clearTimeout(hudTimer);
-    hudTimer = setTimeout(() => { c.classList.remove('is-hud-visible'); }, 5000);
+    hudTimer = setTimeout(() => { c.classList.remove('is-hud-visible'); }, 3000);
   };
   document.addEventListener('pointermove', (e) => {
     if (e.target?.closest?.('#tpl-modal-preview-stage-container')) showHud();
@@ -72353,6 +72390,8 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
     if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
     if (e.code === 'Space') {
       e.preventDefault();
+      e.stopPropagation();
+      if (document.activeElement?.tagName === 'BUTTON') document.activeElement.blur();
       document.getElementById('tpl-hud-play-btn')?.click();
     } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
       e.preventDefault();

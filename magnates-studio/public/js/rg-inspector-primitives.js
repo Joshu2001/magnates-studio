@@ -1051,10 +1051,7 @@
           effFonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
           `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
         `</div>` +
-        `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
-          `<span style="font-size:10.5px;color:#8E899B;">Style &amp; Motion</span>` +
-          `<span id="${esc(idP)}-hint-pill" class="rg-tap-hint-badge" style="display:${localStorage.getItem('rg_tpe_hint_seen') ? 'none' : 'inline-flex'};">↑ Tap below to switch</span>` +
-        `</div>` +
+
         `<div id="${esc(idP)}-mot-grp" style="display:none;flex-direction:column;gap:10px;">` +
           `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-txt-anim" class="raw-keep" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
           [['none', 'No text motion'], ['fade', 'Fade in'], ['slide-up', 'Slide up'], ['typewriter', 'Typewriter'], ['pop', 'Scale pop']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('') +
