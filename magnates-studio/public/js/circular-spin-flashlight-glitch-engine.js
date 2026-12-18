@@ -70,6 +70,7 @@
     try {
       const snd = new Audio(url);
       snd.volume = Math.max(0, Math.min(1, vol));
+      window.RgPreviewAudio?.registerMedia(snd);
       snd.play().catch(() => {});
     } catch (e) {}
   }

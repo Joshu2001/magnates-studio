@@ -140,6 +140,7 @@
     try {
       const a = new Audio(url);
       a.volume = Math.max(0, Math.min(1, vol));
+      window.RgPreviewAudio?.registerMedia(a);
       a.play().catch(() => {});
     } catch (e) {}
   }

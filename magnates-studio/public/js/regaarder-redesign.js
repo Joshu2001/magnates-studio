@@ -6555,7 +6555,6 @@
         toolbarEl.classList.remove('is-visible');
         return;
       }
-
       let targetRect = targetEl.getBoundingClientRect();
       if (targetRect.width <= 0 || targetRect.height <= 0) {
         hide();
@@ -6573,6 +6572,8 @@
             width: Math.max(24, targetRect.width - insetX * 2),
             height: Math.max(24, targetRect.height * 0.97)
           };
+        } else {
+          targetRect = window.RgSelectionGeometry?.boundsFor(targetEl, targetRect) || targetRect;
         }
       }
 

@@ -1,0 +1,16 @@
+const assert=require('assert'),fs=require('fs'),vm=require('vm'),path=require('path');
+const queue=[];let observerCallbacks=[];
+class FakeMedia { constructor(v=1,connected=true){this.volume=v;this.isConnected=connected;this.listeners={};} addEventListener(n,f){(this.listeners[n] ||= []).push(f)} removeEventListener(n,f){this.listeners[n]=(this.listeners[n]||[]).filter(x=>x!==f)} fire(n){for(const f of this.listeners[n]||[])f()} }
+const slider={value:'100', listeners:{},addEventListener(n,f){this.listeners[n]=f}};
+const slider3d={value:'100',listeners:{},addEventListener(n,f){this.listeners[n]=f}};const audio=new FakeMedia(.8);const modal={isConnected:true,hidden:false,display:'none',visibility:'visible',children:[audio],querySelectorAll(){return this.children}};
+const document={readyState:'complete',getElementById(id){return id==='tpl-hud-volume'?slider:id==='tpl-hud-volume-3d'?slider3d:id==='modal-top-template-customizer'?modal:null}};
+const sandbox={window:{},document,getComputedStyle:m=>m,MutationObserver:class{constructor(fn){observerCallbacks.push(fn)}observe(){}},requestAnimationFrame(fn){queue.push(fn);return 1},Number,Math,Map,Set,WeakMap,console};
+vm.runInNewContext(fs.readFileSync(process.env.AUDIO_PATH||path.join(__dirname,'../public/js/regaarder-preview-audio.js'),'utf8'),sandbox);
+const ctl=sandbox.window.RgPreviewAudio,drain=()=>{while(queue.length)queue.shift()()};const ctx={state:'running',destination:{name:'direct'},createGain(){return {gain:{value:1},connect(dest){this.connected=dest}}}};
+assert.strictEqual(ctl.destination(ctx),ctx.destination,'no routing outside preview');modal.display='block';observerCallbacks.forEach(fn=>fn());drain();assert.equal(audio.volume,.8);
+const routed=ctl.destination(ctx);assert.notStrictEqual(routed,ctx.destination);assert.equal(routed.gain.value,1);assert.strictEqual(routed.connected,ctx.destination);
+slider.value='50';slider.listeners.input();drain();assert.equal(audio.volume,.4);assert.equal(routed.gain.value,.5);assert.equal(slider3d.value,'50');slider3d.value='75';slider3d.listeners.input();drain();assert.equal(slider.value,'75');assert.equal(routed.gain.value,.75);slider.value='50';slider.listeners.input();drain();
+const detached=new FakeMedia(.6,false);ctl.registerMedia(detached);assert.equal(detached.volume,.3);ctl.setMediaVolume(detached,.4);assert.equal(detached.volume,.2);assert.equal(ctl.getMediaBase(detached),.4);
+slider.value='0';slider.listeners.input();drain();assert.equal(audio.volume,0);assert.equal(detached.volume,0);assert.equal(routed.gain.value,0);
+slider.value='100';slider.listeners.input();drain();assert.equal(audio.volume,.8);assert.equal(detached.volume,.4);assert.equal(routed.gain.value,1);audio.volume=.6;audio.fire('volumechange');assert.equal(audio.volume,.6);slider.value='20';slider.listeners.input();drain();modal.display='none';observerCallbacks.forEach(fn=>fn());drain();assert.equal(audio.volume,.6,'clip volume restored');assert.equal(detached.volume,.4,'detached volume restored');assert.equal(routed.gain.value,1,'preview gain bypassed after close');
+assert.strictEqual(ctl.destination(ctx),ctx.destination,'timeline/export outside preview untouched');console.log('Preview volume: media, detached sound, gain, mute, restore, preview-only routing passed');

@@ -177,6 +177,7 @@
     try {
       const audio = new Audio(url);
       audio.volume = Math.max(0, Math.min(1, volume));
+      window.RgPreviewAudio?.registerMedia(audio);
       audio.play().catch(() => {});
     } catch (e) {
       console.warn('Audio play failed:', e);

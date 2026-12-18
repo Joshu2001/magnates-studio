@@ -365,7 +365,7 @@
 
       const master = ctx.createGain();
       master.gain.setValueAtTime(vol, now);
-      master.connect(ctx.destination);
+      master.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
 
       if (profile === 'paparazzi_xenon') {
         // 1. Sharp metallic double-curtain snap
@@ -578,7 +578,7 @@
 
         noise.connect(filter);
         filter.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
         noise.start(now);
       } else if (type === 'sub_swell') {
         // Deep visceral sub-bass swell + slow heart-thump for Beat 4 sluggish emergence
@@ -594,7 +594,7 @@
         gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
         osc.start(now);
         osc.stop(now + dur + 0.05);
       }

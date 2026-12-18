@@ -1,0 +1,8 @@
+const fs=require('fs'),vm=require('vm'),assert=require('assert'),path=require('path');let calls=0;
+const pixelData=new Uint8ClampedArray(4*4*4);for(let y=1;y<=2;y++)for(let x=1;x<=2;x++)pixelData[(y*4+x)*4+3]=255;
+const nodes={};const style={objectFit:'contain',objectPosition:'50% 50%',transform:'none'};
+const sandbox={window:{getComputedStyle(){return style}},document:{getElementById(id){return nodes[id]||null},createElement(){return {width:0,height:0,getContext(){return {drawImage(){calls++},getImageData(){return {data:pixelData}}}}}}},console,Math,WeakMap};
+vm.runInNewContext(fs.readFileSync(process.env.SELECTION_PATH||path.join(__dirname,'../public/js/selection-geometry.js'),'utf8'),sandbox);const g=sandbox.window.RgSelectionGeometry;
+const img={tagName:'IMG',complete:true,naturalWidth:4,naturalHeight:4,src:'/person.png'},rect={left:0,top:0,right:200,bottom:100,width:200,height:100};let b=g.boundsFor(img,rect);assert.equal(b.left,75);assert.equal(b.right,125);assert.equal(b.top,25);assert.equal(b.bottom,75);g.boundsFor(img,rect);assert.equal(calls,1,'cached bitmap');assert.equal(g.boundsFor({tagName:'CANVAS'},rect),rect,'canvas geometry is never guessed');style.objectPosition='0% 0%';assert.equal(g.boundsFor(img,rect),rect,'unhandled positioning falls back');style.objectPosition='50% 50%';style.transform='matrix(0, 1, -1, 0, 0, 0)';assert.equal(g.boundsFor(img,rect),rect,'rotation falls back');console.log('Selection alpha bounds, caching and conservative fallbacks passed');
+
+style.transform='none';

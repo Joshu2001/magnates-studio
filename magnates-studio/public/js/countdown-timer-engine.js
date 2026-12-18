@@ -163,7 +163,7 @@
       if (!ctx) return;
       const now = ctx.currentTime;
       const gainNode = ctx.createGain();
-      gainNode.connect(ctx.destination);
+      gainNode.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       const masterVol = Math.max(0, Math.min(1, vol * (activeConfig.audioVolume || 0.75)));
 
       if (style === 'heartbeat') {
@@ -248,6 +248,7 @@
       // Attempt file sound if present
       const snd = new Audio('/sfx_subbass_bloom.wav');
       snd.volume = Math.max(0, Math.min(1, vol * (activeConfig.audioVolume || 0.75)));
+      window.RgPreviewAudio?.registerMedia(snd);
       snd.play().catch(() => {});
     } catch (e) {}
 
@@ -264,7 +265,7 @@
       gain.gain.setValueAtTime(vol * 0.9, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       osc.start(now);
       osc.stop(now + 1.25);
     } catch (e) {}

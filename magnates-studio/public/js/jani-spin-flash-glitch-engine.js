@@ -337,7 +337,7 @@
       gain.gain.setValueAtTime(masterVol * 0.9, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.36);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       osc.start(now);
       osc.stop(now + 0.38);
 
@@ -357,7 +357,7 @@
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
       noise.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       noise.start(now);
 
       const whine = ctx.createOscillator();
@@ -368,7 +368,7 @@
       wGain.gain.setValueAtTime(masterVol * 0.16, now + 0.02);
       wGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
       whine.connect(wGain);
-      wGain.connect(ctx.destination);
+      wGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       whine.start(now + 0.02);
       whine.stop(now + 0.50);
     } else if (cueType === 'fast_flash') {
@@ -388,7 +388,7 @@
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
       noise.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       noise.start(now);
     } else if (cueType === 'glitch_reveal') {
       const bufSize = Math.floor(ctx.sampleRate * 0.24);
@@ -408,7 +408,7 @@
       nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
       noise.connect(filter);
       filter.connect(nGain);
-      nGain.connect(ctx.destination);
+      nGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       noise.start(now);
 
       const sub = ctx.createOscillator();
@@ -419,7 +419,7 @@
       sGain.gain.setValueAtTime(masterVol * 1.15, now);
       sGain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
       sub.connect(sGain);
-      sGain.connect(ctx.destination);
+      sGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       sub.start(now);
       sub.stop(now + 0.70);
     }

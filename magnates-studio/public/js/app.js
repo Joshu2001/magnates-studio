@@ -194,7 +194,7 @@ function playSFX(type, volumeOverride) {
 
     whiteNoise.connect(filter);
     filter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
 
     whiteNoise.start(now);
     whiteNoise.stop(now + 0.42);
@@ -210,7 +210,7 @@ function playSFX(type, volumeOverride) {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.4);
   } else if (type === 'camera_click') {
@@ -226,7 +226,7 @@ function playSFX(type, volumeOverride) {
       clickGain.gain.exponentialRampToValueAtTime(0.001, now + delay + 0.038);
 
       clickOsc.connect(clickGain);
-      clickGain.connect(ctx.destination);
+      clickGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       clickOsc.start(now + delay);
       clickOsc.stop(now + delay + 0.04);
     });
@@ -244,7 +244,7 @@ function playSFX(type, volumeOverride) {
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.22);
   } else if (type === 'snap_zoom') {
@@ -258,7 +258,7 @@ function playSFX(type, volumeOverride) {
     gain.gain.setValueAtTime(0.6 * volMult, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.22);
   } else if (type === 'pencil_circle' || type === 'pencil' || type === 'pencil_scribble') {
@@ -287,7 +287,7 @@ function playSFX(type, volumeOverride) {
 
       noise.connect(bp);
       bp.connect(g);
-      g.connect(ctx.destination);
+      g.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       noise.start(now + delay);
       noise.stop(now + delay + strokeDur);
     }
@@ -312,7 +312,7 @@ function playSFX(type, volumeOverride) {
 
     osc.connect(bp);
     bp.connect(g);
-    g.connect(ctx.destination);
+    g.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + dur);
   } else if (type === 'paper_tear' || type === 'paper' || type === 'tear') {
@@ -342,7 +342,7 @@ function playSFX(type, volumeOverride) {
 
     noise.connect(hp);
     hp.connect(g);
-    g.connect(ctx.destination);
+    g.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     noise.start(now);
     noise.stop(now + ripDur);
   } else if (type === 'pop_cork') {
@@ -356,7 +356,7 @@ function playSFX(type, volumeOverride) {
     g.gain.setValueAtTime(0.75 * volMult, now);
     g.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
     osc.connect(g);
-    g.connect(ctx.destination);
+    g.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.12);
   } else if (type === 'gentle_wind' || type === 'wind' || type === 'breeze') {
@@ -402,7 +402,7 @@ function playSFX(type, volumeOverride) {
     noiseSource.connect(filter);
     filter.connect(lpFilter);
     lpFilter.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
 
     noiseSource.start(now);
     noiseSource.stop(now + dur);
@@ -2759,7 +2759,7 @@ function drawMediaLayer(specificClip) {
     if (!el || !el.complete || !el.naturalWidth || !el.naturalHeight) {
       return;
     }
-    const isCover = (typeof studioAspectState !== 'undefined' && studioAspectState.fit === 'cover');
+    const isCover = !targetClip?.clipboardLayer && (typeof studioAspectState !== 'undefined' && studioAspectState.fit === 'cover');
     // If tagged as a background scene (or parallax background), scale to fill/cover the canvas (full-bleed cover)
     if (targetClip?.isBackgroundScene || targetClip?.parallaxRig === 'bg' || isCover) {
       const scaleCover = Math.max(maxW / (el.naturalWidth || maxW), maxH / (el.naturalHeight || maxH));
@@ -15016,6 +15016,7 @@ function getSerializableClips() {
       volume: c.volume,
       soundEnabled: c.soundEnabled,
       layerOrder: c.layerOrder,
+      clipboardLayer: c.clipboardLayer,
       zIndex: c.zIndex,
       x: c.x,
       y: c.y,
@@ -20623,6 +20624,9 @@ function createElementsEditor(initialId, draft) {
         } else await addIconStickerToTimeline({ ...item.icon, color }, start, placement);
         appliedLayers.add(layer);
       }
+      const clipboardScene=window.rgClipboardCurrentScene?.();
+      const pasted=window.rgClipboardLayersToClips?.(clipboardScene?.clipboardImages,at,topCustomizerState.duration||6,canvas.width,canvas.height)||[];
+      if(pasted.length){timelineClips.image.push(...pasted);renderAllTimelineTracks();}
       if (videoFilter !== undefined && timelineClips.video.includes(videoAtPlayhead)) {
         videoAtPlayhead.filter = videoFilter;
         videoAtPlayhead.filterIntensity = 100;
@@ -22278,7 +22282,7 @@ function playPaperTearSfx(ctx) {
 
   src.connect(f);
   f.connect(g);
-  g.connect(ctx.destination);
+  g.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
   src.start(now);
 }
 
@@ -22302,7 +22306,7 @@ function playTypewriterSfx(ctx) {
       filter.Q.value = 2;
       source.connect(filter);
       filter.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       source.start();
     }, i * 55 + Math.random() * 20);
   }
@@ -22322,7 +22326,7 @@ function playCameraClickSfx(ctx) {
   const f1 = ctx.createBiquadFilter();
   f1.type = 'lowpass';
   f1.frequency.value = 300;
-  src1.connect(f1); f1.connect(g1); g1.connect(ctx.destination);
+  src1.connect(f1); f1.connect(g1); g1.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
   src1.start(now);
 
   const buf2 = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 0.05), ctx.sampleRate);
@@ -22338,7 +22342,7 @@ function playCameraClickSfx(ctx) {
   f2.type = 'bandpass';
   f2.frequency.value = 4000;
   f2.Q.value = 1;
-  src2.connect(f2); f2.connect(g2); g2.connect(ctx.destination);
+  src2.connect(f2); f2.connect(g2); g2.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
   src2.start(now + 0.03);
 }
 
@@ -22362,7 +22366,7 @@ function playWhooshSfx(ctx) {
   gain.gain.setValueAtTime(0, now);
   gain.gain.linearRampToValueAtTime(0.5, now + dur * 0.3);
   gain.gain.linearRampToValueAtTime(0, now + dur);
-  src.connect(filter); filter.connect(gain); gain.connect(ctx.destination);
+  src.connect(filter); filter.connect(gain); gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
   src.start(now);
 }
 
@@ -22375,7 +22379,7 @@ function playUiClickSfx(ctx) {
   const gain = ctx.createGain();
   gain.gain.setValueAtTime(0.4, now);
   gain.gain.exponentialRampToValueAtTime(0.001, now + 0.07);
-  osc.connect(gain); gain.connect(ctx.destination);
+  osc.connect(gain); gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
   osc.start(now); osc.stop(now + 0.08);
 }
 
@@ -22394,7 +22398,7 @@ function playFilmReelSfx(ctx) {
       const f = ctx.createBiquadFilter();
       f.type = 'highpass';
       f.frequency.value = 1200;
-      src.connect(f); f.connect(g); g.connect(ctx.destination);
+      src.connect(f); f.connect(g); g.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       src.start();
     }, i * 80);
   }
@@ -23226,6 +23230,9 @@ window.addEventListener('keydown', (e) => {
 
   const key = e.key.toLowerCase();
   const isCmdOrCtrl = e.ctrlKey || e.metaKey;
+  // Let the template editor receive native clipboard events before timeline shortcuts.
+  const templateModal = document.getElementById('modal-top-template-customizer');
+  if (templateModal && getComputedStyle(templateModal).display !== 'none') return;
 
   // Open Hotkeys modal (Cmd + /)
   if (isCmdOrCtrl && e.key === '/') {
@@ -26272,7 +26279,7 @@ async function handleConfirmSaveAsTemplate() {
       const opacityVal = (topCustomizerState.opacity !== undefined ? topCustomizerState.opacity : 100) / 100;
 
       const currentCtxData = (typeof window.tplGetContextualData === 'function' && scTpl) ? window.tplGetContextualData(scTpl.id) : null;
-      let { imageClips, textClips } = buildClipsForTemplateScene(scTpl, sceneStart, scDur, {
+      let { imageClips, textClips, focusClip } = buildClipsForTemplateScene(scTpl, sceneStart, scDur, {
         customData: currentCtxData,
         transforms: topCustomizerState.transforms || {},
         prim, sec, depthVal, opacityVal,
@@ -26294,6 +26301,7 @@ async function handleConfirmSaveAsTemplate() {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
+      imageClips.push(...window.rgClipboardLayersToClips(sc.clipboardImages || ((sIdx === activeStoryboardSceneIndex) ? topCustomizerState.clipboardImages : []),sceneStart,scDur,canvas.width,canvas.height));
       allImgs = allImgs.concat(imageClips);
       allTxts = allTxts.concat(textClips);
     });
@@ -31174,6 +31182,8 @@ if (!window.__rgContextMenuWired) {
 if (!window.__rgOverlayPasteWired) {
   window.__rgOverlayPasteWired = true;
   document.addEventListener('keydown', (e) => {
+    const editorModal=document.getElementById('modal-top-template-customizer');
+    if(editorModal && getComputedStyle(editorModal).display!=='none') return;
     if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'v' && window.__rgCopiedOverlayTemplate) {
       const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
       if (tag === 'input' || tag === 'textarea' || document.activeElement?.isContentEditable) return;
@@ -38080,6 +38090,8 @@ window.syncUniversal3DStageMode = function (is3D) {
   });
 
   document.getElementById('tpl-modal-timer-badge')?.classList.toggle('rg-hidden-in-3d', !!is3D);
+  const stageVolume3d = document.getElementById('tpl-stage-volume-3d');
+  if (stageVolume3d) { stageVolume3d.hidden = !is3D; stageVolume3d.style.display = is3D ? 'inline-flex' : 'none'; }
   const playbackBar = document.getElementById('tpl-modal-playback-bar');
   if (playbackBar) playbackBar.style.display = is3D ? 'none' : 'flex';
 
@@ -41625,6 +41637,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   if (audioEl && audioEl.src && topCustomizerState.isPlaying) {
     if (audioEl.paused) {
       audioEl.currentTime = seqTime % (audioEl.duration || totalSeqDur);
+      window.RgPreviewAudio?.registerMedia(audioEl);
       audioEl.play().catch(() => {});
     } else if (Math.abs(audioEl.currentTime - (seqTime % (audioEl.duration || totalSeqDur))) > 0.35) {
       audioEl.currentTime = seqTime % (audioEl.duration || totalSeqDur);
@@ -44151,7 +44164,8 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
         tplId: topCustomizerState.currentTpl?.id || 'subject-25d-parallax',
         start: 0,
         duration: topCustomizerState.duration || 6,
-        thumb: topCustomizerState.primaryUrl
+        thumb: topCustomizerState.primaryUrl,
+        clipboardImages: topCustomizerState.clipboardImages || []
       }];
 
   let runningOffset = isAppendScene ? getTimelineMaxDuration() : 0;
@@ -44181,7 +44195,8 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       thumb: sc.thumb || scTpl.defaultImage,
       transitionOut: sc.transitionOut || '',
       transitionDuration: sc.transitionDuration,
-      transitionDirection: sc.transitionDirection
+      transitionDirection: sc.transitionDirection,
+      clipboardImages: Array.isArray(sc.clipboardImages) ? sc.clipboardImages : []
     });
 
     const ctxMe = (sIdx === activeStoryboardSceneIndex && typeof window.tplGetContextualData === 'function')
@@ -44244,6 +44259,8 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);
     }
+
+    imageClips.push(...window.rgClipboardLayersToClips(sc.clipboardImages || ((sIdx === activeStoryboardSceneIndex) ? topCustomizerState.clipboardImages : []),sceneStart,scDur,canvas.width,canvas.height));
 
     const join = scenesToCommit[sIdx - 1]?.transitionOut;
     const transition = TRANSITION_TYPES[join];
@@ -44410,6 +44427,7 @@ function setupModalCustomizerAudio() {
       showTextTimingAlert(`Attached audio: ${file.name}`, 'success');
       setTimeout(() => showTextTimingAlert(''), 2000);
       if (topCustomizerState.isPlaying) {
+        window.RgPreviewAudio?.registerMedia(player);
         player.play().catch(() => {});
       }
     }
@@ -47074,7 +47092,7 @@ function bindTopTemplateCustomizerEvents() {
     const pitchScale = Math.max(0.42, Math.min(1.8, Math.pow(spd / stretch, 0.55)));
 
     const gainNode = ctx.createGain();
-    gainNode.connect(ctx.destination);
+    gainNode.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
 
     if (profile === 'fast-whip') {
       const dur = Math.min(1.4, 0.28 * timeScale);
@@ -47167,7 +47185,7 @@ function bindTopTemplateCustomizerEvents() {
       subGain.gain.linearRampToValueAtTime(masterVol * 0.48, now + dur * 0.44);
       subGain.gain.exponentialRampToValueAtTime(0.001, now + dur);
       subOsc.connect(subGain);
-      subGain.connect(ctx.destination);
+      subGain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
 
       gainNode.gain.setValueAtTime(0.001, now);
       gainNode.gain.linearRampToValueAtTime(masterVol * 0.88, now + dur * 0.46);
@@ -48451,6 +48469,19 @@ function shareToSocialPlatform(platform) {
    ========================================================= */
 let activeStoryboardSceneIndex = 0;
 
+// Clipboard layers are owned by each storyboard scene rather than by any one template engine.
+window.rgClipboardCurrentScene = function() {
+  return (Array.isArray(projectScenes) && projectScenes[activeStoryboardSceneIndex]) || topCustomizerState;
+};
+window.rgClipboardLayersToClips = function(layers, start, dur, canvasWidth, canvasHeight) {
+  return (Array.isArray(layers) ? layers : []).filter(layer=>layer && typeof layer.url==='string' && layer.url).map((layer,index)=>({
+    id:`clipboard-image-${Date.now()}-${index}-${Math.random().toString(36).slice(2,7)}`,
+    name:layer.name || 'Pasted image', url:layer.url, file:{name:layer.name || 'Pasted image',url:layer.url,isImage:true},
+    start,duration:dur,clipboardLayer:true,scale:Number.isFinite(Number(layer.scale))?Number(layer.scale):.5,
+    x:(Number(layer.x)||0)*canvasWidth,y:(Number(layer.y)||0)*canvasHeight,opacity:1,zIndex:900+index,layerOrder:'front'
+  }));
+};
+
 function toggleModalTemplatesDrawer() {
   const drawer = document.getElementById('modal-tpl-sidebar-drawer');
   if (!drawer) return;
@@ -48826,6 +48857,7 @@ function modalSelectStoryboardScene(index) {
     renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
     populateModalTemplatesSidebar();
     populateModalScenesStoryboard();
+    window.rgRefreshClipboardOverlay?.();
   }
 }
 
@@ -48921,6 +48953,7 @@ function playStudioSfxPreview(itemOrId, volumePct = 80) {
     try {
       const a = new Audio(src);
       a.volume = vol;
+      window.RgPreviewAudio?.registerMedia(a);
       window._rgActiveAudioEl = a;
       a.play().catch(() => {});
       return;
@@ -48935,7 +48968,7 @@ function playStudioSfxPreview(itemOrId, volumePct = 80) {
     const nodes = [];
     const master = ctx.createGain();
     master.gain.setValueAtTime(Math.max(0.02, vol * 0.42), now);
-    master.connect(ctx.destination);
+    master.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     nodes.push(master);
 
     const makeNoise = (dur, filterType, freq, q = 1) => {
@@ -51561,7 +51594,7 @@ function ensureSpatialAudioCtx() {
 
 function connectSpatialAudioOutput(node, ctx) {
   if (!node || !ctx) return;
-  node.connect(ctx.destination);
+  node.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
   if (spatial3DState.isRecording && spatial3DState._recordAudioDest) {
     try { node.connect(spatial3DState._recordAudioDest); } catch (_) {}
   }
@@ -51592,20 +51625,21 @@ function playSpatialSFX(sfxId, forcePreview, opts) {
           audioEl = new Audio(clip.dataUrl);
           _spatialCustomAudioCache[clip.id] = audioEl;
         }
+        window.RgPreviewAudio?.registerMedia(audioEl);
         audioEl.currentTime = 0;
         if (fadeNorm > 0.05) {
-          audioEl.volume = Math.max(0.01, vol * 0.1);
+          if (window.RgPreviewAudio) window.RgPreviewAudio.setMediaVolume(audioEl, Math.max(0.01, vol * 0.1)); else audioEl.volume = Math.max(0.01, vol * 0.1);
           audioEl.play().catch(() => {});
           const fadeMs = Math.round(fadeNorm * 450);
           const steps = 8;
           let step = 0;
           const iv = setInterval(() => {
             step++;
-            audioEl.volume = Math.min(1.0, vol * (step / steps));
+            if (window.RgPreviewAudio) window.RgPreviewAudio.setMediaVolume(audioEl, Math.min(1.0, vol * (step / steps))); else audioEl.volume = Math.min(1.0, vol * (step / steps));
             if (step >= steps) clearInterval(iv);
           }, Math.max(15, Math.floor(fadeMs / steps)));
         } else {
-          audioEl.volume = vol;
+          if (window.RgPreviewAudio) window.RgPreviewAudio.setMediaVolume(audioEl, vol); else audioEl.volume = vol;
           audioEl.play().catch(() => {});
         }
       } catch (_) {}
@@ -55325,7 +55359,7 @@ function playJaniSFX(type = 'click') {
       gain.gain.setValueAtTime(0.4, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       osc.start(now);
       osc.stop(now + 0.08);
     } else if (type === 'bass') {
@@ -55335,7 +55369,7 @@ function playJaniSFX(type = 'click') {
       gain.gain.setValueAtTime(0.6, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       osc.start(now);
       osc.stop(now + 0.35);
     } else {
@@ -55345,7 +55379,7 @@ function playJaniSFX(type = 'click') {
       gain.gain.setValueAtTime(0.25, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       osc.start(now);
       osc.stop(now + 0.05);
     }
@@ -56108,7 +56142,7 @@ function playCountdownTick(isUrgent = false) {
     gain.gain.setValueAtTime(isUrgent ? 0.35 : 0.2, now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.04);
   } catch (err) {}
@@ -56138,7 +56172,7 @@ function triggerCountdownClimaxImpact() {
         gain.gain.setValueAtTime(0.8, now);
         gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
         osc.connect(gain);
-        gain.connect(ctx.destination);
+        gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
         osc.start(now);
         osc.stop(now + 1.2);
       } catch (err) {}
@@ -57025,7 +57059,7 @@ function playFlashbackAudioSFX(type = 'flash') {
       gain.gain.setValueAtTime(0.5, now);
       gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
       osc.start(now);
       osc.stop(now + 0.25);
     }
@@ -57372,7 +57406,7 @@ function playPuzzleRevealSFX(type = 'lock') {
     }
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.22);
   } catch (err) {}
@@ -57661,7 +57695,7 @@ function playLightRaysSFX() {
     gain.gain.exponentialRampToValueAtTime(0.005, now + 0.18);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.2);
   } catch (err) {}
@@ -57991,7 +58025,7 @@ function playMonochromeSFX() {
     gain.gain.exponentialRampToValueAtTime(0.005, now + 0.16);
 
     osc.connect(gain);
-    gain.connect(ctx.destination);
+    gain.connect(window.RgPreviewAudio?.destination(ctx) || ctx.destination);
     osc.start(now);
     osc.stop(now + 0.18);
   } catch (err) {}
