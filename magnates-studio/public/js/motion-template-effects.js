@@ -1700,8 +1700,7 @@
         ['look', 'Look & Backdrop']
       ]) {
         const card = document.createElement('div');
-        card.className = 'rg-inspector-section';
-        card.style.cssText = 'background:#1C1B23;border:1px solid #36333F;border-radius:10px;padding:12px;margin-bottom:12px;';
+        card.style.cssText = 'padding:0;margin-bottom:14px;';
         const hdr = document.createElement('button');
         hdr.type = 'button';
         hdr.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;padding:0;margin:0 0 12px;cursor:pointer;color:#EDEBF2;font-size:13px;font-weight:600;text-align:left;';

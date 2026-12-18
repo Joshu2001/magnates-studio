@@ -4365,8 +4365,18 @@
      UI.richDropdown({
       wrapId:uid+'-mot-wrap',btnId:uid+'-mot-btn',menuId:uid+'-mot-menu',
       label:'Layer motion',iconSvg:UI.ICONS.spark,value:motionVal,
-      items:[['float','Floating drift'],['sway','Soft sway'],['push','Slow push-in'],['pull-out','Camera pull out'],['pan-left','Pan left'],['pan-right','Pan right'],['orbit','3D orbit'],['drift','Documentary drift'],['none','Still']].map(([value,label])=>({value,label}))
+      items:[
+       ['parallax-bg-blur-fg-push','Parallax: BG Blur + FG Push'],
+       ['parallax-rack-focus','Parallax: Rack Focus'],
+       ['parallax-dolly-zoom','Parallax: Dolly Zoom'],
+       ['parallax-counter-drift','Parallax: Counter-Drift'],
+       ['parallax-fg-drift-bg-pan','Parallax: FG Drift + BG Pan'],
+       ['float','Floating drift'],['sway','Soft sway'],['push','Slow push-in'],
+       ['pull-out','Camera pull out'],['pan-left','Pan left'],['pan-right','Pan right'],
+       ['orbit','3D orbit'],['drift','Documentary drift'],['none','Still']
+      ].map(([value,label])=>({value,label}))
      })+
+     UI.sel(uid+'-tgt','Motion target',[['all','All layers'],['fg','Foreground only'],['bg','Background only']],ctxData.sceneLayerTarget||(applyAll?'all':'fg'),UI.ICONS.layers)+
      UI.motionPreviewCard({previewId:uid+'-mot-prev',playBtnId:uid+'-mot-play',motionKey:motionVal})+
      `<div style="border-top:1px solid #262430;padding-top:12px;display:flex;flex-direction:column;gap:14px;">`+
      `<div style="display:flex;align-items:center;justify-content:space-between;">`+
@@ -4375,7 +4385,6 @@
      UI.range(uid+'-spd','Speed',0.4,2.5,0.1,speedVal,'x')+
      UI.range(uid+'-str','Strength',0,2,0.05,strengthVal,'')+
      `</div>`+
-     UI.chk(uid+'-all','Apply motion to all layers',applyAll)+
      UI.colorTargetPicker({
       idPrefix:uid+'-col',label:'Scene colors',activeTarget:ctxData.activeSceneColorTarget||'fg',
       targets:[
@@ -4390,6 +4399,7 @@
      UI.range(uid+'-shd','Shadow',0,100,1,shadowVal,'%')+
      UI.range(uid+'-glm','Glimmer',0,150,1,glimmerVal,'%')+
      UI.range(uid+'-brt','Brightness',50,160,1,brightVal,'%')+
+     UI.range(uid+'-bgb','Background blur',0,16,1,ctxData.sceneBgBlur??6,'px')+
      `</div>`;
     host.innerHTML=
      UI.modeBar({label:'Scene mode',vidId:uid+'-mode-vid',d3Id:uid+'-mode-3d',is3D:!!window.topCustomizerState?.is3DMode})+
@@ -4454,22 +4464,27 @@
     UI.wireDropdown(host,'#'+uid+'-mot-btn','#'+uid+'-mot-menu',val=>{
      window.tplSetContextualData?.(tplId,{sceneLayerMotion:val});
      const lbl=host.querySelector('#'+uid+'-mot-btn span span');
-     const found=[['float','Floating drift'],['sway','Soft sway'],['push','Slow push-in'],['pull-out','Camera pull out'],['pan-left','Pan left'],['pan-right','Pan right'],['orbit','3D orbit'],['drift','Documentary drift'],['none','Still']].find(x=>x[0]===val);
+     const found=[['parallax-bg-blur-fg-push','Parallax: BG Blur + FG Push'],['parallax-rack-focus','Parallax: Rack Focus'],['parallax-dolly-zoom','Parallax: Dolly Zoom'],['parallax-counter-drift','Parallax: Counter-Drift'],['parallax-fg-drift-bg-pan','Parallax: FG Drift + BG Pan'],['float','Floating drift'],['sway','Soft sway'],['push','Slow push-in'],['pull-out','Camera pull out'],['pan-left','Pan left'],['pan-right','Pan right'],['orbit','3D orbit'],['drift','Documentary drift'],['none','Still']].find(x=>x[0]===val);
      if(lbl&&found)lbl.textContent=found[1];
+     window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
+    });
+    host.querySelector('#'+uid+'-tgt')?.addEventListener('change',e=>{
+     window.tplSetContextualData?.(tplId,{sceneLayerTarget:e.target.value,sceneMotionAllLayers:e.target.value==='all'});
+     window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
     });
     UI.wireMotionPreview(host,uid+'-mot-prev',uid+'-mot-play',()=>window.tplSetContextualData?.(tplId,{_previewReplay:Date.now()}));
-    UI.bindRange(host,uid+'-spd',v=>window.tplSetContextualData?.(tplId,{sceneMotionSpeed:v}),v=>v.toFixed(1)+'x');
-    UI.bindRange(host,uid+'-str',v=>window.tplSetContextualData?.(tplId,{sceneMotionStrength:v}),v=>v.toFixed(2));
+    UI.bindRange(host,uid+'-spd',v=>{window.tplSetContextualData?.(tplId,{sceneMotionSpeed:v});window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);},v=>v.toFixed(1)+'x');
+    UI.bindRange(host,uid+'-str',v=>{window.tplSetContextualData?.(tplId,{sceneMotionStrength:v});window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);},v=>v.toFixed(2));
     host.querySelector('#'+uid+'-tim-rst')?.addEventListener('click',()=>{
      window.tplSetContextualData?.(tplId,{sceneMotionSpeed:1.0,sceneMotionStrength:1.0});
      const spd=host.querySelector('#'+uid+'-spd'),str=host.querySelector('#'+uid+'-str');
      if(spd){spd.value=1.0;spd.dispatchEvent(new Event('input',{bubbles:true}));}
      if(str){str.value=1.0;str.dispatchEvent(new Event('input',{bubbles:true}));}
     });
-    host.querySelector('#'+uid+'-all')?.addEventListener('change',e=>window.tplSetContextualData?.(tplId,{sceneMotionAllLayers:e.target.checked}));
     UI.bindRange(host,uid+'-shd',v=>{window.tplSetContextualData?.(tplId,{sceneShadow:v});applyLook();},v=>Math.round(v)+'%');
     UI.bindRange(host,uid+'-glm',v=>{window.tplSetContextualData?.(tplId,{sceneGlimmer:v});applyLook();},v=>Math.round(v)+'%');
     UI.bindRange(host,uid+'-brt',v=>{window.tplSetContextualData?.(tplId,{sceneBrightness:v});applyLook();},v=>Math.round(v)+'%');
+    UI.bindRange(host,uid+'-bgb',v=>{window.tplSetContextualData?.(tplId,{sceneBgBlur:v});window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);},v=>Math.round(v)+'px');
 
     pane.insertBefore(host,section);
     pane.insertBefore(hiddenWrap,section);

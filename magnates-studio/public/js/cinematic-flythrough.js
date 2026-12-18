@@ -24,7 +24,7 @@
   ];
   const look = [
     ['lookStyle', 'Style', Object.keys(styles)],
-    ['atmosphere', 'Backdrop', ['Style backdrop', 'Depth Parallax (3D)', 'Clouds', 'Nebula Horizon', 'Studio Grid', 'Solid', 'Gradient', 'Image', 'Transparent']],
+    ['atmosphere', 'Backdrop', ['Style backdrop', 'Depth Parallax (3D)', 'Clouds', 'Nebula Horizon', 'Studio Grid', 'Aurora Mist', 'Anamorphic Flare', 'Noir Spotlight', 'Film Grain Vignette', 'Solid', 'Gradient', 'Image', 'Transparent']],
     ['solidColor', 'Backdrop color', '#121722'],
     ['backgroundEnd', 'Gradient end color', '#53627a'],
     ['backgroundImage', 'Background image', 'image'],
@@ -153,6 +153,43 @@
       neb.addColorStop(.45, 'rgba(59, 130, 246, 0.2)');
       neb.addColorStop(1, 'transparent');
       ctx.fillStyle = neb;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (c.atmosphere === 'Aurora Mist') {
+      ctx.save();
+      const g1 = ctx.createLinearGradient(0, h * .15, w, h * .85);
+      g1.addColorStop(0, 'rgba(16, 185, 129, 0.28)');
+      g1.addColorStop(.5, 'rgba(139, 92, 246, 0.24)');
+      g1.addColorStop(1, 'rgba(14, 165, 233, 0.18)');
+      ctx.fillStyle = g1;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (c.atmosphere === 'Anamorphic Flare') {
+      ctx.save();
+      const flare = ctx.createLinearGradient(0, h * .46, w, h * .54);
+      flare.addColorStop(0, 'transparent');
+      flare.addColorStop(.35, 'rgba(56, 189, 248, 0.35)');
+      flare.addColorStop(.5, 'rgba(224, 242, 254, 0.65)');
+      flare.addColorStop(.65, 'rgba(139, 92, 246, 0.35)');
+      flare.addColorStop(1, 'transparent');
+      ctx.fillStyle = flare;
+      ctx.fillRect(0, h * .44, w, h * .12);
+      ctx.restore();
+    } else if (c.atmosphere === 'Noir Spotlight') {
+      ctx.save();
+      const spot = ctx.createRadialGradient(w * (.5 - cam[0] * .015), h * (.42 - cam[1] * .015), w * .04, w * .5, h * .5, w * .56);
+      spot.addColorStop(0, 'rgba(226, 232, 240, 0.22)');
+      spot.addColorStop(.55, 'rgba(15, 23, 42, 0.35)');
+      spot.addColorStop(1, 'rgba(0, 0, 0, 0.92)');
+      ctx.fillStyle = spot;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (c.atmosphere === 'Film Grain Vignette') {
+      ctx.save();
+      const vig = ctx.createRadialGradient(w * .5, h * .5, w * .18, w * .5, h * .5, w * .72);
+      vig.addColorStop(0, 'rgba(30, 27, 46, 0.12)');
+      vig.addColorStop(1, 'rgba(0, 0, 0, 0.88)');
+      ctx.fillStyle = vig;
       ctx.fillRect(0, 0, w, h);
       ctx.restore();
     } else if (c.atmosphere === 'Studio Grid') {

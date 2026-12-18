@@ -41263,12 +41263,15 @@ function renderTopTemplatePreviewStage() {
       </div>
     `;
   } else if (tplId === 'parallax-zoom') {
+    const pzData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
+    const bgBlurPx = Number(pzData.sceneBgBlur ?? 6);
+    const shdPct = Number(pzData.sceneShadow ?? 65);
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; overflow: hidden; background: #000; cursor: crosshair;">
-        <img id="customizer-live-bg" src="${sec}" alt="Background" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(6px) brightness(0.65); transform: scale(1.15);" />
+        <img id="customizer-live-bg" data-object-type="background" src="${sec}" alt="Background" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(0.68); transform: scale(1.16);" />
         ${textBehindHtml}
         <div id="customizer-live-fg-wrap" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; z-index: ${subjectZ};">
-          <img id="customizer-live-fg" src="${prim}" alt="Foreground Subject" style="width: 76%; height: 76%; object-fit: cover; border-radius: 12px; box-shadow: 0 25px 50px rgba(0,0,0,0.95); border: 1px solid rgba(255,255,255,0.25);" />
+          <img id="customizer-live-fg" data-object-type="foreground" src="${prim}" alt="Foreground Subject" style="width: 54%; height: 80%; object-fit: cover; object-position: 50% 24%; transform: scale(1.26); transform-origin: 50% 26%; pointer-events: auto; border-radius: 12px; box-shadow: 0 ${Math.round(shdPct * 0.36)}px ${Math.round(shdPct * 0.75)}px rgba(0,0,0,0.92); border: 1px solid rgba(255,255,255,0.22);" />
         </div>
         ${isTextShowing && !topCustomizerState.hasTextBehind ? `
         <div style="position: absolute; bottom: 20px; left: 0; right: 0; text-align: center; pointer-events: none; z-index: 6;">
@@ -41849,6 +41852,58 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const stage = document.getElementById('tpl-modal-preview-stage');
       const wpData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('whip-pan') : {};
       window.stepWhipPanAnimation(stage, localSceneT, wpData);
+    }
+  }
+
+  if (tplId === 'parallax-zoom' || tplId === 'subject-25d-parallax' || tplId === 'spooner-2-5d-photo-parallax') {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    const bg = stage?.querySelector('#customizer-live-bg');
+    const fg = stage?.querySelector('#customizer-live-fg');
+    if (bg || fg) {
+      const d = (typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(tplId) || {}) : {};
+      const dur = Math.max(0.5, Number(topCustomizerState.duration) || 8);
+      const u = Math.max(0, Math.min(1, localSceneT / dur));
+      const spd = Number(d.sceneMotionSpeed ?? 1.0);
+      const str = Number(d.sceneMotionStrength ?? 1.0);
+      const mot = d.sceneLayerMotion || 'parallax-bg-blur-fg-push';
+      const target = d.sceneLayerTarget || (d.sceneMotionAllLayers === false ? 'fg' : 'all');
+      const baseBlur = Number(d.sceneBgBlur ?? 6);
+      const moveFg = target === 'all' || target === 'fg';
+      const moveBg = target === 'all' || target === 'bg';
+      const wave = Math.sin(u * Math.PI * 2 * spd);
+      let fgScale = 1.26, fgX = 0, fgY = 0, fgBlur = 0;
+      let bgScale = 1.16, bgX = 0, bgY = 0, bgBlur = baseBlur;
+      if (mot === 'parallax-bg-blur-fg-push' || mot === 'push') {
+        if (moveFg) fgScale = 1.26 + u * 0.16 * str;
+        if (moveBg) { bgScale = 1.16 - u * 0.04 * str; bgBlur = baseBlur + u * 5 * str; }
+      } else if (mot === 'parallax-rack-focus') {
+        if (moveFg) { fgScale = 1.26 + u * 0.08 * str; fgBlur = (1 - u) * 3.5 * str; }
+        if (moveBg) { bgBlur = Math.max(1, baseBlur * u * 1.4); bgScale = 1.16 + (1 - u) * 0.05 * str; }
+      } else if (mot === 'parallax-dolly-zoom') {
+        if (moveFg) fgScale = 1.26 + u * 0.14 * str;
+        if (moveBg) bgScale = 1.22 - u * 0.12 * str;
+      } else if (mot === 'parallax-counter-drift') {
+        if (moveFg) { fgX = wave * 10 * str; fgScale = 1.26 + 0.04 * str; }
+        if (moveBg) { bgX = -wave * 14 * str; }
+      } else if (mot === 'parallax-fg-drift-bg-pan' || mot === 'pan-left' || mot === 'pan-right') {
+        const dir = mot === 'pan-left' ? -1 : 1;
+        if (moveFg) fgX = (u - 0.5) * 16 * dir * str;
+        if (moveBg) bgX = -(u - 0.5) * 22 * dir * str;
+      } else if (mot === 'pull-out') {
+        if (moveFg) fgScale = 1.36 - u * 0.12 * str;
+        if (moveBg) bgScale = 1.12 + u * 0.06 * str;
+      } else if (mot === 'float' || mot === 'sway' || mot === 'drift') {
+        if (moveFg) { fgY = wave * 6 * str; fgX = Math.cos(u * Math.PI * 2 * spd) * 4 * str; }
+        if (moveBg) { bgY = -wave * 8 * str; bgX = -Math.cos(u * Math.PI * 2 * spd) * 6 * str; }
+      }
+      if (fg) {
+        fg.style.transform = `translate(${fgX.toFixed(1)}px, ${fgY.toFixed(1)}px) scale(${fgScale.toFixed(3)})`;
+        if (fgBlur > 0.1) fg.style.filter = `blur(${fgBlur.toFixed(1)}px)`;
+      }
+      if (bg) {
+        bg.style.transform = `translate(${bgX.toFixed(1)}px, ${bgY.toFixed(1)}px) scale(${bgScale.toFixed(3)})`;
+        bg.style.filter = `blur(${Math.max(0, bgBlur).toFixed(1)}px) brightness(0.68)`;
+      }
     }
   }
 
