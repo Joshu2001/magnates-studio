@@ -12,7 +12,7 @@
     'Deep Space': ['#243954', '#050a16', '#dceafe', '500', 'Georgia, serif']
   };
   const camera = [
-    ['travelMode', 'Camera movement', ['Forward', 'Left to right', 'Right to left', 'Bottom to top', 'Top to bottom', 'Custom path', 'Recorded path', 'Horizontal glide', 'Vertical glide']],
+    ['travelMode', 'Camera movement', ['Forward', 'Left to right', 'Right to left', 'Bottom to top', 'Top to bottom', 'Horizontal glide', 'Vertical glide', 'Orbit sweep', 'Zoom burst', 'Custom path', 'Recorded path']],
     range('travel', 'Travel distance', .1, 1.5, .01, 1),
     range('spacing', 'Depth spacing', .55, 2, .01, 1),
     range('holdAt', 'Hold position (%)', 10, 90, 1, 48),
@@ -24,15 +24,17 @@
   ];
   const look = [
     ['lookStyle', 'Style', Object.keys(styles)],
-    ['atmosphere', 'Backdrop', ['Style backdrop', 'Clouds', 'Solid', 'Gradient', 'Image', 'Transparent']],
+    ['atmosphere', 'Backdrop', ['Style backdrop', 'Depth Parallax (3D)', 'Clouds', 'Nebula Horizon', 'Studio Grid', 'Solid', 'Gradient', 'Image', 'Transparent']],
     ['solidColor', 'Backdrop color', '#121722'],
     ['backgroundEnd', 'Gradient end color', '#53627a'],
     ['backgroundImage', 'Background image', 'image'],
     ['backgroundFit', 'Image fit', ['Cover', 'Contain']],
-    range('backgroundParallax', 'Background parallax', 0, 1, .05, 0),
+    range('backgroundDepth', 'Background depth', -100, 100, 1, 0),
+    range('backgroundParallax', 'Background parallax', 0, 2, .05, .45),
+    ['fontFamily', 'Font family', ['Style default', 'Inter', 'Playfair Display', 'Space Mono', 'Georgia', 'Arial']],
     ['textColor', 'Text color', '#f2f4f6'],
-    ['textTexture', 'Text texture', ['Solid', 'Brushed Gold', 'Metallic Chrome', 'Archival Paper', 'Neon Glow']],
-    range('textTextureStrength', 'Texture strength', 0, 1, .05, .75),
+    ['textTexture', 'Text texture', ['Solid', 'Brushed Steel', 'Warm Bronze', 'Brushed Gold', 'Metallic Chrome', 'Glimmer Shimmer', 'Deep Shadow', 'Archival Paper', 'Neon Glow']],
+    range('textTextureStrength', 'Texture strength', 0, 1, .05, .8),
     ['outlineColor', 'Outline color', '#d8dfeb'],
     range('outlineWidth', 'Outline width', 0, 12, .25, 1),
     range('rounding', 'Card corner radius (%)', 0, 25, 1, 2),
@@ -102,24 +104,80 @@
   function backdrop(ctx, w, h, c, tpl, style, cam) {
     if (c.atmosphere === 'Transparent') return;
     const fill = ctx.createLinearGradient(0, 0, 0, h);
-    fill.addColorStop(0, c.atmosphere === 'Gradient' ? c.solidColor : style[0]);
-    fill.addColorStop(1, c.atmosphere === 'Gradient' ? c.backgroundEnd : style[1]);
+    fill.addColorStop(0, ['Gradient', 'Depth Parallax (3D)', 'Nebula Horizon'].includes(c.atmosphere) ? c.solidColor : style[0]);
+    fill.addColorStop(1, ['Gradient', 'Depth Parallax (3D)', 'Nebula Horizon'].includes(c.atmosphere) ? c.backgroundEnd : style[1]);
     ctx.fillStyle = c.atmosphere === 'Solid' ? c.solidColor : fill;
     ctx.fillRect(0, 0, w, h);
-    if (c.atmosphere === 'Image' && c.backgroundImage !== 'image') {
+    const depthNorm = clamp((Number(c.backgroundDepth) || 0) / 100, -1, 1);
+    const depthScale = 1 + depthNorm * .22;
+    const depthBlur = depthNorm < 0 ? Math.abs(depthNorm) * 4 : 0;
+    const pxGain = (Number(c.backgroundParallax ?? .45)) * (1 + Math.abs(depthNorm) * .6);
+    if (c.atmosphere === 'Depth Parallax (3D)') {
+      ctx.save();
+      if (depthBlur > .1) ctx.filter = `blur(${depthBlur.toFixed(1)}px)`;
+      const ox = -cam[0] * w * .025 * pxGain;
+      const oy = -cam[1] * h * .025 * pxGain;
+      ctx.translate(w / 2 + ox, h / 2 + oy);
+      ctx.scale(depthScale, depthScale);
+      const neb = ctx.createRadialGradient(0, -h * .12, w * .04, 0, 0, w * .68);
+      neb.addColorStop(0, 'rgba(130, 60, 240, 0.34)');
+      neb.addColorStop(.5, 'rgba(56, 189, 248, 0.14)');
+      neb.addColorStop(1, 'transparent');
+      ctx.fillStyle = neb;
+      ctx.fillRect(-w * .8, -h * .8, w * 1.6, h * 1.6);
+      ctx.strokeStyle = 'rgba(152, 99, 229, 0.22)';
+      ctx.lineWidth = Math.max(1, w / 900);
+      for (let gx = -6; gx <= 6; gx++) {
+        ctx.beginPath();
+        ctx.moveTo(gx * w * .12, h * .06);
+        ctx.lineTo(gx * w * .26, h * .62);
+        ctx.stroke();
+      }
+      for (let gy = 1; gy <= 6; gy++) {
+        const yPos = h * .06 + Math.pow(gy / 6, 1.55) * h * .56;
+        ctx.beginPath();
+        ctx.moveTo(-w * .7, yPos);
+        ctx.lineTo(w * .7, yPos);
+        ctx.stroke();
+      }
+      ctx.restore();
+    } else if (c.atmosphere === 'Nebula Horizon') {
+      ctx.save();
+      const neb = ctx.createRadialGradient(w * (.5 - cam[0] * .02), h * (.44 - cam[1] * .02), w * .03, w * .5, h * .5, w * .7);
+      neb.addColorStop(0, 'rgba(168, 85, 247, 0.42)');
+      neb.addColorStop(.45, 'rgba(59, 130, 246, 0.2)');
+      neb.addColorStop(1, 'transparent');
+      ctx.fillStyle = neb;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    } else if (c.atmosphere === 'Studio Grid') {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      const step = Math.max(24, w / 18);
+      const ox = ((-cam[0] * 18 * pxGain) % step + step) % step;
+      const oy = ((-cam[1] * 18 * pxGain) % step + step) % step;
+      for (let x = ox; x < w; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = oy; y < h; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+      ctx.restore();
+    }
+    if ((c.atmosphere === 'Image' || c.atmosphere === 'Depth Parallax (3D)') && c.backgroundImage && c.backgroundImage !== 'image') {
       const img = load(c.backgroundImage, tpl.id);
       if (img) {
         const camera = c.liveCamera || cameraAt(c.travelMode === 'Recorded path' ? c.flyKeys : null, c.renderTime, cam);
-        const parallax = c.backgroundParallax;
+        const parallax = pxGain;
+        ctx.save();
+        if (depthBlur > .1) ctx.filter = `blur(${depthBlur.toFixed(1)}px)`;
         if (c.backgroundFit === 'Contain') {
-          const fit = Math.min(w / img.width, h / img.height);
+          const fit = Math.min(w / img.width, h / img.height) * depthScale;
           ctx.drawImage(img, (w - img.width * fit) / 2 - camera[0] * w * .015 * parallax,
             (h - img.height * fit) / 2 - camera[1] * h * .015 * parallax, img.width * fit, img.height * fit);
         } else {
-          const margin = .07 * parallax;
+          const margin = .07 * parallax + Math.max(0, depthScale - 1) * .5;
           cover(ctx, img, -w * (margin + clamp(camera[0],-4,4) * .015 * parallax),
             -h * (margin + clamp(camera[1],-4,4) * .015 * parallax), w * (1 + margin * 2), h * (1 + margin * 2));
         }
+        ctx.restore();
       }
     }
     const clouds = c.atmosphere === 'Clouds' || (c.atmosphere === 'Style backdrop' && ['Modern', 'Deep Space'].includes(c.lookStyle));
@@ -144,7 +202,12 @@
   }
 
   function label(ctx, text, x, y, width, c, style) {
-    const font = ' ' + style[4];
+    const chosenFont = c.fontFamily && c.fontFamily !== 'Style default'
+      ? (c.fontFamily === 'Space Mono' ? '"Space Mono", monospace'
+        : c.fontFamily === 'Playfair Display' ? '"Playfair Display", Georgia, serif'
+        : c.fontFamily + ', sans-serif')
+      : style[4];
+    const font = ' ' + chosenFont;
     const fontSize = width * .155 * c.titleSize;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
@@ -163,9 +226,32 @@
     const baseInk = (c.textColor && /^#[0-9a-f]{6}$/i.test(c.textColor) && c.textColor.toLowerCase() !== '#f2f4f6')
       ? c.textColor : style[2];
     const tex = c.textTexture || 'Solid';
-    const str = clamp(c.textTextureStrength ?? .75, 0, 1);
+    const str = clamp(c.textTextureStrength ?? .8, 0, 1);
     ctx.save();
-    if (tex === 'Brushed Gold') {
+    if (tex === 'Brushed Steel') {
+      const g = ctx.createLinearGradient(x, y - fontSize * .55, x, y + fontSize * .55);
+      g.addColorStop(0, '#f8fafc');
+      g.addColorStop(.26, '#94a3b8');
+      g.addColorStop(.48, '#e2e8f0');
+      g.addColorStop(.62, '#475569');
+      g.addColorStop(.86, '#cbd5e1');
+      g.addColorStop(1, '#64748b');
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.7)';
+      ctx.shadowBlur = Math.max(2, fontSize * .06);
+      ctx.shadowOffsetY = fontSize * .04;
+    } else if (tex === 'Warm Bronze') {
+      const g = ctx.createLinearGradient(x - width * .35, y - fontSize * .5, x + width * .35, y + fontSize * .5);
+      g.addColorStop(0, '#fed7aa');
+      g.addColorStop(.28, '#b45309');
+      g.addColorStop(.52, '#fbbf24');
+      g.addColorStop(.78, '#78350f');
+      g.addColorStop(1, '#d97706');
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(69, 26, 3, 0.75)';
+      ctx.shadowBlur = Math.max(2, fontSize * .07);
+      ctx.shadowOffsetY = fontSize * .04;
+    } else if (tex === 'Brushed Gold') {
       const g = ctx.createLinearGradient(x - width * .4, y - fontSize * .5, x + width * .4, y + fontSize * .5);
       g.addColorStop(0, '#fff3c4');
       g.addColorStop(.28, '#d4af37');
@@ -181,6 +267,25 @@
       g.addColorStop(.68, '#f1f5f9');
       g.addColorStop(1, '#94a3b8');
       ctx.fillStyle = g;
+    } else if (tex === 'Glimmer Shimmer') {
+      const sweep = ((c.renderTime || 0) * .55) % 1;
+      const bandL = Math.max(0, sweep - .18);
+      const bandR = Math.min(1, sweep + .18);
+      const g = ctx.createLinearGradient(x - width * .45, y, x + width * .45, y);
+      g.addColorStop(0, baseInk);
+      if (bandL > 0) g.addColorStop(bandL, baseInk);
+      g.addColorStop(sweep, '#ffffff');
+      if (bandR < 1) g.addColorStop(bandR, baseInk);
+      g.addColorStop(1, baseInk);
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(255, 255, 255, ' + (.55 * str).toFixed(2) + ')';
+      ctx.shadowBlur = Math.max(4, fontSize * (.12 + .22 * str));
+    } else if (tex === 'Deep Shadow') {
+      ctx.fillStyle = baseInk;
+      ctx.shadowColor = 'rgba(0, 0, 0, ' + (.75 + .2 * str).toFixed(2) + ')';
+      ctx.shadowBlur = Math.max(6, fontSize * (.18 + .25 * str));
+      ctx.shadowOffsetX = fontSize * (.05 + .06 * str);
+      ctx.shadowOffsetY = fontSize * (.08 + .09 * str);
     } else if (tex === 'Archival Paper') {
       const g = ctx.createLinearGradient(x, y - fontSize * .5, x, y + fontSize * .5);
       g.addColorStop(0, baseInk);
@@ -197,7 +302,7 @@
       ctx.fillStyle = baseInk;
     }
     ctx.fillText(text, x, y, width);
-    if ((tex === 'Brushed Gold' || tex === 'Metallic Chrome') && str < .95) {
+    if (['Brushed Steel', 'Warm Bronze', 'Brushed Gold', 'Metallic Chrome'].includes(tex) && str < .95) {
       ctx.globalAlpha = 1 - str;
       ctx.fillStyle = baseInk;
       ctx.fillText(text, x, y, width);
@@ -283,7 +388,7 @@
           return;
         }
         if (customImage && i === 0) cover(ctx, customImage, x - w * .16, y + h * .095, w * .32, h * .3);
-        label(ctx, text, x, y, w * .72, c, style);
+        label(ctx, text, x, y, w * .72, {...c, renderTime: seconds}, style);
       });
       ctx.restore();
       return;
@@ -313,10 +418,12 @@
       })).filter(copy => !copy.hidden));
     }).sort((a, b) => b.z - a.z);
     const end = Math.max(3.9, ...composed.map(object => object.z));
+    const isOrbit = mode === 'Orbit sweep';
+    const isBurst = mode === 'Zoom burst';
     const defaultCamera = [
-      cam[0] * 1.7 + horizontal * (2 * t - 1) * 4 * c.travel,
-      cam[1] * .9 + vertical * (2 * t - 1) * 2.4 * c.travel,
-      ['Forward', 'Custom path', 'Recorded path'].includes(mode) ? t * (end - 3.9) * c.travel : 0
+      cam[0] * 1.7 + horizontal * (2 * t - 1) * 4 * c.travel + (isOrbit ? Math.sin(t * Math.PI * 2) * 2.2 * c.travel : 0),
+      cam[1] * .9 + vertical * (2 * t - 1) * 2.4 * c.travel + (isOrbit ? Math.cos(t * Math.PI * 2) * .7 * c.travel : 0),
+      ['Forward', 'Custom path', 'Recorded path'].includes(mode) ? t * (end - 3.9) * c.travel : (isBurst ? Math.pow(t, .45) * (end - 3.9) * 1.25 * c.travel : 0)
     ];
     const [cx, cy, advance] = c.liveCamera || cameraAt(mode === 'Recorded path' ? c.flyKeys : null, seconds, defaultCamera);
     const focal = Math.min(w * .84, h * 1.5) * (c.inspectZoom || 1);
@@ -339,7 +446,7 @@
         if (image) projectCard(ctx, image, width, height, object.yaw, z, scale, c);
       } else {
         ctx.scale(Math.cos(object.yaw), 1);
-        label(ctx, object.text, 0, 0, width, c, style);
+        label(ctx, object.text, 0, 0, width, {...c, renderTime: seconds}, style);
       }
       if (c.selectedLayer === object.key) {
         ctx.strokeStyle = '#b79bff';

@@ -1256,7 +1256,7 @@
     PAPER_STYLE_SVGS, PAPER_FORMAT_SVGS, sheetLayerSvg,
     wrapRoot, sec, field, textarea, range, chk, sel, color, segmented, bindRange, hideLegacyWrappers,
     visualTileGrid, visualSheetDropdown, depthPreviewSvg, depthPanel,
-    modeBar, paperDisplayTray, copyOverlayBtn, importAssetBtn, getImportedAssets, recordImportedAsset, openImportedAssetsModal, richDropdown, motionPreviewCard,
+    modeBar, paperDisplayTray, copyOverlayBtn, importAssetBtn, getImportedAssets, recordImportedAsset, openImportedAssetsModal, richDropdown, motionPreviewCard, motionSchematicSvg,
     getCustomThemes, saveCustomTheme, themeDropdownWithPreview, colorTargetPicker, wireColorTargetPicker,
     textPartEditor, wireTextPartEditor,
     universalMotionSection, wireUniversalMotionSection,

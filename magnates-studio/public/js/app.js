@@ -41641,6 +41641,9 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
   if (window.EditorialStage?.fields[editorialId]) {
     window.MotionTemplateEffects.stepEditorTimeline(document.getElementById('tpl-modal-preview-stage'), editorialId, localSceneT, seek);
   }
+  if (window.EditorialFlythrough?.fields?.[editorialId] && typeof window.applyUniversalEntryExitMotion === 'function') {
+    window.applyUniversalEntryExitMotion(editorialId, localSceneT, Number(topCustomizerState.duration) || 8);
+  }
   const timerBadge = document.getElementById('tpl-modal-timer-badge');
   if (timerBadge) {
     timerBadge.innerHTML = `<span class="rg-timer-elapsed">${seqTime.toFixed(1)}s</span> <span class="rg-timer-total">/ ${totalSeqDur.toFixed(1)}s</span>`;

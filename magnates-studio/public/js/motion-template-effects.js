@@ -2316,6 +2316,7 @@
       inp.dispatchEvent(new Event('input', { bubbles: true }));
       inp.dispatchEvent(new Event('change', { bubbles: true }));
     };
+    const svgFor = (anim, active) => (typeof UI.motionSchematicSvg === 'function' ? UI.motionSchematicSvg(anim, active) : '');
 
     // Normalize all range labels inside flySections into 14px .rg-slider-stack with .ts-uni-slider
     for (const sec of Object.values(flySections)) {
@@ -2328,7 +2329,7 @@
       });
     }
 
-    // 1. Content / Titles: Target-first Text Part Editor for Title 1..5
+    // 1. Content / Titles: Target-first Text Part Editor for Title 1..5 (with Font, Size, Color, Text Motion)
     const contentSec = flySections.content;
     if (contentSec && UI.textPartEditor && UI.wireTextPartEditor) {
       const titleInputs = Array.from({ length: 5 }, (_, i) => panel.querySelector('#motion-effect-title' + i)).filter(Boolean);
@@ -2344,24 +2345,39 @@
         const txtHost = document.createElement('div');
         const colInp = panel.querySelector('#motion-effect-textColor');
         const sizeInp = panel.querySelector('#motion-effect-titleSize');
+        const fontInp = panel.querySelector('#motion-effect-fontFamily');
+        if (fontInp) hideEl(fontInp.closest('label'));
         txtHost.innerHTML = UI.textPartEditor({
           idPrefix: 'fly-txt', label: '', parts, activePart: 'title0',
-          showAddPart: false, showColor: !!colInp, textColor: colInp?.value || '#f2f4f6'
+          showAddPart: false, showColor: !!colInp, textColor: colInp?.value || '#f2f4f6',
+          showFont: true, showSize: true, showMotion: true
         });
         UI.wireTextPartEditor(txtHost, {
           idPrefix: 'fly-txt', parts, activePart: 'title0',
           onTextInput: (k, val) => setField(k, val),
           onColorInput: (hex) => setField('textColor', hex),
-          onSizeChange: (sz) => { if (sizeInp) setField('titleSize', Math.max(0.55, Math.min(1.6, sz / 22)).toFixed(2)); }
+          onFontChange: (f) => {
+            const map = { Inter: 'Inter', 'Playfair Display': 'Playfair Display', 'Space Mono': 'Space Mono', Georgia: 'Georgia', Arial: 'Arial' };
+            setField('fontFamily', map[f] || 'Style default');
+          },
+          onSizeChange: (sz) => { if (sizeInp) setField('titleSize', Math.max(0.55, Math.min(1.6, sz / 22)).toFixed(2)); },
+          onMotionChange: (anim, eeMode) => {
+            const cur = window.tplGetContextualData?.(id)?.universalMotion || {};
+            const m = anim === 'none' ? 'none' : (eeMode || 'entry');
+            window.tplSetContextualData?.(id, { universalMotion: { ...cur, target: 'all', mode: m, entryAnim: anim, exitAnim: anim === 'slide-up' ? 'slide-down' : anim === 'pop' ? 'scale' : 'fade' } });
+            const dur = Number(window.topCustomizerState?.duration) || 8;
+            const previewT = anim === 'none' ? (window.topCustomizerState?.currentTime || 0) : (m === 'exit' ? Math.max(0, dur - 0.25) : 0.18);
+            if (anim !== 'none' && typeof window.seekTopCustomizerTo === 'function') window.seekTopCustomizerTo(previewT, { seek: true });
+            else window.renderCustomizerFrameAtTime?.(previewT);
+          }
         });
         contentSec.prepend(txtHost);
       }
     }
 
-    // 2. Camera: Clean Dropdown + Motion Preview + Collapsible Path/Keyframe Drawer
+    // 2. Camera: Clean Dropdown + Motion Preview + Entrance & Exit + Collapsible Path/Keyframe Drawer
     const camSec = flySections.camera;
     if (camSec && UI.richDropdown && UI.motionPreviewCard) {
-      // Hide raw stacked path buttons, raw travelMode select, and raw instructional <p>
       const rawModeSel = panel.querySelector('#motion-effect-travelMode');
       const rawPathGrid = camSec.querySelector('div[style*="grid-template-columns:1fr 1fr"]');
       hideEl(rawPathGrid);
@@ -2376,45 +2392,64 @@
         'Top to bottom': ['Top to bottom', 'drift'],
         'Horizontal glide': ['Horizontal glide', 'pan-right'],
         'Vertical glide': ['Vertical glide', 'tilt'],
+        'Orbit sweep': ['Orbit sweep', 'orbit'],
+        'Zoom burst': ['Zoom burst', 'zoom'],
         'Custom path': ['Custom path', 'orbit'],
         'Recorded path': ['Recorded path', 'orbit']
       };
       const curMode = rawModeSel?.value || 'Forward';
       const camHost = document.createElement('div');
       camHost.className = 'rg-slider-stack';
-      const items = Object.entries(motionMeta).map(([val, [lbl, anim]]) => ({
-        val, label: lbl, sub: 'Camera trajectory', thumb: UI.motionSchematicSvg(anim, false)
+      const items = Object.entries(motionMeta).map(([value, [lbl, anim]]) => ({
+        value, label: lbl, thumb: svgFor(anim, false)
       }));
       camHost.innerHTML =
         UI.richDropdown({
-          id: 'fly-cam-dd', label: 'Camera movement', value: curMode,
-          currentLabel: motionMeta[curMode]?.[0] || curMode,
-          currentThumb: UI.motionSchematicSvg(motionMeta[curMode]?.[1] || 'push', false),
-          items
+          wrapId: 'fly-cam-dd-wrap', btnId: 'fly-cam-dd-btn', menuId: 'fly-cam-dd-menu',
+          label: 'Camera movement', sublabel: 'Camera trajectory', value: curMode, items
         }) +
-        UI.motionPreviewCard({ id: 'fly-cam-prev', anim: motionMeta[curMode]?.[1] || 'push' });
+        UI.motionPreviewCard({ previewId: 'fly-cam-prev', playId: 'fly-cam-prev-play', anim: motionMeta[curMode]?.[1] || 'push' });
       camSec.prepend(camHost);
 
       UI.wireDropdown(camHost, '#fly-cam-dd-btn', '#fly-cam-dd-menu', (val) => {
         const meta = motionMeta[val] || [val, 'push'];
         const btn = camHost.querySelector('#fly-cam-dd-btn');
-        const lblSpan = btn?.querySelector('span > span');
-        const thumbSpan = btn?.querySelector('.ts-uni-thumb');
+        const lblSpan = btn?.querySelector('span > span > span:first-child');
+        const thumbSpan = btn?.querySelector('span > span:first-child');
         if (lblSpan) lblSpan.textContent = meta[0];
-        if (thumbSpan) thumbSpan.innerHTML = UI.motionSchematicSvg(meta[1], false);
+        if (thumbSpan && thumbSpan.querySelector('svg')) thumbSpan.innerHTML = svgFor(meta[1], false);
         const box = camHost.querySelector('#fly-cam-prev');
-        if (box) box.innerHTML = UI.motionSchematicSvg(meta[1], true);
+        if (box) box.innerHTML = svgFor(meta[1], true);
         setField('travelMode', val);
       });
       UI.wireMotionPreview(camHost, 'fly-cam-prev', 'fly-cam-prev-play', () => {
         const stage = document.getElementById('tpl-modal-preview-stage');
         const cur = rawModeSel?.value || 'Forward';
         const box = camHost.querySelector('#fly-cam-prev');
-        if (box) box.innerHTML = UI.motionSchematicSvg(motionMeta[cur]?.[1] || 'push', true);
+        if (box) box.innerHTML = svgFor(motionMeta[cur]?.[1] || 'push', true);
         if (stage) step(stage, id, 0);
       });
 
-      // Group path canvas, tool buttons, and Start/Bend/End waypoint sliders into Advanced Path Drawer
+      // Entrance & Exit + Interpolation section inside Camera/Motion
+      if (UI.universalMotionSection && UI.wireUniversalMotionSection) {
+        const umWrap = document.createElement('div');
+        const umState = window.tplGetContextualData?.(id)?.universalMotion || {};
+        umWrap.innerHTML = UI.universalMotionSection({
+          idPrefix: 'fly-um',
+          value: umState,
+          targets: [['all', 'All layers'], ['text', 'Titles & text']]
+        });
+        UI.wireUniversalMotionSection(umWrap, {
+          idPrefix: 'fly-um',
+          value: umState,
+          onChange: (nextUm) => {
+            window.tplSetContextualData?.(id, { universalMotion: nextUm });
+            window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime || 0);
+          }
+        });
+        camSec.append(umWrap);
+      }
+
       const adv = document.createElement('details');
       adv.className = 'rg-inline-advanced-card';
       const advSum = document.createElement('summary');
@@ -2426,9 +2461,9 @@
 
       const moveToAdv = [];
       for (const ch of [...camSec.children]) {
-        if (ch === camHost) continue;
+        if (ch === camHost || ch.querySelector?.('#fly-um-mode')) continue;
         const inp = ch.querySelector?.('input[id^="motion-effect-way"]');
-        if (inp || ch.tagName === 'BUTTON' || ch.tagName === 'CANVAS' || (ch.tagName === 'DIV' && ch.querySelector('button'))) {
+        if (inp || ch.tagName === 'BUTTON' || ch.tagName === 'CANVAS' || (ch.tagName === 'DIV' && ch.querySelector('button') && !ch.querySelector('select'))) {
           moveToAdv.push(ch);
         }
       }
@@ -2436,10 +2471,9 @@
       camSec.append(adv);
     }
 
-    // 3. Look: Style Preset Dropdown + Text Texture + Target-First Color Picker
+    // 3. Look: Style Preset Dropdown + Text Texture + Target-First Color Picker + Background Depth
     const lookSec = flySections.look;
     if (lookSec && UI.richDropdown && UI.colorTargetPicker) {
-      // Replace 2x2 lookStyle tile grid + raw select with richDropdown
       const rawStyleSel = panel.querySelector('#motion-effect-lookStyle');
       const rawTileGrid = lookSec.querySelector('div[style*="grid-template-columns:1fr 1fr"]');
       hideEl(rawTileGrid);
@@ -2454,21 +2488,20 @@
       const lookHead = document.createElement('div');
       lookHead.className = 'rg-slider-stack';
       lookHead.innerHTML = UI.richDropdown({
-        id: 'fly-style-dd', label: 'Style preset', value: curStyle,
-        currentLabel: curStyle, currentThumb: styleThumb(curStyle),
-        items: Object.keys(stylesMap).map(name => ({ val: name, label: name, sub: 'Typography & atmosphere', thumb: styleThumb(name) }))
+        wrapId: 'fly-style-dd-wrap', btnId: 'fly-style-dd-btn', menuId: 'fly-style-dd-menu',
+        label: 'Style preset', sublabel: 'Typography & atmosphere', value: curStyle,
+        items: Object.keys(stylesMap).map(name => ({ value: name, label: name, thumb: styleThumb(name) }))
       });
 
       UI.wireDropdown(lookHead, '#fly-style-dd-btn', '#fly-style-dd-menu', (val) => {
         const btn = lookHead.querySelector('#fly-style-dd-btn');
-        const lblSpan = btn?.querySelector('span > span');
-        const thumbSpan = btn?.querySelector('.ts-uni-thumb');
+        const lblSpan = btn?.querySelector('span > span > span:first-child');
+        const thumbSpan = btn?.querySelector('span > span:first-child');
         if (lblSpan) lblSpan.textContent = val;
         if (thumbSpan) thumbSpan.innerHTML = styleThumb(val);
         setField('lookStyle', val);
       });
 
-      // Consolidate 4 color pickers into Target-First UI.colorTargetPicker
       const colorKeys = [
         ['textColor', 'Text', '#F2F4F6'],
         ['solidColor', 'Backdrop', '#121722'],
@@ -2491,11 +2524,10 @@
         lookHead.append(colHost);
       }
 
-      // Highlight Text texture + Texture strength right below Style & Colors
-      const texRow = panel.querySelector('#motion-effect-textTexture')?.closest('label');
-      const texStrRow = panel.querySelector('#motion-effect-textTextureStrength')?.closest('label');
-      if (texRow) lookHead.append(texRow);
-      if (texStrRow) lookHead.append(texStrRow);
+      for (const k of ['textTexture', 'textTextureStrength', 'atmosphere', 'backgroundDepth', 'backgroundParallax']) {
+        const row = panel.querySelector('#motion-effect-' + k)?.closest('label');
+        if (row) lookHead.append(row);
+      }
 
       lookSec.prepend(lookHead);
     }
