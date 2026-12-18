@@ -41645,7 +41645,8 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const curS = Math.floor(seqTime % 60).toString().padStart(2, '0');
     const totM = Math.floor(totalSeqDur / 60);
     const totS = Math.floor(totalSeqDur % 60).toString().padStart(2, '0');
-    hudTime.textContent = `${curM}:${curS} / ${totM}:${totS}`;
+    hudTime.style.whiteSpace = 'nowrap';
+    hudTime.innerHTML = `<span style="color:#FFFFFF;font-weight:600;">${curM}:${curS}</span> <span style="color:#AEABB8;">/ ${totM}:${totS}</span>`;
   }
   const hudScrubberFill = document.getElementById('tpl-hud-scrubber-fill');
   if (hudScrubberFill && totalSeqDur > 0) {
@@ -42976,6 +42977,8 @@ function startTopCustomizerLoop() {
     const elapsed = Math.min(100, Math.max(0, now - previousTick));
     previousTick = now;
     if (!topCustomizerState.isPlaying) {
+      const stageMedia = document.getElementById('tpl-modal-preview-stage')?.querySelectorAll('video, audio');
+      stageMedia?.forEach((m) => { if (!m.paused) { try { m.pause(); } catch (_) {} } });
       topCustomizerState.animId = requestAnimationFrame(loop);
       return;
     }
@@ -72340,4 +72343,22 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
   document.addEventListener('pointerenter', (e) => {
     if (e.target?.closest?.('#tpl-modal-preview-stage-container')) showHud();
   }, true);
+})();
+
+(function initModalTransportKeyboardShortcuts() {
+  document.addEventListener('keydown', (e) => {
+    const modal = document.getElementById('modal-top-template-customizer');
+    if (!modal || modal.style.display === 'none' || modal.hidden) return;
+    const tag = (e.target?.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target?.isContentEditable) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      document.getElementById('tpl-hud-play-btn')?.click();
+    } else if (e.code === 'ArrowRight' || e.code === 'ArrowLeft') {
+      e.preventDefault();
+      const delta = e.code === 'ArrowRight' ? 4 : -4;
+      const cur = Number(topCustomizerState?.currentTime || 0);
+      if (typeof seekTopCustomizerTo === 'function') seekTopCustomizerTo(cur + delta, { seek: true });
+    }
+  });
 })();

@@ -632,6 +632,26 @@
     viewport.appendChild(pip);
     root.appendChild(viewport);
     container.appendChild(root);
+    if (typeof ResizeObserver !== 'undefined') {
+      const syncPipScale = () => {
+        if (!root.isConnected) return;
+        const cw = root.clientWidth || container.clientWidth;
+        const ch = root.clientHeight || container.clientHeight;
+        if (!cw || !ch) return;
+        const baseW = isVertical ? 405 : 720;
+        const baseH = Math.max(220, Math.round(baseW * (ch / cw)));
+        const sc = cw / baseW;
+        viewport.style.position = 'absolute';
+        viewport.style.top = '0';
+        viewport.style.left = '0';
+        viewport.style.width = baseW + 'px';
+        viewport.style.height = baseH + 'px';
+        viewport.style.transformOrigin = 'top left';
+        viewport.style.transform = 'scale(' + sc.toFixed(4) + ')';
+      };
+      syncPipScale();
+      new ResizeObserver(syncPipScale).observe(root);
+    }
 
     // Universal Contextual Toolbar integration on stage click
     if (isModalStage && !root.dataset.ppfClickBound) {

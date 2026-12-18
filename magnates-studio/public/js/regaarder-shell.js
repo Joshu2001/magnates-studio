@@ -4515,9 +4515,10 @@
        const st=document.getElementById('tpl-modal-preview-stage');
        st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-caption-box').forEach(el=>{el.style.fontSize=sz+'px';});
       },
-      onMotionChange:(anim)=>{
+      onMotionChange:(anim,eeMode)=>{
        const cur=window.tplGetContextualData?.(curTpl)?.universalMotion||{};
-       window.tplSetContextualData?.(curTpl,{universalMotion:{...cur,target:'text',mode:anim==='none'?'none':'entry',entryAnim:anim}});
+       const m=anim==='none'?'none':(eeMode||'entry');
+       window.tplSetContextualData?.(curTpl,{universalMotion:{...cur,target:'text',mode:m,entryAnim:anim,exitAnim:anim==='slide-up'?'slide-down':anim==='pop'?'scale':'fade'}});
        window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
       }
      });
@@ -4813,7 +4814,7 @@
   }
   if(window.RgInspectorUI?.textPartEditor){
    for(const pane of shell.querySelectorAll('.rg-tab-pane')){
-    if(pane.querySelector('.rg-text-part-editor,[data-rm-uni-text]'))continue;
+    if(pane.querySelector('.rg-text-part-editor,[data-rm-uni-text]') || [...pane.querySelectorAll('select')].some(s=>/editing part|main title/i.test((s.getAttribute('aria-label')||s.closest('label')?.textContent||''))))continue;
     const rawInputs=[...pane.querySelectorAll('input[type="text"]:not(.ts-uni-num):not(.raw-keep),textarea:not(.raw-keep)')].filter(inp=>{
      if(inp.hidden||inp.style.display==='none'||inp.closest('[data-rm-uni-text],.rg-text-part-editor,.ts-uni-dd-menu,.rg-cp-panel'))return false;
      return !!inp.offsetParent || inp.closest('.rg-inspector-section,[data-pss-bucket]');

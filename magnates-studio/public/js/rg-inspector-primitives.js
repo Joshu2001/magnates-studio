@@ -218,6 +218,42 @@
       #modal-top-template-customizer .rg-inspector-shell .motion-effect-atmosphere > summary::-webkit-details-marker {
         display: none !important;
       }
+      #tpl-hud-timecode {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+      }
+      #tpl-hud-speed-select {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #EDEBF2 !important;
+        font-size: 12px !important;
+        font-weight: 600 !important;
+        padding: 0 4px !important;
+        cursor: pointer !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell label:not(.rg-ctrl-label):not(.ts-uni-switch) {
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        color: #AEABB8 !important;
+      }
+      @keyframes rgPulseTap {
+        0%, 100% { transform: translateY(0); opacity: 0.95; }
+        50% { transform: translateY(-3px); opacity: 0.55; }
+      }
+      .rg-tap-hint-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 10.5px;
+        color: #E1CEFF;
+        background: rgba(152,99,229,0.16);
+        border: 1px solid rgba(152,99,229,0.45);
+        border-radius: 999px;
+        padding: 2px 8px;
+        animation: rgPulseTap 1.6s ease-in-out infinite;
+        cursor: pointer;
+      }
       #tpl-modal-preview-stage-container.is-hud-visible #tpl-modal-player-hud {
         opacity: 1 !important;
         pointer-events: auto !important;
@@ -1015,9 +1051,17 @@
           effFonts.map((f) => `<option value="${esc(f[0])}" ${String(f[0]) === String(o.font) ? 'selected' : ''}>${esc(f[1])}</option>`).join('') +
           `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
         `</div>` +
-        `<div id="${esc(idP)}-mot-grp" style="display:none;flex-direction:column;gap:8px;">` +
+        `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">` +
+          `<span style="font-size:10.5px;color:#8E899B;">Style &amp; Motion</span>` +
+          `<span id="${esc(idP)}-hint-pill" class="rg-tap-hint-badge" style="display:${localStorage.getItem('rg_tpe_hint_seen') ? 'none' : 'inline-flex'};">↑ Tap below to switch</span>` +
+        `</div>` +
+        `<div id="${esc(idP)}-mot-grp" style="display:none;flex-direction:column;gap:10px;">` +
           `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-txt-anim" class="raw-keep" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
           [['none', 'No text motion'], ['fade', 'Fade in'], ['slide-up', 'Slide up'], ['typewriter', 'Typewriter'], ['pop', 'Scale pop']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('') +
+          `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
+          `<div id="${esc(idP)}-txt-svg-prev" style="height:84px;border:1px solid #36333F;border-radius:8px;background:#111116;display:flex;align-items:center;justify-content:center;overflow:hidden;">${motionSchematicSvg('slide-up', false)}</div>` +
+          `<div style="position:relative;width:100%;display:flex;align-items:center;"><select id="${esc(idP)}-txt-ee" class="raw-keep" style="${IN}height:34px;padding:0 30px 0 10px;font-size:12px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
+          [['entry', 'Entry only'], ['exit', 'Exit only'], ['both', 'Entry & Exit'], ['none', 'No Entry/Exit']].map(([v, l]) => `<option value="${v}">${l}</option>`).join('') +
           `</select><span style="position:absolute;right:10px;display:inline-flex;pointer-events:none;color:#AEABB8;">${CHEV}</span></div>` +
         `</div>` +
         (o.showColor !== false ? customColorSlot(`${idP}-cp`, tCol) : '') +
@@ -1095,9 +1139,31 @@
         motGrp.style.display = isMot ? 'flex' : 'none';
       });
     }
+    const hintPill = root.querySelector('#' + idP + '-hint-pill');
+    const dismissHint = () => {
+      if (hintPill) hintPill.style.display = 'none';
+      try { localStorage.setItem('rg_tpe_hint_seen', '1'); } catch (_) {}
+    };
+    if (propMode) propMode.addEventListener('click', dismissHint);
+    if (hintPill) hintPill.addEventListener('click', () => { dismissHint(); propMode?.focus(); });
     const txtAnim = root.querySelector('#' + idP + '-txt-anim');
-    if (txtAnim && typeof o.onMotionChange === 'function') {
-      txtAnim.addEventListener('change', (e) => o.onMotionChange(e.target.value));
+    const txtEE = root.querySelector('#' + idP + '-txt-ee');
+    const svgBox = root.querySelector('#' + idP + '-txt-svg-prev');
+    const syncSvg = () => {
+      if (!svgBox || !txtAnim) return;
+      const mapKey = txtAnim.value === 'slide-up' ? 'push' : txtAnim.value === 'pop' ? 'zoom' : txtAnim.value === 'typewriter' ? 'pan-right' : txtAnim.value === 'fade' ? 'float' : 'still';
+      svgBox.innerHTML = motionSchematicSvg(mapKey, true);
+    };
+    if (txtAnim) {
+      txtAnim.addEventListener('change', (e) => {
+        syncSvg();
+        if (typeof o.onMotionChange === 'function') o.onMotionChange(e.target.value, txtEE?.value || 'entry');
+      });
+    }
+    if (txtEE) {
+      txtEE.addEventListener('change', (e) => {
+        if (typeof o.onMotionChange === 'function') o.onMotionChange(txtAnim?.value || 'fade', e.target.value);
+      });
     }
   }
 
