@@ -27795,7 +27795,7 @@ const EFFECT_TEMPLATES_DATA = [
     isTesterTemplate: true
   },
   {
-    id: 'tv-power-off', title: 'TV Power Off', category: 'Animations', origCategory: 'Animations', badge: 'CUTOUT MOTION', difficulty: '1-Click', timeToApply: '6 sec', description: 'A remote press shuts down the TV with a horizontal flash.', tags: ['TV', 'Remote', 'Power off', 'Cutout'], defaultImage: '/assets/device-flythrough/tv-power-off-preview.webp', isTesterTemplate: true
+    id: 'tv-power-off', title: 'TV Power Off', category: 'Animations', origCategory: 'Animations', badge: 'CUTOUT MOTION', difficulty: '1-Click', timeToApply: '10 sec', description: 'A remote press shuts down the TV with a horizontal flash.', tags: ['TV', 'Remote', 'Power off', 'Cutout'], defaultImage: '/assets/device-flythrough/tv-power-off-preview.webp', isTesterTemplate: true
   },
   {
     id: 'football-action',
@@ -27814,7 +27814,7 @@ const EFFECT_TEMPLATES_DATA = [
     origCategory: 'Animations',
     badge: 'DEVICE MOCKUP',
     difficulty: '1-Click',
-    timeToApply: '6 sec',
+    timeToApply: '10 sec',
     previewGradient: 'linear-gradient(135deg, #1f2437 0%, #06070c 100%)',
     description: 'Reveal the audience, push in to a screen, or fly through it into a layered rainy city.',
     tags: ['TV', 'Retro CRT', 'Smart TV', 'Laptop', 'Video Frame', 'Screen Mockup', 'Overlay'],

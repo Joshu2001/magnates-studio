@@ -7,7 +7,7 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, viewerMotion: 30, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
+    device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
     audienceRight: base + 'audience-right.webp', buildingsLeft: base + 'buildings-left.webp',
@@ -286,9 +286,14 @@
         const depth = Math.max(0, Number(data.santaDepth ?? 45))/100;
         const shift = Math.sin(time*.65) * sw*.025*depth;
         const size = 1 + depth*.05;
-        cover(ctx, resource(base+'santa-depth-cutout.webp'), -sw/2 + sw*.045 + shift, -sh/2 - sh*(size-1), sw*size, sh*size);
+        const alternate=resource(base+'santa-pose-2.webp');
+        const poseMotion=Math.max(0,Math.min(100,Number(data.santaPoseMotion ?? 35)))/100;
+        const useAlternate=alternate.naturalWidth && poseMotion>0 && Math.sin(time*(.45+poseMotion*.45)) > .72;
+        cover(ctx, useAlternate ? alternate : resource(base+'santa-depth-cutout.webp'), -sw/2 + sw*.045 + shift, -sh/2 - sh*(size-1), sw*size, sh*size);
       } else screenMedia(ctx, data, time, -sw / 2, -sh / 2, sw, sh);
       ctx.restore();
+      const coffee = Math.max(0,Number(data.coffeeMotion ?? 35))/100;
+      if (coffee) { const x=sx+sw*.17, y=sy+sh*.70;ctx.save();ctx.fillStyle=`rgba(57,26,11,${coffee*.25})`;ctx.beginPath();ctx.ellipse(x,y,sw*.035,Math.max(.5,sh*.006),0,0,Math.PI*2);ctx.fill();ctx.strokeStyle=`rgba(246,205,155,${coffee*.35})`;ctx.lineWidth=Math.max(.3,sw*.001);ctx.beginPath();ctx.moveTo(x-sw*.02,y+Math.sin(time*1.4)*sh*.001);ctx.lineTo(x+sw*.015,y);ctx.stroke();ctx.restore();}
       const steam = Math.max(0, Number(data.coffeeSteam ?? 35))/100;
       if (steam) {
         ctx.save(); ctx.strokeStyle = `rgba(245,235,223,${steam*.24})`; ctx.lineWidth = Math.max(.4,sw*.0025);
@@ -351,7 +356,10 @@
           const m=Math.max(0,Number(data.viewerMotion ?? 30))/100;
           ctx.save();ctx.filter=`blur(${Math.max(0,Number(data.roomBlur)||0)}px) brightness(${Math.max(0,Number(data.roomLight ?? 100))}%)`;
           ctx.translate(W*.5,H);ctx.rotate(Math.sin(time*1.0)*.008*m);ctx.translate(-W*.5,-H);
-          cover(ctx,viewer,0,0,W,H);ctx.restore();
+          cover(ctx,viewer,0,0,W,H);
+          const second=resource(base+'popcorn-pose-2.webp');
+          if (second.naturalWidth) { ctx.save();ctx.globalAlpha=Math.min(.8,m)*(.5+.5*Math.sin(time*.9));cover(ctx,second,0,0,W,H);ctx.restore(); }
+          ctx.restore();
         }
       }
       if (data.roomPreset === 'reference') {
@@ -485,7 +493,7 @@
       const layer = footballConfig(data, data.screenPreset, key);
       resources.push(resource(layer.url || footballBase + layer.file));
     }
-    resources.push(resource(base+'santa-depth-room.webp'),resource(base+'santa-depth-cutout.webp'),resource(base+'popcorn-room-plate.webp'),resource(base+'popcorn-viewer.webp'));
+    resources.push(resource(base+'santa-depth-room.webp'),resource(base+'santa-depth-cutout.webp'),resource(base+'santa-pose-2.webp'),resource(base+'popcorn-room-plate.webp'),resource(base+'popcorn-viewer.webp'),resource(base+'popcorn-pose-2.webp'));
     resources.push(resource(base + 'viewer-reference-room.webp'),resource(base + 'viewer-reference-cutout.webp'),resource(base + 'viewer-reference-hand.webp'));
     resources.push(resource('/assets/regaarder-ribbon.svg'), resource(base + 'viewing-couple.webp'), resource(base + 'viewing-popcorn.webp'));
     resources.push(resource(base + data.device + '.webp'), resource(base + 'facade-left.webp'), resource(base + 'facade-right.webp'));
@@ -565,7 +573,7 @@
       ]) + slider('cameraSpeed', 'Camera speed', 45, 220) + slider('depth', 'Parallax depth', 45, 165) +
         `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
         ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
-      section('look', 'Screen and lighting', select('santaMode', 'Santa scene', [['flat','Original picture'],['depth','Layered depth']]) + slider('santaDepth', 'Santa depth', 0, 100) + slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90) + slider('coffeeSteam', 'Coffee steam', 0, 100) + slider('viewerMotion', 'Viewer / remote motion', 0, 100) + slider('shutdownAt', 'Power-off timing', 10, 85) + slider('flashDuration', 'Power-off flash duration', 4, 40)) +
+      section('look', 'Screen and lighting', select('santaMode', 'Santa scene', [['flat','Original picture'],['depth','Layered depth']]) + slider('santaDepth', 'Santa depth', 0, 100) + slider('santaPoseMotion', 'Santa pose motion', 0, 100) + slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90) + slider('coffeeSteam', 'Coffee steam', 0, 100) + slider('coffeeMotion', 'Coffee surface motion', 0, 100) + slider('viewerMotion', 'Viewer / remote motion', 0, 100) + slider('shutdownAt', 'Power-off timing', 10, 85) + slider('flashDuration', 'Power-off flash duration', 4, 40)) +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
     const picker=container.querySelector('[data-screen-picker]');
     const upload=container.querySelector('[data-screen-upload]');
