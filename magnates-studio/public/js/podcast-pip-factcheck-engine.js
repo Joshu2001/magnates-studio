@@ -542,7 +542,7 @@
                 <circle cx="${geom.last.x.toFixed(1)}" cy="${geom.last.y.toFixed(1)}" r="10" fill="${chartEnd}" opacity="0.28"/>
                 <circle cx="${geom.last.x.toFixed(1)}" cy="${geom.last.y.toFixed(1)}" r="4.5" fill="#e0f2fe" stroke="${chartEnd}" stroke-width="2"/>
                 <rect x="${(geom.last.x - 130).toFixed(1)}" y="${(geom.last.y - 46).toFixed(1)}" width="114" height="30" rx="15" fill="url(#ppfPillGrad)" filter="url(#ppfGlow)"/>
-                <text x="${(geom.last.x - 73).toFixed(1)}" y="${(geom.last.y - 26).toFixed(1)}" text-anchor="middle" fill="#ffffff" font-size="13.5" font-weight="800">${escapeHtml(cfg.calloutText)}</text>
+                <text x="${(geom.last.x - 73).toFixed(1)}" y="${(geom.last.y - 31).toFixed(1)}" text-anchor="middle" dominant-baseline="central" fill="#ffffff" font-size="13.5" font-weight="800">${escapeHtml(cfg.calloutText)}</text>
               </g>
             </svg>
           </div>
@@ -610,8 +610,10 @@
         transform: translateX(-50%);
         display: inline-flex;
         align-items: center;
+        justify-content: center;
         gap: 8px;
         padding: 6px 16px;
+        box-sizing: border-box;
         border-radius: 999px;
         background: rgba(24, 26, 36, 0.94);
         border: 1px solid rgba(255, 255, 255, 0.16);
@@ -625,7 +627,7 @@
         const bars = Array.from({ length: 6 }, (_, i) => `<span class="ppf-wave-bar" data-bar="${i}" style="width:2.5px;height:40%;border-radius:2px;background:${pipAccent};display:block;"></span>`).join('');
         barsHtml = `<div id="ppf-waveform" style="display:flex;align-items:center;gap:2.5px;height:14px;">${bars}</div>`;
       }
-      badge.innerHTML = `${barsHtml}<span style="font-size:${isVertical ? '10px' : '11.5px'};font-weight:700;letter-spacing:0.06em;color:#f8fafc;text-transform:uppercase;">${escapeHtml(cfg.hostBadgeText)}</span>`;
+      badge.innerHTML = `${barsHtml}<span style="display:inline-flex;align-items:center;line-height:1;font-size:${isVertical ? '10px' : '11.5px'};font-weight:700;letter-spacing:0.06em;color:#f8fafc;text-transform:uppercase;">${escapeHtml(cfg.hostBadgeText)}</span>`;
       pip.appendChild(badge);
     }
 
