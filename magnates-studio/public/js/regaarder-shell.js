@@ -4519,7 +4519,10 @@
        const cur=window.tplGetContextualData?.(curTpl)?.universalMotion||{};
        const m=anim==='none'?'none':(eeMode||'entry');
        window.tplSetContextualData?.(curTpl,{universalMotion:{...cur,target:'text',mode:m,entryAnim:anim,exitAnim:anim==='slide-up'?'slide-down':anim==='pop'?'scale':'fade'}});
-       window.renderCustomizerFrameAtTime?.(window.topCustomizerState?.currentTime||0);
+       const dur=Number(window.topCustomizerState?.duration)||6;
+       const previewT=anim==='none'?(window.topCustomizerState?.currentTime||0):(m==='exit'?Math.max(0,dur-0.25):0.18);
+       if(anim!=='none'&&typeof window.seekTopCustomizerTo==='function')window.seekTopCustomizerTo(previewT,{seek:true});
+       else window.renderCustomizerFrameAtTime?.(previewT);
       }
      });
      pane.insertBefore(makeGroup(name,[editorHost,hiddenWrap]),section);

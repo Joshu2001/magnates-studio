@@ -69053,11 +69053,12 @@ function setupFormatSwitcherEvents() {
   }
 }
 
-// Initialize homepage discovery view and format switchers immediately on script execution
+// Initialize format switcher delegated listeners immediately, and homepage/clip guide after initial layout
+setupFormatSwitcherEvents();
 setTimeout(() => {
-  initHomepageTemplateEvents();
-  setupFormatSwitcherEvents();
-  initVisualClipGuideSystem();
+  try { initHomepageTemplateEvents(); } catch (e) { console.error(e); }
+  try { setupFormatSwitcherEvents(); } catch (e) { console.error(e); }
+  try { initVisualClipGuideSystem(); } catch (e) { console.error(e); }
 }, 100);
 
 // ==================== INTERACTIVE VISUAL EDITING GUIDE (SPLIT / TRIM / CUT) ====================

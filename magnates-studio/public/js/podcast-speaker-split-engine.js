@@ -270,6 +270,7 @@
     root.append(shade);
     const addCopy = (box, kicker, title, detail) => {
       const wrap = document.createElement('div');
+      wrap.dataset.objectType = 'text';
       positionPodcastElement(wrap, box);
       wrap.style.cssText += ';display:flex;flex-direction:column;justify-content:center;gap:2cqh;overflow:hidden';
       if (layout.centered) wrap.style.textAlign = 'center';
