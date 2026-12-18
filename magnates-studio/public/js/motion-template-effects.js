@@ -1692,15 +1692,32 @@
     const isFlythrough = !!window.EditorialFlythrough?.fields[id];
     const flySections = {};
     if (isFlythrough) {
-      heading.textContent = id === 'cinematic-card-flythrough' ? 'Card flythrough' : 'Title flythrough';
-      for (const title of [id === 'cinematic-card-flythrough' ? 'Cards' : 'Titles', 'Camera', 'Look']) {
-        const group = document.createElement('details');
-        const summary = document.createElement('summary');
-        summary.textContent = title;
-        group.open = true;
-        group.append(summary);
-        panel.append(group);
-        flySections[title === 'Cards' || title === 'Titles' ? 'content' : title.toLowerCase()] = group;
+      heading.hidden = true;
+      const chevSvg = window.RgInspectorUI?.CHEV || '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>';
+      for (const [secKey, title] of [
+        ['content', id === 'cinematic-card-flythrough' ? 'Cards & Motion' : 'Titles & Motion'],
+        ['camera', 'Camera & Timing'],
+        ['look', 'Look & Backdrop']
+      ]) {
+        const card = document.createElement('div');
+        card.className = 'rg-inspector-section';
+        card.style.cssText = 'background:#1C1B23;border:1px solid #36333F;border-radius:10px;padding:12px;margin-bottom:12px;';
+        const hdr = document.createElement('button');
+        hdr.type = 'button';
+        hdr.style.cssText = 'width:100%;display:flex;align-items:center;justify-content:space-between;background:transparent;border:0;padding:0;margin:0 0 12px;cursor:pointer;color:#EDEBF2;font-size:13px;font-weight:600;text-align:left;';
+        hdr.innerHTML = `<span>${title}</span><span class="rg-fly-chev" style="display:inline-flex;color:#AEABB8;transition:transform .16s ease;">${chevSvg}</span>`;
+        const body = document.createElement('div');
+        body.style.cssText = 'display:flex;flex-direction:column;gap:14px;';
+        hdr.addEventListener('click', () => {
+          const open = body.style.display !== 'none';
+          body.style.display = open ? 'none' : 'flex';
+          hdr.style.marginBottom = open ? '0' : '12px';
+          const ch = hdr.querySelector('.rg-fly-chev');
+          if (ch) ch.style.transform = open ? 'rotate(-90deg)' : '';
+        });
+        card.append(hdr, body);
+        panel.append(card);
+        flySections[secKey] = body;
       }
       mountFlyControls(id, flySections);
       const path = document.createElement('canvas');
@@ -2308,7 +2325,12 @@
   function enhanceFlythroughInspector(id, flySections, panel) {
     const UI = window.RgInspectorUI;
     if (!UI) return;
-    const hideEl = el => { if (el) { el.hidden = true; el.style.setProperty('display', 'none', 'important'); } };
+    const hideEl = el => {
+      if (!el) return;
+      el.hidden = true;
+      el.setAttribute('aria-hidden', 'true');
+      el.style.setProperty('display', 'none', 'important');
+    };
     const setField = (key, val) => {
       const inp = panel.querySelector('#motion-effect-' + key);
       if (!inp) return;
@@ -2329,50 +2351,92 @@
       });
     }
 
-    // 1. Content / Titles: Target-first Text Part Editor for Title 1..5 (with Font, Size, Color, Text Motion)
+    // 1. Content / Titles: Scene display 3-tile tray + Copy overlay + Text Part Editor
     const contentSec = flySections.content;
-    if (contentSec && UI.textPartEditor && UI.wireTextPartEditor) {
-      const titleInputs = Array.from({ length: 5 }, (_, i) => panel.querySelector('#motion-effect-title' + i)).filter(Boolean);
-      if (titleInputs.length) {
-        const parts = titleInputs.map((inp, i) => ({
-          key: 'title' + i,
-          label: 'Title ' + (i + 1),
-          value: inp.value || '',
-          placeholder: 'Enter Title ' + (i + 1),
-          hint: 'Edit Title ' + (i + 1)
-        }));
-        titleInputs.forEach(inp => hideEl(inp.closest('label')));
-        const txtHost = document.createElement('div');
-        const colInp = panel.querySelector('#motion-effect-textColor');
-        const sizeInp = panel.querySelector('#motion-effect-titleSize');
-        const fontInp = panel.querySelector('#motion-effect-fontFamily');
-        if (fontInp) hideEl(fontInp.closest('label'));
-        txtHost.innerHTML = UI.textPartEditor({
-          idPrefix: 'fly-txt', label: '', parts, activePart: 'title0',
-          showAddPart: false, showColor: !!colInp, textColor: colInp?.value || '#f2f4f6',
-          showFont: true, showSize: true, showMotion: true
+    if (contentSec) {
+      const draft = window.tplGetContextualData?.(id)?.motionEffect || {};
+      const curDisp = draft.sceneDisplay || 'full';
+      const dispWrap = document.createElement('div');
+      dispWrap.className = 'rg-slider-stack';
+      const trayTiles = [
+        ['full', 'Full scene', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>'],
+        ['black', 'Black', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>'],
+        ['titles-only', 'Titles only', '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7V4h16v3"/><path d="M9 20h6"/><path d="M12 4v16"/></svg>']
+      ];
+      dispWrap.innerHTML =
+        `<div style="display:flex;flex-direction:column;gap:8px;">` +
+        `<span style="${UI.LB}">Scene display</span>` +
+        `<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:#1B1921;padding:4px;border-radius:10px;border:1px solid #36333F;">` +
+        trayTiles.map(([v, lbl, ico]) => {
+          const act = curDisp === v;
+          return `<button type="button" class="rg-fly-disp-btn" data-disp="${v}" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;padding:9px 4px;border-radius:7px;border:1px solid ${act ? '#9863E5' : 'transparent'};background:${act ? '#281C3D' : 'transparent'};color:${act ? '#EDEBF2' : '#AEABB8'};font-size:11px;font-weight:600;cursor:pointer;">${ico}<span>${lbl}</span></button>`;
+        }).join('') +
+        `</div></div>` +
+        (UI.copyOverlayBtn ? UI.copyOverlayBtn({ id: 'fly-copy-overlay-btn', label: 'Copy title overlay' }) : '');
+
+      dispWrap.querySelectorAll('.rg-fly-disp-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.disp;
+          dispWrap.querySelectorAll('.rg-fly-disp-btn').forEach(b => {
+            const a = b.dataset.disp === val;
+            b.style.borderColor = a ? '#9863E5' : 'transparent';
+            b.style.background = a ? '#281C3D' : 'transparent';
+            b.style.color = a ? '#EDEBF2' : '#AEABB8';
+          });
+          const cur = window.tplGetContextualData?.(id)?.motionEffect || {};
+          window.tplSetContextualData?.(id, { motionEffect: { ...cur, sceneDisplay: val } });
+          const stage = document.getElementById('tpl-modal-preview-stage');
+          if (stage) step(stage, id, Number(stage.querySelector('.motion-template-effect')?.dataset.time || 0));
         });
-        UI.wireTextPartEditor(txtHost, {
-          idPrefix: 'fly-txt', parts, activePart: 'title0',
-          onTextInput: (k, val) => setField(k, val),
-          onColorInput: (hex) => setField('textColor', hex),
-          onFontChange: (f) => {
-            const map = { Inter: 'Inter', 'Playfair Display': 'Playfair Display', 'Space Mono': 'Space Mono', Georgia: 'Georgia', Arial: 'Arial' };
-            setField('fontFamily', map[f] || 'Style default');
-          },
-          onSizeChange: (sz) => { if (sizeInp) setField('titleSize', Math.max(0.55, Math.min(1.6, sz / 22)).toFixed(2)); },
-          onMotionChange: (anim, eeMode) => {
-            const cur = window.tplGetContextualData?.(id)?.universalMotion || {};
-            const m = anim === 'none' ? 'none' : (eeMode || 'entry');
-            window.tplSetContextualData?.(id, { universalMotion: { ...cur, target: 'all', mode: m, entryAnim: anim, exitAnim: anim === 'slide-up' ? 'slide-down' : anim === 'pop' ? 'scale' : 'fade' } });
-            const dur = Number(window.topCustomizerState?.duration) || 8;
-            const previewT = anim === 'none' ? (window.topCustomizerState?.currentTime || 0) : (m === 'exit' ? Math.max(0, dur - 0.25) : 0.18);
-            if (anim !== 'none' && typeof window.seekTopCustomizerTo === 'function') window.seekTopCustomizerTo(previewT, { seek: true });
-            else window.renderCustomizerFrameAtTime?.(previewT);
-          }
-        });
-        contentSec.prepend(txtHost);
+      });
+      dispWrap.querySelector('#fly-copy-overlay-btn')?.addEventListener('click', () => {
+        window.copyPaperOverlay?.();
+      });
+
+      if (UI.textPartEditor && UI.wireTextPartEditor) {
+        const titleInputs = Array.from({ length: 5 }, (_, i) => panel.querySelector('#motion-effect-title' + i)).filter(Boolean);
+        if (titleInputs.length) {
+          const parts = titleInputs.map((inp, i) => ({
+            key: 'title' + i,
+            label: 'Title ' + (i + 1),
+            value: inp.value || '',
+            placeholder: 'Enter Title ' + (i + 1),
+            hint: 'Edit Title ' + (i + 1)
+          }));
+          titleInputs.forEach(inp => hideEl(inp.closest('label')));
+          const txtHost = document.createElement('div');
+          const colInp = panel.querySelector('#motion-effect-textColor');
+          const sizeInp = panel.querySelector('#motion-effect-titleSize');
+          const fontInp = panel.querySelector('#motion-effect-fontFamily');
+          if (fontInp) hideEl(fontInp.closest('label'));
+          txtHost.innerHTML = UI.textPartEditor({
+            idPrefix: 'fly-txt', label: '', parts, activePart: 'title0',
+            showAddPart: false, showColor: !!colInp, textColor: colInp?.value || '#f2f4f6',
+            showFont: true, showSize: true, showMotion: true
+          });
+          UI.wireTextPartEditor(txtHost, {
+            idPrefix: 'fly-txt', parts, activePart: 'title0',
+            onTextInput: (k, val) => setField(k, val),
+            onColorInput: (hex) => setField('textColor', hex),
+            onFontChange: (f) => {
+              const map = { Inter: 'Inter', 'Playfair Display': 'Playfair Display', 'Space Mono': 'Space Mono', Georgia: 'Georgia', Arial: 'Arial' };
+              setField('fontFamily', map[f] || 'Style default');
+            },
+            onSizeChange: (sz) => { if (sizeInp) setField('titleSize', Math.max(0.55, Math.min(1.6, sz / 22)).toFixed(2)); },
+            onMotionChange: (anim, eeMode) => {
+              const cur = window.tplGetContextualData?.(id)?.universalMotion || {};
+              const m = anim === 'none' ? 'none' : (eeMode || 'entry');
+              window.tplSetContextualData?.(id, { universalMotion: { ...cur, target: 'all', mode: m, entryAnim: anim, exitAnim: anim === 'slide-up' ? 'slide-down' : anim === 'pop' ? 'scale' : 'fade' } });
+              const dur = Number(window.topCustomizerState?.duration) || 8;
+              const previewT = anim === 'none' ? (window.topCustomizerState?.currentTime || 0) : (m === 'exit' ? Math.max(0, dur - 0.25) : 0.18);
+              if (anim !== 'none' && typeof window.seekTopCustomizerTo === 'function') window.seekTopCustomizerTo(previewT, { seek: true });
+              else window.renderCustomizerFrameAtTime?.(previewT);
+            }
+          });
+          contentSec.prepend(txtHost);
+        }
       }
+      contentSec.prepend(dispWrap);
     }
 
     // 2. Camera: Clean Dropdown + Motion Preview + Entrance & Exit + Collapsible Path/Keyframe Drawer
@@ -2430,7 +2494,6 @@
         if (stage) step(stage, id, 0);
       });
 
-      // Entrance & Exit + Interpolation section inside Camera/Motion
       if (UI.universalMotionSection && UI.wireUniversalMotionSection) {
         const umWrap = document.createElement('div');
         const umState = window.tplGetContextualData?.(id)?.universalMotion || {};
@@ -2461,7 +2524,7 @@
 
       const moveToAdv = [];
       for (const ch of [...camSec.children]) {
-        if (ch === camHost || ch.querySelector?.('#fly-um-mode')) continue;
+        if (ch === camHost || ch.querySelector?.('[data-um-mode]')) continue;
         const inp = ch.querySelector?.('input[id^="motion-effect-way"]');
         if (inp || ch.tagName === 'BUTTON' || ch.tagName === 'CANVAS' || (ch.tagName === 'DIV' && ch.querySelector('button') && !ch.querySelector('select'))) {
           moveToAdv.push(ch);
@@ -2471,7 +2534,7 @@
       camSec.append(adv);
     }
 
-    // 3. Look: Style Preset Dropdown + Text Texture + Target-First Color Picker + Background Depth
+    // 3. Look: Style Preset Dropdown + Target-First Color Picker + Grouped Property Selector
     const lookSec = flySections.look;
     if (lookSec && UI.richDropdown && UI.colorTargetPicker) {
       const rawStyleSel = panel.querySelector('#motion-effect-lookStyle');
@@ -2510,7 +2573,12 @@
       ];
       const targets = colorKeys.map(([key, label, def]) => {
         const inp = panel.querySelector('#motion-effect-' + key);
-        if (inp) hideEl(inp.closest('label'));
+        if (inp) {
+          const lbl = inp.closest('label');
+          hideEl(lbl);
+          hideEl(inp);
+          lbl?.querySelectorAll('.rm-inspector-color').forEach(hideEl);
+        }
         return inp ? { key, label, color: inp.value || def } : null;
       }).filter(Boolean);
 
@@ -2524,12 +2592,44 @@
         lookHead.append(colHost);
       }
 
-      for (const k of ['textTexture', 'textTextureStrength', 'atmosphere', 'backgroundDepth', 'backgroundParallax']) {
+      for (const k of ['textTexture', 'textTextureStrength', 'atmosphere']) {
         const row = panel.querySelector('#motion-effect-' + k)?.closest('label');
         if (row) lookHead.append(row);
       }
 
-      lookSec.prepend(lookHead);
+      // Target-First Grouped Property Selector for the remaining Look/Depth sliders (never dump a 7-slider wall)
+      const propGroups = {
+        text: ['extrusion', 'outlineWidth'],
+        backdrop: ['backgroundDepth', 'backgroundParallax', 'haze', 'stars'],
+        cards: ['rounding', 'shadow']
+      };
+      if (UI.sel) {
+        const grpHost = document.createElement('div');
+        grpHost.className = 'rg-slider-stack';
+        grpHost.innerHTML = UI.sel('fly-look-prop-grp', 'Editing property', [
+          ['text', 'Text depth & outline'],
+          ['backdrop', 'Backdrop depth & haze'],
+          ...(id === 'cinematic-card-flythrough' ? [['cards', 'Card radius & shadow']] : []),
+          ['all', 'All properties']
+        ], 'text', UI.ICONS?.sliders);
+        const grpSel = grpHost.querySelector('#fly-look-prop-grp');
+        const syncPropGroup = () => {
+          const val = grpSel?.value || 'text';
+          for (const [gk, keys] of Object.entries(propGroups)) {
+            const show = val === 'all' || val === gk;
+            for (const k of keys) {
+              const r = panel.querySelector('#motion-effect-' + k)?.closest('label');
+              if (r) r.style.display = show ? 'flex' : 'none';
+            }
+          }
+        };
+        grpSel?.addEventListener('change', syncPropGroup);
+        lookHead.append(grpHost);
+        lookSec.prepend(lookHead);
+        syncPropGroup();
+      } else {
+        lookSec.prepend(lookHead);
+      }
     }
   }
   const renderHosts = new WeakMap();

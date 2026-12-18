@@ -102,6 +102,11 @@
   }
 
   function backdrop(ctx, w, h, c, tpl, style, cam) {
+    if (c.sceneDisplay === 'black' || c.sceneDisplay === 'titles-only') {
+      ctx.fillStyle = '#000000';
+      ctx.fillRect(0, 0, w, h);
+      return;
+    }
     if (c.atmosphere === 'Transparent') return;
     const fill = ctx.createLinearGradient(0, 0, 0, h);
     fill.addColorStop(0, ['Gradient', 'Depth Parallax (3D)', 'Nebula Horizon'].includes(c.atmosphere) ? c.solidColor : style[0]);
@@ -398,7 +403,7 @@
       ...Array.from({length: 12}, (_, i) => i + 1)
     ])].slice(0, isCards ? c.cardCount : 4);
     const layers = c.flyLayers || {};
-    const objects = order.flatMap((number, i) => {
+    const objects = (c.sceneDisplay === 'titles-only') ? [] : order.flatMap((number, i) => {
       const src = c['card' + (number - 1)];
       if (!isCards && (!src || src === 'image')) return [];
       return [{key: 'card' + (number - 1), src: src && src !== 'image' ? src : base + 'card-' + number + '.webp',
