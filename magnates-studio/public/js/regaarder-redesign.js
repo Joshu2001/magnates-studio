@@ -6564,14 +6564,14 @@
       if (targetEl.tagName === 'IMG') {
         const srcUrl = targetEl.currentSrc || targetEl.getAttribute('src') || '';
         if (srcUrl.includes('parallax_hiker_cutout') || srcUrl.includes('clean_traveler_cutout')) {
-          const insetX = targetRect.width * 0.14;
+          const insetX = targetRect.width * 0.24;
           targetRect = {
             left: targetRect.left + insetX,
             right: targetRect.right - insetX,
-            top: targetRect.top + targetRect.height * 0.02,
+            top: targetRect.top + targetRect.height * 0.03,
             bottom: targetRect.bottom,
             width: Math.max(24, targetRect.width - insetX * 2),
-            height: Math.max(24, targetRect.height * 0.98)
+            height: Math.max(24, targetRect.height * 0.97)
           };
         }
       }
@@ -6597,6 +6597,11 @@
             height: stageRect.height
           };
         }
+      }
+      if (openDrawer) {
+        if (selectionFrameEl) selectionFrameEl.classList.remove('is-visible');
+        toolbarEl.classList.remove('is-visible');
+        return;
       }
       toolbarEl.classList.add('is-visible');
 

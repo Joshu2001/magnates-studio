@@ -5372,6 +5372,7 @@
     };
     const activeStyleObj = styles.find(s => !hasCustomMedia && st.style === s.id) || styles[0];
     const activeFxs = fxs.filter(f => f.active && f.id !== 'clean');
+    window._rgLastUbgCatalog = { styles, fxs, st };
     return `
       <div class="rg-inspector-section ubg-backdrop-section" data-rm-always-open="true" style="background: #111116; border: none; padding: 16px; display: flex; flex-direction: column; gap: 18px;">
         <div class="rg-section-header" style="display: flex; align-items: center; justify-content: space-between; padding: 0; gap: 8px;">
@@ -6586,6 +6587,60 @@
         window.tplRenderContextualInspector(tplId);
       };
     }
+  };
+
+  window.tplGetUniversalBackdropCatalog = function (data, tplId) {
+    if (typeof window.tplBuildUniversalBgHtml === 'function') {
+      window.tplBuildUniversalBgHtml(data || {}, tplId || '');
+    }
+    return window._rgLastUbgCatalog || { styles: [], fxs: [] };
+  };
+
+  window.tplBuildUniversalFxPatch = function (fx, curData) {
+    const st = resolveStageBackdropState(curData || {});
+    const next = { ...curData };
+    if (fx && fx.startsWith('grad:')) {
+      const styleId = fx.slice(5);
+      next.backdropStyle = styleId;
+      next.bgMediaUrl = '';
+      next.feedUrl = '';
+      next.bgPreset = styleId === 'none' ? 'transparent' : (styleId === 'cyber_grid' ? 'cyber-grid' : styleId);
+      return next;
+    }
+    if (fx === 'clean') {
+      next.fxGrid = false; next.fxEmbers = false; next.fxFire = false; next.fxFireReplica = false;
+      next.fxGrain = false; next.fxDust = false; next.fxDustImage = false; next.fxRain = false;
+      next.fxLightning = false; next.fxWaterDrops = false; next.fxGroundFog = false; next.fxHaze = false;
+      next.fxSnow = false; next.fxClouds = false; next.fxStars = false; next.fxLeaves = false;
+      next.fxBirds = false; next.fxCash = false; next.fxSilhouette = false;
+      return next;
+    }
+    const gridMap = { grid:'classic','grid-floor':'floor-dots','grid-room':'room-tunnel','grid-box':'corner-box','grid-terrain':'terrain','grid-flat':'flat-grid','grid-curved':'curved-room','grid-split':'split-planes','grid-offset':'offset-walls','grid-framed':'framed-room','grid-synth':'synth-planes','grid-iso':'iso-floor','grid-tunnel':'cyber-tunnel','grid-warped':'warped-mesh','grid-green':'green-horizon','grid-canyon':'mountain-valley','grid-winding':'winding-canyon' };
+    if (gridMap[fx]) {
+      next.fxGrid = true; next.gridStyle = gridMap[fx];
+    } else if (fx === 'embers') { next.fxEmbers = true; }
+    else if (fx === 'fire') { next.fxFire = true; }
+    else if (fx === 'fire-replica') { next.fxFireReplica = true; next.fireReplicaStyle = 'bonfire'; next.fireMotionType = ''; }
+    else if (['coal-bed', 'wildfire', 'inferno', 'flame-line', 'explosion', 'explosion1'].includes(fx)) {
+      next.fxFireReplica = true; next.fireReplicaStyle = fx; next.fireMotionType = '';
+    } else if (fx === 'clouds') { next.fxClouds = true; }
+    else if (fx === 'film-grain') { next.fxGrain = true; }
+    else if (fx === 'dust') { next.fxDust = true; }
+    else if (fx === 'dust-image') { next.fxDustImage = true; next.dustImageUrl = '/assets/ambient-dust-motes.webp'; }
+    else if (fx.startsWith('rain')) { next.fxRain = true; next.rainStyle = fx === 'rain' ? 'classic' : fx.replace(/^rain-/, ''); }
+    else if (fx.startsWith('water-')) { next.fxWaterDrops = true; next.waterDropStyle = fx === 'water-drops' ? 'classic' : fx.replace(/^water-/, ''); }
+    else if (fx.startsWith('lightning')) { next.fxLightning = true; next.lightningStyle = fx === 'lightning' ? 'classic' : fx.replace(/^lightning-/, ''); }
+    else if (fx === 'ground-fog') { next.fxGroundFog = true; }
+    else if (fx === 'haze') { next.fxHaze = true; }
+    else if (fx === 'snow') { next.fxSnow = true; }
+    else if (fx === 'stars') { next.fxStars = true; }
+    else if (fx === 'leaves') { next.fxLeaves = true; }
+    else if (fx === 'birds') { next.fxBirds = true; }
+    else if (['cash-glide', 'cash-rain', 'cash-storm', 'cash-macro', 'cash-ribbon'].includes(fx)) {
+      next.fxCash = true; next.cashStyle = fx; next.cashMotion = fx.replace(/^cash-/, '');
+    } else if (fx === 'silhouette') { next.fxSilhouette = true; }
+    if (!next.backdropStyle || next.backdropStyle === 'default') next.backdropStyle = st.style === 'default' ? 'solid_black' : st.style;
+    return next;
   };
 
   function buildBgLayerMeta(data, isScramble) {

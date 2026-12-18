@@ -3324,7 +3324,7 @@ body.rg-ctx-toolbar-active #stage-tf-label {
 /* Active Selection Frame Overlay with 4 Crisp Corner Handles & Contoured Lasso Mode */
 .rg-ctx-selection-frame {
   position: fixed;
-  z-index: 180;
+  z-index: 100040;
   pointer-events: none;
   border: 2px solid #9B6BFF;
   border-radius: 10px;
@@ -3445,7 +3445,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 .rg-ctx-toolbar {
   position: fixed;
-  z-index: 210;
+  z-index: 100045;
   height: var(--rg-toolbar-height);
   min-height: var(--rg-toolbar-height);
   padding: 0 8px;

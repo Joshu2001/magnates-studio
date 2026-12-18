@@ -41076,12 +41076,16 @@ function renderTopTemplatePreviewStage() {
     const showBirds = pzData.sceneShowBirds !== false;
     const ovl = pzData.sceneBackdropOverlay || 'none';
     const ovlPlacement = pzData.sceneBackdropPlacement || 'background';
-    const ovlData = ovl === 'money' ? { backdropStyle: 'floating_money', fxEmbers: false }
+    const ovlQuickMap = ovl === 'money' ? { backdropStyle: 'floating_money', fxCash: true }
       : ovl === 'embers' ? { backdropStyle: 'dark_smoke', fxEmbers: true }
-      : ovl === 'grid' ? { backdropStyle: 'cyber_grid', fxEmbers: false }
-      : ovl === 'nebula' ? { backdropStyle: 'decode_depth', fxEmbers: false }
-      : null;
-    const ovlHtml = ovlData && typeof window.tplRenderUniversalBgLayer === 'function' ? window.tplRenderUniversalBgLayer(ovlData) : '';
+      : ovl === 'grid' ? { backdropStyle: 'cyber_grid', fxGrid: true }
+      : ovl === 'nebula' ? { backdropStyle: 'decode_depth' }
+      : {};
+    const resolvedUbgData = { ...pzData, ...ovlQuickMap };
+    const hasRealUbg = !!(resolvedUbgData.backdropStyle && resolvedUbgData.backdropStyle !== 'default' && resolvedUbgData.backdropStyle !== 'none')
+      || !!(resolvedUbgData.fxFire || resolvedUbgData.fxFireReplica || resolvedUbgData.fxEmbers || resolvedUbgData.fxGrid || resolvedUbgData.fxRain || resolvedUbgData.fxLightning || resolvedUbgData.fxWaterDrops || resolvedUbgData.fxGroundFog || resolvedUbgData.fxHaze || resolvedUbgData.fxSnow || resolvedUbgData.fxClouds || resolvedUbgData.fxStars || resolvedUbgData.fxLeaves || resolvedUbgData.fxBirds || resolvedUbgData.fxCash || resolvedUbgData.fxGrain || resolvedUbgData.fxDust || resolvedUbgData.fxDustImage || resolvedUbgData.fxSilhouette);
+    const ovlHtml = hasRealUbg && typeof window.tplRenderUniversalBgLayer === 'function' ? window.tplRenderUniversalBgLayer(resolvedUbgData) : '';
+    const fxWrapZ = Number(pzData.fxZIndex) >= 8 || ovlPlacement === 'overlay' ? 6 : 2;
     const bScale = Number(pzData.birdsScale ?? 1);
     const bLeft = 22 + Number(pzData.birdsX ?? 0);
     const bTop = 20 + Number(pzData.birdsY ?? 0);
@@ -41095,15 +41099,19 @@ function renderTopTemplatePreviewStage() {
         <div id="customizer-live-bg-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; cursor: grab; z-index: 1;">
           <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16); transform-origin: 50% 65%; pointer-events: auto; cursor: grab;" />
         </div>
-        ${ovlHtml ? `<div id="pz-backdrop-fx-wrap" data-object-type="backdrop" style="position:absolute;inset:0;pointer-events:none;z-index:${ovlPlacement === 'overlay' ? 5 : 2};">${ovlHtml}</div>` : ''}
-        ${showBirds ? `<svg id="pz-birds-flock" data-object-type="birds" data-object-key="birds" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(30 * bScale).toFixed(1)}%;height:auto;z-index:6;pointer-events:auto;cursor:grab;opacity:0.84;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
+        ${ovlHtml ? `<div id="pz-backdrop-fx-wrap" data-object-type="backdrop" style="position:absolute;inset:0;pointer-events:none;z-index:${fxWrapZ};">${ovlHtml}</div>` : ''}
+        ${showBirds ? `<svg id="pz-birds-flock" data-object-type="birds" data-object-key="birds" viewBox="0 0 220 90" aria-label="Birds flock layer" style="position:absolute;left:${bLeft}%;top:${bTop}%;width:${(30 * bScale).toFixed(1)}%;height:auto;z-index:7;pointer-events:auto;cursor:grab;opacity:0.84;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>` : ''}
         <canvas id="customizer-dust-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: ${topCustomizerState.enableDustParticles ? 'block' : 'none'};"></canvas>
         ${textBehindHtml}
-        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: -14%; width: 24%; height: 92%; transform: translateX(-50%) scale(1.26); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: center bottom; pointer-events: none;">
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: -36%; width: 36%; height: 108%; transform: translateX(-50%) scale(1.18); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: center bottom; pointer-events: none;">
           <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: center bottom; transform: scale(1.0); transform-origin: center bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
         </div>
       </div>
     `;
+    const fxWrapEl = document.getElementById('pz-backdrop-fx-wrap');
+    if (fxWrapEl && typeof window.tplSyncUniversalBgStageLayer === 'function') {
+      window.tplSyncUniversalBgStageLayer(fxWrapEl, resolvedUbgData);
+    }
   } else if (tplId === 'subject-25d-parallax') {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
@@ -42208,7 +42216,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       bg.style.filter = `blur(${Math.max(0, bgBlurLive).toFixed(1)}px) brightness(${(b * 0.78 / 100).toFixed(2)})`;
     }
     if (fgWrap) {
-      const finalFgZoom = (moveFg ? fgZoom : 1.0) * fgManualScale * 1.26;
+      const finalFgZoom = (moveFg ? fgZoom : 1.0) * fgManualScale * 1.18;
       const finalFgX = (moveFg ? panOffset * str : 0) + fgManualX;
       fgWrap.style.transform = `translateX(-50%) perspective(1200px) rotateY(${(tiltY * 0.9).toFixed(2)}deg) rotateX(${(-tiltX * 0.9).toFixed(2)}deg) scale(${finalFgZoom.toFixed(4)}) translate(${finalFgX.toFixed(2)}px, ${fgManualY.toFixed(2)}px)`;
     }
@@ -49117,26 +49125,11 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         <span data-filter-intensity-lbl style="min-width:36px;text-align:right;color:#E2DEE9;">${Number(curCtxData.sceneFilterIntensity ?? 100)}%</span>
       </label>
     </div>
-    <div class="rg-sb-subbar" data-backdrop-opts hidden>
-      <div class="rg-sb-ctrl-grp">
-        <span>Placement</span>
-        <div class="rg-sb-pill-row" data-bd-place-pills>
-          <button type="button" class="rg-sb-pill-btn ${(curCtxData.sceneBackdropPlacement || 'background') === 'background' ? 'is-active' : ''}" data-bd-place="background">Background layer</button>
-          <button type="button" class="rg-sb-pill-btn ${curCtxData.sceneBackdropPlacement === 'overlay' ? 'is-active' : ''}" data-bd-place="overlay">Foreground overlay</button>
-        </div>
+    <div class="rg-sb-subbar" data-backdrop-opts hidden style="flex-direction:column;align-items:stretch;gap:8px;">
+      <div class="rg-sb-subchips" data-bd-cats>
+        ${[['all', 'All Effects'], ['fire', 'Fire'], ['environment', 'Environment'], ['weather', 'Weather'], ['electricity', 'Electricity'], ['atmosphere', 'Atmosphere'], ['particles', 'Particles'], ['nature', 'Nature'], ['money', 'Money'], ['gradients', 'Gradients']].map(([id, lbl], i) => `<button type="button" class="rg-sb-pill-btn ${i === 0 ? 'is-active' : ''}" data-bdcat="${id}">${lbl}</button>`).join('')}
       </div>
-      <label class="rg-sb-ctrl-grp">
-        <span>Intensity</span>
-        <input type="range" data-bd-intensity min="10" max="100" value="${Math.round((curCtxData.sceneBackdropOpacity ?? 0.78) * 100)}" style="width:92px;accent-color:#9863E5;">
-      </label>
-      <label class="rg-sb-ctrl-grp">
-        <span>Speed</span>
-        <input type="range" data-bd-speed min="20" max="240" value="${Math.round((curCtxData.sceneMotionSpeed ?? 1.0) * 100)}" style="width:82px;accent-color:#9863E5;">
-      </label>
-      <label class="rg-sb-ctrl-grp">
-        <span>Tint</span>
-        <input type="color" data-bd-tint value="${curCtxData.backdropTintColor || '#823cf0'}" style="width:28px;height:24px;padding:0;border:1px solid #36333F;border-radius:6px;background:#14131A;cursor:pointer;">
-      </label>
+      <div data-bd-inspector style="display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:6px;border-top:1px solid rgba(255,255,255,.06);max-height:170px;overflow-y:auto;"></div>
     </div>
     <div class="rg-sb-subbar" data-sfx-opts hidden>
       <div class="rg-sb-subchips" data-sfx-cats>
@@ -49227,12 +49220,10 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     { id: 'litigation_cold', name: 'Cold Litigation Slate', cat: 'cinema', css: 'saturate(76%) contrast(120%) hue-rotate(16deg) brightness(94%)', desc: 'Boardroom cool steel', src: portraitSrc },
     { id: 'archive_print', name: 'Warm Archive Print', cat: 'historical', css: 'sepia(42%) contrast(116%) brightness(95%) saturate(85%)', desc: 'Press & paper tone', src: portraitSrc }
   ];
+  const rawUbg = typeof window.tplGetUniversalBackdropCatalog === 'function' ? window.tplGetUniversalBackdropCatalog(curCtxData, activeTpl) : { styles: [], fxs: [] };
   const studioBackdrops = [
-    { id: 'none', name: 'Clean Stage', desc: 'No animated backdrop effect', bg: '#16151E' },
-    { id: 'embers', name: 'Fire & Embers', desc: 'Rising fire glow & ember particles', bg: 'radial-gradient(circle at 50% 82%,#ff6b35 0%,#451218 48%,#130b10 100%)' },
-    { id: 'money', name: 'Floating Money', desc: 'Falling dollar bills overlay or backdrop', bg: 'linear-gradient(135deg,#0d2a1e 0%,#1f5136 55%,#0a1912 100%)' },
-    { id: 'grid', name: 'Studio Cyber Grid', desc: '3D illuminated grid horizon', bg: 'linear-gradient(180deg,#0b0f1e 0%,#2d1b4e 70%,#150e24 100%)' },
-    { id: 'nebula', name: 'Nebula Depth Glow', desc: 'Rich purple atmospheric cloud bloom', bg: 'radial-gradient(circle at 50% 45%,#823cf0 0%,#2b1747 52%,#110d18 100%)' }
+    ...(rawUbg.fxs || []).filter(f => f.id !== 'clean').map(f => ({ id: f.id, name: f.label, cat: f.cat || 'atmosphere', desc: f.catLabel || 'Overlay Effect', bg: f.bg, isRealFx: true, active: !!f.active })),
+    ...(rawUbg.styles || []).map(s => ({ id: `grad:${s.id}`, name: s.label, cat: 'gradients', desc: 'Stage Gradient Backdrop', bg: s.bg, isRealFx: true }))
   ];
   const studioAudio = [
     { id: 'wav-whoosh-swipe', cat: 'whoosh', name: 'Whoosh Swipe', desc: 'Real WAV · Crisp transition swipe', audioUrl: '/sfx_whoosh_swipe.wav', badge: 'SFX' },
@@ -49263,9 +49254,95 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   const search = dialog.querySelector('input[type=search]'), grid = dialog.querySelector('.rg-sb-dialog-grid');
   const durationInput = dialog.querySelector('[data-transition-duration]'), use = dialog.querySelector('[data-use]');
   const transOptsBar = dialog.querySelector('[data-options]'), filterOptsBar = dialog.querySelector('[data-filter-opts]'), bdOptsBar = dialog.querySelector('[data-backdrop-opts]'), sfxOptsBar = dialog.querySelector('[data-sfx-opts]');
-  let library = 'transitions', selected = null, repaint = false, filterCat = 'all', sfxCat = 'all';
+  let library = 'transitions', selected = null, repaint = false, filterCat = 'all', bdCat = 'all', sfxCat = 'all';
   let chosenDir = outgoing?.transitionDirection || '';
-  let bdPlacement = curCtxData.sceneBackdropPlacement || 'background';
+  let bdStatePatch = { ...curCtxData };
+  const bdInspEl = dialog.querySelector('[data-bd-inspector]');
+  const applyBdPatchLive = (patch) => {
+    Object.assign(bdStatePatch, patch);
+    if (activeTpl && typeof window.tplSetContextualData === 'function') {
+      window.tplSetContextualData(activeTpl, bdStatePatch);
+      if (typeof window.renderTopTemplatePreviewStage === 'function') window.renderTopTemplatePreviewStage();
+      else if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector(activeTpl);
+    }
+  };
+  const renderBdInspector = () => {
+    if (!bdInspEl) return;
+    const fxId = selected?.id || 'fire-replica';
+    const isFire = selected?.cat === 'fire' || /fire|flame|inferno|coal|wildfire|explosion|embers/.test(fxId);
+    const isGrid = selected?.cat === 'environment' || fxId.startsWith('grid');
+    const isMoney = selected?.cat === 'money' || fxId.startsWith('cash');
+    const isWeather = selected?.cat === 'weather' || selected?.cat === 'electricity' || /rain|snow|lightning|water/.test(fxId);
+    const curZ = Number(bdStatePatch.fxZIndex ?? 0);
+    let extraControls = '';
+    if (isFire) {
+      extraControls = `
+        <label class="rg-sb-ctrl-grp"><span>Fire Tint</span><input type="color" data-bde="fireColor" value="${bdStatePatch.fireColor || '#ff6b2b'}" style="width:26px;height:22px;padding:0;border:1px solid #36333F;border-radius:6px;background:#14131A;cursor:pointer;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Height</span><input type="range" data-bde-pct="fireHeight" min="25" max="100" value="${Math.round((bdStatePatch.fireHeight ?? 0.65) * 100)}" style="width:82px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Speed</span><input type="range" data-bde-pct="fireSpeed" min="40" max="250" value="${Math.round((bdStatePatch.fireSpeed ?? 1.1) * 100)}" style="width:82px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Turbulence</span><input type="range" data-bde-pct="fireTurbulence" min="50" max="250" value="${Math.round((bdStatePatch.fireTurbulence ?? 1.0) * 100)}" style="width:82px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Sparks</span><input type="range" data-bde-num="fireSparksCount" min="0" max="150" value="${Math.round(bdStatePatch.fireSparksCount ?? 45)}" style="width:82px;accent-color:#9863E5;"></label>
+      `;
+    } else if (isGrid) {
+      extraControls = `
+        <label class="rg-sb-ctrl-grp"><span>Grid Color</span><input type="color" data-bde="gridColor" value="${bdStatePatch.gridColor || '#c8dcff'}" style="width:26px;height:22px;padding:0;border:1px solid #36333F;border-radius:6px;background:#14131A;cursor:pointer;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Thickness</span><input type="range" data-bde-num="gridThickness" min="0.5" max="4" step="0.1" value="${Number(bdStatePatch.gridThickness ?? 1.2)}" style="width:82px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Density</span><input type="range" data-bde-num="gridDensity" min="8" max="64" value="${Math.round(bdStatePatch.gridDensity ?? 28)}" style="width:82px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Horizon</span><input type="range" data-bde-pct="gridHorizon" min="25" max="72" value="${Math.round((bdStatePatch.gridHorizon ?? 0.45) * 100)}" style="width:82px;accent-color:#9863E5;"></label>
+      `;
+    } else if (isMoney) {
+      extraControls = `
+        <label class="rg-sb-ctrl-grp"><span>Density</span><input type="range" data-bde-pct="cashDensity" min="20" max="200" value="${Math.round((bdStatePatch.cashDensity ?? 1.0) * 100)}" style="width:86px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Speed</span><input type="range" data-bde-pct="cashSpeed" min="30" max="250" value="${Math.round((bdStatePatch.cashSpeed ?? 1.0) * 100)}" style="width:86px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Size</span><input type="range" data-bde-pct="cashSize" min="40" max="200" value="${Math.round((bdStatePatch.cashSize ?? 1.0) * 100)}" style="width:86px;accent-color:#9863E5;"></label>
+      `;
+    } else if (isWeather) {
+      extraControls = `
+        <label class="rg-sb-ctrl-grp"><span>FX Color</span><input type="color" data-bde="rainColor" value="${bdStatePatch.rainColor || '#93c5fd'}" style="width:26px;height:22px;padding:0;border:1px solid #36333F;border-radius:6px;background:#14131A;cursor:pointer;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Density</span><input type="range" data-bde-pct="rainDensity" min="25" max="200" value="${Math.round((bdStatePatch.rainDensity ?? 1.0) * 100)}" style="width:86px;accent-color:#9863E5;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Speed</span><input type="range" data-bde-pct="rainSpeed" min="30" max="250" value="${Math.round((bdStatePatch.rainSpeed ?? 1.0) * 100)}" style="width:86px;accent-color:#9863E5;"></label>
+      `;
+    } else {
+      extraControls = `
+        <label class="rg-sb-ctrl-grp"><span>Tint</span><input type="color" data-bde="backdropTintColor" value="${bdStatePatch.backdropTintColor || '#823cf0'}" style="width:26px;height:22px;padding:0;border:1px solid #36333F;border-radius:6px;background:#14131A;cursor:pointer;"></label>
+        <label class="rg-sb-ctrl-grp"><span>Intensity</span><input type="range" data-bde-pct="sceneBackdropOpacity" min="10" max="100" value="${Math.round((bdStatePatch.sceneBackdropOpacity ?? 0.85) * 100)}" style="width:86px;accent-color:#9863E5;"></label>
+      `;
+    }
+    bdInspEl.innerHTML = `
+      <div class="rg-sb-ctrl-grp">
+        <span style="color:#E2DEE9;font-weight:600;">${selected ? selected.name : 'Select effect below'}</span>
+      </div>
+      <div class="rg-sb-ctrl-grp">
+        <span>Placement</span>
+        <div class="rg-sb-pill-row">
+          <button type="button" class="rg-sb-pill-btn ${curZ === 0 ? 'is-active' : ''}" data-bdz="0">Background</button>
+          <button type="button" class="rg-sb-pill-btn ${curZ === 3 ? 'is-active' : ''}" data-bdz="3">Between</button>
+          <button type="button" class="rg-sb-pill-btn ${curZ >= 8 ? 'is-active' : ''}" data-bdz="8">Overlay</button>
+        </div>
+      </div>
+      ${extraControls}
+    `;
+    bdInspEl.querySelectorAll('[data-bdz]').forEach(b => {
+      b.onclick = () => {
+        const zv = Number(b.dataset.bdz || 0);
+        applyBdPatchLive({ fxZIndex: zv, sceneBackdropPlacement: zv >= 8 ? 'overlay' : 'background' });
+        renderBdInspector();
+      };
+    });
+    bdInspEl.querySelectorAll('[data-bde]').forEach(inp => {
+      inp.oninput = () => applyBdPatchLive({ [inp.dataset.bde]: inp.value });
+    });
+    bdInspEl.querySelectorAll('[data-bde-pct]').forEach(inp => {
+      inp.oninput = () => applyBdPatchLive({ [inp.dataset.bdePct]: Number(inp.value) / 100 });
+    });
+    bdInspEl.querySelectorAll('[data-bde-num]').forEach(inp => {
+      inp.oninput = () => applyBdPatchLive({ [inp.dataset.bdeNum]: Number(inp.value) });
+    });
+  };
+  dialog.querySelectorAll('[data-bdcat]').forEach(b => {
+    b.onclick = () => { bdCat = b.dataset.bdcat; dialog.querySelectorAll('[data-bdcat]').forEach(x => x.classList.toggle('is-active', x === b)); render(); };
+  });
+  renderBdInspector();
 
   if (outgoing) durationInput.value = outgoing.transitionDuration || '';
   dialog.querySelectorAll('[data-dur-preset]').forEach(b => {
@@ -49298,28 +49375,6 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneFilterIntensity: Number(filterIntSlider.value) });
     }
   });
-  dialog.querySelectorAll('[data-bd-place]').forEach(b => {
-    b.onclick = () => {
-      bdPlacement = b.dataset.bdPlace || 'background';
-      dialog.querySelectorAll('[data-bd-place]').forEach(x => x.classList.toggle('is-active', x === b));
-      if (activeTpl && typeof window.tplSetContextualData === 'function') {
-        window.tplSetContextualData(activeTpl, { sceneBackdropPlacement: bdPlacement });
-        window.renderTopTemplatePreviewStage?.();
-      }
-    };
-  });
-  const bdIntSlider = dialog.querySelector('[data-bd-intensity]');
-  const bdSpdSlider = dialog.querySelector('[data-bd-speed]');
-  const bdTintInput = dialog.querySelector('[data-bd-tint]');
-  const syncBdLive = (patch) => {
-    if (activeTpl && typeof window.tplSetContextualData === 'function') {
-      window.tplSetContextualData(activeTpl, patch);
-      window.renderTopTemplatePreviewStage?.();
-    }
-  };
-  bdIntSlider?.addEventListener('input', () => syncBdLive({ sceneBackdropOpacity: Number(bdIntSlider.value) / 100 }));
-  bdSpdSlider?.addEventListener('input', () => syncBdLive({ sceneMotionSpeed: Number(bdSpdSlider.value) / 100 }));
-  bdTintInput?.addEventListener('input', () => syncBdLive({ backdropTintColor: bdTintInput.value }));
   dialog.querySelector('[data-sfx-stop]')?.addEventListener('click', stopStudioSfxPreview);
 
   const canActWithoutGap = () => library === 'layers' || library === 'filters' || library === 'backdrops' || library === 'sfx' || !browseOnly;
@@ -49341,7 +49396,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     const list = library === 'templates' ? templates
       : library === 'layers' ? studioLayers
       : library === 'filters' ? studioFilters.filter(f => filterCat === 'all' || f.cat === filterCat)
-      : library === 'backdrops' ? studioBackdrops
+      : library === 'backdrops' ? studioBackdrops.filter(b => bdCat === 'all' || b.cat === bdCat)
       : library === 'sfx' ? studioAudio.filter(s => sfxCat === 'all' || s.cat === sfxCat)
       : transitions;
     const choices = list.filter(item => [item.title, item.name, item.category, item.desc, item.description, item.group, item.badge].some(v => String(v || '').toLowerCase().includes(query)));
@@ -49367,7 +49422,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         preview.append(image);
       } else if (library === 'backdrops') {
         preview.style.background = item.bg || '#1a1822';
-        preview.innerHTML = `<span style="font-size:11px;color:#fff;font-weight:600;text-shadow:0 2px 6px #000a;">${item.name}</span>`;
+        preview.innerHTML = `<span style="position:absolute;left:7px;bottom:6px;padding:2px 6px;border-radius:4px;background:rgba(17,17,22,.78);font-size:10px;color:#E2DEE9;font-weight:600;">${item.cat || 'FX'}</span>`;
       } else if (library === 'sfx') {
         const isMusic = item.badge === 'MUSIC';
         preview.style.background = isMusic ? 'linear-gradient(135deg,#1d142c,#352157)' : 'linear-gradient(135deg,#181524,#261e3a)';
@@ -49390,9 +49445,15 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         if (library === 'sfx') {
           const vol = dialog.querySelector('[data-sfx-vol]')?.value || 80;
           playStudioSfxPreview(item, vol);
-        } else if (library === 'backdrops' && activeTpl && typeof window.tplSetContextualData === 'function') {
-          window.tplSetContextualData(activeTpl, { sceneBackdropOverlay: item.id, sceneBackdropPlacement: bdPlacement });
-          window.renderTopTemplatePreviewStage?.();
+        } else if (library === 'backdrops') {
+          if (typeof window.tplBuildUniversalFxPatch === 'function') {
+            bdStatePatch = window.tplBuildUniversalFxPatch(item.id, bdStatePatch);
+            if (activeTpl && typeof window.tplSetContextualData === 'function') {
+              window.tplSetContextualData(activeTpl, bdStatePatch);
+              window.renderTopTemplatePreviewStage?.();
+            }
+          }
+          renderBdInspector();
         }
       };
       const play = document.createElement('button'); play.type = 'button'; play.className = 'rg-sb-preview-play'; play.textContent = library === 'sfx' ? 'Play' : 'Preview'; play.setAttribute('aria-label', `Preview ${title.textContent}`);
@@ -49434,17 +49495,15 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       dialog.close(); showTextTimingAlert(`Filter applied: ${selected.name}`, 'success'); return;
     }
     if (library === 'backdrops') {
-      if (activeTpl && typeof window.tplSetContextualData === 'function') {
-        window.tplSetContextualData(activeTpl, {
-          sceneBackdropOverlay: selected.id,
-          sceneBackdropPlacement: bdPlacement,
-          sceneBackdropOpacity: Number(bdIntSlider?.value || 78) / 100,
-          sceneMotionSpeed: Number(bdSpdSlider?.value || 100) / 100,
-          backdropTintColor: bdTintInput?.value || '#823cf0'
-        });
-        window.renderTopTemplatePreviewStage?.();
+      if (typeof window.tplBuildUniversalFxPatch === 'function') {
+        bdStatePatch = window.tplBuildUniversalFxPatch(selected.id, bdStatePatch);
       }
-      dialog.close(); showTextTimingAlert(`Backdrop: ${selected.name} (${bdPlacement === 'overlay' ? 'Overlay' : 'Background'})`, 'success'); return;
+      if (activeTpl && typeof window.tplSetContextualData === 'function') {
+        window.tplSetContextualData(activeTpl, bdStatePatch);
+        window.renderTopTemplatePreviewStage?.();
+        if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector(activeTpl);
+      }
+      dialog.close(); showTextTimingAlert(`Applied effect: ${selected.name}`, 'success'); return;
     }
     if (library === 'sfx') {
       playStudioSfxPreview(selected, dialog.querySelector('[data-sfx-vol]')?.value || 80);
