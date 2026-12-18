@@ -41062,34 +41062,29 @@ function renderTopTemplatePreviewStage() {
     }, 40);
 
   } else if (tplId === 'spooner-2-5d-photo-parallax') {
+    const pzData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData(tplId) : {};
+    const bgBlurPx = Number(pzData.sceneBgBlur ?? topCustomizerState.spoonerBlur ?? 4);
+    const shdPct = Number(pzData.sceneShadow ?? 60);
+    const glmPct = Number(pzData.sceneGlimmer ?? 55);
+    const brtPct = Number(pzData.sceneBrightness ?? 100);
+    const glmCol = pzData.sceneGlimmerColor || pzData.sceneFgColor || '#ffd9a0';
+    const isDefaultHiker = !prim || prim.includes('hiker_cutout') || prim.includes('hiker_parallax_reference');
+    const fgSrc = (isDefaultHiker && !prim.startsWith('data:') && !prim.startsWith('blob:')) ? '/parallax_hiker_cutout.png' : prim;
+    const bgSrc = (!sec || sec.includes('hiker_background_inpainted')) ? '/hiker_background_inpainted.png' : sec;
+    const fgFilter = `brightness(${(brtPct/100).toFixed(2)}) drop-shadow(0 ${(shdPct*0.24).toFixed(1)}px ${(shdPct*0.48).toFixed(1)}px rgba(0,0,0,${(shdPct/120).toFixed(2)})) drop-shadow(0 0 ${(glmPct*0.28).toFixed(1)}px ${glmCol})`;
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: default; perspective: 1200px;">
-        <!-- Background Scene Plate (Clickable & Draggable) -->
         <div id="customizer-live-bg-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; overflow: hidden; cursor: grab; z-index: 1;">
-          <img id="customizer-live-bg" src="${sec}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${topCustomizerState.spoonerBlur || 0.0}px); transform-origin: 50% 65%; pointer-events: none;" />
+          <img id="customizer-live-bg" data-object-type="background" src="${bgSrc}" alt="Inpainted Backdrop" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(${bgBlurPx}px) brightness(${(brtPct*0.78/100).toFixed(2)}); transform: scale(1.16); transform-origin: 50% 65%; pointer-events: none;" />
         </div>
-
-        <!-- Atmospheric Dust Particles Simulation Canvas -->
+        <svg id="pz-birds-flock" viewBox="0 0 220 90" aria-hidden="true" style="position:absolute;left:22%;top:20%;width:30%;height:auto;z-index:2;pointer-events:none;opacity:0.78;filter:drop-shadow(0 2px 4px rgba(0,0,0,0.45));"><g fill="none" stroke="#1e1b2e" stroke-width="2.1" stroke-linecap="round"><path d="M18 36 Q24 28 30 34 Q36 28 42 36"/><path d="M58 22 Q63 15 68 20 Q73 15 78 22"/><path d="M96 44 Q101 38 106 42 Q111 38 116 44"/><path d="M142 18 Q146 12 150 16 Q154 12 158 18"/><path d="M174 34 Q179 28 184 32 Q189 28 194 34"/></g></svg>
         <canvas id="customizer-dust-canvas" style="position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 3; display: ${topCustomizerState.enableDustParticles ? 'block' : 'none'};"></canvas>
-
         ${textBehindHtml}
-
-        <!-- Foreground Cutout Subject Layer (Clickable & Draggable) -->
-        <div id="customizer-live-fg-wrap" style="position: absolute; inset: 0; width: 100%; height: 100%; z-index: 4; overflow: hidden; opacity: ${currentOpacity}; transform-origin: 50% 65%; cursor: grab;">
-          <img id="customizer-live-fg" src="${prim}" alt="Cutout Subject" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; pointer-events: none;" />
-        </div>
-
-        <!-- On-Screen Selection / Transform Overlay Box (Photoshop/AE Style) -->
-        <div id="customizer-transform-box" style="display: none; position: absolute; border: 1.5px dashed #38bdf8; box-shadow: 0 0 14px rgba(56,189,248,0.4); pointer-events: none; z-index: 10;">
-          <div id="tf-handle-label" style="position: absolute; top: -20px; left: 0; background: #0284c7; color: #fff; font-size: 8.5px; font-weight: 700; padding: 1px 6px; border-radius: 3px; font-family: monospace; letter-spacing: 0.5px;">FOREGROUND</div>
-          <div class="tf-handle tf-tl" data-handle="tl" style="position: absolute; top: -5px; left: -5px; width: 10px; height: 10px; background: #fff; border: 1.5px solid #0284c7; border-radius: 2px; cursor: nwse-resize; pointer-events: auto;"></div>
-          <div class="tf-handle tf-tr" data-handle="tr" style="position: absolute; top: -5px; right: -5px; width: 10px; height: 10px; background: #fff; border: 1.5px solid #0284c7; border-radius: 2px; cursor: nesw-resize; pointer-events: auto;"></div>
-          <div class="tf-handle tf-bl" data-handle="bl" style="position: absolute; bottom: -5px; left: -5px; width: 10px; height: 10px; background: #fff; border: 1.5px solid #0284c7; border-radius: 2px; cursor: nesw-resize; pointer-events: auto;"></div>
-          <div class="tf-handle tf-br" data-handle="br" style="position: absolute; bottom: -5px; right: -5px; width: 10px; height: 10px; background: #fff; border: 1.5px solid #0284c7; border-radius: 2px; cursor: nwse-resize; pointer-events: auto;"></div>
+        <div id="customizer-live-fg-wrap" style="position: absolute; left: 50%; bottom: 0; width: 32%; height: 78%; transform: translateX(-50%); z-index: 4; overflow: visible; opacity: ${currentOpacity}; transform-origin: 50% bottom; pointer-events: none;">
+          <img id="customizer-live-fg" data-object-type="foreground" src="${fgSrc}" alt="Cutout Subject" style="width: 100%; height: 100%; object-fit: ${isDefaultHiker ? 'contain' : 'cover'}; object-position: 50% bottom; transform: scale(1.24); transform-origin: 50% bottom; pointer-events: auto; cursor: grab; filter: ${fgFilter};" />
         </div>
       </div>
     `;
-    setTimeout(initCustomizerOnScreenTransform, 40);
   } else if (tplId === 'subject-25d-parallax') {
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair;">
@@ -42171,33 +42166,39 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const fgManualX = topCustomizerState.fgPosX || 0;
     const fgManualY = topCustomizerState.fgPosY || 0;
 
+    const fgImg = document.getElementById('customizer-live-fg');
+    const fgWrap = document.getElementById('customizer-live-fg-wrap');
+    const pzD = (typeof window.tplGetContextualData === 'function') ? (window.tplGetContextualData(tplId) || {}) : {};
+    const spd = Number(pzD.sceneMotionSpeed ?? 1.0);
+    const str = Number(pzD.sceneMotionStrength ?? 1.0);
+    const mot = pzD.sceneLayerMotion || 'parallax-bg-blur-fg-push';
+    const target = pzD.sceneLayerTarget || (pzD.sceneMotionAllLayers === false ? 'fg' : 'all');
+    const moveFg = target === 'all' || target === 'fg';
+    const moveBg = target === 'all' || target === 'bg';
+    const baseBlur = Number(pzD.sceneBgBlur ?? topCustomizerState.spoonerBlur ?? 4);
+    const s = Number(pzD.sceneShadow ?? 60), g = Number(pzD.sceneGlimmer ?? 55), b = Number(pzD.sceneBrightness ?? 100);
+    const gCol = pzD.sceneGlimmerColor || pzD.sceneFgColor || '#ffd9a0';
+    let bgBlurLive = baseBlur, fgScaleExtra = 1.24;
+    if (mot === 'parallax-bg-blur-fg-push') { if (moveBg) bgBlurLive = baseBlur + p * 5 * str; if (moveFg) fgScaleExtra = 1.24 + p * 0.14 * str; }
+    else if (mot === 'parallax-rack-focus') { if (moveBg) bgBlurLive = Math.max(1, baseBlur * p * 1.4); }
+    else if (mot === 'parallax-dolly-zoom') { if (moveFg) fgScaleExtra = 1.24 + p * 0.14 * str; if (moveBg) bgZoom = 1.18 - p * 0.10 * str; }
     if (bg) {
-      const finalBgZoom = bgZoom * bgManualScale;
-      const finalBgX = -panOffset * 0.35 + bgManualX;
-      const finalBgY = bgManualY;
-      bg.style.transform = `perspective(1200px) rotateY(${(-tiltY * 0.4).toFixed(2)}deg) rotateX(${(tiltX * 0.4).toFixed(2)}deg) scale(${finalBgZoom.toFixed(4)}) translate(${finalBgX.toFixed(2)}px, ${finalBgY.toFixed(2)}px)`;
-      bg.style.filter = `blur(${topCustomizerState.spoonerBlur !== undefined ? topCustomizerState.spoonerBlur : 0.0}px)`;
+      const finalBgZoom = (moveBg ? bgZoom : 1.0) * bgManualScale;
+      const finalBgX = (moveBg ? -panOffset * 0.35 * str : 0) + bgManualX;
+      bg.style.transform = `perspective(1200px) rotateY(${(-tiltY * 0.4).toFixed(2)}deg) rotateX(${(tiltX * 0.4).toFixed(2)}deg) scale(${finalBgZoom.toFixed(4)}) translate(${finalBgX.toFixed(2)}px, ${bgManualY.toFixed(2)}px)`;
+      bg.style.filter = `blur(${Math.max(0, bgBlurLive).toFixed(1)}px) brightness(${(b * 0.78 / 100).toFixed(2)})`;
     }
-    if (fg) {
-      const finalFgZoom = fgZoom * fgManualScale;
-      const finalFgX = panOffset + fgManualX;
-      const finalFgY = fgManualY;
-      fg.style.transform = `perspective(1200px) rotateY(${(tiltY * 0.9).toFixed(2)}deg) rotateX(${(-tiltX * 0.9).toFixed(2)}deg) scale(${finalFgZoom.toFixed(4)}) translate(${finalFgX.toFixed(2)}px, ${finalFgY.toFixed(2)}px)`;
-
-      // Cinematic Light Wrap / Rim Glow
-      const fgImg = fg.querySelector('img');
-      if (fgImg) {
-        if (topCustomizerState.enableLightWrap) {
-          const col = topCustomizerState.lightWrapColor || '#f59e0b';
-          const intVal = topCustomizerState.lightWrapIntensity || 45;
-          const r1 = Math.round(intVal * 0.25);
-          const r2 = Math.round(intVal * 0.55);
-          fgImg.style.filter = `drop-shadow(0 0 ${r1}px ${col}) drop-shadow(0 0 ${r2}px ${col}) contrast(105%)`;
-        } else {
-          fgImg.style.filter = 'none';
-        }
-      }
+    if (fgWrap) {
+      const finalFgZoom = (moveFg ? fgZoom : 1.0) * fgManualScale;
+      const finalFgX = (moveFg ? panOffset * str : 0) + fgManualX;
+      fgWrap.style.transform = `translateX(-50%) perspective(1200px) rotateY(${(tiltY * 0.9).toFixed(2)}deg) rotateX(${(-tiltX * 0.9).toFixed(2)}deg) scale(${finalFgZoom.toFixed(4)}) translate(${finalFgX.toFixed(2)}px, ${fgManualY.toFixed(2)}px)`;
     }
+    if (fgImg) {
+      fgImg.style.transform = `scale(${fgScaleExtra.toFixed(3)})`;
+      fgImg.style.filter = `brightness(${(b/100).toFixed(2)}) drop-shadow(0 ${(s*0.24).toFixed(1)}px ${(s*0.48).toFixed(1)}px rgba(0,0,0,${(s/120).toFixed(2)})) drop-shadow(0 0 ${(g*0.28).toFixed(1)}px ${gCol})`;
+    }
+    const birds = document.getElementById('pz-birds-flock');
+    if (birds) birds.style.transform = `translate(${(p * 48 * spd).toFixed(1)}px, ${(-p * 14 * spd).toFixed(1)}px) scale(${(1 + p * 0.14).toFixed(3)})`;
 
     // Render Atmospheric Dust Particles
     if (topCustomizerState.enableDustParticles && typeof renderCustomizerDustSimulation === 'function') {
