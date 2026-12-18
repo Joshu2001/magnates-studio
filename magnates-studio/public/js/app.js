@@ -68847,49 +68847,203 @@ const ASPECT_RATIO_LABELS = {
 };
 
 function setupFormatSwitcherEvents() {
-  const modalPillBtn = document.getElementById('tpl-modal-btn-aspect');
-  const modalMenu = document.getElementById('tpl-modal-aspect-menu');
-  const studioPillBtn = document.getElementById('studio-btn-aspect');
-  const studioMenu = document.getElementById('studio-aspect-menu');
+  const getModalEls = () => ({
+    modalPillBtn: document.getElementById('tpl-modal-btn-aspect'),
+    modalMenu: document.getElementById('tpl-modal-aspect-menu'),
+    studioPillBtn: document.getElementById('studio-btn-aspect'),
+    studioMenu: document.getElementById('studio-aspect-menu'),
+  });
 
-  if (modalPillBtn?.dataset.formatSwitcherWired) return;
-  if (modalPillBtn) modalPillBtn.dataset.formatSwitcherWired = 'true';
   const closeModalMenu = () => {
+    const { modalPillBtn, modalMenu } = getModalEls();
     if (modalMenu) modalMenu.style.display = 'none';
     modalPillBtn?.setAttribute('aria-expanded', 'false');
   };
 
-  if (modalPillBtn && modalMenu) {
-    modalMenu.removeAttribute('popover');
-    if (modalMenu.parentElement !== document.body) document.body.appendChild(modalMenu);
-    modalMenu.style.position = 'fixed';
-    modalMenu.style.zIndex = '999999';
-    modalPillBtn.setAttribute('aria-controls', modalMenu.id);
-    modalPillBtn.setAttribute('aria-expanded', 'false');
+  if (!window.__rgFormatSwitcherDelegated) {
+    window.__rgFormatSwitcherDelegated = true;
+
     document.addEventListener('keydown', (event) => {
-      if (event.key !== 'Escape' || modalMenu.style.display === 'none') return;
+      const { modalPillBtn, modalMenu } = getModalEls();
+      if (event.key !== 'Escape' || !modalMenu || getComputedStyle(modalMenu).display === 'none') return;
       closeModalMenu();
-      modalPillBtn.focus();
+      modalPillBtn?.focus();
     });
-    modalPillBtn.addEventListener('click', (e) => {
+
+    // Capture-phase toggle so parent stopPropagation() or late DOM mounts cannot block the format button
+    document.addEventListener('click', (e) => {
+      const btn = e.target?.closest?.('#tpl-modal-btn-aspect');
+      if (!btn) return;
+      e.__rgAspectBtnClicked = true;
       e.stopPropagation();
+      const { modalMenu, studioMenu } = getModalEls();
+      if (!modalMenu) return;
+      modalMenu.removeAttribute('popover');
+      if (modalMenu.parentElement !== document.body) document.body.appendChild(modalMenu);
       const isOpen = getComputedStyle(modalMenu).display !== 'none';
       if (isOpen) {
         closeModalMenu();
         return;
       }
-      const rect = modalPillBtn.getBoundingClientRect();
-      modalMenu.style.top = (rect.bottom + 8) + 'px';
-      modalMenu.style.left = Math.max(8, rect.left) + 'px';
+      const rect = btn.getBoundingClientRect();
+      const menuW = 300;
+      modalMenu.style.position = 'fixed';
+      modalMenu.style.zIndex = '9999999';
+      modalMenu.style.top = Math.min(window.innerHeight - 120, Math.max(8, rect.bottom + 8)) + 'px';
+      modalMenu.style.left = Math.min(Math.max(8, window.innerWidth - menuW - 8), Math.max(8, rect.left)) + 'px';
       modalMenu.style.bottom = 'auto';
       modalMenu.style.right = 'auto';
+      modalMenu.style.visibility = 'visible';
+      modalMenu.style.opacity = '1';
+      modalMenu.style.pointerEvents = 'auto';
       modalMenu.style.display = 'flex';
-      modalPillBtn.setAttribute('aria-expanded', 'true');
+      btn.setAttribute('aria-expanded', 'true');
       if (studioMenu) studioMenu.style.display = 'none';
+    }, true);
+
+    document.addEventListener('click', (e) => {
+      const targetBtn = e.target?.closest?.('.aspect-menu-opt');
+      if (targetBtn) {
+        e.stopPropagation();
+        const ratio = targetBtn.dataset.ratio;
+        const target = targetBtn.dataset.target;
+        if (!ratio || !target) return;
+
+        if (target === 'modal') {
+          modalAspectState.ratio = ratio;
+          const valEl = document.getElementById('tpl-modal-val-aspect');
+          if (valEl) valEl.textContent = ratio;
+
+          document.querySelectorAll('#tpl-modal-aspect-menu .aspect-menu-opt').forEach(opt => {
+            const selected = opt.dataset.ratio === ratio;
+            opt.classList.toggle('active', selected);
+            opt.setAttribute('aria-pressed', String(selected));
+          });
+
+          const [rw, rh] = ratio.split(':').map(Number);
+          const numRatio = (rw && rh) ? (rw / rh) : (16 / 9);
+          const cssRatio = ratio.replace(':', ' / ');
+          const modalContainer = document.getElementById('tpl-modal-preview-stage-container');
+          if (modalContainer) {
+            modalContainer.classList.remove('aspect-16-9', 'aspect-9-16', 'aspect-1-1', 'aspect-4-5', 'aspect-21-9');
+            modalContainer.classList.add('aspect-' + ratio.replace(':', '-'));
+            modalContainer.style.setProperty('--rg-preview-ratio', cssRatio);
+            modalContainer.style.setProperty('--rg-template-aspect', numRatio.toFixed(5));
+            modalContainer.style.setProperty('aspect-ratio', cssRatio, 'important');
+            modalContainer.style.setProperty('width', 'min(100%, calc(70dvh * ' + numRatio.toFixed(5) + '))', 'important');
+          }
+          const stageEl = document.getElementById('tpl-modal-preview-stage');
+          if (stageEl) {
+            stageEl.style.setProperty('aspect-ratio', cssRatio, 'important');
+            stageEl.style.width = '100%';
+            stageEl.style.height = '100%';
+          }
+          const activeId = topCustomizerState?.currentTpl?.id;
+          if (activeId && typeof window.tplSetContextualData === 'function') {
+            const curData = window.tplGetContextualData?.(activeId) || {};
+            if ('aspectMode' in curData || activeId === 'podcast-speaker-split') {
+              window.tplSetContextualData(activeId, { aspectMode: ratio === '9:16' ? '9:16' : '16:9' });
+            }
+          }
+
+          if (typeof renderTopTemplatePreviewStage === 'function') {
+            renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
+          }
+          if (typeof window.renderCustomizerFrameAtTime === 'function') {
+            window.renderCustomizerFrameAtTime(topCustomizerState?.currentTime || 0);
+          }
+          closeModalMenu();
+          getModalEls().modalPillBtn?.focus();
+        } else if (target === 'studio') {
+          studioAspectState.ratio = ratio;
+          const valEl = document.getElementById('studio-val-aspect');
+          if (valEl) valEl.textContent = ASPECT_RATIO_LABELS[ratio] || ratio;
+
+          document.querySelectorAll('#studio-aspect-menu .aspect-menu-opt').forEach(opt => {
+            opt.classList.toggle('active', opt.dataset.ratio === ratio);
+          });
+
+          const cv = document.getElementById('previewCanvas');
+          if (cv) {
+            cv.classList.remove('aspect-16-9', 'aspect-9-16', 'aspect-1-1', 'aspect-4-5', 'aspect-21-9');
+            cv.classList.add('aspect-' + ratio.replace(':', '-'));
+            const dims = getExportDimensions(ratio, exportStudioConfig?.resolution || 1080);
+            cv.width = dims.width;
+            cv.height = dims.height;
+          }
+
+          if (typeof exportStudioConfig !== 'undefined') {
+            exportStudioConfig.aspectRatio = ratio;
+          }
+          if (typeof updateExportTelemetry === 'function') {
+            updateExportTelemetry();
+          }
+          if (typeof renderCanvas === 'function') {
+            renderCanvas();
+          }
+          const { studioMenu } = getModalEls();
+          if (studioMenu) studioMenu.style.display = 'none';
+        }
+        return;
+      }
+
+      const fitBtn = e.target?.closest?.('.aspect-fit-btn');
+      if (fitBtn) {
+        e.stopPropagation();
+        const fit = fitBtn.dataset.fit;
+        const target = fitBtn.dataset.target;
+        if (!fit || !target) return;
+
+        if (target === 'modal') {
+          modalAspectState.fit = fit;
+          document.querySelectorAll('#tpl-modal-aspect-menu .aspect-fit-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.fit === fit);
+          });
+          const modalContainer = document.getElementById('tpl-modal-preview-stage-container');
+          if (modalContainer) {
+            modalContainer.querySelectorAll('img, video').forEach(m => {
+              m.style.objectFit = fit;
+            });
+          }
+          if (typeof renderTopTemplatePreviewStage === 'function') {
+            renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
+          }
+        } else if (target === 'studio') {
+          studioAspectState.fit = fit;
+          document.querySelectorAll('#studio-aspect-menu .aspect-fit-btn').forEach(b => {
+            b.classList.toggle('active', b.dataset.fit === fit);
+          });
+          if (typeof renderCanvas === 'function') {
+            renderCanvas();
+          }
+        }
+        return;
+      }
+
+      if (e.__rgAspectBtnClicked) return;
+      const { modalPillBtn, modalMenu, studioPillBtn, studioMenu } = getModalEls();
+      if (modalMenu && !modalMenu.contains(e.target) && e.target !== modalPillBtn && !modalPillBtn?.contains(e.target)) {
+        closeModalMenu();
+      }
+      if (studioMenu && !studioMenu.contains(e.target) && e.target !== studioPillBtn && !studioPillBtn?.contains(e.target)) {
+        studioMenu.style.display = 'none';
+      }
     });
   }
 
-  if (studioPillBtn && studioMenu) {
+  const { modalPillBtn, modalMenu, studioPillBtn, studioMenu } = getModalEls();
+  if (modalMenu) {
+    modalMenu.removeAttribute('popover');
+    if (modalMenu.parentElement !== document.body) document.body.appendChild(modalMenu);
+    modalMenu.style.position = 'fixed';
+    modalMenu.style.zIndex = '9999999';
+  }
+  if (modalPillBtn && modalMenu) {
+    modalPillBtn.setAttribute('aria-controls', modalMenu.id);
+    modalPillBtn.setAttribute('aria-expanded', 'false');
+  }
+  if (studioPillBtn && studioMenu && !studioPillBtn.dataset.formatSwitcherWired) {
+    studioPillBtn.dataset.formatSwitcherWired = 'true';
     studioPillBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       const isOpen = studioMenu.style.display !== 'none';
@@ -68897,145 +69051,6 @@ function setupFormatSwitcherEvents() {
       closeModalMenu();
     });
   }
-
-  // Dismiss on outside click
-  document.addEventListener('click', (e) => {
-    if (modalMenu && !modalMenu.contains(e.target) && e.target !== modalPillBtn && !modalPillBtn?.contains(e.target)) {
-      closeModalMenu();
-    }
-    if (studioMenu && !studioMenu.contains(e.target) && e.target !== studioPillBtn && !studioPillBtn?.contains(e.target)) {
-      studioMenu.style.display = 'none';
-    }
-  });
-
-  // Aspect ratio option buttons (with robust event delegation for nested SVG/mockups)
-  document.querySelectorAll('.aspect-menu-opt').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const targetBtn = e.target.closest('.aspect-menu-opt') || btn;
-      const ratio = targetBtn.dataset.ratio;
-      const target = targetBtn.dataset.target; // 'modal' or 'studio'
-      if (!ratio || !target) return;
-
-      if (target === 'modal') {
-        modalAspectState.ratio = ratio;
-        const valEl = document.getElementById('tpl-modal-val-aspect');
-        if (valEl) valEl.textContent = ratio;
-
-        // Update active class in modal menu
-        document.querySelectorAll('#tpl-modal-aspect-menu .aspect-menu-opt').forEach(opt => {
-          const selected = opt.dataset.ratio === ratio;
-          opt.classList.toggle('active', selected);
-          opt.setAttribute('aria-pressed', String(selected));
-        });
-
-        // Update container and stage aspect ratio
-        const [rw, rh] = ratio.split(':').map(Number);
-        const numRatio = (rw && rh) ? (rw / rh) : (16 / 9);
-        const cssRatio = ratio.replace(':', ' / ');
-        const modalContainer = document.getElementById('tpl-modal-preview-stage-container');
-        if (modalContainer) {
-          modalContainer.classList.remove('aspect-16-9', 'aspect-9-16', 'aspect-1-1', 'aspect-4-5', 'aspect-21-9');
-          modalContainer.classList.add(`aspect-${ratio.replace(':', '-')}`);
-          modalContainer.style.setProperty('--rg-preview-ratio', cssRatio);
-          modalContainer.style.setProperty('--rg-template-aspect', numRatio.toFixed(5));
-          modalContainer.style.setProperty('aspect-ratio', cssRatio, 'important');
-          modalContainer.style.setProperty('width', `min(100%, calc(70dvh * ${numRatio.toFixed(5)}))`, 'important');
-        }
-        const stageEl = document.getElementById('tpl-modal-preview-stage');
-        if (stageEl) {
-          stageEl.style.setProperty('aspect-ratio', cssRatio, 'important');
-          stageEl.style.width = '100%';
-          stageEl.style.height = '100%';
-        }
-        const activeId = topCustomizerState?.currentTpl?.id;
-        if (activeId && typeof window.tplSetContextualData === 'function') {
-          const curData = window.tplGetContextualData?.(activeId) || {};
-          if ('aspectMode' in curData || activeId === 'podcast-speaker-split') {
-            window.tplSetContextualData(activeId, { aspectMode: ratio === '9:16' ? '9:16' : '16:9' });
-          }
-        }
-
-        if (typeof renderTopTemplatePreviewStage === 'function') {
-          renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
-        }
-        if (typeof window.renderCustomizerFrameAtTime === 'function') {
-          window.renderCustomizerFrameAtTime(topCustomizerState?.currentTime || 0);
-        }
-        closeModalMenu();
-        modalPillBtn?.focus();
-      } else if (target === 'studio') {
-        studioAspectState.ratio = ratio;
-        const valEl = document.getElementById('studio-val-aspect');
-        if (valEl) valEl.textContent = ASPECT_RATIO_LABELS[ratio] || ratio;
-
-        // Update active class in studio menu
-        document.querySelectorAll('#studio-aspect-menu .aspect-menu-opt').forEach(opt => {
-          opt.classList.toggle('active', opt.dataset.ratio === ratio);
-        });
-
-        // Update canvas aspect ratio class
-        const cv = document.getElementById('previewCanvas');
-        if (cv) {
-          cv.classList.remove('aspect-16-9', 'aspect-9-16', 'aspect-1-1', 'aspect-4-5', 'aspect-21-9');
-          cv.classList.add(`aspect-${ratio.replace(':', '-')}`);
-
-          // Update canvas internal pixel dimensions
-          const dims = getExportDimensions(ratio, exportStudioConfig?.resolution || 1080);
-          cv.width = dims.width;
-          cv.height = dims.height;
-        }
-
-        // Sync with exportStudioConfig
-        if (typeof exportStudioConfig !== 'undefined') {
-          exportStudioConfig.aspectRatio = ratio;
-        }
-        if (typeof updateExportTelemetry === 'function') {
-          updateExportTelemetry();
-        }
-        if (typeof renderCanvas === 'function') {
-          renderCanvas();
-        }
-        if (studioMenu) studioMenu.style.display = 'none';
-      }
-    });
-  });
-
-  // Fit vs Fill crop buttons (with robust event delegation)
-  document.querySelectorAll('.aspect-fit-btn').forEach((btn) => {
-    btn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const targetBtn = e.target.closest('.aspect-fit-btn') || btn;
-      const fit = targetBtn.dataset.fit; // 'contain' or 'cover'
-      const target = targetBtn.dataset.target; // 'modal' or 'studio'
-      if (!fit || !target) return;
-
-      if (target === 'modal') {
-        modalAspectState.fit = fit;
-        document.querySelectorAll('#tpl-modal-aspect-menu .aspect-fit-btn').forEach(b => {
-          b.classList.toggle('active', b.dataset.fit === fit);
-        });
-        const modalContainer = document.getElementById('tpl-modal-preview-stage-container');
-        if (modalContainer) {
-          const imgs = modalContainer.querySelectorAll('img, video');
-          imgs.forEach(m => {
-            m.style.objectFit = fit;
-          });
-        }
-        if (typeof renderTopTemplatePreviewStage === 'function') {
-          renderTopTemplatePreviewStage(); if (typeof restartTopTemplateHoverBridge === 'function') restartTopTemplateHoverBridge();
-        }
-      } else if (target === 'studio') {
-        studioAspectState.fit = fit;
-        document.querySelectorAll('#studio-aspect-menu .aspect-fit-btn').forEach(b => {
-          b.classList.toggle('active', b.dataset.fit === fit);
-        });
-        if (typeof renderCanvas === 'function') {
-          renderCanvas();
-        }
-      }
-    });
-  });
 }
 
 // Initialize homepage discovery view and format switchers immediately on script execution
@@ -72310,7 +72325,7 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
     return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2;
   };
   const targetsFor = (which) => {
-    if (which === 'text') return [...stage.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-caption-box, #pss-topic-pill, .ppf-evidence-card')];
+    if (which === 'text') return [...stage.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-captions, [data-object-key="captions"], #pss-topic-pill, .ppf-evidence-card')];
     if (which === 'fg') return [...stage.querySelectorAll('[data-object-type="foreground"], #tpl-fg-layer, .fg-layer')];
     if (which === 'bg') return [...stage.querySelectorAll('[data-object-type="background"], #tpl-bg-layer, .bg-layer')];
     const inner = stage.firstElementChild;
@@ -72333,7 +72348,7 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
       if (um.entryAnim === 'fade') op *= p;
       else if (um.entryAnim === 'slide-up') { op *= p; ty += inv * 36; }
       else if (um.entryAnim === 'slide-down') { op *= p; ty -= inv * 36; }
-      else if (um.entryAnim === 'scale') { op *= p; sc *= (0.78 + 0.22 * p); }
+      else if (um.entryAnim === 'scale' || um.entryAnim === 'pop') { op *= p; sc *= (0.78 + 0.22 * p); }
       else if (um.entryAnim === 'zoom') { op *= p; sc *= (1.18 - 0.18 * p); }
       else if (um.entryAnim === 'blur') { op *= p; bl += inv * 10; }
     }
@@ -72346,7 +72361,7 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
       if (um.exitAnim === 'fade') op *= (1 - p);
       else if (um.exitAnim === 'slide-down') { op *= (1 - p); ty += p * 36; }
       else if (um.exitAnim === 'slide-up') { op *= (1 - p); ty -= p * 36; }
-      else if (um.exitAnim === 'scale') { op *= (1 - p); sc *= (1 - 0.22 * p); }
+      else if (um.exitAnim === 'scale' || um.exitAnim === 'pop') { op *= (1 - p); sc *= (1 - 0.22 * p); }
       else if (um.exitAnim === 'zoom') { op *= (1 - p); sc *= (1 + 0.18 * p); }
       else if (um.exitAnim === 'blur') { op *= (1 - p); bl += p * 10; }
     }

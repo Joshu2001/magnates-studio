@@ -4505,15 +4505,15 @@
       onColorInput:(hex)=>{
        if(colEl){colEl.value=hex;colEl.dispatchEvent(new Event('input',{bubbles:true}));colEl.dispatchEvent(new Event('change',{bubbles:true}));}
        const st=document.getElementById('tpl-modal-preview-stage');
-       st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-topic-pill, #pss-caption-box').forEach(el=>{el.style.color=hex;});
+       st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-topic-pill, #pss-captions, [data-object-key="captions"]').forEach(el=>{el.style.color=hex;});
       },
       onFontChange:(font)=>{
        const st=document.getElementById('tpl-modal-preview-stage');
-       st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-topic-pill, #pss-caption-box').forEach(el=>{el.style.fontFamily=font;});
+       st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-topic-pill, #pss-captions, [data-object-key="captions"]').forEach(el=>{el.style.fontFamily=font;});
       },
       onSizeChange:(sz)=>{
        const st=document.getElementById('tpl-modal-preview-stage');
-       st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-caption-box').forEach(el=>{el.style.fontSize=sz+'px';});
+       st?.querySelectorAll('[data-object-type="text"], .tpl-text-overlay, .rg-text-layer, #pss-captions, [data-object-key="captions"]').forEach(el=>{el.style.fontSize=sz+'px';});
       },
       onMotionChange:(anim,eeMode)=>{
        const cur=window.tplGetContextualData?.(curTpl)?.universalMotion||{};
