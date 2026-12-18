@@ -30,6 +30,9 @@
     ['backgroundImage', 'Background image', 'image'],
     ['backgroundFit', 'Image fit', ['Cover', 'Contain']],
     range('backgroundParallax', 'Background parallax', 0, 1, .05, 0),
+    ['textColor', 'Text color', '#f2f4f6'],
+    ['textTexture', 'Text texture', ['Solid', 'Brushed Gold', 'Metallic Chrome', 'Archival Paper', 'Neon Glow']],
+    range('textTextureStrength', 'Texture strength', 0, 1, .05, .75),
     ['outlineColor', 'Outline color', '#d8dfeb'],
     range('outlineWidth', 'Outline width', 0, 12, .25, 1),
     range('rounding', 'Card corner radius (%)', 0, 25, 1, 2),
@@ -46,8 +49,6 @@
       ['titleImage', 'Optional image', 'image'],
       range('titleSize', 'Title size', .55, 1.6, .01, 1),
       ...Array.from({length: 4}, (_, i) => ['card' + i, 'Media ' + (i + 1), 'image']),
-      ...['THE COLLECTION', '', '', '', ''].map((value, i) => ['title' + i, 'Title ' + (i + 1), 'text', null, null, value]),
-      range('titleSize', 'Title size', .55, 1.6, .01, 1),
       ...camera, ...look
     ],
     [cards]: [
@@ -144,9 +145,10 @@
 
   function label(ctx, text, x, y, width, c, style) {
     const font = ' ' + style[4];
+    const fontSize = width * .155 * c.titleSize;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.font = style[3] + ' ' + width * .155 * c.titleSize + 'px' + font;
+    ctx.font = style[3] + ' ' + fontSize + 'px' + font;
     if (c.lookStyle === 'Antiquity') {
       ctx.fillStyle = '#2c231a';
       ctx.fillText(text, x, y + width * .004, width);
@@ -158,8 +160,49 @@
       ctx.lineWidth = c.outlineWidth * width / 500;
       ctx.strokeText(text, x, y, width);
     }
-    ctx.fillStyle = style[2];
+    const baseInk = (c.textColor && /^#[0-9a-f]{6}$/i.test(c.textColor) && c.textColor.toLowerCase() !== '#f2f4f6')
+      ? c.textColor : style[2];
+    const tex = c.textTexture || 'Solid';
+    const str = clamp(c.textTextureStrength ?? .75, 0, 1);
+    ctx.save();
+    if (tex === 'Brushed Gold') {
+      const g = ctx.createLinearGradient(x - width * .4, y - fontSize * .5, x + width * .4, y + fontSize * .5);
+      g.addColorStop(0, '#fff3c4');
+      g.addColorStop(.28, '#d4af37');
+      g.addColorStop(.52, '#fff7d6');
+      g.addColorStop(.78, '#9a7220');
+      g.addColorStop(1, '#f5d97e');
+      ctx.fillStyle = g;
+    } else if (tex === 'Metallic Chrome') {
+      const g = ctx.createLinearGradient(x, y - fontSize * .55, x, y + fontSize * .55);
+      g.addColorStop(0, '#ffffff');
+      g.addColorStop(.38, '#cbd5e1');
+      g.addColorStop(.5, '#475569');
+      g.addColorStop(.68, '#f1f5f9');
+      g.addColorStop(1, '#94a3b8');
+      ctx.fillStyle = g;
+    } else if (tex === 'Archival Paper') {
+      const g = ctx.createLinearGradient(x, y - fontSize * .5, x, y + fontSize * .5);
+      g.addColorStop(0, baseInk);
+      g.addColorStop(.5, '#d6cbb8');
+      g.addColorStop(1, baseInk);
+      ctx.fillStyle = g;
+      ctx.shadowColor = 'rgba(28, 22, 14, ' + (.45 * str).toFixed(2) + ')';
+      ctx.shadowBlur = Math.max(1, fontSize * .06);
+    } else if (tex === 'Neon Glow') {
+      ctx.fillStyle = baseInk;
+      ctx.shadowColor = baseInk;
+      ctx.shadowBlur = Math.max(6, fontSize * (.18 + .35 * str));
+    } else {
+      ctx.fillStyle = baseInk;
+    }
     ctx.fillText(text, x, y, width);
+    if ((tex === 'Brushed Gold' || tex === 'Metallic Chrome') && str < .95) {
+      ctx.globalAlpha = 1 - str;
+      ctx.fillStyle = baseInk;
+      ctx.fillText(text, x, y, width);
+    }
+    ctx.restore();
   }
 
   function projectCard(ctx, img, width, height, yaw, depth, scale, c) {
