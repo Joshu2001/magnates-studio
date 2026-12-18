@@ -26290,7 +26290,7 @@ async function handleConfirmSaveAsTemplate() {
         layerOrder: topCustomizerState.layerOrder || 'front'
       });
 
-      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'slow-motion-action', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+      if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
         imageClips = [window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec })];
         textClips = [];
       }
@@ -27793,9 +27793,6 @@ const EFFECT_TEMPLATES_DATA = [
     tags: ['Google Search', 'Search Pill', 'Cursor Click', 'Gradient Text', 'Motion Element'],
     defaultImage: '',
     isTesterTemplate: true
-  },
-  {
-    id:'slow-motion-action', title:'Slow Motion Action', category:'Animations', origCategory:'Animations', badge:'ACTION MOTION', difficulty:'1-Click', timeToApply:'10 sec', description:'Layered action scenes with editable slow-motion timing and cutouts.', tags:['Slow Motion','Action','Cutout','Recoil','Fall'], defaultImage:'/assets/living-photo/action-preview.webp', isTesterTemplate:true
   },
   {
     id:'living-photograph', title:'Living Photograph', category:'Animations', origCategory:'Animations', badge:'PHOTO MOTION', difficulty:'1-Click', timeToApply:'10 sec', description:'Bring a still photograph to life with gentle camera motion and atmosphere.', tags:['Still Image','Photo Motion','Cinematic','Parallax'], defaultImage:'/assets/device-flythrough/santa-clean.webp', isTesterTemplate:true
@@ -31650,7 +31647,7 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
     window.tplMountGoogleSearchTypingStage(fxContainer, ctxData);
     window.stepGoogleSearchTypingAnimation(fxContainer, 2.4, ctxData);
     mounted = true;
-  } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action') && typeof window.tplMountDeviceScreenMockupStage === 'function' && typeof window.stepDeviceScreenMockupAnimation === 'function') {
+  } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph') && typeof window.tplMountDeviceScreenMockupStage === 'function' && typeof window.stepDeviceScreenMockupAnimation === 'function') {
     window.tplMountDeviceScreenMockupStage(fxContainer, ctxData);
     window.stepDeviceScreenMockupAnimation(fxContainer, 2.2, ctxData);
     mounted = true;
@@ -32832,7 +32829,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     } else if (tplId === 'google-search-pill' && typeof window.tplMountGoogleSearchPillStage === 'function') {
       window.tplMountGoogleSearchPillStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'MOTION ELEMENT';
-    } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action') && typeof window.tplMountDeviceScreenMockupStage === 'function') {
+    } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph') && typeof window.tplMountDeviceScreenMockupStage === 'function') {
       window.tplMountDeviceScreenMockupStage(fxContainer, window.tplGetContextualData?.(tplId));
       if (badgeEl) badgeEl.textContent = 'DEVICE MOCKUP';
     } else if (tplId === 'connection-web' && typeof window.tplMountConnectionWebStage === 'function') {
@@ -36156,7 +36153,7 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     if (tplId === 'google') {
       window.stepGoogleSearchTypingAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
-    if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action')) {
+    if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph')) {
       window.stepDeviceScreenMockupAnimation?.(fxContainer, t, window.tplGetContextualData?.(tplId));
     }
     if (tplId === 'connection-web') {
@@ -40170,7 +40167,7 @@ function renderTopTemplatePreviewStage() {
     window.tplMountGoogleSearchTypingStage?.(stage, window.tplGetContextualData?.(tplId));
     return;
   }
-  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action')) {
+  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph')) {
     if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
     hoverBridgeActive = false;
     hoverExternalT = null;
@@ -41744,7 +41741,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepGoogleSearchTypingAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
-  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action')) {
+  if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph')) {
     const stage = document.getElementById('tpl-modal-preview-stage');
     window.stepDeviceScreenMockupAnimation?.(stage, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
@@ -43228,7 +43225,7 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     const clip = { id: 'newspaper-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), name: 'Newspaper Headline', url, file: {name:'Newspaper Headline',url,isImage:true}, start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,layerOrder:'front',newspaperHeadline:true,newspaperHeadlineConfig:JSON.parse(JSON.stringify(config)) };
     return {imageClips:[clip],textClips:[],focusClip:clip};
   }
-  if ((tpl.id === 'device-screen-mockup' || tpl.id === 'football-action' || tpl.id === 'tv-power-off' || tpl.id === 'living-photograph' || tpl.id === 'slow-motion-action')) {
+  if ((tpl.id === 'device-screen-mockup' || tpl.id === 'football-action' || tpl.id === 'tv-power-off' || tpl.id === 'living-photograph')) {
     const config = window.DeviceScreenMockup.config(opts.customData || window.tplGetContextualData?.(tpl.id));
     const url = tpl.defaultImage || window.DeviceScreenMockup.poster;
     const clip = {
@@ -44132,7 +44129,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       allNewVideoClips.push(hpOpening);
     }
 
-    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'slow-motion-action', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
+    if (!focusClip?.motionTemplateEffect && !['boardroom-zoom', 'window-flythrough', 'device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'cinematic-card-flythrough', 'spatial-3d-motion-suite', 'region-spotlight', 'regaarder-minute16-chapter'].includes(scTpl.id) && window.tpl3DIsFx?.(scTpl.id)) {
       const fxClip = window.tpl3DMakeClip(scTpl, { sceneStart, scDur, prim, sec });
       imageClips = [fxClip]; textClips = []; focusClip = fxClip;
       if (window.tplFxPreload) window.tplFxPreload(fxClip);

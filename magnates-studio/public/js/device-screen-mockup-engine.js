@@ -7,7 +7,7 @@
   const H = 540;
   const poster = base + 'preview.webp';
   const defaults = {
-    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-falling.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-cutout.webp', referenceHand: base+'viewer-reference-hand.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
+    livingScene: 'santa', livingMotion: 35, livingAtmosphere: 35, livingEffect:'none', effectTarget:'all', effectSpeed:50, effectStart:0, effectRamp:20, actionStart:8, actionDuration:4, actionDistance:160, actionTilt:55, actionScale:100, actionDirection:'right', actionRig:'articulated', armSwing:35, legSwing:30, actionFlash:65, actionOffsetX:0, actionOffsetY:0, pushOffsetX:0, pushOffsetY:0, actionFlashX:456, actionFlashY:100, gunBackground:'/assets/living-photo/action-alley.webp', gunSubject:'/assets/living-photo/action-detective.webp', fallBackground:'/assets/living-photo/action-steps.webp', fallSubject:'/assets/living-photo/action-hoodie.webp', pushSubject:'/assets/living-photo/action-pusher.webp', santaDepthRoom: base+'santa-depth-room.webp', santaDepthCutout: base+'santa-depth-cutout.webp', santaPoseAlt: base+'santa-pose-2.webp', referenceRoom: base+'viewer-reference-room.webp', referenceViewer: base+'viewer-reference-cutout.webp', referenceHand: base+'viewer-reference-hand.webp', popcornRoom: base+'popcorn-room-plate.webp', popcornViewer: base+'popcorn-viewer.webp',
     device: 'tv', move: 'pull', cameraSpeed: 100, depth: 100, screenCrossing: 64, destinationSettle: 38, screenGlare: 22, scanlines: 22, roomPreset: 'classic', roomBlur: 0, roomLight: 100, screenMotion: 20, snowAmount: 35, advertHold: 55, coffeeSteam: 35, coffeeMotion: 35, viewerMotion: 50, santaPoseMotion: 35, santaMode: 'flat', santaDepth: 45, shutdownAt: 48, flashDuration: 18,
     screenPreset: 'custom', screenUrl: base + 'santa-clean.webp', screenType: 'image', footballActionEnd: 58, footballPullDelay: 5, roomUrl: base + 'room.webp', cityUrl: base + 'city.webp',
     audienceLeft: base + 'audience-left.webp', audienceCenter: base + 'audience-center.webp',
@@ -55,6 +55,7 @@
 
   function config(value) {
     const data = { ...defaults, ...value };
+    if (data.fallSubject === '/assets/living-photo/action-falling.webp') data.fallSubject = defaults.fallSubject;
     if (data.screenUrl === base + 'regaarder-santa.webp' || data.screenUrl === base + 'regaarder-santa-purple.webp') data.screenUrl = defaults.screenUrl;
     if (footballScenes[data.screenPreset] && !Object.hasOwn(value || {}, 'screenUrl')) data.screenUrl = '';
     if (!Object.hasOwn(devices, data.device)) data.device = 'tv';
@@ -435,7 +436,8 @@
   // reducing speed may leave the action unfinished unless its duration is adjusted.
   function motionTime(data, time, duration, target) {
     const t=Math.max(0,Number(time)||0);
-    if(data.livingEffect!=='slow' || (data.effectTarget!=='all' && data.effectTarget!==target)) return t;
+    const subjectPart=data.effectTarget==='subject' && ['arms','legs','pusher'].includes(target);
+    if(data.livingEffect!=='slow' || (data.effectTarget!=='all' && data.effectTarget!==target && !subjectPart)) return t;
     const speed=Math.max(.1,Math.min(2,Number(data.effectSpeed ?? 50)/100));
     const start=Math.max(0,Math.min(1,Number(data.effectStart ?? 0)/100))*duration;
     if(t<=start)return t;
@@ -443,6 +445,42 @@
     if(!ramp)return start+elapsed*speed;
     if(elapsed<ramp)return start+elapsed+(speed-1)*elapsed*elapsed/(2*ramp);
     return start+ramp*(1+speed)/2+(elapsed-ramp)*speed;
+  }
+
+  // The built-in figures are partitioned into overlapping 2D puppet regions.
+  // Pivots are normalized to the cutout; uploaded images keep rigid motion.
+  const actionRigs = {
+    gunSubject: [
+      { part:'arms', pivot:[.34,.19], points:[[.31,.16],[.48,.15],[.65,.14],[.88,.10],[.91,.16],[.80,.22],[.61,.26],[.39,.29]] },
+      { part:'legs', pivot:[.47,.69], points:[[.25,.68],[.66,.68],[.82,.98],[.56,1],[.43,.88],[.24,1],[.02,.98]] }
+    ],
+    fallSubject: [
+      { part:'arms', pivot:[.38,.22], points:[[.33,.18],[.47,.18],[.57,.24],[.64,.21],[.70,.12],[.74,.12],[.73,.22],[.62,.30],[.52,.33],[.42,.28]] },
+      { part:'arms', pivot:[.24,.30], points:[[.18,.24],[.29,.24],[.30,.36],[.23,.46],[.16,.54],[.14,.64],[.01,.66],[0,.57],[.07,.50],[.12,.40]] },
+      { part:'legs', pivot:[.70,.47], points:[[.63,.42],[.82,.42],[.88,.49],[.91,.66],[1,.68],[1,.80],[.85,.81],[.79,.67],[.66,.57]] },
+      { part:'legs', pivot:[.65,.66], points:[[.57,.62],[.73,.62],[.71,.78],[.66,.89],[.69,.96],[.66,1],[.45,1],[.45,.91],[.51,.80]] }
+    ],
+    pushSubject: [
+      { part:'arms', pivot:[.43,.25], points:[[.40,.19],[.54,.18],[.70,.22],[.98,.07],[1,.30],[.80,.35],[.60,.36],[.40,.31]] },
+      { part:'legs', pivot:[.42,.69], points:[[.22,.67],[.65,.66],[.73,.99],[.52,1],[.40,.87],[.22,1],[0,.99]] }
+    ]
+  };
+
+  function drawActionPuppet(ctx,img,key,width,height,data,time,duration,begin) {
+    const defaultsForRig={gunSubject:'/assets/living-photo/action-detective.webp',fallSubject:'/assets/living-photo/action-hoodie.webp',pushSubject:'/assets/living-photo/action-pusher.webp'};
+    const regions=actionRigs[key];
+    if(data.actionRig==='rigid' || !regions || data[key]!==defaultsForRig[key]) {ctx.drawImage(img,-width*.5,-height,width,height);return;}
+    const trace=region=>{region.points.forEach(([x,y],i)=>{const px=(x-.5)*width,py=(y-1)*height;if(i)ctx.lineTo(px,py);else ctx.moveTo(px,py);});ctx.closePath();};
+    ctx.save();ctx.beginPath();ctx.rect(-width*.5,-height,width,height);for(const region of regions)trace(region);ctx.clip('evenodd');ctx.drawImage(img,-width*.5,-height,width,height);ctx.restore();
+    for(const region of regions) {
+      const localTime=motionTime(data,time,duration,region.part);
+      const localBegin=motionTime(data,begin,duration,region.part);
+      const phase=clamp((localTime-localBegin)/Math.max(.5,Number(data.actionDuration ?? 4)));
+      const intensity=Math.max(0,Math.min(100,Number(region.part==='arms' ? data.armSwing ?? 35 : data.legSwing ?? 30)))/100;
+      const motion=Math.sin(phase*Math.PI)*(region.part==='arms'?.14:-.11)*intensity;
+      const px=(region.pivot[0]-.5)*width,py=(region.pivot[1]-1)*height;
+      ctx.save();ctx.translate(px,py);ctx.rotate(motion);ctx.translate(-px,-py);ctx.beginPath();trace(region);ctx.clip();ctx.drawImage(img,-width*.5,-height,width,height);ctx.restore();
+    }
   }
 
   function actionScene(ctx, data, time, duration) {
@@ -453,6 +491,9 @@
     const durationSec=Math.max(.5,Number(data.actionDuration ?? 4));
     const begin=motionTime(data,duration*Math.max(0,Math.min(.7,Number(data.actionStart ?? 8)/100)),duration,'subject');
     const p=ease((subjectTime-begin)/durationSec);
+    const startScene=duration*Math.max(0,Math.min(.7,Number(data.actionStart ?? 8)/100));
+    const pushTime=motionTime(data,time,duration,'pusher'),pushBegin=motionTime(data,startScene,duration,'pusher');
+    const pushProgress=ease((pushTime-pushBegin)/durationSec);
     const dist=Math.max(0,Number(data.actionDistance ?? 160));
     const angle=Math.max(0,Number(data.actionTilt ?? 55));
     const direction=data.actionDirection==='left'?-1:1;
@@ -472,9 +513,9 @@
       const py=key==='pushSubject'?Number(data.pushOffsetY||0):offsetY;
       const safeFeet=Math.min(feet+py,H-8-low);
       ctx.save();ctx.translate(cx+px,safeFeet);ctx.rotate(rotation);if(flip)ctx.scale(-1,1);
-      ctx.drawImage(img,-width*.5,-height,width,height);ctx.restore();
+      drawActionPuppet(ctx,img,key,width,height,data,time,duration,startScene);ctx.restore();
     }
-    if(pushed)person('pushSubject',315+direction*p*dist*.22,500,235,285,-direction*p*.05,direction<0);
+    if(pushed)person('pushSubject',315+direction*pushProgress*dist*.22,500,235,285,-direction*pushProgress*.05,direction<0);
     if(shot){
       const recoil=p>.55?Math.sin(Math.min(1,(p-.55)/.25)*Math.PI)*14:0;
       person(subjectKey,355-direction*recoil,510,390,470,-direction*recoil*.002,direction<0);
@@ -665,7 +706,7 @@
         `<details class="rm-device-travel" ${data.move === 'through' ? 'open' : 'hidden'}><summary>Flythrough timing</summary>
         ${slider('screenCrossing', 'Screen crossing', 25, 85)}${slider('destinationSettle', 'Destination settle', 15, 85)}</details>`) +
       section('look', 'Screen and lighting', select('santaMode', 'Santa scene', [['flat','Original picture'],['depth','Layered depth']]) + slider('santaDepth', 'Santa depth', 0, 100) + slider('santaPoseMotion', 'Santa pose motion', 0, 100) + slider('screenGlare', 'Glass glare', 0, 100) + slider('roomBlur', 'Viewer / scene blur', 0, 20) + slider('roomLight', 'Room light', 30, 160) + slider('screenMotion', 'Advertisement motion', 0, 100) + slider('snowAmount', 'Snow', 0, 100) + slider('advertHold', 'Hold before zoom out', 10, 90) + slider('coffeeSteam', 'Coffee steam', 0, 100) + slider('coffeeMotion', 'Coffee surface motion', 0, 100) + slider('viewerMotion', 'Viewer / remote motion', 0, 100) + slider('shutdownAt', 'Power-off timing', 10, 85) + slider('flashDuration', 'Power-off flash duration', 4, 40)) +
-      section('effects', 'Motion effect', select('livingEffect', 'Effect', [['none','None'],['slow','Slow motion']]) + select('effectTarget', 'Apply to', [['all','All animated parts'],['subject','Subject'],['camera','Camera'],['atmosphere','Atmosphere']]) + slider('effectSpeed','Speed (%)',10,200) + slider('effectStart','Slow-motion start (%)',0,80) + slider('effectRamp','Ramp smoothness (%)',0,100) + slider('actionStart','Action start (%)',0,70) + slider('actionDuration','Action duration (s)',1,10) + slider('actionDistance','Action distance (px)',0,300) + slider('actionTilt','Fall rotation (degrees)',0,90) + slider('actionScale','Subject scale (%)',30,200) + slider('actionOffsetX','Subject horizontal offset (px)',-300,300) + slider('actionOffsetY','Subject vertical offset (px)',-250,250) + slider('pushOffsetX','Pusher horizontal offset (px)',-300,300) + slider('pushOffsetY','Pusher vertical offset (px)',-250,250) + select('actionDirection','Direction',[['right','Right'],['left','Left']]) + slider('actionFlash','Muzzle flash (%)',0,100) + slider('actionFlashX','Flash horizontal position (px)',0,960) + slider('actionFlashY','Flash vertical position (px)',0,540) + '<small data-motion-note>Slower motion may need a longer scene to finish.</small><button type="button" data-motion-preview>Preview motion</button>') +
+      section('effects', 'Motion effect', select('livingEffect', 'Effect', [['none','None'],['slow','Slow motion']]) + select('effectTarget', 'Apply to', [['all','All animated parts'],['subject','Subject and limbs'],['arms','Arms'],['legs','Legs'],['pusher','Pushing person'],['camera','Camera'],['atmosphere','Atmosphere']]) + slider('effectSpeed','Speed (%)',10,200) + slider('effectStart','Slow-motion start (%)',0,80) + slider('effectRamp','Ramp smoothness (%)',0,100) + slider('actionStart','Action start (%)',0,70) + slider('actionDuration','Action duration (s)',1,10) + slider('actionDistance','Action distance (px)',0,300) + slider('actionTilt','Fall rotation (degrees)',0,90) + select('actionRig','Cutout motion',[['articulated','Animated limbs'],['rigid','Rigid cutout']]) + slider('armSwing','Arm movement (%)',0,100) + slider('legSwing','Leg movement (%)',0,100) + slider('actionScale','Subject scale (%)',30,200) + slider('actionOffsetX','Subject horizontal offset (px)',-300,300) + slider('actionOffsetY','Subject vertical offset (px)',-250,250) + slider('pushOffsetX','Pusher horizontal offset (px)',-300,300) + slider('pushOffsetY','Pusher vertical offset (px)',-250,250) + select('actionDirection','Direction',[['right','Right'],['left','Left']]) + slider('actionFlash','Muzzle flash (%)',0,100) + slider('actionFlashX','Flash horizontal position (px)',0,960) + slider('actionFlashY','Flash vertical position (px)',0,540) + '<small data-motion-note>Slower motion may need a longer scene to finish. Limb animation is calibrated to the built-in cutouts; use Rigid cutout for other images.</small><button type="button" data-motion-preview>Preview motion</button>') +
       section('effects', 'Screen effects', slider('scanlines', 'CRT scanlines and refresh roll', 0, 100));
     const motionPreview=container.querySelector('[data-motion-preview]');
     const motionNote=container.querySelector('[data-motion-note]');if(motionNote)motionNote.hidden=!data.livingPhotoStandalone;
@@ -674,15 +715,15 @@
     const upload=container.querySelector('[data-screen-upload]');
     const label=picker.querySelector('[data-screen-label]');
     const status=container.querySelector('[data-screen-status]');
-    const effectFields=['livingEffect','effectTarget','effectSpeed','effectStart','effectRamp','actionStart','actionDuration','actionDistance','actionTilt','actionScale','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionDirection','actionFlash','actionFlashX','actionFlashY'];
+    const effectFields=['livingEffect','effectTarget','effectSpeed','effectStart','effectRamp','actionStart','actionDuration','actionDistance','actionTilt','actionRig','armSwing','legSwing','actionScale','actionOffsetX','actionOffsetY','pushOffsetX','pushOffsetY','actionDirection','actionFlash','actionFlashX','actionFlashY'];
     const syncEffectFields = () => {
       const live=config(window.tplGetContextualData(activeId));
       const isAction=['gunshot','fall','pushed'].includes(live.livingScene);
       for(const key of effectFields) {
         const field=container.querySelector(`[data-device-field="${key}"]`);if(!field)continue;
-        const belongsAction=key.startsWith('action') || key.startsWith('pushOffset');
+        const belongsAction=key.startsWith('action') || key.startsWith('pushOffset') || key==='armSwing' || key==='legSwing';
         const slowOnly=['effectTarget','effectSpeed','effectStart','effectRamp'].includes(key);
-        field.closest('label').hidden=!data.livingPhotoStandalone || (belongsAction && !isAction) || (key.startsWith('pushOffset') && live.livingScene!=='pushed') || (['actionFlash','actionFlashX','actionFlashY'].includes(key) && live.livingScene!=='gunshot') || (key==='actionTilt' && live.livingScene==='gunshot') || (slowOnly && live.livingEffect!=='slow');
+        field.closest('label').hidden=!data.livingPhotoStandalone || (belongsAction && !isAction) || (key.startsWith('pushOffset') && live.livingScene!=='pushed') || (['actionFlash','actionFlashX','actionFlashY'].includes(key) && live.livingScene!=='gunshot') || (key==='actionTilt' && live.livingScene==='gunshot') || (slowOnly && live.livingEffect!=='slow') || (['armSwing','legSwing'].includes(key) && live.actionRig==='rigid');
       }
     };
     if (!data.livingPhotoStandalone) container.querySelector('[data-device-field="livingScene"]').closest('label').hidden = true;
@@ -800,7 +841,7 @@
         update({ [key]: output ? Number(field.value) : field.value });
         if (key === 'roomPreset' || (data.livingPhotoStandalone && (key === 'livingScene' || key === 'santaMode'))) window.tplRenderContextualInspector?.(activeId);
         if (key === 'livingScene') refreshFootball();
-        if (key === 'livingEffect') syncEffectFields();
+        if (key === 'livingEffect' || key === 'actionRig') syncEffectFields();
       });
     }
     for (const row of container.querySelectorAll('[data-device-layer]')) {
