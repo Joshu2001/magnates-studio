@@ -4917,6 +4917,14 @@
        rows.forEach(r=>{
         r.hidden=!show;
         r.style.setProperty('display',show?'':'none','important');
+        if(show){
+         const lbl=r.querySelector('span,.rg-ctrl-label');
+         if(lbl && !lbl.dataset.rmTrimmed){
+          const clean=lbl.textContent.trim().replace(new RegExp('^'+noun+'\\s+'+idx+'\\s*[:\\-]?\\s*','i'),'');
+          if(clean){lbl.textContent=clean.charAt(0).toUpperCase()+clean.slice(1);}
+          lbl.dataset.rmTrimmed='true';
+         }
+        }
        });
       }
      };

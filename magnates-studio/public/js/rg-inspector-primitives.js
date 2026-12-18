@@ -179,9 +179,27 @@
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > input[type="range"],
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > select,
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > .rm-upgraded-select,
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > .rm-inspector-color,
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > canvas,
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > small {
         grid-column: 1 / -1 !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > output:empty {
+        display: none !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell label[data-field-key]:has(.rm-inspector-color) > span {
+        display: none !important;
+      }
+      #modal-top-template-customizer .rg-inspector-shell .motion-effect-controls button:not(.ts-uni-dd-item):not(.rm-preset-play):not([class*="rg-cp-"]):not([class*="ts-uni-"]):not(.rg-import-asset-btn) {
+        height: 36px !important;
+        padding: 0 12px !important;
+        border-radius: 8px !important;
+        border: 1px solid #36333F !important;
+        background: #1C1B23 !important;
+        color: #EDEBF2 !important;
+        font-size: 12px !important;
+        font-weight: 500 !important;
+        cursor: pointer !important;
       }
       #modal-top-template-customizer .rg-inspector-shell label[data-field-key] > output {
         min-width: 50px;
