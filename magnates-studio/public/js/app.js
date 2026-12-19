@@ -46,6 +46,7 @@ let timelineClips = {
   video: [],
   voiceover: [],
   music: [],
+  audio: [],
   background: [
     {
       id: 'clip-bg-default',
@@ -4343,6 +4344,7 @@ function render(now, scheduleNext = true) {
 
 
 function syncAudioPlayback() {
+  window.RgSfxTimeline?.sync(timelineClips.audio || [], currentTime, isPlaying, { playbackRate: isExporting ? 1 : (Number(document.getElementById("playback-speed")?.value) || 1) });
   // Voiceover track sync (with J-Cut / L-Cut audio lead/lag transition pacing support)
   let activeVoice = timelineClips.voiceover.find(c => {
     const mode = c.cutPacingMode || 'sync';
@@ -4991,6 +4993,7 @@ function renderAllTimelineTracks() {
     video: document.getElementById('content-video'),
     voiceover: document.getElementById('content-audio'),
     music: document.getElementById('content-music'),
+    audio: document.getElementById('content-sfx'),
     background: document.getElementById('content-background')
   };
 
@@ -5006,7 +5009,7 @@ function renderAllTimelineTracks() {
 
   // In Canva, the "Add audio" button lives in the audio slot; when audio clips exist, they sit right there and the empty button hides
   const canvaAddAudioStrip = document.getElementById('canva-add-audio-strip');
-  const hasAudioClips = ((timelineClips.voiceover?.length || 0) + (timelineClips.music?.length || 0)) > 0;
+  const hasAudioClips = ((timelineClips.voiceover?.length || 0) + (timelineClips.music?.length || 0) + (timelineClips.audio?.length || 0)) > 0;
   if (canvaAddAudioStrip) {
     if (timelineViewMode === 'consolidated') {
       canvaAddAudioStrip.style.display = hasAudioClips ? 'none' : 'block';
@@ -5083,7 +5086,7 @@ function renderAllTimelineTracks() {
         iconSvg = `<svg class="clip-icon" viewBox="0 0 24 24"><path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4z"/></svg>${audioBadge}`;
       } else if (type === 'voiceover') {
         iconSvg = `<svg class="clip-icon" viewBox="0 0 24 24"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>`;
-      } else if (type === 'music') {
+      } else if (type === 'music' || type === 'audio') {
         iconSvg = `<svg class="clip-icon" viewBox="0 0 24 24"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>`;
       } else if (type === 'text') {
         iconSvg = `<svg class="clip-icon" viewBox="0 0 24 24"><path d="M5 4v3h5.5v12h3V7H19V4H5z"/></svg>`;
@@ -5311,7 +5314,7 @@ function renderAllTimelineTracks() {
       });
 
       // Audio Waveform Background
-      if ((type === 'voiceover' || type === 'music') && clip.file?.url) {
+      if ((type === 'voiceover' || type === 'music' || type === 'audio') && clip.file?.url) {
         const waveCanvas = document.createElement('canvas');
         waveCanvas.className = 'clip-waveform-canvas';
         block.appendChild(waveCanvas);
@@ -5603,7 +5606,7 @@ function openTrackMediaPicker(trackType, atTimeSec, triggerEl) {
   const filterFiles = mediaFiles.filter(item => {
     if (trackType === 'image') return item.isImage;
     if (trackType === 'video') return item.isVideo;
-    if (trackType === 'voiceover' || trackType === 'music') return item.isAudio;
+    if (trackType === 'voiceover' || trackType === 'music' || trackType === 'audio') return item.isAudio;
     return true;
   });
 
@@ -5822,7 +5825,7 @@ function selectClip(clip, trackType) {
         const vidUrl = clip.file?.url || clip.url;
         miniThumb.innerHTML = `<video src="${vidUrl}" style="width:100%; height:100%; object-fit:cover;" muted></video>`;
         if (miniSub) miniSub.textContent = `Video \u2022 ${clip.soundEnabled ? 'Audio On' : 'Muted'} \u2022 ${clip.duration.toFixed(1)}s`;
-      } else if (trackType === 'voiceover' || trackType === 'music') {
+      } else if (trackType === 'voiceover' || trackType === 'music' || trackType === 'audio') {
         miniThumb.innerHTML = `<svg class="ui-icon" viewBox="0 0 24 24" style="width:20px;height:20px;fill:var(--accent-red);"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>`;
         if (miniSub) miniSub.textContent = `${trackType.toUpperCase()} \u2022 ${clip.duration.toFixed(1)}s`;
       }
@@ -5841,7 +5844,7 @@ function selectClip(clip, trackType) {
       videoAudioSection.style.display = 'none';
     }
 
-    if (trackType === 'video' || trackType === 'voiceover' || trackType === 'music') {
+    if (trackType === 'video' || trackType === 'voiceover' || trackType === 'music' || trackType === 'audio') {
       volumeRow.style.display = 'block';
       const vol = clip.volume !== undefined ? clip.volume : 100;
       document.getElementById('inspector-volume').value = vol;
@@ -7759,6 +7762,7 @@ let isScrubbing = false;
 function seekToTime(targetSec) {
   currentTime = Math.max(0, Math.min(duration, targetSec));
   triggeredSFX.clear();
+  window.RgSfxTimeline?.sync(timelineClips.audio || [], currentTime, isPlaying, { seek: true });
 
   const activeVoice = (timelineClips.voiceover || []).find(c => currentTime >= c.start && currentTime <= (c.start + c.duration));
   if (activeVoice) {
@@ -8091,11 +8095,13 @@ document.getElementById('btn-play').addEventListener('click', () => {
     `;
     if (audioPlayer.src) audioPlayer.pause();
     if (!bgmPlayer.paused) bgmPlayer.pause();
+    window.RgSfxTimeline?.stop();
   }
 });
 
 document.getElementById('btn-stop')?.addEventListener('click', () => {
   isPlaying = false;
+  window.RgSfxTimeline?.stop();
   currentTime = 0;
   const btn = document.getElementById('btn-play');
   if (btn) {
@@ -15014,6 +15020,7 @@ function getSerializableClips() {
       start: c.start,
       duration: c.duration,
       volume: c.volume,
+      audioOffset: c.audioOffset,
       soundEnabled: c.soundEnabled,
       layerOrder: c.layerOrder,
       clipboardLayer: c.clipboardLayer,
@@ -15094,6 +15101,7 @@ function getSerializableClips() {
     video: serializeMediaClips(timelineClips.video || []),
     voiceover: serializeMediaClips(timelineClips.voiceover || []),
     music: serializeMediaClips(timelineClips.music || []),
+    audio: serializeMediaClips(timelineClips.audio || []),
     background: (timelineClips.background || []).map(c => ({ ...c })),
     currentTime,
     duration,
@@ -15168,7 +15176,9 @@ function applyProjectState(state) {
     timelineClips.text = state.text;
   }
   // Restore media, chart and quote clips directly
-  ['chart', 'quote', 'image', 'video', 'voiceover', 'music'].forEach(trackType => {
+  window.RgSfxTimeline?.reset();
+  timelineClips.audio = [];
+  ['chart', 'quote', 'image', 'video', 'voiceover', 'music', 'audio'].forEach(trackType => {
     if (state[trackType] && Array.isArray(state[trackType])) {
       timelineClips[trackType] = state[trackType];
     }
@@ -15679,6 +15689,7 @@ async function startStudioExport() {
   const totalExportDuration = Math.min(duration || 30, getTimelineMaxEndTime() || 3);
   exportPlaybackEnd = totalExportDuration;
   const startTimeMs = performance.now();
+  let detachSfxExport = null;
 
   try {
     const canopyClips = timelineClips.image.filter(clip => clip.windowFlythrough?.type === 'through-the-canopy');
@@ -15687,6 +15698,7 @@ async function startStudioExport() {
     let audioStream = null;
     try {
       const audioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!audioContextClass && (timelineClips.audio || []).length) throw new Error("Web Audio is unavailable for sound export.");
       if (audioContextClass) {
         const exportAudioCtx = new audioContextClass();
         if (exportAudioCtx.state === 'suspended') {
@@ -15713,11 +15725,18 @@ async function startStudioExport() {
           } catch(e) {}
         }
 
+        if ((timelineClips.audio || []).length) {
+          if (!window.RgSfxTimeline) throw new Error("Sound effects are unavailable for export.");
+          await window.RgSfxTimeline.prepare(timelineClips.audio);
+          detachSfxExport = window.RgSfxTimeline.attachToExport(exportAudioCtx, audioDest);
+          connectedAudio = true;
+        }
         if (connectedAudio && audioDest.stream.getAudioTracks().length > 0) {
           audioStream = audioDest.stream;
         }
       }
     } catch (aErr) {
+      if ((timelineClips.audio || []).length) throw aErr;
       console.warn('Audio mixing skipped:', aErr);
     }
 
@@ -15734,7 +15753,7 @@ async function startStudioExport() {
     await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
     const useWorkshopEncoder = workshopClips.length > 0
-      && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length
+      && !timelineClips.video.length && !timelineClips.voiceover.length && !timelineClips.music.length && !(timelineClips.audio || []).length
       && !timelineClips.text.some(clip => clip.sfx && clip.sfx !== 'none')
       && !audioPlayer.getAttribute('src') && !bgmPlayer.getAttribute('src');
     let capturedBlob = useWorkshopEncoder
@@ -15929,6 +15948,8 @@ async function startStudioExport() {
       setTimeout(() => showTextTimingAlert(''), 2000);
     }
   } finally {
+    detachSfxExport?.();
+    window.RgSfxTimeline?.stop();
     window.__rgExportWatermarkActive = false;
     window.__rgExportDiagonalDraft = false;
     // Restore Canvas Dimensions & UI
@@ -16209,7 +16230,7 @@ function showStudioContextMenu(x, y, clip, trackType) {
       <span class="context-badge" style="color: #38bdf8;">Library</span>
     </div>
 
-    ${(trackType === 'voiceover' || trackType === 'music') ? `
+    ${(trackType === 'voiceover' || trackType === 'music' || trackType === 'audio') ? `
     <!-- Precision Audio Cut / Trim Option -->
     <div class="context-menu-item" id="ctx-action-audio-trim">
       <svg viewBox="0 0 24 24" style="color: #00f0ff;"><path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5.91-3c-.49 0-.9.36-.98.85C16.52 14.2 14.47 16 12 16s-4.52-1.8-4.93-4.15c-.08-.49-.49-.85-.98-.85-.61 0-1.09.54-1 1.14.49 3 2.89 5.35 5.91 5.78V20c0 .55.45 1 1 1s1-.45 1-1v-2.08c3.02-.43 5.42-2.78 5.91-5.78.1-.6-.39-1.14-1-1.14z"/></svg>
@@ -44165,13 +44186,14 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
         start: 0,
         duration: topCustomizerState.duration || 6,
         thumb: topCustomizerState.primaryUrl,
-        clipboardImages: topCustomizerState.clipboardImages || []
+        clipboardImages: topCustomizerState.clipboardImages || [], soundCues:topCustomizerState.soundCues || []
       }];
 
   let runningOffset = isAppendScene ? getTimelineMaxDuration() : 0;
   let allNewImageClips = [];
   let allNewVideoClips = [];
   let allNewTextClips = [];
+  let allNewSoundClips = [];
   let firstFocusClip = null;
 
   if (!isAppendScene) {
@@ -44196,7 +44218,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       transitionOut: sc.transitionOut || '',
       transitionDuration: sc.transitionDuration,
       transitionDirection: sc.transitionDirection,
-      clipboardImages: Array.isArray(sc.clipboardImages) ? sc.clipboardImages : []
+      clipboardImages: Array.isArray(sc.clipboardImages) ? sc.clipboardImages : [], soundCues:Array.isArray(sc.soundCues)?sc.soundCues:[]
     });
 
     const ctxMe = (sIdx === activeStoryboardSceneIndex && typeof window.tplGetContextualData === 'function')
@@ -44261,6 +44283,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
     }
 
     imageClips.push(...window.rgClipboardLayersToClips(sc.clipboardImages || ((sIdx === activeStoryboardSceneIndex) ? topCustomizerState.clipboardImages : []),sceneStart,scDur,canvas.width,canvas.height));
+    allNewSoundClips.push(...(window.RgSoundCues?.timelineCues({config:{soundCues:sc.soundCues||[]},duration:scDur,start:sceneStart,id:sc.id||`scene-${sIdx}`})||[]));
 
     const join = scenesToCommit[sIdx - 1]?.transitionOut;
     const transition = TRANSITION_TYPES[join];
@@ -44333,7 +44356,8 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
       const url = '/assets/device-flythrough/tv-power-off.wav';
       effectAudio.push({ id: `tv-off-audio-${clip.id}`, name: 'TV power off', url, file: {name:'TV power off',url,isAudio:true}, start: clip.start + clip.duration * (Number(clip.deviceFlythrough.shutdownAt ?? 48) / 100), duration: .65, volume: .6 });
     }
-    if (effectAudio.length) timelineClips.audio = (timelineClips.audio || []).concat(effectAudio);
+    if (effectAudio.length || allNewSoundClips.length) timelineClips.audio = (isAppendScene ? (timelineClips.audio || []) : []).concat([...effectAudio,...allNewSoundClips].map(c => ({...c, volume: Math.max(0, Math.min(100, Number(c.volume ?? 1) * 100))}))); 
+    else if (!isAppendScene) timelineClips.audio=[];
 
     // Attach sequence audio track if user added one in customizer!
     if (window._customizerAudioTrack) {
@@ -44346,7 +44370,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
         file: { name: aud.name, url: aud.url, isAudio: true },
         start: 0,
         duration: runningOffset,
-        volume: 1.0
+        volume: 100
       });
     }
 
@@ -49170,7 +49194,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       </div>
       <div class="rg-sb-ctrl-grp" style="margin-left:auto;">
         <span>Vol</span>
-        <input type="range" data-sfx-vol min="10" max="100" value="80" style="width:80px;accent-color:#9863E5;">
+        <input type="range" data-sfx-vol min="0" max="100" value="80" style="width:80px;accent-color:#9863E5;"><label>Start (s) <input type="number" data-sfx-offset min="0" step="0.1" value="0" style="width:55px;"></label>
         <button type="button" class="rg-sb-pill-btn" data-sfx-stop>Stop</button>
       </div>
     </div>
@@ -49259,6 +49283,13 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     ...(rawUbg.styles || []).map(s => ({ id: `grad:${s.id}`, name: s.label, cat: 'gradients', desc: 'Stage Gradient Backdrop', bg: s.bg, isRealFx: true }))
   ];
   const studioAudio = [
+    { id:'gen-air-whoosh',cat:'whoosh',name:'Air Whoosh',desc:'Procedural · 0.8s',audioUrl:'/assets/cinematic-audio/air-whoosh.wav',durationSec:0.8,badge:'SFX' },
+    { id:'gen-soft-sweep',cat:'whoosh',name:'Soft Sweep',desc:'Procedural · 1.5s',audioUrl:'/assets/cinematic-audio/soft-sweep.wav',durationSec:1.5,badge:'SFX' },
+    { id:'gen-impact',cat:'whoosh',name:'Cinematic Impact',desc:'Procedural · 1.2s',audioUrl:'/assets/cinematic-audio/cinematic-impact.wav',durationSec:1.2,badge:'SFX' },
+    { id:'gen-paper-rustle',cat:'paper',name:'Paper Rustle',desc:'Procedural · 1.4s',audioUrl:'/assets/cinematic-audio/paper-rustle.wav',durationSec:1.4,badge:'SFX' },
+    { id:'gen-paper-tear',cat:'paper',name:'Paper Tear',desc:'Procedural · 1.1s',audioUrl:'/assets/cinematic-audio/paper-tear.wav',durationSec:1.1,badge:'SFX' },
+    { id:'gen-rain',cat:'music',name:'Rain Ambience',desc:'Procedural · 8s',audioUrl:'/assets/cinematic-audio/rain-ambience.wav',durationSec:8,badge:'SFX' },
+    { id:'gen-room',cat:'music',name:'Room Tone',desc:'Procedural · 8s',audioUrl:'/assets/cinematic-audio/room-tone.wav',durationSec:8,badge:'SFX' },
     { id: 'wav-whoosh-swipe', cat: 'whoosh', name: 'Whoosh Swipe', desc: 'Real WAV · Crisp transition swipe', audioUrl: '/sfx_whoosh_swipe.wav', badge: 'SFX' },
     { id: 'wav-downward-whoosh', cat: 'whoosh', name: 'Downward Whoosh', desc: 'Real WAV · Heavy camera flythrough', audioUrl: '/assets/barry-sacramento-interior-flythrough/audio/downward-whoosh.wav', badge: 'SFX' },
     { id: 'wav-subbass-bloom', cat: 'whoosh', name: 'Sub-Bass Bloom Drop', desc: 'Real WAV · Deep Magnates boom', audioUrl: '/sfx_subbass_bloom.wav', badge: 'SFX' },
@@ -49539,9 +49570,11 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       dialog.close(); showTextTimingAlert(`Applied effect: ${selected.name}`, 'success'); return;
     }
     if (library === 'sfx') {
-      playStudioSfxPreview(selected, dialog.querySelector('[data-sfx-vol]')?.value || 80);
-      if (activeTpl && typeof window.tplSetContextualData === 'function') window.tplSetContextualData(activeTpl, { sceneSoundFx: selected.id, sceneSoundUrl: selected.audioUrl || '' });
-      dialog.close(); showTextTimingAlert(`Attached audio: ${selected.name}`, 'success'); return;
+      if (!selected.audioUrl) { showTextTimingAlert('This synthesized preview is not yet available as an attachable sound.', 'info'); return; }
+      const owner = (Array.isArray(projectScenes) && projectScenes[activeStoryboardSceneIndex]) || topCustomizerState;
+      if (!Array.isArray(owner.soundCues)) owner.soundCues=[];
+      owner.soundCues.push({id:`sound-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name:selected.name,url:selected.audioUrl,timeSeconds:Math.max(0,Number(dialog.querySelector('[data-sfx-offset]')?.value)||0),duration:selected.durationSec || 1,volume:Math.max(0,Math.min(1,Number(dialog.querySelector('[data-sfx-vol]')?.value ?? 80)/100))});
+      dialog.close(); showTextTimingAlert(`Added sound to scene: ${selected.name}`, 'success'); return;
     }
     if (browseOnly) return;
     const index = projectScenes.indexOf(outgoing); if (index < 0 || projectScenes[index + 1] !== incoming) { dialog.close(); return; }
