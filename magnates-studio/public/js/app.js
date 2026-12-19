@@ -40011,6 +40011,7 @@ function updateModalActionButtonsState() {
 }
 
 function closeTopTemplateCustomizer() {
+  window._rgSceneCuePreview?.dispose();
   const modal = document.getElementById('modal-top-template-customizer');
   if (modal) modal.style.display = 'none';
   hideModalStageContextMenu();
@@ -41704,6 +41705,24 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       populateModalTemplatesSidebar();
     }
   }
+
+  // Preview the same scene-local cues that will be committed to the timeline.
+  const cueScene = (Array.isArray(projectScenes) && projectScenes[currentSceneIdx]) || topCustomizerState;
+  if (!window._rgSceneCuePreview && window.RgSoundCues) {
+    window._rgSceneCuePreview = window.RgSoundCues.createPreviewScheduler({
+      start(cue, offset) {
+        const audio = new Audio(cue.url);
+        audio.volume = cue.volume;
+        audio.playbackRate = Number(topCustomizerState.playbackSpeed) || 1;
+        window.RgPreviewAudio?.registerMedia(audio);
+        try { audio.currentTime = offset; } catch (_) { audio.addEventListener('loadedmetadata', () => { try { audio.currentTime = offset; } catch (_) {} }, {once:true}); }
+        audio.play().catch(() => {});
+        return audio;
+      },
+      stop(audio) { audio.pause(); audio.removeAttribute('src'); audio.load(); }
+    });
+  }
+  window._rgSceneCuePreview?.update({sceneId:cueScene.id || topCustomizerState.currentTpl?.id, config:{soundCues:cueScene.soundCues || []}, duration:cueScene.duration || topCustomizerState.duration || 6, time:localSceneT, playing:!!topCustomizerState.isPlaying, seek});
 
   const editorialId = topCustomizerState.currentTpl?.id;
   if (window.EditorialStage?.fields[editorialId]) {
@@ -46623,6 +46642,7 @@ function bindTopTemplateCustomizerEvents() {
       }
     }
     topCustomizerState.isPlaying = play;
+    if (!play) window._rgSceneCuePreview?.dispose();
     const playBtn = document.getElementById('btn-tpl-modal-play-toggle');
     if (playBtn) playBtn.textContent = topCustomizerState.isPlaying ? '\u275a\u275a Pause' : '\u25b6 Play';
 
@@ -49196,6 +49216,8 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         <span>Vol</span>
         <input type="range" data-sfx-vol min="0" max="100" value="80" style="width:80px;accent-color:#9863E5;"><label>Start (s) <input type="number" data-sfx-offset min="0" step="0.1" value="0" style="width:55px;"></label>
         <button type="button" class="rg-sb-pill-btn" data-sfx-stop>Stop</button>
+        <button type="button" class="rg-sb-pill-btn" data-sfx-suggest>Suggested cues</button>
+        <button type="button" class="rg-sb-pill-btn" data-sfx-clear>Clear scene sounds</button>
       </div>
     </div>
     <div class="rg-sb-dialog-grid"></div>
@@ -49424,6 +49446,23 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   });
   dialog.querySelectorAll('[data-fcat]').forEach(b => {
     b.onclick = () => { filterCat = b.dataset.fcat; dialog.querySelectorAll('[data-fcat]').forEach(x => x.classList.toggle('is-active', x === b)); render(); };
+  });
+  dialog.querySelector('[data-sfx-clear]')?.addEventListener('click', () => {
+    const owner = (Array.isArray(projectScenes) && projectScenes[activeStoryboardSceneIndex]) || topCustomizerState;
+    owner.soundCues = [];
+    window._rgSceneCuePreview?.dispose();
+    showTextTimingAlert('Scene sounds cleared', 'success');
+  });
+  dialog.querySelector('[data-sfx-suggest]')?.addEventListener('click', () => {
+    const owner = (Array.isArray(projectScenes) && projectScenes[activeStoryboardSceneIndex]) || topCustomizerState;
+    const id = owner.tplId || topCustomizerState.currentTpl?.id;
+    const proposed = window.RgSoundCues?.suggestions(id, owner.duration || topCustomizerState.duration || 6) || [];
+    if (!proposed.length) { showTextTimingAlert('No suggested cues for this template yet. Choose a sound below.', 'info'); return; }
+    owner.soundCues = Array.isArray(owner.soundCues) ? owner.soundCues : [];
+    const existing = new Set(owner.soundCues.map(c => c.id));
+    const added = proposed.filter(c => !existing.has(c.id));
+    owner.soundCues.push(...added);
+    showTextTimingAlert(added.length ? `Added ${added.length} suggested sound${added.length === 1 ? '' : 's'} to the scene` : 'Suggested cues are already added', 'success');
   });
   dialog.querySelectorAll('[data-sfcat]').forEach(b => {
     b.onclick = () => { sfxCat = b.dataset.sfcat; dialog.querySelectorAll('[data-sfcat]').forEach(x => x.classList.toggle('is-active', x === b)); render(); };

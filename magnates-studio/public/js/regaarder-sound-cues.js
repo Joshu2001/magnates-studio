@@ -34,6 +34,19 @@
       start:sceneStart+c.localTime,duration:c.duration,volume:c.volume,sourceCueId:c.id,sourceSceneId:id
     }));
   }
+  // Suggested cues are opt-in and use scene-relative timing so they scale with duration.
+  function suggestions(templateId, duration=6) {
+    const seconds=Math.max(.1,num(duration,6));
+    const catalog={
+      'newspaper': [{name:'Paper entrance',file:'paper-rustle',at:.08,duration:1.4,volume:.65}],
+      'newspaper-3d': [{name:'Flying paper',file:'paper-rustle',at:.12,duration:1.4,volume:.65},{name:'Camera sweep',file:'soft-sweep',at:.27,duration:1.5,volume:.4}],
+      'headline-fly': [{name:'Headline sweep',file:'air-whoosh',at:.12,duration:.8,volume:.55}],
+      'window-flythrough': [{name:'Camera sweep',file:'soft-sweep',at:.12,duration:1.5,volume:.45}],
+      'impact-zoom': [{name:'Impact',file:'cinematic-impact',at:.18,duration:1.2,volume:.6}],
+      'slow-motion-action': [{name:'Action sweep',file:'soft-sweep',at:.18,duration:1.5,volume:.4}]
+    };
+    return (catalog[templateId]||[]).map((c,i)=>({id:`suggested-${templateId}-${i}`,name:c.name,url:`/assets/cinematic-audio/${c.file}.wav`,timeSeconds:seconds*c.at,duration:c.duration,volume:c.volume}));
+  }
   // Caller owns audio elements/nodes. start(cue, offset) returns a handle;
   // stop(handle, cue) must stop and release it. Paused scrubbing is silent;
   // resuming within a cue starts at the corresponding source offset.
@@ -64,5 +77,5 @@
     }
     return {update,dispose(){stopAll();scene=null;lastTime=null;wasPlaying=false;needsResync=false;}};
   }
-  return {resolveCues,timelineCues,createPreviewScheduler};
+  return {resolveCues,timelineCues,suggestions,createPreviewScheduler};
 });
