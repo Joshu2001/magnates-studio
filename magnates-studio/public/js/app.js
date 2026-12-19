@@ -49305,6 +49305,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     ...(rawUbg.styles || []).map(s => ({ id: `grad:${s.id}`, name: s.label, cat: 'gradients', desc: 'Stage Gradient Backdrop', bg: s.bg, isRealFx: true }))
   ];
   const studioAudio = [
+    { id:'recorded-rain-roof',cat:'music',name:'Rain on a Roof',desc:'Field recording · 48s · CC0',audioUrl:'/assets/cinematic-audio/rain-roof-cc0.ogg',durationSec:48,badge:'FIELD' },
     { id:'gen-air-whoosh',cat:'whoosh',name:'Air Whoosh',desc:'Procedural · 0.8s',audioUrl:'/assets/cinematic-audio/air-whoosh.wav',durationSec:0.8,badge:'SFX' },
     { id:'gen-soft-sweep',cat:'whoosh',name:'Soft Sweep',desc:'Procedural · 1.5s',audioUrl:'/assets/cinematic-audio/soft-sweep.wav',durationSec:1.5,badge:'SFX' },
     { id:'gen-impact',cat:'whoosh',name:'Cinematic Impact',desc:'Procedural · 1.2s',audioUrl:'/assets/cinematic-audio/cinematic-impact.wav',durationSec:1.2,badge:'SFX' },
