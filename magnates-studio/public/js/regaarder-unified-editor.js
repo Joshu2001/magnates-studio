@@ -810,7 +810,7 @@
     const activeIdx = window.activeStoryboardSceneIndex || 0;
     const totalDur = Math.max(7, rawScenes.reduce((s, sc) => s + (Number(sc.duration) || 5), 0));
     const hostW = ui.clientWidth || host.clientWidth || 720;
-    const availLaneW = Math.max(420, hostW - 158);
+    const availLaneW = Math.max(400, hostW - 186);
     const PAD_L = 18;
     const PAD_R = 48;
     const fitSpan = Math.max(360, availLaneW - PAD_L - PAD_R);
@@ -913,6 +913,11 @@
       if (gl && !mergedLayers.some(l => l.id === gl.id)) mergedLayers.push(gl);
     });
 
+    const PLATE_PREVIEWS = {
+      'lib-ridge': '/parallax_mountain_ridge_cutout.png',
+      'lib-ledge': '/parallax_foreground_ledge_cutout.png',
+      'lib-fg-cutout': '/parallax_hiker_cutout.png'
+    };
     const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
     const overlayBaseW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 44, totalDur * pxPerSec * 0.56));
     const overlayLeft = Math.round(PAD_L + totalDur * pxPerSec * 0.18);
@@ -921,15 +926,18 @@
     if (mergedLayers.length > 0) {
       const laneAvail = Math.max(160, totalDur * pxPerSec - 28);
       const chipGap = 8;
-      const chipW = Math.max(108, Math.min(220, (laneAvail - chipGap * (mergedLayers.length - 1)) / mergedLayers.length));
+      const chipW = Math.max(128, Math.min(260, (laneAvail - chipGap * (mergedLayers.length - 1)) / mergedLayers.length));
       let ox = PAD_L;
       mergedLayers.forEach((lyr) => {
         const lName = String(lyr.name || 'Overlay layer').replace(/</g, '&lt;');
         const lId = escAttr(lyr.id || '');
         const lKey = escAttr(lyr.key || lyr.id || '');
+        const lImg = lyr.src || PLATE_PREVIEWS[lyr.id] || '';
+        const imgBgHtml = lImg ? `<img class="rg-utl-ov-bg" src="${escAttr(lImg)}" alt="" />` : '';
         overlayClipsHtml += `
-          <div class="rg-utl-clip is-overlay is-user-layer" data-utl-layer-id="${lId}" data-utl-layer-key="${lKey}" style="left:${ox}px;width:${chipW}px" title="${escAttr(lyr.name || 'Overlay layer')}">
-            ${lyr.kind === 'layer' && lyr.src ? `<img class="rg-utl-overlay-thumb" src="${escAttr(lyr.src)}" alt="" loading="lazy">` : icoOverlay}
+          <div class="rg-utl-clip is-overlay is-user-layer${lImg ? ' has-ov-img' : ''}" data-utl-layer-id="${lId}" data-utl-layer-key="${lKey}" style="left:${ox}px;width:${chipW}px" title="${escAttr(lyr.name || 'Overlay layer')}">
+            ${imgBgHtml}
+            ${icoOverlay}
             <span class="rg-utl-ov-label">${lName}</span>
             <button type="button" class="rg-utl-ov-remove" data-utl-remove-layer="${lId}" aria-label="Remove ${escAttr(lyr.name || 'overlay')}" title="Remove overlay">&times;</button>
           </div>
@@ -938,9 +946,11 @@
       });
       overlayEndX = Math.min(widthPx - 28, ox + 2);
     } else {
+      const defThumb = activeSc?.thumb || window.topCustomizerState?.primaryUrl || '';
+      const defThumbHtml = defThumb ? `<img class="rg-utl-ov-thumb" src="${escAttr(defThumb)}" alt="" />` : icoOverlay;
       overlayClipsHtml = `
         <div class="rg-utl-clip is-overlay" style="left:${overlayLeft}px;width:${overlayBaseW}px">
-          ${icoOverlay}
+          ${defThumbHtml}
           <span>${activeTitle.replace(/</g, '&lt;')} (Overlay)</span>
         </div>
       `;

@@ -6681,10 +6681,15 @@
       if (top + tbHeight > maxBottom) top = Math.max(minTop, maxBottom - tbHeight);
 
       // Collision awareness against left rail and right inspector sidebar
-      const minLeft = Math.max(76, stageRect.left + 8);
-      const maxRight = Math.min(window.innerWidth - 356, stageRect.right - 8);
-      if (left + tbWidth > maxRight) {
-        left = Math.max(minLeft, maxRight - tbWidth);
+      const previewCol = document.getElementById('tpl-modal-preview-column');
+      const colRect = previewCol?.getBoundingClientRect();
+      const minLeft = Math.max(76, colRect ? colRect.left + 12 : stageRect.left + 8);
+      const maxRight = Math.min(window.innerWidth - 356, colRect ? colRect.right - 12 : stageRect.right - 8);
+      const maxAvailW = Math.max(240, maxRight - minLeft);
+      toolbarEl.style.maxWidth = `${Math.floor(maxAvailW)}px`;
+      const effectiveW = Math.min(tbWidth, maxAvailW);
+      if (left + effectiveW > maxRight) {
+        left = Math.max(minLeft, maxRight - effectiveW);
       }
       if (left < minLeft) {
         left = minLeft;

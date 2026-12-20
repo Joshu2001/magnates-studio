@@ -362,7 +362,8 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 #home-templates-discovery .rg-recent-thumb {
   width: 100%;
   height: 100%;
-  object-fit: contain;
+  object-fit: cover;
+  object-position: center 20%;
   display: block;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
 }
@@ -1505,7 +1506,7 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 
 .rg-utl-body {
   display: grid;
-  grid-template-columns: 156px minmax(0, 1fr);
+  grid-template-columns: 186px minmax(0, 1fr);
   background: #0F1014;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 10px;
@@ -1527,11 +1528,11 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 
 .rg-utl-track-hdr {
   height: 38px;
-  padding: 0 10px 0 12px;
+  padding: 0 14px 0 16px;
   display: flex;
   align-items: center;
-  gap: 6px;
-  border-bottom: 1px solid #1E1C28;
+  gap: 8px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
   color: #B9B3C7;
   font-size: 11px;
   box-sizing: border-box;
@@ -1632,7 +1633,7 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 
 .rg-utl-lane {
   height: 38px;
-  border-bottom: 1px solid #1E1C28;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.03);
   position: relative;
   display: flex;
   align-items: center;
@@ -1646,11 +1647,12 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 
 .rg-utl-lane:last-child { border-bottom: none; }
 
+/* Squarish-rounded NLE clip geometry (5px radius) */
 .rg-utl-clip {
   position: absolute;
   top: 6px;
   bottom: 6px;
-  border-radius: 7px;
+  border-radius: 5px;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -1706,10 +1708,53 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 .rg-utl-clip img {
   width: 44px;
   height: 28px;
-  border-radius: 4px;
+  border-radius: 3px;
   object-fit: cover;
   flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border: none;
+}
+
+/* Layer image preview fading across V2 Overlay clip */
+.rg-utl-clip.is-overlay .rg-utl-ov-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  border: none;
+  object-fit: cover;
+  object-position: center;
+  opacity: 0.78;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.rg-utl-clip.is-overlay.has-ov-img::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(16, 15, 22, 0.88) 0%, rgba(16, 15, 22, 0.42) 48%, rgba(16, 15, 22, 0.18) 100%);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.rg-utl-clip.is-overlay > :not(.rg-utl-ov-bg) {
+  position: relative;
+  z-index: 2;
+}
+
+.rg-utl-clip.is-overlay .rg-utl-ov-remove {
+  position: absolute;
+  z-index: 3;
+}
+
+.rg-utl-clip.is-overlay .rg-utl-ov-thumb {
+  width: 18px;
+  height: 18px;
+  border-radius: 3px;
+  object-fit: cover;
+  flex-shrink: 0;
+  border: none;
 }
 
 .rg-utl-clip-text {
@@ -1998,12 +2043,14 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   flex-shrink: 0;
 }
 
+/* 60-30-10 crisp neutral white playhead (better legibility over dark & filmstrip tracks) */
 .rg-utl-playhead {
   position: absolute;
   top: 17px;
   bottom: 0;
   width: 1.5px;
-  background: #A574E8;
+  background: #EAE7F2;
+  box-shadow: 0 0 6px rgba(0, 0, 0, 0.65);
   pointer-events: none;
   z-index: 10;
 }
@@ -2016,8 +2063,9 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   transform: translateX(-50%);
   width: 8px;
   height: 10px;
-  border-radius: 3px 3px 5px 5px;
-  background: #A574E8;
+  border-radius: 2px 2px 4px 4px;
+  background: #EAE7F2;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
 }
 
 /* --- Inline Rename Pencil on Homepage Recent Cards --- */
@@ -2256,9 +2304,10 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   color: #FFFFFF !important;
 }
 
+/* Monochrome neutral/white active card matching 60-30-10 & Edit Cutout */
 .rg-utl-popover-menu .rg-utl-view-card.is-active {
-  background: #2C1E42 !important;
-  border-color: #9668DB !important;
+  background: #282732 !important;
+  border-color: #EAE7F2 !important;
   color: #FFFFFF !important;
 }
 
@@ -2288,9 +2337,21 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   height: 100% !important;
   border-radius: 0 !important;
   border: none !important;
-  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-right: none !important;
   object-fit: cover !important;
   flex: 1 0 40px !important;
+}
+
+/* Calm floating contextual toolbar clamped inside center column */
+.rg-ctx-toolbar {
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  box-sizing: border-box !important;
+  overflow-x: auto !important;
+  scrollbar-width: none !important;
+}
+.rg-ctx-toolbar::-webkit-scrollbar {
+  display: none !important;
 }
 
 .rg-utl-clip.is-footage.is-frames .rg-utl-clip-text {
