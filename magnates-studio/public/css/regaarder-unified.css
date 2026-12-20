@@ -34,27 +34,34 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 /* Align REGAARDER MOTION brand crisply INSIDE the 212px sidebar column on Homepage */
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .top-bar,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) header.app-header {
-  border-bottom: 1px solid #1C1B26 !important;
-  background: #0D0C14 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+  background: #0A0A12 !important;
+  padding: 0 24px 0 0 !important;
 }
 
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar .brand,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .top-bar-left {
   width: 212px !important;
   max-width: 212px !important;
   flex: 0 0 212px !important;
   padding: 0 12px 0 22px !important;
+  margin: 0 !important;
   gap: 8px !important;
   box-sizing: border-box !important;
   overflow: hidden !important;
 }
 
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar .brand img,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand img,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand svg {
   width: 20px !important;
   height: 20px !important;
+  margin: 0 !important;
+  display: block !important;
   flex-shrink: 0 !important;
 }
 
@@ -139,7 +146,20 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 /* --- 2. HOMEPAGE DISCOVERY (Image 6) --- */
 #home-templates-discovery {
   background: #0A0A12 !important;
-  padding: 28px 34px 64px !important;
+  padding: 38px 34px 64px !important;
+}
+
+/* Visually hide template count line ("132 templates") while preserving screen-reader status */
+#home-templates-discovery #home-templates-count {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
 }
 
 #home-templates-discovery .rm-library-hero {
