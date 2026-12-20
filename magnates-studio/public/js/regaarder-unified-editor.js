@@ -817,8 +817,9 @@
     const fitSpan = Math.max(280, availLaneW - PAD_L - rightReserve);
     const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
     const contentEnd = Math.ceil(totalDur * pxPerSec) + PAD_L + rightReserve;
-    // Only grow beyond availLaneW when zoomed in or when clips genuinely exceed one row
-    const widthPx = contentEnd <= availLaneW + 2 ? availLaneW : contentEnd;
+    const isScrollable = contentEnd > availLaneW + 4;
+    const widthPx = isScrollable ? contentEnd : availLaneW;
+    const innerWidthStyle = isScrollable ? `width:${widthPx}px` : 'width:100%';
 
     updateTransportTimecode(totalDur);
 
@@ -974,8 +975,8 @@
           <div class="rg-utl-track-hdr is-footage">${icoEye}${icoLock}<span class="rg-utl-track-badge">V1</span><span class="rg-utl-track-name">Footage</span><button type="button" class="rg-utl-track-more" data-track-menu="V1" title="Track options &amp; Card/Frames view" aria-label="Footage track options">${icoMore}</button></div>
           <div class="rg-utl-track-hdr is-audio">${icoEye}${icoLock}<span class="rg-utl-track-badge">A1</span><span class="rg-utl-track-name">Audio</span><button type="button" class="rg-utl-track-more" data-track-menu="A1" title="Track options" aria-label="Audio track options">${icoMore}</button></div>
         </div>
-        <div class="rg-utl-lanes-scroll">
-          <div class="rg-utl-lanes-inner" style="width:${widthPx}px">
+        <div class="rg-utl-lanes-scroll${isScrollable ? ' is-scrollable' : ''}">
+          <div class="rg-utl-lanes-inner" style="${innerWidthStyle}">
             <div class="rg-utl-ruler" id="rg-utl-ruler">${ticks}</div>
             <div class="rg-utl-lane is-overlay">
               ${overlayClipsHtml}
@@ -1199,17 +1200,33 @@
       }
     }, true);
     tlBtn.addEventListener('click', () => {
-      const wasTimeline = document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view');
-      // Sync immediately (zero setTimeout delay) so both buttons NEVER highlight purple simultaneously!
+      // Inline onclick runs before this listener, so always auto-hide sidebar when Timeline opens
       syncStoryboardModeButtons(true);
-      if (!wasTimeline) {
-        // Auto-hide right sidebar when entering Timeline mode; stays collapsed showing "Show sidebar"
-        window.RegaarderSetInspectorCollapsed?.(true, false);
-        requestAnimationFrame(() => renderUnifiedTimelineUI());
-        setTimeout(() => renderUnifiedTimelineUI(), 120);
-      }
-      setTimeout(() => syncStoryboardModeButtons(true), 40);
+      window.RegaarderSetInspectorCollapsed?.(true, false);
+      requestAnimationFrame(() => renderUnifiedTimelineUI());
+      setTimeout(() => {
+        syncStoryboardModeButtons(true);
+        renderUnifiedTimelineUI();
+      }, 60);
     });
+    // Keep timeline width locked to container whenever sidebar toggles or viewport resizes
+    if (typeof ResizeObserver !== 'undefined') {
+      const host = document.getElementById('rg-preview-timeline');
+      if (host && !host.__rgUtlRo) {
+        let lastW = 0;
+        const ro = new ResizeObserver((entries) => {
+          const w = Math.round(entries[0]?.contentRect?.width || 0);
+          if (w > 100 && Math.abs(w - lastW) > 6) {
+            lastW = w;
+            if (document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view')) {
+              requestAnimationFrame(() => renderUnifiedTimelineUI());
+            }
+          }
+        });
+        ro.observe(host);
+        host.__rgUtlRo = ro;
+      }
+    }
     const initIsTl = Boolean(
       document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view') ||
       (document.getElementById('rg-preview-timeline') && !document.getElementById('rg-preview-timeline').hidden)
