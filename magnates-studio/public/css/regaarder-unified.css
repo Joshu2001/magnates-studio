@@ -2363,12 +2363,37 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   flex: 1 0 40px !important;
 }
 
-/* Docked search bar inside #top-nav-bar (never duplicates hero search in scroll flow) */
+/* Docked search bar inside #top-nav-bar — strictly centered while Log in stays pinned extreme top right */
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  position: sticky !important;
+  top: 0 !important;
+  z-index: 60 !important;
+  background: rgba(10, 10, 18, 0.96) !important;
+  backdrop-filter: blur(12px) !important;
+  -webkit-backdrop-filter: blur(12px) !important;
+}
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar > .brand {
+  order: 1 !important;
+}
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar > .rg-sticky-search-bar {
+  order: 2 !important;
+}
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar > .actions {
+  order: 3 !important;
+  margin-left: auto !important;
+  flex: 0 0 auto !important;
+  justify-content: flex-end !important;
+}
+
 #top-nav-bar .rg-sticky-search-bar {
   flex: 1 1 auto;
-  max-width: 480px;
+  min-width: 0;
+  max-width: 520px;
   margin: 0 auto;
-  padding: 0 12px;
+  padding: 0 16px;
   display: flex;
   justify-content: center;
   opacity: 0;
@@ -3086,4 +3111,244 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 .rg-aw-empty strong {
   color: #F2EEF9;
   font-size: 14px;
+}
+
+/* --- Upgraded 3D Image Animator UI (Unified Regaarder Motion) --- */
+.rg-aw-anim-layout {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0A0A12;
+}
+
+.rg-aw-anim-stage-col {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(circle at 50% 42%, #141221 0%, #0A0A12 72%);
+}
+
+.rg-aw-anim-stage-wrap {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 28px;
+}
+
+.rg-aw-anim-canvas-box {
+  position: relative;
+  width: 100%;
+  max-width: 920px;
+  aspect-ratio: 16 / 9;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #07080F;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.72);
+}
+
+.rg-aw-anim-canvas-box canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.rg-aw-anim-badge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  padding: 4px 10px;
+  border-radius: 7px;
+  background: rgba(14, 13, 21, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: #D2CCE0;
+  font-size: 11px;
+  font-weight: 500;
+  pointer-events: none;
+  backdrop-filter: blur(8px);
+}
+
+.rg-aw-anim-transport {
+  height: 54px;
+  flex: 0 0 54px;
+  padding: 0 22px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: #0E0D15;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rg-aw-play-btn {
+  width: 34px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #302C3E;
+  background: #1A1826;
+  color: #FFFFFF;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rg-aw-play-btn:hover {
+  background: #3C2651;
+  border-color: rgba(154, 114, 214, 0.55);
+}
+
+.rg-aw-play-btn svg {
+  width: 13px;
+  height: 13px;
+  fill: currentColor;
+}
+
+.rg-aw-scrub {
+  flex: 1;
+  accent-color: #FFFFFF;
+}
+
+.rg-aw-clock {
+  font-size: 11.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-variant-numeric: tabular-nums;
+  color: #B4AEC4;
+  min-width: 82px;
+  text-align: right;
+}
+
+.rg-aw-anim-sidebar {
+  width: 324px;
+  flex: 0 0 324px;
+  background: #0E0D15;
+  border-left: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.rg-aw-anim-sb-head {
+  padding: 14px 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #F4F1FA;
+}
+
+.rg-aw-select {
+  max-width: 162px;
+  height: 30px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #282534;
+  background: #14131D;
+  color: #EAE5F3;
+  font-size: 11.5px;
+  outline: none;
+}
+
+.rg-aw-anim-sb-body {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.rg-aw-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.055);
+}
+
+.rg-aw-sec-title {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  color: #9E97B0;
+  text-transform: uppercase;
+}
+
+.rg-aw-preset-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rg-aw-preset-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid #262333;
+  background: #15141F;
+  color: #D7D1E4;
+  font-size: 11.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.rg-aw-preset-btn:hover {
+  background: #1E1A2B;
+  border-color: rgba(154, 114, 214, 0.45);
+  color: #FFFFFF;
+}
+
+.rg-aw-preset-btn.is-active {
+  background: #3C2651;
+  border-color: rgba(154, 114, 214, 0.6);
+  color: #FFFFFF;
+}
+
+.rg-aw-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 12px;
+  color: #CFC9DD;
+}
+
+.rg-aw-field > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.rg-aw-field em {
+  font-style: normal;
+  font-size: 11px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #9E97B0;
+}
+
+.rg-aw-field input[type="range"] {
+  width: 100%;
+  accent-color: #9A72D6;
+  cursor: pointer;
+}
+
+.rg-aw-btn-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.rg-aw-status {
+  font-size: 11px;
+  color: #C4A8F0;
+  min-height: 15px;
 }

@@ -198,7 +198,7 @@
             <div class="rg-aw-tabs" role="tablist" aria-label="Assets workbench views">
               <button type="button" class="btn-workbench-tab rg-aw-tab ${activeTab === 'registry' ? 'active' : ''}" data-tab="registry" role="tab" aria-selected="${activeTab === 'registry'}">Asset Registry</button>
               <button type="button" class="btn-workbench-tab rg-aw-tab ${activeTab === 'animator' ? 'active' : ''}" data-tab="animator" role="tab" aria-selected="${activeTab === 'animator'}">3D Image Animator</button>
-              <button type="button" class="btn-workbench-tab rg-aw-tab ${activeTab === 'cutout' ? 'active' : ''}" data-tab="cutout" role="tab" aria-selected="${activeTab === 'cutout'}">Manual Cutout Studio</button>
+              <button type="button" class="btn-workbench-tab rg-aw-tab" data-tab="cutout" role="tab" aria-selected="false">Edit Cutout ↗</button>
             </div>
           </div>
 
@@ -215,10 +215,15 @@
       </div>
     `;
 
-    // Bind Tab Switching
+    // Bind Tab Switching (Edit Cutout opens the single unified Edit Cutout modal directly!)
     modal.querySelectorAll('.btn-workbench-tab').forEach((tab) => {
       tab.addEventListener('click', () => {
-        activeTab = tab.getAttribute('data-tab');
+        const nextTab = tab.getAttribute('data-tab');
+        if (nextTab === 'cutout') {
+          openUnifiedEditCutout(targetAssetId);
+          return;
+        }
+        activeTab = nextTab;
         modal.querySelectorAll('.btn-workbench-tab').forEach((t) => {
           const isAct = t.getAttribute('data-tab') === activeTab;
           t.classList.toggle('active', isAct);
@@ -244,23 +249,32 @@
       });
     }
 
-    // Export Recipe JSON
+    // Segmented Top Tabs & Export JSON (Blob-backed for full 401-asset export)
     const exportBtn = document.getElementById('btn-export-recipe-json');
     if (exportBtn) {
       exportBtn.addEventListener('click', () => {
-        const recipe = {
-          schemaVersion: 1,
-          style: 'regaarder-studio',
-          assets: getAllAssets(),
-          exportedAt: new Date().toISOString()
-        };
-        const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(recipe, null, 2));
-        const a = document.createElement('a');
-        a.setAttribute('href', dataStr);
-        a.setAttribute('download', 'studio-recipe.json');
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+        try {
+          const recipe = {
+            schemaVersion: 1,
+            style: 'regaarder-studio',
+            assets: getAllAssets(),
+            imageMotion,
+            exportedAt: new Date().toISOString()
+          };
+          const blob = new Blob([JSON.stringify(recipe, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'regaarder-studio-assets.json';
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          window.showTextTimingAlert?.('Exported regaarder-studio-assets.json', 'success');
+        } catch (err) {
+          console.error('[AssetsWorkbench] Export JSON failed:', err);
+          window.showTextTimingAlert?.('Export failed — see console.', 'error');
+        }
       });
     }
 
@@ -430,7 +444,7 @@
         b.addEventListener('click', () => openAssetsToolsStudio('animator', b.getAttribute('data-id')));
       });
       gridEl.querySelectorAll('.btn-cutout-asset').forEach((b) => {
-        b.addEventListener('click', () => openAssetsToolsStudio('cutout', b.getAttribute('data-id')));
+        b.addEventListener('click', () => openUnifiedEditCutout(b.getAttribute('data-id')));
       });
     };
 
@@ -480,6 +494,51 @@
 
   let imageMotion = { ...DEFAULT_IMAGE_MOTION };
 
+  const ANIMATOR_PRESETS = [
+    { id: 'push', label: 'Slow Push-In', vals: { cityStartDistance: 28, cityEndDistance: 16, cityStartElevation: 12, cityEndElevation: 22, cityRoll: 0, cityEndRoll: 0 } },
+    { id: 'orbit', label: '3D Orbit', vals: { cityStartDistance: 24, cityEndDistance: 18, cityStartElevation: 32, cityEndElevation: 48, cityRoll: -10, cityEndRoll: 8 } },
+    { id: 'drone', label: 'Drone Dive', vals: { cityStartDistance: 36, cityEndDistance: 14, cityStartElevation: 62, cityEndElevation: 18, cityRoll: -6, cityEndRoll: 0 } },
+    { id: 'top', label: 'Top-Down', vals: { cityStartDistance: 26, cityEndDistance: 20, cityStartElevation: 70, cityEndElevation: 52, cityRoll: 0, cityEndRoll: 0 } },
+    { id: 'drift', label: 'Dutch Drift', vals: { cityStartDistance: 22, cityEndDistance: 19, cityStartElevation: 20, cityEndElevation: 34, cityRoll: -8, cityEndRoll: 6 } }
+  ];
+
+  function resolveAnimatorMedia(id) {
+    let media = id ? getMediaElement(id) : null;
+    if (media && isMediaReady(media)) return media;
+    // Try safe bundled portraits/references so the 3D stage is NEVER blank
+    const bundledFallbacks = ['/portrait_cutout_clean.png', '/hiker_parallax_reference.png', '/printer_hero_cutout.png'];
+    if (!window.__rgAwFallbackImgs) {
+      window.__rgAwFallbackImgs = bundledFallbacks.map((src) => {
+        const im = new Image();
+        im.src = src;
+        return im;
+      });
+    }
+    const readyFb = window.__rgAwFallbackImgs.find((im) => im.complete && im.naturalWidth > 0);
+    return readyFb || null;
+  }
+
+  function openUnifiedEditCutout(assetId) {
+    const asset = assetId ? getAssetById(assetId) : getAllAssets().find((a) => a.kind === 'image');
+    let src = asset ? getAssetURL(asset) : '';
+    if (!src || (src.startsWith('assets/') && !src.startsWith('assets/regaarder-motion/'))) {
+      src = src ? ('assets/regaarder-motion/' + src.slice('assets/'.length)) : '/portrait_cutout_clean.png';
+    }
+    // Close the workbench overlay so the real Edit Cutout modal sits cleanly on top
+    const wbModal = document.getElementById('modal-assets-tools-studio');
+    if (wbModal) wbModal.style.display = 'none';
+    stopWorkbenchTimers();
+
+    if (typeof window.openCutoutTraceEditor === 'function') {
+      window.openCutoutTraceEditor(src || '/portrait_cutout_clean.png');
+    } else if (typeof window.openImageCutoutEditor === 'function') {
+      window.openImageCutoutEditor(src || '/portrait_cutout_clean.png');
+    } else {
+      const m = document.getElementById('modal-image-cutout-editor');
+      if (m) m.style.display = 'flex';
+    }
+  }
+
   function renderImageAnimatorView(host, initialAssetId) {
     if (initialAssetId) animatorAssetId = initialAssetId;
     if (!animatorAssetId) {
@@ -487,94 +546,127 @@
       if (first) animatorAssetId = first.id;
     }
 
+    const imageAssets = getAllAssets().filter((a) => a.kind === 'image');
+
     host.innerHTML = `
-      <div style="flex: 1; display: flex; min-height: 0; overflow: hidden;">
+      <div class="rg-aw-anim-layout">
         <!-- Left Stage & Scrubber -->
-        <div style="flex: 1; display: flex; flex-direction: column; min-width: 0; background: var(--rg-bg-canvas); position: relative;">
-          <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative;">
-            <div style="width: 100%; max-width: 960px; aspect-ratio: 16/9; position: relative; box-shadow: 0 25px 60px rgba(0,0,0,0.9); border-radius: 8px; overflow: hidden; border: 1px solid var(--rg-border-strong);">
-              <canvas id="animator-canvas" width="960" height="540" style="width: 100%; height: 100%; display: block; background: #08131c; cursor: crosshair;"></canvas>
+        <div class="rg-aw-anim-stage-col">
+          <div class="rg-aw-anim-stage-wrap">
+            <div class="rg-aw-anim-canvas-box">
+              <canvas id="animator-canvas" width="960" height="540"></canvas>
+              <span class="rg-aw-anim-badge">3D Projection · 16:9</span>
             </div>
           </div>
 
-          <div style="height: 52px; background: var(--rg-bg-panel); border-top: 1px solid var(--rg-border-subtle); display: flex; align-items: center; gap: 14px; padding: 0 20px; flex-shrink: 0;">
-            <button type="button" id="btn-animator-play" class="icon-btn" style="width: 32px; height: 32px; background: rgba(56, 189, 248, 0.2); border: 1px solid rgba(56, 189, 248, 0.4); border-radius: 6px; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;">
-              <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M8 5v14l11-7z"/></svg>
+          <div class="rg-aw-anim-transport">
+            <button type="button" id="btn-animator-play" class="rg-aw-play-btn" title="Play / Pause">
+              <svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <input type="range" id="animator-timeline-scrub" min="0" max="${imageMotion.cityDuration}" step="0.02" value="${animatorTime}" style="flex: 1; accent-color: #38bdf8; cursor: pointer;">
-            <span id="animator-clock" style="font-size: 11px; font-family: monospace; color: var(--rg-text-secondary); min-width: 80px; text-align: right;">
-              ${animatorTime.toFixed(1)}s / ${imageMotion.cityDuration}s
-            </span>
+            <input type="range" id="animator-timeline-scrub" class="ts-uni-slider rg-aw-scrub" min="0" max="${imageMotion.cityDuration}" step="0.02" value="${animatorTime}">
+            <span id="animator-clock" class="rg-aw-clock">${animatorTime.toFixed(1)}s / ${imageMotion.cityDuration}s</span>
           </div>
         </div>
 
-        <!-- Right Controls Drawer (340px) -->
-        <aside style="width: 340px; background: var(--rg-bg-panel); border-left: 1px solid var(--rg-border-subtle); display: flex; flex-direction: column; overflow: hidden; flex-shrink: 0;">
-          <div style="padding: 14px; border-bottom: 1px solid var(--rg-border-subtle); display: flex; align-items: center; justify-content: space-between;">
-            <span style="font-weight: 700; font-size: 12px; color: #fff;">3D Plane & Camera Rig</span>
-            <select id="animator-asset-picker" class="rg-select" style="font-size: 11px; padding: 3px 6px; max-width: 150px;">
-              ${getAllAssets().filter((a) => a.kind === 'image').map((a) => `<option value="${a.id}" ${a.id === animatorAssetId ? 'selected' : ''}>${escapeHtml(a.label)}</option>`).join('')}
+        <!-- Right Controls Inspector (Unified Regaarder Motion UI) -->
+        <aside class="rg-aw-anim-sidebar">
+          <div class="rg-aw-anim-sb-head">
+            <span>3D Camera Rig</span>
+            <select id="animator-asset-picker" class="rg-aw-select">
+              ${imageAssets.map((a) => `<option value="${escapeHtml(a.id)}" ${a.id === animatorAssetId ? 'selected' : ''}>${escapeHtml(a.label)}</option>`).join('')}
             </select>
           </div>
 
-          <div style="flex: 1; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px;">
-            <div class="rg-control-row">
-              <label class="rg-control-label">Duration (s)</label>
-              <input type="number" class="rg-input-text" id="ctl-anim-dur" step="0.5" min="1" max="60" value="${imageMotion.cityDuration}">
-            </div>
-            <div class="rg-control-row">
-              <label class="rg-control-label">Camera Move Time</label>
-              <input type="number" class="rg-input-text" id="ctl-anim-fly" step="0.5" min="1" max="60" value="${imageMotion.cityFlyTime}">
-            </div>
-            <div class="rg-control-row">
-              <label class="rg-control-label">Camera Tilt (°)</label>
-              <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; width: 100%;">
-                <input type="number" class="rg-input-text" id="ctl-anim-start-tilt" value="${imageMotion.cityStartElevation}" title="Start Tilt">
-                <input type="number" class="rg-input-text" id="ctl-anim-end-tilt" value="${imageMotion.cityEndElevation}" title="End Tilt">
-              </div>
-            </div>
-            <div class="rg-control-row">
-              <label class="rg-control-label">Camera Roll (°)</label>
-              <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; width: 100%;">
-                <input type="number" class="rg-input-text" id="ctl-anim-start-roll" value="${imageMotion.cityRoll}" title="Start Roll">
-                <input type="number" class="rg-input-text" id="ctl-anim-end-roll" value="${imageMotion.cityEndRoll}" title="End Roll">
-              </div>
-            </div>
-            <div class="rg-control-row">
-              <label class="rg-control-label">Heading & Turns</label>
-              <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px; width: 100%;">
-                <input type="number" class="rg-input-text" id="ctl-anim-heading" value="${imageMotion.cityHeading}" title="Heading °">
-                <input type="number" class="rg-input-text" id="ctl-anim-turns" step="0.05" value="${imageMotion.cityTurns}" title="Turns">
-              </div>
-            </div>
-            <div class="rg-control-row">
-              <label class="rg-control-label">Soft Edge Blur</label>
-              <input type="range" class="rg-slider" id="ctl-anim-blur" min="0" max="25" value="${imageMotion.cityEdgeBlur}">
-            </div>
-
-            <!-- Focus Picking Buttons -->
-            <div style="display: flex; gap: 8px; margin-top: 6px;">
-              <button type="button" class="btn btn-secondary" id="btn-pick-start-focus" style="flex: 1; font-size: 11px;">Pick Start Focus</button>
-              <button type="button" class="btn btn-secondary" id="btn-pick-end-focus" style="flex: 1; font-size: 11px;">Pick End Focus</button>
-            </div>
-            <div id="anim-pick-status" style="font-size: 10.5px; color: #38bdf8; text-align: center; min-height: 16px;"></div>
-
-            <!-- Color Split & Regions -->
-            <div style="border-top: 1px solid var(--rg-border-subtle); padding-top: 12px; margin-top: 6px;">
-              <span style="font-weight: 700; font-size: 11px; color: var(--rg-text-secondary); text-transform: uppercase;">Color Division & Traced Spots</span>
-              <div style="display: flex; gap: 6px; margin: 8px 0;">
-                <button type="button" class="btn btn-secondary" id="btn-add-anim-split" style="flex: 1; font-size: 10.5px;">+ Two-Color Split</button>
-                <button type="button" class="btn btn-secondary" id="btn-clear-anim-regions" style="font-size: 10.5px;">Clear</button>
+          <div class="rg-aw-anim-sb-body">
+            <div class="rg-aw-sec">
+              <span class="rg-aw-sec-title">Camera Presets</span>
+              <div class="rg-aw-preset-grid">
+                ${ANIMATOR_PRESETS.map((p) => `<button type="button" class="rg-aw-preset-btn" data-anim-preset="${p.id}">${p.label}</button>`).join('')}
               </div>
             </div>
 
-            <button type="button" class="btn btn-primary" id="btn-download-image-motion" style="margin-top: 10px; font-size: 11.5px; padding: 7px;">
-              Download Motion Recipe (.json)
+            <div class="rg-aw-sec">
+              <span class="rg-aw-sec-title">Timing &amp; Distance</span>
+              <label class="rg-aw-field">
+                <span>Duration <em id="lbl-anim-dur">${imageMotion.cityDuration}s</em></span>
+                <input type="range" class="ts-uni-slider" id="ctl-anim-dur" min="2" max="20" step="0.5" value="${imageMotion.cityDuration}">
+              </label>
+              <label class="rg-aw-field">
+                <span>Start tilt <em id="lbl-anim-stilt">${imageMotion.cityStartElevation}°</em></span>
+                <input type="range" class="ts-uni-slider" id="ctl-anim-start-tilt" min="0" max="80" step="1" value="${imageMotion.cityStartElevation}">
+              </label>
+              <label class="rg-aw-field">
+                <span>End tilt <em id="lbl-anim-etilt">${imageMotion.cityEndElevation}°</em></span>
+                <input type="range" class="ts-uni-slider" id="ctl-anim-end-tilt" min="0" max="80" step="1" value="${imageMotion.cityEndElevation}">
+              </label>
+              <label class="rg-aw-field">
+                <span>Start roll <em id="lbl-anim-sroll">${imageMotion.cityRoll}°</em></span>
+                <input type="range" class="ts-uni-slider" id="ctl-anim-start-roll" min="-30" max="30" step="1" value="${imageMotion.cityRoll}">
+              </label>
+              <label class="rg-aw-field">
+                <span>End roll <em id="lbl-anim-eroll">${imageMotion.cityEndRoll}°</em></span>
+                <input type="range" class="ts-uni-slider" id="ctl-anim-end-roll" min="-30" max="30" step="1" value="${imageMotion.cityEndRoll}">
+              </label>
+              <label class="rg-aw-field">
+                <span>Edge vignette <em id="lbl-anim-blur">${imageMotion.cityEdgeBlur}</em></span>
+                <input type="range" class="ts-uni-slider" id="ctl-anim-blur" min="0" max="25" step="1" value="${imageMotion.cityEdgeBlur}">
+              </label>
+            </div>
+
+            <div class="rg-aw-sec">
+              <span class="rg-aw-sec-title">Focus &amp; Color Split</span>
+              <div class="rg-aw-btn-row">
+                <button type="button" class="rg-aw-card-btn" id="btn-pick-start-focus">Start Focus</button>
+                <button type="button" class="rg-aw-card-btn" id="btn-pick-end-focus">End Focus</button>
+              </div>
+              <div id="anim-pick-status" class="rg-aw-status"></div>
+              <div class="rg-aw-btn-row">
+                <button type="button" class="rg-aw-card-btn" id="btn-add-anim-split">+ Color Split</button>
+                <button type="button" class="rg-aw-card-btn" id="btn-clear-anim-regions">Clear</button>
+              </div>
+            </div>
+
+            <button type="button" class="rg-aw-btn is-primary" id="btn-download-image-motion" style="width:100%;height:34px;margin-top:auto;">
+              Export Motion JSON
             </button>
           </div>
         </aside>
       </div>
     `;
+
+    // Wire live slider controls
+    const bindAnimSlider = (id, key, lblId, suffix) => {
+      const el = host.querySelector('#' + id);
+      el?.addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        imageMotion[key] = val;
+        if (key === 'cityDuration') {
+          imageMotion.cityFlyTime = val;
+          const sc = document.getElementById('animator-timeline-scrub');
+          if (sc) sc.max = String(val);
+        }
+        const lbl = host.querySelector('#' + lblId);
+        if (lbl) lbl.textContent = val + suffix;
+      });
+    };
+    bindAnimSlider('ctl-anim-dur', 'cityDuration', 'lbl-anim-dur', 's');
+    bindAnimSlider('ctl-anim-start-tilt', 'cityStartElevation', 'lbl-anim-stilt', '°');
+    bindAnimSlider('ctl-anim-end-tilt', 'cityEndElevation', 'lbl-anim-etilt', '°');
+    bindAnimSlider('ctl-anim-start-roll', 'cityRoll', 'lbl-anim-sroll', '°');
+    bindAnimSlider('ctl-anim-end-roll', 'cityEndRoll', 'lbl-anim-eroll', '°');
+    bindAnimSlider('ctl-anim-blur', 'cityEdgeBlur', 'lbl-anim-blur', '');
+
+    host.querySelectorAll('[data-anim-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const p = ANIMATOR_PRESETS.find((x) => x.id === btn.dataset.animPreset);
+        if (!p) return;
+        Object.assign(imageMotion, p.vals);
+        host.querySelectorAll('[data-anim-preset]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        animatorTime = 0;
+        animatorPlaying = true;
+        renderImageAnimatorView(host, animatorAssetId);
+      });
+    });
 
     const canvas = document.getElementById('animator-canvas');
     if (canvas) {
@@ -592,7 +684,7 @@
         }
         animatorPickMode = null;
         const st = document.getElementById('anim-pick-status');
-        if (st) st.textContent = 'Focus recorded!';
+        if (st) st.textContent = 'Focus point saved.';
         setTimeout(() => { if (st) st.textContent = ''; }, 2000);
       });
     }
@@ -605,22 +697,22 @@
     document.getElementById('btn-pick-start-focus')?.addEventListener('click', () => {
       animatorPickMode = 'start';
       const st = document.getElementById('anim-pick-status');
-      if (st) st.textContent = 'Click on canvas to set START focus point...';
+      if (st) st.textContent = 'Click the canvas to set Start focus.';
     });
 
     document.getElementById('btn-pick-end-focus')?.addEventListener('click', () => {
       animatorPickMode = 'end';
       const st = document.getElementById('anim-pick-status');
-      if (st) st.textContent = 'Click on canvas to set END focus point...';
+      if (st) st.textContent = 'Click the canvas to set End focus.';
     });
 
     document.getElementById('btn-add-anim-split')?.addEventListener('click', () => {
       imageMotion.cityRegions.push(
-        { type: 'split', side: 'left', position: 0.5, color: '#277eb3', opacity: 0.4 },
-        { type: 'split', side: 'right', position: 0.5, color: '#cc4b43', opacity: 0.4 }
+        { type: 'split', side: 'left', position: 0.5, color: '#6b4ba8', opacity: 0.34 },
+        { type: 'split', side: 'right', position: 0.5, color: '#277eb3', opacity: 0.28 }
       );
       const st = document.getElementById('anim-pick-status');
-      if (st) st.textContent = 'Added paired 2-color split!';
+      if (st) st.textContent = 'Two-color split applied.';
       setTimeout(() => { if (st) st.textContent = ''; }, 2000);
     });
 
@@ -629,22 +721,27 @@
     });
 
     document.getElementById('btn-download-image-motion')?.addEventListener('click', () => {
-      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(imageMotion, null, 2));
+      const blob = new Blob([JSON.stringify(imageMotion, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
-      a.setAttribute('href', dataStr);
-      a.setAttribute('download', 'image-motion.json');
+      a.href = url;
+      a.download = 'image-motion.json';
       document.body.appendChild(a);
       a.click();
       a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
     });
 
     const playBtn = document.getElementById('btn-animator-play');
     if (playBtn) {
+      playBtn.innerHTML = animatorPlaying
+        ? '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
+        : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
       playBtn.addEventListener('click', () => {
         animatorPlaying = !animatorPlaying;
         playBtn.innerHTML = animatorPlaying
-          ? '<svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
-          : '<svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M8 5v14l11-7z"/></svg>';
+          ? '<svg viewBox="0 0 24 24"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>'
+          : '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
       });
     }
 
@@ -654,7 +751,7 @@
         animatorPlaying = false;
         animatorTime = Number(e.target.value);
         if (playBtn) {
-          playBtn.innerHTML = '<svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M8 5v14l11-7z"/></svg>';
+          playBtn.innerHTML = '<svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>';
         }
       });
     }
@@ -697,19 +794,12 @@
     ctx.fillStyle = '#07080f';
     ctx.fillRect(0, 0, w, h);
 
-    let media = getMediaElement(animatorAssetId);
-    if (!media || media._rgFailed) {
-      const fallbackAsset = getAllAssets().find((a) => a.kind === 'image' && a.id !== animatorAssetId);
-      const fallbackMedia = fallbackAsset ? getMediaElement(fallbackAsset.id) : null;
-      if (fallbackMedia && isMediaReady(fallbackMedia)) {
-        media = fallbackMedia;
-      }
-    }
-    if (!media || !isMediaReady(media)) {
+    const media = resolveAnimatorMedia(animatorAssetId);
+    if (!media) {
       ctx.fillStyle = '#9ca3b8';
       ctx.font = '600 14px Inter, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(media?._rgFailed ? 'Select or upload an image to preview in 3D' : 'Loading media for 3D projection...', w / 2, h / 2);
+      ctx.fillText('Upload or select an image to preview in 3D', w / 2, h / 2);
       return;
     }
 
@@ -765,280 +855,7 @@
     }
   }
 
-  // 5. TAB 3: MANUAL CUTOUT STUDIO
-  let cutoutAssetId = null;
-  let cutoutPoints = [];
-  let cutoutDragging = -1;
-  let cutoutPreview = false;
-  let cutoutFeather = 1.5;
-
-  function renderCutoutView(host, initialAssetId) {
-    if (initialAssetId) cutoutAssetId = initialAssetId;
-    if (!cutoutAssetId) {
-      const first = getAllAssets().find((a) => a.kind === 'image');
-      if (first) cutoutAssetId = first.id;
-    }
-
-    host.innerHTML = `
-      <div style="flex: 1; display: flex; flex-direction: column; min-height: 0; overflow: hidden; background: var(--rg-bg-canvas);">
-        <!-- Top Cutout Action Bar -->
-        <div style="height: 48px; background: var(--rg-bg-panel); border-bottom: 1px solid var(--rg-border-subtle); display: flex; align-items: center; justify-content: space-between; padding: 0 20px; flex-shrink: 0;">
-          <div style="display: flex; align-items: center; gap: 10px;">
-            <label style="font-size: 11px; color: var(--rg-text-muted);">Subject:</label>
-            <select id="cutout-asset-picker" class="rg-select" style="font-size: 11px; padding: 3px 6px;">
-              ${getAllAssets().filter((a) => a.kind === 'image').map((a) => `<option value="${a.id}" ${a.id === cutoutAssetId ? 'selected' : ''}>${escapeHtml(a.label)}</option>`).join('')}
-            </select>
-            <span style="font-size: 11px; color: var(--rg-text-muted); margin-left: 8px;" id="cutout-point-count">0 contour points</span>
-          </div>
-
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <div style="display: flex; align-items: center; gap: 6px;">
-              <label style="font-size: 11px; color: var(--rg-text-secondary);">Feather:</label>
-              <input type="range" id="cutout-feather-slider" min="0" max="20" step="0.5" value="${cutoutFeather}" style="width: 90px; accent-color: var(--rg-accent);">
-              <span id="cutout-feather-val" style="font-size: 10.5px; font-family: monospace; color: var(--rg-text-muted);">${cutoutFeather}px</span>
-            </div>
-            <button type="button" class="btn btn-secondary" id="btn-undo-cutout-point" style="font-size: 11px; padding: 4px 10px;">Undo Point</button>
-            <button type="button" class="btn btn-secondary" id="btn-clear-cutout-points" style="font-size: 11px; padding: 4px 10px;">Clear</button>
-            <button type="button" class="btn btn-secondary" id="btn-preview-cutout-mask" style="font-size: 11px; padding: 4px 12px; background: ${cutoutPreview ? 'var(--rg-accent)' : 'rgba(255,255,255,0.06)'}; color: ${cutoutPreview ? '#fff' : 'var(--rg-text-primary)'};">
-              ${cutoutPreview ? 'Edit Points' : 'Preview Mask'}
-            </button>
-            <button type="button" class="btn btn-primary" id="btn-save-cutout-asset" style="font-size: 11px; padding: 4px 14px;">
-              Save Transparent PNG
-            </button>
-          </div>
-        </div>
-
-        <!-- Canvas Area -->
-        <div style="flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px; position: relative; overflow: hidden;">
-          <div style="width: 100%; max-width: 960px; aspect-ratio: 16/9; position: relative; box-shadow: 0 25px 60px rgba(0,0,0,0.9); border-radius: 8px; overflow: hidden; border: 1px solid var(--rg-border-strong);">
-            <canvas id="cutout-canvas" width="960" height="540" style="width: 100%; height: 100%; display: block; background: #0c1118; cursor: crosshair;"></canvas>
-          </div>
-        </div>
-      </div>
-    `;
-
-    const canvas = document.getElementById('cutout-canvas');
-    if (canvas) {
-      canvas.addEventListener('pointerdown', handleCutoutPointerDown);
-      canvas.addEventListener('pointermove', handleCutoutPointerMove);
-      canvas.addEventListener('pointerup', handleCutoutPointerUp);
-    }
-
-    document.getElementById('cutout-asset-picker')?.addEventListener('change', (e) => {
-      cutoutAssetId = e.target.value;
-      cutoutPoints = [];
-      paintCutoutCanvas();
-    });
-
-    document.getElementById('cutout-feather-slider')?.addEventListener('input', (e) => {
-      cutoutFeather = Number(e.target.value);
-      const v = document.getElementById('cutout-feather-val');
-      if (v) v.textContent = cutoutFeather + 'px';
-      paintCutoutCanvas();
-    });
-
-    document.getElementById('btn-undo-cutout-point')?.addEventListener('click', () => {
-      cutoutPoints.pop();
-      paintCutoutCanvas();
-    });
-
-    document.getElementById('btn-clear-cutout-points')?.addEventListener('click', () => {
-      cutoutPoints = [];
-      paintCutoutCanvas();
-    });
-
-    document.getElementById('btn-preview-cutout-mask')?.addEventListener('click', () => {
-      cutoutPreview = !cutoutPreview;
-      const btn = document.getElementById('btn-preview-cutout-mask');
-      if (btn) {
-        btn.textContent = cutoutPreview ? 'Edit Points' : 'Preview Mask';
-        btn.style.background = cutoutPreview ? 'var(--rg-accent)' : 'rgba(255,255,255,0.06)';
-      }
-      paintCutoutCanvas();
-    });
-
-    document.getElementById('btn-save-cutout-asset')?.addEventListener('click', async () => {
-      if (cutoutPoints.length < 3) {
-        alert('Please draw at least 3 points around the subject.');
-        return;
-      }
-      const media = getMediaElement(cutoutAssetId);
-      if (!media || !isMediaReady(media)) return;
-
-      const off = document.createElement('canvas');
-      off.width = media.naturalWidth || 960;
-      off.height = media.naturalHeight || 540;
-      const octx = off.getContext('2d');
-
-      // Draw original image
-      octx.drawImage(media, 0, 0, off.width, off.height);
-
-      // Mask
-      const mask = document.createElement('canvas');
-      mask.width = off.width;
-      mask.height = off.height;
-      const mctx = mask.getContext('2d');
-      if (cutoutFeather > 0) {
-        mctx.filter = `blur(${cutoutFeather * (off.width / 960)}px)`;
-      }
-      mctx.fillStyle = '#ffffff';
-      mctx.beginPath();
-      cutoutPoints.forEach(([u, v], i) => {
-        const x = u * off.width;
-        const y = v * off.height;
-        if (i === 0) mctx.moveTo(x, y);
-        else mctx.lineTo(x, y);
-      });
-      mctx.closePath();
-      mctx.fill();
-
-      octx.globalCompositeOperation = 'destination-in';
-      octx.drawImage(mask, 0, 0);
-
-      off.toBlob(async (blob) => {
-        if (!blob) return;
-        const orig = getAssetById(cutoutAssetId);
-        const label = (orig ? orig.label : 'subject') + ' Cutout';
-        const file = new File([blob], label + '.png', { type: 'image/png' });
-        const newId = await handleMediaUpload(file);
-        const created = getAssetById(newId);
-        if (created) {
-          created.alpha = true;
-          created.method = 'manual polygon alpha mask';
-        }
-        alert(`Saved transparent cutout "${label}" to project assets!`);
-        openAssetsToolsStudio('registry');
-      }, 'image/png');
-    });
-
-    paintCutoutCanvas();
-  }
-
-  function handleCutoutPointerDown(e) {
-    const canvas = document.getElementById('cutout-canvas');
-    if (!canvas) return;
-    const r = canvas.getBoundingClientRect();
-    const u = (e.clientX - r.left) / r.width;
-    const v = (e.clientY - r.top) / r.height;
-
-    // Check if clicking near existing point
-    cutoutDragging = cutoutPoints.findIndex(([pu, pv]) => Math.hypot(pu - u, pv - v) < 0.03);
-    if (cutoutDragging < 0) {
-      cutoutPoints.push([u, v]);
-      cutoutDragging = cutoutPoints.length - 1;
-    }
-    paintCutoutCanvas();
-  }
-
-  function handleCutoutPointerMove(e) {
-    if (cutoutDragging < 0) return;
-    const canvas = document.getElementById('cutout-canvas');
-    if (!canvas) return;
-    const r = canvas.getBoundingClientRect();
-    const u = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
-    const v = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-    cutoutPoints[cutoutDragging] = [u, v];
-    paintCutoutCanvas();
-  }
-
-  function handleCutoutPointerUp() {
-    cutoutDragging = -1;
-  }
-
-  function paintCutoutCanvas() {
-    const canvas = document.getElementById('cutout-canvas');
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-    const w = canvas.width;
-    const h = canvas.height;
-
-    // Checkerboard background
-    for (let y = 0; y < h; y += 18) {
-      for (let x = 0; x < w; x += 18) {
-        ctx.fillStyle = ((x + y) / 18) % 2 ? '#1f242d' : '#141820';
-        ctx.fillRect(x, y, 18, 18);
-      }
-    }
-
-    const media = getMediaElement(cutoutAssetId);
-    if (!media || !isMediaReady(media)) {
-      ctx.fillStyle = '#94a3b8';
-      ctx.font = '600 15px Inter, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText('Loading image for cutout...', w / 2, h / 2);
-      return;
-    }
-
-    const mw = media.naturalWidth || 800;
-    const mh = media.naturalHeight || 600;
-    const scale = Math.min(w / mw, h / mh);
-    const rw = mw * scale;
-    const rh = mh * scale;
-    const rx = (w - rw) / 2;
-    const ry = (h - rh) / 2;
-
-    if (cutoutPreview && cutoutPoints.length >= 3) {
-      // Offscreen masked render
-      const temp = document.createElement('canvas');
-      temp.width = w;
-      temp.height = h;
-      const tctx = temp.getContext('2d');
-      tctx.drawImage(media, rx, ry, rw, rh);
-
-      const m = document.createElement('canvas');
-      m.width = w;
-      m.height = h;
-      const mctx = m.getContext('2d');
-      if (cutoutFeather > 0) mctx.filter = `blur(${cutoutFeather}px)`;
-      mctx.fillStyle = '#fff';
-      mctx.beginPath();
-      cutoutPoints.forEach(([u, v], i) => {
-        if (i === 0) mctx.moveTo(u * w, v * h);
-        else mctx.lineTo(u * w, v * h);
-      });
-      mctx.closePath();
-      mctx.fill();
-
-      tctx.globalCompositeOperation = 'destination-in';
-      tctx.drawImage(m, 0, 0);
-
-      ctx.drawImage(temp, 0, 0);
-    } else {
-      ctx.drawImage(media, rx, ry, rw, rh);
-
-      // Draw outline polygon
-      if (cutoutPoints.length > 0) {
-        ctx.save();
-        ctx.strokeStyle = '#c084fc';
-        ctx.fillStyle = 'rgba(192, 132, 252, 0.15)';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        cutoutPoints.forEach(([u, v], i) => {
-          if (i === 0) ctx.moveTo(u * w, v * h);
-          else ctx.lineTo(u * w, v * h);
-        });
-        if (cutoutPoints.length > 2) {
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.stroke();
-
-        // Control vertices
-        ctx.fillStyle = '#ffffff';
-        cutoutPoints.forEach(([u, v]) => {
-          ctx.beginPath();
-          ctx.arc(u * w, v * h, 4.5, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ctx.restore();
-      }
-    }
-
-    const count = document.getElementById('cutout-point-count');
-    if (count) count.textContent = `${cutoutPoints.length} contour points`;
-  }
-
+  // 5. TAB 3: Removed duplicate Manual Cutout Studio — delegates directly to the unified Edit Cutout modal!
   function renderWorkbenchTabContent(targetAssetId) {
     const host = document.getElementById('workbench-tab-content');
     if (!host) return;
@@ -1048,7 +865,8 @@
     } else if (activeTab === 'animator') {
       renderImageAnimatorView(host, targetAssetId);
     } else if (activeTab === 'cutout') {
-      renderCutoutView(host, targetAssetId);
+      activeTab = 'registry';
+      openUnifiedEditCutout(targetAssetId);
     }
   }
 
@@ -1060,7 +878,7 @@
   window.RegaarderAssetWorkbench = {
     open: openAssetsToolsStudio,
     openImageAnimator: (id) => openAssetsToolsStudio('animator', id),
-    openCutout: (id) => openAssetsToolsStudio('cutout', id),
+    openCutout: (id) => openUnifiedEditCutout(id),
     getAllAssets,
     getAssetById,
     uploadMedia: handleMediaUpload
