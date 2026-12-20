@@ -25,12 +25,22 @@ function currentMonthKey(date = new Date()) {
   return `${y}-${m}`;
 }
 
+function resolveAvatarUrl(rawUrl, email) {
+  const clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail) return null;
+  const hash = crypto.createHash('sha256').update(cleanEmail).digest('hex');
+  return `https://www.gravatar.com/avatar/${hash}?d=404&s=80`;
+}
+
 function sanitizeUser(row) {
   if (!row) return null;
   return {
     id: row.id,
     name: row.name,
     email: row.email,
+    avatarUrl: resolveAvatarUrl(row.avatar_url || row.avatarUrl, row.email),
     planId: row.plan_id || 'free',
     ownedPacks: Array.isArray(row.owned_packs) ? row.owned_packs : [],
     provider: row.provider || 'email',
@@ -166,26 +176,58 @@ class SupabaseStore {
     return { ok: true, user: sanitizeUser(row), token: sessionToken };
   }
 
-  async loginWithOAuth({ provider = 'Google', email, name }) {
+  async loginWithOAuth({ provider = 'Google', email, name, avatarUrl = null }) {
     const cleanEmail = String(email || 'creator@regaarder.studio').trim().toLowerCase();
+    const cleanAvatarUrl = typeof avatarUrl === 'string' && /^https?:\/\//i.test(avatarUrl.trim())
+      ? avatarUrl.trim()
+      : null;
     let userRows = await this._rest(`rg_users?email=eq.${encodeURIComponent(cleanEmail)}&select=*`);
     let row = userRows?.[0];
     if (!row) {
       const userId = 'usr_' + crypto.randomBytes(10).toString('hex');
-      const inserted = await this._rest('rg_users', {
-        method: 'POST',
-        body: {
-          id: userId,
-          name: String(name || '').trim() || 'Creator Studio',
-          email: cleanEmail,
-          password_hash: null,
-          plan_id: 'free',
-          owned_packs: [],
-          provider: String(provider || 'Google').toLowerCase(),
-          created_at: Date.now()
+      const baseBody = {
+        id: userId,
+        name: String(name || '').trim() || 'Creator Studio',
+        email: cleanEmail,
+        password_hash: null,
+        plan_id: 'free',
+        owned_packs: [],
+        provider: String(provider || 'Google').toLowerCase(),
+        created_at: Date.now()
+      };
+      let inserted;
+      if (cleanAvatarUrl) {
+        try {
+          inserted = await this._rest('rg_users', {
+            method: 'POST',
+            body: { ...baseBody, avatar_url: cleanAvatarUrl }
+          });
+        } catch (err) {
+          if (/avatar_url/i.test(String(err.message || ''))) {
+            inserted = await this._rest('rg_users', { method: 'POST', body: baseBody });
+          } else {
+            throw err;
+          }
         }
-      });
+      } else {
+        inserted = await this._rest('rg_users', { method: 'POST', body: baseBody });
+      }
       row = inserted?.[0];
+    } else if (cleanAvatarUrl && row.avatar_url !== cleanAvatarUrl) {
+      try {
+        const patched = await this._rest(`rg_users?id=eq.${encodeURIComponent(row.id)}`, {
+          method: 'PATCH',
+          body: { avatar_url: cleanAvatarUrl }
+        });
+        if (patched?.[0]) row = patched[0];
+      } catch (err) {
+        if (!/avatar_url/i.test(String(err.message || ''))) {
+          throw err;
+        }
+      }
+    }
+    if (row && cleanAvatarUrl && !row.avatar_url) {
+      row = { ...row, avatar_url: cleanAvatarUrl };
     }
     const token = await this._createSession(row.id);
     return { ok: true, user: sanitizeUser(row), token };

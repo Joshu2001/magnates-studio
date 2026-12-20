@@ -643,8 +643,13 @@ app.get('/api/auth/oauth/google/callback', async (req, res) => {
       supaUser?.user_metadata?.name ||
       email.split('@')[0]
     ).trim();
+    const avatarUrl = String(
+      supaUser?.user_metadata?.avatar_url ||
+      supaUser?.user_metadata?.picture ||
+      ''
+    ).trim() || null;
 
-    const result = await authStore.loginWithOAuth({ provider: 'google', email, name });
+    const result = await authStore.loginWithOAuth({ provider: 'google', email, name, avatarUrl });
     if (!result.ok) {
       return redirectWithError(result.error || 'Could not complete Google sign-in.');
     }

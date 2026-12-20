@@ -75,6 +75,85 @@
   /* --------------------------------------------------------------------------
      2. REUSABLE SHELL BUILDERS (Top Bar, Left Rail, Scene Toolbar, Playback Bar)
      -------------------------------------------------------------------------- */
+  function renderTopbarAuthSlot(slot) {
+    if (!slot) return;
+    const user = window.RegaarderEntitlements?.getUser?.() || null;
+    const signedIn = Boolean(user && user.email);
+    slot.innerHTML = '';
+
+    if (!signedIn) {
+      const loginBtn = document.createElement('button');
+      loginBtn.type = 'button';
+      loginBtn.className = 'rg-topbar-login-btn';
+      loginBtn.setAttribute('data-action', 'login');
+      loginBtn.textContent = 'Log in';
+      loginBtn.addEventListener('click', () => {
+        if (typeof window.openRegaarderAuthModal === 'function') {
+          window.openRegaarderAuthModal('login');
+        } else {
+          document.getElementById('btn-auth-login')?.click();
+        }
+      });
+      slot.appendChild(loginBtn);
+      return;
+    }
+
+    const display = String(user.name || user.email.split('@')[0] || '').trim();
+    const initials = display
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((w) => w[0])
+      .join('')
+      .slice(0, 2)
+      .toUpperCase() || 'RM';
+
+    const avatarBtn = document.createElement('button');
+    avatarBtn.type = 'button';
+    avatarBtn.className = 'rg-avatar-pill';
+    avatarBtn.setAttribute('data-action', 'profile');
+    avatarBtn.setAttribute('aria-label', `${display} profile`);
+    avatarBtn.title = `${display} (${user.email})`;
+
+    const initialsSpan = document.createElement('span');
+    initialsSpan.className = 'rg-avatar-initials';
+    initialsSpan.textContent = initials;
+    avatarBtn.appendChild(initialsSpan);
+
+    const rawAvatarUrl = typeof user.avatarUrl === 'string' ? user.avatarUrl.trim() : '';
+    if (/^https?:\/\//i.test(rawAvatarUrl)) {
+      const img = document.createElement('img');
+      img.className = 'rg-avatar-img';
+      img.src = rawAvatarUrl;
+      img.alt = '';
+      img.referrerPolicy = 'no-referrer';
+      img.addEventListener('load', () => avatarBtn.classList.add('has-photo'));
+      img.addEventListener('error', () => {
+        avatarBtn.classList.remove('has-photo');
+        img.remove();
+      });
+      avatarBtn.appendChild(img);
+    }
+
+    avatarBtn.addEventListener('click', () => {
+      if (typeof window.toggleRegaarderProfilePopover === 'function') {
+        window.toggleRegaarderProfilePopover(avatarBtn);
+      } else if (typeof window.openRegaarderAccountModal === 'function') {
+        window.openRegaarderAccountModal();
+      } else {
+        document.getElementById('btn-auth-user')?.click();
+      }
+    });
+
+    slot.appendChild(avatarBtn);
+  }
+
+  if (!window.__rgTopbarAuthSyncBound) {
+    window.__rgTopbarAuthSyncBound = true;
+    window.addEventListener('regaarder:entitlements-updated', () => {
+      document.querySelectorAll('[data-role="topbar-auth-slot"]').forEach(renderTopbarAuthSlot);
+    });
+  }
+
   function createGlobalTopbar(options) {
     const bar = document.createElement('header');
     bar.className = 'rg-global-topbar';
@@ -109,9 +188,12 @@
           ${LUCIDE_ICONS.bell}
           <span class="rg-notif-dot"></span>
         </button>
-        <div class="rg-avatar-pill" title="Workspace Profile">JS</div>
+        <div class="rg-topbar-auth-slot" data-role="topbar-auth-slot"></div>
       </div>
     `;
+
+    const authSlot = bar.querySelector('[data-role="topbar-auth-slot"]');
+    if (authSlot) renderTopbarAuthSlot(authSlot);
 
     const handleCloseHome = () => {
       if (window.RegaarderContextualToolbar) window.RegaarderContextualToolbar.hide();

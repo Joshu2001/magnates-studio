@@ -18,7 +18,10 @@
 .rm-auth-login:hover{background:#ede9fe;border-color:#ede9fe;color:#1e1038}
 .rm-auth-user{display:inline-flex;align-items:center;gap:8px;height:35px;padding:0 10px 0 4px;border-radius:9999px;background:rgba(139,92,246,.16);border:1px solid rgba(168,85,247,.38);color:#f3e8ff;font-family:inherit;font-size:12px;font-weight:600;cursor:pointer}
 .rm-auth-user[hidden]{display:none!important}
-.rm-auth-avatar{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.03em}
+.rm-auth-avatar{position:relative;overflow:hidden;width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#8b5cf6,#ec4899);color:#fff;font-size:10.5px;font-weight:800;display:inline-flex;align-items:center;justify-content:center;letter-spacing:.03em}
+.rm-auth-avatar .rm-avatar-img,.rm-account-avatar .rm-avatar-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.rm-auth-avatar.has-photo .rm-avatar-initials,.rm-account-avatar.has-photo .rm-avatar-initials{opacity:0}
+.rm-account-avatar{position:relative;overflow:hidden}
 
 .rm-auth-backdrop{position:fixed;inset:0;z-index:2147483642;background:rgba(7,8,14,.78);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;padding:20px;opacity:0;pointer-events:none;transition:opacity .18s ease}
 .rm-auth-backdrop.is-open{opacity:1;pointer-events:auto}

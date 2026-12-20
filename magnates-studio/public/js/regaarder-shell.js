@@ -3879,6 +3879,30 @@
    badge.title = status.warning;
  }
 
+ function renderAvatarElement(el, user, initials) {
+   if (!el) return;
+   el.classList.remove('has-photo');
+   el.innerHTML = '';
+   const span = document.createElement('span');
+   span.className = 'rm-avatar-initials';
+   span.textContent = initials;
+   el.appendChild(span);
+   const rawAvatarUrl = typeof user?.avatarUrl === 'string' ? user.avatarUrl.trim() : '';
+   if (/^https?:\/\//i.test(rawAvatarUrl)) {
+     const img = document.createElement('img');
+     img.className = 'rm-avatar-img';
+     img.src = rawAvatarUrl;
+     img.alt = '';
+     img.referrerPolicy = 'no-referrer';
+     img.addEventListener('load', () => el.classList.add('has-photo'));
+     img.addEventListener('error', () => {
+       el.classList.remove('has-photo');
+       img.remove();
+     });
+     el.appendChild(img);
+   }
+ }
+
  function syncAuthUI() {
    const user = getStoredUser();
    const signedIn = Boolean(user && user.email);
@@ -3888,7 +3912,7 @@
    if (signedIn) {
      const display = user.name || user.email.split('@')[0];
      const initials = display.split(/\s+/).map((w) => w[0]).join('').slice(0, 2).toUpperCase() || 'RM';
-     if (avatarEl) avatarEl.textContent = initials;
+     if (avatarEl) renderAvatarElement(avatarEl, user, initials);
      if (userNameEl) userNameEl.textContent = `${display} (${window.RegaarderEntitlements?.getEntitlements?.().planName || 'Free'})`;
    }
    syncSaveStateBadge();
@@ -4105,17 +4129,23 @@
    const plan = /plan$/i.test(planName) ? planName : planName + ' plan';
    const exportsLeft = ent.remainingExports ?? 5;
    for (const [key, value] of Object.entries({
-     'account-name':display, 'account-email':user.email, 'account-initials':initials, 'account-plan':plan,
+     'account-name':display, 'account-email':user.email, 'account-plan':plan,
      'account-exports':typeof exportsLeft === 'number' && Number.isFinite(exportsLeft)
        ? `${exportsLeft} ${exportsLeft === 1 ? 'export' : 'exports'} remaining this month` : 'Unlimited exports',
-     'profile-name':display, 'profile-plan':plan, 'profile-initials':initials
+     'profile-name':display, 'profile-plan':plan
    })) accountActions.querySelector(`[data-${key}]`).textContent = value;
+   renderAvatarElement(accountActions.querySelector('[data-account-initials]'), user, initials);
+   renderAvatarElement(accountActions.querySelector('[data-profile-initials]'), user, initials);
  }
 
+ let activeProfileAnchor = userBtn;
  function closeProfile(restoreFocus = false) {
    profile.hidden = true;
    userBtn?.setAttribute('aria-expanded','false');
-   if (restoreFocus) userBtn?.focus();
+   if (activeProfileAnchor && activeProfileAnchor !== userBtn) {
+     activeProfileAnchor.setAttribute('aria-expanded','false');
+   }
+   if (restoreFocus) (activeProfileAnchor || userBtn)?.focus();
  }
  function openRegaarderAccountModal() {
    const user = getStoredUser();
@@ -4130,24 +4160,29 @@
  }
  window.openRegaarderAccountModal = openRegaarderAccountModal;
 
- userBtn?.addEventListener('click', () => {
-   if (!profile.hidden) return closeProfile();
+ function toggleRegaarderProfilePopover(anchorEl = userBtn) {
+   const target = anchorEl || userBtn;
+   if (!profile.hidden && activeProfileAnchor === target) return closeProfile();
    const user = getStoredUser();
-   if (!user) return;
+   if (!user || !target) return;
+   activeProfileAnchor = target;
    fillAccountIdentity(user);
-   const rect = userBtn.getBoundingClientRect();
+   const rect = target.getBoundingClientRect();
    profile.style.top = `${rect.bottom + 8}px`;
    profile.style.right = `${Math.max(8, innerWidth - rect.right)}px`;
    profile.querySelector('.rm-account-status').textContent = '';
    profile.hidden = false;
-   userBtn.setAttribute('aria-expanded','true');
+   target.setAttribute('aria-expanded','true');
    profile.querySelector('button').focus();
- });
+ }
+ window.toggleRegaarderProfilePopover = toggleRegaarderProfilePopover;
+
+ userBtn?.addEventListener('click', () => toggleRegaarderProfilePopover(userBtn));
  document.addEventListener('pointerdown', event => {
-   if (!profile.hidden && !profile.contains(event.target) && !userBtn?.contains(event.target)) closeProfile();
+   if (!profile.hidden && !profile.contains(event.target) && !userBtn?.contains(event.target) && !activeProfileAnchor?.contains(event.target)) closeProfile();
  });
  document.addEventListener('focusin', event => {
-   if (!profile.hidden && !profile.contains(event.target) && !userBtn?.contains(event.target)) closeProfile();
+   if (!profile.hidden && !profile.contains(event.target) && !userBtn?.contains(event.target) && !activeProfileAnchor?.contains(event.target)) closeProfile();
  });
  document.addEventListener('keydown', event => {
    if (event.key === 'Escape' && !profile.hidden) closeProfile(true);

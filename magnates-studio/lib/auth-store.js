@@ -45,12 +45,22 @@ function currentMonthKey(date = new Date()) {
   return `${y}-${m}`;
 }
 
+function resolveAvatarUrl(rawUrl, email) {
+  const clean = typeof rawUrl === 'string' ? rawUrl.trim() : '';
+  if (/^https?:\/\//i.test(clean)) return clean;
+  const cleanEmail = String(email || '').trim().toLowerCase();
+  if (!cleanEmail) return null;
+  const hash = crypto.createHash('sha256').update(cleanEmail).digest('hex');
+  return `https://www.gravatar.com/avatar/${hash}?d=404&s=80`;
+}
+
 function sanitizeUser(user) {
   if (!user) return null;
   return {
     id: user.id,
     name: user.name,
     email: user.email,
+    avatarUrl: resolveAvatarUrl(user.avatarUrl, user.email),
     planId: user.planId || 'free',
     ownedPacks: Array.isArray(user.ownedPacks) ? user.ownedPacks : [],
     provider: user.provider || 'email',
@@ -194,8 +204,11 @@ class AuthStore {
     return { ok: true, user: sanitizeUser(user), token: sessionToken };
   }
 
-  loginWithOAuth({ provider = 'Google', email, name }) {
+  loginWithOAuth({ provider = 'Google', email, name, avatarUrl = null }) {
     const cleanEmail = String(email || 'creator@regaarder.studio').trim().toLowerCase();
+    const cleanAvatarUrl = typeof avatarUrl === 'string' && /^https?:\/\//i.test(avatarUrl.trim())
+      ? avatarUrl.trim()
+      : null;
     let userId = this.store.usersByEmail[cleanEmail];
     let user = userId ? this.store.users[userId] : null;
 
@@ -205,6 +218,7 @@ class AuthStore {
         id: userId,
         name: String(name || '').trim() || 'Creator Studio',
         email: cleanEmail,
+        avatarUrl: cleanAvatarUrl,
         passwordHash: null,
         planId: 'free',
         ownedPacks: [],
@@ -213,6 +227,9 @@ class AuthStore {
       };
       this.store.users[userId] = user;
       this.store.usersByEmail[cleanEmail] = userId;
+    } else if (cleanAvatarUrl && user.avatarUrl !== cleanAvatarUrl) {
+      user.avatarUrl = cleanAvatarUrl;
+      this._save();
     }
 
     const token = this._createSession(user.id);
