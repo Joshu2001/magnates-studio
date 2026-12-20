@@ -1,0 +1,370 @@
+/* Editor-native cutout focus mode.
+   Keeps the precision canvas spacious while inheriting Regaarder Motion's
+   shared surfaces, typography, controls, and single purple accent. */
+
+.rg-cutout-focus {
+  --cutout-bg: #0b0a10;
+  --cutout-panel: #141319;
+  --cutout-panel-elevated: #1c1b23;
+  --cutout-stage: #09090d;
+  --cutout-border: #36333f;
+  --cutout-divider: #262430;
+  --cutout-text: #edebf2;
+  --cutout-muted: #aeabb8;
+  --cutout-subtle: #7d7889;
+  --cutout-accent: #9863e5;
+  --cutout-accent-strong: #823cf0;
+  --cutout-accent-soft: #35234e;
+  box-sizing: border-box;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  padding: 72px 14px 14px 66px !important;
+  background: rgba(7, 7, 10, 0.82) !important;
+  backdrop-filter: blur(10px) saturate(0.82) !important;
+}
+
+.rg-cutout-focus *,
+.rg-cutout-focus *::before,
+.rg-cutout-focus *::after {
+  box-sizing: border-box;
+}
+
+.rg-cutout-shell {
+  width: 100% !important;
+  max-width: none !important;
+  height: 100% !important;
+  min-height: 0 !important;
+  border: 1px solid var(--cutout-border) !important;
+  border-radius: 14px !important;
+  background: var(--cutout-bg) !important;
+  box-shadow: 0 22px 56px rgba(0, 0, 0, 0.58), inset 0 1px rgba(255, 255, 255, 0.025) !important;
+}
+
+.rg-cutout-header {
+  min-height: 58px;
+  padding: 10px 14px 10px 16px !important;
+  border-bottom: 1px solid var(--cutout-divider) !important;
+  background: #111016 !important;
+}
+
+.rg-cutout-header > div:first-child {
+  min-width: 0;
+}
+
+.rg-cutout-header > div:first-child > div:first-child {
+  width: 32px !important;
+  height: 32px !important;
+  border: 1px solid #4b3b61 !important;
+  border-radius: 9px !important;
+  background: var(--cutout-accent-soft) !important;
+  color: #d9c5ff !important;
+  box-shadow: none !important;
+}
+
+.rg-cutout-header svg,
+.rg-cutout-tools svg,
+.rg-cutout-inspector svg {
+  width: 15px;
+  height: 15px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rg-cutout-header > div:first-child > div:last-child > div:first-child {
+  color: var(--cutout-text) !important;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.01em;
+}
+
+.rg-cutout-header > div:first-child > div:last-child > div:last-child {
+  margin-top: 3px !important;
+  color: var(--cutout-muted) !important;
+  font-size: 10.5px !important;
+}
+
+.rg-cutout-mode-badge {
+  border-color: #514064 !important;
+  border-radius: 999px !important;
+  background: #211d2d !important;
+  color: #c9a9ff !important;
+  font-family: inherit !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.08em;
+}
+
+.rg-cutout-header label[for="cutout-tool-upload-image"],
+.rg-cutout-header button {
+  min-height: 34px;
+  border: 1px solid var(--cutout-border) !important;
+  border-radius: 8px !important;
+  background: var(--cutout-panel-elevated) !important;
+  color: var(--cutout-text) !important;
+  box-shadow: none !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+}
+
+.rg-cutout-header label[for="cutout-tool-upload-image"]:hover,
+.rg-cutout-header button:hover {
+  border-color: #675180 !important;
+  background: #24212d !important;
+}
+
+#btn-cutout-editor-save {
+  border-color: #9b70d4 !important;
+  background: #6e41a0 !important;
+  color: #fff !important;
+  padding-inline: 14px !important;
+}
+
+#btn-cutout-editor-save:hover {
+  background: #7b49b3 !important;
+}
+
+#btn-cutout-editor-close {
+  width: 34px !important;
+  padding: 0 !important;
+  color: var(--cutout-muted) !important;
+}
+
+.rg-cutout-workspace {
+  background: var(--cutout-bg) !important;
+}
+
+.rg-cutout-tools,
+.rg-cutout-inspector {
+  scrollbar-width: thin;
+  scrollbar-color: #4a4455 transparent;
+  background: var(--cutout-panel) !important;
+  color: var(--cutout-text);
+}
+
+.rg-cutout-tools {
+  width: 236px !important;
+  padding: 14px !important;
+  gap: 14px !important;
+  border-right: 1px solid var(--cutout-divider) !important;
+}
+
+.rg-cutout-inspector {
+  width: 286px !important;
+  padding: 16px !important;
+  gap: 14px !important;
+  border-left: 1px solid var(--cutout-divider) !important;
+}
+
+.rg-cutout-tools > div,
+.rg-cutout-inspector > div {
+  border-color: var(--cutout-divider) !important;
+}
+
+.rg-cutout-tools span,
+.rg-cutout-inspector span {
+  color: inherit;
+}
+
+.rg-cutout-tools > div > span,
+.rg-cutout-inspector > span,
+.rg-cutout-inspector > div > span {
+  color: var(--cutout-subtle) !important;
+  font-size: 9.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em !important;
+}
+
+.rg-cutout-tools button,
+.rg-cutout-inspector button {
+  width: 100%;
+  min-height: 34px;
+  border: 1px solid var(--cutout-border) !important;
+  border-radius: 8px !important;
+  background: var(--cutout-panel-elevated) !important;
+  color: var(--cutout-muted) !important;
+  box-shadow: none !important;
+  font-family: inherit;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.rg-cutout-tools button:hover,
+.rg-cutout-inspector button:hover {
+  border-color: #5d4a72 !important;
+  background: #24212d !important;
+  color: var(--cutout-text) !important;
+}
+
+.rg-cutout-tools .cutout-tool-btn {
+  justify-content: flex-start !important;
+  gap: 9px !important;
+  padding: 0 10px !important;
+}
+
+.rg-cutout-tools .cutout-tool-btn[style*="56, 189, 248"],
+.rg-cutout-tools .cutout-tool-btn[style*="56,189,248"] {
+  border-color: #694d8f !important;
+  background: var(--cutout-accent-soft) !important;
+  color: #e1ceff !important;
+}
+
+#btn-cutout-ai-auto {
+  justify-content: flex-start !important;
+  min-height: 38px !important;
+  padding: 0 11px !important;
+  border-color: #624989 !important;
+  background: #2a2039 !important;
+  color: #e1ceff !important;
+}
+
+#btn-cutout-clear-all {
+  border-color: #5a343d !important;
+  background: #2b1d22 !important;
+  color: #f3a3ad !important;
+}
+
+#btn-cutout-close-poly {
+  border-color: #514064 !important;
+  background: #211d2d !important;
+  color: #d7c1f7 !important;
+}
+
+.rg-cutout-tools input[type="range"] {
+  height: 18px !important;
+  accent-color: var(--cutout-accent) !important;
+}
+
+.rg-cutout-tools input[type="checkbox"] {
+  accent-color: var(--cutout-accent) !important;
+}
+
+#cutout-val-brush-size,
+#cutout-val-feather,
+#cutout-val-zoom {
+  color: #c9a9ff !important;
+  font-family: inherit !important;
+  font-variant-numeric: tabular-nums;
+}
+
+.rg-cutout-stage {
+  min-width: 0;
+  background: radial-gradient(circle at 50% 42%, #15131d 0, #0a090f 55%, #07070b 100%) !important;
+}
+
+.rg-cutout-stage > div:first-child,
+.rg-cutout-stage > div:last-child {
+  border-color: var(--cutout-border) !important;
+  background: rgba(28, 27, 35, 0.94) !important;
+  color: var(--cutout-muted) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.36);
+}
+
+#cutout-canvas-wrapper {
+  box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), 0 0 0 1px #383341 !important;
+}
+
+.rg-cutout-inspector > div:not(:last-child) {
+  gap: 8px !important;
+  padding: 10px !important;
+  border: 1px solid var(--cutout-border) !important;
+  border-radius: 10px !important;
+  background: var(--cutout-panel-elevated) !important;
+}
+
+.rg-cutout-inspector > div:not(:last-child) > div:first-child span:first-child {
+  color: var(--cutout-text) !important;
+  font-size: 11px !important;
+  font-weight: 600 !important;
+}
+
+.rg-cutout-inspector > div:not(:last-child) > div:first-child span:last-child {
+  color: #b794f4 !important;
+  font-family: inherit !important;
+  font-size: 8.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.06em;
+}
+
+.rg-cutout-inspector > div:not(:last-child) > div:nth-child(2) {
+  height: 142px !important;
+  border: 1px solid #2f2c37;
+  border-radius: 8px !important;
+  background: #111016 !important;
+}
+
+.rg-cutout-inspector #btn-cutout-load-hiker-preset {
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+
+.rg-cutout-focus button:focus-visible,
+.rg-cutout-focus label[for="cutout-tool-upload-image"]:focus-within {
+  outline: 2px solid #b794f4;
+  outline-offset: 2px;
+}
+
+@media (max-width: 1080px) {
+  .rg-cutout-focus {
+    padding-left: 14px !important;
+  }
+
+  .rg-cutout-tools {
+    width: 210px !important;
+  }
+
+  .rg-cutout-inspector {
+    width: 238px !important;
+  }
+}
+
+@media (max-width: 820px) {
+  .rg-cutout-focus {
+    padding: 10px !important;
+  }
+
+  .rg-cutout-header > div:first-child > div:last-child > div:last-child,
+  .rg-cutout-mode-badge,
+  .rg-cutout-inspector {
+    display: none !important;
+  }
+
+  .rg-cutout-tools {
+    width: 188px !important;
+  }
+}
+
+@media (max-width: 620px) {
+  .rg-cutout-header label[for="cutout-tool-upload-image"] {
+    display: none !important;
+  }
+
+  .rg-cutout-tools {
+    width: 54px !important;
+    padding: 8px !important;
+  }
+
+  .rg-cutout-tools .cutout-tool-btn span,
+  .rg-cutout-tools #btn-cutout-ai-auto span,
+  .rg-cutout-tools > div:not(:first-child),
+  .rg-cutout-tools > div:first-child > div:first-child > div,
+  .rg-cutout-tools > div:first-child > span {
+    display: none !important;
+  }
+
+  .rg-cutout-tools button {
+    justify-content: center !important;
+    padding: 0 !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-cutout-focus * {
+    transition: none !important;
+  }
+}
