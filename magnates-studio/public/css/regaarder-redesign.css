@@ -7186,3 +7186,311 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   border-color: #f87171;
   background: rgba(248, 113, 113, 0.14);
 }
+
+/* ============================================================================
+   Drafting Guides (Geometry Box Overlay) — Strictly scoped to Edit cutout modal
+   ============================================================================ */
+#modal-image-cutout-editor .rg-dg-pill-wrap {
+  position: absolute;
+  top: 14px;
+  left: 168px;
+  z-index: 25;
+}
+
+#modal-image-cutout-editor .rg-dg-pill-btn {
+  height: 32px;
+  padding: 0 11px;
+  border-radius: 8px;
+  background: #14131C;
+  border: 1px solid #24212F;
+  color: #D4CFE0;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#modal-image-cutout-editor .rg-dg-pill-btn:hover {
+  background: #222030;
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor .rg-dg-pill-btn.is-active {
+  background: #2A1E3B;
+  border-color: #6E5296;
+  color: #EFE7FA;
+}
+
+#modal-image-cutout-editor .rg-dg-ico {
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+#modal-image-cutout-editor .rg-dg-popover {
+  position: absolute;
+  top: 38px;
+  left: 0;
+  width: 248px;
+  padding: 12px;
+  border-radius: 10px;
+  background: #13131B;
+  border: 1px solid #262332;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  box-sizing: border-box;
+}
+
+#modal-image-cutout-editor .rg-dg-popover[hidden] {
+  display: none !important;
+}
+
+#modal-image-cutout-editor .rg-dg-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 600;
+  color: #EFEBF6;
+}
+
+#modal-image-cutout-editor .rg-dg-shapes {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 5px;
+}
+
+#modal-image-cutout-editor .rg-dg-shape-btn {
+  height: 46px;
+  padding: 4px 2px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: #191823;
+  color: #BEB8CC;
+  font-size: 9.5px;
+  font-weight: 500;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+#modal-image-cutout-editor .rg-dg-shape-btn:hover {
+  background: #232130;
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor .rg-dg-shape-btn.is-active {
+  background: #2A1E3B;
+  border-color: #6E5296;
+  color: #F4F0FB;
+}
+
+#modal-image-cutout-editor .rg-dg-control {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+#modal-image-cutout-editor .rg-dg-control[hidden] {
+  display: none !important;
+}
+
+#modal-image-cutout-editor .rg-dg-control-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #C6C0D2;
+  font-variant-numeric: tabular-nums;
+}
+
+#modal-image-cutout-editor .rg-dg-actions {
+  display: flex;
+  gap: 6px;
+}
+
+#modal-image-cutout-editor .rg-dg-chip {
+  flex: 1;
+  height: 26px;
+  padding: 0 9px;
+  border: none;
+  border-radius: 6px;
+  background: #1B1926;
+  color: #C9C3D6;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+#modal-image-cutout-editor .rg-dg-chip:hover {
+  background: #262336;
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor .rg-dg-chip.is-active {
+  background: #2A1E3B;
+  color: #E7D7FA;
+}
+
+#modal-image-cutout-editor .rg-dg-pop-head .rg-dg-chip {
+  flex: 0 0 auto;
+  height: 22px;
+  font-size: 10.5px;
+}
+
+/* Guide Overlay Layer */
+#modal-image-cutout-editor .rg-dg-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 12;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+#modal-image-cutout-editor .rg-dg-layer[hidden] {
+  display: none !important;
+}
+
+#modal-image-cutout-editor .rg-dg-guide {
+  position: absolute;
+  pointer-events: auto;
+  cursor: move;
+  color: #EDE7F5;
+  transform-origin: center center;
+  user-select: none;
+}
+
+#modal-image-cutout-editor .rg-dg-acrylic {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  box-sizing: border-box;
+  background: rgba(235, 226, 250, 0.11);
+  border: 1.5px solid rgba(169, 132, 220, 0.85);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(2px);
+}
+
+#modal-image-cutout-editor .rg-dg-ruler {
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+#modal-image-cutout-editor .rg-dg-ruler svg {
+  display: block;
+}
+
+#modal-image-cutout-editor .rg-dg-frame {
+  border-radius: 16px;
+}
+
+#modal-image-cutout-editor .rg-dg-parallel-wrap {
+  width: 100%;
+  height: 100%;
+  position: relative;
+}
+
+#modal-image-cutout-editor .rg-dg-rail {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 12px;
+  background: rgba(235, 226, 250, 0.12);
+  border: 1px solid rgba(169, 132, 220, 0.85);
+  border-radius: 2px;
+}
+
+#modal-image-cutout-editor .rg-dg-rail-top { top: 0; }
+#modal-image-cutout-editor .rg-dg-rail-bot { bottom: 0; }
+
+#modal-image-cutout-editor .rg-dg-center-dash {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  border-top: 1px dashed rgba(169, 132, 220, 0.72);
+  pointer-events: none;
+}
+
+#modal-image-cutout-editor .rg-dg-tri-svg,
+#modal-image-cutout-editor .rg-dg-compass-svg {
+  display: block;
+  overflow: visible;
+}
+
+#modal-image-cutout-editor .rg-dg-tri-body {
+  fill: rgba(235, 226, 250, 0.11);
+  stroke: rgba(169, 132, 220, 0.88);
+  stroke-width: 1.5;
+  fill-rule: evenodd;
+}
+
+#modal-image-cutout-editor .rg-dg-tri-hole {
+  fill: rgba(10, 10, 18, 0.25);
+  stroke: rgba(169, 132, 220, 0.55);
+  stroke-width: 1;
+}
+
+#modal-image-cutout-editor .rg-dg-circle-ring {
+  fill: rgba(235, 226, 250, 0.08);
+  stroke: rgba(169, 132, 220, 0.9);
+  stroke-width: 1.6;
+}
+
+#modal-image-cutout-editor .rg-dg-circle-inner {
+  fill: none;
+  stroke: rgba(235, 226, 250, 0.35);
+  stroke-width: 0.9;
+  stroke-dasharray: 3 3;
+}
+
+#modal-image-cutout-editor .rg-dg-edge-label,
+#modal-image-cutout-editor .rg-dg-svg-lbl {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: rgba(242, 236, 252, 0.82);
+  fill: rgba(242, 236, 252, 0.82);
+  pointer-events: none;
+  font-variant-numeric: tabular-nums;
+}
+
+#modal-image-cutout-editor .rg-dg-handle {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  padding: 0;
+  border-radius: 50%;
+  background: #FFFFFF;
+  border: 2px solid #8A5CC7;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+  cursor: pointer;
+}
+
+#modal-image-cutout-editor .rg-dg-rot {
+  top: -22px;
+  left: 50%;
+  transform: translateX(-50%);
+  cursor: grab;
+}
+
+#modal-image-cutout-editor .rg-dg-size {
+  right: -7px;
+  bottom: -7px;
+  cursor: nwse-resize;
+}

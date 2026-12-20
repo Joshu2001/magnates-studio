@@ -71594,8 +71594,9 @@ function initCutoutEditorListenersOnce() {
   // FREEHAND LASSO: Mousedown starts freehand drag trace
   container?.addEventListener('mousedown', (e) => {
     if (!cutoutEditorState.isOpen) return;
-    const coords = getImageCoordsFromMouseEvent(e);
-    if (!coords) return;
+    const rawCoords = getImageCoordsFromMouseEvent(e);
+    if (!rawCoords) return;
+    const coords = window.CutoutDraftingGuides?.snap ? window.CutoutDraftingGuides.snap(rawCoords, e.clientX, e.clientY, document.getElementById('cutout-base-canvas')) : rawCoords;
 
     pushCutoutHistoryState();
     if (cutoutEditorState.activeTool === 'rectangle' || cutoutEditorState.activeTool === 'ellipse') {
@@ -71639,8 +71640,9 @@ function initCutoutEditorListenersOnce() {
   // FREEHAND LASSO & RUBBER-BAND: Mousemove handles smooth curve drag or rubber band
   container?.addEventListener('mousemove', (e) => {
     if (!cutoutEditorState.isOpen) return;
-    const coords = getImageCoordsFromMouseEvent(e);
-    if (!coords) return;
+    const rawCoords = getImageCoordsFromMouseEvent(e);
+    if (!rawCoords) return;
+    const coords = window.CutoutDraftingGuides?.snap ? window.CutoutDraftingGuides.snap(rawCoords, e.clientX, e.clientY, document.getElementById('cutout-base-canvas')) : rawCoords;
 
     if (cutoutEditorState.isDrawingShape && cutoutEditorState.shapeStart) {
       cutoutEditorState.points = buildCutoutShapeContour(cutoutEditorState.activeTool, cutoutEditorState.shapeStart, coords);
