@@ -71525,6 +71525,25 @@ function bakeCutoutShapeIntoMask() {
   }
 }
 
+let cutoutFastCompositeRaf = null;
+function scheduleFastBrushComposite() {
+  if (cutoutFastCompositeRaf) return;
+  cutoutFastCompositeRaf = requestAnimationFrame(() => {
+    cutoutFastCompositeRaf = null;
+    if (!cutoutEditorState.originalImg || !cutoutEditorState.maskCanvas) return;
+    const baseCanvas = document.getElementById('cutout-base-canvas');
+    if (!baseCanvas) return;
+    const bCtx = baseCanvas.getContext('2d');
+    bCtx.save();
+    bCtx.globalCompositeOperation = 'source-over';
+    bCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+    bCtx.drawImage(cutoutEditorState.originalImg, 0, 0);
+    bCtx.globalCompositeOperation = cutoutEditorState.invertMask ? 'destination-out' : 'destination-in';
+    bCtx.drawImage(cutoutEditorState.maskCanvas, 0, 0);
+    bCtx.restore();
+  });
+}
+
 function updateCutoutLivePreviews() {
   const cutoutCanvas = generateResultCutoutCanvas();
   const thumbFg = document.getElementById('cutout-preview-fg-thumb');
@@ -71612,7 +71631,7 @@ function initCutoutEditorListenersOnce() {
         mCtx.arc(coords.x, coords.y, cutoutEditorState.brushSize / 2, 0, Math.PI * 2);
         mCtx.fill();
         mCtx.restore();
-        updateCutoutLivePreviews();
+        scheduleFastBrushComposite();
       }
     }
   });
@@ -71672,7 +71691,7 @@ function initCutoutEditorListenersOnce() {
 
       cutoutEditorState.lastPaintX = coords.x;
       cutoutEditorState.lastPaintY = coords.y;
-      updateCutoutLivePreviews();
+      scheduleFastBrushComposite();
     }
   });
 
@@ -71688,7 +71707,10 @@ function initCutoutEditorListenersOnce() {
       cutoutEditorState.isDraggingFreehand = false;
       redrawCutoutCanvas();
     }
-    cutoutEditorState.isPainting = false;
+    if (cutoutEditorState.isPainting) {
+      cutoutEditorState.isPainting = false;
+      updateCutoutLivePreviews();
+    }
   });
 
   // Click Handler for Freehand and Polygon Lasso
@@ -72087,13 +72109,18 @@ function initCutoutEditorListenersOnce() {
       });
     }
 
-    // 4. Persist cutout into contextual template data (e.g. Forbes 3D Cover uses data.portraitUrl) & update live DOM element
+    // 4. Persist cutout across all audited template image keys (portraitUrl, primaryUrl, cutoutUrl, cutoutImg, photoUrl, subjectImage)
     const activeTplId = topCustomizerState?.currentTpl?.id;
     if (activeTplId && typeof window.tplSetContextualData === 'function') {
       try {
         window.tplSetContextualData(activeTplId, {
           portraitUrl: cutoutDataUrl,
-          portraitPreset: 'custom'
+          portraitPreset: 'custom',
+          primaryUrl: cutoutDataUrl,
+          cutoutUrl: cutoutDataUrl,
+          cutoutImg: cutoutDataUrl,
+          photoUrl: cutoutDataUrl,
+          subjectImage: cutoutDataUrl
         });
       } catch (_) {}
       const forbesImg = document.getElementById(`jani-forbes-portrait-img-${activeTplId}`);
