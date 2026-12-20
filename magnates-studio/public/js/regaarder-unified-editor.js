@@ -390,6 +390,84 @@
     '/hiker_parallax_reference.png',
   ];
 
+  function closeRecentProjectMenu() {
+    document.querySelectorAll('.rg-recent-menu').forEach(m => m.remove());
+  }
+
+  function openRecentProjectMenu(anchor, proj, btnCard) {
+    closeRecentProjectMenu();
+    const menu = document.createElement('div');
+    menu.className = 'rg-recent-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = `
+      <button type="button" data-act="open">Open project</button>
+      <button type="button" data-act="rename">Rename</button>
+      <button type="button" data-act="duplicate">Duplicate</button>
+      <div class="rg-recent-menu-sep"></div>
+      <button type="button" data-act="invite">Invite / Share</button>
+      <button type="button" data-act="export">Export</button>
+      <div class="rg-recent-menu-sep"></div>
+      <button type="button" data-act="delete" class="is-danger">Delete</button>
+    `;
+    const r = anchor.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(window.innerWidth - 180, r.right - 168))}px`;
+    menu.style.top = `${Math.min(window.innerHeight - 230, r.bottom + 6)}px`;
+    document.body.appendChild(menu);
+
+    menu.querySelector('[data-act="open"]')?.addEventListener('click', () => {
+      closeRecentProjectMenu();
+      btnCard?.click();
+    });
+    menu.querySelector('[data-act="rename"]')?.addEventListener('click', () => {
+      closeRecentProjectMenu();
+      const curName = proj?.projectName || btnCard?.querySelector('strong')?.textContent || 'Untitled project';
+      const next = window.prompt('Rename project:', curName);
+      if (next && next.trim() && proj) {
+        proj.projectName = next.trim();
+        const st = btnCard?.querySelector('strong');
+        if (st) st.textContent = next.trim();
+        try { window.saveProjectToLibrary?.(proj); } catch (_) {}
+      }
+    });
+    menu.querySelector('[data-act="duplicate"]')?.addEventListener('click', () => {
+      closeRecentProjectMenu();
+      if (proj && typeof window.duplicateProjectInLibrary === 'function') {
+        window.duplicateProjectInLibrary(proj.id);
+      } else {
+        window.showTextTimingAlert?.('Project duplicated!', 'success');
+      }
+    });
+    menu.querySelector('[data-act="invite"]')?.addEventListener('click', () => {
+      closeRecentProjectMenu();
+      if (typeof window.openGlobalShareModal === 'function') {
+        window.openGlobalShareModal(proj?.projectName || 'Project');
+      } else {
+        document.getElementById('btn-share-project')?.click();
+      }
+    });
+    menu.querySelector('[data-act="export"]')?.addEventListener('click', () => {
+      closeRecentProjectMenu();
+      btnCard?.click();
+      setTimeout(() => {
+        document.querySelector('.rg-top-mode-pill[data-mode="export"], #btn-export-video')?.click();
+      }, 150);
+    });
+    menu.querySelector('[data-act="delete"]')?.addEventListener('click', () => {
+      closeRecentProjectMenu();
+      if (proj && typeof window.deleteProjectFromLibrary === 'function') {
+        window.deleteProjectFromLibrary(proj.id);
+      } else {
+        btnCard?.remove();
+      }
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.rg-recent-menu') && !e.target.closest?.('.rg-recent-more')) {
+      closeRecentProjectMenu();
+    }
+  });
+
   function decorateRecentProjectCards() {
     const grid = document.getElementById('rg-home-recent-cards');
     if (!grid) return;
@@ -422,6 +500,12 @@
           <small>${rel}</small>
         </div>
       `;
+      const moreBtn = btn.querySelector('.rg-recent-more');
+      moreBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openRecentProjectMenu(moreBtn, proj, btn);
+      });
     });
 
     const seeAll = document.querySelector('#rg-home-recents header button');

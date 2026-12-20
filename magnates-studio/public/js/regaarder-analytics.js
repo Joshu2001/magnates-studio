@@ -6,7 +6,7 @@
   const VISITED_KEY = 'regaarder_visited_before_v1';
 
   const POSITIONING_VARIANTS = {
-    core: 'For YouTube creators who need polished visual storytelling, Regaarder turns a template into an editable motion scene you can finish and export quickly.',
+    core: 'Design, edit, and bring your stories to life with Regaarder Motion.',
     cinematic: 'Make cinematic YouTube visuals without learning a complex motion graphics tool.',
     '3d': 'Turn a template into an editable 3D scene.',
     doc: 'Build documentary maps, evidence boards, and title sequences in minutes.'
