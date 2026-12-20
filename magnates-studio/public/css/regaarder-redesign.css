@@ -7163,12 +7163,26 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   display: block;
 }
 
+#modal-image-cutout-editor .rg-cutout-brush-cursor::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: currentColor;
+}
+
 #modal-image-cutout-editor .rg-cutout-brush-cursor.is-keep {
+  color: #4ade80;
   border-color: #4ade80;
-  background: rgba(74, 222, 128, 0.14);
+  background: rgba(74, 222, 128, 0.12);
 }
 
 #modal-image-cutout-editor .rg-cutout-brush-cursor.is-erase {
+  color: #f87171;
   border-color: #f87171;
-  background: rgba(248, 113, 113, 0.16);
+  background: rgba(248, 113, 113, 0.14);
 }

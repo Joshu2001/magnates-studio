@@ -72087,7 +72087,18 @@ function initCutoutEditorListenersOnce() {
       });
     }
 
-    // 4. Also update the live selected DOM element directly so custom 3D templates (e.g. Forbes 3D Cover) always reflect the new cutout immediately
+    // 4. Persist cutout into contextual template data (e.g. Forbes 3D Cover uses data.portraitUrl) & update live DOM element
+    const activeTplId = topCustomizerState?.currentTpl?.id;
+    if (activeTplId && typeof window.tplSetContextualData === 'function') {
+      try {
+        window.tplSetContextualData(activeTplId, {
+          portraitUrl: cutoutDataUrl,
+          portraitPreset: 'custom'
+        });
+      } catch (_) {}
+      const forbesImg = document.getElementById(`jani-forbes-portrait-img-${activeTplId}`);
+      if (forbesImg) forbesImg.src = cutoutDataUrl;
+    }
     const ctxTarget = cutoutEditorState.selectionContext?.anchorElement;
     if (ctxTarget && ctxTarget.isConnected) {
       try { applyCutoutToSelectedImage(ctxTarget, cutoutDataUrl, inpaintDataUrl); } catch (_) {}
