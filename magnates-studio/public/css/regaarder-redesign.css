@@ -7053,3 +7053,122 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   opacity: 0 !important;
   visibility: hidden !important;
 }
+
+/* Header Undo / Redo group */
+#modal-image-cutout-editor .rg-cutout-history-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 4px;
+}
+
+#modal-image-cutout-editor .rg-cutout-btn-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #1A1824;
+  border: 1px solid transparent;
+  color: #E2DDEC;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+  transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+  box-sizing: border-box;
+}
+
+#modal-image-cutout-editor .rg-cutout-btn-icon:hover:not(:disabled) {
+  background: #242130;
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor .rg-cutout-btn-icon:disabled {
+  opacity: 0.35;
+  cursor: default;
+  pointer-events: none;
+}
+
+/* Collapsible Shape Dropdown */
+#modal-image-cutout-editor .rg-cutout-shape-dropdown {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+#modal-image-cutout-editor .rg-cutout-shape-trigger {
+  justify-content: flex-start;
+}
+
+#modal-image-cutout-editor .rg-cutout-chevron {
+  width: 14px;
+  height: 14px;
+  margin-left: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.7;
+  transition: transform 0.15s ease;
+}
+
+#modal-image-cutout-editor .rg-cutout-shape-dropdown.is-open .rg-cutout-chevron {
+  transform: rotate(180deg);
+}
+
+#modal-image-cutout-editor .rg-cutout-shape-menu {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 5px;
+  background: #111018;
+  border: 1px solid #24212F;
+  border-radius: 8px;
+}
+
+#modal-image-cutout-editor .rg-cutout-shape-menu[hidden] {
+  display: none !important;
+}
+
+#modal-image-cutout-editor .rg-cutout-shape-option {
+  height: 32px;
+  background: transparent;
+  padding: 0 10px;
+}
+
+/* Live Brush / Eraser Cursor Ring */
+#modal-image-cutout-editor .rg-cutout-canvas-scroll.is-brush-mode {
+  cursor: none !important;
+}
+
+#modal-image-cutout-editor .rg-cutout-brush-cursor {
+  position: fixed;
+  left: -9999px;
+  top: -9999px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 100040;
+  display: none;
+  box-sizing: border-box;
+  border: 1.5px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.55);
+}
+
+#modal-image-cutout-editor .rg-cutout-brush-cursor.is-visible {
+  display: block;
+}
+
+#modal-image-cutout-editor .rg-cutout-brush-cursor.is-keep {
+  border-color: #4ade80;
+  background: rgba(74, 222, 128, 0.14);
+}
+
+#modal-image-cutout-editor .rg-cutout-brush-cursor.is-erase {
+  border-color: #f87171;
+  background: rgba(248, 113, 113, 0.16);
+}

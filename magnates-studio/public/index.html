@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/style.css?v=365">
   <link rel="stylesheet" href="css/window-flythrough.css?v=1">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
-  <link rel="stylesheet" href="css/regaarder-redesign.css?v=69">
+  <link rel="stylesheet" href="css/regaarder-redesign.css?v=70">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=43">
   <link rel="stylesheet" href="css/regaarder-depth-view.css?v=18">
@@ -8821,6 +8821,14 @@
         </div>
         <!-- Header Actions -->
         <div class="rg-cutout-header-actions">
+          <div class="rg-cutout-history-group" role="group" aria-label="History">
+            <button type="button" id="btn-cutout-header-undo" class="rg-cutout-btn-icon" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+              <svg viewBox="0 0 24 24" class="rg-cutout-btn-svg" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+            </button>
+            <button type="button" id="btn-cutout-header-redo" class="rg-cutout-btn-icon" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+              <svg viewBox="0 0 24 24" class="rg-cutout-btn-svg" aria-hidden="true"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+            </button>
+          </div>
           <label for="cutout-tool-upload-image" class="rg-cutout-btn-secondary">
             <svg viewBox="0 0 24 24" class="rg-cutout-btn-svg" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4.5 4.5L9 13l-6 6"/></svg>
             <span>Import image</span>
@@ -8858,20 +8866,29 @@
                 <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M12 4.5l7.2 13H4.8L12 4.5z"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="19.2" cy="17.5" r="1.6"/><circle cx="4.8" cy="17.5" r="1.6"/></svg>
                 <span>Polygon lasso</span>
               </button>
-              <button type="button" id="btn-tool-mode-rectangle" class="cutout-tool-btn">
-                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
-                <span>Rectangle</span>
-              </button>
-              <button type="button" id="btn-tool-mode-ellipse" class="cutout-tool-btn">
-                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>
-                <span>Ellipse</span>
-              </button>
+              <div class="rg-cutout-shape-dropdown" id="cutout-shape-dropdown">
+                <button type="button" id="btn-cutout-shape-toggle" class="cutout-tool-btn rg-cutout-shape-trigger" aria-haspopup="menu" aria-expanded="false">
+                  <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+                  <span id="cutout-shape-label">Shape</span>
+                  <svg viewBox="0 0 24 24" class="rg-cutout-chevron" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+                </button>
+                <div id="cutout-shape-menu" class="rg-cutout-shape-menu" role="menu" hidden>
+                  <button type="button" id="btn-tool-mode-rectangle" class="cutout-tool-btn rg-cutout-shape-option" role="menuitem">
+                    <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+                    <span>Rectangle</span>
+                  </button>
+                  <button type="button" id="btn-tool-mode-ellipse" class="cutout-tool-btn rg-cutout-shape-option" role="menuitem">
+                    <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>
+                    <span>Ellipse</span>
+                  </button>
+                </div>
+              </div>
               <button type="button" id="btn-tool-mode-brush" class="cutout-tool-btn">
                 <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M18.4 3.6a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.4-9.4z"/><path d="M7.8 14.2c-2 .5-3.3 1.9-3.8 4.2 1.9.1 3.7-.7 4.8-2.4"/></svg>
                 <span>Keep brush</span>
               </button>
               <button type="button" id="btn-tool-mode-eraser" class="cutout-tool-btn">
-                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M7 20h12"/><path d="M4.6 14.4l9.8-9.8a2 2 0 0 1 2.8 0l2.8 2.8a2 2 0 0 1 0 2.8L10.8 19.4a2 2 0 0 1-1.4.6H6.2l-1.6-1.6a2 2 0 0 1 0-2.8z"/><path d="M11 8l5 5"/></svg>
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M3 16.5L13.5 6a2.1 2.1 0 0 1 3 0l3.5 3.5a2.1 2.1 0 0 1 0 3L12.5 20H7l-4-3.5z"/><path d="M10 9.5l5 5" opacity="0.9"/><path d="M13.5 6l3.5 3.5-4.5 4.5-3.5-3.5L13.5 6z" fill="currentColor" opacity="0.28"/><path d="M12.5 20H21"/></svg>
                 <span>Remove brush</span>
               </button>
             </div>
@@ -8923,6 +8940,7 @@
               <canvas id="cutout-overlay-canvas" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
             </div>
           </div>
+          <div id="cutout-brush-cursor" class="rg-cutout-brush-cursor" aria-hidden="true"></div>
           <!-- Hidden status counters preserved for JS updates -->
           <div class="rg-cutout-legacy-hidden">
             <span id="cutout-status-points">0 Points Placed</span> &bull; <span id="cutout-status-dims">0 x 0 px</span>
@@ -13618,7 +13636,7 @@
   <script defer src="js/cinematic-procedural-sound.js?v=1"></script>
   <script defer src="js/regaarder-sound-cues.js?v=2"></script>
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
-  <script defer src="js/app.js?v=513"></script>
+  <script defer src="js/app.js?v=514"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>

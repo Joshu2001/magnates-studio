@@ -70807,12 +70807,14 @@ function updateCutoutUndoRedoUI() {
   const redoBtns = [document.getElementById('btn-cutout-header-redo'), document.getElementById('btn-cutout-panel-redo')];
   undoBtns.forEach(b => {
     if (!b) return;
-    b.style.opacity = canUndo ? '1' : '0.4';
+    if ('disabled' in b) b.disabled = !canUndo;
+    b.style.opacity = canUndo ? '1' : '0.35';
     b.style.pointerEvents = canUndo ? 'auto' : 'none';
   });
   redoBtns.forEach(b => {
     if (!b) return;
-    b.style.opacity = canRedo ? '1' : '0.4';
+    if ('disabled' in b) b.disabled = !canRedo;
+    b.style.opacity = canRedo ? '1' : '0.35';
     b.style.pointerEvents = canRedo ? 'auto' : 'none';
   });
 }
@@ -71090,13 +71092,18 @@ function loadCutoutImage(url) {
       bCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
       bCtx.drawImage(img, 0, 0);
 
-      // Create dedicated binary mask canvas
+      // Seed dedicated alpha mask canvas from the loaded image's alpha channel
       cutoutEditorState.maskCanvas = document.createElement('canvas');
       cutoutEditorState.maskCanvas.width = cutoutEditorState.naturalWidth;
       cutoutEditorState.maskCanvas.height = cutoutEditorState.naturalHeight;
       cutoutEditorState.maskCtx = cutoutEditorState.maskCanvas.getContext('2d');
-      cutoutEditorState.maskCtx.fillStyle = '#000000';
+      cutoutEditorState.maskCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+      cutoutEditorState.maskCtx.drawImage(img, 0, 0);
+      cutoutEditorState.maskCtx.globalCompositeOperation = 'source-in';
+      cutoutEditorState.maskCtx.fillStyle = '#ffffff';
       cutoutEditorState.maskCtx.fillRect(0, 0, baseCanvas.width, baseCanvas.height);
+      cutoutEditorState.maskCtx.globalCompositeOperation = 'source-over';
+      cutoutEditorState.hasMaskEdits = false;
     }
 
     // Update Dimensions status
@@ -71496,11 +71503,43 @@ function generateInpaintedBackgroundCanvas(cutoutCanvas) {
   return bgCanvas;
 }
 
+function bakeCutoutShapeIntoMask() {
+  if (!cutoutEditorState.maskCtx || !cutoutEditorState.naturalWidth) return;
+  const pts = cutoutEditorState.points || [];
+  if (cutoutEditorState.isClosed && pts.length >= 3) {
+    const mCtx = cutoutEditorState.maskCtx;
+    mCtx.save();
+    mCtx.globalCompositeOperation = 'source-over';
+    mCtx.clearRect(0, 0, cutoutEditorState.naturalWidth, cutoutEditorState.naturalHeight);
+    mCtx.fillStyle = '#ffffff';
+    mCtx.beginPath();
+    mCtx.moveTo(pts[0].x, pts[0].y);
+    for (let i = 1; i < pts.length; i++) mCtx.lineTo(pts[i].x, pts[i].y);
+    mCtx.closePath();
+    mCtx.fill();
+    mCtx.restore();
+    cutoutEditorState.points = [];
+    cutoutEditorState.isClosed = false;
+    cutoutEditorState.hasMaskEdits = true;
+    redrawCutoutCanvas();
+  }
+}
+
 function updateCutoutLivePreviews() {
   const cutoutCanvas = generateResultCutoutCanvas();
   const thumbFg = document.getElementById('cutout-preview-fg-thumb');
   if (thumbFg && cutoutCanvas) {
     thumbFg.src = cutoutCanvas.toDataURL();
+  }
+
+  // Reflect live brush/eraser edits directly on the main stage canvas
+  if ((cutoutEditorState.hasMaskEdits || cutoutEditorState.activeTool === 'brush' || cutoutEditorState.activeTool === 'eraser') && cutoutCanvas) {
+    const baseCanvas = document.getElementById('cutout-base-canvas');
+    if (baseCanvas) {
+      const bCtx = baseCanvas.getContext('2d');
+      bCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+      bCtx.drawImage(cutoutCanvas, 0, 0);
+    }
   }
 
   const thumbBg = document.getElementById('cutout-preview-bg-thumb');
@@ -71558,16 +71597,21 @@ function initCutoutEditorListenersOnce() {
       }
       redrawCutoutCanvas();
     } else if (cutoutEditorState.activeTool === 'brush' || cutoutEditorState.activeTool === 'eraser') {
+      bakeCutoutShapeIntoMask();
+      cutoutEditorState.hasMaskEdits = true;
       cutoutEditorState.isPainting = true;
       cutoutEditorState.lastPaintX = coords.x;
       cutoutEditorState.lastPaintY = coords.y;
 
       const mCtx = cutoutEditorState.maskCtx;
       if (mCtx) {
+        mCtx.save();
+        mCtx.globalCompositeOperation = cutoutEditorState.activeTool === 'brush' ? 'source-over' : 'destination-out';
         mCtx.fillStyle = cutoutEditorState.activeTool === 'brush' ? '#ffffff' : '#000000';
         mCtx.beginPath();
         mCtx.arc(coords.x, coords.y, cutoutEditorState.brushSize / 2, 0, Math.PI * 2);
         mCtx.fill();
+        mCtx.restore();
         updateCutoutLivePreviews();
       }
     }
@@ -71615,6 +71659,7 @@ function initCutoutEditorListenersOnce() {
     } else if (cutoutEditorState.isPainting && cutoutEditorState.maskCtx) {
       const mCtx = cutoutEditorState.maskCtx;
       mCtx.save();
+      mCtx.globalCompositeOperation = cutoutEditorState.activeTool === 'brush' ? 'source-over' : 'destination-out';
       mCtx.lineCap = 'round';
       mCtx.lineJoin = 'round';
       mCtx.lineWidth = cutoutEditorState.brushSize;
@@ -71743,16 +71788,70 @@ function initCutoutEditorListenersOnce() {
   const btnBrush = document.getElementById('btn-tool-mode-brush');
   const btnEraser = document.getElementById('btn-tool-mode-eraser');
 
+  // Live brush / eraser cursor ring tracking
+  const brushCursor = document.getElementById('cutout-brush-cursor');
+  const syncBrushCursorSize = () => {
+    if (!brushCursor) return;
+    const diameter = Math.max(8, Math.round(cutoutEditorState.brushSize * Math.max(0.2, cutoutEditorState.zoom || 1)));
+    brushCursor.style.width = `${diameter}px`;
+    brushCursor.style.height = `${diameter}px`;
+  };
+  container?.addEventListener('mousemove', (e) => {
+    if (!brushCursor || !cutoutEditorState.isOpen) return;
+    const isBrush = cutoutEditorState.activeTool === 'brush' || cutoutEditorState.activeTool === 'eraser';
+    if (!isBrush) {
+      brushCursor.classList.remove('is-visible', 'is-keep', 'is-erase');
+      return;
+    }
+    syncBrushCursorSize();
+    brushCursor.style.left = `${e.clientX}px`;
+    brushCursor.style.top = `${e.clientY}px`;
+    brushCursor.classList.add('is-visible');
+    brushCursor.classList.toggle('is-keep', cutoutEditorState.activeTool === 'brush');
+    brushCursor.classList.toggle('is-erase', cutoutEditorState.activeTool === 'eraser');
+  });
+  container?.addEventListener('mouseleave', () => {
+    brushCursor?.classList.remove('is-visible');
+  });
+
+  // Shape dropdown toggle
+  const shapeDropdown = document.getElementById('cutout-shape-dropdown');
+  const shapeToggle = document.getElementById('btn-cutout-shape-toggle');
+  const shapeMenu = document.getElementById('cutout-shape-menu');
+  const shapeLabel = document.getElementById('cutout-shape-label');
+  const setShapeMenuOpen = (open) => {
+    if (!shapeDropdown || !shapeMenu || !shapeToggle) return;
+    shapeDropdown.classList.toggle('is-open', open);
+    shapeMenu.hidden = !open;
+    shapeToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+  shapeToggle?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    setShapeMenuOpen(shapeMenu ? shapeMenu.hidden : false);
+  });
+  document.addEventListener('click', (e) => {
+    if (shapeDropdown && !shapeDropdown.contains(e.target)) setShapeMenuOpen(false);
+  });
+
   window.setCutoutActiveTool = function(mode) {
     const allowedModes = ['freehand', 'lasso', 'rectangle', 'ellipse', 'brush', 'eraser'];
     cutoutEditorState.activeTool = allowedModes.includes(mode) ? mode : 'freehand';
-    [btnFreehand, btnLasso, btnRectangle, btnEllipse, btnBrush, btnEraser].forEach(b => {
+    const isBrush = cutoutEditorState.activeTool === 'brush' || cutoutEditorState.activeTool === 'eraser';
+    if (isBrush) bakeCutoutShapeIntoMask();
+    container?.classList.toggle('is-brush-mode', isBrush);
+    if (!isBrush) brushCursor?.classList.remove('is-visible', 'is-keep', 'is-erase');
+    [btnFreehand, btnLasso, btnRectangle, btnEllipse, btnBrush, btnEraser, shapeToggle].forEach(b => {
       if (!b) return;
       b.classList.remove('is-active');
       b.style.background = '';
       b.style.color = '';
       b.style.borderColor = '';
     });
+    const isShape = cutoutEditorState.activeTool === 'rectangle' || cutoutEditorState.activeTool === 'ellipse';
+    if (shapeToggle && isShape) shapeToggle.classList.add('is-active');
+    if (shapeLabel) {
+      shapeLabel.textContent = cutoutEditorState.activeTool === 'rectangle' ? 'Rectangle' : (cutoutEditorState.activeTool === 'ellipse' ? 'Ellipse' : 'Shape');
+    }
     const active = {
       freehand: btnFreehand,
       lasso: btnLasso,
@@ -71764,6 +71863,8 @@ function initCutoutEditorListenersOnce() {
     if (active) {
       active.classList.add('is-active');
     }
+    if (isShape) setShapeMenuOpen(false);
+    syncBrushCursorSize();
   };
 
   btnFreehand?.addEventListener('click', () => setCutoutActiveTool('freehand'));
@@ -71984,6 +72085,12 @@ function initCutoutEditorListenersOnce() {
         inpaintCanvas,
         inpaintDataUrl
       });
+    }
+
+    // 4. Also update the live selected DOM element directly so custom 3D templates (e.g. Forbes 3D Cover) always reflect the new cutout immediately
+    const ctxTarget = cutoutEditorState.selectionContext?.anchorElement;
+    if (ctxTarget && ctxTarget.isConnected) {
+      try { applyCutoutToSelectedImage(ctxTarget, cutoutDataUrl, inpaintDataUrl); } catch (_) {}
     }
 
     closeCutoutTraceEditor();
