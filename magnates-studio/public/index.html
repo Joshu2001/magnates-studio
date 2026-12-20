@@ -26,12 +26,16 @@
   <style>
     #tpl-modal-storyboard-container.is-timeline-view #modal-scenes-storyboard-row { display: none !important; }
     #rg-preview-timeline { padding-top: 8px; border-top: 1px solid #302b38; }
-    #rg-preview-timeline input { display: block; width: 100%; margin: 10px 0; accent-color: #9863e5; }
-    .rg-preview-timeline-track { display: flex; gap: 3px; overflow-x: auto; }
-    .rg-preview-timeline-track button { flex: 1 0 84px; min-width: 0; padding: 8px; border-radius: 7px; border: 1px solid #40364d; background: #201c29; color: #eeeaf3; text-align: left; cursor: pointer; }
-    .rg-preview-timeline-track button[aria-pressed="true"] { background: #35234e; border-color: #9863e5; }
-    .rg-preview-timeline-track strong, .rg-preview-timeline-track small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .rg-preview-timeline-track small { margin-top: 4px; color: #bcb4ca; }
+    #rg-preview-timeline .timeline-container { display: flex; position: relative; inset: auto; width: 100%; height: clamp(150px, 27vh, 310px); min-height: 0; }
+    .rg-home-start { width: 100%; text-align: left; }
+    .rg-home-start h1 { font-size: clamp(24px, 4vw, 42px); margin: 0 0 12px; }
+    .rg-home-start h1 span { color: #b78cf2; }
+    .rg-home-start button, .rg-home-recents button { color: inherit; background: #19171f; border: 1px solid #443654; border-radius: 10px; padding: 12px 16px; cursor: pointer; }
+    .rg-home-recents { margin: 24px auto; width: 100%; max-width: 1200px; text-align: left; }
+    .rg-home-recents header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    #rg-home-recent-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 12px; }
+    #rg-home-recent-cards button { text-align: left; min-height: 96px; display: grid; align-content: center; gap: 6px; overflow-wrap: anywhere; }
+    #rg-home-recent-cards small { opacity: .7; }
   </style>
   <link rel="stylesheet" href="css/regaarder-depth-view.css?v=18">
   <link rel="stylesheet" href="css/regaarder-auth.css?v=6">
@@ -3619,6 +3623,10 @@
     <main id="home-templates-discovery" class="home-templates-view" style="display: block; flex: 1; overflow-y: auto; background: #0C0D12; padding: 32px 24px 60px; color: #f8fafc;">
       
       <div class="rm-library-hero" style="max-width: 900px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 4px;">
+        <section class="rg-home-start">
+          <h1>Create something <span>cinematic</span></h1>
+          <button type="button" onclick="window.RegaarderBlankComposition?.open()">＋ Blank project</button>
+        </section>
         <!-- Central Search Bar -->
         <div class="rm-library-search" style="position: relative; width: 100%; max-width: 680px; margin: 8px auto 0;">
           <div style="display: flex; align-items: center; background: #171823; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 6px 10px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); transition: border-color 0.2s;">
@@ -7682,7 +7690,7 @@
                   Storyboard
                 </button>
                 <span id="rg-storyboard-summary"></span>
-                <button type="button" class="rm-editor-action" id="rg-preview-open-timeline" onclick="setPreviewTimelineVisible(true)">Timeline</button>
+                <button type="button" class="rm-editor-action" id="rg-preview-open-timeline" aria-pressed="false" onclick="setPreviewTimelineVisible(document.getElementById('rg-preview-timeline').hidden)">Timeline</button>
               </div>
 
               <!-- Sleek Integrated Audio Pill in Header (Zero vertical footprint) -->
@@ -7702,11 +7710,7 @@
             <div id="modal-scenes-storyboard-row" style="display: flex; align-items: center; gap: 10px; overflow-x: auto; padding: 2px 0;">
               <!-- Populated dynamically via JS -->
             </div>
-            <div id="rg-preview-timeline" hidden>
-              <button type="button" class="rm-editor-action" onclick="setPreviewTimelineVisible(false)">Back to storyboard</button>
-              <input type="range" min="0" step="0.01" value="0" aria-label="Seek preview timeline">
-              <div class="rg-preview-timeline-track" aria-label="Scene timing"></div>
-            </div>
+            <div id="rg-preview-timeline" hidden></div>
           </div>
 
         </div>

@@ -4469,6 +4469,11 @@ function parseTimecode(val) {
 }
 
 function updateUI() {
+  const embeddedTimeline = document.getElementById('rg-preview-timeline');
+  if (embeddedTimeline && !embeddedTimeline.hidden && !topCustomizerState.isPlaying &&
+      Math.abs(currentTime - (topCustomizerState.currentTime || 0)) > .015) {
+    renderCustomizerFrameAtTime(currentTime, { seek: true });
+  }
   document.getElementById('timecode').textContent = `${formatTime(currentTime)}.${Math.floor((currentTime % 1) * 100).toString().padStart(2, '0')}`;
   const playhead = document.getElementById('playhead');
   playhead.style.left = `${currentTime * pps}px`;
@@ -21427,7 +21432,50 @@ function showProjectContextMenu(e, proj, cardEl) {
   dropdown.style.top = `${posY}px`;
 }
 
+function renderRecentProjectsOnHome() {
+  const home = document.getElementById('home-templates-discovery');
+  const controls = home?.querySelector('.rm-library-controls') || document.getElementById('home-templates-grid');
+  if (!controls) return;
+  let section = document.getElementById('rg-home-recents');
+  if (!section) {
+    section = document.createElement('section');
+    section.id = 'rg-home-recents';
+    section.className = 'rg-home-recents';
+    section.innerHTML = '<header><h2>Continue designing</h2><button type="button">See all projects</button></header><div id="rg-home-recent-cards"></div>';
+    section.querySelector('button').addEventListener('click', () => document.querySelector('[data-rail-tab="projects"]')?.click());
+    controls.before(section);
+    const heading = document.createElement('h2');
+    heading.textContent = 'Templates for you';
+    section.after(heading);
+  }
+  const cards = section.querySelector('#rg-home-recent-cards');
+  const recent = getAllProjects().slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 3);
+  cards.replaceChildren();
+  if (!recent.length) {
+    const empty = document.createElement('p');
+    empty.textContent = 'Your saved projects will appear here.';
+    cards.append(empty);
+  }
+  recent.forEach(project => {
+    const card = document.createElement('button');
+    const name = document.createElement('strong');
+    const metadata = document.createElement('small');
+    card.type = 'button';
+    name.textContent = project.projectName || 'Untitled project';
+    metadata.textContent = project.savedAt ? new Date(project.savedAt).toLocaleDateString() : 'Saved project';
+    card.append(name, metadata);
+    card.addEventListener('click', () => {
+      loadProjectFromLibrary(project.id);
+      switchStudioView('editor');
+    });
+    cards.append(card);
+  });
+}
+
+document.addEventListener('DOMContentLoaded', renderRecentProjectsOnHome);
+
 function renderProjectsPanel() {
+  renderRecentProjectsOnHome();
   const listEl = document.getElementById('projects-list');
   if (!listEl) return;
   const projects = getAllProjects();
@@ -40011,6 +40059,8 @@ function updateModalActionButtonsState() {
 }
 
 function closeTopTemplateCustomizer() {
+  setPreviewTimelineVisible(false);
+  previewTimelinePrepared = false;
   window._rgSceneCuePreview?.dispose();
   const modal = document.getElementById('modal-top-template-customizer');
   if (modal) modal.style.display = 'none';
@@ -44228,6 +44278,7 @@ function commitTopTemplateCustomizerToTimeline(isAppendScene = false, options = 
 
     // Register into projectScenes
     projectScenes.push({
+      ...sc,
       id: sc.id || `scene-${Date.now()}-${sIdx}`,
       title: sc.title || `Scene ${projectScenes.length + 1}: ${scTpl.title.split(' ')[0]}`,
       start: sceneStart,
@@ -48759,44 +48810,33 @@ function modalSelectTemplateCard(templateId) {
   populateModalScenesStoryboard();
 }
 
+let previewTimelineAnchor;
+let previewTimelinePrepared = false;
 function setPreviewTimelineVisible(visible) {
   const panel = document.getElementById('rg-preview-timeline');
-  if (!panel) return;
-  panel.hidden = !visible;
-  document.getElementById('tpl-modal-storyboard-container').classList.toggle('is-timeline-view', visible);
-  if (visible) renderPreviewTimeline();
-}
-
-function renderPreviewTimeline() {
-  const panel = document.getElementById('rg-preview-timeline');
-  if (!panel || panel.hidden) return;
-  const track = panel.querySelector('.rg-preview-timeline-track');
-  const length = scene => Math.max(.1, Number(scene.duration) || 6);
-  const total = projectScenes.reduce((sum, scene) => sum + length(scene), 0);
-  let start = 0;
-  track.replaceChildren();
-  projectScenes.forEach((scene, index) => {
-    const clip = document.createElement('button');
-    clip.type = 'button';
-    clip.style.flexGrow = length(scene);
-    clip.setAttribute('aria-pressed', String(index === activeStoryboardSceneIndex));
-    const name = document.createElement('strong');
-    name.textContent = scene.title || 'Scene ' + (index + 1);
-    const timing = document.createElement('small');
-    timing.textContent = start.toFixed(1) + 's · ' + length(scene).toFixed(1) + 's';
-    const offset = start;
-    clip.append(name, timing);
-    clip.addEventListener('click', () => {
-      if (index !== activeStoryboardSceneIndex) modalSelectStoryboardScene(index);
-      renderCustomizerFrameAtTime(offset, { seek: true });
-    });
-    track.append(clip);
-    start += length(scene);
-  });
-  const scrub = panel.querySelector('input');
-  scrub.max = total;
-  scrub.value = topCustomizerState.currentTime || 0;
-  scrub.oninput = () => renderCustomizerFrameAtTime(Math.min(Number(scrub.value), Math.max(0, total - .001)), { seek: true });
+  const timeline = document.getElementById('timeline-body')?.closest('.timeline-container');
+  if (!panel || !timeline || visible === !panel.hidden) return;
+  if (visible) {
+    if (!previewTimelineAnchor) {
+      previewTimelineAnchor = document.createComment('Studio timeline');
+      timeline.before(previewTimelineAnchor);
+    }
+    panel.append(timeline);
+    if (!previewTimelinePrepared) {
+      commitTopTemplateCustomizerToTimeline(false, { keepPreviewOpen: true });
+      previewTimelinePrepared = true;
+    }
+    panel.hidden = false;
+    document.getElementById('timeline-body')?.classList.remove('consolidated-storyline-mode');
+    timelineViewMode = 'multi';
+    renderAllTimelineTracks();
+    drawTimeRuler();
+  } else {
+    previewTimelineAnchor?.after(timeline);
+    panel.hidden = true;
+  }
+  document.getElementById('rg-preview-open-timeline')?.setAttribute('aria-pressed', String(visible));
+  document.getElementById('tpl-modal-storyboard-container')?.classList.toggle('is-timeline-view', visible);
 }
 
 function populateModalScenesStoryboard() {
@@ -48881,7 +48921,6 @@ function populateModalScenesStoryboard() {
 
   container.innerHTML = html;
   container.querySelectorAll('.rg-sb-title').forEach((label, index) => { label.textContent = sceneTitles[index]; });
-  renderPreviewTimeline();
 }
 
 function modalRemoveStoryboardScene(index) {
