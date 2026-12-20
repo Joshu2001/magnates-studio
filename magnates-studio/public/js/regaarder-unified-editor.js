@@ -638,11 +638,38 @@
     return toolsWrap;
   }
 
+  function healStrippedInspectorIfNeeded() {
+    if (document.body.classList.contains('rg-blank-project-mode')) return;
+    const modal = document.getElementById('modal-top-template-customizer');
+    if (!modal || modal.style.display === 'none') return;
+    const curTpl = window.topCustomizerState?.currentTpl;
+    const curId = curTpl?.id || '';
+    const titleEl = modal.querySelector('.rg-scene-title');
+    if (titleEl && titleEl.textContent.trim() === 'Studio Scene Editor') {
+      const realTitle = curTpl?.title || curTpl?.name || document.getElementById('tpl-modal-title')?.textContent?.trim() || (Array.isArray(window.projectScenes) && window.projectScenes[window.activeStoryboardSceneIndex || 0]?.title) || '';
+      if (realTitle) titleEl.textContent = realTitle;
+    }
+    if (!curId) return;
+    const cPane = modal.querySelector('.rg-inspector-shell .rg-tab-pane[data-pane="content"]');
+    if (cPane && !cPane.querySelector('.rg-inspector-section, .rg-custom-layer-inspector, .rg-media-asset-row, .tw-inspector-host')) {
+      const dynHost = document.getElementById('tpl-modal-dynamic-controls');
+      if (dynHost && !dynHost.dataset.rgHealing) {
+        dynHost.dataset.rgHealing = '1';
+        try {
+          window.tplRenderContextualInspector?.(curId, dynHost);
+          window.organizeUniversalTemplateControls?.();
+        } catch (_) {}
+        setTimeout(() => { delete dynHost.dataset.rgHealing; }, 250);
+      }
+    }
+  }
+
   function renderUnifiedTimelineUI() {
     const host = document.getElementById('rg-preview-timeline');
     if (!host) return;
     ensureTransportBar();
     mountInlineToolbarTools();
+    healStrippedInspectorIfNeeded();
 
     let ui = document.getElementById('rg-unified-timeline-ui');
     if (!ui) {
@@ -911,6 +938,7 @@
     if (sb?.classList.contains('is-timeline-view')) {
       requestAnimationFrame(() => renderUnifiedTimelineUI());
     }
+    setTimeout(healStrippedInspectorIfNeeded, 80);
   }
   document.addEventListener('fullscreenchange', resetPreviewCanvasLayout);
   window.addEventListener('resize', resetPreviewCanvasLayout);
@@ -1148,7 +1176,7 @@
         document.body.classList.remove('rg-blank-project-mode');
       }
     }, true);
-    setTimeout(() => { interceptBlankComposition(); retireStudioEditorRedirects(); }, 600);
+    setTimeout(() => { interceptBlankComposition(); retireStudioEditorRedirects(); healStrippedInspectorIfNeeded(); }, 600);
     setTimeout(decorateRecentProjectCards, 400);
   }
 

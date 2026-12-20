@@ -4781,12 +4781,34 @@
      ![...pane.children].some(child=>!child.hidden && !child.matches('.rm-pane-empty'));
   }
  }
+ let __rgRestoringInspector=false;
  function enhance(shell){
   if(!shell?.isConnected)return;
   const curTpl=getTemplate(shell);
-  shell.querySelectorAll('[data-rm-split-tpl]').forEach(el=>{
-   if(el.dataset.rmSplitTpl!==curTpl)el.remove();
-  });
+  const splitEls=[...shell.querySelectorAll('[data-rm-split-tpl]')];
+  let removedContentNodes=false;
+  if(curTpl && curTpl!=='scene'){
+   splitEls.forEach(el=>{
+    if(el.dataset.rmSplitTpl!==curTpl){
+     if(el.closest('.rg-tab-pane[data-pane="content"]'))removedContentNodes=true;
+     el.remove();
+    }
+   });
+  }
+  // If removing stale split nodes left the Content pane stripped bare while a real template is active,
+  // re-populate it immediately instead of leaving only Scene mode + Import asset!
+  if(removedContentNodes && !__rgRestoringInspector){
+   const cPane=shell.querySelector('.rg-tab-pane[data-pane="content"]');
+   const hasAnySec=!!cPane?.querySelector('.rg-inspector-section, .rg-custom-layer-inspector');
+   if(!hasAnySec && typeof window.tplRenderContextualInspector==='function' && window.topCustomizerState?.currentTpl?.id){
+    __rgRestoringInspector=true;
+    try{
+     const dynHost=document.getElementById('tpl-modal-dynamic-controls');
+     if(dynHost)window.tplRenderContextualInspector(window.topCustomizerState.currentTpl.id,dynHost);
+    }catch(_){}
+    __rgRestoringInspector=false;
+   }
+  }
   for(const pane of shell.querySelectorAll('.rg-tab-pane')){
    for(const section of [...pane.children])if(section.classList.contains('rg-inspector-section')&&!section.dataset.rmInspector)splitGeneric(section);
    const backdropSec=pane.querySelector('.ubg-backdrop-section');
