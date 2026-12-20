@@ -183,41 +183,35 @@
     }
 
     modal.innerHTML = `
-      <div class="vector-modal-box" style="width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; display: flex; flex-direction: column; background: var(--rg-bg-canvas); border: none; border-radius: 0; overflow: hidden;">
+      <div class="vector-modal-box rg-aw-shell" style="width: 100vw; max-width: 100vw; height: 100vh; max-height: 100vh; display: flex; flex-direction: column; background: #0A0A12; border: none; border-radius: 0; overflow: hidden;">
         <!-- Top Studio Bar -->
-        <header class="rg-global-topbar" style="height: 48px; border-bottom: 1px solid var(--rg-border-subtle); display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: #0B0B11; flex-shrink: 0;">
-          <div style="display: flex; align-items: center; gap: 12px;">
-            <div style="display: flex; align-items: center; gap: 8px;">
-              <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: #38bdf8; stroke-width: 2;">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
-              </svg>
-              <span style="font-weight: 700; font-size: 13.5px; color: #fff; letter-spacing: -0.01em;">Assets & Tools Workbench</span>
+        <header class="rg-global-topbar rg-aw-topbar">
+          <div class="rg-aw-topbar-left">
+            <div class="rg-aw-brand">
+              <span class="rg-aw-brand-ico" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+              </span>
+              <span class="rg-aw-brand-title">Assets &amp; Tools</span>
             </div>
 
             <!-- Segmented Top Tabs -->
-            <div style="display: flex; background: rgba(255,255,255,0.04); padding: 3px; border-radius: 8px; border: 1px solid var(--rg-border-subtle); gap: 4px;">
-              <button type="button" class="btn-workbench-tab ${activeTab === 'registry' ? 'active' : ''}" data-tab="registry" style="padding: 4px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; border: none; background: ${activeTab === 'registry' ? 'var(--rg-accent)' : 'transparent'}; color: ${activeTab === 'registry' ? '#fff' : 'var(--rg-text-muted)'}; cursor: pointer;">
-                Asset Registry
-              </button>
-              <button type="button" class="btn-workbench-tab ${activeTab === 'animator' ? 'active' : ''}" data-tab="animator" style="padding: 4px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; border: none; background: ${activeTab === 'animator' ? 'var(--rg-accent)' : 'transparent'}; color: ${activeTab === 'animator' ? '#fff' : 'var(--rg-text-muted)'}; cursor: pointer;">
-                3D Image Animator
-              </button>
-              <button type="button" class="btn-workbench-tab ${activeTab === 'cutout' ? 'active' : ''}" data-tab="cutout" style="padding: 4px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; border: none; background: ${activeTab === 'cutout' ? 'var(--rg-accent)' : 'transparent'}; color: ${activeTab === 'cutout' ? '#fff' : 'var(--rg-text-muted)'}; cursor: pointer;">
-                Manual Cutout Studio
-              </button>
+            <div class="rg-aw-tabs" role="tablist" aria-label="Assets workbench views">
+              <button type="button" class="btn-workbench-tab rg-aw-tab ${activeTab === 'registry' ? 'active' : ''}" data-tab="registry" role="tab" aria-selected="${activeTab === 'registry'}">Asset Registry</button>
+              <button type="button" class="btn-workbench-tab rg-aw-tab ${activeTab === 'animator' ? 'active' : ''}" data-tab="animator" role="tab" aria-selected="${activeTab === 'animator'}">3D Image Animator</button>
+              <button type="button" class="btn-workbench-tab rg-aw-tab ${activeTab === 'cutout' ? 'active' : ''}" data-tab="cutout" role="tab" aria-selected="${activeTab === 'cutout'}">Manual Cutout Studio</button>
             </div>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <button type="button" class="btn btn-primary" id="btn-workbench-upload" style="font-size: 11.5px; padding: 5px 12px;">+ Upload Media</button>
+          <div class="rg-aw-topbar-right">
+            <button type="button" class="rg-aw-btn is-primary" id="btn-workbench-upload">+ Upload Media</button>
             <input type="file" id="file-workbench-upload" accept="image/*,video/mp4,video/webm" style="display: none;">
-            <button type="button" class="btn btn-secondary" id="btn-export-recipe-json" style="font-size: 11.5px; padding: 5px 12px;">Export Recipe JSON</button>
-            <button type="button" id="btn-close-assets-studio" title="Close (Esc)" style="width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 0; color: #cbd5e1; font-size: 16px; line-height: 1; cursor: pointer; flex-shrink: 0;">&times;</button>
+            <button type="button" class="rg-aw-btn" id="btn-export-recipe-json">Export JSON</button>
+            <button type="button" class="rg-aw-close" id="btn-close-assets-studio" title="Close (Esc)" aria-label="Close Assets">&times;</button>
           </div>
         </header>
 
         <!-- Main Body Content Area -->
-        <div id="workbench-tab-content" style="flex: 1; display: flex; min-height: 0; overflow: hidden; background: var(--rg-bg-canvas);"></div>
+        <div id="workbench-tab-content" class="rg-aw-body"></div>
       </div>
     `;
 
@@ -228,8 +222,7 @@
         modal.querySelectorAll('.btn-workbench-tab').forEach((t) => {
           const isAct = t.getAttribute('data-tab') === activeTab;
           t.classList.toggle('active', isAct);
-          t.style.background = isAct ? 'var(--rg-accent)' : 'transparent';
-          t.style.color = isAct ? '#fff' : 'var(--rg-text-muted)';
+          t.setAttribute('aria-selected', String(isAct));
         });
         renderWorkbenchTabContent(targetAssetId);
       });
@@ -311,94 +304,149 @@
     animatorPlaying = false;
   }
 
-  // 3. TAB 1: ASSET REGISTRY VIEW
+  // 3. TAB 1: ASSET REGISTRY VIEW (Unified Regaarder Motion UI — fixes collapsed grid rows!)
   function renderAssetRegistryView(host) {
     const all = getAllAssets();
-    const filtered = all.filter((a) => {
-      const q = currentSearchQuery.toLowerCase();
-      const matchesQ = !q || (a.label + ' ' + (a.src || '') + ' ' + (a.method || '')).toLowerCase().includes(q);
-      const matchesFilter = currentReviewFilter === 'all' || a.reviewStatus === currentReviewFilter;
-      return matchesQ && matchesFilter;
-    });
+    const isCutoutAsset = (a) => !!(a.alpha || (a.method && a.method.toLowerCase().includes('alpha')));
 
     host.innerHTML = `
-      <div style="flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 20px 24px;">
-        <!-- Filter and Search Header -->
-        <div style="display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; flex-shrink: 0;">
-          <div style="position: relative; width: 340px;">
-            <svg viewBox="0 0 24 24" style="position: absolute; left: 10px; top: 9px; width: 14px; height: 14px; fill: none; stroke: var(--rg-text-muted); stroke-width: 2;">
+      <div class="rg-aw-registry">
+        <div class="rg-aw-controls">
+          <div class="rg-aw-search-wrap">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
               <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
             </svg>
-            <input type="text" id="asset-search-input" value="${escapeHtml(currentSearchQuery)}" placeholder="Search asset names, tags, methods..." style="width: 100%; background: var(--rg-bg-panel); border: 1px solid var(--rg-border-subtle); border-radius: 8px; padding: 7px 12px 7px 32px; font-size: 12px; color: #fff;">
+            <input type="text" id="asset-search-input" value="${escapeHtml(currentSearchQuery)}" placeholder="Search assets, tags, or methods...">
           </div>
 
-          <div style="display: flex; align-items: center; gap: 8px;">
-            <label style="font-size: 11px; color: var(--rg-text-muted);">Status:</label>
-            <select id="asset-review-filter" class="rg-select" style="font-size: 11.5px; padding: 5px 10px;">
-              <option value="all" ${currentReviewFilter === 'all' ? 'selected' : ''}>All Assets (${all.length})</option>
-              <option value="accepted" ${currentReviewFilter === 'accepted' ? 'selected' : ''}>Accepted</option>
-              <option value="alternate" ${currentReviewFilter === 'alternate' ? 'selected' : ''}>Alternates</option>
-              <option value="rejected" ${currentReviewFilter === 'rejected' ? 'selected' : ''}>Rejected / Archive</option>
-            </select>
+          <div class="rg-aw-filter-pills" role="group" aria-label="Filter assets">
+            ${[
+              ['all', `All (${all.length})`],
+              ['accepted', 'Accepted'],
+              ['cutouts', 'Cutouts'],
+              ['videos', 'Video'],
+              ['alternate', 'Alternates'],
+              ['rejected', 'Archived']
+            ].map(([val, label]) => `
+              <button type="button" class="rg-aw-pill ${currentReviewFilter === val ? 'is-active' : ''}" data-aw-filter="${val}">${label}</button>
+            `).join('')}
           </div>
         </div>
 
-        <!-- Asset Grid -->
-        <div style="flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px;">
-          ${filtered.map((a) => {
-            const url = getAssetURL(a);
-            const isCutout = a.alpha || (a.method && a.method.includes('alpha'));
-            return `
-              <div class="asset-card-item" style="background: var(--rg-bg-panel); border: 1px solid var(--rg-border-subtle); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; transition: border-color 0.2s;">
-                <div style="height: 140px; background: repeating-conic-gradient(#171722 0% 25%, #101018 0% 50%) 0/16px 16px; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden;">
-                  ${url ? `<img src="${escapeHtml(url)}" style="max-width: 100%; max-height: 100%; object-fit: contain;" alt="${escapeHtml(a.label)}" loading="lazy">` : `<span style="font-size: 12px; color: var(--rg-text-muted);">${escapeHtml(a.kind)}</span>`}
-                  ${isCutout ? `<span class="rg-badge" style="position: absolute; top: 8px; right: 8px; background: rgba(168, 85, 247, 0.2); border: 1px solid rgba(168, 85, 247, 0.4); color: #c084fc; font-size: 9.5px;">Alpha Cutout</span>` : ''}
-                </div>
-                <div style="padding: 12px; flex: 1; display: flex; flex-direction: column; justify-content: space-between;">
-                  <div>
-                    <div style="font-weight: 600; font-size: 12.5px; color: #f5f5f7; margin-bottom: 2px;">${escapeHtml(a.label)}</div>
-                    <div style="font-size: 10.5px; color: var(--rg-text-muted); margin-bottom: 6px;">${escapeHtml(a.method || a.kind)}</div>
-                  </div>
-                  <div style="display: flex; gap: 6px; margin-top: 10px; border-top: 1px solid var(--rg-border-subtle); padding-top: 10px;">
-                    <button type="button" class="btn btn-secondary btn-animate-asset" data-id="${a.id}" style="flex: 1; font-size: 11px; padding: 4px 6px;">
-                      Animate 3D
-                    </button>
-                    ${a.kind !== 'video' ? `
-                      <button type="button" class="btn btn-secondary btn-cutout-asset" data-id="${a.id}" style="flex: 1; font-size: 11px; padding: 4px 6px;">
-                        Cutout Mask
-                      </button>
-                    ` : ''}
-                    ${url ? `<a href="${escapeHtml(url)}" download="${escapeHtml(a.label)}" class="btn btn-secondary" style="font-size: 11px; padding: 4px 8px;" title="Download Source">↓</a>` : ''}
-                  </div>
-                </div>
-              </div>
-            `;
-          }).join('')}
+        <div class="rg-aw-scroll">
+          <div id="rg-aw-asset-grid" class="rg-aw-grid"></div>
         </div>
       </div>
     `;
 
-    document.getElementById('asset-search-input')?.addEventListener('input', (e) => {
-      currentSearchQuery = e.target.value;
-      renderAssetRegistryView(host);
-    });
-
-    document.getElementById('asset-review-filter')?.addEventListener('change', (e) => {
-      currentReviewFilter = e.target.value;
-      renderAssetRegistryView(host);
-    });
-
-    host.querySelectorAll('.btn-animate-asset').forEach((b) => {
-      b.addEventListener('click', () => {
-        const id = b.getAttribute('data-id');
-        openAssetsToolsStudio('animator', id);
+    const gridEl = host.querySelector('#rg-aw-asset-grid');
+    const paintGrid = () => {
+      if (!gridEl) return;
+      const q = currentSearchQuery.trim().toLowerCase();
+      const filtered = all.filter((a) => {
+        const matchesQ = !q || (a.label + ' ' + (a.src || '') + ' ' + (a.method || '')).toLowerCase().includes(q);
+        if (!matchesQ) return false;
+        if (currentReviewFilter === 'all') return true;
+        if (currentReviewFilter === 'cutouts') return isCutoutAsset(a);
+        if (currentReviewFilter === 'videos') return a.kind === 'video';
+        return a.reviewStatus === currentReviewFilter;
       });
+
+      if (!filtered.length) {
+        gridEl.innerHTML = `
+          <div class="rg-aw-empty">
+            <strong>No matching assets</strong>
+            <span>Try a different search term or switch the filter above.</span>
+          </div>
+        `;
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map((a) => {
+        const rawUrl = getAssetURL(a);
+        const isCutout = isCutoutAsset(a);
+        const isVideo = a.kind === 'video';
+        const isImage = !isVideo && a.kind !== 'documentation' && a.kind !== 'text' && !/\.(txt|md|json)$/i.test(rawUrl || '');
+        const fallback1 = rawUrl && rawUrl.startsWith('assets/') && !rawUrl.startsWith('assets/regaarder-motion/')
+          ? 'assets/regaarder-motion/' + rawUrl.slice('assets/'.length)
+          : '';
+        const fallback2 = rawUrl && rawUrl.startsWith('assets/') && !rawUrl.startsWith('assets/final-chapter/')
+          ? 'assets/final-chapter/' + rawUrl.slice('assets/'.length)
+          : '';
+        const docIcon = `<span class="rg-aw-thumb-fallback"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.55;"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>${escapeHtml(a.kind || 'media')}</span></span>`;
+        return `
+          <article class="asset-card-item rg-aw-card">
+            <div class="rg-aw-thumb${isCutout ? ' is-cutout' : ''}">
+              ${rawUrl && isVideo
+                ? `<video src="${escapeHtml(rawUrl)}" muted playsinline preload="metadata"></video>`
+                : (rawUrl && isImage
+                  ? `<img src="${escapeHtml(rawUrl)}" data-fb1="${escapeHtml(fallback1)}" data-fb2="${escapeHtml(fallback2)}" alt="${escapeHtml(a.label)}" loading="lazy" decoding="async">`
+                  : docIcon)}
+              ${isCutout ? '<span class="rg-aw-badge">Cutout</span>' : (isVideo ? '<span class="rg-aw-badge is-video">Video</span>' : '')}
+            </div>
+            <div class="rg-aw-card-body">
+              <div class="rg-aw-card-meta">
+                <strong title="${escapeHtml(a.label)}">${escapeHtml(a.label)}</strong>
+                <small>${escapeHtml(a.method || a.kind || 'Media asset')}</small>
+              </div>
+              <div class="rg-aw-card-actions">
+                <button type="button" class="rg-aw-card-btn btn-animate-asset" data-id="${escapeHtml(a.id)}">Animate 3D</button>
+                ${!isVideo && isImage ? `<button type="button" class="rg-aw-card-btn btn-cutout-asset" data-id="${escapeHtml(a.id)}">Cutout</button>` : ''}
+                ${rawUrl ? `<a href="${escapeHtml(rawUrl)}" download="${escapeHtml(a.label)}" class="rg-aw-card-icon" title="Download source" aria-label="Download ${escapeHtml(a.label)}">↓</a>` : ''}
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      // Gracefully resolve moved manifest files (assets/regaarder-motion/*, assets/final-chapter/*)
+      // and swap any unavailable asset to a clean placeholder instead of a broken-image icon.
+      gridEl.querySelectorAll('.rg-aw-thumb img').forEach((img) => {
+        img.addEventListener('error', () => {
+          const fb1 = img.getAttribute('data-fb1');
+          const fb2 = img.getAttribute('data-fb2');
+          if (fb1) {
+            img.removeAttribute('data-fb1');
+            img.src = fb1;
+            return;
+          }
+          if (fb2) {
+            img.removeAttribute('data-fb2');
+            img.src = fb2;
+            return;
+          }
+          const wrap = img.parentElement;
+          img.remove();
+          if (wrap && !wrap.querySelector('.rg-aw-thumb-fallback')) {
+            const ph = document.createElement('span');
+            ph.className = 'rg-aw-thumb-fallback';
+            ph.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" style="opacity:0.45;"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/></svg><span>Preview unavailable</span>';
+            wrap.prepend(ph);
+          }
+        });
+      });
+
+      gridEl.querySelectorAll('.btn-animate-asset').forEach((b) => {
+        b.addEventListener('click', () => openAssetsToolsStudio('animator', b.getAttribute('data-id')));
+      });
+      gridEl.querySelectorAll('.btn-cutout-asset').forEach((b) => {
+        b.addEventListener('click', () => openAssetsToolsStudio('cutout', b.getAttribute('data-id')));
+      });
+    };
+
+    paintGrid();
+
+    // Update grid only so typing in the search bar never steals focus!
+    host.querySelector('#asset-search-input')?.addEventListener('input', (e) => {
+      currentSearchQuery = e.target.value;
+      paintGrid();
     });
 
-    host.querySelectorAll('.btn-cutout-asset').forEach((b) => {
-      b.addEventListener('click', () => {
-        const id = b.getAttribute('data-id');
-        openAssetsToolsStudio('cutout', id);
+    host.querySelectorAll('[data-aw-filter]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        currentReviewFilter = btn.getAttribute('data-aw-filter') || 'all';
+        host.querySelectorAll('[data-aw-filter]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        paintGrid();
       });
     });
   }

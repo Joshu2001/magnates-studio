@@ -2648,3 +2648,442 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
 #modal-top-template-customizer .is-resizing-storyboard #tpl-modal-preview-canvas-box {
   transition: none !important;
 }
+
+/* ============================================================================
+   ASSETS & TOOLS WORKBENCH (Unified Regaarder Motion UI — fixes collapsed rows)
+   ============================================================================ */
+.rg-aw-shell {
+  background: #0A0A12 !important;
+  color: #EDEAF5;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.rg-aw-topbar {
+  height: 54px;
+  flex: 0 0 54px;
+  padding: 0 20px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  background: #0B0A12;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rg-aw-topbar-left,
+.rg-aw-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+
+.rg-aw-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.rg-aw-brand-ico {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #1C1628;
+  border: 1px solid rgba(154, 114, 214, 0.35);
+  color: #C8AEF4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rg-aw-brand-ico svg {
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.rg-aw-brand-title {
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #F6F4FA;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.rg-aw-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px;
+  border-radius: 9px;
+  background: #13121B;
+  border: 1px solid #24212F;
+}
+
+.rg-aw-tab {
+  height: 28px;
+  padding: 0 12px;
+  border-radius: 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9C96AD;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.rg-aw-tab:hover {
+  color: #F2EEF9;
+}
+
+.rg-aw-tab.active {
+  background: #3C2651;
+  border-color: rgba(154, 114, 214, 0.55);
+  color: #FFFFFF;
+}
+
+.rg-aw-btn {
+  height: 32px;
+  padding: 0 13px;
+  border-radius: 8px;
+  border: 1px solid #282534;
+  background: #15141E;
+  color: #E7E2F2;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.rg-aw-btn:hover {
+  background: #1E1C29;
+  border-color: #3D384F;
+}
+
+.rg-aw-btn.is-primary {
+  background: #3C2651;
+  border-color: rgba(154, 114, 214, 0.55);
+  color: #FFFFFF;
+}
+
+.rg-aw-btn.is-primary:hover {
+  background: #4B3066;
+}
+
+.rg-aw-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  border: 1px solid #282534;
+  background: #15141E;
+  color: #BFB9CE;
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rg-aw-close:hover {
+  background: #232030;
+  color: #FFFFFF;
+}
+
+.rg-aw-body {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  overflow: hidden;
+  background: #0A0A12;
+}
+
+.rg-aw-registry {
+  flex: 1 1 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 26px 0;
+  overflow: hidden;
+}
+
+.rg-aw-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 18px;
+  flex-shrink: 0;
+}
+
+.rg-aw-search-wrap {
+  position: relative;
+  width: min(360px, 100%);
+}
+
+.rg-aw-search-wrap svg {
+  position: absolute;
+  left: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: #8A849A;
+  stroke-width: 1.9;
+  pointer-events: none;
+}
+
+.rg-aw-search-wrap input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px 0 36px;
+  border-radius: 9px;
+  border: 1px solid #252231;
+  background: #121119;
+  color: #F4F1FA;
+  font-size: 12.5px;
+  outline: none;
+  box-sizing: border-box;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.rg-aw-search-wrap input::placeholder {
+  color: #7E788E;
+}
+
+.rg-aw-search-wrap input:focus {
+  border-color: #8E63C9;
+  box-shadow: 0 0 0 3px rgba(142, 99, 201, 0.18);
+}
+
+.rg-aw-filter-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.rg-aw-pill {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #9A94AA;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.rg-aw-pill:hover {
+  background: #16151F;
+  color: #F0ECF8;
+}
+
+.rg-aw-pill.is-active {
+  background: #2C1E42;
+  border-color: rgba(154, 114, 214, 0.45);
+  color: #FFFFFF;
+}
+
+.rg-aw-scroll {
+  flex: 1 1 0;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 2px 6px 28px 0;
+}
+
+.rg-aw-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(238px, 1fr));
+  grid-auto-rows: max-content;
+  align-content: start;
+  align-items: start;
+  gap: 16px;
+  width: 100%;
+}
+
+.rg-aw-card {
+  display: flex;
+  flex-direction: column;
+  min-height: 238px;
+  border-radius: 12px;
+  background: #12111A;
+  border: 1px solid #221F2D;
+  overflow: hidden;
+  content-visibility: auto;
+  contain-intrinsic-size: 244px;
+  transition: border-color 0.16s ease, transform 0.16s ease, background 0.16s ease;
+}
+
+.rg-aw-card:hover {
+  border-color: rgba(154, 114, 214, 0.50);
+  background: #161521;
+  transform: translateY(-1px);
+}
+
+.rg-aw-thumb {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #0F0E16;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.rg-aw-thumb.is-cutout {
+  background: repeating-conic-gradient(#1A1924 0% 25%, #12111A 0% 50%) 0 / 14px 14px;
+}
+
+.rg-aw-thumb img,
+.rg-aw-thumb video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.rg-aw-thumb.is-cutout img {
+  object-fit: contain;
+  padding: 6px;
+  box-sizing: border-box;
+}
+
+.rg-aw-thumb-fallback {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  font-size: 10.5px;
+  color: #7D7690;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.rg-aw-badge {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: rgba(20, 15, 29, 0.86);
+  border: 1px solid rgba(154, 114, 214, 0.45);
+  color: #DEC9FF;
+  font-size: 10px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+}
+
+.rg-aw-badge.is-video {
+  border-color: rgba(255, 255, 255, 0.22);
+  color: #E8E4F2;
+}
+
+.rg-aw-card-body {
+  padding: 11px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  flex: 1 0 auto;
+}
+
+.rg-aw-card-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rg-aw-card-meta strong {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #F4F1FA;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rg-aw-card-meta small {
+  font-size: 11px;
+  color: #8E889F;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rg-aw-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 9px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rg-aw-card-btn {
+  flex: 1;
+  height: 28px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid #2A2738;
+  background: #1A1825;
+  color: #DFD9EB;
+  font-size: 11px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.rg-aw-card-btn:hover {
+  background: #2C1E42;
+  border-color: rgba(154, 114, 214, 0.50);
+  color: #FFFFFF;
+}
+
+.rg-aw-card-icon {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  border: 1px solid #2A2738;
+  background: #1A1825;
+  color: #C7C0D6;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+  flex-shrink: 0;
+}
+
+.rg-aw-card-icon:hover {
+  background: #252236;
+  color: #FFFFFF;
+}
+
+.rg-aw-empty {
+  grid-column: 1 / -1;
+  padding: 56px 20px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: #9A94AA;
+  font-size: 12.5px;
+}
+
+.rg-aw-empty strong {
+  color: #F2EEF9;
+  font-size: 14px;
+}
