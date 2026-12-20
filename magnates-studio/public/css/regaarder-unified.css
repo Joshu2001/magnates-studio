@@ -27,10 +27,17 @@
 }
 
 /* Hide legacy Studio Editor split pill & theme toggle on Homepage; keep Log in / JS avatar! */
-body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #btn-top-studio-editor,
-body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .rm-studio-editor-btn,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .top-nav-center-switcher,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #btn-nav-view-editor,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #btn-theme-toggle {
   display: none !important;
+}
+
+/* Align REGAARDER MOTION brand crisply over 212px sidebar on Homepage */
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) header .brand,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .top-bar-left {
+  padding-left: 4px !important;
+  gap: 8px !important;
 }
 
 .rg-home-sidebar-nav {
@@ -97,12 +104,13 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 #home-templates-discovery .rm-library-hero {
-  max-width: 1220px !important;
+  max-width: 1200px !important;
   margin: 0 auto 28px !important;
-  padding: 0 !important;
+  padding: 0 4px !important;
+  box-sizing: border-box !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.92fr);
-  gap: 28px !important;
+  grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.92fr);
+  gap: 24px !important;
   align-items: center !important;
   text-align: left !important;
 }
@@ -374,15 +382,29 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 /* --- 3. UNIFIED BLANK PROJECT MODE (Image 5) --- */
+body.rg-blank-project-mode #tpl-modal-preview-column {
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+body.rg-blank-project-mode #tpl-modal-preview-stage {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
 body.rg-blank-project-mode #tpl-modal-preview-canvas-box {
   aspect-ratio: 16 / 9 !important;
-  width: auto !important;
-  max-width: min(820px, 100%) !important;
-  height: min(49vh, 420px) !important;
-  margin: 0 auto !important;
+  width: min(560px, 100%) !important;
+  max-width: min(560px, 100%) !important;
+  height: auto !important;
+  max-height: 46vh !important;
+  margin: auto !important;
+  align-self: center !important;
   position: relative !important;
   border-radius: 12px !important;
   overflow: hidden !important;
+  flex-shrink: 0 !important;
 }
 
 body.rg-blank-project-mode #tpl-modal-preview-canvas-box > :not(#rg-blank-canvas-empty) {
@@ -616,6 +638,42 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   stroke-width: 1.75;
 }
 
+/* Pulsing drag-to-resize tooltip on horizontal Storyboard/Timeline divider */
+.rg-template-divider-horizontal {
+  position: relative !important;
+}
+
+@keyframes rgDividerPulse {
+  0%, 100% { opacity: 0.92; transform: translate(-50%, -100%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -100%) scale(1.04); }
+}
+
+.rg-template-divider-horizontal:hover::after,
+.rg-template-divider-horizontal:focus-visible::after {
+  content: 'Drag to resize timeline';
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  transform: translate(-50%, -100%);
+  padding: 5px 10px;
+  border-radius: 7px;
+  background: #0F0E16;
+  border: 1px solid #2A2738;
+  color: #FFFFFF;
+  font-size: 11px;
+  font-weight: 500;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 90;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.6);
+  animation: rgDividerPulse 1.6s ease-in-out infinite;
+}
+
+/* Auto-reduce preview height slightly when Timeline is expanded so ALL 3 tracks show cleanly */
+#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) #tpl-modal-preview-canvas-box {
+  max-height: 36vh !important;
+}
+
 #tpl-modal-storyboard-container {
   background: #0F0E16 !important;
   border: 1px solid #201E2B !important;
@@ -674,22 +732,24 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-zoom input[type="range"] {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 78px;
-  height: 3px;
-  border-radius: 999px;
-  background: #2C293A;
-  outline: none;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 78px !important;
+  height: 3px !important;
+  border-radius: 999px !important;
+  background: #2C293A !important;
+  outline: none !important;
 }
 
 .rg-utl-zoom input[type="range"]::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  cursor: pointer;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 10px !important;
+  height: 10px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  cursor: pointer !important;
 }
 
 .rg-utl-body {

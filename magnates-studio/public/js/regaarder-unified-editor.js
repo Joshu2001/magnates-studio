@@ -121,41 +121,46 @@
       canvasBox.appendChild(empty);
     }
 
-    // Mount blank empty inspector directly into VISIBLE .rg-inspector-shell!
-    const inspHost = document.querySelector('#modal-top-template-customizer .rg-inspector-shell')
-      || document.getElementById('tpl-modal-layers-panel');
-    if (inspHost && !document.getElementById('rg-blank-inspector-empty')) {
-      const insp = document.createElement('div');
-      insp.id = 'rg-blank-inspector-empty';
-      insp.innerHTML = `
-        <div class="rg-blank-insp-head">
-          <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
-          <span>Content</span>
-        </div>
-        <div class="rg-blank-insp-body">
-          <div class="rg-blank-insp-icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+    // Always mount/re-parent blank empty inspector directly inside the VISIBLE .rg-inspector-shell!
+    const visibleShell = document.querySelector('#modal-top-template-customizer .rg-inspector-shell');
+    const inspHost = visibleShell || document.getElementById('tpl-modal-layers-panel');
+    if (inspHost) {
+      let insp = document.getElementById('rg-blank-inspector-empty');
+      if (!insp) {
+        insp = document.createElement('div');
+        insp.id = 'rg-blank-inspector-empty';
+        insp.innerHTML = `
+          <div class="rg-blank-insp-head">
+            <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+            <span>Content</span>
           </div>
-          <h3>Nothing selected</h3>
-          <p>Select an element on the canvas or import media to get started.</p>
-          <button type="button" class="rg-blank-insp-btn is-primary" id="rg-blank-btn-import">
-            <svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            <span>Import media</span>
-          </button>
-          <button type="button" class="rg-blank-insp-btn is-secondary" id="rg-blank-btn-text">
-            <span style="font-weight:700;">T</span>
-            <span>Add text</span>
-          </button>
-        </div>
-      `;
-      insp.querySelector('#rg-blank-btn-import')?.addEventListener('click', () => {
-        document.getElementById('rg-blank-canvas-empty')?.click();
-      });
-      insp.querySelector('#rg-blank-btn-text')?.addEventListener('click', () => {
-        document.body.classList.remove('rg-blank-project-mode');
-        document.querySelector('[data-rail-tab="text"], .rg-rail-btn[title*="Text"]')?.click();
-      });
-      inspHost.appendChild(insp);
+          <div class="rg-blank-insp-body">
+            <div class="rg-blank-insp-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+            </div>
+            <h3>Nothing selected</h3>
+            <p>Select an element on the canvas or import media to get started.</p>
+            <button type="button" class="rg-blank-insp-btn is-primary" id="rg-blank-btn-import">
+              <svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <span>Import media</span>
+            </button>
+            <button type="button" class="rg-blank-insp-btn is-secondary" id="rg-blank-btn-text">
+              <span style="font-weight:700;">T</span>
+              <span>Add text</span>
+            </button>
+          </div>
+        `;
+        insp.querySelector('#rg-blank-btn-import')?.addEventListener('click', () => {
+          document.getElementById('rg-blank-canvas-empty')?.click();
+        });
+        insp.querySelector('#rg-blank-btn-text')?.addEventListener('click', () => {
+          document.body.classList.remove('rg-blank-project-mode');
+          document.querySelector('[data-rail-tab="text"], .rg-rail-btn[title*="Text"]')?.click();
+        });
+      }
+      if (insp.parentElement !== inspHost) {
+        inspHost.appendChild(insp);
+      }
     }
   }
 
@@ -219,14 +224,15 @@
     const activeIdx = window.activeStoryboardSceneIndex || 0;
     const totalDur = Math.max(7, rawScenes.reduce((s, sc) => s + (Number(sc.duration) || 5), 0));
     const pxPerSec = Math.max(60, Math.min(200, utlZoom));
-    const widthPx = Math.max(680, Math.ceil(totalDur * pxPerSec) + 40);
+    const PAD_L = 20;
+    const widthPx = Math.max(680, Math.ceil(totalDur * pxPerSec) + PAD_L + 40);
 
-    // Ruler ticks
+    // Ruler ticks (shifted by PAD_L so 0:00.0 is never clipped at the left edge)
     let ticks = '';
     for (let t = 0; t <= Math.ceil(totalDur); t += 0.2) {
       const tt = Math.round(t * 10) / 10;
       const major = Math.abs(tt - Math.round(tt)) < 0.01;
-      const left = tt * pxPerSec;
+      const left = PAD_L + tt * pxPerSec;
       ticks += `<span class="rg-utl-tick${major ? ' is-major' : ''}" style="left:${left}px"></span>`;
       if (major) ticks += `<span class="rg-utl-tick-lbl" style="left:${left}px">${fmtRulerTime(tt)}</span>`;
     }
@@ -236,7 +242,7 @@
     let footageHtml = '';
     rawScenes.forEach((sc, i) => {
       const dur = Number(sc.duration) || 5;
-      const left = cursor * pxPerSec;
+      const left = PAD_L + cursor * pxPerSec;
       const w = Math.max(90, dur * pxPerSec - 6);
       const isAct = i === activeIdx;
       const thumb = sc.thumb || '/portrait_cutout_clean.png';
@@ -294,18 +300,18 @@
           <div class="rg-utl-lanes-inner" style="width:${widthPx}px">
             <div class="rg-utl-ruler" id="rg-utl-ruler">${ticks}</div>
             <div class="rg-utl-lane">
-              <div class="rg-utl-clip is-overlay" style="left:${Math.round(pxPerSec * 1.1)}px;width:${overlayW}px">
+              <div class="rg-utl-clip is-overlay" style="left:${Math.round(PAD_L + pxPerSec * 1.1)}px;width:${overlayW}px">
                 <span>Overlay Layer</span>
               </div>
             </div>
             <div class="rg-utl-lane">${footageHtml}</div>
             <div class="rg-utl-lane">
-              <div class="rg-utl-clip is-audio" style="left:0;width:${Math.max(200, totalDur * pxPerSec - 4)}px">
+              <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${Math.max(200, totalDur * pxPerSec - 4)}px">
                 <span style="white-space:nowrap;font-size:10px;opacity:0.9;">♪ ${audioLabel.replace(/</g, '&lt;')}</span>
                 <div class="rg-utl-wave">${waveBars}</div>
               </div>
             </div>
-            <div class="rg-utl-playhead" id="rg-utl-playhead" style="left:${utlPlayhead * pxPerSec}px"></div>
+            <div class="rg-utl-playhead" id="rg-utl-playhead" style="left:${PAD_L + utlPlayhead * pxPerSec}px"></div>
           </div>
         </div>
       </div>
@@ -317,9 +323,9 @@
     });
     ui.querySelector('#rg-utl-ruler')?.addEventListener('click', (e) => {
       const r = e.currentTarget.getBoundingClientRect();
-      utlPlayhead = Math.max(0, Math.min(totalDur, (e.clientX - r.left) / pxPerSec));
+      utlPlayhead = Math.max(0, Math.min(totalDur, (e.clientX - r.left - PAD_L) / pxPerSec));
       const ph = ui.querySelector('#rg-utl-playhead');
-      if (ph) ph.style.left = `${utlPlayhead * pxPerSec}px`;
+      if (ph) ph.style.left = `${PAD_L + utlPlayhead * pxPerSec}px`;
       if (window.topCustomizerState) window.topCustomizerState.currentTime = utlPlayhead;
       window.renderCustomizerFrameAtTime?.(utlPlayhead);
     });
@@ -428,7 +434,15 @@
     }
   }
 
+  function ensureHomepageCopy() {
+    const sub = document.querySelector('#home-templates-discovery .rg-home-subtitle');
+    if (sub) sub.textContent = 'Design, edit, and bring your stories to life with Regaarder Motion.';
+    const inp = document.getElementById('home-template-search-input');
+    if (inp) inp.placeholder = 'Search projects, templates, or assets';
+  }
+
   function init() {
+    ensureHomepageCopy();
     mountHomepageSidebarNav();
     ensureBlankEditorUI();
     interceptBlankComposition();
