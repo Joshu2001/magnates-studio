@@ -16,6 +16,9 @@
       label: 'Depth Parallax Multi-Layer',
       kicker: 'The Rise Of',
       title: 'An Empire',
+      headline: ['Turn still photos', 'into'],
+      accent: 'cinematic videos.',
+      subtitle: 'Pick a scene, drop in your images, and get the documentary look — no editing theory or complex tools required.',
       layers: [
         { src: '/clean_mountain_backdrop.png', cls: 'is-bg' },
         { src: '/parallax_cloud_wisps.png', cls: 'is-clouds' },
@@ -28,6 +31,9 @@
       label: '3D Creator Spotlight',
       kicker: 'Documentary Series',
       title: 'Motion Stories',
+      headline: ['Pro-level motion.'],
+      accent: 'Zero learning curve.',
+      subtitle: 'Skip the blank canvas and hours of tutorials. Every effect, layer, and camera move is already built in — just swap your story.',
       layers: [
         { src: '/creator_background_plate.png', cls: 'is-bg' },
         { src: '/creator_portrait_alpha_cutout.png', cls: 'is-fg is-portrait' },
@@ -38,6 +44,9 @@
       label: 'War Room Reveal',
       kicker: 'Investigation',
       title: 'Inside The Deal',
+      headline: ['Look like you hired'],
+      accent: 'a motion designer.',
+      subtitle: 'Bring portraits, history, and headlines to life in minutes with ready-made templates built for beginners.',
       layers: [
         { src: '/countdown_warroom_clean_bg.png', cls: 'is-bg' },
         { src: '/countdown_warroom_foreground_papers.png', cls: 'is-fg is-papers' },
@@ -241,6 +250,11 @@
     overlay.querySelectorAll('.rg-lp-scene').forEach((sc, i) => {
       sc.classList.toggle('is-active', i === activeIdx);
     });
+    overlay.querySelectorAll('.rg-lp-copy-slide').forEach((cp, i) => {
+      const active = i === activeIdx;
+      cp.classList.toggle('is-active', active);
+      cp.setAttribute('aria-hidden', String(!active));
+    });
     overlay.querySelectorAll('.rg-lp-dot').forEach((d, i) => {
       d.classList.toggle('is-active', i === activeIdx);
       d.setAttribute('aria-current', String(i === activeIdx));
@@ -254,7 +268,7 @@
     cycleTimer = setInterval(() => {
       if (document.hidden || overlay.classList.contains('is-hidden')) return;
       setActiveScene(overlay, activeIdx + 1);
-    }, 7000);
+    }, 6500);
   }
 
   function triggerAuth(mode, message, onAuthed) {
@@ -567,6 +581,19 @@
       </button>
     `).join('');
 
+    const copySlidesHtml = SCENES.map((sc, i) => {
+      const tag = i === 0 ? 'h1' : 'div';
+      return `
+        <div class="rg-lp-copy-slide${i === 0 ? ' is-active' : ''}" data-copy="${sc.id}" aria-hidden="${i !== 0}">
+          <${tag} class="rg-lp-headline">
+            ${sc.headline.join('<br>')}<br>
+            <span class="is-accent">${sc.accent}</span>
+          </${tag}>
+          <p class="rg-lp-sub">${sc.subtitle}</p>
+        </div>
+      `;
+    }).join('');
+
     overlay.innerHTML = `
       <nav class="rg-lp-nav" id="rg-lp-nav" aria-label="Primary navigation">
         <a href="#rg-lp-top" class="rg-lp-brand" id="rg-lp-brand-link">
@@ -590,12 +617,9 @@
         <div class="rg-lp-scrim" aria-hidden="true"></div>
 
         <div class="rg-lp-content">
-          <h1 class="rg-lp-headline">
-            Create cinematic<br>
-            videos with<br>
-            <span class="is-accent">motion cutouts.</span>
-          </h1>
-          <p class="rg-lp-sub">Layer people, scenes and text into cinematic stories.</p>
+          <div class="rg-lp-copy-stack" aria-live="polite">
+            ${copySlidesHtml}
+          </div>
           <div class="rg-lp-actions">
             <button type="button" class="rg-lp-cta is-lg" data-lp-act="signup">Create free account</button>
             <button type="button" class="rg-lp-showcase-btn" data-lp-act="get-started">
