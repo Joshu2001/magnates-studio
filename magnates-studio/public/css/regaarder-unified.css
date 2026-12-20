@@ -770,8 +770,25 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 
 .rg-sb-mode-switch button:hover { color: #EFEBF6 !important; }
 .rg-sb-mode-switch button[aria-pressed="true"] {
-  background: #2A1E3B !important;
-  color: #F4F0FB !important;
+  background: #3C2651 !important;
+  border: 1px solid rgba(154, 114, 214, 0.50) !important;
+  color: #FFFFFF !important;
+}
+
+/* Remove dropdown chevron from Storyboard button so it matches clean Image 2 switch */
+#rg-storyboard-toggle::after {
+  display: none !important;
+  content: none !important;
+}
+
+.rg-sb-header-row {
+  display: flex !important;
+  align-items: center !important;
+  justify-content: space-between !important;
+  gap: 12px !important;
+  flex-wrap: nowrap !important;
+  min-height: 30px !important;
+  width: 100% !important;
 }
 
 .rg-sb-mode-switch svg {
@@ -986,16 +1003,57 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 .rg-utl-frame-opt.is-active { background: #261B38; color: #FFFFFF; }
 .rg-utl-frame-opt.is-active small { color: #C2A3F5; }
 
-/* Auto-reduce preview height slightly when Timeline is expanded so ALL 3 tracks show cleanly */
-#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) #tpl-modal-preview-canvas-box {
-  max-height: 34vh !important;
+/* Auto-fit preview height cleanly above transport bar + timeline so ALL 3 tracks ALWAYS fit with zero clipping (Image 2) */
+#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) {
+  gap: 6px !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
 }
 
-#tpl-modal-storyboard-container {
-  background: #0F0E16 !important;
-  border: 1px solid #201E2B !important;
+#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) #tpl-modal-preview-canvas-box {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  max-height: calc(100% - 230px) !important;
+  overflow: hidden !important;
+}
+
+#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) #tpl-modal-preview-canvas-box > img,
+#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) #tpl-modal-preview-canvas-box > video {
+  max-height: 100% !important;
+  max-width: 100% !important;
+  object-fit: contain !important;
+}
+
+#tpl-modal-storyboard-container.is-timeline-view {
+  flex: 0 0 auto !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 0 !important;
+  overflow: visible !important;
+  background: #0F1014 !important;
+  border: 1px solid rgba(255, 255, 255, 0.06) !important;
   border-radius: 12px !important;
-  padding: 12px 16px !important;
+  padding: 8px 14px 10px !important;
+  gap: 6px !important;
+  margin-bottom: 4px !important;
+}
+
+#tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) .rg-utl-transport-bar {
+  margin-top: 0 !important;
+  padding: 2px 2px 2px !important;
+  flex: 0 0 auto !important;
+}
+
+#tpl-modal-storyboard-container.is-timeline-view .rg-template-divider-horizontal {
+  position: absolute !important;
+  left: 50% !important;
+  top: -6px !important;
+  transform: translateX(-50%) !important;
+  width: 56px !important;
+  height: 10px !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  z-index: 12 !important;
 }
 
 /* Consolidate toolbar onto ONE calm horizontal row in timeline view (Image 2) */
@@ -1021,9 +1079,9 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 #rg-preview-timeline {
-  padding-top: 8px !important;
-  border-top: 1px solid rgba(255, 255, 255, 0.06) !important;
-  margin-top: 6px;
+  padding-top: 2px !important;
+  border-top: none !important;
+  margin-top: 2px;
 }
 
 .rg-utl-tools {
@@ -1081,14 +1139,16 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 
 .rg-utl-zoom-step:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.06); }
 
-/* PURE WHITE zoom slider track + thumb (Image 2 — zero purple!) */
+/* PURE WHITE zoom slider track + thumb (Image 2 — beats regaarder-shell.css #modal-top-template-customizer!) */
+#modal-top-template-customizer #rg-utl-zoom-slider,
+#modal-top-template-customizer input[type="range"]#rg-utl-zoom-slider,
 .rg-utl-zoom input[type="range"]#rg-utl-zoom-slider {
   -webkit-appearance: none !important;
   appearance: none !important;
-  width: 88px !important;
+  width: 90px !important;
   height: 3px !important;
   border-radius: 999px !important;
-  background: #32303F;
+  background: #3A3848;
   border: none !important;
   box-shadow: none !important;
   outline: none !important;
@@ -1098,12 +1158,15 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   cursor: pointer !important;
 }
 
+#modal-top-template-customizer #rg-utl-zoom-slider::-webkit-slider-runnable-track,
 .rg-utl-zoom input[type="range"]#rg-utl-zoom-slider::-webkit-slider-runnable-track {
   height: 3px !important;
   border-radius: 999px !important;
   background: transparent !important;
+  border: none !important;
 }
 
+#modal-top-template-customizer #rg-utl-zoom-slider::-webkit-slider-thumb,
 .rg-utl-zoom input[type="range"]#rg-utl-zoom-slider::-webkit-slider-thumb {
   -webkit-appearance: none !important;
   appearance: none !important;
@@ -1117,6 +1180,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   cursor: pointer !important;
 }
 
+#modal-top-template-customizer #rg-utl-zoom-slider::-moz-range-thumb,
 .rg-utl-zoom input[type="range"]#rg-utl-zoom-slider::-moz-range-thumb {
   width: 11px !important;
   height: 11px !important;
@@ -1126,11 +1190,17 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   cursor: pointer !important;
 }
 
+#modal-top-template-customizer #rg-utl-zoom-slider::-moz-range-progress {
+  height: 3px !important;
+  border-radius: 999px !important;
+  background: #FFFFFF !important;
+}
+
 .rg-utl-body {
   display: grid;
-  grid-template-columns: 168px 1fr;
-  background: #0B0A11;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  grid-template-columns: 156px minmax(0, 1fr);
+  background: #0F1014;
+  border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 10px;
   overflow: hidden;
   position: relative;
@@ -1139,7 +1209,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 .rg-utl-headers {
   display: flex;
   flex-direction: column;
-  background: #0F0E16;
+  background: #111216;
   border-right: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -1149,20 +1219,41 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-track-hdr {
-  height: 44px;
+  height: 33px;
   padding: 0 10px 0 12px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.045);
   color: #B9B3C7;
-  font-size: 11.5px;
+  font-size: 11px;
   box-sizing: border-box;
 }
 
 .rg-utl-track-hdr.is-footage {
-  height: 58px;
+  height: 46px;
 }
+
+.rg-utl-track-hdr.is-hidden {
+  opacity: 0.45;
+}
+
+.rg-utl-track-toggle {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: #A59FB4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.rg-utl-track-toggle:hover { color: #FFFFFF; background: rgba(255, 255, 255, 0.06); }
+.rg-utl-track-toggle.is-off { opacity: 0.35; }
 
 .rg-utl-track-hdr:last-child { border-bottom: none; }
 .rg-utl-track-badge {
@@ -1195,6 +1286,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 
 .rg-utl-lanes-scroll {
   overflow-x: auto;
+  overflow-y: hidden;
   position: relative;
 }
 
@@ -1206,7 +1298,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 .rg-utl-ruler {
   height: 28px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  background: #0D0C14;
+  background: #0F1014;
   position: relative;
   cursor: ew-resize;
   user-select: none;
@@ -1216,23 +1308,23 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   position: absolute;
   bottom: 0;
   width: 1px;
-  height: 5px;
+  height: 4px;
   background: rgba(255, 255, 255, 0.12);
 }
 
-.rg-utl-tick.is-major { height: 10px; background: rgba(255, 255, 255, 0.24); }
+.rg-utl-tick.is-major { height: 8px; background: rgba(255, 255, 255, 0.25); }
 .rg-utl-tick-lbl {
   position: absolute;
-  top: 4px;
+  top: 2px;
   transform: translateX(-50%);
   font-size: 9.5px;
-  color: #8E899E;
+  color: #9A95AA;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .rg-utl-lane {
-  height: 44px;
+  height: 33px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
   position: relative;
   display: flex;
@@ -1242,7 +1334,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-lane.is-footage {
-  height: 58px;
+  height: 46px;
 }
 
 .rg-utl-lane:last-child { border-bottom: none; }
@@ -1265,13 +1357,13 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-clip.is-overlay {
-  top: 7px;
-  bottom: 7px;
-  background: linear-gradient(90deg, rgba(116, 86, 168, 0.36) 0%, rgba(92, 66, 138, 0.30) 100%);
-  border: 1px solid rgba(154, 120, 214, 0.45);
+  top: 4px;
+  bottom: 4px;
+  background: #584369;
+  border: 1px solid rgba(164, 134, 198, 0.48);
   font-weight: 500;
-  font-size: 11px;
-  color: #EFEAF8;
+  font-size: 10.5px;
+  color: #F2ECFC;
 }
 
 .rg-utl-ov-ico {
@@ -1285,12 +1377,12 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-clip.is-footage {
-  top: 6px;
-  bottom: 6px;
-  padding: 0 10px 0 6px;
-  background: #14131B;
+  top: 4px;
+  bottom: 4px;
+  padding: 0 7px 0 4px;
+  background: #1A1B1F;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  gap: 10px;
+  gap: 7px;
 }
 
 .rg-utl-clip.is-footage:hover {
@@ -1298,13 +1390,13 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-clip.is-footage.is-active {
-  border: 1.5px solid #9668DB;
-  background: linear-gradient(90deg, #211830 0%, #181322 100%);
+  border: 1.5px solid #8E63C9;
+  background: #35234B;
 }
 
 .rg-utl-clip img {
-  width: 56px;
-  height: 34px;
+  width: 44px;
+  height: 28px;
   border-radius: 4px;
   object-fit: cover;
   flex-shrink: 0;
@@ -1370,44 +1462,54 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-utl-clip.is-audio {
-  top: 7px;
-  bottom: 7px;
-  background: rgba(104, 72, 156, 0.16);
-  border: 1px solid rgba(132, 98, 192, 0.32);
+  top: 4px;
+  bottom: 4px;
+  background: #3F2D53;
+  border: 1px solid rgba(136, 106, 174, 0.42);
 }
 
 .rg-utl-audio-lbl {
   white-space: nowrap;
-  font-size: 10.5px;
-  color: #CFC7DE;
-  opacity: 0.92;
+  font-size: 10px;
+  color: #E2DAF0;
+  opacity: 0.94;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.rg-utl-note-ico {
+  width: 11px;
+  height: 11px;
+  color: #D0B8F4;
   flex-shrink: 0;
 }
 
 .rg-utl-wave {
   flex: 1;
-  height: 16px;
+  height: 14px;
   display: flex;
   align-items: center;
   gap: 2px;
   overflow: hidden;
-  opacity: 0.55;
+  opacity: 0.78;
 }
 
 .rg-utl-wave span {
   display: block;
   width: 2px;
   border-radius: 2px;
-  background: #A986E0;
+  background: #6C5B7F;
   flex-shrink: 0;
 }
 
 .rg-utl-playhead {
   position: absolute;
-  top: 0;
+  top: 17px;
   bottom: 0;
   width: 1.5px;
-  background: #9E70DF;
+  background: #A574E8;
   pointer-events: none;
   z-index: 10;
 }
@@ -1420,6 +1522,6 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   transform: translateX(-50%);
   width: 8px;
   height: 10px;
-  border-radius: 2px 2px 5px 5px;
-  background: #9E70DF;
+  border-radius: 3px 3px 5px 5px;
+  background: #A574E8;
 }

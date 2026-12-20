@@ -352,14 +352,32 @@
     const max = Number(slider.max) || 200;
     const val = Number(slider.value) || 100;
     const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
-    slider.style.background = `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, #32303F ${pct}%, #32303F 100%)`;
+    slider.style.setProperty('background', `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, #3A3848 ${pct}%, #3A3848 100%)`, 'important');
+  }
+
+  function findStoryboardHeaderRow() {
+    const sbContainer = document.getElementById('tpl-modal-storyboard-container');
+    if (!sbContainer) return null;
+    // CRITICAL: NEVER pick .rg-template-divider-horizontal (which regaarder-redesign.js prepends as firstElementChild)!
+    const sbBtn = document.getElementById('rg-storyboard-toggle');
+    if (sbBtn) {
+      let cur = sbBtn.parentElement;
+      while (cur && cur.parentElement !== sbContainer) {
+        cur = cur.parentElement;
+      }
+      if (cur && !cur.classList.contains('rg-template-divider-horizontal')) {
+        return cur;
+      }
+    }
+    return [...sbContainer.children].find(
+      el => el.tagName === 'DIV' && !el.classList.contains('rg-template-divider-horizontal') && el.id !== 'modal-scenes-storyboard-row' && el.id !== 'rg-preview-timeline'
+    ) || null;
   }
 
   function mountInlineToolbarTools() {
-    const sbContainer = document.getElementById('tpl-modal-storyboard-container');
-    if (!sbContainer) return null;
-    const headerRow = sbContainer.firstElementChild;
+    const headerRow = findStoryboardHeaderRow();
     if (!headerRow) return null;
+    headerRow.classList.add('rg-sb-header-row');
     let toolsWrap = document.getElementById('rg-utl-header-tools');
     if (!toolsWrap) {
       toolsWrap = document.createElement('div');
@@ -376,12 +394,10 @@
         </div>
         <div class="rg-utl-zoom">
           <button type="button" class="rg-utl-zoom-step" data-zoom-step="-15" aria-label="Zoom out">−</button>
-          <input type="range" id="rg-utl-zoom-slider" min="60" max="200" step="5" value="${utlZoom}" aria-label="Timeline zoom" />
+          <input type="range" id="rg-utl-zoom-slider" class="ts-uni-slider" min="60" max="200" step="5" value="${utlZoom}" aria-label="Timeline zoom" />
           <button type="button" class="rg-utl-zoom-step" data-zoom-step="15" aria-label="Zoom in">+</button>
         </div>
       `;
-      headerRow.appendChild(toolsWrap);
-
       const slider = toolsWrap.querySelector('#rg-utl-zoom-slider');
       syncZoomSliderTrack(slider);
       slider?.addEventListener('input', (e) => {
@@ -396,6 +412,15 @@
           renderUnifiedTimelineUI();
         });
       });
+    }
+    // Always re-parent into the true header row in case divider was prepended after mount
+    if (toolsWrap.parentElement !== headerRow) {
+      headerRow.appendChild(toolsWrap);
+    }
+    const existingSlider = toolsWrap.querySelector('#rg-utl-zoom-slider');
+    if (existingSlider) {
+      existingSlider.classList.add('ts-uni-slider');
+      syncZoomSliderTrack(existingSlider);
     }
     return toolsWrap;
   }
@@ -419,20 +444,29 @@
       : [{ id: 'scene-1', title: activeTitle, duration: 5, thumb: window.topCustomizerState?.primaryUrl || '/portrait_cutout_clean.png' }];
     const activeIdx = window.activeStoryboardSceneIndex || 0;
     const totalDur = Math.max(7, rawScenes.reduce((s, sc) => s + (Number(sc.duration) || 5), 0));
-    const pxPerSec = Math.max(60, Math.min(200, utlZoom));
-    const PAD_L = 22;
-    const widthPx = Math.max(700, Math.ceil(totalDur * pxPerSec) + PAD_L + 44);
+    const hostW = ui.clientWidth || host.clientWidth || 720;
+    const availLaneW = Math.max(420, hostW - 158);
+    const PAD_L = 18;
+    const PAD_R = 24;
+    const fitSpan = Math.max(360, availLaneW - PAD_L - PAD_R);
+    const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
+    const widthPx = Math.max(availLaneW, Math.ceil(totalDur * pxPerSec) + PAD_L + PAD_R);
 
     updateTransportTimecode(totalDur);
 
-    // Ruler ticks (clean, generous spacing)
+    // Ruler ticks (clean, generous spacing, 0:00.0 through end tick all visible)
     let ticks = '';
-    for (let t = 0; t <= Math.ceil(totalDur); t += 0.2) {
+    const maxSec = Math.ceil(totalDur);
+    for (let t = 0; t <= maxSec + 0.001; t += 0.2) {
       const tt = Math.round(t * 10) / 10;
       const major = Math.abs(tt - Math.round(tt)) < 0.01;
       const left = PAD_L + tt * pxPerSec;
       ticks += `<span class="rg-utl-tick${major ? ' is-major' : ''}" style="left:${left}px"></span>`;
-      if (major) ticks += `<span class="rg-utl-tick-lbl" style="left:${left}px">${fmtRulerTime(tt)}</span>`;
+      if (major) {
+        const isLast = Math.round(tt) === maxSec;
+        const xform = isLast ? ' style="left:' + left + 'px;transform:translateX(-85%)"' : ' style="left:' + left + 'px"';
+        ticks += `<span class="rg-utl-tick-lbl"${xform}>${fmtRulerTime(tt)}</span>`;
+      }
     }
 
     // Footage clips (V1) — spacious 3-line cards matching Image 2
@@ -473,13 +507,14 @@
     }
     const audioName = document.getElementById('modal-audio-track-label')?.textContent?.trim();
     const audioLabel = (audioName && audioName !== 'Add audio') ? audioName : `${activeTitle} Theme.mp3`;
-    const overlayW = Math.max(140, Math.min(widthPx - 90, totalDur * pxPerSec * 0.62));
-    const overlayLeft = Math.round(PAD_L + pxPerSec * 1.15);
+    const overlayW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 40, totalDur * pxPerSec * 0.56));
+    const overlayLeft = Math.round(PAD_L + totalDur * pxPerSec * 0.18);
 
-    const icoEye = '<svg viewBox="0 0 24 24" class="rg-utl-track-ico"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
-    const icoLock = '<svg viewBox="0 0 24 24" class="rg-utl-track-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    const icoEye = '<button type="button" class="rg-utl-track-toggle" data-toggle="vis" title="Toggle track visibility" aria-label="Toggle visibility"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>';
+    const icoLock = '<button type="button" class="rg-utl-track-toggle" data-toggle="lock" title="Lock / unlock track" aria-label="Toggle lock"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>';
     const icoMore = '<svg viewBox="0 0 16 16" class="rg-utl-track-more-ico" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>';
     const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
+    const icoNote = '<svg viewBox="0 0 16 16" class="rg-utl-note-ico" aria-hidden="true"><path d="M6.5 11.8V4.2l6-1.2v7.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.8" cy="11.8" r="1.6" fill="currentColor"/><circle cx="10.8" cy="10.2" r="1.6" fill="currentColor"/></svg>';
 
     ui.innerHTML = `
       <div class="rg-utl-body">
@@ -501,7 +536,7 @@
             <div class="rg-utl-lane is-footage">${footageHtml}</div>
             <div class="rg-utl-lane is-audio">
               <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${Math.max(220, totalDur * pxPerSec - 6)}px">
-                <span class="rg-utl-audio-lbl">♪ ${audioLabel.replace(/</g, '&lt;')}</span>
+                <span class="rg-utl-audio-lbl">${icoNote}<span>${audioLabel.replace(/</g, '&lt;')}</span></span>
                 <div class="rg-utl-wave">${waveBars}</div>
               </div>
             </div>
@@ -510,6 +545,16 @@
         </div>
       </div>
     `;
+
+    ui.querySelectorAll('.rg-utl-track-toggle').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.classList.toggle('is-off');
+        const hdr = btn.closest('.rg-utl-track-hdr');
+        if (hdr && btn.dataset.toggle === 'vis') {
+          hdr.classList.toggle('is-hidden', btn.classList.contains('is-off'));
+        }
+      });
+    });
 
     // Scrub playhead smoothly on ruler click/drag
     const ruler = ui.querySelector('#rg-utl-ruler');
@@ -581,14 +626,21 @@
     if (!tlBtn.querySelector('svg')) {
       tlBtn.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><line x1="3" y1="6" x2="21" y2="6"/><line x1="7" y1="12" x2="19" y2="12"/><line x1="3" y1="18" x2="15" y2="18"/></svg> Timeline`;
     }
-    sbBtn.addEventListener('click', () => {
-      window.setPreviewTimelineVisible?.(false);
-      syncStoryboardModeButtons(false);
-    });
+    sbBtn.addEventListener('click', (e) => {
+      if (document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view')) {
+        e.stopImmediatePropagation();
+        window.setPreviewTimelineVisible?.(false);
+        syncStoryboardModeButtons(false);
+      }
+    }, true);
     tlBtn.addEventListener('click', () => {
       setTimeout(() => syncStoryboardModeButtons(true), 20);
     });
-    syncStoryboardModeButtons(false);
+    const initIsTl = Boolean(
+      document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view') ||
+      (document.getElementById('rg-preview-timeline') && !document.getElementById('rg-preview-timeline').hidden)
+    );
+    syncStoryboardModeButtons(initIsTl);
   }
 
   // --- 4. HOMEPAGE RECENT CARDS (Image 6 — tiny SVG 3-dots!) ---
