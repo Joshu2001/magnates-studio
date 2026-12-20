@@ -812,7 +812,7 @@
     const hostW = ui.clientWidth || host.clientWidth || 720;
     const availLaneW = Math.max(420, hostW - 158);
     const PAD_L = 18;
-    const PAD_R = 24;
+    const PAD_R = 48;
     const fitSpan = Math.max(360, availLaneW - PAD_L - PAD_R);
     const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
     const lastSceneHasTr = Boolean(rawScenes.length && rawScenes[rawScenes.length - 1]?.transitionOut && rawScenes[rawScenes.length - 1].transitionOut !== 'none');
@@ -929,7 +929,7 @@
         const lKey = escAttr(lyr.key || lyr.id || '');
         overlayClipsHtml += `
           <div class="rg-utl-clip is-overlay is-user-layer" data-utl-layer-id="${lId}" data-utl-layer-key="${lKey}" style="left:${ox}px;width:${chipW}px" title="${escAttr(lyr.name || 'Overlay layer')}">
-            ${icoOverlay}
+            ${lyr.kind === 'layer' && lyr.src ? `<img class="rg-utl-overlay-thumb" src="${escAttr(lyr.src)}" alt="" loading="lazy">` : icoOverlay}
             <span class="rg-utl-ov-label">${lName}</span>
             <button type="button" class="rg-utl-ov-remove" data-utl-remove-layer="${lId}" aria-label="Remove ${escAttr(lyr.name || 'overlay')}" title="Remove overlay">&times;</button>
           </div>
@@ -1412,11 +1412,28 @@
     const seeAll = document.querySelector('#rg-home-recents header button');
     const controls = document.querySelector('#home-templates-discovery .rm-library-controls');
     if (controls && !document.getElementById('rg-template-density')) {
-      const density = document.createElement('select');
+      const density = document.createElement('details');
       density.id = 'rg-template-density';
-      density.setAttribute('aria-label', 'Templates per row on desktop');
-      density.add(new Option('3 per row', '3'));
-      density.add(new Option('4 per row', '4'));
+      density.className = 'rm-filter-menu';
+      density.dataset.columns = '3';
+      density.innerHTML = '<summary><span>3 per row</span> <span aria-hidden="true">⌄</span></summary><fieldset><legend>Templates per row</legend></fieldset>';
+      const options = density.querySelector('fieldset');
+      for (let columns = 3; columns <= 6; columns++) {
+        const label = document.createElement('label');
+        const option = document.createElement('input');
+        option.type = 'radio';
+        option.name = 'rg-template-columns';
+        option.value = String(columns);
+        option.checked = columns === 3;
+        label.append(option, `${columns} per row`);
+        options.append(label);
+      }
+      density.addEventListener('change', event => {
+        density.dataset.columns = event.target.value;
+        density.querySelector('summary span').textContent = `${event.target.value} per row`;
+        density.open = false;
+        density.querySelector('summary').focus();
+      });
       controls.append(density);
     }
     if (seeAll && !seeAll.textContent.includes('→')) seeAll.textContent = 'See all projects →';

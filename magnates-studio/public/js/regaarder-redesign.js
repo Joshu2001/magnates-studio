@@ -3670,6 +3670,7 @@
         if (event.button !== 0) return;
         start = {position: position(event), value: measure()};
         handle.setPointerCapture(event.pointerId);
+        if (!vertical) workspace.classList.add('is-resizing-storyboard');
         event.preventDefault();
       });
       handle.addEventListener('pointermove', event => {
@@ -3692,7 +3693,11 @@
           }
         }
       });
-      handle.addEventListener('lostpointercapture', () => { start = null; save(); });
+      handle.addEventListener('lostpointercapture', () => {
+        start = null;
+        if (!vertical) workspace.classList.remove('is-resizing-storyboard');
+        save();
+      });
       handle.addEventListener('keydown', event => {
         const increase = vertical ? 'ArrowLeft' : 'ArrowUp';
         const decrease = vertical ? 'ArrowRight' : 'ArrowDown';
