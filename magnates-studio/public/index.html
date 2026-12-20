@@ -20,7 +20,7 @@
   <link rel="stylesheet" href="css/style.css?v=365">
   <link rel="stylesheet" href="css/window-flythrough.css?v=1">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
-  <link rel="stylesheet" href="css/regaarder-redesign.css?v=71">
+  <link rel="stylesheet" href="css/regaarder-redesign.css?v=72">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=43">
   <link rel="stylesheet" href="css/regaarder-depth-view.css?v=18">
@@ -8909,6 +8909,14 @@
             </div>
             <input type="range" id="cutout-slider-feather" class="rg-cutout-slider" min="0" max="8" step="0.5" value="0" />
           </div>
+          <!-- Brush Smoothing Control -->
+          <div class="rg-cutout-slider-block">
+            <div class="rg-cutout-slider-head">
+              <span>Brush smoothing</span>
+              <span id="cutout-val-smooth" class="rg-cutout-slider-val">35%</span>
+            </div>
+            <input type="range" id="cutout-slider-smooth" class="rg-cutout-slider" min="0" max="90" step="5" value="35" />
+          </div>
           <!-- Hidden legacy controls preserved for JS listener compatibility -->
           <div class="rg-cutout-legacy-hidden">
             <span>Lasso Points</span>
@@ -8926,12 +8934,30 @@
         </div>
         <!-- Center Tracing Canvas Viewport -->
         <div class="rg-cutout-canvas-stage">
-          <!-- Zoom / Pan HUD -->
-          <div class="rg-cutout-zoom-hud">
-            <button type="button" id="btn-cutout-zoom-out" class="rg-cutout-zoom-btn" aria-label="Zoom out">&#x2212;</button>
-            <span id="cutout-val-zoom" class="rg-cutout-zoom-val">44%</span>
-            <button type="button" id="btn-cutout-zoom-in" class="rg-cutout-zoom-btn" aria-label="Zoom in">+</button>
-            <button type="button" id="btn-cutout-zoom-reset" class="rg-cutout-zoom-fit">Fit</button>
+          <!-- Zoom / Pan + Floating Ruler HUD -->
+          <div class="rg-cutout-stage-hud">
+            <div class="rg-cutout-zoom-hud">
+              <button type="button" id="btn-cutout-zoom-out" class="rg-cutout-zoom-btn" aria-label="Zoom out">&#x2212;</button>
+              <span id="cutout-val-zoom" class="rg-cutout-zoom-val">44%</span>
+              <button type="button" id="btn-cutout-zoom-in" class="rg-cutout-zoom-btn" aria-label="Zoom in">+</button>
+              <button type="button" id="btn-cutout-zoom-reset" class="rg-cutout-zoom-fit">Fit</button>
+            </div>
+            <div class="rg-cutout-ruler-hud" id="cutout-ruler-hud">
+              <button type="button" id="btn-cutout-ruler-toggle" class="rg-cutout-ruler-btn" title="Toggle tracing guide rulers">
+                <svg viewBox="0 0 24 24" class="rg-cutout-hud-svg" aria-hidden="true"><rect x="2.5" y="7" width="19" height="10" rx="1.5"/><line x1="7" y1="7" x2="7" y2="11"/><line x1="12" y1="7" x2="12" y2="12.5"/><line x1="17" y1="7" x2="17" y2="11"/></svg>
+                <span>Ruler</span>
+              </button>
+              <div class="rg-cutout-ruler-opts" id="cutout-ruler-opts" hidden>
+                <button type="button" id="btn-cutout-ruler-v" class="rg-cutout-ruler-opt is-active" title="Vertical guides">V</button>
+                <button type="button" id="btn-cutout-ruler-h" class="rg-cutout-ruler-opt" title="Horizontal guides">H</button>
+                <button type="button" id="btn-cutout-ruler-pair" class="rg-cutout-ruler-opt" title="Toggle second guide ruler">2x</button>
+              </div>
+            </div>
+          </div>
+          <!-- Draggable Ruler Guides Overlay -->
+          <div id="cutout-rulers-layer" class="rg-cutout-rulers-layer" hidden>
+            <div id="cutout-ruler-a" class="rg-cutout-ruler-guide is-vertical" data-ruler-idx="0"><span class="rg-cutout-ruler-grip">1</span></div>
+            <div id="cutout-ruler-b" class="rg-cutout-ruler-guide is-vertical" data-ruler-idx="1" hidden><span class="rg-cutout-ruler-grip">2</span></div>
           </div>
           <!-- Canvas Frame Container -->
           <div id="cutout-canvas-scroll-container" class="rg-cutout-canvas-scroll">
@@ -8953,6 +8979,7 @@
           <div class="rg-cutout-preview-card">
             <div class="rg-cutout-preview-card-head">
               <span>Subject</span>
+              <button type="button" id="btn-cutout-add-subject" class="rg-cutout-mini-toggle" title="Keep existing cutout and add another subject">+ Add</button>
               <span class="rg-cutout-legacy-hidden">MASKED</span>
             </div>
             <div class="rg-cutout-preview-box rg-cutout-preview-checker">
@@ -8963,6 +8990,10 @@
           <div class="rg-cutout-preview-card">
             <div class="rg-cutout-preview-card-head">
               <span>Background plate</span>
+              <div class="rg-cutout-mini-seg" role="group" aria-label="Background plate mode">
+                <button type="button" id="btn-cutout-bg-filled" class="rg-cutout-mini-seg-btn is-active" title="Reconstructed clean plate">Filled</button>
+                <button type="button" id="btn-cutout-bg-original" class="rg-cutout-mini-seg-btn" title="Original unedited image">Orig</button>
+              </div>
               <span class="rg-cutout-legacy-hidden">CLEAN</span>
             </div>
             <div class="rg-cutout-preview-box rg-cutout-preview-plate">
@@ -13636,7 +13667,7 @@
   <script defer src="js/cinematic-procedural-sound.js?v=1"></script>
   <script defer src="js/regaarder-sound-cues.js?v=2"></script>
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
-  <script defer src="js/app.js?v=516"></script>
+  <script defer src="js/app.js?v=517"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>

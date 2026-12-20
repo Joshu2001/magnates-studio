@@ -71141,7 +71141,7 @@ function fitCutoutCanvasZoom() {
 }
 
 function syncCutoutSliderFills() {
-  ['cutout-slider-brush-size', 'cutout-slider-feather'].forEach((id) => {
+  ['cutout-slider-brush-size', 'cutout-slider-feather', 'cutout-slider-smooth'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const min = parseFloat(el.min) || 0;
@@ -71150,6 +71150,46 @@ function syncCutoutSliderFills() {
     const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
     el.style.setProperty('--rg-pct', `${pct.toFixed(1)}%`);
   });
+}
+
+function snapCoordsToCutoutRulers(coords, clientX, clientY) {
+  const layer = document.getElementById('cutout-rulers-layer');
+  const baseCanvas = document.getElementById('cutout-base-canvas');
+  if (!layer || layer.hidden || !baseCanvas || !coords) return coords;
+  const rA = document.getElementById('cutout-ruler-a');
+  const rB = document.getElementById('cutout-ruler-b');
+  const baseRect = baseCanvas.getBoundingClientRect();
+  const scaleX = baseRect.width / cutoutEditorState.naturalWidth;
+  const scaleY = baseRect.height / cutoutEditorState.naturalHeight;
+  if (!scaleX || !scaleY) return coords;
+  const activeRulers = [rA, rB].filter(r => r && !r.hidden);
+  const snapPx = 12;
+  const isVert = rA && rA.classList.contains('is-vertical');
+  const positions = activeRulers.map(r => {
+    const rect = r.getBoundingClientRect();
+    return isVert ? (rect.left + rect.width / 2) : (rect.top + rect.height / 2);
+  });
+  // If pair mode is active, also offer midpoint snap between ruler 1 & 2!
+  if (positions.length === 2) {
+    positions.push((positions[0] + positions[1]) / 2);
+  }
+  const out = { x: coords.x, y: coords.y };
+  if (isVert) {
+    for (const px of positions) {
+      if (Math.abs(clientX - px) <= snapPx) {
+        out.x = Math.round((px - baseRect.left) / scaleX);
+        break;
+      }
+    }
+  } else {
+    for (const py of positions) {
+      if (Math.abs(clientY - py) <= snapPx) {
+        out.y = Math.round((py - baseRect.top) / scaleY);
+        break;
+      }
+    }
+  }
+  return out;
 }
 
 function applyCutoutZoomTransform() {
@@ -71396,7 +71436,12 @@ function generateInpaintedBackgroundCanvas(cutoutCanvas) {
 
   const pts = cutoutEditorState.points || [];
 
-  // If tracing polygon has >= 3 points, inpaint polygon region
+  // If user chose 'Orig' plate mode, return the clean original photograph untouched
+  if (cutoutEditorState.bgPlateMode === 'original') {
+    return bgCanvas;
+  }
+
+  // If tracing polygon has >= 3 points, perform smooth feathered blend across left/right strips (no hard vertical seam!)
   if (cutoutEditorState.isClosed && pts.length >= 3) {
     let minX = w, maxX = 0, minY = h, maxY = 0;
     pts.forEach(p => {
@@ -71412,18 +71457,31 @@ function generateInpaintedBackgroundCanvas(cutoutCanvas) {
     const boxW = Math.min(w - boxX, Math.ceil(maxX - minX + pad * 2));
     const boxH = Math.min(h - boxY, Math.ceil(maxY - minY + pad * 2));
 
-    const leftW = Math.max(8, Math.floor(boxW * 0.25));
+    const leftW = Math.max(10, Math.floor(boxW * 0.25));
     const sampleLeftX = Math.max(0, boxX - leftW);
-    const rightW = Math.max(8, Math.floor(boxW * 0.25));
+    const rightW = Math.max(10, Math.floor(boxW * 0.25));
     const sampleRightX = Math.min(w - rightW, boxX + boxW);
 
     const patchCanvas = document.createElement('canvas');
     patchCanvas.width = boxW;
     patchCanvas.height = boxH;
     const pCtx = patchCanvas.getContext('2d');
-
-    pCtx.drawImage(cutoutEditorState.originalImg, sampleLeftX, boxY, leftW, boxH, 0, 0, Math.ceil(boxW * 0.55), boxH);
-    pCtx.drawImage(cutoutEditorState.originalImg, sampleRightX, boxY, rightW, boxH, Math.floor(boxW * 0.45), 0, Math.ceil(boxW * 0.55), boxH);
+    // Draw left strip full width, then blend right strip with smooth horizontal alpha gradient
+    pCtx.drawImage(cutoutEditorState.originalImg, sampleLeftX, boxY, leftW, boxH, 0, 0, boxW, boxH);
+    const rightCanvas = document.createElement('canvas');
+    rightCanvas.width = boxW;
+    rightCanvas.height = boxH;
+    const rCtx = rightCanvas.getContext('2d');
+    rCtx.drawImage(cutoutEditorState.originalImg, sampleRightX, boxY, rightW, boxH, 0, 0, boxW, boxH);
+    rCtx.globalCompositeOperation = 'destination-in';
+    const rGrad = rCtx.createLinearGradient(0, 0, boxW, 0);
+    rGrad.addColorStop(0, 'rgba(0,0,0,0)');
+    rGrad.addColorStop(0.35, 'rgba(0,0,0,0.45)');
+    rGrad.addColorStop(0.65, 'rgba(0,0,0,0.85)');
+    rGrad.addColorStop(1, 'rgba(0,0,0,1)');
+    rCtx.fillStyle = rGrad;
+    rCtx.fillRect(0, 0, boxW, boxH);
+    pCtx.drawImage(rightCanvas, 0, 0);
 
     bgCtx.save();
     bgCtx.beginPath();
@@ -71434,8 +71492,9 @@ function generateInpaintedBackgroundCanvas(cutoutCanvas) {
     bgCtx.closePath();
     bgCtx.clip();
 
-    bgCtx.filter = 'blur(1.5px)';
-    bgCtx.drawImage(patchCanvas, boxX, boxY, boxW, boxH);
+    const blurPx = Math.max(4, Math.min(18, Math.round(Math.min(boxW, boxH) * 0.04)));
+    bgCtx.filter = `blur(${blurPx}px)`;
+    bgCtx.drawImage(patchCanvas, boxX - 4, boxY - 4, boxW + 8, boxH + 8);
     bgCtx.filter = 'none';
     bgCtx.restore();
 
@@ -71510,7 +71569,10 @@ function bakeCutoutShapeIntoMask() {
     const mCtx = cutoutEditorState.maskCtx;
     mCtx.save();
     mCtx.globalCompositeOperation = 'source-over';
-    mCtx.clearRect(0, 0, cutoutEditorState.naturalWidth, cutoutEditorState.naturalHeight);
+    // In multi-subject '+ Add' mode, keep existing mask pixels and add the new shape on top!
+    if (!cutoutEditorState.addSubjectMode) {
+      mCtx.clearRect(0, 0, cutoutEditorState.naturalWidth, cutoutEditorState.naturalHeight);
+    }
     mCtx.fillStyle = '#ffffff';
     mCtx.beginPath();
     mCtx.moveTo(pts[0].x, pts[0].y);
@@ -71639,8 +71701,9 @@ function initCutoutEditorListenersOnce() {
   // FREEHAND LASSO & RUBBER-BAND: Mousemove handles smooth curve drag or rubber band
   container?.addEventListener('mousemove', (e) => {
     if (!cutoutEditorState.isOpen) return;
-    const coords = getImageCoordsFromMouseEvent(e);
-    if (!coords) return;
+    const rawCoords = getImageCoordsFromMouseEvent(e);
+    if (!rawCoords) return;
+    const coords = snapCoordsToCutoutRulers(rawCoords, e.clientX, e.clientY);
 
     if (cutoutEditorState.isDrawingShape && cutoutEditorState.shapeStart) {
       cutoutEditorState.points = buildCutoutShapeContour(cutoutEditorState.activeTool, cutoutEditorState.shapeStart, coords);
@@ -71677,6 +71740,10 @@ function initCutoutEditorListenersOnce() {
       redrawCutoutCanvas();
     } else if (cutoutEditorState.isPainting && cutoutEditorState.maskCtx) {
       const mCtx = cutoutEditorState.maskCtx;
+      const smooth = Math.max(0, Math.min(0.9, cutoutEditorState.brushSmooth ?? 0.35));
+      const factor = 1 - smooth * 0.82;
+      const sx = cutoutEditorState.lastPaintX + (coords.x - cutoutEditorState.lastPaintX) * factor;
+      const sy = cutoutEditorState.lastPaintY + (coords.y - cutoutEditorState.lastPaintY) * factor;
       mCtx.save();
       mCtx.globalCompositeOperation = cutoutEditorState.activeTool === 'brush' ? 'source-over' : 'destination-out';
       mCtx.lineCap = 'round';
@@ -71685,12 +71752,12 @@ function initCutoutEditorListenersOnce() {
       mCtx.strokeStyle = cutoutEditorState.activeTool === 'brush' ? '#ffffff' : '#000000';
       mCtx.beginPath();
       mCtx.moveTo(cutoutEditorState.lastPaintX, cutoutEditorState.lastPaintY);
-      mCtx.lineTo(coords.x, coords.y);
+      mCtx.lineTo(sx, sy);
       mCtx.stroke();
       mCtx.restore();
 
-      cutoutEditorState.lastPaintX = coords.x;
-      cutoutEditorState.lastPaintY = coords.y;
+      cutoutEditorState.lastPaintX = sx;
+      cutoutEditorState.lastPaintY = sy;
       scheduleFastBrushComposite();
     }
   });
@@ -71914,6 +71981,99 @@ function initCutoutEditorListenersOnce() {
     syncCutoutSliderFills();
     updateCutoutLivePreviews();
   });
+
+  // Brush Smoothing slider
+  const sliderSmooth = document.getElementById('cutout-slider-smooth');
+  sliderSmooth?.addEventListener('input', (e) => {
+    const pct = parseInt(e.target.value, 10) || 0;
+    cutoutEditorState.brushSmooth = pct / 100;
+    const val = document.getElementById('cutout-val-smooth');
+    if (val) val.textContent = `${pct}%`;
+    syncCutoutSliderFills();
+  });
+  cutoutEditorState.brushSmooth = 0.35;
+  cutoutEditorState.bgPlateMode = 'filled';
+  cutoutEditorState.addSubjectMode = false;
+
+  // Multi-subject '+ Add' toggle
+  const btnAddSubject = document.getElementById('btn-cutout-add-subject');
+  btnAddSubject?.addEventListener('click', () => {
+    cutoutEditorState.addSubjectMode = !cutoutEditorState.addSubjectMode;
+    btnAddSubject.classList.toggle('is-active', cutoutEditorState.addSubjectMode);
+  });
+
+  // Background plate 'Filled' vs 'Orig' mode toggle
+  const btnBgFilled = document.getElementById('btn-cutout-bg-filled');
+  const btnBgOrig = document.getElementById('btn-cutout-bg-original');
+  btnBgFilled?.addEventListener('click', () => {
+    cutoutEditorState.bgPlateMode = 'filled';
+    btnBgFilled.classList.add('is-active');
+    btnBgOrig?.classList.remove('is-active');
+    updateCutoutLivePreviews();
+  });
+  btnBgOrig?.addEventListener('click', () => {
+    cutoutEditorState.bgPlateMode = 'original';
+    btnBgOrig.classList.add('is-active');
+    btnBgFilled?.classList.remove('is-active');
+    updateCutoutLivePreviews();
+  });
+
+  // Draggable Guide Rulers (V / H / 2x)
+  const rulersLayer = document.getElementById('cutout-rulers-layer');
+  const rulerToggle = document.getElementById('btn-cutout-ruler-toggle');
+  const rulerOpts = document.getElementById('cutout-ruler-opts');
+  const btnRulerV = document.getElementById('btn-cutout-ruler-v');
+  const btnRulerH = document.getElementById('btn-cutout-ruler-h');
+  const btnRulerPair = document.getElementById('btn-cutout-ruler-pair');
+  const rulerA = document.getElementById('cutout-ruler-a');
+  const rulerB = document.getElementById('cutout-ruler-b');
+  rulerToggle?.addEventListener('click', () => {
+    const show = rulersLayer?.hidden;
+    if (rulersLayer) rulersLayer.hidden = !show;
+    if (rulerOpts) rulerOpts.hidden = !show;
+    rulerToggle.classList.toggle('is-active', !!show);
+  });
+  const setRulerOrientation = (vert) => {
+    [rulerA, rulerB].forEach(r => {
+      if (!r) return;
+      r.classList.toggle('is-vertical', vert);
+      r.classList.toggle('is-horizontal', !vert);
+    });
+    btnRulerV?.classList.toggle('is-active', vert);
+    btnRulerH?.classList.toggle('is-active', !vert);
+  };
+  btnRulerV?.addEventListener('click', () => setRulerOrientation(true));
+  btnRulerH?.addEventListener('click', () => setRulerOrientation(false));
+  btnRulerPair?.addEventListener('click', () => {
+    if (!rulerB) return;
+    const showB = rulerB.hidden;
+    rulerB.hidden = !showB;
+    btnRulerPair.classList.toggle('is-active', showB);
+    if (showB) {
+      if (rulerB.classList.contains('is-vertical')) rulerB.style.left = '62%';
+      else rulerB.style.top = '58%';
+    }
+  });
+  let draggingRuler = null;
+  [rulerA, rulerB].forEach(r => {
+    r?.addEventListener('mousedown', (e) => {
+      e.stopPropagation();
+      e.preventDefault();
+      draggingRuler = r;
+    });
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!draggingRuler || !rulersLayer) return;
+    const rect = rulersLayer.getBoundingClientRect();
+    if (draggingRuler.classList.contains('is-vertical')) {
+      const pct = Math.max(2, Math.min(98, ((e.clientX - rect.left) / rect.width) * 100));
+      draggingRuler.style.left = `${pct.toFixed(2)}%`;
+    } else {
+      const pct = Math.max(2, Math.min(98, ((e.clientY - rect.top) / rect.height) * 100));
+      draggingRuler.style.top = `${pct.toFixed(2)}%`;
+    }
+  });
+  window.addEventListener('mouseup', () => { draggingRuler = null; });
   syncCutoutSliderFills();
 
   // Invert Mask toggle
