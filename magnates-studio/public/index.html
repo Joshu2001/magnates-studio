@@ -20,12 +20,11 @@
   <link rel="stylesheet" href="css/style.css?v=365">
   <link rel="stylesheet" href="css/window-flythrough.css?v=1">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
-  <link rel="stylesheet" href="css/regaarder-redesign.css?v=66">
+  <link rel="stylesheet" href="css/regaarder-redesign.css?v=67">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=43">
   <link rel="stylesheet" href="css/regaarder-depth-view.css?v=18">
   <link rel="stylesheet" href="css/regaarder-auth.css?v=6">
-  <link rel="stylesheet" href="css/regaarder-cutout-focus.css?v=1">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;700&family=Montserrat:wght@300;400;500;600;700;800&family=Oswald:wght@600;700&family=Bebas+Neue&family=Syne:wght@700;800&family=Playfair+Display:ital,wght@0,700;1,700&family=Cinzel:wght@600;800;900&family=Cinzel+Decorative:wght@700;900&family=Cormorant+Garamond:wght@600;700&family=JetBrains+Mono:wght@400;600;700&family=Share+Tech+Mono&family=Chakra+Petch:wght@600;700;800&display=swap" rel="stylesheet">
@@ -8802,185 +8801,160 @@
       </div>
 
       <!-- Modal Floating Stage Context Menu -->
-      <div id="modal-image-cutout-editor" class="vector-export-modal rg-cutout-focus" style="display: none; align-items: center; justify-content: center; z-index: 100020; backdrop-filter: blur(16px); background: rgba(3,5,10,0.96); padding: 18px 20px; overflow: hidden;">
-    <div class="vector-modal-box rg-cutout-shell" style="display: flex; flex-direction: column; width: 95vw; max-width: 1400px; height: 92vh; background: #07090e; border: 1px solid rgba(56,189,248,0.3); border-radius: 18px; box-shadow: 0 25px 70px rgba(0,0,0,0.95), 0 0 1px 1px rgba(56,189,248,0.2); overflow: hidden; position: relative;">
+      <div id="modal-image-cutout-editor" class="vector-export-modal rg-cutout-modal" style="display: none;">
+    <div class="vector-modal-box rg-cutout-dialog">
       <!-- Top Bar Header -->
-      <div class="rg-cutout-header" style="display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; border-bottom: 1px solid rgba(255,255,255,0.07); background: #0a0d14; flex-shrink: 0;">
-        <div style="display: flex; align-items: center; gap: 12px;">
-          <div style="width: 32px; height: 32px; border-radius: 8px; background: linear-gradient(135deg, #0284c7, #38bdf8); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 14px rgba(56,189,248,0.4);">
-            <svg viewBox="0 0 24 24" style="width: 17px; height: 17px; fill: none; stroke: #fff; stroke-width: 2;"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+      <div class="rg-cutout-header">
+        <div class="rg-cutout-header-left">
+          <div class="rg-cutout-header-icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" class="rg-cutout-svg"><circle cx="6" cy="6" r="2.7"/><circle cx="6" cy="18" r="2.7"/><line x1="20" y1="4.5" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="19.5"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
           </div>
-          <div>
-            <div style="font-size: 14px; font-weight: 700; color: #f8fafc; display: flex; align-items: center; gap: 8px;">
+          <div class="rg-cutout-header-title-wrap">
+            <div class="rg-cutout-title">
               <span>Edit cutout</span>
-              <span class="rg-cutout-mode-badge" style="font-size: 10px; padding: 1px 6px; border-radius: 4px; background: rgba(56,189,248,0.15); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; font-family: monospace;">SUBJECT MASK</span>
+              <span class="rg-cutout-legacy-hidden">SUBJECT MASK</span>
             </div>
-            <div style="font-size: 10px; color: #94a3b8; margin-top: 1px;">
+            <div class="rg-cutout-legacy-hidden">
               Isolate the subject, refine the edge, then return it to the current scene.
             </div>
           </div>
         </div>
         <!-- Header Actions -->
-        <div style="display: flex; align-items: center; gap: 10px;">
-          <label for="cutout-tool-upload-image" style="padding: 6px 12px; font-size: 11px; font-weight: 600; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; cursor: pointer; display: flex; align-items: center; gap: 6px;">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5a2 2 0 0 1 2-2h5l2 3h5a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="m9 15 3-3 3 3M12 12v6"/></svg><span>Import image</span>
+        <div class="rg-cutout-header-actions">
+          <label for="cutout-tool-upload-image" class="rg-cutout-btn-secondary">
+            <svg viewBox="0 0 24 24" class="rg-cutout-btn-svg" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 16l-5-5-4.5 4.5L9 13l-6 6"/></svg>
+            <span>Import image</span>
             <input type="file" id="cutout-tool-upload-image" accept="image/*" style="display: none;" />
           </label>
-          <button type="button" id="btn-cutout-editor-save" style="padding: 7px 18px; font-size: 11.5px; font-weight: 700; border-radius: 7px; background: linear-gradient(135deg, #0284c7, #2563eb); border: 1px solid rgba(56,189,248,0.4); color: #fff; cursor: pointer; display: flex; align-items: center; gap: 6px; box-shadow: 0 4px 15px rgba(37,99,235,0.4);">
-            <svg viewBox="0 0 24 24" style="width: 14px; height: 14px; fill: currentColor;"><path d="M9 16.2L4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2z"/></svg>
+          <button type="button" id="btn-cutout-editor-save" class="rg-cutout-btn-primary">
+            <svg viewBox="0 0 24 24" class="rg-cutout-btn-svg" aria-hidden="true"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
             <span>Apply to scene</span>
           </button>
-          <button type="button" id="btn-cutout-editor-close" style="width: 32px; height: 32px; border-radius: 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08); color: #94a3b8; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 15px;">&#x2715;</button>
+          <button type="button" id="btn-cutout-editor-close" class="rg-cutout-btn-close" aria-label="Close Edit cutout">
+            <svg viewBox="0 0 24 24" class="rg-cutout-btn-svg" aria-hidden="true"><path d="M6 6l12 12"/><path d="M18 6L6 18"/></svg>
+          </button>
         </div>
       </div>
-      <!-- Main Workspace: Toolbar + Canvas Workspace + Live Comparison Strip -->
-      <div class="rg-cutout-workspace" style="display: flex; flex: 1; min-height: 0; background: #05060b;">
+      <!-- Main Workspace: Left Tools + Center Canvas + Right Preview Sidebar -->
+      <div class="rg-cutout-workspace">
         <!-- Left Tool Palette -->
-        <div class="rg-cutout-tools" style="width: 220px; background: #080a11; border-right: 1px solid rgba(255,255,255,0.06); padding: 14px 12px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex-shrink: 0;">
-          <!-- Mode Selector -->
-          <div style="display: flex; flex-direction: column; gap: 6px;">
-            <!-- AI Automatic Subject Extraction & Precision Matting -->
-            <div style="display: flex; flex-direction: column; gap: 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255,255,255,0.06);">
-              <button type="button" id="btn-cutout-ai-auto" style="padding: 8px 10px; font-size: 11px; font-weight: 700; border-radius: 7px; background: linear-gradient(135deg, rgba(168,85,247,0.25), rgba(56,189,248,0.25)); border: 1px solid rgba(168,85,247,0.5); color: #e9d5ff; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 4px 12px rgba(168,85,247,0.15);">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.8 4.7L19 9.5l-4.2 3 1.6 5-4.4-3-4.4 3 1.6-5-4.2-3 5.2-1.8L12 3Z"/></svg><span>Auto cutout</span>
+        <div class="rg-cutout-sidebar-left">
+          <div class="rg-cutout-tool-group">
+            <div class="rg-cutout-auto-wrap">
+              <button type="button" id="btn-cutout-ai-auto" class="rg-cutout-btn-auto">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M15 4V2M15 16v-2M8 9h2M20 9h2M17.8 11.8L19 13M17.8 6.2L19 5M3 21l9-9M12.2 6.2L11 5"/></svg>
+                <span>Auto cutout</span>
               </button>
-              <div style="font-size: 9px; color: #94a3b8; text-align: center;">Clean sub-pixel edge matting without manual lasso</div>
+              <div class="rg-cutout-legacy-hidden">Clean sub-pixel edge matting without manual lasso</div>
             </div>
-            <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">Manual Fine-Tune Tools</span>
-            <div style="display: grid; grid-template-columns: 1fr; gap: 5px;">
-              <button type="button" id="btn-tool-mode-freehand" class="cutout-tool-btn" style="padding: 7px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid rgba(56,189,248,0.4); background: rgba(56,189,248,0.15); color: #38bdf8; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20c4-1 4-5 7-8l6-6 3 3-6 6c-3 3-7 3-8 7"/><path d="m15 8 3 3"/></svg><span>Freehand lasso</span>
+            <div class="rg-cutout-divider" aria-hidden="true"></div>
+            <span class="rg-cutout-legacy-hidden">MANUAL FINE-TUNE TOOLS</span>
+            <div class="rg-cutout-tools-list">
+              <button type="button" id="btn-tool-mode-freehand" class="cutout-tool-btn is-active">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M12.5 5C7.8 5 4 7.7 4 11.2c0 2.5 2 4.6 5 5.3-.2 1.2.4 2.4 1.6 2.8M12.5 5c4.7 0 7.5 2.4 7.5 5.6 0 3.3-3.1 6-7.6 6-1.2 0-2.4-.2-3.4-.5"/><circle cx="8.8" cy="17.1" r="1.4"/></svg>
+                <span>Freehand lasso</span>
               </button>
-              <button type="button" id="btn-tool-mode-lasso" class="cutout-tool-btn" style="padding: 7px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 18 3-12 11 4-4 10-10-2Z"/><circle cx="8" cy="6" r="1"/><circle cx="19" cy="10" r="1"/><circle cx="15" cy="20" r="1"/><circle cx="5" cy="18" r="1"/></svg><span>Polygon lasso</span>
+              <button type="button" id="btn-tool-mode-lasso" class="cutout-tool-btn">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M12 4.5l7.2 13H4.8L12 4.5z"/><circle cx="12" cy="4.5" r="1.6"/><circle cx="19.2" cy="17.5" r="1.6"/><circle cx="4.8" cy="17.5" r="1.6"/></svg>
+                <span>Polygon lasso</span>
               </button>
-              <button type="button" id="btn-tool-mode-rectangle" class="cutout-tool-btn" style="padding: 7px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1"/></svg><span>Rectangle</span>
+              <button type="button" id="btn-tool-mode-rectangle" class="cutout-tool-btn">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><rect x="4" y="6" width="16" height="12" rx="1.5"/></svg>
+                <span>Rectangle</span>
               </button>
-              <button type="button" id="btn-tool-mode-ellipse" class="cutout-tool-btn" style="padding: 7px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; background: transparent; border: 1px solid rgba(255,255,255,0.08); color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="8" ry="6"/></svg><span>Ellipse</span>
+              <button type="button" id="btn-tool-mode-ellipse" class="cutout-tool-btn">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/></svg>
+                <span>Ellipse</span>
               </button>
-              <button type="button" id="btn-tool-mode-brush" class="cutout-tool-btn" style="padding: 7px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m14 5 5-3 3 3-3 5-9 9-5 1 1-5 8-10Z"/><path d="m13 7 4 4"/></svg><span>Keep brush</span>
+              <button type="button" id="btn-tool-mode-brush" class="cutout-tool-btn">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M18.4 3.6a2.1 2.1 0 0 1 3 3L12 16l-4 1 1-4 9.4-9.4z"/><path d="M7.8 14.2c-2 .5-3.3 1.9-3.8 4.2 1.9.1 3.7-.7 4.8-2.4"/></svg>
+                <span>Keep brush</span>
               </button>
-              <button type="button" id="btn-tool-mode-eraser" class="cutout-tool-btn" style="padding: 7px 10px; font-size: 11px; font-weight: 600; border-radius: 6px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer; display: flex; align-items: center; gap: 8px;">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 16 9-11a2 2 0 0 1 3 0l5 5a2 2 0 0 1 0 3l-6 7H7l-4-4Z"/><path d="m9 12 6 6"/></svg><span>Remove brush</span>
+              <button type="button" id="btn-tool-mode-eraser" class="cutout-tool-btn">
+                <svg viewBox="0 0 24 24" class="rg-cutout-tool-svg" aria-hidden="true"><path d="M7 20h12"/><path d="M4.6 14.4l9.8-9.8a2 2 0 0 1 2.8 0l2.8 2.8a2 2 0 0 1 0 2.8L10.8 19.4a2 2 0 0 1-1.4.6H6.2l-1.6-1.6a2 2 0 0 1 0-2.8z"/><path d="M11 8l5 5"/></svg>
+                <span>Remove brush</span>
               </button>
-            </div>
-          </div>
-          <!-- Brush Size Control (when Brush/Eraser is active) -->
-          <div id="cutout-brush-settings" style="display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8;">
-              <span>Brush Diameter</span>
-              <span id="cutout-val-brush-size" style="font-family: monospace; color: #38bdf8;">25 px</span>
-            </div>
-            <input type="range" id="cutout-slider-brush-size" min="4" max="100" value="25" style="width: 100%; accent-color: #38bdf8; cursor: pointer;" />
-          </div>
-          <!-- Edge Feather Control -->
-          <div style="display: flex; flex-direction: column; gap: 5px;">
-            <div style="display: flex; justify-content: space-between; font-size: 10px; color: #94a3b8;">
-              <span>Edge Softness / Feather</span>
-              <span id="cutout-val-feather" style="font-family: monospace; color: #38bdf8;">0.0 px</span>
-            </div>
-            <input type="range" id="cutout-slider-feather" min="0" max="8" step="0.5" value="0" style="width: 100%; accent-color: #38bdf8; cursor: pointer;" />
-          </div>
-          <!-- Lasso Shape Actions -->
-          <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
-            <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">Lasso Points</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <button type="button" id="btn-cutout-panel-undo" title="Undo last point or brush stroke (Ctrl+Z)" style="padding: 6px 8px; font-size: 10.5px; font-weight: 600; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                <span>&#x21A9;</span> <span>Undo</span>
-              </button>
-              <button type="button" id="btn-cutout-panel-redo" title="Redo last undone step (Ctrl+Y)" style="padding: 6px 8px; font-size: 10.5px; font-weight: 600; border-radius: 6px; background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.12); color: #e2e8f0; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-                <span>&#x21AA;</span> <span>Redo</span>
-              </button>
-            </div>
-            <button type="button" id="btn-cutout-close-poly" style="padding: 6px 8px; font-size: 10.5px; font-weight: 600; border-radius: 6px; background: rgba(56,189,248,0.12); border: 1px solid rgba(56,189,248,0.3); color: #38bdf8; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;">
-              &#x2713; Seal / Close Subject Shape
-            </button>
-            <button type="button" id="btn-cutout-clear-all" style="padding: 5px 8px; font-size: 10px; font-weight: 600; border-radius: 6px; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #fca5a5; cursor: pointer;">
-              Reset mask
-            </button>
-          </div>
-          <!-- Mask Inversion & Background Inpaint Generation -->
-          <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10.5px; color: #cbd5e1;">Invert Mask</span>
-              <input type="checkbox" id="cutout-toggle-invert" style="accent-color: #38bdf8; cursor: pointer;" />
-            </div>
-            <div style="display: flex; align-items: center; justify-content: space-between;">
-              <span style="font-size: 10.5px; color: #cbd5e1;">Auto-Generate Inpainted BG Plate</span>
-              <input type="checkbox" id="cutout-toggle-inpaint" checked style="accent-color: #22c55e; cursor: pointer;" />
             </div>
           </div>
-          <!-- View Display Modes -->
-          <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
-            <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">Display Backdrop</span>
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 5px;">
-              <button type="button" id="btn-cutout-bg-checker" class="cutout-bg-mode-btn" style="padding: 4px; font-size: 9.5px; font-weight: 600; border-radius: 5px; border: 1px solid rgba(56,189,248,0.4); background: rgba(56,189,248,0.1); color: #38bdf8; cursor: pointer;">Checkerboard</button>
-              <button type="button" id="btn-cutout-bg-black" class="cutout-bg-mode-btn" style="padding: 4px; font-size: 9.5px; font-weight: 600; border-radius: 5px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer;">Solid Dark</button>
-              <button type="button" id="btn-cutout-bg-white" class="cutout-bg-mode-btn" style="padding: 4px; font-size: 9.5px; font-weight: 600; border-radius: 5px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer;">Solid Light</button>
-              <button type="button" id="btn-cutout-bg-mask" class="cutout-bg-mode-btn" style="padding: 4px; font-size: 9.5px; font-weight: 600; border-radius: 5px; border: 1px solid rgba(255,255,255,0.08); background: transparent; color: #94a3b8; cursor: pointer;">Ruby Mask</button>
+          <!-- Brush Size Control -->
+          <div id="cutout-brush-settings" class="rg-cutout-slider-block">
+            <div class="rg-cutout-slider-head">
+              <span>Brush size</span>
+              <span id="cutout-val-brush-size" class="rg-cutout-slider-val">25 px</span>
             </div>
+            <input type="range" id="cutout-slider-brush-size" class="rg-cutout-slider" min="4" max="100" value="25" />
           </div>
-          <!-- Shortcuts Hint -->
-          <div style="margin-top: auto; padding: 8px; border-radius: 6px; background: rgba(255,255,255,0.02); border: 1px solid rgba(255,255,255,0.05); font-size: 9px; color: #64748b; line-height: 1.4;">
-            <b>Tip:</b> Double-click to close a contour. Press <b>Ctrl+Z</b> to undo the last point.
+          <!-- Edge Softness Control -->
+          <div class="rg-cutout-slider-block">
+            <div class="rg-cutout-slider-head">
+              <span>Edge softness</span>
+              <span id="cutout-val-feather" class="rg-cutout-slider-val">0.0 px</span>
+            </div>
+            <input type="range" id="cutout-slider-feather" class="rg-cutout-slider" min="0" max="8" step="0.5" value="0" />
+          </div>
+          <!-- Hidden legacy controls preserved for JS listener compatibility -->
+          <div class="rg-cutout-legacy-hidden">
+            <span>Lasso Points</span>
+            <button type="button" id="btn-cutout-panel-undo">Undo</button>
+            <button type="button" id="btn-cutout-panel-redo">Redo</button>
+            <button type="button" id="btn-cutout-close-poly">Seal / Close Subject Shape</button>
+            <button type="button" id="btn-cutout-clear-all">Reset All Points</button>
+            <input type="checkbox" id="cutout-toggle-invert" />
+            <input type="checkbox" id="cutout-toggle-inpaint" checked />
+            <button type="button" id="btn-cutout-bg-checker" class="cutout-bg-mode-btn">Checkerboard</button>
+            <button type="button" id="btn-cutout-bg-black" class="cutout-bg-mode-btn">Solid Dark</button>
+            <button type="button" id="btn-cutout-bg-white" class="cutout-bg-mode-btn">Solid Light</button>
+            <button type="button" id="btn-cutout-bg-mask" class="cutout-bg-mode-btn">Ruby Mask</button>
           </div>
         </div>
         <!-- Center Tracing Canvas Viewport -->
-        <div class="rg-cutout-stage" style="flex: 1; display: flex; flex-direction: column; position: relative; overflow: hidden; align-items: center; justify-content: center; background: #020408;">
+        <div class="rg-cutout-canvas-stage">
           <!-- Zoom / Pan HUD -->
-          <div style="position: absolute; top: 12px; left: 16px; z-index: 10; display: flex; align-items: center; gap: 8px; background: rgba(10,13,20,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); border-radius: 8px; padding: 4px 10px;">
-            <button type="button" id="btn-cutout-zoom-out" style="background: none; border: none; color: #cbd5e1; font-size: 14px; cursor: pointer; padding: 0 4px;">&#x2212;</button>
-            <span id="cutout-val-zoom" style="font-family: monospace; font-size: 11px; color: #38bdf8; min-width: 45px; text-align: center;">100%</span>
-            <button type="button" id="btn-cutout-zoom-in" style="background: none; border: none; color: #cbd5e1; font-size: 14px; cursor: pointer; padding: 0 4px;">+</button>
-            <button type="button" id="btn-cutout-zoom-reset" style="background: none; border: none; color: #94a3b8; font-size: 10px; cursor: pointer; margin-left: 4px; padding: 1px 5px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1);">Fit</button>
+          <div class="rg-cutout-zoom-hud">
+            <button type="button" id="btn-cutout-zoom-out" class="rg-cutout-zoom-btn" aria-label="Zoom out">&#x2212;</button>
+            <span id="cutout-val-zoom" class="rg-cutout-zoom-val">44%</span>
+            <button type="button" id="btn-cutout-zoom-in" class="rg-cutout-zoom-btn" aria-label="Zoom in">+</button>
+            <button type="button" id="btn-cutout-zoom-reset" class="rg-cutout-zoom-fit">Fit</button>
           </div>
           <!-- Canvas Frame Container -->
-          <div id="cutout-canvas-scroll-container" style="position: relative; width: 100%; height: 100%; overflow: auto; display: flex; align-items: center; justify-content: center; cursor: crosshair;">
-            <!-- Checkerboard Background Pattern container -->
-            <div id="cutout-canvas-wrapper" style="position: relative; box-shadow: 0 15px 40px rgba(0,0,0,0.8); background-image: linear-gradient(45deg, #181c26 25%, transparent 25%), linear-gradient(-45deg, #181c26 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #181c26 75%), linear-gradient(-45deg, transparent 75%, #181c26 75%); background-size: 20px 20px; background-position: 0 0, 0 10px, 10px -10px, -10px 0px;">
-              <!-- Base Original Image Canvas -->
+          <div id="cutout-canvas-scroll-container" class="rg-cutout-canvas-scroll">
+            <div id="cutout-canvas-wrapper" class="rg-cutout-canvas-wrap">
               <canvas id="cutout-base-canvas" style="display: block;"></canvas>
-              <!-- Interactive Drawing / Vector Path Canvas overlay -->
               <canvas id="cutout-overlay-canvas" style="position: absolute; top: 0; left: 0; pointer-events: none;"></canvas>
             </div>
           </div>
-          <!-- Bottom Status Bar -->
-          <div style="position: absolute; bottom: 10px; right: 16px; background: rgba(10,13,20,0.85); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); border-radius: 6px; padding: 4px 10px; font-family: monospace; font-size: 9.5px; color: #94a3b8; pointer-events: none;">
+          <!-- Hidden status counters preserved for JS updates -->
+          <div class="rg-cutout-legacy-hidden">
             <span id="cutout-status-points">0 Points Placed</span> &bull; <span id="cutout-status-dims">0 x 0 px</span>
           </div>
         </div>
-        <!-- Right Side Live Dual-Card Preview Strip -->
-        <div class="rg-cutout-inspector" style="width: 250px; background: #080a11; border-left: 1px solid rgba(255,255,255,0.06); padding: 14px 12px; display: flex; flex-direction: column; gap: 14px; overflow-y: auto; flex-shrink: 0;">
-          <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">Preview</span>
-          <!-- Card 1: Foreground Cutout Preview -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,0.02); border: 1px solid rgba(56,189,248,0.2); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 10.5px; font-weight: 600; color: #f1f5f9;">Subject</span>
-              <span style="font-size: 9px; font-family: monospace; color: #38bdf8;">MASKED</span>
+        <!-- Right Side Preview Sidebar -->
+        <div class="rg-cutout-sidebar-right">
+          <div class="rg-cutout-preview-heading">Preview</div>
+          <!-- Card 1: Subject Preview -->
+          <div class="rg-cutout-preview-card">
+            <div class="rg-cutout-preview-card-head">
+              <span>Subject</span>
+              <span class="rg-cutout-legacy-hidden">MASKED</span>
             </div>
-            <div style="width: 100%; height: 130px; border-radius: 6px; overflow: hidden; background: radial-gradient(#1e293b, #090d16); display: flex; align-items: center; justify-content: center; position: relative;">
-              <img id="cutout-preview-fg-thumb" src="" alt="Subject Cutout" style="max-width: 100%; max-height: 100%; object-fit: contain;" />
-            </div>
-          </div>
-          <!-- Card 2: Inpainted Background Plate Preview -->
-          <div style="display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,0.02); border: 1px solid rgba(34,197,94,0.25); border-radius: 8px; padding: 8px;">
-            <div style="display: flex; justify-content: space-between; align-items: center;">
-              <span style="font-size: 10.5px; font-weight: 600; color: #f1f5f9;">Background plate</span>
-              <span style="font-size: 9px; font-family: monospace; color: #4ade80;">CLEAN</span>
-            </div>
-            <div style="width: 100%; height: 130px; border-radius: 6px; overflow: hidden; background: #030712; display: flex; align-items: center; justify-content: center; position: relative;">
-              <img id="cutout-preview-bg-thumb" src="" alt="Inpainted Plate" style="max-width: 100%; max-height: 100%; object-fit: cover;" />
+            <div class="rg-cutout-preview-box rg-cutout-preview-checker">
+              <img id="cutout-preview-fg-thumb" src="" alt="Subject preview" />
             </div>
           </div>
-          <!-- Presets for fast 1-click test -->
-          <div style="display: flex; flex-direction: column; gap: 6px; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);">
-            <span style="font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.6px;">Load Template Preset</span>
-            <button type="button" id="btn-cutout-load-hiker-preset" style="padding: 6px 8px; font-size: 10px; font-weight: 600; border-radius: 6px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.09); color: #cbd5e1; cursor: pointer; text-align: left; display: flex; align-items: center; gap: 6px;">
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 19 6-9 4 5 2-3 6 7H3Z"/><path d="M15 6h.01"/></svg><span>Hiker mountain photo</span>
-            </button>
+          <!-- Card 2: Background Plate Preview -->
+          <div class="rg-cutout-preview-card">
+            <div class="rg-cutout-preview-card-head">
+              <span>Background plate</span>
+              <span class="rg-cutout-legacy-hidden">CLEAN</span>
+            </div>
+            <div class="rg-cutout-preview-box rg-cutout-preview-plate">
+              <img id="cutout-preview-bg-thumb" src="" alt="Background plate preview" />
+            </div>
+          </div>
+          <!-- Hidden legacy preset button preserved for JS listener compatibility -->
+          <div class="rg-cutout-legacy-hidden">
+            <span>Load Template Preset</span>
+            <button type="button" id="btn-cutout-load-hiker-preset">Hiker Mountain Photo</button>
           </div>
         </div>
       </div>
@@ -13644,7 +13618,7 @@
   <script defer src="js/cinematic-procedural-sound.js?v=1"></script>
   <script defer src="js/regaarder-sound-cues.js?v=2"></script>
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
-  <script defer src="js/app.js?v=510"></script>
+  <script defer src="js/app.js?v=511"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>

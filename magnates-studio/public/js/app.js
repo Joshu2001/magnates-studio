@@ -70911,6 +70911,7 @@ function openCutoutTraceEditor(imageUrl, onSave, options = {}) {
 
   initCutoutEditorListenersOnce();
   setCutoutActiveTool('freehand');
+  if (typeof syncCutoutSliderFills === 'function') syncCutoutSliderFills();
 
   // Preserve explicit image sources (including uploaded PNG/data URLs); fall back only when none was supplied.
   const targetUrl = imageUrl || topCustomizerState.originalPhotoUrl || topCustomizerState.primaryUrl || 'hiker_parallax_reference.png';
@@ -71119,8 +71120,8 @@ function loadCutoutImage(url) {
 function fitCutoutCanvasZoom() {
   const container = document.getElementById('cutout-canvas-scroll-container');
   if (!container || !cutoutEditorState.naturalWidth) return;
-  const availW = container.clientWidth - 80;
-  const availH = container.clientHeight - 80;
+  const availW = container.clientWidth - 36;
+  const availH = container.clientHeight - 36;
   if (availW <= 0 || availH <= 0) return;
 
   const scaleW = availW / cutoutEditorState.naturalWidth;
@@ -71128,6 +71129,18 @@ function fitCutoutCanvasZoom() {
   const fitScale = Math.min(scaleW, scaleH, 1.25);
   cutoutEditorState.zoom = Math.max(0.2, fitScale);
   applyCutoutZoomTransform();
+}
+
+function syncCutoutSliderFills() {
+  ['cutout-slider-brush-size', 'cutout-slider-feather'].forEach((id) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const min = parseFloat(el.min) || 0;
+    const max = parseFloat(el.max) || 100;
+    const val = parseFloat(el.value) || 0;
+    const pct = max > min ? Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100)) : 0;
+    el.style.setProperty('--rg-pct', `${pct.toFixed(1)}%`);
+  });
 }
 
 function applyCutoutZoomTransform() {
@@ -71186,7 +71199,7 @@ function redrawCutoutCanvas() {
         ctx.lineTo(pts[i].x, pts[i].y);
       }
       ctx.closePath();
-      ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.fillStyle = 'rgba(139, 92, 246, 0.22)';
       ctx.fill();
     }
 
@@ -71211,8 +71224,8 @@ function redrawCutoutCanvas() {
     ctx.lineWidth = 2.4 / zoom;
     ctx.stroke();
 
-    // Crisp thin cyan hairline
-    ctx.strokeStyle = '#38bdf8';
+    // Crisp thin plum hairline
+    ctx.strokeStyle = '#9D74D4';
     ctx.lineWidth = 1.2 / zoom;
     if (cutoutEditorState.activeTool === 'lasso' && !cutoutEditorState.isClosed) {
       ctx.setLineDash([5 / zoom, 3 / zoom]);
@@ -71227,7 +71240,7 @@ function redrawCutoutCanvas() {
     const startRadius = 6.0 / zoom; // Large, prominent origin beacon
     ctx.beginPath();
     ctx.arc(startPt.x, startPt.y, startRadius, 0, Math.PI * 2);
-    ctx.fillStyle = cutoutEditorState.isClosed ? '#38bdf8' : '#22c55e'; // Green when ready to close, blue when closed
+    ctx.fillStyle = cutoutEditorState.isClosed ? '#9D74D4' : '#22c55e'; // Green when ready to close, plum when closed
     ctx.fill();
     ctx.strokeStyle = '#ffffff';
     ctx.lineWidth = 1.8 / zoom;
@@ -71239,7 +71252,7 @@ function redrawCutoutCanvas() {
       const tipRadius = 4.0 / zoom;
       ctx.beginPath();
       ctx.arc(lastPt.x, lastPt.y, tipRadius, 0, Math.PI * 2);
-      ctx.fillStyle = '#38bdf8';
+      ctx.fillStyle = '#9D74D4';
       ctx.fill();
       ctx.strokeStyle = '#ffffff';
       ctx.lineWidth = 1.4 / zoom;
@@ -71334,6 +71347,40 @@ function generateInpaintedBackgroundCanvas(cutoutCanvas) {
   bgCanvas.width = w;
   bgCanvas.height = h;
   const bgCtx = bgCanvas.getContext('2d');
+
+  // Helper to paint a clean studio vignette plate when the subject is already isolated on alpha
+  const renderCleanVignettePlate = () => {
+    const grad = bgCtx.createRadialGradient(w * 0.5, h * 0.62, Math.min(w, h) * 0.05, w * 0.5, h * 0.55, Math.max(w, h) * 0.72);
+    grad.addColorStop(0, '#1F2A3A');
+    grad.addColorStop(0.58, '#121722');
+    grad.addColorStop(1, '#0C0F18');
+    bgCtx.fillStyle = grad;
+    bgCtx.fillRect(0, 0, w, h);
+    return bgCanvas;
+  };
+
+  // Detect if the source image is already a transparent cutout PNG so we never paste the subject back onto the plate
+  const isHikerSource = (cutoutEditorState.originalUrl && cutoutEditorState.originalUrl.includes('hiker'));
+  if (!isHikerSource) {
+    try {
+      const sampleW = 64;
+      const sampleH = 64;
+      const sCanvas = document.createElement('canvas');
+      sCanvas.width = sampleW;
+      sCanvas.height = sampleH;
+      const sCtx = sCanvas.getContext('2d');
+      sCtx.drawImage(cutoutEditorState.originalImg, 0, 0, sampleW, sampleH);
+      const sData = sCtx.getImageData(0, 0, sampleW, sampleH).data;
+      let transparentCount = 0;
+      const total = sampleW * sampleH;
+      for (let i = 3; i < sData.length; i += 4) {
+        if (sData[i] < 30) transparentCount++;
+      }
+      if (transparentCount / total > 0.15) {
+        return renderCleanVignettePlate();
+      }
+    } catch (e) {}
+  }
 
   // Draw base image (always full photographic backdrop)
   bgCtx.drawImage(cutoutEditorState.originalImg, 0, 0);
@@ -71699,9 +71746,10 @@ function initCutoutEditorListenersOnce() {
     cutoutEditorState.activeTool = allowedModes.includes(mode) ? mode : 'freehand';
     [btnFreehand, btnLasso, btnRectangle, btnEllipse, btnBrush, btnEraser].forEach(b => {
       if (!b) return;
-      b.style.background = 'transparent';
-      b.style.color = '#94a3b8';
-      b.style.borderColor = 'rgba(255,255,255,0.08)';
+      b.classList.remove('is-active');
+      b.style.background = '';
+      b.style.color = '';
+      b.style.borderColor = '';
     });
     const active = {
       freehand: btnFreehand,
@@ -71712,9 +71760,7 @@ function initCutoutEditorListenersOnce() {
       eraser: btnEraser
     }[cutoutEditorState.activeTool];
     if (active) {
-      active.style.background = 'rgba(56,189,248,0.15)';
-      active.style.color = '#38bdf8';
-      active.style.borderColor = 'rgba(56,189,248,0.4)';
+      active.classList.add('is-active');
     }
   };
 
@@ -71731,6 +71777,7 @@ function initCutoutEditorListenersOnce() {
     cutoutEditorState.brushSize = parseInt(e.target.value);
     const val = document.getElementById('cutout-val-brush-size');
     if (val) val.textContent = `${cutoutEditorState.brushSize} px`;
+    syncCutoutSliderFills();
   });
 
   // Edge Feather slider
@@ -71739,8 +71786,10 @@ function initCutoutEditorListenersOnce() {
     cutoutEditorState.edgeFeather = parseFloat(e.target.value);
     const val = document.getElementById('cutout-val-feather');
     if (val) val.textContent = `${cutoutEditorState.edgeFeather.toFixed(1)} px`;
+    syncCutoutSliderFills();
     updateCutoutLivePreviews();
   });
+  syncCutoutSliderFills();
 
   // Invert Mask toggle
   const toggleInvert = document.getElementById('cutout-toggle-invert');
@@ -71837,8 +71886,8 @@ function initCutoutEditorListenersOnce() {
   const bgWrapper = document.getElementById('cutout-canvas-wrapper');
   document.getElementById('btn-cutout-bg-checker')?.addEventListener('click', () => {
     if (bgWrapper) {
-      bgWrapper.style.backgroundImage = 'linear-gradient(45deg, #181c26 25%, transparent 25%), linear-gradient(-45deg, #181c26 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #181c26 75%), linear-gradient(-45deg, transparent 75%, #181c26 75%)';
-      bgWrapper.style.backgroundColor = '#0b0e17';
+      bgWrapper.style.backgroundImage = 'linear-gradient(45deg, #26252F 25%, transparent 25%), linear-gradient(-45deg, #26252F 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #26252F 75%), linear-gradient(-45deg, transparent 75%, #26252F 75%)';
+      bgWrapper.style.backgroundColor = '#1B1A22';
     }
   });
   document.getElementById('btn-cutout-bg-black')?.addEventListener('click', () => {
