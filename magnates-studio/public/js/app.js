@@ -72088,16 +72088,25 @@ function initCutoutEditorListenersOnce() {
   // Close Editor Button
   document.getElementById('btn-cutout-editor-close')?.addEventListener('click', closeCutoutTraceEditor);
 
-  // Auto-close cutout modal when user clicks Templates / Assets / Export in the top nav bar so those panels appear immediately
+  // Top nav pills while Edit cutout is open:
+  // - Assets opens the in-editor Assets drawer WITHOUT leaving Edit cutout
+  // - Templates / Export close Edit cutout cleanly so those views appear immediately
   document.addEventListener('click', (e) => {
     if (!cutoutEditorState.isOpen) return;
     const pill = e.target.closest?.('.rg-top-mode-pill');
     if (!pill) return;
     const label = (pill.textContent || '').trim().toLowerCase();
-    if (label.includes('template') || label.includes('asset') || label.includes('export')) {
+    if (label.includes('asset')) {
+      e.preventDefault();
+      e.stopPropagation();
+      window.CutoutDraftingGuides?.toggleAssetsDrawer?.();
+      return;
+    }
+    if (label.includes('template') || label.includes('export')) {
+      window.CutoutDraftingGuides?.closeAssetsDrawer?.();
       closeCutoutTraceEditor();
     }
-  });
+  }, true);
 
   // Drag-and-drop any local image file or dragged asset directly onto the cutout stage
   const stageDropTarget = document.querySelector('#modal-image-cutout-editor .rg-cutout-canvas-stage');

@@ -584,9 +584,108 @@
     syncPopoverUI();
   }
 
+  // In-editor Assets Drawer (keeps Edit cutout open; click or drag onto canvas)
+  let assetsDrawerEl = null;
+
+  function collectCutoutAssets() {
+    const out = [];
+    const seen = new Set();
+    const push = (name, src) => {
+      if (!src || seen.has(src)) return;
+      seen.add(src);
+      out.push({ name: name || 'Image asset', src });
+    };
+    const st = window.topCustomizerState || {};
+    if (st.originalPhotoUrl) push('Current original', st.originalPhotoUrl);
+    if (st.primaryUrl) push('Current subject', st.primaryUrl);
+    if (st.secondaryUrl) push('Current background', st.secondaryUrl);
+    try {
+      const saved = window.RgInspectorUI?.getImportedAssets?.() || [];
+      saved.forEach(a => {
+        if (a?.src && /^data:image|^blob:|^\/|^https?:/.test(a.src)) push(a.name || 'Imported', a.src);
+      });
+    } catch (_) {}
+    [
+      ['Portrait cutout', '/portrait_cutout_clean.png'],
+      ['Executive portrait', '/ceo_portrait_cutout.jpg'],
+      ['Creator portrait', '/ai_creator_portrait_cutout.png'],
+      ['Hiker photo', '/hiker_parallax_reference.png'],
+      ['Hiker cutout', '/hiker_cutout.png'],
+    ].forEach(([n, s]) => push(n, s));
+    return out;
+  }
+
+  function ensureAssetsDrawer() {
+    if (assetsDrawerEl) return assetsDrawerEl;
+    const modal = document.getElementById('modal-image-cutout-editor');
+    const dialog = modal?.querySelector('.rg-cutout-dialog');
+    if (!dialog) return null;
+    const d = document.createElement('div');
+    d.id = 'rg-cutout-assets-drawer';
+    d.className = 'rg-cutout-assets-drawer';
+    d.hidden = true;
+    d.innerHTML = `
+      <div class="rg-cutout-assets-head">
+        <span>Assets</span>
+        <div class="rg-cutout-assets-actions">
+          <label class="rg-cutout-assets-upload" for="cutout-tool-upload-image">Import</label>
+          <button type="button" class="rg-cutout-assets-close" id="rg-cutout-assets-close" aria-label="Close assets">×</button>
+        </div>
+      </div>
+      <div class="rg-cutout-assets-hint">Click or drag any image onto the canvas</div>
+      <div class="rg-cutout-assets-grid" id="rg-cutout-assets-grid"></div>
+    `;
+    dialog.appendChild(d);
+    d.querySelector('#rg-cutout-assets-close')?.addEventListener('click', () => { d.hidden = true; });
+    assetsDrawerEl = d;
+    return d;
+  }
+
+  function renderAssetsDrawer() {
+    const d = ensureAssetsDrawer();
+    const grid = d?.querySelector('#rg-cutout-assets-grid');
+    if (!grid) return;
+    const items = collectCutoutAssets();
+    grid.innerHTML = '';
+    items.forEach(({ name, src }) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'rg-cutout-asset-tile';
+      btn.draggable = true;
+      btn.title = name;
+      btn.innerHTML = `<img class="rg-cutout-asset-thumb" src="${src.replace(/"/g, '&quot;')}" alt="${name.replace(/"/g, '&quot;')}" loading="lazy" /><span class="rg-cutout-asset-name">${name.replace(/</g, '&lt;')}</span>`;
+      btn.addEventListener('click', () => {
+        if (typeof window.loadCutoutImage === 'function') window.loadCutoutImage(src);
+        d.hidden = true;
+      });
+      btn.addEventListener('dragstart', (e) => {
+        e.dataTransfer?.setData('text/plain', `regaarder-image:${src}`);
+        e.dataTransfer?.setData('text/uri-list', src);
+      });
+      grid.appendChild(btn);
+    });
+  }
+
+  function toggleAssetsDrawer() {
+    const d = ensureAssetsDrawer();
+    if (!d) return;
+    if (d.hidden) {
+      renderAssetsDrawer();
+      d.hidden = false;
+    } else {
+      d.hidden = true;
+    }
+  }
+
+  function closeAssetsDrawer() {
+    if (assetsDrawerEl) assetsDrawerEl.hidden = true;
+  }
+
   window.CutoutDraftingGuides = {
     snap: snapCoords,
     clipOutside,
+    toggleAssetsDrawer,
+    closeAssetsDrawer,
     isEnabled: () => STATE.enabled,
     isLocked: () => STATE.locked,
     mount,
