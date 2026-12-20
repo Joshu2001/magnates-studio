@@ -252,7 +252,6 @@
 
     let bar = document.getElementById('rg-sticky-search-bar');
     if (!bar) {
-      const isMac = /Mac|iPhone|iPad|iPod/i.test(navigator.platform || navigator.userAgent || '');
       bar = document.createElement('div');
       bar.id = 'rg-sticky-search-bar';
       bar.className = 'rg-sticky-search-bar';
@@ -260,9 +259,8 @@
       bar.innerHTML = `
         <div class="rg-sticky-search-inner">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-          <input type="search" id="rg-sticky-search-input" placeholder="Search projects, templates, or assets" autocomplete="off" />
+          <input type="search" id="rg-sticky-search-input" placeholder="${(mainInput.placeholder || 'Search templates, scenes, motion or ideas...').replace(/"/g, '&quot;')}" autocomplete="off" />
           <button type="button" class="rg-sticky-search-clear" id="rg-sticky-search-clear" aria-label="Clear search" title="Clear" hidden>&times;</button>
-          <kbd class="rg-sticky-search-kbd" aria-hidden="true">${isMac ? '⌘ K' : 'Ctrl K'}</kbd>
         </div>
       `;
     }
@@ -280,11 +278,9 @@
 
     const stickyInput = bar.querySelector('#rg-sticky-search-input');
     const clearBtn = bar.querySelector('#rg-sticky-search-clear');
-    const kbdEl = bar.querySelector('.rg-sticky-search-kbd');
     const syncClearUI = () => {
       const hasVal = !!(stickyInput && stickyInput.value);
       if (clearBtn) clearBtn.hidden = !hasVal;
-      if (kbdEl) kbdEl.hidden = hasVal;
     };
     if (stickyInput && !stickyInput.dataset.rgSynced) {
       stickyInput.dataset.rgSynced = '1';
@@ -305,22 +301,6 @@
         stickyInput.focus();
       });
       syncClearUI();
-    }
-
-    // Functional Ctrl+K / Cmd+K shortcut to focus active homepage search input
-    if (!window.__rgHomeSearchShortcutBound) {
-      window.__rgHomeSearchShortcutBound = true;
-      document.addEventListener('keydown', (e) => {
-        if ((e.ctrlKey || e.metaKey) && String(e.key).toLowerCase() === 'k') {
-          const homeVisible = home.offsetParent !== null && getComputedStyle(home).display !== 'none';
-          const modalOpen = document.getElementById('modal-top-template-customizer')?.style.display === 'flex';
-          if (!homeVisible || modalOpen) return;
-          e.preventDefault();
-          const target = bar.classList.contains('is-visible') ? stickyInput : mainInput;
-          target?.focus();
-          target?.select?.();
-        }
-      });
     }
 
     if (!bar.dataset.rgScrollBound) {
