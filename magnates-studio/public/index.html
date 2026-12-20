@@ -21,6 +21,7 @@
   <link rel="stylesheet" href="css/window-flythrough.css?v=1">
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=77">
+  <link rel="stylesheet" href="css/regaarder-unified.css?v=1">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=43">
   <style>
@@ -3622,24 +3623,38 @@
          ========================================================= -->
     <main id="home-templates-discovery" class="home-templates-view" style="display: block; flex: 1; overflow-y: auto; background: #0C0D12; padding: 32px 24px 60px; color: #f8fafc;">
       
-      <div class="rm-library-hero" style="max-width: 900px; margin: 0 auto; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 16px; padding-top: 4px;">
-        <section class="rg-home-start">
-          <h1>Create something <span>cinematic</span></h1>
-          <button type="button" onclick="window.RegaarderBlankComposition?.open()">＋ Blank project</button>
-        </section>
-        <!-- Central Search Bar -->
-        <div class="rm-library-search" style="position: relative; width: 100%; max-width: 680px; margin: 8px auto 0;">
-          <div style="display: flex; align-items: center; background: #171823; border: 1px solid rgba(255, 255, 255, 0.16); border-radius: 16px; padding: 6px 10px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); transition: border-color 0.2s;">
-            <svg viewBox="0 0 24 24" style="width: 18px; height: 18px; fill: none; stroke: #94a3b8; stroke-width: 2; margin-left: 8px; flex-shrink: 0;"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
-            <input
-              type="text"
-              id="home-template-search-input"
-              placeholder="Search templates, scenes, motion or ideas…"
-              aria-label="Search templates"
-              style="width: 100%; background: transparent; border: none; outline: none; padding: 8px 12px; font-size: 13.5px; color: #f1f5f9;"
-            />
-            <button id="home-template-search-clear" style="display: none; background: transparent; border: none; color: #64748b; cursor: pointer; padding: 4px; font-size: 16px; margin-right: 4px;">&times;</button>
+      <div class="rm-library-hero">
+        <div class="rg-home-hero-left">
+          <section class="rg-home-start">
+            <h1>Create something <span>cinematic</span></h1>
+            <p class="rg-home-subtitle">Design, edit, and bring your stories to life with Regaarder Motion.</p>
+          </section>
+          <!-- Central Search Bar -->
+          <div class="rm-library-search">
+            <div style="display: flex; align-items: center;">
+              <svg viewBox="0 0 24 24" style="width: 17px; height: 17px; fill: none; stroke: #8E899E; stroke-width: 2; margin-left: 6px; flex-shrink: 0;"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/></svg>
+              <input
+                type="text"
+                id="home-template-search-input"
+                placeholder="Search projects, templates, or assets"
+                aria-label="Search templates"
+                style="width: 100%; background: transparent; border: none; outline: none; padding: 8px 10px; font-size: 13px; color: #f1f5f9;"
+              />
+              <button id="home-template-search-clear" style="display: none; background: transparent; border: none; color: #64748b; cursor: pointer; padding: 4px; font-size: 16px; margin-right: 4px;">&times;</button>
+            </div>
           </div>
+        </div>
+        <div class="rg-home-action-cards">
+          <button type="button" class="rg-home-action-card is-primary" onclick="window.RegaarderUnifiedEditor?.openBlankProject?.() || window.RegaarderBlankComposition?.open()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <strong>Blank project</strong>
+            <span>Start from scratch</span>
+          </button>
+          <button type="button" class="rg-home-action-card" onclick="document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' })">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/><path d="M3 17.5l9 5 9-5"/></svg>
+            <strong>Browse templates</strong>
+            <span>Cinematic edits, docs, and more</span>
+          </button>
         </div>
 
         <!-- Quick Workflows: Hidden directly so it never flashes -->
@@ -13666,6 +13681,7 @@
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
   <script defer src="js/app.js?v=524"></script>
   <script defer src="js/cutout-drafting-guides.js?v=4"></script>
+  <script defer src="js/regaarder-unified-editor.js?v=1"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>

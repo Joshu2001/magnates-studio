@@ -1,0 +1,526 @@
+/* ============================================================================
+   Regaarder Motion — Unified Editor, Homepage & Timeline Styles (60-30-10)
+   Matches reference concepts:
+   1. Homepage (Hero action cards, Continue designing w/ thumbs, Templates for you)
+   2. Unified Blank Project (Same editor shell, empty canvas +, Nothing selected)
+   3. Storyboard | Timeline switch & clean dark multi-track timeline
+   ============================================================================ */
+
+/* --- 1. HOMEPAGE DISCOVERY (Image 3) --- */
+#home-templates-discovery {
+  background: #0A0A12 !important;
+  padding: 28px 32px 64px !important;
+}
+
+#home-templates-discovery .rm-library-hero {
+  max-width: 1240px !important;
+  margin: 0 auto 28px !important;
+  padding: 0 !important;
+  display: grid !important;
+  grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
+  gap: 28px !important;
+  align-items: center !important;
+  text-align: left !important;
+}
+
+#home-templates-discovery .rg-home-hero-left {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+#home-templates-discovery .rg-home-start h1 {
+  font-size: clamp(28px, 3.2vw, 40px) !important;
+  font-weight: 700 !important;
+  letter-spacing: -0.025em !important;
+  line-height: 1.12 !important;
+  margin: 0 !important;
+  color: #F5F3FA !important;
+}
+
+#home-templates-discovery .rg-home-start h1 span {
+  color: #B48BF5 !important;
+}
+
+#home-templates-discovery .rg-home-subtitle {
+  margin: 0;
+  font-size: 13.5px;
+  color: #9A95A8;
+  line-height: 1.45;
+}
+
+#home-templates-discovery .rm-library-search {
+  max-width: 520px !important;
+  width: 100% !important;
+  margin: 8px 0 0 !important;
+}
+
+#home-templates-discovery .rm-library-search > div {
+  background: #14131C !important;
+  border: 1px solid #262332 !important;
+  border-radius: 10px !important;
+  padding: 3px 10px !important;
+  box-shadow: none !important;
+}
+
+#home-templates-discovery .rg-home-action-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+#home-templates-discovery .rg-home-action-card {
+  height: 108px;
+  padding: 16px;
+  border-radius: 12px;
+  background: #14131C;
+  border: 1px solid #262332;
+  color: #EFEBF6;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  text-align: center;
+  transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+  font-family: inherit;
+}
+
+#home-templates-discovery .rg-home-action-card:hover {
+  background: #1B1926;
+  border-color: #3E3952;
+  transform: translateY(-1px);
+}
+
+#home-templates-discovery .rg-home-action-card.is-primary {
+  background: linear-gradient(180deg, #21162F 0%, #161120 100%);
+  border-color: #543B75;
+}
+
+#home-templates-discovery .rg-home-action-card.is-primary:hover {
+  background: linear-gradient(180deg, #291B3A 0%, #1D1529 100%);
+  border-color: #7452A3;
+}
+
+#home-templates-discovery .rg-home-action-card svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+#home-templates-discovery .rg-home-action-card strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #F5F3FA;
+}
+
+#home-templates-discovery .rg-home-action-card span {
+  font-size: 11px;
+  color: #9A95A8;
+}
+
+/* Continue designing section */
+#home-templates-discovery .rg-home-recents {
+  max-width: 1240px !important;
+  margin: 0 auto 30px !important;
+  width: 100% !important;
+}
+
+#home-templates-discovery .rg-home-recents header,
+#home-templates-discovery .rg-home-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 12px;
+}
+
+#home-templates-discovery .rg-home-recents header h2,
+#home-templates-discovery .rg-home-section-head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: #F5F3FA;
+  letter-spacing: -0.01em;
+}
+
+#home-templates-discovery .rg-home-recents header button,
+#home-templates-discovery .rg-home-see-all {
+  background: transparent !important;
+  border: none !important;
+  padding: 4px 2px !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: #B48BF5 !important;
+  cursor: pointer !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+#home-templates-discovery .rg-home-recents header button:hover,
+#home-templates-discovery .rg-home-see-all:hover {
+  color: #D2B8FA !important;
+}
+
+#home-templates-discovery #rg-home-recent-cards {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  gap: 16px !important;
+}
+
+#home-templates-discovery .rg-recent-card {
+  display: flex !important;
+  flex-direction: column !important;
+  gap: 8px !important;
+  padding: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  text-align: left !important;
+  cursor: pointer;
+  position: relative;
+  min-width: 0;
+}
+
+#home-templates-discovery .rg-recent-thumb-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #14131C;
+  border: 1px solid #24212F;
+  transition: border-color 0.15s ease, transform 0.12s ease;
+}
+
+#home-templates-discovery .rg-recent-card:hover .rg-recent-thumb-wrap {
+  border-color: #4A4460;
+  transform: translateY(-1px);
+}
+
+#home-templates-discovery .rg-recent-thumb {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+#home-templates-discovery .rg-recent-dur {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: rgba(10, 10, 18, 0.78);
+  color: #EFEBF6;
+  font-size: 10.5px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  backdrop-filter: blur(4px);
+}
+
+#home-templates-discovery .rg-recent-more {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 20px;
+  border-radius: 5px;
+  border: none;
+  background: rgba(10, 10, 18, 0.72);
+  color: #EFEBF6;
+  font-size: 14px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+#home-templates-discovery .rg-recent-more:hover {
+  background: rgba(34, 32, 48, 0.92);
+}
+
+#home-templates-discovery .rg-recent-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 2px;
+}
+
+#home-templates-discovery .rg-recent-meta strong {
+  font-size: 13px;
+  font-weight: 600;
+  color: #F5F3FA;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#home-templates-discovery .rg-recent-meta small {
+  font-size: 11.5px;
+  color: #9A95A8;
+  opacity: 1 !important;
+}
+
+/* Hide legacy duplicate Templates for you bare h2 if injected right before .rg-home-section-head */
+#home-templates-discovery .rg-home-recents + h2 {
+  max-width: 1240px;
+  margin: 0 auto 12px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #F5F3FA;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+@media (max-width: 900px) {
+  #home-templates-discovery .rm-library-hero {
+    grid-template-columns: 1fr !important;
+  }
+  #home-templates-discovery #rg-home-recent-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+}
+
+@media (max-width: 600px) {
+  #home-templates-discovery #rg-home-recent-cards {
+    grid-template-columns: 1fr !important;
+  }
+}
+
+/* --- 2. UNIFIED BLANK PROJECT MODE (Image 4) --- */
+body.rg-blank-project-mode #tpl-modal-preview-canvas-box > :not(#rg-blank-canvas-empty) {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+body.rg-blank-project-mode .rg-ctx-selection-frame,
+body.rg-blank-project-mode .rg-ctx-toolbar {
+  display: none !important;
+}
+
+#rg-blank-canvas-empty {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  background: #14131C;
+  border: 1px solid #262332;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+body.rg-blank-project-mode #rg-blank-canvas-empty {
+  display: flex !important;
+}
+
+#rg-blank-canvas-empty .rg-blank-cta-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  color: #C9C3D6;
+  transition: color 0.15s ease, transform 0.15s ease;
+}
+
+#rg-blank-canvas-empty:hover .rg-blank-cta-inner {
+  color: #FFFFFF;
+  transform: scale(1.03);
+}
+
+#rg-blank-canvas-empty svg {
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+#rg-blank-canvas-empty span {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+/* Blank inspector empty state */
+#rg-blank-inspector-empty {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 22px 28px;
+  gap: 12px;
+  background: #111018;
+  height: 100%;
+  box-sizing: border-box;
+}
+
+body.rg-blank-project-mode #rg-blank-inspector-empty {
+  display: flex !important;
+}
+
+body.rg-blank-project-mode .rg-inspector-shell .rg-inspector-tabs,
+body.rg-blank-project-mode .rg-inspector-shell .rg-tab-pane,
+body.rg-blank-project-mode .rg-inspector-shell .rm-inspector-category {
+  display: none !important;
+}
+
+#rg-blank-inspector-empty .rg-blank-insp-icon {
+  width: 58px;
+  height: 44px;
+  border-radius: 10px;
+  background: #191823;
+  border: 1px solid #2A2736;
+  color: #C9C3D6;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+#rg-blank-inspector-empty h3 {
+  margin: 4px 0 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: #F5F3FA;
+}
+
+#rg-blank-inspector-empty p {
+  margin: 0 0 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #9A95A8;
+  max-width: 230px;
+}
+
+#rg-blank-inspector-empty .rg-blank-insp-btn {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  border: 1px solid transparent;
+  font-family: inherit;
+}
+
+#rg-blank-inspector-empty .rg-blank-insp-btn.is-primary {
+  background: linear-gradient(180deg, #532F6D 0%, #432459 100%);
+  color: #F6F2FA;
+}
+
+#rg-blank-inspector-empty .rg-blank-insp-btn.is-secondary {
+  background: #191823;
+  color: #E2DDEC;
+}
+
+#rg-blank-inspector-empty .rg-blank-insp-btn:hover {
+  filter: brightness(1.08);
+}
+
+/* Hide redundant Apply to timeline inside unified blank project */
+body.rg-blank-project-mode #btn-apply-timeline-global,
+body.rg-blank-project-mode .rg-btn-apply-timeline {
+  display: none !important;
+}
+
+/* --- 3. STORYBOARD | TIMELINE SWITCH & UNIFIED TIMELINE (Image 5) --- */
+.rg-sb-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  background: #14131C;
+  border: 1px solid #24212F;
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.rg-sb-mode-switch button {
+  height: 26px;
+  padding: 0 11px;
+  border: none !important;
+  border-radius: 6px !important;
+  background: transparent !important;
+  color: #9A95A8 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  cursor: pointer !important;
+  box-shadow: none !important;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.rg-sb-mode-switch button:hover {
+  color: #EFEBF6 !important;
+}
+
+.rg-sb-mode-switch button[aria-pressed="true"],
+.rg-sb-mode-switch button[aria-expanded="true"] {
+  background: #2A1E3B !important;
+  color: #F4F0FB !important;
+}
+
+.rg-sb-mode-switch svg {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.75;
+}
+
+#tpl-modal-storyboard-container {
+  background: #100F16 !important;
+  border: 1px solid #201E2B !important;
+  border-radius: 12px !important;
+  padding: 10px 14px !important;
+}
+
+#rg-preview-timeline {
+  margin-top: 4px;
+  padding-top: 8px !important;
+  border-top: 1px solid #201E2B !important;
+}
+
+#rg-preview-timeline .timeline-container {
+  background: #0D0C13 !important;
+  border: none !important;
+  border-radius: 8px !important;
+  height: clamp(165px, 27vh, 290px) !important;
+}
+
+#rg-preview-timeline .timeline-track-header {
+  background: #13131B !important;
+  border-color: #201E2B !important;
+}
+
+#rg-preview-timeline .timeline-ruler {
+  background: #111018 !important;
+  border-color: #201E2B !important;
+}
+
+#rg-preview-timeline .playhead-line,
+#rg-preview-timeline #timeline-playhead {
+  background: #8A5CC7 !important;
+}
+
+#rg-preview-timeline .playhead-handle {
+  background: #9E70DF !important;
+  border-radius: 999px !important;
+}
