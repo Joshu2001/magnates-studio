@@ -246,46 +246,74 @@
 
   function ensureStickySearchBar() {
     const home = document.getElementById('home-templates-discovery');
+    const topBar = document.getElementById('top-nav-bar');
     const mainInput = document.getElementById('home-template-search-input');
-    if (!home || !mainInput || document.getElementById('rg-sticky-search-bar')) return;
+    if (!home || !topBar || !mainInput) return;
 
-    const bar = document.createElement('div');
-    bar.id = 'rg-sticky-search-bar';
-    bar.className = 'rg-sticky-search-bar';
-    bar.setAttribute('aria-hidden', 'true');
-    bar.innerHTML = `
-      <div class="rg-sticky-search-inner">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
-        <input type="search" id="rg-sticky-search-input" placeholder="Search projects, templates, or assets" autocomplete="off" />
-      </div>
-    `;
-    home.prepend(bar);
+    let bar = document.getElementById('rg-sticky-search-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'rg-sticky-search-bar';
+      bar.className = 'rg-sticky-search-bar';
+      bar.setAttribute('aria-hidden', 'true');
+      bar.innerHTML = `
+        <div class="rg-sticky-search-inner">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+          <input type="search" id="rg-sticky-search-input" placeholder="Search projects, templates, or assets" autocomplete="off" />
+        </div>
+      `;
+    }
+    // Always dock inside #top-nav-bar so it never creates a duplicate bar in the scroll flow
+    if (bar.parentElement !== topBar) {
+      const auth = topBar.querySelector('.rm-auth-actions') || topBar.querySelector('#btn-login');
+      if (auth && auth.parentElement === topBar) {
+        topBar.insertBefore(bar, auth);
+      } else {
+        topBar.appendChild(bar);
+      }
+    }
 
     const stickyInput = bar.querySelector('#rg-sticky-search-input');
-    let syncing = false;
-    const syncValue = (from, to, dispatch) => {
-      if (syncing || !to) return;
-      syncing = true;
-      to.value = from.value;
-      if (dispatch) to.dispatchEvent(new Event('input', { bubbles: true }));
-      syncing = false;
-    };
-    stickyInput?.addEventListener('input', () => syncValue(stickyInput, mainInput, true));
-    mainInput.addEventListener('input', () => syncValue(mainInput, stickyInput, false));
+    if (stickyInput && !stickyInput.dataset.rgSynced) {
+      stickyInput.dataset.rgSynced = '1';
+      let syncing = false;
+      const syncValue = (from, to, dispatch) => {
+        if (syncing || !to) return;
+        syncing = true;
+        to.value = from.value;
+        if (dispatch) to.dispatchEvent(new Event('input', { bubbles: true }));
+        syncing = false;
+      };
+      stickyInput.addEventListener('input', () => syncValue(stickyInput, mainInput, true));
+      mainInput.addEventListener('input', () => syncValue(mainInput, stickyInput, false));
+    }
 
-    const updateVisibility = () => {
-      const hero = home.querySelector('.rm-library-hero');
-      if (!hero) return;
-      const heroRect = hero.getBoundingClientRect();
-      const homeRect = home.getBoundingClientRect();
-      const shouldShow = heroRect.bottom < Math.max(0, homeRect.top + 8);
-      bar.classList.toggle('is-visible', shouldShow);
-      bar.setAttribute('aria-hidden', String(!shouldShow));
-    };
-    home.addEventListener('scroll', updateVisibility, { passive: true });
-    window.addEventListener('scroll', updateVisibility, { passive: true });
-    document.getElementById('main-content-flow')?.addEventListener('scroll', updateVisibility, { passive: true });
-    updateVisibility();
+    if (!bar.dataset.rgScrollBound) {
+      bar.dataset.rgScrollBound = '1';
+      const updateVisibility = () => {
+        const homeVisible = home.offsetParent !== null && getComputedStyle(home).display !== 'none';
+        if (!homeVisible) {
+          bar.classList.remove('is-visible');
+          bar.setAttribute('aria-hidden', 'true');
+          return;
+        }
+        const topBarBottom = topBar.getBoundingClientRect().bottom || 58;
+        const tplHeading = document.querySelector('#rg-home-recents + h2') || home.querySelector('.rm-library-controls');
+        const mainSearchWrap = home.querySelector('.rm-library-search') || mainInput;
+        const searchGone = mainSearchWrap.getBoundingClientRect().bottom <= topBarBottom + 4;
+        const templatesReached = tplHeading
+          ? tplHeading.getBoundingClientRect().top <= topBarBottom + 160
+          : searchGone;
+        const shouldShow = searchGone && templatesReached;
+        bar.classList.toggle('is-visible', shouldShow);
+        bar.setAttribute('aria-hidden', String(!shouldShow));
+      };
+      home.addEventListener('scroll', updateVisibility, { passive: true });
+      window.addEventListener('scroll', updateVisibility, { passive: true });
+      document.getElementById('main-content-flow')?.addEventListener('scroll', updateVisibility, { passive: true });
+      window.addEventListener('resize', updateVisibility, { passive: true });
+      updateVisibility();
+    }
   }
 
   function openUnifiedBlankProject() {
