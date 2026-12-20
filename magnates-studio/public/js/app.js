@@ -48884,12 +48884,17 @@ function populateModalScenesStoryboard() {
     const rc = sc.sectionRole ? roleColors[sc.sectionRole] : null;
     const roleTag = rc ? `<span style="font-size:8.5px;font-weight:800;letter-spacing:0.05em;color:${rc.text};background:${rc.bg};border:1px solid ${rc.border};border-radius:4px;padding:1px 5px;margin-right:4px;">${String(sc.sectionRole).toUpperCase()}</span>` : '';
     const trActive = Boolean(sc.transitionOut && sc.transitionOut !== 'none');
-    const trLabel = getStoryboardTransitions().find(item => item.id === sc.transitionOut)?.name;
-    const trConnector = (idx < projectScenes.length - 1)
-      ? `<button type="button" class="rg-sb-join" data-storyboard-join="${idx}" aria-haspopup="dialog"
-          aria-label="Transition between scenes ${idx + 1} and ${idx + 2}" title="${trLabel || 'Choose transition'}"
+    const trLabel = trActive
+      ? (sc.transitionName || getStoryboardTransitions().find(item => item.id === sc.transitionOut)?.name || sc.transitionOut)
+      : '';
+    const trDurStr = (trActive && sc.transitionDuration) ? ` · ${Number(sc.transitionDuration).toFixed(1)}s` : '';
+    const trTip = trActive ? `Transition: ${trLabel}${trDurStr}` : 'Choose transition';
+    const trTipSafe = String(trTip).replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const trConnector = (idx < projectScenes.length - 1 || trActive)
+      ? `<button type="button" class="rg-sb-join${idx >= projectScenes.length - 1 ? ' is-trailing' : ''}" data-storyboard-join="${idx}" aria-haspopup="dialog"
+          aria-label="${trTipSafe}" title="${trTipSafe}" data-tr-tooltip="${trTipSafe}"
           data-active="${trActive}" onclick="modalOpenSceneTransitionPicker(${idx}, this)">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5l9 7-9 7zM21 5l-9 7 9 7z"/></svg>
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.2 8 8l-5.5 3.8V4.2Zm11 0L8 8l5.5 3.8V4.2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
         </button>`
       : '';
 
@@ -49662,6 +49667,35 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   use.onclick = () => {
     if (!selected) return;
     if (library === 'layers') {
+      const owner = (Array.isArray(projectScenes) && (projectScenes[activeStoryboardSceneIndex] || projectScenes[0])) || topCustomizerState;
+      if (owner) {
+        if (!Array.isArray(owner.overlayLayers)) owner.overlayLayers = [];
+        const layerId = String(selected.id || selected.key || selected.name || `layer-${Date.now()}`);
+        const layerName = selected.name || selected.title || 'Overlay layer';
+        const existingIdx = owner.overlayLayers.findIndex(l => l.id === layerId);
+        const layerEntry = {
+          id: layerId,
+          key: selected.key || layerId,
+          name: layerName,
+          start: 0,
+          duration: Number(owner.duration) || 5
+        };
+        if (existingIdx >= 0) owner.overlayLayers[existingIdx] = layerEntry;
+        else owner.overlayLayers.push(layerEntry);
+      }
+      if (window.topCustomizerState) {
+        if (!Array.isArray(window.topCustomizerState.overlayLayers)) window.topCustomizerState.overlayLayers = [];
+        const layerId = String(selected.id || selected.key || selected.name || `layer-${Date.now()}`);
+        if (!window.topCustomizerState.overlayLayers.some(l => l.id === layerId)) {
+          window.topCustomizerState.overlayLayers.push({
+            id: layerId,
+            key: selected.key || layerId,
+            name: selected.name || selected.title || 'Overlay layer',
+            start: 0,
+            duration: Number(owner?.duration || window.topCustomizerState.duration) || 5
+          });
+        }
+      }
       if (selected.el && selected.el.isConnected) {
         window.RegaarderContextualToolbar?.showForObject?.({ contextType: 'template', objectKey: selected.key || 'fg', label: selected.name, anchorElement: selected.el });
       } else if (selected.id === 'lib-birds' && activeTpl && typeof window.tplSetContextualData === 'function') {
@@ -49670,7 +49704,11 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       } else if (selected.id === 'lib-fg-cutout') {
         document.getElementById('tpl-modal-fg-upload')?.click();
       }
-      dialog.close(); showTextTimingAlert(`Layer active: ${selected.name}`, 'success'); return;
+      repaint = true;
+      dialog.close();
+      window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+      showTextTimingAlert(`Layer added to V2 Overlay: ${selected.name}`, 'success');
+      return;
     }
     if (library === 'filters') {
       const stageEl = document.getElementById('tpl-modal-preview-stage');
@@ -49701,16 +49739,24 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     }
     if (browseOnly) {
       if (library === 'transitions') {
-        const owner = (Array.isArray(projectScenes) && (projectScenes[activeStoryboardSceneIndex] || projectScenes[0])) || topCustomizerState;
+        const owner = (Array.isArray(projectScenes) && (projectScenes[sceneIdx] || projectScenes[activeStoryboardSceneIndex] || projectScenes[0])) || topCustomizerState;
+        const isNone = !selected.id || selected.id === 'none';
+        const trDur = durationInput.value ? Math.max(.1, Math.min(5, Number(durationInput.value))) : null;
         if (owner) {
-          owner.transitionOut = selected.id === 'none' ? '' : selected.id;
-          owner.transitionDuration = durationInput.value ? Math.max(.1, Math.min(5, Number(durationInput.value))) : null;
-          owner.transitionDirection = chosenDir || null;
+          owner.transitionOut = isNone ? '' : selected.id;
+          owner.transitionName = isNone ? '' : (selected.name || selected.id);
+          owner.transitionDuration = isNone ? null : trDur;
+          owner.transitionDirection = isNone ? null : (chosenDir || null);
         }
-        window.topCustomizerState && (window.topCustomizerState.transitionOut = selected.id === 'none' ? '' : selected.id);
+        if (window.topCustomizerState) {
+          window.topCustomizerState.transitionOut = isNone ? '' : selected.id;
+          window.topCustomizerState.transitionName = isNone ? '' : (selected.name || selected.id);
+          window.topCustomizerState.transitionDuration = isNone ? null : trDur;
+        }
         repaint = true;
         dialog.close();
-        showTextTimingAlert(`Transition set: ${selected.name}`, 'success');
+        window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+        showTextTimingAlert(isNone ? 'Transition removed' : `Transition set: ${selected.name}`, 'success');
         return;
       }
       if (library === 'templates') {
@@ -49731,7 +49777,11 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       const active = projectScenes[activeStoryboardSceneIndex], seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration) || parseFloat(selected.duration || selected.timeToApply) || 6);
       projectScenes.splice(index + 1, 0, { id: `scene-${Date.now()}-${index + 1}`, title: selected.title, tplId: selected.id, duration: seconds, thumb: selected.defaultImage }); activeStoryboardSceneIndex = Math.max(0, projectScenes.indexOf(active)); outgoing.transitionOut = ''; let offset = 0; for (const scene of projectScenes) { scene.start = offset; offset += scene.duration || 6; }
     } else {
-      outgoing.transitionOut = selected.id === 'none' ? '' : selected.id; outgoing.transitionDuration = durationInput.value ? Math.max(.1, Math.min(5, Number(durationInput.value))) : null; outgoing.transitionDirection = chosenDir || null;
+      const isNone = !selected.id || selected.id === 'none';
+      outgoing.transitionOut = isNone ? '' : selected.id;
+      outgoing.transitionName = isNone ? '' : (selected.name || selected.id);
+      outgoing.transitionDuration = isNone ? null : (durationInput.value ? Math.max(.1, Math.min(5, Number(durationInput.value))) : null);
+      outgoing.transitionDirection = isNone ? null : (chosenDir || null);
     }
     repaint = true; dialog.close(); showTextTimingAlert(library === 'templates' ? `Inserted ${selected.title}` : `Transition: ${selected.name}`, 'success');
   };
@@ -49752,12 +49802,29 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     window.removeEventListener('pointermove', onWinMove);
     window.removeEventListener('pointerup', onWinUp);
     dialog.remove();
-    if (repaint) { populateModalScenesStoryboard(); document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus(); }
-    else if (anchorEl?.isConnected) anchorEl.focus();
+    if (repaint) {
+      populateModalScenesStoryboard();
+      window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+      document.querySelector(`[data-storyboard-join="${sceneIdx}"]`)?.focus();
+    } else if (anchorEl?.isConnected) anchorEl.focus();
   }, { once: true });
   document.body.append(dialog); render(); dialog.showModal(); search.focus();
 }
 window.modalOpenSceneTransitionPicker = modalOpenSceneTransitionPicker;
+// Expose live storyboard state so Unified Timeline & Storyboard always stay 100% in sync.
+try {
+  Object.defineProperty(window, 'projectScenes', {
+    get: () => projectScenes,
+    set: (v) => { projectScenes = Array.isArray(v) ? v : []; },
+    configurable: true
+  });
+  Object.defineProperty(window, 'activeStoryboardSceneIndex', {
+    get: () => activeStoryboardSceneIndex,
+    set: (v) => { activeStoryboardSceneIndex = Number(v) || 0; },
+    configurable: true
+  });
+  window.populateModalScenesStoryboard = populateModalScenesStoryboard;
+} catch (_) {}
 
 function modalAddNextSceneAction() {
   window._modalInAddSceneMode = true;

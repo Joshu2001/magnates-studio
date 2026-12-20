@@ -386,17 +386,114 @@
         } else if (act === 'sfx') {
           openStudioLibraryOnTab('sfx', activeIdx, anchorBtn);
         } else if (act === 'scene') {
-          if (typeof window.addNewModalStoryboardScene === 'function') {
-            window.addNewModalStoryboardScene();
-          } else {
-            document.getElementById('btn-modal-add-scene')?.click();
-          }
-          setTimeout(renderUnifiedTimelineUI, 80);
+          openDeviceFootagePicker();
         } else if (act === 'audio') {
           document.getElementById('modal-customizer-audio-file-input')?.click();
         }
       });
     });
+  }
+
+  function probeVideoMeta(url) {
+    return new Promise((resolve) => {
+      const video = document.createElement('video');
+      let settled = false;
+      const done = (res) => {
+        if (settled) return;
+        settled = true;
+        resolve(res);
+      };
+      const timer = setTimeout(() => done({ duration: 5, thumb: '' }), 2200);
+      video.preload = 'metadata';
+      video.muted = true;
+      video.playsInline = true;
+      video.src = url;
+      video.onloadedmetadata = () => {
+        const dur = Number.isFinite(video.duration) && video.duration > 0.2 ? video.duration : 5;
+        const seekTo = Math.min(0.15, dur / 2);
+        video.onseeked = () => {
+          let thumb = '';
+          try {
+            const c = document.createElement('canvas');
+            c.width = 160;
+            c.height = 90;
+            const ctx = c.getContext('2d');
+            if (ctx) {
+              ctx.drawImage(video, 0, 0, c.width, c.height);
+              thumb = c.toDataURL('image/jpeg', 0.72);
+            }
+          } catch (_) {}
+          clearTimeout(timer);
+          done({ duration: dur, thumb });
+        };
+        video.onerror = () => { clearTimeout(timer); done({ duration: dur, thumb: '' }); };
+        try { video.currentTime = seekTo; } catch (_) { clearTimeout(timer); done({ duration: dur, thumb: '' }); }
+      };
+      video.onerror = () => { clearTimeout(timer); done({ duration: 5, thumb: '' }); };
+    });
+  }
+
+  function openDeviceFootagePicker() {
+    const picker = document.createElement('input');
+    picker.type = 'file';
+    picker.accept = 'video/*,image/*';
+    picker.multiple = true;
+    picker.style.display = 'none';
+    document.body.appendChild(picker);
+    picker.addEventListener('change', async () => {
+      const files = Array.from(picker.files || []);
+      picker.remove();
+      if (!files.length) return;
+      const wasBlank = document.body.classList.contains('rg-blank-project-mode');
+      if (wasBlank) document.body.classList.remove('rg-blank-project-mode');
+      const scenes = Array.isArray(window.projectScenes) ? window.projectScenes.slice() : [];
+      if (wasBlank && scenes.length === 1 && !scenes[0].prim && !scenes[0].videoUrl) {
+        scenes.length = 0;
+      }
+      for (const file of files) {
+        const url = URL.createObjectURL(file);
+        const isVideo = /^video\//i.test(file.type) || /\.(mp4|mov|webm|m4v|mkv)$/i.test(file.name);
+        const cleanTitle = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ').trim() || 'Imported clip';
+        let dur = 5;
+        let thumb = isVideo ? '' : url;
+        if (isVideo) {
+          const meta = await probeVideoMeta(url);
+          dur = Number(meta.duration.toFixed(1)) || 5;
+          thumb = meta.thumb || '';
+        }
+        scenes.push({
+          id: `scene-media-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+          title: cleanTitle,
+          tplId: window.topCustomizerState?.currentTpl?.id || 'media-clip',
+          mediaType: isVideo ? 'video' : 'image',
+          videoUrl: isVideo ? url : '',
+          prim: url,
+          thumb: thumb || (isVideo ? '' : url),
+          duration: dur,
+          start: 0
+        });
+      }
+      let offset = 0;
+      scenes.forEach(s => {
+        s.start = offset;
+        offset += Number(s.duration) || 5;
+      });
+      window.projectScenes = scenes;
+      window.activeStoryboardSceneIndex = Math.max(0, scenes.length - 1);
+      if (window.topCustomizerState) {
+        const newest = scenes[scenes.length - 1];
+        if (newest) {
+          window.topCustomizerState.primaryUrl = newest.prim;
+          window.topCustomizerState.originalPhotoUrl = newest.prim;
+          window.topCustomizerState.duration = newest.duration;
+        }
+      }
+      window.populateModalScenesStoryboard?.();
+      window.renderTopTemplatePreviewStage?.();
+      renderUnifiedTimelineUI();
+      window.showTextTimingAlert?.(`Added ${files.length === 1 ? files[0].name : `${files.length} clips`} to Footage`, 'success');
+    }, { once: true });
+    picker.click();
   }
 
   function openV1ViewMenu(anchorBtn) {
@@ -718,7 +815,8 @@
     const PAD_R = 24;
     const fitSpan = Math.max(360, availLaneW - PAD_L - PAD_R);
     const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
-    const widthPx = Math.max(availLaneW, Math.ceil(totalDur * pxPerSec) + PAD_L + PAD_R);
+    const lastSceneHasTr = Boolean(rawScenes.length && rawScenes[rawScenes.length - 1]?.transitionOut && rawScenes[rawScenes.length - 1].transitionOut !== 'none');
+    const widthPx = Math.max(availLaneW, Math.ceil(totalDur * pxPerSec) + PAD_L + PAD_R + (lastSceneHasTr ? 58 : 24));
 
     updateTransportTimecode(totalDur);
 
@@ -737,6 +835,15 @@
       }
     }
 
+    const escAttr = (v) => String(v || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+    const icoTransitionBowtie = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.2 8 8l-5.5 3.8V4.2Zm11 0L8 8l5.5 3.8V4.2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>';
+    const fmtTrTooltip = (sc) => {
+      if (!sc || !sc.transitionOut || sc.transitionOut === 'none') return 'Add / edit transition';
+      const label = sc.transitionName || sc.transitionOut;
+      const dur = sc.transitionDuration ? ` · ${Number(sc.transitionDuration).toFixed(1)}s` : '';
+      return `Transition: ${label}${dur}`;
+    };
+
     // Footage clips (V1) — clean card view by default, optional Filmstrip frames toggle
     let cursor = 0;
     let footageHtml = '';
@@ -750,14 +857,16 @@
       const isAct = i === activeIdx;
       const thumb = sc.thumb || '/portrait_cutout_clean.png';
       const title = (sc.title || 'Scene').replace(/</g, '&lt;');
+      const hasTr = Boolean(sc.transitionOut && sc.transitionOut !== 'none');
+      const trTip = escAttr(fmtTrTooltip(sc));
       let framesHtml = '';
-      if (utlShowFrames && !isBlank) {
+      if (utlShowFrames && !isBlank && thumb) {
         const count = Math.max(2, Math.min(12, Math.floor(w / 46)));
         framesHtml = `<div class="rg-utl-filmstrip" aria-hidden="true">${Array.from({ length: count }).map(() => `<img src="${thumb}" alt="" />`).join('')}</div>`;
       }
       footageHtml += `
         <div class="rg-utl-clip is-footage${isAct ? ' is-active' : ''}${utlShowFrames ? ' is-frames' : ''}" data-utl-scene="${i}" style="left:${left}px;width:${w}px">
-          ${utlShowFrames ? framesHtml : (isBlank ? '' : `<img src="${thumb}" alt="" />`)}
+          ${utlShowFrames ? framesHtml : (isBlank || !thumb ? '' : `<img src="${thumb}" alt="" />`)}
           <div class="rg-utl-clip-text">
             <span class="rg-utl-clip-kicker">Scene ${String(i + 1).padStart(2, '0')}</span>
             <strong>${title}</strong>
@@ -766,14 +875,21 @@
         </div>
       `;
       if (i < rawScenes.length - 1) {
-        footageHtml += `<button type="button" class="rg-utl-trans" data-utl-trans="${i}" style="left:${left + w + gap / 2}px" title="Edit transition" aria-label="Edit transition between scene ${i + 1} and ${i + 2}">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.2 8 8l-5.5 3.8V4.2Zm11 0L8 8l5.5 3.8V4.2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        footageHtml += `<button type="button" class="rg-utl-trans${hasTr ? ' is-active' : ''}" data-utl-trans="${i}" data-trans-tooltip="${trTip}" style="left:${left + w + gap / 2}px" title="${trTip}" aria-label="${trTip}">
+          ${icoTransitionBowtie}
         </button>`;
       }
       cursor += dur;
     });
 
-    const footageEndX = Math.min(widthPx - 28, PAD_L + cursor * pxPerSec + 6);
+    const footageEndX = Math.min(widthPx - (lastSceneHasTr ? 58 : 28), PAD_L + cursor * pxPerSec + 6);
+    if (lastSceneHasTr) {
+      const lastIdx = rawScenes.length - 1;
+      const lastTip = escAttr(fmtTrTooltip(rawScenes[lastIdx]));
+      footageHtml += `<button type="button" class="rg-utl-trans is-active is-trailing" data-utl-trans="${lastIdx}" data-trans-tooltip="${lastTip}" style="left:${footageEndX + 42}px" title="${lastTip}" aria-label="${lastTip}">
+        ${icoTransitionBowtie}
+      </button>`;
+    }
 
     // Audio waveform bars (soft & calm)
     let waveBars = '';
@@ -783,9 +899,46 @@
     }
     const audioName = document.getElementById('modal-audio-track-label')?.textContent?.trim();
     const audioLabel = (audioName && audioName !== 'Add audio') ? audioName : `${activeTitle} Theme.mp3`;
-    const overlayW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 44, totalDur * pxPerSec * 0.56));
+
+    // V2 Overlay track: render user-added overlay layers alongside default scene overlay
+    const activeSc = rawScenes[activeIdx] || rawScenes[0];
+    const sceneLayers = Array.isArray(activeSc?.overlayLayers) ? activeSc.overlayLayers : [];
+    const globalLayers = Array.isArray(window.topCustomizerState?.overlayLayers) ? window.topCustomizerState.overlayLayers : [];
+    const mergedLayers = [...sceneLayers];
+    globalLayers.forEach(gl => {
+      if (gl && !mergedLayers.some(l => l.id === gl.id)) mergedLayers.push(gl);
+    });
+
+    const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
+    const overlayBaseW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 44, totalDur * pxPerSec * 0.56));
     const overlayLeft = Math.round(PAD_L + totalDur * pxPerSec * 0.18);
-    const overlayEndX = Math.min(widthPx - 28, overlayLeft + overlayW + 6);
+    let overlayClipsHtml = '';
+    let overlayEndX = Math.min(widthPx - 28, overlayLeft + overlayBaseW + 6);
+    if (mergedLayers.length > 0) {
+      const laneAvail = Math.max(160, totalDur * pxPerSec - 28);
+      const chipGap = 8;
+      const chipW = Math.max(108, Math.min(220, (laneAvail - chipGap * (mergedLayers.length - 1)) / mergedLayers.length));
+      let ox = PAD_L;
+      mergedLayers.forEach((lyr) => {
+        const lName = String(lyr.name || 'Overlay layer').replace(/</g, '&lt;');
+        const lKey = escAttr(lyr.key || lyr.id || '');
+        overlayClipsHtml += `
+          <div class="rg-utl-clip is-overlay is-user-layer" data-utl-layer-key="${lKey}" style="left:${ox}px;width:${chipW}px" title="${escAttr(lyr.name || 'Overlay layer')}">
+            ${icoOverlay}
+            <span>${lName}</span>
+          </div>
+        `;
+        ox += chipW + chipGap;
+      });
+      overlayEndX = Math.min(widthPx - 28, ox + 2);
+    } else {
+      overlayClipsHtml = `
+        <div class="rg-utl-clip is-overlay" style="left:${overlayLeft}px;width:${overlayBaseW}px">
+          ${icoOverlay}
+          <span>${activeTitle.replace(/</g, '&lt;')} (Overlay)</span>
+        </div>
+      `;
+    }
     const audioW = Math.max(200, totalDur * pxPerSec - 28);
     const audioEndX = Math.min(widthPx - 28, PAD_L + audioW + 6);
 
@@ -793,7 +946,6 @@
     const icoLock = '<button type="button" class="rg-utl-track-toggle" data-toggle="lock" title="Lock / unlock track" aria-label="Toggle lock"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>';
     const icoMore = '<svg viewBox="0 0 16 16" class="rg-utl-track-more-ico" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>';
     const icoPlus = '<svg viewBox="0 0 16 16" aria-hidden="true"><line x1="8" y1="3.2" x2="8" y2="12.8"/><line x1="3.2" y1="8" x2="12.8" y2="8"/></svg>';
-    const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
     const icoNote = '<svg viewBox="0 0 16 16" class="rg-utl-note-ico" aria-hidden="true"><path d="M6.5 11.8V4.2l6-1.2v7.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.8" cy="11.8" r="1.6" fill="currentColor"/><circle cx="10.8" cy="10.2" r="1.6" fill="currentColor"/></svg>';
 
     ui.innerHTML = `
@@ -808,10 +960,7 @@
           <div class="rg-utl-lanes-inner" style="width:${widthPx}px">
             <div class="rg-utl-ruler" id="rg-utl-ruler">${ticks}</div>
             <div class="rg-utl-lane is-overlay">
-              <div class="rg-utl-clip is-overlay" style="left:${overlayLeft}px;width:${overlayW}px">
-                ${icoOverlay}
-                <span>${activeTitle.replace(/</g, '&lt;')} (Overlay)</span>
-              </div>
+              ${overlayClipsHtml}
               <button type="button" class="rg-utl-add-btn" data-utl-track-add="V2" style="left:${overlayEndX}px" title="Add layer or transition" aria-label="Add to Overlay track">${icoPlus}</button>
             </div>
             <div class="rg-utl-lane is-footage">

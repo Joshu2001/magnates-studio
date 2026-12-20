@@ -1748,6 +1748,79 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   color: #FFFFFF;
 }
 
+.rg-utl-trans.is-active {
+  background: linear-gradient(135deg, #3B2358 0%, #2A1940 100%);
+  border-color: #9B6CE0;
+  color: #F2E8FF;
+  box-shadow: 0 0 12px rgba(155, 108, 224, 0.35);
+}
+
+.rg-utl-trans.is-active:hover {
+  background: linear-gradient(135deg, #4B2E6F 0%, #362052 100%);
+  border-color: #C3A1F5;
+  color: #FFFFFF;
+}
+
+.rg-utl-trans[data-trans-tooltip],
+.rg-sb-join[data-tr-tooltip] {
+  position: relative;
+}
+
+.rg-utl-trans[data-trans-tooltip] {
+  position: absolute;
+}
+
+.rg-utl-trans[data-trans-tooltip]:hover::after,
+.rg-utl-trans[data-trans-tooltip]:focus-visible::after,
+.rg-sb-join[data-tr-tooltip]:hover::after,
+.rg-sb-join[data-tr-tooltip]:focus-visible::after {
+  content: attr(data-trans-tooltip);
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 7px);
+  transform: translateX(-50%);
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #0F0E16;
+  border: 1px solid #4A3968;
+  color: #F5F2FB;
+  font-size: 11px;
+  font-weight: 500;
+  line-height: 1.25;
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 100600;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.68);
+}
+
+.rg-sb-join[data-tr-tooltip]:hover::after,
+.rg-sb-join[data-tr-tooltip]:focus-visible::after {
+  content: attr(data-tr-tooltip);
+}
+
+.rg-sb-join[data-active="true"] {
+  background: linear-gradient(135deg, #3B2358 0%, #2A1940 100%) !important;
+  border: 1px solid #9B6CE0 !important;
+  color: #F2E8FF !important;
+  box-shadow: 0 0 10px rgba(155, 108, 224, 0.3);
+}
+
+.rg-sb-join svg {
+  width: 14px;
+  height: 14px;
+}
+
+.rg-utl-clip.is-overlay.is-user-layer {
+  background: linear-gradient(180deg, rgba(66, 46, 98, 0.92) 0%, rgba(44, 30, 68, 0.95) 100%);
+  border-color: rgba(162, 124, 224, 0.6);
+  color: #F5F0FD;
+  cursor: pointer;
+}
+
+.rg-utl-clip.is-overlay.is-user-layer:hover {
+  border-color: #C3A1F5;
+}
+
 .rg-utl-trans svg {
   width: 13px;
   height: 13px;
