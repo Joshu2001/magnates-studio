@@ -4784,11 +4784,9 @@
  function enhance(shell){
   if(!shell?.isConnected)return;
   const curTpl=getTemplate(shell);
-  if(curTpl && curTpl!=='scene'){
-   shell.querySelectorAll('[data-rm-split-tpl]').forEach(el=>{
-    if(el.dataset.rmSplitTpl!==curTpl)el.remove();
-   });
-  }
+  shell.querySelectorAll('[data-rm-split-tpl]').forEach(el=>{
+   if(el.dataset.rmSplitTpl!==curTpl)el.remove();
+  });
   for(const pane of shell.querySelectorAll('.rg-tab-pane')){
    for(const section of [...pane.children])if(section.classList.contains('rg-inspector-section')&&!section.dataset.rmInspector)splitGeneric(section);
    const backdropSec=pane.querySelector('.ubg-backdrop-section');
