@@ -49668,33 +49668,28 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
     if (!selected) return;
     if (library === 'layers') {
       const owner = (Array.isArray(projectScenes) && (projectScenes[activeStoryboardSceneIndex] || projectScenes[0])) || topCustomizerState;
+      const layerId = String(selected.id || selected.key || selected.name || `layer-${Date.now()}`);
+      const layerName = selected.name || selected.title || 'Overlay layer';
+      const layerEntry = {
+        id: layerId,
+        key: selected.key || layerId,
+        name: layerName,
+        kind: 'layer',
+        src: selected.src || '',
+        start: 0,
+        duration: Number(owner?.duration || window.topCustomizerState?.duration) || 5
+      };
       if (owner) {
         if (!Array.isArray(owner.overlayLayers)) owner.overlayLayers = [];
-        const layerId = String(selected.id || selected.key || selected.name || `layer-${Date.now()}`);
-        const layerName = selected.name || selected.title || 'Overlay layer';
         const existingIdx = owner.overlayLayers.findIndex(l => l.id === layerId);
-        const layerEntry = {
-          id: layerId,
-          key: selected.key || layerId,
-          name: layerName,
-          start: 0,
-          duration: Number(owner.duration) || 5
-        };
         if (existingIdx >= 0) owner.overlayLayers[existingIdx] = layerEntry;
         else owner.overlayLayers.push(layerEntry);
       }
       if (window.topCustomizerState) {
         if (!Array.isArray(window.topCustomizerState.overlayLayers)) window.topCustomizerState.overlayLayers = [];
-        const layerId = String(selected.id || selected.key || selected.name || `layer-${Date.now()}`);
-        if (!window.topCustomizerState.overlayLayers.some(l => l.id === layerId)) {
-          window.topCustomizerState.overlayLayers.push({
-            id: layerId,
-            key: selected.key || layerId,
-            name: selected.name || selected.title || 'Overlay layer',
-            start: 0,
-            duration: Number(owner?.duration || window.topCustomizerState.duration) || 5
-          });
-        }
+        const gIdx = window.topCustomizerState.overlayLayers.findIndex(l => l.id === layerId);
+        if (gIdx >= 0) window.topCustomizerState.overlayLayers[gIdx] = layerEntry;
+        else window.topCustomizerState.overlayLayers.push(layerEntry);
       }
       if (selected.el && selected.el.isConnected) {
         window.RegaarderContextualToolbar?.showForObject?.({ contextType: 'template', objectKey: selected.key || 'fg', label: selected.name, anchorElement: selected.el });
@@ -49704,10 +49699,11 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       } else if (selected.id === 'lib-fg-cutout') {
         document.getElementById('tpl-modal-fg-upload')?.click();
       }
+      window.RegaarderUnifiedEditor?.syncStageOverlays?.();
       repaint = true;
       dialog.close();
       window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
-      showTextTimingAlert(`Layer added to V2 Overlay: ${selected.name}`, 'success');
+      showTextTimingAlert(`Overlay added to V2: ${selected.name}`, 'success');
       return;
     }
     if (library === 'filters') {
@@ -49728,7 +49724,33 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         window.renderTopTemplatePreviewStage?.();
         if (typeof window.tplRenderContextualInspector === 'function') window.tplRenderContextualInspector(activeTpl);
       }
-      dialog.close(); showTextTimingAlert(`Applied effect: ${selected.name}`, 'success'); return;
+      const owner = (Array.isArray(projectScenes) && (projectScenes[activeStoryboardSceneIndex] || projectScenes[0])) || topCustomizerState;
+      const fxId = `fx-${selected.id || selected.name || Date.now()}`;
+      const fxEntry = {
+        id: fxId,
+        key: fxId,
+        name: selected.name || 'Overlay effect',
+        kind: 'fx',
+        start: 0,
+        duration: Number(owner?.duration || window.topCustomizerState?.duration) || 5
+      };
+      if (owner) {
+        if (!Array.isArray(owner.overlayLayers)) owner.overlayLayers = [];
+        const ex = owner.overlayLayers.findIndex(l => l.id === fxId);
+        if (ex >= 0) owner.overlayLayers[ex] = fxEntry;
+        else owner.overlayLayers.push(fxEntry);
+      }
+      if (window.topCustomizerState) {
+        if (!Array.isArray(window.topCustomizerState.overlayLayers)) window.topCustomizerState.overlayLayers = [];
+        const gx = window.topCustomizerState.overlayLayers.findIndex(l => l.id === fxId);
+        if (gx >= 0) window.topCustomizerState.overlayLayers[gx] = fxEntry;
+        else window.topCustomizerState.overlayLayers.push(fxEntry);
+      }
+      repaint = true;
+      dialog.close();
+      window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+      showTextTimingAlert(`Applied overlay effect: ${selected.name}`, 'success');
+      return;
     }
     if (library === 'sfx') {
       if (!selected.audioUrl) { showTextTimingAlert('This synthesized preview is not yet available as an attachable sound.', 'info'); return; }

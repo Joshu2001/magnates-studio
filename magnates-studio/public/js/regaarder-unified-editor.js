@@ -816,7 +816,7 @@
     const fitSpan = Math.max(360, availLaneW - PAD_L - PAD_R);
     const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
     const lastSceneHasTr = Boolean(rawScenes.length && rawScenes[rawScenes.length - 1]?.transitionOut && rawScenes[rawScenes.length - 1].transitionOut !== 'none');
-    const widthPx = Math.max(availLaneW, Math.ceil(totalDur * pxPerSec) + PAD_L + PAD_R + (lastSceneHasTr ? 58 : 24));
+    const widthPx = Math.max(availLaneW, Math.ceil(totalDur * pxPerSec) + PAD_L + PAD_R + (lastSceneHasTr ? 80 : 34));
 
     updateTransportTimecode(totalDur);
 
@@ -851,9 +851,9 @@
     const isBlank = document.body.classList.contains('rg-blank-project-mode');
     rawScenes.forEach((sc, i) => {
       const dur = Number(sc.duration) || 5;
-      const gap = hasMulti ? 26 : 0;
+      const gap = hasMulti ? 40 : 0;
       const left = PAD_L + cursor * pxPerSec;
-      const w = Math.max(100, dur * pxPerSec - (i < rawScenes.length - 1 ? gap : 2));
+      const w = Math.max(100, dur * pxPerSec - (i < rawScenes.length - 1 ? gap : (lastSceneHasTr ? 2 : 2)));
       const isAct = i === activeIdx;
       const thumb = sc.thumb || '/portrait_cutout_clean.png';
       const title = (sc.title || 'Scene').replace(/</g, '&lt;');
@@ -882,11 +882,15 @@
       cursor += dur;
     });
 
-    const footageEndX = Math.min(widthPx - (lastSceneHasTr ? 58 : 28), PAD_L + cursor * pxPerSec + 6);
+    // Order on last scene: [Scene] [⋈] [+] — transition BEFORE the + button with breathing room!
+    const rawClipEndX = PAD_L + cursor * pxPerSec;
+    let footageEndX = Math.min(widthPx - 28, rawClipEndX + 10);
     if (lastSceneHasTr) {
       const lastIdx = rawScenes.length - 1;
       const lastTip = escAttr(fmtTrTooltip(rawScenes[lastIdx]));
-      footageHtml += `<button type="button" class="rg-utl-trans is-active is-trailing" data-utl-trans="${lastIdx}" data-trans-tooltip="${lastTip}" style="left:${footageEndX + 42}px" title="${lastTip}" aria-label="${lastTip}">
+      const trX = Math.min(widthPx - 58, rawClipEndX + 20);
+      footageEndX = Math.min(widthPx - 28, trX + 22);
+      footageHtml += `<button type="button" class="rg-utl-trans is-active is-trailing" data-utl-trans="${lastIdx}" data-trans-tooltip="${lastTip}" style="left:${trX}px" title="${lastTip}" aria-label="${lastTip}">
         ${icoTransitionBowtie}
       </button>`;
     }
@@ -921,11 +925,13 @@
       let ox = PAD_L;
       mergedLayers.forEach((lyr) => {
         const lName = String(lyr.name || 'Overlay layer').replace(/</g, '&lt;');
+        const lId = escAttr(lyr.id || '');
         const lKey = escAttr(lyr.key || lyr.id || '');
         overlayClipsHtml += `
-          <div class="rg-utl-clip is-overlay is-user-layer" data-utl-layer-key="${lKey}" style="left:${ox}px;width:${chipW}px" title="${escAttr(lyr.name || 'Overlay layer')}">
+          <div class="rg-utl-clip is-overlay is-user-layer" data-utl-layer-id="${lId}" data-utl-layer-key="${lKey}" style="left:${ox}px;width:${chipW}px" title="${escAttr(lyr.name || 'Overlay layer')}">
             ${icoOverlay}
-            <span>${lName}</span>
+            <span class="rg-utl-ov-label">${lName}</span>
+            <button type="button" class="rg-utl-ov-remove" data-utl-remove-layer="${lId}" aria-label="Remove ${escAttr(lyr.name || 'overlay')}" title="Remove overlay">&times;</button>
           </div>
         `;
         ox += chipW + chipGap;
@@ -1047,6 +1053,99 @@
         const idx = Number(btn.dataset.utlTrans);
         window.modalOpenSceneTransitionPicker?.(idx, btn);
       });
+    });
+    ui.querySelectorAll('[data-utl-remove-layer]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const lid = btn.dataset.utlRemoveLayer;
+        if (!lid) return;
+        const sc = Array.isArray(window.projectScenes) ? (window.projectScenes[activeIdx] || window.projectScenes[0]) : null;
+        if (sc && Array.isArray(sc.overlayLayers)) {
+          sc.overlayLayers = sc.overlayLayers.filter(l => String(l.id) !== lid);
+        }
+        if (window.topCustomizerState && Array.isArray(window.topCustomizerState.overlayLayers)) {
+          window.topCustomizerState.overlayLayers = window.topCustomizerState.overlayLayers.filter(l => String(l.id) !== lid);
+        }
+        syncStageOverlays();
+        renderUnifiedTimelineUI();
+      });
+    });
+    ui.querySelectorAll('.rg-utl-clip.is-overlay.is-user-layer').forEach(el => {
+      el.addEventListener('click', (e) => {
+        if (e.target.closest?.('.rg-utl-ov-remove')) return;
+        const lid = el.dataset.utlLayerId;
+        const stageEl = document.querySelector(`#tpl-modal-preview-stage .rg-stage-user-overlay[data-overlay-id="${lid}"]`);
+        if (stageEl) {
+          stageEl.classList.remove('is-ping');
+          void stageEl.offsetWidth;
+          stageEl.classList.add('is-ping');
+        }
+      });
+    });
+    syncStageOverlays();
+  }
+
+  function syncStageOverlays() {
+    const stage = document.getElementById('tpl-modal-preview-stage');
+    if (!stage) return;
+    const activeIdx = window.activeStoryboardSceneIndex || 0;
+    const scenes = Array.isArray(window.projectScenes) ? window.projectScenes : [];
+    const activeSc = scenes[activeIdx] || scenes[0];
+    const layers = [
+      ...(Array.isArray(activeSc?.overlayLayers) ? activeSc.overlayLayers : []),
+      ...(Array.isArray(window.topCustomizerState?.overlayLayers) ? window.topCustomizerState.overlayLayers : [])
+    ];
+    const seen = new Set();
+    const unique = [];
+    for (const l of layers) {
+      if (!l || !l.id || seen.has(l.id)) continue;
+      seen.add(l.id);
+      unique.push(l);
+    }
+    const PLATE_SRCS = {
+      'lib-ridge': '/parallax_mountain_ridge_cutout.png',
+      'lib-ledge': '/parallax_foreground_ledge_cutout.png'
+    };
+    const renderableIds = new Set();
+    for (const l of unique) {
+      if (l.kind === 'fx' || l.id === 'lib-birds' || l.id === 'lib-fg-cutout') continue;
+      renderableIds.add(l.id);
+      let el = stage.querySelector(`.rg-stage-user-overlay[data-overlay-id="${l.id}"]`);
+      if (!el) {
+        if (l.id === 'lib-text') {
+          el = document.createElement('div');
+          el.className = 'rg-stage-user-overlay is-text';
+          el.setAttribute('contenteditable', 'true');
+          el.textContent = 'HEADLINE';
+          el.addEventListener('click', (ev) => ev.stopPropagation());
+        } else if (l.id === 'lib-dust') {
+          el = document.createElement('div');
+          el.className = 'rg-stage-user-overlay is-dust';
+          el.setAttribute('aria-hidden', 'true');
+          let dots = '';
+          for (let d = 0; d < 22; d++) {
+            const lx = (d * 37 + 9) % 96;
+            const ty = (d * 53 + 11) % 90;
+            const sz = 2 + (d % 3);
+            const dur = 6 + (d % 5) * 1.4;
+            const del = -((d * 0.9) % 5);
+            dots += `<span style="left:${lx}%;top:${ty}%;width:${sz}px;height:${sz}px;animation-duration:${dur}s;animation-delay:${del}s"></span>`;
+          }
+          el.innerHTML = dots;
+        } else if (l.src || PLATE_SRCS[l.id]) {
+          el = document.createElement('img');
+          el.className = `rg-stage-user-overlay is-plate is-${l.id}`;
+          el.src = l.src || PLATE_SRCS[l.id];
+          el.alt = l.name || 'Overlay layer';
+        }
+        if (el) {
+          el.dataset.overlayId = l.id;
+          stage.appendChild(el);
+        }
+      }
+    }
+    stage.querySelectorAll('.rg-stage-user-overlay').forEach(node => {
+      if (!renderableIds.has(node.dataset.overlayId)) node.remove();
     });
   }
 
@@ -1379,6 +1478,7 @@
   window.RegaarderUnifiedEditor = {
     openBlankProject: openUnifiedBlankProject,
     renderUnifiedTimelineUI,
+    syncStageOverlays,
     decorateRecentProjectCards,
     upgradeStoryboardSwitch,
   };
