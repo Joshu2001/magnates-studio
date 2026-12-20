@@ -1,24 +1,26 @@
 /* ============================================================================
    Cutout Drafting Guides (Geometry Box Overlay)
    Strictly scoped to #modal-image-cutout-editor — zero impact on studio shell.
-   Provides: Straight Ruler, Parallel Pair (2x), Set Square Triangle, Compass, Frame
-   with Opacity, Angle/Scale, Gap, Drag/Rotate handles, and real edge snapping.
+   Provides: Ruler, Parallel (2x), Triangle, Compass, Frame, Portrait silhouette
+   with Depth-view-style SVG cards, Lock ("Tap to lock"), Opacity, Angle/Size,
+   and real edge snapping.
    ============================================================================ */
 (function () {
   'use strict';
 
   const STATE = {
     enabled: false,
+    locked: false,
     popoverOpen: false,
-    type: 'ruler', // 'ruler' | 'parallel' | 'triangle' | 'compass' | 'frame'
+    type: 'ruler', // 'ruler' | 'parallel' | 'triangle' | 'compass' | 'frame' | 'portrait'
     snap: true,
     opacity: 0.68,
-    cx: 0.5,       // normalized center inside stage (0..1)
+    cx: 0.5,
     cy: 0.5,
-    angle: 0,      // degrees (0..360)
-    size: 260,     // px length/diameter/width on screen
-    gap: 54,       // px spacing for parallel pair
-    height: 190,   // px height for frame/triangle
+    angle: 0,
+    size: 260,
+    gap: 54,
+    height: 190,
   };
 
   let mounted = false;
@@ -27,15 +29,20 @@
   let guideEl = null;
   let popEl = null;
   let toggleBtn = null;
+  let lockBtn = null;
   let dragMode = null; // 'move' | 'rotate' | 'resize'
   let dragStart = null;
 
   const ICONS = {
-    ruler: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><rect x="2.5" y="7" width="19" height="10" rx="1.5"/><line x1="7" y1="7" x2="7" y2="11"/><line x1="12" y1="7" x2="12" y2="12.5"/><line x1="17" y1="7" x2="17" y2="11"/></svg>',
-    parallel: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="17" x2="21" y2="17"/><line x1="5" y1="12" x2="19" y2="12" stroke-dasharray="2.5 2.5"/></svg>',
-    triangle: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><path d="M4 19L4 5l14 14H4z"/><path d="M7.5 16v-5l5 5h-5z" opacity="0.55"/></svg>',
-    compass: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><circle cx="12" cy="12" r="8"/><line x1="12" y1="9" x2="12" y2="15"/><line x1="9" y1="12" x2="15" y2="12"/></svg>',
-    frame: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><rect x="4" y="5" width="16" height="14" rx="3.5"/></svg>',
+    ruler: '<svg viewBox="0 0 44 28" class="rg-dg-card-svg"><rect x="3" y="8" width="38" height="12" rx="2"/><line x1="10" y1="8" x2="10" y2="13"/><line x1="17" y1="8" x2="17" y2="12"/><line x1="22" y1="8" x2="22" y2="15"/><line x1="27" y1="8" x2="27" y2="12"/><line x1="34" y1="8" x2="34" y2="13"/></svg>',
+    parallel: '<svg viewBox="0 0 44 28" class="rg-dg-card-svg"><rect x="3" y="4" width="38" height="5" rx="1"/><line x1="5" y1="14" x2="39" y2="14" stroke-dasharray="3 3" opacity="0.7"/><rect x="3" y="19" width="38" height="5" rx="1"/></svg>',
+    triangle: '<svg viewBox="0 0 44 28" class="rg-dg-card-svg"><path d="M10 24L10 4l24 20H10z"/><path d="M14 20v-7l8 7h-8z" opacity="0.5"/></svg>',
+    compass: '<svg viewBox="0 0 44 28" class="rg-dg-card-svg"><circle cx="22" cy="14" r="10"/><circle cx="22" cy="14" r="6" stroke-dasharray="2 2" opacity="0.5"/><line x1="19" y1="14" x2="25" y2="14"/><line x1="22" y1="11" x2="22" y2="17"/></svg>',
+    frame: '<svg viewBox="0 0 44 28" class="rg-dg-card-svg"><rect x="7" y="4" width="30" height="20" rx="4.5"/><rect x="12" y="8" width="20" height="12" rx="2" stroke-dasharray="2 2" opacity="0.45"/></svg>',
+    portrait: '<svg viewBox="0 0 44 28" class="rg-dg-card-svg"><ellipse cx="22" cy="9.5" rx="4.6" ry="5.5"/><path d="M10 25c0-5.2 5.4-8.2 12-8.2s12 3 12 8.2"/></svg>',
+    pillRuler: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><rect x="2.5" y="7" width="19" height="10" rx="1.5"/><line x1="7" y1="7" x2="7" y2="11"/><line x1="12" y1="7" x2="12" y2="12.5"/><line x1="17" y1="7" x2="17" y2="11"/></svg>',
+    lockOpen: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 7.6-1.6"/></svg>',
+    lockClosed: '<svg viewBox="0 0 24 24" class="rg-dg-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>',
   };
 
   function buildTickMarks(length, step) {
@@ -51,21 +58,31 @@
     if (!layerEl || !guideEl || !stageEl) return;
     layerEl.hidden = !STATE.enabled;
     toggleBtn?.classList.toggle('is-active', STATE.enabled);
+    if (lockBtn) {
+      lockBtn.hidden = !STATE.enabled;
+      lockBtn.classList.toggle('is-active', STATE.locked);
+      lockBtn.innerHTML = STATE.locked ? ICONS.lockClosed : ICONS.lockOpen;
+      lockBtn.title = STATE.locked ? 'Locked — tap to unlock' : 'Tap to lock';
+      lockBtn.setAttribute('aria-label', lockBtn.title);
+    }
     if (!STATE.enabled) return;
 
     const sw = stageEl.clientWidth || 700;
     const sh = stageEl.clientHeight || 500;
-    const px = STATE.cx * sw;
-    const py = STATE.cy * sh;
-    guideEl.style.left = `${px}px`;
-    guideEl.style.top = `${py}px`;
+    guideEl.style.left = `${STATE.cx * sw}px`;
+    guideEl.style.top = `${STATE.cy * sh}px`;
     guideEl.style.opacity = String(STATE.opacity);
     guideEl.style.transform = `translate(-50%, -50%) rotate(${STATE.angle}deg)`;
     guideEl.dataset.guideType = STATE.type;
+    guideEl.classList.toggle('is-locked', STATE.locked);
 
     const L = Math.max(100, STATE.size);
     const H = Math.max(80, STATE.height);
     const G = Math.max(16, STATE.gap);
+    const handles = STATE.locked ? '' : `
+      <button type="button" class="rg-dg-handle rg-dg-rot" data-dg-drag="rotate" title="Drag to rotate (Shift: 15° snap)"></button>
+      <button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize"></button>
+    `;
 
     if (STATE.type === 'ruler') {
       const rH = 38;
@@ -76,8 +93,7 @@
           <svg viewBox="0 0 ${L} ${rH}" width="${L}" height="${rH}" aria-hidden="true">${buildTickMarks(L, 12)}</svg>
           <span class="rg-dg-edge-label">${Math.round(STATE.angle)}°</span>
         </div>
-        <button type="button" class="rg-dg-handle rg-dg-rot" data-dg-drag="rotate" title="Drag to rotate (Shift: 15° snap)"></button>
-        <button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize"></button>
+        ${handles}
       `;
     } else if (STATE.type === 'parallel') {
       const totalH = G + 24;
@@ -90,8 +106,7 @@
           <div class="rg-dg-rail rg-dg-rail-bot"></div>
           <span class="rg-dg-edge-label">${G}px · ${Math.round(STATE.angle)}°</span>
         </div>
-        <button type="button" class="rg-dg-handle rg-dg-rot" data-dg-drag="rotate" title="Drag to rotate (Shift: 15° snap)"></button>
-        <button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize"></button>
+        ${handles}
       `;
     } else if (STATE.type === 'triangle') {
       guideEl.style.width = `${L}px`;
@@ -102,8 +117,7 @@
           <path d="M${Math.round(L * 0.2)} ${Math.round(L * 0.8)} L${Math.round(L * 0.2)} ${Math.round(L * 0.36)} L${Math.round(L * 0.64)} ${Math.round(L * 0.8)} Z" class="rg-dg-tri-hole"/>
           <text x="12" y="${L - 12}" class="rg-dg-svg-lbl">90°</text>
         </svg>
-        <button type="button" class="rg-dg-handle rg-dg-rot" data-dg-drag="rotate" title="Drag to rotate (Shift: 15° snap)"></button>
-        <button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize"></button>
+        ${handles}
       `;
     } else if (STATE.type === 'compass') {
       const r = L / 2;
@@ -116,7 +130,7 @@
           <line x1="${r - 10}" y1="${r}" x2="${r + 10}" y2="${r}" stroke="currentColor" stroke-width="1"/>
           <line x1="${r}" y1="${r - 10}" x2="${r}" y2="${r + 10}" stroke="currentColor" stroke-width="1"/>
         </svg>
-        <button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize radius"></button>
+        ${STATE.locked ? '' : '<button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize radius"></button>'}
       `;
     } else if (STATE.type === 'frame') {
       guideEl.style.width = `${L}px`;
@@ -125,8 +139,20 @@
         <div class="rg-dg-acrylic rg-dg-frame">
           <span class="rg-dg-edge-label">${Math.round(L)}×${Math.round(H)}</span>
         </div>
-        <button type="button" class="rg-dg-handle rg-dg-rot" data-dg-drag="rotate" title="Drag to rotate (Shift: 15° snap)"></button>
-        <button type="button" class="rg-dg-handle rg-dg-size" data-dg-drag="resize" title="Drag to resize"></button>
+        ${handles}
+      `;
+    } else if (STATE.type === 'portrait') {
+      const pH = Math.round(L * 1.18);
+      guideEl.style.width = `${L}px`;
+      guideEl.style.height = `${pH}px`;
+      guideEl.innerHTML = `
+        <svg viewBox="0 0 200 236" width="${L}" height="${pH}" class="rg-dg-portrait-svg" aria-hidden="true">
+          <path d="M100 18 C72 18 56 42 56 76 C56 108 72 132 100 132 C128 132 144 108 144 76 C144 42 128 18 100 18 Z" class="rg-dg-tri-body"/>
+          <path d="M80 128 L80 148 C44 156 18 182 14 232 L186 232 C182 182 156 156 120 148 L120 128" class="rg-dg-tri-body"/>
+          <line x1="100" y1="10" x2="100" y2="232" stroke="rgba(169,132,220,0.35)" stroke-dasharray="4 4" stroke-width="1"/>
+          <line x1="56" y1="74" x2="144" y2="74" stroke="rgba(169,132,220,0.3)" stroke-dasharray="3 3" stroke-width="1"/>
+        </svg>
+        ${handles}
       `;
     }
   }
@@ -208,6 +234,20 @@
       return null;
     }
 
+    if (STATE.type === 'portrait') {
+      // Snap head oval + shoulder centerline
+      const rx = STATE.size * 0.22;
+      const ry = STATE.size * 1.18 * 0.24;
+      const headCy = gy - STATE.size * 1.18 * 0.18;
+      const dx = (clientX - gx) / rx;
+      const dy = (clientY - headCy) / ry;
+      const ellDist = Math.hypot(dx, dy);
+      if (ellDist > 0.2 && Math.abs(ellDist - 1) * Math.min(rx, ry) <= SNAP_PX) {
+        return { x: gx + (dx / ellDist) * rx, y: headCy + (dy / ellDist) * ry };
+      }
+      return null;
+    }
+
     let segments = [];
     const halfL = STATE.size / 2;
     if (STATE.type === 'ruler') {
@@ -266,13 +306,15 @@
     if (!stageEl) return;
     mounted = true;
 
-    // Floating toggle button next to zoom pill
     const pillWrap = document.createElement('div');
     pillWrap.className = 'rg-dg-pill-wrap';
     pillWrap.innerHTML = `
-      <button type="button" id="btn-cutout-guides-pill" class="rg-dg-pill-btn" title="Drafting guides (ruler, triangle, compass)">
-        ${ICONS.ruler}
+      <button type="button" id="btn-cutout-guides-pill" class="rg-dg-pill-btn" title="Drafting guides (ruler, triangle, compass, portrait)">
+        ${ICONS.pillRuler}
         <span>Guides</span>
+      </button>
+      <button type="button" id="btn-cutout-guides-lock" class="rg-dg-lock-btn" title="Tap to lock" aria-label="Tap to lock" hidden>
+        ${ICONS.lockOpen}
       </button>
       <div id="rg-dg-popover" class="rg-dg-popover" hidden>
         <div class="rg-dg-pop-head">
@@ -280,11 +322,12 @@
           <button type="button" id="dg-vis-toggle" class="rg-dg-chip is-active">Visible</button>
         </div>
         <div class="rg-dg-shapes">
-          <button type="button" class="rg-dg-shape-btn is-active" data-dg-type="ruler" title="Straight Ruler">${ICONS.ruler}<span>Ruler</span></button>
-          <button type="button" class="rg-dg-shape-btn" data-dg-type="parallel" title="Parallel Pair (2x)">${ICONS.parallel}<span>Parallel</span></button>
-          <button type="button" class="rg-dg-shape-btn" data-dg-type="triangle" title="Set Square Triangle">${ICONS.triangle}<span>Triangle</span></button>
-          <button type="button" class="rg-dg-shape-btn" data-dg-type="compass" title="Compass Circle">${ICONS.compass}<span>Compass</span></button>
-          <button type="button" class="rg-dg-shape-btn" data-dg-type="frame" title="Rounded Frame">${ICONS.frame}<span>Frame</span></button>
+          <button type="button" class="rg-dg-shape-btn is-active" data-dg-type="ruler">${ICONS.ruler}<span>Ruler</span></button>
+          <button type="button" class="rg-dg-shape-btn" data-dg-type="parallel">${ICONS.parallel}<span>Parallel</span></button>
+          <button type="button" class="rg-dg-shape-btn" data-dg-type="triangle">${ICONS.triangle}<span>Triangle</span></button>
+          <button type="button" class="rg-dg-shape-btn" data-dg-type="compass">${ICONS.compass}<span>Compass</span></button>
+          <button type="button" class="rg-dg-shape-btn" data-dg-type="frame">${ICONS.frame}<span>Frame</span></button>
+          <button type="button" class="rg-dg-shape-btn" data-dg-type="portrait">${ICONS.portrait}<span>Portrait</span></button>
         </div>
         <div class="rg-dg-control">
           <div class="rg-dg-control-head"><span>Opacity</span><span id="dg-opacity-val">68%</span></div>
@@ -306,9 +349,9 @@
     `;
     stageEl.appendChild(pillWrap);
     toggleBtn = pillWrap.querySelector('#btn-cutout-guides-pill');
+    lockBtn = pillWrap.querySelector('#btn-cutout-guides-lock');
     popEl = pillWrap.querySelector('#rg-dg-popover');
 
-    // Overlay layer inside canvas stage
     layerEl = document.createElement('div');
     layerEl.id = 'rg-dg-layer';
     layerEl.className = 'rg-dg-layer';
@@ -319,7 +362,6 @@
     layerEl.appendChild(guideEl);
     stageEl.appendChild(layerEl);
 
-    // Toggle pill click
     toggleBtn.addEventListener('click', (e) => {
       e.stopPropagation();
       if (!STATE.enabled) {
@@ -332,7 +374,12 @@
       syncPopoverUI();
     });
 
-    // Shape selection
+    lockBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      STATE.locked = !STATE.locked;
+      renderGuideVisual();
+    });
+
     popEl.querySelectorAll('[data-dg-type]').forEach(btn => {
       btn.addEventListener('click', () => {
         STATE.type = btn.dataset.dgType;
@@ -342,7 +389,6 @@
       });
     });
 
-    // Sliders & chips
     popEl.querySelector('#dg-opacity')?.addEventListener('input', (e) => {
       STATE.opacity = Math.max(0.1, Math.min(1, Number(e.target.value) / 100));
       renderGuideVisual();
@@ -374,11 +420,11 @@
       STATE.size = 260;
       STATE.height = 190;
       STATE.gap = 54;
+      STATE.locked = false;
       renderGuideVisual();
       syncPopoverUI();
     });
 
-    // Close popover when clicking outside pill & popover (guide stays visible!)
     document.addEventListener('mousedown', (e) => {
       if (STATE.popoverOpen && !pillWrap.contains(e.target)) {
         STATE.popoverOpen = false;
@@ -386,8 +432,8 @@
       }
     });
 
-    // Direct manipulation: drag body to move, rotate handle, resize handle
     guideEl.addEventListener('mousedown', (e) => {
+      if (STATE.locked) return;
       e.stopPropagation();
       e.preventDefault();
       const sr = stageEl.getBoundingClientRect();
@@ -410,7 +456,7 @@
     });
 
     window.addEventListener('mousemove', (e) => {
-      if (!dragMode || !dragStart) return;
+      if (!dragMode || !dragStart || STATE.locked) return;
       if (dragMode === 'move') {
         STATE.cx = Math.max(0.05, Math.min(0.95, dragStart.cx + (e.clientX - dragStart.mx) / dragStart.sw));
         STATE.cy = Math.max(0.05, Math.min(0.95, dragStart.cy + (e.clientY - dragStart.my) / dragStart.sh));
@@ -442,6 +488,7 @@
   window.CutoutDraftingGuides = {
     snap: snapCoords,
     isEnabled: () => STATE.enabled,
+    isLocked: () => STATE.locked,
     mount,
   };
 

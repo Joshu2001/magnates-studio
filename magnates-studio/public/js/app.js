@@ -71112,13 +71112,15 @@ function loadCutoutImage(url) {
       dimsEl.textContent = `${cutoutEditorState.naturalWidth} \u00d7 ${cutoutEditorState.naturalHeight} px`;
     }
 
-    // Auto-fit initial zoom
+    // Auto-fit initial zoom & show main canvas immediately, then compute lightweight thumbnails on next frame
     fitCutoutCanvasZoom();
     redrawCutoutCanvas();
-    updateCutoutLivePreviews();
     cutoutEditorState.undoStack = [];
     cutoutEditorState.redoStack = [];
-    pushCutoutHistoryState();
+    requestAnimationFrame(() => {
+      updateCutoutLivePreviews();
+      pushCutoutHistoryState();
+    });
   };
   img.onerror = () => {
     showTextTimingAlert('Could not load image into tracing editor', 'error');
@@ -71544,11 +71546,24 @@ function scheduleFastBrushComposite() {
   });
 }
 
+function cutoutCanvasToThumbUrl(srcCanvas, maxDim = 320) {
+  if (!srcCanvas) return '';
+  const sw = srcCanvas.width || 1;
+  const sh = srcCanvas.height || 1;
+  if (sw <= maxDim && sh <= maxDim) return srcCanvas.toDataURL('image/png');
+  const scale = maxDim / Math.max(sw, sh);
+  const t = document.createElement('canvas');
+  t.width = Math.max(1, Math.round(sw * scale));
+  t.height = Math.max(1, Math.round(sh * scale));
+  t.getContext('2d').drawImage(srcCanvas, 0, 0, t.width, t.height);
+  return t.toDataURL('image/png');
+}
+
 function updateCutoutLivePreviews() {
   const cutoutCanvas = generateResultCutoutCanvas();
   const thumbFg = document.getElementById('cutout-preview-fg-thumb');
   if (thumbFg && cutoutCanvas) {
-    thumbFg.src = cutoutCanvas.toDataURL();
+    thumbFg.src = cutoutCanvasToThumbUrl(cutoutCanvas, 320);
   }
 
   // Reflect live brush/eraser edits directly on the main stage canvas
@@ -71564,7 +71579,7 @@ function updateCutoutLivePreviews() {
   const thumbBg = document.getElementById('cutout-preview-bg-thumb');
   if (thumbBg && cutoutCanvas) {
     const bgCanvas = generateInpaintedBackgroundCanvas(cutoutCanvas);
-    if (bgCanvas) thumbBg.src = bgCanvas.toDataURL();
+    if (bgCanvas) thumbBg.src = cutoutCanvasToThumbUrl(bgCanvas, 320);
   }
 }
 
@@ -72066,6 +72081,45 @@ function initCutoutEditorListenersOnce() {
 
   // Close Editor Button
   document.getElementById('btn-cutout-editor-close')?.addEventListener('click', closeCutoutTraceEditor);
+
+  // Auto-close cutout modal when user clicks Templates / Assets / Export in the top nav bar so those panels appear immediately
+  document.addEventListener('click', (e) => {
+    if (!cutoutEditorState.isOpen) return;
+    const pill = e.target.closest?.('.rg-top-mode-pill');
+    if (!pill) return;
+    const label = (pill.textContent || '').trim().toLowerCase();
+    if (label.includes('template') || label.includes('asset') || label.includes('export')) {
+      closeCutoutTraceEditor();
+    }
+  });
+
+  // Drag-and-drop any local image file or dragged asset directly onto the cutout stage
+  const stageDropTarget = document.querySelector('#modal-image-cutout-editor .rg-cutout-canvas-stage');
+  if (stageDropTarget) {
+    stageDropTarget.addEventListener('dragover', (e) => {
+      if (!cutoutEditorState.isOpen) return;
+      e.preventDefault();
+      stageDropTarget.classList.add('is-drag-over');
+    });
+    stageDropTarget.addEventListener('dragleave', (e) => {
+      if (!stageDropTarget.contains(e.relatedTarget)) stageDropTarget.classList.remove('is-drag-over');
+    });
+    stageDropTarget.addEventListener('drop', (e) => {
+      if (!cutoutEditorState.isOpen) return;
+      e.preventDefault();
+      stageDropTarget.classList.remove('is-drag-over');
+      const file = e.dataTransfer?.files?.[0];
+      if (file && file.type.startsWith('image/')) {
+        loadCutoutImage(URL.createObjectURL(file));
+        return;
+      }
+      const txt = e.dataTransfer?.getData('text/plain') || e.dataTransfer?.getData('text/uri-list') || '';
+      const url = txt.startsWith('regaarder-image:') ? txt.slice(16) : txt.trim();
+      if (url && (url.startsWith('http') || url.startsWith('/') || url.startsWith('data:image') || url.startsWith('blob:'))) {
+        loadCutoutImage(url);
+      }
+    });
+  }
 
   // Apply Cutout to Scene (Save button)
   document.getElementById('btn-cutout-editor-save')?.addEventListener('click', () => {

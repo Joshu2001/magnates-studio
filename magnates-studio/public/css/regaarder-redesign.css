@@ -7194,7 +7194,40 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   position: absolute;
   top: 14px;
   left: 168px;
-  z-index: 25;
+  z-index: 30;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+#modal-image-cutout-editor .rg-dg-lock-btn {
+  height: 32px;
+  width: 32px;
+  padding: 0;
+  border-radius: 8px;
+  background: #14131C;
+  border: 1px solid #24212F;
+  color: #D4CFE0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+#modal-image-cutout-editor .rg-dg-lock-btn[hidden] {
+  display: none !important;
+}
+
+#modal-image-cutout-editor .rg-dg-lock-btn:hover {
+  background: #222030;
+  color: #FFFFFF;
+}
+
+#modal-image-cutout-editor .rg-dg-lock-btn.is-active {
+  background: #2A1E3B;
+  border-color: #6E5296;
+  color: #EFE7FA;
 }
 
 #modal-image-cutout-editor .rg-dg-pill-btn {
@@ -7239,12 +7272,12 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   position: absolute;
   top: 38px;
   left: 0;
-  width: 248px;
-  padding: 12px;
-  border-radius: 10px;
+  width: 268px;
+  padding: 13px;
+  border-radius: 12px;
   background: #13131B;
   border: 1px solid #262332;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.65);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.7);
   display: flex;
   flex-direction: column;
   gap: 11px;
@@ -7266,25 +7299,37 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
 
 #modal-image-cutout-editor .rg-dg-shapes {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
 }
 
 #modal-image-cutout-editor .rg-dg-shape-btn {
-  height: 46px;
-  padding: 4px 2px;
-  border: 1px solid transparent;
-  border-radius: 7px;
-  background: #191823;
-  color: #BEB8CC;
-  font-size: 9.5px;
+  height: 62px;
+  padding: 8px 6px 6px;
+  border: 1px solid #24212F;
+  border-radius: 9px;
+  background: #14131C;
+  color: #C4BDD2;
+  font-size: 11px;
   font-weight: 500;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+#modal-image-cutout-editor .rg-dg-card-svg {
+  width: 44px;
+  height: 28px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0.9;
 }
 
 #modal-image-cutout-editor .rg-dg-shape-btn:hover {
@@ -7354,9 +7399,36 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
 #modal-image-cutout-editor .rg-dg-layer {
   position: absolute;
   inset: 0;
-  z-index: 12;
+  z-index: 16;
   pointer-events: none;
   overflow: hidden;
+}
+
+#modal-image-cutout-editor .rg-dg-guide.is-locked {
+  pointer-events: none !important;
+  cursor: default !important;
+}
+
+#modal-image-cutout-editor .rg-dg-portrait-svg {
+  display: block;
+  overflow: visible;
+}
+
+#modal-image-cutout-editor .rg-cutout-canvas-stage.is-drag-over::after {
+  content: 'Drop image to edit cutout';
+  position: absolute;
+  inset: 14px;
+  border: 2px dashed rgba(157, 116, 212, 0.9);
+  border-radius: 12px;
+  background: rgba(42, 30, 59, 0.35);
+  color: #F4F0FB;
+  font-size: 13px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 40;
+  pointer-events: none;
 }
 
 #modal-image-cutout-editor .rg-dg-layer[hidden] {
