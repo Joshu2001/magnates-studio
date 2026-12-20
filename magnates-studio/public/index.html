@@ -8909,6 +8909,14 @@
             </div>
             <input type="range" id="cutout-slider-feather" class="rg-cutout-slider" min="0" max="8" step="0.5" value="0" />
           </div>
+          <!-- Brush Smoothing Control -->
+          <div class="rg-cutout-slider-block">
+            <div class="rg-cutout-slider-head">
+              <span>Brush smoothing</span>
+              <span id="cutout-val-smooth" class="rg-cutout-slider-val">30%</span>
+            </div>
+            <input type="range" id="cutout-slider-smooth" class="rg-cutout-slider" min="0" max="90" step="5" value="30" />
+          </div>
           <!-- Hidden legacy controls preserved for JS listener compatibility -->
           <div class="rg-cutout-legacy-hidden">
             <span>Lasso Points</span>
@@ -13636,7 +13644,7 @@
   <script defer src="js/cinematic-procedural-sound.js?v=1"></script>
   <script defer src="js/regaarder-sound-cues.js?v=2"></script>
   <script defer src="js/regaarder-sfx-timeline.js?v=1"></script>
-  <script defer src="js/app.js?v=519"></script>
+  <script defer src="js/app.js?v=520"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>
@@ -13715,7 +13723,7 @@
   <script defer src="js/regaarder-analytics.js?v=1"></script>
   <link rel="stylesheet" href="regaarder-settings.css?v=28">
   <script defer src="js/regaarder-settings.js?v=6"></script>
-  <script defer src="js/regaarder-shell.js?v=64-revert"></script>
+  <script defer src="js/regaarder-shell.js?v=65-cutout-menu"></script>
   <script defer src="js/regaarder-ai-harness.js?v=1"></script>
 </body>
 </html>

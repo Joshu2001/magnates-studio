@@ -71141,7 +71141,7 @@ function fitCutoutCanvasZoom() {
 }
 
 function syncCutoutSliderFills() {
-  ['cutout-slider-brush-size', 'cutout-slider-feather'].forEach((id) => {
+  ['cutout-slider-brush-size', 'cutout-slider-feather', 'cutout-slider-smooth'].forEach((id) => {
     const el = document.getElementById(id);
     if (!el) return;
     const min = parseFloat(el.min) || 0;
@@ -71525,6 +71525,25 @@ function bakeCutoutShapeIntoMask() {
   }
 }
 
+let cutoutFastCompositeRaf = null;
+function scheduleFastBrushComposite() {
+  if (cutoutFastCompositeRaf) return;
+  cutoutFastCompositeRaf = requestAnimationFrame(() => {
+    cutoutFastCompositeRaf = null;
+    if (!cutoutEditorState.originalImg || !cutoutEditorState.maskCanvas) return;
+    const baseCanvas = document.getElementById('cutout-base-canvas');
+    if (!baseCanvas) return;
+    const bCtx = baseCanvas.getContext('2d');
+    bCtx.save();
+    bCtx.globalCompositeOperation = 'source-over';
+    bCtx.clearRect(0, 0, baseCanvas.width, baseCanvas.height);
+    bCtx.drawImage(cutoutEditorState.originalImg, 0, 0);
+    bCtx.globalCompositeOperation = cutoutEditorState.invertMask ? 'destination-out' : 'destination-in';
+    bCtx.drawImage(cutoutEditorState.maskCanvas, 0, 0);
+    bCtx.restore();
+  });
+}
+
 function updateCutoutLivePreviews() {
   const cutoutCanvas = generateResultCutoutCanvas();
   const thumbFg = document.getElementById('cutout-preview-fg-thumb');
@@ -71612,7 +71631,7 @@ function initCutoutEditorListenersOnce() {
         mCtx.arc(coords.x, coords.y, cutoutEditorState.brushSize / 2, 0, Math.PI * 2);
         mCtx.fill();
         mCtx.restore();
-        updateCutoutLivePreviews();
+        scheduleFastBrushComposite();
       }
     }
   });
@@ -71658,6 +71677,10 @@ function initCutoutEditorListenersOnce() {
       redrawCutoutCanvas();
     } else if (cutoutEditorState.isPainting && cutoutEditorState.maskCtx) {
       const mCtx = cutoutEditorState.maskCtx;
+      const smooth = Math.max(0, Math.min(0.9, cutoutEditorState.brushSmooth ?? 0.30));
+      const factor = 1 - smooth * 0.80;
+      const sx = cutoutEditorState.lastPaintX + (coords.x - cutoutEditorState.lastPaintX) * factor;
+      const sy = cutoutEditorState.lastPaintY + (coords.y - cutoutEditorState.lastPaintY) * factor;
       mCtx.save();
       mCtx.globalCompositeOperation = cutoutEditorState.activeTool === 'brush' ? 'source-over' : 'destination-out';
       mCtx.lineCap = 'round';
@@ -71666,13 +71689,13 @@ function initCutoutEditorListenersOnce() {
       mCtx.strokeStyle = cutoutEditorState.activeTool === 'brush' ? '#ffffff' : '#000000';
       mCtx.beginPath();
       mCtx.moveTo(cutoutEditorState.lastPaintX, cutoutEditorState.lastPaintY);
-      mCtx.lineTo(coords.x, coords.y);
+      mCtx.lineTo(sx, sy);
       mCtx.stroke();
       mCtx.restore();
 
-      cutoutEditorState.lastPaintX = coords.x;
-      cutoutEditorState.lastPaintY = coords.y;
-      updateCutoutLivePreviews();
+      cutoutEditorState.lastPaintX = sx;
+      cutoutEditorState.lastPaintY = sy;
+      scheduleFastBrushComposite();
     }
   });
 
@@ -71688,7 +71711,10 @@ function initCutoutEditorListenersOnce() {
       cutoutEditorState.isDraggingFreehand = false;
       redrawCutoutCanvas();
     }
-    cutoutEditorState.isPainting = false;
+    if (cutoutEditorState.isPainting) {
+      cutoutEditorState.isPainting = false;
+      updateCutoutLivePreviews();
+    }
   });
 
   // Click Handler for Freehand and Polygon Lasso
@@ -71892,6 +71918,16 @@ function initCutoutEditorListenersOnce() {
     syncCutoutSliderFills();
     updateCutoutLivePreviews();
   });
+  // Brush Smoothing slider (0% = direct/fast, higher = fluid stabilized curve)
+  const sliderSmooth = document.getElementById('cutout-slider-smooth');
+  sliderSmooth?.addEventListener('input', (e) => {
+    const pct = parseInt(e.target.value, 10) || 0;
+    cutoutEditorState.brushSmooth = pct / 100;
+    const val = document.getElementById('cutout-val-smooth');
+    if (val) val.textContent = `${pct}%`;
+    syncCutoutSliderFills();
+  });
+  cutoutEditorState.brushSmooth = 0.30;
   syncCutoutSliderFills();
 
   // Invert Mask toggle
@@ -72087,14 +72123,32 @@ function initCutoutEditorListenersOnce() {
       });
     }
 
-    // 4. Persist cutout into contextual template data (e.g. Forbes 3D Cover uses data.portraitUrl) & update live DOM element
+    // 4. Persist cutout ONLY to the exact image key(s) owned by the active template (audited across all 21 engines + contextual inspector)
     const activeTplId = topCustomizerState?.currentTpl?.id;
     if (activeTplId && typeof window.tplSetContextualData === 'function') {
+      const cur = (typeof window.tplGetContextualData === 'function' ? window.tplGetContextualData(activeTplId) : null) || {};
+      const allCutoutKeys = ['portraitUrl', 'photoUrl', 'cutoutImg', 'cutoutUrl', 'subjectImage', 'subjectUrl', 'subjectImg', 'figureImg', 'primaryUrl'];
+      const patch = {};
+      allCutoutKeys.forEach((k) => {
+        if (Object.prototype.hasOwnProperty.call(cur, k)) patch[k] = cutoutDataUrl;
+      });
+      const idLow = String(activeTplId).toLowerCase();
+      if (idLow.includes('forbes') || idLow.includes('origins')) {
+        patch.portraitUrl = cutoutDataUrl;
+        patch.portraitPreset = 'custom';
+      } else if (idLow.includes('newspaper') || idLow.includes('red-string')) {
+        patch.photoUrl = cutoutDataUrl;
+      } else if (idLow.includes('whip-pan')) {
+        patch.cutoutImg = cutoutDataUrl;
+      } else if (idLow.includes('stop-motion')) {
+        patch.subjectImage = cutoutDataUrl;
+      } else if (idLow.includes('hp-doc') || idLow.includes('ceo-portrait')) {
+        patch.cutoutUrl = cutoutDataUrl;
+      } else if (Object.keys(patch).length === 0) {
+        patch.primaryUrl = cutoutDataUrl;
+      }
       try {
-        window.tplSetContextualData(activeTplId, {
-          portraitUrl: cutoutDataUrl,
-          portraitPreset: 'custom'
-        });
+        window.tplSetContextualData(activeTplId, patch);
       } catch (_) {}
       const forbesImg = document.getElementById(`jani-forbes-portrait-img-${activeTplId}`);
       if (forbesImg) forbesImg.src = cutoutDataUrl;

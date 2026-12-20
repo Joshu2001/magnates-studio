@@ -4371,7 +4371,7 @@
       items:[
        {value:'fg-keep',label:primRow?.querySelector('.rg-media-asset-name')?.textContent?.trim()||'Primary Subject',thumb:primThumb},
        ...(primChange?[{value:'fg-change',label:'Change foreground media…'}]:[]),
-       ...(primCutout?[{value:'fg-cutout',label:'Edit cutout…'}]:[]),
+       ...(primCutout || typeof window.openCutoutTraceEditor==='function'?[{value:'fg-cutout',label:'Edit cutout…'}]:[]),
        ...(uploadBtn?[{value:'fg-upload',label:'Upload new layer…'}]:[])
       ],
       addAction:{value:'fg-upload',label:'Add Layer'}
@@ -4483,7 +4483,7 @@
     );
     UI.wireDropdown(host,'#'+uid+'-fg-btn','#'+uid+'-fg-menu',val=>{
      if(val==='fg-change')primChange?.click();
-     else if(val==='fg-cutout')primCutout?.click();
+     else if(val==='fg-cutout'){if(primCutout)primCutout.click();else window.openCutoutTraceEditor?.(primThumb||window.topCustomizerState?.originalPhotoUrl||window.topCustomizerState?.primaryUrl);}
      else if(val==='fg-upload')uploadBtn?.click();
     });
     UI.wireDropdown(host,'#'+uid+'-bg-btn','#'+uid+'-bg-menu',val=>{
