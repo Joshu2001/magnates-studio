@@ -552,23 +552,141 @@
   transition: transform 0.4s ease;
 }
 
-.rg-lp-create-media.is-layered .is-bg-plate {
+/* --- Hover 2.5D Parallax Layers on "What you can create" Cards --- */
+.rg-lp-create-media.is-layered .rg-lp-px-bg,
+.rg-lp-create-media.is-layered .rg-lp-px-mid,
+.rg-lp-create-media.is-layered .rg-lp-px-fg,
+.rg-lp-create-media.is-layered .rg-lp-px-title {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  pointer-events: none;
+  will-change: transform;
+  transition: transform 0.22s ease-out;
 }
 
-.rg-lp-create-media.is-layered .is-fg-subject {
-  position: absolute;
-  inset: auto 0 0 0;
+.rg-lp-create-media.is-layered .rg-lp-px-bg {
+  inset: -5%;
+  width: 110%;
+  height: 110%;
+  object-fit: cover;
+  transform: translate3d(calc(var(--px, 0) * -6px), calc(var(--py, 0) * -4px), 0) scale(1.04);
+}
+
+.rg-lp-create-media.is-layered .rg-lp-px-mid {
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  transform: translate3d(calc(var(--px, 0) * -12px), calc(var(--py, 0) * -6px), 0) scale(1.04);
+}
+
+.rg-lp-create-media.is-layered .rg-lp-px-fg.is-fg-portrait,
+.rg-lp-create-media.is-layered .rg-lp-px-fg.is-fg-hiker {
+  inset: auto 0 -2% 0;
   margin: 0 auto;
   width: auto;
   height: 94%;
   object-fit: contain;
   object-position: center bottom;
-  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.65));
+  filter: drop-shadow(0 18px 34px rgba(0, 0, 0, 0.72));
+  transform: translate3d(calc(var(--px, 0) * 14px), calc(var(--py, 0) * 8px), 0);
+}
+
+.rg-lp-create-media.is-layered .rg-lp-px-fg.is-fg-hiker {
+  left: 16%;
+  right: auto;
+}
+
+.rg-lp-create-media.is-layered .rg-lp-px-fg.is-fg-clouds {
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  object-fit: cover;
+  opacity: 0.45;
+  mix-blend-mode: screen;
+  transform: translate3d(calc(var(--px, 0) * 18px), calc(var(--py, 0) * 8px), 0);
+}
+
+.rg-lp-create-media.is-layered .rg-lp-px-fg.is-fg-card {
+  top: 10%;
+  left: 50%;
+  width: 72%;
+  height: 80%;
+  object-fit: cover;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.7);
+  transform: translate3d(calc(-50% + var(--px, 0) * 12px), calc(var(--py, 0) * 8px), 0) rotate(calc(var(--px, 0) * 2deg));
+}
+
+.rg-lp-px-title {
+  top: 24%;
+  left: 8%;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(18px, 1.8vw, 26px);
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  color: rgba(248, 242, 228, 0.94);
+  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+  max-width: 48%;
+  line-height: 1.15;
+  transform: translate3d(calc(var(--px, 0) * 7px), calc(var(--py, 0) * 4px), 0);
+}
+
+.rg-lp-create-media.is-hover-parallax .rg-lp-px-bg {
+  transform: translate3d(calc(var(--px, 0) * -10px), calc(var(--py, 0) * -6px), 0) scale(1.08);
+}
+
+.rg-lp-create-media.is-hover-parallax .rg-lp-px-fg.is-fg-portrait,
+.rg-lp-create-media.is-hover-parallax .rg-lp-px-fg.is-fg-hiker {
+  transform: translate3d(calc(var(--px, 0) * 20px), calc(var(--py, 0) * 10px), 0) scale(1.05);
+}
+
+.rg-lp-px-tag {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: rgba(10, 10, 18, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #EAE5F3;
+  font-size: 10.5px;
+  font-weight: 600;
+  backdrop-filter: blur(6px);
+  z-index: 4;
+}
+
+.rg-lp-px-hint {
+  position: absolute;
+  right: 12px;
+  bottom: 14px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: rgba(10, 10, 18, 0.78);
+  color: #EAE5F3;
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0;
+  transform: translateY(4px);
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  z-index: 4;
+}
+
+.rg-lp-create-card:hover .rg-lp-px-hint {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.rg-lp-create-meta {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.rg-lp-create-kicker {
+  font-size: 12px;
+  color: #968FA8;
 }
 
 .rg-lp-create-card:hover .rg-lp-create-media img {
@@ -775,12 +893,219 @@
   color: #9E97B0;
 }
 
-/* --- Section: Simple Pricing (2-column cards matching Image 4) --- */
+/* --- Section: Real 3-Tier Pricing + Billing Toggle --- */
+.rg-lp-section-inner.is-pricing {
+  max-width: 1080px;
+}
+
+.rg-lp-billing-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  margin-top: 22px;
+  border-radius: 10px;
+  background: #13121C;
+  border: 1px solid #262332;
+}
+
+.rg-lp-billing-toggle button {
+  height: 32px;
+  padding: 0 14px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #A099B2;
+  font-size: 12.5px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rg-lp-billing-toggle button em {
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: #D2B8FF;
+  background: #2C1F42;
+  padding: 1px 6px;
+  border-radius: 99px;
+}
+
+.rg-lp-billing-toggle button.is-active {
+  background: #2B2438;
+  color: #FFFFFF;
+}
+
 .rg-lp-pricing-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 24px;
+  gap: 22px;
 }
+
+.rg-lp-pricing-grid.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.rg-lp-price-row {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.rg-lp-price-unit {
+  font-size: 14px;
+  color: #9A93AB;
+}
+
+.rg-lp-price-note {
+  margin: 4px 0 6px;
+  font-size: 12px;
+  color: #B49BE0;
+}
+
+/* --- In-Page Plan & Checkout Overlay (#rg-lp-plan-overlay) --- */
+#rg-lp-plan-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 9800;
+  background: rgba(6, 6, 12, 0.80);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.rg-lp-plan-dialog {
+  width: min(500px, 100%);
+  padding: 26px;
+  border-radius: 16px;
+  background: #111018;
+  border: 1px solid #2C273D;
+  box-shadow: 0 28px 80px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.rg-lp-plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rg-lp-plan-head h2 {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.rg-lp-plan-head p {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: #A099B2;
+  line-height: 1.45;
+}
+
+.rg-lp-plan-close {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  border: 1px solid #2A2638;
+  background: #171622;
+  color: #C7C0D6;
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.rg-lp-plan-close:hover { background: #242132; color: #FFFFFF; }
+
+.rg-lp-plan-switches {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.rg-lp-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: #181722;
+  border: 1px solid #262332;
+  gap: 3px;
+}
+
+.rg-lp-seg button {
+  height: 28px;
+  padding: 0 11px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #9D96AF;
+  font-size: 12px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rg-lp-seg button em { font-style: normal; color: #CFAEFF; font-size: 10.5px; }
+.rg-lp-seg button.is-active { background: #3C2651; color: #FFFFFF; }
+
+.rg-lp-plan-summary {
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: #161420;
+  border: 1px solid #272336;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.rg-lp-plan-price strong { font-size: 28px; font-weight: 700; color: #FFFFFF; }
+.rg-lp-plan-price span { font-size: 13px; color: #9E97B0; margin-left: 3px; }
+.rg-lp-plan-billed { font-size: 12.5px; color: #BDB6CC; text-align: right; }
+.rg-lp-plan-billed strong { color: #FFFFFF; }
+
+.rg-lp-plan-feats { gap: 9px; font-size: 13px; }
+.rg-lp-plan-legal { margin: 0; font-size: 11.5px; line-height: 1.5; color: #8B849E; }
+
+.rg-lp-plan-status { font-size: 12.5px; min-height: 16px; }
+.rg-lp-plan-status.is-info { color: #D4BAFF; }
+.rg-lp-plan-status.is-ok { color: #6EE7B7; }
+.rg-lp-plan-status.is-err { color: #FCA5A5; }
+
+.rg-lp-plan-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.rg-lp-plan-cancel {
+  height: 40px;
+  padding: 0 16px;
+  border-radius: 8px;
+  border: 1px solid #2C293B;
+  background: #181722;
+  color: #DDD7EA;
+  font-size: 13px;
+  font-weight: 500;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.rg-lp-plan-cancel:hover { background: #222030; color: #FFFFFF; }
 
 .rg-lp-price-card {
   padding: 32px;
@@ -922,6 +1247,7 @@
 
 @media (max-width: 960px) {
   .rg-lp-pipeline { grid-template-columns: 1fr 1fr; }
+  .rg-lp-pricing-grid.is-three { grid-template-columns: 1fr; }
   .rg-lp-pipe-arrow { display: none; }
 }
 

@@ -1,9 +1,11 @@
 /* ============================================================================
    Regaarder Motion — Public Landing Page (Signed-Out Visitors Only)
    - Always displays on refresh for signed-out visitors until they click
-     Get started, Templates, Sign in, or Create free account.
-   - Sections: Hero (live layered scene), What you can create (2x2),
-     How it works (4-step pipeline), Simple pricing (Free / Pro).
+     Get started, Sign in, or Create free account.
+   - Real pricing synced with /api/pricing/plans (canonical fallback from
+     lib/pricing-config.js) + in-page Plan & Checkout overlay right on the
+     landing page (POST /api/billing/checkout).
+   - Interactive layered 2.5D hover parallax on "What you can create" cards.
    ============================================================================ */
 (function () {
   'use strict';
@@ -43,32 +45,180 @@
     },
   ];
 
+  // Layered showcase cards with real hover 2.5D parallax
   const CREATE_CARDS = [
     {
       title: 'Documentary Portraits',
-      img: '/portrait_cutout_clean.png',
+      kicker: 'Depth Cutout',
+      tag: '4K Ready',
       bg: '/creator_background_plate.png',
+      fg: '/portrait_cutout_clean.png',
+      fgCls: 'is-fg-portrait',
       query: 'portrait',
     },
     {
       title: 'Historical Scenes',
-      img: '/clean_mountain_backdrop.png',
+      kicker: 'Parallax World',
+      tag: 'Multi-Layer',
+      bg: '/clean_mountain_backdrop.png',
+      mid: '/parallax_mountain_ridge_cutout.png',
+      fg: '/parallax_cloud_wisps.png',
+      fgCls: 'is-fg-clouds',
       query: 'documentary',
     },
     {
       title: 'Business Storytelling',
-      img: '/forbes_article_reference.png',
+      kicker: 'Press Reveal',
+      tag: '3D Motion',
+      bg: '/countdown_warroom_clean_bg.png',
+      fg: '/forbes_article_reference.png',
+      fgCls: 'is-fg-card',
       query: 'forbes',
     },
     {
       title: 'Cinematic Reveals',
-      img: '/hiker_parallax_reference.png',
+      kicker: '2.5D Camera',
+      tag: 'Auto Depth',
+      bg: '/clean_mountain_backdrop.png',
+      mid: '/parallax_mountain_ridge_cutout.png',
+      fg: '/parallax_hiker_cutout.png',
+      fgCls: 'is-fg-hiker',
+      titleOverlay: 'THE HIDDEN PEAK',
       query: 'parallax',
+    },
+  ];
+
+  // Canonical fallback matching magnates-studio/lib/pricing-config.js exactly
+  let CATALOG_PLANS = [
+    {
+      id: 'free',
+      name: 'Free',
+      tagline: 'Try the editor, save locally, and export with a Regaarder watermark',
+      priceCents: 0,
+      monthlyEquivalentCents: 0,
+      billingInterval: null,
+      discountPercent: 0,
+      watermark: true,
+      maxResolution: 720,
+      monthlyExportAllowance: 5,
+      monthlyPremiumAssetAllowance: 0,
+      cloudProjectsLimit: 1,
+      advanced3dControls: false,
+      brandPresets: false,
+      commercialRights: 'personal_watermarked',
+    },
+    {
+      id: 'creator_monthly',
+      name: 'Creator',
+      tagline: 'Clean HD exports, core templates, and cloud sync for solo creators',
+      priceCents: 1200,
+      monthlyEquivalentCents: 1200,
+      billingInterval: 'month',
+      discountPercent: 0,
+      watermark: false,
+      maxResolution: 1080,
+      monthlyExportAllowance: 30,
+      monthlyPremiumAssetAllowance: 10,
+      cloudProjectsLimit: 25,
+      advanced3dControls: false,
+      brandPresets: false,
+      commercialRights: 'creator_commercial',
+    },
+    {
+      id: 'creator_annual',
+      name: 'Creator (Annual)',
+      tagline: 'Same Creator entitlements, prepaid with 17% annual savings',
+      priceCents: 12000,
+      monthlyEquivalentCents: 1000,
+      billingInterval: 'year',
+      discountPercent: 17,
+      watermark: false,
+      maxResolution: 1080,
+      monthlyExportAllowance: 30,
+      monthlyPremiumAssetAllowance: 10,
+      cloudProjectsLimit: 25,
+      advanced3dControls: false,
+      brandPresets: false,
+      commercialRights: 'creator_commercial',
+    },
+    {
+      id: 'pro_monthly',
+      name: 'Pro',
+      tagline: '4K exports, advanced 3D controls, brand presets, and broader asset access',
+      priceCents: 2400,
+      monthlyEquivalentCents: 2400,
+      billingInterval: 'month',
+      discountPercent: 0,
+      watermark: false,
+      maxResolution: 2160,
+      monthlyExportAllowance: 120,
+      monthlyPremiumAssetAllowance: 50,
+      cloudProjectsLimit: 200,
+      advanced3dControls: true,
+      brandPresets: true,
+      commercialRights: 'pro_commercial',
+    },
+    {
+      id: 'pro_annual',
+      name: 'Pro (Annual)',
+      tagline: 'Same Pro entitlements, prepaid with 17% annual savings',
+      priceCents: 24000,
+      monthlyEquivalentCents: 2000,
+      billingInterval: 'year',
+      discountPercent: 17,
+      watermark: false,
+      maxResolution: 2160,
+      monthlyExportAllowance: 120,
+      monthlyPremiumAssetAllowance: 50,
+      cloudProjectsLimit: 200,
+      advanced3dControls: true,
+      brandPresets: true,
+      commercialRights: 'pro_commercial',
     },
   ];
 
   let activeIdx = 0;
   let cycleTimer = null;
+  let billingCycle = 'month'; // 'month' | 'year'
+
+  function fmtUsd(cents) {
+    const d = (Number(cents) || 0) / 100;
+    return Number.isInteger(d) ? `$${d}` : `$${d.toFixed(2)}`;
+  }
+
+  function resLabel(px) {
+    if (px >= 2160) return '4K';
+    if (px >= 1080) return '1080p HD';
+    return '720p';
+  }
+
+  function getPlanById(id) {
+    return CATALOG_PLANS.find((p) => p.id === id) || CATALOG_PLANS[0];
+  }
+
+  function getTierFeatures(plan) {
+    const list = [
+      `${resLabel(plan.maxResolution)} exports${plan.watermark ? ' (watermarked)' : ' · No watermark'}`,
+      `${plan.monthlyExportAllowance} exports / month`,
+      `${plan.cloudProjectsLimit} cloud ${plan.cloudProjectsLimit === 1 ? 'project' : 'projects'}`,
+    ];
+    if (plan.monthlyPremiumAssetAllowance > 0) list.push(`${plan.monthlyPremiumAssetAllowance} premium assets / month`);
+    if (plan.advanced3dControls) list.push('Advanced 3D camera & depth controls');
+    if (plan.brandPresets) list.push('Saved brand presets');
+    return list;
+  }
+
+  async function refreshLivePlans(overlay) {
+    try {
+      const res = await fetch('/api/pricing/plans', { credentials: 'same-origin' });
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data?.success && Array.isArray(data.plans) && data.plans.length) {
+        CATALOG_PLANS = data.plans;
+        if (overlay) renderPricingCards(overlay);
+      }
+    } catch (_) {}
+  }
 
   function isSignedIn() {
     try {
@@ -107,7 +257,15 @@
     }, 7000);
   }
 
-  function triggerAuth(mode) {
+  function triggerAuth(mode, message, onAuthed) {
+    if (typeof window.openRegaarderAuthModal === 'function') {
+      if (onAuthed && window.RegaarderEntitlements?.requireAuthForAction) {
+        window.RegaarderEntitlements.requireAuthForAction(message, onAuthed);
+        return;
+      }
+      window.openRegaarderAuthModal(mode === 'signup' ? 'signup' : 'login', message);
+      return;
+    }
     hideLanding();
     setTimeout(() => {
       if (mode === 'signup') {
@@ -116,14 +274,6 @@
       }
       document.getElementById('btn-auth-login')?.click();
     }, 120);
-  }
-
-  function openExistingPricing() {
-    hideLanding();
-    setTimeout(() => {
-      if (typeof window.openPricingModal === 'function') window.openPricingModal();
-      else document.getElementById('btn-open-pricing')?.click();
-    }, 140);
   }
 
   function enterTemplatesHome(optionalQuery) {
@@ -138,6 +288,239 @@
       }
       document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
     }, 200);
+  }
+
+  const CHECK_SVG = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="3.5 8.5 6.8 11.8 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+  function renderPricingCards(overlay) {
+    const grid = overlay.querySelector('#rg-lp-pricing-grid');
+    if (!grid) return;
+    const isYear = billingCycle === 'year';
+    const free = getPlanById('free');
+    const creator = getPlanById(isYear ? 'creator_annual' : 'creator_monthly');
+    const pro = getPlanById(isYear ? 'pro_annual' : 'pro_monthly');
+
+    const cardHtml = (plan, opts) => {
+      const priceText = plan.priceCents === 0 ? '$0' : fmtUsd(plan.monthlyEquivalentCents);
+      const unitText = plan.priceCents === 0 ? 'forever' : '/month';
+      const billedNote = plan.priceCents === 0
+        ? 'No credit card required'
+        : (plan.billingInterval === 'year'
+          ? `Billed ${fmtUsd(plan.priceCents)}/year · Save ${plan.discountPercent}%`
+          : `Billed ${fmtUsd(plan.priceCents)} monthly · Cancel anytime`);
+
+      return `
+        <div class="rg-lp-price-card${opts.featured ? ' is-pro' : ''}">
+          <div class="rg-lp-price-head">
+            <h3>${opts.title}</h3>
+            ${opts.tag ? `<span class="rg-lp-pro-tag">${opts.tag}</span>` : ''}
+          </div>
+          <div class="rg-lp-price-row">
+            <span class="rg-lp-price-val">${priceText}</span>
+            <span class="rg-lp-price-unit">${unitText}</span>
+          </div>
+          <p class="rg-lp-price-note">${billedNote}</p>
+          <p class="rg-lp-price-sub">${plan.tagline}</p>
+          <button type="button" class="rg-lp-price-btn ${opts.featured ? 'is-pro' : 'is-neutral'}" data-lp-view-plan="${plan.id}">${opts.cta}</button>
+          <ul class="rg-lp-price-list">
+            ${getTierFeatures(plan).map((f) => `<li>${CHECK_SVG}<span>${f}</span></li>`).join('')}
+          </ul>
+        </div>
+      `;
+    };
+
+    grid.innerHTML =
+      cardHtml(free, { title: 'Free', cta: 'Create free account', featured: false }) +
+      cardHtml(creator, { title: 'Creator', cta: 'View Creator plan', featured: false }) +
+      cardHtml(pro, { title: 'Pro', tag: 'Most capable', cta: 'View Pro plan', featured: true });
+
+    grid.querySelectorAll('[data-lp-view-plan]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const pid = btn.dataset.lpViewPlan;
+        if (pid === 'free') {
+          triggerAuth('signup', 'Create your free Regaarder Motion account to get started.');
+          return;
+        }
+        openPlanOverlay(overlay, pid);
+      });
+    });
+  }
+
+  function closePlanOverlay() {
+    document.getElementById('rg-lp-plan-overlay')?.remove();
+  }
+
+  async function startCheckout(planId, statusEl, payBtn) {
+    if (!isSignedIn()) {
+      if (statusEl) {
+        statusEl.textContent = 'Sign in or create a free account first to complete checkout.';
+        statusEl.className = 'rg-lp-plan-status is-info';
+      }
+      triggerAuth('signup', 'Create or sign into your account to continue to checkout.', () => {
+        startCheckout(planId, statusEl, payBtn);
+      });
+      return;
+    }
+
+    if (payBtn) { payBtn.disabled = true; payBtn.textContent = 'Starting checkout…'; }
+    if (statusEl) { statusEl.textContent = ''; statusEl.className = 'rg-lp-plan-status'; }
+
+    try {
+      const res = await fetch('/api/billing/checkout', {
+        method: 'POST',
+        credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId, returnTo: 'home' }),
+      });
+      const data = await res.json();
+      if (res.ok && data.success) {
+        if (data.url || data.checkoutUrl) {
+          window.location.href = data.url || data.checkoutUrl;
+          return;
+        }
+        if (statusEl) {
+          statusEl.textContent = 'Checkout session ready. Completing activation…';
+          statusEl.className = 'rg-lp-plan-status is-ok';
+        }
+        // Fallback test completion only when backend enables it (non-live Stripe)
+        const testRes = await fetch('/api/billing/checkout/complete-test', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ planId }),
+        });
+        if (testRes.ok) {
+          if (statusEl) statusEl.textContent = 'Plan activated! Opening studio…';
+          setTimeout(() => { closePlanOverlay(); hideLanding(); window.location.reload(); }, 900);
+          return;
+        }
+      }
+      if (statusEl) {
+        statusEl.textContent = data?.error || 'Could not start checkout right now. Please try again.';
+        statusEl.className = 'rg-lp-plan-status is-err';
+      }
+    } catch (_) {
+      if (statusEl) {
+        statusEl.textContent = 'Unable to reach billing server. Please try again in a moment.';
+        statusEl.className = 'rg-lp-plan-status is-err';
+      }
+    } finally {
+      if (payBtn) { payBtn.disabled = false; payBtn.textContent = 'Continue to checkout'; }
+    }
+  }
+
+  function openPlanOverlay(landingOverlay, initialPlanId) {
+    closePlanOverlay();
+    let selectedId = initialPlanId || (billingCycle === 'year' ? 'pro_annual' : 'pro_monthly');
+
+    const modal = document.createElement('div');
+    modal.id = 'rg-lp-plan-overlay';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', 'Choose your Regaarder Motion plan');
+
+    const renderBody = () => {
+      const plan = getPlanById(selectedId);
+      const isYear = plan.billingInterval === 'year';
+      const tierBase = plan.id.startsWith('creator') ? 'creator' : 'pro';
+      const billedToday = fmtUsd(plan.priceCents);
+      const renewText = isYear
+        ? `Renews annually at ${billedToday}/year unless canceled before renewal.`
+        : `Renews monthly at ${billedToday}/month unless canceled before the next billing cycle.`;
+
+      modal.innerHTML = `
+        <div class="rg-lp-plan-dialog">
+          <header class="rg-lp-plan-head">
+            <div>
+              <h2>${tierBase === 'pro' ? 'Pro' : 'Creator'} plan</h2>
+              <p>${plan.tagline}</p>
+            </div>
+            <button type="button" class="rg-lp-plan-close" id="rg-lp-plan-close" aria-label="Close">&times;</button>
+          </header>
+
+          <div class="rg-lp-plan-switches">
+            <div class="rg-lp-seg" role="group" aria-label="Plan tier">
+              <button type="button" data-tier="creator" class="${tierBase === 'creator' ? 'is-active' : ''}">Creator</button>
+              <button type="button" data-tier="pro" class="${tierBase === 'pro' ? 'is-active' : ''}">Pro</button>
+            </div>
+            <div class="rg-lp-seg" role="group" aria-label="Billing interval">
+              <button type="button" data-int="month" class="${!isYear ? 'is-active' : ''}">Monthly</button>
+              <button type="button" data-int="year" class="${isYear ? 'is-active' : ''}">Annual <em>-17%</em></button>
+            </div>
+          </div>
+
+          <div class="rg-lp-plan-summary">
+            <div class="rg-lp-plan-price">
+              <strong>${fmtUsd(plan.monthlyEquivalentCents)}</strong><span>/month</span>
+            </div>
+            <div class="rg-lp-plan-billed">Billed today: <strong>${billedToday}</strong>${isYear ? ' (annual)' : ' (monthly)'}</div>
+          </div>
+
+          <ul class="rg-lp-price-list rg-lp-plan-feats">
+            ${getTierFeatures(plan).map((f) => `<li>${CHECK_SVG}<span>${f}</span></li>`).join('')}
+          </ul>
+
+          <p class="rg-lp-plan-legal">${renewText} Cancel anytime in Account Settings. Eligible for 7-day refund if no clean exports were consumed.</p>
+
+          <div id="rg-lp-plan-status" class="rg-lp-plan-status" role="status"></div>
+
+          <div class="rg-lp-plan-foot">
+            <button type="button" class="rg-lp-plan-cancel" id="rg-lp-plan-cancel">Close</button>
+            <button type="button" class="rg-lp-cta is-pay" id="rg-lp-plan-pay">Continue to checkout</button>
+          </div>
+        </div>
+      `;
+
+      modal.querySelector('#rg-lp-plan-close')?.addEventListener('click', closePlanOverlay);
+      modal.querySelector('#rg-lp-plan-cancel')?.addEventListener('click', closePlanOverlay);
+      modal.querySelectorAll('[data-tier]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedId = `${b.dataset.tier}_${isYear ? 'annual' : 'monthly'}`;
+          renderBody();
+        });
+      });
+      modal.querySelectorAll('[data-int]').forEach((b) => {
+        b.addEventListener('click', () => {
+          selectedId = `${tierBase}_${b.dataset.int === 'year' ? 'annual' : 'monthly'}`;
+          billingCycle = b.dataset.int;
+          renderPricingCards(landingOverlay);
+          landingOverlay.querySelectorAll('[data-lp-cycle]').forEach((x) => {
+            x.classList.toggle('is-active', x.dataset.lpCycle === billingCycle);
+          });
+          renderBody();
+        });
+      });
+      const payBtn = modal.querySelector('#rg-lp-plan-pay');
+      const statusEl = modal.querySelector('#rg-lp-plan-status');
+      payBtn?.addEventListener('click', () => startCheckout(selectedId, statusEl, payBtn));
+    };
+
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closePlanOverlay();
+    });
+
+    landingOverlay.appendChild(modal);
+    renderBody();
+  }
+
+  function wireHoverParallaxCards(overlay) {
+    overlay.querySelectorAll('.rg-lp-create-card').forEach((card) => {
+      const media = card.querySelector('.rg-lp-create-media');
+      if (!media) return;
+      card.addEventListener('mousemove', (e) => {
+        const r = media.getBoundingClientRect();
+        const nx = ((e.clientX - r.left) / r.width - 0.5) * 2; // -1..1
+        const ny = ((e.clientY - r.top) / r.height - 0.5) * 2; // -1..1
+        media.style.setProperty('--px', nx.toFixed(3));
+        media.style.setProperty('--py', ny.toFixed(3));
+        media.classList.add('is-hover-parallax');
+      });
+      card.addEventListener('mouseleave', () => {
+        media.style.setProperty('--px', '0');
+        media.style.setProperty('--py', '0');
+        media.classList.remove('is-hover-parallax');
+      });
+    });
   }
 
   function mountLanding() {
@@ -166,18 +549,23 @@
 
     const createCardsHtml = CREATE_CARDS.map((c) => `
       <button type="button" class="rg-lp-create-card" data-lp-query="${c.query}">
-        <div class="rg-lp-create-media${c.bg ? ' is-layered' : ''}">
-          ${c.bg ? `<img class="is-bg-plate" src="${c.bg}" alt="" loading="lazy" decoding="async">` : ''}
-          <img class="${c.bg ? 'is-fg-subject' : ''}" src="${c.img}" alt="${c.title}" loading="lazy" decoding="async">
+        <div class="rg-lp-create-media is-layered" style="--px:0;--py:0;">
+          <img class="rg-lp-px-bg" src="${c.bg}" alt="" loading="lazy" decoding="async">
+          ${c.mid ? `<img class="rg-lp-px-mid" src="${c.mid}" alt="" loading="lazy" decoding="async">` : ''}
+          ${c.titleOverlay ? `<span class="rg-lp-px-title" aria-hidden="true">${c.titleOverlay}</span>` : ''}
+          <img class="rg-lp-px-fg ${c.fgCls || ''}" src="${c.fg}" alt="${c.title}" loading="lazy" decoding="async">
+          <span class="rg-lp-px-tag">${c.tag}</span>
           <span class="rg-lp-create-play" aria-hidden="true">
             <svg viewBox="0 0 16 16"><polygon points="5,3 13,8 5,13"/></svg>
           </span>
+          <span class="rg-lp-px-hint">Hover to preview motion</span>
         </div>
-        <span class="rg-lp-create-title">${c.title}</span>
+        <div class="rg-lp-create-meta">
+          <span class="rg-lp-create-title">${c.title}</span>
+          <span class="rg-lp-create-kicker">${c.kicker}</span>
+        </div>
       </button>
     `).join('');
-
-    const checkSvg = '<svg viewBox="0 0 16 16" aria-hidden="true"><polyline points="3.5 8.5 6.8 11.8 12.8 4.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
     overlay.innerHTML = `
       <nav class="rg-lp-nav" id="rg-lp-nav" aria-label="Primary navigation">
@@ -224,7 +612,7 @@
         <span class="rg-lp-scene-badge" id="rg-lp-scene-badge">Scene: ${SCENES[0].label}</span>
       </section>
 
-      <!-- WHAT YOU CAN CREATE (Image 2) -->
+      <!-- WHAT YOU CAN CREATE (Live 2.5D Hover Parallax!) -->
       <section class="rg-lp-section" id="rg-lp-create">
         <div class="rg-lp-section-inner">
           <header class="rg-lp-sec-head">
@@ -233,7 +621,7 @@
               <span>Regaarder <strong>Motion</strong></span>
             </div>
             <h2>What you can <span class="is-accent">create</span></h2>
-            <p>Explore cinematic templates built with editable layers.</p>
+            <p>Move your cursor over any scene to preview layered 2.5D motion.</p>
           </header>
           <div class="rg-lp-create-grid">${createCardsHtml}</div>
           <div class="rg-lp-sec-foot">
@@ -242,7 +630,7 @@
         </div>
       </section>
 
-      <!-- HOW IT WORKS (Image 3 — 4-step pipeline) -->
+      <!-- HOW IT WORKS (4-step pipeline) -->
       <section class="rg-lp-section is-alt" id="rg-lp-how">
         <div class="rg-lp-section-inner">
           <header class="rg-lp-sec-head">
@@ -264,9 +652,7 @@
               <h3>Upload media</h3>
               <p>Add a portrait, background, or other assets.</p>
             </div>
-
             <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
-
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-layers">
                 <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.png" alt=""></div>
@@ -276,9 +662,7 @@
               <h3>Separate layers</h3>
               <p>Cut out the subject and split foreground from background.</p>
             </div>
-
             <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
-
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-animate">
                 <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.png" alt="">
@@ -291,9 +675,7 @@
               <h3>Animate</h3>
               <p>Bring your scene to life with motion, depth, and camera effects.</p>
             </div>
-
             <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
-
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-export">
                 <img class="is-exp-bg" src="/clean_mountain_backdrop.png" alt="">
@@ -313,9 +695,9 @@
         </div>
       </section>
 
-      <!-- SIMPLE PRICING (Image 4) -->
+      <!-- SIMPLE PRICING (REAL PLANS + IN-PAGE CHECKOUT OVERLAY!) -->
       <section class="rg-lp-section" id="rg-lp-pricing">
-        <div class="rg-lp-section-inner is-narrow">
+        <div class="rg-lp-section-inner is-pricing">
           <header class="rg-lp-sec-head">
             <div class="rg-lp-sec-brand">
               <img src="/assets/regaarder-ribbon.svg" alt="" width="22" height="14">
@@ -323,38 +705,13 @@
             </div>
             <h2>Simple <span class="is-accent">pricing</span></h2>
             <p>Choose the plan that fits your creative workflow.</p>
+            <div class="rg-lp-billing-toggle" role="group" aria-label="Billing cycle">
+              <button type="button" data-lp-cycle="month" class="is-active">Monthly</button>
+              <button type="button" data-lp-cycle="year">Annual <em>Save 17%</em></button>
+            </div>
           </header>
 
-          <div class="rg-lp-pricing-grid">
-            <div class="rg-lp-price-card">
-              <div class="rg-lp-price-head">
-                <h3>Free</h3>
-              </div>
-              <div class="rg-lp-price-val">$0</div>
-              <p class="rg-lp-price-sub">For exploring cinematic templates</p>
-              <button type="button" class="rg-lp-price-btn is-neutral" data-lp-act="signup">Create free account</button>
-              <ul class="rg-lp-price-list">
-                <li>${checkSvg}<span>Starter templates</span></li>
-                <li>${checkSvg}<span>Basic layer editing</span></li>
-                <li>${checkSvg}<span>Standard exports</span></li>
-              </ul>
-            </div>
-
-            <div class="rg-lp-price-card is-pro">
-              <div class="rg-lp-price-head">
-                <h3>Pro</h3>
-                <span class="rg-lp-pro-tag">For creators</span>
-              </div>
-              <div class="rg-lp-price-val">Monthly plan</div>
-              <p class="rg-lp-price-sub">For advanced cinematic projects</p>
-              <button type="button" class="rg-lp-price-btn is-pro" data-lp-act="open-pricing">View Pro plan</button>
-              <ul class="rg-lp-price-list">
-                <li>${checkSvg}<span>Premium templates</span></li>
-                <li>${checkSvg}<span>Advanced motion controls</span></li>
-                <li>${checkSvg}<span>High-resolution exports</span></li>
-              </ul>
-            </div>
-          </div>
+          <div class="rg-lp-pricing-grid is-three" id="rg-lp-pricing-grid"></div>
         </div>
       </section>
 
@@ -362,13 +719,16 @@
         <span>© ${new Date().getFullYear()} Regaarder Motion</span>
         <div class="rg-lp-footer-links">
           <button type="button" data-lp-act="get-started">Open Studio</button>
-          <button type="button" data-lp-act="open-pricing">Plans &amp; Billing</button>
+          <button type="button" data-lp-act="pricing-sec">Plans &amp; Billing</button>
           <button type="button" data-lp-act="signin">Sign in</button>
         </div>
       </footer>
     `;
 
     document.body.appendChild(overlay);
+    renderPricingCards(overlay);
+    refreshLivePlans(overlay);
+    wireHoverParallaxCards(overlay);
 
     const nav = overlay.querySelector('#rg-lp-nav');
     overlay.addEventListener('scroll', () => {
@@ -379,6 +739,14 @@
       dot.addEventListener('click', () => {
         setActiveScene(overlay, Number(dot.dataset.lpDot));
         startCycle(overlay);
+      });
+    });
+
+    overlay.querySelectorAll('[data-lp-cycle]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        billingCycle = btn.dataset.lpCycle === 'year' ? 'year' : 'month';
+        overlay.querySelectorAll('[data-lp-cycle]').forEach((b) => b.classList.toggle('is-active', b === btn));
+        renderPricingCards(overlay);
       });
     });
 
@@ -400,7 +768,6 @@
         else if (act === 'create-sec') overlay.querySelector('#rg-lp-create')?.scrollIntoView({ behavior: 'smooth' });
         else if (act === 'how') overlay.querySelector('#rg-lp-how')?.scrollIntoView({ behavior: 'smooth' });
         else if (act === 'pricing-sec') overlay.querySelector('#rg-lp-pricing')?.scrollIntoView({ behavior: 'smooth' });
-        else if (act === 'open-pricing') openExistingPricing();
       });
     });
 
@@ -408,13 +775,15 @@
     heroContent?.addEventListener('mouseenter', () => { if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; } });
     heroContent?.addEventListener('mouseleave', () => startCycle(overlay));
 
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closePlanOverlay();
+    });
+
     startCycle(overlay);
     return overlay;
   }
 
   function init() {
-    // Always display landing page on refresh for signed-out visitors
-    // (only skip when actually authenticated!)
     if (isSignedIn()) return;
     setTimeout(() => {
       if (!isSignedIn()) mountLanding();
@@ -424,6 +793,10 @@
   window.RegaarderLanding = {
     show: mountLanding,
     hide: hideLanding,
+    openPlan: (planId) => {
+      const ov = mountLanding();
+      openPlanOverlay(ov, planId);
+    },
     setScene: (i) => {
       const ov = document.getElementById('rg-landing-overlay');
       if (ov) setActiveScene(ov, i);
