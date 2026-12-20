@@ -212,10 +212,200 @@
   // --- 3. CLEAN MULTI-TRACK UNIFIED TIMELINE (Image 2) ---
   let utlZoom = 100; // px per second
   let utlPlayhead = 2.0;
+  let utlFrameRatio = '16:9';
+  const UTL_RATIOS = [
+    { id: '16:9', label: '16:9', sub: 'Landscape (YouTube)', css: '16 / 9' },
+    { id: '9:16', label: '9:16', sub: 'Vertical (Shorts / Reels)', css: '9 / 16' },
+    { id: '1:1',  label: '1:1',  sub: 'Square', css: '1 / 1' },
+    { id: '4:5',  label: '4:5',  sub: 'Portrait Feed', css: '4 / 5' },
+    { id: '21:9', label: '21:9', sub: 'Cinematic Widescreen', css: '21 / 9' },
+  ];
+
+  function getActiveTotalDuration() {
+    const rawScenes = (typeof window.projectScenes !== 'undefined' && Array.isArray(window.projectScenes) && window.projectScenes.length)
+      ? window.projectScenes
+      : [{ id: 'scene-1', duration: 5 }];
+    return Math.max(7, rawScenes.reduce((s, sc) => s + (Number(sc.duration) || 5), 0));
+  }
+
+  function applyTimelineFrameRatio(ratioId) {
+    const found = UTL_RATIOS.find(r => r.id === ratioId) || UTL_RATIOS[0];
+    utlFrameRatio = found.id;
+    const box = document.getElementById('tpl-modal-preview-canvas-box');
+    if (box) {
+      box.style.aspectRatio = found.css;
+      box.dataset.aspectRatio = found.id;
+    }
+    if (window.topCustomizerState) {
+      window.topCustomizerState.aspectRatio = found.id;
+    }
+    const lbl = document.getElementById('rg-utl-frame-label');
+    if (lbl) lbl.textContent = found.label;
+    document.querySelectorAll('.rg-utl-frame-opt').forEach(opt => {
+      opt.classList.toggle('is-active', opt.dataset.ratio === found.id);
+    });
+  }
+
+  function updateTransportTimecode(totalDur) {
+    const tc = document.getElementById('rg-utl-timecode');
+    if (!tc) return;
+    const dur = totalDur || getActiveTotalDuration();
+    tc.innerHTML = `<span class="is-now">${fmtRulerTime(utlPlayhead)}</span><span class="is-sep"> / </span><span class="is-total">${fmtRulerTime(dur)}</span>`;
+  }
+
+  function ensureTransportBar() {
+    const sbContainer = document.getElementById('tpl-modal-storyboard-container');
+    if (!sbContainer || !sbContainer.parentElement) return null;
+    let bar = document.getElementById('rg-utl-transport-bar');
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'rg-utl-transport-bar';
+      bar.className = 'rg-utl-transport-bar';
+      bar.innerHTML = `
+        <div class="rg-utl-transport-left">
+          <button type="button" class="rg-utl-tr-play" id="rg-utl-tr-play" title="Play / Pause (Space)" aria-label="Play or pause">
+            <svg viewBox="0 0 24 24" class="ico-play"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>
+          </button>
+          <button type="button" class="rg-utl-tr-btn" id="rg-utl-tr-prev" title="Previous scene" aria-label="Previous scene">
+            <svg viewBox="0 0 24 24"><line x1="6" y1="5" x2="6" y2="19"/><polygon points="18 5 8 12 18 19 18 5" fill="currentColor" stroke="none"/></svg>
+          </button>
+          <button type="button" class="rg-utl-tr-btn" id="rg-utl-tr-next" title="Next scene" aria-label="Next scene">
+            <svg viewBox="0 0 24 24"><polygon points="6 5 16 12 6 19 6 5" fill="currentColor" stroke="none"/><line x1="18" y1="5" x2="18" y2="19"/></svg>
+          </button>
+          <div class="rg-utl-timecode" id="rg-utl-timecode"><span class="is-now">0:02.0</span><span class="is-sep"> / </span><span class="is-total">0:07.0</span></div>
+        </div>
+        <div class="rg-utl-transport-right">
+          <div class="rg-utl-frame-wrap">
+            <button type="button" class="rg-utl-frame-btn" id="rg-utl-frame-btn" title="Frame aspect ratio" aria-haspopup="menu" aria-expanded="false">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/></svg>
+              <span id="rg-utl-frame-label">${utlFrameRatio}</span>
+              <svg viewBox="0 0 24 24" class="ico-chev" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="rg-utl-frame-menu" id="rg-utl-frame-menu" role="menu" hidden>
+              ${UTL_RATIOS.map(r => `
+                <button type="button" class="rg-utl-frame-opt${r.id === utlFrameRatio ? ' is-active' : ''}" data-ratio="${r.id}" role="menuitem">
+                  <strong>${r.label}</strong>
+                  <small>${r.sub}</small>
+                </button>
+              `).join('')}
+            </div>
+          </div>
+          <button type="button" class="rg-utl-tr-btn" id="rg-utl-tr-expand" title="Expand preview" aria-label="Expand preview">
+            <svg viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+        </div>
+      `;
+      sbContainer.parentElement.insertBefore(bar, sbContainer);
+
+      bar.querySelector('#rg-utl-tr-play')?.addEventListener('click', () => {
+        document.getElementById('btn-tpl-hud-play')?.click();
+      });
+      bar.querySelector('#rg-utl-tr-prev')?.addEventListener('click', () => {
+        const idx = Math.max(0, (window.activeStoryboardSceneIndex || 0) - 1);
+        window.switchModalStoryboardScene?.(idx);
+        renderUnifiedTimelineUI();
+      });
+      bar.querySelector('#rg-utl-tr-next')?.addEventListener('click', () => {
+        const count = Array.isArray(window.projectScenes) ? window.projectScenes.length : 1;
+        const idx = Math.min(Math.max(0, count - 1), (window.activeStoryboardSceneIndex || 0) + 1);
+        window.switchModalStoryboardScene?.(idx);
+        renderUnifiedTimelineUI();
+      });
+      bar.querySelector('#rg-utl-tr-expand')?.addEventListener('click', () => {
+        document.getElementById('btn-tpl-hud-expand')?.click();
+      });
+
+      const frameBtn = bar.querySelector('#rg-utl-frame-btn');
+      const frameMenu = bar.querySelector('#rg-utl-frame-menu');
+      frameBtn?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = frameMenu.hasAttribute('hidden');
+        if (open) {
+          frameMenu.removeAttribute('hidden');
+          frameBtn.setAttribute('aria-expanded', 'true');
+        } else {
+          frameMenu.setAttribute('hidden', '');
+          frameBtn.setAttribute('aria-expanded', 'false');
+        }
+      });
+      bar.querySelectorAll('.rg-utl-frame-opt').forEach(opt => {
+        opt.addEventListener('click', (e) => {
+          e.stopPropagation();
+          applyTimelineFrameRatio(opt.dataset.ratio);
+          frameMenu?.setAttribute('hidden', '');
+          frameBtn?.setAttribute('aria-expanded', 'false');
+        });
+      });
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest?.('.rg-utl-frame-wrap')) {
+          frameMenu?.setAttribute('hidden', '');
+          frameBtn?.setAttribute('aria-expanded', 'false');
+        }
+      });
+    }
+    return bar;
+  }
+
+  function syncZoomSliderTrack(slider) {
+    if (!slider) return;
+    const min = Number(slider.min) || 60;
+    const max = Number(slider.max) || 200;
+    const val = Number(slider.value) || 100;
+    const pct = Math.max(0, Math.min(100, ((val - min) / (max - min)) * 100));
+    slider.style.background = `linear-gradient(to right, #FFFFFF 0%, #FFFFFF ${pct}%, #32303F ${pct}%, #32303F 100%)`;
+  }
+
+  function mountInlineToolbarTools() {
+    const sbContainer = document.getElementById('tpl-modal-storyboard-container');
+    if (!sbContainer) return null;
+    const headerRow = sbContainer.firstElementChild;
+    if (!headerRow) return null;
+    let toolsWrap = document.getElementById('rg-utl-header-tools');
+    if (!toolsWrap) {
+      toolsWrap = document.createElement('div');
+      toolsWrap.id = 'rg-utl-header-tools';
+      toolsWrap.className = 'rg-utl-header-tools';
+      toolsWrap.innerHTML = `
+        <div class="rg-utl-tools">
+          <button type="button" class="rg-utl-btn" data-utl-act="undo" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+          <button type="button" class="rg-utl-btn" data-utl-act="redo" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
+          <span class="rg-utl-tool-sep" aria-hidden="true"></span>
+          <button type="button" class="rg-utl-btn" data-utl-act="split" title="Split at playhead"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/></svg></button>
+          <button type="button" class="rg-utl-btn" data-utl-act="link" title="Link clips"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
+          <button type="button" class="rg-utl-btn" data-utl-act="delete" title="Delete selected"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
+        </div>
+        <div class="rg-utl-zoom">
+          <button type="button" class="rg-utl-zoom-step" data-zoom-step="-15" aria-label="Zoom out">−</button>
+          <input type="range" id="rg-utl-zoom-slider" min="60" max="200" step="5" value="${utlZoom}" aria-label="Timeline zoom" />
+          <button type="button" class="rg-utl-zoom-step" data-zoom-step="15" aria-label="Zoom in">+</button>
+        </div>
+      `;
+      headerRow.appendChild(toolsWrap);
+
+      const slider = toolsWrap.querySelector('#rg-utl-zoom-slider');
+      syncZoomSliderTrack(slider);
+      slider?.addEventListener('input', (e) => {
+        utlZoom = Number(e.target.value) || 100;
+        syncZoomSliderTrack(slider);
+        renderUnifiedTimelineUI();
+      });
+      toolsWrap.querySelectorAll('[data-zoom-step]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          utlZoom = Math.max(60, Math.min(200, utlZoom + Number(btn.dataset.zoomStep)));
+          if (slider) { slider.value = String(utlZoom); syncZoomSliderTrack(slider); }
+          renderUnifiedTimelineUI();
+        });
+      });
+    }
+    return toolsWrap;
+  }
 
   function renderUnifiedTimelineUI() {
     const host = document.getElementById('rg-preview-timeline');
     if (!host) return;
+    ensureTransportBar();
+    mountInlineToolbarTools();
+
     let ui = document.getElementById('rg-unified-timeline-ui');
     if (!ui) {
       ui = document.createElement('div');
@@ -223,16 +413,19 @@
       host.prepend(ui);
     }
 
+    const activeTitle = document.getElementById('tpl-modal-title')?.textContent?.trim() || 'Scene 01';
     const rawScenes = (typeof window.projectScenes !== 'undefined' && Array.isArray(window.projectScenes) && window.projectScenes.length)
       ? window.projectScenes
-      : [{ id: 'scene-1', title: document.getElementById('tpl-modal-title')?.textContent?.trim() || 'Scene 01', duration: 5, thumb: window.topCustomizerState?.primaryUrl || '/portrait_cutout_clean.png' }];
+      : [{ id: 'scene-1', title: activeTitle, duration: 5, thumb: window.topCustomizerState?.primaryUrl || '/portrait_cutout_clean.png' }];
     const activeIdx = window.activeStoryboardSceneIndex || 0;
     const totalDur = Math.max(7, rawScenes.reduce((s, sc) => s + (Number(sc.duration) || 5), 0));
     const pxPerSec = Math.max(60, Math.min(200, utlZoom));
-    const PAD_L = 20;
-    const widthPx = Math.max(680, Math.ceil(totalDur * pxPerSec) + PAD_L + 40);
+    const PAD_L = 22;
+    const widthPx = Math.max(700, Math.ceil(totalDur * pxPerSec) + PAD_L + 44);
 
-    // Ruler ticks (shifted by PAD_L so 0:00.0 is never clipped at the left edge)
+    updateTransportTimecode(totalDur);
+
+    // Ruler ticks (clean, generous spacing)
     let ticks = '';
     for (let t = 0; t <= Math.ceil(totalDur); t += 0.2) {
       const tt = Math.round(t * 10) / 10;
@@ -242,77 +435,73 @@
       if (major) ticks += `<span class="rg-utl-tick-lbl" style="left:${left}px">${fmtRulerTime(tt)}</span>`;
     }
 
-    // Footage clips (V1)
+    // Footage clips (V1) — spacious 3-line cards matching Image 2
     let cursor = 0;
     let footageHtml = '';
+    const hasMulti = rawScenes.length > 1;
     rawScenes.forEach((sc, i) => {
       const dur = Number(sc.duration) || 5;
+      const gap = hasMulti ? 26 : 0;
       const left = PAD_L + cursor * pxPerSec;
-      const w = Math.max(90, dur * pxPerSec - 6);
+      const w = Math.max(100, dur * pxPerSec - (i < rawScenes.length - 1 ? gap : 2));
       const isAct = i === activeIdx;
       const thumb = sc.thumb || '/portrait_cutout_clean.png';
+      const title = (sc.title || 'Scene').replace(/</g, '&lt;');
       footageHtml += `
         <div class="rg-utl-clip is-footage${isAct ? ' is-active' : ''}" data-utl-scene="${i}" style="left:${left}px;width:${w}px">
           ${document.body.classList.contains('rg-blank-project-mode') ? '' : `<img src="${thumb}" alt="" />`}
           <div class="rg-utl-clip-text">
-            <strong>Scene ${String(i + 1).padStart(2, '0')} · ${(sc.title || 'Scene').replace(/</g, '&lt;')}</strong>
+            <span class="rg-utl-clip-kicker">Scene ${String(i + 1).padStart(2, '0')}</span>
+            <strong>${title}</strong>
             <small>${dur.toFixed(1)}s</small>
           </div>
         </div>
       `;
       if (i < rawScenes.length - 1) {
-        footageHtml += `<div class="rg-utl-trans" style="left:${left + w + 3}px" title="Transition">⋈</div>`;
+        footageHtml += `<button type="button" class="rg-utl-trans" data-utl-trans="${i}" style="left:${left + w + gap / 2}px" title="Edit transition" aria-label="Edit transition between scene ${i + 1} and ${i + 2}">
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.2 8 8l-5.5 3.8V4.2Zm11 0L8 8l5.5 3.8V4.2Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/></svg>
+        </button>`;
       }
       cursor += dur;
     });
 
-    // Audio waveform bars
+    // Audio waveform bars (soft & calm)
     let waveBars = '';
-    for (let i = 0; i < 95; i++) {
-      const h = 3 + Math.round(Math.abs(Math.sin(i * 0.43) * Math.cos(i * 0.17)) * 12);
+    for (let i = 0; i < 110; i++) {
+      const h = 3 + Math.round(Math.abs(Math.sin(i * 0.43) * Math.cos(i * 0.17)) * 11);
       waveBars += `<span style="height:${h}px"></span>`;
     }
     const audioName = document.getElementById('modal-audio-track-label')?.textContent?.trim();
-    const audioLabel = (audioName && audioName !== 'Add audio') ? audioName : 'Scene Audio Track.mp3';
-    const overlayW = Math.max(120, Math.min(widthPx - 80, totalDur * pxPerSec * 0.65));
+    const audioLabel = (audioName && audioName !== 'Add audio') ? audioName : `${activeTitle} Theme.mp3`;
+    const overlayW = Math.max(140, Math.min(widthPx - 90, totalDur * pxPerSec * 0.62));
+    const overlayLeft = Math.round(PAD_L + pxPerSec * 1.15);
 
     const icoEye = '<svg viewBox="0 0 24 24" class="rg-utl-track-ico"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg>';
     const icoLock = '<svg viewBox="0 0 24 24" class="rg-utl-track-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+    const icoMore = '<svg viewBox="0 0 16 16" class="rg-utl-track-more-ico" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>';
+    const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
 
     ui.innerHTML = `
-      <div class="rg-utl-toolbar">
-        <div class="rg-utl-tools">
-          <button type="button" class="rg-utl-btn" title="Undo"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
-          <button type="button" class="rg-utl-btn" title="Redo"><svg viewBox="0 0 24 24"><path d="M15 14l5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
-          <button type="button" class="rg-utl-btn" title="Split at playhead"><svg viewBox="0 0 24 24"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/></svg></button>
-          <button type="button" class="rg-utl-btn" title="Link clips"><svg viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/></svg></button>
-          <button type="button" class="rg-utl-btn" title="Delete selected"><svg viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/></svg></button>
-        </div>
-        <div class="rg-utl-zoom">
-          <span>−</span>
-          <input type="range" id="rg-utl-zoom-slider" min="60" max="200" step="5" value="${utlZoom}" />
-          <span>+</span>
-        </div>
-      </div>
       <div class="rg-utl-body">
         <div class="rg-utl-headers">
           <div class="rg-utl-ruler-spacer"></div>
-          <div class="rg-utl-track-hdr">${icoEye}${icoLock}<span class="rg-utl-track-badge">V2</span><span class="rg-utl-track-name">Overlay</span></div>
-          <div class="rg-utl-track-hdr">${icoEye}${icoLock}<span class="rg-utl-track-badge">V1</span><span class="rg-utl-track-name">Footage</span></div>
-          <div class="rg-utl-track-hdr">${icoEye}${icoLock}<span class="rg-utl-track-badge">A1</span><span class="rg-utl-track-name">Audio</span></div>
+          <div class="rg-utl-track-hdr is-overlay">${icoEye}${icoLock}<span class="rg-utl-track-badge">V2</span><span class="rg-utl-track-name">Overlay</span><button type="button" class="rg-utl-track-more" title="Track options" aria-label="Overlay track options">${icoMore}</button></div>
+          <div class="rg-utl-track-hdr is-footage">${icoEye}${icoLock}<span class="rg-utl-track-badge">V1</span><span class="rg-utl-track-name">Footage</span><button type="button" class="rg-utl-track-more" title="Track options" aria-label="Footage track options">${icoMore}</button></div>
+          <div class="rg-utl-track-hdr is-audio">${icoEye}${icoLock}<span class="rg-utl-track-badge">A1</span><span class="rg-utl-track-name">Audio</span><button type="button" class="rg-utl-track-more" title="Track options" aria-label="Audio track options">${icoMore}</button></div>
         </div>
         <div class="rg-utl-lanes-scroll">
           <div class="rg-utl-lanes-inner" style="width:${widthPx}px">
             <div class="rg-utl-ruler" id="rg-utl-ruler">${ticks}</div>
-            <div class="rg-utl-lane">
-              <div class="rg-utl-clip is-overlay" style="left:${Math.round(PAD_L + pxPerSec * 1.1)}px;width:${overlayW}px">
-                <span>Overlay Layer</span>
+            <div class="rg-utl-lane is-overlay">
+              <div class="rg-utl-clip is-overlay" style="left:${overlayLeft}px;width:${overlayW}px">
+                ${icoOverlay}
+                <span>${activeTitle.replace(/</g, '&lt;')} (Overlay)</span>
               </div>
             </div>
-            <div class="rg-utl-lane">${footageHtml}</div>
-            <div class="rg-utl-lane">
-              <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${Math.max(200, totalDur * pxPerSec - 4)}px">
-                <span style="white-space:nowrap;font-size:10px;opacity:0.9;">♪ ${audioLabel.replace(/</g, '&lt;')}</span>
+            <div class="rg-utl-lane is-footage">${footageHtml}</div>
+            <div class="rg-utl-lane is-audio">
+              <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${Math.max(220, totalDur * pxPerSec - 6)}px">
+                <span class="rg-utl-audio-lbl">♪ ${audioLabel.replace(/</g, '&lt;')}</span>
                 <div class="rg-utl-wave">${waveBars}</div>
               </div>
             </div>
@@ -322,17 +511,27 @@
       </div>
     `;
 
-    ui.querySelector('#rg-utl-zoom-slider')?.addEventListener('input', (e) => {
-      utlZoom = Number(e.target.value) || 100;
-      renderUnifiedTimelineUI();
-    });
-    ui.querySelector('#rg-utl-ruler')?.addEventListener('click', (e) => {
-      const r = e.currentTarget.getBoundingClientRect();
-      utlPlayhead = Math.max(0, Math.min(totalDur, (e.clientX - r.left - PAD_L) / pxPerSec));
+    // Scrub playhead smoothly on ruler click/drag
+    const ruler = ui.querySelector('#rg-utl-ruler');
+    const scrubTo = (clientX) => {
+      if (!ruler) return;
+      const r = ruler.getBoundingClientRect();
+      utlPlayhead = Math.max(0, Math.min(totalDur, (clientX - r.left - PAD_L) / pxPerSec));
       const ph = ui.querySelector('#rg-utl-playhead');
       if (ph) ph.style.left = `${PAD_L + utlPlayhead * pxPerSec}px`;
+      updateTransportTimecode(totalDur);
       if (window.topCustomizerState) window.topCustomizerState.currentTime = utlPlayhead;
       window.renderCustomizerFrameAtTime?.(utlPlayhead);
+    };
+    ruler?.addEventListener('pointerdown', (e) => {
+      scrubTo(e.clientX);
+      const onMove = (ev) => scrubTo(ev.clientX);
+      const onUp = () => {
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', onUp);
+      };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
     });
     ui.querySelectorAll('[data-utl-scene]').forEach(el => {
       el.addEventListener('click', () => {
@@ -343,13 +542,22 @@
         renderUnifiedTimelineUI();
       });
     });
+    ui.querySelectorAll('[data-utl-trans]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const idx = Number(btn.dataset.utlTrans);
+        window.modalOpenSceneTransitionPicker?.(idx, btn);
+      });
+    });
   }
 
   function syncStoryboardModeButtons(isTimeline) {
     const sbBtn = document.getElementById('rg-storyboard-toggle');
     const tlBtn = document.getElementById('rg-preview-open-timeline');
+    const sbContainer = document.getElementById('tpl-modal-storyboard-container');
     if (sbBtn) sbBtn.setAttribute('aria-pressed', String(!isTimeline));
     if (tlBtn) tlBtn.setAttribute('aria-pressed', String(!!isTimeline));
+    if (sbContainer) sbContainer.classList.toggle('is-timeline-view', !!isTimeline);
     if (isTimeline) renderUnifiedTimelineUI();
   }
 
