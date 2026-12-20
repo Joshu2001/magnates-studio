@@ -70894,6 +70894,7 @@ function openCutoutTraceEditor(imageUrl, onSave, options = {}) {
   const modal = document.getElementById('modal-image-cutout-editor');
   if (!modal) return;
   modal.style.display = 'flex';
+  document.body.classList.add('rg-cutout-editor-active');
   cutoutEditorState.isOpen = true;
   cutoutEditorState.onSaveCallback = onSave || null;
   cutoutEditorState.applyToTemplate = options.applyToTemplate !== false;
@@ -71062,6 +71063,7 @@ window.RegaarderCutoutStudio = {
 function closeCutoutTraceEditor() {
   const modal = document.getElementById('modal-image-cutout-editor');
   if (modal) modal.style.display = 'none';
+  document.body.classList.remove('rg-cutout-editor-active');
   cutoutEditorState.isOpen = false;
 }
 
@@ -71886,8 +71888,8 @@ function initCutoutEditorListenersOnce() {
   const bgWrapper = document.getElementById('cutout-canvas-wrapper');
   document.getElementById('btn-cutout-bg-checker')?.addEventListener('click', () => {
     if (bgWrapper) {
-      bgWrapper.style.backgroundImage = 'linear-gradient(45deg, #26252F 25%, transparent 25%), linear-gradient(-45deg, #26252F 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #26252F 75%), linear-gradient(-45deg, transparent 75%, #26252F 75%)';
-      bgWrapper.style.backgroundColor = '#1B1A22';
+      bgWrapper.style.backgroundImage = 'linear-gradient(45deg, #22212B 25%, transparent 25%), linear-gradient(-45deg, #22212B 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #22212B 75%), linear-gradient(-45deg, transparent 75%, #22212B 75%)';
+      bgWrapper.style.backgroundColor = '#17161E';
     }
   });
   document.getElementById('btn-cutout-bg-black')?.addEventListener('click', () => {

@@ -6477,8 +6477,18 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 /* ============================================================================
    EDIT CUTOUT MODAL (#modal-image-cutout-editor) — Clean Studio Mask Editor
-   Matches Regaarder Motion dark plum design system with zero scrollbars.
+   Matches Regaarder Motion dark plum reference with softened edges & zero clipping.
    ============================================================================ */
+body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar {
+  background: #0B0C11 !important;
+  box-shadow: none !important;
+  border-bottom: none !important;
+}
+
+body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .rg-top-mode-pills {
+  opacity: 0.92;
+}
+
 #modal-image-cutout-editor.rg-cutout-modal {
   position: fixed !important;
   top: 58px !important;
@@ -6492,11 +6502,19 @@ body.rg-cutout-editor-active #stage-tf-box {
   align-items: center !important;
   justify-content: center !important;
   padding: 10px 18px 16px !important;
-  background: rgba(11, 10, 16, 0.95) !important;
-  backdrop-filter: blur(8px) !important;
+  background: #0B0C11 !important;
+  backdrop-filter: none !important;
   overflow: hidden !important;
   box-sizing: border-box !important;
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif !important;
+}
+
+@media (min-width: 1024px) {
+  #modal-image-cutout-editor.rg-cutout-modal {
+    top: 82px !important;
+    height: calc(100vh - 82px) !important;
+    padding: 8px 20px 18px !important;
+  }
 }
 
 #modal-image-cutout-editor.rg-cutout-modal > .rg-cutout-dialog {
@@ -6506,10 +6524,10 @@ body.rg-cutout-editor-active #stage-tf-box {
   max-width: 1460px !important;
   height: 100% !important;
   max-height: 100% !important;
-  background: #100F16 !important;
-  border: 1px solid #2B2736 !important;
-  border-radius: 14px !important;
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65) !important;
+  background: #111018 !important;
+  border: 1px solid #262332 !important;
+  border-radius: 12px !important;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.72) !important;
   overflow: hidden !important;
   position: relative !important;
   padding: 0 !important;
@@ -6526,8 +6544,8 @@ body.rg-cutout-editor-active #stage-tf-box {
   align-items: center;
   justify-content: space-between;
   padding: 11px 18px;
-  background: #111017;
-  border-bottom: 1px solid #252230;
+  background: #13131B;
+  border-bottom: 1px solid #201E2B;
   flex-shrink: 0;
   min-height: 58px;
   box-sizing: border-box;
@@ -6543,13 +6561,14 @@ body.rg-cutout-editor-active #stage-tf-box {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: linear-gradient(135deg, #321F48 0%, #241736 100%);
-  border: 1px solid #6D449B;
+  background: #261C33;
+  border: 1px solid #4A3666;
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #EFEBF6;
+  color: #EAE4F3;
   flex-shrink: 0;
+  box-shadow: none;
 }
 
 #modal-image-cutout-editor .rg-cutout-svg {
@@ -6557,7 +6576,7 @@ body.rg-cutout-editor-active #stage-tf-box {
   height: 16px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.85;
+  stroke-width: 1.75;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -6582,7 +6601,7 @@ body.rg-cutout-editor-active #stage-tf-box {
   height: 15px;
   fill: none;
   stroke: currentColor;
-  stroke-width: 1.75;
+  stroke-width: 1.65;
   stroke-linecap: round;
   stroke-linejoin: round;
   flex-shrink: 0;
@@ -6594,9 +6613,9 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-size: 12.5px;
   font-weight: 500;
   border-radius: 8px;
-  background: #16141F;
-  border: 1px solid #2E2A3A;
-  color: #E6E1F0;
+  background: #171620;
+  border: 1px solid #2A2736;
+  color: #E2DDEC;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -6606,8 +6625,8 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-secondary:hover {
-  background: #1F1C2A;
-  border-color: #463F59;
+  background: #201E2C;
+  border-color: #3D3750;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-primary {
@@ -6616,30 +6635,30 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-size: 12.5px;
   font-weight: 600;
   border-radius: 8px;
-  background: linear-gradient(180deg, #5A2A7E 0%, #4D206A 100%);
-  border: 1px solid #8E52B8;
-  color: #F8F5FC;
+  background: linear-gradient(180deg, #532F6D 0%, #432459 100%);
+  border: 1px solid #744994;
+  color: #F6F2FA;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.08) inset, 0 4px 14px rgba(77, 32, 106, 0.35);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
   transition: filter 0.15s ease, border-color 0.15s ease;
   box-sizing: border-box;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-primary:hover {
   filter: brightness(1.08);
-  border-color: #A46AD0;
+  border-color: #8C5EB0;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-close {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: #16141F;
-  border: 1px solid #2E2A3A;
-  color: #CFC9DB;
+  background: #171620;
+  border: 1px solid #2A2736;
+  color: #C9C3D6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -6650,8 +6669,8 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-close:hover {
-  background: #231F30;
-  border-color: #463F59;
+  background: #222030;
+  border-color: #3D3750;
   color: #FFFFFF;
 }
 
@@ -6660,19 +6679,19 @@ body.rg-cutout-editor-active #stage-tf-box {
   flex: 1;
   min-height: 0;
   min-width: 0;
-  background: #0E0D14;
+  background: #0A0A12;
   overflow: hidden;
 }
 
 #modal-image-cutout-editor .rg-cutout-sidebar-left {
   width: 248px;
   flex-shrink: 0;
-  background: #111017;
-  border-right: 1px solid #252230;
+  background: #13131B;
+  border-right: 1px solid #201E2B;
   padding: 16px 14px;
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 0;
   overflow-y: auto;
   overflow-x: hidden;
   box-sizing: border-box;
@@ -6696,9 +6715,9 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-size: 12.5px;
   font-weight: 500;
   border-radius: 8px;
-  background: linear-gradient(180deg, #2C1B3D 0%, #1E1629 100%);
-  border: 1px solid #5E3A85;
-  color: #F1ECF8;
+  background: linear-gradient(180deg, #2C1C37 0%, #1F152A 100%);
+  border: 1px solid #4E356B;
+  color: #EDE7F5;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -6706,16 +6725,17 @@ body.rg-cutout-editor-active #stage-tf-box {
   gap: 10px;
   transition: border-color 0.15s ease, filter 0.15s ease;
   box-sizing: border-box;
+  box-shadow: none;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-auto:hover {
-  border-color: #8B5CF6;
-  filter: brightness(1.08);
+  border-color: #74519A;
+  filter: brightness(1.06);
 }
 
 #modal-image-cutout-editor .rg-cutout-divider {
   height: 1px;
-  background: #252230;
+  background: #201E2B;
   margin: 14px 0;
   width: 100%;
 }
@@ -6733,9 +6753,9 @@ body.rg-cutout-editor-active #stage-tf-box {
   font-size: 12.5px;
   font-weight: 500;
   border-radius: 8px;
-  border: 1px solid #2B2736;
-  background: #15141C;
-  color: #D8D3E4;
+  border: 1px solid #24212F;
+  background: #14131C;
+  color: #D4CFE0;
   cursor: pointer;
   display: flex;
   align-items: center;
@@ -6744,25 +6764,31 @@ body.rg-cutout-editor-active #stage-tf-box {
   transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
   box-sizing: border-box;
   text-align: left;
+  box-shadow: none;
 }
 
 #modal-image-cutout-editor .cutout-tool-btn:hover {
-  background: #1D1A28;
-  border-color: #3E3752;
-  color: #F4F0FB;
+  background: #1C1A26;
+  border-color: #363147;
+  color: #F2EEF9;
 }
 
 #modal-image-cutout-editor .cutout-tool-btn.is-active {
-  background: #261936 !important;
-  border-color: #9D74D4 !important;
+  background: #2A1E3B !important;
+  border-color: #7D5BA8 !important;
   color: #F4F0FB !important;
+  box-shadow: none !important;
 }
 
 #modal-image-cutout-editor .rg-cutout-slider-block {
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  margin-top: 8px;
+  gap: 9px;
+  margin-top: 22px;
+}
+
+#modal-image-cutout-editor .rg-cutout-slider-block + .rg-cutout-slider-block {
+  margin-top: 16px;
 }
 
 #modal-image-cutout-editor .rg-cutout-slider-head {
@@ -6771,48 +6797,71 @@ body.rg-cutout-editor-active #stage-tf-box {
   justify-content: space-between;
   font-size: 12px;
   font-weight: 500;
-  color: #C8C2D4;
+  color: #C6C0D2;
 }
 
 #modal-image-cutout-editor .rg-cutout-slider-val {
   font-size: 12px;
-  font-weight: 500;
-  color: #EFEBF6;
+  font-weight: 400;
+  color: #DDD7E8;
   font-variant-numeric: tabular-nums;
 }
 
 #modal-image-cutout-editor .rg-cutout-slider {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 100%;
-  height: 4px;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 100% !important;
+  height: 3.5px !important;
+  min-height: 3.5px !important;
+  padding: 0 !important;
+  border: none !important;
+  border-radius: 999px !important;
+  background: linear-gradient(to right, #8A5CC7 0%, #9E70DF var(--rg-pct, 0%), #282534 var(--rg-pct, 0%), #282534 100%) !important;
+  outline: none !important;
+  cursor: pointer !important;
+  margin: 4px 0 !important;
+  box-shadow: none !important;
+}
+
+#modal-image-cutout-editor .rg-cutout-slider::-webkit-slider-runnable-track {
+  height: 3.5px;
   border-radius: 999px;
-  background: linear-gradient(to right, #8B5CF6 0%, #9A5FF0 var(--rg-pct, 0%), #2B2736 var(--rg-pct, 0%), #2B2736 100%);
-  outline: none;
-  cursor: pointer;
-  margin: 0;
+  background: transparent;
 }
 
 #modal-image-cutout-editor .rg-cutout-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  appearance: none;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  border: 1.5px solid #9A5FF0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-  cursor: pointer;
+  -webkit-appearance: none !important;
+  appearance: none !important;
+  width: 11px !important;
+  height: 11px !important;
+  margin-top: -3.75px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65) !important;
+  cursor: pointer !important;
+}
+
+#modal-image-cutout-editor .rg-cutout-slider::-moz-range-track {
+  height: 3.5px;
+  border-radius: 999px;
+  background: #282534;
+}
+
+#modal-image-cutout-editor .rg-cutout-slider::-moz-range-progress {
+  height: 3.5px;
+  border-radius: 999px;
+  background: linear-gradient(to right, #8A5CC7, #9E70DF);
 }
 
 #modal-image-cutout-editor .rg-cutout-slider::-moz-range-thumb {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  border: 1.5px solid #9A5FF0;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.5);
-  cursor: pointer;
+  width: 11px !important;
+  height: 11px !important;
+  border-radius: 50% !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.65) !important;
+  cursor: pointer !important;
 }
 
 #modal-image-cutout-editor .rg-cutout-canvas-stage {
@@ -6825,7 +6874,7 @@ body.rg-cutout-editor-active #stage-tf-box {
   overflow: hidden;
   align-items: center;
   justify-content: center;
-  background: #0E0D14;
+  background: #0A0A12;
 }
 
 #modal-image-cutout-editor .rg-cutout-zoom-hud {
@@ -6838,8 +6887,8 @@ body.rg-cutout-editor-active #stage-tf-box {
   gap: 8px;
   height: 32px;
   padding: 0 8px;
-  background: #16141F;
-  border: 1px solid #2B2736;
+  background: #14131C;
+  border: 1px solid #24212F;
   border-radius: 8px;
   box-sizing: border-box;
 }
@@ -6847,7 +6896,7 @@ body.rg-cutout-editor-active #stage-tf-box {
 #modal-image-cutout-editor .rg-cutout-zoom-btn {
   background: none;
   border: none;
-  color: #D8D3E4;
+  color: #D4CFE0;
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
@@ -6856,14 +6905,14 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #modal-image-cutout-editor .rg-cutout-zoom-btn:hover {
-  background: #232030;
+  background: #211F2D;
   color: #FFFFFF;
 }
 
 #modal-image-cutout-editor .rg-cutout-zoom-val {
   font-size: 12px;
   font-weight: 500;
-  color: #B898E8;
+  color: #B494E0;
   min-width: 38px;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -6872,17 +6921,17 @@ body.rg-cutout-editor-active #stage-tf-box {
 #modal-image-cutout-editor .rg-cutout-zoom-fit {
   height: 22px;
   padding: 0 8px;
-  background: #1F1C2A;
-  border: 1px solid #353046;
+  background: #1B1926;
+  border: 1px solid #2E2A3D;
   border-radius: 5px;
-  color: #D8D3E4;
+  color: #D4CFE0;
   font-size: 11px;
   font-weight: 500;
   cursor: pointer;
 }
 
 #modal-image-cutout-editor .rg-cutout-zoom-fit:hover {
-  background: #2B263B;
+  background: #262336;
   color: #FFFFFF;
 }
 
@@ -6901,14 +6950,14 @@ body.rg-cutout-editor-active #stage-tf-box {
 
 #modal-image-cutout-editor .rg-cutout-canvas-wrap {
   position: relative;
-  background-color: #1B1A22;
+  background-color: #17161E;
   background-image:
-    linear-gradient(45deg, #26252F 25%, transparent 25%),
-    linear-gradient(-45deg, #26252F 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #26252F 75%),
-    linear-gradient(-45deg, transparent 75%, #26252F 75%);
-  background-size: 28px 28px;
-  background-position: 0 0, 0 14px, 14px -14px, -14px 0;
+    linear-gradient(45deg, #22212B 25%, transparent 25%),
+    linear-gradient(-45deg, #22212B 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #22212B 75%),
+    linear-gradient(-45deg, transparent 75%, #22212B 75%);
+  background-size: 18px 18px;
+  background-position: 0 0, 0 9px, 9px -9px, -9px 0;
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.55);
   border-radius: 2px;
   flex-shrink: 0;
@@ -6917,8 +6966,8 @@ body.rg-cutout-editor-active #stage-tf-box {
 #modal-image-cutout-editor .rg-cutout-sidebar-right {
   width: 268px;
   flex-shrink: 0;
-  background: #111017;
-  border-left: 1px solid #252230;
+  background: #111119;
+  border-left: 1px solid #201E2B;
   padding: 16px 14px;
   display: flex;
   flex-direction: column;
@@ -6939,8 +6988,8 @@ body.rg-cutout-editor-active #stage-tf-box {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  background: #15141C;
-  border: 1px solid #2B2736;
+  background: #14131C;
+  border: 1px solid #24212F;
   border-radius: 10px;
   padding: 10px;
   box-sizing: border-box;
@@ -6952,7 +7001,7 @@ body.rg-cutout-editor-active #stage-tf-box {
   justify-content: space-between;
   font-size: 12.5px;
   font-weight: 500;
-  color: #E6E1F0;
+  color: #E2DDEC;
 }
 
 #modal-image-cutout-editor .rg-cutout-preview-box {
@@ -6964,18 +7013,18 @@ body.rg-cutout-editor-active #stage-tf-box {
   align-items: center;
   justify-content: center;
   position: relative;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.04);
 }
 
 #modal-image-cutout-editor .rg-cutout-preview-checker {
-  background-color: #1B1A22;
+  background-color: #17161E;
   background-image:
-    linear-gradient(45deg, #26252F 25%, transparent 25%),
-    linear-gradient(-45deg, #26252F 25%, transparent 25%),
-    linear-gradient(45deg, transparent 75%, #26252F 75%),
-    linear-gradient(-45deg, transparent 75%, #26252F 75%);
-  background-size: 18px 18px;
-  background-position: 0 0, 0 9px, 9px -9px, -9px 0;
+    linear-gradient(45deg, #22212B 25%, transparent 25%),
+    linear-gradient(-45deg, #22212B 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #22212B 75%),
+    linear-gradient(-45deg, transparent 75%, #22212B 75%);
+  background-size: 12px 12px;
+  background-position: 0 0, 0 6px, 6px -6px, -6px 0;
 }
 
 #modal-image-cutout-editor .rg-cutout-preview-plate {
@@ -6996,7 +7045,10 @@ body.rg-cutout-editor-active #stage-tf-box {
   display: block;
 }
 
+#modal-image-cutout-editor #cutout-preview-fg-thumb[src=""],
+#modal-image-cutout-editor #cutout-preview-fg-thumb:not([src]),
 #modal-image-cutout-editor #cutout-preview-bg-thumb[src=""],
 #modal-image-cutout-editor #cutout-preview-bg-thumb:not([src]) {
-  opacity: 0;
+  opacity: 0 !important;
+  visibility: hidden !important;
 }
