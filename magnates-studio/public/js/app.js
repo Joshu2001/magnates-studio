@@ -38112,7 +38112,7 @@ window.syncUniversal3DStageMode = function (is3D) {
 
   document.getElementById('tpl-modal-timer-badge')?.classList.toggle('rg-hidden-in-3d', !!is3D);
   const stageVolume3d = document.getElementById('tpl-stage-volume-3d');
-  if (stageVolume3d) { stageVolume3d.hidden = !is3D; stageVolume3d.style.display = is3D ? 'inline-flex' : 'none'; }
+  if (stageVolume3d) { stageVolume3d.hidden = true; stageVolume3d.style.display = 'none'; }
   const playbackBar = document.getElementById('tpl-modal-playback-bar');
   if (playbackBar) playbackBar.style.display = is3D ? 'none' : 'flex';
 

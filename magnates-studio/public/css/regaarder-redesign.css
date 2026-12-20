@@ -6557,12 +6557,17 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   gap: 12px;
 }
 
+/* Hide duplicate text-labeled 3D volume slider; keep only the icon volume slider in the toolbar. */
+#tpl-stage-volume-3d {
+  display: none !important;
+}
+
 #modal-image-cutout-editor .rg-cutout-header-icon {
   width: 32px;
   height: 32px;
   border-radius: 8px;
   background: #261C33;
-  border: 1px solid #4A3666;
+  border: none;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -6613,20 +6618,20 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   font-size: 12.5px;
   font-weight: 500;
   border-radius: 8px;
-  background: #171620;
-  border: 1px solid #2A2736;
+  background: #1A1824;
+  border: 1px solid transparent;
   color: #E2DDEC;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  transition: border-color 0.15s ease, background 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   box-sizing: border-box;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-secondary:hover {
-  background: #201E2C;
-  border-color: #3D3750;
+  background: #242130;
+  color: #FFFFFF;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-primary {
@@ -6636,41 +6641,39 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   font-weight: 600;
   border-radius: 8px;
   background: linear-gradient(180deg, #532F6D 0%, #432459 100%);
-  border: 1px solid #744994;
+  border: 1px solid transparent;
   color: #F6F2FA;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.06) inset;
-  transition: filter 0.15s ease, border-color 0.15s ease;
+  box-shadow: none;
+  transition: filter 0.15s ease;
   box-sizing: border-box;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-primary:hover {
   filter: brightness(1.08);
-  border-color: #8C5EB0;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-close {
   width: 34px;
   height: 34px;
   border-radius: 8px;
-  background: #171620;
-  border: 1px solid #2A2736;
+  background: #1A1824;
+  border: 1px solid transparent;
   color: #C9C3D6;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   padding: 0;
-  transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease;
   box-sizing: border-box;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-close:hover {
-  background: #222030;
-  border-color: #3D3750;
+  background: #242130;
   color: #FFFFFF;
 }
 
@@ -6716,21 +6719,20 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   font-weight: 500;
   border-radius: 8px;
   background: linear-gradient(180deg, #2C1C37 0%, #1F152A 100%);
-  border: 1px solid #4E356B;
+  border: 1px solid transparent;
   color: #EDE7F5;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
-  transition: border-color 0.15s ease, filter 0.15s ease;
+  transition: filter 0.15s ease;
   box-sizing: border-box;
   box-shadow: none;
 }
 
 #modal-image-cutout-editor .rg-cutout-btn-auto:hover {
-  border-color: #74519A;
-  filter: brightness(1.06);
+  filter: brightness(1.1);
 }
 
 #modal-image-cutout-editor .rg-cutout-divider {
@@ -6753,29 +6755,28 @@ body.rg-cutout-editor-active #modal-top-template-customizer .rg-global-topbar .r
   font-size: 12.5px;
   font-weight: 500;
   border-radius: 8px;
-  border: 1px solid #24212F;
-  background: #14131C;
+  border: 1px solid transparent;
+  background: #191823;
   color: #D4CFE0;
   cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: 10px;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   box-sizing: border-box;
   text-align: left;
   box-shadow: none;
 }
 
 #modal-image-cutout-editor .cutout-tool-btn:hover {
-  background: #1C1A26;
-  border-color: #363147;
+  background: #222030;
   color: #F2EEF9;
 }
 
 #modal-image-cutout-editor .cutout-tool-btn.is-active {
   background: #2A1E3B !important;
-  border-color: #7D5BA8 !important;
+  border-color: #6E5296 !important;
   color: #F4F0FB !important;
   box-shadow: none !important;
 }
