@@ -33,11 +33,50 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
   display: none !important;
 }
 
-/* Align REGAARDER MOTION brand crisply over 212px sidebar on Homepage */
-body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) header .brand,
+/* Align REGAARDER MOTION brand crisply INSIDE the 212px sidebar column on Homepage */
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .top-bar,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) header.app-header {
+  border-bottom: 1px solid #1C1B26 !important;
+  background: #0D0C14 !important;
+}
+
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand,
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .top-bar-left {
-  padding-left: 4px !important;
-  gap: 8px !important;
+  width: 212px !important;
+  max-width: 212px !important;
+  flex: 0 0 212px !important;
+  padding: 0 12px !important;
+  gap: 7px !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand img,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand svg {
+  width: 20px !important;
+  height: 20px !important;
+  flex-shrink: 0 !important;
+}
+
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand span,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand-text,
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) .brand-name {
+  font-size: 11.5px !important;
+  letter-spacing: 0.06em !important;
+  white-space: nowrap !important;
+}
+
+/* Fine horizontal line underneath Assets item in left rail (matches Image 2) */
+.rg-home-nav-divider {
+  height: 1px;
+  background: #1C1B26;
+  margin: 10px 6px;
+}
+
+/* Globally hide legacy Studio Editor entry button */
+.top-nav-center-switcher,
+#btn-nav-view-editor {
+  display: none !important;
 }
 
 .rg-home-sidebar-nav {
@@ -104,13 +143,13 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 #home-templates-discovery .rm-library-hero {
-  max-width: 1200px !important;
+  max-width: 1180px !important;
   margin: 0 auto 28px !important;
-  padding: 0 4px !important;
+  padding: 0 12px 0 4px !important;
   box-sizing: border-box !important;
   display: grid !important;
-  grid-template-columns: minmax(0, 1.32fr) minmax(280px, 0.92fr);
-  gap: 24px !important;
+  grid-template-columns: minmax(0, 1.28fr) minmax(260px, 0.88fr);
+  gap: 22px !important;
   align-items: center !important;
   text-align: left !important;
 }
@@ -295,6 +334,35 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
+}
+
+#home-templates-discovery .rg-recent-card:hover .rg-recent-thumb {
+  transform: scale(1.06);
+  filter: brightness(1.06);
+}
+
+#home-templates-discovery .rg-recent-play-hint {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%) scale(0.92);
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(13, 12, 20, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #F5F3FA;
+  font-size: 11px;
+  font-weight: 500;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, transform 0.18s ease;
+  backdrop-filter: blur(4px);
+}
+
+#home-templates-discovery .rg-recent-card:hover .rg-recent-play-hint {
+  opacity: 1;
+  transform: translate(-50%, -50%) scale(1);
 }
 
 #home-templates-discovery .rg-recent-dur {

@@ -58,6 +58,7 @@
         <svg viewBox="0 0 24 24"><path d="M3 7V5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><circle cx="9.5" cy="12" r="1.5"/></svg>
         <span>Assets</span>
       </button>
+      <div class="rg-home-nav-divider" aria-hidden="true"></div>
       <div class="rg-home-nav-spacer"></div>
       <button type="button" class="rg-home-nav-item" data-home-nav="settings">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.2.6.8 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
@@ -72,11 +73,15 @@
         if (target === 'home') {
           document.getElementById('home-templates-discovery')?.scrollTo({ top: 0, behavior: 'smooth' });
         } else if (target === 'projects') {
-          document.querySelector('[data-rail-tab="projects"]')?.click();
+          document.getElementById('rg-home-recents')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         } else if (target === 'templates') {
           document.getElementById('home-templates-grid')?.scrollIntoView({ behavior: 'smooth' });
         } else if (target === 'assets') {
-          document.querySelector('[data-rail-tab="all"]')?.click();
+          if (typeof window.RegaarderAssetWorkbench?.open === 'function') {
+            window.RegaarderAssetWorkbench.open();
+          } else {
+            openUnifiedBlankProject();
+          }
         } else if (target === 'settings') {
           window.openRegaarderSettingsModal?.();
         }
@@ -406,6 +411,7 @@
       btn.innerHTML = `
         <div class="rg-recent-thumb-wrap">
           <img class="rg-recent-thumb" src="${thumb}" alt="${name.replace(/"/g, '&quot;')}" loading="lazy" />
+          <span class="rg-recent-play-hint">Open project</span>
           <span class="rg-recent-dur">${dur}</span>
           <span class="rg-recent-more" role="button" tabindex="0" title="Project options" aria-label="Project options">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>
@@ -441,9 +447,25 @@
     if (inp) inp.placeholder = 'Search projects, templates, or assets';
   }
 
+  function retireStudioEditorRedirects() {
+    if (typeof window.switchStudioView !== 'function' || window.switchStudioView.__rgRetired) return;
+    const orig = window.switchStudioView;
+    const wrapped = function (view, ...args) {
+      if (view === 'editor') {
+        openUnifiedBlankProject();
+        return;
+      }
+      return orig.call(this, view, ...args);
+    };
+    wrapped.__rgRetired = true;
+    wrapped.__legacy = orig;
+    window.switchStudioView = wrapped;
+  }
+
   function init() {
     ensureHomepageCopy();
     mountHomepageSidebarNav();
+    retireStudioEditorRedirects();
     ensureBlankEditorUI();
     interceptBlankComposition();
     upgradeStoryboardSwitch();
@@ -455,7 +477,7 @@
         document.body.classList.remove('rg-blank-project-mode');
       }
     }, true);
-    setTimeout(interceptBlankComposition, 600);
+    setTimeout(() => { interceptBlankComposition(); retireStudioEditorRedirects(); }, 600);
     setTimeout(decorateRecentProjectCards, 400);
   }
 
