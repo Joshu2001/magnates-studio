@@ -1042,7 +1042,13 @@
       if (btn.classList.contains('rg-recent-card')) return;
       const proj = projects[idx];
       const name = proj?.projectName || btn.querySelector('strong')?.textContent || `Project ${idx + 1}`;
-      const thumb = proj?.thumb || proj?.thumbnail;
+      const clips = Array.isArray(proj?.image) ? [...proj.image] : [];
+      clips.sort((a, b) => (a.start || 0) - (b.start || 0) || (b.zIndex || 0) - (a.zIndex || 0));
+      const previews = [...new Set([
+        proj?.thumb, proj?.thumbnail,
+        ...(Array.isArray(proj?.scenes) ? proj.scenes.map(scene => scene.thumb) : []),
+        ...clips.map(clip => clip.file?.url || clip.url)
+      ].filter(url => typeof url === 'string' && url && !url.startsWith('blob:')))];
       const seconds = Number(proj?.duration);
       const dur = seconds > 0 ? formatDuration(seconds) : '';
       const rel = formatRelativeTime(proj?.savedAt);
@@ -1067,14 +1073,18 @@
           <small>${rel}</small>
         </div>
       `;
-      if (thumb) {
+      if (previews.length) {
         const placeholder = btn.querySelector('.rg-recent-thumb-placeholder');
         const image = document.createElement('img');
         image.className = 'rg-recent-thumb';
         image.alt = '';
         image.loading = 'lazy';
-        image.addEventListener('error', () => image.replaceWith(placeholder), { once: true });
-        image.src = thumb;
+        image.addEventListener('error', () => {
+          const next = previews.shift();
+          if (next) image.src = next;
+          else image.replaceWith(placeholder);
+        });
+        image.src = previews.shift();
         placeholder.replaceWith(image);
       }
       const renameBtn = btn.querySelector('.rg-recent-rename-btn');
@@ -1124,6 +1134,15 @@
     });
 
     const seeAll = document.querySelector('#rg-home-recents header button');
+    const controls = document.querySelector('#home-templates-discovery .rm-library-controls');
+    if (controls && !document.getElementById('rg-template-density')) {
+      const density = document.createElement('select');
+      density.id = 'rg-template-density';
+      density.setAttribute('aria-label', 'Templates per row on desktop');
+      density.add(new Option('3 per row', '3'));
+      density.add(new Option('4 per row', '4'));
+      controls.append(density);
+    }
     if (seeAll && !seeAll.textContent.includes('→')) seeAll.textContent = 'See all projects →';
     const tplHeading = document.querySelector('#rg-home-recents + h2');
     if (tplHeading && !tplHeading.querySelector('.rg-home-see-all')) {
