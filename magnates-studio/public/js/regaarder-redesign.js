@@ -3755,8 +3755,9 @@
     toggle.addEventListener('click', () => {
       preferences.inspectorCollapsed = preferences.inspectorCollapsed !== true;
       syncInspector();
-      save();
     });
+    // Always start with the sidebar open in Storyboard mode; only auto-hide when user clicks Timeline
+    preferences.inspectorCollapsed = false;
     workspace.append(toggle);
     syncInspector();
 
