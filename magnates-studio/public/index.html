@@ -23,6 +23,16 @@
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=77">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=43">
+  <style>
+    #tpl-modal-storyboard-container.is-timeline-view #modal-scenes-storyboard-row { display: none !important; }
+    #rg-preview-timeline { padding-top: 8px; border-top: 1px solid #302b38; }
+    #rg-preview-timeline input { display: block; width: 100%; margin: 10px 0; accent-color: #9863e5; }
+    .rg-preview-timeline-track { display: flex; gap: 3px; overflow-x: auto; }
+    .rg-preview-timeline-track button { flex: 1 0 84px; min-width: 0; padding: 8px; border-radius: 7px; border: 1px solid #40364d; background: #201c29; color: #eeeaf3; text-align: left; cursor: pointer; }
+    .rg-preview-timeline-track button[aria-pressed="true"] { background: #35234e; border-color: #9863e5; }
+    .rg-preview-timeline-track strong, .rg-preview-timeline-track small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rg-preview-timeline-track small { margin-top: 4px; color: #bcb4ca; }
+  </style>
   <link rel="stylesheet" href="css/regaarder-depth-view.css?v=18">
   <link rel="stylesheet" href="css/regaarder-auth.css?v=6">
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -7672,6 +7682,7 @@
                   Storyboard
                 </button>
                 <span id="rg-storyboard-summary"></span>
+                <button type="button" class="rm-editor-action" id="rg-preview-open-timeline" onclick="setPreviewTimelineVisible(true)">Timeline</button>
               </div>
 
               <!-- Sleek Integrated Audio Pill in Header (Zero vertical footprint) -->
@@ -7690,6 +7701,11 @@
             <!-- Scenes Cards Row (Single dedicated row, perfectly aligned) -->
             <div id="modal-scenes-storyboard-row" style="display: flex; align-items: center; gap: 10px; overflow-x: auto; padding: 2px 0;">
               <!-- Populated dynamically via JS -->
+            </div>
+            <div id="rg-preview-timeline" hidden>
+              <button type="button" class="rm-editor-action" onclick="setPreviewTimelineVisible(false)">Back to storyboard</button>
+              <input type="range" min="0" step="0.01" value="0" aria-label="Seek preview timeline">
+              <div class="rg-preview-timeline-track" aria-label="Scene timing"></div>
             </div>
           </div>
 

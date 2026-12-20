@@ -46616,7 +46616,7 @@ function bindTopTemplateCustomizerEvents() {
     setTimeout(() => showTextTimingAlert(''), 2000);
   });
 
-  document.getElementById('btn-apply-top-tpl-timeline')?.addEventListener('click', () => commitTopTemplateCustomizerToTimeline(false));
+  document.getElementById('btn-apply-top-tpl-timeline')?.addEventListener('click', () => setPreviewTimelineVisible(true));
   window.exportTopCustomizerDirectly = function () {
     commitTopTemplateCustomizerToTimeline(false, { keepPreviewOpen: true });
     const exportModal = document.getElementById('modal-export-studio');
@@ -48759,6 +48759,46 @@ function modalSelectTemplateCard(templateId) {
   populateModalScenesStoryboard();
 }
 
+function setPreviewTimelineVisible(visible) {
+  const panel = document.getElementById('rg-preview-timeline');
+  if (!panel) return;
+  panel.hidden = !visible;
+  document.getElementById('tpl-modal-storyboard-container').classList.toggle('is-timeline-view', visible);
+  if (visible) renderPreviewTimeline();
+}
+
+function renderPreviewTimeline() {
+  const panel = document.getElementById('rg-preview-timeline');
+  if (!panel || panel.hidden) return;
+  const track = panel.querySelector('.rg-preview-timeline-track');
+  const length = scene => Math.max(.1, Number(scene.duration) || 6);
+  const total = projectScenes.reduce((sum, scene) => sum + length(scene), 0);
+  let start = 0;
+  track.replaceChildren();
+  projectScenes.forEach((scene, index) => {
+    const clip = document.createElement('button');
+    clip.type = 'button';
+    clip.style.flexGrow = length(scene);
+    clip.setAttribute('aria-pressed', String(index === activeStoryboardSceneIndex));
+    const name = document.createElement('strong');
+    name.textContent = scene.title || 'Scene ' + (index + 1);
+    const timing = document.createElement('small');
+    timing.textContent = start.toFixed(1) + 's · ' + length(scene).toFixed(1) + 's';
+    const offset = start;
+    clip.append(name, timing);
+    clip.addEventListener('click', () => {
+      if (index !== activeStoryboardSceneIndex) modalSelectStoryboardScene(index);
+      renderCustomizerFrameAtTime(offset, { seek: true });
+    });
+    track.append(clip);
+    start += length(scene);
+  });
+  const scrub = panel.querySelector('input');
+  scrub.max = total;
+  scrub.value = topCustomizerState.currentTime || 0;
+  scrub.oninput = () => renderCustomizerFrameAtTime(Math.min(Number(scrub.value), Math.max(0, total - .001)), { seek: true });
+}
+
 function populateModalScenesStoryboard() {
   const container = document.getElementById('modal-scenes-storyboard-row');
   if (!container) return;
@@ -48841,6 +48881,7 @@ function populateModalScenesStoryboard() {
 
   container.innerHTML = html;
   container.querySelectorAll('.rg-sb-title').forEach((label, index) => { label.textContent = sceneTitles[index]; });
+  renderPreviewTimeline();
 }
 
 function modalRemoveStoryboardScene(index) {
