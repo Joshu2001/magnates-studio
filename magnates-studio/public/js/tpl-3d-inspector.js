@@ -3178,16 +3178,17 @@ function collectVideoNodes(stage, tplId) {
         box.style.padding = '0';
         box.style.border = 'none';
         box.style.background = 'transparent';
-        box.style.gap = '0';
+        box.style.gap = '8px';
         box.style.flex = '1';
         box.style.height = '100%';
         box.style.minHeight = '0';
       }
       if (stageCont) {
-        stageCont.style.maxHeight = 'none';
-        stageCont.style.height = '100%';
-        stageCont.style.minHeight = '480px';
-        stageCont.style.flex = '1';
+        stageCont.style.maxHeight = '';
+        stageCont.style.maxWidth = '';
+        stageCont.style.height = '';
+        stageCont.style.minHeight = '0';
+        stageCont.style.flex = '';
         stageCont.style.borderRadius = '14px';
         stageCont.style.border = '1px solid rgba(255,255,255,0.08)';
         stageCont.style.overflow = 'hidden';

@@ -1426,6 +1426,55 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
   box-sizing: border-box;
 }
 
+/* Theater mode: fill the center workspace while preserving aspect ratio for both landscape and vertical formats. */
+#modal-top-template-customizer.is-stage-theater #tpl-modal-preview-column,
+#modal-top-template-customizer.is-stage-theater .rg-template-layout #tpl-modal-preview-column {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  padding-bottom: 8px !important;
+}
+#modal-top-template-customizer.is-stage-theater #tpl-modal-preview-canvas-box,
+#modal-top-template-customizer.is-stage-theater .rg-template-layout #tpl-modal-preview-canvas-box {
+  flex: 1 1 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  height: 100% !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 8px !important;
+}
+#modal-top-template-customizer.is-stage-theater #tpl-modal-stage-toolbar,
+#modal-top-template-customizer.is-stage-theater .rg-template-layout #tpl-modal-stage-toolbar {
+  width: 100% !important;
+  max-width: 100% !important;
+  align-self: stretch !important;
+  flex-shrink: 0 !important;
+}
+#modal-top-template-customizer.is-stage-theater #tpl-modal-preview-stage-container:not(:fullscreen, .is-fullscreen),
+#modal-top-template-customizer.is-stage-theater .rg-template-layout #tpl-modal-preview-stage-container:not(:fullscreen, .is-fullscreen) {
+  --rg-theater-ratio: var(--rg-preview-ratio, var(--rg-template-aspect, 1.77778));
+  flex: 0 0 auto !important;
+  width: min(100%, calc((100dvh - 188px) * var(--rg-theater-ratio))) !important;
+  height: auto !important;
+  max-width: 100% !important;
+  max-height: none !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  margin: auto !important;
+  aspect-ratio: var(--rg-theater-ratio) !important;
+  box-sizing: border-box !important;
+}
+
 /* Standardized select triggers own the chevron in every browser. */
 #modal-top-template-customizer .rg-inspector-shell .rg-anim-select-wrap:has(> .rg-anim-select-chevron) > select {
   background-image: none !important;
