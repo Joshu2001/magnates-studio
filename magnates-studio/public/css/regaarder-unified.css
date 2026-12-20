@@ -569,30 +569,45 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
   #home-templates-discovery #rg-home-recent-cards { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
 }
 
-/* --- 3. UNIFIED BLANK PROJECT MODE (Image 5) --- */
-body.rg-blank-project-mode #tpl-modal-preview-column {
+/* --- 3. UNIFIED BLANK PROJECT MODE (Image 2 target parity) --- */
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-preview-column,
+body.rg-blank-project-mode #modal-top-template-customizer.rg-template-layout #tpl-modal-preview-column {
+  display: flex !important;
+  flex-direction: column !important;
   align-items: center !important;
-  justify-content: center !important;
+  justify-content: space-between !important;
+  padding: 28px 42px 14px !important;
+  gap: 16px !important;
+  height: 100% !important;
+  max-height: 100% !important;
+  min-height: 0 !important;
+  overflow: hidden !important;
+  box-sizing: border-box !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-preview-canvas-box,
+body.rg-blank-project-mode #modal-top-template-customizer.rg-template-layout #tpl-modal-preview-canvas-box {
+  aspect-ratio: 16 / 9 !important;
+  width: min(760px, 84%, calc((100dvh - 280px) * 16 / 9)) !important;
+  max-width: min(760px, 84%) !important;
+  height: auto !important;
+  max-height: calc(100% - 148px) !important;
+  margin: auto !important;
+  padding: 0 !important;
+  align-self: center !important;
+  position: relative !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  flex: 0 0 auto !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
 }
 
 body.rg-blank-project-mode #tpl-modal-preview-stage {
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
-}
-
-body.rg-blank-project-mode #tpl-modal-preview-canvas-box {
-  aspect-ratio: 16 / 9 !important;
-  width: min(560px, 100%) !important;
-  max-width: min(560px, 100%) !important;
-  height: auto !important;
-  max-height: 46vh !important;
-  margin: auto !important;
-  align-self: center !important;
-  position: relative !important;
-  border-radius: 12px !important;
-  overflow: hidden !important;
-  flex-shrink: 0 !important;
 }
 
 body.rg-blank-project-mode #tpl-modal-preview-canvas-box > :not(#rg-blank-canvas-empty) {
@@ -603,8 +618,17 @@ body.rg-blank-project-mode #tpl-modal-preview-canvas-box > :not(#rg-blank-canvas
 body.rg-blank-project-mode .rg-ctx-selection-frame,
 body.rg-blank-project-mode .rg-ctx-toolbar,
 body.rg-blank-project-mode #btn-apply-timeline-global,
-body.rg-blank-project-mode .rg-btn-apply-timeline {
+body.rg-blank-project-mode .rg-btn-apply-timeline,
+body.rg-blank-project-mode #modal-top-template-customizer .rg-template-inspector-toggle {
   display: none !important;
+}
+
+/* Clean subtle active rail button border matching target */
+body.rg-blank-project-mode #modal-top-template-customizer .rg-rail-btn.is-active {
+  background: rgba(154, 114, 214, 0.12) !important;
+  border: 1px solid rgba(154, 114, 214, 0.36) !important;
+  color: #E7DCFA !important;
+  box-shadow: none !important;
 }
 
 #rg-blank-canvas-empty {
@@ -614,49 +638,62 @@ body.rg-blank-project-mode .rg-btn-apply-timeline {
   display: none;
   align-items: center;
   justify-content: center;
-  background: #171620;
-  border: 1px solid #282534;
-  border-radius: 12px;
+  background: #17161E;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.42);
   cursor: pointer;
+  transition: background 0.16s ease, border-color 0.16s ease;
 }
 
 body.rg-blank-project-mode #rg-blank-canvas-empty {
   display: flex !important;
 }
 
+#rg-blank-canvas-empty:hover {
+  background: #1C1B25;
+  border-color: rgba(164, 126, 224, 0.42);
+}
+
 #rg-blank-canvas-empty .rg-blank-cta-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  color: #C9C3D6;
+  gap: 12px;
+  color: #C2BCCF;
   transition: color 0.15s ease, transform 0.15s ease;
 }
 
 #rg-blank-canvas-empty:hover .rg-blank-cta-inner {
-  color: #FFFFFF;
-  transform: scale(1.03);
+  color: #F5F3FA;
+  transform: scale(1.02);
 }
 
 #rg-blank-canvas-empty svg {
   width: 34px;
   height: 34px;
   fill: none;
-  stroke: currentColor;
-  stroke-width: 1.5;
+  stroke: #9F99B0;
+  stroke-width: 1.35;
   stroke-linecap: round;
+  transition: stroke 0.15s ease;
+}
+
+#rg-blank-canvas-empty:hover svg {
+  stroke: #E9E2F8;
 }
 
 #rg-blank-canvas-empty span {
-  font-size: 13.5px;
-  font-weight: 500;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: -0.005em;
 }
 
 /* Blank inspector empty state mounted directly in visible .rg-inspector-shell */
 #rg-blank-inspector-empty {
   display: none;
   flex-direction: column;
-  background: #111018;
+  background: #0E0D15;
   height: 100%;
   width: 100%;
   box-sizing: border-box;
@@ -673,12 +710,59 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 .rg-blank-insp-head {
   display: flex;
   align-items: center;
-  gap: 8px;
-  padding: 16px 18px;
-  border-bottom: 1px solid #201E2B;
-  color: #EFEBF6;
-  font-size: 14px;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  color: #F2EFF8;
+  font-size: 15px;
   font-weight: 600;
+}
+
+.rg-blank-insp-head-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.rg-blank-insp-head-left svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: #9D79D6;
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rg-blank-insp-chev {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #9A94A8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.rg-blank-insp-chev:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: #F5F3FA;
+}
+
+.rg-blank-insp-chev svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .rg-blank-insp-body {
@@ -688,101 +772,242 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   align-items: center;
   justify-content: center;
   text-align: center;
-  padding: 28px 22px;
+  padding: 20px 26px 90px;
   gap: 10px;
 }
 
-.rg-blank-insp-icon {
-  width: 60px;
-  height: 46px;
+/* Layered translucent double-card illustration (matches target) */
+.rg-blank-insp-illus {
+  position: relative;
+  width: 112px;
+  height: 76px;
+  margin-bottom: 12px;
+  display: block;
+}
+
+.rg-blank-insp-card {
+  position: absolute;
   border-radius: 10px;
-  background: #191823;
-  border: 1px solid #2A2736;
-  color: #C9C3D6;
+  box-sizing: border-box;
+}
+
+.rg-blank-insp-card.is-back {
+  width: 72px;
+  height: 46px;
+  left: 10px;
+  bottom: 4px;
+  background: rgba(26, 25, 36, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.rg-blank-insp-card.is-front {
+  width: 78px;
+  height: 52px;
+  right: 8px;
+  top: 4px;
+  background: linear-gradient(155deg, rgba(46, 44, 60, 0.92) 0%, rgba(28, 26, 38, 0.96) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
   display: flex;
   align-items: center;
   justify-content: center;
-  margin-bottom: 4px;
+  color: #C7C2D6;
+}
+
+.rg-blank-insp-card.is-front svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
 }
 
 .rg-blank-insp-body h3 {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 16px;
   font-weight: 600;
+  letter-spacing: -0.01em;
   color: #F5F3FA;
 }
 
 .rg-blank-insp-body p {
-  margin: 0 0 12px;
-  font-size: 12px;
-  line-height: 1.45;
+  margin: 0 0 18px;
+  font-size: 12.5px;
+  line-height: 1.5;
   color: #9A95A8;
-  max-width: 230px;
+  max-width: 240px;
 }
 
 .rg-blank-insp-btn {
   width: 100%;
-  height: 36px;
-  border-radius: 8px;
-  font-size: 12.5px;
+  height: 40px;
+  border-radius: 9px;
+  font-size: 13px;
   font-weight: 500;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 9px;
   cursor: pointer;
   border: 1px solid transparent;
   font-family: inherit;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.rg-blank-insp-btn svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .rg-blank-insp-btn.is-primary {
-  background: linear-gradient(180deg, #532F6D 0%, #432459 100%);
+  background: linear-gradient(180deg, rgba(83, 47, 118, 0.85) 0%, rgba(56, 32, 82, 0.92) 100%);
+  border-color: rgba(154, 114, 214, 0.58);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   color: #F6F2FA;
 }
 
-.rg-blank-insp-btn.is-secondary {
-  background: #191823;
-  color: #E2DDEC;
+.rg-blank-insp-btn.is-primary:hover {
+  background: linear-gradient(180deg, rgba(98, 56, 138, 0.92) 0%, rgba(69, 40, 100, 0.96) 100%);
+  border-color: rgba(182, 146, 235, 0.72);
 }
 
-/* Blank Scene 01 card (no Forbes portrait!) */
-.rg-blank-sb-card {
-  width: 132px;
-  padding: 6px;
-  border-radius: 9px;
-  background: #231830;
-  border: 1px solid #6E5296;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  flex-shrink: 0;
+.rg-blank-insp-btn.is-secondary {
+  background: rgba(25, 24, 34, 0.88);
+  border-color: rgba(255, 255, 255, 0.11);
+  color: #E8E4F0;
+}
+
+.rg-blank-insp-btn.is-secondary:hover {
+  background: rgba(34, 32, 46, 0.95);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Blank Storyboard Dock matching target layout & template .rg-sb-scene sizing */
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container,
+body.rg-blank-project-mode #modal-top-template-customizer.rg-template-layout #tpl-modal-storyboard-container {
+  width: 100% !important;
+  flex: 0 0 auto !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 14px 0 6px !important;
+  gap: 14px !important;
+  background: transparent !important;
+  border: none !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.07) !important;
+  border-radius: 0 !important;
+  position: relative !important;
+  overflow: visible !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer .rg-template-divider-horizontal {
+  position: absolute !important;
+  top: -7px !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer .rg-sb-mode-switch {
+  background: transparent !important;
+  border: none !important;
+  border-radius: 0 !important;
+  padding: 0 !important;
+  gap: 10px !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #rg-storyboard-summary {
+  display: none !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container:not(.is-timeline-view) #rg-storyboard-toggle {
+  background: transparent !important;
+  border: none !important;
+  border-bottom: 2px solid #9668DB !important;
+  border-radius: 0 !important;
+  padding: 2px 4px 7px !important;
+  color: #F5F3FA !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container:not(.is-timeline-view) #rg-storyboard-toggle::after {
+  display: inline-block !important;
+  content: '' !important;
+  margin-left: 2px;
+  border-color: #9A95A8;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container:not(.is-timeline-view) #rg-preview-open-timeline {
+  border-left: 1px solid rgba(255, 255, 255, 0.12) !important;
+  border-radius: 0 !important;
+  padding: 2px 0 7px 14px !important;
+  color: #A8A2B6 !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer .rg-blank-sb-card {
+  flex: 0 0 232px !important;
+  width: 232px !important;
+  height: 74px !important;
+  min-height: 74px !important;
+  border-radius: 10px !important;
+  background: linear-gradient(135deg, rgba(64, 42, 94, 0.72) 0%, rgba(44, 30, 68, 0.85) 100%) !important;
+  border: 1px solid #8E63C9 !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+  box-sizing: border-box !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer .rg-blank-sb-card .rg-sb-select {
+  padding: 8px 10px !important;
+  gap: 12px !important;
 }
 
 .rg-blank-sb-thumb {
-  width: 44px;
-  height: 32px;
-  border-radius: 5px;
-  background: #100F16;
-  border: 1px solid #2A2736;
+  width: 96px;
+  height: 56px;
+  border-radius: 6px;
+  background: #14131B;
+  border: 1px solid rgba(255, 255, 255, 0.06);
   flex-shrink: 0;
 }
 
-.rg-blank-sb-meta {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-  min-width: 0;
-}
-
 .rg-blank-sb-meta strong {
-  font-size: 11px;
-  font-weight: 600;
-  color: #F5F3FA;
+  font-size: 13px !important;
+  font-weight: 600 !important;
+  color: #F5F3FA !important;
 }
 
 .rg-blank-sb-meta small {
-  font-size: 10px;
-  color: #A19BB0;
+  font-size: 12px !important;
+  color: #C2BCCF !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container #rg-blank-add-scene.rg-blank-sb-add {
+  min-width: 158px !important;
+  height: 74px !important;
+  padding: 0 22px !important;
+  border-radius: 10px !important;
+  background: rgba(23, 22, 31, 0.92) !important;
+  border: 1px solid rgba(255, 255, 255, 0.09) !important;
+  box-shadow: none !important;
+  color: #EDEBF2 !important;
+  font-size: 13.5px !important;
+  font-weight: 500 !important;
+  gap: 10px !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container #rg-blank-add-scene.rg-blank-sb-add:hover {
+  background: rgba(32, 30, 44, 0.96) !important;
+  border-color: rgba(154, 114, 214, 0.5) !important;
+}
+
+body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-container #rg-blank-add-scene.rg-blank-sb-add svg {
+  width: 16px;
+  height: 16px;
+  stroke: #B8B2C6;
+  stroke-width: 1.65;
 }
 
 /* --- 4. STORYBOARD | TIMELINE SWITCH & CLEAN MULTI-TRACK TIMELINE (Image 2) --- */
@@ -862,7 +1087,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 
 /* Pulsing drag-to-resize tooltip on horizontal Storyboard/Timeline divider */
 .rg-template-divider-horizontal {
-  position: relative !important;
+  position: absolute;
 }
 
 @keyframes rgDividerPulse {

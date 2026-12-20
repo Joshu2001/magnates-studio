@@ -136,31 +136,42 @@
         insp.id = 'rg-blank-inspector-empty';
         insp.innerHTML = `
           <div class="rg-blank-insp-head">
-            <svg viewBox="0 0 24 24" style="width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.7;"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
-            <span>Content</span>
+            <span class="rg-blank-insp-head-left">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>
+              <span>Content</span>
+            </span>
+            <button type="button" class="rg-blank-insp-chev" id="rg-blank-insp-collapse" aria-label="Collapse inspector" title="Collapse inspector">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
           </div>
           <div class="rg-blank-insp-body">
-            <div class="rg-blank-insp-icon" aria-hidden="true">
-              <svg viewBox="0 0 24 24" style="width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;"><rect x="3" y="5" width="18" height="14" rx="2"/><polygon points="10 9 15 12 10 15 10 9"/></svg>
+            <div class="rg-blank-insp-illus" aria-hidden="true">
+              <span class="rg-blank-insp-card is-back"></span>
+              <span class="rg-blank-insp-card is-front">
+                <svg viewBox="0 0 24 24"><path d="M9.5 7.8v8.4a.7.7 0 0 0 1.07.6l6.7-4.2a.7.7 0 0 0 0-1.2l-6.7-4.2a.7.7 0 0 0-1.07.6z"/></svg>
+              </span>
             </div>
             <h3>Nothing selected</h3>
             <p>Select an element on the canvas or import media to get started.</p>
             <button type="button" class="rg-blank-insp-btn is-primary" id="rg-blank-btn-import">
-              <svg viewBox="0 0 24 24" style="width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.8;"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M12 8v7m0 0l-2.6-2.6M12 15l2.6-2.6"/></svg>
               <span>Import media</span>
             </button>
             <button type="button" class="rg-blank-insp-btn is-secondary" id="rg-blank-btn-text">
-              <span style="font-weight:700;">T</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg>
               <span>Add text</span>
             </button>
           </div>
         `;
+        insp.querySelector('#rg-blank-insp-collapse')?.addEventListener('click', () => {
+          document.querySelector('#modal-top-template-customizer .rg-template-inspector-toggle')?.click();
+        });
         insp.querySelector('#rg-blank-btn-import')?.addEventListener('click', () => {
           document.getElementById('rg-blank-canvas-empty')?.click();
         });
         insp.querySelector('#rg-blank-btn-text')?.addEventListener('click', () => {
           document.body.classList.remove('rg-blank-project-mode');
-          document.querySelector('[data-rail-tab="text"], .rg-rail-btn[title*="Text"]')?.click();
+          document.querySelector('[data-rail-tab="text"], .rg-rail-btn[data-rail="text"], .rg-rail-btn[title*="Text"]')?.click();
         });
       }
       if (insp.parentElement !== inspHost) {
@@ -173,12 +184,23 @@
     const row = document.getElementById('modal-scenes-storyboard-row');
     if (!row || !document.body.classList.contains('rg-blank-project-mode')) return;
     row.innerHTML = `
-      <div class="rg-blank-sb-card">
-        <div class="rg-blank-sb-thumb"></div>
-        <div class="rg-blank-sb-meta"><strong>Scene 01</strong><small>5.0s</small></div>
+      <div class="rg-sb-scene rg-blank-sb-card" data-active="true" role="button" tabindex="0" aria-label="Scene 01, 5.0 seconds">
+        <div class="rg-sb-select">
+          <div class="rg-blank-sb-thumb" aria-hidden="true"></div>
+          <div class="rg-sb-details rg-blank-sb-meta">
+            <strong>Scene 01</strong>
+            <small>5.0s</small>
+          </div>
+        </div>
       </div>
-      <button type="button" id="rg-blank-add-scene" style="height:46px;padding:0 16px;border-radius:9px;background:#171620;border:1px solid #262332;color:#C9C3D6;font-size:12px;font-weight:500;cursor:pointer;">+ Add scene</button>
+      <button type="button" id="rg-blank-add-scene" class="rg-sb-add rg-blank-sb-add">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        <span>Add scene</span>
+      </button>
     `;
+    row.querySelector('.rg-blank-sb-card')?.addEventListener('click', () => {
+      document.getElementById('rg-blank-canvas-empty')?.click();
+    });
     row.querySelector('#rg-blank-add-scene')?.addEventListener('click', () => {
       document.getElementById('rg-blank-canvas-empty')?.click();
     });
@@ -195,7 +217,13 @@
       if (titleEl) titleEl.textContent = 'Untitled project';
       const tbTitle = document.querySelector('#modal-top-template-customizer .rg-scene-title');
       if (tbTitle) tbTitle.textContent = 'Untitled project';
+      // Keep the left rail highlight cleanly on the Studio/Edit icon
+      const rail = document.querySelector('#modal-top-template-customizer .rg-left-rail');
+      if (rail) {
+        rail.querySelectorAll('.rg-rail-btn').forEach(b => b.classList.toggle('is-active', b.dataset.rail === 'studio'));
+      }
       renderBlankStoryboardRow();
+      syncStoryboardModeButtons(false);
     }, 30);
     window.setPreviewTimelineVisible?.(false);
     syncStoryboardModeButtons(false);
