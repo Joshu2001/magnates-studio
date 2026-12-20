@@ -1013,7 +1013,7 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 #tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) #tpl-modal-preview-canvas-box {
   flex: 1 1 0 !important;
   min-height: 0 !important;
-  max-height: calc(100% - 230px) !important;
+  max-height: calc(100% - 242px) !important;
   overflow: hidden !important;
 }
 
@@ -1033,14 +1033,15 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   background: #0F1014 !important;
   border: 1px solid rgba(255, 255, 255, 0.06) !important;
   border-radius: 12px !important;
-  padding: 8px 14px 10px !important;
-  gap: 6px !important;
+  padding: 10px 14px 12px !important;
+  gap: 8px !important;
+  margin-top: 6px !important;
   margin-bottom: 4px !important;
 }
 
 #tpl-modal-preview-column:has(#tpl-modal-storyboard-container.is-timeline-view) .rg-utl-transport-bar {
   margin-top: 0 !important;
-  padding: 2px 2px 2px !important;
+  padding: 2px 2px 6px !important;
   flex: 0 0 auto !important;
 }
 
@@ -1524,4 +1525,169 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   height: 10px;
   border-radius: 3px 3px 5px 5px;
   background: #A574E8;
+}
+
+/* --- Inline Rename Pencil on Homepage Recent Cards --- */
+.rg-recent-title-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.rg-recent-title-row strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rg-recent-rename-btn {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #A8A2B8;
+  opacity: 0;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.rg-recent-card:hover .rg-recent-rename-btn,
+.rg-recent-card:focus-within .rg-recent-rename-btn {
+  opacity: 1;
+}
+
+.rg-recent-rename-btn:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+
+.rg-recent-rename-btn svg {
+  width: 12px;
+  height: 12px;
+}
+
+.rg-recent-rename-input {
+  width: 100%;
+  min-width: 0;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid #8E63C9;
+  background: #16141F;
+  color: #FFFFFF;
+  font-size: 12.5px;
+  font-weight: 600;
+  font-family: inherit;
+  outline: none;
+}
+
+/* --- Track End '+' Quick-Add Button & Popover Menu --- */
+.rg-utl-add-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border-radius: 6px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.03);
+  color: #B4AEC4;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 3;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+.rg-utl-add-btn:hover {
+  background: #241C32;
+  border-color: #8E63C9;
+  border-style: solid;
+  color: #FFFFFF;
+}
+
+.rg-utl-add-btn svg {
+  width: 12px;
+  height: 12px;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+.rg-utl-popover-menu {
+  position: fixed;
+  min-width: 190px;
+  padding: 5px;
+  border-radius: 10px;
+  background: #14131C;
+  border: 1px solid #2D2A3A;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.72);
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rg-utl-popover-menu button {
+  width: 100%;
+  padding: 7px 10px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #EAE5F3;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-family: inherit;
+}
+
+.rg-utl-popover-menu button strong { font-size: 12px; font-weight: 600; color: #F5F2FB; }
+.rg-utl-popover-menu button small { font-size: 10.5px; color: #948DA4; }
+.rg-utl-popover-menu button:hover { background: #1F1D2B; }
+.rg-utl-popover-menu button.is-active { background: #2D1F44; }
+.rg-utl-popover-menu button.is-active small { color: #CBB0F5; }
+
+/* --- Optional V1 Filmstrip Frames View --- */
+.rg-utl-clip.is-footage.is-frames {
+  padding: 0 8px !important;
+}
+
+.rg-utl-filmstrip {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.rg-utl-filmstrip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgba(10, 10, 16, 0.74) 0%, rgba(10, 10, 16, 0.36) 55%, rgba(10, 10, 16, 0.52) 100%);
+}
+
+.rg-utl-filmstrip img {
+  width: 46px !important;
+  height: 100% !important;
+  border-radius: 0 !important;
+  border: none !important;
+  border-right: 1px solid rgba(255, 255, 255, 0.08) !important;
+  object-fit: cover !important;
+  flex: 1 0 40px !important;
+}
+
+.rg-utl-clip.is-footage.is-frames .rg-utl-clip-text {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
 }

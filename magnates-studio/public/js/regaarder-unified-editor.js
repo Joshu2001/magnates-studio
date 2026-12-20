@@ -213,6 +213,140 @@
   let utlZoom = 100; // px per second
   let utlPlayhead = 2.0;
   let utlFrameRatio = '16:9';
+  let utlShowFrames = false;
+  let utlPlaySyncBound = false;
+
+  const SVG_PLAY = '<svg viewBox="0 0 24 24" class="ico-play"><polygon points="6 4 20 12 6 20 6 4" fill="currentColor"/></svg>';
+  const SVG_PAUSE = '<svg viewBox="0 0 24 24" class="ico-pause"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>';
+
+  function isPreviewCurrentlyPlaying() {
+    const pauseEl = document.getElementById('tpl-hud-icon-pause');
+    const playEl = document.getElementById('tpl-hud-icon-play');
+    if (pauseEl && playEl) {
+      const pauseHidden = pauseEl.style.display === 'none' || window.getComputedStyle(pauseEl).display === 'none';
+      return !pauseHidden;
+    }
+    return Boolean(window.topCustomizerState?.isPlaying);
+  }
+
+  function syncTransportPlayIcon() {
+    const btn = document.getElementById('rg-utl-tr-play');
+    if (!btn) return;
+    const playing = isPreviewCurrentlyPlaying();
+    btn.innerHTML = playing ? SVG_PAUSE : SVG_PLAY;
+    btn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
+    btn.setAttribute('title', playing ? 'Pause (Space)' : 'Play (Space)');
+    btn.classList.toggle('is-playing', playing);
+  }
+
+  function bindPlaybackIconObserver() {
+    if (utlPlaySyncBound) return;
+    const pauseEl = document.getElementById('tpl-hud-icon-pause');
+    const playEl = document.getElementById('tpl-hud-icon-play');
+    if (pauseEl || playEl) {
+      const mo = new MutationObserver(() => syncTransportPlayIcon());
+      if (pauseEl) mo.observe(pauseEl, { attributes: true, attributeFilter: ['style', 'class'] });
+      if (playEl) mo.observe(playEl, { attributes: true, attributeFilter: ['style', 'class'] });
+      utlPlaySyncBound = true;
+    }
+  }
+
+  function closeTimelineMenus() {
+    document.querySelectorAll('.rg-utl-popover-menu').forEach(m => m.remove());
+  }
+
+  function openTrackAddMenu(anchorBtn, trackKey) {
+    closeTimelineMenus();
+    const activeIdx = window.activeStoryboardSceneIndex || 0;
+    const actionsByTrack = {
+      V2: [
+        { id: 'layer', label: 'Add overlay / layer', sub: 'Graphics, text, or media' },
+        { id: 'transition', label: 'Add transition', sub: 'Between scenes' },
+        { id: 'scene', label: 'Add scene', sub: 'Append to Footage' },
+      ],
+      V1: [
+        { id: 'scene', label: 'Add scene', sub: 'New clip on Footage' },
+        { id: 'transition', label: 'Add transition', sub: 'Blend between clips' },
+        { id: 'layer', label: 'Add overlay / layer', sub: 'Place on V2 track' },
+      ],
+      A1: [
+        { id: 'audio', label: 'Add audio file', sub: 'Music or voiceover' },
+        { id: 'sfx', label: 'Browse sound effects', sub: 'Open Studio Library' },
+      ],
+    };
+    const items = actionsByTrack[trackKey] || actionsByTrack.V1;
+    const menu = document.createElement('div');
+    menu.className = 'rg-utl-popover-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = items.map(it => `
+      <button type="button" data-utl-add-act="${it.id}" role="menuitem">
+        <strong>${it.label}</strong>
+        <small>${it.sub}</small>
+      </button>
+    `).join('');
+    const r = anchorBtn.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(window.innerWidth - 210, r.left - 80))}px`;
+    menu.style.top = `${Math.max(8, r.top - (items.length * 46 + 14))}px`;
+    document.body.appendChild(menu);
+
+    menu.querySelectorAll('[data-utl-add-act]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const act = btn.dataset.utlAddAct;
+        closeTimelineMenus();
+        if (act === 'transition' || act === 'layer' || act === 'sfx') {
+          window.modalOpenSceneTransitionPicker?.(activeIdx, anchorBtn);
+        } else if (act === 'scene') {
+          if (typeof window.addNewModalStoryboardScene === 'function') {
+            window.addNewModalStoryboardScene();
+          } else {
+            document.getElementById('btn-modal-add-scene')?.click();
+          }
+          setTimeout(renderUnifiedTimelineUI, 80);
+        } else if (act === 'audio') {
+          document.getElementById('modal-customizer-audio-file-input')?.click();
+        }
+      });
+    });
+  }
+
+  function openV1ViewMenu(anchorBtn) {
+    closeTimelineMenus();
+    const menu = document.createElement('div');
+    menu.className = 'rg-utl-popover-menu';
+    menu.setAttribute('role', 'menu');
+    menu.innerHTML = `
+      <button type="button" data-utl-view="card" class="${!utlShowFrames ? 'is-active' : ''}" role="menuitem">
+        <strong>Card view</strong>
+        <small>Thumbnail + title + duration</small>
+      </button>
+      <button type="button" data-utl-view="frames" class="${utlShowFrames ? 'is-active' : ''}" role="menuitem">
+        <strong>Frames (Filmstrip)</strong>
+        <small>Repeated frames across clip</small>
+      </button>
+    `;
+    const r = anchorBtn.getBoundingClientRect();
+    menu.style.left = `${Math.max(8, Math.min(window.innerWidth - 210, r.left))}px`;
+    menu.style.top = `${Math.max(8, r.top - 108)}px`;
+    document.body.appendChild(menu);
+    menu.querySelectorAll('[data-utl-view]').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        utlShowFrames = btn.dataset.utlView === 'frames';
+        closeTimelineMenus();
+        renderUnifiedTimelineUI();
+      });
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest?.('.rg-utl-popover-menu') && !e.target.closest?.('.rg-utl-add-btn') && !e.target.closest?.('.rg-utl-track-more')) {
+      closeTimelineMenus();
+    }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeTimelineMenus();
+  });
   const UTL_RATIOS = [
     { id: '16:9', label: '16:9', sub: 'Landscape (YouTube)', css: '16 / 9' },
     { id: '9:16', label: '9:16', sub: 'Vertical (Shorts / Reels)', css: '9 / 16' },
@@ -298,8 +432,16 @@
       sbContainer.parentElement.insertBefore(bar, sbContainer);
 
       bar.querySelector('#rg-utl-tr-play')?.addEventListener('click', () => {
-        document.getElementById('btn-tpl-hud-play')?.click();
+        const hudPlay = document.getElementById('btn-tpl-hud-play');
+        if (hudPlay) {
+          hudPlay.click();
+        } else if (window.topCustomizerState) {
+          window.topCustomizerState.isPlaying = !window.topCustomizerState.isPlaying;
+        }
+        setTimeout(syncTransportPlayIcon, 30);
       });
+      bindPlaybackIconObserver();
+      syncTransportPlayIcon();
       bar.querySelector('#rg-utl-tr-prev')?.addEventListener('click', () => {
         const idx = Math.max(0, (window.activeStoryboardSceneIndex || 0) - 1);
         window.switchModalStoryboardScene?.(idx);
@@ -469,10 +611,11 @@
       }
     }
 
-    // Footage clips (V1) — spacious 3-line cards matching Image 2
+    // Footage clips (V1) — clean card view by default, optional Filmstrip frames toggle
     let cursor = 0;
     let footageHtml = '';
     const hasMulti = rawScenes.length > 1;
+    const isBlank = document.body.classList.contains('rg-blank-project-mode');
     rawScenes.forEach((sc, i) => {
       const dur = Number(sc.duration) || 5;
       const gap = hasMulti ? 26 : 0;
@@ -481,9 +624,14 @@
       const isAct = i === activeIdx;
       const thumb = sc.thumb || '/portrait_cutout_clean.png';
       const title = (sc.title || 'Scene').replace(/</g, '&lt;');
+      let framesHtml = '';
+      if (utlShowFrames && !isBlank) {
+        const count = Math.max(2, Math.min(12, Math.floor(w / 46)));
+        framesHtml = `<div class="rg-utl-filmstrip" aria-hidden="true">${Array.from({ length: count }).map(() => `<img src="${thumb}" alt="" />`).join('')}</div>`;
+      }
       footageHtml += `
-        <div class="rg-utl-clip is-footage${isAct ? ' is-active' : ''}" data-utl-scene="${i}" style="left:${left}px;width:${w}px">
-          ${document.body.classList.contains('rg-blank-project-mode') ? '' : `<img src="${thumb}" alt="" />`}
+        <div class="rg-utl-clip is-footage${isAct ? ' is-active' : ''}${utlShowFrames ? ' is-frames' : ''}" data-utl-scene="${i}" style="left:${left}px;width:${w}px">
+          ${utlShowFrames ? framesHtml : (isBlank ? '' : `<img src="${thumb}" alt="" />`)}
           <div class="rg-utl-clip-text">
             <span class="rg-utl-clip-kicker">Scene ${String(i + 1).padStart(2, '0')}</span>
             <strong>${title}</strong>
@@ -499,6 +647,8 @@
       cursor += dur;
     });
 
+    const footageEndX = Math.min(widthPx - 28, PAD_L + cursor * pxPerSec + 6);
+
     // Audio waveform bars (soft & calm)
     let waveBars = '';
     for (let i = 0; i < 110; i++) {
@@ -507,12 +657,16 @@
     }
     const audioName = document.getElementById('modal-audio-track-label')?.textContent?.trim();
     const audioLabel = (audioName && audioName !== 'Add audio') ? audioName : `${activeTitle} Theme.mp3`;
-    const overlayW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 40, totalDur * pxPerSec * 0.56));
+    const overlayW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 44, totalDur * pxPerSec * 0.56));
     const overlayLeft = Math.round(PAD_L + totalDur * pxPerSec * 0.18);
+    const overlayEndX = Math.min(widthPx - 28, overlayLeft + overlayW + 6);
+    const audioW = Math.max(200, totalDur * pxPerSec - 28);
+    const audioEndX = Math.min(widthPx - 28, PAD_L + audioW + 6);
 
     const icoEye = '<button type="button" class="rg-utl-track-toggle" data-toggle="vis" title="Toggle track visibility" aria-label="Toggle visibility"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7z"/><circle cx="12" cy="12" r="3"/></svg></button>';
     const icoLock = '<button type="button" class="rg-utl-track-toggle" data-toggle="lock" title="Lock / unlock track" aria-label="Toggle lock"><svg viewBox="0 0 24 24" class="rg-utl-track-ico"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg></button>';
     const icoMore = '<svg viewBox="0 0 16 16" class="rg-utl-track-more-ico" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>';
+    const icoPlus = '<svg viewBox="0 0 16 16" aria-hidden="true"><line x1="8" y1="3.2" x2="8" y2="12.8"/><line x1="3.2" y1="8" x2="12.8" y2="8"/></svg>';
     const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
     const icoNote = '<svg viewBox="0 0 16 16" class="rg-utl-note-ico" aria-hidden="true"><path d="M6.5 11.8V4.2l6-1.2v7.2" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="4.8" cy="11.8" r="1.6" fill="currentColor"/><circle cx="10.8" cy="10.2" r="1.6" fill="currentColor"/></svg>';
 
@@ -520,9 +674,9 @@
       <div class="rg-utl-body">
         <div class="rg-utl-headers">
           <div class="rg-utl-ruler-spacer"></div>
-          <div class="rg-utl-track-hdr is-overlay">${icoEye}${icoLock}<span class="rg-utl-track-badge">V2</span><span class="rg-utl-track-name">Overlay</span><button type="button" class="rg-utl-track-more" title="Track options" aria-label="Overlay track options">${icoMore}</button></div>
-          <div class="rg-utl-track-hdr is-footage">${icoEye}${icoLock}<span class="rg-utl-track-badge">V1</span><span class="rg-utl-track-name">Footage</span><button type="button" class="rg-utl-track-more" title="Track options" aria-label="Footage track options">${icoMore}</button></div>
-          <div class="rg-utl-track-hdr is-audio">${icoEye}${icoLock}<span class="rg-utl-track-badge">A1</span><span class="rg-utl-track-name">Audio</span><button type="button" class="rg-utl-track-more" title="Track options" aria-label="Audio track options">${icoMore}</button></div>
+          <div class="rg-utl-track-hdr is-overlay">${icoEye}${icoLock}<span class="rg-utl-track-badge">V2</span><span class="rg-utl-track-name">Overlay</span><button type="button" class="rg-utl-track-more" data-track-menu="V2" title="Track options" aria-label="Overlay track options">${icoMore}</button></div>
+          <div class="rg-utl-track-hdr is-footage">${icoEye}${icoLock}<span class="rg-utl-track-badge">V1</span><span class="rg-utl-track-name">Footage</span><button type="button" class="rg-utl-track-more" data-track-menu="V1" title="Track options &amp; Card/Frames view" aria-label="Footage track options">${icoMore}</button></div>
+          <div class="rg-utl-track-hdr is-audio">${icoEye}${icoLock}<span class="rg-utl-track-badge">A1</span><span class="rg-utl-track-name">Audio</span><button type="button" class="rg-utl-track-more" data-track-menu="A1" title="Track options" aria-label="Audio track options">${icoMore}</button></div>
         </div>
         <div class="rg-utl-lanes-scroll">
           <div class="rg-utl-lanes-inner" style="width:${widthPx}px">
@@ -532,19 +686,44 @@
                 ${icoOverlay}
                 <span>${activeTitle.replace(/</g, '&lt;')} (Overlay)</span>
               </div>
+              <button type="button" class="rg-utl-add-btn" data-utl-track-add="V2" style="left:${overlayEndX}px" title="Add layer or transition" aria-label="Add to Overlay track">${icoPlus}</button>
             </div>
-            <div class="rg-utl-lane is-footage">${footageHtml}</div>
+            <div class="rg-utl-lane is-footage">
+              ${footageHtml}
+              <button type="button" class="rg-utl-add-btn" data-utl-track-add="V1" style="left:${footageEndX}px" title="Add scene or transition" aria-label="Add to Footage track">${icoPlus}</button>
+            </div>
             <div class="rg-utl-lane is-audio">
-              <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${Math.max(220, totalDur * pxPerSec - 6)}px">
+              <div class="rg-utl-clip is-audio" style="left:${PAD_L}px;width:${audioW}px">
                 <span class="rg-utl-audio-lbl">${icoNote}<span>${audioLabel.replace(/</g, '&lt;')}</span></span>
                 <div class="rg-utl-wave">${waveBars}</div>
               </div>
+              <button type="button" class="rg-utl-add-btn" data-utl-track-add="A1" style="left:${audioEndX}px" title="Add audio or sound effect" aria-label="Add to Audio track">${icoPlus}</button>
             </div>
             <div class="rg-utl-playhead" id="rg-utl-playhead" style="left:${PAD_L + utlPlayhead * pxPerSec}px"></div>
           </div>
         </div>
       </div>
     `;
+
+    bindPlaybackIconObserver();
+    syncTransportPlayIcon();
+
+    ui.querySelectorAll('.rg-utl-add-btn').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        openTrackAddMenu(btn, btn.dataset.utlTrackAdd);
+      });
+    });
+    ui.querySelectorAll('.rg-utl-track-more').forEach(btn => {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (btn.dataset.trackMenu === 'V1') {
+          openV1ViewMenu(btn);
+        } else {
+          openTrackAddMenu(btn, btn.dataset.trackMenu);
+        }
+      });
+    });
 
     ui.querySelectorAll('.rg-utl-track-toggle').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -756,10 +935,53 @@
           </span>
         </div>
         <div class="rg-recent-meta">
-          <strong>${name.replace(/</g, '&lt;')}</strong>
+          <div class="rg-recent-title-row">
+            <strong>${name.replace(/</g, '&lt;')}</strong>
+            <span class="rg-recent-rename-btn" role="button" tabindex="0" title="Rename project" aria-label="Rename project">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M11.6 2.1a1.5 1.5 0 0 1 2.1 2.1L5.2 12.7l-3 .8.8-3 8.6-8.4z" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"/></svg>
+            </span>
+          </div>
           <small>${rel}</small>
         </div>
       `;
+      const renameBtn = btn.querySelector('.rg-recent-rename-btn');
+      renameBtn?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const titleRow = btn.querySelector('.rg-recent-title-row');
+        const strong = titleRow?.querySelector('strong');
+        if (!titleRow || !strong || titleRow.querySelector('input')) return;
+        const curName = proj?.projectName || strong.textContent || 'Untitled project';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.className = 'rg-recent-rename-input';
+        input.value = curName;
+        strong.style.display = 'none';
+        renameBtn.style.display = 'none';
+        titleRow.insertBefore(input, strong);
+        input.focus();
+        input.select();
+        const finish = (save) => {
+          const val = input.value.trim();
+          input.remove();
+          strong.style.display = '';
+          renameBtn.style.display = '';
+          if (save && val && val !== curName) {
+            strong.textContent = val;
+            if (proj) {
+              proj.projectName = val;
+              try { window.saveProjectToLibrary?.(proj); } catch (_) {}
+            }
+          }
+        };
+        input.addEventListener('click', (ev) => ev.stopPropagation());
+        input.addEventListener('keydown', (ev) => {
+          ev.stopPropagation();
+          if (ev.key === 'Enter') finish(true);
+          else if (ev.key === 'Escape') finish(false);
+        });
+        input.addEventListener('blur', () => finish(true));
+      });
       const moreBtn = btn.querySelector('.rg-recent-more');
       moreBtn?.addEventListener('click', (e) => {
         e.preventDefault();
