@@ -144,9 +144,9 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 /* --- 2. HOMEPAGE DISCOVERY (Image 6) --- */
-#home-templates-discovery {
-  background: #0A0A12 !important;
-  padding: 38px 34px 64px !important;
+#main-content-flow #home-templates-discovery {
+  background: #101013 !important;
+  padding: clamp(24px, 4vw, 52px) clamp(16px, 3vw, 44px) 64px !important;
 }
 
 /* Visually hide template count line ("132 templates") while preserving screen-reader status */
@@ -165,12 +165,12 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 #home-templates-discovery .rm-library-hero {
   width: 100% !important;
   max-width: 100% !important;
-  margin: 0 auto 28px !important;
+  margin: 0 auto 36px !important;
   padding: 0 !important;
   box-sizing: border-box !important;
   display: grid !important;
   grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr) !important;
-  gap: 20px !important;
+  gap: clamp(20px, 3vw, 40px) !important;
   align-items: center !important;
   text-align: left !important;
 }
@@ -203,16 +203,16 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 #home-templates-discovery .rm-library-search {
-  max-width: 480px !important;
+  max-width: 680px !important;
   width: 100% !important;
   margin: 10px 0 0 !important;
 }
 
 #home-templates-discovery .rm-library-search > div {
-  background: #14131C !important;
+  background: #19191d !important;
   border: 1px solid #262332 !important;
   border-radius: 10px !important;
-  padding: 2px 10px !important;
+  padding: 5px 10px !important;
   box-shadow: none !important;
 }
 
@@ -226,7 +226,7 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 #home-templates-discovery .rg-home-action-card {
-  height: 100px;
+  min-height: 116px;
   min-width: 0;
   padding: 14px 10px;
   border-radius: 12px;
@@ -253,7 +253,7 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 #home-templates-discovery .rg-home-action-card.is-primary {
-  background: linear-gradient(180deg, #21162F 0%, #161120 100%);
+  background: #211c2a;
   border-color: #543B75;
 }
 
@@ -286,7 +286,7 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 /* Continue designing section */
 #home-templates-discovery .rg-home-recents {
   max-width: 1220px !important;
-  margin: 0 auto 28px !important;
+  margin: 0 auto 38px !important;
   width: 100% !important;
 }
 
@@ -331,10 +331,10 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 #home-templates-discovery .rg-recent-card {
   display: flex !important;
   flex-direction: column !important;
-  gap: 7px !important;
+  gap: 0 !important;
   padding: 0 !important;
-  background: transparent !important;
-  border: none !important;
+  background: #18181c !important;
+  border: 1px solid #2a292e !important;
   text-align: left !important;
   cursor: pointer;
   min-width: 0;
@@ -343,8 +343,8 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 #home-templates-discovery .rg-recent-thumb-wrap {
   position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
+  aspect-ratio: 2.35 / 1;
+  border-radius: 9px 9px 0 0;
   overflow: hidden;
   background: #14131C;
   border: 1px solid #22202E;
@@ -359,13 +359,12 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 #home-templates-discovery .rg-recent-thumb {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
   display: block;
   transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), filter 0.2s ease;
 }
 
 #home-templates-discovery .rg-recent-card:hover .rg-recent-thumb {
-  transform: scale(1.06);
   filter: brightness(1.06);
 }
 
@@ -483,10 +482,28 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 
 #home-templates-discovery .rg-recent-meta {
+  padding: 10px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 2px;
   padding: 0 2px;
+}
+
+#home-templates-discovery .rg-home-recents[data-empty] header button { display: none; }
+#home-templates-discovery .rg-recent-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 12px 14px;
+  color: #aaa8b0;
+  background: #18181c;
+  border: 1px solid #2a292e;
+  border-radius: 8px;
+}
+#home-templates-discovery .rg-recent-thumb-placeholder {
+  display: grid;
+  height: 100%;
+  place-items: center;
+  color: #aaa8b0;
 }
 
 #home-templates-discovery .rg-recent-meta strong {

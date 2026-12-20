@@ -21451,9 +21451,12 @@ function renderRecentProjectsOnHome() {
   const cards = section.querySelector('#rg-home-recent-cards');
   const recent = getAllProjects().slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 3);
   cards.replaceChildren();
+  section.toggleAttribute('data-empty', !recent.length);
+  section.querySelector('h2').textContent = recent.length ? 'Continue designing' : 'Start your first project';
   if (!recent.length) {
     const empty = document.createElement('p');
-    empty.textContent = 'Your saved projects will appear here.';
+    empty.className = 'rg-recent-empty';
+    empty.textContent = 'Start with Blank project or choose a template below. Your saved work will appear here.';
     cards.append(empty);
   }
   recent.forEach(project => {

@@ -922,11 +922,6 @@
   }, true);
 
   // --- 4. HOMEPAGE RECENT CARDS (Image 6 — tiny SVG 3-dots!) ---
-  const FALLBACK_THUMBS = [
-    '/portrait_cutout_clean.png',
-    '/printer_hero_cutout.png',
-    '/hiker_parallax_reference.png',
-  ];
 
   function closeRecentProjectMenu() {
     document.querySelectorAll('.rg-recent-menu').forEach(m => m.remove());
@@ -1019,16 +1014,17 @@
       if (btn.classList.contains('rg-recent-card')) return;
       const proj = projects[idx];
       const name = proj?.projectName || btn.querySelector('strong')?.textContent || `Project ${idx + 1}`;
-      const thumb = proj?.thumb || proj?.thumbnail || FALLBACK_THUMBS[idx % FALLBACK_THUMBS.length];
-      const dur = formatDuration(proj?.duration || (idx === 0 ? 5 : idx === 1 ? 7 : 5));
+      const thumb = proj?.thumb || proj?.thumbnail;
+      const seconds = Number(proj?.duration);
+      const dur = seconds > 0 ? formatDuration(seconds) : '';
       const rel = formatRelativeTime(proj?.savedAt);
 
       btn.classList.add('rg-recent-card');
       btn.innerHTML = `
         <div class="rg-recent-thumb-wrap">
-          <img class="rg-recent-thumb" src="${thumb}" alt="${name.replace(/"/g, '&quot;')}" loading="lazy" />
+          <span class="rg-recent-thumb-placeholder">No preview yet</span>
           <span class="rg-recent-play-hint">Open project</span>
-          <span class="rg-recent-dur">${dur}</span>
+          ${dur ? `<span class="rg-recent-dur">${dur}</span>` : ''}
           <span class="rg-recent-more" role="button" tabindex="0" title="Project options" aria-label="Project options">
             <svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3.5" cy="8" r="1.2"/><circle cx="8" cy="8" r="1.2"/><circle cx="12.5" cy="8" r="1.2"/></svg>
           </span>
@@ -1043,6 +1039,16 @@
           <small>${rel}</small>
         </div>
       `;
+      if (thumb) {
+        const placeholder = btn.querySelector('.rg-recent-thumb-placeholder');
+        const image = document.createElement('img');
+        image.className = 'rg-recent-thumb';
+        image.alt = '';
+        image.loading = 'lazy';
+        image.addEventListener('error', () => image.replaceWith(placeholder), { once: true });
+        image.src = thumb;
+        placeholder.replaceWith(image);
+      }
       const renameBtn = btn.querySelector('.rg-recent-rename-btn');
       renameBtn?.addEventListener('click', (e) => {
         e.preventDefault();
