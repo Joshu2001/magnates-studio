@@ -2363,7 +2363,7 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   flex: 1 0 40px !important;
 }
 
-/* Docked search bar inside #top-nav-bar — strictly centered while Log in stays pinned extreme top right */
+/* Docked search bar inside #top-nav-bar — opaque charcoal, crisp border, bright icon/placeholder, Log in pinned right */
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar {
   display: flex !important;
   align-items: center !important;
@@ -2371,9 +2371,14 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
   position: sticky !important;
   top: 0 !important;
   z-index: 60 !important;
-  background: rgba(10, 10, 18, 0.96) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  background: #0A0A12 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04) !important;
+  transition: border-color 0.18s ease, box-shadow 0.18s ease !important;
+}
+body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar.is-scrolled {
+  background: #0A0A12 !important;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55) !important;
 }
 body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="display:none"])) #top-nav-bar > .brand {
   order: 1 !important;
@@ -2408,27 +2413,33 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
 }
 .rg-sticky-search-inner {
   width: 100%;
-  max-width: 460px;
+  max-width: 480px;
   display: flex;
   align-items: center;
-  gap: 9px;
-  height: 36px;
-  padding: 0 13px;
+  gap: 10px;
+  height: 38px;
+  padding: 0 10px 0 14px;
   border-radius: 10px;
-  background: #14131C;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+  background: #191821;
+  border: 1px solid #3A3748;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
+}
+.rg-sticky-search-inner:hover {
+  background: #1D1C26;
+  border-color: #4A465C;
 }
 .rg-sticky-search-inner:focus-within {
-  border-color: rgba(168, 85, 247, 0.52);
-  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.15);
+  background: #1D1C26;
+  border-color: rgba(168, 128, 232, 0.65);
+  box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.18);
 }
 .rg-sticky-search-inner svg {
   width: 15px;
   height: 15px;
   fill: none;
-  stroke: #9A95A8;
-  stroke-width: 1.9;
+  stroke: #D6D1E2;
+  stroke-width: 1.95;
   stroke-linecap: round;
   flex-shrink: 0;
 }
@@ -2438,12 +2449,58 @@ body:has(#home-templates-discovery:not([style*="display: none"]):not([style*="di
   border: 0;
   outline: none;
   background: transparent;
-  color: #F5F3FA;
+  color: #F6F4FA;
   font-size: 13px;
   font-family: inherit;
 }
+.rg-sticky-search-inner input::-webkit-search-cancel-button {
+  display: none;
+}
 .rg-sticky-search-inner input::placeholder {
-  color: #8E889F;
+  color: #BCB6CB;
+}
+.rg-sticky-search-clear {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: #BCB6CB;
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rg-sticky-search-clear:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #FFFFFF;
+}
+.rg-sticky-search-clear[hidden],
+.rg-sticky-search-kbd[hidden] {
+  display: none !important;
+}
+.rg-sticky-search-kbd {
+  height: 21px;
+  padding: 0 6px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(255, 255, 255, 0.04);
+  color: #9A93AB;
+  font-size: 10px;
+  font-weight: 500;
+  font-family: inherit;
+  letter-spacing: 0.02em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  flex-shrink: 0;
+  user-select: none;
+  opacity: 0.85;
 }
 
 /* Always hide native boxed 1x select so custom borderless HUD speed menu renders consistently */
