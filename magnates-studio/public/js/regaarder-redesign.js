@@ -5064,7 +5064,13 @@
     // Sync template title in the streamlined scene toolbar
     const legacyTitleEl = document.getElementById('tpl-modal-title');
     const toolbarTitleEl = universalShellRefs.sceneToolbar.querySelector('.rg-scene-title');
-    const sceneTitleText = (legacyTitleEl && legacyTitleEl.textContent.trim()) ? legacyTitleEl.textContent.trim() : 'Studio Scene Editor';
+    const activeStateRef = (typeof topCustomizerState !== 'undefined' ? topCustomizerState : window.topCustomizerState);
+    const activeScTitle = (Array.isArray(window.projectScenes) && window.projectScenes[window.activeStoryboardSceneIndex || 0]?.title) || '';
+    const sceneTitleText = (legacyTitleEl && legacyTitleEl.textContent.trim())
+      || activeStateRef?.currentTpl?.title
+      || activeStateRef?.currentTpl?.name
+      || activeScTitle
+      || 'Studio Scene Editor';
     if (toolbarTitleEl) {
       toolbarTitleEl.textContent = sceneTitleText;
     }

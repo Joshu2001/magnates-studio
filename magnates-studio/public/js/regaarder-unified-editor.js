@@ -307,6 +307,13 @@
   function openTrackAddMenu(anchorBtn, trackKey) {
     closeTimelineMenus();
     const activeIdx = window.activeStoryboardSceneIndex || 0;
+    const ICONS = {
+      layer: '<svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 21 8 12 13 3 8 12 3"/><polyline points="3 13 12 18 21 13"/><polyline points="3 17.5 12 22 21 17.5"/></svg>',
+      transition: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l9 6-9 6V6Zm18 0-9 6 9 6V6Z"/></svg>',
+      scene: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="M12 9v6M9 12h6"/></svg>',
+      audio: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12v0M8 8v8M12 5v14M16 9v6M20 12v0"/></svg>',
+      sfx: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
+    };
     const actionsByTrack = {
       V2: [
         { id: 'layer', label: 'Add overlay / layer', sub: 'Graphics, text, or media' },
@@ -325,16 +332,19 @@
     };
     const items = actionsByTrack[trackKey] || actionsByTrack.V1;
     const menu = document.createElement('div');
-    menu.className = 'rg-utl-popover-menu';
+    menu.className = 'rg-utl-popover-menu rg-utl-add-popover';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = items.map(it => `
-      <button type="button" data-utl-add-act="${it.id}" role="menuitem">
-        <strong>${it.label}</strong>
-        <small>${it.sub}</small>
+      <button type="button" class="rg-utl-pop-item" data-utl-add-act="${it.id}" role="menuitem">
+        <span class="rg-utl-pop-ico">${ICONS[it.id] || ICONS.layer}</span>
+        <span class="rg-utl-pop-copy">
+          <strong>${it.label}</strong>
+          <small>${it.sub}</small>
+        </span>
       </button>
     `).join('');
     getPopoverHost().appendChild(menu);
-    positionPopoverNear(menu, anchorBtn, 206, items.length * 46 + 14);
+    positionPopoverNear(menu, anchorBtn, 236, items.length * 52 + 16);
 
     menu.querySelectorAll('[data-utl-add-act]').forEach(btn => {
       btn.addEventListener('click', (e) => {
@@ -363,21 +373,26 @@
 
   function openV1ViewMenu(anchorBtn) {
     closeTimelineMenus();
+    const svgCard = '<svg viewBox="0 0 64 34" aria-hidden="true"><rect x="3" y="4" width="58" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/><rect x="7" y="8" width="18" height="18" rx="2.5" fill="currentColor" opacity="0.25" stroke="currentColor" stroke-width="1.1"/><line x1="30" y1="12" x2="52" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="30" y1="17" x2="46" y2="17" stroke="currentColor" stroke-width="1.3" opacity="0.6" stroke-linecap="round"/><line x1="30" y1="22" x2="39" y2="22" stroke="currentColor" stroke-width="1.2" opacity="0.45" stroke-linecap="round"/></svg>';
+    const svgFrames = '<svg viewBox="0 0 64 34" aria-hidden="true"><rect x="3" y="4" width="58" height="26" rx="4" fill="none" stroke="currentColor" stroke-width="1.4"/><line x1="17" y1="4" x2="17" y2="30" stroke="currentColor" stroke-width="1.1" opacity="0.7"/><line x1="32" y1="4" x2="32" y2="30" stroke="currentColor" stroke-width="1.1" opacity="0.7"/><line x1="47" y1="4" x2="47" y2="30" stroke="currentColor" stroke-width="1.1" opacity="0.7"/><circle cx="10" cy="14" r="2.2" fill="currentColor" opacity="0.5"/><circle cx="24.5" cy="14" r="2.2" fill="currentColor" opacity="0.5"/><circle cx="39.5" cy="14" r="2.2" fill="currentColor" opacity="0.5"/><circle cx="54" cy="14" r="2.2" fill="currentColor" opacity="0.5"/></svg>';
     const menu = document.createElement('div');
-    menu.className = 'rg-utl-popover-menu';
+    menu.className = 'rg-utl-popover-menu rg-utl-view-popover';
     menu.setAttribute('role', 'menu');
     menu.innerHTML = `
-      <button type="button" data-utl-view="card" class="${!utlShowFrames ? 'is-active' : ''}" role="menuitem">
-        <strong>Card view</strong>
-        <small>Thumbnail + title + duration</small>
-      </button>
-      <button type="button" data-utl-view="frames" class="${utlShowFrames ? 'is-active' : ''}" role="menuitem">
-        <strong>Frames (Filmstrip)</strong>
-        <small>Repeated frames across clip</small>
-      </button>
+      <div class="rg-utl-view-head">Footage clip display</div>
+      <div class="rg-utl-view-grid">
+        <button type="button" class="rg-utl-view-card${!utlShowFrames ? ' is-active' : ''}" data-utl-view="card" role="menuitem">
+          ${svgCard}
+          <span>Card view</span>
+        </button>
+        <button type="button" class="rg-utl-view-card${utlShowFrames ? ' is-active' : ''}" data-utl-view="frames" role="menuitem">
+          ${svgFrames}
+          <span>Frames</span>
+        </button>
+      </div>
     `;
     getPopoverHost().appendChild(menu);
-    positionPopoverNear(menu, anchorBtn, 206, 108);
+    positionPopoverNear(menu, anchorBtn, 250, 126);
     menu.querySelectorAll('[data-utl-view]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -869,7 +884,9 @@
       }
     }, true);
     tlBtn.addEventListener('click', () => {
-      setTimeout(() => syncStoryboardModeButtons(true), 20);
+      // Sync immediately (zero setTimeout delay) so both buttons NEVER highlight purple simultaneously!
+      syncStoryboardModeButtons(true);
+      setTimeout(() => syncStoryboardModeButtons(true), 40);
     });
     const initIsTl = Boolean(
       document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view') ||
@@ -877,6 +894,32 @@
     );
     syncStoryboardModeButtons(initIsTl);
   }
+
+  // Clean recovery when toggling fullscreen/focus or resizing so preview canvas never jams top-left (Image 6)
+  function resetPreviewCanvasLayout() {
+    const box = document.getElementById('tpl-modal-preview-canvas-box');
+    if (box) {
+      box.style.left = '';
+      box.style.top = '';
+      box.style.right = '';
+      box.style.bottom = '';
+      box.style.transform = '';
+      box.style.marginLeft = 'auto';
+      box.style.marginRight = 'auto';
+    }
+    const sb = document.getElementById('tpl-modal-storyboard-container');
+    if (sb?.classList.contains('is-timeline-view')) {
+      requestAnimationFrame(() => renderUnifiedTimelineUI());
+    }
+  }
+  document.addEventListener('fullscreenchange', resetPreviewCanvasLayout);
+  window.addEventListener('resize', resetPreviewCanvasLayout);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('#btn-tpl-hud-expand, #rg-utl-tr-expand')) {
+      setTimeout(resetPreviewCanvasLayout, 60);
+      setTimeout(resetPreviewCanvasLayout, 220);
+    }
+  }, true);
 
   // --- 4. HOMEPAGE RECENT CARDS (Image 6 — tiny SVG 3-dots!) ---
   const FALLBACK_THUMBS = [

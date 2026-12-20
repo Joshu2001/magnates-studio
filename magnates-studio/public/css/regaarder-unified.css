@@ -769,10 +769,27 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 }
 
 .rg-sb-mode-switch button:hover { color: #EFEBF6 !important; }
-.rg-sb-mode-switch button[aria-pressed="true"] {
+
+/* STRICT MUTUAL EXCLUSION: Only ONE of Storyboard | Timeline may EVER be purple! */
+#tpl-modal-storyboard-container.is-timeline-view #rg-storyboard-toggle {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #9A95A8 !important;
+}
+#tpl-modal-storyboard-container.is-timeline-view #rg-preview-open-timeline {
   background: #3C2651 !important;
-  border: 1px solid rgba(154, 114, 214, 0.50) !important;
+  border: 1px solid rgba(154, 114, 214, 0.55) !important;
   color: #FFFFFF !important;
+}
+#tpl-modal-storyboard-container:not(.is-timeline-view) #rg-storyboard-toggle {
+  background: #3C2651 !important;
+  border: 1px solid rgba(154, 114, 214, 0.55) !important;
+  color: #FFFFFF !important;
+}
+#tpl-modal-storyboard-container:not(.is-timeline-view) #rg-preview-open-timeline {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: #9A95A8 !important;
 }
 
 /* Remove dropdown chevron from Storyboard button so it matches clean Image 2 switch */
@@ -1014,6 +1031,11 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
   flex: 1 1 0 !important;
   min-height: 0 !important;
   max-height: calc(100% - 242px) !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  align-self: center !important;
+  position: relative !important;
+  inset: auto !important;
   overflow: hidden !important;
 }
 
@@ -1654,6 +1676,120 @@ body.rg-blank-project-mode .rg-inspector-shell > :not(#rg-blank-inspector-empty)
 .rg-utl-popover-menu button:hover { background: #1F1D2B; }
 .rg-utl-popover-menu button.is-active { background: #2D1F44; }
 .rg-utl-popover-menu button.is-active small { color: #CBB0F5; }
+
+/* '+' Menu with crisp SVG icon tiles (Depth-view inspired) */
+.rg-utl-add-popover {
+  min-width: 236px;
+  padding: 6px;
+  gap: 4px;
+}
+
+.rg-utl-popover-menu .rg-utl-pop-item {
+  flex-direction: row !important;
+  align-items: center !important;
+  gap: 10px !important;
+  padding: 7px 9px !important;
+  border: 1px solid transparent !important;
+  border-radius: 8px !important;
+}
+
+.rg-utl-popover-menu .rg-utl-pop-item:hover {
+  background: #1E1A2A !important;
+  border-color: rgba(154, 114, 214, 0.35) !important;
+}
+
+.rg-utl-pop-ico {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  background: #1B1926;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  color: #CDB6F3;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.rg-utl-pop-item:hover .rg-utl-pop-ico {
+  background: #2C2042;
+  border-color: rgba(154, 114, 214, 0.55);
+  color: #FFFFFF;
+}
+
+.rg-utl-pop-ico svg {
+  width: 16px;
+  height: 16px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.rg-utl-pop-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+/* V1 '•••' 2-Column Visual SVG Cards (matches Depth view Front / 3/4 Orbit!) */
+.rg-utl-view-popover {
+  min-width: 248px;
+  padding: 10px;
+  gap: 8px;
+}
+
+.rg-utl-view-head {
+  font-size: 11px;
+  font-weight: 600;
+  color: #AEA8BD;
+  letter-spacing: 0.02em;
+  padding: 0 2px;
+}
+
+.rg-utl-view-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.rg-utl-popover-menu .rg-utl-view-card {
+  flex-direction: column !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 6px !important;
+  padding: 10px 8px !important;
+  border-radius: 9px !important;
+  border: 1px solid #2A2736 !important;
+  background: #171620 !important;
+  color: #C4BDD4 !important;
+  text-align: center !important;
+}
+
+.rg-utl-popover-menu .rg-utl-view-card svg {
+  width: 64px;
+  height: 34px;
+  display: block;
+}
+
+.rg-utl-popover-menu .rg-utl-view-card span {
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.rg-utl-popover-menu .rg-utl-view-card:hover {
+  background: #1F1C2C !important;
+  border-color: #544373 !important;
+  color: #FFFFFF !important;
+}
+
+.rg-utl-popover-menu .rg-utl-view-card.is-active {
+  background: #2C1E42 !important;
+  border-color: #9668DB !important;
+  color: #FFFFFF !important;
+}
 
 /* --- Optional V1 Filmstrip Frames View --- */
 .rg-utl-clip.is-footage.is-frames {

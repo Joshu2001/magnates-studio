@@ -49561,10 +49561,10 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
   });
   dialog.querySelector('[data-sfx-stop]')?.addEventListener('click', stopStudioSfxPreview);
 
-  const canActWithoutGap = () => library === 'layers' || library === 'filters' || library === 'backdrops' || library === 'sfx' || !browseOnly;
+  const canActWithoutGap = () => true;
   const actionLabel = () => ({
-    transitions: browseOnly ? 'Choose a scene gap' : 'Use transition',
-    templates: browseOnly ? 'Choose a scene gap' : 'Use template',
+    transitions: browseOnly ? 'Apply transition' : 'Use transition',
+    templates: browseOnly ? 'Add animation' : 'Use template',
     layers: 'Select / Apply layer',
     filters: 'Apply filter',
     backdrops: 'Apply backdrop',
@@ -49696,7 +49696,33 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       owner.soundCues.push({id:`sound-${Date.now()}-${Math.random().toString(36).slice(2,7)}`,name:selected.name,url:selected.audioUrl,timeSeconds:Math.max(0,Number(dialog.querySelector('[data-sfx-offset]')?.value)||0),duration:selected.durationSec || 1,volume:Math.max(0,Math.min(1,Number(dialog.querySelector('[data-sfx-vol]')?.value ?? 80)/100))});
       dialog.close(); showTextTimingAlert(`Added sound to scene: ${selected.name}`, 'success'); return;
     }
-    if (browseOnly) return;
+    if (browseOnly) {
+      if (library === 'transitions') {
+        const owner = (Array.isArray(projectScenes) && (projectScenes[activeStoryboardSceneIndex] || projectScenes[0])) || topCustomizerState;
+        if (owner) {
+          owner.transitionOut = selected.id === 'none' ? '' : selected.id;
+          owner.transitionDuration = durationInput.value ? Math.max(.1, Math.min(5, Number(durationInput.value))) : null;
+          owner.transitionDirection = chosenDir || null;
+        }
+        window.topCustomizerState && (window.topCustomizerState.transitionOut = selected.id === 'none' ? '' : selected.id);
+        repaint = true;
+        dialog.close();
+        showTextTimingAlert(`Transition set: ${selected.name}`, 'success');
+        return;
+      }
+      if (library === 'templates') {
+        if (!Array.isArray(projectScenes)) projectScenes = [];
+        const seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration) || parseFloat(selected.duration || selected.timeToApply) || 5);
+        projectScenes.push({ id: `scene-${Date.now()}-${projectScenes.length}`, title: selected.title || selected.name, tplId: selected.id, duration: seconds, thumb: selected.defaultImage || selected.previewImage });
+        let offset = 0; for (const scene of projectScenes) { scene.start = offset; offset += scene.duration || 5; }
+        repaint = true;
+        populateModalScenesStoryboard?.();
+        window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+        showTextTimingAlert(`Added animation: ${selected.title || selected.name} — pick another or close when done`, 'success');
+        return;
+      }
+      return;
+    }
     const index = projectScenes.indexOf(outgoing); if (index < 0 || projectScenes[index + 1] !== incoming) { dialog.close(); return; }
     if (library === 'templates') {
       const active = projectScenes[activeStoryboardSceneIndex], seconds = Math.max(.1, Number(window.REGAARDER_CHAPTER_RUNTIME?.[selected.id]?.duration) || parseFloat(selected.duration || selected.timeToApply) || 6);
