@@ -1111,20 +1111,29 @@ html[data-rg-appearance] .rm-theme-light #rm-floating-help .rm-help-fab {
 #tpl-modal-stage-toolbar {
   width: 100% !important;
   max-width: 100% !important;
-  height: 44px !important;
-  min-height: 44px !important;
+  height: var(--rg-toolbar-height, 44px) !important;
+  min-height: var(--rg-toolbar-height, 44px) !important;
   padding: 0 10px !important;
   display: flex !important;
   flex-wrap: nowrap !important;
   align-items: center !important;
   justify-content: space-between !important;
   gap: 10px !important;
-  background: #18181E !important;
-  border: 1px solid #36333F !important;
-  border-radius: 10px !important;
-  box-shadow: none !important;
+  background: var(--rg-toolbar-bg, #1E1B26) !important;
+  border: 1px solid var(--rg-toolbar-border, rgba(255, 255, 255, 0.10)) !important;
+  border-radius: var(--rg-toolbar-radius, 12px) !important;
+  box-shadow: var(--rg-toolbar-shadow, 0 12px 32px rgba(0, 0, 0, 0.55)) !important;
+  backdrop-filter: blur(20px) !important;
+  -webkit-backdrop-filter: blur(20px) !important;
   box-sizing: border-box !important;
   align-self: stretch !important;
+  transition: opacity 0.16s ease, filter 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+body.rg-ctx-toolbar-active #modal-top-template-customizer #tpl-modal-stage-toolbar:not(:hover):not(:focus-within),
+body.rg-ctx-toolbar-active #tpl-modal-stage-toolbar:not(:hover):not(:focus-within) {
+  opacity: 0.42 !important;
+  filter: saturate(0.25) !important;
+  box-shadow: none !important;
 }
 #tpl-modal-stage-toolbar .rg-stage-bar-group {
   display: inline-flex !important;

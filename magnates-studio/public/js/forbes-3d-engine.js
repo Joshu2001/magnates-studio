@@ -271,7 +271,7 @@
 
           <!-- Subject Portrait Layer -->
           <div id="jani-forbes-portrait-wrap-${tplId}" style="position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; pointer-events: none; overflow: hidden;">
-            <img id="jani-forbes-portrait-img-${tplId}" src="${pUrl}" alt="Forbes Subject" style="width: 100%; height: 100%; object-fit: cover; object-position: center 20%; filter: brightness(100%) contrast(110%); will-change: filter;" />
+            <img id="jani-forbes-portrait-img-${tplId}" data-object-type="foreground" data-object-key="fg" src="${pUrl}" alt="Forbes Subject" style="width: 100%; height: 100%; object-fit: cover; object-position: center 20%; filter: brightness(100%) contrast(110%); will-change: filter; pointer-events: auto; cursor: grab;" />
           </div>
 
           <!-- Paparazzi Strobe Overlay -->
@@ -294,21 +294,21 @@
             <div>
               <!-- Top Ticker & Kicker Bar -->
               <div style="display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 14px; width: 100%;">
-                <span id="jani-txt-ticker-left-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 6px; font-weight: 800; color: rgba(255,255,255,0.55); letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; flex-shrink: 1;">${d.topTickerLeft}</span>
+                <span id="jani-txt-ticker-left-${tplId}" data-forbes-text-key="topTickerLeft" style="font-family: 'Inter', sans-serif; font-size: 6px; font-weight: 800; color: rgba(255,255,255,0.55); letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; flex-shrink: 1; pointer-events: auto; cursor: text;">${d.topTickerLeft}</span>
                 <div id="jani-kicker-box-${tplId}" style="background: ${d.kickerBoxBg || '#ef4444'}; padding: 2px 7px; border-radius: 2px; display: ${d.showKickerBox !== false ? 'inline-flex' : 'none'}; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; height: 13px; box-sizing: border-box;">
-                  <span id="jani-txt-kicker-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 6.5px; font-weight: 900; color: #ffffff; letter-spacing: 0.8px; white-space: nowrap; text-transform: uppercase; line-height: 1;">${d.kickerBadge}</span>
+                  <span id="jani-txt-kicker-${tplId}" data-forbes-text-key="kickerBadge" style="font-family: 'Inter', sans-serif; font-size: 6.5px; font-weight: 900; color: #ffffff; letter-spacing: 0.8px; white-space: nowrap; text-transform: uppercase; line-height: 1; pointer-events: auto; cursor: text;">${d.kickerBadge}</span>
                 </div>
-                <span id="jani-txt-ticker-right-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 6px; font-weight: 800; color: rgba(255,255,255,0.55); letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; flex-shrink: 1; text-align: right;">${d.topTickerRight}</span>
+                <span id="jani-txt-ticker-right-${tplId}" data-forbes-text-key="topTickerRight" style="font-family: 'Inter', sans-serif; font-size: 6px; font-weight: 800; color: rgba(255,255,255,0.55); letter-spacing: 0.4px; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 140px; flex-shrink: 1; text-align: right; pointer-events: auto; cursor: text;">${d.topTickerRight}</span>
               </div>
 
               <!-- Forbes Masthead with Ghosted DOF Duplicate (Image 2) -->
               <div style="position: relative; text-align: center; margin-top: 6px;">
                 <!-- Ghosted Depth-of-Field Blur Duplicate -->
-                <div id="jani-txt-ghost-masthead-${tplId}" style="position: absolute; inset: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 80px; font-weight: 900; letter-spacing: -2px; color: rgba(255,255,255,0.7); filter: blur(10px); transform: translateY(6px); opacity: ${d.ghostBloomOpacity / 100}; line-height: 0.95;">
+                <div id="jani-txt-ghost-masthead-${tplId}" style="position: absolute; inset: 0; font-family: 'Playfair Display', Georgia, serif; font-size: 80px; font-weight: 900; letter-spacing: -2px; color: rgba(255,255,255,0.7); filter: blur(10px); transform: translateY(6px); opacity: ${d.ghostBloomOpacity / 100}; line-height: 0.95; pointer-events: none;">
                   ${d.magazineTitle || 'Forbes'}
                 </div>
                 <!-- Main Forbes Masthead -->
-                <div id="jani-txt-main-masthead-${tplId}" data-forbes-text-key="magazineTitle" style="position: relative; font-family: '${d.coverFont || 'Playfair Display'}', Georgia, serif; font-size: 80px; font-weight: 900; letter-spacing: -2px; color: ${d.mastheadColor || '#ffffff'}; text-shadow: 0 4px 20px rgba(0,0,0,0.85); line-height: 0.95;">
+                <div id="jani-txt-main-masthead-${tplId}" data-forbes-text-key="magazineTitle" style="position: relative; font-family: '${d.coverFont || 'Playfair Display'}', Georgia, serif; font-size: 80px; font-weight: 900; letter-spacing: -2px; color: ${d.mastheadColor || '#ffffff'}; text-shadow: 0 4px 20px rgba(0,0,0,0.85); line-height: 0.95; pointer-events: auto; cursor: text;">
                   ${d.magazineTitle || 'Forbes'}
                 </div>
               </div>
@@ -318,26 +318,26 @@
             <div style="display: flex; justify-content: space-between; align-items: flex-end;">
               <!-- Left Feature Headline -->
               <div style="max-width: 58%;">
-                <div id="jani-txt-feature-tag-${tplId}" data-forbes-text-key="featureTag" style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; font-weight: 700; color: #ffffff; letter-spacing: 1px; line-height: 1.1;">
+                <div id="jani-txt-feature-tag-${tplId}" data-forbes-text-key="featureTag" style="font-family: 'Playfair Display', Georgia, serif; font-style: italic; font-size: 15px; font-weight: 700; color: #ffffff; letter-spacing: 1px; line-height: 1.1; pointer-events: auto; cursor: text;">
                   ${d.featureTag}
                 </div>
-                <div id="jani-txt-feature-title-${tplId}" data-forbes-text-key="featureTitle" style="font-family: '${d.coverFont || 'Playfair Display'}', Georgia, serif; font-size: 38px; font-weight: 900; color: #ffffff; letter-spacing: -1px; line-height: 1; margin: 2px 0 6px 0; text-shadow: 0 4px 15px rgba(0,0,0,0.9);">
+                <div id="jani-txt-feature-title-${tplId}" data-forbes-text-key="featureTitle" style="font-family: '${d.coverFont || 'Playfair Display'}', Georgia, serif; font-size: 38px; font-weight: 900; color: #ffffff; letter-spacing: -1px; line-height: 1; margin: 2px 0 6px 0; text-shadow: 0 4px 15px rgba(0,0,0,0.9); pointer-events: auto; cursor: text;">
                   ${d.featureTitle}
                 </div>
-                <div id="jani-txt-subhead-1-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 6.8px; font-weight: 700; color: #e2e8f0; line-height: 1.35; text-shadow: 0 2px 6px #000;">
+                <div id="jani-txt-subhead-1-${tplId}" data-forbes-text-key="subHeadline1" style="font-family: 'Inter', sans-serif; font-size: 6.8px; font-weight: 700; color: #e2e8f0; line-height: 1.35; text-shadow: 0 2px 6px #000; pointer-events: auto; cursor: text;">
                   ${d.subHeadline1}
                 </div>
-                <div id="jani-txt-subhead-2-${tplId}" style="font-family: 'Inter', sans-serif; font-size: 6.8px; font-weight: 700; color: #cbd5e1; line-height: 1.35; text-shadow: 0 2px 6px #000; margin-top: 2px;">
+                <div id="jani-txt-subhead-2-${tplId}" data-forbes-text-key="subHeadline2" style="font-family: 'Inter', sans-serif; font-size: 6.8px; font-weight: 700; color: #cbd5e1; line-height: 1.35; text-shadow: 0 2px 6px #000; margin-top: 2px; pointer-events: auto; cursor: text;">
                   ${d.subHeadline2}
                 </div>
               </div>
 
               <!-- Right Subject Name & Quote -->
               <div style="max-width: 38%; text-align: right;">
-                <div id="jani-txt-subject-name-${tplId}" data-forbes-text-key="subjectName" style="font-family: 'Inter', sans-serif; font-size: 8.5px; font-weight: 900; color: #ffffff; letter-spacing: 1px; text-transform: uppercase;">
+                <div id="jani-txt-subject-name-${tplId}" data-forbes-text-key="subjectName" style="font-family: 'Inter', sans-serif; font-size: 8.5px; font-weight: 900; color: #ffffff; letter-spacing: 1px; text-transform: uppercase; pointer-events: auto; cursor: text;">
                   ${d.subjectName}
                 </div>
-                <div id="jani-txt-subject-quote-${tplId}" style="font-family: 'Georgia', serif; font-style: italic; font-size: 7.5px; color: #cbd5e1; line-height: 1.3; margin-top: 4px; text-shadow: 0 2px 6px #000;">
+                <div id="jani-txt-subject-quote-${tplId}" data-forbes-text-key="subjectQuote" style="font-family: 'Georgia', serif; font-style: italic; font-size: 7.5px; color: #cbd5e1; line-height: 1.3; margin-top: 4px; text-shadow: 0 2px 6px #000; pointer-events: auto; cursor: text;">
                   ${d.subjectQuote}
                 </div>
               </div>
@@ -1127,17 +1127,43 @@
     const bindCoverTextToolbar = () => {
       const stage = document.getElementById('tpl-modal-preview-stage');
       if (!stage) return;
-        stage.querySelectorAll('[data-forbes-text-key]').forEach(el => {
+      const textLabels = {
+        magazineTitle: 'Magazine title',
+        featureTag: 'Feature tag',
+        featureTitle: 'Cover feature title',
+        subjectName: 'Subject name',
+        subjectQuote: 'Subject quote',
+        topTickerLeft: 'Left ticker',
+        topTickerRight: 'Right ticker',
+        kickerBadge: 'Kicker badge',
+        subHeadline1: 'Sub-headline 1',
+        subHeadline2: 'Sub-headline 2'
+      };
+      stage.querySelectorAll('[data-forbes-text-key]').forEach(el => {
         if (el.dataset.forbesTextBound) return;
         el.dataset.forbesTextBound = '1';
         el.contentEditable = 'true';
-        el.setAttribute('aria-label', el.dataset.forbesTextKey === 'magazineTitle' ? 'Magazine title' : 'Cover feature title');
+        el.spellcheck = false;
+        el.style.pointerEvents = 'auto';
+        el.style.cursor = 'text';
+        const key = el.dataset.forbesTextKey;
+        el.setAttribute('aria-label', textLabels[key] || 'Cover text');
         el.addEventListener('click', e => {
           e.stopPropagation();
-          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', variant: 'text', anchorElement: el });
+          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', label: textLabels[key] || 'Cover text', variant: 'text', anchorElement: el });
         });
-        el.addEventListener('input', () => update({ [el.dataset.forbesTextKey]: el.textContent.trim() }));
+        el.addEventListener('input', () => update({ [key]: el.textContent.trim() }));
       });
+      const portraitImg = stage.querySelector(`#jani-forbes-portrait-img-${tplId}`);
+      if (portraitImg && !portraitImg.dataset.forbesImgBound) {
+        portraitImg.dataset.forbesImgBound = '1';
+        portraitImg.style.pointerEvents = 'auto';
+        portraitImg.style.cursor = 'grab';
+        portraitImg.addEventListener('click', e => {
+          e.stopPropagation();
+          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'fg', label: 'Forbes Subject', variant: 'media', anchorElement: portraitImg });
+        });
+      }
     };
     bindCoverTextToolbar();
 

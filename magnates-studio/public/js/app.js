@@ -21462,25 +21462,42 @@ function renderRecentProjectsOnHome() {
     section = document.createElement('section');
     section.id = 'rg-home-recents';
     section.className = 'rg-home-recents';
-    section.innerHTML = '<header><h2>Continue designing</h2><button type="button">See all projects</button></header><div id="rg-home-recent-cards"></div>';
-    section.querySelector('button').addEventListener('click', () => document.querySelector('[data-rail-tab="projects"]')?.click());
+    section.dataset.expanded = '0';
+    section.innerHTML = '<header><h2>Continue designing</h2><button type="button" id="rg-home-see-all-projects">See all projects</button></header><div id="rg-home-recent-cards"></div>';
+    section.querySelector('button').addEventListener('click', () => {
+      const expanded = section.dataset.expanded === '1';
+      section.dataset.expanded = expanded ? '0' : '1';
+      renderRecentProjectsOnHome();
+    });
     controls.before(section);
     const heading = document.createElement('h2');
     heading.textContent = 'Templates for you';
     section.after(heading);
   }
   const cards = section.querySelector('#rg-home-recent-cards');
-  const recent = getAllProjects().slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0)).slice(0, 3);
+  const allSorted = getAllProjects().slice().sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+  const hasMore = allSorted.length > 3;
+  const isExpanded = section.dataset.expanded === '1';
+  if (!hasMore && isExpanded) {
+    section.dataset.expanded = '0';
+  }
+  const seeAllBtn = section.querySelector('header button');
+  if (seeAllBtn) {
+    seeAllBtn.hidden = !hasMore;
+    seeAllBtn.style.display = hasMore ? '' : 'none';
+    seeAllBtn.textContent = (hasMore && section.dataset.expanded === '1') ? 'Show less' : 'See all projects →';
+  }
+  const visible = (hasMore && section.dataset.expanded === '1') ? allSorted : allSorted.slice(0, 3);
   cards.replaceChildren();
-  section.toggleAttribute('data-empty', !recent.length);
-  section.querySelector('h2').textContent = recent.length ? 'Continue designing' : 'Start your first project';
-  if (!recent.length) {
+  section.toggleAttribute('data-empty', !allSorted.length);
+  section.querySelector('h2').textContent = allSorted.length ? 'Continue designing' : 'Start your first project';
+  if (!allSorted.length) {
     const empty = document.createElement('p');
     empty.className = 'rg-recent-empty';
     empty.textContent = 'Start with Blank project or choose a template below. Your saved work will appear here.';
     cards.append(empty);
   }
-  recent.forEach(project => {
+  visible.forEach(project => {
     const card = document.createElement('button');
     const name = document.createElement('strong');
     const metadata = document.createElement('small');

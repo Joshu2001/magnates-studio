@@ -5368,13 +5368,24 @@ body.rg-cutout-editor-active #stage-tf-box {
 }
 
 #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar {
-  height: 44px;
-  min-height: 44px;
+  height: var(--rg-toolbar-height, 44px);
+  min-height: var(--rg-toolbar-height, 44px);
   margin-bottom: 0;
   gap: 8px;
   padding: 0 10px;
-  background: #18181E;
-  border: 1px solid #36333F;
+  background: var(--rg-toolbar-bg, #1E1B26);
+  border: 1px solid var(--rg-toolbar-border, rgba(255, 255, 255, 0.10));
+  border-radius: var(--rg-toolbar-radius, 12px);
+  box-shadow: var(--rg-toolbar-shadow, 0 12px 32px rgba(0, 0, 0, 0.55));
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  transition: opacity 0.16s ease, filter 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+/* Mute the top stage toolbar whenever the floating contextual toolbar is active so the two never visually conflict. */
+body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar:not(:hover):not(:focus-within) {
+  opacity: 0.42;
+  filter: saturate(0.25);
   box-shadow: none;
 }
 

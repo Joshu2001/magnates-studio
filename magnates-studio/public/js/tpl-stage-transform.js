@@ -1037,10 +1037,14 @@
     };
     window._univStageBoxSyncRaf = requestAnimationFrame(syncBoxLoop);
 
-    // Default select foreground if available, else text
-    if (fgCandidate) selectTarget('fg');
-    else if (textCandidate) selectTarget('text');
-    else if (bgCandidate) selectTarget('bg');
+    // Keep selection & contextual toolbar hidden until the user taps an object on the stage.
+    currentTargetEl = null;
+    targetType = null;
+    if (box) box.style.display = 'none';
+    if (toolbar) toolbar.style.display = 'none';
+    if (window.RegaarderContextualToolbar && typeof window.RegaarderContextualToolbar.hide === 'function') {
+      window.RegaarderContextualToolbar.hide();
+    }
 
     // Attach click & drag to elements on stage
     const setupDraggable = (el, type) => {
@@ -1119,9 +1123,9 @@
       }
     };
 
-    // Initial render
+    // Initial render (keep toolbar hidden until a stage object is tapped)
     applyTransforms();
-    renderToolbar();
+    if (targetType) renderToolbar();
   };
 
 

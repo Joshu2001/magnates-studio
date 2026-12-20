@@ -263,14 +263,16 @@
         </div>
       `;
     }
-    // Always dock inside #top-nav-bar so it never creates a duplicate bar in the scroll flow
-    if (bar.parentElement !== topBar) {
-      const auth = topBar.querySelector('.rm-auth-actions') || topBar.querySelector('#btn-login');
-      if (auth && auth.parentElement === topBar) {
-        topBar.insertBefore(bar, auth);
-      } else {
-        topBar.appendChild(bar);
+    // Always dock inside #top-nav-bar BETWEEN .brand (left) and .actions / Log in (extreme right)
+    const rightSlot = topBar.querySelector(':scope > .actions')
+      || topBar.querySelector('.rm-auth-actions')
+      || topBar.querySelector('#btn-login');
+    if (rightSlot && rightSlot.parentElement === topBar) {
+      if (bar.parentElement !== topBar || bar.nextElementSibling !== rightSlot) {
+        topBar.insertBefore(bar, rightSlot);
       }
+    } else if (bar.parentElement !== topBar) {
+      topBar.appendChild(bar);
     }
 
     const stickyInput = bar.querySelector('#rg-sticky-search-input');
@@ -1458,11 +1460,13 @@
   function decorateRecentProjectCards() {
     const grid = document.getElementById('rg-home-recent-cards');
     if (!grid) return;
+    const section = document.getElementById('rg-home-recents');
+    const isExpanded = section?.dataset?.expanded === '1';
     const cards = [...grid.querySelectorAll(':scope > button')];
-    const projects = (typeof window.getAllProjects === 'function' ? window.getAllProjects() : [])
+    const allProjects = (typeof window.getAllProjects === 'function' ? window.getAllProjects() : [])
       .slice()
-      .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0))
-      .slice(0, 3);
+      .sort((a, b) => (b.savedAt || 0) - (a.savedAt || 0));
+    const projects = isExpanded ? allProjects : allProjects.slice(0, 3);
 
     cards.forEach((btn, idx) => {
       if (btn.classList.contains('rg-recent-card')) return;
@@ -1586,7 +1590,12 @@
       });
       controls.append(density);
     }
-    if (seeAll && !seeAll.textContent.includes('→')) seeAll.textContent = 'See all projects →';
+    if (seeAll) {
+      const hasMore = allProjects.length > 3;
+      seeAll.hidden = !hasMore;
+      seeAll.style.display = hasMore ? '' : 'none';
+      seeAll.textContent = (hasMore && isExpanded) ? 'Show less' : 'See all projects →';
+    }
     const tplHeading = document.querySelector('#rg-home-recents + h2');
     if (tplHeading && !tplHeading.querySelector('.rg-home-see-all')) {
       const btn = document.createElement('button');

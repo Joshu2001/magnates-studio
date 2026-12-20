@@ -79,7 +79,7 @@
       parallaxSpeed: 1.0,
       stageBg: '#060913',
       vignetteStrength: 0.2,
-      selectedLayerId: 'layer-foreground',
+      selectedLayerId: null,
       layers: createDefaultLayers()
     };
   }
@@ -225,8 +225,8 @@
   }
 
   function getSelectedLayer(cfg) {
-    if (!cfg || !Array.isArray(cfg.layers) || !cfg.layers.length) return null;
-    return cfg.layers.find((l) => l.id === cfg.selectedLayerId) || cfg.layers[0];
+    if (!cfg || !Array.isArray(cfg.layers) || !cfg.layers.length || !cfg.selectedLayerId) return null;
+    return cfg.layers.find((l) => l.id === cfg.selectedLayerId) || null;
   }
 
   function syncToolbarForLayer(stage, cfg, layerEl, layer) {

@@ -7943,14 +7943,14 @@
     if (!window._rgCtxUniversalStageSelectBound) {
       window._rgCtxUniversalStageSelectBound = true;
       const pickStageLayerAtPoint = (stage, target, clientX, clientY) => {
-        const direct = target.closest('[data-object-key], [data-object-type], [data-parallax-layer], [data-layer-id], .figure-img, .b-sheet-asset, .tpl-text-overlay, .rg-text-layer, img, video, svg, h1, h2, h3, p');
+        const direct = target.closest('[data-forbes-text-key], [data-text-key], [data-editable-text], [contenteditable="true"], [data-object-key], [data-object-type], [data-parallax-layer], [data-layer-id], .figure-img, .b-sheet-asset, .tpl-text-overlay, .rg-text-layer, img, video, svg, h1, h2, h3, p');
         const stRect = stage.getBoundingClientRect();
         if (direct && stage.contains(direct) && direct !== stage) {
           const r = direct.getBoundingClientRect();
           const coversStage = r.width >= stRect.width * 0.94 && r.height >= stRect.height * 0.94;
           if (!coversStage && direct.dataset.objectType !== 'background') return direct;
         }
-        const candidates = [...stage.querySelectorAll('[data-object-key], [data-object-type], [data-parallax-layer], [data-layer-id], .figure-img, .px-birds-flock, #pz-birds-flock, .b-sheet-asset, .tpl-text-overlay, .rg-text-layer, img, video, svg, h1, h2, h3')];
+        const candidates = [...stage.querySelectorAll('[data-forbes-text-key], [data-text-key], [data-editable-text], [contenteditable="true"], [data-object-key], [data-object-type], [data-parallax-layer], [data-layer-id], .figure-img, .px-birds-flock, #pz-birds-flock, .b-sheet-asset, .tpl-text-overlay, .rg-text-layer, img, video, svg, h1, h2, h3, p')];
         let best = null;
         let bestScore = Infinity;
         for (const el of candidates) {
@@ -8020,10 +8020,19 @@
         const stage = e.target.closest('#tpl-modal-preview-stage');
         if (!stage || e.target.closest('.rg-ed-root, .rg-ctx-toolbar, .rg-cta-dropdown, .rg-comment-pin-badge, .rg-stage-hud, button, input, select, a')) return;
         const picked = pickStageLayerAtPoint(stage, e.target, e.clientX, e.clientY);
-        if (!picked) return;
+        if (!picked || picked === stage || picked.dataset?.objectType === 'background') {
+          toolbar.hide();
+          return;
+        }
         const rawType = picked.getAttribute('data-object-type') || picked.getAttribute('data-parallax-layer') || picked.getAttribute('data-object-key') || '';
         const isBirds = picked.id === 'pz-birds-flock' || picked.classList.contains('px-birds-flock') || rawType === 'birds';
-        const isText = /^h[1-6]$|^p$/i.test(picked.tagName) || rawType === 'text' || picked.classList.contains('tpl-text-overlay') || picked.classList.contains('rg-text-layer');
+        const isImage = /^img$/i.test(picked.tagName) || picked.classList.contains('figure-img');
+        const isText = !isImage && (/^h[1-6]$|^p$/i.test(picked.tagName) || rawType === 'text' || picked.isContentEditable || picked.hasAttribute('data-forbes-text-key') || picked.hasAttribute('data-text-key') || picked.hasAttribute('data-editable-text') || picked.classList.contains('tpl-text-overlay') || picked.classList.contains('rg-text-layer'));
+        if (isText && !picked.isContentEditable && picked.tagName !== 'SVG') {
+          picked.contentEditable = 'true';
+          picked.spellcheck = false;
+          picked.style.cursor = 'text';
+        }
         const objKey = isBirds ? 'birds' : (rawType === 'foreground' || picked.classList.contains('figure-img') ? 'fg' : (isText ? 'text' : (rawType || 'image')));
         const objLabel = picked.getAttribute('aria-label') || picked.getAttribute('alt') || (isBirds ? 'Birds flock' : (isText ? 'Text layer' : humanizeLayerName(objKey)));
         toolbar.showForObject({
