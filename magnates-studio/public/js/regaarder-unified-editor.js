@@ -220,13 +220,14 @@
   const SVG_PAUSE = '<svg viewBox="0 0 24 24" class="ico-pause"><rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/></svg>';
 
   function isPreviewCurrentlyPlaying() {
-    const pauseEl = document.getElementById('tpl-hud-icon-pause');
-    const playEl = document.getElementById('tpl-hud-icon-play');
-    if (pauseEl && playEl) {
-      const pauseHidden = pauseEl.style.display === 'none' || window.getComputedStyle(pauseEl).display === 'none';
-      return !pauseHidden;
+    if (typeof window.topCustomizerState?.isPlaying === 'boolean') {
+      return window.topCustomizerState.isPlaying;
     }
-    return Boolean(window.topCustomizerState?.isPlaying);
+    const pauseEl = document.getElementById('tpl-hud-icon-pause');
+    if (pauseEl) {
+      return pauseEl.style.display !== 'none';
+    }
+    return false;
   }
 
   function syncTransportPlayIcon() {
@@ -237,18 +238,66 @@
     btn.setAttribute('aria-label', playing ? 'Pause' : 'Play');
     btn.setAttribute('title', playing ? 'Pause (Space)' : 'Play (Space)');
     btn.classList.toggle('is-playing', playing);
+    // Keep preview HUD icons visually aligned if state changed directly
+    const iconPlay = document.getElementById('tpl-hud-icon-play');
+    const iconPause = document.getElementById('tpl-hud-icon-pause');
+    if (iconPlay && iconPause && typeof window.topCustomizerState?.isPlaying === 'boolean') {
+      iconPlay.style.display = playing ? 'none' : 'block';
+      iconPause.style.display = playing ? 'block' : 'none';
+    }
   }
 
   function bindPlaybackIconObserver() {
     if (utlPlaySyncBound) return;
     const pauseEl = document.getElementById('tpl-hud-icon-pause');
     const playEl = document.getElementById('tpl-hud-icon-play');
-    if (pauseEl || playEl) {
+    const modalPlayBtn = document.getElementById('btn-tpl-modal-play-toggle');
+    if (pauseEl || playEl || modalPlayBtn) {
       const mo = new MutationObserver(() => syncTransportPlayIcon());
       if (pauseEl) mo.observe(pauseEl, { attributes: true, attributeFilter: ['style', 'class'] });
       if (playEl) mo.observe(playEl, { attributes: true, attributeFilter: ['style', 'class'] });
+      if (modalPlayBtn) mo.observe(modalPlayBtn, { childList: true, characterData: true, subtree: true });
       utlPlaySyncBound = true;
     }
+    // Also react immediately to Space / HUD / Bottom bar toggles
+    document.addEventListener('click', (e) => {
+      if (e.target.closest?.('#btn-tpl-hud-play, #btn-tpl-modal-play-toggle, #btn-tpl-hud-replay, #btn-tpl-modal-reset')) {
+        setTimeout(syncTransportPlayIcon, 20);
+        setTimeout(syncTransportPlayIcon, 90);
+      }
+    }, true);
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space' && !/INPUT|TEXTAREA|SELECT/.test(e.target?.tagName || '')) {
+        setTimeout(syncTransportPlayIcon, 30);
+        setTimeout(syncTransportPlayIcon, 100);
+      }
+    }, true);
+  }
+
+  function openStudioLibraryOnTab(tabName, sceneIdx, anchorBtn) {
+    if (typeof window.modalOpenSceneTransitionPicker === 'function') {
+      window.modalOpenSceneTransitionPicker(sceneIdx, anchorBtn);
+      if (tabName && tabName !== 'transitions') {
+        setTimeout(() => {
+          document.querySelector(`#rg-sb-transition-dialog [data-library="${tabName}"]`)?.click();
+        }, 40);
+      }
+    }
+  }
+
+  function getPopoverHost() {
+    return document.getElementById('modal-top-template-customizer') || document.body;
+  }
+
+  function positionPopoverNear(menu, anchorBtn, estWidth, estHeight) {
+    const r = anchorBtn.getBoundingClientRect();
+    const w = estWidth || 205;
+    const h = estHeight || 160;
+    const left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left - w * 0.45));
+    const preferTop = r.top - h - 8;
+    const top = preferTop >= 8 ? preferTop : Math.min(window.innerHeight - h - 8, r.bottom + 6);
+    menu.style.left = `${Math.round(left)}px`;
+    menu.style.top = `${Math.round(Math.max(8, top))}px`;
   }
 
   function closeTimelineMenus() {
@@ -262,10 +311,10 @@
       V2: [
         { id: 'layer', label: 'Add overlay / layer', sub: 'Graphics, text, or media' },
         { id: 'transition', label: 'Add transition', sub: 'Between scenes' },
-        { id: 'scene', label: 'Add scene', sub: 'Append to Footage' },
+        { id: 'scene', label: 'Add footage / scene', sub: 'Append to V1 Footage' },
       ],
       V1: [
-        { id: 'scene', label: 'Add scene', sub: 'New clip on Footage' },
+        { id: 'scene', label: 'Add footage / scene', sub: 'New clip on Footage' },
         { id: 'transition', label: 'Add transition', sub: 'Blend between clips' },
         { id: 'layer', label: 'Add overlay / layer', sub: 'Place on V2 track' },
       ],
@@ -284,18 +333,20 @@
         <small>${it.sub}</small>
       </button>
     `).join('');
-    const r = anchorBtn.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(window.innerWidth - 210, r.left - 80))}px`;
-    menu.style.top = `${Math.max(8, r.top - (items.length * 46 + 14))}px`;
-    document.body.appendChild(menu);
+    getPopoverHost().appendChild(menu);
+    positionPopoverNear(menu, anchorBtn, 206, items.length * 46 + 14);
 
     menu.querySelectorAll('[data-utl-add-act]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
         const act = btn.dataset.utlAddAct;
         closeTimelineMenus();
-        if (act === 'transition' || act === 'layer' || act === 'sfx') {
-          window.modalOpenSceneTransitionPicker?.(activeIdx, anchorBtn);
+        if (act === 'transition') {
+          openStudioLibraryOnTab('transitions', activeIdx, anchorBtn);
+        } else if (act === 'layer') {
+          openStudioLibraryOnTab('layers', activeIdx, anchorBtn);
+        } else if (act === 'sfx') {
+          openStudioLibraryOnTab('sfx', activeIdx, anchorBtn);
         } else if (act === 'scene') {
           if (typeof window.addNewModalStoryboardScene === 'function') {
             window.addNewModalStoryboardScene();
@@ -325,10 +376,8 @@
         <small>Repeated frames across clip</small>
       </button>
     `;
-    const r = anchorBtn.getBoundingClientRect();
-    menu.style.left = `${Math.max(8, Math.min(window.innerWidth - 210, r.left))}px`;
-    menu.style.top = `${Math.max(8, r.top - 108)}px`;
-    document.body.appendChild(menu);
+    getPopoverHost().appendChild(menu);
+    positionPopoverNear(menu, anchorBtn, 206, 108);
     menu.querySelectorAll('[data-utl-view]').forEach(btn => {
       btn.addEventListener('click', (e) => {
         e.stopPropagation();
@@ -431,14 +480,21 @@
       `;
       sbContainer.parentElement.insertBefore(bar, sbContainer);
 
-      bar.querySelector('#rg-utl-tr-play')?.addEventListener('click', () => {
+      bar.querySelector('#rg-utl-tr-play')?.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        const before = isPreviewCurrentlyPlaying();
         const hudPlay = document.getElementById('btn-tpl-hud-play');
+        const bottomPlay = document.getElementById('btn-tpl-modal-play-toggle');
         if (hudPlay) {
           hudPlay.click();
+        } else if (bottomPlay) {
+          bottomPlay.click();
         } else if (window.topCustomizerState) {
-          window.topCustomizerState.isPlaying = !window.topCustomizerState.isPlaying;
+          window.topCustomizerState.isPlaying = !before;
         }
-        setTimeout(syncTransportPlayIcon, 30);
+        setTimeout(syncTransportPlayIcon, 25);
+        setTimeout(syncTransportPlayIcon, 90);
       });
       bindPlaybackIconObserver();
       syncTransportPlayIcon();
