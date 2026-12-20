@@ -72269,19 +72269,27 @@ function initCutoutEditorListenersOnce() {
       });
     }
 
-    // 4. Persist cutout across all audited template image keys (portraitUrl, primaryUrl, cutoutUrl, cutoutImg, photoUrl, subjectImage)
+    // 4. Persist cutout ONLY to the relevant image key for the active template (avoids duplicating large PNG data URLs in state)
     const activeTplId = topCustomizerState?.currentTpl?.id;
     if (activeTplId && typeof window.tplSetContextualData === 'function') {
+      const idLow = String(activeTplId).toLowerCase();
+      const patch = {};
+      if (idLow.includes('forbes') || idLow.includes('origins')) {
+        patch.portraitUrl = cutoutDataUrl;
+        patch.portraitPreset = 'custom';
+      } else if (idLow.includes('newspaper') || idLow.includes('red-string')) {
+        patch.photoUrl = cutoutDataUrl;
+      } else if (idLow.includes('whip-pan')) {
+        patch.cutoutImg = cutoutDataUrl;
+      } else if (idLow.includes('stop-motion')) {
+        patch.subjectImage = cutoutDataUrl;
+      } else if (idLow.includes('hp-doc')) {
+        patch.cutoutUrl = cutoutDataUrl;
+      } else {
+        patch.primaryUrl = cutoutDataUrl;
+      }
       try {
-        window.tplSetContextualData(activeTplId, {
-          portraitUrl: cutoutDataUrl,
-          portraitPreset: 'custom',
-          primaryUrl: cutoutDataUrl,
-          cutoutUrl: cutoutDataUrl,
-          cutoutImg: cutoutDataUrl,
-          photoUrl: cutoutDataUrl,
-          subjectImage: cutoutDataUrl
-        });
+        window.tplSetContextualData(activeTplId, patch);
       } catch (_) {}
       const forbesImg = document.getElementById(`jani-forbes-portrait-img-${activeTplId}`);
       if (forbesImg) forbesImg.src = cutoutDataUrl;
