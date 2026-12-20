@@ -3740,10 +3740,17 @@
     const syncInspector = () => {
       const collapsed = preferences.inspectorCollapsed === true;
       workspace.classList.toggle('is-inspector-collapsed', collapsed);
+      toggle.classList.toggle('is-collapsed', collapsed);
       toggle.setAttribute('aria-expanded', String(!collapsed));
-      toggle.setAttribute('aria-label', collapsed ? 'Show inspector' : 'Hide inspector');
-      toggle.title = toggle.getAttribute('aria-label');
-      toggle.textContent = collapsed ? '‹' : '›';
+      const label = collapsed ? 'Show sidebar' : 'Hide sidebar';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+      toggle.innerHTML = `<span class="rg-insp-toggle-lbl">${label}</span><svg class="rg-insp-toggle-ico" viewBox="0 0 16 16" aria-hidden="true">${collapsed ? '<path d="M10 3.5 5.5 8 10 12.5"/>' : '<path d="M6 3.5 10.5 8 6 12.5"/>'}</svg>`;
+    };
+    window.RegaarderSetInspectorCollapsed = (collapsed, persist) => {
+      preferences.inspectorCollapsed = Boolean(collapsed);
+      syncInspector();
+      if (persist !== false) save();
     };
     toggle.addEventListener('click', () => {
       preferences.inspectorCollapsed = preferences.inspectorCollapsed !== true;

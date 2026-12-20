@@ -1199,8 +1199,15 @@
       }
     }, true);
     tlBtn.addEventListener('click', () => {
+      const wasTimeline = document.getElementById('tpl-modal-storyboard-container')?.classList.contains('is-timeline-view');
       // Sync immediately (zero setTimeout delay) so both buttons NEVER highlight purple simultaneously!
       syncStoryboardModeButtons(true);
+      if (!wasTimeline) {
+        // Auto-hide right sidebar when entering Timeline mode; stays collapsed showing "Show sidebar"
+        window.RegaarderSetInspectorCollapsed?.(true, false);
+        requestAnimationFrame(() => renderUnifiedTimelineUI());
+        setTimeout(() => renderUnifiedTimelineUI(), 120);
+      }
       setTimeout(() => syncStoryboardModeButtons(true), 40);
     });
     const initIsTl = Boolean(

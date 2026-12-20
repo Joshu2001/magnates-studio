@@ -2360,6 +2360,93 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   flex: 1 0 40px !important;
 }
 
+/* Expanding Hide/Show Sidebar Pill (matches Feedback pill expand behavior) */
+.rg-template-layout .rg-template-inspector-toggle {
+  position: absolute !important;
+  top: 10px !important;
+  right: 10px !important;
+  z-index: 45 !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: auto !important;
+  min-width: 26px !important;
+  height: 26px !important;
+  padding: 0 6px !important;
+  gap: 0 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 999px !important;
+  background: #1B1A26 !important;
+  color: #EAE7F2 !important;
+  font-family: inherit !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  line-height: 1 !important;
+  white-space: nowrap !important;
+  cursor: pointer !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45) !important;
+  overflow: hidden !important;
+  transition: padding 0.22s cubic-bezier(0.22, 1, 0.36, 1), gap 0.22s ease, background 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease !important;
+}
+
+.rg-template-layout .rg-template-inspector-toggle .rg-insp-toggle-lbl {
+  display: inline-block;
+  max-width: 0;
+  opacity: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  transition: max-width 0.24s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.18s ease;
+}
+
+.rg-template-layout .rg-template-inspector-toggle .rg-insp-toggle-ico {
+  width: 13px;
+  height: 13px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+
+.rg-template-layout .rg-template-inspector-toggle:hover,
+.rg-template-layout .rg-template-inspector-toggle:focus-visible {
+  padding: 0 10px 0 12px !important;
+  gap: 6px !important;
+  background: #242233 !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.58) !important;
+}
+
+.rg-template-layout .rg-template-inspector-toggle:hover .rg-insp-toggle-lbl,
+.rg-template-layout .rg-template-inspector-toggle:focus-visible .rg-insp-toggle-lbl {
+  max-width: 110px;
+  opacity: 1;
+}
+
+/* When collapsed, stay permanently expanded showing "‹ Show sidebar" */
+.rg-template-layout .rg-template-inspector-toggle.is-collapsed,
+.rg-template-layout.is-inspector-collapsed .rg-template-inspector-toggle {
+  flex-direction: row-reverse !important;
+  padding: 0 12px 0 10px !important;
+  gap: 6px !important;
+  background: #1B1A26 !important;
+  border-color: rgba(255, 255, 255, 0.22) !important;
+}
+
+.rg-template-layout .rg-template-inspector-toggle.is-collapsed .rg-insp-toggle-lbl,
+.rg-template-layout.is-inspector-collapsed .rg-template-inspector-toggle .rg-insp-toggle-lbl {
+  max-width: 110px !important;
+  opacity: 1 !important;
+}
+
+.rg-template-layout .rg-template-inspector-toggle.is-collapsed:hover,
+.rg-template-layout.is-inspector-collapsed .rg-template-inspector-toggle:hover {
+  background: #262436 !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  color: #FFFFFF !important;
+}
+
 /* Calm floating contextual toolbar clamped inside center column */
 .rg-ctx-toolbar {
   border: 1px solid rgba(255, 255, 255, 0.14) !important;
