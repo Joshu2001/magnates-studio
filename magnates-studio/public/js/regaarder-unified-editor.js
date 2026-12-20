@@ -812,11 +812,13 @@
     const hostW = ui.clientWidth || host.clientWidth || 720;
     const availLaneW = Math.max(400, hostW - 186);
     const PAD_L = 18;
-    const PAD_R = 48;
-    const fitSpan = Math.max(360, availLaneW - PAD_L - PAD_R);
-    const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
     const lastSceneHasTr = Boolean(rawScenes.length && rawScenes[rawScenes.length - 1]?.transitionOut && rawScenes[rawScenes.length - 1].transitionOut !== 'none');
-    const widthPx = Math.max(availLaneW, Math.ceil(totalDur * pxPerSec) + PAD_L + PAD_R + (lastSceneHasTr ? 80 : 34));
+    const rightReserve = lastSceneHasTr ? 82 : 44;
+    const fitSpan = Math.max(280, availLaneW - PAD_L - rightReserve);
+    const pxPerSec = Math.max(40, Math.min(220, (fitSpan / totalDur) * (utlZoom / 100)));
+    const contentEnd = Math.ceil(totalDur * pxPerSec) + PAD_L + rightReserve;
+    // Only grow beyond availLaneW when zoomed in or when clips genuinely exceed one row
+    const widthPx = contentEnd <= availLaneW + 2 ? availLaneW : contentEnd;
 
     updateTransportTimecode(totalDur);
 
@@ -919,7 +921,7 @@
       'lib-fg-cutout': '/parallax_hiker_cutout.png'
     };
     const icoOverlay = '<svg viewBox="0 0 16 16" class="rg-utl-ov-ico" aria-hidden="true"><rect x="2.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="2.2" width="4.6" height="4.6" rx="1"/><rect x="2.2" y="9.2" width="4.6" height="4.6" rx="1"/><rect x="9.2" y="9.2" width="4.6" height="4.6" rx="1"/></svg>';
-    const overlayBaseW = Math.max(140, Math.min(widthPx - PAD_L - PAD_R - 44, totalDur * pxPerSec * 0.56));
+    const overlayBaseW = Math.max(140, Math.min(widthPx - PAD_L - rightReserve - 20, totalDur * pxPerSec * 0.56));
     const overlayLeft = Math.round(PAD_L + totalDur * pxPerSec * 0.18);
     let overlayClipsHtml = '';
     let overlayEndX = Math.min(widthPx - 28, overlayLeft + overlayBaseW + 6);
@@ -1426,7 +1428,7 @@
       density.id = 'rg-template-density';
       density.className = 'rm-filter-menu';
       density.dataset.columns = '3';
-      density.innerHTML = '<summary><span>3 per row</span> <span aria-hidden="true">⌄</span></summary><fieldset><legend>Templates per row</legend></fieldset>';
+      density.innerHTML = '<summary><span>3 per row</span><svg viewBox="0 0 24 24" aria-hidden="true" style="width:12px;height:12px;fill:none;stroke:currentColor;stroke-width:2.5;display:inline-block;flex-shrink:0;"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"/></svg></summary><fieldset><legend>Templates per row</legend></fieldset>';
       const options = density.querySelector('fieldset');
       for (let columns = 3; columns <= 6; columns++) {
         const label = document.createElement('label');

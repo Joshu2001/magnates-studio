@@ -1508,6 +1508,8 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   display: grid;
   grid-template-columns: 186px minmax(0, 1fr);
   background: #0F1014;
+  min-width: 0;
+  max-width: 100%;
   border: 1px solid rgba(255, 255, 255, 0.05);
   border-radius: 10px;
   overflow: hidden;
@@ -1596,6 +1598,22 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   overflow-x: auto;
   overflow-y: hidden;
   position: relative;
+  min-width: 0;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.14) transparent;
+}
+.rg-utl-lanes-scroll::-webkit-scrollbar {
+  height: 5px;
+}
+.rg-utl-lanes-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.rg-utl-lanes-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.14);
+  border-radius: 999px;
+}
+.rg-utl-lanes-scroll:hover::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.28);
 }
 
 .rg-utl-lanes-inner {
