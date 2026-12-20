@@ -21018,6 +21018,27 @@ function saveAllProjects(projects) {
   } catch(e) {}
 }
 
+function saveProjectToLibrary(proj) {
+  if (!proj || typeof proj !== 'object') return null;
+  const projects = getAllProjects();
+  const id = proj.id || _currentProjectId || ('proj_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+  const savedAt = Date.now();
+  const idx = projects.findIndex(p => p && p.id === id);
+  const merged = idx >= 0 ? { ...projects[idx], ...proj, id, savedAt } : { ...proj, id, savedAt };
+  if (idx >= 0) projects[idx] = merged;
+  else projects.unshift(merged);
+  saveAllProjects(projects);
+  try {
+    if (id === _currentProjectId && merged.projectName) {
+      localStorage.setItem('magnates_active_project_name', merged.projectName);
+    }
+  } catch (_) {}
+  try { renderProjectsPanel?.(); } catch (_) {}
+  return merged;
+}
+window.saveProjectToLibrary = saveProjectToLibrary;
+window.getAllProjects = getAllProjects;
+
 function getCurrentProjectName() {
   return document.getElementById('current-project')?.textContent?.trim() || 'Untitled Project';
 }
@@ -43178,10 +43199,10 @@ function renderCustomizerFrameAtTime(targetTime, {seek = false} = {}) {
   updateTopCustomizerFrame(clampedTime, performance.now(), {seek});
 }
 
-function startTopCustomizerLoop() {
-  topCustomizerState.startTime = performance.now();
+function ensureCustomHudSpeedMenu() {
   const speedSel = document.getElementById('tpl-hud-speed-select');
-  if (speedSel && !speedSel.dataset.wired) {
+  if (!speedSel) return;
+  if (!speedSel.dataset.wired) {
     speedSel.dataset.wired = '1';
     speedSel.addEventListener('change', (e) => {
       const spd = parseFloat(e.target.value) || 1;
@@ -43189,44 +43210,50 @@ function startTopCustomizerLoop() {
       const aud = document.getElementById('modal-customizer-audio-player');
       if (aud) aud.playbackRate = Math.max(0.0625, Math.min(4, spd));
     });
-    if (!document.getElementById('tpl-hud-speed-custom')) {
-      speedSel.style.display = 'none';
-      const wrap = document.createElement('div');
-      wrap.id = 'tpl-hud-speed-custom';
-      wrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;';
-      const btn = document.createElement('button');
-      btn.type = 'button';
-      btn.style.cssText = 'background:transparent;border:none;color:#EDEBF2;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 6px;';
-      const menu = document.createElement('div');
-      menu.style.cssText = 'position:absolute;bottom:calc(100% + 8px);right:0;min-width:86px;background:#202027;border:1px solid #36333F;border-radius:8px;padding:4px;display:none;flex-direction:column;gap:2px;box-shadow:0 12px 28px rgba(0,0,0,0.55);z-index:50;';
-      const syncBtn = () => {
-        const val = speedSel.value || '1';
-        btn.innerHTML = '<span>' + val + '×</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
-      };
-      [...speedSel.options].forEach((opt) => {
-        const it = document.createElement('button');
-        it.type = 'button';
-        it.textContent = opt.textContent;
-        it.style.cssText = 'background:transparent;border:none;color:#EDEBF2;font-size:12px;text-align:left;padding:6px 10px;border-radius:6px;cursor:pointer;';
-        it.addEventListener('click', (ev) => {
-          ev.stopPropagation();
-          speedSel.value = opt.value;
-          speedSel.dispatchEvent(new Event('change', { bubbles: true }));
-          syncBtn();
-          menu.style.display = 'none';
-        });
-        menu.append(it);
-      });
-      btn.addEventListener('click', (ev) => {
-        ev.stopPropagation();
-        menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
-      });
-      document.addEventListener('click', () => { menu.style.display = 'none'; });
-      syncBtn();
-      wrap.append(btn, menu);
-      speedSel.after(wrap);
-    }
   }
+  speedSel.style.setProperty('display', 'none', 'important');
+  if (!document.getElementById('tpl-hud-speed-custom')) {
+    const wrap = document.createElement('div');
+    wrap.id = 'tpl-hud-speed-custom';
+    wrap.style.cssText = 'position:relative;display:inline-flex;align-items:center;';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.style.cssText = 'background:transparent;border:none;color:#EDEBF2;font-size:12.5px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:4px;padding:4px 6px;';
+    const menu = document.createElement('div');
+    menu.style.cssText = 'position:absolute;bottom:calc(100% + 8px);right:0;min-width:86px;background:#202027;border:1px solid #36333F;border-radius:8px;padding:4px;display:none;flex-direction:column;gap:2px;box-shadow:0 12px 28px rgba(0,0,0,0.55);z-index:50;';
+    const syncBtn = () => {
+      const val = speedSel.value || '1';
+      btn.innerHTML = '<span>' + val + '×</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#AEABB8" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>';
+    };
+    [...speedSel.options].forEach((opt) => {
+      const it = document.createElement('button');
+      it.type = 'button';
+      it.textContent = opt.textContent;
+      it.style.cssText = 'background:transparent;border:none;color:#EDEBF2;font-size:12px;text-align:left;padding:6px 10px;border-radius:6px;cursor:pointer;';
+      it.addEventListener('click', (ev) => {
+        ev.stopPropagation();
+        speedSel.value = opt.value;
+        speedSel.dispatchEvent(new Event('change', { bubbles: true }));
+        syncBtn();
+        menu.style.display = 'none';
+      });
+      menu.append(it);
+    });
+    btn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      menu.style.display = menu.style.display === 'flex' ? 'none' : 'flex';
+    });
+    document.addEventListener('click', () => { menu.style.display = 'none'; });
+    syncBtn();
+    wrap.append(btn, menu);
+    speedSel.after(wrap);
+  }
+}
+window.ensureCustomHudSpeedMenu = ensureCustomHudSpeedMenu;
+
+function startTopCustomizerLoop() {
+  topCustomizerState.startTime = performance.now();
+  ensureCustomHudSpeedMenu();
 
   let previousTick = performance.now();
   let lastHudTextAt = 0;
@@ -49703,6 +49730,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       repaint = true;
       dialog.close();
       window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+      window.RegaarderUnifiedEditor?.scheduleAutoSave?.();
       showTextTimingAlert(`Overlay added to V2: ${selected.name}`, 'success');
       return;
     }
@@ -49749,6 +49777,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
       repaint = true;
       dialog.close();
       window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+      window.RegaarderUnifiedEditor?.scheduleAutoSave?.();
       showTextTimingAlert(`Applied overlay effect: ${selected.name}`, 'success');
       return;
     }
@@ -49778,6 +49807,7 @@ function modalOpenSceneTransitionPicker(sceneIdx, anchorEl) {
         repaint = true;
         dialog.close();
         window.RegaarderUnifiedEditor?.renderUnifiedTimelineUI?.();
+        window.RegaarderUnifiedEditor?.scheduleAutoSave?.();
         showTextTimingAlert(isNone ? 'Transition removed' : `Transition set: ${selected.name}`, 'success');
         return;
       }

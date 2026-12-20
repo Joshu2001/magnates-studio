@@ -206,13 +206,97 @@
     });
   }
 
+  let autoSaveTimer = null;
+  function scheduleAutoSave() {
+    clearTimeout(autoSaveTimer);
+    autoSaveTimer = setTimeout(() => {
+      try {
+        const activeId = localStorage.getItem('magnates_active_project_id') || '';
+        const nameEl = document.getElementById('tpl-modal-title');
+        const projName = nameEl?.textContent?.trim() || localStorage.getItem('magnates_active_project_name') || 'Untitled project';
+        const scenes = Array.isArray(window.projectScenes) ? window.projectScenes : [];
+        const totalDur = scenes.reduce((sum, s) => sum + (Number(s?.duration) || 5), 0) || Number(window.topCustomizerState?.duration) || 5;
+        const firstThumb = scenes[0]?.thumb || window.topCustomizerState?.primaryUrl || '';
+        if (typeof window.saveProjectToLibrary === 'function') {
+          window.saveProjectToLibrary({
+            id: activeId || undefined,
+            projectName: projName,
+            duration: totalDur,
+            thumb: firstThumb || undefined,
+            projectScenes: scenes.map(s => ({
+              id: s.id,
+              title: s.title,
+              tplId: s.tplId,
+              duration: s.duration,
+              start: s.start,
+              thumb: (typeof s.thumb === 'string' && !s.thumb.startsWith('blob:')) ? s.thumb : undefined,
+              transitionOut: s.transitionOut || '',
+              transitionName: s.transitionName || '',
+              transitionDuration: s.transitionDuration || null,
+              transitionDirection: s.transitionDirection || null,
+              overlayLayers: Array.isArray(s.overlayLayers) ? s.overlayLayers : []
+            }))
+          });
+        }
+        if (typeof window.saveProjectState === 'function') window.saveProjectState(false);
+        decorateRecentProjectCards();
+      } catch (_) {}
+    }, 600);
+  }
+
+  function ensureStickySearchBar() {
+    const home = document.getElementById('home-templates-discovery');
+    const mainInput = document.getElementById('home-template-search-input');
+    if (!home || !mainInput || document.getElementById('rg-sticky-search-bar')) return;
+
+    const bar = document.createElement('div');
+    bar.id = 'rg-sticky-search-bar';
+    bar.className = 'rg-sticky-search-bar';
+    bar.setAttribute('aria-hidden', 'true');
+    bar.innerHTML = `
+      <div class="rg-sticky-search-inner">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><line x1="20" y1="20" x2="16.2" y2="16.2"/></svg>
+        <input type="search" id="rg-sticky-search-input" placeholder="Search projects, templates, or assets" autocomplete="off" />
+      </div>
+    `;
+    home.prepend(bar);
+
+    const stickyInput = bar.querySelector('#rg-sticky-search-input');
+    let syncing = false;
+    const syncValue = (from, to, dispatch) => {
+      if (syncing || !to) return;
+      syncing = true;
+      to.value = from.value;
+      if (dispatch) to.dispatchEvent(new Event('input', { bubbles: true }));
+      syncing = false;
+    };
+    stickyInput?.addEventListener('input', () => syncValue(stickyInput, mainInput, true));
+    mainInput.addEventListener('input', () => syncValue(mainInput, stickyInput, false));
+
+    const updateVisibility = () => {
+      const hero = home.querySelector('.rm-library-hero');
+      if (!hero) return;
+      const heroRect = hero.getBoundingClientRect();
+      const homeRect = home.getBoundingClientRect();
+      const shouldShow = heroRect.bottom < Math.max(0, homeRect.top + 8);
+      bar.classList.toggle('is-visible', shouldShow);
+      bar.setAttribute('aria-hidden', String(!shouldShow));
+    };
+    home.addEventListener('scroll', updateVisibility, { passive: true });
+    window.addEventListener('scroll', updateVisibility, { passive: true });
+    document.getElementById('main-content-flow')?.addEventListener('scroll', updateVisibility, { passive: true });
+    updateVisibility();
+  }
+
   function openUnifiedBlankProject() {
     const modal = document.getElementById('modal-top-template-customizer');
     if (modal) modal.style.display = 'flex';
     document.body.classList.add('rg-blank-project-mode');
+    window.ensureCustomHudSpeedMenu?.();
     // Wait a tick if shell is mounting
     setTimeout(() => {
       ensureBlankEditorUI();
+      window.ensureCustomHudSpeedMenu?.();
       const titleEl = document.getElementById('tpl-modal-title');
       if (titleEl) titleEl.textContent = 'Untitled project';
       const tbTitle = document.querySelector('#modal-top-template-customizer .rg-scene-title');
@@ -491,6 +575,7 @@
       window.populateModalScenesStoryboard?.();
       window.renderTopTemplatePreviewStage?.();
       renderUnifiedTimelineUI();
+      scheduleAutoSave();
       window.showTextTimingAlert?.(`Added ${files.length === 1 ? files[0].name : `${files.length} clips`} to Footage`, 'success');
     }, { once: true });
     picker.click();
@@ -1081,6 +1166,7 @@
         }
         syncStageOverlays();
         renderUnifiedTimelineUI();
+        scheduleAutoSave();
       });
     });
     ui.querySelectorAll('.rg-utl-clip.is-overlay.is-user-layer').forEach(el => {
@@ -1511,9 +1597,11 @@
 
   function init() {
     ensureHomepageCopy();
+    ensureStickySearchBar();
     mountHomepageSidebarNav();
     retireStudioEditorRedirects();
     ensureBlankEditorUI();
+    window.ensureCustomHudSpeedMenu?.();
     interceptBlankComposition();
     upgradeStoryboardSwitch();
     decorateRecentProjectCards();
@@ -1524,7 +1612,11 @@
         document.body.classList.remove('rg-blank-project-mode');
       }
     }, true);
-    setTimeout(() => { interceptBlankComposition(); retireStudioEditorRedirects(); healStrippedInspectorIfNeeded(); }, 600);
+    // Auto-save when users edit inputs/controls inside the Studio modal
+    document.getElementById('modal-top-template-customizer')?.addEventListener('change', (e) => {
+      if (e.target.closest?.('input, select, textarea')) scheduleAutoSave();
+    }, true);
+    setTimeout(() => { interceptBlankComposition(); retireStudioEditorRedirects(); healStrippedInspectorIfNeeded(); window.ensureCustomHudSpeedMenu?.(); ensureStickySearchBar(); }, 600);
     setTimeout(decorateRecentProjectCards, 400);
   }
 
@@ -1532,6 +1624,7 @@
     openBlankProject: openUnifiedBlankProject,
     renderUnifiedTimelineUI,
     syncStageOverlays,
+    scheduleAutoSave,
     decorateRecentProjectCards,
     upgradeStoryboardSwitch,
   };
