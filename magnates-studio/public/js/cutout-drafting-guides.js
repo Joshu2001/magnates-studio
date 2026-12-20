@@ -299,6 +299,105 @@
     };
   }
 
+  function addGuideSubpath(ctx, toImg) {
+    const halfL = Math.max(100, STATE.size) / 2;
+    if (STATE.type === 'compass') {
+      const r = halfL - 2;
+      const steps = 64;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const p = toImg(Math.cos(a) * r, Math.sin(a) * r);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+    } else if (STATE.type === 'triangle') {
+      const p1 = toImg(-halfL + 2, halfL - 2);
+      const p2 = toImg(-halfL + 2, -halfL + 2);
+      const p3 = toImg(halfL - 2, halfL - 2);
+      ctx.moveTo(p1.x, p1.y);
+      ctx.lineTo(p2.x, p2.y);
+      ctx.lineTo(p3.x, p3.y);
+      ctx.closePath();
+    } else if (STATE.type === 'portrait') {
+      // Protect head oval + shoulders torso silhouette
+      const pH = Math.max(100, STATE.size) * 1.18;
+      const halfH = pH / 2;
+      const headRx = halfL * 0.44;
+      const headRy = pH * 0.24;
+      const headCy = -halfH + pH * 0.32;
+      const steps = 40;
+      for (let i = 0; i <= steps; i++) {
+        const a = (i / steps) * Math.PI * 2;
+        const p = toImg(Math.cos(a) * headRx, headCy + Math.sin(a) * headRy);
+        if (i === 0) ctx.moveTo(p.x, p.y);
+        else ctx.lineTo(p.x, p.y);
+      }
+      ctx.closePath();
+      // Shoulders polygon
+      const sPts = [
+        toImg(-halfL * 0.20, -halfH + pH * 0.54),
+        toImg(halfL * 0.20, -halfH + pH * 0.54),
+        toImg(halfL * 0.86, -halfH + pH * 0.72),
+        toImg(halfL * 0.93, halfH - 2),
+        toImg(-halfL * 0.93, halfH - 2),
+        toImg(-halfL * 0.86, -halfH + pH * 0.72),
+      ];
+      ctx.moveTo(sPts[0].x, sPts[0].y);
+      for (let i = 1; i < sPts.length; i++) ctx.lineTo(sPts[i].x, sPts[i].y);
+      ctx.closePath();
+    } else if (STATE.type === 'parallel') {
+      const hy = (Math.max(16, STATE.gap) + 24) / 2;
+      const pts = [toImg(-halfL, -hy), toImg(halfL, -hy), toImg(halfL, hy), toImg(-halfL, hy)];
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+    } else if (STATE.type === 'frame') {
+      const hy = Math.max(80, STATE.height) / 2;
+      const pts = [toImg(-halfL, -hy), toImg(halfL, -hy), toImg(halfL, hy), toImg(-halfL, hy)];
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+    } else {
+      // Straight ruler acrylic bar
+      const hy = 19;
+      const pts = [toImg(-halfL, -hy), toImg(halfL, -hy), toImg(halfL, hy), toImg(-halfL, hy)];
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.closePath();
+    }
+  }
+
+  // Inverse ('evenodd') clip: protects everything UNDER the active guide from being erased!
+  function clipOutside(ctx, baseCanvas) {
+    if (!STATE.enabled || !ctx || !baseCanvas || !stageEl) return false;
+    const sr = stageEl.getBoundingClientRect();
+    const br = baseCanvas.getBoundingClientRect();
+    const scaleX = br.width / baseCanvas.width;
+    const scaleY = br.height / baseCanvas.height;
+    if (!scaleX || !scaleY) return false;
+
+    const gx = sr.left + STATE.cx * sr.width;
+    const gy = sr.top + STATE.cy * sr.height;
+    const rad = (STATE.angle * Math.PI) / 180;
+    const cos = Math.cos(rad);
+    const sin = Math.sin(rad);
+    const toImg = (lx, ly) => {
+      const wx = gx + lx * cos - ly * sin;
+      const wy = gy + lx * sin + ly * cos;
+      return {
+        x: (wx - br.left) / scaleX,
+        y: (wy - br.top) / scaleY,
+      };
+    };
+
+    ctx.beginPath();
+    ctx.rect(0, 0, baseCanvas.width, baseCanvas.height);
+    addGuideSubpath(ctx, toImg);
+    ctx.clip('evenodd');
+    return true;
+  }
+
   function mount() {
     if (mounted) return;
     const modal = document.getElementById('modal-image-cutout-editor');
@@ -487,6 +586,7 @@
 
   window.CutoutDraftingGuides = {
     snap: snapCoords,
+    clipOutside,
     isEnabled: () => STATE.enabled,
     isLocked: () => STATE.locked,
     mount,

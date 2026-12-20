@@ -71641,6 +71641,9 @@ function initCutoutEditorListenersOnce() {
       const mCtx = cutoutEditorState.maskCtx;
       if (mCtx) {
         mCtx.save();
+        if (cutoutEditorState.activeTool === 'eraser' && window.CutoutDraftingGuides?.clipOutside) {
+          window.CutoutDraftingGuides.clipOutside(mCtx, document.getElementById('cutout-base-canvas'));
+        }
         mCtx.globalCompositeOperation = cutoutEditorState.activeTool === 'brush' ? 'source-over' : 'destination-out';
         mCtx.fillStyle = cutoutEditorState.activeTool === 'brush' ? '#ffffff' : '#000000';
         mCtx.beginPath();
@@ -71699,6 +71702,9 @@ function initCutoutEditorListenersOnce() {
       const sx = cutoutEditorState.lastPaintX + (coords.x - cutoutEditorState.lastPaintX) * factor;
       const sy = cutoutEditorState.lastPaintY + (coords.y - cutoutEditorState.lastPaintY) * factor;
       mCtx.save();
+      if (cutoutEditorState.activeTool === 'eraser' && window.CutoutDraftingGuides?.clipOutside) {
+        window.CutoutDraftingGuides.clipOutside(mCtx, document.getElementById('cutout-base-canvas'));
+      }
       mCtx.globalCompositeOperation = cutoutEditorState.activeTool === 'brush' ? 'source-over' : 'destination-out';
       mCtx.lineCap = 'round';
       mCtx.lineJoin = 'round';
