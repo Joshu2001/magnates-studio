@@ -193,6 +193,28 @@
   opacity: 1;
 }
 
+.rg-lp-scene-stage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform-origin: 65% 45%;
+}
+
+.rg-lp-scene.is-active .rg-lp-scene-stage {
+  animation: rgLpScenePunch 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes rgLpScenePunch {
+  0% {
+    transform: scale(1.06);
+    filter: blur(7px) brightness(0.86);
+  }
+  100% {
+    transform: scale(1);
+    filter: blur(0px) brightness(1);
+  }
+}
+
 .rg-lp-layer {
   position: absolute;
   inset: -3%;
@@ -232,19 +254,88 @@
   animation: rgLpFgFloat 14s ease-in-out infinite alternate;
 }
 
-.rg-lp-layer.is-fg.is-portrait {
-  right: 20%;
-  bottom: -2%;
-  height: 94%;
+/* Slide 2: Razor-clean CEO cutout + live background swap wipe (Boardroom <-> Tokyo) */
+.rg-lp-layer.is-swap-base {
+  z-index: 1;
+  object-position: 50% 48%;
+  animation: rgLpSwapZoom 16s ease-in-out infinite alternate;
 }
 
-.rg-lp-layer.is-fg.is-papers {
-  inset: -2%;
-  width: 104%;
-  height: 104%;
-  max-width: none;
+.rg-lp-layer.is-swap-alt {
+  z-index: 2;
+  object-position: 50% 52%;
+  clip-path: inset(0 0 0 100%);
+  filter: brightness(0.72) contrast(1.06) saturate(0.9);
+  animation: rgLpSwapZoom 16s ease-in-out infinite alternate;
+}
+
+.rg-lp-scene.is-active .rg-lp-layer.is-swap-alt {
+  animation:
+    rgLpSwapZoom 16s ease-in-out infinite alternate,
+    rgLpBgSwapWipe 6.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+.rg-lp-wipe-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 100%;
+  width: 2px;
+  z-index: 3;
+  background: linear-gradient(180deg, rgba(180, 132, 245, 0) 0%, rgba(196, 160, 255, 0.95) 22%, rgba(255, 255, 255, 0.95) 50%, rgba(196, 160, 255, 0.95) 78%, rgba(180, 132, 245, 0) 100%);
+  box-shadow: 0 0 18px rgba(145, 92, 235, 0.85), 0 0 42px rgba(145, 92, 235, 0.45);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.rg-lp-scene.is-active .rg-lp-wipe-line {
+  animation: rgLpWipeLine 6.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+}
+
+@keyframes rgLpBgSwapWipe {
+  0%, 24% { clip-path: inset(0 0 0 100%); }
+  44%, 76% { clip-path: inset(0 0 0 0%); }
+  94%, 100% { clip-path: inset(0 0 0 100%); }
+}
+
+@keyframes rgLpWipeLine {
+  0%, 22% { left: 100%; opacity: 0; }
+  24% { left: 100%; opacity: 1; }
+  44% { left: 0%; opacity: 1; }
+  46%, 74% { left: 0%; opacity: 0; }
+  76% { left: 0%; opacity: 1; }
+  94% { left: 100%; opacity: 1; }
+  96%, 100% { left: 100%; opacity: 0; }
+}
+
+@keyframes rgLpSwapZoom {
+  from { transform: scale(1.01) translate3d(-0.6%, 0, 0); }
+  to   { transform: scale(1.06) translate3d(0.8%, -0.5%, 0); }
+}
+
+.rg-lp-layer.is-fg.is-ceo {
+  right: 0;
+  bottom: -2%;
+  height: 98%;
+  width: auto;
+  max-width: 72%;
+  z-index: 4;
+  object-fit: contain;
+  object-position: right bottom;
+  filter: drop-shadow(-14px 20px 44px rgba(0, 0, 0, 0.72));
+  animation: rgLpFgFloat 14s ease-in-out infinite alternate;
+}
+
+/* Slide 3: Full-bleed Investigation Board with dramatic slow push-in */
+.rg-lp-layer.is-dossier-plate {
   object-fit: cover;
-  animation: rgLpMidDrift 15s ease-in-out infinite alternate;
+  object-position: 54% 48%;
+  animation: rgLpDossierZoom 16s ease-in-out infinite alternate;
+}
+
+@keyframes rgLpDossierZoom {
+  from { transform: scale(1.02) translate3d(0.5%, 0.4%, 0); }
+  to   { transform: scale(1.11) translate3d(-1.4%, -0.8%, 0); }
 }
 
 /* Layered serif template title positioned cleanly beside FG cutout (matches Image 2!) */
@@ -255,10 +346,32 @@
   text-align: center;
   color: rgba(248, 242, 228, 0.94);
   font-family: "Playfair Display", Georgia, "Times New Roman", serif;
-  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.75);
+  text-shadow: 0 6px 28px rgba(0, 0, 0, 0.85);
   pointer-events: none;
   animation: rgLpTitleFloat 18s ease-in-out infinite alternate;
-  z-index: 2;
+  z-index: 5;
+}
+
+/* Slide 2 title sits cleanly upper-right with pure layered text-shadow (zero box edge) */
+.rg-lp-scene[data-scene="portrait"] .rg-lp-scene-title {
+  top: 16%;
+  right: 4.5%;
+  text-align: right;
+  max-width: 420px;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.96),
+    0 8px 30px rgba(0, 0, 0, 0.92),
+    0 0 48px rgba(10, 10, 18, 0.85);
+}
+
+/* Slide 3 title sits cleanly upper-right with pure layered text-shadow (zero box edge) */
+.rg-lp-scene[data-scene="dossier"] .rg-lp-scene-title {
+  top: 15%;
+  right: 4.5%;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.96),
+    0 8px 30px rgba(0, 0, 0, 0.92),
+    0 0 48px rgba(10, 10, 18, 0.85);
 }
 
 .rg-lp-scene-title .ornament {
@@ -291,7 +404,7 @@
 .rg-lp-layer.is-bg { z-index: 1; }
 .rg-lp-layer.is-clouds { z-index: 1; }
 .rg-lp-layer.is-mid { z-index: 2; }
-.rg-lp-layer.is-fg { z-index: 3; }
+.rg-lp-layer.is-fg { z-index: 4; }
 
 /* Dark left cinematic scrim + subtle purple atmosphere (Image 2) */
 .rg-lp-scrim {
@@ -300,7 +413,7 @@
   z-index: 4;
   pointer-events: none;
   background:
-    linear-gradient(90deg, #0A0A12 0%, rgba(10, 10, 18, 0.94) 30%, rgba(10, 10, 18, 0.62) 52%, rgba(10, 10, 18, 0.18) 78%, rgba(10, 10, 18, 0.34) 100%),
+    linear-gradient(90deg, #0A0A12 0%, rgba(10, 10, 18, 0.96) 32%, rgba(10, 10, 18, 0.72) 50%, rgba(10, 10, 18, 0.22) 76%, rgba(10, 10, 18, 0.34) 100%),
     linear-gradient(0deg, #0A0A12 0%, rgba(10, 10, 18, 0) 24%),
     radial-gradient(circle at 38% 36%, rgba(124, 66, 223, 0.22) 0%, rgba(124, 66, 223, 0) 46%);
 }
@@ -328,7 +441,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .rg-lp-layer,
-  .rg-lp-scene-title {
+  .rg-lp-scene-title,
+  .rg-lp-scene-stage,
+  .rg-lp-wipe-line {
     animation: none !important;
   }
 }
@@ -337,7 +452,7 @@
 .rg-lp-content {
   position: relative;
   z-index: 6;
-  max-width: 600px;
+  max-width: 680px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -376,10 +491,10 @@
 
 .rg-lp-headline {
   margin: 0;
-  font-size: clamp(40px, 4.9vw, 68px);
+  font-size: clamp(36px, 4.3vw, 60px);
   font-weight: 700;
-  line-height: 1.04;
-  letter-spacing: -0.032em;
+  line-height: 1.06;
+  letter-spacing: -0.03em;
   color: #FFFFFF;
 }
 

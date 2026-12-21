@@ -16,7 +16,7 @@
       label: 'Depth Parallax Multi-Layer',
       kicker: 'The Rise Of',
       title: 'An Empire',
-      headline: ['Turn still photos', 'into'],
+      headline: ['Turn still photos into'],
       accent: 'cinematic videos.',
       subtitle: 'Pick a scene, drop in your images, and get the documentary look. No editing theory or complex tools required.',
       layers: [
@@ -28,28 +28,29 @@
     },
     {
       id: 'portrait',
-      label: '3D Creator Spotlight',
-      kicker: 'Documentary Series',
+      label: 'Live Background Swap',
+      kicker: 'One Cutout · Any World',
       title: 'Motion Stories',
       headline: ['Cinematic edits,'],
       accent: 'already built for you.',
       subtitle: 'Swap in your photos and text. No effects, layers, or guesswork to figure out.',
+      hasWipe: true,
       layers: [
-        { src: '/creator_background_plate.png', cls: 'is-bg' },
-        { src: '/creator_portrait_alpha_cutout.png', cls: 'is-fg is-portrait' },
+        { src: '/boardroom_scene_hd.jpg', cls: 'is-bg is-swap-base' },
+        { src: '/tokyo_1987_cinematic.jpg', cls: 'is-bg is-swap-alt' },
+        { src: '/ceo_portrait_alpha_cutout.png', cls: 'is-fg is-ceo' },
       ],
     },
     {
       id: 'dossier',
-      label: 'War Room Reveal',
+      label: 'Investigation Board',
       kicker: 'Investigation',
       title: 'Inside The Deal',
-      headline: ['Make videos that', 'look hard.'],
-      accent: 'The easy way.',
+      headline: ['Make videos that', 'look hard,'],
+      accent: 'the easy way.',
       subtitle: 'Start with ready-made cinematic scenes and customize them in minutes. No experience needed.',
       layers: [
-        { src: '/countdown_warroom_clean_bg.png', cls: 'is-bg' },
-        { src: '/countdown_warroom_foreground_papers.png', cls: 'is-fg is-papers' },
+        { src: '/red_string_board_cinematic_plate.jpg', cls: 'is-bg is-dossier-plate' },
       ],
     },
   ];
@@ -552,7 +553,10 @@
 
     const scenesHtml = SCENES.map((sc, i) => `
       <div class="rg-lp-scene${i === 0 ? ' is-active' : ''}" data-scene="${sc.id}">
-        ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
+        <div class="rg-lp-scene-stage">
+          ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="eager" decoding="async">`).join('')}
+          ${sc.hasWipe ? '<span class="rg-lp-wipe-line" aria-hidden="true"></span>' : ''}
+        </div>
         <div class="rg-lp-scene-title" aria-hidden="true">
           <span class="ornament"></span>
           <small>${sc.kicker}</small>
@@ -807,11 +811,17 @@
     return overlay;
   }
 
+  function releaseBootCurtain() {
+    document.documentElement.classList.remove('rg-lp-boot');
+  }
+
   function init() {
-    if (isSignedIn()) return;
-    setTimeout(() => {
-      if (!isSignedIn()) mountLanding();
-    }, 100);
+    if (isSignedIn()) {
+      releaseBootCurtain();
+      return;
+    }
+    mountLanding();
+    requestAnimationFrame(releaseBootCurtain);
   }
 
   window.RegaarderLanding = {

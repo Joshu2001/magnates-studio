@@ -1,6 +1,18 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <script>
+    /* Prevent flash of internal app homepage before the signed-out landing page mounts. */
+    (function(){
+      document.documentElement.classList.add('rg-lp-boot');
+      setTimeout(function(){ document.documentElement.classList.remove('rg-lp-boot'); }, 1800);
+    })();
+  </script>
+  <style>
+    html.rg-lp-boot { background: #0A0A12 !important; overflow: hidden !important; }
+    html.rg-lp-boot body { background: #0A0A12 !important; }
+    html.rg-lp-boot body > *:not(#rg-landing-overlay) { visibility: hidden !important; }
+  </style>
   <style>
     /* The Templates home is the active library, so its rail shortcut is redundant. */
     #app-body-container:has(#home-templates-discovery:not([style*="display: none"])) .nav-rail [data-rail-tab="templates"],
@@ -22,7 +34,7 @@
   <link rel="stylesheet" href="js/tester-templates/tester-templates.scoped.css?v=1">
   <link rel="stylesheet" href="css/regaarder-redesign.css?v=78">
   <link rel="stylesheet" href="css/regaarder-unified.css?v=27">
-  <link rel="stylesheet" href="css/regaarder-landing.css?v=6">
+  <link rel="stylesheet" href="css/regaarder-landing.css?v=10">
   <link rel="stylesheet" href="native3d-v97/editor.css?v=motion-v108">
   <link rel="stylesheet" href="css/regaarder-shell.css?v=43">
   <style>
@@ -13683,7 +13695,7 @@
   <script defer src="js/app.js?v=529"></script>
   <script defer src="js/cutout-drafting-guides.js?v=4"></script>
   <script defer src="js/regaarder-unified-editor.js?v=26"></script>
-  <script defer src="js/regaarder-landing.js?v=6"></script>
+  <script defer src="js/regaarder-landing.js?v=7"></script>
   <script defer src="js/rg-inspector-primitives.js?v=25"></script>
   <script defer src="js/zoom-product-3d-engine.js?v=1"></script>
   <script defer src="js/jani-cinematic-letterbox-engine.js?v=14"></script>
