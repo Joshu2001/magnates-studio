@@ -55,20 +55,22 @@
         { src: '/assets/landing/hero-archive-back.webp', cls: 'is-card-1', alt: 'Ancient canyon citadel at twilight' },
         { src: '/assets/landing/hero-archive-mid.webp', cls: 'is-card-2', alt: 'Historic grand library and observatory' },
         {
-          src: '/assets/landing/royal-round-chamber.webp',
-          cls: 'is-card-3 is-royal-court',
-          alt: 'A king receiving courtiers in a stone throne room',
+          src: '/assets/landing/hero-archive-front.webp',
+          cls: 'is-card-3',
+          alt: 'Renaissance coastal colonnade at sunset',
           cast: {
+            title: 'EMPIRES & LEGENDS',
             subject: '/assets/landing/royal-king-blond.webp',
+            // Exact 8-spectator lineup mirrored from carnival-archive.js
             crowd: [
-              { src: '/assets/landing/royal-valet.webp', cls: 'is-sp-1' },
-              { src: '/assets/landing/royal-guard.webp', cls: 'is-sp-2' },
-              { src: '/assets/landing/royal-noblewoman.webp', cls: 'is-sp-3' },
-              { src: '/assets/landing/royal-herald.webp', cls: 'is-sp-4' },
-              { src: '/assets/landing/royal-chancellor.webp', cls: 'is-sp-5' },
-              { src: '/assets/landing/royal-servant.webp', cls: 'is-sp-6' },
-              { src: '/assets/landing/royal-soldier.webp', cls: 'is-sp-7' },
-              { src: '/assets/landing/royal-attendant.webp', cls: 'is-sp-8' },
+              { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-1' }, // left-hat     (.300, .440, .51)
+              { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-2' }, // right-hat    (.695, .445, .50, mirror)
+              { src: '/assets/carnival-archive/spectator-small.webp', cls: 'is-sp-3' }, // distant      (.385, .490, .56)
+              { src: '/assets/carnival-archive/spectator-1.webp',     cls: 'is-sp-4' }, // left-middle  (.195, .365, .76)
+              { src: '/assets/carnival-archive/spectator-3.webp',     cls: 'is-sp-5' }, // right-middle (.825, .395, .67, mirror)
+              { src: '/assets/carnival-archive/spectator-2.webp',     cls: 'is-sp-6' }, // near-woman   (.605, .385, .76)
+              { src: '/assets/carnival-archive/spectator-1.webp',     cls: 'is-sp-7' }, // left-edge    (.065, .235, 1.02, mirror)
+              { src: '/assets/carnival-archive/spectator-3.webp',     cls: 'is-sp-8' }, // right-edge   (.935, .215, 1.14)
             ],
           },
         },
@@ -637,6 +639,8 @@
                   <div class="rg-lp-archive-viewport">
                     <img class="rg-lp-arch-bg" src="${c.src}" alt="" loading="lazy" decoding="async">
                     ${c.cast ? `
+                      <div class="rg-lp-arch-streak"></div>
+                      <div class="rg-lp-arch-title">${c.cast.title}</div>
                       <img class="rg-lp-arch-subject" src="${c.cast.subject}" alt="" loading="lazy" decoding="async">
                       ${c.cast.crowd.map((m) => `<img class="rg-lp-arch-crowd ${m.cls}" src="${m.src}" alt="" loading="lazy" decoding="async">`).join('')}
                     ` : ''}
