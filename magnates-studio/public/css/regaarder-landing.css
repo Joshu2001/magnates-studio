@@ -340,16 +340,124 @@
     rgLpCeoToneShift 6.5s ease forwards;
 }
 
-/* Slide 3: Full-bleed Investigation Board with dramatic slow push-in */
-.rg-lp-layer.is-dossier-plate {
+/* Slide 3: Carnival Archive Reveal — 3D stacked archival prints over dark walnut */
+.rg-lp-layer.is-archive-bg {
   object-fit: cover;
-  object-position: 54% 48%;
-  animation: rgLpDossierZoom 16s ease-in-out infinite alternate;
+  object-position: 50% 50%;
+  filter: brightness(0.68) contrast(1.06);
+  animation: rgLpArchiveBgZoom 16s ease-in-out infinite alternate;
 }
 
-@keyframes rgLpDossierZoom {
-  from { transform: scale(1.02) translate3d(0.5%, 0.4%, 0); }
-  to   { transform: scale(1.11) translate3d(-1.4%, -0.8%, 0); }
+@keyframes rgLpArchiveBgZoom {
+  from { transform: scale(1.02) translate3d(0.4%, 0, 0); }
+  to   { transform: scale(1.08) translate3d(-0.8%, -0.5%, 0); }
+}
+
+.rg-lp-archive-stack {
+  position: absolute;
+  top: 50%;
+  right: clamp(28px, 4.5vw, 76px);
+  width: min(50vw, 700px);
+  height: min(68vh, 560px);
+  transform: translateY(-48%);
+  perspective: 1400px;
+  transform-style: preserve-3d;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.rg-lp-archive-card {
+  position: absolute;
+  margin: 0;
+  padding: 9px 9px 14px;
+  background: linear-gradient(180deg, #EDE6D7 0%, #DFD5C2 100%);
+  border-radius: 3px;
+  box-shadow:
+    0 28px 60px rgba(0, 0, 0, 0.78),
+    0 8px 20px rgba(0, 0, 0, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  overflow: hidden;
+  transform-origin: center center;
+  will-change: transform, opacity;
+}
+
+.rg-lp-archive-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  object-fit: cover;
+  border-radius: 1px;
+}
+
+/* Back card: Circus facade (highest, furthest in Z, slight left lean) */
+.rg-lp-archive-card.is-card-1 {
+  width: 62%;
+  top: -2%;
+  right: 6%;
+  z-index: 1;
+  transform: translate3d(0, 0, -90px) rotate(-5.5deg) rotateY(-10deg) rotateX(6deg);
+}
+
+/* Middle card: Vintage mermaid illustration (mid-depth, shifted cleanly right of scrim) */
+.rg-lp-archive-card.is-card-2 {
+  width: 60%;
+  top: 20%;
+  left: 10%;
+  z-index: 2;
+  transform: translate3d(0, 0, -25px) rotate(3.2deg) rotateY(9deg) rotateX(4deg);
+}
+
+/* Front card: Bearded archival portrait (closest, crispest, dramatic pull forward) */
+.rg-lp-archive-card.is-card-3 {
+  width: 66%;
+  bottom: -1%;
+  right: 2%;
+  z-index: 3;
+  transform: translate3d(0, 0, 42px) rotate(-1.6deg) rotateY(-7deg) rotateX(3deg);
+}
+
+.rg-lp-scene.is-active .rg-lp-archive-card.is-card-1 {
+  animation:
+    rgLpArchIn1 1.15s cubic-bezier(0.22, 1, 0.36, 1) 0.08s both,
+    rgLpArchDrift1 12s ease-in-out 1.25s infinite alternate;
+}
+
+.rg-lp-scene.is-active .rg-lp-archive-card.is-card-2 {
+  animation:
+    rgLpArchIn2 1.2s cubic-bezier(0.22, 1, 0.36, 1) 0.24s both,
+    rgLpArchDrift2 11s ease-in-out 1.45s infinite alternate;
+}
+
+.rg-lp-scene.is-active .rg-lp-archive-card.is-card-3 {
+  animation:
+    rgLpArchIn3 1.25s cubic-bezier(0.22, 1, 0.36, 1) 0.4s both,
+    rgLpArchDrift3 10s ease-in-out 1.65s infinite alternate;
+}
+
+@keyframes rgLpArchIn1 {
+  0% { opacity: 0; transform: translate3d(40px, -60px, -280px) rotate(-14deg) rotateY(-24deg) scale(0.82); }
+  100% { opacity: 0.94; transform: translate3d(0, 0, -90px) rotate(-5.5deg) rotateY(-10deg) rotateX(6deg) scale(1); }
+}
+@keyframes rgLpArchIn2 {
+  0% { opacity: 0; transform: translate3d(-50px, 50px, -220px) rotate(12deg) rotateY(22deg) scale(0.84); }
+  100% { opacity: 0.97; transform: translate3d(0, 0, -25px) rotate(3.2deg) rotateY(9deg) rotateX(4deg) scale(1); }
+}
+@keyframes rgLpArchIn3 {
+  0% { opacity: 0; transform: translate3d(60px, 90px, -160px) rotate(-9deg) rotateY(-18deg) scale(0.88); }
+  100% { opacity: 1; transform: translate3d(0, 0, 42px) rotate(-1.6deg) rotateY(-7deg) rotateX(3deg) scale(1); }
+}
+
+@keyframes rgLpArchDrift1 {
+  from { transform: translate3d(0, 0, -90px) rotate(-5.5deg) rotateY(-10deg) rotateX(6deg); }
+  to   { transform: translate3d(-10px, -12px, -70px) rotate(-4deg) rotateY(-6deg) rotateX(4deg); }
+}
+@keyframes rgLpArchDrift2 {
+  from { transform: translate3d(0, 0, -25px) rotate(3.2deg) rotateY(9deg) rotateX(4deg); }
+  to   { transform: translate3d(12px, -8px, 0px) rotate(1.8deg) rotateY(4deg) rotateX(2deg); }
+}
+@keyframes rgLpArchDrift3 {
+  from { transform: translate3d(0, 0, 42px) rotate(-1.6deg) rotateY(-7deg) rotateX(3deg); }
+  to   { transform: translate3d(-8px, -14px, 68px) rotate(-0.4deg) rotateY(-2deg) rotateX(1deg); }
 }
 
 /* Layered serif template title positioned cleanly beside FG cutout (matches Image 2!) */
@@ -457,7 +565,8 @@
   .rg-lp-layer,
   .rg-lp-scene-title,
   .rg-lp-scene-stage,
-  .rg-lp-wipe-line {
+  .rg-lp-wipe-line,
+  .rg-lp-archive-card {
     animation: none !important;
   }
 }

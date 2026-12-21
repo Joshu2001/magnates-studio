@@ -43,14 +43,18 @@
     },
     {
       id: 'dossier',
-      label: 'Investigation Board',
-      kicker: 'Investigation',
-      title: 'Inside The Deal',
+      label: 'Carnival Archive Reveal',
+      hideTitle: true,
       headline: ['Make videos that', 'look hard,'],
       accent: 'the easy way.',
       subtitle: 'Start with ready-made cinematic scenes and customize them in minutes. No experience needed.',
+      archiveStack: [
+        { src: '/assets/carnival-archive/facade.webp', cls: 'is-card-1', alt: 'Carnival archive facade print' },
+        { src: '/assets/carnival-archive/mermaid.webp', cls: 'is-card-2', alt: 'Vintage archival illustration print' },
+        { src: '/assets/carnival-archive/bearded-man.webp', cls: 'is-card-3', alt: 'Archival portrait print' },
+      ],
       layers: [
-        { src: '/red_string_board_cinematic_plate.jpg', cls: 'is-bg is-dossier-plate' },
+        { src: '/assets/classified-stamp/archive-walnut.webp', cls: 'is-bg is-archive-bg' },
       ],
     },
   ];
@@ -556,12 +560,23 @@
         <div class="rg-lp-scene-stage">
           ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
           ${sc.hasWipe ? '<span class="rg-lp-wipe-line" aria-hidden="true"></span>' : ''}
+          ${sc.archiveStack ? `
+            <div class="rg-lp-archive-stack" aria-hidden="true">
+              ${sc.archiveStack.map((c) => `
+                <figure class="rg-lp-archive-card ${c.cls}">
+                  <img src="${c.src}" alt="" loading="lazy" decoding="async">
+                </figure>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
-        <div class="rg-lp-scene-title" aria-hidden="true">
-          <span class="ornament"></span>
-          <small>${sc.kicker}</small>
-          <strong>${sc.title}</strong>
-        </div>
+        ${sc.hideTitle ? '' : `
+          <div class="rg-lp-scene-title" aria-hidden="true">
+            <span class="ornament"></span>
+            <small>${sc.kicker}</small>
+            <strong>${sc.title}</strong>
+          </div>
+        `}
       </div>
     `).join('');
 
@@ -813,6 +828,11 @@
           const img = new Image();
           img.decoding = 'async';
           img.src = l.src;
+        });
+        (sc.archiveStack || []).forEach((c) => {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = c.src;
         });
       });
     };
