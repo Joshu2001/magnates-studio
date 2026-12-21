@@ -60,7 +60,7 @@
           alt: 'Renaissance coastal colonnade at sunset',
           cast: {
             title: 'EMPIRES & LEGENDS',
-            subject: '/assets/landing/royal-king-blond.webp',
+            subject: '/assets/landing/royal-king-concept-01.png',
             // Exact 8-spectator lineup mirrored from carnival-archive.js
             crowd: [
               { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-1' }, // left-hat     (.300, .440, .51)

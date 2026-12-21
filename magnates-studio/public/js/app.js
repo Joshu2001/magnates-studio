@@ -4569,7 +4569,7 @@ function renderMediaList(filter) {
       ${thumbHtml}
       <div class="media-item-info">
         <div class="media-item-name" title="${file.name}">${file.name}</div>
-        <div class="media-item-sub">${(file.size / (1024 * 1024)).toFixed(1)} MB<span class="rm-media-license-tag ${file.isStock ? 'rm-media-license-tag--stock' : ''}" title="${file.isStock ? 'Licensed only inside exported Regaarder videos; standalone extraction prohibited.' : 'Your uploaded media.'}">${file.isStock ? 'Stock · Export-only' : 'Your Upload'}</span></div>
+        <div class="media-item-sub">${(file.size / (1024 * 1024)).toFixed(1)} MB<span class="rm-media-license-tag ${file.isStock ? 'rm-media-license-tag--stock' : ''}" title="${file.isStock ? 'Licensed only inside exported Regaarder videos; standalone extraction prohibited.' : file.isBuiltIn ? 'Regaarder asset.' : 'Your uploaded media.'}">${file.isStock ? 'Stock · Export-only' : file.isBuiltIn ? 'Regaarder asset' : 'Your Upload'}</span></div>
       </div>
       ${actionBtnHtml}
       <div class="media-item-progress" id="prog-${encodeURIComponent(file.name).replace(/[^a-zA-Z0-9]/g, '_')}"></div>

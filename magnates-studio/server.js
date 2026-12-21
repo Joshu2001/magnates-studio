@@ -275,6 +275,35 @@ app.get('/api/media', (req, res) => {
       }
     }
 
+    const royalAssets = [
+      ['King on throne', 'royal-king-concept-01.png'],
+      ['Historical character concepts', 'historical-character-concepts.png'],
+      ['Royal valet', 'royal-valet.webp'],
+      ['Royal guard', 'royal-guard.webp'],
+      ['Royal noblewoman', 'royal-noblewoman.webp'],
+      ['Royal herald', 'royal-herald.webp'],
+      ['Royal chancellor', 'royal-chancellor.webp'],
+      ['Royal servant', 'royal-servant.webp'],
+      ['Royal soldier', 'royal-soldier.webp'],
+      ['Royal attendant', 'royal-attendant.webp'],
+      ['Previous royal king', 'royal-king-blond.webp'],
+    ];
+    for (const [name, filename] of royalAssets) {
+      const assetPath = path.join(__dirname, 'public', 'assets', 'landing', filename);
+      if (!fs.existsSync(assetPath)) continue;
+      const stat = fs.statSync(assetPath);
+      result.push({
+        name,
+        url: `/assets/landing/${filename}`,
+        size: stat.size,
+        modified: stat.mtimeMs,
+        isAudio: false,
+        isVideo: false,
+        isImage: true,
+        isBuiltIn: true,
+      });
+    }
+
     result.sort((a, b) => b.modified - a.modified);
     res.json({ files: result });
   } catch (err) {
