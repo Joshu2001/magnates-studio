@@ -254,7 +254,7 @@
   animation: rgLpFgFloat 14s ease-in-out infinite alternate;
 }
 
-/* Slide 2: Razor-clean CEO cutout + live background swap wipe (Boardroom <-> Tokyo) */
+/* Slide 2: Razor-clean CEO cutout + single deliberate background swap wipe (Boardroom -> Tokyo) */
 .rg-lp-layer.is-swap-base {
   z-index: 1;
   object-position: 50% 48%;
@@ -272,7 +272,7 @@
 .rg-lp-scene.is-active .rg-lp-layer.is-swap-alt {
   animation:
     rgLpSwapZoom 16s ease-in-out infinite alternate,
-    rgLpBgSwapWipe 6.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+    rgLpBgSwapWipe 6.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 .rg-lp-wipe-line {
@@ -282,35 +282,43 @@
   left: 100%;
   width: 2px;
   z-index: 3;
-  background: linear-gradient(180deg, rgba(180, 132, 245, 0) 0%, rgba(196, 160, 255, 0.95) 22%, rgba(255, 255, 255, 0.95) 50%, rgba(196, 160, 255, 0.95) 78%, rgba(180, 132, 245, 0) 100%);
-  box-shadow: 0 0 18px rgba(145, 92, 235, 0.85), 0 0 42px rgba(145, 92, 235, 0.45);
+  background: linear-gradient(180deg, rgba(180, 132, 245, 0) 0%, rgba(196, 160, 255, 0.92) 22%, rgba(255, 255, 255, 0.95) 50%, rgba(196, 160, 255, 0.92) 78%, rgba(180, 132, 245, 0) 100%);
+  box-shadow: 0 0 16px rgba(145, 92, 235, 0.8), 0 0 38px rgba(145, 92, 235, 0.4);
   opacity: 0;
   pointer-events: none;
 }
 
 .rg-lp-scene.is-active .rg-lp-wipe-line {
-  animation: rgLpWipeLine 6.4s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+  animation: rgLpWipeLine 6.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
+/* One clean sweep per slide visit: calm Boardroom hold -> smooth wipe to Tokyo -> hold Tokyo */
 @keyframes rgLpBgSwapWipe {
-  0%, 24% { clip-path: inset(0 0 0 100%); }
-  44%, 76% { clip-path: inset(0 0 0 0%); }
-  94%, 100% { clip-path: inset(0 0 0 100%); }
+  0%, 26% { clip-path: inset(0 0 0 100%); }
+  48%, 100% { clip-path: inset(0 0 0 0%); }
 }
 
+/* Glow seam travels cleanly across the visible stage and fades out before entering headline scrim */
 @keyframes rgLpWipeLine {
-  0%, 22% { left: 100%; opacity: 0; }
-  24% { left: 100%; opacity: 1; }
-  44% { left: 0%; opacity: 1; }
-  46%, 74% { left: 0%; opacity: 0; }
-  76% { left: 0%; opacity: 1; }
-  94% { left: 100%; opacity: 1; }
-  96%, 100% { left: 100%; opacity: 0; }
+  0%, 24% { left: 100%; opacity: 0; }
+  27% { left: 97%; opacity: 1; }
+  42% { left: 42%; opacity: 1; }
+  48%, 100% { left: 28%; opacity: 0; }
 }
 
 @keyframes rgLpSwapZoom {
   from { transform: scale(1.01) translate3d(-0.6%, 0, 0); }
   to   { transform: scale(1.06) translate3d(0.8%, -0.5%, 0); }
+}
+
+/* Subtle cool/contrast relight as Tokyo replaces the warm Boardroom behind the CEO */
+@keyframes rgLpCeoToneShift {
+  0%, 26% {
+    filter: drop-shadow(-14px 20px 44px rgba(0, 0, 0, 0.72)) brightness(1) saturate(1);
+  }
+  50%, 100% {
+    filter: drop-shadow(-14px 20px 44px rgba(8, 12, 24, 0.82)) brightness(0.96) contrast(1.04) saturate(0.94);
+  }
 }
 
 .rg-lp-layer.is-fg.is-ceo {
@@ -324,6 +332,12 @@
   object-position: right bottom;
   filter: drop-shadow(-14px 20px 44px rgba(0, 0, 0, 0.72));
   animation: rgLpFgFloat 14s ease-in-out infinite alternate;
+}
+
+.rg-lp-scene.is-active .rg-lp-layer.is-fg.is-ceo {
+  animation:
+    rgLpFgFloat 14s ease-in-out infinite alternate,
+    rgLpCeoToneShift 6.5s ease forwards;
 }
 
 /* Slide 3: Full-bleed Investigation Board with dramatic slow push-in */
