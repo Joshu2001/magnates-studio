@@ -452,7 +452,7 @@
   transform-origin: center top;
 }
 
-/* Exact 8 back-facing spectators mirrored from carnival-archive.js (left/top/height/mirror/zIndex) */
+/* Independently positioned figures at different depths in the court. */
 .rg-lp-arch-crowd {
   position: absolute;
   width: auto;
@@ -518,7 +518,7 @@
   animation: rgLpArchStreak 10.5s ease forwards;
 }
 
-/* Staggered edge-to-seat entrances matching carnival-archive.js start timings */
+/* Staggered entrances from both sides of the court. */
 .rg-lp-scene.is-playing .rg-lp-arch-crowd { animation-fill-mode: both; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-name: rgLpSpectatorIn; }
 .rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-1 { animation-duration: 1.5s; animation-delay: 1.15s; }
 .rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-2 { animation-duration: 1.5s; animation-delay: 1.25s; }
@@ -543,10 +543,7 @@
   }
 }
 
-/* Beat 1 (0-18%): Colonnade + hero zoom subtly inside clean right-center 16:9 stage
-   Beat 2 (12-54%): Title + blue streak + ALL 8 spectators sweep past the camera edges into their exact seats
-   Beat 3 (56-76%): Whole living 9-person shot pulls back cleanly into framed print & reveals companions
-   Hold (76-100%): Calm finished 3-print gallery stack */
+/* Hold the chamber shot through the entrances, then pull back into the prints. */
 @keyframes rgLpArchPullBack {
   0%, 54% {
     transform: translate3d(-4%, -21%, 140px) scale(1.68) rotate(0deg) rotateY(0deg) rotateX(0deg);
@@ -1676,4 +1673,65 @@
   .rg-lp-pipeline { grid-template-columns: 1fr; }
   .rg-lp-scene-title { display: none; }
   .rg-lp-layer.is-fg { right: -6%; height: 68%; opacity: 0.65; }
+}
+
+/* The court fills the opening shot. The print border develops on pullback. */
+.rg-lp-archive-card.is-royal-court {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  isolation: isolate;
+}
+
+.rg-lp-archive-card.is-royal-court::before {
+  content: "";
+  position: absolute;
+  inset: -9px -9px -14px;
+  z-index: -1;
+  border-radius: inherit;
+  background: #e8dfcf;
+  box-shadow: 0 24px 52px #0009;
+  opacity: 0;
+}
+
+.rg-lp-scene.is-playing .is-royal-court::before {
+  animation: rgLpRoyalPrint 10.5s ease forwards;
+}
+
+@keyframes rgLpRoyalPrint {
+  0%, 58% { opacity: 0; }
+  75%, 100% { opacity: 1; }
+}
+
+.is-royal-court .rg-lp-arch-subject {
+  top: auto;
+  bottom: 38%;
+  height: 54%;
+  mask-image: none;
+  transform-origin: center bottom;
+  filter: drop-shadow(0 5px 4px #0009);
+}
+
+.is-royal-court .rg-lp-arch-crowd {
+  top: var(--court-top);
+  height: var(--court-height);
+  --sp-mx: 1;
+  transform: translateX(-50%);
+}
+
+.is-royal-court .is-sp-1 { left: 29%; --court-top: 42%; --court-height: 43%; }
+.is-royal-court .is-sp-2 { left: 70%; --court-top: 39%; --court-height: 45%; }
+.is-royal-court .is-sp-3 { left: 35%; --court-top: 49%; --court-height: 43%; }
+.is-royal-court .is-sp-4 { left: 66%; --court-top: 48%; --court-height: 44%; }
+.is-royal-court .is-sp-5 { left: 19%; --court-top: 47%; --court-height: 48%; }
+.is-royal-court .is-sp-6 { left: 82%; --court-top: 51%; --court-height: 47%; }
+.is-royal-court .is-sp-7 { left: 9%; --court-top: 45%; --court-height: 61%; }
+.is-royal-court .is-sp-8 { left: 92%; --court-top: 43%; --court-height: 65%; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-lp-scene.is-playing .is-royal-court::before,
+  .rg-lp-scene.is-playing .is-royal-court .rg-lp-arch-subject,
+  .rg-lp-scene.is-playing .is-royal-court .rg-lp-arch-crowd {
+    animation: none;
+  }
 }
