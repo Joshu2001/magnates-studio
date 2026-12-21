@@ -308,16 +308,23 @@
    };
    notifWrap.querySelector('[data-notif-read-all]')?.addEventListener('click',()=>markNotifRead(null));
    notifListEl?.addEventListener('click',e=>{const btn=e.target.closest('[data-notif-id]');if(btn)markNotifRead(btn.dataset.notifId);});
-   fetch('/api/notifications').then(r=>r.json()).then(d=>{if(d?.ok)renderNotifs(d.notifications,d.unreadCount);}).catch(()=>{});
+   let activeNotifEs=null;
+   const closeNotifStream=()=>{if(activeNotifEs){try{activeNotifEs.close();}catch(_){}activeNotifEs=null;}};
+   const isNotifSignedIn=()=>{try{return Boolean(window.RegaarderEntitlements?.getUser?.());}catch(_){return false;}};
    const startNotifStream=()=>{
-     if(typeof EventSource==='undefined')return;
+     if(typeof EventSource==='undefined'||activeNotifEs||!isNotifSignedIn())return;
+     fetch('/api/notifications').then(r=>r.json()).then(d=>{if(d?.ok)renderNotifs(d.notifications,d.unreadCount);}).catch(()=>{});
      let errCount=0;
      const es=new EventSource(window.rgUrl?window.rgUrl('/api/notifications/stream'):'/api/notifications/stream');
+     activeNotifEs=es;
      es.addEventListener('init',e=>{errCount=0;try{const d=JSON.parse(e.data);renderNotifs(d.notifications,d.unreadCount);}catch(_){}});
      es.addEventListener('notification',e=>{try{const d=JSON.parse(e.data);if(d.item)renderNotifs([d.item,...notifItems.filter(x=>x.id!==d.item.id)],d.unreadCount);}catch(_){}});
      es.addEventListener('sync',e=>{try{const d=JSON.parse(e.data);renderNotifs(d.notifications,d.unreadCount);}catch(_){}});
-     es.onerror=()=>{errCount++;if(errCount>=2)es.close();};
+     es.onerror=()=>{errCount++;if(errCount>=2)closeNotifStream();};
    };
+   window.rgStartNotifStream=startNotifStream;
+   window.addEventListener('pagehide',closeNotifStream);
+   window.addEventListener('beforeunload',closeNotifStream);
    if(document.readyState==='complete')setTimeout(startNotifStream,150);
    else window.addEventListener('load',()=>setTimeout(startNotifStream,150),{once:true});
  }

@@ -554,7 +554,7 @@
     const scenesHtml = SCENES.map((sc, i) => `
       <div class="rg-lp-scene${i === 0 ? ' is-active' : ''}" data-scene="${sc.id}">
         <div class="rg-lp-scene-stage">
-          ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="eager" decoding="async">`).join('')}
+          ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
           ${sc.hasWipe ? '<span class="rg-lp-wipe-line" aria-hidden="true"></span>' : ''}
         </div>
         <div class="rg-lp-scene-title" aria-hidden="true">
@@ -806,6 +806,18 @@
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closePlanOverlay();
     });
+
+    const preloadOtherScenes = () => {
+      SCENES.slice(1).forEach((sc) => {
+        sc.layers.forEach((l) => {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = l.src;
+        });
+      });
+    };
+    if (document.readyState === 'complete') setTimeout(preloadOtherScenes, 800);
+    else window.addEventListener('load', () => setTimeout(preloadOtherScenes, 800), { once: true });
 
     startCycle(overlay);
     return overlay;
