@@ -30,7 +30,7 @@
     {
       id: 'portrait',
       label: 'Live Background Swap',
-      durationMs: 6500,
+      durationMs: 9000,
       kicker: 'One Cutout · Any World',
       title: 'Motion Stories',
       headline: ['Cinematic edits,'],
@@ -46,7 +46,7 @@
     {
       id: 'dossier',
       label: 'Archive Pull-Back Reveal',
-      durationMs: 10500,
+      durationMs: 14500,
       hideTitle: true,
       headline: ['Make videos that', 'look hard,'],
       accent: 'the easy way.',

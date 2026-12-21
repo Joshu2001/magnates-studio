@@ -211,12 +211,12 @@
 
 @keyframes rgLpScenePunch {
   0% {
-    transform: scale(1.06);
-    filter: blur(7px) brightness(0.86);
+    transform: scale(1.045);
+    filter: brightness(0.9);
   }
   100% {
     transform: scale(1);
-    filter: blur(0px) brightness(1);
+    filter: brightness(1);
   }
 }
 
@@ -277,7 +277,7 @@
 .rg-lp-scene.is-active .rg-lp-layer.is-swap-alt {
   animation:
     rgLpSwapZoom 16s ease-in-out infinite alternate,
-    rgLpBgSwapWipe 6.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+    rgLpBgSwapWipe 9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
 .rg-lp-wipe-line {
@@ -294,21 +294,21 @@
 }
 
 .rg-lp-scene.is-active .rg-lp-wipe-line {
-  animation: rgLpWipeLine 6.5s cubic-bezier(0.65, 0, 0.35, 1) forwards;
+  animation: rgLpWipeLine 9s cubic-bezier(0.65, 0, 0.35, 1) forwards;
 }
 
-/* One clean sweep per slide visit: calm Boardroom hold -> smooth wipe to Tokyo -> hold Tokyo */
+/* One clean sweep per slide visit: calm Boardroom hold -> smooth wipe to Tokyo -> generous hold */
 @keyframes rgLpBgSwapWipe {
-  0%, 26% { clip-path: inset(0 0 0 100%); }
-  48%, 100% { clip-path: inset(0 0 0 0%); }
+  0%, 24% { clip-path: inset(0 0 0 100%); }
+  46%, 100% { clip-path: inset(0 0 0 0%); }
 }
 
 /* Glow seam travels cleanly across the visible stage and fades out before entering headline scrim */
 @keyframes rgLpWipeLine {
-  0%, 24% { left: 100%; opacity: 0; }
-  27% { left: 97%; opacity: 1; }
-  42% { left: 42%; opacity: 1; }
-  48%, 100% { left: 28%; opacity: 0; }
+  0%, 22% { left: 100%; opacity: 0; }
+  25% { left: 97%; opacity: 1; }
+  40% { left: 42%; opacity: 1; }
+  46%, 100% { left: 28%; opacity: 0; }
 }
 
 @keyframes rgLpSwapZoom {
@@ -342,7 +342,7 @@
 .rg-lp-scene.is-active .rg-lp-layer.is-fg.is-ceo {
   animation:
     rgLpFgFloat 14s ease-in-out infinite alternate,
-    rgLpCeoToneShift 6.5s ease forwards;
+    rgLpCeoToneShift 9s ease forwards;
 }
 
 /* Slide 3: 3-Beat Archive Pull-Back Reveal (Character + Title/Streak + Crowd -> 3D Print Stack) */
@@ -501,22 +501,22 @@
 
 /* Start choreography ONLY once images finish decoding (.is-playing) */
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-1 {
-  animation: rgLpArchFan1 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchFan1 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-2 {
-  animation: rgLpArchFan2 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchFan2 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3 {
-  animation: rgLpArchPullBack 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchPullBack 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-subject {
-  animation: rgLpArchSubject 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchSubject 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-title {
-  animation: rgLpArchTitle 10.5s ease forwards;
+  animation: rgLpArchTitle 14.5s ease forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-streak {
-  animation: rgLpArchStreak 10.5s ease forwards;
+  animation: rgLpArchStreak 14.5s ease forwards;
 }
 
 /* Staggered edge-to-seat entrances matching carnival-archive.js start timings */
