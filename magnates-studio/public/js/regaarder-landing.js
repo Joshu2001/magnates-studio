@@ -319,6 +319,15 @@
       if (isAct) activeEl = sc;
     });
 
+    const revBtn = overlay.querySelector('#rg-lp-rev-toggle');
+    const motionDemo = overlay.querySelector('#rg-lp-motion-demo');
+    revBtn?.addEventListener('click', () => {
+      const next = revBtn.getAttribute('aria-pressed') !== 'true';
+      revBtn.setAttribute('aria-pressed', String(next));
+      revBtn.classList.toggle('is-on', next);
+      motionDemo?.classList.toggle('is-reversed', next);
+    });
+
     const dotsWrap = overlay.querySelector('.rg-lp-dots');
     dotsWrap?.classList.remove('is-progress-running', 'is-paused');
 
@@ -768,7 +777,7 @@
         </div>
       </section>
 
-      <!-- HOW IT WORKS (4-step pipeline) -->
+      <!-- HOW IT WORKS (Dual-path: Start with templates OR Start with your own media) -->
       <section class="rg-lp-section is-alt" id="rg-lp-how">
         <div class="rg-lp-section-inner">
           <header class="rg-lp-sec-head">
@@ -777,58 +786,156 @@
               <span>Regaarder <strong>Motion</strong></span>
             </div>
             <h2>How it <span class="is-accent">works</span></h2>
-            <p>From a still image to a cinematic scene.</p>
+            <p>Choose how you want to create</p>
           </header>
 
-          <div class="rg-lp-pipeline">
-            <div class="rg-lp-pipe-step">
-              <div class="rg-lp-pipe-vis is-upload">
-                <div class="rg-lp-card-stack is-back"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"><span>scene.png</span></div>
-                <div class="rg-lp-card-stack is-front"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"><span>portrait.png</span></div>
-              </div>
-              <span class="rg-lp-step-pill">01</span>
-              <h3>Upload media</h3>
-              <p>Add a portrait, background, or other assets.</p>
+          <!-- Path A: Start with templates (Primary beginner workflow) -->
+          <div class="rg-lp-how-group">
+            <div class="rg-lp-how-head">
+              <h3>Start with templates</h3>
+              <p>Use a ready-made cinematic template and make it your own in minutes.</p>
             </div>
-            <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
-            <div class="rg-lp-pipe-step">
-              <div class="rg-lp-pipe-vis is-layers">
-                <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"></div>
-                <div class="rg-lp-layer-plane is-fg"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"></div>
-              </div>
-              <span class="rg-lp-step-pill">02</span>
-              <h3>Separate layers</h3>
-              <p>Cut out the subject and split foreground from background.</p>
-            </div>
-            <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
-            <div class="rg-lp-pipe-step">
-              <div class="rg-lp-pipe-vis is-animate">
-                <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
-                <img class="rg-lp-ghost-b" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
-                <div class="rg-lp-mini-tl">
-                  <span class="is-dot"></span><span class="is-line"></span><span class="is-dot is-on"></span><span class="is-line"></span><span class="is-dot"></span>
+            <div class="rg-lp-pipeline">
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-ui">
+                  <div class="rg-lp-ui-tabs"><span class="is-on">Templates</span><span>Editor</span></div>
+                  <div class="rg-lp-ui-split">
+                    <div class="rg-lp-ui-col">
+                      <span class="rg-lp-ui-kicker">Cinematic templates</span>
+                      <div class="rg-lp-ui-tpl-card"><img src="/assets/landing/hero-archive-front.webp" alt="" loading="lazy" decoding="async"><small>Documentary</small></div>
+                      <div class="rg-lp-ui-tpl-card"><img src="/assets/landing/hero-archive-back.webp" alt="" loading="lazy" decoding="async"><small>Ancient World</small></div>
+                    </div>
+                    <div class="rg-lp-ui-col is-sb">
+                      <span class="rg-lp-ui-kicker">Storyboard</span>
+                      <div class="rg-lp-ui-sb-row"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"><span>Scene 01<br><small>0:05</small></span></div>
+                      <div class="rg-lp-ui-sb-row"><img src="/tokyo_1987_cinematic.jpg" alt="" loading="lazy" decoding="async"><span>Scene 02<br><small>0:06</small></span></div>
+                    </div>
+                  </div>
                 </div>
+                <span class="rg-lp-step-pill">01</span>
+                <h3>Choose your scenes</h3>
+                <p>Browse cinematic templates and select the scenes you want to use in your story.</p>
               </div>
-              <span class="rg-lp-step-pill">03</span>
-              <h3>Animate</h3>
-              <p>Bring your scene to life with motion, depth, and camera effects.</p>
-            </div>
-            <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
-            <div class="rg-lp-pipe-step">
-              <div class="rg-lp-pipe-vis is-export">
-                <img class="is-exp-bg" src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
-                <img class="is-exp-fg" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
-                <span class="rg-lp-mini-badge">MP4</span>
-                <div class="rg-lp-mini-player">
-                  <span class="is-play">▶</span>
-                  <span class="is-bar"><i></i></span>
-                  <span class="is-4k">4K</span>
+              <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-ui">
+                  <div class="rg-lp-ui-tabs"><span class="is-on">Edit</span><span>Text</span><span>Media</span><span>Layers</span></div>
+                  <div class="rg-lp-ui-swap">
+                    <div class="rg-lp-ui-face"><img src="/ceo_portrait_alpha_cutout.png" alt="" loading="lazy" decoding="async"></div>
+                    <span class="rg-lp-ui-swap-arrow" aria-hidden="true">→</span>
+                    <div class="rg-lp-ui-face is-on"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"></div>
+                  </div>
+                  <div class="rg-lp-ui-text-row"><span class="is-t">T</span><span class="is-val">The Human Journey</span></div>
                 </div>
+                <span class="rg-lp-step-pill">02</span>
+                <h3>Make it yours</h3>
+                <p>Replace content like portraits and update the headline to fit your story.</p>
               </div>
-              <span class="rg-lp-step-pill">04</span>
-              <h3>Export video</h3>
-              <p>Render a polished, cinematic video ready to share.</p>
+              <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-ui">
+                  <div class="rg-lp-ui-tabs"><span>Edit</span><span class="is-on">Motion</span><span>Color</span><span>Export</span></div>
+                  <div class="rg-lp-ui-mini-preview" id="rg-lp-motion-demo">
+                    <img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
+                    <div class="rg-lp-ui-scrubber"><i></i></div>
+                  </div>
+                  <div class="rg-lp-ui-presets">
+                    <span class="is-chip is-on">Push In</span>
+                    <span class="is-chip">Parallax</span>
+                    <span class="is-chip">Orbit</span>
+                    <button type="button" class="rg-lp-ui-rev" id="rg-lp-rev-toggle" aria-pressed="false" title="Preview Reverse motion">
+                      <span>Reverse</span>
+                      <i class="is-switch"></i>
+                    </button>
+                  </div>
+                </div>
+                <span class="rg-lp-step-pill">03</span>
+                <h3>Shape the motion</h3>
+                <p>Apply a motion preset, fine-tune the movement, and reverse it when needed.</p>
+              </div>
+              <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-ui">
+                  <div class="rg-lp-ui-tabs"><span>Edit</span><span class="is-on">Storyboard</span><span>Audio</span><span>Export</span></div>
+                  <div class="rg-lp-ui-join">
+                    <div class="rg-lp-ui-join-card"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"><small>Scene 01</small></div>
+                    <span class="rg-lp-ui-bowtie" aria-hidden="true">⋈</span>
+                    <div class="rg-lp-ui-join-card"><img src="/assets/landing/hero-archive-back.webp" alt="" loading="lazy" decoding="async"><small>Scene 02</small></div>
+                  </div>
+                  <div class="rg-lp-ui-wave" aria-hidden="true">
+                    <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+                  </div>
+                  <div class="rg-lp-ui-exp-btn">Export video</div>
+                </div>
+                <span class="rg-lp-step-pill">04</span>
+                <h3>Finish your story</h3>
+                <p>Arrange your scenes, add a smooth transition and audio, then export a polished video.</p>
+              </div>
             </div>
+          </div>
+
+          <div class="rg-lp-how-or" role="separator"><span>OR</span></div>
+
+          <!-- Path B: Start with your own media (Existing 4-step pipeline) -->
+          <div class="rg-lp-how-group">
+            <div class="rg-lp-how-head">
+              <h3>Start with your own media</h3>
+              <p>Turn your footage and images into a cinematic scene with motion.</p>
+            </div>
+            <div class="rg-lp-pipeline">
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-upload">
+                  <div class="rg-lp-card-stack is-back"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"><span>scene.png</span></div>
+                  <div class="rg-lp-card-stack is-front"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"><span>portrait.png</span></div>
+                </div>
+                <span class="rg-lp-step-pill">01</span>
+                <h3>Upload media</h3>
+                <p>Add a portrait, background, or other assets.</p>
+              </div>
+              <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-layers">
+                  <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"></div>
+                  <div class="rg-lp-layer-plane is-fg"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"></div>
+                </div>
+                <span class="rg-lp-step-pill">02</span>
+                <h3>Separate layers</h3>
+                <p>Cut out the subject and split foreground from background.</p>
+              </div>
+              <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-animate">
+                  <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
+                  <img class="rg-lp-ghost-b" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
+                  <div class="rg-lp-mini-tl">
+                    <span class="is-dot"></span><span class="is-line"></span><span class="is-dot is-on"></span><span class="is-line"></span><span class="is-dot"></span>
+                  </div>
+                </div>
+                <span class="rg-lp-step-pill">03</span>
+                <h3>Animate</h3>
+                <p>Bring your scene to life with motion, depth, and camera effects.</p>
+              </div>
+              <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
+              <div class="rg-lp-pipe-step">
+                <div class="rg-lp-pipe-vis is-export">
+                  <img class="is-exp-bg" src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
+                  <img class="is-exp-fg" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
+                  <span class="rg-lp-mini-badge">MP4</span>
+                  <div class="rg-lp-mini-player">
+                    <span class="is-play">▶</span>
+                    <span class="is-bar"><i></i></span>
+                    <span class="is-4k">4K</span>
+                  </div>
+                </div>
+                <span class="rg-lp-step-pill">04</span>
+                <h3>Export video</h3>
+                <p>Render a polished, cinematic video ready to share.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="rg-lp-how-cta">
+            <button type="button" class="rg-lp-cta is-lg" data-lp-act="get-started">Explore templates</button>
           </div>
         </div>
       </section>
@@ -907,6 +1014,15 @@
         else if (act === 'how') overlay.querySelector('#rg-lp-how')?.scrollIntoView({ behavior: 'smooth' });
         else if (act === 'pricing-sec') overlay.querySelector('#rg-lp-pricing')?.scrollIntoView({ behavior: 'smooth' });
       });
+    });
+
+    const revBtn = overlay.querySelector('#rg-lp-rev-toggle');
+    const motionDemo = overlay.querySelector('#rg-lp-motion-demo');
+    revBtn?.addEventListener('click', () => {
+      const next = revBtn.getAttribute('aria-pressed') !== 'true';
+      revBtn.setAttribute('aria-pressed', String(next));
+      revBtn.classList.toggle('is-on', next);
+      motionDemo?.classList.toggle('is-reversed', next);
     });
 
     const dotsWrap = overlay.querySelector('.rg-lp-dots');
