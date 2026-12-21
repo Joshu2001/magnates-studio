@@ -382,7 +382,9 @@
     0 8px 20px rgba(0, 0, 0, 0.54),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
   transform-origin: center center;
-  will-change: transform;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  will-change: transform, opacity;
   opacity: 1;
 }
 
@@ -393,6 +395,9 @@
   overflow: hidden;
   border-radius: 1px;
   background: #0D0B14;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  contain: layout paint;
 }
 
 .rg-lp-archive-viewport > .rg-lp-arch-bg {
@@ -478,7 +483,7 @@
   top: -1%;
   right: 6%;
   z-index: 1;
-  transform: translate3d(0, 0, -90px) rotate(-5.2deg) rotateY(-10deg) rotateX(5deg);
+  transform: translate3d(0, 0, 0) rotate(-5deg);
 }
 
 /* Middle card: Grand library observatory (tucked behind front card, fans out mid-left) */
@@ -487,16 +492,35 @@
   top: 21%;
   left: 7%;
   z-index: 2;
-  transform: translate3d(0, 0, -25px) rotate(3.4deg) rotateY(8deg) rotateX(4deg);
+  transform: translate3d(0, 0, 0) rotate(3.2deg);
 }
 
-/* Front hero card: sized so ALL 8 spectators + central hero fit cleanly with zero bottom clipping during Act 1-2! */
+/* Front hero card: BORDERLESS during Acts 1-2; cream print frame fades in ONLY on pull-back via ::before */
 .rg-lp-archive-card.is-card-3 {
   width: 68%;
   bottom: 0;
   right: 2%;
   z-index: 3;
-  transform: translate3d(-4%, -21%, 140px) scale(1.68) rotate(0deg) rotateY(0deg) rotateX(0deg);
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  transform: translate3d(-12%, -52%, 0) scale(3.08) rotate(0deg);
+}
+
+.rg-lp-archive-card.is-card-3::before {
+  content: "";
+  position: absolute;
+  inset: -9px -9px -14px -9px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #EDE6D7 0%, #DCD1BC 100%);
+  box-shadow:
+    0 28px 62px rgba(0, 0, 0, 0.8),
+    0 8px 20px rgba(0, 0, 0, 0.54),
+    inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  opacity: 0;
+  z-index: -1;
+  will-change: opacity;
+  pointer-events: none;
 }
 
 /* Start choreography ONLY once images finish decoding (.is-playing) */
@@ -508,6 +532,9 @@
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3 {
   animation: rgLpArchPullBack 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3::before {
+  animation: rgLpArchFrameReveal 14.5s ease forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-subject {
   animation: rgLpArchSubject 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
@@ -544,50 +571,53 @@
   }
 }
 
-/* Beat 1 (0-18%): Colonnade + hero zoom subtly inside clean right-center 16:9 stage
-   Beat 2 (12-54%): Title + blue streak + ALL 8 spectators sweep past the camera edges into their exact seats
-   Beat 3 (56-76%): Whole living 9-person shot pulls back cleanly into framed print & reveals companions
-   Hold (76-100%): Calm finished 3-print gallery stack */
+/* Pure GPU-composited camera dolly pull-back (NO multi-axis rotateX/Y churn or stutter) */
 @keyframes rgLpArchPullBack {
   0%, 54% {
-    transform: translate3d(-4%, -21%, 140px) scale(1.68) rotate(0deg) rotateY(0deg) rotateX(0deg);
+    transform: translate3d(-12%, -52%, 0) scale(3.08) rotate(0deg);
   }
   76% {
-    transform: translate3d(0, 0, 42px) scale(1) rotate(-1.5deg) rotateY(-6deg) rotateX(3deg);
+    transform: translate3d(0, 0, 0) scale(1) rotate(-1.5deg);
   }
   100% {
-    transform: translate3d(-6px, -5px, 54px) scale(1.015) rotate(-0.8deg) rotateY(-3deg) rotateX(1.5deg);
+    transform: translate3d(-5px, -4px, 0) scale(1.012) rotate(-0.9deg);
   }
+}
+
+/* Cream photo frame + drop shadow stay completely hidden during Acts 1-2, fading in cleanly on pull-back */
+@keyframes rgLpArchFrameReveal {
+  0%, 56% { opacity: 0; }
+  70%, 100% { opacity: 1; }
 }
 
 @keyframes rgLpArchFan1 {
   0%, 56% {
-    transform: translate3d(4%, 44%, -120px) scale(0.8);
+    transform: translate3d(4%, 36%, 0) scale(0.84) rotate(0deg);
     opacity: 0;
   }
   62% { opacity: 1; }
   78% {
-    transform: translate3d(0, 0, -90px) scale(1) rotate(-5.2deg) rotateY(-10deg) rotateX(5deg);
+    transform: translate3d(0, 0, 0) scale(1) rotate(-5deg);
     opacity: 1;
   }
   100% {
-    transform: translate3d(-8px, -6px, -78px) scale(1.01) rotate(-4.2deg) rotateY(-7deg) rotateX(3.5deg);
+    transform: translate3d(-6px, -5px, 0) scale(1.01) rotate(-4.2deg);
     opacity: 1;
   }
 }
 
 @keyframes rgLpArchFan2 {
   0%, 55% {
-    transform: translate3d(18%, 32%, -80px) scale(0.8);
+    transform: translate3d(16%, 28%, 0) scale(0.84) rotate(0deg);
     opacity: 0;
   }
   61% { opacity: 1; }
   77% {
-    transform: translate3d(0, 0, -25px) scale(1) rotate(3.4deg) rotateY(8deg) rotateX(4deg);
+    transform: translate3d(0, 0, 0) scale(1) rotate(3.2deg);
     opacity: 1;
   }
   100% {
-    transform: translate3d(8px, -4px, -10px) scale(1.01) rotate(2.4deg) rotateY(5deg) rotateX(2.5deg);
+    transform: translate3d(6px, -4px, 0) scale(1.01) rotate(2.4deg);
     opacity: 1;
   }
 }
@@ -599,9 +629,9 @@
 }
 
 @keyframes rgLpArchTitle {
-  0%, 10% { opacity: 0; transform: translateY(-50%) scaleX(1); }
-  20%, 52% { opacity: 1; transform: translateY(-50%) scaleX(1); }
-  76%, 100% { opacity: 0.94; transform: translateY(-50%) scaleX(1); }
+  0%, 10% { opacity: 0; transform: translateY(130%) scale(0.55); }
+  20%, 52% { opacity: 1; transform: translateY(115%) scale(0.58); }
+  76%, 100% { opacity: 0.94; transform: translateY(-50%) scale(1); }
 }
 
 @keyframes rgLpArchStreak {
