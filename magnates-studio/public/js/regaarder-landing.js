@@ -46,7 +46,7 @@
     {
       id: 'dossier',
       label: 'Archive Pull-Back Reveal',
-      durationMs: 9200,
+      durationMs: 10500,
       hideTitle: true,
       headline: ['Make videos that', 'look hard,'],
       accent: 'the easy way.',
@@ -61,10 +61,16 @@
           cast: {
             title: 'EMPIRES & LEGENDS',
             subject: '/assets/landing/hero-archive-subject.webp',
+            // Exact 8-spectator lineup mirrored from carnival-archive.js
             crowd: [
-              { src: '/assets/carnival-archive/spectator-1.webp', cls: 'is-crowd-left' },
-              { src: '/assets/carnival-archive/spectator-2.webp', cls: 'is-crowd-mid' },
-              { src: '/assets/carnival-archive/spectator-3.webp', cls: 'is-crowd-right' },
+              { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-1' }, // left-hat     (.300, .440, .51)
+              { src: '/assets/carnival-archive/spectator-hat.webp',   cls: 'is-sp-2' }, // right-hat    (.695, .445, .50, mirror)
+              { src: '/assets/carnival-archive/spectator-small.webp', cls: 'is-sp-3' }, // distant      (.385, .490, .56)
+              { src: '/assets/carnival-archive/spectator-1.webp',     cls: 'is-sp-4' }, // left-middle  (.195, .365, .76)
+              { src: '/assets/carnival-archive/spectator-3.webp',     cls: 'is-sp-5' }, // right-middle (.825, .395, .67, mirror)
+              { src: '/assets/carnival-archive/spectator-2.webp',     cls: 'is-sp-6' }, // near-woman   (.605, .385, .76)
+              { src: '/assets/carnival-archive/spectator-1.webp',     cls: 'is-sp-7' }, // left-edge    (.065, .235, 1.02, mirror)
+              { src: '/assets/carnival-archive/spectator-3.webp',     cls: 'is-sp-8' }, // right-edge   (.935, .215, 1.14)
             ],
           },
         },

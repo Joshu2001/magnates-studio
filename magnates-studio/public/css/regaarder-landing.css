@@ -404,16 +404,16 @@
   display: block;
 }
 
-/* Inner Act 1 cast layers (inside front card, so they pull back WITH the photograph!) */
+/* Inner Act 1 cast layers (exact carnival-archive.js framing & 8-spectator depth stack) */
 .rg-lp-arch-streak {
   position: absolute;
-  left: -30%;
-  right: -30%;
-  top: 54%;
+  left: -20%;
+  right: -20%;
+  top: 56%;
   height: 3px;
-  z-index: 2;
-  background: linear-gradient(90deg, rgba(120, 175, 255, 0) 0%, rgba(168, 210, 255, 0.92) 45%, rgba(255, 224, 170, 0.95) 55%, rgba(168, 120, 255, 0) 100%);
-  box-shadow: 0 0 18px rgba(130, 185, 255, 0.72), 0 0 38px rgba(155, 110, 245, 0.42);
+  z-index: 6;
+  background: linear-gradient(90deg, rgba(65, 170, 255, 0) 0%, rgba(65, 170, 255, 0.92) 45%, rgba(220, 240, 255, 0.98) 50%, rgba(65, 170, 255, 0.92) 55%, rgba(65, 170, 255, 0) 100%);
+  box-shadow: 0 0 18px rgba(65, 170, 255, 0.85), 0 0 38px rgba(65, 170, 255, 0.45);
   opacity: 0;
   transform: scaleX(0.2);
 }
@@ -422,60 +422,54 @@
   position: absolute;
   left: 0;
   right: 0;
-  top: 43%;
-  z-index: 2;
+  top: 56%;
+  z-index: 5;
   text-align: center;
   font-family: "Playfair Display", Georgia, serif;
-  font-size: clamp(10px, 1.05vw, 15px);
+  font-size: clamp(10px, 1.3vw, 19px);
   font-weight: 700;
-  letter-spacing: 0.2em;
-  color: rgba(250, 242, 226, 0.96);
-  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 22px rgba(10, 10, 18, 0.85);
+  letter-spacing: 0.16em;
+  color: #f1ebe2;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 24px rgba(10, 10, 18, 0.9);
   white-space: nowrap;
   opacity: 0;
-  transform: translateY(-50%) scale(0.92);
+  transform: translateY(-50%) scaleX(0.88);
 }
 
+/* Central front-facing hero subject (soft bottom fade blends coat seamlessly behind the crowd) */
 .rg-lp-arch-subject {
   position: absolute;
-  left: 52%;
-  bottom: -4%;
-  height: 92%;
-  width: auto;
-  z-index: 3;
-  object-fit: contain;
-  transform: translateX(-50%) scale(0.98);
-  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.82)) contrast(1.04);
-  transform-origin: center bottom;
-}
-
-.rg-lp-arch-crowd {
-  position: absolute;
-  bottom: -14%;
+  left: 50%;
+  top: 11%;
+  height: 84%;
   width: auto;
   z-index: 4;
   object-fit: contain;
-  transform-origin: center bottom;
-  filter: brightness(0.56) contrast(1.1) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
-  transform: translateY(42%);
+  transform: translateX(-50%) scale(0.96);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.82)) contrast(1.04);
+  -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 72%, rgba(0, 0, 0, 0) 96%);
+  mask-image: linear-gradient(180deg, #000 0%, #000 72%, rgba(0, 0, 0, 0) 96%);
+  transform-origin: center top;
 }
 
-.rg-lp-arch-crowd.is-crowd-left {
-  left: 16%;
-  height: 62%;
+/* Exact 8 back-facing spectators mirrored from carnival-archive.js (left/top/height/mirror/zIndex) */
+.rg-lp-arch-crowd {
+  position: absolute;
+  width: auto;
+  object-fit: contain;
+  transform-origin: center top;
+  pointer-events: none;
+  filter: brightness(0.86) contrast(1.06) drop-shadow(0 6px 14px rgba(0, 0, 0, 0.72));
 }
 
-.rg-lp-arch-crowd.is-crowd-mid {
-  left: 58%;
-  height: 56%;
-  filter: brightness(0.5) contrast(1.12) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
-}
-
-.rg-lp-arch-crowd.is-crowd-right {
-  right: 4%;
-  height: 66%;
-  filter: brightness(0.62) contrast(1.08) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
-}
+.rg-lp-arch-crowd.is-sp-1 { left: 30.0%; top: 44.0%; height: 51%;  z-index: 10; --sp-mx: 1;  --sp-sx: -115%; --sp-sy: -12%; --sp-sc: 2.0; }
+.rg-lp-arch-crowd.is-sp-2 { left: 69.5%; top: 44.5%; height: 50%;  z-index: 12; --sp-mx: -1; --sp-sx: 115%;  --sp-sy: -12%; --sp-sc: 2.0; }
+.rg-lp-arch-crowd.is-sp-3 { left: 38.5%; top: 49.0%; height: 56%;  z-index: 14; --sp-mx: 1;  --sp-sx: -95%;  --sp-sy: -10%; --sp-sc: 2.1; }
+.rg-lp-arch-crowd.is-sp-4 { left: 19.5%; top: 36.5%; height: 76%;  z-index: 16; --sp-mx: 1;  --sp-sx: -120%; --sp-sy: -8%;  --sp-sc: 1.8; }
+.rg-lp-arch-crowd.is-sp-5 { left: 82.5%; top: 39.5%; height: 67%;  z-index: 18; --sp-mx: -1; --sp-sx: 120%;  --sp-sy: -8%;  --sp-sc: 1.8; }
+.rg-lp-arch-crowd.is-sp-6 { left: 60.5%; top: 38.5%; height: 76%;  z-index: 20; --sp-mx: 1;  --sp-sx: 105%;  --sp-sy: -18%; --sp-sc: 2.0; filter: brightness(0.94) contrast(1.06) drop-shadow(0 8px 16px rgba(0, 0, 0, 0.78)); }
+.rg-lp-arch-crowd.is-sp-7 { left: 6.5%;  top: 23.5%; height: 102%; z-index: 22; --sp-mx: -1; --sp-sx: -125%; --sp-sy: -4%;  --sp-sc: 1.55; filter: brightness(0.8) contrast(1.08) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.85)); }
+.rg-lp-arch-crowd.is-sp-8 { left: 93.5%; top: 21.5%; height: 114%; z-index: 24; --sp-mx: 1;  --sp-sx: 125%;  --sp-sy: -4%;  --sp-sc: 1.65; filter: brightness(0.92) contrast(1.08) drop-shadow(0 10px 20px rgba(0, 0, 0, 0.85)); }
 
 /* Back card: Canyon citadel (tucked behind front card at start, fans out upper-right) */
 .rg-lp-archive-card.is-card-1 {
@@ -495,53 +489,69 @@
   transform: translate3d(0, 0, -25px) rotate(3.4deg) rotateY(8deg) rotateX(4deg);
 }
 
-/* Front hero card: Renaissance coastal colonnade + live cast (opens FULL-SCREEN, pulls back into print) */
+/* Front hero card: sized so ALL 8 spectators + central hero fit cleanly with zero bottom clipping during Act 1-2! */
 .rg-lp-archive-card.is-card-3 {
   width: 68%;
   bottom: 0;
   right: 2%;
   z-index: 3;
-  transform: translate3d(-16%, -24%, 240px) scale(2.95) rotate(0deg) rotateY(0deg) rotateX(0deg);
+  transform: translate3d(-4%, -21%, 140px) scale(1.68) rotate(0deg) rotateY(0deg) rotateX(0deg);
 }
 
 /* Start choreography ONLY once images finish decoding (.is-playing) */
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-1 {
-  animation: rgLpArchFan1 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchFan1 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-2 {
-  animation: rgLpArchFan2 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchFan2 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3 {
-  animation: rgLpArchPullBack 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchPullBack 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-subject {
-  animation: rgLpArchSubject 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchSubject 10.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-title {
-  animation: rgLpArchTitle 9.2s ease forwards;
+  animation: rgLpArchTitle 10.5s ease forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-streak {
-  animation: rgLpArchStreak 9.2s ease forwards;
-}
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-crowd-left {
-  animation: rgLpCrowdLeft 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-crowd-mid {
-  animation: rgLpCrowdMid 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-}
-.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-crowd-right {
-  animation: rgLpCrowdRight 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchStreak 10.5s ease forwards;
 }
 
-/* Beat 1 (0-24%): Hero character zooms subtly inside full-bleed colonnade
-   Beat 2 (20-48%): Title + streak + foreground crowd rise into 3D parallax
-   Beat 3 (50-70%): Whole composed scene pulls back into crisp framed print & reveals companions
-   Hold (70-100%): Calm finished gallery stack */
-@keyframes rgLpArchPullBack {
-  0%, 48% {
-    transform: translate3d(-16%, -24%, 240px) scale(2.95) rotate(0deg) rotateY(0deg) rotateX(0deg);
+/* Staggered edge-to-seat entrances matching carnival-archive.js start timings */
+.rg-lp-scene.is-playing .rg-lp-arch-crowd { animation-fill-mode: both; animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1); animation-name: rgLpSpectatorIn; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-1 { animation-duration: 1.5s; animation-delay: 1.15s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-2 { animation-duration: 1.5s; animation-delay: 1.25s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-3 { animation-duration: 1.6s; animation-delay: 1.45s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-4 { animation-duration: 1.35s; animation-delay: 2.15s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-6 { animation-duration: 1.45s; animation-delay: 2.25s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-5 { animation-duration: 1.35s; animation-delay: 2.45s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-7 { animation-duration: 1.15s; animation-delay: 2.95s; }
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-sp-8 { animation-duration: 1.15s; animation-delay: 3.15s; }
+
+@keyframes rgLpSpectatorIn {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0%) translate3d(var(--sp-sx), var(--sp-sy), 0) scale(var(--sp-sc)) scaleX(var(--sp-mx));
   }
-  70% {
+  18% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, 0%) translate3d(0, 0, 0) scale(1) scaleX(var(--sp-mx));
+  }
+}
+
+/* Beat 1 (0-18%): Colonnade + hero zoom subtly inside clean right-center 16:9 stage
+   Beat 2 (12-54%): Title + blue streak + ALL 8 spectators sweep past the camera edges into their exact seats
+   Beat 3 (56-76%): Whole living 9-person shot pulls back cleanly into framed print & reveals companions
+   Hold (76-100%): Calm finished 3-print gallery stack */
+@keyframes rgLpArchPullBack {
+  0%, 54% {
+    transform: translate3d(-4%, -21%, 140px) scale(1.68) rotate(0deg) rotateY(0deg) rotateX(0deg);
+  }
+  76% {
     transform: translate3d(0, 0, 42px) scale(1) rotate(-1.5deg) rotateY(-6deg) rotateX(3deg);
   }
   100% {
@@ -550,61 +560,54 @@
 }
 
 @keyframes rgLpArchFan1 {
-  0%, 50% {
-    transform: translate3d(6%, 32%, -120px) scale(0.9) rotate(0deg) rotateY(0deg) rotateX(0deg);
+  0%, 56% {
+    transform: translate3d(4%, 44%, -120px) scale(0.8);
+    opacity: 0;
   }
-  72% {
+  62% { opacity: 1; }
+  78% {
     transform: translate3d(0, 0, -90px) scale(1) rotate(-5.2deg) rotateY(-10deg) rotateX(5deg);
+    opacity: 1;
   }
   100% {
     transform: translate3d(-8px, -6px, -78px) scale(1.01) rotate(-4.2deg) rotateY(-7deg) rotateX(3.5deg);
+    opacity: 1;
   }
 }
 
 @keyframes rgLpArchFan2 {
-  0%, 49% {
-    transform: translate3d(18%, 24%, -80px) scale(0.92) rotate(0deg) rotateY(0deg) rotateX(0deg);
+  0%, 55% {
+    transform: translate3d(18%, 32%, -80px) scale(0.8);
+    opacity: 0;
   }
-  71% {
+  61% { opacity: 1; }
+  77% {
     transform: translate3d(0, 0, -25px) scale(1) rotate(3.4deg) rotateY(8deg) rotateX(4deg);
+    opacity: 1;
   }
   100% {
     transform: translate3d(8px, -4px, -10px) scale(1.01) rotate(2.4deg) rotateY(5deg) rotateX(2.5deg);
+    opacity: 1;
   }
 }
 
 @keyframes rgLpArchSubject {
-  0% { transform: translateX(-50%) translateY(6%) scale(0.94); }
-  26% { transform: translateX(-50%) translateY(0%) scale(1.04); }
-  48%, 100% { transform: translateX(-50%) translateY(0%) scale(1.06); }
+  0% { transform: translateX(-50%) scale(0.92); }
+  26% { transform: translateX(-50%) scale(1.05); }
+  54%, 100% { transform: translateX(-50%) scale(1.02); }
 }
 
 @keyframes rgLpArchTitle {
-  0%, 16% { opacity: 0; transform: translateY(-48%) scale(0.9); }
-  26%, 46% { opacity: 1; transform: translateY(-52%) scale(1); }
-  68%, 100% { opacity: 0.92; transform: translateY(-52%) scale(1); }
+  0%, 10% { opacity: 0; transform: translateY(-50%) scaleX(0.84); }
+  20%, 52% { opacity: 1; transform: translateY(-50%) scaleX(0.88); }
+  76%, 100% { opacity: 0.94; transform: translateY(-50%) scaleX(0.88); }
 }
 
 @keyframes rgLpArchStreak {
-  0%, 15% { opacity: 0; transform: scaleX(0.15) translateX(-18%); }
-  25% { opacity: 0.95; transform: scaleX(1) translateX(0%); }
-  42% { opacity: 0.35; transform: scaleX(1.05) translateX(12%); }
-  58%, 100% { opacity: 0; transform: scaleX(1.1) translateX(20%); }
-}
-
-@keyframes rgLpCrowdLeft {
-  0%, 20% { transform: translate3d(-12%, 44%, 0) scale(0.96); }
-  38%, 100% { transform: translate3d(0%, 2%, 0) scale(1); }
-}
-
-@keyframes rgLpCrowdMid {
-  0%, 24% { transform: translate3d(6%, 46%, 0) scale(0.95); }
-  42%, 100% { transform: translate3d(0%, 4%, 0) scale(1); }
-}
-
-@keyframes rgLpCrowdRight {
-  0%, 22% { transform: translate3d(14%, 44%, 0) scale(0.96); }
-  40%, 100% { transform: translate3d(0%, 1%, 0) scale(1); }
+  0%, 9% { opacity: 0; transform: scaleX(0.15) translateX(-18%); }
+  20% { opacity: 0.96; transform: scaleX(1) translateX(0%); }
+  48% { opacity: 0.45; transform: scaleX(1.05) translateX(10%); }
+  66%, 100% { opacity: 0; transform: scaleX(1.1) translateX(20%); }
 }
 
 /* Layered serif template title positioned cleanly beside FG cutout (matches Image 2!) */
