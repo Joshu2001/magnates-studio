@@ -525,25 +525,25 @@
 
 /* Start choreography ONLY once images finish decoding (.is-playing) */
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-1 {
-  animation: rgLpArchFan1 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchFan1 16.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-2 {
-  animation: rgLpArchFan2 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchFan2 16.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3 {
-  animation: rgLpArchPullBack 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchPullBack 16.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3::before {
-  animation: rgLpArchFrameReveal 14.5s ease forwards;
+  animation: rgLpArchFrameReveal 16.5s ease forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-subject {
-  animation: rgLpArchSubject 14.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  animation: rgLpArchSubject 16.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-title {
-  animation: rgLpArchTitle 14.5s ease forwards;
+  animation: rgLpArchTitle 16.5s ease forwards;
 }
 .rg-lp-scene.is-playing .rg-lp-arch-streak {
-  animation: rgLpArchStreak 14.5s ease forwards;
+  animation: rgLpArchStreak 16.5s ease forwards;
 }
 
 /* Staggered edge-to-seat entrances matching carnival-archive.js start timings */
@@ -775,21 +775,71 @@
   align-items: flex-start;
   gap: 18px;
   opacity: 0;
-  transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 0.5s ease, transform 0.5s ease;
+  transition: opacity 0.35s ease;
 }
 
 .rg-lp-copy-slide.is-active {
   opacity: 1;
-  transform: translateY(0);
   pointer-events: auto;
+}
+
+.rg-lp-hl-lead {
+  display: block;
+}
+
+.rg-lp-copy-slide .rg-lp-hl-lead,
+.rg-lp-copy-slide .rg-lp-headline .is-accent,
+.rg-lp-copy-slide .rg-lp-sub {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.rg-lp-copy-slide.is-active.is-playing .rg-lp-hl-lead {
+  animation: rgLpTextIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.04s forwards;
+}
+
+.rg-lp-copy-slide.is-active.is-playing .rg-lp-headline .is-accent {
+  animation: rgLpTextIn 0.62s cubic-bezier(0.22, 1, 0.36, 1) 0.16s forwards;
+}
+
+.rg-lp-copy-slide.is-active.is-playing .rg-lp-sub {
+  animation: rgLpSubIn 0.58s cubic-bezier(0.22, 1, 0.36, 1) 0.28s forwards;
+}
+
+@keyframes rgLpTextIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes rgLpSubIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .rg-lp-copy-slide {
     transition: opacity 0.2s ease;
     transform: none;
+  }
+  .rg-lp-copy-slide .rg-lp-hl-lead,
+  .rg-lp-copy-slide .rg-lp-headline .is-accent,
+  .rg-lp-copy-slide .rg-lp-sub {
+    opacity: 1 !important;
+    transform: none !important;
+    animation: none !important;
   }
 }
 
@@ -857,8 +907,9 @@
   transform: translateX(3px);
 }
 
-/* Bottom-left 3 scene pagination dots (Image 2) */
+/* Bottom-left 3 scene pagination dots + subtle active progress pill */
 .rg-lp-dots {
+  --rg-lp-dur: 6500ms;
   position: absolute;
   left: clamp(24px, 4.5vw, 64px);
   bottom: 38px;
@@ -866,26 +917,61 @@
   display: inline-flex;
   align-items: center;
   gap: 10px;
+  padding: 6px 8px;
+  margin: -6px -8px;
+  border-radius: 999px;
 }
 
 .rg-lp-dot {
-  width: 7px;
+  position: relative;
+  width: 8px;
   height: 7px;
   padding: 0;
   border: none;
-  border-radius: 50%;
+  border-radius: 999px;
   background: rgba(255, 255, 255, 0.28);
+  overflow: hidden;
   cursor: pointer;
-  transition: background 0.18s ease, transform 0.18s ease;
+  transition: width 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.18s ease;
 }
 
 .rg-lp-dot:hover {
-  background: rgba(255, 255, 255, 0.58);
+  background: rgba(255, 255, 255, 0.52);
 }
 
 .rg-lp-dot.is-active {
+  width: 30px;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.rg-lp-dot.is-active::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: #A970F5;
-  transform: scale(1.22);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.rg-lp-dots.is-progress-running .rg-lp-dot.is-active::after {
+  animation: rgLpDotProgress var(--rg-lp-dur) linear forwards;
+}
+
+.rg-lp-dots.is-paused .rg-lp-dot.is-active::after {
+  animation-play-state: paused;
+}
+
+@keyframes rgLpDotProgress {
+  from { transform: scaleX(0); }
+  to   { transform: scaleX(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rg-lp-dots.is-progress-running .rg-lp-dot.is-active::after {
+    animation: none !important;
+    transform: scaleX(1);
+  }
 }
 
 /* Quiet bottom-right scene caption */

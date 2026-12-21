@@ -207,9 +207,7 @@
     ]);
   }
 
-  if (typeof fetch === 'function') {
-    ensureAllGeoLoaded();
-  }
+  // Defer GeoJSON downloads until a map template or region picker actually needs them.
 
   function normalizeName(s) {
     return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');

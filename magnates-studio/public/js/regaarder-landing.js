@@ -46,7 +46,7 @@
     {
       id: 'dossier',
       label: 'Archive Pull-Back Reveal',
-      durationMs: 14500,
+      durationMs: 16500,
       hideTitle: true,
       headline: ['Make videos that', 'look hard,'],
       accent: 'the easy way.',
@@ -319,8 +319,12 @@
       if (isAct) activeEl = sc;
     });
 
+    const dotsWrap = overlay.querySelector('.rg-lp-dots');
+    dotsWrap?.classList.remove('is-progress-running', 'is-paused');
+
     overlay.querySelectorAll('.rg-lp-copy-slide').forEach((cp, i) => {
       const active = i === activeIdx;
+      cp.classList.remove('is-playing');
       cp.classList.toggle('is-active', active);
       cp.setAttribute('aria-hidden', String(!active));
     });
@@ -333,12 +337,23 @@
 
     if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
     const duration = scMeta.durationMs || 6500;
+    dotsWrap?.style.setProperty('--rg-lp-dur', `${duration}ms`);
 
     // Gate playback on decoded images so slow connections never cut off Act 1
     waitForSceneImages(activeEl, 1800).then(() => {
       if (token !== playToken || !activeEl) return;
       void activeEl.offsetWidth; // restart CSS keyframe animations cleanly
       activeEl.classList.add('is-playing');
+      const activeCopy = overlay.querySelector('.rg-lp-copy-slide.is-active');
+      if (activeCopy) {
+        void activeCopy.offsetWidth;
+        activeCopy.classList.add('is-playing');
+      }
+      if (dotsWrap) {
+        void dotsWrap.offsetWidth;
+        dotsWrap.classList.add('is-progress-running');
+        dotsWrap.classList.toggle('is-paused', isPausedByHover);
+      }
       scheduleNext(overlay, duration);
     });
   }
@@ -683,9 +698,9 @@
     const copySlidesHtml = SCENES.map((sc, i) => {
       const tag = i === 0 ? 'h1' : 'div';
       return `
-        <div class="rg-lp-copy-slide${i === 0 ? ' is-active' : ''}" data-copy="${sc.id}" aria-hidden="${i !== 0}">
+        <div class="rg-lp-copy-slide${i === 0 ? ' is-active is-playing' : ''}" data-copy="${sc.id}" aria-hidden="${i !== 0}">
           <${tag} class="rg-lp-headline">
-            ${sc.headline.join('<br>')}<br>
+            <span class="rg-lp-hl-lead">${sc.headline.join('<br>')}</span>
             <span class="is-accent">${sc.accent}</span>
           </${tag}>
           <p class="rg-lp-sub">${sc.subtitle}</p>
@@ -768,8 +783,8 @@
           <div class="rg-lp-pipeline">
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-upload">
-                <div class="rg-lp-card-stack is-back"><img src="/clean_mountain_backdrop.png" alt=""><span>scene.png</span></div>
-                <div class="rg-lp-card-stack is-front"><img src="/portrait_cutout_clean.png" alt=""><span>portrait.png</span></div>
+                <div class="rg-lp-card-stack is-back"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"><span>scene.png</span></div>
+                <div class="rg-lp-card-stack is-front"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"><span>portrait.png</span></div>
               </div>
               <span class="rg-lp-step-pill">01</span>
               <h3>Upload media</h3>
@@ -778,8 +793,8 @@
             <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-layers">
-                <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.png" alt=""></div>
-                <div class="rg-lp-layer-plane is-fg"><img src="/portrait_cutout_clean.png" alt=""></div>
+                <div class="rg-lp-layer-plane is-bg"><img src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async"></div>
+                <div class="rg-lp-layer-plane is-fg"><img src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async"></div>
               </div>
               <span class="rg-lp-step-pill">02</span>
               <h3>Separate layers</h3>
@@ -788,8 +803,8 @@
             <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-animate">
-                <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.png" alt="">
-                <img class="rg-lp-ghost-b" src="/portrait_cutout_clean.png" alt="">
+                <img class="rg-lp-ghost-a" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
+                <img class="rg-lp-ghost-b" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
                 <div class="rg-lp-mini-tl">
                   <span class="is-dot"></span><span class="is-line"></span><span class="is-dot is-on"></span><span class="is-line"></span><span class="is-dot"></span>
                 </div>
@@ -801,8 +816,8 @@
             <span class="rg-lp-pipe-arrow" aria-hidden="true">›</span>
             <div class="rg-lp-pipe-step">
               <div class="rg-lp-pipe-vis is-export">
-                <img class="is-exp-bg" src="/clean_mountain_backdrop.png" alt="">
-                <img class="is-exp-fg" src="/portrait_cutout_clean.png" alt="">
+                <img class="is-exp-bg" src="/clean_mountain_backdrop.png" alt="" loading="lazy" decoding="async">
+                <img class="is-exp-fg" src="/portrait_cutout_clean.png" alt="" loading="lazy" decoding="async">
                 <span class="rg-lp-mini-badge">MP4</span>
                 <div class="rg-lp-mini-player">
                   <span class="is-play">▶</span>
@@ -894,15 +909,22 @@
       });
     });
 
+    const dotsWrap = overlay.querySelector('.rg-lp-dots');
+    const setPaused = (paused) => {
+      isPausedByHover = paused;
+      dotsWrap?.classList.toggle('is-paused', paused);
+      if (paused) {
+        if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+      } else {
+        scheduleNext(overlay, 3200);
+      }
+    };
+
     const heroContent = overlay.querySelector('.rg-lp-content');
-    heroContent?.addEventListener('mouseenter', () => {
-      isPausedByHover = true;
-      if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
-    });
-    heroContent?.addEventListener('mouseleave', () => {
-      isPausedByHover = false;
-      scheduleNext(overlay, 3000);
-    });
+    heroContent?.addEventListener('mouseenter', () => setPaused(true));
+    heroContent?.addEventListener('mouseleave', () => setPaused(false));
+    dotsWrap?.addEventListener('mouseenter', () => setPaused(true));
+    dotsWrap?.addEventListener('mouseleave', () => setPaused(false));
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closePlanOverlay();
