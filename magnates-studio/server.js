@@ -1222,11 +1222,13 @@ app.use('/api', createSupportAndNotificationsRouter({
 }));
 
 function startServer(port) {
-  const server = app.listen(port, '0.0.0.0');
+  const host = process.env.HOST;
+  const server = host ? app.listen(port, host) : app.listen(port);
   
   server.on('listening', () => {
-    const actualPort = server.address().port;
-    console.log(`Magnates Studio running at http://0.0.0.0:${actualPort}`);
+    const addr = server.address();
+    const actualPort = addr.port;
+    console.log(`Magnates Studio running at http://localhost:${actualPort} (bind ${addr.address})`);
   });
 
   server.on('error', (err) => {
