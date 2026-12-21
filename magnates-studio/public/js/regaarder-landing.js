@@ -43,15 +43,15 @@
     },
     {
       id: 'dossier',
-      label: 'Carnival Archive Reveal',
+      label: 'Archive Pull-Back Reveal',
       hideTitle: true,
       headline: ['Make videos that', 'look hard,'],
       accent: 'the easy way.',
       subtitle: 'Start with ready-made cinematic scenes and customize them in minutes. No experience needed.',
       archiveStack: [
-        { src: '/assets/carnival-archive/facade.webp', cls: 'is-card-1', alt: 'Carnival archive facade print' },
-        { src: '/assets/carnival-archive/mermaid.webp', cls: 'is-card-2', alt: 'Vintage archival illustration print' },
-        { src: '/assets/carnival-archive/bearded-man.webp', cls: 'is-card-3', alt: 'Archival portrait print' },
+        { src: '/assets/landing/hero-archive-back.webp', cls: 'is-card-1', alt: 'Ancient canyon citadel at twilight' },
+        { src: '/assets/landing/hero-archive-mid.webp', cls: 'is-card-2', alt: 'Historic grand library and observatory' },
+        { src: '/assets/landing/hero-archive-front.webp', cls: 'is-card-3', alt: 'Renaissance coastal colonnade at sunset' },
       ],
       layers: [
         { src: '/assets/classified-stamp/archive-walnut.webp', cls: 'is-bg is-archive-bg' },
@@ -823,13 +823,18 @@
     });
 
     const preloadOtherScenes = () => {
+      const seen = new Set();
       SCENES.slice(1).forEach((sc) => {
         sc.layers.forEach((l) => {
+          if (seen.has(l.src)) return;
+          seen.add(l.src);
           const img = new Image();
           img.decoding = 'async';
           img.src = l.src;
         });
         (sc.archiveStack || []).forEach((c) => {
+          if (seen.has(c.src)) return;
+          seen.add(c.src);
           const img = new Image();
           img.decoding = 'async';
           img.src = c.src;

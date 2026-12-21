@@ -31585,7 +31585,7 @@ function renderHomepageTemplates() {
       <div class="home-tpl-card" data-template-id="${t.id}" data-tier="${tier}">
         <div class="home-tpl-media" id="media-wrap-${t.id}">
           ${t.packId ? `<div class="rm-tier-badge rm-tier-badge--${tierBadgeClass}">${tierLabel}</div>` : ''}
-          <img src="${(typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage}" alt="${t.title}" class="home-tpl-img" id="default-img-${t.id}" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/boardroom_scene_hd_thumb.jpg';}" />
+          <img src="${(typeof window.tplGetSnapshot === 'function' && window.tplGetSnapshot(t.id)) || t.defaultImage}" alt="${t.title}" class="home-tpl-img" id="default-img-${t.id}" loading="lazy" decoding="async" onerror="if(!this.dataset.fb){this.dataset.fb=1;this.src='/boardroom_scene_hd_thumb.jpg';}" />
           <div class="home-tpl-overlay" style="background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.15) 60%, rgba(0,0,0,0.65) 100%);"></div>
           
           <div class="home-tpl-center-label" id="center-label-${t.id}" style="display: none !important;">
