@@ -204,6 +204,11 @@
   animation: rgLpScenePunch 1.15s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
+/* Slide 3 opens crisp with NO entry blur haze so Act 1 starts sharp immediately */
+.rg-lp-scene[data-scene="dossier"].is-active .rg-lp-scene-stage {
+  animation: none;
+}
+
 @keyframes rgLpScenePunch {
   0% {
     transform: scale(1.06);
@@ -340,7 +345,7 @@
     rgLpCeoToneShift 6.5s ease forwards;
 }
 
-/* Slide 3: Full-screen -> 3D Archive Pull-Back Reveal (bespoke documentary prints over walnut) */
+/* Slide 3: 3-Beat Archive Pull-Back Reveal (Character + Title/Streak + Crowd -> 3D Print Stack) */
 .rg-lp-layer.is-archive-bg {
   object-fit: cover;
   object-position: 50% 50%;
@@ -376,18 +381,100 @@
     0 28px 62px rgba(0, 0, 0, 0.8),
     0 8px 20px rgba(0, 0, 0, 0.54),
     inset 0 1px 0 rgba(255, 255, 255, 0.65);
-  overflow: hidden;
   transform-origin: center center;
   will-change: transform;
   opacity: 1;
 }
 
-.rg-lp-archive-card img {
-  display: block;
+.rg-lp-archive-viewport {
+  position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
-  object-fit: cover;
+  overflow: hidden;
   border-radius: 1px;
+  background: #0D0B14;
+}
+
+.rg-lp-archive-viewport > .rg-lp-arch-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Inner Act 1 cast layers (inside front card, so they pull back WITH the photograph!) */
+.rg-lp-arch-streak {
+  position: absolute;
+  left: -30%;
+  right: -30%;
+  top: 54%;
+  height: 3px;
+  z-index: 2;
+  background: linear-gradient(90deg, rgba(120, 175, 255, 0) 0%, rgba(168, 210, 255, 0.92) 45%, rgba(255, 224, 170, 0.95) 55%, rgba(168, 120, 255, 0) 100%);
+  box-shadow: 0 0 18px rgba(130, 185, 255, 0.72), 0 0 38px rgba(155, 110, 245, 0.42);
+  opacity: 0;
+  transform: scaleX(0.2);
+}
+
+.rg-lp-arch-title {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 43%;
+  z-index: 2;
+  text-align: center;
+  font-family: "Playfair Display", Georgia, serif;
+  font-size: clamp(10px, 1.05vw, 15px);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+  color: rgba(250, 242, 226, 0.96);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95), 0 0 22px rgba(10, 10, 18, 0.85);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.92);
+}
+
+.rg-lp-arch-subject {
+  position: absolute;
+  left: 52%;
+  bottom: -4%;
+  height: 92%;
+  width: auto;
+  z-index: 3;
+  object-fit: contain;
+  transform: translateX(-50%) scale(0.98);
+  filter: drop-shadow(0 10px 24px rgba(0, 0, 0, 0.82)) contrast(1.04);
+  transform-origin: center bottom;
+}
+
+.rg-lp-arch-crowd {
+  position: absolute;
+  bottom: -14%;
+  width: auto;
+  z-index: 4;
+  object-fit: contain;
+  transform-origin: center bottom;
+  filter: brightness(0.56) contrast(1.1) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
+  transform: translateY(42%);
+}
+
+.rg-lp-arch-crowd.is-crowd-left {
+  left: 16%;
+  height: 62%;
+}
+
+.rg-lp-arch-crowd.is-crowd-mid {
+  left: 58%;
+  height: 56%;
+  filter: brightness(0.5) contrast(1.12) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
+}
+
+.rg-lp-arch-crowd.is-crowd-right {
+  right: 4%;
+  height: 66%;
+  filter: brightness(0.62) contrast(1.08) drop-shadow(0 8px 18px rgba(0, 0, 0, 0.9));
 }
 
 /* Back card: Canyon citadel (tucked behind front card at start, fans out upper-right) */
@@ -408,62 +495,116 @@
   transform: translate3d(0, 0, -25px) rotate(3.4deg) rotateY(8deg) rotateX(4deg);
 }
 
-/* Front hero card: Renaissance coastal colonnade (opens FULL-SCREEN, pulls back into crisp print) */
+/* Front hero card: Renaissance coastal colonnade + live cast (opens FULL-SCREEN, pulls back into print) */
 .rg-lp-archive-card.is-card-3 {
   width: 68%;
   bottom: 0;
   right: 2%;
   z-index: 3;
-  transform: translate3d(0, 0, 42px) rotate(-1.5deg) rotateY(-6deg) rotateX(3deg);
+  transform: translate3d(-16%, -24%, 240px) scale(2.95) rotate(0deg) rotateY(0deg) rotateX(0deg);
 }
 
-/* Play one crisp deliberate pull-back sequence per visit (NO ghostly fade, NO endless loop) */
-.rg-lp-scene.is-active .rg-lp-archive-card.is-card-1 {
-  animation: rgLpArchFan1 6.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+/* Start choreography ONLY once images finish decoding (.is-playing) */
+.rg-lp-scene.is-playing .rg-lp-archive-card.is-card-1 {
+  animation: rgLpArchFan1 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.rg-lp-scene.is-active .rg-lp-archive-card.is-card-2 {
-  animation: rgLpArchFan2 6.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.rg-lp-scene.is-playing .rg-lp-archive-card.is-card-2 {
+  animation: rgLpArchFan2 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
-.rg-lp-scene.is-active .rg-lp-archive-card.is-card-3 {
-  animation: rgLpArchPullBack 6.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+.rg-lp-scene.is-playing .rg-lp-archive-card.is-card-3 {
+  animation: rgLpArchPullBack 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-arch-subject {
+  animation: rgLpArchSubject 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-arch-title {
+  animation: rgLpArchTitle 9.2s ease forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-arch-streak {
+  animation: rgLpArchStreak 9.2s ease forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-crowd-left {
+  animation: rgLpCrowdLeft 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-crowd-mid {
+  animation: rgLpCrowdMid 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+.rg-lp-scene.is-playing .rg-lp-arch-crowd.is-crowd-right {
+  animation: rgLpCrowdRight 9.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
-/* Front card starts full-bleed inside the scene (0-18%), smoothly pulls back into print (18-48%), holds calmly (48-100%) */
+/* Beat 1 (0-24%): Hero character zooms subtly inside full-bleed colonnade
+   Beat 2 (20-48%): Title + streak + foreground crowd rise into 3D parallax
+   Beat 3 (50-70%): Whole composed scene pulls back into crisp framed print & reveals companions
+   Hold (70-100%): Calm finished gallery stack */
 @keyframes rgLpArchPullBack {
-  0%, 16% {
-    transform: translate3d(-22%, -26%, 240px) scale(3.15) rotate(0deg) rotateY(0deg) rotateX(0deg);
+  0%, 48% {
+    transform: translate3d(-16%, -24%, 240px) scale(2.95) rotate(0deg) rotateY(0deg) rotateX(0deg);
   }
-  48% {
+  70% {
     transform: translate3d(0, 0, 42px) scale(1) rotate(-1.5deg) rotateY(-6deg) rotateX(3deg);
   }
   100% {
-    transform: translate3d(-6px, -6px, 56px) scale(1.015) rotate(-0.8deg) rotateY(-3deg) rotateX(1.5deg);
+    transform: translate3d(-6px, -5px, 54px) scale(1.015) rotate(-0.8deg) rotateY(-3deg) rotateX(1.5deg);
   }
 }
 
-/* Companion prints stay tucked behind front card until pull-back reveals them, then fan cleanly into place */
 @keyframes rgLpArchFan1 {
-  0%, 22% {
+  0%, 50% {
     transform: translate3d(6%, 32%, -120px) scale(0.9) rotate(0deg) rotateY(0deg) rotateX(0deg);
   }
-  52% {
+  72% {
     transform: translate3d(0, 0, -90px) scale(1) rotate(-5.2deg) rotateY(-10deg) rotateX(5deg);
   }
   100% {
-    transform: translate3d(-8px, -8px, -78px) scale(1.01) rotate(-4.2deg) rotateY(-7deg) rotateX(3.5deg);
+    transform: translate3d(-8px, -6px, -78px) scale(1.01) rotate(-4.2deg) rotateY(-7deg) rotateX(3.5deg);
   }
 }
 
 @keyframes rgLpArchFan2 {
-  0%, 20% {
+  0%, 49% {
     transform: translate3d(18%, 24%, -80px) scale(0.92) rotate(0deg) rotateY(0deg) rotateX(0deg);
   }
-  50% {
+  71% {
     transform: translate3d(0, 0, -25px) scale(1) rotate(3.4deg) rotateY(8deg) rotateX(4deg);
   }
   100% {
-    transform: translate3d(8px, -5px, -10px) scale(1.01) rotate(2.4deg) rotateY(5deg) rotateX(2.5deg);
+    transform: translate3d(8px, -4px, -10px) scale(1.01) rotate(2.4deg) rotateY(5deg) rotateX(2.5deg);
   }
+}
+
+@keyframes rgLpArchSubject {
+  0% { transform: translateX(-50%) translateY(6%) scale(0.94); }
+  26% { transform: translateX(-50%) translateY(0%) scale(1.04); }
+  48%, 100% { transform: translateX(-50%) translateY(0%) scale(1.06); }
+}
+
+@keyframes rgLpArchTitle {
+  0%, 16% { opacity: 0; transform: translateY(-48%) scale(0.9); }
+  26%, 46% { opacity: 1; transform: translateY(-52%) scale(1); }
+  68%, 100% { opacity: 0.92; transform: translateY(-52%) scale(1); }
+}
+
+@keyframes rgLpArchStreak {
+  0%, 15% { opacity: 0; transform: scaleX(0.15) translateX(-18%); }
+  25% { opacity: 0.95; transform: scaleX(1) translateX(0%); }
+  42% { opacity: 0.35; transform: scaleX(1.05) translateX(12%); }
+  58%, 100% { opacity: 0; transform: scaleX(1.1) translateX(20%); }
+}
+
+@keyframes rgLpCrowdLeft {
+  0%, 20% { transform: translate3d(-12%, 44%, 0) scale(0.96); }
+  38%, 100% { transform: translate3d(0%, 2%, 0) scale(1); }
+}
+
+@keyframes rgLpCrowdMid {
+  0%, 24% { transform: translate3d(6%, 46%, 0) scale(0.95); }
+  42%, 100% { transform: translate3d(0%, 4%, 0) scale(1); }
+}
+
+@keyframes rgLpCrowdRight {
+  0%, 22% { transform: translate3d(14%, 44%, 0) scale(0.96); }
+  40%, 100% { transform: translate3d(0%, 1%, 0) scale(1); }
 }
 
 /* Layered serif template title positioned cleanly beside FG cutout (matches Image 2!) */

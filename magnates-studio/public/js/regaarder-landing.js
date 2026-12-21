@@ -14,6 +14,7 @@
     {
       id: 'parallax',
       label: 'Depth Parallax Multi-Layer',
+      durationMs: 6500,
       kicker: 'The Rise Of',
       title: 'An Empire',
       headline: ['Turn still photos into'],
@@ -29,6 +30,7 @@
     {
       id: 'portrait',
       label: 'Live Background Swap',
+      durationMs: 6500,
       kicker: 'One Cutout · Any World',
       title: 'Motion Stories',
       headline: ['Cinematic edits,'],
@@ -44,6 +46,7 @@
     {
       id: 'dossier',
       label: 'Archive Pull-Back Reveal',
+      durationMs: 9200,
       hideTitle: true,
       headline: ['Make videos that', 'look hard,'],
       accent: 'the easy way.',
@@ -51,7 +54,20 @@
       archiveStack: [
         { src: '/assets/landing/hero-archive-back.webp', cls: 'is-card-1', alt: 'Ancient canyon citadel at twilight' },
         { src: '/assets/landing/hero-archive-mid.webp', cls: 'is-card-2', alt: 'Historic grand library and observatory' },
-        { src: '/assets/landing/hero-archive-front.webp', cls: 'is-card-3', alt: 'Renaissance coastal colonnade at sunset' },
+        {
+          src: '/assets/landing/hero-archive-front.webp',
+          cls: 'is-card-3',
+          alt: 'Renaissance coastal colonnade at sunset',
+          cast: {
+            title: 'EMPIRES & LEGENDS',
+            subject: '/assets/landing/hero-archive-subject.webp',
+            crowd: [
+              { src: '/assets/carnival-archive/spectator-1.webp', cls: 'is-crowd-left' },
+              { src: '/assets/carnival-archive/spectator-2.webp', cls: 'is-crowd-mid' },
+              { src: '/assets/carnival-archive/spectator-3.webp', cls: 'is-crowd-right' },
+            ],
+          },
+        },
       ],
       layers: [
         { src: '/assets/classified-stamp/archive-walnut.webp', cls: 'is-bg is-archive-bg' },
@@ -193,6 +209,8 @@
 
   let activeIdx = 0;
   let cycleTimer = null;
+  let playToken = 0;
+  let isPausedByHover = false;
   let billingCycle = 'month'; // 'month' | 'year'
 
   function fmtUsd(cents) {
@@ -245,16 +263,56 @@
   function hideLanding() {
     const el = document.getElementById('rg-landing-overlay');
     if (!el) return;
-    if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; }
+    if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+    playToken++;
     el.classList.add('is-leaving');
     setTimeout(() => el.classList.add('is-hidden'), 260);
   }
 
-  function setActiveScene(overlay, idx) {
-    activeIdx = (idx + SCENES.length) % SCENES.length;
-    overlay.querySelectorAll('.rg-lp-scene').forEach((sc, i) => {
-      sc.classList.toggle('is-active', i === activeIdx);
+  function scheduleNext(overlay, delayMs) {
+    if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+    if (isPausedByHover) return;
+    cycleTimer = setTimeout(() => {
+      if (document.hidden || overlay.classList.contains('is-hidden') || isPausedByHover) return;
+      setActiveScene(overlay, activeIdx + 1);
+    }, delayMs);
+  }
+
+  function waitForSceneImages(sceneEl, maxWaitMs) {
+    if (!sceneEl) return Promise.resolve();
+    const imgs = Array.from(sceneEl.querySelectorAll('img'));
+    const tasks = imgs.map((img) => {
+      if (img.complete && img.naturalWidth > 0) {
+        return typeof img.decode === 'function' ? img.decode().catch(() => {}) : Promise.resolve();
+      }
+      return new Promise((res) => {
+        const done = () => {
+          img.removeEventListener('load', done);
+          img.removeEventListener('error', done);
+          res();
+        };
+        img.addEventListener('load', done);
+        img.addEventListener('error', done);
+      });
     });
+    const cap = new Promise((res) => setTimeout(res, maxWaitMs));
+    return Promise.race([Promise.all(tasks), cap]);
+  }
+
+  function setActiveScene(overlay, idx) {
+    const token = ++playToken;
+    activeIdx = (idx + SCENES.length) % SCENES.length;
+    const scMeta = SCENES[activeIdx];
+    const sceneEls = overlay.querySelectorAll('.rg-lp-scene');
+    let activeEl = null;
+
+    sceneEls.forEach((sc, i) => {
+      const isAct = i === activeIdx;
+      sc.classList.remove('is-playing');
+      sc.classList.toggle('is-active', isAct);
+      if (isAct) activeEl = sc;
+    });
+
     overlay.querySelectorAll('.rg-lp-copy-slide').forEach((cp, i) => {
       const active = i === activeIdx;
       cp.classList.toggle('is-active', active);
@@ -265,15 +323,23 @@
       d.setAttribute('aria-current', String(i === activeIdx));
     });
     const badge = overlay.querySelector('#rg-lp-scene-badge');
-    if (badge) badge.textContent = `Scene: ${SCENES[activeIdx].label}`;
+    if (badge) badge.textContent = `Scene: ${scMeta.label}`;
+
+    if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+    const duration = scMeta.durationMs || 6500;
+
+    // Gate playback on decoded images so slow connections never cut off Act 1
+    waitForSceneImages(activeEl, 1800).then(() => {
+      if (token !== playToken || !activeEl) return;
+      void activeEl.offsetWidth; // restart CSS keyframe animations cleanly
+      activeEl.classList.add('is-playing');
+      scheduleNext(overlay, duration);
+    });
   }
 
   function startCycle(overlay) {
-    if (cycleTimer) clearInterval(cycleTimer);
-    cycleTimer = setInterval(() => {
-      if (document.hidden || overlay.classList.contains('is-hidden')) return;
-      setActiveScene(overlay, activeIdx + 1);
-    }, 6500);
+    isPausedByHover = false;
+    setActiveScene(overlay, activeIdx);
   }
 
   function triggerAuth(mode, message, onAuthed) {
@@ -556,7 +622,7 @@
     overlay.setAttribute('aria-label', 'Regaarder Motion');
 
     const scenesHtml = SCENES.map((sc, i) => `
-      <div class="rg-lp-scene${i === 0 ? ' is-active' : ''}" data-scene="${sc.id}">
+      <div class="rg-lp-scene${i === 0 ? ' is-active is-playing' : ''}" data-scene="${sc.id}">
         <div class="rg-lp-scene-stage">
           ${sc.layers.map((l) => `<img class="rg-lp-layer ${l.cls}" src="${l.src}" alt="" loading="${i === 0 ? 'eager' : 'lazy'}" decoding="async">`).join('')}
           ${sc.hasWipe ? '<span class="rg-lp-wipe-line" aria-hidden="true"></span>' : ''}
@@ -564,7 +630,15 @@
             <div class="rg-lp-archive-stack" aria-hidden="true">
               ${sc.archiveStack.map((c) => `
                 <figure class="rg-lp-archive-card ${c.cls}">
-                  <img src="${c.src}" alt="" loading="lazy" decoding="async">
+                  <div class="rg-lp-archive-viewport">
+                    <img class="rg-lp-arch-bg" src="${c.src}" alt="" loading="lazy" decoding="async">
+                    ${c.cast ? `
+                      <div class="rg-lp-arch-streak"></div>
+                      <div class="rg-lp-arch-title">${c.cast.title}</div>
+                      <img class="rg-lp-arch-subject" src="${c.cast.subject}" alt="" loading="lazy" decoding="async">
+                      ${c.cast.crowd.map((m) => `<img class="rg-lp-arch-crowd ${m.cls}" src="${m.src}" alt="" loading="lazy" decoding="async">`).join('')}
+                    ` : ''}
+                  </div>
                 </figure>
               `).join('')}
             </div>
@@ -780,8 +854,8 @@
 
     overlay.querySelectorAll('[data-lp-dot]').forEach((dot) => {
       dot.addEventListener('click', () => {
+        isPausedByHover = false;
         setActiveScene(overlay, Number(dot.dataset.lpDot));
-        startCycle(overlay);
       });
     });
 
@@ -815,8 +889,14 @@
     });
 
     const heroContent = overlay.querySelector('.rg-lp-content');
-    heroContent?.addEventListener('mouseenter', () => { if (cycleTimer) { clearInterval(cycleTimer); cycleTimer = null; } });
-    heroContent?.addEventListener('mouseleave', () => startCycle(overlay));
+    heroContent?.addEventListener('mouseenter', () => {
+      isPausedByHover = true;
+      if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
+    });
+    heroContent?.addEventListener('mouseleave', () => {
+      isPausedByHover = false;
+      scheduleNext(overlay, 3000);
+    });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') closePlanOverlay();
@@ -824,20 +904,21 @@
 
     const preloadOtherScenes = () => {
       const seen = new Set();
+      const push = (url) => {
+        if (!url || seen.has(url)) return;
+        seen.add(url);
+        const img = new Image();
+        img.decoding = 'async';
+        img.src = url;
+      };
       SCENES.slice(1).forEach((sc) => {
-        sc.layers.forEach((l) => {
-          if (seen.has(l.src)) return;
-          seen.add(l.src);
-          const img = new Image();
-          img.decoding = 'async';
-          img.src = l.src;
-        });
+        sc.layers.forEach((l) => push(l.src));
         (sc.archiveStack || []).forEach((c) => {
-          if (seen.has(c.src)) return;
-          seen.add(c.src);
-          const img = new Image();
-          img.decoding = 'async';
-          img.src = c.src;
+          push(c.src);
+          if (c.cast) {
+            push(c.cast.subject);
+            (c.cast.crowd || []).forEach((m) => push(m.src));
+          }
         });
       });
     };
