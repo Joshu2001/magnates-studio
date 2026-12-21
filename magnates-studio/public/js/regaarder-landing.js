@@ -147,8 +147,8 @@
       id: 'creator_monthly',
       name: 'Creator',
       tagline: 'Clean HD exports, core templates, and cloud sync for solo creators',
-      priceCents: 1200,
-      monthlyEquivalentCents: 1200,
+      priceCents: 1999,
+      monthlyEquivalentCents: 1999,
       billingInterval: 'month',
       discountPercent: 0,
       watermark: false,
@@ -163,9 +163,9 @@
     {
       id: 'creator_annual',
       name: 'Creator (Annual)',
-      tagline: 'Same Creator entitlements, prepaid with 17% annual savings',
-      priceCents: 12000,
-      monthlyEquivalentCents: 1000,
+      tagline: 'Same Creator entitlements, prepaid annually (2 months free)',
+      priceCents: 19999,
+      monthlyEquivalentCents: 1667,
       billingInterval: 'year',
       discountPercent: 17,
       watermark: false,
@@ -181,8 +181,8 @@
       id: 'pro_monthly',
       name: 'Pro',
       tagline: '4K exports, advanced 3D controls, brand presets, and broader asset access',
-      priceCents: 2400,
-      monthlyEquivalentCents: 2400,
+      priceCents: 3999,
+      monthlyEquivalentCents: 3999,
       billingInterval: 'month',
       discountPercent: 0,
       watermark: false,
@@ -197,9 +197,9 @@
     {
       id: 'pro_annual',
       name: 'Pro (Annual)',
-      tagline: 'Same Pro entitlements, prepaid with 17% annual savings',
-      priceCents: 24000,
-      monthlyEquivalentCents: 2000,
+      tagline: 'Same Pro entitlements, prepaid annually (2 months free)',
+      priceCents: 39999,
+      monthlyEquivalentCents: 3333,
       billingInterval: 'year',
       discountPercent: 17,
       watermark: false,
@@ -560,7 +560,7 @@
             </div>
             <div class="rg-lp-seg" role="group" aria-label="Billing interval">
               <button type="button" data-int="month" class="${!isYear ? 'is-active' : ''}">Monthly</button>
-              <button type="button" data-int="year" class="${isYear ? 'is-active' : ''}">Annual <em>-17%</em></button>
+              <button type="button" data-int="year" class="${isYear ? 'is-active' : ''}">Annual <em>2 months free</em></button>
             </div>
           </div>
 
@@ -930,7 +930,7 @@
             <p>Choose the plan that fits your creative workflow.</p>
             <div class="rg-lp-billing-toggle" role="group" aria-label="Billing cycle">
               <button type="button" data-lp-cycle="month" class="is-active">Monthly</button>
-              <button type="button" data-lp-cycle="year">Annual <em>Save 17%</em></button>
+              <button type="button" data-lp-cycle="year">Annual <em>2 months free</em></button>
             </div>
           </header>
 
