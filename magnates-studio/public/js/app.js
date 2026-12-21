@@ -48953,13 +48953,9 @@ function populateModalScenesStoryboard() {
     const isActive = (idx === activeStoryboardSceneIndex);
     const sceneTpl = EFFECT_TEMPLATES_DATA.find(t => t.id === sc.tplId);
     const thumbImg = (sc.tplId === 'deal-term-sheet' ? sceneTpl?.defaultImage : sc.thumb) || sceneTpl?.defaultImage || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400';
-    const roleColors = {
-      intro: { border: 'rgba(56, 189, 248, 0.55)', bg: 'rgba(14, 165, 233, 0.16)', text: '#38bdf8' },
-      body: { border: 'rgba(168, 85, 247, 0.55)', bg: 'rgba(139, 92, 246, 0.18)', text: '#c084fc' },
-      outro: { border: 'rgba(52, 211, 153, 0.55)', bg: 'rgba(16, 185, 129, 0.16)', text: '#34d399' }
-    };
-    const rc = sc.sectionRole ? roleColors[sc.sectionRole] : null;
-    const roleTag = rc ? `<span style="font-size:8.5px;font-weight:800;letter-spacing:0.05em;color:${rc.text};background:${rc.bg};border:1px solid ${rc.border};border-radius:4px;padding:1px 5px;margin-right:4px;">${String(sc.sectionRole).toUpperCase()}</span>` : '';
+    const roleLabel = sc.sectionRole
+      ? String(sc.sectionRole).charAt(0).toUpperCase() + String(sc.sectionRole).slice(1).toLowerCase()
+      : '';
     const trActive = Boolean(sc.transitionOut && sc.transitionOut !== 'none');
     const trLabel = trActive
       ? (sc.transitionName || getStoryboardTransitions().find(item => item.id === sc.transitionOut)?.name || sc.transitionOut)
@@ -48975,19 +48971,23 @@ function populateModalScenesStoryboard() {
         </button>`
       : '';
 
-    const customTitle = (sc.title || '').replace(/^Scene \d+(?:\s*:\s*|$)/i, '').trim();
+    const customTitle = (sc.title || '')
+      .replace(/^Scene \d+(?:\s*:\s*|$)/i, '')
+      .replace(/^(?:INTRO|BODY|OUTRO)\s*:\s*/i, '')
+      .trim();
     const sceneTitle = customTitle || sceneTpl?.title || 'Untitled scene';
     sceneTitles.push(sceneTitle);
     const sceneNumber = String(idx + 1).padStart(2, '0');
+    const kickerText = roleLabel ? `Scene ${sceneNumber} · ${roleLabel}` : `Scene ${sceneNumber}`;
     const duration = Number(sc.duration) || 6;
     return `
       <div class="rg-sb-scene" data-active="${isActive}">
         <button type="button" class="rg-sb-select" onclick="modalSelectStoryboardScene(${idx})" aria-pressed="${isActive}">
           <img src="${thumbImg}" alt="" />
           <span class="rg-sb-details">
-            <span>Scene ${sceneNumber}</span>
-            <strong>${roleTag}<span class="rg-sb-title"></span></strong>
-            <span>${duration.toFixed(1)}s</span>
+            <span class="rg-sb-kicker">${kickerText}</span>
+            <strong><span class="rg-sb-title"></span></strong>
+            <span class="rg-sb-dur">${duration.toFixed(1)}s</span>
           </span>
         </button>
         ${projectScenes.length > 1 ? `

@@ -1881,6 +1881,103 @@ body.rg-blank-project-mode #modal-top-template-customizer #tpl-modal-storyboard-
   content: attr(data-tr-tooltip);
 }
 
+/* Clean Storyboard strip: no top/bottom clipping, calm 60-30-10 cards & centered bowtie join */
+#modal-top-template-customizer #modal-scenes-storyboard-row {
+  padding: 6px 2px !important;
+  gap: 10px !important;
+  align-items: center !important;
+  box-sizing: border-box !important;
+}
+
+#modal-top-template-customizer.rg-template-layout .rg-sb-scene,
+#modal-top-template-customizer .rg-sb-scene {
+  height: 68px !important;
+  min-height: 68px !important;
+  border-radius: 9px !important;
+  background: #171620 !important;
+  border: 1px solid #2A2736 !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+
+#modal-top-template-customizer .rg-sb-scene[data-active="true"] {
+  background: #231934 !important;
+  border-color: #8E63C9 !important;
+}
+
+#modal-top-template-customizer .rg-sb-select {
+  padding: 7px 9px !important;
+  gap: 10px !important;
+  box-sizing: border-box !important;
+}
+
+#modal-top-template-customizer .rg-sb-select img {
+  width: 68px !important;
+  height: 44px !important;
+  border-radius: 5px !important;
+  border: none !important;
+}
+
+#modal-top-template-customizer .rg-sb-details {
+  gap: 2px !important;
+  line-height: 1.25 !important;
+}
+
+#modal-top-template-customizer .rg-sb-kicker {
+  font-size: 10px !important;
+  color: #9A95A8 !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+}
+
+#modal-top-template-customizer .rg-sb-details strong {
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  color: #F2EFF8 !important;
+  white-space: nowrap !important;
+  overflow: hidden !important;
+  text-overflow: ellipsis !important;
+}
+
+#modal-top-template-customizer .rg-sb-dur {
+  font-size: 10px !important;
+  color: #8F899F !important;
+  font-variant-numeric: tabular-nums !important;
+}
+
+#modal-top-template-customizer #tpl-modal-storyboard-container .rg-sb-add {
+  height: 68px !important;
+  min-height: 68px !important;
+  border-radius: 9px !important;
+  background: #171620 !important;
+  border: 1px solid #2A2736 !important;
+  box-shadow: none !important;
+}
+
+#modal-top-template-customizer .rg-sb-join {
+  width: 28px !important;
+  height: 28px !important;
+  padding: 0 !important;
+  flex: 0 0 28px !important;
+  align-self: center !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 7px !important;
+  background: #171620 !important;
+  border: 1px solid #2E2B3D !important;
+  color: #B4AEC4 !important;
+  cursor: pointer !important;
+  box-sizing: border-box !important;
+  transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease !important;
+}
+
+#modal-top-template-customizer .rg-sb-join:hover {
+  background: #222030 !important;
+  border-color: #565070 !important;
+  color: #FFFFFF !important;
+}
+
 .rg-sb-join[data-active="true"] {
   background: linear-gradient(135deg, #3B2358 0%, #2A1940 100%) !important;
   border: 1px solid #9B6CE0 !important;
