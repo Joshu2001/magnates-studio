@@ -1428,28 +1428,27 @@
   color: #9E97B0;
 }
 
-/* Dual-path How it works groups + OR separator (60-30-10 restrained neutrals) */
+/* Dual-path How it works groups + OR separator (exact original calm minimal style) */
 .rg-lp-how-group {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
 }
 
 .rg-lp-how-head {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding-left: 14px;
-  border-left: 3px solid #9B67EB;
-  text-align: left;
+  text-align: center;
+  margin-bottom: 6px;
 }
 
 .rg-lp-how-head h3 {
   margin: 0;
-  font-size: 20px;
-  font-weight: 700;
+  font-size: 18px;
+  font-weight: 600;
   letter-spacing: -0.01em;
-  color: #FFFFFF;
+  color: #EDEAF5;
 }
 
 .rg-lp-how-head p {
@@ -1462,7 +1461,7 @@
   display: flex;
   align-items: center;
   gap: 18px;
-  margin: 34px 0 30px;
+  margin: 40px 0 34px;
 }
 
 .rg-lp-how-or::before,
@@ -1470,392 +1469,195 @@
   content: "";
   flex: 1;
   height: 1px;
-  background: rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.08);
 }
 
 .rg-lp-how-or span {
   font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  color: #D2CAE2;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: #B4ADC4;
   padding: 4px 12px;
   border-radius: 999px;
-  background: #14131E;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: #13121C;
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .rg-lp-how-cta {
   display: flex;
   justify-content: center;
-  margin-top: 38px;
+  margin-top: 40px;
 }
 
-/* Mini template-workflow mock UI inside How it works cards */
-.rg-lp-pipe-vis.is-ui {
-  padding: 9px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  background: linear-gradient(180deg, #161522 0%, #0F0E17 100%);
-  box-sizing: border-box;
+/* Template Card 01: Fanned floating scene cards (mirrors .is-upload) */
+.rg-lp-pipe-vis.is-tpl-pick {
+  background: radial-gradient(circle at 50% 50%, #1C172B 0%, #111019 100%);
+}
+.rg-lp-pipe-vis.is-tpl-pick .rg-lp-card-stack {
+  width: 64%;
+  height: 58%;
+}
+.rg-lp-pipe-vis.is-tpl-pick .rg-lp-card-stack.is-back { right: 9%; top: 14%; transform: rotate(7deg); }
+.rg-lp-pipe-vis.is-tpl-pick .rg-lp-card-stack.is-front { left: 9%; top: 27%; transform: rotate(-5deg); z-index: 2; }
+.rg-lp-pipe-vis.is-tpl-pick .rg-lp-card-stack span {
+  left: auto; right: 5px; bottom: 5px;
+  padding: 2px 6px;
 }
 
-.rg-lp-ui-tabs {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  padding-bottom: 6px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+/* Template Card 02: Floating portrait swap planes (mirrors .is-layers) */
+.rg-lp-pipe-vis.is-tpl-swap {
+  background: radial-gradient(circle at 50% 50%, #1F1733 0%, #100F18 100%);
 }
-
-.rg-lp-ui-tabs span {
-  font-size: 8.5px;
-  font-weight: 600;
-  padding: 2px 7px;
-  border-radius: 5px;
-  color: #8C869E;
-  background: transparent;
-}
-
-.rg-lp-ui-tabs span.is-on {
-  color: #F4EEFF;
-  background: #3C2651;
-}
-
-.rg-lp-ui-split {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1.15fr 1fr;
-  gap: 7px;
-}
-
-.rg-lp-ui-col {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  min-width: 0;
-}
-
-.rg-lp-ui-kicker {
-  font-size: 7.5px;
-  font-weight: 600;
-  color: #9E97B0;
-}
-
-.rg-lp-ui-tpl-card {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.rg-lp-ui-tpl-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.rg-lp-ui-tpl-card small {
+.rg-lp-swap-plane {
   position: absolute;
-  left: 5px;
-  bottom: 4px;
-  font-size: 7.5px;
-  font-weight: 600;
-  color: #FFFFFF;
-  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
-}
-
-.rg-lp-ui-sb-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 4px;
-  border-radius: 6px;
-  background: #1B1928;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.rg-lp-ui-sb-row img {
-  width: 34px;
-  height: 24px;
-  border-radius: 4px;
-  object-fit: cover;
-  flex-shrink: 0;
-}
-
-.rg-lp-ui-sb-row span {
-  font-size: 8px;
-  line-height: 1.25;
-  color: #E7E2F2;
-  white-space: nowrap;
-}
-
-.rg-lp-ui-sb-row small {
-  color: #8C869E;
-  font-size: 7px;
-}
-
-/* Card 02: Portrait swap + headline input */
-.rg-lp-ui-swap {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-}
-
-.rg-lp-ui-face {
-  width: 38%;
-  aspect-ratio: 4 / 5;
-  border-radius: 7px;
+  top: 15%;
+  width: 40%;
+  height: 70%;
+  border-radius: 9px;
   overflow: hidden;
+  background: #181624;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  background: #1C1A28;
+  box-shadow: 0 12px 24px rgba(0, 0, 0, 0.52);
 }
-
-.rg-lp-ui-face.is-on {
-  border-color: #9B67EB;
-  box-shadow: 0 0 0 2px rgba(155, 103, 235, 0.28);
-}
-
-.rg-lp-ui-face img {
+.rg-lp-swap-plane img {
   width: 100%;
   height: 100%;
   object-fit: cover;
   object-position: center top;
   display: block;
 }
-
-.rg-lp-ui-swap-arrow {
-  font-size: 13px;
-  color: #B484F5;
-  font-weight: 700;
+.rg-lp-swap-plane.is-old { left: 8%; opacity: 0.68; transform: rotate(-4deg); }
+.rg-lp-swap-plane.is-new {
+  right: 8%;
+  transform: rotate(3deg);
+  border-color: rgba(180, 132, 245, 0.55);
 }
-
-.rg-lp-ui-text-row {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-  padding: 5px 8px;
-  border-radius: 6px;
-  background: #1B1928;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.rg-lp-ui-text-row .is-t {
-  font-family: "Playfair Display", Georgia, serif;
-  font-size: 10px;
-  font-weight: 700;
-  color: #B484F5;
-}
-
-.rg-lp-ui-text-row .is-val {
-  font-size: 9px;
-  color: #EDEAF5;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* Card 03: Motion preview + presets + interactive Reverse toggle */
-.rg-lp-ui-mini-preview {
-  position: relative;
-  flex: 1;
-  min-height: 0;
-  border-radius: 7px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.rg-lp-ui-mini-preview img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rg-lp-ui-mini-preview.is-reversed img {
-  transform: scaleX(-1) scale(1.06);
-}
-
-.rg-lp-ui-scrubber {
+.rg-lp-swap-mid {
   position: absolute;
-  left: 8px;
-  right: 8px;
-  bottom: 7px;
-  height: 3px;
-  border-radius: 99px;
-  background: rgba(255, 255, 255, 0.2);
-  overflow: hidden;
-}
-
-.rg-lp-ui-scrubber i {
-  display: block;
-  width: 58%;
-  height: 100%;
-  background: #B484F5;
-  transition: margin-left 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.rg-lp-ui-mini-preview.is-reversed .rg-lp-ui-scrubber i {
-  margin-left: 42%;
-}
-
-.rg-lp-ui-presets {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  flex-wrap: nowrap;
-}
-
-.rg-lp-ui-presets .is-chip {
-  font-size: 7.5px;
-  font-weight: 600;
-  padding: 3px 6px;
-  border-radius: 5px;
-  color: #9E97B0;
-  background: #1B1928;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  white-space: nowrap;
-}
-
-.rg-lp-ui-presets .is-chip.is-on {
-  color: #EDE6FF;
-  border-color: rgba(155, 103, 235, 0.6);
-  background: #2C2042;
-}
-
-.rg-lp-ui-rev {
-  margin-left: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 2px 5px;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  width: 24px;
+  height: 24px;
   border-radius: 999px;
-  background: #1B1928;
-  color: #D2CAE2;
-  font-size: 7.5px;
-  font-weight: 600;
-  font-family: inherit;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.rg-lp-ui-rev .is-switch {
-  width: 14px;
-  height: 8px;
-  border-radius: 999px;
-  background: #383449;
-  position: relative;
-  transition: background 0.2s ease;
-}
-
-.rg-lp-ui-rev .is-switch::after {
-  content: "";
-  position: absolute;
-  top: 1px;
-  left: 1px;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #FFFFFF;
-  transition: transform 0.2s ease;
-}
-
-.rg-lp-ui-rev.is-on .is-switch {
-  background: #9B67EB;
-}
-
-.rg-lp-ui-rev.is-on .is-switch::after {
-  transform: translateX(6px);
-}
-
-/* Card 04: Scenes + bowtie transition + audio waveform + Export button */
-.rg-lp-ui-join {
-  flex: 1;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  gap: 5px;
-}
-
-.rg-lp-ui-join-card {
-  position: relative;
-  height: 100%;
-  border-radius: 6px;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.rg-lp-ui-join-card img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-
-.rg-lp-ui-join-card small {
-  position: absolute;
-  left: 4px;
-  bottom: 3px;
-  font-size: 7px;
-  font-weight: 600;
-  color: #FFFFFF;
-  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
-}
-
-.rg-lp-ui-bowtie {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
   display: grid;
   place-items: center;
-  background: #2C2042;
-  border: 1px solid rgba(155, 103, 235, 0.55);
-  color: #E5D4FF;
-  font-size: 11px;
+  background: rgba(14, 13, 22, 0.9);
+  border: 1px solid rgba(180, 132, 245, 0.45);
+  color: #E2CEFF;
+  font-size: 13px;
+  font-weight: 600;
   line-height: 1;
 }
 
-.rg-lp-ui-wave {
-  height: 18px;
-  padding: 0 6px;
+/* Template Card 03: Motion trail + single quiet Reverse badge + mini timeline (mirrors .is-animate) */
+.rg-lp-pipe-vis.is-tpl-motion {
+  background: radial-gradient(circle at 55% 45%, #23183A 0%, #100F18 100%);
+}
+.rg-lp-m-ghost,
+.rg-lp-m-main {
+  position: absolute;
+  top: 14%;
+  height: 60%;
+  width: 68%;
+  border-radius: 8px;
+  object-fit: cover;
+  transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1), left 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.rg-lp-m-ghost {
+  left: 10%;
+  opacity: 0.28;
+  transform: scale(0.92);
+  filter: blur(1px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.rg-lp-m-main {
+  left: 22%;
+  opacity: 0.96;
+  border: 1px solid rgba(180, 132, 245, 0.42);
+  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.56);
+}
+.rg-lp-pipe-vis.is-tpl-motion.is-reversed .rg-lp-m-ghost {
+  left: 22%;
+}
+.rg-lp-pipe-vis.is-tpl-motion.is-reversed .rg-lp-m-main {
+  left: 10%;
+  transform: scaleX(-1);
+}
+.rg-lp-m-rev-badge {
+  position: absolute;
+  top: 9px;
+  right: 9px;
+  z-index: 3;
+  padding: 2px 7px;
   border-radius: 5px;
-  background: #171523;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(10, 10, 18, 0.82);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  color: #EAE6F3;
+  font-size: 9px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: border-color 0.18s ease, background 0.18s ease;
+}
+.rg-lp-m-rev-badge:hover {
+  border-color: rgba(180, 132, 245, 0.55);
+}
+.rg-lp-m-rev-badge.is-on {
+  background: #3C2651;
+  border-color: rgba(180, 132, 245, 0.65);
+  color: #FFFFFF;
+}
+
+/* Template Card 04: Clean 2-scene join + subtle bowtie + waveform bar (mirrors .is-export) */
+.rg-lp-fin-split {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  background: #0A0A12;
+}
+.rg-lp-fin-split img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rg-lp-fin-bowtie {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  display: grid;
+  place-items: center;
+  background: rgba(10, 10, 18, 0.84);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-size: 13px;
+  line-height: 1;
+}
+.rg-lp-mini-player .is-wave {
+  flex: 1;
+  height: 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 2px;
 }
-
-.rg-lp-ui-wave span {
+.rg-lp-mini-player .is-wave i {
   flex: 1;
   border-radius: 99px;
-  background: rgba(169, 112, 245, 0.78);
+  background: #B484F5;
   height: 36%;
 }
-.rg-lp-ui-wave span:nth-child(2n) { height: 70%; }
-.rg-lp-ui-wave span:nth-child(3n) { height: 92%; }
-.rg-lp-ui-wave span:nth-child(5n) { height: 48%; }
-
-.rg-lp-ui-exp-btn {
-  height: 20px;
-  border-radius: 6px;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, #915CEB 0%, #7C42DF 100%);
-  color: #FFFFFF;
-  font-size: 8.5px;
-  font-weight: 600;
-}
+.rg-lp-mini-player .is-wave i:nth-child(2n) { height: 74%; }
+.rg-lp-mini-player .is-wave i:nth-child(3n) { height: 96%; }
+.rg-lp-mini-player .is-wave i:nth-child(5n) { height: 48%; }
 
 /* --- Section: Real 3-Tier Pricing + Billing Toggle --- */
 .rg-lp-section-inner.is-pricing {
