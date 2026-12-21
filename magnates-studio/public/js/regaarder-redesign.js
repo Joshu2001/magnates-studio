@@ -6848,17 +6848,29 @@
       } else {
         const target = getTargetDomElement();
         if (target) {
-          if (state.objectKey === 'text') {
-            const activeTplId = window.topCustomizerState?.currentTpl?.id;
+          const activeTplId = window.topCustomizerState?.currentTpl?.id;
+          if (state.objectKey === 'sp-subtitle') {
+            if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+              window.tplSetContextualData?.(activeTplId, { subColor: hex });
+            }
+            const subEl = document.getElementById('sp-subtitle-span');
+            if (subEl) subEl.style.color = hex;
+          } else if (state.objectKey === 'sp-spotlight') {
+            if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+              window.tplSetContextualData?.(activeTplId, { spotRingColor: hex });
+            }
+            const ringEl = document.getElementById('customizer-live-spotlight');
+            if (ringEl) ringEl.style.borderColor = hex;
+          } else if (state.objectKey === 'text') {
             if (activeTplId === 'podcast-speaker-split') window.tplSetContextualData?.(activeTplId, { captionAnimation: animVal });
-        if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
+            if (activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep') {
               window.tplSetContextualData?.(activeTplId, { titleColor: hex });
             }
             const txtEl = document.getElementById('tpl-modal-preview-text');
             if (txtEl) {
-              txtEl.style.color = hex;
               const h2 = txtEl.querySelector('#sp-title-h2, h2');
               if (h2) h2.style.color = hex;
+              else txtEl.style.color = hex;
             }
           } else {
             target.style.filter = `drop-shadow(0 0 18px ${hex})`;

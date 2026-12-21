@@ -36177,9 +36177,6 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
         <div style="position: absolute; inset: 0; background: #000; overflow: hidden; display: flex; align-items: center; justify-content: center;">
           <img src="${tpl.defaultImage}" style="width: 100%; height: 100%; object-fit: cover;" />
           <div id="fx-anim-spotlight-${tplId}" style="position: absolute; width: 130px; height: 130px; border-radius: 50%; box-shadow: 0 0 0 9999px rgba(0,0,0,0.85); pointer-events: none; border: 1px solid rgba(168,85,247,0.6);"></div>
-          <div style="position: absolute; top: 10px; right: 10px; padding: 2px 7px; border-radius: 6px; background: #9333ea; color: #fff; font-size: 8.5px; font-weight: 800; letter-spacing: 0.05em; z-index: 30;">
-            \ud83d\udd26 DARK SPOTLIGHT
-          </div>
         </div>
       `;
     } else if (tplId === 'anim-animated-highlighter') {
@@ -41518,7 +41515,10 @@ function renderTopTemplatePreviewStage() {
     const titleFont = spData.fontFamily || 'Impact, sans-serif';
     const titleSize = Number(spData.fontSize || 28);
     const titleCol = spData.titleColor || '#ffffff';
+    const subCol = spData.subColor || '#c084fc';
+    const spotRingCol = spData.spotRingColor || 'rgba(168,85,247,0.55)';
     const subTxt = spData.subText !== undefined ? spData.subText : (topCustomizerState.subText || '');
+    const mainTxtVal = spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET');
     const pinColor = (idx, total) => idx === 0 ? 'rgba(130,60,240,0.92)' : (idx === total - 1 ? 'rgba(56,189,248,0.92)' : 'rgba(245,158,11,0.92)');
     const pinTextCol = (idx, total) => idx === 0 ? '#fff' : '#0f172a';
     const hasUbg = Boolean(spData.bgMediaUrl || (spData.bgPreset && spData.bgPreset !== 'default') || (spData.backdropStyle && spData.backdropStyle !== 'default') || spData.fxFire || spData.fxEmbers || spData.fxGrid || spData.fxRain || spData.fxSnow || spData.fxStars || spData.fxCash || spData.fxBirds);
@@ -41527,44 +41527,77 @@ function renderTopTemplatePreviewStage() {
     const imgHtml = bgMode === 'backdrop-only'
       ? ''
       : (bgMode === 'cutout-over-bg'
-          ? `<img src="${spData.cutoutUrl || '/portrait_cutout_clean.png'}" alt="Spotlight Subject" style="position:relative;z-index:1;height:90%;width:auto;object-fit:contain;pointer-events:none;" />`
-          : `<img src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover; pointer-events: none;" />`);
+          ? `<img id="sp-subject-img" data-object-type="foreground" data-object-key="fg" src="${spData.cutoutUrl || '/portrait_cutout_clean.png'}" alt="Spotlight Subject" style="position:relative;z-index:1;height:90%;width:auto;object-fit:contain;pointer-events:auto;cursor:pointer;" />`
+          : `<img id="sp-subject-img" data-object-type="foreground" data-object-key="fg" src="${prim}" alt="Spotlight Subject" style="width: 100%; height: 100%; object-fit: cover; pointer-events: auto; cursor: pointer;" />`);
     stage.innerHTML = `
       <div id="customizer-stage-inner" style="position: absolute; inset: 0; background: #000; overflow: hidden; cursor: crosshair; display: flex; align-items: flex-end; justify-content: center;">
         ${bgLayerHtml}
         ${imgHtml}
-        <div id="customizer-live-spotlight" style="position: absolute; left: ${activeKf.x}%; top: ${activeKf.y}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid rgba(168,85,247,0.55); z-index: 2;"></div>
+        <div id="customizer-live-spotlight" data-object-key="sp-spotlight" aria-label="Spotlight Ring" style="position: absolute; left: ${activeKf.x}%; top: ${activeKf.y}%; width: ${sizePx}px; height: ${sizePx}px; transform: translate(-50%, -50%); border-radius: 50%; box-shadow: inset 0 0 ${featherPx}px ${Math.round(featherPx*0.45)}px rgba(0,0,0,0.88), 0 0 0 9999px rgba(0,0,0,${dimOp}); pointer-events: none; border: 1.5px solid ${spotRingCol}; z-index: 2;"></div>
         ${kfs.map((kf, idx) => {
           const lbl = idx === 0 ? 'S' : (idx === kfs.length - 1 ? 'E' : `K${idx + 1}`);
           const ring = idx === activeIdx ? 'box-shadow:0 0 0 3px rgba(255,255,255,0.45),0 0 12px rgba(155,107,255,0.85);' : 'box-shadow:0 0 8px rgba(0,0,0,0.6);';
           return `<div class="sp-kf-pin" data-sp-idx="${idx}" title="${lbl} (${Number(kf.time).toFixed(1)}s) — Drag to move" style="position:absolute;left:${kf.x}%;top:${kf.y}%;transform:translate(-50%,-50%);width:22px;height:22px;border-radius:50%;background:${pinColor(idx, kfs.length)};border:2px solid #fff;color:${pinTextCol(idx, kfs.length)};font:800 9px/18px Inter,sans-serif;text-align:center;cursor:grab;z-index:8;${ring}">${lbl}</div>`;
         }).join('')}
         ${showTitle ? `
-        <div id="tpl-modal-preview-text" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 0; right: 0; margin: 0 auto; width: fit-content; padding: 6px 14px; text-align: center; pointer-events: auto; cursor: pointer; z-index: 9;">
-          <h2 id="sp-title-h2" style="font-family: ${titleFont}; font-size: ${titleSize}px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap;">
-            ${spData.mainText !== undefined ? spData.mainText : (topCustomizerState.mainText || 'FOCAL TARGET')}
+        <div id="tpl-modal-preview-text" data-tpl-target="text" style="position: absolute; bottom: 22px; left: 0; right: 0; margin: 0 auto; width: fit-content; padding: 4px 10px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; z-index: 9;">
+          <h2 id="sp-title-h2" contenteditable="true" spellcheck="false" data-object-key="text" data-editable-text="1" aria-label="Focal Title" style="font-family: ${titleFont}; font-size: ${titleSize}px; color: ${titleCol}; letter-spacing: 2px; text-transform: uppercase; margin: 0; padding: 2px 6px; border-radius: 4px; text-shadow: 0 4px 18px rgba(0,0,0,0.92); white-space: nowrap; pointer-events: auto; cursor: text; outline: none; display: inline-block;">
+            ${mainTxtVal}
           </h2>
-          ${subTxt ? `<span style="font-family: monospace; font-size: 10px; color: #c084fc; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; display: block;">${subTxt}</span>` : ''}
+          ${subTxt ? `<span id="sp-subtitle-span" contenteditable="true" spellcheck="false" data-object-key="sp-subtitle" data-editable-text="1" aria-label="Subtitle" style="font-family: monospace; font-size: 10px; color: ${subCol}; letter-spacing: 2px; text-transform: uppercase; padding: 2px 6px; border-radius: 4px; display: inline-block; pointer-events: auto; cursor: text; outline: none;">${subTxt}</span>` : ''}
         </div>` : ''}
       </div>
     `;
     const inner = stage.querySelector('#customizer-stage-inner');
     const liveSpot = stage.querySelector('#customizer-live-spotlight');
-    const titleWrap = stage.querySelector('#tpl-modal-preview-text');
-    if (titleWrap) {
-      titleWrap.addEventListener('click', (ev) => {
+    const subjectImg = stage.querySelector('#sp-subject-img');
+    const titleEl = stage.querySelector('#sp-title-h2');
+    const subEl = stage.querySelector('#sp-subtitle-span');
+    const selectSpText = (el, key, label, fieldKey) => {
+      if (!el) return;
+      el.addEventListener('click', (ev) => {
         ev.stopPropagation();
-        if (typeof window.selectTplStageTarget === 'function') window.selectTplStageTarget('text');
-        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'text', label: 'Focal Title', variant: 'text', anchorElement: titleWrap });
+        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: key, label, variant: 'text', anchorElement: el });
       });
-      titleWrap.addEventListener('dblclick', (ev) => {
-        ev.stopPropagation();
-        const h2 = titleWrap.querySelector('#sp-title-h2');
-        if (!h2) return;
-        const cur = h2.textContent || '';
-        const next = window.prompt('Edit Focal Title:', cur);
-        if (next !== null && typeof window.tplSetContextualData === 'function') {
-          window.tplSetContextualData(tplId, { mainText: next });
+      el.addEventListener('focus', () => {
+        window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: key, label, variant: 'text', anchorElement: el });
+      });
+      el.addEventListener('input', () => {
+        const val = el.textContent || '';
+        if (typeof topCustomizerState !== 'undefined') topCustomizerState[fieldKey] = val;
+        if (typeof window.tplGetContextualData === 'function') {
+          const cur = window.tplGetContextualData(tplId);
+          if (cur && typeof cur === 'object') cur[fieldKey] = val;
+        }
+        window.RegaarderContextualToolbar?.updatePosition?.();
+      });
+      el.addEventListener('blur', () => {
+        const val = (el.textContent || '').trim();
+        if (typeof topCustomizerState !== 'undefined') topCustomizerState[fieldKey] = val;
+        if (typeof window.tplSetContextualData === 'function') {
+          window.tplSetContextualData(tplId, { [fieldKey]: val });
+        }
+      });
+    };
+    selectSpText(titleEl, 'text', 'Focal Title', 'mainText');
+    selectSpText(subEl, 'sp-subtitle', 'Subtitle', 'subText');
+    if (inner) {
+      inner.addEventListener('click', (ev) => {
+        if (ev.target.closest?.('#sp-title-h2, #sp-subtitle-span, .sp-kf-pin, .rg-ctx-toolbar')) return;
+        if (liveSpot) {
+          const lr = liveSpot.getBoundingClientRect();
+          const cx = lr.left + lr.width / 2;
+          const cy = lr.top + lr.height / 2;
+          const dist = Math.hypot(ev.clientX - cx, ev.clientY - cy);
+          if (dist <= (Math.max(lr.width, lr.height) / 2) + 12) {
+            ev.stopPropagation();
+            window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'sp-spotlight', label: 'Spotlight Ring', variant: 'shape', anchorElement: liveSpot });
+            return;
+          }
+        }
+        if (subjectImg) {
+          ev.stopPropagation();
+          window.RegaarderContextualToolbar?.showForObject({ contextType: 'template', objectKey: 'fg', label: 'Spotlight Image', variant: 'media', anchorElement: subjectImg });
         }
       });
     }
