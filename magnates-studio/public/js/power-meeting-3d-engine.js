@@ -547,32 +547,31 @@
     jaw.scale.set(0.86, 1.12, 1.02); jaw.position.set(0, 7.6, 1.35); headPivot.add(jaw);
     const chin = new THREE.Mesh(new THREE.SphereGeometry(2.45, 20, 16), skinMat);
     chin.scale.set(0.95, 0.85, 1.05); chin.position.set(0, 4.9, 3.85); headPivot.add(chin);
-    // Cheekbones & temples
+    // Cheekbones blended smoothly inside the facial contour (no bulging spheres!)
     for (const s of [-1, 1]) {
-      const cheek = new THREE.Mesh(new THREE.SphereGeometry(2.8, 18, 14), skinMat);
-      cheek.scale.set(0.92, 0.72, 0.85); cheek.position.set(s * 3.1, 8.8, 3.4); headPivot.add(cheek);
-      const ear = new THREE.Mesh(new THREE.SphereGeometry(1.55, 16, 12), skinMat);
-      ear.scale.set(0.42, 1.2, 0.75); ear.position.set(s * 5.65, 9.9, -0.45); headPivot.add(ear);
+      const cheek = new THREE.Mesh(new THREE.SphereGeometry(2.1, 18, 14), skinMat);
+      cheek.scale.set(0.76, 0.62, 0.72); cheek.position.set(s * 2.15, 8.9, 3.0); headPivot.add(cheek);
+      const ear = new THREE.Mesh(new THREE.SphereGeometry(1.45, 16, 12), skinMat);
+      ear.scale.set(0.36, 1.15, 0.7); ear.position.set(s * 5.45, 9.9, -0.45); headPivot.add(ear);
     }
-    // Detailed facial anatomy (subtle natural eye sockets, lids, pupils, nostrils)
-    // Stays velvety dark in wide noir silhouettes; softly revealed when zooming close!
-    const eyeSocketMat = createNoirSilhouetteMat(THREE, '#070504', { rimStrength: 0.08, rimPower: 4.5, weave: 0, sheen: 0.02 });
-    const eyeWhiteMat = createNoirSilhouetteMat(THREE, '#1a1410', { rimStrength: 0.06, rimPower: 4.0, weave: 0, sheen: 0.25 });
-    const irisMat = createNoirSilhouetteMat(THREE, '#090604', { rimStrength: 0.04, rimPower: 3.5, weave: 0, sheen: 0.55 });
+    // Natural recessed eye sockets + subtle dark eyes + catchlights + eyebrows + nostrils
+    const eyeSocketMat = createNoirSilhouetteMat(THREE, '#1a110c', { rimStrength: 0.04, rimPower: 4.5, weave: 0, sheen: 0.04 });
+    const eyeWhiteMat = createNoirSilhouetteMat(THREE, '#5a4d42', { rimStrength: 0.06, rimPower: 4.0, weave: 0, sheen: 0.25 });
+    const irisMat = createNoirSilhouetteMat(THREE, '#18100a', { rimStrength: 0.06, rimPower: 3.5, weave: 0, sheen: 0.75 });
     for (const s of [-1, 1]) {
-      const socket = new THREE.Mesh(new THREE.SphereGeometry(1.45, 14, 12), eyeSocketMat);
-      socket.scale.set(1.15, 0.72, 0.55); socket.position.set(s * 2.05, 10.6, 5.25); headPivot.add(socket);
-      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.76, 12, 10), eyeWhiteMat);
-      eyeball.position.set(s * 2.05, 10.55, 5.58); headPivot.add(eyeball);
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.38, 10, 8), irisMat);
-      iris.position.set(s * 2.05, 10.55, 6.22); headPivot.add(iris);
-      const browHair = new THREE.Mesh(new THREE.BoxGeometry(2.3, 0.34, 0.48), hairMat);
-      browHair.position.set(s * 2.05, 11.42, 5.65); browHair.rotation.z = s * -0.08; headPivot.add(browHair);
-      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 8), eyeSocketMat);
-      nostril.position.set(s * 0.62, 8.2, 6.55); headPivot.add(nostril);
+      const socket = new THREE.Mesh(new THREE.SphereGeometry(1.15, 14, 12), eyeSocketMat);
+      socket.scale.set(1.25, 0.62, 0.35); socket.position.set(s * 2.0, 10.65, 5.15); headPivot.add(socket);
+      const eyeball = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 10), eyeWhiteMat);
+      eyeball.scale.set(1.15, 0.72, 0.68); eyeball.position.set(s * 2.0, 10.62, 5.48); headPivot.add(eyeball);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 8), irisMat);
+      iris.position.set(s * 2.0, 10.62, 5.88); headPivot.add(iris);
+      const browHair = new THREE.Mesh(new THREE.BoxGeometry(2.45, 0.32, 0.36), hairMat);
+      browHair.position.set(s * 2.0, 11.48, 5.42); browHair.rotation.z = s * -0.09; headPivot.add(browHair);
+      const nostril = new THREE.Mesh(new THREE.SphereGeometry(0.28, 8, 8), eyeSocketMat);
+      nostril.position.set(s * 0.56, 8.2, 6.45); headPivot.add(nostril);
     }
-    const brow = new THREE.Mesh(new THREE.SphereGeometry(3.0, 20, 12), skinMat);
-    brow.scale.set(1.26, 0.34, 0.72); brow.position.set(0, 11.7, 4.45); headPivot.add(brow);
+    const brow = new THREE.Mesh(new THREE.SphereGeometry(2.8, 20, 12), skinMat);
+    brow.scale.set(1.22, 0.3, 0.65); brow.position.set(0, 11.75, 4.3); headPivot.add(brow);
     const nScale = opts.noseScale || 1.0;
     const noseBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.68 * nScale, 1.05 * nScale, 3.6, 16), skinMat);
     noseBridge.position.set(0, 9.95, 6.0); noseBridge.rotation.x = -0.34; headPivot.add(noseBridge);
