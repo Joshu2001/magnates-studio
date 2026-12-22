@@ -17,8 +17,8 @@
       durationMs: 6500,
       kicker: 'The Rise Of',
       title: 'An Empire',
-      headline: ['Turn still photos into'],
-      accent: 'cinematic videos.',
+      headline: ['Create cinematic videos'],
+      accent: 'from still photos.',
       subtitle: 'Pick a scene, drop in your images, and get the documentary look. No editing theory or complex tools required.',
       layers: [
         { src: '/clean_mountain_backdrop.png', cls: 'is-bg' },
@@ -272,6 +272,8 @@
     if (cycleTimer) { clearTimeout(cycleTimer); cycleTimer = null; }
     playToken++;
     el.classList.add('is-leaving');
+    document.body.classList.remove('rg-has-landing');
+    document.body.classList.add('rg-app-mounted');
     setTimeout(() => el.classList.add('is-hidden'), 260);
   }
 
@@ -939,15 +941,24 @@
       </section>
 
       <footer class="rg-lp-footer">
-        <span>© ${new Date().getFullYear()} Regaarder Motion</span>
+        <span>© ${new Date().getFullYear()} Regaarder-Motion</span>
         <div class="rg-lp-footer-links">
+          <a href="/cinematic-video-editor">Cinematic Editor</a>
+          <a href="/cutout-animation">Cutout Animation</a>
+          <a href="/parallax-photo-animation">Parallax Motion</a>
+          <a href="/documentary-video-templates">Templates</a>
+          <a href="/pricing">Pricing</a>
+          <a href="/licensing">Licensing</a>
+          <a href="/privacy">Privacy</a>
+          <a href="/terms">Terms</a>
+          <a href="/refunds">Refunds</a>
           <button type="button" data-lp-act="get-started">Open Studio</button>
-          <button type="button" data-lp-act="pricing-sec">Plans &amp; Billing</button>
           <button type="button" data-lp-act="signin">Sign in</button>
         </div>
       </footer>
     `;
 
+    document.body.classList.add('rg-has-landing');
     document.body.appendChild(overlay);
     renderPricingCards(overlay);
     refreshLivePlans(overlay);
