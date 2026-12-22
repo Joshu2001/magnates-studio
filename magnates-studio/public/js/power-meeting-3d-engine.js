@@ -13,6 +13,7 @@
   const defaults = {
     pmRenderMode: 'cutout', // 'cutout' | 'noir-3d' | 'skyline-3d'
     pmSelectedAsset: 'characters',
+    pm3dUseScanned: true, // Real 30K-triangle scanned executive humans (OBJ + normal maps!)
     pm3dCamera: 'push',
     pm3dSpeed: 100,
     // Characters (7 EXACT seats matching original Image 2: Head + Front/Mid/Back Left & Right)
@@ -519,8 +520,9 @@
     function rebuildCostume(costume) {
       while (costumeGroup.children.length) costumeGroup.remove(costumeGroup.children[0]);
       if (costume === 'turtleneck') {
-        const tn = new THREE.Mesh(new THREE.CylinderGeometry(4.35, 4.9, 8.0, 24), suitMat);
-        tn.position.set(0, 30.8, 0.3); costumeGroup.add(tn);
+        // Low soft natural collar (no choking tall tube!)
+        const tn = new THREE.Mesh(new THREE.CylinderGeometry(4.3, 4.9, 3.6, 24), suitMat);
+        tn.position.set(0, 29.2, 0.2); costumeGroup.add(tn);
         return;
       }
       if (costume === 'coat') {
@@ -755,7 +757,7 @@
    * BUILDER 1: 'noir-3d' — DARK, SMOKY, BACKLIT SILHOUETTE BOARDROOM
    * Matches the original Power Meeting screenshot with 7 sculpted executives!
    * ========================================================================= */
-  function buildNoirStage(THREE, data) {
+  function buildNoirStage(THREE, data, stRef) {
     const scene = new THREE.Scene();
     scene.background = new THREE.Color(0x050404);
     scene.fog = new THREE.FogExp2(0x080604, 0.0022);
@@ -870,7 +872,7 @@
       { x: 0, z: -206, ry: 0, sc: 1.15 },                  // 0: Chairperson centered larger in smoke halo
       { x: -64, z: 54, ry: Math.PI * 0.44, sc: 1.05 },     // 1: Foreground left anchoring left edge
       { x: -64, z: -22, ry: Math.PI * 0.47, sc: 1.08 },    // 2: Mid left leaning into frame
-      { x: -64, z: -110, ry: Math.PI * 0.51, sc: 1.0 },    // 3: Back left (low bun in haze)
+      { x: -72, z: -112, ry: Math.PI * 0.51, sc: 1.0 },    // 3: Back left (clearly visible behind mid-left!)
       { x: 64, z: -110, ry: -Math.PI * 0.51, sc: 1.0 },    // 4: Back right (short hair in haze)
       { x: 64, z: -22, ry: -Math.PI * 0.47, sc: 1.08 },    // 5: Mid right (signature sleek high bun!)
       { x: 64, z: 54, ry: -Math.PI * 0.44, sc: 1.05 }      // 6: Foreground right anchoring right edge
@@ -912,10 +914,82 @@
       ch.rig.root.traverse(o => { o.userData.pmPick = { asset: 'characters', charIdx: idx }; });
     });
 
+    // Asynchronously upgrade all 7 seats to real 30K-triangle scanned Humano executive models!
+    // Keeps procedural rigs visible instantaneously as fallback while loading or in headless offline mode.
+    const scannedGroups = [];
+    const scannedMats = [];
+    if (data.pm3dUseScanned !== false && THREE.OBJLoader) {
+      const assetsBase = '/assets/power-meeting-3d/';
+      const objCache = window.__pmScannedObjCache || (window.__pmScannedObjCache = {});
+      const texLoader = new THREE.TextureLoader();
+      const objLoader = new THREE.OBJLoader();
+      const loadPack = (key) => {
+        if (objCache[key]) return objCache[key];
+        objCache[key] = new Promise((resolve) => {
+          const map = texLoader.load(`${assetsBase}${key}-diffuse.webp`);
+          const normalMap = texLoader.load(`${assetsBase}${key}-normal.webp`);
+          if (THREE.sRGBEncoding) map.encoding = THREE.sRGBEncoding;
+          objLoader.load(`${assetsBase}${key}.obj`, obj => resolve({ obj, map, normalMap }), undefined, () => resolve(null));
+        });
+        return objCache[key];
+      };
+      // Exact seated alignment verified against the 50% visual overlay sheet!
+      const seatConfig = [
+        { key: 'exec-male', yOff: -12, sc: 0.52, ryExtra: 0, zOff: -2, tilt: 0.02 },               // 0: Chairperson dead-center behind table
+        { key: 'exec-male', yOff: -18, sc: 0.51, ryExtra: 0.16, zOff: -4, tilt: 0.06 },            // 1: Front left seated low
+        { key: 'exec-male', yOff: -14, sc: 0.51, ryExtra: 0.08, zOff: -4, tilt: 0.08 },            // 2: Mid left leaning toward center
+        { key: 'exec-female-seated', yOff: -6, sc: 0.63, ryExtra: -0.25, zOff: 2, tilt: 0.02 },    // 3: Back left (braided woman)
+        { key: 'exec-male', yOff: -15, sc: 0.50, ryExtra: -0.06, zOff: -4, tilt: 0.05 },           // 4: Back right
+        { key: 'exec-female-seated', yOff: -5, sc: 0.64, ryExtra: 0.12, zOff: 2, tilt: 0.03 },     // 5: Mid right (signature updo!)
+        { key: 'exec-male', yOff: -18, sc: 0.51, ryExtra: -0.16, zOff: -4, tilt: 0.06 }            // 6: Front right seated low
+      ];
+      Promise.all([loadPack('exec-male'), loadPack('exec-female-seated')]).then(([malePack, femalePack]) => {
+        const packs = { 'exec-male': malePack, 'exec-female-seated': femalePack };
+        seatConfig.forEach((scfg, idx) => {
+          const pack = packs[scfg.key];
+          if (!pack || !pack.obj || !characters[idx]) return;
+          const clone = pack.obj.clone(true);
+          // Warm dark silhouette tint when Room Fill is low -> reveals FULL photorealistic suit/face when zoomed or brightened!
+          const mat = new THREE.MeshStandardMaterial({
+            map: pack.map,
+            normalMap: pack.normalMap,
+            normalScale: new THREE.Vector2(0.85, 0.85),
+            color: new THREE.Color(0x563d28),
+            roughness: 0.72,
+            metalness: 0.04,
+            emissive: new THREE.Color(0x1f140a),
+            emissiveIntensity: 0.18
+          });
+          clone.traverse(node => {
+            if (node.isMesh) {
+              node.material = mat;
+              node.userData.pmPick = { asset: 'characters', charIdx: idx };
+            }
+          });
+          clone.scale.set(scfg.sc, scfg.sc, scfg.sc);
+          clone.position.set(0, scfg.yOff, scfg.zOff || 0);
+          clone.rotation.set(scfg.tilt, scfg.ryExtra, 0);
+          const holder = new THREE.Group();
+          holder.position.set(placements[idx].x, 0, placements[idx].z);
+          holder.rotation.y = placements[idx].ry;
+          holder.add(clone);
+          // Keep procedural rig hidden once real 30K scanned human mounts!
+          characters[idx].rig.root.visible = false;
+          scene.add(holder);
+          scannedGroups.push({ holder, clone, baseY: scfg.yOff, baseTilt: scfg.tilt, phase: idx * 0.94, idx });
+          scannedMats.push(mat);
+        });
+        // Trigger immediate re-render once scanned 30K humans finish mounting!
+        try {
+          if (stRef && stRef.renderer && stRef.active) stRef.renderer.render(stRef.active.scene, stRef.active.camera);
+        } catch (_) {}
+      });
+    }
+
     return {
       mode: 'noir-3d', scene, camera, beam, beamMat, smokeGroup, smokeLayers,
       hemi, backLight, fillLight, tableMat, tableTrimMat, glowReflectMat,
-      docGroup, glassGroup, characters, rebuildChairs,
+      docGroup, glassGroup, characters, scannedGroups, scannedMats, rebuildChairs,
       appliedTbl: data.pm3dTableTexture,
       appliedTrim: data.pm3dTableTrim,
       appliedChair: `${data.pm3dChairStyle}|${data.pm3dChairColor}|${data.pm3dChairFrame}`
@@ -1088,7 +1162,7 @@
       stages.set(host, st);
     }
     if (!st.cache[wantedMode]) {
-      st.cache[wantedMode] = wantedMode === 'skyline-3d' ? buildSkylineStage(THREE, d) : buildNoirStage(THREE, d);
+      st.cache[wantedMode] = wantedMode === 'skyline-3d' ? buildSkylineStage(THREE, d) : buildNoirStage(THREE, d, st);
     }
     const sc = st.cache[wantedMode];
     st.active = sc;
@@ -1163,6 +1237,27 @@
         sl.mesh.position.x = sl.baseX + Math.sin(time * 0.28 * fogSpd * sl.sp + sl.idx * 1.4) * 44;
         sl.mesh.position.y = sl.baseY + Math.cos(time * 0.19 * fogSpd + sl.idx) * 14;
       }
+      // Live breathing, lean-in & photorealistic light reveal on real 30K scanned Humano models!
+      if (sc.scannedGroups && sc.scannedGroups.length) {
+        const useScan = d.pm3dUseScanned !== false && gPose !== 'sit-to-stand' && gPose !== 'standing' && standBlend < 0.1;
+        sc.scannedGroups.forEach(sg => {
+          sg.holder.visible = useScan;
+          if (sc.characters[sg.idx]) sc.characters[sg.idx].rig.root.visible = !useScan;
+          if (useScan) {
+            const pName = gPose === 'mixed' ? (charPoses[sg.idx] || 'seated') : gPose;
+            const leanExtra = pName === 'lean-in' ? 0.14 : 0;
+            const breathe = Math.sin(time * 1.25 * gSpeed + sg.phase) * 0.012;
+            sg.clone.rotation.x = sg.baseTilt + leanExtra + breathe;
+            sg.clone.rotation.y = Math.sin(time * 0.45 * gSpeed + sg.phase * 1.7) * 0.04;
+          }
+        });
+        const shadeCol = new THREE.Color('#241a12').lerp(new THREE.Color('#ffffff'), clamp(fillAmt * 1.15));
+        for (const sm of sc.scannedMats) {
+          sm.color.copy(shadeCol);
+          sm.emissive.copy(lightCol);
+          sm.emissiveIntensity = backOn ? (0.04 + fillAmt * 0.14) : 0.02;
+        }
+      }
       sc.backLight.color.copy(lightCol);
       sc.backLight.intensity = backOn ? lightBri * 0.42 : 0.06;
       sc.fillLight.intensity = 0.36 + fillAmt * 1.65;
@@ -1180,10 +1275,10 @@
     const t = time * sp;
     let cx = 0, cy = 74, cz = 146, lx = 0, ly = 62, lz = -210;
     if (d.pm3dCamera === 'closeup') {
-      // Dramatic zoom right up to the Chairperson's face (reveals eyes, brows, nose, lips & hair!)
+      // Dramatic zoom right up to the Chairperson's REAL scanned face, shirt & tailored suit!
       const p = clamp((t % 5) / 5);
-      cx = Math.sin(t * 0.25) * 6; cy = 73; cz = lerp(-128, -162, smooth(p));
-      lx = 0; ly = 72; lz = -202;
+      cx = Math.sin(t * 0.25) * 5; cy = 73; cz = lerp(-128, -152, smooth(p));
+      lx = 0; ly = 70; lz = -202;
     } else if (d.pm3dCamera === 'sweep') {
       cx = Math.sin(t * 0.42) * 58; cy = 72; cz = 136; lx = 0; ly = 62; lz = -160;
     } else if (d.pm3dCamera === 'low') {
@@ -1215,6 +1310,10 @@
         const effFill = Math.max(fillAmt, closeBoost);
         for (const ch of sc.characters) {
           for (const m of ch.rig.mats) m.uniforms.uFill.value = effFill;
+        }
+        if (sc.scannedMats) {
+          const revealCol = new THREE.Color('#241a12').lerp(new THREE.Color('#ffffff'), clamp(effFill * 1.65));
+          for (const sm of sc.scannedMats) sm.color.copy(revealCol);
         }
         sc.fillLight.intensity = Math.max(sc.fillLight.intensity, 0.36 + effFill * 1.45);
       }
