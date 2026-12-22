@@ -268,15 +268,19 @@
         uRimPower: { value: opts.rimPower ?? 3.6 },
         uRimStrength: { value: opts.rimStrength ?? 1.45 },
         uFill: { value: opts.fill ?? 0.06 },
+        uWeave: { value: opts.weave ?? 0 },
+        uSheen: { value: opts.sheen ?? 0.1 },
         uBackDir: { value: new THREE.Vector3(0.0, 0.72, -0.69).normalize() }
       },
       vertexShader: `
         varying vec3 vNormal;
         varying vec3 vViewPos;
         varying vec3 vWorldNormal;
+        varying vec3 vLocal;
         void main() {
           vec4 mv = modelViewMatrix * vec4(position, 1.0);
           vViewPos = -mv.xyz;
+          vLocal = position;
           vNormal = normalize(normalMatrix * normal);
           vWorldNormal = normalize(mat3(modelMatrix) * normal);
           gl_Position = projectionMatrix * mv;
@@ -284,10 +288,11 @@
       `,
       fragmentShader: `
         uniform vec3 uBase, uRimColor, uBackDir;
-        uniform float uRimPower, uRimStrength, uFill;
+        uniform float uRimPower, uRimStrength, uFill, uWeave, uSheen;
         varying vec3 vNormal;
         varying vec3 vViewPos;
         varying vec3 vWorldNormal;
+        varying vec3 vLocal;
         void main() {
           vec3 N = normalize(vNormal);
           vec3 V = normalize(vViewPos);
@@ -296,8 +301,15 @@
           // Strictly top-back edge silhouette glow (prevents interior seams from lighting up!)
           float fres = pow(1.0 - ndv, uRimPower);
           float dirGate = smoothstep(0.05, 0.85, dot(WN, normalize(uBackDir)));
-          vec3 fillKey = vec3(0.14, 0.10, 0.075) * uFill * max(dot(N, normalize(vec3(0.18, 0.65, 0.74))), 0.0) * 3.2;
-          vec3 col = uBase * (0.24 + uFill * 2.2) + fillKey;
+          float reveal = smoothstep(0.08, 0.82, uFill);
+          vec3 key = normalize(vec3(0.22, 0.68, 0.7));
+          float diffuse = max(dot(N, key), 0.0);
+          // Procedural wool-suit micro-weave when Room Fill reveals garment texture
+          float threads = sin(vLocal.y * 31.0) * sin((vLocal.x + vLocal.z) * 29.0);
+          float weave = 1.0 + threads * uWeave * reveal * 0.09;
+          vec3 col = uBase * weave * (0.24 + reveal * (0.48 + diffuse * 0.92));
+          float sheen = pow(max(dot(N, normalize(key + V)), 0.0), mix(28.0, 10.0, uWeave));
+          col += vec3(1.0, 0.91, 0.82) * sheen * uSheen * reveal;
           col += uRimColor * fres * dirGate * uRimStrength;
           gl_FragColor = vec4(col, 1.0);
         }
@@ -412,10 +424,10 @@
   /* High-vertex sculpted, rim-lit executive silhouette character with detailed head,
    * seamless shoulders/elbows, changeable hair & costume, and LIVE articulated 5-finger hands! */
   function createNoirCharacter(THREE, opts) {
-    const suitMat = createNoirSilhouetteMat(THREE, opts.suit || '#0c0a09', { rimStrength: 1.55, rimPower: 3.15 });
-    const skinMat = createNoirSilhouetteMat(THREE, '#191310', { rimStrength: 1.9, rimPower: 2.65 });
-    const hairMat = createNoirSilhouetteMat(THREE, '#090706', { rimStrength: 1.75, rimPower: 2.75 });
-    const shirtMat = createNoirSilhouetteMat(THREE, '#2a2420', { rimStrength: 1.15, rimPower: 3.2 });
+    const suitMat = createNoirSilhouetteMat(THREE, opts.suit || '#0a0807', { rimStrength: 1.45, rimPower: 3.4, weave: 1.0, sheen: 0.08 });
+    const skinMat = createNoirSilhouetteMat(THREE, opts.skin || '#9e6f56', { rimStrength: 1.75, rimPower: 2.9, weave: 0, sheen: 0.18 });
+    const hairMat = createNoirSilhouetteMat(THREE, '#090706', { rimStrength: 1.65, rimPower: 2.95, weave: 0.4, sheen: 0.12 });
+    const shirtMat = createNoirSilhouetteMat(THREE, '#2e2926', { rimStrength: 1.1, rimPower: 3.3, weave: 0.5, sheen: 0.06 });
 
     const root = new THREE.Group();
     const hips = new THREE.Group(); hips.position.set(0, 32, 0); root.add(hips);
@@ -485,9 +497,10 @@
     // Brow ridge, nose bridge, nose tip, upper/lower lips (profile pops crisply in amber rim light!)
     const brow = new THREE.Mesh(new THREE.SphereGeometry(3.2, 20, 12), skinMat);
     brow.scale.set(1.32, 0.36, 0.78); brow.position.set(0, 11.9, 4.85); headPivot.add(brow);
-    const noseBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 1.05, 3.6, 16), skinMat);
+    const nScale = opts.noseScale || 1.0;
+    const noseBridge = new THREE.Mesh(new THREE.CylinderGeometry(0.68 * nScale, 1.05 * nScale, 3.6, 16), skinMat);
     noseBridge.position.set(0, 9.95, 6.0); noseBridge.rotation.x = -0.34; headPivot.add(noseBridge);
-    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(1.02, 16, 12), skinMat);
+    const noseTip = new THREE.Mesh(new THREE.SphereGeometry(1.02 * nScale, 16, 12), skinMat);
     noseTip.scale.set(0.96, 0.82, 1.15); noseTip.position.set(0, 8.45, 6.95); headPivot.add(noseTip);
     const upperLip = new THREE.Mesh(new THREE.SphereGeometry(1.25, 14, 10), skinMat);
     upperLip.scale.set(1.35, 0.42, 0.78); upperLip.position.set(0, 6.85, 5.7); headPivot.add(upperLip);
@@ -659,7 +672,8 @@
     base.position.y = 0.55; g.add(base);
     const water = new THREE.Mesh(new THREE.CylinderGeometry(2.78, 2.42, 5.4, 28), waterMat);
     water.position.y = 3.6; g.add(water);
-    const rim = new THREE.Mesh(new THREE.CylinderGeometry(3.14, 3.14, 0.22, 32, 1, true), rimMat);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(3.08, 0.09, 8, 48), rimMat);
+    rim.rotation.x = Math.PI / 2;
     rim.position.y = 9.15; g.add(rim);
     return g;
   }
@@ -798,6 +812,8 @@
 
     const characters = placements.map((p, i) => {
       const rig = createNoirCharacter(THREE, {
+        skin: ['#ad785c', '#8e604d', '#c59274', '#9f6f58', '#c18b70', '#8a5c49', '#ac755e'][i],
+        noseScale: [0.9, 1.02, 0.92, 0.82, 1.1, 0.87, 1.05][i],
         suit: (data.pm3dCharSuits || defaults.pm3dCharSuits)[i],
         hair: (data.pm3dCharHairs || defaults.pm3dCharHairs)[i],
         costume: (data.pm3dCharCostumes || defaults.pm3dCharCostumes)[i]
@@ -872,6 +888,8 @@
 
     const characters = placements.map((p, i) => {
       const rig = createNoirCharacter(THREE, {
+        skin: ['#ad785c', '#8e604d', '#c59274', '#9f6f58', '#c18b70', '#8a5c49', '#ac755e'][i],
+        noseScale: [0.9, 1.02, 0.92, 0.82, 1.1, 0.87, 1.05][i],
         suit: (data.pm3dCharSuits || defaults.pm3dCharSuits)[i],
         hair: (data.pm3dCharHairs || defaults.pm3dCharHairs)[i],
         costume: (data.pm3dCharCostumes || defaults.pm3dCharCostumes)[i]
