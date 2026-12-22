@@ -149,7 +149,9 @@
   const audioControl = document.createElement('div');
   audioControl.className = 'rg-preview-volume';
   audioControl.innerHTML = '<button type="button" aria-label="Mute preview audio" aria-pressed="false" title="Mute preview audio"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M11 5 6 9H3v6h3l5 4zM15 8a5 5 0 0 1 0 8"/></svg></button><input type="range" min="0" max="100" value="100" aria-label="Preview media volume">';
-  document.getElementById('tpl-stage-record-slot')?.after(audioControl);
+  // Volume is already in the bottom preview HUD (#tpl-hud-volume); do not mount a duplicate slider in the stage toolbar.
+  audioControl.hidden = true;
+  audioControl.style.display = 'none';
   const volumeButton = audioControl.querySelector('button');
   const volumeSlider = audioControl.querySelector('input');
   let previewVolume = 1;

@@ -2318,6 +2318,11 @@
       });
      };
      selEl.style.display='none';
+     // Hide any pre-rendered trailing chevron SVG sibling (e.g. from RgInspectorUI.sel) so only richDropdown's chevron shows.
+     const nextSib=selEl.nextElementSibling;
+     if(nextSib && (nextSib.classList?.contains('rg-sel-chev') || (nextSib.tagName==='SPAN' && nextSib.querySelector('svg') && getComputedStyle(nextSib).pointerEvents==='none'))){
+      nextSib.style.setProperty('display','none','important');
+     }
      selEl.after(ddHost);
      renderMenu();
      selEl.addEventListener('change',renderMenu);

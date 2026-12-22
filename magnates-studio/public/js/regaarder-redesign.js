@@ -7990,6 +7990,23 @@
       }
     });
 
+    // Dismiss the contextual object toolbar when tapping outside the preview stage so the main stage toolbar takes over.
+    document.addEventListener('pointerdown', (e) => {
+      if (!state.visible) return;
+      const t = e.target;
+      if (!t || typeof t.closest !== 'function') return;
+      if (
+        t.closest('#tpl-modal-preview-canvas-box') ||
+        t.closest('.rg-ctx-toolbar') ||
+        t.closest('.rg-ctx-popover') ||
+        t.closest('.rs-color-popover') ||
+        t.closest('#rg-sb-transition-dialog') ||
+        t.closest('#rg-ctx-keyframe-bar') ||
+        t.closest('.rg-selection-frame')
+      ) return;
+      hide();
+    }, true);
+
     // Allow dragging the contextual toolbar anywhere on the stage by grabbing its surface
     let tbDragging = false;
     let tbStartX = 0, tbStartY = 0, tbBaseDx = 0, tbBaseDy = 0;

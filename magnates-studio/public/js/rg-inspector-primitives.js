@@ -446,13 +446,13 @@
     return `<div style="display:flex;flex-direction:column;gap:8px;"><span style="${LB}">${esc(label)}</span>` +
       `<div style="position:relative;display:flex;align-items:center;">` +
       (iconSvg ? `<span style="position:absolute;left:11px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${iconSvg}</span>` : '') +
-      `<select id="${id}" style="${IN}height:38px;padding-left:${padLeft};padding-right:32px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
+      `<select id="${id}" data-rg-has-chev="1" style="${IN}height:38px;padding-left:${padLeft};padding-right:32px;appearance:none;-webkit-appearance:none;cursor:pointer;">` +
       opts.map((o) => {
         const val = Array.isArray(o) ? o[0] : o;
         const txt = Array.isArray(o) ? o[1] : o;
         return `<option value="${esc(val)}" ${String(val) === String(cur) ? 'selected' : ''}>${esc(txt)}</option>`;
       }).join('') + `</select>` +
-      `<span style="position:absolute;right:11px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${CHEV}</span>` +
+      `<span class="rg-sel-chev" style="position:absolute;right:11px;display:inline-flex;align-items:center;pointer-events:none;color:#AEABB8;">${CHEV}</span>` +
       `</div></div>`;
   }
 

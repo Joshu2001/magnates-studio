@@ -73851,19 +73851,24 @@ window.applyUniversalEntryExitMotion = function(tplId, t, dur) {
 };
 
 (function initModalHudFiveSecTimer() {
-  let hudTimer = null;
+  const getStage = () => document.getElementById('tpl-modal-preview-stage-container');
   const showHud = () => {
-    const c = document.getElementById('tpl-modal-preview-stage-container');
-    if (!c) return;
-    c.classList.add('is-hud-visible');
-    clearTimeout(hudTimer);
-    hudTimer = setTimeout(() => { c.classList.remove('is-hud-visible'); }, 3000);
+    const c = getStage();
+    if (c) c.classList.add('is-hud-visible');
+  };
+  const hideHud = () => {
+    const c = getStage();
+    if (c) c.classList.remove('is-hud-visible');
   };
   document.addEventListener('pointermove', (e) => {
     if (e.target?.closest?.('#tpl-modal-preview-stage-container')) showHud();
+    else hideHud();
   }, { passive: true });
   document.addEventListener('pointerenter', (e) => {
     if (e.target?.closest?.('#tpl-modal-preview-stage-container')) showHud();
+  }, true);
+  document.addEventListener('pointerleave', (e) => {
+    if (e.target && e.target.id === 'tpl-modal-preview-stage-container') hideHud();
   }, true);
 })();
 

@@ -4446,7 +4446,7 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   border: 1px solid #36333F !important;
   border-radius: 8px !important;
 }
-#modal-top-template-customizer select:not(.rg-anim-select) {
+#modal-top-template-customizer select:not(.rg-anim-select):not([data-rg-has-chev]) {
   -webkit-appearance: none !important;
   appearance: none !important;
   padding-right: 34px !important;
@@ -4458,6 +4458,17 @@ html.rm-theme-light #modal-magnates-paper-blueprint-suite ::-webkit-scrollbar-th
   border: 1px solid #36333F !important;
   border-radius: 10px !important;
   color: #EDEBF2 !important;
+}
+#modal-top-template-customizer select[data-rg-has-chev],
+#modal-top-template-customizer select[data-rm-select-upgraded] {
+  background-image: none !important;
+}
+#modal-top-template-customizer select[data-rm-select-upgraded] ~ .rg-sel-chev {
+  display: none !important;
+}
+#modal-top-template-customizer .rm-upgraded-select ~ .rg-sel-chev,
+#modal-top-template-customizer .rm-upgraded-select + span:has(svg) {
+  display: none !important;
 }
 
 /* Support launcher and panel */

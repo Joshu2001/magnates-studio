@@ -6253,6 +6253,18 @@ body.rg-ctx-toolbar-active #tpl-modal-preview-canvas-box > #tpl-modal-stage-tool
   opacity: 1 !important;
   pointer-events: auto !important;
 }
+/* Must override the higher-specificity hover rule above whenever the floating contextual toolbar is active. */
+body.rg-ctx-toolbar-active #modal-top-template-customizer #tpl-modal-preview-canvas-box > #tpl-modal-stage-toolbar,
+body.rg-ctx-toolbar-active #modal-top-template-customizer #tpl-modal-preview-canvas-box:hover > #tpl-modal-stage-toolbar {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+  transition: none !important;
+}
+/* Volume lives in the bottom video HUD; hide the duplicate toolbar volume slider. */
+#tpl-modal-stage-toolbar .rg-preview-volume {
+  display: none !important;
+}
 
 .rg-tpl-lib-switcher-btn:is(:hover, [aria-expanded="true"]) {
   background: transparent;
