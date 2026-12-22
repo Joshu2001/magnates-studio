@@ -18575,7 +18575,7 @@
         const charCostumes = Array.isArray(data.pm3dCharCostumes) && data.pm3dCharCostumes.length >= 7 ? data.pm3dCharCostumes : defCostumes;
         const charSuits = Array.isArray(data.pm3dCharSuits) && data.pm3dCharSuits.length >= 7 ? data.pm3dCharSuits : defSuits;
 
-        const hairSwatches = ['#0f0c0a', '#241812', '#4c3020', '#6b3b24', '#b69468', '#9c9b98'];
+        const hairSwatches = ['#0c0907', '#1e150e', '#2c1d13', '#4c2f1d', '#6e321b', '#5c1f1a', '#8c6239', '#b69258', '#b8ad99', '#d8d2c7', '#8e8f92', '#101522'];
         const suitSwatches = ['#0e0b0a', '#151822', '#261b18', '#3b2024', '#192420', '#2b2d34'];
         const chairSwatches = ['#191412', '#1f1b19', '#4a2f22', '#2b303a', '#4a3f37'];
         const lightSwatches = ['#ffd494', '#ffcb8c', '#ffe4be', '#e6f0ff', '#a9c9ff'];
@@ -18605,8 +18605,14 @@
             return (
               sel3d('pm3dTableTexture', 'Table surface (Window Flythrough)', [['noir-walnut', 'Glossy Noir Walnut'], ['walnut', 'Book-matched Walnut'], ['black-marble', 'Black Marquina Marble'], ['carrara', 'Carrara White Marble'], ['oak', 'Smoked Oak']], data.pm3dTableTexture || 'noir-walnut') +
               sel3d('pm3dTableTrim', 'Bevel trim finish', finishes, data.pm3dTableTrim || 'bronze') +
-              (UI?.range('pm3d-rng-tgloss', 'Gloss / reflection', 0, 100, 1, data.pm3dTableGloss ?? 82, '%') || '') +
-              (isNoir ? toggle3d('pm3dShowDocs', 'Documents, folders & pens', data.pm3dShowDocs !== false) + toggle3d('pm3dShowGlasses', 'Crystal water glasses', data.pm3dShowGlasses !== false) : '')
+              (UI?.range('pm3d-rng-tgloss', 'Gloss / reflection', 0, 100, 1, data.pm3dTableGloss ?? 78, '%') || '') +
+              (isNoir ? (
+                toggle3d('pm3dShowDocs', 'Documents, folders & pens', data.pm3dShowDocs !== false) +
+                (UI?.field('pm3d-doc-title', 'Document title', data.pm3dDocTitle ?? 'BOARD RESOLUTION') || '') +
+                (UI?.field('pm3d-doc-sub', 'Document subtitle', data.pm3dDocSubtitle ?? 'CONFIDENTIAL · Q4 EXECUTIVE BRIEFING') || '') +
+                `<div style="display:flex;flex-direction:column;gap:5px;"><span style="${UI?.LB || ''}">Document text (editable)</span><textarea id="pm3d-doc-body" rows="3" style="${UI?.IN || ''}height:auto;min-height:62px;padding:7px 9px;font-size:11.5px;line-height:1.35;resize:vertical;">${String(data.pm3dDocBody ?? '1. Approval of strategic acquisition terms.\n2. Capital allocation & governance vote.\n3. Final sign-off prior to market close.').replace(/</g, '&lt;')}</textarea></div>` +
+                toggle3d('pm3dShowGlasses', 'Crystal water glasses', data.pm3dShowGlasses !== false)
+              ) : '')
             );
           }
           if (selAsset === 'lighting') {
@@ -18724,6 +18730,9 @@
         UI?.bindRange(container, '#pm3d-rng-vig', '%', v => setPm({ pm3dVignette: v }));
         container.querySelector('#pm-inp-hl')?.addEventListener('input', e => setPm({ headline: e.target.value }));
         container.querySelector('#pm-inp-sub')?.addEventListener('input', e => setPm({ subline: e.target.value }));
+        container.querySelector('#pm3d-doc-title')?.addEventListener('input', e => setPm({ pm3dDocTitle: e.target.value }));
+        container.querySelector('#pm3d-doc-sub')?.addEventListener('input', e => setPm({ pm3dDocSubtitle: e.target.value }));
+        container.querySelector('#pm3d-doc-body')?.addEventListener('input', e => setPm({ pm3dDocBody: e.target.value }));
         return;
       }
 

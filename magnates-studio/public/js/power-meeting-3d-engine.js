@@ -39,6 +39,9 @@
     pm3dTableTrim: 'matte-black',
     pm3dTableGloss: 78,
     pm3dShowDocs: true,
+    pm3dDocTitle: 'BOARD RESOLUTION',
+    pm3dDocSubtitle: 'CONFIDENTIAL · Q4 EXECUTIVE BRIEFING',
+    pm3dDocBody: '1. Approval of strategic acquisition terms.\n2. Capital allocation & governance vote.\n3. Final sign-off prior to market close.\n4. Restricted — board members only.',
     pm3dShowGlasses: true,
     // Noir lighting & volumetric honey-gold smoke bloom (starts EXACTLY like Image 2!)
     pm3dBacklightOn: true,
@@ -302,31 +305,160 @@
     }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.ClampToEdgeWrapping });
   }
 
-  /* Crisp legal document / executive briefing sheet texture */
-  function makeDocTex(THREE) {
-    return makeTex(THREE, 'pmdoc:v1', 256, 320, (ctx, w, h) => {
-      ctx.fillStyle = '#efe5d2';
-      ctx.fillRect(0, 0, w, h);
-      // Warm paper edge shade
-      const g = ctx.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, 'rgba(255,248,232,0.22)');
-      g.addColorStop(1, 'rgba(155,126,92,0.24)');
-      ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
-      // Header bar + ruled executive brief lines
-      ctx.fillStyle = '#2d2621';
-      ctx.fillRect(28, 28, 128, 7);
-      ctx.fillStyle = '#736558';
-      ctx.fillRect(28, 42, 84, 3);
-      for (let r = 0; r < 14; r++) {
-        const y = 68 + r * 14;
-        const len = 160 + (noise(r * 13) - 0.5) * 52;
-        ctx.fillStyle = r % 5 === 0 ? 'rgba(42,36,30,0.42)' : 'rgba(65,55,46,0.24)';
-        ctx.fillRect(28, y, len, 2.6);
+  /* Dynamic high-res editable legal document texture (updates live when user edits title/subtitle/body!) */
+  function drawDocCanvas(ctx, w, h, title, subtitle, body) {
+    ctx.fillStyle = '#f2e9d8';
+    ctx.fillRect(0, 0, w, h);
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, 'rgba(255,250,238,0.34)');
+    g.addColorStop(1, 'rgba(155,126,90,0.28)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 650; i++) {
+      ctx.fillStyle = i % 2 === 0 ? 'rgba(120,96,68,0.045)' : 'rgba(255,252,244,0.08)';
+      ctx.fillRect(noise(i * 11.3) * w, noise(i * 29.7) * h, 2, 2);
+    }
+    ctx.strokeStyle = 'rgba(46,35,24,0.22)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(24, 24, w - 48, h - 48);
+    ctx.fillStyle = '#8b6434';
+    ctx.fillRect(46, 48, 86, 5);
+    ctx.fillStyle = '#1f1812';
+    ctx.font = 'bold 34px Georgia, "Times New Roman", serif';
+    ctx.fillText(String(title || 'BOARD RESOLUTION').trim().slice(0, 32), 46, 102, w - 92);
+    ctx.fillStyle = '#6c5338';
+    ctx.font = '600 15px "Segoe UI", Arial, sans-serif';
+    ctx.fillText(String(subtitle || 'CONFIDENTIAL · Q4 EXECUTIVE BRIEFING').trim().slice(0, 48), 46, 130, w - 92);
+    ctx.fillStyle = 'rgba(40,30,20,0.36)';
+    ctx.fillRect(46, 148, w - 92, 2);
+    ctx.fillStyle = '#2d251e';
+    ctx.font = '19px Georgia, "Times New Roman", serif';
+    const rawLines = String(body || '').split(/\r?\n/);
+    let curY = 190;
+    const maxW = w - 96;
+    for (const para of rawLines) {
+      const words = para.split(/\s+/).filter(Boolean);
+      if (!words.length) { curY += 18; continue; }
+      let line = '';
+      for (const wd of words) {
+        const test = line ? line + ' ' + wd : wd;
+        if (ctx.measureText(test).width > maxW && line) {
+          ctx.fillText(line, 46, curY);
+          curY += 29;
+          line = wd;
+          if (curY > h - 135) break;
+        } else {
+          line = test;
+        }
       }
-      // Signature line
-      ctx.fillStyle = 'rgba(30,24,20,0.55)';
-      ctx.fillRect(28, 278, 92, 1.8);
+      if (line && curY <= h - 135) {
+        ctx.fillText(line, 46, curY);
+        curY += 34;
+      }
+      if (curY > h - 135) break;
+    }
+    for (let y = curY + 14; y < h - 125; y += 26) {
+      ctx.fillStyle = 'rgba(65,52,40,0.12)';
+      ctx.fillRect(46, y, w - 92, 1.5);
+    }
+    ctx.fillStyle = 'rgba(32,24,18,0.52)';
+    ctx.fillRect(46, h - 86, 175, 2);
+    ctx.strokeStyle = 'rgba(22,30,52,0.72)';
+    ctx.lineWidth = 2.4;
+    ctx.beginPath();
+    ctx.moveTo(56, h - 98);
+    ctx.bezierCurveTo(78, h - 124, 102, h - 84, 126, h - 106);
+    ctx.bezierCurveTo(148, h - 122, 168, h - 90, 206, h - 100);
+    ctx.stroke();
+    ctx.fillStyle = '#6c5a46';
+    ctx.font = '12px "Segoe UI", Arial, sans-serif';
+    ctx.fillText('AUTHORIZED SIGNATURE', 46, h - 66);
+    ctx.fillText('PAGE 1 OF 1', w - 122, h - 66);
+  }
+
+  function makeEditableDocTex(THREE, title, subtitle, body) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 640;
+    drawDocCanvas(c.getContext('2d'), 512, 640, title, subtitle, body);
+    const t = new THREE.CanvasTexture(c);
+    t.wrapS = THREE.ClampToEdgeWrapping;
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    if (THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    return { tex: t, canvas: c };
+  }
+
+  /* Soft radial caustic light pool cast onto mahogany wood through transparent crystal glass! */
+  function makeCausticTex(THREE) {
+    return makeTex(THREE, 'pmcaustic:v1', 256, 256, (ctx, w, h) => {
+      const g = ctx.createRadialGradient(w * 0.5, h * 0.45, w * 0.04, w * 0.5, h * 0.5, w * 0.48);
+      g.addColorStop(0.0, 'rgba(255,228,175,0.68)');
+      g.addColorStop(0.28, 'rgba(255,198,128,0.34)');
+      g.addColorStop(0.55, 'rgba(180,108,42,0.12)');
+      g.addColorStop(1.0, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = 'rgba(255,238,200,0.45)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.ellipse(w * 0.5, h * 0.48, w * 0.16, h * 0.18, 0, 0.2, Math.PI - 0.2);
+      ctx.stroke();
     }, { wrapS: THREE.ClampToEdgeWrapping, wrapT: THREE.ClampToEdgeWrapping });
+  }
+
+  /* True GLSL optical Fresnel crystal glass shader — crystal clear center showing background through water! */
+  function createOpticalGlassMat(THREE, waterHeight = 0.62) {
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uTime: { value: 0 },
+        uWaterH: { value: waterHeight },
+        uTint: { value: new THREE.Color('#ffe5be') }
+      },
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          vUv = uv;
+          vec4 mv = modelViewMatrix * vec4(position, 1.0);
+          vViewPos = -mv.xyz;
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * mv;
+        }
+      `,
+      fragmentShader: `
+        uniform float uTime, uWaterH;
+        uniform vec3 uTint;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        varying vec3 vViewPos;
+        void main() {
+          vec3 N = normalize(vNormal);
+          vec3 V = normalize(vViewPos);
+          float ndv = clamp(abs(dot(N, V)), 0.0, 1.0);
+          float fres = pow(max(0.001, 1.0 - ndv), 2.45);
+          float g1 = exp(-pow((vUv.x - 0.19) * 20.0, 2.0));
+          float g2 = exp(-pow((vUv.x - 0.78) * 26.0, 2.0)) * 0.72;
+          float rimLip = smoothstep(0.935, 0.996, vUv.y);
+          float baseBand = smoothstep(0.22, 0.02, vUv.y);
+          float wave = sin(vUv.x * 12.566 + uTime * 2.2) * 0.008;
+          float meniscus = exp(-pow((vUv.y - (uWaterH + wave)) * 62.0, 2.0));
+          float inWater = smoothstep(uWaterH + 0.01, uWaterH - 0.02, vUv.y) * smoothstep(0.06, 0.18, vUv.y);
+          float caustBand = exp(-pow((vUv.y - 0.09) * 24.0, 2.0)) * 0.45;
+          vec3 edgeDark = vec3(0.012, 0.006, 0.003);
+          vec3 specCol = mix(edgeDark, uTint, clamp(g1 * 1.25 + g2 * 0.88 + rimLip * 0.82 + meniscus * 0.72 + caustBand, 0.0, 1.0));
+          vec3 col = mix(vec3(0.96, 0.84, 0.66), specCol, clamp(fres * 1.32 + g1 + g2 + rimLip + meniscus + caustBand, 0.0, 1.0));
+          col *= mix(1.0, 0.86, inWater * (1.0 - fres));
+          col += vec3(0.18, 0.11, 0.04) * (pow(max(0.0, g1), 1.4) + caustBand);
+          float alpha = clamp(0.03 + fres * 0.82 + inWater * 0.14 + g1 * 0.78 + g2 * 0.52 + rimLip * 0.62 + meniscus * 0.58 + baseBand * 0.72, 0.0, 0.97);
+          gl_FragColor = vec4(col, alpha);
+        }
+      `
+    });
   }
 
   function makeTableTex(THREE, style) {
@@ -785,28 +917,51 @@
     return g;
   }
 
-  /* Realistic tabletop legal folder + cream paper sheet + pen */
+  /* Realistic tabletop legal folder + editable parchment sheet + luxury brass-nibbed fountain pen! */
   function createDocSet(THREE, docMat, folderMat, penMat) {
     const g = new THREE.Group();
     const folder = new THREE.Mesh(new THREE.BoxGeometry(24, 0.45, 31), folderMat);
     folder.position.y = 0.25; g.add(folder);
     const sheet = new THREE.Mesh(new THREE.BoxGeometry(21.5, 0.35, 28), docMat);
     sheet.position.set(0.4, 0.58, 0.2); sheet.rotation.y = 0.04; g.add(sheet);
-    const pen = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 13.5, 8), penMat);
-    pen.rotation.x = Math.PI / 2; pen.rotation.z = 0.28; pen.position.set(5.2, 0.9, 2.0); g.add(pen);
+    // Luxury Montblanc-style fountain pen: glossy barrel + gold ring + pocket clip + tapered gold nib!
+    const goldMat = new THREE.MeshStandardMaterial({ color: 0xcfa455, roughness: 0.24, metalness: 0.92 });
+    const penGrp = new THREE.Group();
+    penGrp.position.set(5.4, 0.96, 1.8);
+    penGrp.rotation.y = -0.22;
+    const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 11.2, 12), penMat);
+    barrel.rotation.x = Math.PI / 2; penGrp.add(barrel);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.55, 12), goldMat);
+    band.rotation.x = Math.PI / 2; band.position.z = -1.6; penGrp.add(band);
+    const capTop = new THREE.Mesh(new THREE.SphereGeometry(0.34, 10, 8), penMat);
+    capTop.position.z = -5.65; penGrp.add(capTop);
+    const clip = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.14, 3.6), goldMat);
+    clip.position.set(0.28, 0.28, -3.5); penGrp.add(clip);
+    const nib = new THREE.Mesh(new THREE.ConeGeometry(0.31, 2.2, 8), goldMat);
+    nib.rotation.x = Math.PI / 2; nib.position.z = 6.7; penGrp.add(nib);
+    g.add(penGrp);
     return g;
   }
 
-  /* Photorealistic compact crystal water tumbler matching Image 2 proportions */
+  /* Multi-layer optical crystal water tumbler with razor-thin rim, clear blown base & caustic glow! */
   function createWaterGlass(THREE, glassMat, waterMat, rimMat) {
     const g = new THREE.Group();
-    const outer = new THREE.Mesh(new THREE.CylinderGeometry(2.85, 2.25, 8.2, 36, 1, true), glassMat);
-    outer.position.y = 4.1; g.add(outer);
-    const darkBaseMat = new THREE.MeshBasicMaterial({ color: 0x120803, transparent: true, opacity: 0.78, depthWrite: false });
-    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.25, 2.25, 1.35, 32), darkBaseMat);
-    base.position.y = 0.68; g.add(base);
-    const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(2.55, 32), rimMat);
-    waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 4.75; g.add(waterDisc);
+    const outer = new THREE.Mesh(new THREE.CylinderGeometry(3.05, 2.38, 8.8, 48, 1, true), glassMat);
+    outer.position.y = 4.4; g.add(outer);
+    const thinLipMat = new THREE.MeshBasicMaterial({ color: 0xffe8c2, transparent: true, opacity: 0.34, depthWrite: false });
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(3.04, 0.055, 8, 48), thinLipMat);
+    lip.rotation.x = Math.PI / 2; lip.position.y = 8.8; g.add(lip);
+    // Clear heavy crystal base with dark refractive underside ring
+    const baseMat = new THREE.MeshStandardMaterial({ color: 0x3b2412, roughness: 0.12, metalness: 0.25, transparent: true, opacity: 0.42, depthWrite: false });
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(2.34, 2.38, 1.25, 40), baseMat);
+    base.position.y = 0.62; g.add(base);
+    const baseRim = new THREE.Mesh(new THREE.TorusGeometry(2.36, 0.06, 8, 40), thinLipMat);
+    baseRim.rotation.x = Math.PI / 2; baseRim.position.y = 1.24; g.add(baseRim);
+    // Subtle transparent water surface disc + razor-thin meniscus highlight (NO thick white band!)
+    const waterDisc = new THREE.Mesh(new THREE.CircleGeometry(2.74, 40), waterMat);
+    waterDisc.rotation.x = -Math.PI / 2; waterDisc.position.y = 5.45; g.add(waterDisc);
+    const meniscusRing = new THREE.Mesh(new THREE.TorusGeometry(2.72, 0.042, 8, 40), thinLipMat);
+    meniscusRing.rotation.x = Math.PI / 2; meniscusRing.position.y = 5.45; g.add(meniscusRing);
     return g;
   }
 
@@ -923,9 +1078,10 @@
       addContactShadow(scene, 0, 0.08, z, 72, 42);
     }
 
-    // Tabletop Props: 7 crisp ivory legal folders + printed executive documents + pens + cast/contact shadows!
+    // Tabletop Props: 7 crisp editable legal folders + printed executive documents + pens + cast/contact shadows!
     const docGroup = new THREE.Group(); scene.add(docGroup);
-    const docMat = new THREE.MeshStandardMaterial({ map: makeDocTex(THREE), roughness: 0.72, metalness: 0.02, emissive: 0x4d3a26, emissiveIntensity: 0.22 });
+    const docPack = makeEditableDocTex(THREE, data.pm3dDocTitle, data.pm3dDocSubtitle, data.pm3dDocBody);
+    const docMat = new THREE.MeshStandardMaterial({ map: docPack.tex, roughness: 0.72, metalness: 0.02, emissive: 0x4d3a26, emissiveIntensity: 0.24 });
     const folderMat = new THREE.MeshStandardMaterial({ color: 0x1a1512, roughness: 0.6 });
     const penMat = new THREE.MeshStandardMaterial({ color: 0x0d0d10, roughness: 0.25, metalness: 0.85 });
     const docSpots = [
@@ -947,10 +1103,10 @@
     }
 
     const glassGroup = new THREE.Group(); scene.add(glassGroup);
-    // Photorealistic refractive glass cylinder texture (shows mahogany wood cleanly through center!)
-    const glassMat = new THREE.MeshBasicMaterial({ map: makeGlassWallTex(THREE), transparent: true, opacity: 0.94, depthWrite: false, side: THREE.DoubleSide });
-    const waterMat = new THREE.MeshBasicMaterial({ color: 0xd9a86c, transparent: true, opacity: 0.16, depthWrite: false });
-    const rimMat = new THREE.MeshBasicMaterial({ color: 0xffe4b8, transparent: true, opacity: 0.42, depthWrite: false, side: THREE.DoubleSide });
+    const glassMat = createOpticalGlassMat(THREE, 0.62);
+    const waterMat = new THREE.MeshBasicMaterial({ color: 0xe6c89e, transparent: true, opacity: 0.10, depthWrite: false });
+    const rimMat = new THREE.MeshBasicMaterial({ color: 0xfff0d2, transparent: true, opacity: 0.48, depthWrite: false, side: THREE.DoubleSide });
+    const causticMat = new THREE.MeshBasicMaterial({ map: makeCausticTex(THREE), transparent: true, opacity: 0.86, blending: THREE.AdditiveBlending, depthWrite: false });
     const glassSpots = [
       { x: 18, z: -158 },
       { x: -20, z: -76 },
@@ -961,8 +1117,11 @@
       const wg = createWaterGlass(THREE, glassMat, waterMat, rimMat);
       wg.position.set(gs.x, 45.1, gs.z);
       wg.traverse(o => { if (o.isMesh) o.castShadow = true; });
-      // Long warm-backlit glass refraction shadow streak cast toward foreground!
-      addContactShadow(glassGroup, gs.x, 45.14, gs.z + 5.5, 8.5, 16.0);
+      addContactShadow(glassGroup, gs.x, 45.13, gs.z + 2.8, 7.8, 10.5);
+      const caust = new THREE.Mesh(new THREE.PlaneGeometry(11.5, 16.5), causticMat);
+      caust.rotation.x = -Math.PI / 2;
+      caust.position.set(gs.x - 0.6, 45.16, gs.z + 6.8);
+      glassGroup.add(caust);
       glassGroup.add(wg);
     }
 
@@ -1015,21 +1174,23 @@
       ch.rig.root.traverse(o => { o.userData.pmPick = { asset: 'characters', charIdx: idx }; });
     });
 
-    // Procedural high-frequency skin micro-pore normal/relief helper
-    const skinMicroTex = makeTex(THREE, 'pmskinpore:v1', 256, 256, (ctx, w, h) => {
+    // High-res 512x512 multi-scale skin pore + fine micro-relief texture for ultra-real close-up faces!
+    const skinMicroTex = makeTex(THREE, 'pmskinpore:v2', 512, 512, (ctx, w, h) => {
       const img = ctx.createImageData(w, h);
       const d = img.data;
       for (let y = 0; y < h; y++) {
         for (let x = 0; x < w; x++) {
-          const p = fbm(x * 0.14, y * 0.14, 3);
-          const fine = noise(x * 1.7 + y * 3.1) * 0.35 + p * 0.65;
-          const v = Math.round(128 + (fine - 0.5) * 90);
+          const macro = fbm(x * 0.055, y * 0.055, 3);
+          const pore = fbm(x * 0.24, y * 0.24, 3);
+          const micro = noise(x * 2.1 + y * 3.7);
+          const fine = macro * 0.35 + pore * 0.45 + micro * 0.20;
+          const v = Math.round(128 + (fine - 0.5) * 110);
           const i = (y * w + x) * 4;
           d[i] = v; d[i + 1] = v; d[i + 2] = v; d[i + 3] = 255;
         }
       }
       ctx.putImageData(img, 0, 0);
-    }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, repeat: [6, 6], srgb: false });
+    }, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, repeat: [8, 8], srgb: false });
 
     // Custom per-part segmentation shader (R=Hair, G=Suit/Dress, B=Shirt/Trousers)
     // Adds skin pore micro-relief, warm subsurface scatter rim, independent hair color & deep noir shadows!
@@ -1072,9 +1233,9 @@
              vec3 suitBase = max(uSuitColor, vec3(0.015, 0.012, 0.010));
              vec3 suitTinted = suitBase * (0.35 + sLum * 0.95) * (1.0 - uShroud * 0.72);
              diffuseColor.rgb = mix(diffuseColor.rgb, suitTinted, mSuit * (1.0 - mHair));
-             // High-frequency skin pore micro-variation + subtle warm blood-tone depth
-             float pore = texture2D(uSkinMicro, vUv * 12.0).r - 0.5;
-             vec3 skinRich = max(vec3(0.01), diffuseColor.rgb * (1.0 + pore * 0.10)) + vec3(0.025, 0.010, 0.004) * mSkin;
+             // Multi-scale skin pore micro-variation + subtle warm subsurface ear/cheek scatter
+             float pore = texture2D(uSkinMicro, vUv * 18.0).r - 0.5;
+             vec3 skinRich = max(vec3(0.01), diffuseColor.rgb * (1.0 + pore * 0.16)) + vec3(0.036, 0.013, 0.005) * mSkin;
              // Soft noir shadow shroud when wide, smoothly revealed when zoomed in!
              float darkMul = mix(mix(1.0, 0.42, uShroud), 1.0, uReveal);
              diffuseColor.rgb = mix(diffuseColor.rgb, skinRich * darkMul, mSkin);
@@ -1283,10 +1444,16 @@
       const loadHairCards = () => {
         if (objCache['hair-bob']) return objCache['hair-bob'];
         objCache['hair-bob'] = new Promise((resolve) => {
-          const hMap = texLoader.load(`${assetsBase}hair-bob-strand.webp`);
-          const hNorm = texLoader.load(`${assetsBase}hair-bob-normal.webp`);
-          if (THREE.sRGBEncoding) hMap.encoding = THREE.sRGBEncoding;
-          objLoader.load(`${assetsBase}hair-bob.obj`, obj => resolve({ obj, map: hMap, normalMap: hNorm }), undefined, () => resolve(null));
+          const loadTexP = (url, srgb) => new Promise(res => {
+            const t = texLoader.load(url, () => res(t), undefined, () => res(t));
+            if (srgb && THREE.sRGBEncoding) t.encoding = THREE.sRGBEncoding;
+          });
+          const loadObjP = (url) => new Promise(res => objLoader.load(url, o => res(o), undefined, () => res(null)));
+          Promise.all([
+            loadObjP(`${assetsBase}hair-bob.obj`),
+            loadTexP(`${assetsBase}hair-bob-strand.webp`, true),
+            loadTexP(`${assetsBase}hair-bob-normal.webp`, false)
+          ]).then(([obj, hMap, hNorm]) => resolve(obj ? { obj, map: hMap, normalMap: hNorm } : null));
         });
         return objCache['hair-bob'];
       };
@@ -1308,24 +1475,49 @@
       Promise.all([
         loadPack('exec-male', 'exec-male-upper'),
         loadPack('exec-female-seated', 'exec-female-seated'),
+        loadPack('exec-female-seated', 'exec-female-seated-nobraid'),
         loadHairCards()
-      ]).then(([malePack, femalePack, hairPack]) => {
+      ]).then(([malePack, femalePack, femaleNoBraidPack, hairPack]) => {
         const packs = { 'exec-male': malePack, 'exec-female-seated': femalePack };
         seatConfig.forEach((scfg, idx) => {
           const pack = packs[scfg.key];
           if (!pack || !pack.obj || !characters[idx]) return;
-          const clone = pack.obj.clone(true);
           const initHair = (data.pm3dCharHairColors || defHColors)[idx] || '#1c120b';
           const initSuit = (data.pm3dCharSuits || defSColors)[idx] || '#0e0b0a';
           const mat = createSegmentedHumanMat(pack.map, pack.normalMap, pack.maskMap, initHair, initSuit, data.pm3dDressShroud ?? 88);
-          clone.traverse(node => {
-            if (node.isMesh) {
-              node.material = mat;
-              node.castShadow = true;
-              node.receiveShadow = true;
-              node.userData.pmPick = { asset: 'characters', charIdx: idx };
-            }
-          });
+          const initStyle = (data.pm3dCharHairs || defaults.pm3dCharHairs)[idx] || 'scanned';
+          const clone = pack.obj.clone(true);
+          let bodyBraid = null, bodyNoBraid = null;
+          const setupMeshTree = (tree) => {
+            tree.traverse(node => {
+              if (node.isMesh) {
+                node.material = mat;
+                node.castShadow = true;
+                node.receiveShadow = true;
+                node.userData.pmPick = { asset: 'characters', charIdx: idx };
+              }
+            });
+          };
+          if (scfg.isFemale && femaleNoBraidPack && femaleNoBraidPack.obj) {
+            bodyBraid = pack.obj.clone(true);
+            setupMeshTree(bodyBraid);
+            bodyNoBraid = femaleNoBraidPack.obj.clone(true);
+            setupMeshTree(bodyNoBraid);
+            // Solid dark sweater-collar & nape fill tucked cleanly inside torso (zero edge peeking!)
+            const patchMat = new THREE.MeshStandardMaterial({ color: new THREE.Color(initSuit || '#080605').multiplyScalar(0.65), roughness: 0.88 });
+            const backPatch = new THREE.Mesh(new THREE.SphereGeometry(5.6, 16, 12), patchMat);
+            backPatch.scale.set(0.65, 1.05, 0.36);
+            backPatch.position.set(2.4, 108.0, -34.8);
+            backPatch.rotation.y = -1.224;
+            bodyNoBraid.add(backPatch);
+            bodyBraid.visible = (initStyle === 'scanned');
+            bodyNoBraid.visible = (initStyle !== 'scanned');
+            while (clone.children.length) clone.remove(clone.children[0]);
+            clone.add(bodyBraid);
+            clone.add(bodyNoBraid);
+          } else {
+            setupMeshTree(clone);
+          }
           // Mount real Hair_Cards_01_Layered_Bob aligned to EXACT head facing yaw (-70.1 deg on female!)
           if (hairPack && hairPack.obj) {
             const hairCardMesh = hairPack.obj.clone(true);
@@ -1384,9 +1576,16 @@
 
           characters[idx].rig.root.visible = false;
           scene.add(holder);
-          scannedGroups.push({ holder, clone, baseY: scfg.yOff, baseTilt: scfg.tilt, phase: idx * 0.94, idx });
+          scannedGroups.push({ holder, clone, bodyBraid, bodyNoBraid, isFemale: scfg.isFemale, baseY: scfg.yOff, baseTilt: scfg.tilt, phase: idx * 0.94, idx });
           scannedMats.push(mat);
         });
+        window.__pmReadyInfo = {
+          scannedGroups: scannedGroups.length,
+          hairCards: scannedHairCards.length,
+          ponytails: scannedPonytails.length,
+          hasHairPack: !!(hairPack && hairPack.obj),
+          hasNoBraid: !!(femaleNoBraidPack && femaleNoBraidPack.obj)
+        };
         try {
           if (stRef && stRef.renderer && stRef.active) stRef.renderer.render(stRef.active.scene, stRef.active.camera);
         } catch (_) {}
@@ -1396,11 +1595,12 @@
     return {
       mode: 'noir-3d', scene, camera, beam, beamMat, smokeGroup, smokeLayers,
       hemi, backLight, fillLight, underLight, tableMat, tableTrimMat, glowReflectMat,
-      docGroup, glassGroup, characters, placements,
+      docGroup, docPack, glassGroup, glassMat, characters, placements,
       scannedGroups, scannedMats, scannedHairCards, scannedPonytails, scannedLegMats, rebuildChairs,
       appliedTbl: data.pm3dTableTexture,
       appliedTrim: data.pm3dTableTrim,
-      appliedChair: `${data.pm3dChairStyle}|${data.pm3dChairColor}|${data.pm3dChairFrame}`
+      appliedChair: `${data.pm3dChairStyle}|${data.pm3dChairColor}|${data.pm3dChairFrame}`,
+      appliedDoc: `${data.pm3dDocTitle}|${data.pm3dDocSubtitle}|${data.pm3dDocBody}`
     };
   }
 
@@ -1689,6 +1889,13 @@
       sc.tableMat.roughness = Math.max(0.68, 0.90 - clamp((d.pm3dTableGloss ?? 78) / 100) * 0.18);
       sc.docGroup.visible = d.pm3dShowDocs !== false;
       sc.glassGroup.visible = d.pm3dShowGlasses !== false;
+      if (sc.glassMat?.uniforms?.uTime) sc.glassMat.uniforms.uTime.value = time;
+      const docSig = `${d.pm3dDocTitle}|${d.pm3dDocSubtitle}|${d.pm3dDocBody}`;
+      if (sc.docPack && sc.appliedDoc !== docSig) {
+        drawDocCanvas(sc.docPack.canvas.getContext('2d'), sc.docPack.canvas.width, sc.docPack.canvas.height, d.pm3dDocTitle, d.pm3dDocSubtitle, d.pm3dDocBody);
+        sc.docPack.tex.needsUpdate = true;
+        sc.appliedDoc = docSig;
+      }
       sc.beam.visible = backOn;
       if (sc.beamMat.uniforms) {
         sc.beamMat.uniforms.uColor.value.copy(lightCol);
@@ -1707,10 +1914,17 @@
           if (sc.characters[sg.idx]) sc.characters[sg.idx].rig.root.visible = !useScan;
           if (useScan) {
             const pName = gPose === 'mixed' ? (charPoses[sg.idx] || 'seated') : gPose;
+            const hs = charHairs[sg.idx] || 'scanned';
+            if (sg.bodyBraid && sg.bodyNoBraid) {
+              sg.bodyBraid.visible = (hs === 'scanned');
+              sg.bodyNoBraid.visible = (hs !== 'scanned');
+            }
             const leanExtra = pName === 'lean-in' ? 0.08 : 0;
-            const breathe = Math.sin(time * 1.25 * gSpeed + sg.phase) * 0.01;
+            const breathe = Math.sin(time * 1.25 * gSpeed + sg.phase) * 0.012;
+            const sway = Math.sin(time * 0.65 * gSpeed + sg.phase * 1.3) * 0.008;
             sg.clone.rotation.x = sg.baseTilt + leanExtra + breathe;
-            sg.clone.rotation.y = Math.sin(time * 0.45 * gSpeed + sg.phase * 1.7) * 0.035;
+            sg.clone.rotation.y = Math.sin(time * 0.45 * gSpeed + sg.phase * 1.7) * 0.038;
+            sg.clone.rotation.z = sway;
           }
         });
         sc.scannedMats.forEach((sm, i) => {
