@@ -116,13 +116,13 @@
     'spotlight-lens-sweep': {spotSize:175,spotFeather:26,dimOpacity:.86},
     'regaarder-minute16-chapter': Object.assign({ cameraMotion: 'pedestal-retreat', motionSpeed: 1, motionIntensity: 1, cameraDolly: 0.42, parallax: 1, ambientStrength: 1, glow: 0.72, grain: 0.025, snow: 0.65, occlusion: true, showMoneyAndBanks: true, showSilhouette: true, vignette: 0.22 }, window.ArchivalPedestalEngine?.DEFAULTS || {}),
     'region-spotlight': Object.assign({ region: 'United States of America', scope: 'auto', label: '', eyebrow: 'SPOTLIGHT', lookPreset: 'cartographic', accentColor: '#E8543A' }, window.RegionSpotlightEngine?.DEFAULTS || {}),
-    'blur-reveal': window.ImageReveal.defaults('blur-reveal'),
-    'pixel-reveal': window.ImageReveal.defaults('pixel-reveal'),
+    'blur-reveal': window.ImageReveal?.defaults?.('blur-reveal') || {},
+    'pixel-reveal': window.ImageReveal?.defaults?.('pixel-reveal') || {},
     'cinematic-trailer-titles': { cards: [], solo: null },
     'ember-flare-titles': { cards: [], solo: null },
     'photo-cycle': {},
     'aura-match-cut': { type: 'match-cut-mask', auraMode: true, auraWord: '', speed: 1 },
-    'window-flythrough': { type: 'window-flythrough', ...window.WindowFlythrough.defaults },
+    'window-flythrough': { type: 'window-flythrough', ...(window.WindowFlythrough?.defaults || {}) },
     'corporate-logo-wall': Object.assign({ type: 'corporate-logo-wall' }, window.CORPORATE_WALL_DEFAULTS || {}),
     'black-cut': {
       type: 'black-cut',
@@ -6840,6 +6840,18 @@
     const d = DEFAULTS[tplId];
     if (!d && !window.MotionTemplateEffects?.supports(tplId)) return {};
     const base = JSON.parse(JSON.stringify(d || {}));
+    // Lazily merge defaults for engines loaded asynchronously via RegaarderEngineLoader
+    if (tplId === 'window-flythrough' && window.WindowFlythrough?.defaults) {
+      Object.assign(base, window.WindowFlythrough.defaults);
+    } else if (tplId === 'regaarder-minute16-chapter' && window.ArchivalPedestalEngine?.DEFAULTS) {
+      Object.assign(base, window.ArchivalPedestalEngine.DEFAULTS);
+    } else if (tplId === 'region-spotlight' && window.RegionSpotlightEngine?.DEFAULTS) {
+      Object.assign(base, window.RegionSpotlightEngine.DEFAULTS);
+    } else if (tplId === 'corporate-logo-wall' && window.CORPORATE_WALL_DEFAULTS) {
+      Object.assign(base, window.CORPORATE_WALL_DEFAULTS);
+    } else if ((tplId === 'device-screen-mockup' || tplId === 'football-action' || tplId === 'tv-power-off' || tplId === 'living-photograph' || tplId === 'slow-motion-action' || tplId === 'image-sequence-motion') && window.DeviceScreenMockup?.defaults) {
+      Object.assign(base, window.DeviceScreenMockup.defaults, base);
+    }
     if (tplId === 'text-reveal-modifiers') {
       Object.assign(base, {backdropStyle: 'decode_depth', fxEmbers: false, bottomFireGlow: false});
     } else if (tplId === 'headline-fly') {
@@ -9522,7 +9534,7 @@
     // Editorial settings redraw through MotionTemplateEffects after this update.
     if (tplId === 'map-pin-drop' && window.MotionTemplateEffects?.supportsEditorial(tplId)) return;
     if (tplId === 'window-flythrough') {
-      window.WindowFlythrough.refresh(document.getElementById('tpl-modal-preview-stage'), data);
+      window.WindowFlythrough?.refresh?.(document.getElementById('tpl-modal-preview-stage'), data);
       return;
     }
     if (tplId === 'google') {
@@ -9553,7 +9565,7 @@
         const section = document.getElementById(id);
         if (section) section.style.display = 'none';
       }
-      window.WindowFlythrough.inspector(container, window.tplGetContextualData(tplId));
+      window.WindowFlythrough?.inspector?.(container, window.tplGetContextualData(tplId));
       return;
     }
     if (tplId === 'corporate-logo-wall' && window.CorporateLogoWall) {

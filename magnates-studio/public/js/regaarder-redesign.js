@@ -5284,15 +5284,19 @@
       window.tplBuildActionMotionInspector(panes, activeTplId);
       return;
     }
-    if (activeTplId === 'device-screen-mockup' && window.DeviceScreenMockup) {
-      window.DeviceScreenMockup.inspector(document.createElement('div'),
-        window.tplGetContextualData(activeTplId), panes);
-      return;
+    if (['device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph'].includes(activeTplId) && window.DeviceScreenMockup?.inspector) {
+      try {
+        window.DeviceScreenMockup.inspector(document.createElement('div'),
+          window.tplGetContextualData?.(activeTplId) || {}, panes);
+        return;
+      } catch (e) { console.error('[organizeUniversalTemplateControls] DeviceScreenMockup inspector error:', e); }
     }
-    if (activeTplId === 'window-flythrough' && window.WindowFlythrough) {
-      window.WindowFlythrough.inspector(document.createElement('div'),
-        window.tplGetContextualData(activeTplId), panes);
-      return;
+    if (activeTplId === 'window-flythrough' && window.WindowFlythrough?.inspector) {
+      try {
+        window.WindowFlythrough.inspector(document.createElement('div'),
+          window.tplGetContextualData?.(activeTplId) || {}, panes);
+        return;
+      } catch (e) { console.error('[organizeUniversalTemplateControls] WindowFlythrough inspector error:', e); }
     }
     if ((activeTplId === 'cinematic-card-flythrough' || activeTplId === 'spatial-3d-motion-suite') && window.AureateChronicle3D?.inspectorPanes) {
       window.AureateChronicle3D.inspectorPanes(activeTplId, panes);
@@ -5449,7 +5453,7 @@
     };
 
     const liveDyn = document.getElementById('tpl-modal-dynamic-controls');
-    if (liveDyn && (activeTplId === 'parallax' || ['three-layer-cutout', 'through-the-canopy'].includes(activeTplId) || activeTplId === 'podcast-speaker-split' || activeTplId === 'podcast-pip-factcheck' || activeTplId === 'chronicle-timeline' || activeTplId === '3d-object-templates' || activeTplId === 'whip-pan' || activeTplId === 'black-cut' || activeTplId === 'quote-reveal' || activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep' || activeTplId === 'headline-fly' || activeTplId === 'newspaper-3d' || activeTplId === 'deal-term-sheet' || activeTplId === 'map' || activeTplId === 'map-pin-drop' || activeTplId === 'security-camera' || activeTplId === 'power-meeting' || activeTplId === 'jani-cross-section-reveal') && !liveDyn.querySelector('.rg-custom-layer-inspector') && !liveDyn.querySelector('[data-pss-bucket]') && !panes.content.querySelector('.rg-custom-layer-inspector') && !panes.content.querySelector('.pss-sec') && typeof window.tplRenderContextualInspector === 'function') {
+    if (liveDyn && (activeTplId === 'parallax' || ['three-layer-cutout', 'through-the-canopy'].includes(activeTplId) || activeTplId === 'podcast-speaker-split' || activeTplId === 'podcast-pip-factcheck' || activeTplId === 'chronicle-timeline' || activeTplId === 'stop-motion-collage' || activeTplId === '3d-object-templates' || activeTplId === 'whip-pan' || activeTplId === 'black-cut' || activeTplId === 'quote-reveal' || activeTplId === 'anim-dark-spotlight' || activeTplId === 'spotlight-lens-sweep' || activeTplId === 'headline-fly' || activeTplId === 'newspaper-3d' || activeTplId === 'deal-term-sheet' || activeTplId === 'map' || activeTplId === 'map-pin-drop' || activeTplId === 'security-camera' || activeTplId === 'power-meeting' || activeTplId === 'jani-cross-section-reveal' || activeTplId === 'jani-forbes-fraud-reveal' || activeTplId === 'jani-spin-flash-glitch-reveal' || activeTplId === 'split') && !liveDyn.querySelector('.rg-custom-layer-inspector') && !liveDyn.querySelector('[data-pss-bucket]') && !panes.content.querySelector('.rg-custom-layer-inspector') && !panes.content.querySelector('.pss-sec') && typeof window.tplRenderContextualInspector === 'function') {
       window.tplRenderContextualInspector(activeTplId);
     }
     if (liveDyn && activeTplId !== 'map' && activeTplId !== 'map-pin-drop' && window.MotionTemplateEffects?.supports(activeTplId)) {

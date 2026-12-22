@@ -69,6 +69,7 @@
         remaining--;
         if (remaining <= 0) {
           loaded = true;
+          try { window.dispatchEvent(new CustomEvent('rg:engines-loaded')); } catch (_) {}
           resolve();
         }
       };

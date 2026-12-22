@@ -28146,22 +28146,6 @@ const EFFECT_TEMPLATES_DATA = [
     secondaryImage: ''
   },
   {
-    id: 'podcast-pip-factcheck',
-    title: 'Podcast PiP Fact-Check Cutaway',
-    category: 'Documentary',
-    origCategory: 'Documentary',
-    libraryKind: 'scene',
-    badge: 'NEW • PODCAST FACT-CHECK',
-    difficulty: '1-Click',
-    timeToApply: '6 sec',
-    duration: 6.0,
-    previewGradient: 'linear-gradient(135deg, #0d1017 0%, #1d2638 55%, #2a184a 100%)',
-    description: 'Picture-in-Picture host cam with active-speaker glow & live waveform, paired with a glassmorphic evidence card, highlighted headline, and animated growth chart.',
-    tags: ['Podcast', 'PiP', 'Fact-Check', 'Chart', 'Waveform', 'B-Roll', '16:9', '9:16', 'Documentary'],
-    defaultImage: '',
-    secondaryImage: ''
-  },
-  {
     id: 'chronicle-timeline',
     title: '3D Chronicle Timeline',
     category: '3D Spatial',
@@ -31811,6 +31795,23 @@ function mountHomepageStaticHeroPreview(cardEl, tpl) {
   }
 }
 
+// Re-mount static hero previews once lazy template engines finish loading
+if (typeof window !== 'undefined' && !window.__rgStaticHeroEnginesListener) {
+  window.__rgStaticHeroEnginesListener = true;
+  window.addEventListener('rg:engines-loaded', () => {
+    try {
+      const cards = document.querySelectorAll('.home-tpl-card[data-template-id]');
+      if (!cards.length || !Array.isArray(window.EFFECT_TEMPLATES_DATA)) return;
+      cards.forEach((card) => {
+        const id = card.dataset.templateId;
+        if (!['device-screen-mockup', 'football-action', 'tv-power-off', 'living-photograph', 'slow-motion-action', 'image-sequence-motion', 'corporate-logo-wall', 'google-search-pill', 'google', 'connection-web', 'imessage', 'aura-match-cut'].includes(id)) return;
+        const tpl = window.EFFECT_TEMPLATES_DATA.find((t) => t.id === id);
+        if (tpl) mountHomepageStaticHeroPreview(card, tpl);
+      });
+    } catch (_) {}
+  });
+}
+
 // Business Storytelling templates (Magnates channel): CSS-keyframe driven, wired into hover preview + customizer bridge
 const BIZ_STORY_IDS = ['empire-timeline','founder-faceoff','cash-burn-meter','deal-term-sheet','scam-redaction','market-cap-race','hostile-takeover','pyramid-scheme','money-trail-map','investigate-globe','world-map-flyover','country-morph-highlight','zoomout-context-card','border-conflict-shading','sanctions-embargo-arrows','timeline-scrubber-map'];
 const BRIDGED_HOVER_TEMPLATE_IDS = new Set(['film-grain', 'security-camera', 'three-layer-cutout', 'stage-backdrop', 'jani-cinematic-letterbox', 'zoom-blur', 'regaarder-origins-slow-reveal', 'regaarder-pele-pact-chapter', 'regaarder-minute16-chapter', 'regaarder-minute17-chapter', 'regaarder-final-chapter', 'regaarder-native3d-surface-builder', 'jani-spin-flash-glitch-reveal', 'jani-flash-quad-sequence', 'wire-transfer', 'money-stack', 'jani-ftx-logo-reveal', 'jani-cross-section-reveal', 'jani-forbes-fraud-reveal','parallax','textbehind','docheight','kinetic','split','zoom','candle','balance','compound','wealth','bloom','ticker','inflation','snowball','pie','receipt','google','imessage','subscribe','countdown','redcircle','chart','typewriter','notif','hormozi','kenburns','tweet','money','glitch','map','news','quote','polaroid','comic','vhs','progress','scramble','newspaper','instagram','checklist','og-parallax-depth-engine','spatial-3d-motion-suite','document-3d-fx-engine','jani-puzzle-narrative-suite','jani-countdown-panic-suite','nonlinear-time-flash','puzzle-piece-reveal','light-rays-lens-leaks','monochromatic-crushed-grading','heavy-elliptical-vignette','text-reveal-modifiers','glow-drop-shadows','3d-camera-move-rotation','audio-visual-jl-cuts','subbass-drops-risers','interview-cutin','tension-text','magnates-media-3d-projection','magnates-media-cc-vignette-dof','magnates-media-brightness-glow','magnates-media-multi-drop-shadows','magnates-media-shadowization','magnates-media-blend-modes','magnates-media-printer-glitch-card','magnates-media-paper-blueprint','magnates-media-brand-wavy-hook','magnates-media-product-price-unfurl','magnates-media-article-capitol-zoom','magnates-media-globe-wavy-nothing','magnates-media-dual-silhouettes','magnates-media-ink-reveal','magnates-media-article-highlight','magnates-media-particle-vfx','investigate-globe','parallax','textbehind','docheight','kinetic','split','zoom','fedrate','bearbull','certificate','cryptowallet','realestate','creditscore','budget','crash','dividend','supplydemand'].concat(BIZ_STORY_IDS));
@@ -31821,7 +31822,6 @@ BRIDGED_HOVER_TEMPLATE_IDS.add('anim-loupe-callout');
 BRIDGED_HOVER_TEMPLATE_IDS.add('vintage-film-burn');
 BRIDGED_HOVER_TEMPLATE_IDS.add('horizontal-scene-reveal');
 BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-speaker-split');
-BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-pip-factcheck');
 BRIDGED_HOVER_TEMPLATE_IDS.add('podcast-pip-factcheck');
 BRIDGED_HOVER_TEMPLATE_IDS.add('stop-motion-collage');
 BRIDGED_HOVER_TEMPLATE_IDS.add('chronicle-timeline');
@@ -32809,6 +32809,24 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
   if (!tpl) return;
   if (manual === true) manual = {t:0};
   const tplId = tpl.id;
+  // Never hide defaultImg/playHover before lazy engines finish loading — avoids blank or throwing hover previews
+  if (!manual && window.RegaarderEngineLoader && !window.RegaarderEngineLoader.isLoaded()) {
+    const isEagerHoverTpl = Boolean(
+      window.ImageReveal?.has?.(tplId) ||
+      window.MotionTemplateEffects?.supportsEditorial?.(tplId) ||
+      window.MotionTemplateEffects?.supports?.(tplId) ||
+      window.CinematicParallaxReveal?.matches?.(tplId) ||
+      ['anim-dark-spotlight', 'spotlight-lens-sweep', 'gold-frame-spin', 'background-handoff', 'cinematic-parallax-reveal', 'power-meeting', 'spatial-3d-motion-suite', 'cinematic-card-flythrough'].includes(tplId)
+    );
+    if (!isEagerHoverTpl) {
+      window.RegaarderEngineLoader.loadAll().then(() => {
+        if (cardEl && cardEl.isConnected && cardEl.matches?.(':hover')) {
+          startTemplateHoverVideo(cardEl, tpl, false);
+        }
+      });
+      return;
+    }
+  }
   const fxContainer = cardEl.querySelector(`#fx-container-${tplId}`);
   const defaultImg = cardEl.querySelector(`#default-img-${tplId}`);
   const centerLabel = cardEl.querySelector(`#center-label-${tplId}`);
@@ -32908,11 +32926,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     activeHoverAnimFrame = requestAnimationFrame(animate);
     return;
   }
-  if (fxContainer && tplId === 'through-the-canopy') {
+  if (fxContainer && tplId === 'through-the-canopy' && typeof window.tplMountThreeLayerCutoutStage === 'function') {
     fxContainer.style.display = 'block';
-    const data = window.tplGetContextualData?.(tplId) || window.getThroughCanopyConfig();
+    const data = window.tplGetContextualData?.(tplId) || window.getThroughCanopyConfig?.() || {};
     window.tplMountThreeLayerCutoutStage(fxContainer, data);
-    const step = time => window.stepThreeLayerCutoutAnimation(fxContainer, tplId, time, data);
+    const step = time => window.stepThreeLayerCutoutAnimation?.(fxContainer, tplId, time, data);
     if (manual) return step;
     const start = performance.now();
     const animate = now => {
@@ -32922,11 +32940,11 @@ function startTemplateHoverVideo(cardEl, tpl, manual) {
     activeHoverAnimFrame = requestAnimationFrame(animate);
     return;
   }
-  if (fxContainer && tplId === 'window-flythrough') {
+  if (fxContainer && tplId === 'window-flythrough' && window.WindowFlythrough?.mount) {
     fxContainer.style.display = 'block';
     const data = window.tplGetContextualData?.(tplId);
     window.WindowFlythrough.mount(fxContainer, data);
-    const step = time => window.WindowFlythrough.step(fxContainer, time, data);
+    const step = time => window.WindowFlythrough?.step?.(fxContainer, time, data);
     if (manual) return step;
     const start = performance.now();
     const animate = now => {
@@ -38389,7 +38407,7 @@ function openTopTemplateCustomizer(tpl) {
     const isEagerBuiltIn = Boolean(
       window.MotionTemplateEffects?.supports?.(tpl.id) ||
       window.CinematicParallaxReveal?.matches?.(tpl.id) ||
-      ['anim-dark-spotlight', 'spotlight-lens-sweep', 'gold-frame-spin', 'background-handoff', 'cinematic-parallax-reveal'].includes(tpl.id)
+      ['anim-dark-spotlight', 'spotlight-lens-sweep', 'gold-frame-spin', 'background-handoff', 'cinematic-parallax-reveal', 'spatial-3d-motion-suite', 'cinematic-card-flythrough'].includes(tpl.id)
     );
     if (!isEagerBuiltIn) {
       window.RegaarderEngineLoader.loadAll().then(() => openTopTemplateCustomizer(tpl));
@@ -40327,7 +40345,7 @@ function renderTopTemplatePreviewStage() {
     window.AureateChronicle3D.mountStage(stage, acMode, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 8);
     return;
   }
-  if (tplId === 'window-flythrough') {
+  if (tplId === 'window-flythrough' && window.WindowFlythrough?.mount) {
     if (activeHoverAnimFrame) cancelAnimationFrame(activeHoverAnimFrame);
     activeHoverAnimFrame = null;
     hoverBridgeActive = false;
@@ -40458,18 +40476,6 @@ function renderTopTemplatePreviewStage() {
     hoverExternalT = null;
     if (typeof window.tplMountPodcastSpeakerSplitStage === 'function') {
       window.tplMountPodcastSpeakerSplitStage(stage, pssData);
-    }
-    return;
-  }
-
-  // Podcast PiP "Pull That Up" Fact-Check Cutaway
-  if (tplId === 'podcast-pip-factcheck') {
-    const ppfData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-pip-factcheck') : {};
-    if (activeHoverAnimFrame) { cancelAnimationFrame(activeHoverAnimFrame); activeHoverAnimFrame = null; }
-    hoverBridgeActive = false;
-    hoverExternalT = null;
-    if (typeof window.tplMountPodcastPipFactcheckStage === 'function') {
-      window.tplMountPodcastPipFactcheckStage(stage, ppfData);
     }
     return;
   }
@@ -42129,7 +42135,7 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
     window.AureateChronicle3D.stepStage(document.getElementById('tpl-modal-preview-stage'),
       acMode, localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration || 8);
   }
-  if (tplId === 'window-flythrough') {
+  if (tplId === 'window-flythrough' && window.WindowFlythrough?.step) {
     window.WindowFlythrough.step(document.getElementById('tpl-modal-preview-stage'),
       localSceneT, window.tplGetContextualData?.(tplId), topCustomizerState.duration);
   }
@@ -42193,14 +42199,6 @@ function updateTopCustomizerFrame(seqTime, now, {seek = false} = {}) {
       const pssData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-speaker-split') : {};
       window.stepPodcastSpeakerSplitAnimation(stage, 'podcast-speaker-split', localSceneT, pssData);
     if (typeof window.applyUniversalEntryExitMotion === 'function') window.applyUniversalEntryExitMotion(tplId, localSceneT, Number(topCustomizerState.duration) || 4);
-    }
-  }
-
-  if (tplId === 'podcast-pip-factcheck') {
-    if (typeof window.stepPodcastPipFactcheckAnimation === 'function') {
-      const stage = document.getElementById('tpl-modal-preview-stage');
-      const ppfData = (typeof window.tplGetContextualData === 'function') ? window.tplGetContextualData('podcast-pip-factcheck') : {};
-      window.stepPodcastPipFactcheckAnimation(stage, 'podcast-pip-factcheck', localSceneT, ppfData);
     }
   }
 
@@ -43708,7 +43706,7 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     const clip = { id: 'newspaper-' + Date.now() + '-' + Math.random().toString(36).slice(2,6), name: 'Newspaper Headline', url, file: {name:'Newspaper Headline',url,isImage:true}, start:sceneStart,duration:dur,scale:1,opacity:1,zIndex:20,layerOrder:'front',newspaperHeadline:true,newspaperHeadlineConfig:JSON.parse(JSON.stringify(config)) };
     return {imageClips:[clip],textClips:[],focusClip:clip};
   }
-  if ((tpl.id === 'device-screen-mockup' || tpl.id === 'football-action' || tpl.id === 'tv-power-off' || tpl.id === 'living-photograph' || tpl.id === 'slow-motion-action' || tpl.id === 'image-sequence-motion')) {
+  if ((tpl.id === 'device-screen-mockup' || tpl.id === 'football-action' || tpl.id === 'tv-power-off' || tpl.id === 'living-photograph' || tpl.id === 'slow-motion-action' || tpl.id === 'image-sequence-motion') && window.DeviceScreenMockup) {
     const config = window.DeviceScreenMockup.config(opts.customData || window.tplGetContextualData?.(tpl.id));
     const url = tpl.defaultImage || window.DeviceScreenMockup.poster;
     const clip = {
@@ -43754,7 +43752,7 @@ function buildClipsForTemplateScene(tpl, sceneStart, dur, opts) {
     return { imageClips: [clip], textClips: [], focusClip: clip };
   }
   if (['window-flythrough', 'through-the-canopy'].includes(tpl.id)) {
-    const defaults = tpl.id === 'through-the-canopy' ? window.getThroughCanopyConfig() : window.WindowFlythrough.defaults;
+    const defaults = tpl.id === 'through-the-canopy' ? (window.getThroughCanopyConfig?.() || {}) : (window.WindowFlythrough?.defaults || {});
     const config = { ...defaults, ...(opts.customData || window.tplGetContextualData?.(tpl.id)) };
     const clip = {
       id: `window-flythrough-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
