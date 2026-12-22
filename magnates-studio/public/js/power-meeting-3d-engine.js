@@ -1417,33 +1417,47 @@
       return { group: g, mats: [coreMat, cardMat, wispMat], coreMat, cardMat, wispMat };
     }
 
-    // Helper: tailored leaning forearms + shirt cuffs + articulated 5-finger hands resting ON the mahogany table!
-    function createTableRestingArms(suitColorHex, skinColorHex, charIdx, isChair = false) {
+    // Helper: SINGLE seamless tailored leaning arm pair (rounded shoulder cap -> elbow -> wrist -> 5-finger hand!)
+    // On armless male scans, shoulder caps bridge directly into the scanned blazer socket -> ZERO double arms/hands!
+    function createTableRestingArms(suitColorHex, skinColorHex, charIdx, isChair = false, shoulderOpts = null) {
       const armsGrp = new THREE.Group();
-      const sleeveMat = createNoirSilhouetteMat(THREE, suitColorHex || '#080605', { rimStrength: 0.92, rimPower: 3.1, weave: 1.0, sheen: 0.1 });
+      const sleeveMat = createNoirSilhouetteMat(THREE, suitColorHex || '#080605', { rimStrength: 0.58, rimPower: 3.3, weave: 1.0, sheen: 0.14 });
       const cuffMat = new THREE.MeshStandardMaterial({ color: 0x3b3530, roughness: 0.72 });
       const handMat = createNoirSilhouetteMat(THREE, skinColorHex || '#7a5440', { rimStrength: 0.85, rimPower: 3.2, weave: 0, sheen: 0.12 });
+      const shX = shoulderOpts ? shoulderOpts.x : 12.2;
+      const shY = shoulderOpts ? shoulderOpts.y : 58.2;
+      const shZ = shoulderOpts ? shoulderOpts.z : 1.5;
+      const tubeR = shoulderOpts ? shoulderOpts.r : 3.05;
+      // Compute target landing Y so wrist ALWAYS rests cleanly ON TOP of legal paper (world y ~47.4)!
+      const dropY = -(shY - 47.7);
       const reachZ = isChair ? 19.5 : 23.5;
       const elbows = [];
       for (const side of [-1, 1]) {
         const armPivot = new THREE.Group();
-        // Elevated cleanly so wrists & hands rest ON TOP of legal paper (zero paper clipping!)
-        armPivot.position.set(side * 12.2, 58.2, 1.5);
+        armPivot.position.set(side * shX, shY, shZ);
+        // Smooth rounded shoulder cap bridging seamlessly into armless scanned blazer socket (male only)!
+        if (shoulderOpts && !shoulderOpts.noCap) {
+          const cap = new THREE.Mesh(new THREE.SphereGeometry(tubeR * 1.28, 20, 16), sleeveMat);
+          cap.scale.set(1.04, 1.04, 1.12);
+          cap.position.set(side * -0.4, 0.2, -0.3);
+          cap.castShadow = true; cap.receiveShadow = true;
+          armPivot.add(cap);
+        }
         const curve = new THREE.CatmullRomCurve3([
-          new THREE.Vector3(0, 0, 0),
-          new THREE.Vector3(side * 1.5, -5.2, 5.2),
-          new THREE.Vector3(side * -1.2, -9.6, reachZ * 0.62),
-          new THREE.Vector3(side * -4.2, -10.5, reachZ)
+          new THREE.Vector3(0, -0.4, 0),
+          new THREE.Vector3(side * 1.6, dropY * 0.56, 4.8),
+          new THREE.Vector3(side * -1.4, dropY * 0.94, reachZ * 0.62),
+          new THREE.Vector3(side * -4.2, dropY, reachZ)
         ]);
-        const sleeve = new THREE.Mesh(new THREE.TubeGeometry(curve, 22, 3.05, 14, false), sleeveMat);
+        const sleeve = new THREE.Mesh(new THREE.TubeGeometry(curve, 26, tubeR, 16, false), sleeveMat);
         sleeve.castShadow = true; sleeve.receiveShadow = true;
         armPivot.add(sleeve);
-        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.25, 1.5, 12), cuffMat);
+        const cuff = new THREE.Mesh(new THREE.CylinderGeometry(2.05, 2.25, 1.5, 14), cuffMat);
         cuff.rotation.x = Math.PI / 2;
-        cuff.position.set(side * -4.2, -10.5, reachZ + 0.5);
+        cuff.position.set(side * -4.2, dropY, reachZ + 0.5);
         armPivot.add(cuff);
         const hand = createDetailedHand(THREE, handMat, side);
-        hand.root.position.set(side * -4.4, -10.3, reachZ + 1.5);
+        hand.root.position.set(side * -4.4, dropY + 0.2, reachZ + 1.5);
         hand.root.rotation.y = side * -0.18;
         hand.root.scale.set(0.76, 0.76, 0.76);
         hand.root.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
@@ -1511,11 +1525,12 @@
       const defHColors = defaults.pm3dCharHairColors;
       const defSColors = defaults.pm3dCharSuits;
       Promise.all([
-        loadPack('exec-male', 'exec-male-upper'),
+        loadPack('exec-male', 'exec-male-armless'),
+        loadPack('exec-male', 'exec-male-legs-seated'),
         loadPack('exec-female-seated', 'exec-female-seated'),
         loadPack('exec-female-seated', 'exec-female-seated-nobraid'),
         loadHairCards()
-      ]).then(([malePack, femalePack, femaleNoBraidPack, hairPack]) => {
+      ]).then(([malePack, maleLegsPack, femalePack, femaleNoBraidPack, hairPack]) => {
         const packs = { 'exec-male': malePack, 'exec-female-seated': femalePack };
         seatConfig.forEach((scfg, idx) => {
           const pack = packs[scfg.key];
@@ -1606,17 +1621,29 @@
           holder.rotation.y = placements[idx].ry;
           holder.add(clone);
 
-          // Male seats get tailored seated bent pelvis + thighs + shins + shoes (NO standing legs through chair!)
-          if (!scfg.isFemale) {
-            const sl = createTailoredSeatedLegs(initSuit, idx);
-            sl.group.rotation.y = scfg.ryExtra * 0.5;
-            holder.add(sl.group);
-            scannedLegMats.push({ mat: sl.mat, idx });
+          // Male seats get REAL PHOTOGRAMMETRY-SCANNED bent trousers + leather dress shoes (matching lady's quality!)
+          if (!scfg.isFemale && maleLegsPack && maleLegsPack.obj) {
+            const realLegs = maleLegsPack.obj.clone(true);
+            setupMeshTree(realLegs);
+            const legSc = Math.min(scfg.sc, 0.70);
+            realLegs.scale.set(legSc, legSc, legSc);
+            realLegs.position.set(0, 0.0, (scfg.zOff || 0) - 2.0);
+            realLegs.rotation.y = scfg.ryExtra * 0.5;
+            holder.add(realLegs);
           }
 
-          // ALL 7 executives get live animated forearms + 5-finger hands leaning & resting ON the mahogany table!
+          // SINGLE seamless pair of leaning forearms + 5-finger hands resting ON the mahogany table!
+          // Tilt-matched exact shoulder socket coordinates -> ZERO overhang, ZERO double arms/hands!
           const skinHex = ['#ad785c', '#8e604d', '#c59274', '#9f6f58', '#c18b70', '#8a5c49', '#ac755e'][idx];
-          const rArms = createTableRestingArms(initSuit, skinHex, idx, idx === 0);
+          const shOpts = scfg.isFemale
+            ? { x: 11.4, y: 52.8, z: 3.0, r: 2.25, noCap: true }
+            : {
+                x: 16.4 * scfg.sc,
+                y: scfg.yOff + 54.5 * scfg.sc * Math.cos(scfg.tilt),
+                z: (scfg.zOff || 0) + 54.5 * scfg.sc * Math.sin(scfg.tilt) - 1.2,
+                r: Math.max(3.0, 4.9 * scfg.sc)
+              };
+          const rArms = createTableRestingArms(initSuit, skinHex, idx, idx === 0, shOpts);
           rArms.group.rotation.y = scfg.ryExtra * 0.45;
           holder.add(rArms.group);
           scannedRestArms.push({ ...rArms, phase: idx * 0.94, idx });
